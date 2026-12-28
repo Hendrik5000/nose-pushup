@@ -65,18 +65,19 @@ test("home hub exposes accessible tools, search and area navigation without the 
   assert.match(tools, /className="alo-compact-list-row"/);
 });
 
-test("message submission only clears an unchanged draft after a successful post", () => {
+test("the draft is only cleared once the outbox keeps the text, also after a failed post", () => {
   const chat = read("chat/LocalChatShell.tsx");
+  // First into the outbox on this device, then on its way.
   assert.match(
     chat,
-    /if \(!posted\)[\s\S]*?Nicht gesendet\. Entwurf und Antwort bleiben erhalten\./,
+    /changeOutbox\(userId, \(entries\) => \[\.\.\.entries, entry\]\);\s*deliver\(entry\);\s*return true;/,
   );
-  assert.match(chat, /draftRef\.current === submittedDraft/);
-  assert.match(
-    chat,
-    /text === undefined[\s\S]*?setDraft\(""\)[\s\S]*?saveDraft\(userId, target\.kind, target\.id, ""\)/,
-  );
-  assert.match(chat, /if \(!userId \|\| !active \|\| sendingRef\.current\) return/);
+  assert.match(chat, /if \(!content \|\| !send\(content\) \|\| text !== undefined/);
+  assert.match(chat, /setDraft\(""\);\s*saveDraft\(userId, active\.kind, active\.id, ""\);/);
+  assert.match(chat, /if \(!posted\) \{\s*setEntry\(\{ status: "failed" \}\);\s*return;/);
+  const row = read("chat/NexusMessageRow.tsx");
+  for (const words of ["Nicht gesendet", "Erneut senden", "Verwerfen"])
+    assert.ok(row.includes(words), words);
 });
 
 test("cloud mode offers DMs only with accepted friends and keeps the local DM composer local", () => {

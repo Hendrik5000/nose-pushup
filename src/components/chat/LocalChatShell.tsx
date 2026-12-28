@@ -2,7 +2,16 @@ import { chatRowSummary } from "@/lib/alo-ui";
 import { RoomTools } from "@/components/alo/RoomTools";
 import { ALO_REMOTE_EVENT, cloudEnabled } from "@/lib/alo-store";
 import { getSyncState } from "@/lib/alo-sync";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   ArrowLeft,
@@ -30,15 +39,11 @@ import {
   type AloPageSidebarCommands,
 } from "@/components/alo/AloPageSidebar";
 import { CallButtons, FriendDmPicker, ImageLightbox } from "@/components/chat/NexusFriendFeatures";
-import { BackendNotReadyError } from "@/lib/friends/rpc";
 import {
-  loadCloudDms,
   loadDisplayNames,
   prepareChatImage,
-  removeChatImage,
   signChatImages,
   uploadChatImage,
-  type UploadedChatImage,
 } from "@/lib/nexus-cloud";
 import { supabase } from "@/integrations/supabase/client";
 import { notifyNexusMessage } from "@/lib/nexus-notifications.functions";
@@ -51,23 +56,22 @@ import {
   createChatRoom,
   deleteChatMessage,
   detectChatMode,
+  discardUnsentImage,
   editChatMessage,
+  loadMessageReactions,
   loadMessages,
-  loadDmPreview,
-  loadRoomPreview,
-  loadRoomsForUser,
   postMessage,
   reactToMessage,
   type ChatMode,
   type LocalDm,
   type LocalMessage,
+  type LocalReaction,
   type LocalRoom,
   getOrCreateLocalDm,
   loadChatStore,
 } from "@/lib/chat-backend";
 import { formatTime, initials } from "@/components/chat/types";
 import {
-  countUnread,
   exportMessagesMarkdown,
   getDraft,
   loadChatPrefs,
@@ -94,6 +98,7 @@ import {
   groupNexusDays,
   groupNexusReactions,
   nexusHue,
+  toggleNexusReaction,
   trackNexusArrivals,
   type NexusArrivals,
   type NexusReactionGroup,
@@ -103,17 +108,48 @@ import { nexusNearLatest, scrollNexusLatest, scrollNexusMessage } from "@/lib/ne
 import { NexusMessageEditor } from "@/components/chat/NexusMessageEditor";
 import {
   canApplyNexusConversation,
+  dropNexusMessage,
+  firstUnreadNexusMessage,
+  mergeNexusHistory,
   nexusDayLabel,
   nexusDayName,
+  prependNexusHistory,
+  putNexusMessage,
   sameNexusConversation,
   visibleNexusConversation,
   type NexusConversationBatch,
 } from "@/lib/nexus-conversation-view";
+import {
+  nexusChatKey,
+  nexusUnreadLabel,
+  noteNexusMessage,
+  readNexusPreview,
+  sortNexusDms,
+  sortNexusRooms,
+  type NexusPreviews,
+} from "@/lib/nexus-inbox";
+import { loadNexusInbox } from "@/lib/nexus-inbox-cloud";
+import {
+  createNexusOutgoing,
+  loadNexusOutbox,
+  NEXUS_MESSAGE_LIMIT,
+  pendingNexusMessages,
+  saveNexusOutbox,
+  type NexusOutgoing,
+} from "@/lib/nexus-outbox";
+import { plainNexusText } from "@/lib/nexus-text";
 
 type Target = { kind: "room" | "dm"; id: string };
 
 const NO_REACTIONS: NexusReactionGroup[] = [];
+const NO_PREVIEWS: NexusPreviews = {};
+/** Signed addresses are valid for an hour. Asking again earlier would load every picture again. */
+const IMAGE_ADDRESS_MS = 45 * 60_000;
+/** After a longer break, missed messages are fetched instead of waiting for the next one. */
+const AWAY_MS = 20_000;
 const PRESS_HINT_KEY = "alo-nexus-press-hint:v1";
+
+const isWide = () => window.matchMedia("(min-width: 768px)").matches;
 
 function chatScrollBehavior(): ScrollBehavior {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "instant" : "smooth";
@@ -130,10 +166,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const [retry, setRetry] = useState(0);
   const [dmBatch, setDmBatch] = useState<{ owner: string; entries: LocalDm[] } | null>(null);
   const dms = useMemo(() => (dmBatch?.owner === userId ? dmBatch.entries : []), [dmBatch, userId]);
-  const [dmPreviews, setDmPreviews] = useState<{
-    owner: string;
-    entries: Record<string, Awaited<ReturnType<typeof loadDmPreview>>>;
-  } | null>(null);
+  const [dmsFailed, setDmsFailed] = useState(false);
   const [active, setActive] = useState<Target | null>(null);
   const [conversationBatch, setConversationBatch] = useState<NexusConversationBatch | null>(null);
   const [conversationUnavailable, setConversationUnavailable] = useState<{
@@ -161,11 +194,12 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     owner: string;
     target: Target;
   } | null>(null);
-  const [sending, setSending] = useState(false);
   const [mobileListOpen, setMobileListOpen] = useState(true);
-  const [previews, setPreviews] = useState<
-    Record<string, Awaited<ReturnType<typeof loadRoomPreview>>>
-  >({});
+  const [previewBatch, setPreviewBatch] = useState<{
+    owner: string;
+    entries: NexusPreviews;
+  } | null>(null);
+  const previews = previewBatch?.owner === userId ? previewBatch.entries : NO_PREVIEWS;
   const mobileListOpenRef = useRef(mobileListOpen);
   mobileListOpenRef.current = mobileListOpen;
   const [roomQuery, setRoomQuery] = useState("");
@@ -184,16 +218,6 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     messageId: string;
     attachmentPath: string;
   } | null>(null);
-  const visibleLightbox =
-    lightbox &&
-    lightbox.owner === userId &&
-    sameNexusConversation(lightbox.target, active) &&
-    messages.some(
-      (message) =>
-        message.id === lightbox.messageId && message.attachment_url === lightbox.attachmentPath,
-    )
-      ? lightbox
-      : null;
   const [uploading, setUploading] = useState(false);
   const [prefs, setPrefs] = useState<ChatPrefs | null>(null);
   const [search, setSearch] = useState("");
@@ -213,9 +237,47 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const messageListRef = useRef<HTMLDivElement>(null);
   const followsLatest = useRef(true);
   const lastScrollScope = useRef("");
+  const lastScrollTop = useRef(0);
   const [awayFromLatest, setAwayFromLatest] = useState(false);
   const scrollScope = userId && active ? JSON.stringify([userId, active.kind, active.id]) : "";
-  const latestMessageId = messages.at(-1)?.id;
+  const [outbox, setOutbox] = useState<NexusOutgoing[]>([]);
+  const outboxRef = useRef(outbox);
+  const pending = useMemo(
+    () => pendingNexusMessages(outbox, userId, active, messages),
+    [outbox, userId, active, messages],
+  );
+  /** Everything in the thread: confirmed messages and those still on their way. */
+  const shown = useMemo(
+    () => (pending.length ? [...messages, ...pending.map((entry) => entry.message)] : messages),
+    [messages, pending],
+  );
+  const visibleLightbox =
+    lightbox &&
+    lightbox.owner === userId &&
+    sameNexusConversation(lightbox.target, active) &&
+    shown.some(
+      (message) =>
+        message.id === lightbox.messageId && message.attachment_url === lightbox.attachmentPath,
+    )
+      ? lightbox
+      : null;
+  const pendingById = useMemo(
+    () => new Map(pending.map((entry) => [entry.message.id, entry])),
+    [pending],
+  );
+  const latestMessageId = shown.at(-1)?.id;
+  const [unreadMark, setUnreadMark] = useState<{
+    scope: string;
+    id: string;
+    count: number;
+  } | null>(null);
+  const unreadId = unreadMark?.scope === scrollScope ? unreadMark.id : null;
+  /** The conversation whose unread messages were already announced since it was opened. */
+  const announcedScope = useRef("");
+  const lastSeen = useRef("");
+  const [loadingOlder, setLoadingOlder] = useState<"" | "busy" | "failed">("");
+  const loadingOlderRef = useRef(false);
+  const keepInPlace = useRef<{ id: string; top: number } | null>(null);
   const mediaOpen = !!scrollScope && mediaScope === scrollScope && conversationReady && !searchOpen;
 
   function jumpToLatest() {
@@ -236,9 +298,13 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   arrivals.current = trackNexusArrivals(
     arrivals.current,
     scrollScope,
-    conversationReady ? messages.map((message) => message.id) : null,
+    conversationReady ? shown.map((message) => message.id) : null,
   );
-  const days = useMemo(() => groupNexusDays(messages), [messages]);
+  const days = useMemo(() => groupNexusDays(shown), [shown]);
+  const messageById = useMemo(
+    () => new Map(messages.map((message) => [message.id, message])),
+    [messages],
+  );
   const reactionGroups = useMemo(
     () =>
       new Map(
@@ -276,9 +342,10 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   }
   const draftRef = useRef(draft);
   draftRef.current = draft;
-  const sendingRef = useRef(false);
-  const replyToRef = useRef(replyTo);
-  replyToRef.current = replyTo;
+  const miraOpenRef = useRef(miraOpen);
+  miraOpenRef.current = miraOpen;
+  const batchRef = useRef(conversationBatch);
+  batchRef.current = conversationBatch;
   const newRoomDialogRef = useRef<HTMLDivElement>(null);
   const newRoomInputRef = useRef<HTMLInputElement>(null);
   const newRoomTriggerRef = useRef<HTMLButtonElement>(null);
@@ -294,59 +361,131 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     window.setTimeout(() => setToast(null), 2200);
   }, []);
 
-  const resolveCloudExtras = useCallback(async (uid: string, msgs: LocalMessage[]) => {
+  const knownNames = useRef(new Set<string>());
+  const signedAt = useRef(new Map<string, number>());
+
+  const resolveNames = useCallback(async (uid: string, userIds: string[]) => {
     const unknownAuthors = Array.from(
       new Set(
-        msgs
-          .map((m) => m.user_id)
-          .filter((id) => id !== uid && id !== "system" && /^[0-9a-f-]{36}$/i.test(id)),
+        userIds.filter(
+          (id) => id !== uid && !knownNames.current.has(id) && /^[0-9a-f-]{36}$/i.test(id),
+        ),
       ),
     );
-    if (unknownAuthors.length > 0) {
-      const resolved = await loadDisplayNames(unknownAuthors);
-      if (resolved.size > 0)
-        setNames((previous) => ({ ...previous, ...Object.fromEntries(resolved) }));
-    }
-    const paths = msgs.flatMap((m) => (m.attachment_url ? [m.attachment_url] : []));
-    if (paths.length > 0) {
-      const signed = await signChatImages(paths);
-      if (signed.size > 0)
-        setImageUrls((previous) => ({ ...previous, ...Object.fromEntries(signed) }));
-    }
+    if (!unknownAuthors.length) return;
+    const resolved = await loadDisplayNames(unknownAuthors);
+    if (!resolved.size) return;
+    for (const id of resolved.keys()) knownNames.current.add(id);
+    setNames((previous) => ({ ...previous, ...Object.fromEntries(resolved) }));
   }, []);
 
-  const refresh = useCallback(
-    async (uid: string, target: Target | null) => {
-      const roomList = await loadRoomsForUser(uid);
-      setRooms(roomList);
-      setRoomsReady(true);
-      setPrefs(loadChatPrefs(uid));
+  const resolveCloudExtras = useCallback(
+    async (uid: string, msgs: LocalMessage[]) => {
+      const now = Date.now();
+      const paths = msgs.flatMap((m) =>
+        m.attachment_url && now - (signedAt.current.get(m.attachment_url) ?? 0) > IMAGE_ADDRESS_MS
+          ? [m.attachment_url]
+          : [],
+      );
+      const [signed] = await Promise.all([
+        signChatImages(paths),
+        resolveNames(
+          uid,
+          msgs.map((m) => m.user_id),
+        ),
+      ]);
+      if (!signed.size) return;
+      for (const path of signed.keys()) signedAt.current.set(path, now);
+      setImageUrls((previous) => ({ ...previous, ...Object.fromEntries(signed) }));
+    },
+    [resolveNames],
+  );
 
-      if (mode === "local" || (await detectChatMode()) === "local") {
+  const changePreviews = useCallback(
+    (owner: string, change: (previews: NexusPreviews) => NexusPreviews) =>
+      setPreviewBatch((current) => ({
+        owner,
+        entries: change(current?.owner === owner ? current.entries : NO_PREVIEWS),
+      })),
+    [],
+  );
+
+  /** Changes only the conversation that is still open for the same account. */
+  const changeConversation = useCallback(
+    (target: Target, change: (batch: NexusConversationBatch) => NexusConversationBatch) =>
+      setConversationBatch((current) =>
+        current &&
+        current.owner === ownerRef.current &&
+        sameNexusConversation(current.target, target)
+          ? change(current)
+          : current,
+      ),
+    [],
+  );
+
+  const isViewing = useCallback(
+    () =>
+      document.visibilityState === "visible" &&
+      !miraOpenRef.current &&
+      (isWide() || !mobileListOpenRef.current),
+    [],
+  );
+
+  const markConversationRead = useCallback(
+    (uid: string, target: Target, at: string | undefined) => {
+      setPrefs(markRead(uid, target.kind, target.id, at));
+      changePreviews(uid, (entries) => readNexusPreview(entries, `${target.kind}:${target.id}`));
+    },
+    [changePreviews],
+  );
+
+  const listRequest = useRef(0);
+  const arrivedMeanwhile = useRef<LocalMessage[]>([]);
+
+  /** Rooms, direct messages and their previews. */
+  const loadLists = useCallback(
+    async (uid: string): Promise<LocalRoom[]> => {
+      if ((await detectChatMode()) === "local") {
         const store = loadChatStore(uid);
-        if (ownerRef.current === uid) setDmBatch({ owner: uid, entries: store.dms });
-      } else {
-        try {
-          const cloudDms = await loadCloudDms();
-          if (ownerRef.current === uid) setDmBatch({ owner: uid, entries: cloudDms });
-        } catch (error) {
-          if (!(error instanceof BackendNotReadyError) && ownerRef.current === uid)
-            setDmBatch({ owner: uid, entries: [] });
-        }
+        if (ownerRef.current !== uid) return [];
+        setRooms(store.rooms);
+        setRoomsReady(true);
+        setDmBatch({ owner: uid, entries: store.dms });
+        return store.rooms;
       }
+      const request = ++listRequest.current;
+      arrivedMeanwhile.current = [];
+      const inbox = await loadNexusInbox(uid, loadChatPrefs(uid).lastRead);
+      if (ownerRef.current !== uid || request !== listRequest.current) return inbox.rooms;
+      setRooms(inbox.rooms);
+      setRoomsReady(true);
+      setRoomLoadError(false);
+      setDmsFailed(!inbox.dms);
+      if (inbox.dms) setDmBatch({ owner: uid, entries: inbox.dms });
+      const arrived = arrivedMeanwhile.current;
+      changePreviews(uid, () =>
+        arrived.reduce(
+          (entries, message) =>
+            noteNexusMessage(entries, message, message.user_id === uid, message.user_id === uid),
+          inbox.previews,
+        ),
+      );
+      void resolveNames(
+        uid,
+        inbox.rooms.flatMap((room) => inbox.previews[`room:${room.id}`]?.latest?.user_id ?? []),
+      );
+      const favorites = loadChatPrefs(uid).favoriteRoomIds;
+      return sortNexusRooms(
+        inbox.rooms,
+        favorites,
+        (id) => inbox.previews[`room:${id}`]?.latest?.created_at,
+      );
+    },
+    [changePreviews, resolveNames],
+  );
 
-      const t =
-        target ??
-        activeRef.current ??
-        (roomList[0] ? ({ kind: "room", id: roomList[0].id } as Target) : null);
-      if (!target && t && !activeRef.current) {
-        setActive(t);
-        return; // the active-conversation effect loads this target
-      }
-      if (!t) {
-        if (!activeRef.current) setConversationBatch(null);
-        return;
-      }
+  const loadConversation = useCallback(
+    async (uid: string, t: Target) => {
       if (!sameNexusConversation(t, activeRef.current) || ownerRef.current !== uid) return;
       const request = ++messageRequest.current;
       setConversationUnavailable(null);
@@ -354,10 +493,12 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         messages: msgs,
         reactions: reacts,
         available,
+        complete,
       } = await loadMessages(uid, t).catch(() => ({
         messages: [],
         reactions: [],
         available: false,
+        complete: false,
       }));
       if (
         !canApplyNexusConversation(
@@ -371,24 +512,99 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       )
         return;
       if (!available) {
+        // What is already on the screen stays readable without a connection.
+        if (sameNexusConversation(batchRef.current?.target ?? null, t)) return;
         setConversationUnavailable({ owner: uid, target: t });
         setConversationBatch(null);
         setToast("Nachrichten nicht verfügbar. Der Ungelesen-Status bleibt unverändert.");
         return;
       }
-      const batch = { owner: uid, target: t, messages: msgs, reactions: reacts };
+      const batch = mergeNexusHistory(batchRef.current, {
+        owner: uid,
+        target: t,
+        messages: msgs,
+        reactions: reacts,
+        complete,
+      });
       const current = visibleNexusConversation(batch, uid, t);
       setConversationBatch({ ...batch, ...current });
       void resolveCloudExtras(uid, current.messages);
-      const viewingConversation =
-        window.matchMedia("(min-width: 768px)").matches || !mobileListOpenRef.current;
-      if (viewingConversation)
-        setPrefs(
-          markRead(uid, t.kind, t.id, current.messages[current.messages.length - 1]?.created_at),
-        );
+      const viewingConversation = isViewing();
+      if (viewingConversation) {
+        const scope = JSON.stringify([uid, t.kind, t.id]);
+        if (announcedScope.current !== scope) {
+          announcedScope.current = scope;
+          const unread = firstUnreadNexusMessage(
+            current.messages,
+            loadChatPrefs(uid).lastRead[`${t.kind}:${t.id}`],
+            uid,
+          );
+          setUnreadMark(unread && { scope, ...unread });
+        }
+        markConversationRead(uid, t, current.messages[current.messages.length - 1]?.created_at);
+      }
     },
-    [mode, resolveCloudExtras],
+    [isViewing, markConversationRead, resolveCloudExtras],
   );
+
+  const refresh = useCallback(
+    async (uid: string, target: Target | null) => {
+      setPrefs(loadChatPrefs(uid));
+      const lists = loadLists(uid);
+      const opened = target ?? activeRef.current;
+      if (opened) {
+        await Promise.all([lists, loadConversation(uid, opened)]);
+        return;
+      }
+      // A phone starts with the list. Beside it there is room for the most recent conversation.
+      const first = (await lists)[0];
+      const t: Target | null = first && isWide() ? { kind: "room", id: first.id } : null;
+      if (!target && t && !activeRef.current) {
+        setActive(t);
+        return; // the active-conversation effect loads this target
+      }
+      if (!activeRef.current) setConversationBatch(null);
+    },
+    [loadConversation, loadLists],
+  );
+
+  const loadOlder = useCallback(async () => {
+    const batch = batchRef.current;
+    const uid = ownerRef.current;
+    if (!batch || !uid || batch.owner !== uid || batch.complete || loadingOlderRef.current) return;
+    const before = batch.messages[0]?.created_at;
+    if (!before) return;
+    loadingOlderRef.current = true;
+    setLoadingOlder("busy");
+    const page = await loadMessages(uid, batch.target, { before }).catch(() => null);
+    loadingOlderRef.current = false;
+    setLoadingOlder(page?.available ? "" : "failed");
+    if (!page?.available || !sameNexusConversation(batch.target, activeRef.current)) return;
+    const pane = messageListRef.current;
+    const edge = pane?.getBoundingClientRect().top ?? 0;
+    const row = [...(pane?.querySelectorAll<HTMLElement>(".nx-row") ?? [])].find(
+      (candidate) => candidate.getBoundingClientRect().bottom > edge,
+    );
+    if (row) keepInPlace.current = { id: row.id, top: row.getBoundingClientRect().top };
+    const older = visibleNexusConversation(
+      { owner: uid, target: batch.target, messages: page.messages, reactions: page.reactions },
+      uid,
+      batch.target,
+    );
+    changeConversation(batch.target, (current) =>
+      prependNexusHistory(current, { ...current, ...older, complete: page.complete }),
+    );
+    void resolveCloudExtras(uid, older.messages);
+  }, [changeConversation, resolveCloudExtras]);
+
+  // Older messages grow above; what is being read must not move.
+  useLayoutEffect(() => {
+    const pane = messageListRef.current;
+    const kept = keepInPlace.current;
+    keepInPlace.current = null;
+    const row = kept && document.getElementById(kept.id);
+    if (pane && row) pane.scrollTop += row.getBoundingClientRect().top - kept.top;
+  }, [messages]);
 
   useEffect(() => {
     (async () => {
@@ -403,6 +619,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       ownerRef.current = u.id;
       setUserId(u.id);
       setPrefs(loadChatPrefs(u.id));
+      outboxRef.current = loadNexusOutbox(u.id);
+      setOutbox(outboxRef.current);
       // Profile and fitness requests must not block local conversations.
       void refresh(u.id, null).catch(() => setRoomLoadError(true));
       const today = new Date().toISOString().slice(0, 10);
@@ -438,7 +656,6 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
 
   useEffect(() => {
     if (!userId || !active) return;
-    void refresh(userId, active);
     setReplyTo(null);
     setEditing(null);
     setLightbox(null);
@@ -451,82 +668,47 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   }, [userId, active?.kind, active?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!mobileListOpen && userId && activeRef.current) void refresh(userId, activeRef.current);
-  }, [mobileListOpen, userId, refresh]);
-
-  useEffect(() => {
-    if (!userId || mode !== "supabase") {
-      setPreviews({});
-      return;
+    const target = activeRef.current;
+    if (!userId || !target) return;
+    if (!isViewing()) {
+      announcedScope.current = "";
+      // Only the list is visible: an already loaded conversation can wait until it is opened.
+      if (sameNexusConversation(batchRef.current?.target ?? null, target)) return;
     }
-    let cancelled = false;
-    let index = 0;
-    const loadNext = async () => {
-      while (!cancelled && index < rooms.length) {
-        const room = rooms[index++];
-        try {
-          const preview = await loadRoomPreview(
-            userId,
-            room.id,
-            prefs?.lastRead[`room:${room.id}`],
-          );
-          if (!cancelled) setPreviews((previous) => ({ ...previous, [room.id]: preview }));
-        } catch {
-          if (!cancelled)
-            setPreviews((previous) => ({
-              ...previous,
-              [room.id]: { latest: null, unread: null, error: true },
-            }));
-        }
-      }
-    };
-    void Promise.all(Array.from({ length: Math.min(4, rooms.length) }, loadNext));
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, mode, rooms, prefs?.lastRead]);
-
-  useEffect(() => {
-    if (!userId || mode !== "supabase") {
-      setDmPreviews(null);
-      return;
-    }
-    let cancelled = false;
-    let index = 0;
-    const owner = userId;
-    const applyPreview = (id: string, preview: Awaited<ReturnType<typeof loadDmPreview>>) => {
-      if (cancelled || ownerRef.current !== owner) return;
-      setDmPreviews((previous) => ({
-        owner,
-        entries: { ...(previous?.owner === owner ? previous.entries : {}), [id]: preview },
-      }));
-    };
-    const loadNext = async () => {
-      while (!cancelled && index < dms.length) {
-        const dm = dms[index++];
-        try {
-          const preview = await loadDmPreview(owner, dm.id, prefs?.lastRead[`dm:${dm.id}`]);
-          applyPreview(dm.id, preview);
-        } catch {
-          applyPreview(dm.id, { latest: null, unread: null, error: true });
-        }
-      }
-    };
-    void Promise.all(Array.from({ length: Math.min(4, dms.length) }, loadNext));
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, mode, dms, prefs?.lastRead]);
+    void loadConversation(userId, target);
+  }, [userId, active?.kind, active?.id, mobileListOpen, miraOpen, isViewing, loadConversation]);
 
   useEffect(() => {
     const pane = messageListRef.current;
     if (lastScrollScope.current !== scrollScope) {
       lastScrollScope.current = scrollScope;
+      lastScrollTop.current = 0;
       followsLatest.current = true;
       setAwayFromLatest(false);
+      setLoadingOlder("");
     }
     if (pane && followsLatest.current) scrollNexusLatest(pane);
-  }, [scrollScope, messages.length, latestMessageId, mobileListOpen, miraOpen]);
+  }, [scrollScope, shown.length, latestMessageId, mobileListOpen, miraOpen]);
+
+  // Reading starts at the first unread message if they do not fit on the screen together.
+  useLayoutEffect(() => {
+    const pane = messageListRef.current;
+    const mark = unreadId && document.getElementById("nx-unread");
+    if (!pane || !mark) return;
+    const top =
+      pane.scrollTop + mark.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+    if (pane.scrollHeight - top <= pane.clientHeight) return;
+    followsLatest.current = false;
+    setAwayFromLatest(true);
+    pane.scrollTop = top - 52;
+  }, [unreadId]);
+
+  if (!awayFromLatest) lastSeen.current = latestMessageId ?? "";
+  const newBelow = awayFromLatest
+    ? shown
+        .slice(shown.findIndex((message) => message.id === lastSeen.current) + 1)
+        .filter((message) => message.user_id !== userId).length
+    : 0;
 
   useEffect(() => {
     const pane = messageListRef.current;
@@ -576,52 +758,150 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [newRoomOpen]);
 
+  const roomsRef = useRef(rooms);
+  roomsRef.current = rooms;
+  const dmsRef = useRef(dms);
+  dmsRef.current = dms;
+
   useEffect(() => {
     if (mode !== "supabase" || !userId) return;
+    const onMessage = (message: LocalMessage & NexusNotificationMessage) => {
+      const target = message.room_id
+        ? { kind: "room" as const, id: message.room_id }
+        : message.conversation_id
+          ? { kind: "dm" as const, id: message.conversation_id }
+          : null;
+      if (!target) return;
+      const isTargetVisible = isViewing() && sameNexusConversation(target, activeRef.current);
+      const notification = createNexusNotificationPayload(message);
+      if (
+        notification &&
+        document.visibilityState === "visible" &&
+        shouldAnnounceNexusMessage({
+          message,
+          userId,
+          mutedRoomIds: loadChatPrefs(userId).mutedRoomIds,
+          isTargetVisible,
+        })
+      )
+        flash(notification.body);
+      const own = message.user_id === userId;
+      arrivedMeanwhile.current.push(message);
+      changePreviews(userId, (entries) =>
+        noteNexusMessage(entries, message, own, own || isTargetVisible),
+      );
+      const known =
+        target.kind === "room"
+          ? roomsRef.current.some((room) => room.id === target.id)
+          : dmsRef.current.some((dm) => dm.id === target.id);
+      if (!known) void loadLists(userId).catch(() => undefined);
+      if (!sameNexusConversation(target, activeRef.current)) return;
+      changeConversation(target, (batch) => putNexusMessage(batch, message));
+      void resolveCloudExtras(userId, [message]);
+      if (isTargetVisible) markConversationRead(userId, target, message.created_at);
+    };
+    let interrupted = false;
     const channel = supabase
       .channel("nose-chat-stream")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (event) => {
-        const message = event.new as unknown as NexusNotificationMessage;
-        const target = message.room_id
-          ? { kind: "room" as const, id: message.room_id }
-          : message.conversation_id
-            ? { kind: "dm" as const, id: message.conversation_id }
-            : null;
-        const activeTarget = activeRef.current;
-        const isTargetVisible =
-          document.visibilityState === "visible" &&
-          Boolean(
-            activeTarget &&
-            target &&
-            activeTarget.kind === target.kind &&
-            activeTarget.id === target.id,
-          );
-        const notification = createNexusNotificationPayload(message);
-        if (
-          notification &&
-          document.visibilityState === "visible" &&
-          shouldAnnounceNexusMessage({
-            message,
-            userId,
-            mutedRoomIds: loadChatPrefs(userId).mutedRoomIds,
-            isTargetVisible,
-          })
-        ) {
-          setToast(notification.body);
-          window.setTimeout(() => setToast(null), 2200);
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, (event) => {
+        if (event.eventType === "DELETE") {
+          const id = (event.old as { id?: string }).id;
+          const target = activeRef.current;
+          if (id && target) changeConversation(target, (batch) => dropNexusMessage(batch, id));
+          void loadLists(userId).catch(() => undefined);
+          return;
         }
-        const t = activeRef.current;
-        if (t) void refresh(userId, t);
+        const message = event.new as unknown as LocalMessage & NexusNotificationMessage;
+        // A very long message can arrive without its text; then it is read from the database.
+        if (typeof message.content !== "string" || !nexusChatKey(message)) {
+          if (activeRef.current) void loadConversation(userId, activeRef.current);
+          return;
+        }
+        if (event.eventType === "INSERT") {
+          onMessage(message);
+          return;
+        }
+        const target = activeRef.current;
+        if (target && batchRef.current?.messages.some((known) => known.id === message.id))
+          changeConversation(target, (batch) => putNexusMessage(batch, message));
+        void loadLists(userId).catch(() => undefined);
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, () => {
-        const t = activeRef.current;
-        if (t) void refresh(userId, t);
-      })
-      .subscribe();
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "message_reactions" },
+        (event) => {
+          const target = activeRef.current;
+          if (!target) return;
+          const id = (event.old as { id?: string }).id;
+          const added = event.new as Partial<LocalReaction>;
+          changeConversation(target, (batch) => {
+            const reactions = batch.reactions.filter(
+              (reaction) =>
+                reaction.id !== id &&
+                !(
+                  reaction.message_id === added.message_id &&
+                  reaction.user_id === added.user_id &&
+                  reaction.emoji === added.emoji
+                ),
+            );
+            return {
+              ...batch,
+              reactions:
+                added.id && batch.messages.some((message) => message.id === added.message_id)
+                  ? [...reactions, added as LocalReaction]
+                  : reactions,
+            };
+          });
+        },
+      )
+      .subscribe((status) => {
+        if (status !== "SUBSCRIBED") {
+          interrupted = true;
+          return;
+        }
+        // Nobody repeats what was said while the connection was gone.
+        if (interrupted) void refresh(userId, activeRef.current).catch(() => undefined);
+        interrupted = false;
+      });
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [mode, userId, refresh]);
+  }, [
+    mode,
+    userId,
+    refresh,
+    flash,
+    isViewing,
+    loadLists,
+    loadConversation,
+    changeConversation,
+    changePreviews,
+    markConversationRead,
+    resolveCloudExtras,
+  ]);
+
+  // Phones stop everything in the background, so coming back fetches what was missed.
+  useEffect(() => {
+    if (mode !== "supabase" || !userId) return;
+    let hiddenAt = 0;
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        return;
+      }
+      const target = activeRef.current;
+      if (Date.now() - hiddenAt > AWAY_MS) void refresh(userId, target).catch(() => undefined);
+      else if (target && isViewing())
+        markConversationRead(userId, target, batchRef.current?.messages.at(-1)?.created_at);
+    };
+    const onOnline = () => void refresh(userId, activeRef.current).catch(() => undefined);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("online", onOnline);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("online", onOnline);
+    };
+  }, [mode, userId, refresh, isViewing, markConversationRead]);
 
   useEffect(() => {
     const refreshDraft = () => {
@@ -690,15 +970,17 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     ) : null;
 
   const sortedRooms = useMemo(() => {
-    if (!prefs) return rooms;
-    const fav = prefs.favoriteRoomIds;
-    return [...rooms].sort((a, b) => {
-      const af = fav.includes(a.id) ? 0 : 1;
-      const bf = fav.includes(b.id) ? 0 : 1;
-      if (af !== bf) return af - bf;
-      return a.name.localeCompare(b.name);
-    });
-  }, [rooms, prefs]);
+    const local = mode === "local" && userId ? loadChatStore(userId).messages : [];
+    return sortNexusRooms(rooms, prefs?.favoriteRoomIds ?? [], (id) =>
+      mode === "local"
+        ? local.filter((message) => message.room_id === id).at(-1)?.created_at
+        : previews[`room:${id}`]?.latest?.created_at,
+    );
+  }, [rooms, prefs, previews, mode, userId]);
+  const sortedDms = useMemo(
+    () => sortNexusDms(dms, (id) => previews[`dm:${id}`]?.latest?.created_at),
+    [dms, previews],
+  );
 
   const authorName = (message: LocalMessage) =>
     message.user_id === "system"
@@ -736,11 +1018,27 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const react = useCallback(
     (message: LocalMessage, emoji: string) => {
       if (!userId || !active) return;
+      const target = active;
+      changeConversation(target, (batch) => ({
+        ...batch,
+        reactions: toggleNexusReaction(batch.reactions, message.id, userId, emoji),
+      }));
       void reactToMessage(userId, message.id, emoji)
-        .then(() => refresh(userId, active))
-        .catch(() => flash("Reaktion nicht gespeichert."));
+        .catch(() => flash("Reaktion nicht gespeichert."))
+        .then(() => loadMessageReactions(userId, message.id))
+        .then((confirmed) => {
+          if (confirmed)
+            changeConversation(target, (batch) => ({
+              ...batch,
+              reactions: [
+                ...batch.reactions.filter((reaction) => reaction.message_id !== message.id),
+                ...confirmed,
+              ],
+            }));
+        })
+        .catch(() => undefined);
     },
-    [active, flash, refresh, userId],
+    [active, changeConversation, flash, userId],
   );
   const openImage = useCallback(
     (message: LocalMessage, url: string, name: string, origin: HTMLButtonElement) => {
@@ -815,6 +1113,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         return;
       }
       flash("Nachricht gelöscht.");
+      changeConversation(active, (batch) => dropNexusMessage(batch, message.id));
       await refresh(userId, active).catch(() => {
         if (ownerRef.current === userId && sameNexusConversation(activeRef.current, active))
           flash("Gelöscht. Die Ansicht konnte nicht aktualisiert werden.");
@@ -830,82 +1129,138 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     }
   };
 
-  const onSend = async (text?: string, attachment?: UploadedChatImage) => {
-    if (!userId || !active || sendingRef.current) return;
-    const content = (text ?? draft).trim();
-    if (!content && !attachment) return;
-    const target = active;
-    const submittedDraft = draft;
-    const submittedReply = replyTo;
-    sendingRef.current = true;
-    setSending(true);
-    try {
-      let posted: LocalMessage | null;
-      try {
-        posted = await postMessage(userId, {
-          roomId: target.kind === "room" ? target.id : null,
-          conversationId: target.kind === "dm" ? target.id : null,
-          content,
-          replyToId: submittedReply?.id ?? null,
-          attachment: attachment
-            ? {
-                path: attachment.path,
-                type: attachment.type,
-                name: attachment.name,
-                size: attachment.size,
-              }
-            : null,
-        });
-      } catch {
-        if (attachment) void removeChatImage(attachment.path);
-        flash("Nicht gesendet. Entwurf und Antwort bleiben erhalten.");
-        return;
-      }
-      if (!posted) {
-        if (attachment) void removeChatImage(attachment.path);
-        flash("Nicht gesendet. Entwurf und Antwort bleiben erhalten.");
-        return;
-      }
-      if (mode === "supabase" && target.kind === "dm") {
-        void notifyNexusMessage({ data: { messageId: posted.id } }).catch(() => undefined);
-      }
-      if (
-        text === undefined &&
-        activeRef.current?.kind === target.kind &&
-        activeRef.current.id === target.id &&
-        draftRef.current === submittedDraft
-      ) {
-        draftRef.current = "";
-        setDraft("");
-        saveDraft(userId, target.kind, target.id, "");
-      }
-      if (
-        activeRef.current?.kind === target.kind &&
-        activeRef.current.id === target.id &&
-        replyToRef.current?.id === submittedReply?.id
-      ) {
-        setReplyTo(null);
-      }
-      if (activeRef.current?.kind === target.kind && activeRef.current.id === target.id) {
+  const changeOutbox = useCallback(
+    (owner: string, change: (entries: NexusOutgoing[]) => NexusOutgoing[]) => {
+      outboxRef.current = change(outboxRef.current);
+      saveNexusOutbox(owner, outboxRef.current);
+      setOutbox(outboxRef.current);
+    },
+    [],
+  );
+
+  const sendQueue = useRef(Promise.resolve());
+  /** One after the other, so that quick messages keep their order. */
+  const deliver = useCallback(
+    (entry: NexusOutgoing) => {
+      const { owner, target, image } = entry;
+      const id = entry.message.id;
+      const setEntry = (change: Partial<NexusOutgoing>) =>
+        changeOutbox(owner, (entries) =>
+          entries.map((known) => (known.message.id === id ? { ...known, ...change } : known)),
+        );
+      setEntry({ status: "sending" });
+      sendQueue.current = sendQueue.current.then(async () => {
+        if (ownerRef.current !== owner) return;
+        let posted: LocalMessage | null = null;
+        let uploaded = image;
         try {
-          await refresh(userId, target);
+          if (image && !image.path) {
+            uploaded = { ...image, path: (await uploadChatImage(owner, target, image)).path };
+            setEntry({ image: uploaded });
+          }
+          posted = await postMessage(owner, {
+            id,
+            roomId: entry.message.room_id,
+            conversationId: entry.message.conversation_id,
+            content: entry.message.content,
+            replyToId: entry.message.reply_to_id,
+            attachment:
+              uploaded?.path !== undefined
+                ? {
+                    path: uploaded.path,
+                    type: uploaded.type,
+                    name: uploaded.name,
+                    size: uploaded.blob.size,
+                  }
+                : null,
+          });
         } catch {
-          flash("Nachricht gesendet, aber der Chat konnte nicht aktualisiert werden.");
+          posted = null;
         }
-      }
-    } finally {
-      sendingRef.current = false;
-      setSending(false);
+        if (!posted) {
+          setEntry({ status: "failed" });
+          return;
+        }
+        const sent = posted;
+        const cloud = (await detectChatMode()) === "supabase";
+        if (cloud && target.kind === "dm")
+          void notifyNexusMessage({ data: { messageId: sent.id } }).catch(() => undefined);
+        if (ownerRef.current !== owner) return;
+        if (image && sent.attachment_url) {
+          // The picture is on this device already; loading it again would only make it flicker.
+          signedAt.current.set(sent.attachment_url, Number.POSITIVE_INFINITY);
+          const path = sent.attachment_url;
+          setImageUrls((previous) => ({ ...previous, [path]: image.url }));
+        }
+        changeConversation(target, (batch) => putNexusMessage(batch, sent));
+        changePreviews(owner, (entries) => noteNexusMessage(entries, sent, true, true));
+        changeOutbox(owner, (entries) => entries.filter((known) => known.message.id !== id));
+        if (isViewing() && sameNexusConversation(target, activeRef.current))
+          markConversationRead(owner, target, sent.created_at);
+        if (!cloud) void loadLists(owner);
+      });
+    },
+    [changeConversation, changeOutbox, changePreviews, isViewing, loadLists, markConversationRead],
+  );
+
+  const send = (content: string, image?: NexusOutgoing["image"]) => {
+    if (!userId || !active) return false;
+    const length = [...content].length;
+    if (length > NEXUS_MESSAGE_LIMIT) {
+      flash(
+        `Zu lang: ${length.toLocaleString("de-DE")} von ${NEXUS_MESSAGE_LIMIT.toLocaleString("de-DE")} Zeichen.`,
+      );
+      return false;
     }
+    const entry = createNexusOutgoing(userId, active, content, replyTo?.id ?? null, image);
+    followsLatest.current = true;
+    setAwayFromLatest(false);
+    setUnreadMark(null);
+    setReplyTo(null);
+    changeOutbox(userId, (entries) => [...entries, entry]);
+    deliver(entry);
+    return true;
   };
 
+  const onSend = (text?: string) => {
+    const content = (text ?? draft).trim();
+    if (!content || !send(content) || text !== undefined || !userId || !active) return;
+    // The text is kept in the outbox until it is confirmed, so the field is free at once.
+    draftRef.current = "";
+    setDraft("");
+    saveDraft(userId, active.kind, active.id, "");
+  };
+
+  const discardOutgoing = useCallback(
+    (entry: NexusOutgoing) => {
+      changeOutbox(entry.owner, (entries) =>
+        entries.filter((known) => known.message.id !== entry.message.id),
+      );
+      if (entry.image?.path)
+        void discardUnsentImage(entry.message.id, entry.image.path).catch(() => undefined);
+    },
+    [changeOutbox],
+  );
+
+  useEffect(() => {
+    const onOnline = () =>
+      outboxRef.current.filter((entry) => entry.status === "failed").forEach(deliver);
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [deliver]);
+
   const onAttachImage = async (file: File) => {
-    if (!userId || !active || mode !== "supabase" || sendingRef.current || uploading) return;
+    if (!userId || !active || mode !== "supabase" || uploading) return;
+    const target = active;
     setUploading(true);
     try {
       const prepared = await prepareChatImage(file);
-      const uploaded = await uploadChatImage(userId, active, prepared);
-      await onSend(undefined, uploaded);
+      // Preparing a large photo takes a moment; it must not end up in another chat.
+      if (!sameNexusConversation(target, activeRef.current)) {
+        flash("Bild nicht gesendet, weil du den Chat gewechselt hast.");
+        return;
+      }
+      send("", { ...prepared, url: URL.createObjectURL(prepared.blob) });
     } catch (error) {
       flash(error instanceof Error ? error.message : "Das Bild konnte nicht gesendet werden.");
     } finally {
@@ -1106,7 +1461,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       (roomFilter !== "favorites" || prefs?.favoriteRoomIds.includes(room.id)) &&
       room.name.toLocaleLowerCase("de-DE").includes(roomQuery.toLocaleLowerCase("de-DE")),
   );
-  const visibleDms = dms.filter(
+  const visibleDms = sortedDms.filter(
     (dm) =>
       roomFilter !== "favorites" &&
       dm.other_name.toLocaleLowerCase("de-DE").includes(roomQuery.toLocaleLowerCase("de-DE")),
@@ -1131,6 +1486,39 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       </button>
     </form>
   );
+
+  const describeChat = (kind: "room" | "dm", id: string) => {
+    const summary =
+      mode === "local"
+        ? chatRowSummary(
+            userId
+              ? loadChatStore(userId).messages.filter(
+                  (message) => (kind === "room" ? message.room_id : message.conversation_id) === id,
+                )
+              : [],
+            userId ?? "",
+            prefs?.lastRead[`${kind}:${id}`],
+          )
+        : previews[`${kind}:${id}`];
+    const failed = !!summary && "error" in summary && summary.error;
+    const latest = summary?.latest;
+    return {
+      latest,
+      unread: summary?.unread,
+      text: latest
+        ? plainNexusText(latest.content).trim() || "Bild"
+        : !summary
+          ? "Vorschau wird geladen"
+          : failed
+            ? "Vorschau nicht verfügbar"
+            : "Noch keine Nachrichten",
+      unknown: !summary
+        ? ("loading" as const)
+        : summary.unread === null
+          ? ("failed" as const)
+          : undefined,
+    };
+  };
 
   const openRoom = (id: string) => {
     setActive({ kind: "room", id });
@@ -1258,34 +1646,21 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         {visibleRooms.map((r) => {
           const muted = !!prefs?.mutedRoomIds.includes(r.id);
           const fav = !!prefs?.favoriteRoomIds.includes(r.id);
-          const storeMsgs =
-            userId && mode === "local"
-              ? loadChatStore(userId).messages.filter((m) => m.room_id === r.id)
-              : [];
-          const summary =
-            mode === "local"
-              ? chatRowSummary(storeMsgs, userId ?? "", prefs?.lastRead[`room:${r.id}`])
-              : previews[r.id];
-          const unread = summary?.unread;
-          const unknownUnread = mode === "supabase" && (!summary || summary.unread === null);
-          const latest = summary?.latest;
-          const previewText = latest
-            ? latest.content.trim() || "Anhang"
-            : mode === "supabase" && (!summary || ("error" in summary && summary.error))
-              ? !summary
-                ? "Vorschau wird geladen"
-                : "Vorschau nicht verfügbar"
-              : "Noch keine Nachrichten · Raum öffnen";
+          const { latest, unread, text, unknown } = describeChat("room", r.id);
           return (
             <NexusInboxRow
               key={r.id}
               id={r.id}
               title={r.name}
-              preview={previewText}
-              sender={latest && latest.user_id === userId ? "Du" : names[latest?.user_id ?? ""]}
+              preview={text}
+              sender={
+                latest && latest.user_id === userId
+                  ? "Du"
+                  : names[latest?.user_id ?? ""]?.split(" ")[0]
+              }
               time={latest?.created_at}
-              unread={mobileListOpen || active?.id !== r.id ? unread : 0}
-              unknown={unknownUnread ? (summary ? "failed" : "loading") : undefined}
+              unread={unread}
+              unknown={unknown}
               favorite={fav}
               muted={muted}
               current={!miraOpen && active?.kind === "room" && active.id === r.id}
@@ -1299,7 +1674,15 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         {roomFilter !== "favorites" && (visibleDms.length > 0 || !roomQuery) && (
           <h2>Direktnachrichten</h2>
         )}
-        {dms.length === 0 && !roomQuery && roomFilter === "all" && (
+        {dmsFailed && !roomQuery && roomFilter !== "favorites" && userId && (
+          <p className="nx-none" role="alert">
+            Direktnachrichten konnten nicht geladen werden.
+            <button type="button" onClick={() => void loadLists(userId).catch(() => undefined)}>
+              Erneut versuchen
+            </button>
+          </p>
+        )}
+        {dmBatch?.owner === userId && dms.length === 0 && !roomQuery && roomFilter === "all" && (
           <p className="nx-none">
             Noch keine Direktnachrichten.
             <button type="button" onClick={() => setDmPickerOpen(true)}>
@@ -1308,41 +1691,17 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           </p>
         )}
         {visibleDms.map((d) => {
-          const dmMessages =
-            userId && mode === "local"
-              ? loadChatStore(userId).messages.filter((m) => m.conversation_id === d.id)
-              : [];
-          const summary =
-            mode === "local"
-              ? chatRowSummary(dmMessages, userId ?? "", prefs?.lastRead[`dm:${d.id}`])
-              : dmPreviews?.owner === userId
-                ? dmPreviews.entries[d.id]
-                : undefined;
-          const latest = summary?.latest;
-          const unread = summary?.unread;
-          const previewText = latest
-            ? latest.content.trim() || "Anhang"
-            : mode === "supabase" && (!summary || ("error" in summary && summary.error))
-              ? !summary
-                ? "Vorschau wird geladen"
-                : "Vorschau nicht verfügbar"
-              : "Noch keine Nachrichten";
+          const { latest, unread, text, unknown } = describeChat("dm", d.id);
           return (
             <NexusInboxRow
               key={d.id}
               id={d.other_id}
               title={d.other_name}
-              preview={previewText}
+              preview={text}
               sender={latest && latest.user_id === userId ? "Du" : undefined}
               time={latest?.created_at}
               unread={unread}
-              unknown={
-                mode === "supabase" && (!summary || unread === null)
-                  ? summary
-                    ? "failed"
-                    : "loading"
-                  : undefined
-              }
+              unknown={unknown}
               current={!miraOpen && active?.kind === "dm" && active.id === d.id}
               onOpen={() => {
                 setActive({ kind: "dm", id: d.id });
@@ -1503,7 +1862,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                 {pinned.map((p) => (
                   <button key={p.id} type="button" onClick={() => scrollToMessage(p.id)}>
                     <Pin aria-hidden="true" />
-                    <span>{p.content || p.attachment_name || "Anhang"}</span>
+                    <span>{plainNexusText(p.content) || p.attachment_name || "Anhang"}</span>
                   </button>
                 ))}
               </div>
@@ -1513,15 +1872,23 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               ref={messageListRef}
               className="sport-chat-message-list nx-thread"
               onScroll={(event) => {
-                const near = nexusNearLatest(event.currentTarget);
+                const { scrollTop } = event.currentTarget;
+                // Turning the device or opening the menu changes the height. Only scrolling up
+                // means that somebody wants to leave the end.
+                const wentUp = scrollTop < lastScrollTop.current - 1;
+                lastScrollTop.current = scrollTop;
+                const near =
+                  nexusNearLatest(event.currentTarget) || (followsLatest.current && !wentUp);
                 followsLatest.current = near;
                 setAwayFromLatest(!near);
+                // Older messages are ready before the finger reaches the top.
+                if (scrollTop < 600 && !near && !loadingOlder) void loadOlder();
               }}
               tabIndex={0}
               aria-label="Nachrichtenverlauf"
             >
               <div className="nx-thread-inner" data-room={active?.kind === "room" || undefined}>
-                {!messages.length && (
+                {!shown.length && (
                   <div className="nx-empty">
                     {active && !conversationReady && !conversationFailed ? (
                       <span className="nx-dots" aria-hidden="true">
@@ -1549,6 +1916,23 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                     )}
                   </div>
                 )}
+                {conversationReady && !conversationBatch?.complete && messages.length > 0 && (
+                  <div className="nx-older">
+                    {loadingOlder === "busy" ? (
+                      <span className="nx-dots" role="status" aria-label="Ältere Nachrichten laden">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                    ) : (
+                      <button type="button" onClick={() => void loadOlder()}>
+                        {loadingOlder === "failed"
+                          ? "Nicht geladen. Erneut versuchen"
+                          : "Ältere Nachrichten laden"}
+                      </button>
+                    )}
+                  </div>
+                )}
                 {days.map((day) => (
                   // One section per day, so a sticky date leaves together with its day.
                   <section key={day.key} aria-label={nexusDayLabel(day.at)}>
@@ -1556,31 +1940,42 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                       <span>{nexusDayName(day.at)}</span>
                     </p>
                     {day.bubbles.map(({ message: m, first, last }) => {
-                      const reply = m.reply_to_id
-                        ? messages.find((x) => x.id === m.reply_to_id)
-                        : null;
+                      const reply = m.reply_to_id ? messageById.get(m.reply_to_id) : null;
+                      const outgoing = pendingById.get(m.id);
                       return (
-                        <NexusMessageRow
-                          key={m.id}
-                          message={m}
-                          author={authorName(m)}
-                          own={m.user_id === userId}
-                          room={active?.kind === "room"}
-                          first={first}
-                          last={last}
-                          fresh={arrivals.current.fresh.has(m.id)}
-                          pinned={!!prefs?.pinnedMessageIds.includes(m.id)}
-                          menuOpen={menu?.message.id === m.id}
-                          reply={reply}
-                          replyAuthor={reply ? authorName(reply) : ""}
-                          imageUrl={m.attachment_url ? imageUrls[m.attachment_url] : undefined}
-                          reactions={reactionGroups.get(m.id) ?? NO_REACTIONS}
-                          onMenu={openMessageMenu}
-                          onReply={setReplyTo}
-                          onReact={react}
-                          onOpenMessage={openQuoted}
-                          onOpenImage={openImage}
-                        />
+                        <Fragment key={m.id}>
+                          {m.id === unreadId && (
+                            <p id="nx-unread" className="nx-unread">
+                              <span>{nexusUnreadLabel(unreadMark?.count ?? 1).long}</span>
+                            </p>
+                          )}
+                          <NexusMessageRow
+                            message={m}
+                            author={authorName(m)}
+                            own={m.user_id === userId}
+                            room={active?.kind === "room"}
+                            first={first || m.id === unreadId}
+                            last={last}
+                            fresh={arrivals.current.fresh.has(m.id)}
+                            pinned={!!prefs?.pinnedMessageIds.includes(m.id)}
+                            menuOpen={menu?.message.id === m.id}
+                            reply={reply}
+                            replyAuthor={reply ? authorName(reply) : ""}
+                            imageUrl={
+                              outgoing?.image?.url ??
+                              (m.attachment_url ? imageUrls[m.attachment_url] : undefined)
+                            }
+                            reactions={reactionGroups.get(m.id) ?? NO_REACTIONS}
+                            outgoing={outgoing}
+                            onMenu={openMessageMenu}
+                            onReply={setReplyTo}
+                            onReact={react}
+                            onOpenMessage={openQuoted}
+                            onOpenImage={openImage}
+                            onRetry={deliver}
+                            onDiscard={discardOutgoing}
+                          />
+                        </Fragment>
                       );
                     })}
                   </section>
@@ -1589,8 +1984,19 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             </div>
             <div className="nx-latest">
               {awayFromLatest && (
-                <button type="button" onClick={jumpToLatest} aria-label="Neueste Nachrichten">
+                <button
+                  type="button"
+                  onClick={jumpToLatest}
+                  aria-label={
+                    newBelow ? `Neueste Nachrichten, ${newBelow} neue` : "Neueste Nachrichten"
+                  }
+                >
                   <ChevronDown aria-hidden="true" />
+                  {newBelow > 0 && (
+                    <i key={newBelow} className="nx-badge" aria-hidden="true">
+                      {nexusUnreadLabel(newBelow).short}
+                    </i>
+                  )}
                 </button>
               )}
             </div>
@@ -1656,7 +2062,6 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               scope={scrollScope}
               active={!!active}
               draft={draft}
-              sending={sending}
               uploading={uploading}
               listening={listening}
               draftBusy={draftBusy}

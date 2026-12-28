@@ -88,14 +88,21 @@ test("mobile UI has no persistent capture launcher, swipe hint, edge preview or 
   assert.match(css, /--tw-translate-x: 0px !important/);
   assert.match(css, /--tw-translate-y: 0px !important/);
 });
-test("cloud room rows request an actual latest message and exact unread count, and are concurrency bounded", () => {
+test("the inbox asks once per kind of chat; single previews stay exact and bounded", () => {
   const backend = read("lib/chat-backend.ts");
+  const inbox = read("lib/nexus-inbox-cloud.ts");
   const ui = read("components/chat/LocalChatShell.tsx");
   assert.match(backend, /loadRoomPreview[\s\S]*?count: "exact", head: true/);
   assert.match(backend, /loadRoomPreview[\s\S]*?\.limit\(1\)/);
-  assert.match(ui, /Math.min\(4, rooms.length\)/);
+  assert.match(
+    inbox,
+    /latest:\$\{key\}\(content, created_at, user_id\), unread:\$\{key\}\(created_at\)/,
+  );
+  assert.match(inbox, /\.limit\(1, \{ referencedTable: "latest" \}\)/);
+  assert.match(inbox, /\.neq\("unread\.user_id" as never, userId as never\)/);
+  assert.match(inbox, /Math\.min\(4, chats\.length\)/);
+  assert.doesNotMatch(ui, /loadRoomPreview|loadDmPreview/);
   assert.match(ui, /viewingConversation[\s\S]*?if \(viewingConversation\)/);
-  assert.match(ui, /unknownUnread/);
   assert.match(ui, /if \(!available\)/);
 });
 test("training focus is reversible and does not remove pause, correction or save logic", () => {
@@ -125,7 +132,7 @@ test("Nexus keeps quick answers and message tools secondary and never invents a 
   assert.match(row, /onContextMenu/);
   assert.doesNotMatch(row, /MoreVertical|<details/);
   assert.doesNotMatch(ui, /workoutShareTemplate\(todayReps \|\|/);
-  assert.match(ui, /disabled=\{todayReps <= 0 \|\| sending\}/);
+  assert.match(ui, /disabled=\{todayReps <= 0\}/);
   const home = readFileSync(
     new URL("../src/routes/_authenticated/index.tsx", import.meta.url),
     "utf8",

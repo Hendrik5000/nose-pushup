@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/context-menu";
 import { nexusHue } from "@/lib/nexus-bubbles";
 import { nexusDayKey, nexusDayName } from "@/lib/nexus-conversation-view";
+import { nexusUnreadLabel } from "@/lib/nexus-inbox";
 
 function when(value: string) {
   return nexusDayKey(value) === nexusDayKey(new Date().toISOString())
@@ -98,9 +99,9 @@ export function NexusInboxRow({
                 className="nx-badge"
                 data-muted={muted || undefined}
                 role="img"
-                aria-label={`${unread} ungelesene Nachrichten`}
+                aria-label={nexusUnreadLabel(unread).long}
               >
-                {unread > 99 ? "99+" : unread}
+                {nexusUnreadLabel(unread).short}
               </i>
             )
           )}

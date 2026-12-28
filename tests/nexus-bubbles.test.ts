@@ -5,6 +5,7 @@ import {
   groupNexusReactions,
   isNexusEmojiOnly,
   nexusHue,
+  toggleNexusReaction,
   trackNexusArrivals,
   type NexusArrivals,
 } from "../src/lib/nexus-bubbles.ts";
@@ -50,12 +51,17 @@ test("a new day starts a new block and a new section, even one minute later", ()
   assert.deepEqual(groupNexusDays([]), []);
 });
 
-test("the day label says today and yesterday, otherwise the date", () => {
+test("the day label says today, yesterday or the weekday, otherwise the date", () => {
   const now = new Date(2026, 11, 27, 0, 5);
   assert.equal(nexusDayName(at(27, 0, 1), { now }), "Heute");
   assert.equal(nexusDayName(at(26, 23, 50), { now }), "Gestern");
-  assert.match(nexusDayName(at(25, 12), { now }), /25\.12\.2026/);
-  assert.equal(nexusDayName(at(25, 12), { now, short: true }), "25.12.26");
+  assert.equal(nexusDayName(at(25, 12), { now }), "Freitag");
+  assert.equal(nexusDayName(at(21, 12), { now, short: true }), "Montag");
+  // A week ago the weekday would be ambiguous.
+  assert.match(nexusDayName(at(20, 12), { now }), /20\.12\.2026/);
+  assert.equal(nexusDayName(at(20, 12), { now, short: true }), "20.12.26");
+  // A clock that runs ahead must not turn into a weekday of the past.
+  assert.equal(nexusDayName(at(29, 12), { now, short: true }), "29.12.26");
   assert.equal(nexusDayName("kaputt", { now, short: true }), "Datum unbekannt");
 });
 
@@ -112,4 +118,12 @@ test("the colour of a person is steady and inside the colour circle", () => {
     assert.ok(nexusHue(id) >= 0 && nexusHue(id) <= 360);
   }
   assert.ok(new Set(ids.map((id) => Math.round(nexusHue(id) / 30))).size >= 10);
+});
+
+test("a tap adds the own reaction once and takes only the own one back", () => {
+  const others = [{ id: "1", message_id: "m", user_id: "mia", emoji: "👍" }];
+  const added = toggleNexusReaction(others, "m", "me", "👍");
+  assert.equal(added.length, 2);
+  assert.deepEqual(toggleNexusReaction(added, "m", "me", "👍"), others);
+  assert.equal(toggleNexusReaction(added, "m", "me", "❤️").length, 3);
 });

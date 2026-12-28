@@ -557,6 +557,14 @@ Keine DB-/SQL-/DDL-/Migrations-/Schema-/RLS-/Seed-Änderung, keine SQL-Ausführu
 
 Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5bc8329013c19507e67434320e68c2148`; Dokumentations-Commit für CI-Status `3100f2d80195681eebf468d9cc268a887f1a8256`. Draft-PR #196: https://github.com/Hendrik5000/nose-pushup/pull/196.
 
+## 2026-12-28 · Mira mit langen Unterhaltungen · Claude Code
+
+- [x] **Lange Chats:** Ab etwa 12.000 Zeichen Verlauf lehnte der Server jede weitere Frage ab. Jetzt geht die neue Frage immer ganz mit, ältere Nachrichten so weit sie passen (`fitMiraHistory`). Notizen, App-Daten und Webtreffer teilen sich den Platz, statt hinten still abgeschnitten zu werden.
+- [x] **Nichts geht verloren:** Frage und Antwort bleiben erhalten, wenn man während der Antwort den Chat wechselt oder Mira verlässt; vorher war beides weg und Senden blieb gesperrt. Ein Chat behält bis zu 400 Nachrichten statt der letzten 60. Fehlt eine Antwort, steht dort „Erneut fragen“.
+- [x] **Bedienung:** Antwort stoppen, zum Ende springen, deutsche Fehlertexte bei Offline, Serverfehler und abgelaufener Anmeldung. Die neue Frage liegt nicht mehr über altem Text.
+- [x] **Tippen:** Jeder Tastendruck zeichnete den ganzen Chat neu und ließ den Browser die Gestaltung der ganzen Seite neu berechnen. Gemessen im Produktions-Build mit 60 Nachrichten, Rechner vierfach gebremst: vorher rund 470 ms je Zeichen, jetzt 16 ms.
+- [ ] **Offen:** Die Grenze von 12.000 Zeichen je Anfrage auf dem Server bleibt. Mira öffnet weiterhin mit einem neuen Chat, außer eine Antwort läuft noch. Echter KI-Anbieter, echtes Handy und Live-Veröffentlichung nicht geprüft.
+
 ## Nachtrag 2026-11-18 – Alo Modern in main gemergt
 
 - PR [#197](https://github.com/Hendrik5000/nose-pushup/pull/197) wurde am 18.11.2026 um 16:50 UTC in `main` gemergt; Merge-Commit `1feffca6a1dbf2ceafe6b15a62cb5a5891ab249c`.
@@ -666,6 +674,16 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Beim manuellen Speichern in Alo Health wurden nicht ausgefüllte Felder zuvor als `0` bzw. `null` in den Tagesdatensatz geschrieben. Dadurch konnten vorhandene Schritte, Kalorien, Schlaf- oder Gewichtswerte desselben Tages unbeabsichtigt überschrieben werden.
 - Der Folgepatch liest nun den vorhandenen Tagesdatensatz und führt nur explizit eingegebene Werte zusammen; leere Felder bleiben erhalten. Profilgewicht wird nur aktualisiert, wenn tatsächlich ein neuer Gewichtswert eingegeben wurde. Ungültige Zahlen erhalten eine konkrete Eingabemeldung.
 - Neue Unit-/Integrationsabdeckung: `src/lib/health-entry.ts`, `tests/health-entry-merge.test.ts`; Health-Teileinträge bewahren bestehende Werte bei leeren Feldern. PR #199 aktueller Head `bd6bfb4a71290854819b54f54ac3522f5ea6163e` bestand den manuellen PR-CI-Lauf `44382651985` vollständig (Lint, Regressionstests, TypeScript und Build).\n
+
+## 2026-12-28 · Nexus mit echten Unterhaltungen · Claude Code
+
+- [x] **Laden:** Die Chatliste kommt mit einer Anfrage je Art (Räume, Direktnachrichten), egal wie viele Chats es sind; für nie geöffnete Chats kommt höchstens eine weitere dazu. Im Testkonto mit sieben Chats sinken die Anfragen beim Öffnen von 75 auf 18 und beim Antippen eines Raums von 42 auf 5. Neue Nachrichten ändern nur ihre Zeile, statt alles neu zu laden. Bilder behalten ihre Adresse 45 Minuten und laden nicht bei jeder Nachricht neu.
+- [x] **Senden:** Eine Nachricht erscheint sofort. Ist sie nicht angekommen, steht „Nicht gesendet“ mit „Erneut senden“ und „Verwerfen“ daran. Text übersteht dabei auch ein Neuladen. Die ID entsteht vor dem Senden, deshalb kann eine verlorene Antwort keine doppelte Nachricht erzeugen.
+- [x] **Lesen:** Der Chat öffnet an der ersten ungelesenen Nachricht mit Trennlinie, ältere Nachrichten laden beim Hochscrollen nach (vorher endete jeder Chat nach 200), der Pfeilknopf zählt neue Nachrichten. Links sind anklickbar, `*fett*` und `` `Code` `` werden dargestellt.
+- [x] **Liste:** Sortiert nach letzter Nachricht (Favoriten zuerst), mit Absender und Uhrzeit. Direktnachrichten zählen jetzt auch auf der Startseite mit.
+- [x] **Verbindung:** Ein Verbindungsabbruch schaltet nicht mehr auf reine Gerätechats um; dort wären Nachrichten gelandet, die niemand sonst sieht. Nach einer Pause oder einem Abbruch holt Nexus Verpasstes nach.
+- [x] **Browser-Tests:** `tests/browser/nexus.spec.ts` prüft Anfragen, Senden, Abbruch, Wiederholung, Ungelesen-Marke, ältere Nachrichten, Fenstergröße und Lesbarkeit bei 320, 390 und 1280 px. `tests/browser/realtime.ts` spielt die Live-Verbindung nach; damit sind auch eintreffende, geänderte und gelöschte Nachrichten sowie das Nachholen nach einem Abbruch geprüft.
+- [ ] **Offen:** Zwei echte Geräte, echte Verbindungsabbrüche und Live-Veröffentlichung nicht geprüft. Der Lesestand liegt weiter nur auf dem Gerät; Lesebestätigungen und ein gemeinsamer Stand über Geräte hinweg brauchen eine Datenbankänderung. Nicht gesendete Bilder gehen beim Neuladen verloren.
 
 ## Sicherheits- und Merge-Nachtrag 2026-11-18
 - PR #198 ist in `main` integriert: Merge-Commit `fcb77742ff6ab1bf25c52ac6e885f8a2ebb9c247`; aktueller `main`-Head wurde damit verifiziert. Der Merge enthält PR-Head `ab574e...`, nicht die späteren Follow-up-Commits.

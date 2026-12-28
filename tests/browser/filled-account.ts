@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import { xpToLevel } from "../../src/lib/level";
+import { answerStorage, chatFunctions, chatTables } from "./filled-chat";
 
 type Row = Record<string, unknown>;
 
@@ -147,6 +148,7 @@ export function filledAccount(): Record<string, Row[]> {
   const plan = id(7, 1);
   const monday = (new Date().getDay() + 6) % 7;
   return {
+    ...chatTables({ id: me, name: "Alex" }, people),
     exercises: seeded("exercises"),
     achievements: seeded("achievements"),
     programs: seeded("programs"),
@@ -328,6 +330,7 @@ export function filledAccount(): Record<string, Row[]> {
 }
 
 const functions: Record<string, (tables: Record<string, Row[]>, input: Row) => unknown> = {
+  ...chatFunctions(people),
   has_global_role: () => false,
   get_friend_public_profiles: ({ profiles }, { p_user_ids }) =>
     profiles.filter((entry) => (p_user_ids as string[]).includes(String(entry.id))),
@@ -409,6 +412,47 @@ function matches(row: Row, column: string, condition: string): boolean {
 }
 
 /** Answers reads and writes like the real backend would, for the few forms the app uses. */
+function inOrder(rows: Row[], order: string | null): Row[] {
+  for (const part of (order ?? "").split(",").filter(Boolean).reverse()) {
+    const [column, direction] = part.split(".");
+    const turn = direction === "desc" ? -1 : 1;
+    rows = [...rows].sort((a, b) => {
+      const [first, second] = [a[column], b[column]];
+      if (typeof first === "number" && typeof second === "number") return (first - second) * turn;
+      return String(first).localeCompare(String(second)) * turn;
+    });
+  }
+  return rows;
+}
+
+type Embed = { alias: string; table: string; column: string };
+
+/** Related rows in `select`, for example `latest:messages!messages_room_id_fkey(content)`. */
+const readEmbeds = (params: URLSearchParams): Embed[] =>
+  [...(params.get("select") ?? "").matchAll(/(\w+):(\w+)!\2_(\w+)_fkey\(/g)].map(
+    ([, alias, table, column]) => ({ alias, table, column }),
+  );
+
+function embedded(
+  row: Row,
+  tables: Record<string, Row[]>,
+  { alias, table, column }: Embed,
+  params: URLSearchParams,
+): Row[] {
+  const own = [...params].flatMap(([key, value]) =>
+    key.startsWith(`${alias}.`) ? [[key.slice(alias.length + 1), value]] : [],
+  );
+  const rows = (tables[table] ?? []).filter(
+    (child) =>
+      child[column] === row.id &&
+      own.every(([key, value]) => ["order", "limit"].includes(key) || matches(child, key, value)),
+  );
+  return inOrder(rows, params.get(`${alias}.order`)).slice(
+    0,
+    Number(params.get(`${alias}.limit`) ?? Infinity),
+  );
+}
+
 function answer(route: Route, tables: Record<string, Row[]>, headers: Record<string, string>) {
   const request = route.request();
   const url = new URL(request.url());
@@ -421,10 +465,14 @@ function answer(route: Route, tables: Record<string, Row[]>, headers: Record<str
     });
   }
   const table = (tables[name] ??= []);
+  const embeds = readEmbeds(url.searchParams);
   const reserved = new Set(["select", "order", "limit", "offset", "on_conflict", "columns", "or"]);
   let rows = table.filter((row) =>
     [...url.searchParams].every(
-      ([column, condition]) => reserved.has(column) || matches(row, column, condition),
+      ([column, condition]) =>
+        reserved.has(column) ||
+        embeds.some(({ alias }) => column.startsWith(`${alias}.`)) ||
+        matches(row, column, condition),
     ),
   );
   const either = url.searchParams.get("or");
@@ -439,6 +487,16 @@ function answer(route: Route, tables: Record<string, Row[]>, headers: Record<str
   }
   if (request.method() === "POST") {
     const body = request.postDataJSON() as Row | Row[];
+    const known = new Set(table.map((row) => row.id));
+    if (
+      [body].flat().some((row) => row.id && known.has(row.id)) &&
+      !url.searchParams.has("on_conflict")
+    )
+      return route.fulfill({
+        status: 409,
+        json: { code: "23505", message: "duplicate key value violates unique constraint" },
+        headers,
+      });
     rows = [body].flat().map((row) => ({ id: crypto.randomUUID(), created_at: ago(0), ...row }));
     table.push(...rows);
   } else if (request.method() === "PATCH") {
@@ -446,19 +504,16 @@ function answer(route: Route, tables: Record<string, Row[]>, headers: Record<str
   } else if (request.method() === "DELETE") {
     tables[name] = table.filter((row) => !rows.includes(row));
   }
-  for (const part of (url.searchParams.get("order") ?? "").split(",").filter(Boolean).reverse()) {
-    const [column, direction] = part.split(".");
-    const turn = direction === "desc" ? -1 : 1;
-    rows = [...rows].sort((a, b) => {
-      const [first, second] = [a[column], b[column]];
-      if (typeof first === "number" && typeof second === "number") return (first - second) * turn;
-      return String(first).localeCompare(String(second)) * turn;
-    });
-  }
+  rows = inOrder(rows, url.searchParams.get("order"));
   const total = rows.length;
   const start = Number(url.searchParams.get("offset") ?? 0);
   const limit = Number(url.searchParams.get("limit") ?? Infinity);
-  rows = rows.slice(start, start + limit);
+  rows = rows.slice(start, start + limit).map((row) => ({
+    ...row,
+    ...Object.fromEntries(
+      embeds.map((embed) => [embed.alias, embedded(row, tables, embed, url.searchParams)]),
+    ),
+  }));
   const single = (request.headers().accept ?? "").includes("vnd.pgrst.object");
   if (single && !rows.length)
     return route.fulfill({
@@ -475,13 +530,13 @@ function answer(route: Route, tables: Record<string, Row[]>, headers: Record<str
 /** Gives the signed-in test account a full backend. Later routes win over the empty one. */
 export async function fillAccount(page: Page) {
   const tables = filledAccount();
-  await page.route("**/rest/v1/**", (route) =>
-    answer(route, tables, {
-      "access-control-allow-origin": "*",
-      "access-control-allow-headers": "*",
-      "access-control-allow-methods": "*",
-      "access-control-expose-headers": "content-range",
-    }),
-  );
+  const headers = {
+    "access-control-allow-origin": "*",
+    "access-control-allow-headers": "*",
+    "access-control-allow-methods": "*",
+    "access-control-expose-headers": "content-range",
+  };
+  await page.route("**/rest/v1/**", (route) => answer(route, tables, headers));
+  await page.route("**/storage/v1/**", (route) => answerStorage(route, headers));
   return tables;
 }
