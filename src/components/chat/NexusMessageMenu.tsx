@@ -27,6 +27,7 @@ type Props = Readonly<{
   onPin: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  onRoomTask?: () => void;
 }>;
 
 const MARGIN = 12;
@@ -51,6 +52,7 @@ export function NexusMessageMenu({
   onPin,
   onEdit,
   onDelete,
+  onRoomTask,
 }: Props) {
   // The dialog mounts its portal one pass later, so the element is state, not a ref.
   const [panel, setPanel] = useState<HTMLDivElement | null>(null);
@@ -144,6 +146,11 @@ export function NexusMessageMenu({
               {pinned ? "Lösen" : "Anheften"}
               {pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
             </button>
+            {onRoomTask && (
+              <button type="button" onClick={act(onRoomTask)}>
+                Als Raumaufgabe vorschlagen
+              </button>
+            )}
             {favoriteReady && (
               <NexusFavoriteButton userId={userId} message={message} onClose={onClose} />
             )}

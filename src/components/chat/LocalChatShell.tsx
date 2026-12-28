@@ -1,3 +1,4 @@
+import { roomTaskProposalId, taskProposalBody } from "@/lib/nexus-room-planning";
 import { chatRowSummary } from "@/lib/alo-ui";
 import { RoomTools } from "@/components/alo/RoomTools";
 import { ALO_REMOTE_EVENT, cloudEnabled, getAloOwnerEpoch } from "@/lib/alo-store";
@@ -1102,6 +1103,88 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     }
   };
 
+  const roomTaskBusy = useRef(false);
+  const proposeRoomTask = async (message: LocalMessage) => {
+    if (
+      !active ||
+      active.kind !== "room" ||
+      mode !== "supabase" ||
+      !userId ||
+      message.room_id !== active.id ||
+      message.conversation_id ||
+      !conversationReady ||
+      roomTaskBusy.current
+    )
+      return;
+    const target = active;
+    const epoch = getAloOwnerEpoch();
+    const current = () => {
+      const batch = batchRef.current;
+      return (
+        ownerRef.current === userId &&
+        getAloOwnerEpoch() === epoch &&
+        sameNexusConversation(activeRef.current, target) &&
+        !!batch &&
+        batch.owner === userId &&
+        sameNexusConversation(batch.target, target) &&
+        batch.messages.some(
+          (m) =>
+            m.id === message.id &&
+            m.room_id === target.id &&
+            !m.conversation_id &&
+            m.content === message.content,
+        )
+      );
+    };
+    const body = taskProposalBody(message.content, message.id);
+    if (!body || !current()) return;
+    if (
+      !window.confirm(
+        `Als Aufgabe im öffentlichen Nexus-Raum „${headerTitle}“ vorschlagen? Alle angemeldeten Nexus-Nutzer können die Kopie sehen und selbst übernehmen. Keine automatische Zuteilung. Die Kopie bleibt unabhängig vom Original bestehen.\n\n${message.content}`,
+      )
+    )
+      return;
+    if (!current()) return;
+    roomTaskBusy.current = true;
+    try {
+      const id = await roomTaskProposalId(target.id, userId, message.id);
+      if (!current()) return;
+      const { error } = await supabase.from("alo_room_tools" as never).insert({
+        id,
+        room_id: target.id,
+        user_id: userId,
+        kind: "info",
+        body,
+        created_at: new Date().toISOString(),
+      } as never);
+      if (!current()) return;
+      if (error) {
+        const { data: saved, error: readError } = await supabase
+          .from("alo_room_tools" as never)
+          .select("id,room_id,user_id,kind,body")
+          .eq("id", id)
+          .eq("room_id", target.id)
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (!current()) return;
+        const row = saved as unknown as { body?: Record<string, unknown> } | null;
+        if (
+          readError ||
+          row?.body?.taskProposal !== true ||
+          row?.body?.sourceMessageId !== message.id
+        )
+          throw Error("Aufgabe nicht gespeichert.");
+        flash("Dieser Aufgabenvorschlag ist schon in den Raumdetails vorhanden.");
+      } else {
+        flash("Aufgabe in Raumdetails vorgeschlagen.");
+      }
+    } catch {
+      if (current()) flash("Aufgabenvorschlag nicht bestätigt.");
+    } finally {
+      roomTaskBusy.current = false;
+    }
+  };
+
   const changeDraft = (value: string) => {
     draftRef.current = value;
     setDraft(value);
@@ -2140,6 +2223,15 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           onReact={(emoji) => react(menu.message, emoji)}
           onReply={() => setReplyTo(menu.message)}
           onCopy={() => void copyMessage(menu.message)}
+          onRoomTask={
+            mode === "supabase" &&
+            active?.kind === "room" &&
+            menu.message.room_id === active.id &&
+            !menu.message.conversation_id &&
+            !!menu.message.content.trim()
+              ? () => void proposeRoomTask(menu.message)
+              : undefined
+          }
           onPin={() => setPrefs(togglePinMessage(userId, menu.message.id))}
           onEdit={() => {
             if (active) setEditing({ message: menu.message, owner: userId, target: active });

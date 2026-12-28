@@ -1,3 +1,13 @@
+import { ALO_GAMES } from "@/lib/games-catalog";
+import { Link } from "@tanstack/react-router";
+import {
+  ROOM_PLAN_KINDS,
+  roomPlanBody,
+  readRoomPlan,
+  roomPersonalTask,
+  sortedRoomPlans,
+  type RoomPlanKind,
+} from "@/lib/nexus-room-planning";
 import { RoomVoiceRecorder } from "@/components/alo/RoomVoiceRecorder";
 import { roomPollResults, validRoomPollOptions } from "@/lib/nexus-room-poll";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
@@ -6,7 +16,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { readAttachment } from "@/lib/alo-attachments";
 import { useCallback, useEffect, useState, useRef, useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { fileToData, putAlo, type AloBody } from "@/lib/alo-store";
+import { fileToData, putAlo, readRecords, type AloBody } from "@/lib/alo-store";
 import type { ChatMode } from "@/lib/chat-backend";
 type Tool = {
   id: string;
@@ -51,6 +61,9 @@ function AccountRoomTools({
   const [text, setText] = useState("");
   const [options, setOptions] = useState("");
   const [starts, setStarts] = useState("");
+  const [planKind, setPlanKind] = useState<RoomPlanKind>("event");
+  const [gameId, setGameId] = useState("");
+  const [upcoming, setUpcoming] = useState(true);
   const [file, setFile] = useState<{ name: string; type: string; data: string } | null>(null);
   const [status, setStatus] = useState("");
   const [available, setAvailable] = useState(false);
@@ -125,7 +138,12 @@ function AccountRoomTools({
     };
   }, [load]);
   useEffect(() => {
-    if (!open || section !== "poll" || mode !== "supabase") return;
+    if (
+      !open ||
+      (section !== "poll" && section !== "event" && section !== "info") ||
+      mode !== "supabase"
+    )
+      return;
     const refresh = () => {
       if (!busyRef.current && document.visibilityState === "visible")
         void load().catch(() => setVotesReady(false));
@@ -157,18 +175,20 @@ function AccountRoomTools({
       setStatus("Bitte zuerst eine Datei auswählen.");
       return;
     }
-    if (kind === "event" && (!starts || !Number.isFinite(new Date(starts).getTime()))) {
-      setStatus("Bitte einen gültigen Termin angeben.");
+    const plan = kind === "event" ? roomPlanBody(planKind, starts, gameId) : null;
+    if (kind === "event" && !plan) {
+      setStatus("Bitte einen gültigen Termin und bei Spieleabend ein Spiel auswählen.");
       return;
     }
     const body: AloBody = {
       title: title.trim(),
       text: text.trim(),
       ...(kind === "poll" ? { options: choices } : {}),
-      ...(kind === "event" ? { starts: new Date(starts).toISOString() } : {}),
+      ...(plan ?? {}),
       ...(kind === "file" ? { attachment: file } : {}),
     };
-    const preview = `${title.trim()}\n${text.trim()}${kind === "poll" ? `\nAntworten: ${choices.join(" / ")}` : ""}${kind === "event" ? `\nTermin: ${new Date(starts).toLocaleString("de-DE")}` : ""}${file && kind === "file" ? `\nDatei: ${file.name}` : ""}`;
+    const planInfo = plan ? readRoomPlan(plan) : null;
+    const preview = `${title.trim()}\n${text.trim()}${kind === "poll" ? `\nAntworten: ${choices.join(" / ")}` : ""}${kind === "event" ? `\n${ROOM_PLAN_KINDS.find((entry) => entry.id === planKind)?.label}: ${new Date(starts).toLocaleString("de-DE")}${planInfo?.game ? ` · ${planInfo.game.title}` : ""}` : ""}${file && kind === "file" ? `\nDatei: ${file.name}` : ""}`;
     if (
       !window.confirm(
         `In „${roomName}“ speichern?\n${mode === "supabase" ? "Für alle angemeldeten Nutzer dieses Nexus-Raums sichtbar (keine privaten Räume)." : "Nur auf diesem Gerät, nicht mit anderen Personen geteilt."}\n\n${preview}`,
@@ -197,6 +217,8 @@ function AccountRoomTools({
       setText("");
       setOptions("");
       setStarts("");
+      setPlanKind("event");
+      setGameId("");
       setFile(null);
       setStatus(
         mode === "local"
@@ -380,15 +402,52 @@ function AccountRoomTools({
                       />
                     )}
                     {kind === "event" && (
-                      <label>
-                        Termin (Gerätezeitzone)
-                        <input
-                          aria-label="Raumtermin Beginn"
-                          type="datetime-local"
-                          value={starts}
-                          onChange={(e) => setStarts(e.target.value)}
-                        />
-                      </label>
+                      <>
+                        <label>
+                          Art
+                          <select
+                            aria-label="Terminart"
+                            value={planKind}
+                            onChange={(e) => setPlanKind(e.target.value as RoomPlanKind)}
+                          >
+                            {ROOM_PLAN_KINDS.map((entry) => (
+                              <option key={entry.id} value={entry.id}>
+                                {entry.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        {planKind === "game" && (
+                          <label>
+                            Spiel
+                            <select
+                              aria-label="Spiel für Spieleabend"
+                              value={gameId}
+                              onChange={(e) => setGameId(e.target.value)}
+                            >
+                              <option value="">Spiel auswählen</option>
+                              {ALO_GAMES.map((entry) => (
+                                <option key={entry.game} value={entry.game}>
+                                  {entry.title}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
+                        <label>
+                          Termin (Gerätezeitzone)
+                          <input
+                            aria-label="Raumtermin Beginn"
+                            type="datetime-local"
+                            value={starts}
+                            onChange={(e) => setStarts(e.target.value)}
+                          />
+                        </label>
+                        <p className="text-xs text-muted-foreground">
+                          Gemeinsamer Raumtermin; Spielstart oder Training wird nicht automatisch
+                          gebucht.
+                        </p>
+                      </>
                     )}
                     {kind === "file" && (
                       <>
@@ -457,137 +516,195 @@ function AccountRoomTools({
                   .map(([type, label]) => (
                     <section key={type} className="space-y-2">
                       <h3 className="font-semibold">{label}</h3>
-                      {items
-                        .filter((t) => t.kind === type)
-                        .map((tool) => {
-                          const a = readAttachment(tool.body.attachment);
-                          return (
-                            <article className="alo-card space-y-2" key={tool.id}>
-                              <h4 className="font-semibold">{String(tool.body.title)}</h4>
-                              <p className="whitespace-pre-wrap break-words">
-                                {String(tool.body.text ?? "")}
-                              </p>
-                              {tool.kind === "poll" &&
-                                (() => {
-                                  const choices = validRoomPollOptions(tool.body.options);
-                                  if (!choices)
-                                    return (
-                                      <p role="status" className="text-xs text-muted-foreground">
-                                        Ungültige Antwortmöglichkeiten. Abstimmung nicht verfügbar.
-                                      </p>
-                                    );
-                                  const result = roomPollResults(
-                                    tool.id,
-                                    choices,
-                                    votesReady ? votes : null,
-                                    userId,
-                                  );
+                      {type === "event" && (
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={upcoming}
+                            onChange={(e) => setUpcoming(e.target.checked)}
+                          />{" "}
+                          Nur kommende Termine
+                        </label>
+                      )}
+                      {(type === "event"
+                        ? sortedRoomPlans(items, roomId, upcoming, Date.now())
+                        : items.filter((t) => t.kind === type && t.room_id === roomId)
+                      ).map((tool) => {
+                        const a = readAttachment(tool.body.attachment);
+                        return (
+                          <article className="alo-card space-y-2" key={tool.id}>
+                            <h4 className="font-semibold">{String(tool.body.title)}</h4>
+                            <p className="whitespace-pre-wrap break-words">
+                              {String(tool.body.text ?? "")}
+                            </p>
+                            {tool.kind === "poll" &&
+                              (() => {
+                                const choices = validRoomPollOptions(tool.body.options);
+                                if (!choices)
                                   return (
-                                    <div className="space-y-2">
-                                      <p
-                                        className="text-xs text-muted-foreground"
-                                        aria-live="polite"
-                                      >
-                                        {result
-                                          ? `${result.total} geladene gültige Stimme(n)${result.invalid ? " · Ungültige Stimmen wurden nicht gezählt" : ""}`
-                                          : "Aktuelle Stimmen nicht verfügbar."}
-                                      </p>
-                                      {choices.map((option, i) => (
-                                        <div
-                                          key={i}
-                                          className="rounded-xl border border-border p-2"
-                                        >
-                                          <button
-                                            type="button"
-                                            className="alo-btn block w-full text-left"
-                                            aria-pressed={result?.mine === i}
-                                            disabled={busy || !available || !votesReady}
-                                            onClick={() => void vote(tool, i)}
-                                          >
-                                            {option}
-                                            {result?.mine === i ? " · Deine Wahl" : ""}
-                                          </button>
-                                          {result && (
-                                            <div className="mt-1 px-2">
-                                              <span className="text-xs text-muted-foreground">
-                                                {result.options[i].count} Stimmen ·{" "}
-                                                {result.options[i].percent}%
-                                              </span>
-                                              <progress
-                                                className="h-2 w-full"
-                                                aria-label={`Stimmenanteil ${option}`}
-                                                value={result.options[i].count}
-                                                max={Math.max(1, result.total)}
-                                              />
-                                            </div>
-                                          )}
-                                        </div>
-                                      ))}
-                                    </div>
+                                    <p role="status" className="text-xs text-muted-foreground">
+                                      Ungültige Antwortmöglichkeiten. Abstimmung nicht verfügbar.
+                                    </p>
                                   );
-                                })()}
-                              {tool.kind === "event" && (
-                                <>
-                                  <p>
-                                    {new Date(String(tool.body.starts)).toLocaleString("de-DE")}
+                                const result = roomPollResults(
+                                  tool.id,
+                                  choices,
+                                  votesReady ? votes : null,
+                                  userId,
+                                );
+                                return (
+                                  <div className="space-y-2">
+                                    <p className="text-xs text-muted-foreground" aria-live="polite">
+                                      {result
+                                        ? `${result.total} geladene gültige Stimme(n)${result.invalid ? " · Ungültige Stimmen wurden nicht gezählt" : ""}`
+                                        : "Aktuelle Stimmen nicht verfügbar."}
+                                    </p>
+                                    {choices.map((option, i) => (
+                                      <div key={i} className="rounded-xl border border-border p-2">
+                                        <button
+                                          type="button"
+                                          className="alo-btn block w-full text-left"
+                                          aria-pressed={result?.mine === i}
+                                          disabled={busy || !available || !votesReady}
+                                          onClick={() => void vote(tool, i)}
+                                        >
+                                          {option}
+                                          {result?.mine === i ? " · Deine Wahl" : ""}
+                                        </button>
+                                        {result && (
+                                          <div className="mt-1 px-2">
+                                            <span className="text-xs text-muted-foreground">
+                                              {result.options[i].count} Stimmen ·{" "}
+                                              {result.options[i].percent}%
+                                            </span>
+                                            <progress
+                                              className="h-2 w-full"
+                                              aria-label={`Stimmenanteil ${option}`}
+                                              value={result.options[i].count}
+                                              max={Math.max(1, result.total)}
+                                            />
+                                          </div>
+                                        )}
+                                      </div>
+                                    ))}
+                                  </div>
+                                );
+                              })()}
+                            {tool.kind === "event" &&
+                              (() => {
+                                const plan = readRoomPlan(tool.body);
+                                return plan ? (
+                                  <>
+                                    <p className="text-sm">
+                                      {
+                                        ROOM_PLAN_KINDS.find((entry) => entry.id === plan.kind)
+                                          ?.label
+                                      }{" "}
+                                      · {new Date(plan.starts).toLocaleString("de-DE")}
+                                    </p>
+                                    {plan.game && (
+                                      <Link
+                                        className="alo-btn inline-block"
+                                        to="/games"
+                                        search={{ game: plan.game.game }}
+                                      >
+                                        Spiel öffnen · {plan.game.title}
+                                      </Link>
+                                    )}
+                                    {plan.game && (
+                                      <p className="text-xs text-muted-foreground">
+                                        Öffnet das Spiel, nicht automatisch eine gemeinsame Runde.
+                                      </p>
+                                    )}
+                                  </>
+                                ) : (
+                                  <p className="text-sm text-muted-foreground">
+                                    Termin oder Spiel nicht verfügbar.
                                   </p>
-                                  <button
-                                    className="alo-btn"
-                                    onClick={() => {
-                                      try {
-                                        putAlo(
-                                          "task",
-                                          {
-                                            title: String(tool.body.title),
-                                            due: tool.body.starts,
-                                            done: false,
-                                            source: `Nexus · ${roomName}`,
-                                            roomId,
-                                          },
-                                          `event:${tool.id}`,
-                                          userId,
-                                        );
-                                        setStatus(
-                                          "Termin als persönliche Erinnerung in Tagesübersicht übernommen. Keine automatische Kalenderbuchung oder Hintergrund-Push-Nachricht.",
-                                        );
-                                      } catch {
-                                        setStatus("Termin nicht übernommen.");
-                                      }
-                                    }}
-                                  >
-                                    In Tagesübersicht übernehmen
-                                  </button>
-                                </>
-                              )}
-                              {a?.type.startsWith("audio/") && (
-                                <audio
-                                  className="w-full"
-                                  controls
-                                  preload="none"
-                                  src={a.data}
-                                  aria-label="Raum-Audio anhören"
-                                />
-                              )}
-                              {a && (
-                                <a className="alo-btn inline-block" href={a.data} download={a.name}>
-                                  Datei herunterladen · {a.name}
-                                </a>
-                              )}
-                              {tool.user_id === userId && (
-                                <button
-                                  className="ml-2 text-xs text-destructive"
-                                  onClick={() => void remove(tool)}
-                                >
-                                  Löschen
-                                </button>
-                              )}
-                            </article>
-                          );
-                        })}
-                      {!items.some((t) => t.kind === type) && (
+                                );
+                              })()}
+                            {(tool.kind === "event" ||
+                              (tool.kind === "info" && tool.body.taskProposal === true)) && (
+                              <button
+                                className="alo-btn"
+                                type="button"
+                                disabled={!available || busy}
+                                onClick={() => {
+                                  try {
+                                    if (
+                                      !currentOwner() ||
+                                      !available ||
+                                      !items.some((entry) => entry.id === tool.id)
+                                    )
+                                      return;
+                                    const task = roomPersonalTask(
+                                      tool,
+                                      roomId,
+                                      roomName,
+                                      readRecords(userId),
+                                    );
+                                    if (!task) {
+                                      setStatus(
+                                        "Bereits übernommen oder nicht verfügbar. Bestehende Aufgaben werden nicht überschrieben.",
+                                      );
+                                      return;
+                                    }
+                                    if (
+                                      !window.confirm(
+                                        `„${String(task.body.title)}“ als eigene Aufgabe übernehmen?`,
+                                      )
+                                    )
+                                      return;
+                                    if (
+                                      !currentOwner() ||
+                                      !roomPersonalTask(tool, roomId, roomName, readRecords(userId))
+                                    )
+                                      return;
+                                    putAlo("task", task.body, task.id, userId);
+                                    setStatus(
+                                      "In deinen Aufgaben gespeichert. Keine automatische Zuteilung an andere.",
+                                    );
+                                  } catch {
+                                    setStatus("Aufgabe nicht übernommen.");
+                                  }
+                                }}
+                              >
+                                {tool.kind === "event"
+                                  ? "In Tagesübersicht übernehmen"
+                                  : "Als eigene Aufgabe übernehmen"}
+                              </button>
+                            )}
+                            {a?.type.startsWith("audio/") && (
+                              <audio
+                                className="w-full"
+                                controls
+                                preload="none"
+                                src={a.data}
+                                aria-label="Raum-Audio anhören"
+                              />
+                            )}
+                            {a && (
+                              <a className="alo-btn inline-block" href={a.data} download={a.name}>
+                                Datei herunterladen · {a.name}
+                              </a>
+                            )}
+                            {tool.user_id === userId && (
+                              <button
+                                className="ml-2 text-xs text-destructive"
+                                onClick={() => void remove(tool)}
+                              >
+                                Löschen
+                              </button>
+                            )}
+                          </article>
+                        );
+                      })}
+                      {!(type === "event"
+                        ? sortedRoomPlans(items, roomId, upcoming, Date.now()).length
+                        : items.some((t) => t.kind === type && t.room_id === roomId)) && (
                         <p className="alo-empty-state">
-                          Noch keine Einträge. Wähle „Neuen Eintrag erstellen“, um diesen Bereich zu
-                          füllen.
+                          Keine passenden Einträge. Wähle „Neuen Eintrag erstellen“, um diesen
+                          Bereich zu füllen.
                         </p>
                       )}
                     </section>
