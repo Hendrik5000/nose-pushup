@@ -1,4 +1,5 @@
 import { getFatigueAdvice, getFatigueLevel, type FatigueLevel } from "@/lib/calisthenics";
+import { formatDecimal } from "@/lib/format-number";
 
 type Props = {
   workoutsLast7Days: number;
@@ -45,7 +46,7 @@ export function CaliLoadManager({ workoutsLast7Days, avgSoreness }: Props) {
         <StatPill label="Sessions (7 Tage)" value={String(workoutsLast7Days)} />
         <StatPill
           label="Ø Gelenk-Score"
-          value={avgSoreness !== null ? avgSoreness.toFixed(1) : "—"}
+          value={avgSoreness !== null ? formatDecimal(avgSoreness) : "—"}
         />
       </div>
     </div>

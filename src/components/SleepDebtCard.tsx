@@ -1,4 +1,5 @@
 import { sleepDebtHours } from "@/lib/extra-features";
+import { formatDecimal } from "@/lib/format-number";
 
 export function SleepDebtCard({ sleepMinutes }: { sleepMinutes: number[] }) {
   const measured = sleepMinutes.filter((minutes) => Number.isFinite(minutes) && minutes > 0);
@@ -14,7 +15,7 @@ export function SleepDebtCard({ sleepMinutes }: { sleepMinutes: number[] }) {
             Schlafschuld
           </div>
           <div className="mt-1 text-xl font-semibold tabular-nums">
-            {hasData ? `${debt.toFixed(1)} h` : "Noch keine Schlafdaten"}
+            {hasData ? `${formatDecimal(debt)} h` : "Noch keine Schlafdaten"}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
             {!hasData

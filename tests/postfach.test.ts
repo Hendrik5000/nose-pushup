@@ -7,6 +7,7 @@ import {
   describeBattleSettings,
   describePostfachItem,
   findNewItems,
+  holdsPopupsBack,
   isActionable,
   parsePostfachItem,
   parsePostfachItems,
@@ -191,4 +192,20 @@ test("a missing table surfaces as BackendNotReadyError", async () => {
     remove: async () => ({ error: null }),
   });
   await assert.rejects(() => client.list(), BackendNotReadyError);
+});
+
+test("a battle invitation waits until a training, run, battle or game is over", () => {
+  for (const href of [
+    "/workout/pushup",
+    "/workout/squat?plan=1",
+    "/cali-workout/planche-lean",
+    "/run",
+    "/run?goal=5",
+    "/battle/7f0c",
+    "/match/1",
+    "/games?game=schach",
+  ])
+    assert.equal(holdsPopupsBack(href), true, href);
+  for (const href of ["/", "/battle", "/battle/", "/battle-league", "/games", "/training", "/chat"])
+    assert.equal(holdsPopupsBack(href), false, href);
 });

@@ -23,19 +23,36 @@ export async function cachedRead<T>(
   if (hit && hit.expiresAt > now()) return hit.value as T;
   const pending = inflight.get(key);
   if (pending) return pending as Promise<T>;
-  const promise = loader()
+  const promise: Promise<T> = loader()
     .then((value) => {
-      cache.set(key, { value, expiresAt: now() + ttlMs });
+      // Dropped while it was under way: the answer may be older than the write.
+      if (inflight.get(key) === promise) cache.set(key, { value, expiresAt: now() + ttlMs });
       return value;
     })
     .finally(() => {
-      inflight.delete(key);
+      if (inflight.get(key) === promise) inflight.delete(key);
     });
   inflight.set(key, promise);
   return promise;
 }
 
+const forgetListeners = new Set<() => void>();
+
+/** Drops stored values after a write, and lets open screens read them anew. */
+export function forgetCachedReads(prefix: string) {
+  for (const key of cache.keys()) if (key.startsWith(prefix)) cache.delete(key);
+  for (const key of inflight.keys()) if (key.startsWith(prefix)) inflight.delete(key);
+  for (const listener of [...forgetListeners]) listener();
+}
+
+/** Calls `listener` after stored values were dropped; returns how to stop that. */
+export function onForgottenReads(listener: () => void): () => void {
+  forgetListeners.add(listener);
+  return () => void forgetListeners.delete(listener);
+}
+
 export function resetCachedReadsForTests() {
   cache.clear();
   inflight.clear();
+  forgetListeners.clear();
 }

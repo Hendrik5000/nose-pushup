@@ -8,6 +8,7 @@ import {
   setWaterMl,
   undoWaterMl,
 } from "@/lib/extra-features";
+import { formatDecimal } from "@/lib/format-number";
 
 export function WaterTracker() {
   const [ml, setMl] = useState(() => getWaterMl());
@@ -58,7 +59,7 @@ export function WaterTracker() {
         <div>
           <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Wasser</div>
           <div className="mt-1 text-xl font-semibold tabular-nums">
-            {(ml / 1000).toFixed(2)} / {(WATER_GOAL_ML / 1000).toFixed(1)} L
+            {formatDecimal(ml / 1000, 2)} / {formatDecimal(WATER_GOAL_ML / 1000)} L
           </div>
         </div>
         <span className="text-3xl" aria-hidden>

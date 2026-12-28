@@ -80,7 +80,7 @@ test("reference empty stage is the simple mascot greeting while stored replies a
   assert.match(stage, /<MiraMascot/);
   for (const component of ["MiraProgressiveAnswer", "MiraInteractiveCard", "MiraVisualAnswerCard"])
     assert.ok(stage.includes(`<${component}`), component);
-  assert.match(stage, /\{displayMessages.map\(\(m, i\) => \(/);
+  assert.match(stage, /displayMessages.map\(\(m, i\) => \(/);
 });
 
 test("capsule prioritizes Plus, text, dictation and explicit submit while retaining hands-free", () => {
@@ -252,7 +252,7 @@ test("Mira's new-chat welcome only shows the greeting and keeps tools in Plus", 
   );
   const welcome = classic.slice(
     classic.indexOf('className="mira-chat-welcome'),
-    classic.indexOf("{displayMessages.map"),
+    classic.indexOf("displayMessages.map"),
   );
   assert.match(welcome, /<MiraGreeting name=\{profileName\}/);
   assert.doesNotMatch(welcome, /<MiraStarterSuggestions|<MiraPlaygroundEntry/);

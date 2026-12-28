@@ -152,7 +152,7 @@ test("the overlay is wired into the shell and settings list every tutorial", () 
   const shell = read("routes/_authenticated/route.tsx");
   assert.match(
     shell,
-    /import \{ TutorialOverlay \} from "@\/components\/tutorial\/TutorialOverlay"/,
+    /import \{[^}]*TutorialOverlay[^}]*\} from "@\/components\/alo\/background-parts"/,
   );
   assert.match(shell, /<TutorialOverlay userId=\{user\.id\} autoStart \/>/);
   assert.doesNotMatch(shell, /WelcomeTour/);

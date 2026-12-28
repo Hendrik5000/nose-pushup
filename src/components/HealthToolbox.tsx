@@ -26,6 +26,7 @@ import {
   type WeightUnit,
 } from "@/lib/weight-units";
 import { summarizeSleep } from "@/lib/sleep-insights";
+import { formatDecimal } from "@/lib/format-number";
 
 const cardClass = "rounded-3xl border border-border bg-card/60 p-4 backdrop-blur";
 const labelClass = "text-[10px] uppercase tracking-[0.2em] text-muted-foreground";
@@ -89,8 +90,8 @@ export function HealthToolbox({ entries }: { entries: HealthExportEntry[] }) {
   const converted =
     Number.isFinite(convertValue) && convertValue > 0
       ? unit === "kg"
-        ? `${kgToLb(convertValue).toFixed(1)} lb`
-        : `${lbToKg(convertValue).toFixed(1)} kg`
+        ? `${formatDecimal(kgToLb(convertValue))} lb`
+        : `${formatDecimal(lbToKg(convertValue))} kg`
       : null;
 
   return (
@@ -154,7 +155,7 @@ export function HealthToolbox({ entries }: { entries: HealthExportEntry[] }) {
         </div>
         {bmi != null && bmiCat ? (
           <p className="mt-3 text-sm">
-            <strong className="tabular-nums">{bmi.toFixed(1)}</strong>{" "}
+            <strong className="tabular-nums">{formatDecimal(bmi)}</strong>{" "}
             <span className="text-xs text-muted-foreground">
               · {bmiCat.label} · letztes Gewicht {formatWeight(latestWeight ?? 0, unit)}
             </span>
@@ -267,13 +268,13 @@ export function HealthToolbox({ entries }: { entries: HealthExportEntry[] }) {
           <div>
             <dt className="text-muted-foreground">Ø Dauer</dt>
             <dd className="mt-0.5 text-base font-semibold tabular-nums">
-              {sleep.averageHours != null ? `${sleep.averageHours.toFixed(1)} h` : "—"}
+              {sleep.averageHours != null ? `${formatDecimal(sleep.averageHours)} h` : "—"}
             </dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Längste Nacht</dt>
             <dd className="mt-0.5 text-base font-semibold tabular-nums">
-              {sleep.bestNight ? `${sleep.bestNight.hours.toFixed(1)} h` : "—"}
+              {sleep.bestNight ? `${formatDecimal(sleep.bestNight.hours)} h` : "—"}
             </dd>
           </div>
           <div>

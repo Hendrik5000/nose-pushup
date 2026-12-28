@@ -1,6 +1,7 @@
 /** Hybrid chat: Supabase (Nexus schema) when available, else localStorage. */
 
 import { supabase } from "@/integrations/supabase/client";
+import { isBackendMissing } from "@/lib/friends/rpc";
 import { removeChatImage } from "@/lib/nexus-cloud";
 import { isChatImagePath, type ChatTarget } from "@/lib/nexus-images";
 import {
@@ -24,20 +25,26 @@ const MESSAGE_COLUMNS =
 
 export type ChatMode = "supabase" | "local";
 
-let cachedMode: ChatMode | null = null;
+let mode: Promise<ChatMode> | null = null;
 
-export async function detectChatMode(): Promise<ChatMode> {
-  if (cachedMode) return cachedMode;
-  try {
+/**
+ * Asks once, also when several parts of the page want to know at the same time. Only a backend
+ * without chat tables means device-only chats: a lost connection must not put messages where
+ * nobody else will ever see them.
+ */
+export function detectChatMode(): Promise<ChatMode> {
+  mode ??= (async () => {
     const { error } = await supabase
       .from("rooms" as never)
       .select("id")
       .limit(1);
-    cachedMode = error ? "local" : "supabase";
-  } catch {
-    cachedMode = "local";
-  }
-  return cachedMode;
+    if (error && !isBackendMissing(error)) mode = null;
+    return error && isBackendMissing(error) ? ("local" as const) : ("supabase" as const);
+  })().catch(() => {
+    mode = null;
+    return "supabase" as const;
+  });
+  return mode;
 }
 
 export async function loadRooms(): Promise<LocalRoom[]> {
@@ -65,14 +72,21 @@ export async function loadRoomsForUser(
 export async function loadMessages(
   userId: string,
   target: { kind: "room" | "dm"; id: string },
-  options: { strict?: boolean } = {},
-): Promise<{ messages: LocalMessage[]; reactions: LocalReaction[]; available: boolean }> {
+  options: { strict?: boolean; before?: string } = {},
+): Promise<{
+  messages: LocalMessage[];
+  reactions: LocalReaction[];
+  available: boolean;
+  /** Nothing older is left to load. */
+  complete: boolean;
+}> {
   if ((await detectChatMode()) === "local") {
     const store = loadChatStore(userId);
     const messages = messagesFor(store, target);
     const ids = new Set(messages.map((m) => m.id));
     return {
       available: true,
+      complete: true,
       messages,
       reactions: store.reactions.filter((r) => ids.has(r.message_id)),
     };
@@ -88,6 +102,8 @@ export async function loadMessages(
     target.kind === "room"
       ? q.eq("room_id" as never, target.id as never)
       : q.eq("conversation_id" as never, target.id as never);
+  // "At or before": messages of the same moment must not disappear between two pages.
+  if (options.before) q = q.lte("created_at" as never, options.before as never);
 
   const { data, error } = await q;
   if (error && options.strict)
@@ -104,12 +120,27 @@ export async function loadMessages(
       .in("message_id" as never, ids as never);
     reactions = (reacts ?? []) as unknown as LocalReaction[];
   }
-  return { messages, reactions, available: !error };
+  return { messages, reactions, available: !error, complete: !error && messages.length < 200 };
+}
+
+export async function loadMessageReactions(
+  userId: string,
+  messageId: string,
+): Promise<LocalReaction[] | null> {
+  if ((await detectChatMode()) === "local")
+    return loadChatStore(userId).reactions.filter((entry) => entry.message_id === messageId);
+  const { data, error } = await supabase
+    .from("message_reactions" as never)
+    .select("id, message_id, user_id, emoji" as never)
+    .eq("message_id" as never, messageId as never);
+  return error ? null : ((data ?? []) as unknown as LocalReaction[]);
 }
 
 export async function postMessage(
   userId: string,
   opts: {
+    /** Chosen by the sender, so that trying again after a lost answer cannot send twice. */
+    id?: string;
     roomId?: string | null;
     conversationId?: string | null;
     content: string;
@@ -121,6 +152,7 @@ export async function postMessage(
     return localSend(userId, opts);
   }
   const row = {
+    ...(opts.id ? { id: opts.id } : {}),
     user_id: userId,
     content: opts.content.trim(),
     reply_to_id: opts.replyToId ?? null,
@@ -140,6 +172,15 @@ export async function postMessage(
     .insert(row as never)
     .select(MESSAGE_COLUMNS)
     .single();
+  if (opts.id && error?.code === "23505") {
+    const { data: sent } = await supabase
+      .from("messages" as never)
+      .select(MESSAGE_COLUMNS)
+      .eq("id" as never, opts.id as never)
+      .eq("user_id" as never, userId as never)
+      .maybeSingle();
+    return (sent as unknown as LocalMessage | null) ?? null;
+  }
   if (error || !data) return null;
   return data as unknown as LocalMessage;
 }
@@ -173,18 +214,27 @@ export async function reactToMessage(
     .eq("user_id" as never, userId as never)
     .eq("emoji" as never, emoji as never)
     .maybeSingle();
-  if (existing) {
-    await supabase
-      .from("message_reactions" as never)
-      .delete()
-      .eq("id" as never, (existing as { id: string }).id as never);
-  } else {
-    await supabase.from("message_reactions" as never).insert({
-      message_id: messageId,
-      user_id: userId,
-      emoji,
-    } as never);
-  }
+  const { error } = existing
+    ? await supabase
+        .from("message_reactions" as never)
+        .delete()
+        .eq("id" as never, (existing as { id: string }).id as never)
+    : await supabase.from("message_reactions" as never).insert({
+        message_id: messageId,
+        user_id: userId,
+        emoji,
+      } as never);
+  if (error) throw new Error("Reaktion nicht gespeichert.");
+}
+
+/** Removes the uploaded picture of a discarded message, unless the message did arrive after all. */
+export async function discardUnsentImage(messageId: string, path: string): Promise<void> {
+  const { data, error } = await supabase
+    .from("messages" as never)
+    .select("id" as never)
+    .eq("id" as never, messageId as never)
+    .maybeSingle();
+  if (!error && !data) await removeChatImage(path);
 }
 
 export async function editChatMessage(

@@ -76,8 +76,8 @@ export function homeWidgetViewModel(
         title: "Tagesziel",
         body:
           ctx.dailyReps >= ctx.dailyGoal
-            ? `Ziel erreicht: ${ctx.dailyReps} / ${ctx.dailyGoal} Wiederholungen`
-            : `${ctx.dailyReps} / ${ctx.dailyGoal} Wiederholungen heute`,
+            ? `Ziel erreicht: ${ctx.dailyReps} / ${ctx.dailyGoal} Liegestütze`
+            : `${ctx.dailyReps} / ${ctx.dailyGoal} Liegestütze heute`,
         link: null,
       };
     }

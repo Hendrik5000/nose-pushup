@@ -1,13 +1,9 @@
 import { useEffect, useState } from "react";
-import {
-  detectChatMode,
-  loadChatStore,
-  loadRoomPreview,
-  loadRoomsForUser,
-} from "@/lib/chat-backend";
+import { detectChatMode, loadChatStore } from "@/lib/chat-backend";
 import { aggregateUnread, loadChatPrefs } from "@/lib/chat-extras";
 import { messagesFor } from "@/lib/local-chat";
 import { sumKnownUnread } from "@/lib/home-day-widgets";
+import { loadNexusInbox } from "@/lib/nexus-inbox-cloud";
 
 /**
  * Total unread Nexus Chat messages across rooms and DMs, or null when the
@@ -39,26 +35,9 @@ export function useNexusUnread(userId: string): number | null {
           if (!cancelled) setUnread(aggregateUnread(prefs, targets, userId).total);
           return;
         }
-        const rooms = await loadRoomsForUser(userId);
-        const previews: Record<string, { unread: number | null }> = {};
-        let index = 0;
-        const loadNext = async () => {
-          while (!cancelled && index < rooms.length) {
-            const room = rooms[index++];
-            try {
-              const preview = await loadRoomPreview(
-                userId,
-                room.id,
-                prefs.lastRead[`room:${room.id}`],
-              );
-              if (!cancelled) previews[room.id] = { unread: preview.unread };
-            } catch {
-              if (!cancelled) previews[room.id] = { unread: null };
-            }
-          }
-        };
-        await Promise.all(Array.from({ length: Math.min(4, rooms.length) }, loadNext));
-        if (!cancelled) setUnread(sumKnownUnread(previews));
+        const { dms, previews } = await loadNexusInbox(userId, prefs.lastRead);
+        // Without the direct messages the sum would look complete although it is not.
+        if (!cancelled) setUnread(dms ? sumKnownUnread(previews) : null);
       } catch {
         if (!cancelled) setUnread(null);
       }

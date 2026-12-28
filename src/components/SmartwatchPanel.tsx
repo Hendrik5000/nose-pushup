@@ -21,6 +21,7 @@ import {
   type WatchBrand,
   type WatchDevice,
 } from "@/lib/smartwatch";
+import { formatDecimal } from "@/lib/format-number";
 
 function createWatchSyncGateway(userId: string): WatchSyncGateway {
   return {
@@ -192,7 +193,7 @@ export function SmartwatchPanel({ userId }: { userId: string }) {
             <Metric label="kcal" value={String(snapshot.activeKcal)} />
             <Metric
               label="Schlaf"
-              value={snapshot.sleepMin ? `${(snapshot.sleepMin / 60).toFixed(1)}h` : "—"}
+              value={snapshot.sleepMin ? `${formatDecimal(snapshot.sleepMin / 60)}h` : "—"}
             />
           </div>
         )}

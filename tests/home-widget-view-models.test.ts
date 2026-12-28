@@ -56,7 +56,7 @@ describe("home-widget-view-models", () => {
       postfach: { available: true, unreadCount: 3 },
       nexusUnread: 12,
     });
-    assert.equal(models["daily-goal"].body, "45 / 50 Wiederholungen heute");
+    assert.equal(models["daily-goal"].body, "45 / 50 Liegestütze heute");
     assert.equal(models["postfach-unread"].body, "3 ungelesene Nachrichten");
     assert.deepEqual(models["postfach-unread"].link, { to: "/postfach", label: "Postfach öffnen" });
     assert.equal(models["nexus-unread"].body, "12 ungelesene Nachrichten");
@@ -71,7 +71,7 @@ describe("home-widget-view-models", () => {
       postfach: { available: true, unreadCount: 0 },
       nexusUnread: 0,
     });
-    assert.equal(models["daily-goal"].body, "Ziel erreicht: 60 / 50 Wiederholungen");
+    assert.equal(models["daily-goal"].body, "Ziel erreicht: 60 / 50 Liegestütze");
     assert.equal(models["postfach-unread"].body, "Alles gelesen.");
     assert.equal(models["nexus-unread"].body, "Alles gelesen.");
   });

@@ -48,7 +48,7 @@ test("HealthToolbox berechnet BMI, Meilensteine, Gewicht und Schlaf-Insights", (
   assert.equal(milestones.find((item) => item.id === "steps-10k")?.achieved, true);
   assert.ok(Math.abs(kgToLb(100) - 220.46) < 0.01);
   assert.ok(Math.abs(lbToKg(220.462) - 100) < 0.01);
-  assert.equal(formatWeight(78.5, "kg"), "78.5 kg");
+  assert.equal(formatWeight(78.5, "kg"), "78,5 kg");
   assert.equal(formatWeight(0, "kg"), "—");
   assert.equal(summarizeSleep([]).nights, 0);
 });
