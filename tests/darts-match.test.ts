@@ -124,18 +124,19 @@ test("the Dart game is visible only to admins and direct game URLs fail closed",
   );
 });
 
-test("private darts records personal results but cannot request shared XP", () => {
+test("a player win requests the admin-protected 20 XP claim while the migration stays local", () => {
   const component = readFileSync(
     new URL("../src/components/DartsMiniGame.tsx", import.meta.url),
     "utf8",
   );
   const server = readFileSync(new URL("../src/lib/darts-xp.functions.ts", import.meta.url), "utf8");
-  assert.doesNotMatch(component, /claimDartsMatchXp|awardWinXp|XP_REWARD/);
-  assert.match(component, /keine gemeinsamen XP/);
+  assert.match(component, /claimDartsMatchXp/);
+  assert.match(component, /if \(playerWon\)[\s\S]*?claimDartsXp\(\)/);
+  assert.match(component, /maximal|höchstens alle 24 Stunden/);
   assert.match(component, /saveDartsProfile\(userId, updatedProfile\)/);
   assert.match(server, /\.middleware\(\[requireSupabaseAuth\]\)/);
-  assert.doesNotMatch(server, /\.rpc\(|supabase\.from\(/);
-  assert.match(server, /throw new Error\("Dart XP rewards are temporarily unavailable"\)/);
+  assert.match(server, /context\.supabase\.rpc\([\s\S]*?claim_darts_match_xp/);
+  assert.match(server, /PGRST202/);
   assert.equal(
     existsSync(
       new URL("../supabase/migrations/20261227134700_darts_match_xp_claim.sql", import.meta.url),
