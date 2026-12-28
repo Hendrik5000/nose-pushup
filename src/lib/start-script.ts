@@ -1,7 +1,7 @@
 import type { AnyRouter } from "@tanstack/react-router";
 import { getAloStartRedirect } from "@/lib/alo-start-page";
 import { DEFAULT_DESIGN_STYLE, DESIGN_STYLES } from "@/lib/design-style";
-import { DEFAULT_THEME, themeStartValues } from "@/lib/theme";
+import { CANVAS, DEFAULT_THEME, themeStartValues } from "@/lib/theme";
 
 /** Script and stylesheet addresses of one page, on top of what every page loads. */
 export type PageFiles = { scripts: string[]; styles: string[] };
@@ -61,6 +61,7 @@ export function startScript(page: PageFiles, login: PageFiles): string {
 var id=read("np-theme"),mode=read("alo-theme-mode"),own=read("alo-custom-accent"),style=read("np-design-style");
 if(!Object.prototype.hasOwnProperty.call(themes,id))id=${literal(DEFAULT_THEME)};
 if(mode!=="light"&&mode!=="dark")mode="system";
+var bar=d.querySelector('meta[name="theme-color"]');if(bar&&(mode==="light"||mode==="system"&&matchMedia("(prefers-color-scheme: light)").matches))bar.content=${literal(CANVAS.light)};
 root.dataset.theme=id;root.dataset.themeMode=mode;root.dataset.designStyle=styles.indexOf(style)<0?${literal(DEFAULT_DESIGN_STYLE)}:style;
 var accent=themes[id];if(/^#[0-9a-f]{6}$/i.test(own||"")){var n=parseInt(own.slice(1),16);
 var l=[n>>16,n>>8&255,n&255].map(function(v){v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)});l=.2126*l[0]+.7152*l[1]+.0722*l[2];

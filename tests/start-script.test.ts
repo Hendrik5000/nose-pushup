@@ -3,7 +3,7 @@ import test from "node:test";
 import vm from "node:vm";
 import { DESIGN_STYLES } from "../src/lib/design-style";
 import { pageFiles, startScript, type PageFiles } from "../src/lib/start-script";
-import { applyTheme, THEMES, type ThemeId } from "../src/lib/theme";
+import { applyTheme, CANVAS, THEMES, type ThemeId } from "../src/lib/theme";
 
 const PAGE: PageFiles = {
   scripts: ["/assets/ai.js", "/assets/chat.js"],
@@ -14,7 +14,7 @@ const SESSION = { "sb-abc-auth-token": "{}" };
 
 type Link = { rel?: string; as?: string; href?: string; crossOrigin?: string };
 
-function fakePage(saved: Record<string, string>) {
+function fakePage(saved: Record<string, string>, system: "light" | "dark" = "dark") {
   const storage = new Map(Object.entries(saved));
   const style = new Map<string, string>();
   const links: Link[] = [];
@@ -30,8 +30,11 @@ function fakePage(saved: Record<string, string>) {
     getItem: (key: string) => storage.get(key) ?? null,
     setItem: (key: string, value: string) => void storage.set(key, value),
   };
+  // As the server sends it.
+  const bar = { content: CANVAS.dark as string };
   const document = {
     documentElement: root,
+    querySelector: (selector: string) => (selector === 'meta[name="theme-color"]' ? bar : null),
     head: { appendChild: (link: Link) => void links.push(link) },
     createElement: (tag: string) => (tag === "meta" ? { setAttribute() {} } : {}),
     querySelectorAll: () => [],
@@ -40,12 +43,14 @@ function fakePage(saved: Record<string, string>) {
     document,
     localStorage,
     links,
+    bar,
+    matchMedia: (query: string) => ({ matches: query.includes(`: ${system}`) }),
     look: () => ({ ...root.dataset, ...Object.fromEntries(style) }),
   };
 }
 
-function start(saved: Record<string, string>) {
-  const page = fakePage(saved);
+function start(saved: Record<string, string>, system?: "light" | "dark") {
+  const page = fakePage(saved, system);
   vm.runInNewContext(startScript(PAGE, LOGIN), page);
   return page;
 }
@@ -75,6 +80,15 @@ test("the first picture has the same colours as Alo itself, for every theme and 
       assert.equal(aloStart, "login");
       assert.deepEqual(look, appLook(id, saved), `${id} ${mode}`);
     }
+  }
+});
+
+test("the status bar has the colour of the page from the first picture on", () => {
+  for (const system of ["light", "dark"] as const) {
+    assert.equal(start({}, system).bar.content, CANVAS[system]);
+    assert.equal(start({ "alo-theme-mode": "sepia" }, system).bar.content, CANVAS[system]);
+    for (const mode of ["light", "dark"] as const)
+      assert.equal(start({ "alo-theme-mode": mode }, system).bar.content, CANVAS[mode]);
   }
 });
 
@@ -119,7 +133,7 @@ test("blocked storage does not stop the start", () => {
       throw new Error("blocked");
     },
   };
-  vm.runInNewContext(startScript(PAGE, LOGIN), { document: page.document, localStorage: blocked });
+  vm.runInNewContext(startScript(PAGE, LOGIN), { ...page, localStorage: blocked });
   assert.equal((page.look() as Record<string, string>)["theme"], "glacier");
   assert.deepEqual(
     page.links.map((link) => link.href),

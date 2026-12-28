@@ -6,6 +6,7 @@ import {
   THEMES,
   applyCustomAccent,
   applyTheme,
+  CANVAS,
   applyThemeMode,
   getStoredCustomAccent,
   getStoredTheme,
@@ -194,7 +195,8 @@ test("applyTheme updates data-theme, persists, and sets the matching theme-color
     const activeMetas = metas.filter((meta) => !meta.removed);
     assert.equal(activeMetas.length, 1);
     assert.equal(activeMetas[0]?.attributes.name, "theme-color");
-    assert.equal(activeMetas[0]?.attributes.content, theme.background);
+    // The status bar continues the page, whatever colour world is chosen.
+    assert.equal(activeMetas[0]?.attributes.content, CANVAS[theme.mode as "light" | "dark"]);
   }
 });
 
@@ -202,7 +204,7 @@ test("applyTheme still updates document when storage writes are blocked", () => 
   const { document, metas } = mockGlobals({ blockedWrite: true });
   assert.doesNotThrow(() => applyTheme("daylight"));
   assert.equal(document.documentElement.dataset.theme, "daylight");
-  assert.equal(metas.filter((meta) => !meta.removed)[0]?.attributes.content, "#f4f8ff");
+  assert.equal(metas.filter((meta) => !meta.removed)[0]?.attributes.content, "#ffffff");
 });
 
 function luminance(hex: string) {
@@ -325,7 +327,7 @@ test("appearance mode and custom accents still apply when local storage is block
   const { document, metas } = mockGlobals({ blockedWrite: true });
   applyThemeMode("light");
   assert.equal(document.documentElement.dataset.themeMode, "light");
-  assert.equal(metas.filter((meta) => !meta.removed)[0]?.attributes.content, "#f4f8ff");
+  assert.equal(metas.filter((meta) => !meta.removed)[0]?.attributes.content, "#ffffff");
   applyCustomAccent("#12abcf");
   assert.equal(document.documentElement.style.values["--primary"], "#12abcf");
 });
