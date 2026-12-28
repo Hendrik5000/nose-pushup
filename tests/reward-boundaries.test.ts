@@ -27,7 +27,12 @@ test("isolated PostgreSQL: role, chat, profile and battle boundaries", async () 
  create policy initial on profiles for select using(true);
  create policy self_insert on profiles for insert with check(id=auth.uid());
  create table friendships(requester_id uuid,addressee_id uuid,status text);
- create table workouts(id uuid);
+ create table workouts(id uuid,user_id uuid,count int);
+ grant insert on workouts to authenticated;
+ create table season_scores(points int);
+ create function on_workout_season_points() returns trigger language plpgsql as $$
+ begin insert into public.season_scores values(new.count); return new; end$$;
+ create trigger on_workout_season_points after insert on workouts for each row execute function on_workout_season_points();
  create table user_achievements(seen boolean,achievement_id uuid);
  create table user_challenges(progress int);
  create table battles(id uuid primary key,code text,host_id uuid,guest_id uuid,is_bot boolean,
@@ -49,8 +54,18 @@ test("isolated PostgreSQL: role, chat, profile and battle boundaries", async () 
       "20261101152000_global_admin_roles",
       "20261227200000_leitstelle_chat",
       "20261228120000_reward_boundaries",
+      "20261228121000_verified_season",
     ])
       await sql(readFileSync("supabase/migrations/" + name + ".sql", "utf8"));
+    await asUser(outsider);
+    await sql(`insert into workouts values('${match}','${outsider}',20)`);
+    const credit = `insert into verified_season_entries(workout_id,user_id,count) values('${match}','${outsider}',20)`;
+    await denied(credit);
+    await sql("reset role");
+    assert.equal((await db.query("select * from season_scores")).rows.length, 0);
+    await sql(credit);
+    await assert.rejects(sql(credit), { code: "23505" });
+    assert.deepEqual((await db.query("select * from season_scores")).rows, [{ points: 20 }]);
     await asUser(outsider);
     await denied("select * from leitstelle_chat_messages");
     await denied("select * from leitstelle_chat_members");

@@ -309,7 +309,7 @@ function SeasonPage() {
             <div className="space-y-2">
               {scores.length === 0 && (
                 <div className="rounded-2xl border border-border bg-card/40 p-4 text-center text-sm text-muted-foreground">
-                  Noch keine Punkte. Trainiere und eröffne die Saison.
+                  Noch keine bestätigten Saisonpunkte.
                 </div>
               )}
               {scores.map((s, i) => (
@@ -415,7 +415,7 @@ function SeasonPage() {
               })}
             </div>
             <p className="mt-2 text-center text-[11px] text-muted-foreground">
-              Münzen bekommst du automatisch für jedes Training.
+              Nur bestätigte Saisonleistungen zählen für Punkte und Münzen.
             </p>
           </details>
         </>
