@@ -504,7 +504,11 @@ export function MiraDevicesPage() {
 
       <section className="mt-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="mira-list" tabIndex={-1} className="text-sm font-bold">
+          <h2
+            id="mira-list"
+            tabIndex={-1}
+            className="min-w-0 hyphens-auto break-words text-sm font-bold"
+          >
             Geräteübersicht
           </h2>
           <span className="text-xs text-muted-foreground">{snapshot.devices.length} Geräte</span>
