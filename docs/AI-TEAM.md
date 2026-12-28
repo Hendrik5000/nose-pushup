@@ -46,6 +46,12 @@ Eine detaillierte Übersicht über Aufbau, Routen, Datenbank, Mira, Nexus, Tests
 
 Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein ist kein Beleg für einen erfolgreichen Push, Test oder Live-Deploy; solche Ergebnisse müssen separat geprüft werden.
 
+## 2026-12-28 · Mira baut Apps zuverlässig, „Mit Mira besprechen“ · Claude Code
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Playground meldete bei „Ein Quiz über Dortmund“ nur „konnte nicht sicher erstellt werden“; Dialog „Mit Mira besprechen“ überladen | App-Entwürfe bekommen Platz für die ganze Antwort, kleine Schreibfehler werden vor der unveränderten strengen Prüfung berichtigt, Fehler nennen den Grund. Der Dialog zeigt den Text einmal, als Blatt am unteren Rand. |
+
 ## Laufender Arbeitsnachweis – 2026-12-08
 
 | Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |
@@ -1773,6 +1779,12 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 - **Bilanz Runden 7–26 (20 Runden, 10 Commits):** Belohnungssystem (Zeitbonus/Serie), Reparatur-Pickups, Garage mit 3 Fahrzeugen, Zeitlimit-Missionen, Tag/Nacht mit Scheinwerfern, Wetter mit echtem Grip-Verlust, Straßenbäume, 12 Fußgänger, Minimap-Legende + Kompass, ehrlicher km/h-Tacho + Missionsuhr, dynamisches FOV + Kamera-Shake, Skidmarks, 4 Bezirks-Landmarken, parkende Autos als Hindernisse, 5 Erfolge, Statistik-Endschirm, sanftes Lenken, wählbare Verkehrsdichte, Auto-Qualität, Abschlusspolitur. **Vom Spiel-Test gefundene echte Bugs:** Doppel-Heilung durch Paket-Duplikate (Runde 8), Prettier-Zeilenumbuch-Fehlalarme (whitespace-robuster Test, Runde 6), TDZ-Falle Fußgänger-Mesh (Runde 14), fehlgeschlagene initTraffic-Refaktorierung rechtzeitig bemerkt (Runde 24). Alles ohne neue Dependencies, ohne DB-/Schema-/Nutzerdaten-/Routing-Änderung, Spiel weiterhin komplett offline/CSP-gebunden.
 - **Tests:** Vollsuite **1719 Tests: 1719 pass, 0 fail** (Spiel-Tests jetzt 34: von 16 vor Runde 7 auf 34 gewachsen). Prüfungen: `node --check` Inline-JS bestanden, `npx tsc --noEmit` Exit 0, eslint/prettier Exit 0, `npm run build` Exit 0, `.output/public` 11 Einträge.
 - **Grenzen unverändert ehrlich:** keine Musik (CSP), Spielstand sitzungsbasiert, keine Federung/3D-rigid-body; Notion-Claims Runden 1–26 nicht möglich (keine Notion-Tools in dieser Session). Kein manueller Publish/Deploy.
+
+## Arbeitsnachtrag – 2026-12-28 · Marketplace-Startansicht und Fokus nach Dialogen
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Marketplace-Startansicht nutzbar machen; Tastaturfokus nach dem Schließen von Dialogen | Lokal geprüft; CI, echtes Handy und Live offen. Baut auf dem PR „Alo reagiert schneller“ auf. Neue Tests: `tests/browser/marketplace.spec.ts`, `tests/marketplace-start-view.test.ts`. Keine Datenbankänderung, kein Merge. |
 
 ## Arbeitsnachtrag – 2026-12-19 · Nexus-Aktionsleiste
 

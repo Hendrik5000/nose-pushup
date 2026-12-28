@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { HomeAppMenuLayout } from "@/components/HomeAppMenuLayout";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
@@ -89,8 +89,23 @@ function MarketplacePage() {
   );
 }
 
+function useMarketplaceCollection() {
+  const [choice, setChoice] = useState<{ id: MarketplaceCollectionId; visits: number }>({
+    id: "official",
+    visits: 0,
+  });
+  return {
+    activeCollection: choice.id,
+    collectionVisits: choice.visits,
+    setActiveCollection: useCallback(
+      (id: MarketplaceCollectionId) => setChoice(({ visits }) => ({ id, visits: visits + 1 })),
+      [],
+    ),
+  };
+}
+
 function MarketplaceGuestView({ sessionChecked }: { sessionChecked: boolean }) {
-  const [activeCollection, setActiveCollection] = useState<MarketplaceCollectionId>("official");
+  const { activeCollection, collectionVisits, setActiveCollection } = useMarketplaceCollection();
 
   return (
     <HomeAppMenuLayout
@@ -114,6 +129,7 @@ function MarketplaceGuestView({ sessionChecked }: { sessionChecked: boolean }) {
           onOpen={() => {}}
           activeCollection={activeCollection}
           onCollectionChange={setActiveCollection}
+          collectionVisits={collectionVisits}
         />
       ) : (
         <p className="text-center text-xs text-muted-foreground" role="status">
@@ -140,11 +156,7 @@ function MarketplaceGuestView({ sessionChecked }: { sessionChecked: boolean }) {
 function MarketplaceFooterInfo({ description }: { description: string }) {
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--menu-accent-text)]">
-        ALO · KURATIERT
-      </p>
-      <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Marketplace</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p>
+      <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p>
       <div className="mt-4">
         <AloHomeLink />
       </div>
@@ -156,7 +168,7 @@ function MarketplaceContent({ userId }: { userId: string }) {
   const navigate = useNavigate();
   const initialOpenMiraAppId =
     typeof window === "undefined" ? null : getMiraPersonalAppIdFromHash(window.location.hash);
-  const [activeCollection, setActiveCollection] = useState<MarketplaceCollectionId>("official");
+  const { activeCollection, collectionVisits, setActiveCollection } = useMarketplaceCollection();
   const [adminAccess, setAdminAccess] = useState<{ userId: string; isAdmin: boolean } | null>(null);
   const isMarketplaceAdmin = isMarketplaceAdminForUser(adminAccess, userId);
   const [accountState, setAccountState] = useState<AccountMarketplaceState | null>(null);
@@ -281,6 +293,7 @@ function MarketplaceContent({ userId }: { userId: string }) {
         onOpen={onOpenPlugin}
         activeCollection={activeCollection}
         onCollectionChange={setActiveCollection}
+        collectionVisits={collectionVisits}
         userId={userId}
       />
 
@@ -308,12 +321,10 @@ function MarketplaceContent({ userId }: { userId: string }) {
 
       <footer data-studio-detail="store-info" className="space-y-4 border-t border-border/60 pt-6">
         <aside className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
-          Katalog-App-Installationen und Aktivierungen bleiben in diesem Browser. Eine separate
-          installierte Programmversion wird nicht gespeichert. Persönliche Mira-Apps liegen im
-          Alo-Speicher unter deinem Konto; mit aktiviertem Workspace-Sync können sie auf andere
-          eigene Geräte übertragen werden. Das ist keine Veröffentlichung im Marketplace.
+          Welche Apps du installierst, merkt sich nur dieser Browser. Deine eigenen Mira-Apps
+          gehören zu deinem Konto.
         </aside>
-        <MarketplaceFooterInfo description="Installiere vorhandene Alo-Apps, Bereiche und Werkzeuge. Mit Mira kannst du in normaler Sprache einen begrenzten persönlichen App-Entwurf erstellen; gemeinsame Veröffentlichung ist nur mit bestätigtem Admin-Zugriff möglich. Ausführbare Plugins gibt es nicht." />
+        <MarketplaceFooterInfo description="Alle Apps hier stammen von Alo. Eigene Apps für alle veröffentlichen können nur Admins." />
       </footer>
     </HomeAppMenuLayout>
   );

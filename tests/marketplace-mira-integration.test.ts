@@ -108,7 +108,12 @@ test("the local chat preview uses the fixed manifest renderer and inline explici
 test("Mira authoring shows only a validated structured manifest as the local chat preview", () => {
   assert.match(authoring, /extractTrailingMarketplaceJson/);
   assert.match(authoring, /applySafeMiraIconFallback\(parsed, fallbackIcon\)/);
-  assert.match(authoring, /return validateMarketplaceAuthoredManifest\(applySafeMiraIconFallback/);
+  assert.match(authoring, /return validateMarketplaceAuthoredManifest\(draft\)/);
+  assert.match(
+    authoring,
+    /return validateMarketplaceAuthoredManifest\(tidyMiraManifest\(draft\)\)/,
+    "a corrected draft has to pass the same strict check",
+  );
   const localTemplateSource = read("lib/mira-local-app-template.ts");
   assert.match(miraPage, /buildLocalMiraAppTemplate\(text\)/);
   assert.equal(
@@ -235,7 +240,7 @@ test("curated Marketplace catalog uses a Play-Store-style search, rows and full-
   assert.match(appCatalog, /describeMarketplacePermissions\(selected\)/);
   assert.match(appCatalog, /Installieren/);
   assert.match(appCatalog, /onToggle\(selected\.id, selected\.name, enabled\)/);
-  assert.match(appCatalog, /onOpen\(selected\.id\)/);
+  assert.match(appCatalog, /openInstalled\(selected\.id\)/);
 });
 
 test("published admin apps keep their icon grid and launch through the reviewed app viewer", () => {
