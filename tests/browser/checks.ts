@@ -38,7 +38,20 @@ async function findings(page: Page) {
  * counts, so a pale arrow at the end of a row is fine.
  */
 async function faintIcons(page: Page) {
-  const picture = (await page.screenshot()).toString("base64");
+  const places = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll("a svg, button svg")].map((icon) => {
+        const { left, top } = icon.getBoundingClientRect();
+        return `${left} ${top}`;
+      }),
+    );
+  let picture = "";
+  // A part that loads while the picture is taken would be looked for where it is not drawn yet.
+  await expect(async () => {
+    const before = await places();
+    picture = (await page.screenshot()).toString("base64");
+    expect(await places()).toEqual(before);
+  }).toPass({ timeout: 10_000 });
   return page.evaluate(async (data) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;
