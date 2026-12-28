@@ -586,6 +586,13 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Änderungen bleiben auf `gpt6/fix-alo-ui-lint-20261118`. Kein PR, kein Merge und kein Live-Publish in diesem Statusupdate.
 
 
+## 2026-12-28 · Schnellere Reaktion durch günstigeres CSS · Claude Code
+
+- [x] **Ursache:** Zwölf Regelgruppen mit `:has()` passten am Ende auf fast jedes Element. Deshalb gestaltete der Browser bei jeder kleinen Textänderung einen großen Teil der Seite neu, auch auf Seiten, die die Regel nicht betraf.
+- [x] **Ersetzt** durch Klassen und Attribute an den Elementen, die den Zustand kennen. Zwei wirkungslose Regeln entfernt. Aussehen unverändert.
+- [x] **Gemessen** im Produktions-Build, Rechner vierfach gebremst, je Textänderung: Startseite 24 → 6 ms, Training 18 → 5 ms, Battle 21 → 4 ms, Profil 23 → 3 ms, Mira-Chat 40 → 6 ms.
+- [ ] **Offen:** Auf einem echten Handy nicht gemessen. Rund 150 weitere `:has()`-Regeln sind einzeln günstig und bleiben.
+
 ## Statusupdate 2026-11-18 – Motion- und Interaktionssystem
 
 - Ergänzt wurde ein gemeinsames Motion-System für alle Alo-Routen auf Basis der bestehenden Theme-Tokens.
@@ -596,6 +603,16 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Die bestehende Farbpalette, die sieben Designstile und die vorhandenen App-Funktionen bleiben unverändert.
 - Offen: CI-Ergebnis abwarten, die noch offenen Einzelrouten visuell prüfen und Animationen auf echten Geräten hinsichtlich Performance und Bewegungsgefühl validieren. Dieser Durchgang ist ein gemeinsames Fundament und noch kein abgeschlossener Redesign-Abschluss aller 47 Routen.
 
+
+## 2026-12-28 · Marketplace-Startansicht · Claude Code
+
+- [x] **„Empfohlen“ war immer leer:** Alle empfohlenen Apps sind schon in Alo enthalten und wurden deshalb ausgeblendet. Jetzt stehen sie dort mit „Öffnen“.
+- [x] **Suche:** Findet auch Apps, die Alo schon hat, in einer eigenen Gruppe „Schon in Alo“. Vorher hieß es zum Beispiel bei „Nexus“: „Keine Treffer“. Ein Klick auf eine Kategorie beendet die Suche jetzt auch am Computer.
+- [x] **Liste:** Spiele und Werkzeuge getrennt, je App eine Zeile, wozu sie da ist. Aktivierte Apps öffnen sich direkt aus der Liste. Installieren geht weiterhin nur in den Details, nach den Berechtigungen.
+- [x] **„Beliebte Apps“ entfernt:** Dafür gab es keine Daten.
+- [x] **Meine Mira-Apps:** Knopf „App bauen“ führt in den Playground; leerer Kasten behoben.
+- [x] **Tastatur, alle Dialoge in Alo:** Nach dem Schließen steht der Fokus wieder dort, wo er vorher war (`src/components/ui/use-return-focus.ts`).
+- [ ] **Offen:** Installierte Apps gelten weiter nur in diesem Browser.
 
 ## Statusupdate 2026-11-18 – Alo Modern: einheitliches Premium-Redesign
 
@@ -2805,6 +2822,15 @@ tests/theme.test.ts
 - [x] edfc6923 · Fahrzeugkonturen, Heckflügel für vier Modelle, Felgen, Diffusoren, Auspuffrohre, Geländeausrichtung, Gras, Stadtlicht, Schatten und Regenreflexionen. 80 Neonhain-Tests, Build und privater Buildtest bestanden.
 - [x] Lokales Chromium mit Software-WebGL. Fünf Modelle, Tag, Abend, Regennacht und Park gerendert. Kurze Fahrt bei niedriger Auflösung im simulierten Hochformat geprüft.
 - [ ] Bildrate und Speicherverbrauch auf realen Mobilgeräten prüfen. Lokaler Branch graphics/neonhain-city, kein Push oder Live-Publish.
+
+## 2026-12-28 · Startzeit · Claude Code
+
+- [x] Mira steht auf einem langsamen Handy nach 3,75 s statt 4,44 s, beim zweiten Öffnen nach 0,70 s statt 0,84 s. Gemessen mit dem fertigen Build: 390 px, vierfach gebremster Prozessor, 200 kB/s, 150 ms, Mittelwert (Median) aus fünf Läufen.
+- [x] Jede angemeldete Seite braucht 78 bis 113 kB weniger Code (komprimiert), zum Beispiel Mira 445 statt 555 kB und Health 357 statt 469 kB, und rund 55 Dateien weniger.
+- [x] Das erste Bild nach gut einer Sekunde zeigt die gespeicherten Farben und den Platz des Docks. Vorher erschienen die Punkte erst orange und wechselten dann.
+- [x] Ausfälle beim Nachladen sind sichtbar und lassen sich wiederholen. Ein stiller Ausfall im Hintergrund lädt die Seite nicht neu. Ctrl/⌘+K direkt nach dem Öffnen geht nicht verloren.
+- [x] Behoben: `/games` mit einem unbekannten Spiel in der Adresse öffnet die Spieleübersicht statt einer Fehlerseite.
+- [ ] Auf echten Geräten und im Mobilfunk nachmessen. Offen sind auch 128 kB Stylesheets, die jede Seite vor dem ersten Bild lädt; ihre Reihenfolge bestimmt das Aussehen, deshalb ist das ein eigenes Paket.
 
 ## 2026-12-20 · Neonhain Nahansichten · Codex
 

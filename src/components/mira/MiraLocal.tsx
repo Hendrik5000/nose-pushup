@@ -5,22 +5,11 @@ import { browserGta6Storage, GTA6_PROGRESS_STORAGE_KEY } from "@/lib/gta6-progre
 import { parseGta6Import } from "@/lib/gta6-import";
 import { answerGta6Question } from "@/lib/gta6-assistant";
 import { GTA6_GAME_FACTS } from "@/lib/gta6-catalog";
-import { places, searchPlaces } from "@/lib/gta6-places";
+import { searchPlaces } from "@/lib/gta6-places";
+import type { LocalMode } from "@/lib/mira-local-intent";
 import { PlaceExplorer } from "@/components/gta/PlaceExplorer";
 import { MiraActions } from "./MiraActions";
 import "./MiraLocal.css";
-
-export type LocalMode = "gta" | "actions";
-export function localIntent(text: string): LocalMode | null {
-  if (/\b(dunkelmodus|hellmodus|dark mode|light mode)\b|notiz.*aufgabe|aufgabe.*notiz/i.test(text))
-    return "actions";
-  if (
-    /\b(gta\s*(vi|6)?|leonida|vice city|grassrivers|port gellhorn|mount kalaga)\b/i.test(text) ||
-    places.some((p) => text.toLowerCase().includes(p.name.toLowerCase()))
-  )
-    return "gta";
-  return null;
-}
 
 export function MiraLocal({
   userId,

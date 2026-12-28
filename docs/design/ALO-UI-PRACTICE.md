@@ -38,6 +38,13 @@ Gilt für alle Menschen und Coding-Assistenten, die an Alo arbeiten. Diese Seite
 
 Die Eigentümer sind beim nächsten PR gegen den aktuellen Commit nachzuprüfen. Designwerte aus einer öffentlichen Referenz gehören nicht als globale Defaults in Alo.
 
+### Startzeit: was beim Öffnen geladen wird
+
+- Alles, was erst nach einem Tippen erscheint (Einstellungen, Dialoge, Werkzeuge), wird mit `lazyPart` aus `src/components/alo/lazy-part.tsx` eingebunden, nicht mit einem direkten Import. Der Baustein lädt nach, zeigt bei einem Ausfall „Erneut versuchen“ und lässt den Rest der Seite stehen. Beispiele: `src/components/mira/mira-page-parts.ts`, `src/components/marketplace/lazy-manifest-view.ts`.
+- Was auf jeder Seite im Hintergrund mitläuft, gehört als `backgroundPart` in `src/components/alo/background-parts.ts`. Es startet nach dem ersten Bild; ein früherer Tastendruck geht nicht verloren.
+- Dateien unter `src/routes/` stecken mit Adressprüfung und Kopfdaten in jedem Start. Dort keine Bibliotheken wie `zod` importieren.
+- Das erste Bild kommt vom Server: `src/components/alo/AloStartFrame.tsx` (Dock-Platz) und `src/lib/start-script.ts` (gespeicherte Farben). Wer Farben in `src/lib/theme.ts` ändert, prüft `tests/start-script.test.ts`.
+
 ## 3. Beweise vor Änderungen
 
 Bei einer größeren Prüfung wähle eine konkrete Oberfläche, z. B. Nexus-Chat, Mira-Eingabe, Leitstellen-Aufgaben oder App-Dock. Befunde müssen drei Fragen beantworten:
@@ -55,6 +62,17 @@ Statische Kandidaten sind nicht automatisch Fehler. Wiederhole die Quellenprüfu
 - **`aria-label`** beginnt mit dem sichtbaren Text. Zusätzliches gehört in `aria-describedby`.
 - **Kopfzeilen und Knopfreihen** dürfen umbrechen (`flex-wrap`), sonst schiebt große Schrift die Seite seitlich auf.
 - **Prüfen:** `npm run test:browser -- accessibility.spec.ts`. Eine neue Seite kommt dort in die Liste `pages`.
+
+### CSS, das die ganze Seite bremst
+
+- `:has()` nie mit einem Ende verbinden, das auf fast alles passt: `*`, `:not(…)`, `[class*="…"]`, `button`, `span`. Der Browser gestaltet sonst bei jeder Textänderung die ganze Seite neu, auch auf Seiten, die die Regel gar nicht betrifft.
+- Besser: Klasse oder `data-`Attribut an das Element, das den Zustand kennt, z. B. `main.alo-marketplace-main` statt `main:has(.alo-marketplace-search)` oder `html[data-context-app="training"]` statt `body:has(…)`.
+- **Prüfen:** `npm run test:browser -- style-cost.spec.ts`.
+
+### Dialoge
+
+- Dialoge aus `src/components/ui/` geben den Fokus nach dem Schließen selbst zurück. Eigenes `onCloseAutoFocus` nur, wenn das auslösende Element dann nicht mehr da ist.
+- Zeilen und Knöpfe nie als Komponente innerhalb einer Komponente definieren: Sie entstehen bei jeder Änderung neu und verlieren den Fokus.
 
 ## 4. Gemeinsame Definition of Done
 

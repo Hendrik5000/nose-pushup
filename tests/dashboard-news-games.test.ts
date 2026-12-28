@@ -67,9 +67,9 @@ test("Die zentrale Spiele-Liste enthält genau die registrierten PrivateGameIds"
       `${gameId} muss in PRIVATE_GAME_IDS registriert sein`,
     );
   }
-  // Die /games-Route validiert genau diese IDs (zod enum über PRIVATE_GAME_IDS)
+  // Die /games-Route lässt genau diese IDs zu (tests/private-game-policy.test.ts)
   const gamesRoute = read("src/routes/_authenticated/games.tsx");
-  assert.match(gamesRoute, /game: z\.enum\(PRIVATE_GAME_IDS\)\.optional\(\)/);
+  assert.match(gamesRoute, /validateSearch: parseGamesSearch/);
   assert.match(gamesRoute, /ALO_GAMES/);
   // Neonhain Vector ist Teil der zentralen Liste (direkt vom Widget startbar)
   assert.match(catalog, /neonhain-city-drive/);

@@ -1,0 +1,25 @@
+/* First picture of the signed-in area, before its code is there (AloStartFrame.tsx). */
+.alo-start-frame {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  background: var(--alo-shell-surface);
+}
+
+.alo-start-dock > div {
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+}
+
+.alo-start-dock span {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--alo-shell-muted);
+  opacity: 0.28;
+}
+
+html[data-alo-start="login"] .alo-start-dock {
+  display: none;
+}

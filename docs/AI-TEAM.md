@@ -59,6 +59,12 @@ Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein i
 | Codex | GPT-6.3 Astra / OpenAI | GitHub-Struktur | erster Schritt | 2026-12-18 | [Dateiliste 0256463](https://github.com/Hendrik5000/nose-pushup/commit/0256463), docs/AI-ROADMAP.md und docs/AI-TEAM.md. npm ci, Build, tsc erfolgreich, Lint 19 Warnungen. 1697/1700, nach Testkorrektur 38/38 im Nachtest. Kein Live-Publish. |
 | Cue Coding Assistant | unbekannt | Alo mobil optimieren: durch Firecrawl bestätigte Marketplace-Touchflächen anpassen, keine weiteren unbelegten Änderungen | PR #482 per Squash gemergt; PR-/Push-Pflichtchecks und Post-Merge-CI auf den exakten Heads erfolgreich. Nach dem Merge wurde automatisch ein Vercel-Production-Deployment READY; kein manueller Deploy. Das separate Lovable-Projekt ist nicht bestätigt; kein manueller Lovable-Publish. | 2026-12-08 | Repository `Hendrik5000/nose-pushup`; Branch `fix/marketplace-mobile-touch-targets-20261208`, Basis `31ea7217b280b9dc4b07958255cd0e1ca5dd6104`, finaler PR-Head `002ccffa9934c506ff47a4abb37db1cf2a3ee8e6`; PR [#482](https://github.com/Hendrik5000/nose-pushup/pull/482), Merge-Commit/verifizierter `main` `8e847bd15c5f52e039dc821b712e1cea2487f3e7`. Code-Commit `b389c6eb334812d29b2b3b4ed3e18040318a8382`; Statuscommits `a7b9b434548cf89135f8b8410a97f2f6a1dd27d7` und `002ccffa9934c506ff47a4abb37db1cf2a3ee8e6`. Geändert: `src/components/marketplace/MarketplaceAppCatalog.tsx`, `tests/marketplace-detail.test.ts`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`; Alo-Notion-Seite append-only ergänzt. Lokal: `node --experimental-strip-types --test tests/marketplace-detail.test.ts` 5/5; `git diff --check` bestanden. Voll-Lint, Typecheck und Build lokal nicht ausgeführt: `node_modules` fehlten und Inode-Auslastung 100 % (3.011 frei); keine Pakete installiert oder fremde Dateien entfernt. PR-CI [48006507972](https://github.com/Hendrik5000/nose-pushup/actions/runs/48006507972) und Push-CI [48006501395](https://github.com/Hendrik5000/nose-pushup/actions/runs/48006501395) bestanden auf exakt `002ccffa…` jeweils `Lint & Build` und Android Agent Build; Vercel-Previews erfolgreich, Supabase Preview übersprungen. Post-Merge-CI [48006841028](https://github.com/Hendrik5000/nose-pushup/actions/runs/48006841028) bestand auf exakt `8e847bd…` mit Lint, Regressionstests, Typecheck, Build, privater Spiele-Payload-Prüfung, Android-Verhaltenstests und Debug-APK; nur bestehende nicht blockierende Lint-/Node-Deprecation-Warnungen. Automatisches Vercel-Deployment `dpl_3rx1k4pCnJti83HxfrtbT1pph9aB`, Projekt `nose-pushup-c7wl`, Ziel `production`, Status `READY`, Git-Quelle Repo `Hendrik5000/nose-pushup`, Ref `main`, exakter SHA `8e847bd…`, Alias `nose-pushup-c7wl.vercel.app`. Lovable-Projektzuordnung bleibt unbestätigt; kein manueller Lovable-Publish. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung. |
 
+## Arbeitsnachtrag – 2026-12-28 · Startzeit
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Alo startet schneller, erstes Bild in den eigenen Farben | Lokal gemessen und geprüft; CI, echtes Handy und Live offen. Neu: `scripts/vite-client-chunks.ts`, `src/components/alo/` (`AloStartFrame.tsx`, `LazyPartNotice.tsx`, `lazy-part.tsx`, `background-parts.ts`, `alo-lazy-part.css`, `alo-start-frame.css`), `src/components/marketplace/lazy-manifest-view.ts`, `src/components/mira/mira-page-parts.ts`, `src/components/ui/sidebar-tooltip.tsx`, `src/lib/mira-local-intent.ts`, `src/lib/start-script.ts`, `src/virtual-modules.d.ts`, `tests/start-script.test.ts`, `tests/start-weight.test.ts`, `tests/browser/start.spec.ts`. Geändert: `vite.config.ts`, `src/routes/__root.tsx`, `src/routes/_authenticated/route.tsx`, `src/routes/_authenticated/games.tsx`, `src/components/ui/sidebar.tsx`, `src/components/mira/SuperAiPage.tsx`, `src/components/mira/MiraLocal.tsx`, `src/components/marketplace/MiraMarketplaceDraftPreview.tsx`, `src/lib/alo-area-dock.ts`, `src/lib/dynamic-import-recovery.ts`, `src/lib/private-game-policy.ts`, `src/lib/theme.ts`, sechs vorhandene Testdateien, `docs/design/ALO-UI-PRACTICE.md`, Register und Roadmap. Keine Datenbank, keine neuen Pakete, kein Merge. |
+
 ## Arbeitsnachtrag – 2026-12-19 · Mira-Eingabe
 
 | Assistent | Modell / Provider | Aufgabe | Status |
@@ -120,6 +126,12 @@ Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein i
 | Assistent | Modell / Provider | Aufgabe | Status |
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Nativer Android-Prototyp nach Open-Skydive-Vorbild | Code und Kotlin-Prüffälle für ScreenHelpActivity, ScreenHelpPolicy, Einstieg und Manifest erstellt; keine neuen Rechte. Android-SDK und Gradle fehlen lokal, CI und Geräteabnahme offen. |
+
+## Arbeitsnachtrag – 2026-12-28 · Schnellere Reaktion durch günstigeres CSS
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | CSS-Regeln finden und ersetzen, die bei jeder Änderung die ganze Seite neu gestalten | Lokal geprüft; CI, echtes Handy und Live offen. Aussehen unverändert: alle berechneten Stilwerte auf 27 Seiten verglichen. Neue Klassen: `alo-marketplace-main`, `store-app-detail`, `fit-layout`, `alo-privacy-card`; neues Attribut `data-game-running`. Neuer Test: `tests/browser/style-cost.spec.ts`. Keine Datenbankänderung, kein Merge. |
 
 ## Laufender Arbeitsnachweis – 2026-12-05
 
@@ -1755,6 +1767,12 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 - **Bilanz Runden 7–26 (20 Runden, 10 Commits):** Belohnungssystem (Zeitbonus/Serie), Reparatur-Pickups, Garage mit 3 Fahrzeugen, Zeitlimit-Missionen, Tag/Nacht mit Scheinwerfern, Wetter mit echtem Grip-Verlust, Straßenbäume, 12 Fußgänger, Minimap-Legende + Kompass, ehrlicher km/h-Tacho + Missionsuhr, dynamisches FOV + Kamera-Shake, Skidmarks, 4 Bezirks-Landmarken, parkende Autos als Hindernisse, 5 Erfolge, Statistik-Endschirm, sanftes Lenken, wählbare Verkehrsdichte, Auto-Qualität, Abschlusspolitur. **Vom Spiel-Test gefundene echte Bugs:** Doppel-Heilung durch Paket-Duplikate (Runde 8), Prettier-Zeilenumbuch-Fehlalarme (whitespace-robuster Test, Runde 6), TDZ-Falle Fußgänger-Mesh (Runde 14), fehlgeschlagene initTraffic-Refaktorierung rechtzeitig bemerkt (Runde 24). Alles ohne neue Dependencies, ohne DB-/Schema-/Nutzerdaten-/Routing-Änderung, Spiel weiterhin komplett offline/CSP-gebunden.
 - **Tests:** Vollsuite **1719 Tests: 1719 pass, 0 fail** (Spiel-Tests jetzt 34: von 16 vor Runde 7 auf 34 gewachsen). Prüfungen: `node --check` Inline-JS bestanden, `npx tsc --noEmit` Exit 0, eslint/prettier Exit 0, `npm run build` Exit 0, `.output/public` 11 Einträge.
 - **Grenzen unverändert ehrlich:** keine Musik (CSP), Spielstand sitzungsbasiert, keine Federung/3D-rigid-body; Notion-Claims Runden 1–26 nicht möglich (keine Notion-Tools in dieser Session). Kein manueller Publish/Deploy.
+
+## Arbeitsnachtrag – 2026-12-28 · Marketplace-Startansicht und Fokus nach Dialogen
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Marketplace-Startansicht nutzbar machen; Tastaturfokus nach dem Schließen von Dialogen | Lokal geprüft; CI, echtes Handy und Live offen. Baut auf dem PR „Alo reagiert schneller“ auf. Neue Tests: `tests/browser/marketplace.spec.ts`, `tests/marketplace-start-view.test.ts`. Keine Datenbankänderung, kein Merge. |
 
 ## Arbeitsnachtrag – 2026-12-19 · Nexus-Aktionsleiste
 

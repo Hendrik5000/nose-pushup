@@ -33,7 +33,6 @@ import { prefersReducedMotion } from "@/lib/alo-motion";
 import { copyMiraText, type MiraCopyResult } from "@/apps/mira/mira-copy";
 import { MiraInteractiveCard } from "@/components/mira/MiraInteractiveCard";
 import { MiraVoiceConversationDialog } from "@/components/mira/MiraVoiceConversationDialog";
-import { MiraConnectorCatalog } from "@/components/mira/MiraConnectorCatalog";
 import { MiraVisualAnswerCard } from "@/components/mira/MiraVisualAnswerCard";
 import { MIRA_ACTION_INSTRUCTIONS } from "@/lib/mira-action-cards";
 import { MIRA_VISUAL_INSTRUCTIONS } from "@/lib/mira-visual-answer";
@@ -73,7 +72,6 @@ import {
   readMiraAttachments,
   type LocalMiraAttachment,
 } from "@/lib/mira-attachments";
-import { MiraPowerPanel } from "@/components/MiraPowerPanel";
 import { runMiraPowerAction } from "@/lib/mira-power-runner";
 import { miraMemorySystemBlock } from "@/lib/mira-memory";
 import { loadPersonaMix, personaMixSystemBlock } from "@/lib/mira-power-features";
@@ -105,12 +103,22 @@ import {
   signalAlo,
 } from "@/lib/alo-store";
 import { MiraContextControls } from "@/components/alo/MiraContextControls";
-import { MiraRunwareTools } from "@/components/alo/MiraRunwareTools";
 import { ContentActions } from "@/components/alo/ContentActions";
 import { AppSettingsGear } from "@/components/settings/AppSettingsGear";
 import { DesignView } from "@/components/DesignView";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { MiraLocal, localIntent, type LocalMode } from "./MiraLocal";
+import { localIntent, type LocalMode } from "@/lib/mira-local-intent";
+import { useWarmParts } from "@/components/alo/lazy-part";
+import {
+  MIRA_PAGE_PARTS,
+  MiraAiSettingsScreen,
+  MiraAppSettingsControls,
+  MiraConnectorCatalog,
+  MiraLocal,
+  MiraMarketplaceDraftsPanel,
+  MiraPowerPanel,
+  MiraRunwareTools,
+} from "./mira-page-parts";
 import { useServerFn } from "@tanstack/react-start";
 import {
   lazy,
@@ -130,8 +138,6 @@ import {
   useAloPageSidebarCommands,
   type AloPageSidebarCommands,
 } from "@/components/alo/AloPageSidebar";
-import { MiraAppSettingsControls } from "@/components/mira/MiraAppSettingsControls";
-import { MiraAiSettingsScreen } from "@/components/mira/MiraAiSettingsScreen";
 import { buildAppContext, contextToSystemBlock } from "@/lib/ai-context";
 import { miraDraftId, readMiraDraft, rememberMiraSession } from "@/lib/mira-handoff";
 import {
@@ -206,8 +212,7 @@ import {
 import { getAdminAreaAccess } from "@/lib/admin.functions";
 import { isMarketplaceAdminAccessGranted } from "@/lib/marketplace";
 import { listMarketplaceCurrentApps, publishMarketplaceApp } from "@/lib/marketplace.functions";
-import { MarketplaceManifestView } from "@/components/marketplace/MarketplaceManifestView";
-import { MiraMarketplaceDraftsPanel } from "@/components/mira/MiraMarketplaceDraftsPanel";
+import { MarketplaceManifestView } from "@/components/marketplace/lazy-manifest-view";
 import {
   buildMiraMarketplaceAppCreationReply,
   presentMiraMarketplaceReply,
@@ -420,6 +425,7 @@ export function SuperAiPage({
   userId: string;
 }) {
   const navigate = useNavigate();
+  useWarmParts(MIRA_PAGE_PARTS);
   const hash = useRouterState({ select: (s) => s.location.hash });
   const [local, setLocal] = useState<{ mode: LocalMode; question: string } | null>(null);
   useEffect(() => {
