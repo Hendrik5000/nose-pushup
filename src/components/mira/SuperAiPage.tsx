@@ -42,6 +42,7 @@ import {
   withMiraResponseDeadline,
 } from "@/lib/mira-response-deadline";
 import { MiraActionCard } from "@/components/mira/MiraActionCard";
+import { MiraFollowupSuggestions } from "@/components/mira/MiraFollowupSuggestions";
 import {
   browserStepsToSystemBlock,
   extractWebTarget,
@@ -2236,6 +2237,37 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
   const insertComposerTool = (prompt: string) =>
     setInput((draft) => (draft.trim() ? `${draft}\n${prompt}` : prompt));
 
+  const renderFollowups = () => {
+    const last = messages.at(-1);
+    if (
+      !last ||
+      last.role !== "assistant" ||
+      typeof last.content !== "string" ||
+      loading ||
+      retrying ||
+      input.trim() ||
+      attachments.length ||
+      marketplaceDraft ||
+      activePendingUserMessage ||
+      sendingRef.current
+    )
+      return null;
+    const question = [...messages].reverse().find((item) => item.role === "user")?.content;
+    return (
+      <MiraFollowupSuggestions
+        question={question}
+        answer={last.content}
+        language={userId ? readMiraReplyPreferences(userId).language : "de"}
+        onChoose={(prompt) => {
+          if (inputRef.current.trim() || sendingRef.current || loading || attachments.length)
+            return;
+          setInput(prompt);
+          composerRef.current?.focus();
+        }}
+      />
+    );
+  };
+
   const renderConnectorCatalog = (onProviders = () => setSettingsOpen(true)) => (
     <MiraConnectorCatalog
       userId={userId}
@@ -3085,6 +3117,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               />
             )}
             {renderMarketplaceDraft()}
+            {renderFollowups()}
 
             {activePendingUserMessage && (
               <div ref={pendingQuestionRef} data-mira-pending-question>
@@ -3910,6 +3943,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     />
                   )}
                   {renderMarketplaceDraft()}
+                  {renderFollowups()}
                   {activePendingUserMessage && (
                     <div ref={pendingQuestionRef} data-mira-pending-question>
                       <MiraTurn kind="question">
