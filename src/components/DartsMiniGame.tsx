@@ -300,8 +300,8 @@ export function DartsMiniGame({ userId }: Props) {
               <p>Die Alo-KI wirft …</p>
             ) : (
               <p>
-                Du bist dran. Wurf {pendingDarts.length + 1} von 3: Zieh den Dart am Griff, richte
-                ihn aus und lass los.
+                Du bist dran. Wurf {pendingDarts.length + 1} von 3: Verschiebe deine Figur und zieh
+                den Dart an der Wurfhand zur Scheibe.
               </p>
             )}
             {match.lastVisit && (
