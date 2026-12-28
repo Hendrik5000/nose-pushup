@@ -16,6 +16,8 @@ import { parseGamesSearch, type PrivateGameId } from "@/lib/private-game-policy"
 import { toggleGameFullscreen } from "@/lib/game-fullscreen";
 import cityArtUrl from "@/assets/neonhain/city-art.bin?url";
 import { isNeonhainArtRequest } from "@/lib/neonhain-art";
+import { readNeonhainScreen, type NeonhainScreen } from "@/lib/neonhain-screen";
+import { AloMobileShell } from "@/components/alo/AloMobileShell";
 import { createNeonhainAudio, readNeonhainAudio } from "@/lib/neonhain-audio";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -297,6 +299,19 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
       ? currentLoad.document
       : null;
 
+  // The dock belongs to menus only: during a drive a stray tap must not end it.
+  const [screen, setScreen] = useState<NeonhainScreen>("intro");
+  useEffect(() => {
+    setScreen("intro");
+    if (!edgeToEdge || !currentDocument) return;
+    const receive = (event: MessageEvent) => {
+      const next = readNeonhainScreen(event, gameFrameRef.current?.contentWindow ?? null);
+      if (next) setScreen(next);
+    };
+    window.addEventListener("message", receive);
+    return () => window.removeEventListener("message", receive);
+  }, [edgeToEdge, currentDocument]);
+
   const audio = useRef<ReturnType<typeof createNeonhainAudio> | null>(null);
   const audioVolume = useRef(0.55);
   const audioLastCue = useRef(-Infinity);
@@ -512,9 +527,14 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
       </Link>
     </div>
   );
+  const showDock =
+    accessStatus === "denied" ||
+    loadFailed ||
+    (edgeToEdge && (screen === "intro" || screen === "ended"));
   const player = (
     <main
       data-game-full-bleed="true"
+      data-game-dock={showDock || undefined}
       data-alo-game-settings-shell="true"
       ref={gameShellRef}
       onKeyDown={(event) => {
@@ -734,6 +754,13 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
             </nav>
           </HomeAppMenuSidebar>
         </>
+      )}
+      {showDock && (
+        <div className="alo-game-dock">
+          <AloMobileShell userId={user.id} library={false} pathname="/games">
+            {null}
+          </AloMobileShell>
+        </div>
       )}
     </main>
   );

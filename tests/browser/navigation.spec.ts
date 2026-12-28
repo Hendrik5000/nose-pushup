@@ -89,3 +89,41 @@ for (const width of [320, 390, 1440]) {
     }
   });
 }
+
+/** Stands in for the large game document and only says which screen it shows, like the real one. */
+const gameDocument = `<!doctype html><html lang="de"><body><h1>Neonhain Vector</h1>
+<button>Spiel starten</button><button>Pause</button><button>Ende</button><script>
+const show = (screen) => parent.postMessage({ type: "alo:neonhain:screen:v1", screen }, "*");
+const [start, pause, end] = document.querySelectorAll("button");
+start.onclick = () => show("playing");
+pause.onclick = () => show("paused");
+end.onclick = () => show("ended");
+show("intro");
+</script></body></html>`;
+
+test("Neonhain keeps the dock beside its menu, but never beside a drive", async ({
+  member: page,
+}) => {
+  await page.route("**/_serverFn/**", (route) =>
+    (route.request().postData() ?? "").includes("neonhain-city-drive")
+      ? route.fulfill({ json: { result: gameDocument, context: {} } })
+      : route.fallback(),
+  );
+  await page.goto("/games?game=neonhain-city-drive");
+  const frame = page.locator("iframe[title='Neonhain Vector']");
+  const game = frame.contentFrame();
+  const height = async (part: typeof frame) => Math.round((await part.boundingBox())!.height);
+  await expect(game.getByRole("button", { name: "Spiel starten" })).toBeVisible();
+  await expect(dock(page)).toBeVisible();
+  // The menu ends where the dock begins, so none of it is covered.
+  expect((await height(frame)) + (await height(dock(page)))).toBe(844);
+
+  await game.getByRole("button", { name: "Spiel starten" }).click();
+  await expect(dock(page)).toHaveCount(0);
+  await expect.poll(() => height(frame)).toBe(844);
+  await game.getByRole("button", { name: "Pause" }).click();
+  await expect(dock(page)).toHaveCount(0);
+  await game.getByRole("button", { name: "Ende" }).click();
+  await dock(page).getByRole("link", { name: "Mira" }).click();
+  await expect(page).toHaveURL(/\/ai$/);
+});

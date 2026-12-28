@@ -95,7 +95,7 @@ test("Neonhain Vector: Alo-Branding, CSP und server-only-Marker", () => {
   assert.match(html, /<title>Neonhain Vector — Alo-Spiel<\/title>/);
   assert.match(html, /neonhain-city-drive-server-only-v1/);
   assert.match(html, /Content-Security-Policy/);
-  assert.match(html, /Alo Arcade/);
+  assert.match(html, /<h1 id="overlay-title">Neonhain Vector<\/h1>/);
   assert.match(html, /Alo-Spiel · Alo-Konto erforderlich/);
   assert.match(html, /Geschützte Auslieferung/);
   assert.match(html, /Spielstand nur für diese Sitzung/);

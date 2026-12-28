@@ -622,6 +622,13 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Noch offen: CI vollständig grün, weitere Routen individuell überarbeiten, visuelle Browser-/Screenshotabnahme bei mehreren Viewports und echte Geräteprüfung. Kein PR, kein Merge und kein Live-Publish.
 
 
+## 2026-12-28 · Neonhain-Startmenü mit Alo-Dock · Claude Code
+
+- [x] Startmenü: Stadt sichtbar mit langsamer Kamera (steht still bei reduzierter Bewegung), kurzer Text, klare Hauptaktion, Anzug als Auswahlkacheln statt Klappliste. Pause und Ende im selben Aufbau.
+- [x] `alo:neonhain:screen:v1` meldet `intro`, `playing`, `paused` oder `ended`; `src/lib/neonhain-screen.ts` nimmt nur Meldungen des eigenen Spielrahmens an.
+- [x] Alo-Dock im Start- und Endmenü sowie bei Fehler oder fehlendem Zugriff; das Spiel endet dort oberhalb des Docks und wird beim Ein- und Ausblenden nicht neu geladen.
+- [ ] Offen: auf einem echten Handy nicht geprüft.
+
 ## Statusupdate 2026-11-18 – CI erfolgreich, route-spezifischer Durchgang
 
 - Aktueller Branch-Head: `80444f8d4e4554b303ea4edc23e233835d9b6557` auf `gpt6/fix-alo-ui-lint-20261118`.
