@@ -1,6 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import {
   GameMenuPreferencesPanel,
   useGameMenuPreferences,
@@ -23,22 +22,18 @@ import { formatDecimal } from "@/lib/format-number";
 import { DartsThrowStage } from "@/components/DartsThrowStage";
 import type { BoardMarker } from "@/components/DartsBoard";
 import { isValidDartScore } from "@/lib/darts-board";
-import { claimDartsMatchXp, type DartsXpClaimResult } from "@/lib/darts-xp.functions";
 
 type Props = { userId: string };
 type LocalSaveStatus = "idle" | "saved" | "failed";
-type XpClaimFeedback = DartsXpClaimResult["status"] | "checking" | "failed" | null;
 type RecordedDart = BoardMarker & { score: number };
 
 export function DartsMiniGame({ userId }: Props) {
-  const claimDartsXp = useServerFn(claimDartsMatchXp);
   const [profile, setProfile] = useState<DartsProfile>(() => readDartsProfile(userId));
   const [match, setMatch] = useState<DartsMatch>(() => createDartsMatch());
   const [entry, setEntry] = useState("");
   const [entryError, setEntryError] = useState("");
   const [pendingDarts, setPendingDarts] = useState<RecordedDart[]>([]);
   const [localSaveStatus, setLocalSaveStatus] = useState<LocalSaveStatus>("idle");
-  const [xpClaimFeedback, setXpClaimFeedback] = useState<XpClaimFeedback>(null);
   const [paused, setPaused] = useState(false);
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [pauseSettingsOpen, setPauseSettingsOpen] = useState(false);
@@ -64,14 +59,8 @@ export function DartsMiniGame({ userId }: Props) {
       );
       setProfile(updatedProfile);
       setLocalSaveStatus(saveDartsProfile(userId, updatedProfile) ? "saved" : "failed");
-      if (playerWon) {
-        setXpClaimFeedback("checking");
-        void claimDartsXp()
-          .then((result) => setXpClaimFeedback(result.status))
-          .catch(() => setXpClaimFeedback("failed"));
-      }
     },
-    [claimDartsXp, profile, userId],
+    [profile, userId],
   );
 
   useEffect(() => {
@@ -131,7 +120,6 @@ export function DartsMiniGame({ userId }: Props) {
     resumeMatch();
     handledFinish.current = false;
     setLocalSaveStatus("idle");
-    setXpClaimFeedback(null);
     setEntry("");
     setEntryError("");
     setPendingDarts([]);
@@ -232,7 +220,7 @@ export function DartsMiniGame({ userId }: Props) {
             <span>
               Bilanz auf diesem Gerät: {profile.wins}–{profile.losses}
             </span>
-            <span>Admin-Training · +20 XP pro Sieg, höchstens alle 24 Stunden</span>
+            <span>Admin-Training · keine gemeinsamen XP</span>
           </div>
         </div>
 
@@ -279,18 +267,7 @@ export function DartsMiniGame({ userId }: Props) {
                       "Deine persönliche Bilanz konnte auf diesem Gerät nicht gespeichert werden."}
                   </p>
                   <p className="mt-1 text-muted-foreground">
-                    {match.winner === "player" &&
-                      (xpClaimFeedback === "checking"
-                        ? "Dein +20-XP-Bonus wird geprüft …"
-                        : xpClaimFeedback === "awarded"
-                          ? "20 XP wurden gutgeschrieben."
-                          : xpClaimFeedback === "cooldown"
-                            ? "Für einen Dart-Sieg wurden in den letzten 24 Stunden bereits XP gutgeschrieben."
-                            : xpClaimFeedback === "unavailable"
-                              ? "Der XP-Bonus ist vorbereitet; die serverseitige Funktion ist noch nicht aktiviert."
-                              : xpClaimFeedback === "failed"
-                                ? "Der XP-Bonus konnte nicht gutgeschrieben werden."
-                                : "")}
+                    Dieses Trainingsmatch gibt keine gemeinsamen XP.
                   </p>
                 </div>
               </div>
@@ -417,9 +394,8 @@ export function DartsMiniGame({ userId }: Props) {
           <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
             Die KI passt sich an deine Aufnahmen und Siege/Niederlagen an. Ihr Lernstand bleibt nur
             auf diesem Gerät gespeichert, sofern lokaler Speicher verfügbar ist. Alo sendet keine
-            Matchdaten an externe Dienste. Ein Spieler-Sieg kann einmal in 24 Stunden 20 XP
-            auslösen; der Claim wird serverseitig admin-geschützt. Die vorbereitete Migration bleibt
-            im Repository und muss für Live-XP separat eingerichtet werden.
+            Matchdaten an externe Dienste. Admin-Training: gemeinsame XP bleiben pausiert, bis
+            Spielsiege unabhängig bestätigt werden können.
           </p>
         </div>
       </section>
