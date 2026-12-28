@@ -106,11 +106,16 @@ export function TrainingDashboard({ user }: { user: User }) {
   const [gymOpenedFor, setGymOpenedFor] = useState<string | null>(null);
   const [favoriteIds, setFavoriteIds] = useState(() => getFavoriteExercises());
 
+  const accountId = user.id;
+  const initialDisplayName =
+    (user.user_metadata?.display_name as string | undefined) ??
+    (user.is_anonymous ? "Gast" : (user.email?.split("@")[0] ?? null));
+
   useEffect(() => {
     let active = true;
     setExercises([]);
     setProfile(null);
-    setUserId(user.id);
+    setUserId(accountId);
     setTodayReps(0);
     setTodaySteps(0);
     setHasTodayData(false);
@@ -125,17 +130,17 @@ export function TrainingDashboard({ user }: { user: User }) {
       const week = getTrainingWeekBounds(now);
       const [{ data: ex }, { data: p }, { data: he }, workouts] = await Promise.all([
         supabase.from("exercises").select("*").order("sort_order"),
-        supabase.from("profiles").select(PROFILE_COLS).eq("id", user.id).maybeSingle(),
+        supabase.from("profiles").select(PROFILE_COLS).eq("id", accountId).maybeSingle(),
         supabase
           .from("health_entries")
           .select("steps")
-          .eq("user_id", user.id)
+          .eq("user_id", accountId)
           .eq("day", today)
           .maybeSingle(),
         supabase
           .from("workouts")
           .select("count, created_at")
-          .eq("user_id", user.id)
+          .eq("user_id", accountId)
           .eq("exercise_id", "pushup")
           .gte("created_at", week.startInclusive)
           .lt("created_at", week.endExclusive),
@@ -147,10 +152,8 @@ export function TrainingDashboard({ user }: { user: User }) {
         const { data: created } = await supabase
           .from("profiles")
           .insert({
-            id: user.id,
-            display_name:
-              (user.user_metadata?.display_name as string | undefined) ??
-              (user.is_anonymous ? "Gast" : (user.email?.split("@")[0] ?? null)),
+            id: accountId,
+            display_name: initialDisplayName,
           })
           .select(PROFILE_COLS)
           .maybeSingle();
@@ -180,7 +183,7 @@ export function TrainingDashboard({ user }: { user: User }) {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [accountId, initialDisplayName]);
 
   const lp = useMemo(() => levelProgress(profile?.xp ?? 0), [profile?.xp]);
   const runningStreak = liveStreak(profile);
@@ -197,7 +200,12 @@ export function TrainingDashboard({ user }: { user: User }) {
     favoriteIds,
     showOnlyFavorites,
   );
-  const quickStart = getQuickStartPlan({ best: pushupBest, todayReps, streak, goal });
+  const quickStart = getQuickStartPlan({
+    best: pushupBest,
+    todayReps,
+    streak,
+    goal,
+  });
   const pushupEx = exercises.find((e) => e.id === "pushup");
   const dateLabel = new Date().toLocaleDateString("de-DE", {
     weekday: "long",
@@ -221,7 +229,12 @@ export function TrainingDashboard({ user }: { user: User }) {
       reps: quickStart.reps,
       rest: quickStart.rest_s,
     },
-    strength: { label: "Ganzkörper-Krafttraining", sets: 3, reps: 12, rest: 50 },
+    strength: {
+      label: "Ganzkörper-Krafttraining",
+      sets: 3,
+      reps: 12,
+      rest: 50,
+    },
     mobility: { label: "Mobilitätstraining", sets: 2, reps: 30, rest: 35 },
   } as const;
   const routine = routineConfig[routineMode];
