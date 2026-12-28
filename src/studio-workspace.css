@@ -186,7 +186,8 @@ html body .ws-day .alo-priority-cards article:first-child,
   z-index: 1;
   padding: 4px 4px 4px 16px;
   border-radius: 999px;
-  outline-offset: -2px;
+  /* The scrolling sheet would cut a ring that lies outside. */
+  --alo-field-ring-offset: -2px;
   background: var(--secondary);
 }
 .alo-workspace .alo-search-form input:not([type="checkbox"]) {

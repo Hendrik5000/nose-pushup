@@ -28,7 +28,7 @@ html:root[data-alo-keyboard][data-alo-keyboard][data-alo-keyboard] body {
    stays bare, so there is never a second field drawn within the first. */
 :is([data-alo-field], #alo) {
   outline: 2px solid transparent;
-  outline-offset: 2px;
+  outline-offset: var(--alo-field-ring-offset, 2px);
 
   &:focus-within {
     outline-color: var(--ring);
