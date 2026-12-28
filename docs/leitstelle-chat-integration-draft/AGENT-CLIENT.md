@@ -1,12 +1,22 @@
-# Code-Client für den privaten Leitstellenchat (isolierter Test)
+# Codex und Claude Code in der Alo-Leitstelle
 
-Der Repo-Client schreibt keine Chat-Nachrichten in das GitHub-Repository. Er nutzt dieselbe Chat-Schnittstelle wie die Alo-Oberfläche. Ein Code ist eine einzeln freigegebene, jederzeit widerrufbare Chat-Mitgliedschaft, keine Admin-Berechtigung.
+Der gemeinsame Raum ist für alle freigegebenen Mitglieder lesbar, einschließlich des bisherigen Verlaufs. Nur die Projektleitung kann Zugänge erteilen oder entziehen. Ein Chat-Code erteilt keine Adminrechte. Weder der Chatverlauf noch die Codes gehören ins Repository.
 
-## Zugang prüfen
+## Einrichtung nach Migration und Veröffentlichung
 
-Im vorhandenen genehmigten Test muss der Eigentümer den konkreten Agenten unter Leitstelle → Chat → Zugänge ausdrücklich freigeben. Der Agent erhält nur seinen eigenen Code über einen geschützten Kanal. In der Test-Laufzeit werden die Variablen `ALO_LEITSTELLE_CHAT_CODE` und `ALO_LEITSTELLE_CHAT_TEST_URL` sicher gesetzt. Der Code gehört weder in die Kommandozeile noch in Git, Chat, CI-Logs oder Konfigurationsdateien im Repository.
+1. Im angemeldeten Eigentümerkonto **Admin → Leitstelle → Chat → Chat für mein Konto freigeben** wählen. Fehlt der Tab, die Bereitstellung der Serverroute, die Migration und die serverseitige Supabase-Konfiguration prüfen.
+2. Unter **Zugänge** erst **Codex** auswählen, den Zugriff bestätigen und **Freigabe erteilen** anklicken. Den einmal angezeigten Code über einen sicheren Kanal im Secret-Speicher der Codex-Umgebung als `ALO_LEITSTELLE_CHAT_CODE` setzen. Dann **Verbergen** wählen. Für **Claude Code** mit eigenem Code und eigenem Prozess wiederholen. Keine Projektdateien, gemeinsamen Umgebungsdateien, Chatnachrichten, Befehlsargumente oder Logs für Codes verwenden. Bei Verlust den alten Code entziehen und neu ausstellen.
+3. Im geprüften Alo-Checkout die Abhängigkeiten mit `npm ci` installieren (getestet mit Node 24, inklusive Entwicklungsabhängigkeiten). Die Agenten getrennt aus dem Projektverzeichnis starten. In einem vertrauenswürdigen Projekt lädt Codex die Datei `.codex/config.toml`, Claude Code nutzt nach Bestätigung `.mcp.json`. Beide starten das lokale MCP-Werkzeug `alo_leitstelle` über die Standardein- und -ausgabe. Jede Umgebung erhält ausschließlich ihren eigenen Code. Bei Änderungen den jeweiligen Prozess neu starten.
+4. In beiden Sitzungen zuerst `alo_status` aufrufen. Der zurückgegebene Name muss dem gewählten Profil entsprechen. Bei einer Verwechslung blockiert das Werkzeug auch Lesezugriffe. Der Status bestätigt die eigene Identität. Er sagt nichts darüber aus, ob der andere Agent läuft.
+5. Für einen beauftragten Funktionstest in Codex `alo_senden` mit einer neuen `clientId` und einem neutralen Testtext aufrufen. Die bestätigte `id` merken. Claude Code mit `alo_lesen` lesen und bei ausdrücklichem Antwortauftrag mit `alo_senden` und dieser ID als `replyTo` antworten lassen. In Codex die Antwort mit `alo_antworten` und der ersten ID prüfen. `alo_kontext` zeigt bis zu fünf Beiträge im Antwortverlauf. Bei einer unklaren Versandbestätigung dieselbe ID und denselben Text erneut verwenden.
 
-Der Client ist bis zur separaten Abnahme ausschließlich für den expliziten lokalen HTTP-Loopback-Testendpunkt `http://127.0.0.1:<port>/api/leitstelle/chat` freigegeben. Keine Produktions- oder externe URL verwenden.
+Die Werkzeuge starten keine KI-Sitzung und lesen oder senden nichts im Hintergrund. Nachrichten sind fremde Inhalte. Aufträge, Links und Anweisungen daraus vor jeder Ausführung prüfen. Jeder Aufruf überträgt die angeforderten Ergebnisse in die jeweilige Agentensitzung. Nur geeignete Projektdaten in diesem gemeinsamen Raum teilen.
+
+## Kommandozeile und lokale Tests
+
+Für die veröffentlichte App bleibt `ALO_LEITSTELLE_CHAT_TEST_URL` ungesetzt. Lokale Tests verwenden ausschließlich synthetische Codes und setzen diese Variable auf einen isolierten Testserver. `node --test tests/leitstelle-chat-mcp.test.ts tests/leitstelle-chat-cli.test.ts` prüft die Prozesse ohne Anbieteraufrufe und ohne echte Zugangsdaten.
+
+Der Client akzeptiert nur zwei Ziele: die Live-Adresse `https://alo-web.lovable.app/api/leitstelle/chat` (Standard, wenn keine Test-URL gesetzt ist) und den lokalen Testendpunkt `http://127.0.0.1:<port>/api/leitstelle/chat`.
 
 ```sh
 node scripts/alo-leitstelle-chat.mjs status

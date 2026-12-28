@@ -3,6 +3,7 @@ import {
   type IsolatedChatConfig,
   type ChatServerService,
 } from "./leitstelle-chat-adapter.server.ts";
+import { withCloudChat } from "./leitstelle-chat-cloud.server.ts";
 import type { VerifiedAccount } from "./leitstelle-chat-core.ts";
 
 type AccountReply =
@@ -12,9 +13,15 @@ type AccountReply =
   | Awaited<ReturnType<ChatServerService["grantCode"]>>
   | Awaited<ReturnType<ChatServerService["revoke"]>>
   | Awaited<ReturnType<ChatServerService["listMembers"]>>;
-type IsolatedRunner = <T>(
+type ChatRunner = <T>(
   work: (service: ChatServerService) => Promise<T>,
 ) => Promise<T | { ok: false; status: 503 }>;
+/** The local test mode keeps its own SQLite file; otherwise the app database is used. */
+export function leitstelleChatRunner(config: IsolatedChatConfig, ownerId: string): ChatRunner {
+  return config.mode === undefined
+    ? (work) => withCloudChat(ownerId, work)
+    : (work) => withIsolatedChat(config, ownerId, work);
+}
 export type ChatAction =
   | { action: "read"; after: number | null }
   | { action: "send"; clientId: string; text: string; replyTo: number | null }
@@ -110,7 +117,7 @@ export async function accountChat(
 
 // The runner is supplied by trusted server/test code, never by request data.
 export async function accountChatWith(
-  run: IsolatedRunner,
+  run: ChatRunner,
   verified: VerifiedAccount,
   input: unknown,
 ): Promise<AccountResult> {
@@ -132,9 +139,8 @@ export async function handleLeitstelleAgent(
   return handleLeitstelleAgentWith(request, (work) => withIsolatedChat(config, ownerId, work));
 }
 
-// Same route validation for both isolated storage implementations. The actual
-// deployed handler above still uses only the existing fail-closed SQLite adapter.
-export async function handleLeitstelleAgentWith(request: Request, run: IsolatedRunner) {
+// Same route validation for every storage implementation.
+export async function handleLeitstelleAgentWith(request: Request, run: ChatRunner) {
   if (request.method !== "GET" && request.method !== "POST") return rejected(405);
   if (request.headers.has("origin") || request.headers.has("cookie")) return rejected(403);
   const code = request.headers.get("authorization")?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
