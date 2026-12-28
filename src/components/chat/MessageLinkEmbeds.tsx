@@ -8,97 +8,93 @@ import {
   type ExternalVideoLink,
 } from "@/lib/nexus-video-embeds";
 import { resolveNexusTikTok } from "@/lib/tiktok-preview.functions";
+import {
+  isTikTokPostId,
+  readTikTokPlayerMessage,
+  TIKTOK_PLAYER_TIMEOUT_MS,
+  type TikTokPlayerPhase,
+} from "@/lib/tiktok-player-state";
 
 function TikTokEmbed({ link }: { link: TikTokLink }) {
   const resolve = useServerFn(resolveNexusTikTok);
   const [videoId, setVideoId] = useState(link.videoId);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [phase, setPhase] = useState<TikTokPlayerPhase>("idle");
   const [attempt, setAttempt] = useState(0);
-  const pending = useRef(false);
-  const autoRequested = useRef(false);
-  const container = useRef<HTMLElement>(null);
+  const generation = useRef(0);
+  const phaseRef = useRef<TikTokPlayerPhase>("idle");
   const frame = useRef<HTMLIFrameElement>(null);
+
+  const transition = useCallback((next: TikTokPlayerPhase) => {
+    phaseRef.current = next;
+    setPhase(next);
+  }, []);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (
-        event.origin !== "https://www.tiktok.com" ||
-        event.source !== frame.current?.contentWindow ||
-        event.data?.["x-tiktok-player"] !== true
-      )
-        return;
-      if (event.data.type === "onPlayerError" || event.data.type === "onError") setFailed(true);
+      const result = readTikTokPlayerMessage(event, frame.current?.contentWindow);
+      if (result === "ready" && phaseRef.current === "loading") transition("ready");
+      if (result === "error" && (phaseRef.current === "loading" || phaseRef.current === "ready"))
+        transition("error");
     };
     window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, []);
+    return () => {
+      generation.current++;
+      window.removeEventListener("message", onMessage);
+    };
+  }, [transition]);
+
+  // A cross-origin browser error page can fire iframe load, not error, and never
+  // send a ready message. Only reveal the player after its verified handshake.
+  useEffect(() => {
+    if (phase !== "resolving" && phase !== "loading") return;
+    const timeout = window.setTimeout(() => {
+      if (generation.current !== attempt || phaseRef.current !== phase) return;
+      generation.current++;
+      transition("error");
+    }, TIKTOK_PLAYER_TIMEOUT_MS);
+    return () => window.clearTimeout(timeout);
+  }, [attempt, phase, transition]);
 
   const load = useCallback(async () => {
-    if (pending.current) return;
-    setFailed(false);
+    if (phaseRef.current !== "idle" && phaseRef.current !== "error") return;
+    const current = ++generation.current;
+    setAttempt(current);
     if (videoId) {
-      setAttempt((value) => value + 1);
+      transition("loading");
       return;
     }
-    pending.current = true;
-    setBusy(true);
+    transition("resolving");
     try {
       const result = await resolve({ data: { url: link.url } });
-      if (!result.videoId) setFailed(true);
-      else setVideoId(result.videoId);
+      if (generation.current !== current) return;
+      if (!isTikTokPostId(result.videoId)) transition("error");
+      else {
+        setVideoId(result.videoId);
+        transition("loading");
+      }
     } catch {
-      setFailed(true);
-    } finally {
-      pending.current = false;
-      setBusy(false);
+      if (generation.current === current) transition("error");
     }
-  }, [link.url, resolve, videoId]);
+  }, [link.url, resolve, transition, videoId]);
 
-  // Resolve only the short shares that actually enter the viewport.
-  useEffect(() => {
-    if (
-      videoId ||
-      autoRequested.current ||
-      !container.current ||
-      !("IntersectionObserver" in window)
-    )
-      return;
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting) || autoRequested.current) return;
-      autoRequested.current = true;
-      observer.disconnect();
-      void load();
-    });
-    observer.observe(container.current);
-    return () => observer.disconnect();
-  }, [load, videoId]);
+  const close = () => {
+    generation.current++;
+    transition("idle");
+  };
+  const busy = phase === "loading" || phase === "resolving";
+  const failed = phase === "error";
+  const ready = phase === "ready";
 
   return (
-    <figure
-      ref={container}
-      className="m-0 w-full max-w-[300px] min-w-0 border-0 bg-transparent p-0 shadow-none"
-    >
-      {videoId && !failed ? (
-        <iframe
-          key={attempt}
-          ref={frame}
-          src={tiktokEmbedSrc(videoId)}
-          title="TikTok-Video"
-          loading="lazy"
-          allow="encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-          className="block aspect-[9/16] w-full rounded-xl border-0 bg-black p-0 shadow-none"
-        />
-      ) : (
+    <figure className="m-0 w-full max-w-[300px] min-w-0 border-0 bg-transparent p-0 shadow-none">
+      {!ready && (
         <button
           type="button"
           disabled={busy}
           onClick={() => void load()}
           className="flex min-h-[78px] w-full items-center gap-3 rounded-xl border-0 bg-black px-3 py-3 text-left text-white"
           aria-label={failed ? "TikTok erneut laden" : "TikTok-Video laden"}
+          aria-busy={busy}
         >
           {failed ? <RotateCw size={22} /> : <Play size={22} fill="currentColor" />}
           <span className="min-w-0">
@@ -107,13 +103,41 @@ function TikTokEmbed({ link }: { link: TikTokLink }) {
               {busy
                 ? "Video wird geladen …"
                 : failed
-                  ? "Nicht verfügbar · erneut versuchen"
+                  ? "Wiedergabe nicht verfügbar · erneut versuchen"
                   : "Video hier abspielen"}
             </span>
           </span>
         </button>
       )}
-      <figcaption className="mt-1 flex justify-end">
+      {videoId && (phase === "loading" || ready) && (
+        <div className={ready ? "relative" : "relative h-0 overflow-hidden"}>
+          <iframe
+            key={attempt}
+            ref={frame}
+            src={tiktokEmbedSrc(videoId)}
+            title="TikTok-Video"
+            allow="encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            referrerPolicy="no-referrer"
+            tabIndex={ready ? 0 : -1}
+            aria-hidden={!ready}
+            onError={() => {
+              if (generation.current === attempt) transition("error");
+            }}
+            className={`block aspect-[9/16] w-full rounded-xl border-0 bg-black p-0 shadow-none ${ready ? "" : "invisible pointer-events-none"}`}
+          />
+        </div>
+      )}
+      <figcaption className="mt-1 flex flex-wrap items-center justify-end gap-2">
+        {(busy || ready) && (
+          <button
+            type="button"
+            onClick={close}
+            className="px-1 py-1 text-[11px] text-muted-foreground"
+          >
+            {busy ? "Abbrechen" : "Player schließen"}
+          </button>
+        )}
         <a
           href={link.url}
           target="_blank"
