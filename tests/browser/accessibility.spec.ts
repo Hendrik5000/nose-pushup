@@ -128,6 +128,10 @@ test("text at twice the size still fits the width of a phone", async ({ member: 
     // Without the fonts of a phone or Mac this wide one is used, on the build server as well.
     await page.addStyleTag({ content: '* { font-family: "DejaVu Sans" !important; }' });
     await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+    // Measuring before the larger text is drawn would find nothing wrong.
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
     await expect
       .soft(async () => {
         const extra = await page.evaluate(

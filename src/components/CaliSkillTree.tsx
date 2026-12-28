@@ -20,7 +20,7 @@ export function CaliSkillTree({ path, bests }: Props) {
   return (
     <div className="space-y-3">
       {/* Path Header */}
-      <div className="flex items-center gap-2 mb-1">
+      <div className="mb-1 flex flex-wrap items-center gap-x-2">
         <EmojiIcon value={path.icon} className="h-6 w-6" />
         <h2 className="text-base font-bold tracking-tight">{path.name}</h2>
         <span className="ml-auto text-xs text-muted-foreground">
