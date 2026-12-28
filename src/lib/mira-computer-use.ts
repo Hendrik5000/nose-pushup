@@ -17,7 +17,7 @@ export type MiraPointerStep =
   | { kind: "type"; label: string; target: string; text: string }
   | { kind: "scroll"; label: string; direction: "up" | "down" }
   | { kind: "search"; label: string; query: string }
-  | { kind: "unresolved"; label: string; reason: "ambiguous_personal_app" };
+  | { kind: "unresolved"; label: string; reason: "ambiguous_personal_app" | "ambiguous_route" };
 
 export type MiraPointerPersonalApp = Readonly<{ appId: string; name: string }>;
 
@@ -48,7 +48,9 @@ export function describePointerStep(step: MiraPointerStep): string {
     case "search":
       return `Suche nach „${step.query}“`;
     case "unresolved":
-      return `„${step.label}“ ist mehrfach installiert; wähle die App im Marketplace aus`;
+      return step.reason === "ambiguous_route"
+        ? `„${step.label}“ bezeichnet mehrere Alo-Bereiche; wähle ein eindeutiges Ziel`
+        : `„${step.label}“ ist mehrfach installiert; wähle die App im Marketplace aus`;
   }
 }
 
@@ -113,6 +115,7 @@ function planSinglePointerStep(
   );
   if (germanQuestionOpenMatch?.[1]) {
     const rest = germanQuestionOpenMatch[1].trim();
+    if (negatedNavigation(rest)) return null;
     const openStep = resolvePointerOpenTarget(rest, personalApps);
     return openStep ? openStep : { kind: "click", label: rest, target: rest };
   }
@@ -121,6 +124,7 @@ function planSinglePointerStep(
     /^(?:(?:bitte|please)\s+)?(?:öffne|oeffne|starte|open|launch|wechsle\s+zu|geh\s+(?:zu|zur|zum|auf)|gehe\s+(?:zu|zur|zum|auf)|mach\s+auf)\s+(?:(?:bitte|please)\s+)?(.+)$/i,
   );
   if (exactOpenMatch) {
+    if (negatedNavigation(exactOpenMatch[1])) return null;
     const exactPersonalApp = resolvePointerOpenTarget(exactOpenMatch[1].trim(), personalApps, true);
     if (exactPersonalApp) return exactPersonalApp;
   }
@@ -130,6 +134,7 @@ function planSinglePointerStep(
   );
   if (openMatch) {
     const rest = openMatch[1].trim();
+    if (negatedNavigation(rest)) return null;
     const openStep = resolvePointerOpenTarget(rest, personalApps);
     return openStep ? openStep : { kind: "click", label: rest, target: rest };
   }
@@ -139,6 +144,7 @@ function planSinglePointerStep(
   );
   if (clickMatch) {
     const rest = clickMatch[1].trim();
+    if (negatedNavigation(rest)) return null;
     const openStep = resolvePointerOpenTarget(rest, personalApps);
     return openStep ? openStep : { kind: "click", label: rest, target: rest };
   }
@@ -184,6 +190,26 @@ function normalizePointerTokens(text: string): string[] {
       .normalize("NFKC")
       .toLowerCase()
       .match(/[\p{L}\p{N}]+/gu) ?? []
+  );
+}
+
+function negatedNavigation(value: string) {
+  return (
+    normalizePointerTokens(value).some((token) =>
+      [
+        "nicht",
+        "kein",
+        "keine",
+        "keinen",
+        "keinem",
+        "keiner",
+        "niemals",
+        "not",
+        "never",
+        "no",
+        "dont",
+      ].includes(token),
+    ) || /\bdon['’]t\b/i.test(value)
   );
 }
 
@@ -258,19 +284,44 @@ function resolvePointerOpenTarget(
   }
 
   const route = findPointerRoute(text);
+  if (route === "ambiguous") return { kind: "unresolved", label: text, reason: "ambiguous_route" };
   return route ? { kind: "open", label: route.label, route: route.route } : null;
 }
 
 function findPointerRoute(text: string) {
   const textTokens = normalizePointerTokens(text);
   const normalizedText = textTokens.join(" ");
-  const exactMatch = MIRA_POINTER_ROUTES.find((entry) =>
-    entry.keys.some((key) => normalizePointerTokens(key).join(" ") === normalizedText),
+  const descriptors = new Set([
+    "bitte",
+    "please",
+    "mein",
+    "meine",
+    "meinen",
+    "meinem",
+    "meiner",
+    "my",
+    "die",
+    "den",
+    "das",
+    "der",
+    "the",
+    "app",
+    "bereich",
+  ]);
+  const simplified = textTokens.filter((token) => !descriptors.has(token)).join(" ");
+  const exactMatches = MIRA_POINTER_ROUTES.filter((entry) =>
+    entry.keys.some((key) => {
+      const phrase = normalizePointerTokens(key).join(" ");
+      return phrase === normalizedText || phrase === simplified;
+    }),
   );
-  if (exactMatch) return exactMatch;
-  return MIRA_POINTER_ROUTES.find((entry) =>
+  if (exactMatches.length > 1) return "ambiguous" as const;
+  if (exactMatches[0]) return exactMatches[0];
+  const matches = MIRA_POINTER_ROUTES.filter((entry) =>
     entry.keys.some((key) => containsPointerPhrase(textTokens, normalizePointerTokens(key))),
   );
+  // Never pick the first of several different destinations just because of catalogue order.
+  return matches.length > 1 ? ("ambiguous" as const) : matches[0];
 }
 
 export function findPointerTarget(target: string): HTMLElement | null {
@@ -398,7 +449,9 @@ export async function performMiraPointerStep(
     }
     case "unresolved":
       emitMiraPointer({ x: 0, y: 0, label: "", active: false });
-      return `„${step.label}“ ist mehrfach installiert. Öffne die gewünschte Version im Marketplace.`;
+      return step.reason === "ambiguous_route"
+        ? `„${step.label}“ bezeichnet mehrere Alo-Bereiche. Bitte nenne genau einen Bereich.`
+        : `„${step.label}“ ist mehrfach installiert. Öffne die gewünschte Version im Marketplace.`;
     case "click": {
       const el = findPointerTarget(step.target);
       if (!el) {
