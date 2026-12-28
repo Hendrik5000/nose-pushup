@@ -11,9 +11,17 @@ test("the horizon only decorates Mira's empty start view", () => {
   const page = read("components/mira/SuperAiPage.tsx");
   assert.match(
     page,
-    /sketchLayout && !local && messages\.length === 0 && !activePendingUserMessage && \(\s*<AloHorizon \/>/,
+    /const showStartHorizon\s*=\s*sketchLayout\s*&&\s*!local\s*&&\s*messages\.length === 0\s*&&\s*!activePendingUserMessage;/,
   );
-  assert.equal(page.match(/<AloHorizon \/>/g)?.length, 1);
+  assert.match(
+    page,
+    /<DesignView variant="classic">[\s\S]*?\{showStartHorizon && <AloHorizon \/>\}/,
+  );
+  assert.match(
+    page,
+    /<DesignView variant="sport">[\s\S]*?\{showStartHorizon && sportAiView === "chat" && <AloHorizon \/>\}/,
+  );
+  assert.equal(page.match(/<AloHorizon \/>/g)?.length, 2);
   assert.match(horizon, /className="alo-horizon" aria-hidden="true"/);
   assert.match(css, /\.alo-horizon \{[^}]*z-index: -1;[^}]*pointer-events: none;/s);
 });
