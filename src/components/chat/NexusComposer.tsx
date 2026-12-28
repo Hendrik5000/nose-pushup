@@ -195,6 +195,22 @@ export function NexusComposer({
               Workout teilen
             </button>
           </div>
+          <p>Motivation als Entwurf</p>
+          <div className="nx-quick">
+            {["Stark gemacht!", "Lass uns zusammen trainieren!", "Du schaffst das!"].map((text) => (
+              <button
+                type="button"
+                key={text}
+                disabled={!!draft || !active || listening || draftBusy}
+                onClick={() => {
+                  onDraft(text);
+                  closeTray();
+                }}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
           <p id={`${trayId}-quick`}>Schnell senden</p>
           <div className="nx-quick" role="group" aria-labelledby={`${trayId}-quick`}>
             {QUICK_REPLIES.map((reply) => (

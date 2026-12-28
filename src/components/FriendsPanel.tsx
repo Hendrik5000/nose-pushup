@@ -1,3 +1,4 @@
+import { anniversary } from "@/lib/shared-period";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { MessageCircle, Phone, Swords, UserMinus, Video } from "lucide-react";
@@ -278,6 +279,7 @@ function FriendRow({
   actions: React.ReactNode;
   hideStats?: boolean;
 }) {
+  const years = anniversary(friend.acceptedOn);
   const initial = (friend.displayName || "?").slice(0, 1).toUpperCase();
   return (
     <div className="social-contact rounded-2xl border border-border bg-card/40 px-3 py-2.5">
@@ -307,6 +309,20 @@ function FriendRow({
           )}
         </div>
       </div>
+      {!hideStats && (
+        <details className="mt-2 text-xs">
+          <summary className="cursor-pointer py-2">Freundesprofil</summary>
+          <p>
+            {friend.xp.toLocaleString("de-DE")} XP · {friend.battleWins} Battle-Siege ·{" "}
+            {friend.streak} Tage Serie
+          </p>
+          {years && (
+            <p>
+              Heute seit {years} {years === 1 ? "Jahr" : "Jahren"} befreundet!
+            </p>
+          )}
+        </details>
+      )}
       <div className="mt-2">{actions}</div>
     </div>
   );
