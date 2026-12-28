@@ -77,6 +77,12 @@ Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein i
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Ersetzte App-Übersicht entfernen | 71 gezielte Tests grün. Eine Bibliothek für Dock, Systemleiste und alte Links; gespeicherte Weckeranzeige übernommen. Änderungen in Auth-Shell, areas-, index-Routen, AloMobileShell, AloSystemChrome, TopNav, Browser-Startlinks und zugehörigen Stilen/Tests. Browser-Nachherprüfung und Live-Publish offen. |
 
+## Arbeitsnachtrag – 2026-12-28 · Nexus mit echten Unterhaltungen
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Nexus mit vollen Räumen, Bildern, Antworten und schlechter Verbindung durchgehen; Laden, Senden und Lesen verbessern | Lokal geprüft; CI, zwei echte Geräte und Live offen. Aufgesetzt auf #888. Neu: `src/lib/nexus-inbox.ts` und `nexus-inbox-cloud.ts` (ganze Chatliste auf einmal), `src/lib/nexus-outbox.ts` (Nachrichten unterwegs), `src/lib/nexus-text.ts` mit `src/components/chat/NexusText.tsx` (Links, fett, Code), `tests/browser/nexus.spec.ts`. Vorschau und Zähler nur noch über `loadNexusInbox` laden. Keine Datenbankänderung, kein Merge. |
+
 ## Laufender Arbeitsnachweis – 2026-12-06
 
 | Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |

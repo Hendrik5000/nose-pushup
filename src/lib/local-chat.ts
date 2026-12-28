@@ -155,6 +155,7 @@ export function getOrCreateDm(userId: string, otherId: string, otherName: string
 export function sendMessage(
   userId: string,
   opts: {
+    id?: string;
     roomId?: string | null;
     conversationId?: string | null;
     content: string;
@@ -163,7 +164,7 @@ export function sendMessage(
 ): LocalMessage {
   const store = loadChatStore(userId);
   const msg: LocalMessage = {
-    id: uid(),
+    id: opts.id ?? uid(),
     room_id: opts.roomId ?? null,
     conversation_id: opts.conversationId ?? null,
     user_id: userId,

@@ -675,6 +675,16 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Der Folgepatch liest nun den vorhandenen Tagesdatensatz und führt nur explizit eingegebene Werte zusammen; leere Felder bleiben erhalten. Profilgewicht wird nur aktualisiert, wenn tatsächlich ein neuer Gewichtswert eingegeben wurde. Ungültige Zahlen erhalten eine konkrete Eingabemeldung.
 - Neue Unit-/Integrationsabdeckung: `src/lib/health-entry.ts`, `tests/health-entry-merge.test.ts`; Health-Teileinträge bewahren bestehende Werte bei leeren Feldern. PR #199 aktueller Head `bd6bfb4a71290854819b54f54ac3522f5ea6163e` bestand den manuellen PR-CI-Lauf `44382651985` vollständig (Lint, Regressionstests, TypeScript und Build).\n
 
+## 2026-12-28 · Nexus mit echten Unterhaltungen · Claude Code
+
+- [x] **Laden:** Die Chatliste kommt mit einer Anfrage je Art (Räume, Direktnachrichten), egal wie viele Chats es sind; für nie geöffnete Chats kommt höchstens eine weitere dazu. Im Testkonto mit sieben Chats sinken die Anfragen beim Öffnen von 75 auf 18 und beim Antippen eines Raums von 42 auf 5. Neue Nachrichten ändern nur ihre Zeile, statt alles neu zu laden. Bilder behalten ihre Adresse 45 Minuten und laden nicht bei jeder Nachricht neu.
+- [x] **Senden:** Eine Nachricht erscheint sofort. Ist sie nicht angekommen, steht „Nicht gesendet“ mit „Erneut senden“ und „Verwerfen“ daran. Text übersteht dabei auch ein Neuladen. Die ID entsteht vor dem Senden, deshalb kann eine verlorene Antwort keine doppelte Nachricht erzeugen.
+- [x] **Lesen:** Der Chat öffnet an der ersten ungelesenen Nachricht mit Trennlinie, ältere Nachrichten laden beim Hochscrollen nach (vorher endete jeder Chat nach 200), der Pfeilknopf zählt neue Nachrichten. Links sind anklickbar, `*fett*` und `` `Code` `` werden dargestellt.
+- [x] **Liste:** Sortiert nach letzter Nachricht (Favoriten zuerst), mit Absender und Uhrzeit. Direktnachrichten zählen jetzt auch auf der Startseite mit.
+- [x] **Verbindung:** Ein Verbindungsabbruch schaltet nicht mehr auf reine Gerätechats um; dort wären Nachrichten gelandet, die niemand sonst sieht. Nach einer Pause oder einem Abbruch holt Nexus Verpasstes nach.
+- [x] **Browser-Tests:** `tests/browser/nexus.spec.ts` prüft Anfragen, Senden, Abbruch, Wiederholung, Ungelesen-Marke, ältere Nachrichten, Fenstergröße und Lesbarkeit bei 320, 390 und 1280 px. `tests/browser/realtime.ts` spielt die Live-Verbindung nach; damit sind auch eintreffende, geänderte und gelöschte Nachrichten sowie das Nachholen nach einem Abbruch geprüft.
+- [ ] **Offen:** Zwei echte Geräte, echte Verbindungsabbrüche und Live-Veröffentlichung nicht geprüft. Der Lesestand liegt weiter nur auf dem Gerät; Lesebestätigungen und ein gemeinsamer Stand über Geräte hinweg brauchen eine Datenbankänderung. Nicht gesendete Bilder gehen beim Neuladen verloren.
+
 ## Sicherheits- und Merge-Nachtrag 2026-11-18
 - PR #198 ist in `main` integriert: Merge-Commit `fcb77742ff6ab1bf25c52ac6e885f8a2ebb9c247`; aktueller `main`-Head wurde damit verifiziert. Der Merge enthält PR-Head `ab574e...`, nicht die späteren Follow-up-Commits.
 - GitHub Secret Scanning und Push Protection sind aktiviert; die Abfrage offener Alerts ohne Secret-Werte lieferte 0 offene Funde. Dependabot Alerts bleiben deaktiviert; Dependency-Schwachstellen werden dadurch nicht mit Dependabot Alerts überwacht.

@@ -688,6 +688,41 @@ button.nx-head-title:enabled:is(:hover, :active) {
   }
 }
 
+.nx-unread {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: 14px 8px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--nx-ink);
+
+  &::before,
+  &::after {
+    flex: 1;
+    height: 1.5px;
+    border-radius: 1px;
+    background: color-mix(in oklab, var(--nx-accent) 60%, transparent);
+    content: "";
+  }
+}
+
+.nx-older {
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+
+  & button {
+    min-height: 44px;
+    padding-inline: 18px;
+    border-radius: 22px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: var(--nx-ink);
+    background: var(--nx-raised);
+  }
+}
+
 .nx-row {
   display: flex;
   gap: 7px;
@@ -736,6 +771,7 @@ button.nx-head-title:enabled:is(:hover, :active) {
 .nx-bubble-wrap {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   max-width: 100%;
   min-width: 0;
 
@@ -796,12 +832,38 @@ button.nx-head-title:enabled:is(:hover, :active) {
   margin-bottom: 1px;
   font-size: 0.8rem;
   font-weight: 650;
-  color: light-dark(hsl(var(--nx-hue) 65% 32%), hsl(var(--nx-hue) 80% 76%));
+  color: light-dark(
+    oklch(from hsl(var(--nx-hue) 65% 32%) min(l, 0.46) c h),
+    hsl(var(--nx-hue) 80% 76%)
+  );
 }
 
 .nx-text {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+
+  & a {
+    font-weight: 550;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+
+    &:focus-visible {
+      border-radius: 4px;
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+  }
+  & strong {
+    font-weight: 700;
+  }
+  & code {
+    padding: 1px 5px;
+    border-radius: 6px;
+    font-family: ui-monospace, "JetBrains Mono", monospace;
+    font-size: 0.88em;
+    background: color-mix(in oklab, var(--nx-paper) 42%, transparent);
+  }
 }
 
 .nx-meta {
@@ -848,6 +910,15 @@ button.nx-head-title:enabled:is(:hover, :active) {
   display: none;
 }
 
+/* A picture sets the width; its caption wraps below it. */
+.nx-bubble:has(> .nx-image) {
+  width: 17.5rem;
+  max-width: 100%;
+}
+.nx-bubble > .nx-image {
+  width: calc(100% + 16px);
+  max-width: none;
+}
 .nx-image {
   margin: -3px -8px 5px;
   border-radius: 14px;
@@ -874,7 +945,10 @@ button.nx-head-title:enabled:is(:hover, :active) {
 .nx-quote-name {
   display: block;
   font-weight: 650;
-  color: light-dark(hsl(var(--nx-hue) 65% 30%), hsl(var(--nx-hue) 80% 78%));
+  color: light-dark(
+    oklch(from hsl(var(--nx-hue) 65% 32%) min(l, 0.46) c h),
+    hsl(var(--nx-hue) 80% 78%)
+  );
 }
 .nx-quote-text {
   display: -webkit-box;
@@ -921,6 +995,40 @@ button.nx-head-title:enabled:is(:hover, :active) {
   }
   &[aria-pressed="true"] {
     background: color-mix(in oklab, var(--nx-accent) 32%, var(--nx-paper));
+  }
+}
+
+.nx-row[data-outgoing] .nx-meta svg {
+  opacity: 0.85;
+}
+.nx-row[data-outgoing="failed"] .nx-bubble {
+  box-shadow: inset 0 0 0 1.5px var(--destructive);
+}
+.nx-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  /* Uses the free space beside the bubble, so everything fits in one line on a small phone. */
+  margin-left: -44px;
+  font-size: 0.8rem;
+  color: var(--nx-ink);
+
+  & span {
+    font-weight: 600;
+  }
+  & button {
+    min-height: 44px;
+    padding-inline: 7px;
+    border-radius: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:focus-visible {
+      outline: 2px solid var(--nx-accent);
+      outline-offset: -2px;
+    }
   }
 }
 
@@ -1056,6 +1164,11 @@ button.nx-head-title:enabled:is(:hover, :active) {
     background: var(--nx-raised);
     box-shadow: 0 6px 20px rgb(0 0 0 / 28%);
   }
+  & .nx-badge {
+    position: absolute;
+    top: -6px;
+    right: -4px;
+  }
 }
 
 .nx-hint {
@@ -1184,7 +1297,10 @@ button.nx-head-title:enabled:is(:hover, :active) {
     min-width: 0;
   }
   & strong {
-    color: light-dark(hsl(var(--nx-hue) 65% 30%), hsl(var(--nx-hue) 80% 78%));
+    color: light-dark(
+      oklch(from hsl(var(--nx-hue) 65% 32%) min(l, 0.46) c h),
+      hsl(var(--nx-hue) 80% 78%)
+    );
   }
   & small {
     display: block;
