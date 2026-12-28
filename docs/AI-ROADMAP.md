@@ -649,6 +649,14 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Kein PR, kein Merge und kein Live-Publish in diesem Statusupdate.
 
 
+## 2026-12-28 · Offene Bildschirmtastatur überall aufgeräumt · Claude Code
+
+- [x] `src/lib/viewport-height.ts` setzt bei offener Tastatur `html[data-alo-keyboard]` und `--alo-keyboard-covers`; `src/alo-typing.css` blendet Dock und Reiter samt freigehaltenem Platz aus.
+- [x] Android verkleinert dafür die Seite selbst (`interactive-widget=resizes-content`), beim iPhone rücken Bibliothekssuche und Nexus-Blätter um die verdeckte Höhe nach oben.
+- [x] Fehler behoben: In der installierten App wurde die Bildschirmhöhe nach dem ersten Tippen nicht mehr nachgeführt. Hineinzoomen verkleinert die Seite nicht mehr.
+- [x] `data-alo-field` kennzeichnet Felder mit Symbol oder Knopf: ein gemeinsamer Rahmen zeigt den Fokus, das Feld darin bleibt ohne eigenen.
+- [ ] Offen: Tastatur im Test nachgestellt; auf echten Handys nicht geprüft.
+
 ## Abschlussstatus 2026-11-18 – Alo Modern PR-Vorbereitung
 
 - Der endgültige PR-Branch ist `gpt6/alo-modern-synced-20261118`. Er wurde direkt auf dem aktuellen `main` (`9adad0f2a9dfc8cc0dc50b96266a9a9d247e82ce`) aufgebaut, damit der PR keine bereits gemergten Änderungen erneut enthält.

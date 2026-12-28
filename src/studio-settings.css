@@ -514,14 +514,6 @@ html:root
   box-shadow: none !important;
 }
 
-html:root
-  body
-  main.alo-profile-page[data-preferences="overview"]
-  input.settings-search-input:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
-}
-
 /* Keep the title intact when classic scrollbars reduce a 320px viewport. */
 html:root:has(main.alo-profile-page),
 html:root:has(main.alo-profile-page) body {

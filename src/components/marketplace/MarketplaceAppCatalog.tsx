@@ -402,6 +402,7 @@ function AccountMarketplaceAppCatalog({
       </header>
       <form
         data-alo-marketplace-compact
+        data-alo-field
         role="search"
         onSubmit={(event) => event.preventDefault()}
         className="alo-marketplace-search flex items-center gap-3 rounded-full border border-border bg-card px-4 shadow-sm"

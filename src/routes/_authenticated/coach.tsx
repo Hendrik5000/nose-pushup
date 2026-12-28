@@ -230,6 +230,7 @@ function CoachChatPage() {
                 submit();
               }}
               className="mt-3 flex items-end gap-2 rounded-2xl border border-border bg-card/60 p-2 backdrop-blur"
+              data-alo-field
             >
               <textarea
                 ref={inputRef}

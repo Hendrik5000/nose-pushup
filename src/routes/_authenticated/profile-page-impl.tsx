@@ -698,7 +698,7 @@ function SettingsCategoryGroups({
         <label htmlFor={searchId} className="sr-only">
           Einstellungsbereiche durchsuchen
         </label>
-        <div className="settings-search-field">
+        <div className="settings-search-field" data-alo-field>
           <Search aria-hidden="true" size={19} className="shrink-0 text-muted-foreground" />
           <Input
             ref={searchRef}
@@ -1276,7 +1276,10 @@ function TutorialDirectory({ onStartTutorial }: { onStartTutorial: (id: string) 
       <p className="text-sm text-muted-foreground">
         Wähle ein Thema. Du kannst jeden Schritt nachlesen oder die Tour jederzeit beenden.
       </p>
-      <div className="flex min-h-11 items-center gap-2 rounded-full border border-border px-3 focus-within:ring-2 focus-within:ring-foreground/30">
+      <div
+        className="flex min-h-11 items-center gap-2 rounded-full border border-border px-3"
+        data-alo-field
+      >
         <Search className="shrink-0 text-muted-foreground" size={18} aria-hidden="true" />
         <input
           ref={inputRef}
