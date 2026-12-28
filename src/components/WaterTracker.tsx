@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { useState } from "react";
 import {
   WATER_GOAL_ML,
@@ -57,14 +58,12 @@ export function WaterTracker() {
     <section className="mt-4 rounded-3xl border border-border bg-card/60 p-4 backdrop-blur">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Wasser</div>
+          <div className="text-xs text-muted-foreground">Wasser</div>
           <div className="mt-1 text-xl font-semibold tabular-nums">
             {formatDecimal(ml / 1000, 2)} / {formatDecimal(WATER_GOAL_ML / 1000)} L
           </div>
         </div>
-        <span className="text-3xl" aria-hidden>
-          💧
-        </span>
+        <EmojiIcon value="💧" className="h-7 w-7 text-muted-foreground" />
       </div>
       <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-secondary">
         <div

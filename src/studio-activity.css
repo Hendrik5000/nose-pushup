@@ -39,10 +39,8 @@ html
   & :is(.sport-eyebrow, .s3-kicker, .health-classic-kicker) {
     color: var(--accent-text);
     font:
-      750 0.69rem/1.5 system-ui,
+      600 0.8rem/1.5 system-ui,
       sans-serif;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
     margin-bottom: 0.45rem;
   }
   & :is(.sport-intro-description, .health-classic-header > p:last-child) {

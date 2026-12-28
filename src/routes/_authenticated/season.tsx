@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import "@/alo-season-compact.css";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
@@ -207,7 +208,7 @@ function SeasonPage() {
           {/* Eigener Stand */}
           <section className="alo-season-progress">
             <div className="flex items-center gap-4">
-              <span className="classic-only text-5xl">{LEAGUES[myLeagueIdx]?.icon}</span>
+              <EmojiIcon value={LEAGUES[myLeagueIdx]?.icon} className="classic-only h-10 w-10" />
               <Medal className="sport-only h-10 w-10 text-primary" />
               <div className="min-w-0 flex-1">
                 <div className="text-lg font-bold">
@@ -225,7 +226,7 @@ function SeasonPage() {
               </div>
               <div className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                 <>
-                  <span className="classic-only">🪙 </span>
+                  <EmojiIcon value="🪙" className="h-4 w-4 classic-only" />
                   <Coins className="sport-only mr-1 inline h-3.5 w-3.5" />
                   {coins}
                 </>
@@ -248,7 +249,7 @@ function SeasonPage() {
                     }}
                   />
                 </div>
-                <div className="mt-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                <div className="mt-1 text-xs text-muted-foreground">
                   Noch {Math.max(0, nextLeague.min - myPoints).toLocaleString("de-DE")} Punkte bis{" "}
                   {nextLeague.label}
                 </div>
@@ -285,9 +286,7 @@ function SeasonPage() {
                     className={`rounded-2xl border p-4 ${s.user_id === userId ? "border-primary/50 bg-primary/10" : "border-border bg-card/60"}`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
-                        Platz {i + 1}
-                      </span>
+                      <span className="text-xs font-bold text-muted-foreground">Platz {i + 1}</span>
                       <Trophy className="h-5 w-5 text-primary" />
                     </div>
                     <div
@@ -327,9 +326,10 @@ function SeasonPage() {
                   <span className="w-6 text-sm font-bold tabular-nums text-muted-foreground">
                     {i + 1}
                   </span>
-                  <span className="classic-only text-lg">
-                    {LEAGUES.find((l) => l.id === s.league)?.icon ?? "🥉"}
-                  </span>
+                  <EmojiIcon
+                    value={LEAGUES.find((l) => l.id === s.league)?.icon ?? "🥉"}
+                    className="classic-only h-5 w-5"
+                  />
                   <Medal className="sport-only h-4 w-4 text-primary" />
                   <span
                     className="min-w-0 flex-1 truncate text-sm font-medium"
@@ -382,7 +382,7 @@ function SeasonPage() {
                     data-owned={has}
                     className="flex items-center gap-3 rounded-2xl border border-border bg-card/50 p-3"
                   >
-                    <span className="classic-only text-2xl">{item.icon}</span>
+                    <EmojiIcon value={item.icon} className="h-6 w-6 classic-only" />
                     <ShoppingBag className="sport-only h-6 w-6 text-primary" />
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-semibold">{item.name}</div>
@@ -406,7 +406,7 @@ function SeasonPage() {
                         "…"
                       ) : (
                         <>
-                          <span className="classic-only">🪙 </span>
+                          <EmojiIcon value="🪙" className="h-4 w-4 classic-only" />
                           <Coins className="sport-only mr-1 inline h-3.5 w-3.5" />
                           {item.cost}
                         </>

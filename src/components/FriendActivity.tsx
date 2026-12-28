@@ -68,10 +68,8 @@ export function FriendActivity({ userId }: { userId: string }) {
   return (
     <section className="social-activity mt-4 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          Heute live
-        </h2>
-        <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.2em] text-primary">
+        <h2 className="text-sm font-medium text-muted-foreground">Heute live</h2>
+        <span className="flex items-center gap-1.5 text-xs text-primary">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" /> Live
         </span>
       </div>

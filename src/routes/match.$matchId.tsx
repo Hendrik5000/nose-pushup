@@ -258,7 +258,7 @@ function MatchDetailPage() {
                   {match.groupName && <span>{match.groupName}</span>}
                   {progressInfo && (
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${progressInfo.className}`}
+                      className={`rounded-full px-2 py-0.5 text-xs font-semibold ${progressInfo.className}`}
                       title={
                         progress === "open"
                           ? "Anstoßzeit verstrichen; Status nicht bestätigt. OpenLigaDB meldet kein Live-Tracking."

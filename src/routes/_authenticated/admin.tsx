@@ -125,9 +125,7 @@ function AdminOverview() {
             ariaLabel="Admin-Navigation"
             className="rounded-3xl border border-border bg-card/45 p-4 lg:sticky lg:top-6"
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Bereiche
-            </p>
+            <p className="text-xs font-semibold text-muted-foreground">Bereiche</p>
             <nav aria-label="Admin-Bereiche" className="mt-3 flex flex-wrap gap-2 lg:flex-col">
               <a
                 href="#admin-leitstelle-title"

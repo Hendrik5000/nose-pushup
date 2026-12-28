@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import "@/studio-details.css";
 import { SuperAiPage } from "@/components/mira/SuperAiPage";
 import { DesignView } from "@/components/DesignView";
@@ -152,9 +153,9 @@ function CoachChatPage() {
             >
               {messages.length === 0 && (
                 <div className="flex flex-col items-center gap-3 py-6 text-center">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/15 text-2xl">
-                    🧠
-                  </div>
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-muted">
+                    <EmojiIcon value="🧠" />
+                  </span>
                   <div>
                     <p className="text-sm font-semibold text-foreground">Dein Fitness-Coach</p>
                     <p className="mt-1 text-xs text-muted-foreground">

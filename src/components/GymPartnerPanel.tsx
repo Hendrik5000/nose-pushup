@@ -59,9 +59,7 @@ export function GymPartnerPanel() {
       <div className="flex items-center gap-3">
         <Users className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-            Gym · Zu zweit
-          </p>
+          <p className="text-xs font-semibold text-primary">Gym · Zu zweit</p>
           <h2 id="gym-partner-title" className="text-xl font-bold">
             Gemeinsam trainieren. Eigene Fortschritte.
           </h2>
@@ -298,7 +296,7 @@ function GymAccountPanel({ userId }: { userId: string }) {
                 <label className="min-w-0 flex-1 text-sm font-medium">
                   Einladungscode des Partners
                   <input
-                    className={`${control} mt-1 uppercase`}
+                    className={`${control} mt-1`}
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     maxLength={64}

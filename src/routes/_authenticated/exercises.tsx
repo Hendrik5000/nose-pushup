@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { DesignView } from "@/components/DesignView";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
@@ -133,7 +134,7 @@ function ExercisesPage() {
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-primary">
                     <Activity size={16} /> Progression System{" "}
                     <span className="rounded-full bg-primary/15 px-2 py-1 text-[9px]">NEU</span>
                   </div>
@@ -271,7 +272,7 @@ function ExercisesPage() {
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="text-lg font-bold">{ex.name}</span>
-                        <span className="rounded-full border border-border bg-secondary/60 px-2 py-1 text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+                        <span className="rounded-full border border-border bg-secondary/60 px-2 py-1 text-xs text-muted-foreground">
                           {DETECTION_LABEL[ex.detection_type]}
                         </span>
                       </span>
@@ -280,7 +281,7 @@ function ExercisesPage() {
                           {ex.description}
                         </span>
                       )}
-                      <span className="mt-3 block text-xs uppercase tracking-[0.12em] text-muted-foreground">
+                      <span className="mt-3 block text-xs text-muted-foreground">
                         {best > 0 ? (
                           <>
                             Best{" "}
@@ -328,14 +329,12 @@ function ExercisesPage() {
               <div className="relative flex items-start justify-between gap-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-primary">
-                      Skill Progression
-                    </span>
-                    <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-primary">
-                      NEU
+                    <span className="text-xs font-semibold text-primary">Skill Progression</span>
+                    <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold text-primary">
+                      Neu
                     </span>
                   </div>
-                  <h2 className="mt-1.5 text-3xl font-bold tracking-tight">Calisthenics 🤸</h2>
+                  <h2 className="mt-1.5 text-3xl font-bold tracking-tight">Calisthenics</h2>
                   <p className="mt-1.5 text-sm text-muted-foreground text-pretty leading-relaxed">
                     Planche · Front Lever · Handstand — strukturiertes Skill-Training mit
                     Progression Gates, Belastungssteuerung und täglichem Check-in.
@@ -354,7 +353,7 @@ function ExercisesPage() {
                       key={path.id}
                       className="flex items-center gap-1.5 rounded-full border border-border/60 bg-background/40 px-3 py-1.5"
                     >
-                      <span className="text-base leading-none">{path.icon}</span>
+                      <EmojiIcon value={path.icon} className="h-4 w-4" />
                       <span className="text-xs font-medium text-foreground">{path.name}</span>
                       <span className="text-[10px] tabular-nums text-muted-foreground">
                         {mastered}/{path.skills.length}
@@ -367,7 +366,7 @@ function ExercisesPage() {
               {/* Progress row */}
               <div className="relative mt-4 flex items-center gap-3">
                 <div className="flex-1">
-                  <div className="mb-1 flex justify-between text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                  <div className="mb-1 flex justify-between text-xs text-muted-foreground">
                     <span>Skills gemeistert</span>
                     <span className="font-semibold text-foreground tabular-nums">
                       {masteredCaliSkills} / {totalCaliSkills}
@@ -397,9 +396,7 @@ function ExercisesPage() {
 
           {/* ── Standard Exercises ─────────────────────────────────────────────── */}
           <section className="mt-5 flex-1 space-y-3 lg:col-start-2">
-            <h2 className="text-[10px] font-semibold uppercase tracking-[0.25em] text-muted-foreground">
-              Klassische Übungen
-            </h2>
+            <h2 className="text-xs font-semibold text-muted-foreground">Klassische Übungen</h2>
             <div className="flex flex-wrap items-center gap-2">
               <label className="min-w-0 flex-1">
                 <span className="sr-only">Übungen durchsuchen</span>
@@ -459,13 +456,13 @@ function ExercisesPage() {
                   params={{ exerciseId: ex.id }}
                   className="group flex items-center gap-4 rounded-3xl border border-border bg-card/50 p-4 backdrop-blur transition active:scale-[0.98] hover:border-primary/40"
                 >
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-border bg-background/50 text-3xl">
-                    {ex.icon}
-                  </div>
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-muted">
+                    <EmojiIcon value={ex.icon} />
+                  </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="text-base font-semibold text-foreground">{ex.name}</span>
-                      <span className="rounded-full border border-border bg-secondary/60 px-2 py-0.5 text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
+                      <span className="rounded-full border border-border bg-secondary/60 px-2 py-0.5 text-xs text-muted-foreground">
                         {DETECTION_LABEL[ex.detection_type]}
                       </span>
                     </div>
@@ -474,7 +471,7 @@ function ExercisesPage() {
                         {ex.description}
                       </p>
                     )}
-                    <div className="mt-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                    <div className="mt-1 text-xs text-muted-foreground">
                       Best:{" "}
                       <span className="tabular-nums text-foreground">
                         {best > 0 ? `${best}${ex.unit === "seconds" ? "s" : ""}` : "—"}

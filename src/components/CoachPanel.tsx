@@ -75,7 +75,7 @@ export function CoachPanel({ profile, workouts }: Props) {
     if (workedOutToday) {
       return {
         tone: "good" as const,
-        title: "Heute erledigt 🔥",
+        title: "Heute erledigt",
         text: `Streak +1. Noch ${lp.xpToNext} XP bis Level ${lp.level + 1}.`,
       };
     }
@@ -148,17 +148,15 @@ export function CoachPanel({ profile, workouts }: Props) {
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-2 text-center sm:grid-cols-3">
-        <MiniStat label="Streak" value={`${streak}${streakActive ? "🔥" : ""}`} />
+        <MiniStat label="Streak" value={`${streak}`} />
         <MiniStat label="Wdh. in 7 Tagen" value={String(weekWiederholungen)} />
         <MiniStat label="Serien-Schutz" value={String(freezes)} />
       </div>
 
       <div className="mt-5">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            Nächstes Training
-          </span>
-          <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">Nächstes Training</span>
+          <span className="text-xs text-muted-foreground">
             Ziel {targetToday} Wiederholungen · +{targetToday * XP_PER_REP} XP
           </span>
         </div>
@@ -204,7 +202,7 @@ export function CoachPanel({ profile, workouts }: Props) {
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl border border-border bg-card/40 py-2">
-      <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{label}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
       <div className="mt-0.5 text-sm font-semibold tabular-nums">{value}</div>
     </div>
   );

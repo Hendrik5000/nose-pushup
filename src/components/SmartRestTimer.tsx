@@ -59,9 +59,7 @@ export function SmartRestTimer({ rpe, formScore, exerciseId, onDone, onSkip }: P
   return (
     <div className="rounded-3xl border border-border bg-card/70 p-5 backdrop-blur">
       <div className="flex items-center justify-between">
-        <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-          Smart Rest · {suggestion.label}
-        </div>
+        <div className="text-xs text-muted-foreground">Smart Rest · {suggestion.label}</div>
         <button
           type="button"
           onClick={() => {

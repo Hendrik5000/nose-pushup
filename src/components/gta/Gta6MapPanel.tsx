@@ -41,7 +41,7 @@ export function Gta6MapPanel({ progress, mutate }: Gta6MapPanelProps) {
             aria-label="Markierung anlegen"
             className="rounded-2xl border border-border bg-card p-4"
           >
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            <h2 className="text-sm font-semibold text-muted-foreground">
               Kartenmarkierung anlegen
             </h2>
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">

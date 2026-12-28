@@ -279,7 +279,7 @@ function BattleLeaguePage() {
                     <div className="truncate text-sm font-semibold" title={r.name}>
                       {r.name} {nemesis && <span title="Nemesis">😈</span>}
                     </div>
-                    <div className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       {r.wins} Siege · {r.losses} Niederlagen
                     </div>
                   </div>

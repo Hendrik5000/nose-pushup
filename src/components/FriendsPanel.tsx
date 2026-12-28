@@ -104,7 +104,7 @@ export function FriendsPanel({ userId }: { userId: string }) {
       <div
         role="tablist"
         aria-label="Freunde"
-        className="flex overflow-x-auto rounded-full border border-border bg-background/60 p-0.5 text-[10px] uppercase tracking-[0.18em]"
+        className="flex overflow-x-auto rounded-full border border-border bg-background/60 p-0.5 text-xs"
       >
         <TabBtn active={tab === "friends"} onClick={() => setTab("friends")}>
           Freunde

@@ -207,7 +207,7 @@ function AccountWeekCard({ userId }: { userId: string }) {
         <>
           {slot.current ? (
             <p className="mt-3 rounded-xl border border-primary bg-primary/10 p-3 text-sm">
-              <span className="mr-2 inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-primary">
+              <span className="mr-2 inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 align-middle text-xs font-bold text-primary">
                 Jetzt
               </span>
               <span className="font-semibold">{slot.current.title}</span>
@@ -228,7 +228,7 @@ function AccountWeekCard({ userId }: { userId: string }) {
           ) : nextUp ? (
             // Alo 1.278: Ehrlicher „Als Nächstes"-Hinweis, wenn gerade nichts läuft.
             <p className="mt-3 rounded-xl border border-border/70 bg-background/40 p-3 text-sm">
-              <span className="mr-2 inline-flex items-center rounded-full border border-border/60 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+              <span className="mr-2 inline-flex items-center rounded-full border border-border/60 px-2 py-0.5 align-middle text-xs font-bold text-muted-foreground">
                 Als Nächstes
               </span>
               <span className="font-semibold">{nextUp.entry.title}</span>
@@ -353,9 +353,7 @@ function AccountWeekCard({ userId }: { userId: string }) {
             <div className="mt-3 flex flex-col gap-3">
               {groups.map(([label, group]) => (
                 <div key={label}>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    {label}
-                  </p>
+                  <p className="text-xs font-semibold text-muted-foreground">{label}</p>
                   <p className="mt-0.5 text-[10px] tabular-nums text-muted-foreground">
                     {/* Alo 1.335: Echte Stunden-Summe der echten Termine an diesem Tag. */}
                     {formatDuration(sumSlotMinutes(group))}{" "}

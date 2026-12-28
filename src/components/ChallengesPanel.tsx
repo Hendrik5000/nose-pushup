@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -63,10 +64,8 @@ export function ChallengesPanel({ userId }: { userId: string }) {
   return (
     <section className="mt-6 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          Challenges
-        </h2>
-        <div className="flex gap-1 rounded-full border border-border bg-secondary p-0.5 text-[10px] font-semibold uppercase tracking-wider">
+        <h2 className="text-sm font-medium text-muted-foreground">Challenges</h2>
+        <div className="flex gap-1 rounded-full border border-border bg-secondary p-0.5 text-xs font-semibold">
           <button
             onClick={() => setTab("daily")}
             className={`rounded-full px-3 py-1 transition ${
@@ -118,16 +117,14 @@ export function ChallengesPanel({ userId }: { userId: string }) {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <span className="text-2xl leading-none">{c.icon}</span>
+                  <EmojiIcon value={c.icon} className="h-6 w-6" />
                   <div>
                     <div className="text-sm font-semibold text-foreground">{c.title}</div>
                     <div className="text-xs text-muted-foreground">{c.description}</div>
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
-                  <div className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
-                    Reward
-                  </div>
+                  <div className="text-xs text-muted-foreground">Reward</div>
                   <div className="text-xs font-semibold text-primary">+{c.xp_reward} XP</div>
                 </div>
               </div>
@@ -139,7 +136,7 @@ export function ChallengesPanel({ userId }: { userId: string }) {
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <div className="mt-1 flex justify-between text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+              <div className="mt-1 flex justify-between text-xs text-muted-foreground">
                 <span className="tabular-nums">
                   {cur} / {c.goal_value}
                 </span>

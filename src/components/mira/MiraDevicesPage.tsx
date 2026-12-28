@@ -763,9 +763,7 @@ function DeviceDetail({
         Geräte-Fingerprint: {formatFingerprint(device.fingerprint)}
       </p>
 
-      <h3 className="mt-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-        Berechtigungen
-      </h3>
+      <h3 className="mt-4 text-xs font-bold text-muted-foreground">Berechtigungen</h3>
       <input
         type="search"
         aria-label="Berechtigungen durchsuchen"

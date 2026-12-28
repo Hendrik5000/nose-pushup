@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { TrainingPathArt } from "@/components/TrainingPathArt";
 import { DesignView } from "@/components/DesignView";
 /**
@@ -287,7 +288,7 @@ function CaliWorkoutScreen() {
               <section className="flex flex-1 flex-col rounded-[2rem] border border-border bg-card/65 p-6 sm:p-8">
                 <SportSectionLabel number="02">Belastung bewerten</SportSectionLabel>
                 <div className="mt-4 text-center">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                  <p className="text-xs font-semibold text-muted-foreground">
                     Satz {sets.length + 1} abgeschlossen
                   </p>
                   <p className="mt-2 font-display text-7xl font-bold tabular-nums">
@@ -297,7 +298,7 @@ function CaliWorkoutScreen() {
                     </span>
                   </p>
                 </div>
-                <p className="mt-7 text-center text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                <p className="mt-7 text-center text-xs font-bold text-muted-foreground">
                   RPE — wie schwer war der Satz?
                 </p>
                 <div className="fit-rpe mt-3 grid grid-cols-5 gap-2">
@@ -448,12 +449,12 @@ function CaliWorkoutScreen() {
           <header className="flex items-center justify-between gap-1">
             <Link
               to="/calisthenics"
-              className="text-xs uppercase tracking-[0.25em] text-muted-foreground hover:text-foreground transition"
+              className="text-xs text-muted-foreground hover:text-foreground transition"
             >
               ← Cali
             </Link>
             <span className="flex items-center gap-2 text-sm font-semibold">
-              <span className="text-2xl">{skill.icon}</span>
+              <EmojiIcon value={skill.icon} className="h-6 w-6" />
               {skill.name}
             </span>
             <AloHomeLink className="px-2 text-[10px]" />
@@ -461,7 +462,7 @@ function CaliWorkoutScreen() {
 
           {/* Tip card */}
           <div className="mt-4 rounded-2xl border border-border bg-card/50 px-4 py-3 text-xs text-muted-foreground leading-relaxed backdrop-blur">
-            💡 <span className="font-medium text-foreground">Tipp:</span> {skill.tip}
+            <span className="font-medium text-foreground">Tipp:</span> {skill.tip}
           </div>
 
           {/* Stats row */}
@@ -484,7 +485,7 @@ function CaliWorkoutScreen() {
             {/* DONE */}
             {phase === "done" && (
               <div className="flex flex-1 flex-col items-center justify-center gap-6 rounded-[2rem] border border-border bg-card/60 p-8 text-center backdrop-blur">
-                <span className="text-6xl">🎯</span>
+                <EmojiIcon value="🎯" className="h-12 w-12" />
                 <div>
                   <p className="text-lg font-bold">{savedMsg}</p>
                   <p className="mt-1 text-sm text-muted-foreground">
@@ -506,7 +507,7 @@ function CaliWorkoutScreen() {
             {phase === "rpe" && (
               <div className="flex flex-1 flex-col rounded-[2rem] border border-border bg-card/60 p-6 backdrop-blur">
                 <div className="text-center">
-                  <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Satz {sets.length + 1} abgeschlossen
                   </p>
                   <p className="mt-2 text-5xl font-bold tabular-nums">
@@ -519,7 +520,7 @@ function CaliWorkoutScreen() {
                   </p>
                 </div>
                 <div className="mt-6 flex-1 flex flex-col gap-3">
-                  <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground text-center">
+                  <p className="text-xs font-medium text-muted-foreground text-center">
                     RPE — Wie schwer war der Satz?
                   </p>
                   <div className="fit-rpe grid grid-cols-5 gap-1">
@@ -553,7 +554,7 @@ function CaliWorkoutScreen() {
             {/* Rest timer */}
             {phase === "resting" && (
               <div className="flex flex-1 flex-col items-center justify-center rounded-[2rem] border border-border bg-card/60 p-8 text-center backdrop-blur gap-4">
-                <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Pause</p>
+                <p className="text-xs text-muted-foreground">Pause</p>
                 <div
                   className="relative flex h-32 w-32 items-center justify-center rounded-full border-4 border-primary/30"
                   style={{
@@ -598,7 +599,7 @@ function CaliWorkoutScreen() {
                 onPointerDown={!isHold && phase === "active" ? addRep : undefined}
               >
                 {/* Count display */}
-                <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground mb-2">
+                <p className="text-xs text-muted-foreground mb-2">
                   {phase === "idle"
                     ? `Satz ${sets.length + 1}`
                     : isHold
@@ -656,9 +657,7 @@ function CaliWorkoutScreen() {
           {/* Completed sets summary */}
           {sets.length > 0 && phase !== "done" && (
             <div data-studio-detail="finished-sets" className="mt-4 space-y-1.5">
-              <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                Abgeschlossene Sätze
-              </p>
+              <p className="text-xs text-muted-foreground">Abgeschlossene Sätze</p>
               {sets.map((s, i) => (
                 <div
                   key={i}
@@ -685,9 +684,7 @@ function CaliWorkoutScreen() {
 function StatCell({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
     <div className="rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur text-center">
-      <div className="text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-        {label}
-      </div>
+      <div className="text-xs font-medium text-muted-foreground">{label}</div>
       <div className="mt-1 flex items-baseline justify-center gap-1">
         <span className="text-xl font-semibold tabular-nums text-foreground">{value}</span>
         {unit && <span className="text-[10px] text-muted-foreground">{unit}</span>}

@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -246,7 +247,7 @@ function BattleArena() {
           <Link to="/battle" className="text-sm text-muted-foreground">
             ← Lobby
           </Link>
-          <span className="text-sm font-medium">⚔️ Warteraum</span>
+          <span className="text-sm font-medium">Warteraum</span>
           <AloHomeLink className="px-2 text-[10px]" />
         </header>
         <div className="sport-only mt-7">
@@ -263,7 +264,7 @@ function BattleArena() {
           </SportPageIntro>
         </div>
         <section className="mt-8 rounded-3xl border border-primary/40 bg-gradient-to-br from-primary/15 to-card/60 p-6 text-center backdrop-blur">
-          <div className="text-[10px] uppercase tracking-[0.25em] text-primary">Battle Code</div>
+          <div className="text-xs text-primary">Battle Code</div>
           <div className="mt-3 flex justify-center">
             <span className="inline-block pl-[0.35em] font-mono text-6xl font-bold tracking-[0.35em] tabular-nums">
               {battle.code}
@@ -274,7 +275,7 @@ function BattleArena() {
               "Bot bereit. Du kannst jederzeit starten."
             ) : opponentReady ? (
               <>
-                <span className="classic-only">Gegner ist da! 🎯</span>
+                <span className="classic-only">Gegner ist da!</span>
                 <span className="sport-only inline-flex items-center gap-2">
                   Gegner ist da <Trophy className="h-4 w-4" />
                 </span>
@@ -283,9 +284,7 @@ function BattleArena() {
               "Teile den Code mit einem Freund oder öffne die Lobby auf einem zweiten Gerät."
             )}
           </p>
-          <div className="mt-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            {shareUrl}
-          </div>
+          <div className="mt-2 text-xs text-muted-foreground">{shareUrl}</div>
 
           {iAmHost && (
             <button
@@ -318,7 +317,7 @@ function BattleArena() {
         data-studio-detail="result"
         className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col items-center px-5 pt-8 pb-10 alo-battle-detail-page"
       >
-        <div className="classic-only text-6xl">{draw ? "🤝" : iWon ? "🏆" : "💀"}</div>
+        <EmojiIcon value={draw ? "🤝" : iWon ? "🏆" : "💪"} className="classic-only h-14 w-14" />
         <div className="sport-only mt-5 rounded-full border border-primary/30 bg-primary/10 p-4 text-primary">
           <Trophy className="h-10 w-10" />
         </div>
@@ -334,13 +333,11 @@ function BattleArena() {
         </h1>
         <div className="mt-8 grid w-full grid-cols-2 gap-3">
           <div className="rounded-2xl border border-primary/40 bg-primary/10 p-4 text-center">
-            <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Du</div>
+            <div className="text-xs text-muted-foreground">Du</div>
             <div className="mt-1 text-4xl font-bold tabular-nums text-primary">{myFinal}</div>
           </div>
           <div className="rounded-2xl border border-border bg-card/60 p-4 text-center">
-            <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              {battle.is_bot ? "Bot" : "Gegner"}
-            </div>
+            <div className="text-xs text-muted-foreground">{battle.is_bot ? "Bot" : "Gegner"}</div>
             <div className="mt-1 text-4xl font-bold tabular-nums">{oppFinal}</div>
           </div>
         </div>
@@ -364,7 +361,7 @@ function BattleArena() {
           className="mt-8 w-full rounded-2xl bg-primary px-4 py-4 text-center text-base font-semibold text-primary-foreground"
         >
           <>
-            <span className="classic-only">🔁 </span>
+            <EmojiIcon value="🔁" className="h-4 w-4 classic-only" />
             <span className="sport-only">Revanche</span>
           </>
         </button>
@@ -397,7 +394,6 @@ function BattleArena() {
     >
       <header className="classic-only flex items-center justify-between">
         <span className="text-sm font-medium">
-          ⚔️{" "}
           {battle.mode === "first_to"
             ? `Erster auf ${battle.target_reps ?? 30}`
             : battle.mode === "sprint"
@@ -422,17 +418,12 @@ function BattleArena() {
       </div>
       <section aria-label="Live-Stand" className="s3-duel mt-6 grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-primary/40 bg-primary/10 p-4 text-center">
-          <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            {meLabel}
-          </div>
+          <div className="text-xs text-muted-foreground">{meLabel}</div>
           <div className="mt-1 text-5xl font-bold tabular-nums text-primary">{myCount}</div>
         </div>
         <div className="rounded-2xl border border-border bg-card/60 p-4 text-center">
-          <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            <span className="classic-only">
-              {battle.is_bot ? "🤖 " : ""}
-              {oppLabel}
-            </span>
+          <div className="text-xs text-muted-foreground">
+            <span className="classic-only">{oppLabel}</span>
             <span className="sport-only inline-flex items-center gap-1">
               {battle.is_bot && <Bot className="h-3 w-3" />}
               {oppLabel}
@@ -459,18 +450,14 @@ function BattleArena() {
       <div className="mt-6 flex flex-1 select-none items-center justify-center rounded-[2rem] border border-border bg-card/50 backdrop-blur">
         {countdown !== null ? (
           <div className="text-center">
-            <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
-              Los in
-            </div>
+            <div className="text-xs text-muted-foreground">Los in</div>
             <div className="mt-2 text-8xl font-bold tabular-nums text-primary">
               {countdown === 0 ? "GO!" : countdown}
             </div>
           </div>
         ) : (
           <div className="text-center">
-            <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
-              Tippe mit der Nase
-            </div>
+            <div className="text-xs text-muted-foreground">Tippe mit der Nase</div>
             <div className="mt-2 font-display text-[8rem] leading-none font-bold tabular-nums">
               {myCount}
             </div>

@@ -138,9 +138,7 @@ function WeeklyReviewForAccount({ userId, streak }: { userId: string; streak: nu
   return (
     <section className="mt-6 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          Wochenrückblick
-        </h2>
+        <h2 className="text-sm font-medium text-muted-foreground">Wochenrückblick</h2>
         <span
           className={`rounded-full px-2 py-1 text-[10px] font-semibold ${
             (current.deltaPct ?? 0) >= 0
@@ -163,7 +161,7 @@ function WeeklyReviewForAccount({ userId, streak }: { userId: string; streak: nu
           label="Technik"
           value={current.avgForm != null ? `${current.avgForm}/5` : "—"}
         />
-        <ReviewStat label="Streak" value={`${streak} 🔥`} />
+        <ReviewStat label="Streak" value={`${streak}`} />
       </div>
 
       <div className="mt-4">
@@ -190,7 +188,7 @@ function WeeklyReviewForAccount({ userId, streak }: { userId: string; streak: nu
           <button
             type="button"
             onClick={() => setShowArchive((s) => !s)}
-            className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground transition hover:text-foreground"
+            className="text-xs text-muted-foreground transition hover:text-foreground"
           >
             {showArchive ? "Archiv ausblenden ▲" : "Vergangene Wochen ▼"}
           </button>
@@ -235,9 +233,7 @@ function ReviewStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl border border-border bg-background/40 px-2 py-2.5">
       <div className="text-sm font-semibold tabular-nums text-foreground">{value}</div>
-      <div className="mt-0.5 text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
-        {label}
-      </div>
+      <div className="mt-0.5 text-xs text-muted-foreground">{label}</div>
     </div>
   );
 }

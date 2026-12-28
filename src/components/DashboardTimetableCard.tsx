@@ -337,9 +337,7 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
                   : "flex min-h-11 min-w-0 flex-col items-center rounded-xl bg-secondary/60 px-0.5 py-1.5 text-foreground focus-visible:outline-ring"
               }
             >
-              <span className="text-[10px] font-semibold uppercase tracking-wide">
-                {dayLabel.slice(0, 2)}
-              </span>
+              <span className="text-xs font-semibold">{dayLabel.slice(0, 2)}</span>
               <span className="text-xs font-bold tabular-nums">{perDay[index]}</span>
               <span className="text-[9px] leading-3" aria-hidden="true">
                 {index === todayIdx ? "Heute" : "\u00a0"}
@@ -939,7 +937,7 @@ function TimetableRow({
         <span className="block break-words font-semibold [overflow-wrap:anywhere]">
           {entry.title}
           {badge ? (
-            <span className="ml-2 inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-primary">
+            <span className="ml-2 inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 align-middle text-xs font-bold text-primary">
               {badge}
             </span>
           ) : null}
@@ -962,7 +960,7 @@ function TimetableRow({
           ) : null}
           {conflict ? (
             <span
-              className="ml-2 inline-flex items-center rounded-full border border-destructive/40 bg-destructive/10 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-destructive"
+              className="ml-2 inline-flex items-center rounded-full border border-destructive/40 bg-destructive/10 px-2 py-0.5 align-middle text-xs font-bold text-destructive"
               title="Überschneidet sich mit einem anderen Termin"
             >
               Überschneidung

@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
@@ -136,11 +137,9 @@ export function MicroChallengeCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="text-3xl leading-none">{challenge.icon}</span>
+          <EmojiIcon value={challenge.icon} className="h-7 w-7" />
           <div>
-            <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-muted-foreground">
-              Micro-Challenge · Heute
-            </div>
+            <div className="text-xs font-medium text-muted-foreground">Micro-Challenge · Heute</div>
             <h2 className="mt-0.5 text-base font-semibold text-foreground">{challenge.title}</h2>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
               {challenge.description}
@@ -148,7 +147,7 @@ export function MicroChallengeCard({
           </div>
         </div>
         <div className="shrink-0 text-right">
-          <div className="rounded-full border border-border bg-secondary px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="rounded-full border border-border bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground">
             {difficultyLabel}
           </div>
           <div className="mt-1 text-xs font-semibold text-primary">+{challenge.xpReward} XP</div>
@@ -163,7 +162,7 @@ export function MicroChallengeCard({
           style={{ width: `${pct}%` }}
         />
       </div>
-      <div className="mt-1.5 flex items-center justify-between text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+      <div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
         <span className="tabular-nums">
           {progress?.progress ?? 0} / {challenge.target} {unitLabel}
         </span>
@@ -177,7 +176,7 @@ export function MicroChallengeCard({
               ? `Nice! +${challenge.xpReward} XP eingesammelt`
               : "Challenge abgeschlossen"}
           </div>
-          <span className="text-xl">🎉</span>
+          <EmojiIcon value="🎉" className="h-5 w-5" />
         </div>
       ) : (
         <div className="mt-3">

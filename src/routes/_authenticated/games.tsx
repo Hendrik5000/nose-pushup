@@ -640,9 +640,7 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
               <X size={20} />
             </button>
             <div className="mb-6">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-300">
-                Alo Arcade
-              </p>
+              <p className="text-xs font-bold text-cyan-300">Alo Arcade</p>
               <h2 className="mt-1 text-xl font-bold">{edgeToEdge ? "Neonhain" : "Spiele"}</h2>
               <p className="mt-1 text-xs text-slate-400">
                 {edgeToEdge ? "City Drive" : hasAccess ? title : "Wähle ein Spiel aus."}

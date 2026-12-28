@@ -175,9 +175,7 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenDraft }: Props) {
       className="mt-3 rounded-2xl border border-border bg-card/80 p-3"
       aria-label="Meine App-Entwürfe"
     >
-      <div className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-        Meine App-Entwürfe
-      </div>
+      <div className="mb-2 text-xs text-muted-foreground">Meine App-Entwürfe</div>
       <details className="mb-3 rounded-xl bg-background/60 p-2 text-xs">
         <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
           App-Datei importieren

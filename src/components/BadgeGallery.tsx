@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -125,7 +126,7 @@ export function BadgeGallery() {
           <button
             key={cat}
             onClick={() => setFilter(cat)}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.15em] transition ${
+            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
               filter === cat
                 ? "border-primary bg-primary/15 text-primary"
                 : "border-border bg-secondary/60 text-muted-foreground hover:text-foreground"
@@ -153,10 +154,8 @@ export function BadgeGallery() {
                 isUnlocked ? catStyle : "border-border bg-secondary/40 text-muted-foreground"
               }`}
             >
-              <span
-                className={`text-2xl transition ${isUnlocked ? "grayscale-0" : "grayscale opacity-40"}`}
-              >
-                {ach.icon}
+              <span className={isUnlocked ? undefined : "opacity-60"}>
+                <EmojiIcon value={ach.icon} />
               </span>
               {isUnlocked && (
                 <span className="mt-1 text-[9px] font-medium leading-tight">+{ach.xp_reward}</span>

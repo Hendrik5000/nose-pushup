@@ -169,9 +169,7 @@ export function SmartwatchPanel({ userId }: { userId: string }) {
       <div className="rounded-2xl border border-border bg-secondary/30 p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              Smartwatch
-            </div>
+            <div className="text-xs text-muted-foreground">Smartwatch</div>
             <div className="mt-1 text-base font-semibold text-foreground">
               {primary ? primary.name : "Keine Uhr gekoppelt"}
             </div>
@@ -182,9 +180,6 @@ export function SmartwatchPanel({ userId }: { userId: string }) {
               </p>
             )}
           </div>
-          <span className="text-3xl leading-none" aria-hidden>
-            ⌚
-          </span>
         </div>
 
         {snapshot && (
@@ -200,9 +195,7 @@ export function SmartwatchPanel({ userId }: { userId: string }) {
       </div>
 
       <div>
-        <div className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-          Gerät koppeln
-        </div>
+        <div className="mb-2 text-xs text-muted-foreground">Gerät koppeln</div>
         <div className="grid grid-cols-3 gap-2">
           {WATCH_BRANDS.map((b) => (
             <button
@@ -296,7 +289,7 @@ export function SmartwatchPanel({ userId }: { userId: string }) {
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-border/80 bg-background/40 px-2 py-2">
-      <div className="text-[9px] uppercase tracking-[0.15em] text-muted-foreground">{label}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
       <div className="mt-0.5 text-sm font-semibold tabular-nums">{value}</div>
     </div>
   );

@@ -117,10 +117,8 @@ html[data-design-style="performance"] details[open] > summary::before {
   align-items: center;
   gap: 0.6rem;
   color: var(--accent-text);
-  font-size: 0.62rem;
-  font-weight: 750;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 .sport-eyebrow > span:first-child {
   width: 1.5rem;
@@ -166,10 +164,8 @@ html[data-design-style="performance"] .sport-page-intro h1 {
   font-variant-numeric: tabular-nums;
 }
 html[data-design-style="performance"] .sport-section-label h2 {
-  font-size: 0.7rem;
-  font-weight: 750;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 1.05rem;
+  font-weight: 650;
 }
 .sport-section-line {
   flex: 1;
@@ -179,10 +175,8 @@ html[data-design-style="performance"] .sport-section-label h2 {
 }
 .sport-kicker {
   color: var(--muted-foreground);
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 .sport-panel {
   padding: clamp(1.25rem, 3vw, 2rem);
@@ -249,11 +243,9 @@ html[data-design-style="performance"] .training-hero h2 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.65rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
   color: var(--accent-text);
-  font-weight: 750;
+  font-weight: 600;
 }
 .sport-hero-mark svg {
   width: 1rem;

@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { progressState } from "@/lib/alo-ui";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -409,9 +410,7 @@ export function TrainingDashboard({ user }: { user: User }) {
       case "reminder":
         return wrap(
           <section className="rounded-3xl border border-border bg-card/60 p-4">
-            <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              Trainingshinweis
-            </div>
+            <div className="text-xs text-muted-foreground">Trainingshinweis</div>
             <div className="mt-2 text-sm font-semibold">{reminder.title}</div>
             <p className="mt-1 text-xs text-muted-foreground">{reminder.text}</p>
             <p className="mt-2 text-xs text-muted-foreground">
@@ -425,9 +424,7 @@ export function TrainingDashboard({ user }: { user: User }) {
       case "miniBlock":
         return wrap(
           <section className="rounded-3xl border border-border bg-card/60 p-4">
-            <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              Mini-Block · {routine.label}
-            </div>
+            <div className="text-xs text-muted-foreground">Mini-Block · {routine.label}</div>
             <div className="mt-2 flex gap-2">
               {(["push", "strength", "mobility"] as const).map((type) => (
                 <button
@@ -435,7 +432,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                   type="button"
                   aria-pressed={routineMode === type}
                   onClick={() => setRoutineMode(type)}
-                  className={`flex-1 rounded-xl border px-2 py-2 text-[10px] font-medium uppercase ${
+                  className={`flex-1 rounded-xl border px-2 py-2 text-xs font-medium ${
                     routineMode === type ? "border-primary bg-primary/15" : "border-border"
                   }`}
                 >
@@ -482,12 +479,10 @@ export function TrainingDashboard({ user }: { user: User }) {
           <section className="rounded-3xl border border-border bg-card/50 p-5">
             <div className="flex items-start justify-between">
               <div>
-                <div className="text-[10px] uppercase tracking-[0.25em] text-primary">
-                  Haupt-Übung
-                </div>
+                <div className="text-xs text-primary">Haupt-Übung</div>
                 <h2 className="mt-1 text-3xl font-bold">Liegestütze</h2>
               </div>
-              <span className="text-5xl">{pushupEx?.icon ?? "💪"}</span>
+              <EmojiIcon value={pushupEx?.icon ?? "💪"} className="h-10 w-10" />
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2">
               <ModeChip
@@ -556,9 +551,7 @@ export function TrainingDashboard({ user }: { user: User }) {
         return wrap(
           <section>
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                Weitere Übungen
-              </h2>
+              <h2 className="text-sm font-medium text-muted-foreground">Weitere Übungen</h2>
               <button
                 type="button"
                 aria-pressed={showOnlyFavorites}
@@ -584,7 +577,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                     className="flex flex-col gap-1 rounded-2xl border border-border bg-card/50 p-4"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-3xl">{ex.icon}</span>
+                      <EmojiIcon value={ex.icon} className="h-7 w-7" />
                       <FavoriteStar exerciseId={ex.id} onChange={setFavoriteIds} />
                     </div>
                     <span className="text-sm font-semibold">{ex.name}</span>
@@ -764,9 +757,7 @@ export function TrainingDashboard({ user }: { user: User }) {
             className="classic-only training-hero mt-3 rounded-2xl bg-card p-3 sm:p-5"
             aria-labelledby="today-plan-title"
           >
-            <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
-              Trainingsplan · heute
-            </div>
+            <div className="text-xs font-semibold text-primary">Trainingsplan · heute</div>
             <h2 id="today-plan-title" className="mt-2 text-2xl font-bold">
               {recommendation.headline}
             </h2>
@@ -887,9 +878,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                   }}
                   className="rounded-2xl border border-primary/40 bg-primary/10 p-4 transition hover:bg-primary/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 >
-                  <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                    01 · Training
-                  </span>
+                  <span className="text-xs font-semibold text-primary">01 · Training</span>
                   <h2 className="mt-1 text-lg font-bold">Liegestütztraining</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Liegestütze erfassen: Nase tippt den Zähler, alternativ Kamera oder manuell.
@@ -902,9 +891,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                   to="/ai"
                   className="rounded-2xl border border-border bg-card/70 p-4 transition hover:border-primary/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 >
-                  <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                    02 · Allgemeine KI
-                  </span>
+                  <span className="text-xs font-semibold text-primary">02 · Allgemeine KI</span>
                   <h2 className="mt-1 text-lg font-bold">Mira</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Wissen, Schreiben, Ideen, Alltag – deine vielseitige KI.
@@ -915,9 +902,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                   to="/chat"
                   className="rounded-2xl border border-border bg-card/70 p-4 transition hover:border-primary/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 >
-                  <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                    03 · Gemeinsam
-                  </span>
+                  <span className="text-xs font-semibold text-primary">03 · Gemeinsam</span>
                   <h2 className="mt-1 text-lg font-bold">Nexus Chat</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Deine Gespräche bleiben lokal auf diesem Gerät.
@@ -955,7 +940,7 @@ function RingRow({ icon, label, value }: { icon: string; label: string; value: s
   return (
     <div className="flex items-center justify-between gap-2 rounded-xl bg-background/40 px-3 py-2">
       <span className="flex items-center gap-2 text-[11px] text-muted-foreground">
-        <span className="classic-only text-base">{icon}</span>
+        <EmojiIcon value={icon} className="classic-only h-4 w-4" />
         <span className="sport-only">
           {label === "Bestwert" ? (
             <Trophy className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -978,7 +963,7 @@ function Tile({ to, icon, label }: { to: string; icon: string; label: string }) 
       to={to}
       className="flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-card/50 py-3 text-[10px] font-medium text-muted-foreground"
     >
-      <span className="text-2xl">{icon}</span>
+      <EmojiIcon value={icon} />
       {label}
     </Link>
   );
@@ -1006,7 +991,7 @@ function ModeChip({
           : "border-border bg-secondary/60 text-muted-foreground"
       }`}
     >
-      <span className="classic-only text-lg">{icon}</span>
+      <EmojiIcon value={icon} className="classic-only h-5 w-5" />
       <span className="sport-only" aria-hidden="true">
         {label === "Kamera" ? (
           <Camera className="h-4 w-4" />

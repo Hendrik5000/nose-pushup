@@ -39,7 +39,7 @@ export function MiraUsageSummary({ userId }: { userId: string }) {
 
   return (
     <section className="mt-3" aria-label="Nutzung auf diesem Gerät">
-      <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+      <div className="mb-1 text-xs font-semibold text-muted-foreground">
         Nutzung auf diesem Gerät
       </div>
       {!current ? (

@@ -60,11 +60,7 @@ export function RecoveryCalendar({
       className="mt-4 rounded-3xl border border-border bg-card/60 p-4 backdrop-blur"
       data-health-compact-card={compact || undefined}
     >
-      {!compact && (
-        <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-          Belastung & Erholung
-        </div>
-      )}
+      {!compact && <div className="text-xs text-muted-foreground">Belastung & Erholung</div>}
       <h2 className="mt-1 text-sm font-semibold text-foreground">Gelenke & Belastung</h2>
       {compact ? (
         <p className="mt-1 text-xs text-muted-foreground">
@@ -124,7 +120,7 @@ export function RecoveryCalendar({
           </div>
 
           <div className="mt-4">
-            <div className="mb-1 flex justify-between text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
+            <div className="mb-1 flex justify-between text-xs text-muted-foreground">
               <span>7 Tage</span>
               <span>Belastung</span>
             </div>

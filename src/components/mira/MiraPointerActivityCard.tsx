@@ -10,7 +10,7 @@ export function MiraPointerActivityCard({ steps }: { steps: MiraPointerStep[] })
       aria-label="Mira bedient die Website"
       className="mx-auto mt-2 w-[92%] rounded-2xl border border-border bg-card/80 p-3 text-xs"
     >
-      <div className="mb-1.5 flex items-center gap-1.5 font-semibold uppercase tracking-wide text-muted-foreground">
+      <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-muted-foreground">
         <MousePointer2 className="h-3.5 w-3.5" aria-hidden="true" /> Mira bedient die Website
       </div>
       <ul className="space-y-1 text-foreground">

@@ -849,7 +849,7 @@ function SportsAccountPage() {
               aria-labelledby="matchday-title"
             >
               <div className="flex items-center justify-between gap-3">
-                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-primary">
+                <p className="flex items-center gap-2 text-xs font-bold text-primary">
                   <CircleDot className="h-3.5 w-3.5" /> {matchdayLabel || "Spielübersicht"}
                 </p>
                 <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
@@ -881,7 +881,7 @@ function SportsAccountPage() {
                       </span>
                     )}
                   </h2>
-                  <p className="mt-2 text-xs uppercase tracking-wide text-muted-foreground">
+                  <p className="mt-2 text-xs text-muted-foreground">
                     {liveMatch
                       ? `Live · ${matchStatusLabel(liveMatch.status)}`
                       : "Beendet · Letztes Ergebnis"}

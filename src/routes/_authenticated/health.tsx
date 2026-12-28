@@ -614,9 +614,7 @@ function HealthPage() {
               {entryPanel}
 
               <section className="health-classic-history">
-                <h2 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                  Verlauf
-                </h2>
+                <h2 className="mb-3 text-sm font-medium text-muted-foreground">Verlauf</h2>
                 {historyLoading || historyError || entries.length === 0 ? (
                   <HistoryNotice
                     loading={historyLoading}
@@ -1250,7 +1248,7 @@ function HistoryNotice({
 function Card({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl border border-border bg-card/50 px-4 py-4 backdrop-blur">
-      <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{label}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
       <div className="mt-1 text-xl font-semibold tabular-nums">{value}</div>
     </div>
   );
@@ -1271,9 +1269,7 @@ function Input({
 }) {
   return (
     <label className={`block min-w-0 ${type === "date" ? "col-span-full" : ""}`}>
-      <span className="mb-1 block text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-        {label}
-      </span>
+      <span className="mb-1 block text-xs text-muted-foreground">{label}</span>
       <input
         type={type}
         inputMode={type === "number" ? "decimal" : undefined}

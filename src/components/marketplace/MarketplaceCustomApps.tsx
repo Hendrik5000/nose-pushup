@@ -60,7 +60,7 @@ function AuthoredPermissionList({ manifest }: { manifest: MarketplaceAuthoredMan
       className="mt-4 rounded-xl border border-border/60 bg-background/50 p-3"
       aria-label={`Berechtigungen für ${manifest.name}`}
     >
-      <h3 className="text-xs font-bold uppercase tracking-wide">Berechtigungen</h3>
+      <h3 className="text-xs font-bold">Berechtigungen</h3>
       {permissions.length > 0 ? (
         <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
           {permissions.map((permission, index) => (
@@ -362,9 +362,7 @@ export function MarketplaceCustomApps({ userId, isAdmin }: { userId: string; isA
       <section className="space-y-3" aria-label="Veröffentlichte Admin-Apps">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
-              GEMEINSAMER KATALOG
-            </p>
+            <p className="text-xs font-semibold text-primary">GEMEINSAMER KATALOG</p>
             <h3 className="mt-1 text-lg font-bold">Veröffentlichte Alo-Apps</h3>
           </div>
           {catalogState === "loading" && (
@@ -496,7 +494,7 @@ export function MarketplaceCustomApps({ userId, isAdmin }: { userId: string; isA
                       />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+                      <p className="text-xs font-semibold text-primary">
                         Alo-Admin · Version {selectedApp.currentVersion}
                         {selectedApp.canManage ? " · Deine App" : " · anderer Admin"}
                       </p>

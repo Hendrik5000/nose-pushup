@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
@@ -186,7 +187,7 @@ function BattleLobby() {
 
       <header className="sport-only mb-5 flex items-center justify-between">
         <AloHomeLink className="px-2 text-xs" />
-        <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em]">
+        <span className="flex items-center gap-2 text-xs font-semibold">
           <Swords className="h-4 w-4 text-primary" /> Arena
         </span>
         <Link
@@ -235,9 +236,7 @@ function BattleLobby() {
               }`}
             >
               <div className="text-sm font-semibold">{m.label}</div>
-              <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                {m.hint}
-              </div>
+              <div className="text-xs text-muted-foreground">{m.hint}</div>
             </button>
           ))}
         </div>
@@ -270,7 +269,7 @@ function BattleLobby() {
             "Suche Gegner… (abbrechen)"
           ) : (
             <>
-              <span className="classic-only mr-2">🎯</span>
+              <EmojiIcon value="🎯" className="h-4 w-4 classic-only mr-2" />
               <Crosshair className="sport-only mr-2 inline h-4 w-4" /> Gegner suchen
             </>
           )}
@@ -291,7 +290,7 @@ function BattleLobby() {
             "…"
           ) : (
             <>
-              <span className="classic-only mr-2">🤖</span>
+              <EmojiIcon value="🤖" className="h-4 w-4 classic-only mr-2" />
               <Bot className="sport-only mr-2 inline h-4 w-4" /> Gegen Bot antreten
             </>
           )}
@@ -309,9 +308,7 @@ function BattleLobby() {
         <SportSectionLabel number="02">Direkte Herausforderung</SportSectionLabel>
       </div>
       <section className="mt-6 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur">
-        <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          Battle beitreten
-        </h2>
+        <h2 className="text-sm font-medium text-muted-foreground">Battle beitreten</h2>
         <div className="battle-join-row mt-3 flex min-w-0 gap-2">
           <input
             value={code}
@@ -341,19 +338,17 @@ function BattleLobby() {
       </div>
       <section data-studio-detail="bots" className="mt-6 grid grid-cols-3 gap-3">
         <div className="rounded-2xl border border-border bg-card/50 px-4 py-3 backdrop-blur">
-          <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Wins</div>
+          <div className="text-xs text-muted-foreground">Wins</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums text-primary">{wins}</div>
         </div>
         <div className="rounded-2xl border border-border bg-card/50 px-4 py-3 backdrop-blur">
-          <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Losses</div>
+          <div className="text-xs text-muted-foreground">Losses</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums text-muted-foreground">
             {losses}
           </div>
         </div>
         <div className="rounded-2xl border border-border bg-card/50 px-4 py-3 backdrop-blur">
-          <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            Wertung
-          </div>
+          <div className="text-xs text-muted-foreground">Wertung</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums">{rating}</div>
         </div>
       </section>
@@ -364,9 +359,7 @@ function BattleLobby() {
             <SportSectionLabel number="04">Zuletzt im Ring</SportSectionLabel>
           </div>
           <section data-studio-detail="duels" className="mt-6">
-            <h2 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-              Letzte Battles
-            </h2>
+            <h2 className="mb-3 text-sm font-medium text-muted-foreground">Letzte Battles</h2>
             <ul className="space-y-2">
               {history.map((b) => (
                 <li
@@ -378,7 +371,7 @@ function BattleLobby() {
                       {b.code}{" "}
                       {b.is_bot && (
                         <>
-                          <span className="classic-only">· 🤖</span>
+                          <span className="classic-only">· Bot</span>
                           <span className="sport-only">· BOT</span>
                         </>
                       )}
@@ -387,7 +380,7 @@ function BattleLobby() {
                       {b.host_count} : {b.guest_count}
                     </div>
                   </div>
-                  <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     {b.status === "finished" ? "Beendet" : "Läuft"}
                   </div>
                 </li>

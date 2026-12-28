@@ -58,9 +58,7 @@
 }
 
 .studio-sample small {
-  font-weight: 750;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  font-weight: 600;
 }
 
 .studio-sample strong {

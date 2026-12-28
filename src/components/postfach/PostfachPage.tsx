@@ -496,7 +496,7 @@ export function PostfachPage() {
             <h2
               id="postfach-open"
               tabIndex={-1}
-              className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground"
+              className="text-xs font-medium text-muted-foreground"
             >
               Offen {open.length > 0 && `(${open.length})`}
             </h2>
@@ -648,7 +648,7 @@ export function PostfachPage() {
             <h2
               id="postfach-history"
               tabIndex={-1}
-              className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground"
+              className="text-xs font-medium text-muted-foreground"
             >
               Verlauf
             </h2>
@@ -673,7 +673,7 @@ export function PostfachPage() {
                     ids: rest.map((item) => item.id),
                   });
                 }}
-                className="inline-flex min-h-11 items-center rounded-full border border-border px-3 py-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground hover:text-destructive"
+                className="inline-flex min-h-11 items-center rounded-full border border-border px-3 py-2 text-xs text-muted-foreground hover:text-destructive"
               >
                 Verlauf leeren
               </button>
@@ -818,11 +818,7 @@ export function PostfachPage() {
 
       {filter === "all" && (
         <section aria-labelledby="postfach-add" className="mt-8">
-          <h2
-            id="postfach-add"
-            tabIndex={-1}
-            className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground"
-          >
+          <h2 id="postfach-add" tabIndex={-1} className="text-xs font-medium text-muted-foreground">
             Freunde hinzufügen
           </h2>
           <div className="mt-3">

@@ -231,7 +231,7 @@ export function BattleFriendInvitationPanel({
         <div>
           <h2
             id="battle-friend-invitations-title"
-            className="text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground"
+            className="text-sm font-medium text-muted-foreground"
           >
             Mit Freunden kämpfen
           </h2>

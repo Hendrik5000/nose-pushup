@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { ContentActions } from "@/components/alo/ContentActions";
 import { DesignView } from "@/components/DesignView";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
@@ -239,7 +240,7 @@ function ProgramsPage() {
               <SportSectionLabel number="01">Dein aktueller Block</SportSectionLabel>
               <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+                  <span className="inline-flex items-center gap-2 text-xs font-semibold text-primary">
                     <span className="h-2 w-2 rounded-full bg-primary" /> Läuft gerade
                   </span>
                   <h2 className="mt-2 text-3xl font-bold tracking-tight">{activeProgram.title}</h2>
@@ -272,7 +273,7 @@ function ProgramsPage() {
               {today ? (
                 <div className="mt-5 rounded-3xl border border-border bg-background/40 p-5">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+                    <span className="text-xs font-semibold text-muted-foreground">
                       Heute · {today.focus}
                     </span>
                     {doneDays.includes(today.day_index) && (
@@ -429,7 +430,7 @@ function ProgramsPage() {
                         <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
                           {p.description}
                         </p>
-                        <div className="mt-4 flex flex-wrap gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                        <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-muted-foreground">
                           <span className="rounded-full bg-secondary px-3 py-1.5">
                             {p.weeks} Wochen
                           </span>
@@ -481,9 +482,7 @@ function ProgramsPage() {
             <section className="mt-5 min-w-0 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur lg:col-start-2">
               <div className="flex items-start justify-between">
                 <div>
-                  <div className="text-[10px] uppercase tracking-[0.25em] text-primary">
-                    Läuft gerade
-                  </div>
+                  <div className="text-xs text-primary">Läuft gerade</div>
                   <h2 className="mt-1 text-2xl font-bold tracking-tight">{activeProgram.title}</h2>
                   {userId && (
                     <div className="mt-1 flex flex-wrap items-center gap-x-5">
@@ -500,7 +499,7 @@ function ProgramsPage() {
                     Tag {active.current_day} von {totalDays} · {doneDays.length} erledigt
                   </p>
                 </div>
-                <span className="text-4xl">{activeProgram.icon}</span>
+                <EmojiIcon value={activeProgram.icon} className="h-8 w-8" />
               </div>
 
               <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-secondary">
@@ -513,9 +512,7 @@ function ProgramsPage() {
               {today ? (
                 <div className="mt-4 rounded-2xl border border-border bg-background/40 p-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                      Heute · {today.focus}
-                    </span>
+                    <span className="text-xs text-muted-foreground">Heute · {today.focus}</span>
                     {doneDays.includes(today.day_index) && (
                       <span className="text-[10px] font-semibold text-primary">erledigt</span>
                     )}
@@ -579,7 +576,7 @@ function ProgramsPage() {
                 </div>
               ) : (
                 <div className="mt-4 rounded-2xl border border-primary/30 bg-primary/10 p-4 text-center">
-                  <div className="text-3xl">🏅</div>
+                  <EmojiIcon value="🏅" className="h-7 w-7" />
                   <div className="mt-1 text-sm font-semibold">Programm abgeschlossen!</div>
                 </div>
               )}
@@ -636,7 +633,7 @@ function ProgramsPage() {
           {/* Programmauswahl */}
           {!loading && (
             <section className="mt-6 min-w-0 lg:col-start-2">
-              <h2 className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
+              <h2 className="mb-3 text-sm font-medium text-muted-foreground">
                 {active ? "Andere Programme" : "Programm wählen"}
               </h2>
               <p className="mb-3 text-xs text-muted-foreground">
@@ -656,11 +653,11 @@ function ProgramsPage() {
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="text-2xl">{p.icon}</span>
+                              <EmojiIcon value={p.icon} className="h-6 w-6" />
                               <span className="text-base font-semibold">{p.title}</span>
                             </div>
                             <p className="mt-1 text-xs text-muted-foreground">{p.description}</p>
-                            <div className="mt-2 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                            <div className="mt-2 text-xs text-muted-foreground">
                               {p.weeks} Wochen · {count} Einheiten ·{" "}
                               {LEVEL_LABEL[p.level] ?? p.level}
                             </div>

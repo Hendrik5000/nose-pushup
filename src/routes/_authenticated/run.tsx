@@ -348,7 +348,7 @@ function RunPage() {
             className="alo-run-console sport-focus-card text-center"
           >
             <div className="alo-run-distance">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                 <Footprints size={15} /> Distanz
               </div>
               <div className="alo-run-distance-number font-display font-bold tabular-nums tracking-tight">
@@ -431,9 +431,7 @@ function RunPage() {
             aria-label="Laufkonsole"
             className="alo-run-console mt-4 text-center"
           >
-            <div className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-              Distanz
-            </div>
+            <div className="text-xs text-muted-foreground">Distanz</div>
             <div className="alo-run-distance-number font-display font-bold tabular-nums">
               {formatDecimal(km, 2)}
               <span className="ml-1 text-lg font-medium text-muted-foreground">km</span>
@@ -464,7 +462,7 @@ function RunPage() {
                 <div
                   className={`h-2 w-2 rounded-full ${gpsFix ? "bg-green-500" : "bg-yellow-400 animate-pulse"}`}
                 />
-                <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {gpsFix
                     ? accuracy !== null
                       ? `GPS ±${Math.round(accuracy)} m`
@@ -518,9 +516,7 @@ function RunPage() {
 function Metric({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
     <div className="run-metric rounded-2xl border border-border bg-background/40 px-2 py-3">
-      <div className="run-metric-label text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
-        {label}
-      </div>
+      <div className="run-metric-label text-xs text-muted-foreground">{label}</div>
       <div className="run-metric-value mt-1 text-lg font-semibold tabular-nums">
         {value}
         {unit && <span className="text-[10px] text-muted-foreground">{unit}</span>}

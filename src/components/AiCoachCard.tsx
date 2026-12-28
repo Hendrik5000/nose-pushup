@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -139,24 +140,20 @@ export function AiCoachCard() {
     <section className="mt-6 overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/10 via-card/70 to-card/60 p-5 backdrop-blur">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/20 text-sm">
-            🧠
-          </span>
-          <h2 className="text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            Smart Coach
-          </h2>
+          <EmojiIcon value="🧠" className="h-5 w-5" />
+          <h2 className="text-sm font-medium text-muted-foreground">Smart Coach</h2>
         </div>
         <div className="flex items-center gap-2">
           <Link
             to="/ai"
-            className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary transition hover:bg-primary/20"
+            className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary transition hover:bg-primary/20"
           >
-            💬 Chat
+            Chat
           </Link>
           <button
             onClick={() => canRefresh && !refreshing && load(true)}
             disabled={isGuest || !hasHistory || !canRefresh || refreshing || loading}
-            className="rounded-full border border-border bg-secondary px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground transition hover:text-foreground disabled:opacity-50"
+            className="rounded-full border border-border bg-secondary px-3 py-1 text-xs font-semibold text-muted-foreground transition hover:text-foreground disabled:opacity-50"
             title={canRefresh ? "Neu generieren" : "Frühestens in 1 h wieder"}
           >
             {refreshing ? "…" : "↻"}
@@ -206,9 +203,7 @@ export function AiCoachCard() {
           <div className="space-y-3">
             <p>{data.advice}</p>
             <div className="rounded-2xl border border-primary/20 bg-background/50 p-3 text-xs text-muted-foreground">
-              <div className="font-semibold uppercase tracking-[0.2em] text-primary">
-                Coach-Fokus
-              </div>
+              <div className="font-semibold text-primary">Coach-Fokus</div>
               <div className="mt-1 text-sm text-foreground">{focus}</div>
             </div>
           </div>
@@ -230,7 +225,7 @@ export function AiCoachCard() {
           >
             Los geht’s →
           </Link>
-          <div className="mt-2 text-center text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
+          <div className="mt-2 text-center text-xs text-muted-foreground">
             {data.source === "ai" ? "KI-Empfehlung" : "Basis-Empfehlung"}
           </div>
         </>
@@ -242,7 +237,7 @@ export function AiCoachCard() {
 function PlanStat({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="rounded-2xl border border-border bg-background/40 py-3">
-      <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{label}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
       <div className="mt-0.5 text-lg font-semibold tabular-nums">{value}</div>
     </div>
   );

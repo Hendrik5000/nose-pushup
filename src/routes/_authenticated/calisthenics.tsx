@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { DesignView } from "@/components/DesignView";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -307,13 +308,16 @@ function CalisthenicsPage() {
               {/* Dynamischer Tagesfokus aus dem Check-in */}
               <div className="rounded-2xl border border-primary/25 bg-primary/5 p-4">
                 <div className="flex items-start gap-3">
-                  <span className="text-xl">
-                    {dailyFocus.kind === "peak"
-                      ? "🚀"
-                      : dailyFocus.kind === "recovery"
-                        ? "🌱"
-                        : "🎯"}
-                  </span>
+                  <EmojiIcon
+                    value={
+                      dailyFocus.kind === "peak"
+                        ? "🚀"
+                        : dailyFocus.kind === "recovery"
+                          ? "🌱"
+                          : "🎯"
+                    }
+                    className="h-5 w-5"
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-foreground">{dailyFocus.title}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground">{dailyFocus.message}</p>
@@ -323,7 +327,7 @@ function CalisthenicsPage() {
                         params={{ exerciseId: dailyFocus.skill.id }}
                         className="mt-2 inline-flex items-center rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition active:scale-[0.98]"
                       >
-                        {dailyFocus.skill.icon} {dailyFocus.skill.name} trainieren →
+                        {dailyFocus.skill.name} trainieren →
                       </Link>
                     )}
                   </div>
@@ -339,7 +343,7 @@ function CalisthenicsPage() {
               {stagnating.length > 0 && (
                 <div className="rounded-2xl border border-yellow-500/30 bg-yellow-500/8 p-4">
                   <div className="flex items-start gap-3">
-                    <span className="text-xl">📊</span>
+                    <EmojiIcon value="📊" className="h-5 w-5" />
                     <div>
                       <p className="text-sm font-semibold text-yellow-400">Stagnation erkannt</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
@@ -369,7 +373,7 @@ function CalisthenicsPage() {
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      <span>{path.icon}</span>
+                      <EmojiIcon value={path.icon} className="h-5 w-5" />
                       <span className="fit-path-name">{path.name}</span>
                       <small>
                         {masteredCount(path)} / {path.skills.length}
@@ -391,7 +395,7 @@ function CalisthenicsPage() {
               {checkin && checkin.energy <= 2 && (
                 <div className="rounded-2xl border border-border bg-card/50 p-4">
                   <div className="flex items-start gap-3">
-                    <span className="text-2xl">🌱</span>
+                    <EmojiIcon value="🌱" className="h-6 w-6" />
                     <div>
                       <p className="text-sm font-semibold">Regenerationstag-Plan</p>
                       <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
@@ -461,7 +465,7 @@ function PlateauCard({ trend }: { trend: SkillTrend }) {
       className="rounded-2xl border border-orange-500/30 bg-orange-500/8 p-4"
     >
       <div className="flex items-start gap-3">
-        <span className="text-xl">📉</span>
+        <EmojiIcon value="📉" className="h-5 w-5" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-orange-400">Plateau: {trend.skill.name}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -484,7 +488,7 @@ function PlateauCard({ trend }: { trend: SkillTrend }) {
 
           {advice ? (
             <p className="mt-3 rounded-xl bg-background/50 p-3 text-xs leading-relaxed text-foreground">
-              🤖 {advice}
+              {advice}
             </p>
           ) : (
             <button
@@ -493,7 +497,7 @@ function PlateauCard({ trend }: { trend: SkillTrend }) {
               disabled={busy}
               className="mt-3 rounded-xl border border-orange-500/40 bg-orange-500/10 px-3 py-2 text-xs font-semibold text-orange-300 transition active:scale-[0.98] disabled:opacity-50"
             >
-              {busy ? "Coach denkt nach…" : "🤖 Coach-Tipp holen"}
+              {busy ? "Coach denkt nach…" : "Coach-Tipp holen"}
             </button>
           )}
         </div>

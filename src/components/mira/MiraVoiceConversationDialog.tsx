@@ -127,9 +127,7 @@ export function MiraVoiceConversationDialog({
                 aria-label="Zuletzt erkannter Text"
                 aria-live="polite"
               >
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-100/65">
-                  Du
-                </p>
+                <p className="text-xs font-semibold text-blue-100/65">Du</p>
                 <p className="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-white/90">
                   {transcript}
                 </p>

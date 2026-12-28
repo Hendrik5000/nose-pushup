@@ -27,7 +27,7 @@ export function SettingsActionsSidebar({
         >
           Bereich wechseln <ChevronsUpDown size={18} aria-hidden="true" />
         </button>
-        <h2 className="hidden lg:block mb-2 px-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+        <h2 className="hidden lg:block mb-2 px-2 text-xs font-semibold text-muted-foreground">
           Einstellungen
         </h2>
         <ul

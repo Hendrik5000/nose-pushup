@@ -1,3 +1,4 @@
+import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { HeartPulse, MessageCircle, Sparkles } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 
@@ -10,9 +11,7 @@ const ACTIONS = [
 export function QuickActionsBar() {
   return (
     <section className="mt-4">
-      <div className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-        Schnellaktionen
-      </div>
+      <div className="mb-2 text-xs text-muted-foreground">Schnellaktionen</div>
       <div className="grid grid-cols-3 gap-2">
         {ACTIONS.map((a) => (
           <Link
@@ -20,7 +19,7 @@ export function QuickActionsBar() {
             to={a.to}
             className="flex flex-col items-center gap-1 rounded-2xl border border-border bg-card/50 py-3 text-[10px] font-medium transition active:scale-[0.97]"
           >
-            <span className="classic-only text-xl leading-none">{a.icon}</span>
+            <EmojiIcon value={a.icon} className="h-5 w-5 classic-only" />
             <span className="sport-only text-primary" aria-hidden="true">
               {a.to === "/ai" ? (
                 <Sparkles className="h-5 w-5" />

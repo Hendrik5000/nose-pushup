@@ -131,13 +131,13 @@ function TranslatePair({ visual }: { visual: MiraVisualTranslatePair }) {
   return (
     <div className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2">
       <div className="min-w-0 rounded-2xl bg-background p-3">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           Original · {visual.sourceLanguage}
         </p>
         <p className="mt-1 whitespace-pre-wrap break-words text-sm">{visual.original}</p>
       </div>
       <div className="min-w-0 rounded-2xl bg-background p-3">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           Übersetzung · {visual.targetLanguage}
         </p>
         <p className="mt-1 whitespace-pre-wrap break-words text-sm">{visual.translation}</p>
