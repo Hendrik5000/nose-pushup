@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -159,27 +159,23 @@ export function MiraPersonalAppsPanel({
         className="mt-6 rounded-3xl border border-border bg-background p-4 sm:p-6"
         aria-label="Meine Mira-Apps"
       >
-        <header className="flex items-start gap-3">
+        <header className="flex flex-wrap items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-muted text-foreground">
             <Sparkles aria-hidden="true" className="h-5 w-5" />
           </span>
-          <div className="min-w-0">
+          <div className="min-w-36 flex-1">
             <h2 className="text-base font-semibold">Meine Mira-Apps</h2>
-            <p className="mt-1 text-xs text-muted-foreground">{apps.length} persönliche Apps</p>
-            <details className="group mt-1 text-xs text-muted-foreground">
-              <summary className="flex min-h-11 cursor-pointer items-center gap-1">
-                Speicherung & App-Dateien
-                <ChevronDown aria-hidden="true" size={14} className="group-open:rotate-180" />
-              </summary>
-              <p className="max-w-2xl leading-relaxed">
-                Deine persönlichen Apps werden unter deinem Alo-Konto gespeichert. Ist
-                Workspace-Sync aktiviert, können sie auf deine anderen eigenen Geräte übertragen
-                werden. Hier wird nichts im öffentlichen Marketplace veröffentlicht. Eine App-Datei
-                enthält nur den Bauplan mit seinen Texten, keine Kontodaten, Freigaben oder
-                gespeicherten Eingaben.
-              </p>
-            </details>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {apps.length === 1 ? "1 persönliche App" : `${apps.length} persönliche Apps`}
+            </p>
           </div>
+          <Link
+            to="/ai"
+            hash="playground"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
+          >
+            App bauen
+          </Link>
         </header>
         {(apps.length > 3 || query || sort !== "recent") && (
           <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
@@ -231,7 +227,7 @@ export function MiraPersonalAppsPanel({
         )}
         {apps.length === 0 ? (
           <p className="mt-4 rounded-2xl border border-dashed border-border/70 bg-background/40 px-4 py-5 text-sm leading-relaxed text-muted-foreground">
-            Noch keine installierten Apps. Sag Mira im normalen Chat, was sie bauen soll, prüfe die
+            Noch keine installierten Apps. Sag Mira im Playground, was sie bauen soll, prüfe die
             Vorschau und wähle „Persönlich installieren“.
           </p>
         ) : displayedApps.length === 0 ? (
@@ -326,6 +322,18 @@ export function MiraPersonalAppsPanel({
             ))}
           </ul>
         )}
+        <details className="group/storage mt-3 text-xs text-muted-foreground">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-1">
+            Speicherung & App-Dateien
+            <ChevronDown aria-hidden="true" size={14} className="group-open/storage:rotate-180" />
+          </summary>
+          <p className="max-w-2xl leading-relaxed">
+            Deine persönlichen Apps werden unter deinem Alo-Konto gespeichert. Ist Workspace-Sync
+            aktiviert, können sie auf deine anderen eigenen Geräte übertragen werden. Hier wird
+            nichts im öffentlichen Marketplace veröffentlicht. Eine App-Datei enthält nur den
+            Bauplan mit seinen Texten, keine Kontodaten, Freigaben oder gespeicherten Eingaben.
+          </p>
+        </details>
       </section>
 
       <Dialog
