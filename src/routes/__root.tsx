@@ -6,6 +6,7 @@ import {
   useRouter,
   useRouterState,
   HeadContent,
+  ScriptOnce,
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
@@ -46,6 +47,8 @@ import { observeAloAuthSession } from "@/lib/alo-auth-session";
 import { getAloOwner } from "@/lib/alo-store";
 import { isDynamicImportFetchError } from "@/lib/module-load-error";
 import { runReportedTask } from "@/lib/reported-task";
+import { pageFiles, startScript } from "@/lib/start-script";
+import clientChunks from "virtual:alo-client-chunks";
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -208,10 +211,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+/** Server only: `ScriptOnce` writes it into the page and renders nothing in the browser. */
+function StartScript() {
+  const router = useRouter();
+  if (!router.ssr || typeof window !== "undefined") return null;
+  const page = pageFiles(router, router.state.location.pathname, clientChunks);
+  const login = pageFiles(router, "/auth", clientChunks);
+  return <ScriptOnce>{startScript(page, login)}</ScriptOnce>;
+}
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="de">
+    // The start script sets the saved colours on this element before React takes over.
+    <html lang="de" suppressHydrationWarning>
       <head>
+        <StartScript />
         <HeadContent />
       </head>
       <body>

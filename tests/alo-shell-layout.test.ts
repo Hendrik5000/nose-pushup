@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { hasAloDock } from "../src/lib/alo-area-dock";
 
 const styles = readFileSync("src/alo-mobile-shell.css", "utf8");
 
@@ -24,7 +25,8 @@ test("the Alo pilot allows narrow scrollable viewports to shrink below the site 
 test("Nexus shares the Alo dock and reserves a separate row for it", () => {
   const route = readFileSync("src/routes/_authenticated/route.tsx", "utf8");
   const shell = readFileSync("src/components/alo/AloMobileShell.tsx", "utf8");
-  assert.match(route, /const useAloDock\s*=[\s\S]*?pathname === "\/chat"/);
+  assert.match(route, /const useAloDock = hasAloDock\(pathname, gameOpen\);/);
+  assert.ok(hasAloDock("/chat"));
   assert.match(shell, /data-alo-nexus=\{pathname === "\/chat" \|\| undefined\}/);
   assert.match(
     styles,
