@@ -1,3 +1,4 @@
+import "@/components/health/health-motion.css";
 import { DailyBriefingCard } from "@/components/DailyBriefingCard";
 import { QuickActionsBar } from "@/components/QuickActionsBar";
 import { MoodCheckin } from "@/components/MoodCheckin";

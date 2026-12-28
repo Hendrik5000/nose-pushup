@@ -2917,12 +2917,28 @@ tests/theme.test.ts
 - [x] 6dec1ee8 auf graphics/neonhain-gardens lokal. Reifenkontakt und Unterboden, Pflanzstreifen an Wohnfassaden, offene Kronen und Schatten. 80/80 Spieltests, Build, privater Buildtest, Prettier und Chromium mit Software-WebGL bei Tages- und Abendlicht bestanden.
 - [ ] Fahrtest auf physischem Mobilgerät, Bildrate und Speicher prüfen. Kein Live-Publish.
 
+## 2026-12-28 · Alo Health in Bewegung · Claude Code
+
+- [x] **Drei Bausteine für alle Seiten** in `src/alo-motion.css`: `data-fill` lässt einen Balken voll laufen, `data-grow` eine Säule wachsen (`--order` staffelt), `data-rise` die Zeilen einer Liste nacheinander kommen. Neue Seiten brauchen nur das Attribut.
+- [x] **`CountUp`** (`src/components/alo/CountUp.tsx`) zählt eine Zahl hoch, sobald sie zu sehen ist. Der fertige Text steht von Anfang an in der Seite.
+- [x] **Health:** `HealthDayRings`, `WaterGlass` und die Schlafwoche aus den Kontowerten; Ringe nur für erfasste Werte. Am PC gleiche Fläche bis zum Rand, keine leeren Riesenkarten und kein abgeschnittener Text mehr.
+- [x] `tests/health-motion.test.ts` erlaubt in beiden Dateien nur Bewegung von Ort, Größe und Deckkraft (plus Ringlänge) und keine Dauerschleifen.
+- [ ] **Offen:** Ansicht auf einem echten Handy.
+
 ## 2026-12-20 · Neonhain Karosserie · Codex
 
 - [x] #562 für Straßengärten auf GitHub erstellt. Merge 3dd910e1 verifiziert. Lint & Build und Android-Build grün, Vercel-Vorschauen durch Tageslimit blockiert.
 - [x] 4525905c und 6d579c12 auf graphics/neonhain-coachwork lokal. Gewölbte Sportwagenkabinen, Außenspiegel, Radläufe, Felgen, Türfugen und Heckleuchten. Maßüberschreitung der Spiegel und Kennzeichenhalterung korrigiert. 81/81 Tests, Build, privater Buildtest, Prettier und ESLint der Testdatei bestanden.
 - [x] Fünf Modelle aus je drei Garagenperspektiven, Straße bei Tages- und Abendlicht. Lokales Chromium mit Software-WebGL.
 - [ ] Leistung und Speicher auf physischen Mobilgeräten prüfen. Fahrzeugänderungen lokal, kein Live-Publish.
+
+## 2026-12-28 · Neonhain schneller · Claude Code
+
+- [x] **Boden in Quadraten:** `groundCells` teilt Boden und Straßen in Stücke von 48 m; `nearestFirst` und `drawPieces` zeichnen Nahes zuerst und lassen weg, was hinter der Kamera liegt. Der Himmel (`drawSky`) kommt zuletzt.
+- [x] **Tempo-Regler:** `keepPace` misst die Bildzeiten und wählt eine von fünf Größen für die Szene (`PACE_STEPS`). Anzeigen bleiben voll scharf. Vergleiche und Fotos nutzen immer die volle Größe.
+- [x] **Start ohne schwarzes Bild:** `PLAIN_FRAG_SRC` ist die kurze Fassung des großen Schattierers. Sie zeichnet, bis die volle fertig übersetzt ist, und bleibt, falls ein Treiber die volle ablehnt. Neue Effekte gehören in den großen Schattierer hinter den passenden Schalter, damit die kurze Fassung kurz bleibt.
+- [x] `tests/neonhain-pace.test.ts` prüft Regler, Bodenquadrate, Reihenfolge und Programmwahl.
+- [ ] **Offen:** Messung auf einem echten PC mit Grafikkarte und auf einem Handy.
 
 ## 2026-12-20 · Neonhain Sportwagen und Promenade · Codex
 

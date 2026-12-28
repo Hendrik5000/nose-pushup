@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { useReadiness } from "@/hooks/useReadiness";
 import type { Readiness } from "@/lib/readiness";
 
@@ -50,6 +51,7 @@ export function ReadinessSummary({
           aria-valuenow={readiness.score}
         >
           <div
+            data-fill
             className={`h-full rounded-full transition-all ${barColor}`}
             style={{ width: `${readiness.score}%` }}
           />
@@ -103,7 +105,7 @@ export function ReadinessSummary({
             Letzte {history.length} berechnete Tage (Wert / 100)
           </div>
           <ol className="mt-2 flex h-10 items-end gap-1" aria-label="Readiness-Verlauf">
-            {history.map((h) => (
+            {history.map((h, index) => (
               <li
                 key={h.day}
                 title={`${h.day}: ${h.score} / 100`}
@@ -112,8 +114,9 @@ export function ReadinessSummary({
               >
                 <span className="mb-1 text-center text-[8px] text-muted-foreground">{h.score}</span>
                 <div
+                  data-grow
                   className="rounded-sm bg-primary/60"
-                  style={{ height: `${Math.max(15, h.score)}%` }}
+                  style={{ height: `${Math.max(15, h.score)}%`, "--order": index } as CSSProperties}
                 />
               </li>
             ))}

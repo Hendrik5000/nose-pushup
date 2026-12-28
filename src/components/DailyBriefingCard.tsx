@@ -49,6 +49,7 @@ export function DailyBriefingCard({
       </ul>
       <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
         <div
+          data-fill
           className="h-full rounded-full bg-primary transition-all"
           style={{ width: `${Math.min(100, (water / WATER_GOAL_ML) * 100)}%` }}
         />

@@ -66,7 +66,7 @@ export function Meter({ value, max }: { value: number; max: number }) {
   const share = Math.min(1, max ? value / max : 0);
   return (
     <span className="gta-meter" data-full={share === 1 || undefined} aria-hidden="true">
-      <i style={{ width: `${share * 100}%` }} />
+      <i data-fill style={{ width: `${share * 100}%` }} />
     </span>
   );
 }

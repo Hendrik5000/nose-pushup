@@ -358,6 +358,7 @@ function ProgramsPage() {
               </div>
               <div className="mt-5 h-2 overflow-hidden rounded-full bg-secondary">
                 <div
+                  data-fill
                   className="h-full rounded-full bg-primary transition-all"
                   style={{ width: `${progressPct * 100}%` }}
                 />
@@ -445,7 +446,7 @@ function ProgramsPage() {
                 </div>
               )}
               {actionProblem}
-              <div className="mt-5 grid grid-cols-7 gap-2">
+              <div data-rise className="mt-5 grid grid-cols-7 gap-2">
                 {programDays.map((d) => {
                   const done = doneDays.includes(d.day_index);
                   const isToday = d.day_index === active.current_day;
@@ -495,7 +496,7 @@ function ProgramsPage() {
                 automatisch auf Wochen verteilt.
               </p>
               {!active && actionProblem}
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div data-rise className="grid gap-4 sm:grid-cols-2">
                 {programs
                   .filter((p) => p.id !== active?.program_id)
                   .map((p) => {
@@ -604,6 +605,7 @@ function ProgramsPage() {
 
               <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-secondary">
                 <div
+                  data-fill
                   className="h-full rounded-full bg-primary transition-all"
                   style={{ width: `${progressPct * 100}%` }}
                 />
@@ -683,7 +685,7 @@ function ProgramsPage() {
 
               {/* Tagesübersicht */}
               {actionProblem}
-              <div className="mt-4 grid grid-cols-7 gap-1.5">
+              <div data-rise className="mt-4 grid grid-cols-7 gap-1.5">
                 {programDays.map((d) => {
                   const done = doneDays.includes(d.day_index);
                   const isToday = d.day_index === active.current_day;
@@ -742,7 +744,7 @@ function ProgramsPage() {
                 automatisch auf Wochen verteilt.
               </p>
               {!active && actionProblem}
-              <div className="space-y-3">
+              <div data-rise className="space-y-3">
                 {programs
                   .filter((p) => p.id !== active?.program_id)
                   .map((p) => {

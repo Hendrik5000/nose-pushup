@@ -35,7 +35,7 @@ export function MoodCheckin() {
               mood === level ? "border-primary bg-primary/15" : "border-border bg-secondary/40"
             }`}
           >
-            <span className="text-xl leading-none" aria-hidden="true">
+            <span className="health-mood text-xl leading-none" aria-hidden="true">
               {MOOD_EMOJI[level]}
             </span>
             <span className="text-[9px] text-muted-foreground">{MOOD_LABELS[level]}</span>

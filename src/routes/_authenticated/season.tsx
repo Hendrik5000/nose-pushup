@@ -228,6 +228,7 @@ function SeasonPage() {
               <>
                 <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-secondary">
                   <div
+                    data-fill
                     className="h-full rounded-full bg-primary transition-all"
                     style={{
                       width: `${Math.min(100, (myPoints / nextLeague.min) * 100)}%`,
@@ -264,7 +265,7 @@ function SeasonPage() {
           {scores.length > 0 && (
             <details className="alo-season-fold">
               <summary>Saison-Podium</summary>
-              <ol className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <ol data-rise className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {scores.slice(0, 3).map((s, i) => (
                   <li
                     key={s.user_id}
@@ -357,7 +358,7 @@ function SeasonPage() {
                 <p role="status">Aktuell gibt es für dein Guthaben keine weiteren Belohnungen.</p>
               )}{" "}
             {hint && <p className="mb-2 text-center text-xs text-muted-foreground">{hint}</p>}
-            <div className="space-y-2">
+            <div data-rise className="space-y-2">
               {items.map((item) => {
                 const has = owned.includes(item.id) && item.kind !== "streak_freeze";
                 if (affordable && (has || coins < item.cost)) return null;

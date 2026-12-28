@@ -12,6 +12,7 @@ export default tseslint.config(
       ".output",
       ".vinxi",
       "gateway",
+      "public/stockfish/stockfish-19-lite-single.js",
       "src/routeTree.gen.ts",
       "src/routes/mcp.ts",
       "src/routes/[[].mcp[]]/list-tools.ts",

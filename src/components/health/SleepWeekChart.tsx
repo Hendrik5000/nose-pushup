@@ -1,11 +1,21 @@
+import type { CSSProperties } from "react";
 import { buildSleepWeek, sleepChartScale, type LogStore } from "@/lib/sleep-log";
-import "./sleep-week-chart.css";
 
 function hoursText(hours: number) {
   return hours.toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " h";
 }
 
-export function SleepWeekChart({ sleepLog, now }: { sleepLog: LogStore; now?: Date }) {
+export function SleepWeekChart({
+  sleepLog,
+  now,
+  source = "manual",
+}: {
+  sleepLog: LogStore;
+  now?: Date;
+  /** Where the nights come from: written down on this device, or the account's health values. */
+  source?: "manual" | "account";
+}) {
+  const manual = source === "manual";
   const days = buildSleepWeek(sleepLog, now);
   const measured = days.filter((day) => day.hours !== null);
   const scale = sleepChartScale(days);
@@ -18,7 +28,11 @@ export function SleepWeekChart({ sleepLog, now }: { sleepLog: LogStore; now?: Da
   return (
     <figure
       className="sleep-week-chart"
-      aria-label="Manuell erfasste Schlafdauer der letzten sieben Tage"
+      aria-label={
+        manual
+          ? "Manuell erfasste Schlafdauer der letzten sieben Tage"
+          : "Schlafdauer der letzten sieben Tage"
+      }
     >
       <figcaption className="sleep-week-caption">
         <span>Schlafdauer</span>
@@ -27,7 +41,7 @@ export function SleepWeekChart({ sleepLog, now }: { sleepLog: LogStore; now?: Da
         </span>
       </figcaption>
       <ol className="sleep-week-bars">
-        {days.map((day) => (
+        {days.map((day, index) => (
           <li
             key={day.date}
             aria-label={`${day.fullLabel}: ${day.hours === null ? "Keine Dauer eingetragen" : hoursText(day.hours)}`}
@@ -41,8 +55,11 @@ export function SleepWeekChart({ sleepLog, now }: { sleepLog: LogStore; now?: Da
               ) : (
                 <span
                   className="sleep-week-bar"
+                  data-grow
                   data-zero={day.hours === 0 ? "true" : undefined}
-                  style={{ height: `${(day.hours / scale) * 100}%` }}
+                  style={
+                    { height: `${(day.hours / scale) * 100}%`, "--order": index } as CSSProperties
+                  }
                 />
               )}
             </span>
@@ -51,7 +68,7 @@ export function SleepWeekChart({ sleepLog, now }: { sleepLog: LogStore; now?: Da
         ))}
       </ol>
       <p className="sleep-week-note">
-        Nur manuell gespeicherte Werte. — = keine Dauer eingetragen.
+        {manual ? "Nur manuell gespeicherte Werte. " : ""}— = keine Dauer eingetragen.
       </p>
     </figure>
   );

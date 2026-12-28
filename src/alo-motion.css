@@ -37,6 +37,46 @@
       transition-duration: 90ms;
     }
 
+    /* Bars fill up and columns grow when they appear; `--order` lets a row follow one by one. */
+    & [data-fill] {
+      transform-origin: left;
+      animation: alo-fill 800ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    & [data-grow] {
+      transform-origin: bottom;
+      animation: alo-grow 560ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--order, 0) * 35ms)
+        backwards;
+    }
+
+    /* Rows of a list come in one after the other; from the ninth on together. */
+    & [data-rise] > * {
+      animation: alo-rise 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+    & [data-rise] > :nth-child(2) {
+      animation-delay: 30ms;
+    }
+    & [data-rise] > :nth-child(3) {
+      animation-delay: 60ms;
+    }
+    & [data-rise] > :nth-child(4) {
+      animation-delay: 90ms;
+    }
+    & [data-rise] > :nth-child(5) {
+      animation-delay: 120ms;
+    }
+    & [data-rise] > :nth-child(6) {
+      animation-delay: 150ms;
+    }
+    & [data-rise] > :nth-child(7) {
+      animation-delay: 180ms;
+    }
+    & [data-rise] > :nth-child(8) {
+      animation-delay: 210ms;
+    }
+    & [data-rise] > :nth-child(n + 9) {
+      animation-delay: 240ms;
+    }
+
     /* The dock keeps its place while the page behind it changes. */
     &:active-view-transition-type(alo-page) .alo-shell-dock {
       view-transition-name: alo-dock;
@@ -67,5 +107,21 @@
 @keyframes alo-page-in {
   from {
     opacity: 0;
+  }
+}
+@keyframes alo-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes alo-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes alo-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
   }
 }
