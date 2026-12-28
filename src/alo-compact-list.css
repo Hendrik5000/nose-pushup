@@ -166,6 +166,10 @@ html:root body main.alo-compact-list .alo-compact-list-row > .alo-artwork > svg 
 }
 
 /* Games have slightly richer thumbnail scenes while the rest of Alo stays monochrome. */
+/* The list is short: the page still reaches the dock, in one colour. */
+html:root body main.alo-games-catalog {
+  min-height: calc(100dvh - var(--alo-shell-dock-height, 60px) - 12px);
+}
 html:root body main.alo-games-catalog .alo-compact-list-row:has(> .alo-artwork) {
   grid-template-columns: 64px minmax(0, 1fr) 18px;
   min-height: 64px;
