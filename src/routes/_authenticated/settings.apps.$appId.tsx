@@ -50,7 +50,7 @@ function AppSettingsRoute() {
       );
     }
     return (
-      <main className="alo-native-game-pause w-full min-w-0 min-h-dvh px-3 pt-4 pb-28 sm:px-6">
+      <main className="alo-native-game-pause alo-game-settings-page">
         <AppPageHeader
           title="Spiele"
           subtitle="Darstellung und Steuerungshinweise"
@@ -65,7 +65,7 @@ function AppSettingsRoute() {
             </Link>
           }
         />
-        <div className="grid gap-2">
+        <div>
           {ALO_GAMES.map((entry) => (
             <Link
               key={entry.game}
@@ -105,7 +105,7 @@ function AppSettingsRoute() {
     return (
       <main
         data-studio-detail="app-missing"
-        className="mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col gap-4 px-4 py-6 pb-28 sm:px-8"
+        className="flex min-h-[100dvh] w-full flex-col gap-4 px-4 py-6 pb-28 sm:px-8"
       >
         <h1 className="text-2xl font-bold">Keine separate Einstellungsseite</h1>
         <p className="text-sm text-muted-foreground">

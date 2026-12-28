@@ -1,11 +1,16 @@
-/* The settings route owns its canvas, not the global app shell or user theme. */
-html:root body main:is(.alo-profile-page, .alo-mira-preferences, [data-preferences="health"]) {
+/* Settings stand directly on the page, from one edge of the screen to the other: true black or
+   white, sections apart by a fine line, no boxes. The route owns its canvas, not the app shell. */
+html:root:root
+  body
+  main:is(.alo-profile-page, .alo-mira-preferences, [data-preferences="health"])[data-preferences] {
+  --settings-start: max(16px, env(safe-area-inset-left, 0px));
+  --settings-end: max(16px, env(safe-area-inset-right, 0px));
+  --settings-line: light-dark(#e6e6e6, #262626);
   width: 100%;
   max-width: none;
   min-width: 0;
   margin-inline: 0;
-  padding-inline: max(12px, env(safe-area-inset-left, 0px))
-    max(12px, env(safe-area-inset-right, 0px));
+  padding-inline: var(--settings-start) var(--settings-end);
 }
 
 html:root body main.alo-profile-page > :is(.settings-overview, .settings-detail) {
@@ -28,13 +33,127 @@ html:root:not([data-theme="contrast"])
   background: light-dark(#fff, #000);
 }
 
-html:root:not([data-theme="contrast"])
+html:root[data-theme="contrast"] main[data-preferences] {
+  --settings-line: var(--studio-line);
+}
+
+/* A section fills the width; its line runs to both edges. */
+html:root:root
   body
-  main.alo-profile-page[data-preferences]
-  [data-preference] {
-  background: light-dark(#f5f5f5, #101010);
-  box-shadow: none;
+  main:is(.alo-profile-page, .alo-mira-preferences, [data-preferences="health"])[data-preferences]
+  :is([data-preference], .alo-provider-card) {
+  margin-inline: calc(var(--settings-start) * -1) calc(var(--settings-end) * -1);
+  width: auto;
+  max-width: none;
+  padding: 1.25rem var(--settings-end) 1.25rem var(--settings-start);
   border: 0;
-  border-radius: 1rem;
-  padding: clamp(12px, 2vw, 20px);
+  border-top: 1px solid var(--settings-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html:root:root
+  body
+  main:is(.alo-profile-page, [data-preferences="health"])[data-preferences]
+  :is(.settings-category-screen, .space-y-3):has(> [data-preference]) {
+  gap: 0;
+}
+html:root:root
+  body
+  main:is(.alo-profile-page, [data-preferences="health"])[data-preferences]
+  [data-preference]:first-child {
+  border-top: 0;
+  padding-top: 0.25rem;
+}
+
+/* Groups inside a section stand on the page as well: a line above, no second box. */
+html:root:root
+  body
+  main:is(.alo-profile-page, .alo-mira-preferences, [data-preferences="health"])[data-preferences]
+  :is([data-preference], .alo-mira-preference-detail)
+  :is(
+    :is(div, section, details, p)[class*="rounded-"][class*="bg-"]:not(
+        [class*="rounded-full"],
+        [role]:not([role="status"]),
+        [style]
+      ),
+    .alo-call-check,
+    .social-contact,
+    .store-sharing,
+    .alo-mira-companion-panel,
+    .manage-speech,
+    .alo-context,
+    [data-alo-version-support]
+  ) {
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none;
+}
+html:root:root
+  body
+  main:is(.alo-profile-page, .alo-mira-preferences, [data-preferences="health"])[data-preferences]
+  :is(.social-contact + .social-contact, .alo-context[aria-label] > label) {
+  border: 0;
+  border-top: 1px solid var(--settings-line);
+}
+html:root:root
+  body
+  main:is(.alo-profile-page, .alo-mira-preferences, [data-preferences="health"])[data-preferences]
+  .alo-context[aria-label]
+  > label {
+  padding-inline: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Rows that switch or open something reach as far as the text around them. */
+html:root:root
+  body
+  main:is(.alo-profile-page, [data-preferences="health"])[data-preferences]
+  [data-preference]
+  :is(button.min-h-14, label.min-h-12, .settings-app-row) {
+  padding-inline: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+@media (min-width: 1024px) {
+  html:root:root
+    body
+    main:is(
+      .alo-profile-page,
+      .alo-mira-preferences,
+      [data-preferences="health"]
+    )[data-preferences] {
+    --settings-start: max(40px, env(safe-area-inset-left, 0px));
+    --settings-end: max(40px, env(safe-area-inset-right, 0px));
+  }
+  /* The width of a PC: what it is about on the left, what can be set beside it. */
+  html:root:root
+    body
+    main:is(.alo-profile-page, [data-preferences="health"])[data-preferences]
+    [data-preference] {
+    display: grid;
+    grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
+    column-gap: 3rem;
+    align-items: start;
+    padding-block: 1.75rem;
+  }
+  html:root:root
+    body
+    main:is(.alo-profile-page, [data-preferences="health"])[data-preferences]
+    [data-preference]
+    > :not(:first-child) {
+    grid-column: 2;
+    margin-top: 0;
+  }
+}
+
+/* Friends on a wide screen: the message button keeps the size of a button. */
+@container (min-width: 36rem) {
+  html:root body main.alo-profile-page .social-contact-actions .social-contact-button:first-child {
+    flex: 0 0 12rem;
+  }
 }

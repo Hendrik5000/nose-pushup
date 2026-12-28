@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { LoadProblem } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
+import { recallPage, rememberPage } from "@/lib/page-memory";
 import type { ExerciseMeta } from "@/lib/exercises";
 import { onlyFavoriteExercises } from "@/lib/exercise-catalog";
 import { getFavoriteExercises } from "@/lib/extra-features";
@@ -91,6 +92,14 @@ type PushMode = "nose" | "manual" | "camera";
 
 const PROFILE_COLS = `id, display_name, avatar_url, best_count, personal_bests, xp, level, longest_streak, daily_goal, ${STREAK_COLUMNS}`;
 
+/** What the server knows about today; null where it could not be read. */
+type TrainingDay = {
+  exercises: ExerciseMeta[] | null;
+  profile: Profile | null;
+  steps: number | null;
+  workouts: { count: number; created_at: string }[] | null;
+};
+
 export function TrainingDashboard({ user }: { user: User }) {
   const [exercises, setExercises] = useState<ExerciseMeta[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -130,9 +139,28 @@ export function TrainingDashboard({ user }: { user: User }) {
     setWeekSessions(0);
     setLoading(true);
     setFailed(false);
+    const now = new Date();
+    const today = localDateKey(now);
+    const memorySlot = `training:${accountId}:${today}`;
+    const show = ({ exercises, profile, steps, workouts }: TrainingDay) => {
+      if (exercises) setExercises(exercises);
+      if (profile) setProfile(profile);
+      setWorkoutAvailable(!!workouts);
+      setHasTodayData(
+        !!workouts?.some(
+          (row) => !!row.created_at && localDateKey(new Date(row.created_at)) === today,
+        ),
+      );
+      setHasWorkoutData(!!workouts?.length);
+      setTodayReps(countTrainingDayReps(workouts ?? [], now));
+      if (steps !== null) setTodaySteps(steps);
+      setWeekReps(workouts ? sumTrainingWeekReps(workouts, now) : null);
+      setWeekSessions(workouts ? countTrainingWeekSessions(workouts, now) : 0);
+      setLoading(false);
+    };
+    const before = recallPage<TrainingDay>(memorySlot);
+    if (before) show(before);
     const load = async () => {
-      const now = new Date();
-      const today = localDateKey(now);
       const week = getTrainingWeekBounds(now);
       const [{ data: ex, error: exercisesError }, stored, { data: he }, workouts] =
         await Promise.all([
@@ -153,7 +181,6 @@ export function TrainingDashboard({ user }: { user: User }) {
             .lt("created_at", week.endExclusive),
         ]);
       if (!active) return;
-      if (ex) setExercises(ex as ExerciseMeta[]);
       let { data: prof, error: profileError } = stored;
       // Only an answer without a row means a new account; after a failed read nobody knows.
       if (!prof && !profileError) {
@@ -168,26 +195,19 @@ export function TrainingDashboard({ user }: { user: User }) {
         if (!active) return;
         ({ data: prof, error: profileError } = created);
       }
-      if (prof) {
-        const raw = prof as unknown as Omit<Profile, "personal_bests"> & {
-          personal_bests: Record<string, number> | null;
-        };
-        setProfile({ ...raw, personal_bests: raw.personal_bests ?? {} });
-      }
-      setWorkoutAvailable(!workouts.error);
-      setHasTodayData(
-        !workouts.error &&
-          (workouts.data ?? []).some(
-            (row) => !!row.created_at && localDateKey(new Date(row.created_at)) === today,
-          ),
-      );
-      setHasWorkoutData(!workouts.error && (workouts.data?.length ?? 0) > 0);
-      setTodayReps(countTrainingDayReps(workouts.data ?? [], now));
-      if (he) setTodaySteps(he.steps ?? 0);
-      setWeekReps(workouts.error ? null : sumTrainingWeekReps(workouts.data ?? [], now));
-      setWeekSessions(workouts.error ? 0 : countTrainingWeekSessions(workouts.data ?? [], now));
-      setFailed(!!(exercisesError || profileError || workouts.error));
-      setLoading(false);
+      const raw = prof as unknown as
+        | (Omit<Profile, "personal_bests"> & { personal_bests: Record<string, number> | null })
+        | null;
+      const day: TrainingDay = {
+        exercises: ex as ExerciseMeta[] | null,
+        profile: raw && { ...raw, personal_bests: raw.personal_bests ?? {} },
+        steps: he ? (he.steps ?? 0) : null,
+        workouts: workouts.error ? null : (workouts.data ?? []),
+      };
+      const unread = !!(exercisesError || profileError || workouts.error);
+      if (!unread) rememberPage(memorySlot, day);
+      show(day);
+      setFailed(unread);
     };
     load().catch(() => {
       if (!active) return;

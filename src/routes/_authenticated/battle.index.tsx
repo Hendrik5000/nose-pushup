@@ -87,7 +87,7 @@ function BattleLobby() {
     data: record,
     failed: recordFailed,
     reload,
-  } = usePageData(user.id, () => readBattleRecord(user.id));
+  } = usePageData(user.id, () => readBattleRecord(user.id), "battle-record");
   const history = record?.history ?? [];
   // A dash as long as the numbers are unknown, never a zero.
   const { wins, losses, rating } = record ?? { wins: "–", losses: "–", rating: "–" };

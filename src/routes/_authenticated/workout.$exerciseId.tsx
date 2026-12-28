@@ -334,7 +334,7 @@ function WorkoutScreen() {
       try {
         const [{ data: u, error: userError }, { data: ex, error: exerciseError }] =
           await Promise.all([
-            supabase.auth.getUser(),
+            supabase.auth.getSession(),
             supabase.from("exercises").select("*").eq("id", exerciseId).maybeSingle(),
           ]);
         if (cancelled) return;
@@ -349,12 +349,12 @@ function WorkoutScreen() {
           return;
         }
         setExercise(ex as ExerciseMeta);
-        if (!u.user) {
+        if (!u.session) {
           setLatestStatus("unavailable");
           setBestStatus("unavailable");
           return;
         }
-        setUserId(u.user.id);
+        setUserId(u.session.user.id);
         const [
           { data: p, error: profileError },
           { data: history, error: historyError },
@@ -363,12 +363,12 @@ function WorkoutScreen() {
           supabase
             .from("profiles")
             .select("personal_bests, best_count")
-            .eq("id", u.user.id)
+            .eq("id", u.session.user.id)
             .maybeSingle(),
           supabase
             .from("workouts")
             .select("count")
-            .eq("user_id", u.user.id)
+            .eq("user_id", u.session.user.id)
             .eq("exercise_id", exerciseId)
             .order("created_at", { ascending: false })
             .limit(1)
@@ -376,7 +376,7 @@ function WorkoutScreen() {
           supabase
             .from("workouts")
             .select("count")
-            .eq("user_id", u.user.id)
+            .eq("user_id", u.session.user.id)
             .eq("exercise_id", exerciseId)
             .order("count", { ascending: false })
             .limit(1)

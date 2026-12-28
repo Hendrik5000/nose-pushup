@@ -59,8 +59,10 @@ export async function syncAlo(id: string): Promise<void> {
     }
     report({ phase: "syncing", message: "Cloud-Abgleich läuft …" });
     try {
-      const { data: auth } = await supabase.auth.getUser();
-      if (auth.user?.id !== id) throw new Error("Konto geändert. Abgleich abgebrochen.");
+      // The account signed in here; the database checks the token of every request itself.
+      const { data: auth, error: authError } = await supabase.auth.getSession();
+      if (authError) throw new Error("Cloud nicht erreichbar. Lokale Daten bleiben erhalten.");
+      if (auth.session?.user.id !== id) throw new Error("Konto geändert. Abgleich abgebrochen.");
       const allowed = () => cloudEnabled(id) && id === getAloOwner();
       const remote = await pull(id);
       if (!allowed()) return;

@@ -16,6 +16,7 @@ import {
 } from "react";
 import { LoadProblem } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
+import { recallPage, rememberPage } from "@/lib/page-memory";
 import { readWorkoutMetadata } from "@/lib/workout-session";
 import { historyExercise } from "@/lib/workout-history";
 import {
@@ -87,6 +88,10 @@ const NEEDS_PROFILE: ReadonlySet<ProfileSettingsCategoryId> = new Set([
   "privacy",
 ]);
 
+/** Settings and training read different columns, so each remembers its own. */
+const profileSlot = (userId: string, training: boolean) =>
+  `profile:${userId}:${training ? "training" : "settings"}`;
+
 export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategoryId } = {}) {
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -151,15 +156,19 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
     else setWorkoutsLoading(false);
     (async () => {
       try {
-        const { data: auth, error: authError } = await supabase.auth.getUser();
+        const { data: signedIn, error: authError } = await supabase.auth.getSession();
         if (cancelled) return;
-        if (authError || !auth.user) {
+        const auth = signedIn.session;
+        if (authError || !auth) {
           setProfileError(true);
           setWorkoutsError(true);
           return;
         }
         setEmail(auth.user.email ?? "");
         setIsAnonymous(!!auth.user.is_anonymous);
+        // Seen at once when the page opens again. The form below waits for the fresh answer.
+        const before = recallPage<Profile>(profileSlot(auth.user.id, needsWorkouts));
+        if (before) setProfile(before);
         const profileRequest = needsWorkouts
           ? supabase
               .from("profiles")
@@ -182,9 +191,9 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
         const [profileResult, workoutResult] = await Promise.all([profileRequest, workoutRequest]);
         if (cancelled) return;
         if (needsWorkouts) {
-          const { data: currentAuth, error: currentAuthError } = await supabase.auth.getUser();
+          const { data: currentAuth, error: currentAuthError } = await supabase.auth.getSession();
           if (cancelled) return;
-          if (currentAuthError || currentAuth.user?.id !== auth.user.id) {
+          if (currentAuthError || currentAuth.session?.user.id !== auth.user.id) {
             setWorkoutsError(true);
             setProfileError(true);
             return;
@@ -237,6 +246,10 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
       workoutScope.current += 1;
     };
   }, [applyProfile, needsWorkouts, sectionId, loadAttempt]);
+
+  useEffect(() => {
+    if (profile && !profileLoading) rememberPage(profileSlot(profile.id, needsWorkouts), profile);
+  }, [profile, profileLoading, needsWorkouts]);
 
   const reload = () => setLoadAttempt((attempt) => attempt + 1);
   const loadFailed = !profileLoading && (profileError || workoutsError);
@@ -502,7 +515,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
                   profile={profile}
                   email={email}
                   isAnonymous={isAnonymous}
-                  loading={profileLoading}
+                  loading={profileLoading && !profile}
                   profileError={profileError}
                   workoutsLoading={workoutsLoading}
                   workoutsError={workoutsError}
@@ -545,7 +558,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
                   profile={profile}
                   email={email}
                   isAnonymous={isAnonymous}
-                  loading={profileLoading}
+                  loading={profileLoading && !profile}
                   profileError={profileError}
                   workoutsLoading={workoutsLoading}
                   workoutsError={workoutsError}
@@ -811,11 +824,7 @@ function SettingsCategoryScreen({ children }: { children: ReactNode }) {
 
 function SettingsBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section
-      tabIndex={-1}
-      data-preference={title}
-      className="rounded-2xl border border-border/70 bg-card/70 p-4 sm:p-5"
-    >
+    <section tabIndex={-1} data-preference={title}>
       <h2 className="text-sm font-bold">{title}</h2>
       <div className="mt-3 space-y-3">{children}</div>
     </section>
@@ -1421,7 +1430,7 @@ function Field({
 function FeedbackPreview({ enabled }: { enabled: boolean }) {
   const [requested, setRequested] = useState(false);
   return (
-    <div className="space-y-2 px-3 pt-1">
+    <div className="space-y-2 pt-1">
       <button
         type="button"
         disabled={!enabled}
@@ -1447,7 +1456,7 @@ function FeedbackPreview({ enabled }: { enabled: boolean }) {
 
 function SettingProblem({ text }: { text: string | null }) {
   return (
-    <p role="alert" className="px-3 text-sm text-[color:var(--danger-text)] empty:hidden">
+    <p role="alert" className="text-sm text-[color:var(--danger-text)] empty:hidden">
       {text}
     </p>
   );

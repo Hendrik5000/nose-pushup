@@ -2,6 +2,7 @@ import { chatRowSummary } from "@/lib/alo-ui";
 import { RoomTools } from "@/components/alo/RoomTools";
 import { ALO_REMOTE_EVENT, cloudEnabled } from "@/lib/alo-store";
 import { getSyncState } from "@/lib/alo-sync";
+import { recallPage, rememberPage } from "@/lib/page-memory";
 import {
   Fragment,
   useCallback,
@@ -140,6 +141,12 @@ import {
 import { plainNexusText } from "@/lib/nexus-text";
 
 type Target = { kind: "room" | "dm"; id: string };
+type PreviewBatch = { owner: string; entries: NexusPreviews };
+type NexusLists = {
+  rooms: LocalRoom[];
+  dmBatch: { owner: string; entries: LocalDm[] } | null;
+  previewBatch: PreviewBatch | null;
+};
 
 const NO_REACTIONS: NexusReactionGroup[] = [];
 const NO_PREVIEWS: NexusPreviews = {};
@@ -195,10 +202,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     target: Target;
   } | null>(null);
   const [mobileListOpen, setMobileListOpen] = useState(true);
-  const [previewBatch, setPreviewBatch] = useState<{
-    owner: string;
-    entries: NexusPreviews;
-  } | null>(null);
+  const [previewBatch, setPreviewBatch] = useState<PreviewBatch | null>(null);
   const previews = previewBatch?.owner === userId ? previewBatch.entries : NO_PREVIEWS;
   const mobileListOpenRef = useRef(mobileListOpen);
   mobileListOpenRef.current = mobileListOpen;
@@ -610,8 +614,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     (async () => {
       const m = await detectChatMode();
       setMode(m);
-      const { data } = await supabase.auth.getUser();
-      const u = data.user;
+      const { data } = await supabase.auth.getSession();
+      const u = data.session?.user;
       if (!u) {
         setRoomLoadError(true);
         return;
@@ -621,6 +625,13 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       setPrefs(loadChatPrefs(u.id));
       outboxRef.current = loadNexusOutbox(u.id);
       setOutbox(outboxRef.current);
+      const before = m === "supabase" ? recallPage<NexusLists>(`nexus-lists:${u.id}`) : null;
+      if (before) {
+        setRooms(before.rooms);
+        setDmBatch(before.dmBatch);
+        setPreviewBatch(before.previewBatch);
+        setRoomsReady(true);
+      }
       // Profile and fitness requests must not block local conversations.
       void refresh(u.id, null).catch(() => setRoomLoadError(true));
       const today = new Date().toISOString().slice(0, 10);
@@ -642,6 +653,12 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       setTodayReps(ds?.total_reps ?? 0);
     })().catch(() => setRoomLoadError(true));
   }, [refresh, retry]);
+
+  // What the list shows now, read messages included, is what it shows first next time.
+  useEffect(() => {
+    if (mode !== "supabase" || !roomsReady || !userId) return;
+    rememberPage(`nexus-lists:${userId}`, { rooms, dmBatch, previewBatch } satisfies NexusLists);
+  }, [mode, roomsReady, userId, rooms, dmBatch, previewBatch]);
 
   const openedInitialDm = useRef<string | null>(null);
   useEffect(() => {

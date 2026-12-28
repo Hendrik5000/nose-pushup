@@ -90,7 +90,11 @@ async function readCalisthenics(userId: string): Promise<Training> {
 
 function CalisthenicsPage() {
   const { user } = Route.useRouteContext();
-  const { data, failed, reload } = usePageData(user.id, () => readCalisthenics(user.id));
+  const { data, failed, reload } = usePageData(
+    user.id,
+    () => readCalisthenics(user.id),
+    "calisthenics",
+  );
   const { bests, workouts, trends } = data ?? NO_TRAINING;
   const [activeTab, setActiveTab] = useState(0);
   // Today's check-in lives on this device
