@@ -1248,7 +1248,7 @@ export function SuperAiPage({
       isLocalEntry && userId && getAloOwner() === userId ? parseLocalMiraEntry(text) : null;
     if (isLocalEntry && !localEntry) {
       setError(
-        "Dieser lokale Befehl konnte nicht vorbereitet werden. Bitte prüfe Anmeldung, Text und Datum. Für Termine: Termin: Titel JJJJ-MM-TT HH:MM. Nichts wurde gesendet.",
+        "Dieser lokale Befehl konnte nicht vorbereitet werden. Bitte prüfe Anmeldung, Text und Datum. Für Termine: Termin: Titel JJJJ-MM-TT HH:MM. Für Erinnerungen: Erinnere mich daran Titel morgen um 18 Uhr. Nichts wurde gesendet.",
       );
       return null;
     }
@@ -1264,11 +1264,13 @@ export function SuperAiPage({
       const reply = localEntry
         ? localEntry.type === "showDayReport"
           ? "Wähle die lokalen Daten für deine Übersicht aus. Nichts wird an einen KI-Anbieter gesendet."
-          : (localEntry.type === "createCalendarEntry"
-              ? "Dein Termin"
-              : localEntry.kind === "task"
-                ? "Deine Aufgabe"
-                : "Deine Notiz") + " ist vorbereitet. Bestätige unten, um sie zu speichern."
+          : (localEntry.type === "saveReminder"
+              ? "Deine Erinnerung"
+              : localEntry.type === "createCalendarEntry"
+                ? "Dein Termin"
+                : localEntry.kind === "task"
+                  ? "Deine Aufgabe"
+                  : "Deine Notiz") + " ist vorbereitet. Bestätige unten, um sie zu speichern."
         : productAnswer!.reply;
       setLocal(null);
       setError(null);
