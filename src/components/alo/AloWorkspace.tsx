@@ -34,6 +34,7 @@ import {
 import { TodayOverviewCard } from "@/components/alo/TodayOverviewCard";
 import { PersonalCalendar } from "@/components/alo/PersonalCalendar";
 import { PersonalTools } from "@/components/alo/PersonalTools";
+import { KnowledgeLinks } from "@/components/alo/KnowledgeLinks";
 import {
   ALO_EVENT,
   ALO_REMOTE_EVENT,
@@ -1523,6 +1524,25 @@ function Collections({
   const [selected, setSelected] = useState("");
   const [status, setStatus] = useState("");
   const [statusNoteId, setStatusNoteId] = useState<string | null>(null);
+  const [knowledgeTarget, setKnowledgeTarget] = useState<string | null>(null);
+  const knowledgeEpoch = useRef(getAloOwnerEpoch());
+  useEffect(() => {
+    if (
+      !knowledgeTarget ||
+      getAloOwner() !== userId ||
+      getAloOwnerEpoch() !== knowledgeEpoch.current
+    )
+      return;
+    const target = Array.from(
+      document.querySelectorAll<HTMLDetailsElement>("[data-knowledge-id]"),
+    ).find((el) => el.dataset.knowledgeId === knowledgeTarget);
+    if (target) {
+      target.open = true;
+      target.querySelector("summary")?.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start", behavior: "instant" });
+      setKnowledgeTarget(null);
+    }
+  }, [knowledgeTarget, userId, rows]);
   const collections = rows.filter((r) => r.kind === "collection");
   const captures = rows.filter((r) => r.kind === "capture");
   const [filter, setFilter] = useState("");
@@ -1821,7 +1841,7 @@ function Collections({
           const tags = readNoteTags(r.body.tags);
           const favorite = r.body.favorite === true;
           return (
-            <details className="alo-note-row" key={r.id}>
+            <details className="alo-note-row" key={r.id} data-knowledge-id={r.id}>
               <summary>
                 <span className="alo-note-heading">
                   <span className="alo-note-title">{String(r.body.title)}</span>
@@ -1935,6 +1955,16 @@ function Collections({
                       ),
                     }))
                   }
+                />
+                <KnowledgeLinks
+                  userId={userId}
+                  source={r}
+                  rows={captures}
+                  onJump={(id) => {
+                    setSelected("");
+                    resetFilters();
+                    setKnowledgeTarget(id);
+                  }}
                 />
                 {statusNoteId === r.id && status && (
                   <p role="status" className="text-xs text-muted-foreground">
