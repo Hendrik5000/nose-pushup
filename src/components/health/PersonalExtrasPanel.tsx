@@ -13,12 +13,18 @@ import {
 } from "@/lib/sleep-log";
 import {
   addHabit,
+  EVERY_HABIT_DAY,
+  HABIT_WEEKDAYS,
+  habitIsPlannedOn,
+  habitWeekdaysOn,
+  setHabitWeekdays,
   formatHabitLine,
   habitHeatmap,
   normalizeHabitStore,
   removeHabit,
   toggleHabitDay,
   type HabitStore,
+  type HabitWeekday,
 } from "@/lib/habits";
 import {
   addRepTest,
@@ -70,15 +76,25 @@ export function PersonalExtrasPanel() {
     readLocal<RepTest[]>(REP_TESTS_KEY, []),
   );
   const [habitName, setHabitName] = useState("");
+  const [habitDays, setHabitDays] = useState<HabitWeekday[]>([...EVERY_HABIT_DAY]);
   const [weightInput, setWeightInput] = useState("");
   const [startInput, setStartInput] = useState("");
   const [testReps, setTestReps] = useState("");
   const [testNote, setTestNote] = useState("");
   const [status, setStatus] = useState("");
 
-  // Tageswechsel nachts abdecken, ohne zu ticken
+  // Refresh only the local day boundary, including return from a suspended tab.
   useEffect(() => {
-    setToday(todayKey());
+    const refresh = () => setToday(todayKey());
+    refresh();
+    const timer = window.setInterval(refresh, 60_000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
 
   const persistSleep = (next: LogStore) => {
@@ -140,12 +156,15 @@ export function PersonalExtrasPanel() {
   };
 
   const onAddHabit = () => {
-    const result = addHabit(habits, habitName);
+    const result = addHabit(habits, habitName, new Date(), habitDays);
     if (typeof result === "string") {
       setStatus(result);
       return;
     }
-    if (persistHabits(result)) setHabitName("");
+    if (persistHabits(result)) {
+      setHabitName("");
+      setHabitDays([...EVERY_HABIT_DAY]);
+    }
   };
 
   const onSetWeightGoal = () => {
@@ -293,6 +312,9 @@ export function PersonalExtrasPanel() {
             {habits.habits.map((habit) => {
               const dates = habits.checks[habit.id] ?? [];
               const heatmap = habitHeatmap(dates, 4);
+              const plannedToday = habitIsPlannedOn(habit, today);
+              const tomorrow = dateKeyOffset(-1);
+              const pickedDays = habitWeekdaysOn(habit, tomorrow);
               return (
                 <li key={habit.id} className="rounded-2xl border border-border p-3">
                   <div className="flex items-center justify-between gap-2">
@@ -303,10 +325,12 @@ export function PersonalExtrasPanel() {
                       <button
                         type="button"
                         aria-label={`${habit.name} für heute umschalten`}
+                        aria-pressed={dates.includes(today)}
+                        disabled={!plannedToday && !dates.includes(today)}
                         onClick={() => persistHabits(toggleHabitDay(habits, habit.id, today))}
                         className="rounded-xl border border-border px-3 py-1 text-sm text-foreground hover:bg-secondary active:scale-[0.97]"
                       >
-                        {dates.includes(today) ? "Erledigt" : "Erledigt?"}
+                        {dates.includes(today) ? "Erledigt" : plannedToday ? "Erledigt?" : "Frei"}
                       </button>
                       <button
                         type="button"
@@ -322,16 +346,97 @@ export function PersonalExtrasPanel() {
                     {heatmap.map((cell) => (
                       <span
                         key={cell.dateKey}
-                        title={cell.dateKey}
-                        className={`h-3 w-3 rounded-sm ${cell.done ? "bg-primary" : "bg-secondary"}`}
+                        title={
+                          cell.dateKey +
+                          (habitIsPlannedOn(habit, cell.dateKey) ? " · geplant" : " · frei")
+                        }
+                        className={`h-3 w-3 rounded-sm ${cell.done ? "bg-primary" : habitIsPlannedOn(habit, cell.dateKey) ? "bg-secondary" : "border border-border"}`}
                       />
                     ))}
                   </div>
+                  <details className="mt-2">
+                    <summary className="min-h-11 cursor-pointer py-3 text-xs font-medium text-muted-foreground">
+                      {pickedDays.length === 7
+                        ? "Täglich"
+                        : HABIT_WEEKDAYS.filter((day) => pickedDays.includes(day.id))
+                            .map((day) => day.label)
+                            .join(" · ")}{" "}
+                      · Plan ändern
+                    </summary>
+                    <div
+                      className="flex flex-wrap gap-1"
+                      role="group"
+                      aria-label={`Wochentage für ${habit.name} ab morgen`}
+                    >
+                      {HABIT_WEEKDAYS.map((day) => {
+                        const active = pickedDays.includes(day.id);
+                        return (
+                          <button
+                            key={day.id}
+                            type="button"
+                            aria-label={day.full}
+                            aria-pressed={active}
+                            disabled={active && pickedDays.length === 1}
+                            className={`min-h-11 min-w-10 rounded-full border px-2 text-xs font-medium ${active ? "border-foreground bg-foreground text-background" : "border-border text-foreground"} disabled:opacity-60`}
+                            onClick={() => {
+                              const next = active
+                                ? pickedDays.filter((value) => value !== day.id)
+                                : [...pickedDays, day.id];
+                              const result = setHabitWeekdays(habits, habit.id, next);
+                              if (typeof result === "string") setStatus(result);
+                              else persistHabits(result);
+                            }}
+                          >
+                            {day.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="pt-1 text-xs text-muted-foreground">
+                      Änderungen gelten ab morgen; bisherige Haken und Pläne bleiben erhalten.
+                    </p>
+                  </details>
                 </li>
               );
             })}
           </ul>
         )}
+        <details className="mt-2">
+          <summary className="min-h-11 cursor-pointer py-3 text-xs font-medium text-muted-foreground">
+            Neue Gewohnheit:{" "}
+            {habitDays.length === 7
+              ? "täglich"
+              : HABIT_WEEKDAYS.filter((day) => habitDays.includes(day.id))
+                  .map((day) => day.label)
+                  .join(" · ")}
+          </summary>
+          <div
+            className="flex flex-wrap gap-1 pb-1"
+            role="group"
+            aria-label="Wochentage der neuen Gewohnheit"
+          >
+            {HABIT_WEEKDAYS.map((day) => {
+              const active = habitDays.includes(day.id);
+              return (
+                <button
+                  key={day.id}
+                  type="button"
+                  aria-label={day.full}
+                  aria-pressed={active}
+                  disabled={active && habitDays.length === 1}
+                  onClick={() =>
+                    setHabitDays((days) =>
+                      active ? days.filter((value) => value !== day.id) : [...days, day.id],
+                    )
+                  }
+                  className={`min-h-11 min-w-10 rounded-full border px-2 text-xs font-medium ${active ? "border-foreground bg-foreground text-background" : "border-border text-foreground"} disabled:opacity-60`}
+                >
+                  {day.label}
+                </button>
+              );
+            })}
+          </div>
+        </details>
         <div className="mt-2 flex gap-2">
           <input
             value={habitName}
