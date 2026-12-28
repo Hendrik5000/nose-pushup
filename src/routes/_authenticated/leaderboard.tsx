@@ -126,6 +126,106 @@ function LeaderboardPage() {
   const rows = selected?.rows ?? remembered ?? [];
   const loading = userId === undefined || (userId !== null && !selected && !remembered);
   const rank = rows.findIndex((row) => row.id === userId) + 1;
+  const standings = (
+    <>
+      {rank > 0 && (
+        <a className="alo-rank-position" href="#social-my-rank">
+          Dein Platz <strong>#{rank}</strong>
+          <span>Zur Zeile ↓</span>
+        </a>
+      )}
+      {rows.length > 0 && (
+        <details className="alo-rank-podium">
+          <summary>
+            Podium <span>{METRIC_LABEL[metric]}</span>
+          </summary>
+          <ol>
+            {rows.slice(0, 3).map((p, i) => (
+              <li key={p.id} title={p.display_name || "Ohne Namen"}>
+                <Medal size={16} aria-hidden="true" />
+                <span>
+                  {i + 1}. {p.display_name || "Ohne Namen"}
+                </span>
+                <strong>{p[metric]?.toLocaleString("de-DE") ?? "—"}</strong>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+      <section
+        data-studio-detail="rankings"
+        className="alo-rank-results"
+        aria-label="Platzierungen"
+        aria-busy={loading}
+      >
+        {loading && (
+          <div role="status">
+            <p>Rangliste wird geladen…</p>
+            {[1, 2, 3].map((id) => (
+              <div
+                key={id}
+                aria-hidden="true"
+                className="my-2 h-14 rounded-xl bg-muted motion-safe:animate-pulse"
+              />
+            ))}
+          </div>
+        )}
+        {(authError || selected?.error) && (
+          <p role="status">
+            Rangliste nicht verfügbar.{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setUserId(undefined);
+                setRetry(retry + 1);
+              }}
+            >
+              Erneut versuchen
+            </button>
+          </p>
+        )}
+        {!loading && !authError && userId === null && <p>Öffne Alo als Gast oder melde dich an.</p>}
+        {!loading && selected && !selected.error && rows.length === 0 && (
+          <p>Noch keine Einträge.</p>
+        )}
+        {rows.length > 0 && (
+          <ol>
+            {rows.map((p, i) => {
+              const isMe = p.id === userId;
+              return (
+                <li
+                  key={p.id}
+                  id={isMe ? "social-my-rank" : undefined}
+                  tabIndex={isMe ? -1 : undefined}
+                  data-own-row={isMe || undefined}
+                >
+                  <span className="alo-rank-number">{i + 1}</span>
+                  <span className="alo-rank-avatar" aria-hidden="true">
+                    {p.avatar_url ? (
+                      <img loading="lazy" decoding="async" src={p.avatar_url} alt="" />
+                    ) : (
+                      (p.display_name || "?").slice(0, 1).toUpperCase()
+                    )}
+                  </span>
+                  <span className="alo-rank-name" title={p.display_name || "Ohne Namen"}>
+                    <strong>
+                      {p.display_name || "Ohne Namen"}
+                      {isMe && " · Du"}
+                    </strong>
+                    <small>Level {p.level ?? 1}</small>
+                  </span>
+                  <span className="alo-rank-value">
+                    <strong>{p[metric]?.toLocaleString("de-DE") ?? "—"}</strong>
+                    <small>{METRIC_LABEL[metric]}</small>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </section>
+    </>
+  );
   return (
     <main className="alo-leaderboard-page alo-rank-compact" aria-labelledby="alo-rank-title">
       <header className="alo-rank-header">
@@ -167,110 +267,7 @@ function LeaderboardPage() {
           </div>
         )}
       </section>
-      {shared && userId ? (
-        <SharedRanking owner={userId} key={userId} />
-      ) : (
-        <>
-          {rank > 0 && (
-            <a className="alo-rank-position" href="#social-my-rank">
-              Dein Platz <strong>#{rank}</strong>
-              <span>Zur Zeile ↓</span>
-            </a>
-          )}
-          {rows.length > 0 && (
-            <details className="alo-rank-podium">
-              <summary>
-                Podium <span>{METRIC_LABEL[metric]}</span>
-              </summary>
-              <ol>
-                {rows.slice(0, 3).map((p, i) => (
-                  <li key={p.id} title={p.display_name || "Ohne Namen"}>
-                    <Medal size={16} aria-hidden="true" />
-                    <span>
-                      {i + 1}. {p.display_name || "Ohne Namen"}
-                    </span>
-                    <strong>{p[metric]?.toLocaleString("de-DE") ?? "—"}</strong>
-                  </li>
-                ))}
-              </ol>
-            </details>
-          )}
-          <section
-            data-studio-detail="rankings"
-            className="alo-rank-results"
-            aria-label="Platzierungen"
-            aria-busy={loading}
-          >
-            {loading && (
-              <div role="status">
-                <p>Rangliste wird geladen…</p>
-                {[1, 2, 3].map((id) => (
-                  <div
-                    key={id}
-                    aria-hidden="true"
-                    className="my-2 h-14 rounded-xl bg-muted motion-safe:animate-pulse"
-                  />
-                ))}
-              </div>
-            )}
-            {(authError || selected?.error) && (
-              <p role="status">
-                Rangliste nicht verfügbar.{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUserId(undefined);
-                    setRetry(retry + 1);
-                  }}
-                >
-                  Erneut versuchen
-                </button>
-              </p>
-            )}
-            {!loading && !authError && userId === null && (
-              <p>Öffne Alo als Gast oder melde dich an.</p>
-            )}
-            {!loading && selected && !selected.error && rows.length === 0 && (
-              <p>Noch keine Einträge.</p>
-            )}
-            {rows.length > 0 && (
-              <ol>
-                {rows.map((p, i) => {
-                  const isMe = p.id === userId;
-                  return (
-                    <li
-                      key={p.id}
-                      id={isMe ? "social-my-rank" : undefined}
-                      tabIndex={isMe ? -1 : undefined}
-                      data-own-row={isMe || undefined}
-                    >
-                      <span className="alo-rank-number">{i + 1}</span>
-                      <span className="alo-rank-avatar" aria-hidden="true">
-                        {p.avatar_url ? (
-                          <img loading="lazy" decoding="async" src={p.avatar_url} alt="" />
-                        ) : (
-                          (p.display_name || "?").slice(0, 1).toUpperCase()
-                        )}
-                      </span>
-                      <span className="alo-rank-name" title={p.display_name || "Ohne Namen"}>
-                        <strong>
-                          {p.display_name || "Ohne Namen"}
-                          {isMe && " · Du"}
-                        </strong>
-                        <small>Level {p.level ?? 1}</small>
-                      </span>
-                      <span className="alo-rank-value">
-                        <strong>{p[metric]?.toLocaleString("de-DE") ?? "—"}</strong>
-                        <small>{METRIC_LABEL[metric]}</small>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-          </section>
-        </>
-      )}
+      {shared && userId ? <SharedRanking owner={userId} key={userId} /> : standings}
     </main>
   );
 }
