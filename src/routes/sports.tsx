@@ -787,7 +787,6 @@ function SportsAccountPage() {
   return (
     <StandaloneAppShell>
       <main
-        id="alo-hauptinhalt"
         data-alo-menu-surface="true"
         aria-labelledby="sports-title"
         className="s3-sports alo-sports-compact alo-site-directory-page relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col gap-4 px-4 pb-12 sm:px-6 lg:max-w-5xl"
@@ -797,8 +796,8 @@ function SportsAccountPage() {
             {favoriteMessage}
           </p>
         )}
-        <header className="flex items-start justify-between gap-4 border-b border-border/60 pb-4 pt-5">
-          <div className="min-w-0">
+        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border/60 pb-4 pt-5">
+          <div className="min-w-0 flex-1 basis-48">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
               ALO SPORTS
             </p>
@@ -824,7 +823,7 @@ function SportsAccountPage() {
               type="button"
               onClick={() => setLeagueId(entry.id)}
               aria-pressed={entry.id === league.id}
-              aria-label={entry.name}
+              title={entry.name}
               className="alo-sports-league-chip"
             >
               {entry.id === "deutschland" ? "DFB-Team" : entry.name}

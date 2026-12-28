@@ -75,7 +75,7 @@ test("reference empty stage is the simple mascot greeting while stored replies a
   );
   assert.match(referenceGreeting, /<MiraGreeting name=\{profileName\}/);
   assert.doesNotMatch(referenceGreeting, /<MiraStarterSuggestions/);
-  assert.match(page, /renderComposerTools[\s\S]*?<MiraComposerTools[\s\S]*?<MiraAppTemplatePicker/);
+  assert.match(page, /renderComposerTools[\s\S]*?<MiraComposerTools[\s\S]*?<MiraPlaygroundEntry/);
   assert.doesNotMatch(referenceGreeting, /mira-chat-welcome-label|mira-chat-welcome-copy/);
   assert.match(stage, /<MiraMascot/);
   for (const component of ["MiraProgressiveAnswer", "MiraInteractiveCard", "MiraVisualAnswerCard"])
@@ -255,10 +255,17 @@ test("Mira's new-chat welcome only shows the greeting and keeps tools in Plus", 
     classic.indexOf("{displayMessages.map"),
   );
   assert.match(welcome, /<MiraGreeting name=\{profileName\}/);
-  assert.doesNotMatch(welcome, /<MiraStarterSuggestions|<MiraAppTemplatePicker/);
+  assert.doesNotMatch(welcome, /<MiraStarterSuggestions|<MiraPlaygroundEntry/);
   assert.equal((page.match(/activeTitle === "Neuer Chat" \? "sr-only"/g) ?? []).length, 2);
   assert.match(page, /SUPER_TOOLS\.map\(\(tool\)/);
-  assert.match(page, /<MiraAppTemplatePicker\s+compact/);
+  // Building an app starts in the playground: from Plus and from one quiet pill on the start page.
+  assert.equal(
+    (
+      page.match(/showStartHorizon && <MiraPlaygroundEntry pill onOpen=\{openPlayground\} \/>/g) ??
+      []
+    ).length,
+    2,
+  );
   const companion = read("components/mira/MiraCompanion.tsx");
   assert.match(companion, /className="sr-only" role="status"/);
   assert.match(companion, /emotion === "idle" \? "" : STATUS_LABELS\[emotion\]/);

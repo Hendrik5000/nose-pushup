@@ -128,3 +128,47 @@ test("the four new road models are preserved in active car, garage bay, tuning a
     null,
   );
 });
+
+const street = () => ({
+  look: "kai",
+  outfit: "red",
+  outfits: ["kai", "lina", "red"],
+  cash: 1200,
+  armor: 50,
+  contraband: 3,
+  weapons: [
+    ["pistol", 15, 40],
+    ["bat", 0, 0],
+  ],
+  pets: ["beagle"],
+  pet: "beagle",
+});
+test("Neonhain sichert Geld, Kleidung, Ausrüstung und Hund, alte Stände bleiben gültig", () => {
+  const saved = normalizeNeonhainSave({ ...file(), street: { ...street(), secret: "x" } });
+  assert.deepEqual(saved?.street, street());
+  assert.equal(normalizeNeonhainSave(file())?.street, undefined);
+  for (const broken of [
+    { look: "constructor" },
+    { outfit: "suit" },
+    { outfits: ["kai", "kai", "red"] },
+    { cash: -1 },
+    { cash: 1.5 },
+    { armor: 101 },
+    { contraband: 1000 },
+    { weapons: [["pistol", 16, 0]] },
+    {
+      weapons: [
+        ["bat", 0, 0],
+        ["bat", 0, 0],
+      ],
+    },
+    { weapons: [["toString", 0, 0]] },
+    { pet: "shepherd" },
+    { pets: ["cat"], pet: null },
+  ])
+    assert.equal(
+      normalizeNeonhainSave({ ...file(), street: { ...street(), ...broken } }),
+      null,
+      JSON.stringify(broken),
+    );
+});

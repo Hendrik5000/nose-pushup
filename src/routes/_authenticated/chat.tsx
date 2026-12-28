@@ -23,7 +23,9 @@ function ChatPage() {
   const { dm } = Route.useSearch();
   return (
     <AloPageSidebar active="nexus">
-      <LocalChatShell initialDmId={dm} />
+      <div role="main" aria-label="Nexus Chat" className="w-full min-w-0">
+        <LocalChatShell initialDmId={dm} />
+      </div>
     </AloPageSidebar>
   );
 }

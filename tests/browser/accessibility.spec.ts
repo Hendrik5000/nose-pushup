@@ -1,0 +1,137 @@
+import { open, problems } from "./checks";
+import { expect, test } from "./fixtures";
+
+const pages = [
+  "/ai",
+  "/ai#playground",
+  "/chat",
+  "/areas",
+  "/dashboard",
+  "/training",
+  "/exercises",
+  "/programs",
+  "/coach",
+  "/calisthenics",
+  "/run",
+  "/health",
+  "/tools",
+  "/postfach",
+  "/battle",
+  "/battle-league",
+  "/leaderboard",
+  "/season",
+  "/clubs",
+  "/mira-devices",
+  "/games",
+  "/gta6",
+  "/alarm",
+  "/browser",
+  "/profile",
+  "/settings/appearance",
+  "/settings/apps/mira",
+  "/settings/apps/health",
+  "/marketplace",
+  "/football",
+  "/sports",
+];
+
+for (const [scheme, theme] of [
+  ["light", "glacier"],
+  ["dark", "glacier"],
+  // The brightest accent on white is the hardest case for text in the accent colour.
+  ["light", "contrast"],
+] as const)
+  for (const half of [0, 1])
+    test(`pages have readable text, names and landmarks (${theme}, ${scheme}, ${half + 1}/2)`, async ({
+      member: page,
+    }) => {
+      test.setTimeout(150_000);
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await page.addInitScript(
+        ([mode, name]) => {
+          localStorage.setItem("alo-theme-mode", mode);
+          localStorage.setItem("np-theme", name);
+        },
+        [scheme, theme],
+      );
+      for (const path of pages.filter((_, index) => index % 2 === half)) {
+        let found: string[] = [];
+        await open(page, path, async () => {
+          found = await problems(page);
+        });
+        expect.soft(found, path).toEqual([]);
+      }
+    });
+
+test("the skip link leads into the content of every page", async ({ member: page }) => {
+  test.setTimeout(120_000);
+  for (const path of ["/training", "/chat", "/ai", "/browser", "/mira-devices", "/marketplace"]) {
+    await page.goto(path);
+    const content = page.locator('main:visible, [role="main"]:visible').first();
+    await expect(content).toBeVisible();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    const link = page.getByRole("link", { name: "Zum Inhalt springen" });
+    await link.focus();
+    await page.keyboard.press("Enter");
+    await expect(content, path).toBeFocused();
+    await page.keyboard.press("Tab");
+    expect(
+      await content.evaluate((element) => element.contains(document.activeElement)),
+      path,
+    ).toBe(true);
+  }
+});
+
+test("Ctrl+K puts the cursor into the search and Escape gives the focus back", async ({
+  member: page,
+}) => {
+  await open(page, "/training");
+  const start = page.getByRole("link", { name: "Training nach Plan starten" });
+  await start.focus();
+  await expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(page.getByRole("searchbox", { name: "Überall suchen" })).toBeFocused({
+      timeout: 1_000,
+    });
+  }).toPass();
+  await page.keyboard.press("Escape");
+  await expect(start).toBeFocused();
+});
+
+test("the keyboard focus never stops underneath the bottom bars", async ({ member: page }) => {
+  for (const path of ["/training", "/battle", "/calisthenics", "/profile"]) {
+    await open(page, path);
+    const hidden: string[] = [];
+    for (let step = 0; step < 40; step++) {
+      await page.keyboard.press("Tab");
+      const covered = await page.evaluate(() => {
+        const element = document.activeElement;
+        if (!element || element === document.body) return null;
+        const { x, y, width, height } = element.getBoundingClientRect();
+        const top = document.elementFromPoint(x + width / 2, y + Math.min(height / 2, 200));
+        const bar = top?.closest("nav");
+        return bar && !bar.contains(element) ? element.textContent : null;
+      });
+      if (covered) hidden.push(covered);
+    }
+    expect(hidden, path).toEqual([]);
+  }
+});
+
+test("text at twice the size still fits the width of a phone", async ({ member: page }) => {
+  test.setTimeout(150_000);
+  for (const path of pages) {
+    await open(page, path);
+    // Without the fonts of a phone or Mac this wide one is used, on the build server as well.
+    await page.addStyleTag({ content: '* { font-family: "DejaVu Sans" !important; }' });
+    await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+    await expect
+      .soft(async () => {
+        const extra = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(extra, path).toBeLessThanOrEqual(0);
+      })
+      .toPass({ timeout: 3_000 });
+  }
+});

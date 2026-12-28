@@ -9,7 +9,7 @@ test("every authenticated page is guarded by an isolating error boundary", () =>
   assert.match(route, /import \{ AloErrorBoundary \} from "@\/components\/AloErrorBoundary";/);
   assert.match(
     route,
-    /<AloErrorBoundary section="Diese Seite">\s*<Outlet \/>\s*<\/AloErrorBoundary>/,
+    /<AloErrorBoundary key=\{pathname\} section="Diese Seite">\s*<Outlet \/>\s*<\/AloErrorBoundary>/,
   );
   // Beide Navigationsschalen liegen außerhalb der Fehlergrenze ihres Inhalts.
   assert.match(route, /<AppNavigation \/>\s*\{content\}/);

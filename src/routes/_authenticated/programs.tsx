@@ -243,13 +243,15 @@ function ProgramsPage() {
                   </span>
                   <h2 className="mt-2 text-3xl font-bold tracking-tight">{activeProgram.title}</h2>
                   {userId && (
-                    <ContentActions
-                      userId={userId}
-                      title={activeProgram.title}
-                      text={`${activeProgram.title}\n${activeProgram.description}\n${programDays.map((d) => `Tag ${d.day_index}: ${d.focus}, ${d.sets} × ${d.reps}, ${d.rest_s}s Pause. ${d.note}`).join("\n")}`}
-                      source="Training"
-                      triggerLabel="Programm speichern oder teilen"
-                    />
+                    <div className="mt-1 flex flex-wrap items-center gap-x-5">
+                      <ContentActions
+                        userId={userId}
+                        title={activeProgram.title}
+                        text={`${activeProgram.title}\n${activeProgram.description}\n${programDays.map((d) => `Tag ${d.day_index}: ${d.focus}, ${d.sets} × ${d.reps}, ${d.rest_s}s Pause. ${d.note}`).join("\n")}`}
+                        source="Training"
+                        triggerLabel="Programm speichern oder teilen"
+                      />
+                    </div>
                   )}
                   <p className="mt-2 text-sm text-muted-foreground">
                     Tag {active.current_day} von {totalDays} <span className="px-1">·</span>{" "}
@@ -407,19 +409,21 @@ function ProgramsPage() {
                         </div>
                         <h3 className="mt-4 text-xl font-bold">{p.title}</h3>
                         {userId && (
-                          <ContentActions
-                            userId={userId}
-                            title={p.title}
-                            text={`${p.title}\n${p.description}\n${days
-                              .filter((d) => d.program_id === p.id)
-                              .map(
-                                (d) =>
-                                  `Tag ${d.day_index}: ${d.focus}, ${d.sets} × ${d.reps}, ${d.rest_s}s Pause. ${d.note}`,
-                              )
-                              .join("\n")}`}
-                            source="Training"
-                            triggerLabel="Programm speichern oder teilen"
-                          />
+                          <div className="mt-1 flex flex-wrap items-center gap-x-5">
+                            <ContentActions
+                              userId={userId}
+                              title={p.title}
+                              text={`${p.title}\n${p.description}\n${days
+                                .filter((d) => d.program_id === p.id)
+                                .map(
+                                  (d) =>
+                                    `Tag ${d.day_index}: ${d.focus}, ${d.sets} × ${d.reps}, ${d.rest_s}s Pause. ${d.note}`,
+                                )
+                                .join("\n")}`}
+                              source="Training"
+                              triggerLabel="Programm speichern oder teilen"
+                            />
+                          </div>
                         )}
                         <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
                           {p.description}
@@ -456,13 +460,13 @@ function ProgramsPage() {
         </main>
       </DesignView>
       <DesignView variant="classic">
-        <main className="classic-only relative mx-auto grid min-h-[100dvh] w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start alo-programs-page">
+        <main className="classic-only relative mx-auto grid min-h-[100dvh] content-start w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start alo-programs-page">
           <header className="flex items-center justify-between lg:col-span-2">
             <div className="programs-header-title min-w-0 flex-1">
               <div className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
                 Programme
               </div>
-              <h1 className="mt-0.5 break-words text-xl font-bold tracking-tight">
+              <h1 className="mt-0.5 hyphens-auto break-words text-xl font-bold tracking-tight">
                 Dein Trainingsplan
               </h1>
             </div>
@@ -491,13 +495,15 @@ function ProgramsPage() {
                   </div>
                   <h2 className="mt-1 text-2xl font-bold tracking-tight">{activeProgram.title}</h2>
                   {userId && (
-                    <ContentActions
-                      userId={userId}
-                      title={activeProgram.title}
-                      text={`${activeProgram.title}\n${activeProgram.description}\n${programDays.map((d) => `Tag ${d.day_index}: ${d.focus}, ${d.sets} × ${d.reps}, ${d.rest_s}s Pause. ${d.note}`).join("\n")}`}
-                      source="Training"
-                      triggerLabel="Programm speichern oder teilen"
-                    />
+                    <div className="mt-1 flex flex-wrap items-center gap-x-5">
+                      <ContentActions
+                        userId={userId}
+                        title={activeProgram.title}
+                        text={`${activeProgram.title}\n${activeProgram.description}\n${programDays.map((d) => `Tag ${d.day_index}: ${d.focus}, ${d.sets} × ${d.reps}, ${d.rest_s}s Pause. ${d.note}`).join("\n")}`}
+                        source="Training"
+                        triggerLabel="Programm speichern oder teilen"
+                      />
+                    </div>
                   )}
                   <p className="mt-1 text-xs text-muted-foreground">
                     Tag {active.current_day} von {totalDays} · {doneDays.length} erledigt
@@ -661,21 +667,6 @@ function ProgramsPage() {
                             <div className="flex items-center gap-2">
                               <span className="text-2xl">{p.icon}</span>
                               <span className="text-base font-semibold">{p.title}</span>
-                              {userId && (
-                                <ContentActions
-                                  userId={userId}
-                                  title={p.title}
-                                  text={`${p.title}\n${p.description}\n${days
-                                    .filter((d) => d.program_id === p.id)
-                                    .map(
-                                      (d) =>
-                                        `Tag ${d.day_index}: ${d.focus}, ${d.sets} × ${d.reps}. ${d.note}`,
-                                    )
-                                    .join("\n")}`}
-                                  source="Training"
-                                  triggerLabel="Programm speichern oder teilen"
-                                />
-                              )}
                             </div>
                             <p className="mt-1 text-xs text-muted-foreground">{p.description}</p>
                             <div className="mt-2 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
@@ -686,11 +677,28 @@ function ProgramsPage() {
                           <button
                             onClick={() => startProgram(p.id)}
                             disabled={busy || !!active}
-                            className="shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-40"
+                            className="min-h-11 shrink-0 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-40"
                           >
                             Starten
                           </button>
                         </div>
+                        {userId && (
+                          <div className="mt-1 flex flex-wrap items-center gap-x-5">
+                            <ContentActions
+                              userId={userId}
+                              title={p.title}
+                              text={`${p.title}\n${p.description}\n${days
+                                .filter((d) => d.program_id === p.id)
+                                .map(
+                                  (d) =>
+                                    `Tag ${d.day_index}: ${d.focus}, ${d.sets} × ${d.reps}. ${d.note}`,
+                                )
+                                .join("\n")}`}
+                              source="Training"
+                              triggerLabel="Programm speichern oder teilen"
+                            />
+                          </div>
+                        )}
                       </div>
                     );
                   })}

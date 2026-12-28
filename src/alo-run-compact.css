@@ -6,12 +6,13 @@ html:root body main.alo-run-page .alo-run-console {
   backdrop-filter: none;
 }
 html:root body main.alo-run-page .alo-run-header {
-  display: grid;
-  grid-template-columns: minmax(0, 5rem) minmax(0, 1fr) minmax(0, 5rem);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   min-height: 48px;
   min-width: 0;
-  gap: 4px;
+  gap: 4px 12px;
 }
 html:root body main.alo-run-page .alo-run-header h1 {
   margin: 0;
@@ -22,12 +23,11 @@ html:root body main.alo-run-page .alo-run-header h1 {
 }
 .alo-run-status {
   min-width: 0;
-  justify-self: end;
   font-size: 0.75rem;
   color: var(--muted-foreground);
 }
 .alo-run-status[data-active] {
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .alo-run-distance {
   padding-block: 8px;

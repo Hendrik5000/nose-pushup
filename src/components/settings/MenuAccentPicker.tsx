@@ -53,7 +53,10 @@ export function MenuAccentPicker() {
             />
             <span className="min-w-0 flex-1">{accent.label}</span>
             {active === accent.id && (
-              <Check className="h-4 w-4 shrink-0 text-[var(--menu-accent)]" aria-hidden="true" />
+              <Check
+                className="h-4 w-4 shrink-0 text-[var(--menu-accent-text)]"
+                aria-hidden="true"
+              />
             )}
           </button>
         ))}

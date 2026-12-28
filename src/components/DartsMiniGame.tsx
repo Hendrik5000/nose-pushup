@@ -19,6 +19,7 @@ import {
   type DartsMatch,
   type DartsProfile,
 } from "@/lib/darts-match";
+import { formatDecimal } from "@/lib/format-number";
 
 type Props = { userId: string };
 type LocalSaveStatus = "idle" | "saved" | "failed";
@@ -490,7 +491,7 @@ function ScoreCard({
         aria-label={`${label}: erzielte Punkte bis zum Ziel`}
       />
       <p className="mt-2 text-xs text-muted-foreground">
-        {visits} Aufnahmen · Ø {average.toFixed(1)} Punkte
+        {visits} Aufnahmen · Ø {formatDecimal(average)} Punkte
       </p>
     </section>
   );

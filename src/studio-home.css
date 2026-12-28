@@ -145,7 +145,7 @@ html:is([data-theme="contrast"], [data-alo-contrast]) .studio-hero .alo-fog {
   border-color: var(--studio-line);
 }
 .studio-actions button {
-  background: color-mix(in srgb, var(--studio-accent) 48%, #0035bd);
+  background: color-mix(in oklab, var(--studio-accent) 24%, #0035bd);
   color: white;
 }
 .studio-dashboard .dashboard-customize-bar {

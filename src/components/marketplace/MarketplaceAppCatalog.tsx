@@ -14,6 +14,7 @@ import {
   type MarketplaceCollectionId,
 } from "@/lib/marketplace-collections";
 import "./marketplace-compact.css";
+import { useAloAppLink } from "@/hooks/useAloAppLink";
 import { searchMarketplaceApps } from "@/lib/marketplace-search";
 import {
   isBuiltInMarketplaceApp,
@@ -146,6 +147,7 @@ function AccountMarketplaceAppCatalog({
   onCollectionChange,
   userId = null,
 }: Props) {
+  const openApp = useAloAppLink();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [removalTarget, setRemovalTarget] = useState<string | null>(null);
   const [removalMessage, setRemovalMessage] = useState<string | null>(null);
@@ -262,13 +264,17 @@ function AccountMarketplaceAppCatalog({
       <button
         type="button"
         aria-label={`${plugin.name}. Details öffnen`}
+        aria-describedby={`alo-store-${plugin.id}`}
         onClick={() => showDetails(plugin.id)}
         className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:gap-4"
       >
         <AppIcon plugin={plugin} size="md" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">{plugin.name}</span>
-          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+          <span
+            id={`alo-store-${plugin.id}`}
+            className="mt-0.5 block truncate text-xs text-muted-foreground"
+          >
             {CATEGORY_LABELS[plugin.category]} · {plugin.publisher} · Katalog {plugin.version}
           </span>
         </span>
@@ -575,6 +581,7 @@ function AccountMarketplaceAppCatalog({
                       {builtIn && selected.action.type === "navigate" ? (
                         <a
                           href={selected.action.to}
+                          onClick={openApp}
                           className="inline-flex min-h-12 items-center rounded-full bg-primary px-8 text-sm font-bold text-primary-foreground"
                         >
                           In Alo öffnen

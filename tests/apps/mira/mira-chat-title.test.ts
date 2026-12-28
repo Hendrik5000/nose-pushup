@@ -15,6 +15,33 @@ test("Mira titles keep the topic, drop polite prompt framing, and stop at whole 
   );
 });
 
+test("asking for an idea is named after the topic, not after the asking", () => {
+  assert.equal(
+    createMiraChatTitle(
+      "Hast du eine Idee, wie ich meine Woche mit wenig Zeit sportlich gestalten kann?",
+    ),
+    "Woche wenig Zeit",
+  );
+  assert.equal(createMiraChatTitle("Hast du Tipps für besseren Schlaf?"), "Besseren Schlaf");
+  assert.equal(createMiraChatTitle("Hast du Ideen?"), "Ideen");
+});
+
+test("an app request is named after the app", () => {
+  assert.equal(
+    createMiraChatTitle(
+      "Entwickle mir eine individuelle App: Ein Trink-Tracker: Ich trage jedes Glas Wasser ein.",
+    ),
+    "Trink-Tracker",
+  );
+  assert.equal(
+    createMiraChatTitle(
+      "Entwickle mir ein individuelles Spiel: Ein Labyrinth mit drei Leveln, in dem ich Kristalle sammle.",
+    ),
+    "Labyrinth drei Leveln",
+  );
+  assert.equal(createMiraChatTitle("Baue mir eine App"), "Baue App");
+});
+
 test("Mira titles normalize spacing and punctuation while preserving meaningful names", () => {
   assert.equal(createMiraChatTitle("  Nexus   Chat: Fotos & Nachrichten!!!  "), "Nexus Chat Fotos");
   assert.equal(createMiraChatTitle("Mira"), "Mira");

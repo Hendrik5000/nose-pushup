@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
@@ -12,14 +13,86 @@ const html = readFileSync(
 const scriptMatch = /<script>(.*)<\/script>/s.exec(html);
 const inlineJs = scriptMatch ? scriptMatch[1] : "";
 
+// Every test still creates an independent game and computes its own colliders,
+// physics, state, and input. Only the pure static mesh conversion is memoized
+// by the exact source bytes. The first boot executes the original conversion;
+// subsequent identical city chunks copy the resulting immutable mesh data.
+const staticGeometry = new Map<string, unknown>();
+let staticGeometryBytes = 0;
+const staticGeometryLimit = 256 * 1024 * 1024;
+function memoStaticGeometry<T>(kind: string, input: Float32Array, build: () => T): T {
+  if (process.env.ALO_NEONHAIN_FULL_GEOMETRY === "1") return build();
+  const digest = createHash("sha256")
+    .update(new Uint8Array(input.buffer, input.byteOffset, input.byteLength))
+    .digest("hex");
+  const key = kind + ":" + input.byteLength + ":" + digest;
+  if (staticGeometry.has(key)) return structuredClone(staticGeometry.get(key)) as T;
+  const result = build();
+  const data = result as { packed?: ArrayBuffer; rest?: Float32Array | null };
+  const bytes = ArrayBuffer.isView(result)
+    ? result.byteLength
+    : (data.packed?.byteLength ?? 0) + (data.rest?.byteLength ?? 0);
+  if (bytes > 0 && staticGeometryBytes + bytes <= staticGeometryLimit) {
+    staticGeometry.set(key, structuredClone(result));
+    staticGeometryBytes += bytes;
+  }
+  return result;
+}
+
+test("static geometry memo uses exact bytes and returns independent copies", () => {
+  const input = new Float32Array([1, 2, 3]);
+  const first = memoStaticGeometry("isolation-proof", input, () => new Float32Array([4, 5]));
+  first[0] = 100;
+  let builds = 0;
+  const second = memoStaticGeometry("isolation-proof", input, () => {
+    builds++;
+    return new Float32Array([4, 5]);
+  });
+  assert.equal(second[0], 4);
+  second[1] = 500;
+  const third = memoStaticGeometry("isolation-proof", input, () => {
+    builds++;
+    return new Float32Array([4, 5]);
+  });
+  assert.equal(third[1], 5);
+  input[1] = 9;
+  const different = memoStaticGeometry("isolation-proof", input, () => {
+    builds++;
+    return new Float32Array([7, 8]);
+  });
+  assert.equal(different[0], 7);
+  assert.equal(builds, process.env.ALO_NEONHAIN_FULL_GEOMETRY === "1" ? 3 : 1);
+});
+
+const cityMeshSource = "fitBend(new Float32Array(city.arrays), 9, 0.16)";
+const districtMeshSource = `const vertices = fitBend(arrays instanceof Float32Array ? arrays : new Float32Array(arrays), 11, 0.1);
+            const { plain, rest } = splitVertices(vertices), block = { x,z,bounds:blockBounds(vertices),packed:packVertices(plain),rest,floats:null,mesh:null,lastFrame:-1 };`;
+assert.equal(inlineJs.split(cityMeshSource).length, 2, "one eager city mesh");
+assert.equal(inlineJs.split(districtMeshSource).length, 2, "one eager district mesh");
+const sandboxJs = inlineJs
+  .replace(
+    cityMeshSource,
+    `((input) => new Float32Array(__memoStaticGeometry("city", input, () => fitBend(input, 9, 0.16))))(new Float32Array(city.arrays))`,
+  )
+  .replace(
+    districtMeshSource,
+    `const input=arrays instanceof Float32Array ? arrays : new Float32Array(arrays);
+            const geometry=__memoStaticGeometry("district",input,()=>{
+              const vertices=fitBend(input,11,0.1), {plain,rest}=splitVertices(vertices);
+              return {bounds:blockBounds(vertices),packed:packVertices(plain),rest};
+            });
+            const packed=new Uint8Array(new Uint8Array(geometry.packed)).buffer;
+            const block={x,z,bounds:{lo:[...geometry.bounds.lo],hi:[...geometry.bounds.hi]},packed,rest:geometry.rest?new Float32Array(geometry.rest):null,floats:null,mesh:null,lastFrame:-1};`,
+  );
+
 /**
  * Whitespace-normalisierte HTML-Fassung: Prettier darf lange Zeilen umbrechen,
  * ohne dass Text-Marker (z. B. "Leertaste Handbremse") ihre Bedeutung verlieren.
  */
 const htmlFlat = html.replace(/\s+/g, " ");
 
-test("Neonhain City Drive: Alo-Branding, CSP und server-only-Marker", () => {
-  assert.match(html, /<title>Neonhain City Drive — Alo-Spiel<\/title>/);
+test("Neonhain Vector: Alo-Branding, CSP und server-only-Marker", () => {
+  assert.match(html, /<title>Neonhain Vector — Alo-Spiel<\/title>/);
   assert.match(html, /neonhain-city-drive-server-only-v1/);
   assert.match(html, /Content-Security-Policy/);
   assert.match(html, /Alo Arcade/);
@@ -28,16 +101,16 @@ test("Neonhain City Drive: Alo-Branding, CSP und server-only-Marker", () => {
   assert.match(html, /Spielstand nur für diese Sitzung/);
 });
 
-test("Neonhain City Drive: keine externen Assets, kein Netzwerk, kein Speicher-Zugriff", () => {
+test("Neonhain Vector: keine externen Assets, kein Netzwerk, kein Speicher-Zugriff", () => {
   assert.doesNotMatch(html, /https?:\/\/|\bfetch\s*\(|XMLHttpRequest|WebSocket/i);
   assert.doesNotMatch(html, /<(?:img|svg|audio|video|iframe)\b|data:image|@font-face/i);
   assert.doesNotMatch(html, /AudioContext|webkitAudioContext|\.play\s*\(/i);
   assert.doesNotMatch(html, /localStorage|sessionStorage|indexedDB/i);
 });
 
-test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind verankert", () => {
+test("Neonhain Vector: eigene Welt, Bezirke, HUD und Steuerung sind verankert", () => {
   for (const marker of [
-    "Neonhain City Drive",
+    "Neonhain Vector",
     "Funkwerk",
     "Hafenkante",
     "Lindenring",
@@ -75,7 +148,7 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
     "function initTraffic",
     "sanftes Lenken",
     "version-banner",
-    "Ausbau-Stand: Runde 27",
+    "Ausbau-Stand: Runde 28",
     "Ehrliche Grenzen: keine Musik",
     "Auto (empfohlen)",
     "function pickAutoScale",
@@ -127,7 +200,7 @@ test("Neonhain City Drive: eigene Welt, Bezirke, HUD und Steuerung sind veranker
   }
 });
 
-test("Neonhain City Drive: Inline-Skript ist gültiges JavaScript", () => {
+test("Neonhain Vector: Inline-Skript ist gültiges JavaScript", () => {
   assert.ok(inlineJs.length > 1000, "das Spiel sollte ein echtes Inline-Skript haben");
   new vm.Script(inlineJs, { filename: "neonhain-city-drive-inline.js" });
 });
@@ -191,6 +264,7 @@ function runGameSandbox(
     enableVertexAttribArray: () => {},
     vertexAttribPointer: () => {},
     useProgram: () => {},
+    uniform1i: () => {},
     uniform1f: () => {},
     uniform2f: () => {},
     uniform3f: () => {},
@@ -275,6 +349,7 @@ function runGameSandbox(
     performance: { now: () => 0 },
     requestAnimationFrame: () => 0,
     console,
+    __memoStaticGeometry: memoStaticGeometry,
     globalThis: {},
   };
   context.globalThis = context;
@@ -283,10 +358,10 @@ function runGameSandbox(
   const graphics =
     "\n;Object.assign(globalThis.__game, { stepArcadeFlight, setMapStyle, mapRouteInk, setPersonalRouteProfile, personalStops, addPersonalWaypoint, renamePersonalWaypoint, movePersonalWaypoint, removePersonalWaypoint, worldLayerPoints, setMapLayerVisibility, lastFinderVehicle, trackedFinderVehicle, setFinderFollow, markLastFinderVehicle, clearFinderVehicle, vehicleFinderMatches, getActiveVehicleIdentity: () => activeVehicleIdentity, suspendQuayTour, REGIONAL_STRIPS, parkedPlanePose, regionalStripAvailable, cyclePlaneDestination, airportDestination, destinationCatalog, findDestinations, routeToPersonalDestination, setPersonalDestination, getPersonalDestination: () => personalDestination, stepPlaneFlight, startAirportTrial, airportTrialCourse, trialRingCrossed, getAirportTrialBest: () => airportTrialBestTime, trackedMapProjection, eastMapX, eastMapZ, AIRPORT_PLANES, PLANE_RUNWAY, EAST_COURTYARD_X, EAST_COURTYARD_Z, EAST_CROSSING_X, buildEastCrossing, EAST_STREET_STOPS, EAST_STREET_WALKERS, eastWalkerPose, CHANNEL_VESSELS, channelVesselPose, eastTraffic, initEastTraffic, eastRoadPose, EAST_ROAD_LOOPS, motorwayBoost, activateVehicle, EAST_VENUES, eastVenueAt, updateEastFlight, requestArcadeLanding, recoverPlayer, AIRPORT_HELIPAD, WELLEN_HELIPAD, getAirFlight: () => airFlight, getAirportDelivery: () => airportDelivery, getEastOutfit: () => eastOutfit, getEastDesignSelection: () => eastDesignSelection, nightGlowStrength, createNightGlow, facadeBounds, drawMinimap, startDockJob, updateDockJob, dockJobActionLabel, DOCK_JOB_PICKUP, DOCK_JOB_DROP });";
   const lighting =
-    "\n;Object.assign(globalThis.__game, { applyHudSize, hud, shadowView, chaseFraming, blockVisible, blockBounds, crossingKit, crossingBlocks, shopFront, rowHouse, playerPedestrianMesh, pedestrianMeshes });";
+    "\n;Object.assign(globalThis.__game, { GARDEN_LAWNS, bendPoint, unbendPoint, bendSlope, bendHeading, fitBend, courseMark, keepCourse, roadCenters, applyHudSize, hud, shadowView, chaseFraming, blockVisible, blockBounds, crossingKit, crossingBlocks, shopFront, rowHouse, playerPedestrianMesh, pedestrianMeshes });";
   const flight =
-    "\n;Object.assign(globalThis.__game, {launchVector,stepVector,vectorPower,vectorLanding,vectorBearing,vectorTarget,vectorDistance,togglePause,flight:()=>vectorFlight});";
-  vm.runInNewContext(inlineJs + exposure + graphics + lighting + flight, context, {
+    "\n;Object.assign(globalThis.__game, {onSkyline,skylineGround,roofBoxes,roofsNear,vectorInside,vectorSurface,groundHeight,vectorLand,footView,footYaw,turnFoot,footCamera,syncInput,updateWalking,ENTERED:[...EAST_VENUES,SPORT_HALL,SUN_ARCADE,...NEON_OLD_TOWN.halls],heldKeys,moveVector,launchVector,stepVector,vectorPower,vectorLanding,vectorBearing,vectorTarget,vectorDistance,togglePause,flight:()=>vectorFlight});";
+  vm.runInNewContext(sandboxJs + exposure + graphics + lighting + flight, context, {
     filename: "neonhain-city-drive-sandbox.js",
   });
   type SunView = { x: number; z: number; dx: number; dz: number };
@@ -345,6 +420,15 @@ function runGameSandbox(
     drawMinimap: (overview?: boolean) => void;
     eastMapX: (x: number) => number;
     eastMapZ: (z: number) => number;
+    GARDEN_LAWNS: number[][];
+    bendPoint: (x: number, z: number) => [number, number];
+    unbendPoint: (x: number, z: number) => [number, number];
+    bendSlope: (x: number, z: number) => [number, number, number, number];
+    bendHeading: (x: number, z: number, heading: number) => number;
+    fitBend: (source: Float32Array, limit: number, error: number) => Float32Array;
+    courseMark: () => { x: number; z: number };
+    keepCourse: (mark: { x: number; z: number }) => void;
+    roadCenters: number[];
     trackedMapProjection: (
       x: number,
       z: number,
@@ -626,7 +710,43 @@ function runGameSandbox(
     vectorBearing: (p: { x: number; z: number }) => number;
     vectorDistance: (p: { x: number; z: number; y: number }) => number;
     togglePause: () => void;
-    flight: () => { stage: string; time: number; mission: string } | null;
+    onSkyline: (x: number, z: number, margin?: number) => boolean;
+    skylineGround: (x: number, z: number) => number;
+    roofBoxes: Array<{
+      x0: number;
+      x1: number;
+      z0: number;
+      z1: number;
+      top: number;
+      round?: number;
+      y0?: number;
+    }>;
+    vectorInside: (x: number, y: number, z: number, r?: number) => unknown;
+    vectorSurface: (x: number, z: number, feet: number) => number;
+    footView: { yaw: number; pitch: number; speed: number };
+    footYaw: () => number;
+    turnFoot: (turn: number, tilt?: number) => void;
+    footCamera: () => { position: number[]; look: number[] };
+    syncInput: () => void;
+    ENTERED: Array<{ x: number; z: number; width: number; depth: number }>;
+    heldKeys: Set<string>;
+    flight: () => {
+      stage: string;
+      time: number;
+      mission: string;
+      mode: string;
+      y: number;
+      altitude: number;
+      speed: number;
+      swings: number;
+      nextEvent: number;
+      targets: Array<{ x: number; y: number; z: number }>;
+      event: {
+        kind: string;
+        step: number;
+        points: Array<{ x: number; y: number; z: number }>;
+      } | null;
+    } | null;
     toggleVehicle: () => void;
     state: {
       onFoot: boolean;
@@ -754,7 +874,7 @@ function runGameSandbox(
   };
 }
 
-test("Neonhain City Drive: Gas gibt Speed und bewegt das Auto vorwärts", () => {
+test("Neonhain Vector: Gas gibt Speed und bewegt das Auto vorwärts", () => {
   const { updateCar, state } = runGameSandbox();
   state.phase = "running";
   const startX = state.x;
@@ -767,7 +887,7 @@ test("Neonhain City Drive: Gas gibt Speed und bewegt das Auto vorwärts", () => 
   assert.ok(moved > 1, `Auto muss sich bewegen (bewegt: ${moved})`);
 });
 
-test("Neonhain City Drive: Kollision drückt das Auto aus einem Gebäude heraus", () => {
+test("Neonhain Vector: Kollision drückt das Auto aus einem Gebäude heraus", () => {
   const { updateCar, state, colliders } = runGameSandbox();
   state.phase = "running";
   const box = colliders[0];
@@ -790,7 +910,7 @@ test("Neonhain City Drive: Kollision drückt das Auto aus einem Gebäude heraus"
   assert.ok(state.damage > 0, "Kollision muss Schaden verursachen");
 });
 
-test("Neonhain City Drive: Checkpoint-Erreichen gibt Punkte und neuen Marker", () => {
+test("Neonhain Vector: Checkpoint-Erreichen gibt Punkte und neuen Marker", () => {
   const { updateCar, state } = runGameSandbox();
   state.phase = "running";
   const markerBefore = { ...state.marker };
@@ -810,7 +930,7 @@ test("Neonhain City Drive: Checkpoint-Erreichen gibt Punkte und neuen Marker", (
   );
 });
 
-test("Neonhain City Drive: Handbremse erzeugt Drift, normales Grip zieht zur Fahrtrichtung", () => {
+test("Neonhain Vector: Handbremse erzeugt Drift, normales Grip zieht zur Fahrtrichtung", () => {
   const normal = runGameSandbox();
   const drift = runGameSandbox();
   for (const g of [normal, drift]) {
@@ -841,7 +961,7 @@ test("Neonhain City Drive: Handbremse erzeugt Drift, normales Grip zieht zur Fah
   );
 });
 
-test("Neonhain City Drive: Gewichtstransfer-Optik neigt das Auto in Kurven", () => {
+test("Neonhain Vector: Gewichtstransfer-Optik neigt das Auto in Kurven", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
   g.state.x = 0;
@@ -856,7 +976,7 @@ test("Neonhain City Drive: Gewichtstransfer-Optik neigt das Auto in Kurven", () 
   assert.ok(Math.abs(g.state.roll) <= 0.09, "Seitenneigung bleibt begrenzt");
 });
 
-test("Neonhain City Drive: Reset setzt auf die nächste Straßenmitte und stoppt", () => {
+test("Neonhain Vector: Reset setzt auf die nächste Straßenmitte und stoppt", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
   g.state.x = 5;
@@ -871,7 +991,7 @@ test("Neonhain City Drive: Reset setzt auf die nächste Straßenmitte und stoppt
   assert.equal(g.state.speed, 0);
 });
 
-test("Neonhain City Drive: Verkehr fährt, bremst vor dem Spieler und Kollisionen schaden", () => {
+test("Neonhain Vector: Verkehr fährt, bremst vor dem Spieler und Kollisionen schaden", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
   assert.ok(g.trafficCars.length >= 4, "es muss Verkehr in der Stadt geben");
@@ -906,7 +1026,7 @@ test("Neonhain City Drive: Verkehr fährt, bremst vor dem Spieler und Kollisione
   assert.ok(npc.stopTimer > 0, "gerammter NPC hält kurz an");
 });
 
-test("Neonhain City Drive: Wegpunkt-Navigation — NPC biegt an der Stadtgrenze deterministisch ab", () => {
+test("Neonhain Vector: Wegpunkt-Navigation — NPC biegt an der Stadtgrenze deterministisch ab", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
   g.state.x = 500;
@@ -938,7 +1058,7 @@ test("Neonhain City Drive: Wegpunkt-Navigation — NPC biegt an der Stadtgrenze 
   assert.ok(npc.z < nodeZ, "NPC ist auf der neuen Straße angekommen");
 });
 
-test("Neonhain City Drive: Kollisionen erzeugen Funken, Handbremsen Drift-Rauch, Pool ist begrenzt", () => {
+test("Neonhain Vector: Kollisionen erzeugen Funken, Handbremsen Drift-Rauch, Pool ist begrenzt", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
   g.state.x = 0;
@@ -977,7 +1097,7 @@ test("Neonhain City Drive: Kollisionen erzeugen Funken, Handbremsen Drift-Rauch,
   assert.ok(g.particles.length >= 0);
 });
 
-test("Neonhain City Drive: A*-Routenplanung liefert kürzeste Fahrtrichtungen", () => {
+test("Neonhain Vector: A*-Routenplanung liefert kürzeste Fahrtrichtungen", () => {
   const { routeHeadings, roadCenters } = runGameSandbox();
   assert.ok(routeHeadings, "routeHeadings muss exportiert sein");
   // Ecke zu Ecke: 6 Schritte +x und 6 Schritte +z = 12 Heading-Schritte
@@ -1006,7 +1126,7 @@ test("Neonhain City Drive: A*-Routenplanung liefert kürzeste Fahrtrichtungen", 
   assert.equal(roadCenters.length, 9, "9×9-Straßenraster bleibt Basis der Planung");
 });
 
-test("Neonhain City Drive: NPC-Gegenseitig-Vermeidung — Verkehr bremst vor anderem Fahrzeug", () => {
+test("Neonhain Vector: NPC-Gegenseitig-Vermeidung — Verkehr bremst vor anderem Fahrzeug", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
   g.state.x = 500;
@@ -1043,7 +1163,7 @@ test("Neonhain City Drive: NPC-Gegenseitig-Vermeidung — Verkehr bremst vor and
   assert.ok(rear.z < front.z, "NPC darf den Vordermann nicht durchfahren");
 });
 
-test("Neonhain City Drive: 8 NPC-Fahrzeuge mit Routen-Feldern im Verkehr", () => {
+test("Neonhain Vector: 8 NPC-Fahrzeuge mit Routen-Feldern im Verkehr", () => {
   const g = runGameSandbox();
   assert.equal(g.trafficCars.length, 8, "Verkehrsdichte ist auf 8 NPCs erhöht");
   for (const npc of g.trafficCars) {
@@ -1056,7 +1176,7 @@ test("Neonhain City Drive: 8 NPC-Fahrzeuge mit Routen-Feldern im Verkehr", () =>
   }
 });
 
-test("Neonhain City Drive: NEONBAY-Reifenmodell — Magic-Formula-Kurve ist echt portiert", () => {
+test("Neonhain Vector: NEONBAY-Reifenmodell — Magic-Formula-Kurve ist echt portiert", () => {
   const { NB_MFy } = runGameSandbox();
   assert.equal(NB_MFy(0), 0, "kein Slipwinkel heißt keine Querkraft");
   assert.ok(Math.abs(NB_MFy(0.141)) > 0.9, "Peak der Kurve nahe der NEONBAY-Konstante 0.141");
@@ -1067,7 +1187,7 @@ test("Neonhain City Drive: NEONBAY-Reifenmodell — Magic-Formula-Kurve ist echt
   assert.ok(Math.abs(NB_MFy(-0.141) + NB_MFy(0.141)) < 1e-9, "Kurve ist symmetrisch");
 });
 
-test("Neonhain City Drive: NEONBAY-SAT — getrennte Boxen überlappen nicht, überlappende werden erkannt", () => {
+test("Neonhain Vector: NEONBAY-SAT — getrennte Boxen überlappen nicht, überlappende werden erkannt", () => {
   const { nbSat } = runGameSandbox();
   const box = (x: number, z: number, h: number) => ({
     x,
@@ -1095,7 +1215,7 @@ test("Neonhain City Drive: NEONBAY-SAT — getrennte Boxen überlappen nicht, ü
   );
 });
 
-test("Neonhain City Drive: NPC-Fahrzeuge durchfahren sich nicht mehr gegenseitig", () => {
+test("Neonhain Vector: NPC-Fahrzeuge durchfahren sich nicht mehr gegenseitig", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
   g.state.x = 500;
@@ -1121,7 +1241,7 @@ test("Neonhain City Drive: NPC-Fahrzeuge durchfahren sich nicht mehr gegenseitig
   assert.ok(gap >= 4.0, `NPCs müssen auseinandergedrängt werden (Abstand: ${gap})`);
 });
 
-test("Neonhain City Drive: Missionen zielen in wechselnde Bezirke auf echten Kreuzungen", () => {
+test("Neonhain Vector: Missionen zielen in wechselnde Bezirke auf echten Kreuzungen", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
   g.state.x = 0;
@@ -1146,7 +1266,7 @@ test("Neonhain City Drive: Missionen zielen in wechselnde Bezirke auf echten Kre
   );
 });
 
-test("Neonhain City Drive: A*-Route führt auf der Minimap vom Spieler zum Missionsziel", () => {
+test("Neonhain Vector: A*-Route führt auf der Minimap vom Spieler zum Missionsziel", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
   g.state.x = g.roadCenters[0];
@@ -1180,7 +1300,7 @@ test("Neonhain City Drive: A*-Route führt auf der Minimap vom Spieler zum Missi
   assert.equal(g.missionRoute, route, "innerhalb der 2s bleibt die Route stabil");
 });
 
-test("Neonhain City Drive: Zeitbonus und Serie erhöhen die Missionsbelohnung ehrlich", () => {
+test("Neonhain Vector: Zeitbonus und Serie erhöhen die Missionsbelohnung ehrlich", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
   g.state.streak = 0;
@@ -1207,7 +1327,7 @@ test("Neonhain City Drive: Zeitbonus und Serie erhöhen die Missionsbelohnung eh
   assert.equal(g.state.streak, 3);
 });
 
-test("Neonhain City Drive: Reparatur-Pickups heilen 25 Schaden und wechseln den Ort", () => {
+test("Neonhain Vector: Reparatur-Pickups heilen 25 Schaden und wechseln den Ort", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
   g.placeRepairKits();
@@ -1238,7 +1358,7 @@ test("Neonhain City Drive: Reparatur-Pickups heilen 25 Schaden und wechseln den 
   assert.equal(g.state.damage, 0, "Heilung darf nicht unter 0 fallen");
 });
 
-test("Neonhain City Drive: Garage wählt Fahrzeuge mit echt unterschiedlichen Fahrwerten", () => {
+test("Neonhain Vector: Garage wählt Fahrzeuge mit echt unterschiedlichen Fahrwerten", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
   for (const id of ["kaito", "comet", "transit", "chiron", "porsche911", "lindenSedan"]) {
@@ -1264,7 +1384,7 @@ test("Neonhain City Drive: Garage wählt Fahrzeuge mit echt unterschiedlichen Fa
   );
 });
 
-test("Neonhain City Drive: Zeitlimit-Missionen kündigen sich an und verfallen ehrlich", () => {
+test("Neonhain Vector: Zeitlimit-Missionen kündigen sich an und verfallen ehrlich", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
   assert.equal(g.state.missionLimit, null, "Mission 1 hat kein Zeitlimit");
@@ -1292,7 +1412,7 @@ test("Neonhain City Drive: Zeitlimit-Missionen kündigen sich an und verfallen e
   );
 });
 
-test("Neonhain City Drive: Tag/Nacht-Zyklus leitet Himmel und Helligkeit ehrlich ab", () => {
+test("Neonhain Vector: Tag/Nacht-Zyklus leitet Himmel und Helligkeit ehrlich ab", () => {
   const g = runGameSandbox();
   const day = g.skyColorFor(0.5);
   const night = g.skyColorFor(0.0);
@@ -1313,7 +1433,7 @@ test("Neonhain City Drive: Tag/Nacht-Zyklus leitet Himmel und Helligkeit ehrlich
   );
 });
 
-test("Neonhain City Drive: Regen macht die Straße ehrlich rutschiger und kündigt sich an", () => {
+test("Neonhain Vector: Regen macht die Straße ehrlich rutschiger und kündigt sich an", () => {
   const g = runGameSandbox();
   assert.equal(g.rainGripFactor("clear"), 1, "trockene Straße: voller Grip");
   assert.ok(g.rainGripFactor("rain") < 1, "Regen: messbar weniger Grip");
@@ -1333,10 +1453,10 @@ test("Neonhain City Drive: Regen macht die Straße ehrlich rutschiger und kündi
   );
 });
 
-test("Neonhain City Drive: Fußgänger bewegen sich auf dem Gehweg und halten Abstand", () => {
+test("Neonhain Vector: Fußgänger bewegen sich auf dem Gehweg und halten Abstand", () => {
   const g = runGameSandbox();
   g.initPedestrians();
-  assert.ok(g.pedestrians.length === 12, "es muss 12 Fußgänger geben");
+  assert.ok(g.pedestrians.length === 30, "12 in der Weststadt und 18 auf der Skyline-Insel");
   g.state.phase = "running";
   g.state.x = -9999; // weit weg: alle laufen frei
   const before = g.pedestrians.map((p) => {
@@ -1366,14 +1486,13 @@ test("Neonhain City Drive: Fußgänger bewegen sich auf dem Gehweg und halten Ab
   for (const p of g.pedestrians) {
     const pos = g.pedestrianPos(p);
     const boundary = g.roadCenters.at(-1)! + 7;
-    assert.ok(
-      Math.abs(pos.x) <= boundary && Math.abs(pos.z) <= boundary,
-      "Fußgänger bleiben in der Stadt",
-    );
+    const west = Math.abs(pos.x) <= boundary && Math.abs(pos.z) <= boundary;
+    const skyline = g.onSkyline(pos.x, pos.z, 1) && g.skylineGround(pos.x, pos.z) > 0.2;
+    assert.ok(west || skyline, "Fußgänger bleiben in der Stadt");
   }
 });
 
-test("Neonhain City Drive: Tacho zeigt ehrliches km/h und Missionszeit läuft mit", () => {
+test("Neonhain Vector: Tacho zeigt ehrliches km/h und Missionszeit läuft mit", () => {
   const g = runGameSandbox();
   assert.equal(g.KMH_FACTOR, 3.6, "km/h-Umrechnung muss 3,6 sein (m/s → km/h)");
   g.state.phase = "running";
@@ -1389,7 +1508,7 @@ test("Neonhain City Drive: Tacho zeigt ehrliches km/h und Missionszeit läuft mi
   assert.ok(g.state.missionClock > 0, "Missionszeit muss mit der Fahrt laufen");
 });
 
-test("Neonhain City Drive: Skidmarks entstehen beim Drift, verblassem und sind begrenzt", () => {
+test("Neonhain Vector: Skidmarks entstehen beim Drift, verblassem und sind begrenzt", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
   assert.equal(g.skidMarks.length, 0, "ohne Drift keine Spuren");
@@ -1413,7 +1532,7 @@ test("Neonhain City Drive: Skidmarks entstehen beim Drift, verblassem und sind b
   assert.equal(count > 0, true);
 });
 
-test("Neonhain City Drive: Kamera-Shake entsteht bei harten Kollisionen und klingt ab", () => {
+test("Neonhain Vector: Kamera-Shake entsteht bei harten Kollisionen und klingt ab", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
   g.state.shake = 0;
@@ -1429,7 +1548,7 @@ test("Neonhain City Drive: Kamera-Shake entsteht bei harten Kollisionen und klin
   assert.ok(g.state.shake < 0.01, "Shake muss gegen 0 gehen");
 });
 
-test("Neonhain City Drive: vier Bezirks-Landmarken mit echten Kollidern", () => {
+test("Neonhain Vector: vier Bezirks-Landmarken mit echten Kollidern", () => {
   const g = runGameSandbox();
   const kinds = Object.values(g.LANDMARK_BLOCKS);
   assert.deepEqual(
@@ -1446,7 +1565,7 @@ test("Neonhain City Drive: vier Bezirks-Landmarken mit echten Kollidern", () => 
   assert.equal(quads.size, 4, "Landmarken müssen über alle vier Quadranten verteilt sein");
 });
 
-test("Neonhain City Drive: parkende Autos blockieren ehrlich und stehen am Rand", () => {
+test("Neonhain Vector: parkende Autos blockieren ehrlich und stehen am Rand", () => {
   const g = runGameSandbox();
   g.initParkedCars();
   assert.ok(g.parkedCars.length >= 8, `mindestens 8 parkende Autos (ist: ${g.parkedCars.length})`);
@@ -1477,7 +1596,7 @@ test("Neonhain City Drive: parkende Autos blockieren ehrlich und stehen am Rand"
   assert.ok(speedAfter < speedBefore, "parkende Autos müssen gebremst werden");
 });
 
-test("Neonhain City Drive: Erfolge schalten ehrlich frei und nur einmal", () => {
+test("Neonhain Vector: Erfolge schalten ehrlich frei und nur einmal", () => {
   const g = runGameSandbox();
   assert.ok(g.ACHIEVEMENTS.length === 5, "es muss 5 Erfolge geben");
   g.state.phase = "running";
@@ -1504,7 +1623,7 @@ test("Neonhain City Drive: Erfolge schalten ehrlich frei und nur einmal", () => 
   assert.equal(g.unlockedAchievements.length, afterFirst + 1);
 });
 
-test("Neonhain City Drive: Statistiken zählen ehrlich Distanz, Tempo, Kollisionen und Zeit", () => {
+test("Neonhain Vector: Statistiken zählen ehrlich Distanz, Tempo, Kollisionen und Zeit", () => {
   const g = runGameSandbox();
   g.state.phase = "running";
   g.state.stats.playTime = 0;
@@ -1521,7 +1640,7 @@ test("Neonhain City Drive: Statistiken zählen ehrlich Distanz, Tempo, Kollision
   assert.ok(g.state.distance > dist1, "Distanz integriert weiter");
 });
 
-test("Neonhain City Drive: Verkehrsdichte ist w\u00e4hlbar und Lenken wird sanft gegl\u00e4ttet", () => {
+test("Neonhain Vector: Verkehrsdichte ist w\u00e4hlbar und Lenken wird sanft gegl\u00e4ttet", () => {
   const g = runGameSandbox();
   // Standard bleibt 8 NPC-Fahrzeuge
   assert.equal(g.trafficCars.length, 8, "Standard-Verkehrsdichte ist 8");
@@ -1549,7 +1668,7 @@ test("Neonhain City Drive: Verkehrsdichte ist w\u00e4hlbar und Lenken wird sanft
   assert.ok(Math.abs(g.state.steerSmooth) < 1, "Loslassen baut den Lenk-Eingriff ab");
 });
 
-test("Neonhain City Drive: Auto-Qualität erkennt Geräte ehrlich und Regen folgt der Qualität", () => {
+test("Neonhain Vector: Auto-Qualität erkennt Geräte ehrlich und Regen folgt der Qualität", () => {
   const g = runGameSandbox();
   // Typisches Handy: hohe Pixeldichte, wenige Kerne → Niedrig
   assert.equal(g.pickAutoScale(3, 4), 0.6, "Handy-Profil muss Niedrig wählen");
@@ -1560,10 +1679,13 @@ test("Neonhain City Drive: Auto-Qualität erkennt Geräte ehrlich und Regen folg
   // Fehlende Kern-Zahl bleibt ehrlich beim konservativen Standard
   assert.equal(g.pickAutoScale(2, NaN), 0.6, "ohne Kern-Zahl konservativ");
   // Regen-Spawn folgt der Qualität
-  assert.ok(g.rainSpawnCount() >= 1 && g.rainSpawnCount() <= 2, "Regen-Spawn ist 1 oder 2");
+  assert.ok(
+    g.rainSpawnCount() >= 2 && g.rainSpawnCount() <= 7,
+    "feine Regenstreifen bleiben begrenzt",
+  );
 });
 
-test("Neonhain City Drive: Ausbau-Stand und ehrliche Grenzen sind im Spiel sichtbar", () => {
+test("Neonhain Vector: Ausbau-Stand und ehrliche Grenzen sind im Spiel sichtbar", () => {
   const g = runGameSandbox();
   assert.ok(typeof g.pickAutoScale === "function");
   // Der HTML-Marker-Test oben pinnt Version-Banner und Grenzen-Text;
@@ -1655,8 +1777,10 @@ test("traffic and parked cars stay inside the world, even after repeated re-seed
       assert.ok(Math.abs(car.x) <= bound && Math.abs(car.z) <= bound);
     }
     const regional = g.parkedCars.filter((p) => p.x > g.WORLD_HALF);
-    assert.equal(regional.length, 18);
-    for (const car of regional) assert.ok(car.x >= 510 && car.x < 1220 && Math.abs(car.z) < 174);
+    assert.equal(regional.length, 30, "18 im Osten, 12 auf der Skyline-Insel");
+    for (const car of regional)
+      assert.ok(g.onSkyline(car.x, car.z, 2) || (car.x >= 510 && car.x < 1220));
+    for (const car of regional) assert.ok(Math.abs(car.z) < 174);
     assert.equal(
       new Set(g.trafficCars.map((car) => [car.x, car.z].join(","))).size,
       g.trafficCars.length,
@@ -1759,14 +1883,18 @@ test("Neonhain: vehicle glass and lamps have separate materials without clipping
   assert.match(html, /const camDist = 11\.6 \+ Math\.min/);
   const cameraSelection = /const walkCamera = ([^;]+);/.exec(html);
   assert.ok(cameraSelection, "the render loop selects the movement camera");
-  const selectCamera = (vectorFlight: boolean, onFoot: boolean) =>
+  const selectCamera = (vectorFlight: boolean, onFoot: boolean, armed = false) =>
     vm.runInNewContext(cameraSelection[1], {
       vectorFlight,
-      state: { onFoot, x: 10, z: 20, heading: 0 },
+      state: { onFoot },
       vectorCamera: () => "vector",
-      walkingCameraGoal: (x: number, z: number, heading: number) => `walk:${x}:${z}:${heading}`,
+      weaponOut: () => armed,
+      armedCamera: () => "armed",
+      footCamera: () => "walk",
+      clearCamera: (view: string) => `clear:${view}`,
     });
-  assert.equal(selectCamera(false, true), "walk:10:20:0");
+  assert.equal(selectCamera(false, true), "clear:walk");
+  assert.equal(selectCamera(false, true, true), "clear:armed");
   assert.equal(selectCamera(false, false), null);
   assert.equal(selectCamera(true, true), "vector");
 });
@@ -2118,12 +2246,38 @@ test("Neonhain: minimap traces the actual turn, with a contrasting stroke and no
 });
 
 test("Neonhain: meadow material is restricted to the same grass footprints as driving physics", () => {
-  const { buildCity, VERTEX_FLOATS } = runGameSandbox();
-  const { parkPatches, chunks: parkCityChunks } = buildCity();
+  const { buildCity, VERTEX_FLOATS, GARDEN_LAWNS } = runGameSandbox();
+  const { parkPatches, chunks: parkCityChunks, colliders: walls } = buildCity();
+  // Lawns outside the parks belong to gardens; a fence keeps every car off them.
+  const inGarden = (x: number, z: number) =>
+    GARDEN_LAWNS.some(
+      ([x0, z0, x1, z1]) => x > x0 - 0.7 && x < x1 + 0.7 && z > z0 - 0.7 && z < z1 + 0.7,
+    );
   const grass = parkCityChunks.filter((chunk) =>
-    chunk.arrays.some((value, i) => i % VERTEX_FLOATS === 9 && value === 10),
+    chunk.arrays.some(
+      (value, i) =>
+        i % VERTEX_FLOATS === 9 &&
+        value === 10 &&
+        !inGarden(chunk.arrays[i - 9], chunk.arrays[i - 7]),
+    ),
   );
   assert.equal(grass.length, parkPatches.size);
+  assert.ok(GARDEN_LAWNS.length > 10);
+  for (const [x0, z0, x1, z1] of GARDEN_LAWNS) {
+    // One car width: from no side can a car roll in over the fence.
+    const open = (x: number, z: number) =>
+      !walls.some((c) => c.x1 > x - 0.9 && c.x0 < x + 0.9 && c.z1 > z - 0.9 && c.z0 < z + 0.9);
+    for (let t = 0; t <= 1; t += 0.05) {
+      const [x, z] = [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t];
+      for (const [px, pz] of [
+        [x, z0],
+        [x, z1],
+        [x0, z],
+        [x1, z],
+      ])
+        assert.ok(!open(px, pz), `Zaunlücke bei ${px.toFixed(1)}, ${pz.toFixed(1)}`);
+    }
+  }
   for (const { cx, cz } of parkPatches.values()) {
     assert.ok(grass.some((chunk) => chunk.x === cx && chunk.z === cz));
   }
@@ -3084,7 +3238,11 @@ test("Neonhain: two different bounded promenade displays leave a walkable sidewa
 test("Neonhain: north-up map arrow follows the car, walking view and boat", () => {
   const draw: { position?: number[]; rotation?: number; labels?: string[] } = {};
   const g = runGameSandbox(draw);
-  const checkArrow = (dx: number, dy: number) => {
+  // The map shows the curved town, so the arrow follows the visible street.
+  const checkArrow = (gridX: number, gridZ: number) => {
+    const [xx, xz, zx, zz] = g.bendSlope(g.state.x, g.state.z);
+    const [wayX, wayZ] = [xx * gridX + xz * gridZ, zx * gridX + zz * gridZ];
+    const [dx, dy] = [wayX / Math.hypot(wayX, wayZ), wayZ / Math.hypot(wayX, wayZ)];
     assert.ok(draw.rotation !== undefined);
     assert.ok(Math.abs(Math.sin(draw.rotation) - dx) < 1e-8);
     assert.ok(Math.abs(-Math.cos(draw.rotation) - dy) < 1e-8);
@@ -3112,19 +3270,136 @@ test("Neonhain: north-up map arrow follows the car, walking view and boat", () =
   assert.ok(Math.abs(exact.x(26.375) - 132.4125) < 1e-8);
   assert.ok(Math.abs(exact.z(-31.875) - 131.5875) < 1e-8);
   g.drawMinimap(true);
-  assert.deepEqual(draw.position, [g.eastMapX(26), g.eastMapZ(-31)]);
+  const [seenX, seenZ] = g.bendPoint(26, -31);
+  assert.deepEqual(draw.position, [g.eastMapX(seenX), g.eastMapZ(seenZ)]);
   const elapsed = g.CRUISE_SECONDS / 8;
   g.state.cruise = { elapsed };
   const boat = g.cruisePose(elapsed);
   const next = g.cruisePose(elapsed + 0.00001);
-  const dx = next.x - boat.x;
-  const dy = next.z - boat.z;
+  const [boatX, boatZ] = g.bendPoint(boat.x, boat.z);
+  const [nextX, nextZ] = g.bendPoint(next.x, next.z);
+  const dx = nextX - boatX;
+  const dy = nextZ - boatZ;
   const distance = Math.hypot(dx, dy);
   g.drawMinimap();
   assert.deepEqual(draw.position, [132, 132]);
   assert.ok(draw.rotation !== undefined);
   assert.ok(Math.abs(Math.sin(draw.rotation) - dx / distance) < 1e-4);
   assert.ok(Math.abs(-Math.cos(draw.rotation) - dy / distance) < 1e-4);
+});
+
+test("Neonhain: Straßen sind überall krumm, Kreuzungen schief und die Landebahn gerade", () => {
+  const g = runGameSandbox();
+  let slanted = 0;
+  let crossings = 0;
+  for (const x of g.roadCenters)
+    for (const z of g.roadCenters) {
+      const [xx, xz, zx, zz] = g.bendSlope(x, z);
+      const cos = (xx * xz + zx * zz) / Math.hypot(xx, zx) / Math.hypot(xz, zz);
+      if (Math.abs(90 - (Math.acos(cos) * 180) / Math.PI) > 6) slanted++;
+      crossings++;
+    }
+  assert.ok(slanted > crossings * 0.6, `${slanted} von ${crossings} Kreuzungen sind schief`);
+  for (const c of g.roadCenters)
+    for (const way of [(t: number) => g.bendPoint(c, t), (t: number) => g.bendPoint(t, c)]) {
+      const turns = [];
+      for (let t = -150; t < 150; t += 10) {
+        const [a, b] = [way(t), way(t + 10)];
+        turns.push(Math.atan2(b[1] - a[1], b[0] - a[0]));
+      }
+      assert.ok(Math.max(...turns) - Math.min(...turns) > 0.3, `Straße ${c} ist zu gerade`);
+    }
+  // Every visible place belongs to exactly one place of the grid.
+  for (let x = -260; x < 900; x += 13)
+    for (let z = -260; z <= 260; z += 13) {
+      const [a, b, c, d] = g.bendSlope(x, z);
+      assert.ok(a * d - b * c > 0.15, `Falte bei ${x}, ${z}`);
+      const back = g.unbendPoint(...g.bendPoint(x, z));
+      assert.ok(Math.hypot(back[0] - x, back[1] - z) < 1e-3, `Rückweg bei ${x}, ${z}`);
+    }
+  for (const x of [840, 995, 1180]) assert.deepEqual([...g.bendPoint(x, 129)], [x, 129]);
+});
+
+test("Neonhain: geradeaus heißt geradeaus fürs Auge, Kurven werden gelenkt", () => {
+  const g = runGameSandbox();
+  Object.assign(g.state, { x: 0, z: -150, heading: 0, vx: 0, vz: 14, onFoot: false, cruise: null });
+  const start = g.bendHeading(0, -150, 0);
+  const line = g.bendPoint(0, -150);
+  let steered = 0;
+  for (let i = 0; i < 200; i++) {
+    const mark = g.courseMark();
+    g.state.x += g.state.vx * 0.05;
+    g.state.z += g.state.vz * 0.05;
+    g.keepCourse(mark);
+    steered = Math.max(steered, Math.abs(g.state.heading));
+    assert.ok(Math.abs(g.bendHeading(g.state.x, g.state.z, g.state.heading) - start) < 1e-6);
+  }
+  const [x, z] = g.bendPoint(g.state.x, g.state.z);
+  const [dx, dz] = [x - line[0], z - line[1]];
+  assert.ok(
+    Math.abs(dx * Math.cos(start) - dz * Math.sin(start)) < 2,
+    "die Fahrt bleibt eine Linie",
+  );
+  assert.ok(steered > 0.2, "die Straße biegt unter dem Auto weg");
+  // A jump to another place keeps the heading that the caller has set.
+  const mark = g.courseMark();
+  Object.assign(g.state, { x: 100, z: 100, heading: 1 });
+  g.keepCourse(mark);
+  assert.equal(g.state.heading, 1);
+});
+
+test("Neonhain: lange Wände und Gehwege folgen der Kurve ohne Lücken", () => {
+  const g = runGameSandbox();
+  const corner = (x: number, y: number, z: number) => [x, y, z, 0, 0, 1, 0.5, 0.4, 0.3, 2];
+  const wall = new Float32Array(
+    [
+      [0, 0],
+      [60, 0],
+      [60, 9],
+      [0, 0],
+      [60, 9],
+      [0, 9],
+    ].flatMap(([x, y]) => corner(x, y, 20)),
+  );
+  const fine = g.fitBend(wall, 4, 0.03);
+  const F = g.VERTEX_FLOATS;
+  assert.ok(fine.length > wall.length * 5 && fine.length < wall.length * 60);
+  const edges = new Map<string, number>();
+  let area = 0;
+  for (let s = 0; s < fine.length; s += F * 3) {
+    const p = [0, 1, 2].map((k) => [fine[s + k * F], fine[s + k * F + 1]]);
+    area +=
+      Math.abs(
+        (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1]),
+      ) / 2;
+    for (let k = 0; k < 3; k++) {
+      const [a, b] = [p[k], p[(k + 1) % 3]];
+      assert.ok(Math.abs(a[0] - b[0]) <= 16.01, "keine lange Kante bleibt übrig");
+      const key = [a, b]
+        .map((q) => q.join(","))
+        .sort()
+        .join("|");
+      edges.set(key, (edges.get(key) ?? 0) + 1);
+    }
+    for (let k = 0; k < 3; k++) assert.equal(fine[s + k * F + 9], 2);
+  }
+  assert.ok(Math.abs(area - 540) < 0.01);
+  for (const [key, uses] of edges) {
+    if (uses === 2) continue;
+    const [a, b] = key.split("|").map((q) => q.split(",").map(Number));
+    const rim =
+      [0, 60].some((x) => a[0] === x && b[0] === x) || [0, 9].some((y) => a[1] === y && b[1] === y);
+    assert.ok(rim, `Lücke an ${key}`);
+  }
+  // Collinear slivers must not be cut forever.
+  const sliver = new Float32Array(
+    [
+      [-100, -150],
+      [-104.2, -154.2],
+      [-112.5, -162.5],
+    ].flatMap(([x, z]) => corner(x, 0, z)),
+  );
+  assert.ok(g.fitBend(sliver, 3, 0.03).length < 40000);
 });
 
 test("Neonhain: dock job needs foot combat, collecting and handing off the crate", () => {
@@ -3238,13 +3513,15 @@ test("Neonhain: A1 verbindet Altstadt, Seebrücke, zwei Orte und Flughafen Ost",
   assert.ok(map.position && map.position[1] > 175 && map.position[1] < 210);
   assert.ok(g.walkCanStand(207, -3.4));
   assert.ok(g.walkCanStand(510, -3.4));
-  assert.ok(!g.walkCanStand(350, -15));
+  assert.ok(g.walkCanStand(350, -15), "Auffahrt zur Skyline");
+  assert.ok(!g.walkCanStand(230, -15));
+  assert.ok(!g.walkCanStand(480, -15));
   // The new beaches deliberately extend the playable land beyond the old road-grid border.
   assert.ok(g.naturalCoastAt(220, 100));
   assert.ok(g.walkCanStand(220, 100));
   assert.ok(g.naturalCoastAt(1230, 129));
   // Real sea remains non-walkable outside both expanded coasts, and bridge lanes still work.
-  assert.ok(!g.walkCanStand(320, 100));
+  assert.ok(!g.walkCanStand(320, 28) && !g.walkCanStand(480, 100));
   assert.ok(!g.walkCanStand(1350, 129));
 });
 
@@ -3299,7 +3576,7 @@ test("Neonhain: achtzehn Ostregion-Autos mit vierzehn Modellen, echter Einstieg 
   g.trafficCars.length = 0;
   g.initParkedCars();
   const cars = g.parkedCars.filter((p) => p.x > g.WORLD_HALF);
-  assert.equal(cars.length, 18);
+  assert.equal(cars.length, 30);
   const models = new Set(cars.map((p) => p.model));
   assert.equal(models.size, 14);
   for (const id of ["porscheTaycan", "porscheCayenne", "mercedesC", "mercedesG"]) {
@@ -3377,11 +3654,11 @@ test("Neonhain: Frachtbrief, Arcade-Flug, kontrollierte Landung und Belohnung in
 
 test("Neonhain: A1 und Oststädte haben begrenzten, gegenläufigen Verkehr ohne Gleis in Wänden", () => {
   const g = runGameSandbox();
-  assert.equal(g.EAST_ROAD_LOOPS.length, 4);
+  assert.equal(g.EAST_ROAD_LOOPS.length, 7);
   for (const [density, expected] of [
-    [4, 15],
-    [8, 25],
-    [12, 33],
+    [4, 20],
+    [8, 36],
+    [12, 47],
   ]) {
     g.initEastTraffic(density);
     assert.equal(g.eastTraffic.length, expected);
@@ -3495,7 +3772,8 @@ test("Neonhain: zwanzig Ost-Fassadenabschnitte halten Fenster, Innenräume und F
   const materials = new Set<number>();
   for (const chunk of grouped) {
     assert.ok(
-      chunk.arrays.length / g.VERTEX_FLOATS < 15000,
+      // Two whole houses each: round corners, moulded window frames, ivy and curved gables.
+      chunk.arrays.length / g.VERTEX_FLOATS < 38000,
       "Begrenzte Geometrie pro Gruppe: " + chunk.arrays.length / g.VERTEX_FLOATS,
     );
     for (let i = 9; i < chunk.arrays.length; i += g.VERTEX_FLOATS) materials.add(chunk.arrays[i]);
@@ -4115,7 +4393,7 @@ test("Neonhain: chase view leaves space in portrait and opens to the wide frame 
 test("Neonhain: shared crossing meshes keep planting and low hardware outside the carriageway", () => {
   const { crossingKit, crossingBlocks, VERTEX_FLOATS: stride } = runGameSandbox();
   const blocks = crossingBlocks();
-  assert.equal(blocks.length, 49);
+  assert.equal(blocks.length, 58);
   assert.equal(new Set(blocks.map((b) => b.mesh)).size, 4);
   const cafe = blocks.find((b) => b.x === 0 && b.z === 50);
   assert.ok(cafe && cafe.bounds.hi[0] < 10, "no extra palm in front of the café doors");
@@ -4296,7 +4574,7 @@ test("Neonhain: Stadtfahrzeuge, A1 und die Oststädte fahren in ihrer rechten Sp
       Math.abs(east) > 0.9 ? east * (npc.z - axis(npc.z)) : -south * (npc.x - axis(npc.x));
     assert.ok(Math.abs(offset - 3.5) < 1e-8);
   }
-  for (const [i, loop] of g.EAST_ROAD_LOOPS.entries()) {
+  for (const [i, loop] of g.EAST_ROAD_LOOPS.slice(0, 4).entries()) {
     let count = 0;
     for (let d = 0; d < loop.length; d += 2) {
       const pose = g.eastRoadPose(loop, d);
@@ -4390,6 +4668,7 @@ test("Neonhain: Bewegungsoptionen sind unabhängig und respektieren das Gerät",
 test("Neonhain: Tasten für Karte, Zielsuche und Optionen sind auf die Spielfläche begrenzt", () => {
   const { keyboardMenuAction } = runGameSandbox();
   assert.equal(keyboardMenuAction("K", true), "overview");
+  assert.equal(keyboardMenuAction("m", true), "overview");
   assert.equal(keyboardMenuAction("z", true), "destination");
   assert.equal(keyboardMenuAction("b", true), "layers");
   assert.equal(keyboardMenuAction("o", true), "options");
@@ -4728,8 +5007,8 @@ test("Neonhain: spät sichtbar bleibende Markierungen ändern nicht das Tageslic
 test("Neonhain: Straßenflicken, Betonporen und metallene Leuchten sind getrennte Materialien", () => {
   assert.match(html, /patchSeal = patch\*smoothstep/);
   assert.match(html, /concretePores = materialNoise/);
-  assert.match(html, /brick = step\(0\.47,materialHash/);
-  assert.match(html, /"#606975", 19\)/);
+  assert.match(html, /brick = step\(0\.47,houseStyle\(materialHash/);
+  assert.match(html, /hexToRgb\("#606975"\), 19, true\)/);
 });
 
 test("Neonhain: nasse Reflexe bleiben in Pfützen und richten sich nach den Lampen", () => {
@@ -6017,7 +6296,7 @@ test("Neonhain: Die Lindenbrücke führt in beiden Richtungen auf Fahrspuren; A1
   g.trafficCars.length = g.parkedCars.length = g.eastTraffic.length = 0;
   for (const z of [46.85, 53.15]) {
     assert.ok(g.walkCanStand(207, z) && g.walkCanStand(510, z));
-    assert.ok(!g.walkCanStand(340, z + 20));
+    assert.ok(!g.walkCanStand(230, z + 20) && !g.walkCanStand(340, z - 17));
     const east = z > 50,
       heading = east ? Math.PI / 2 : -Math.PI / 2;
     g.state.phase = "paused";
@@ -6955,7 +7234,7 @@ test("Neonhain: Streckeneditor verwirft Wasser, nahe Duplikate und falsche Werte
   assert.equal(e.startCustomRoute(), false);
   assert.equal(e.appendCustomCheckpoint(NaN, 0), false);
   assert.equal(e.appendCustomCheckpoint(0, 2000), false);
-  assert.equal(e.appendCustomCheckpoint(345, 113), false);
+  assert.equal(e.appendCustomCheckpoint(345, 28), false);
   assert.ok(e.appendCustomCheckpoint(20, 0));
   assert.equal(e.appendCustomCheckpoint(22, 0), false);
   assert.ok(e.appendCustomCheckpoint(35, 0));
@@ -7227,6 +7506,75 @@ test("Neonhain: four new premium vehicle types retain distinctive geometry, phys
   for (const id of ids) assert.match(save, new RegExp(`"${id}"`));
 });
 
+const SCULPTED_CARS = [
+  "kaito",
+  "comet",
+  "transit",
+  "chiron",
+  "porsche911",
+  "marinaSpyder",
+  "kammSUV",
+  "vortexEV",
+  "porscheTaycan",
+  "porscheCayenne",
+  "mercedesC",
+  "mercedesG",
+];
+
+test("Neonhain: geformte Karosserien bleiben im Kollisionsmaß, sind rund schattiert und symmetrisch", () => {
+  const { buildCar, VERTEX_FLOATS: stride } = runGameSandbox();
+  const shapes = new Set<string>();
+  for (const id of SCULPTED_CARS) {
+    const body = buildCar("#58d8cb", id, false);
+    let left = 0;
+    let right = 0;
+    let top = 0;
+    let smooth = 0;
+    for (let i = 0; i < body.length; i += stride) {
+      const [x, y, z, nx, ny, nz] = body.slice(i, i + 6);
+      assert.ok(Math.abs(x) <= 1.08 && Math.abs(z) <= 2.18 && y > 0.1, id + " Außenmaß");
+      assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 0.01, id + " Normale");
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.max(top, y);
+      // Shared normals make neighbouring faces read as one curved panel.
+      if (i % (3 * stride) === 0 && body[i + 9] === 3 && body[i + stride + 3] !== nx) smooth++;
+    }
+    assert.ok(Math.abs(left + right) < 0.02, id + " ist links und rechts gleich breit");
+    assert.ok(smooth > 3000, id + " hat runde Flächen");
+    shapes.add([top.toFixed(2), body.length].join());
+  }
+  assert.equal(shapes.size, SCULPTED_CARS.length, "jedes Modell hat eine eigene Form");
+});
+
+test("Neonhain: ferne geparkte Autos sind leicht, Räder sitzen bündig in der Karosserie", () => {
+  const { buildCar, VERTEX_FLOATS: stride } = runGameSandbox();
+  const light = buildCar as unknown as (
+    color: string,
+    id: string,
+    wheels: boolean,
+    visual: null,
+    light: boolean,
+  ) => number[];
+  for (const id of ["comet", "marinaSpyder", "mercedesG"]) {
+    const near = light("#58d8cb", id, true, null, false);
+    const far = light("#58d8cb", id, true, null, true);
+    assert.ok(far.length < near.length * 0.45, id);
+    assert.ok(far.every(Number.isFinite));
+    const wheels = near.slice(light("#58d8cb", id, false, null, false).length);
+    for (let i = 0; i < wheels.length; i += stride)
+      assert.ok(Math.abs(wheels[i]) < 0.97 && wheels[i + 1] > 0, id + " Rad");
+  }
+  assert.match(html, /carBuilds = 2;/);
+  assert.match(html, /closeCars\.size >= 6/);
+});
+
+test("Neonhain: Gras, Laub und Fensterdetails sind an die Qualität gebunden und haben einen Rückweg", () => {
+  assert.match(html, /function greenRange\(scale\) \{\s*if \(scale <= 0\.6\) return null;/);
+  assert.match(html, /if \(!ext \|\| attribs\.aPatch < 0 \|\| attribs\.aGround < 0\) return null;/);
+  assert.match(html, /nightGlow = greenery = undefined;/);
+});
+
 test("Neonhain VECTOR: launch, pause, aerial combat, landing and re-entry use one world", () => {
   const g = runGameSandbox();
   const { state: s } = g;
@@ -7251,23 +7599,26 @@ test("Neonhain VECTOR: launch, pause, aerial combat, landing and re-entry use on
   g.vectorLanding();
   assert.equal(g.flight()?.stage, "flight");
   const phases = new Set<string>();
-  for (let i = 0; i < 1500; i++) {
+  for (let i = 0; i < 6000; i++) {
     const v = g.flight();
     if (!v) break;
     phases.add(v.mission);
     const target = g.vectorTarget();
     const turn = g.vectorBearing(target);
     const distance = g.vectorDistance(target);
-    const enemy = ["drones", "boss"].includes(v.mission);
+    // Height is a separate control; the test pilot simply follows the ring.
+    if (["signal", "skyline"].includes(v.mission)) v.altitude = target.y;
+    const enemy = ["drones", "wave", "boss"].includes(v.mission);
     s.input.left = turn > 0.05;
     s.input.right = turn < -0.05;
     s.input.gas = Math.abs(turn) < 0.22 && distance > (enemy ? 45 : 12);
     s.input.handbrake = enemy;
     if (v.mission === "boss" && distance < 75 && Math.abs(turn) < 0.3) g.vectorPower();
-    if (v.mission === "return" && distance <= 13) g.vectorLanding();
+    if (v.mission === "return" && Math.hypot(target.x - s.x, target.z - s.z) <= 13)
+      g.vectorLanding();
     tick(1);
   }
-  assert.deepEqual([...phases], ["signal", "drones", "boss", "return"]);
+  assert.deepEqual([...phases], ["signal", "drones", "skyline", "wave", "boss", "return"]);
   assert.equal(g.flight(), null);
   assert.equal(s.score, 1200);
   assert.equal(s.checkpoints, 1);
@@ -7282,4 +7633,303 @@ test("Neonhain VECTOR: launch, pause, aerial combat, landing and re-entry use on
   assert.equal(g.flight(), null);
   assert.equal(s.onFoot, false);
   assert.equal(s.score, 1200);
+});
+
+test("Neonhain Vector: die Skyline verbindet beide Städte ohne Lücke für Rad und Fuß", () => {
+  const g = runGameSandbox();
+  g.eastTraffic.length = 0;
+  // West city, A1, island and east coast form one drivable line; the ferry canal stays water.
+  for (let x = 195; x <= 520; x += 1) assert.ok(g.walkCanStand(x, -5.5), `A1 bei ${x}`);
+  for (let z = -4; z >= -150; z -= 1) assert.ok(g.walkCanStand(300, z), `Avenue bei ${z}`);
+  for (let z = 52; z <= 150; z += 1) assert.ok(g.walkCanStand(350, z), `Südavenue bei ${z}`);
+  for (const x of [260, 300, 350, 440]) assert.equal(g.walkCanStand(x, 30), false, "Fährkanal");
+  const towers = g.roofBoxes.filter((b) => b.x0 > 243 && b.x1 < 457);
+  assert.ok(towers.length >= 40);
+  assert.ok(Math.max(...towers.map((b) => b.top)) > 150);
+  for (const b of g.roofBoxes) assert.ok(b.top > 0 && b.top < 200 && b.x1 > b.x0 && b.z1 > b.z0);
+});
+
+test("Neonhain Vector: Häuser sind fest, Dächer begehbar und das Seil schwingt weiter", () => {
+  const g = runGameSandbox();
+  const { state: s } = g;
+  g.launchVector(false);
+  for (let i = 0; i < 40; i++) g.stepVector(0.05);
+  const v = g.flight()!;
+  v.nextEvent = 1e9;
+  const tower = g.roofBoxes.reduce((a, b) => (b.top > a.top ? b : a));
+  const cx = (tower.x0 + tower.x1) / 2;
+  const place = (x: number, z: number, y: number, heading: number) => {
+    Object.assign(s, { x, z, heading });
+    Object.assign(v, { y, altitude: y, speed: 0, mode: "fly" });
+  };
+  // Full speed against the facade never ends inside the house; pushing on climbs over the top.
+  place(cx, tower.z0 - 30, 45, 0);
+  s.input.gas = true;
+  let top = 0;
+  for (let i = 0; i < 400; i++) {
+    g.stepVector(0.05);
+    assert.ok(!g.vectorInside(s.x, v.y, s.z), `im Haus bei Schritt ${i}`);
+    top = Math.max(top, v.y);
+  }
+  assert.ok(top > tower.top);
+  // Descending on the roof turns flight into a run, and running off the edge into a fall.
+  s.input.gas = false;
+  place(cx, (tower.z0 + tower.z1) / 2, tower.top + 20, 0);
+  g.heldKeys.add("KeyJ");
+  for (let i = 0; i < 80 && v.mode !== "run"; i++) g.stepVector(0.05);
+  g.heldKeys.clear();
+  assert.equal(v.mode, "run");
+  assert.ok(Math.abs(v.y - 1 - tower.top) < 0.3);
+  s.input.gas = true;
+  for (let i = 0; i < 80 && v.mode === "run"; i++) g.stepVector(0.05);
+  assert.equal(v.mode, "fall");
+  // Holding the rope chains swings between the towers and stays outside every wall.
+  s.input.gas = false;
+  place(300, -20, 45, Math.PI);
+  const before = v.swings;
+  g.heldKeys.add("KeyE");
+  let fastest = 0;
+  for (let i = 0; i < 130; i++) {
+    g.stepVector(0.03);
+    fastest = Math.max(fastest, v.speed);
+    assert.ok(!g.vectorInside(s.x, v.y, s.z));
+    assert.ok(v.y >= g.vectorSurface(s.x, s.z, v.y - 1) + 0.9);
+  }
+  assert.ok(v.swings - before >= 2, "mindestens zwei Schwünge");
+  assert.ok(fastest > 30);
+  g.heldKeys.clear();
+  for (let i = 0; i < 120; i++) g.stepVector(0.05);
+  assert.ok(["fly", "run"].includes(v.mode), "nach dem Loslassen fängt sich der Anzug");
+});
+
+test("Neonhain Vector: freie Stadt meldet Alarm und Rettung mit ehrlichen Punkten", () => {
+  const g = runGameSandbox();
+  const { state: s } = g;
+  g.launchVector(false);
+  for (let i = 0; i < 40; i++) g.stepVector(0.05);
+  const v = g.flight()!;
+  Object.assign(s, { x: 300, z: -60 });
+  v.nextEvent = 0;
+  g.stepVector(0.05);
+  assert.equal(v.event?.kind, "alarm");
+  assert.ok(v.targets.length >= 2);
+  g.vectorLanding();
+  assert.equal(v.stage, "flight", "Landen erst nach dem Alarm");
+  v.targets.length = 0;
+  v.event = null;
+  v.nextEvent = 0;
+  g.stepVector(0.05);
+  assert.equal(v.event?.kind, "rescue");
+  for (const step of [0, 1]) {
+    const p = v.event!.points[step];
+    Object.assign(s, { x: p.x, z: p.z });
+    v.y = v.altitude = p.y;
+    g.stepVector(0.05);
+  }
+  assert.equal(v.event, null);
+  assert.equal(s.score, 250);
+});
+
+test("Neonhain Vector: Navigation führt über die richtige Brücke in beide Inselhälften", () => {
+  const g = runGameSandbox();
+  g.trafficCars.length = g.parkedCars.length = g.eastTraffic.length = 0;
+  const west = { x: 100, z: -100 };
+  const east = { x: 627, z: 111 };
+  const north = { x: 372, z: -100 };
+  const south = { x: 325, z: 100 };
+  const between = (a: { x: number; z: number }, b: { x: number; z: number }) => {
+    const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z));
+    return Array.from({ length: n + 1 }, (_, i) => ({
+      x: a.x + ((b.x - a.x) * i) / Math.max(1, n),
+      z: a.z + ((b.z - a.z) * i) / Math.max(1, n),
+    }));
+  };
+  for (const [from, to] of [
+    [west, north],
+    [north, west],
+    [east, north],
+    [west, south],
+    [south, west],
+    [east, south],
+    [south, east],
+    [north, south],
+  ]) {
+    const way = g.routeToPersonalDestination(from, to, "short");
+    const label = JSON.stringify([from, to]);
+    assert.ok(Math.hypot(way[0].x - from.x, way[0].z - from.z) < 8, label);
+    assert.ok(Math.hypot(way.at(-1)!.x - to.x, way.at(-1)!.z - to.z) < 8, label);
+    for (let i = 1; i < way.length; i++)
+      for (const p of between(way[i - 1], way[i]))
+        if (p.x > 212 && p.x < 505) {
+          const land = g.onSkyline(p.x, p.z) || Math.abs(p.z) < 13 || Math.abs(p.z - 50) < 7;
+          assert.ok(land, `${label} im Wasser bei ${p.x.toFixed()}, ${p.z.toFixed()}`);
+          assert.ok(!g.vectorInside(p.x, 2, p.z), `${label} im Haus`);
+        }
+  }
+});
+
+test("Neonhain: Kleidung, Waffen und Hunde im Spiel passen zu den geprüften Spielständen", () => {
+  const cast = JSON.parse(
+    readFileSync(resolve(process.cwd(), "scripts/neonhain-people.json"), "utf8"),
+  ) as { people: Record<string, unknown>; dogs: Record<string, unknown> };
+  const from = inlineJs.indexOf("      const WEAPONS = {");
+  const { WEAPONS, OUTFITS, DOGS } = vm.runInNewContext(
+    inlineJs.slice(from, inlineJs.indexOf("      const HEROES = {", from)) +
+      /const DOGS = \{.*\};/.exec(inlineJs)?.[0] +
+      "\n;({ WEAPONS, OUTFITS, DOGS })",
+  ) as {
+    WEAPONS: Record<string, { mag?: number; damage: number; price?: number }>;
+    OUTFITS: Record<string, [string, string, number][]>;
+    DOGS: Record<string, unknown>;
+  };
+  const saves = readFileSync(resolve(process.cwd(), "src/lib/neonhain-local-saves.ts"), "utf8");
+  for (const [look, list] of Object.entries(OUTFITS)) {
+    const ids = list.map(([id]) => id);
+    assert.ok(saves.includes(`${look}: ${JSON.stringify(ids).replaceAll(",", ", ")}`), look);
+    for (const id of ids) assert.ok(cast.people[id], id + " fehlt im Bildpaket");
+    assert.equal(list[0][2], 0, "die erste Kleidung ist frei");
+  }
+  for (const [id, weapon] of Object.entries(WEAPONS)) {
+    if (id === "fist") continue;
+    assert.ok(new RegExp(`  ${id}: ${weapon.mag ?? 0},`).test(saves), id);
+    assert.ok(weapon.damage > 0 && (weapon.price ?? 0) > 0);
+  }
+  assert.deepEqual(Object.keys(DOGS), Object.keys(cast.dogs));
+});
+
+test("Neonhain: Vollbildkarte und Zielsuche kennen Waffenhändler, Kleidung, Tiere und Ware", () => {
+  const g = runGameSandbox();
+  const catalog = g.destinationCatalog() as unknown as Array<{
+    id: string;
+    name: string;
+    kind?: string;
+    tags: string;
+    x: number;
+    z: number;
+  }>;
+  assert.equal(new Set(catalog.map((place) => place.id)).size, catalog.length, "Eindeutige Orte");
+  for (const kind of ["guns", "clothes", "pets", "stash"]) {
+    const places = catalog.filter((place) => place.kind === kind);
+    assert.ok(places.length >= 2, kind + " ist auf der Karte");
+    for (const place of places) assert.ok(g.walkCanStand(place.x, place.z), place.name);
+  }
+  assert.ok(g.findDestinations("Waffen").some((place) => /Viktor/.test(place.name)));
+  // The map is a real modal dialog: it stops the game loop and closes with pause or lost graphics.
+  assert.match(html, /<dialog id="city-map" aria-labelledby="city-map-title">/);
+  assert.match(html, /const mapModalOpen = [^;]*cityMap\.open === true;/);
+  assert.equal(html.split("if (cityMap.open) cityMap.close();").length - 1, 2);
+});
+
+test("Neonhain Vector: der Anzug fliegt durch kein Haus, auch nicht durch Türme, Läden und Hallen", () => {
+  const g = runGameSandbox();
+  const { state: s } = g;
+  g.launchVector(false);
+  for (let i = 0; i < 40; i++) g.stepVector(0.05);
+  const v = g.flight()!;
+  v.nextEvent = 1e9;
+  s.input.gas = true;
+  // Every building people can walk into is a body for the suit as well.
+  for (const room of g.ENTERED)
+    assert.ok(g.vectorInside(room.x, 2, room.z), `Haus ohne Körper bei ${room.x}/${room.z}`);
+  const round = g.roofBoxes.filter((b) => b.round);
+  assert.ok(round.length >= 6, "runde Türme");
+  const goals = [
+    ...g.ENTERED.map((room) => ({ x: room.x, z: room.z, y: 2.2 })),
+    ...round.slice(0, 8).map((b) => ({ x: (b.x0 + b.x1) / 2, z: (b.z0 + b.z1) / 2, y: 9 })),
+    ...g.roofBoxes
+      .filter((b, i) => !b.round && b.top > 14 && i % 31 === 0)
+      .map((b) => ({ x: (b.x0 + b.x1) / 2, z: (b.z0 + b.z1) / 2, y: 8 })),
+  ];
+  for (const goal of goals)
+    for (const heading of [0, 1.1, 2.4, 3.9, 5.2]) {
+      const x = goal.x - Math.sin(heading) * 34;
+      const z = goal.z - Math.cos(heading) * 34;
+      if (g.vectorInside(x, goal.y - 0.4, z, 0.9)) continue;
+      Object.assign(s, { x, z, heading });
+      Object.assign(v, { y: goal.y, altitude: goal.y, speed: 90, mode: "fly" });
+      // Long steps, as on a slow phone.
+      for (let i = 0; i < 14; i++) {
+        g.stepVector(0.05);
+        assert.ok(
+          !g.vectorInside(s.x, v.y - 0.4, s.z),
+          `im Haus ${goal.x}/${goal.z} bei ${s.x}/${v.y}/${s.z}`,
+        );
+      }
+    }
+});
+
+test("Neonhain Vector: Sinken führt überall bis auf den Boden", () => {
+  const g = runGameSandbox();
+  const { state: s } = g;
+  g.launchVector(false);
+  for (let i = 0; i < 40; i++) g.stepVector(0.05);
+  const v = g.flight()!;
+  v.nextEvent = 1e9;
+  for (const [x, z] of [
+    [-49, 8],
+    [0, -48],
+    [300, -30],
+    [660, -110],
+    [690, -80],
+    [760, -70],
+  ]) {
+    Object.assign(s, { x, z, heading: 0 });
+    Object.assign(v, { y: 60, altitude: 60, speed: 0, mode: "fly" });
+    g.heldKeys.add("KeyJ");
+    for (let i = 0; i < 200 && v.mode !== "run"; i++) g.stepVector(0.05);
+    g.heldKeys.clear();
+    const floor = g.vectorSurface(s.x, s.z, v.y);
+    assert.equal(v.mode, "run", `kein Boden bei ${x}/${z}`);
+    assert.ok(Math.abs(v.y - 1 - floor) < 0.3, `schwebt bei ${x}/${z}: ${v.y} über ${floor}`);
+  }
+});
+
+test("Neonhain Vector: zu Fuß gibt es eine eigene Kamera und Laufen in jede Richtung", () => {
+  const g = runGameSandbox();
+  const { state: s } = g;
+  Object.assign(s, { onFoot: true, x: -49, z: 8, heading: 0, phase: "running" });
+  const walk = (keys: string[], seconds: number) => {
+    const from = { x: s.x, z: s.z };
+    keys.forEach((key) => g.heldKeys.add(key));
+    g.syncInput();
+    for (let i = 0; i < seconds * 30; i++) g.updateWalking(1 / 30);
+    g.heldKeys.clear();
+    g.syncInput();
+    return { x: s.x - from.x, z: s.z - from.z };
+  };
+  // D walks sideways at once instead of steering like a car, and the figure turns into its way.
+  const right = walk(["KeyD"], 0.8);
+  assert.ok(Math.abs(right.x) > 1.5 && Math.abs(right.z) < Math.abs(right.x) * 0.3);
+  assert.ok(Math.abs(g.footView.yaw) < 0.05, "Kamera bleibt stehen");
+  assert.ok(Math.abs(Math.sin(s.heading)) > 0.9, "Figur dreht sich");
+  const left = walk(["KeyA"], 0.8);
+  assert.ok(Math.sign(left.x) === -Math.sign(right.x));
+  const back = walk(["KeyS"], 0.6);
+  assert.ok(back.z < -0.8);
+  // The view turns without moving the figure, looks up and down, and stays within its limits.
+  const spot = { x: s.x, z: s.z, heading: s.heading };
+  const lens = g.footCamera().position;
+  g.turnFoot(1.2, 0.3);
+  const turned = g.footCamera().position;
+  assert.deepEqual({ x: s.x, z: s.z, heading: s.heading }, spot);
+  assert.ok(Math.hypot(turned[0] - lens[0], turned[2] - lens[2]) > 2);
+  assert.ok(turned[1] > lens[1]);
+  g.turnFoot(0, 9);
+  assert.ok(g.footView.pitch <= 0.85);
+  g.turnFoot(0, -9);
+  assert.ok(g.footView.pitch >= -0.5);
+  // Forward follows the view; Shift runs faster.
+  g.turnFoot(Math.PI / 2 - g.footYaw(), 0.4);
+  const ahead = walk(["KeyW"], 0.5);
+  assert.ok(ahead.x > Math.abs(ahead.z) * 3);
+  const calm = g.footView.speed;
+  walk(["KeyW", "ShiftLeft"], 0.2);
+  assert.ok(g.footView.speed > calm * 1.3);
+  // Whoever is placed somewhere new looks in that direction.
+  s.heading = 2.5;
+  assert.equal(g.footYaw(), 2.5);
+  assert.match(
+    html,
+    /body\.touch \.hud\[data-on-foot="true"\] :is\(#steer-pad, #drive-pad\) \{\s*display: none;/,
+  );
 });

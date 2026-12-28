@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MiraAnswerText } from "@/components/mira/MiraAnswerText";
+import { prefersReducedMotion } from "@/lib/alo-motion";
 import { createMiraRevealPlan } from "@/lib/mira-reveal-plan";
 
 type MiraRevealState = {
@@ -8,23 +9,26 @@ type MiraRevealState = {
   animating: boolean;
 };
 
-function prefersReducedMotion() {
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
-  );
-}
+/** The last words finish their own fade before the plain, selectable text takes over. */
+const SETTLE_MS = 560;
+/** Beyond this, single words would cost more than they add; whole blocks still glide in. */
+const WORD_LIMIT = 2600;
 
 export function MiraProgressiveAnswer({
   text,
   animate,
   className,
+  onSettled,
 }: {
   text: string;
   animate: boolean;
   className?: string;
+  /** The whole answer is on screen, whether it ran through or was skipped. */
+  onSettled?: () => void;
 }) {
   const skippedText = useRef<string | null>(null);
+  const settled = useRef(onSettled);
+  settled.current = onSettled;
   const plan = useMemo(() => createMiraRevealPlan(text), [text]);
   const [reveal, setReveal] = useState<MiraRevealState>(() => {
     const shouldAnimate = animate && text.length > 0 && !prefersReducedMotion();
@@ -36,24 +40,24 @@ export function MiraProgressiveAnswer({
   });
 
   useEffect(() => {
-    if (!animate || !text.length) {
+    const finish = () => {
       setReveal({ text, visibleLength: text.length, animating: false });
-      return;
-    }
-
-    if (prefersReducedMotion() || skippedText.current === text) {
-      setReveal({ text, visibleLength: text.length, animating: false });
+      if (animate) settled.current?.();
+    };
+    if (!animate || !text.length || prefersReducedMotion() || skippedText.current === text) {
+      finish();
       return;
     }
 
     const startedAt = performance.now();
     let frame = 0;
+    let settleTimer = 0;
     let lastBoundary = 0;
     setReveal({ text, visibleLength: 0, animating: true });
 
     const step = (now: number) => {
       if (skippedText.current === text || prefersReducedMotion()) {
-        setReveal({ text, visibleLength: text.length, animating: false });
+        finish();
         return;
       }
       const elapsedMs = now - startedAt;
@@ -69,27 +73,25 @@ export function MiraProgressiveAnswer({
       if (boundaryCount !== lastBoundary) {
         lastBoundary = boundaryCount;
         const visibleLength = plan.boundaries[boundaryCount - 1] ?? 0;
-        setReveal({ text, visibleLength, animating: progress < 1 });
+        setReveal({ text, visibleLength, animating: true });
       }
-      if (progress < 1) {
-        frame = window.requestAnimationFrame(step);
-      } else {
-        setReveal({ text, visibleLength: text.length, animating: false });
-      }
+      if (progress < 1) frame = window.requestAnimationFrame(step);
+      else settleTimer = window.setTimeout(finish, SETTLE_MS);
     };
 
     frame = window.requestAnimationFrame(step);
     const preference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     const onPreferenceChange = () => {
-      if (preference?.matches) {
-        window.cancelAnimationFrame(frame);
-        skippedText.current = text;
-        setReveal({ text, visibleLength: text.length, animating: false });
-      }
+      if (!preference?.matches) return;
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(settleTimer);
+      skippedText.current = text;
+      finish();
     };
     preference?.addEventListener?.("change", onPreferenceChange);
     return () => {
       window.cancelAnimationFrame(frame);
+      window.clearTimeout(settleTimer);
       preference?.removeEventListener?.("change", onPreferenceChange);
     };
   }, [animate, plan, text]);
@@ -99,7 +101,7 @@ export function MiraProgressiveAnswer({
     reveal.text === text
       ? reveal
       : { text, visibleLength: shouldAnimate ? 0 : text.length, animating: shouldAnimate };
-  const wrapperClassName = [className, "min-w-0 max-w-full"].filter(Boolean).join(" ");
+  const wrapperClassName = [className, "mi-answer min-w-0 max-w-full"].filter(Boolean).join(" ");
 
   if (!current.animating) {
     return (
@@ -109,28 +111,33 @@ export function MiraProgressiveAnswer({
     );
   }
 
+  const skip = () => {
+    skippedText.current = text;
+    setReveal({ text, visibleLength: text.length, animating: false });
+    settled.current?.();
+  };
   return (
-    <>
+    // The growing text is inert, so a tap on it lands here and shows the rest at once.
+    <div className="mi-revealing" onClick={skip}>
       <div className={wrapperClassName} aria-hidden="true" inert>
-        <MiraAnswerText text={text.slice(0, current.visibleLength)} />
-        <span
-          aria-hidden="true"
-          className="mt-1 inline-block h-1.5 w-1.5 rounded-full bg-current motion-safe:animate-pulse"
+        <MiraAnswerText
+          text={text.slice(0, current.visibleLength)}
+          flow={text.length <= WORD_LIMIT ? "words" : "blocks"}
         />
       </div>
       <button
         type="button"
-        onClick={() => {
-          skippedText.current = text;
-          setReveal({ text, visibleLength: text.length, animating: false });
+        onClick={(event) => {
+          event.stopPropagation();
+          skip();
         }}
-        className="mt-1 min-h-11 rounded-full px-3 text-xs text-muted-foreground hover:bg-secondary"
+        className="mi-skip"
       >
         Antwort sofort anzeigen
       </button>
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {text}
       </div>
-    </>
+    </div>
   );
 }

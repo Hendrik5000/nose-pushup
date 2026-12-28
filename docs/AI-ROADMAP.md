@@ -509,6 +509,14 @@ Keine DB-/SQL-/DDL-/Migrations-/Schema-/RLS-/Seed-Änderung, keine SQL-Ausführu
 **Zweiter UI-Umsetzungsschritt 2026-11-18:** Weitere gezielte Verfeinerungen für Admin, Alo-Browser, Marketplace (eigene Such-/Kategorie-/Bereichs-Hooks), Einstellungen, Profil, Postfach und Training ergänzt. Die Regeln nutzen weiterhin die bestehenden Theme-Tokens. Diese Ergänzungen sind noch nicht durch CI, Browser-Screenshots oder reale Geräte geprüft.
 
 
+## 2026-12-28 · Barrierefreiheit · Claude Code
+
+- [x] Text und Symbole in Akzentfarbe erreichen in allen geprüften Farbwelten den nötigen Kontrast; eigene Akzentfarben bekommen immer lesbare Knopfschrift. Beleg: `tests/browser/accessibility.spec.ts`, `tests/theme.test.ts`.
+- [x] „Zum Inhalt springen“ führt auf jeder Seite in den Inhalt (vorher ohne Ziel auf mindestens 15 von 29 geprüften Seiten). Jede geprüfte Seite hat einen Hauptbereich und eine Hauptüberschrift.
+- [x] Strg+K setzt den Cursor in die Suche, Escape gibt den Fokus zurück; fokussierte Knöpfe verschwinden nicht mehr unter den unteren Leisten.
+- [x] Schrift in doppelter Größe passt auf 390 px ohne seitliches Schieben (31 Seiten).
+- [ ] Offen: echter Screenreader (TalkBack, VoiceOver, NVDA), echte Handys, laufende Trainings, Spiele und die Verwaltung mit Admin-Konto. Automatische Prüfungen finden nur einen Teil der Hürden.
+
 ## Statusupdate 2026-11-18 – Alo-Gesamtredesign
 
 **Erster visueller Durchgang implementiert; weitere App-Verfeinerung und visuelle Abnahme offen.**
@@ -522,6 +530,15 @@ Keine DB-/SQL-/DDL-/Migrations-/Schema-/RLS-/Seed-Änderung, keine SQL-Ausführu
 - Draft-PR #195: https://github.com/Hendrik5000/nose-pushup/pull/195. Kein Merge, kein Live-Publish.
 - Offen: Marketplace, Browser, Profil, Einstellungen, Spiele, Sport/Fußball und weitere Werkzeuge einzeln verfeinern; anschließend visuelle Prüfung auf Smartphone, Tablet, Laptop und großen Displays sowie in allen bestehenden Designstilen und Farbwelten.
 
+
+## 2026-12-28 · Alo mit gefülltem Konto · Claude Code
+
+- [x] **Tagesziel:** Startseite, Training und Erinnerung zählen jetzt dasselbe, nämlich die Liegestütze des Tages. Vorher rechnete die Startseite alle Übungen samt Plank-Sekunden zusammen und wechselte den Tag nach UTC. Das Ziel lässt sich auf der Trainingsseite ändern (5 bis 500); offene Karten folgen sofort.
+- [x] **Trainingsserie:** Eine beendete Serie wird nicht mehr als laufend gezeigt (`liveStreak`, gleiche Regel wie der Datenbank-Trigger). Der Knopf „Serie heute schützen“ speicherte nur auf dem Gerät und wirkte nie; die Karte zeigt nun den echten Vorrat und führt zum Shop.
+- [x] **Training:** Die Zählfläche nennt ihren Stand, reagiert auf Enter und Leertaste und beginnt den Countdown bei weiteren Berührungen nicht von vorn. Battle-Einladungen warten, bis Training, Lauf, Battle oder Spiel vorbei sind.
+- [x] **Darstellung:** Fehler mit langen Namen und vollen Listen bei Battle, Programmen, Postfach, Laufen, Clubs, Calisthenics und Wochen-Volumen; Zahlen in deutscher Schreibweise.
+- [x] **Browser-Tests:** `tests/browser/filled-account.ts` liefert ein Konto mit Trainings, Freunden, Battles, Club, Saison und Postfach. Neue Tests prüfen damit Zahlen, Bedienung, Breite (320 und 390 px) und Lesbarkeit.
+- [ ] **Offen:** Rangliste, Freundesliste und öffentliches Profil zeigen weiter die gespeicherte Serie, weil die öffentliche Sicht das letzte Trainingsdatum nicht enthält; das braucht eine Datenbankänderung. „Heute live“ bei Freunden und die Wochensummen in den Coach-Texten nutzen noch `daily_stats`. Echtes Handy, Screenreader und Live-Veröffentlichung nicht geprüft.
 
 ## Phase 1.2 – Vollständiges Alo-Website-Redesign (2026-11-18)
 
@@ -2756,6 +2773,15 @@ tests/theme.test.ts
 - [ ] Die übrigen Punkte 001–040 bleiben offen oder benötigen eine eigene Abnahme. PR #506 ist noch offen. Physische Geräte und geschützte Vorschau sind in dieser Etappe nicht geprüft.
 
 
+## 2026-12-28 · Alo-Browser · Claude Code
+
+- [x] Eine Adressleiste statt vier Zeilen auf dem Handy. Sie schlägt beim Tippen offene Tabs, Favoriten, Leseliste und Verlauf vor, nur aus Daten dieses Geräts. Pfeiltasten, Eingabe und Escape funktionieren.
+- [x] Tab-Übersicht mit Vorschau-Text, zuletzt geschlossene Tabs wieder öffnen, höchstens 30 Tabs. Offene Tabs bleiben beim Verlassen und Neuladen erhalten; bis zu vier Seiten bleiben geladen und behalten ihre Stelle.
+- [x] Verlauf mit Suche, Einzel- und Gesamtlöschung und Ausschalter. Er liegt im selben kontogebundenen Gerätespeicher wie die Favoriten. Private Links kommen weder in den Verlauf noch in die gemerkten Tabs.
+- [x] Behobene Fehler: Seiten wurden zweimal geladen; Sprungmarken in einer Seite führten zu „Link direkt öffnen“; ohne Antwort des KI-Dienstes erschien ein erfundener Text; Titel der Suchtreffer fehlten, wenn jede Zeile eine Nummer trägt.
+- [x] Geprüft: 12 neue Tests der Funktionen, 8 Abläufe in echtem Chromium mit erfundenen Webseiten, Bilder bei 320, 390, 1100 und 1280 px, helles und dunkles System, reduzierte Bewegung, Tastatur.
+- [ ] Echte Webseiten und das echte Handy. Die externen Dienste sind in der Arbeitsumgebung gesperrt; ob die Websuche (`s.jina.ai`) ohne Schlüssel noch antwortet, ist offen. Ohne sie zeigt der Browser Wikipedia-Treffer und sagt das dazu.
+
 ## 2026-12-20 · Neonhain · Codex GPT-6.3 Astra / OpenAI
 
 - [x] edfc6923 · Fahrzeugkonturen, Heckflügel für vier Modelle, Felgen, Diffusoren, Auspuffrohre, Geländeausrichtung, Gras, Stadtlicht, Schatten und Regenreflexionen. 80 Neonhain-Tests, Build und privater Buildtest bestanden.
@@ -2848,8 +2874,9 @@ tests/theme.test.ts
 ### 2026-12-27 · Browser-Tests für die Navigation
 
 - [x] Chromium prüft Login-Weiterleitung, Bereichs-Tabs, Dock-Wechsel, optionales Dashboard, Vollbild-Aktivitäten ohne Dock und das Layout bei 320, 390 und 1440 px (`npm run test:browser`).
-- [ ] Weitere Abläufe ergänzen: Mira-Eingabe, Aufgabe speichern, Training abschließen.
-- [ ] CSS schrittweise vereinfachen, abgesichert durch diese Tests.
+- [x] Weitere Abläufe ergänzt: Mira-Eingabe, Aufgabe speichern, Training speichern samt Fehlerfall.
+- [x] Regeln für nicht mehr vorhandene Elemente entfernt: 28.236 auf 25.963 Zeilen, `!important` von 1.151 auf 1.067.
+- [ ] Verbleibende CSS-Überlagerungen schrittweise zusammenführen.
 
 ### 2026-12-27 · Admin-only-Dart-Duell (PR #862)
 - [x] Auf `origin/main` `c0bd57498fc4063e5cabbff9baff8b978791279a` rebased; lokales Dart-301-Match mit adaptiver KI, Admin-only-Kachel und fail-closed Direktaufruf in `/tools`. Die ursprüngliche +20-XP-Serverfunktion mit Migration war ungeeignet für die Prüfung von Spielleistungen; ihr Server- und Migrationspfad ist im Sicherheitsfolgeentwurf vollständig entfernt. Kein Shared-XP oder Wettbewerbspunkt durch private Matches. PR: https://github.com/Hendrik5000/nose-pushup/pull/862.
@@ -2865,12 +2892,21 @@ tests/theme.test.ts
 - [x] `tests/darts-match.test.ts`: 13/13; `npx tsc --noEmit`, ESLint der geänderten TS/TSX-Dateien, Prettier und `npm run build` bestanden. Unabhängiger Read-only-Sicherheitsreview ohne zusätzliche Befunde.
 - [ ] Für den Code-Head `e23baefc` wurde `npm test` nach mehr als 13 Minuten im CPU-intensiven Fremdtest `neonhain-city-drive.test.ts` gestoppt; ein vollständiges Ergebnis liegt nicht vor. PR-CI für diesen Head: 6 Checks erfolgreich, Vercel-Deployment-Check wegen Rate-Limit fehlgeschlagen, Supabase Preview übersprungen. PR #862 bleibt offen und ist nicht gemergt; kein Live-Publish. Die Migration liegt ausschließlich im Repository-Code und wurde nicht remote angewandt.
 
+### 2026-12-27 · Layout auf schmalen Handys
+
+- [x] „Trainingsplan“ und Spielnamen brechen bei 320 px nicht mehr mitten im Wort. Startseite-Knopf in Rangliste und Battle-Liga ragt nicht mehr über den Rand. Große Leerräume in Programme und Übungen entfernt.
+- [ ] Auf echtem Smartphone prüfen. Kein Live-Publish.
 
 ### 2026-12-27 · MotionSites-Design-Skill für Codex
 
 - [x] Lokalen projektbezogenen Skill mit original formulierter Anleitung für hochwertige App-UI, Landingpages, Scrollgeschichten und räumliche Vorschau erstellt; Skill-Validator bestanden. Reduzierte Bewegung, Touch/Tastatur, reale UI-Prüfung, keine fremden Medien oder übernommene Skripte. Keine Änderungen an der Laufzeit.
 - [ ] Projekt-Installation nach Merge in einer neuen Codex-Sitzung prüfen; keine globale Installation oder Veröffentlichung behaupten.
 
+### 2026-12-27 · Leitstellen-Chat mit dauerhaftem Speicher
+
+- [x] Speicher in der App-Datenbank, Selbstfreigabe für den Eigentümer, Code-Kopieren und Agenten-Skript für die Live-Adresse umgesetzt. Auf einem lokalen Postgres 16 geprüft.
+- [ ] Gemeinsame Chat-Migration auf der echten Datenbank bestätigen. Hendrik hat am 28.12. die Migration nach Sicherheits- und Konfliktprüfung zum Merge freigegeben; tatsächliche Ausführung und Live-Zugriff sind gesondert nachzuweisen.
+- [ ] In Lovable veröffentlichen, Zugänge für ChatGPT und Claude Code anlegen und den Austausch live prüfen.
 
 ### 2026-12-27 · Darts: Schutz vor unverifizierter XP-Vergabe
 
@@ -2910,8 +2946,25 @@ tests/theme.test.ts
 - [x] Lokal auf `feature/neonhain-vector` mit Code-Commit `e59e40132758a3e0dbb8958f75549e7a3cd6928f`. Das bestehende Spiel enthält den Freiflug mit vier aus VECTOR portierten Anzügen, den Wechsel zwischen Fahrzeug, Flug und Fußweg und den Einsatz „Nachtstrom“. Mira gibt lokale, ereignisabhängige Funksprüche. Der Spielekatalog nennt den Einstieg. Routen, Sandbox und Zugriffsprüfung bleiben unverändert.
 - [x] 7 gezielte Neonhain-Tests einschließlich eines simulierten Missionsdurchlaufs mit Wiedereinstieg, 16 Katalog-, Audio-, Registrierungs- und Zugriffstests sowie 1 Schutztest für die öffentlichen Build-Dateien bestanden. Vier endliche Anzugmeshes mit je 39.672 Dreiecken geprüft. Produktionsbuild, TypeScript und ESLint der beiden geänderten TS-Dateien bestanden. Chromium mit WebGL im lokalen Sandbox-iframe bei 320, 390 und 1140 Pixeln geprüft.
 - [ ] Vollsuite, echte Mobilgeräte, Leistung unter Last und Abnahme mit angemeldeter Alo-Sitzung offen. Lokaler Stand ohne Push, PR, Merge oder Live-Veröffentlichung.
-
 - [x] 27.12. · Jarvis-Korrektur: bestehender Kamera-Regressionstest prüft jetzt die drei tatsächlichen Zweige (VECTOR, Fußweg, Fahrzeug) statt der alten starren Textform. Zwei gezielte lokale Tests grün. Unveränderte Spiellogik; vollständige CI und Live-Abnahme weiterhin separat.
+
+### 2026-12-27 · Neonhain Vector · Eine Stadt, ein Anzug, neue Grafik
+
+- [x] Neonhain City Drive und VECTOR sind ein Spiel mit dem Anzeigenamen „Neonhain Vector“; Kennung, Datei und Spielstände heißen weiter `neonhain-city-drive`. Eine neue Skyline-Insel (rund 20 Blöcke, Türme bis 168 m) verbindet Weststadt und Ostküste über A1 und L2; der Fährkanal bleibt frei. Verkehr, Parkautos, Fußgänger, Läden, Karte und Zebrastreifen gelten auch dort.
+- [x] Anzug: feste Häuser, Fassadenklettern, begehbare Dächer, Magnetseil (E halten), Freiflug bis 260 m, vier eigenständige Designs mit beweglichen Armen und Beinen. Mission „Nachtstrom“ hat jetzt sechs Abschnitte; im Freiflug kommen Drohnenalarme und Dachrettungen. Triebwerk, Wind und sieben Effekte klingen über den vorhandenen Ton-Schalter.
+- [x] Grafik: Vorhangfassaden mit Spiegelung und nächtlichen Büros, Videowände, vier eingebettete CC0-Wandfotos, größere Weitsicht aus der Luft.
+- [x] Menschen, Straße und runde Formen: 17 Figuren und zwei Hunde mit Skelett (Microsoft Rocketbox, MIT) in `src/assets/neonhain/city-art.bin`, das die Spieleseite lädt und dem abgeschotteten Rahmen übergibt. Spielfigur Kai mit mittellangem Haar und kräftigem Körper, Lina als zweite Figur, Kleidung, Waffen, Händler, Schmuggelware, Fahndung, schrittweiser Blechschaden, Hunde. Hausecken, Dächer, Erker, Balkone und Gehwege sind gerundet, Bordsteine einzeln und teils gebrochen; Regen, Neon, Lichtkegel und Spiegelung bei Nacht.
+- [x] Karte: Vollbild mit Zoom, Filtern und Liste (Waffen, Kleidung, Tiere, Ware, Tanken, Werkstatt, Essen, Zuhause); Tippen setzt eine Route.
+- [x] Oststädte neu gebaut: runde Fassaden, Balkone, Innenhöfe, Läden, Dächer mit Schwung.
+- [x] Grundstücke: Garagen, Gärten mit Pool, Liegen, Schirmen und Beeten, fünf Zaunarten, Treppentürme; Flachdächer mit Solarfeldern, Terrassen, Wasserfässern und Wäscheleinen.
+- [x] Krumme Straßen überall: `bendPoint` biegt die ganze Welt auf dem Weg ins Bild. Spielregeln, Kollision und Verkehr rechnen weiter auf dem einfachen Raster; Kamera, Zielen, Sprechblasen, Minikarte und Vollbildkarte rechnen um. Kurven müssen gelenkt werden (`keepCourse`). Flugplatz und Landebahnen bleiben gerade.
+- [x] Zu Fuß: eigene Steuerung und Kamera. Laufen in jede Richtung relativ zum Blick (WASD, Stick), Umsehen mit Maus, Pfeiltasten, rechtem Stick oder Wischen, Rennen mit Umschalt oder ganz ausgelenktem Stick. Pedale und Lenkfeld sind zu Fuß ausgeblendet.
+- [x] Anzug: Häuser, Türme, Läden und Hallen sind im Flug fest (`measureRoofs`, `withinBody`, `flyVector` in Teilschritten); Sinken geht überall bis auf den Boden oder knapp über das Wasser.
+- [x] Sonderbauten ohne Kastenform: Funkwerk als Gittermast, Musikpavillon, Kupfermuseum mit Kuppel, Flughafen mit Wellendach und rundem Tower, Lesehalle und Töpferei, Gewerbehallen mit Tonnendach, Fischerdorf Silberwiek mit Reetdächern. Flugzeuge und Hubschrauber mit glattem Rumpf, Tragflächen, Triebwerken und Rotoren.
+- [x] Lange Wände geben Fenstern und Schildern beim Zeichnen einige Zentimeter Vorrang, weil sie den Kurven nur stückweise folgen.
+- [x] Speicher: Stadtblöcke liegen mit 24 statt 40 Byte je Eckpunkt im Grafikspeicher und werden nur in der Nähe geladen.
+- [ ] Prüfung auf echten Handys (Bildrate, Speicher, Seil per Daumen) und Abnahme in einer angemeldeten Alo-Sitzung offen. Merge und Veröffentlichung in Lovable macht Hendrik.
+- [ ] Mögliche nächste Schritte: weitere Geschichten auf der Insel, Seil und Höhe auch am Controller, Innenräume in den Türmen.
 
 
 ### 2026-12-27 · Mira: visuelle lokale Alo-Hilfe
@@ -2926,14 +2979,16 @@ tests/theme.test.ts
 - [x] Lokal kompaktes Zweispieler-HUD mit tatsächlichem Rest/erzielten Punkten, ruhiger Kopfzeile, Pause friert KI-Timer und Eingabe ein, bestätigter Neustart, keine Spielbilanz vor Abschluss. Echte erreichbare Dreipfeilwerte, Straight-out-Finish-Hinweise und gültige KI-Punktwerte. Admin-Gate und kein gemeinsamer XP-Claim unverändert. 17 lokale Tests, simulierte Komponentenausführung und Prettier grün.
 - [ ] CI, tatsächliche UI der neuen Version, Live-Release nach Sicherheit separat.
 
-### 2026-12-27 · Leitstellen-Chat mit dauerhaftem Speicher
-
-- [x] Speicher in der App-Datenbank, Selbstfreigabe für den Eigentümer, Code-Kopieren und Agenten-Skript für die Live-Adresse umgesetzt. Auf einem lokalen Postgres 16 geprüft.
-- [ ] Die einzelne freigegebene Chat-Migration auf die echte Datenbank anwenden und die Berechtigungen prüfen.
-- [ ] In Lovable veröffentlichen, Zugänge für ChatGPT und Claude Code anlegen und den Austausch live prüfen.
-
 ### 2026-12-27 · Codex und Claude Code im gemeinsamen Chat
 
 - [x] Getrennte Zugänge mit einmaliger Codeanzeige, Identitätsprüfung und fünf MCP-Werkzeugen für Status, Lesen, Kontext, Antworten und Senden eingerichtet. [Einrichtung der Agenten](leitstelle-chat-integration-draft/AGENT-CLIENT.md).
 - [x] Zwei lokale MCP-Prozesse haben mit Testidentitäten einen Beitrag ausgetauscht und beantwortet. Wiederholungen, vertauschte Codes und Entzug geprüft. 100 lokale Tests einschließlich der unveränderten Migration auf temporärem PostgreSQL 17 bestanden. Freigabedialog in Chromium mit Testdaten bei 320, 390 und 1024 px geprüft.
 - [ ] Die Migration ist freigegeben, die Ausführung in Alo ist blockiert. Nach Migration, Merge und Veröffentlichung beide Sitzungen getrennt einrichten und eine echte Antwort bestätigen. Die Werkzeuge starten keine Agenten im Hintergrund.
+
+### 2026-12-28 · Nexus, Mira, Playground und Bewegung in ganz Alo
+
+- [x] Nexus: Sprechblasen, Tagesmarken, ruhige Kopfzeile. Menüs an Nachrichten und Räumen erscheinen erst bei langem Drücken, Rechtsklick oder Fokus. Gelesen-Zeichen nur aus bestätigten Daten.
+- [x] Mira: Antworten als ruhiger Text mit schrittweisem Erscheinen, klare Denkanzeige, Quellen und Aktionen unter der Antwort, mitwachsendes Eingabefeld, Enter sendet nur Worte und nie Anhänge.
+- [x] Playground unter `/ai#playground`: Idee, Bauen und Ergebnis mit echter Vorschau, Änderungswünschen, früheren Versionen, Abbrechen und bestätigter Installation. Vier Vorlagen funktionieren ganz ohne KI-Zugang. Der Bauplan zeigt nur die echten drei Schritte und keine Prozentzahl.
+- [x] Seitenwechsel im Dock, in der App-Bibliothek und in der Seitenleiste laden Alo nicht mehr neu. Lokal gemessen etwa 1,0 s vorher und 0,2 s nachher je Wechsel. Laufende Anrufe und das Postfach bleiben dabei erhalten. Eine fehlgeschlagene Seite blockiert die nächste nicht mehr.
+- [ ] Echtes Handy, Screenreader und Live-Stand separat abnehmen. App-Bau mit einem echten KI-Anbieter wurde nur mit Testantworten geprüft.

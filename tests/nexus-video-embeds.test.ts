@@ -92,7 +92,7 @@ test("player origins are fixed and playback never starts on its own", () => {
 
 test("extra providers mount only after click; original links and message actions remain", () => {
   const component = readFileSync("src/components/chat/MessageLinkEmbeds.tsx", "utf8");
-  const shell = readFileSync("src/components/chat/LocalChatShell.tsx", "utf8");
+  const row = readFileSync("src/components/chat/NexusMessageRow.tsx", "utf8");
   assert.match(component, /useState\(false\)/);
   assert.match(component, /enabled && !failed \? \(/);
   assert.match(component, /Externen Player laden/);
@@ -100,8 +100,9 @@ test("extra providers mount only after click; original links and message actions
   assert.match(component, /strict-origin-when-cross-origin/);
   assert.match(component, /href=\{link.url\}/);
   assert.doesNotMatch(component, /dangerouslySetInnerHTML/);
-  assert.match(shell, /onlyNexusEmbedLinks\(m.content\)/);
-  assert.match(shell, /!embedsOnly \|\| m.reply_to_id \|\| m.attachment_url/);
+  assert.match(row, /onlyNexusEmbedLinks\(message.content\)/);
+  assert.match(row, /!embedsOnly \|\| !!message.reply_to_id \|\| !!message.attachment_url/);
+  assert.match(row, /aria-label="Weitere Nachrichtenaktionen"/);
 });
 
 test("recognizes time-specific YouTube links without leaking tracking parameters", () => {

@@ -26,13 +26,8 @@ test("Nexus tokens are route-scoped and preserve light and explicit contrast mod
 
 test("all Nexus navigation and conversation surfaces use the same palette", () => {
   for (const selector of [
-    ".community-list-scroll",
+    ".app-chat-shell.alo-tablet-nexus > aside",
     ".community-conversation",
-    ".sport-chat-topbar",
-    ".alo-nexus-status",
-    ".sport-chat-message-list",
-    ".alo-chat-quick-options",
-    ".community-conversation-actions",
     '.alo-page-sidebar-nav[data-app="nexus"]',
     ".alo-shell-dock",
   ]) {
@@ -40,9 +35,14 @@ test("all Nexus navigation and conversation surfaces use the same palette", () =
   }
   assert.match(theme, /background: var\(--studio-paper\) !important/);
   assert.match(theme, /background-image: none !important/);
-  assert.match(theme, /button\[type="submit"\] \{\s*background: var\(--studio-ink\) !important/);
-  assert.match(
-    theme,
-    /\.alo-nexus-message\.items-end \.sport-chat-bubble \{\s*background: var\(--accent\) !important/,
-  );
+  // The chat itself names no colours of its own: paper, text and own bubbles follow the theme.
+  const nexus = readFileSync("src/components/chat/nexus-chat.css", "utf8");
+  const tokens = nexus.slice(0, nexus.indexOf("\n}\n"));
+  assert.match(tokens, /--nx-paper: var\(--background\);/);
+  assert.match(tokens, /--nx-ink: var\(--foreground\);/);
+  for (const token of ["--nx-raised", "--nx-accent", "--nx-own"])
+    assert.match(
+      tokens,
+      new RegExp(`${token}: light-dark\\([\\s\\S]*?var\\(--(?:primary|foreground)\\)`),
+    );
 });

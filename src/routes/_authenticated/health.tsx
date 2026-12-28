@@ -34,6 +34,8 @@ import { PersonalExtrasPanel } from "@/components/health/PersonalExtrasPanel";
 import { GymVisitCalendar } from "@/components/GymVisitCalendar";
 import { SmartRestTimer } from "@/components/SmartRestTimer";
 import { HealthToolbox } from "@/components/HealthToolbox";
+import { liveStreak, STREAK_COLUMNS } from "@/lib/training-streak";
+import { formatDecimal } from "@/lib/format-number";
 
 export const Route = createFileRoute("/_authenticated/health")({
   head: () => ({
@@ -128,14 +130,15 @@ function HealthOverviewCards({
     {
       section: "health-sleep",
       label: "Schlaf",
-      value: avgSleep !== null ? `${(avgSleep / 60).toFixed(1).replace(".", ",")} h` : "—",
+      value: avgSleep !== null ? `${formatDecimal(avgSleep / 60)} h` : "—",
       detail: "Ø Schlaf · letzte 7 Tage",
     },
     {
       section: "health-fitness",
       label: "Fitness",
       value: streak > 0 ? String(streak) : "—",
-      detail: streak > 0 ? "Tage Serie in Folge" : "Noch keine Serie erfasst",
+      detail:
+        streak > 0 ? (streak === 1 ? "Tag Serie" : "Tage Serie in Folge") : "Gerade keine Serie",
     },
     {
       section: "health-sources",
@@ -272,13 +275,11 @@ function HealthPage() {
       try {
         const { data: p, error } = await supabase
           .from("profiles")
-          .select("current_streak")
+          .select(STREAK_COLUMNS)
           .eq("id", userId)
           .maybeSingle();
         if (error) throw error;
-        if (active && p) {
-          setStreak((p as { current_streak: number | null }).current_streak ?? 0);
-        }
+        if (active) setStreak(liveStreak(p).days);
       } catch {
         // Streak is optional; the health page remains usable without it.
       }
@@ -590,14 +591,16 @@ function HealthPage() {
                       label: "Schlaf",
                       value:
                         measuredHealthValue(todayEntry?.sleep_min) !== null
-                          ? `${(todayEntry!.sleep_min / 60).toFixed(1)} h`
+                          ? `${formatDecimal(todayEntry!.sleep_min / 60)} h`
                           : undefined,
                     },
                   ].map(({ label, value }) => (
                     <div key={label}>
                       <dt>{label}</dt>
-                      <dd>{value ?? "—"}</dd>
-                      {!value && <small>Nicht erfasst</small>}
+                      <dd>
+                        <span aria-hidden={!value}>{value ?? "—"}</span>
+                        {!value && <small>Nicht erfasst</small>}
+                      </dd>
                     </div>
                   ))}
                 </dl>
@@ -634,9 +637,13 @@ function HealthPage() {
                           )}
                         </span>
                         <span className="tabular-nums text-muted-foreground">
-                          {e.steps > 0 ? e.steps.toLocaleString("de-DE") : "—"} ·{" "}
-                          {e.active_kcal > 0 ? `${e.active_kcal} kcal` : "—"} ·{" "}
-                          {e.sleep_min > 0 ? `${(e.sleep_min / 60).toFixed(1)} h` : "—"}
+                          {[
+                            e.steps > 0 && `${e.steps.toLocaleString("de-DE")} Schritte`,
+                            e.active_kcal > 0 && `${e.active_kcal} kcal`,
+                            e.sleep_min > 0 && `${formatDecimal(e.sleep_min / 60)} h Schlaf`,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ") || "Nur Gewicht erfasst"}
                         </span>
                       </li>
                     ))}
@@ -669,7 +676,7 @@ function HealthPage() {
                   <Card
                     label="Ø Schlaf (7T)"
                     value={
-                      avgSleep.average === null ? "—" : `${(avgSleep.average / 60).toFixed(1)} h`
+                      avgSleep.average === null ? "—" : `${formatDecimal(avgSleep.average / 60)} h`
                     }
                   />
                   <Card
@@ -917,7 +924,7 @@ function HealthPage() {
                         label: "Schlaf",
                         value:
                           measuredHealthValue(todayEntry?.sleep_min) !== null
-                            ? `${(todayEntry!.sleep_min / 60).toFixed(1)} h`
+                            ? `${formatDecimal(todayEntry!.sleep_min / 60)} h`
                             : undefined,
                       },
                     ].map(({ label, value }) => (
@@ -992,7 +999,7 @@ function HealthPage() {
                         {e.active_kcal > 0 ? `${e.active_kcal} kcal` : "kcal nicht erfasst"}
                         <br />
                         {e.sleep_min > 0
-                          ? `${(e.sleep_min / 60).toFixed(1)} h Schlaf`
+                          ? `${formatDecimal(e.sleep_min / 60)} h Schlaf`
                           : "Schlaf nicht erfasst"}
                       </div>
                     </li>
@@ -1086,7 +1093,7 @@ function HealthPage() {
                   <p className="health-sleep-detail">
                     {measuredSleep == null
                       ? "Noch keine Schlafdaten erfasst"
-                      : `Ø ${measuredSleep.toFixed(1)} h · ${sleepEntries.length} ${sleepEntries.length === 1 ? "Nacht" : "Nächte"} erfasst`}
+                      : `Ø ${formatDecimal(measuredSleep)} h · ${sleepEntries.length} ${sleepEntries.length === 1 ? "Nacht" : "Nächte"} erfasst`}
                   </p>
                   {measuredSleep == null && (
                     <a
@@ -1103,7 +1110,7 @@ function HealthPage() {
                 </div>
                 {measuredSleep != null && (
                   <strong>
-                    {measuredSleep.toFixed(1)}
+                    {formatDecimal(measuredSleep)}
                     <span> h</span>
                   </strong>
                 )}

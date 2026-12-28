@@ -63,7 +63,8 @@ if(!Object.prototype.hasOwnProperty.call(themes,id))id=${literal(DEFAULT_THEME)}
 if(mode!=="light"&&mode!=="dark")mode="system";
 root.dataset.theme=id;root.dataset.themeMode=mode;root.dataset.designStyle=styles.indexOf(style)<0?${literal(DEFAULT_DESIGN_STYLE)}:style;
 var accent=themes[id];if(/^#[0-9a-f]{6}$/i.test(own||"")){var n=parseInt(own.slice(1),16);
-accent={"--primary":own,"--ring":own,"--glow-1":"color-mix(in srgb, "+own+" 24%, transparent)","--primary-foreground":((n>>16)*299+(n>>8&255)*587+(n&255)*114)/1000>150?"#102033":"#ffffff"}}
+var l=[n>>16,n>>8&255,n&255].map(function(v){v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)});l=.2126*l[0]+.7152*l[1]+.0722*l[2];
+accent={"--primary":own,"--ring":own,"--glow-1":"color-mix(in srgb, "+own+" 24%, transparent)","--primary-foreground":1.05/(l+.05)>=4.5?"#ffffff":(l+.05)/.0643>=4.5?"#102033":"#000000"}}
 for(var k in accent)root.style.setProperty(k,accent[k]);
 var session=false;try{for(var i=0;i<localStorage.length;i++)if(/^sb-.+-auth-token(\\.0)?$/.test(localStorage.key(i)))session=true}catch(e){}
 root.dataset.aloStart=session?"app":"login";var files=session?page:login,add=function(rel,as,href){var l=d.createElement("link");l.rel=rel;if(as){l.as=as;l.crossOrigin=""}l.href=href;d.head.appendChild(l)};

@@ -1,15 +1,3 @@
-html body .alo-marketplace-row {
-  scroll-snap-type: x proximity;
-  padding-block: 0.7rem;
-  scrollbar-width: thin;
-}
-html body .alo-marketplace-row .alo-marketplace-card {
-  background: var(--studio-panel);
-  box-shadow: var(--studio-lift);
-  padding: 12px;
-  scroll-snap-align: start;
-  border-radius: 22px;
-}
 html body .alo-marketplace-search:focus-within {
   box-shadow: 0 0 0 4px var(--studio-wash);
   border-color: var(--studio-accent);
@@ -117,7 +105,7 @@ html body .alo-site-directory-page header h1 {
 .studio-globe {
   width: 92px;
   margin: 12px auto 24px;
-  color: color-mix(in srgb, var(--studio-accent) 72%, var(--studio-ink));
+  color: var(--accent-text);
 }
 html body .studio-web form {
   border-radius: 99px;

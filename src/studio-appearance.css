@@ -371,7 +371,7 @@ html[data-design-style]
 }
 
 main[data-preferences] .settings-flow > nav button {
-  color: color-mix(in srgb, var(--studio-ink) 72%, var(--menu-accent));
+  color: var(--menu-accent-text);
 }
 
 html:root [data-settings-sidebar-category][aria-current="page"] {

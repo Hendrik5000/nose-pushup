@@ -193,7 +193,7 @@ export function AiProviderSettings({
             >
               <div className="alo-provider-card-head">
                 <div>
-                  <h4>{title}</h4>
+                  <h4 aria-level={compactRoute ? 3 : undefined}>{title}</h4>
                   <p role="status">
                     {!scopeReady
                       ? "Kontozustand wird geladen"

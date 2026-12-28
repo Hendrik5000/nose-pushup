@@ -1,0 +1,71 @@
+/* Alo motion: what moves between pages. See src/lib/alo-page-transition.ts.
+   Everything here is off for people who asked for less motion. */
+.alo-dock-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: var(--alo-glider-width, 0);
+  height: var(--alo-glider-height, 0);
+  border-radius: 999px;
+  background: var(--alo-shell-active);
+  transform: translate3d(var(--alo-glider-x, 0), var(--alo-glider-y, 0), 0);
+  pointer-events: none;
+}
+/* The marker takes over the background of the current destination once it is measured. */
+.alo-shell-dock[data-glider="true"] :is(a, button)[aria-current] {
+  background: transparent;
+  color: var(--alo-shell-ink);
+}
+.alo-shell-dock > :not(.alo-dock-glider) {
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & .alo-shell-dock[data-glider="true"] > .alo-dock-glider {
+      transition:
+        transform 380ms cubic-bezier(0.3, 1.25, 0.5, 1),
+        width 380ms cubic-bezier(0.3, 1.25, 0.5, 1);
+    }
+    & .alo-shell-dock > :is(div, a) :is(svg, img),
+    & .alo-shell-dock > a > svg {
+      transition: transform 260ms cubic-bezier(0.3, 1.5, 0.5, 1);
+    }
+    & .alo-shell-dock :is(a, button):active > :is(svg, img) {
+      transform: scale(0.82);
+      transition-duration: 90ms;
+    }
+
+    /* The dock keeps its place while the page behind it changes. */
+    &:active-view-transition-type(alo-page) .alo-shell-dock {
+      view-transition-name: alo-dock;
+    }
+    &::view-transition-old(root) {
+      animation: alo-page-out 120ms ease-out both;
+    }
+    &::view-transition-new(root) {
+      animation: alo-page-in 200ms ease-out both;
+    }
+    &::view-transition-group(alo-dock) {
+      animation: none;
+    }
+    &::view-transition-old(alo-dock):not(:only-child) {
+      display: none;
+    }
+    &::view-transition-new(alo-dock):not(:only-child) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes alo-page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes alo-page-in {
+  from {
+    opacity: 0;
+  }
+}

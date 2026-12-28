@@ -19,6 +19,7 @@ import { AloStartFrame } from "@/components/alo/AloStartFrame";
 import { applyNavigationVisibility, getNavigationVisible } from "@/lib/navigation-layout";
 import "@/alo-mobile.css";
 import "@/alo-header-layout.css";
+import { useDisplayedPathname } from "@/hooks/useDisplayedPage";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -57,7 +58,7 @@ function CurrentAuthenticatedLayout() {
   const { user } = Route.useRouteContext();
   useNotifications(user.id);
   const isGuest = user.is_anonymous === true;
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pathname = useDisplayedPathname();
   const lastUsageVisit = useRef<string | null>(null);
   useEffect(() => {
     lastUsageVisit.current = recordAccountAppVisit(lastUsageVisit.current, user.id, pathname);
@@ -69,7 +70,7 @@ function CurrentAuthenticatedLayout() {
   const useAloDock = hasAloDock(pathname, gameOpen);
   const content = (
     <div className="alo-module-surface">
-      <AloErrorBoundary section="Diese Seite">
+      <AloErrorBoundary key={pathname} section="Diese Seite">
         <Outlet />
       </AloErrorBoundary>
     </div>

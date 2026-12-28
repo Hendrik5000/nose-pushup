@@ -627,7 +627,9 @@ function MarketplaceQuizGameView({
             <span>
               Frage {currentQuestion + 1} von {game.questions.length}
             </span>
-            <span>{score} Punkte</span>
+            <span>
+              {score} {score === 1 ? "Punkt" : "Punkte"}
+            </span>
           </div>
           <div
             role="progressbar"

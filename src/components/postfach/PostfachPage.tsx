@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Bell, CheckCircle2, Copy, PhoneMissed, Search, Swords, UserPlus, X } from "lucide-react";
+import {
+  Bell,
+  CheckCircle2,
+  Copy,
+  PhoneMissed,
+  Search,
+  Swords,
+  Trash2,
+  UserPlus,
+  X,
+} from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { AloHomeLink } from "@/components/AloHomeLink";
@@ -511,7 +521,7 @@ export function PostfachPage() {
           <Link
             to="/settings/$category"
             params={{ category: "notifications" }}
-            className="mt-2 inline-block text-xs text-muted-foreground underline hover:text-foreground"
+            className="mt-2 inline-block max-w-full text-xs text-muted-foreground underline wrap-anywhere hover:text-foreground"
           >
             Benachrichtigungseinstellungen öffnen
           </Link>
@@ -771,30 +781,35 @@ export function PostfachPage() {
                       {(item.kind === "friend_accepted" || item.kind === "missed_call") &&
                         item.fromUserId && (
                           <SmallButton disabled={chatBusy} onClick={() => void chat(item)}>
-                            Nachricht schreiben
+                            Schreiben
                           </SmallButton>
                         )}
-                      <button
-                        type="button"
-                        aria-label="Meldung kopieren"
-                        title="Meldung kopieren"
-                        disabled={copyBusy}
-                        onClick={() => void copyItem(item)}
-                        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-                      >
-                        <Copy size={17} aria-hidden="true" />
-                      </button>
-                      <SmallButton
-                        danger
-                        disabled={
-                          postfach.mutationPending ||
-                          postfach.syncStatus?.checking ||
-                          postfach.syncStatus?.failed
-                        }
-                        onClick={() => void postfach.remove([item.id])}
-                      >
-                        Löschen
-                      </SmallButton>
+                      <span className="ml-auto flex">
+                        <button
+                          type="button"
+                          aria-label="Meldung kopieren"
+                          title="Meldung kopieren"
+                          disabled={copyBusy}
+                          onClick={() => void copyItem(item)}
+                          className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                        >
+                          <Copy size={17} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Meldung löschen"
+                          title="Meldung löschen"
+                          disabled={
+                            postfach.mutationPending ||
+                            postfach.syncStatus?.checking ||
+                            postfach.syncStatus?.failed
+                          }
+                          onClick={() => void postfach.remove([item.id])}
+                          className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                        >
+                          <Trash2 size={17} aria-hidden="true" />
+                        </button>
+                      </span>
                     </div>
                   </ItemCard>
                 ))}
@@ -960,23 +975,17 @@ function SmallButton({
   children,
   onClick,
   disabled,
-  danger,
 }: {
   children: React.ReactNode;
   onClick: () => void;
   disabled?: boolean;
-  danger?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`min-h-11 rounded-full border px-3 py-2 text-[10px] uppercase tracking-[0.2em] disabled:opacity-50 ${
-        danger
-          ? "border-border text-muted-foreground hover:text-destructive"
-          : "border-primary/40 text-primary hover:bg-primary/10"
-      }`}
+      className="min-h-11 rounded-full border border-primary/40 px-4 text-xs font-semibold text-primary hover:bg-primary/10 disabled:opacity-50"
     >
       {children}
     </button>

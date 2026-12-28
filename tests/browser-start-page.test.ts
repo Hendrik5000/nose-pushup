@@ -12,7 +12,7 @@ import {
 } from "../src/lib/browser-extras";
 
 const browser = () => readFileSync("src/components/browser/AloBrowser.tsx", "utf8");
-const extras = () => readFileSync("src/lib/browser-extras.ts", "utf8");
+const library = () => readFileSync("src/components/browser/BrowserLibrary.tsx", "utf8");
 
 describe("browser-start-page", () => {
   it("setBrowserStartUrl akzeptiert nur echte http(s)-URLs und löscht bei leerem String", () => {
@@ -55,13 +55,13 @@ describe("browser-start-page", () => {
     assert.match(src, /void openUrl\("1", configuredStart, false\);/);
   });
 
-  it("Extras-Panel bietet Startseiten-Eingabe mit ehrlicher Rückmeldung", () => {
-    const src = browser();
+  it("Die Bibliothek bietet Startseiten-Eingabe mit ehrlicher Rückmeldung", () => {
+    const src = library();
     assert.match(src, /const saveStartUrl = \(\) => \{/);
-    assert.match(src, /setBrowserStartUrl\(browserExtras, startUrlDraft\)/);
+    assert.match(src, /setBrowserStartUrl\(store, startUrlDraft\)/);
     assert.match(src, /id="alo-browser-start-url"/);
-    assert.match(src, /aria-label="Startseite des Browsers"/);
-    assert.match(src, /Keine Startseite gesetzt - die Alo-Startseite bleibt aktiv\./);
+    assert.match(src, /htmlFor="alo-browser-start-url"/);
+    assert.match(src, /Leer lassen, dann zeigt Alo die eigene Startseite\./);
     assert.match(src, /Startseite gespeichert\./);
   });
 });

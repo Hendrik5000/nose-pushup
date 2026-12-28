@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Activity,
   ChevronLeft,
@@ -60,6 +60,9 @@ import { AloArtwork } from "./AloArtwork";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
 import "@/alo-mobile-shell.css";
 import "@/alo-dock-folders.css";
+import "@/alo-motion.css";
+import { useAloAppLink } from "@/hooks/useAloAppLink";
+import { AloDockGlider } from "./AloDockGlider";
 import "@/alo-library-polish.css";
 
 type App = {
@@ -109,7 +112,7 @@ const apps: readonly App[] = [
     label: "Neonhain",
     href: "/games?game=neonhain-city-drive",
     Icon: Gamepad2,
-    description: "Neonhain City Drive",
+    description: "Neonhain Vector",
   },
   { id: "training", label: "Training", href: "/training", Icon: Dumbbell },
   { id: "exercises", label: "Übungen", href: "/exercises", Icon: Activity },
@@ -170,7 +173,11 @@ export function AloMobileShell({
     const migrated = migrateAloDockDefaults(storage, allowed);
     if (migrated) setLayout(migrated);
   }, [storage]);
-  const activePin = library ? null : activeAloDockPin(pathname, apps, pins, folders);
+  const openApp = useAloAppLink();
+  /** Where a tap is leading: the marker moves at once, while the page is still loading. */
+  const target = useRouterState({ select: (state) => state.location.pathname });
+  const headingToLibrary = target === "/areas";
+  const activePin = headingToLibrary ? null : activeAloDockPin(target, apps, pins, folders);
   const [openFolderId, setOpenFolderId] = useState<string | null>(null);
   const folderDialog = useRef<HTMLDialogElement>(null);
   const openFolder = folders.find((folder) => folder.id === openFolderId);
@@ -386,7 +393,7 @@ export function AloMobileShell({
       className="alo-dock-library"
       aria-label="App-Bibliothek"
       title="Apps"
-      aria-current={library ? "page" : undefined}
+      aria-current={headingToLibrary ? "page" : undefined}
     >
       <Grid2X2 aria-hidden="true" />
     </Link>
@@ -430,6 +437,7 @@ export function AloMobileShell({
               {showAdmin && (
                 <a
                   href="/admin"
+                  onClick={openApp}
                   className="mb-2 flex min-h-14 items-center gap-3 rounded-2xl bg-card px-4 py-2 text-foreground"
                 >
                   <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -443,6 +451,7 @@ export function AloMobileShell({
               {showLeitstelle && (
                 <a
                   href="/admin#admin-leitstelle-title"
+                  onClick={openApp}
                   className="mb-3 flex min-h-14 items-center gap-3 rounded-2xl bg-card px-4 py-2 text-foreground"
                 >
                   <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -491,6 +500,7 @@ export function AloMobileShell({
                         >
                           <a
                             href={app.href}
+                            onClick={openApp}
                             title={app.description}
                             {...externalAppAttributes(app)}
                           >
@@ -711,6 +721,7 @@ export function AloMobileShell({
         data-alo-dock-drop=""
         data-dragging={dragged ? true : undefined}
       >
+        <AloDockGlider current={headingToLibrary ? "library" : activePin} pins={pins} />
         {dragged && <span className="alo-shell-drop-label">{getLabel(dragged)} hier ablegen</span>}
         {pins.length === 0 && libraryLink}
         {pins.map((id, i) => {
@@ -723,6 +734,7 @@ export function AloMobileShell({
                 {app ? (
                   <a
                     href={app.href}
+                    onClick={openApp}
                     {...externalAppAttributes(app)}
                     aria-label={app.label}
                     title={app.label}
@@ -790,7 +802,10 @@ export function AloMobileShell({
                     <a
                       href={app.href}
                       {...externalAppAttributes(app)}
-                      onClick={() => folderDialog.current?.close()}
+                      onClick={(event) => {
+                        openApp(event);
+                        folderDialog.current?.close();
+                      }}
                     >
                       <DockAppIcon app={app} />
                       {app.label}

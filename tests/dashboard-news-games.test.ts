@@ -71,7 +71,7 @@ test("Die zentrale Spiele-Liste enthält genau die registrierten PrivateGameIds"
   const gamesRoute = read("src/routes/_authenticated/games.tsx");
   assert.match(gamesRoute, /validateSearch: parseGamesSearch/);
   assert.match(gamesRoute, /ALO_GAMES/);
-  // Neonhain City Drive ist Teil der zentralen Liste (direkt vom Widget startbar)
+  // Neonhain Vector ist Teil der zentralen Liste (direkt vom Widget startbar)
   assert.match(catalog, /neonhain-city-drive/);
 });
 

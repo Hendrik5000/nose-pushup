@@ -26,7 +26,7 @@ test("reference interiors keep contextual navigation and move global tools into 
 
 test("new-group action opens outside the mobile-hidden conversation", () => {
   const chat = read("components/chat/LocalChatShell.tsx");
-  const action = chat.indexOf('aria-label="Neuen Gruppenraum erstellen"');
+  const action = chat.indexOf('aria-label="Neuen Raum erstellen"');
   assert.ok(action > 0);
   assert.ok(chat.indexOf("setNewRoomOpen(true)", action) > action);
   const dialog = chat.indexOf("{newRoomOpen && (");

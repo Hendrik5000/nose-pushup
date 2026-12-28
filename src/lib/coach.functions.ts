@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { liveStreak, STREAK_COLUMNS } from "@/lib/training-streak";
 import {
   isAnonymousCoachIdentity,
   isVerifiedCoachAccount,
@@ -77,7 +78,7 @@ export const getCoachAdvice = createServerFn({ method: "POST" })
       await Promise.all([
         supabase
           .from("profiles")
-          .select("level, xp, current_streak, longest_streak, best_count, last_workout_date")
+          .select(`level, xp, longest_streak, best_count, ${STREAK_COLUMNS}`)
           .eq("id", userId)
           .maybeSingle(),
         supabase
@@ -98,7 +99,7 @@ export const getCoachAdvice = createServerFn({ method: "POST" })
     const totalReps14 = days.reduce((s, d) => s + d.total_reps, 0);
     const activeDays = days.filter((d) => d.total_reps > 0).length;
     const best = profile?.best_count ?? 0;
-    const streak = profile?.current_streak ?? 0;
+    const streak = liveStreak(profile).days;
 
     const key = process.env.LOVABLE_API_KEY;
     if (!key) {

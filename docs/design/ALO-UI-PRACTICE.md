@@ -34,6 +34,7 @@ Gilt für alle Menschen und Coding-Assistenten, die an Alo arbeiten. Diese Seite
 - `src/styles.css`: Tailwind 4, semantische Farb-/Radius-/Schriftvariablen und mehrere Paletten (z. B. mono und daylight); die gewählte Palette und lokale Overrides prüfen. Nicht alle existierenden Farben sind für alle Ansichten verbindlich.
 - `src/components/ui/button.tsx`: bestehender Button mit Radix Slot, `cn`, Varianten und Fokus-/Disabled-States; bei Touch-Kontext relevante Zielgröße prüfen.
 - `src/alo-system-chrome.css` und `src/alo-mobile.css`: vorhandene Safe-Area-/Viewport-/Overlay-Regeln. Bei Änderungen den tatsächlichen importierten Pfad und späte Overrides prüfen.
+- `src/components/browser/alo-browser.css`: der gesamte Alo-Browser einschließlich seiner unteren Leiste. Er bleibt in beiden Modi tiefschwarz; keine Browser-Regeln in die gemeinsamen Dateien schreiben.
 
 Die Eigentümer sind beim nächsten PR gegen den aktuellen Commit nachzuprüfen. Designwerte aus einer öffentlichen Referenz gehören nicht als globale Defaults in Alo.
 
@@ -54,6 +55,14 @@ Bei einer größeren Prüfung wähle eine konkrete Oberfläche, z. B. Nexus-Chat
 
 Statische Kandidaten sind nicht automatisch Fehler. Wiederhole die Quellenprüfung und verwerfe unsichere Behauptungen. Bei breiter UI-Arbeit höchstens drei priorisierte Befunde je Runde. Für eine reine Prüfung nur dokumentieren; bei ausdrücklich beauftragter Umsetzung das passende kleine Paket umsetzen. Behauptungen über Nutzererlebnis, Kontrast, visuelle Dichte oder tatsächliche Funktion anhand sichtbarer oder gemeldeter Evidenz prüfen, nicht aus Quelltext allein erraten.
 
+### Lesbarkeit und Tastatur
+
+- **Akzentfarbe als Text oder Symbol:** `var(--accent-text)`, `var(--menu-accent-text)` oder `var(--danger-text)`, nie `--primary`, `--studio-accent` oder `--destructive` direkt. Die Flächenfarbe ist für Schrift oft zu hell. Wer in einem Bereich die Akzentfarbe überschreibt, setzt dort auch `--accent-text`.
+- **Jede Seite** hat genau einen sichtbaren `main` und eine `h1`. Der Sprunglink findet den Inhalt darüber von selbst; keine eigene `id="alo-hauptinhalt"` vergeben.
+- **`aria-label`** beginnt mit dem sichtbaren Text. Zusätzliches gehört in `aria-describedby`.
+- **Kopfzeilen und Knopfreihen** dürfen umbrechen (`flex-wrap`), sonst schiebt große Schrift die Seite seitlich auf.
+- **Prüfen:** `npm run test:browser -- accessibility.spec.ts`. Eine neue Seite kommt dort in die Liste `pages`.
+
 ## 4. Gemeinsame Definition of Done
 
 Ein UI-PR enthält eine kurze Angabe **Bereich · verwendeter Skill/Designquelle · maßgeblicher vorhandener Komponentenowner · Änderung · Tests · verbleibende Grenzen**. Dokumentiere vor/nach wenn visuell sinnvoll, prüfe mobile 320/390 px und Desktop, beide relevanten Themes, Tastatur/Fokus, lange Texte und leere/fehlerhafte Zustände. Automatisierte Tests, reale Browser-Ansicht und echte Geräteabnahme bleiben getrennt. Nur erforderliche grüne Prüfungen und normaler Merge; Live-Publish separat nach Freigabe und tatsächlicher Verifikation.
@@ -63,3 +72,14 @@ Teammitglieder sollen bestätigte Designentscheidungen im bestehenden `DESIGN.md
 ## Quellen und Lernumfang
 
 Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Einträgen (ein Überblick, nicht alle 1027 Volltexte), insbesondere `ui-skills-root`, `baseline-ui`, der prominent gezeigte `improve-ui` und `create-design-md` vollständig bis zu den dargestellten Hauptanleitungen. Die oben formulierten Alo-Regeln sind eine eigene Zusammenfassung, keine fremden Ausführungsanweisungen oder zusätzliche Tool-Freigaben. Context.dev Taste und Linear-Referenz stammen aus dem dokumentierten eigenen Abruf; der Context-API-Key ist nicht vorhanden und die externe Screenshot-API nicht bestätigt.
+
+### Bewegung in Alo: wo sie wohnt
+
+| Bereich | Quelle | Regel |
+| --- | --- | --- |
+| „Weniger Bewegung?“ in TypeScript | `src/lib/alo-motion.ts` (`prefersReducedMotion`) | Systemeinstellung und Alo-Schalter zählen beide. Nicht selbst `matchMedia` abfragen. |
+| Seitenwechsel | `src/lib/alo-page-transition.ts`, `src/alo-motion.css` | Nur bei echtem Seitenwechsel. Neue Seiten brauchen nichts weiter. |
+| Links mit Adresse aus Daten | `src/hooks/useAloAppLink.ts` | `onClick={openApp}` an ein echtes `<a href>`; sonst lädt Alo komplett neu. |
+| Layout, das von der Seite abhängt | `src/hooks/useDisplayedPage.ts` | `useDisplayedPathname()` statt `location.pathname`, sonst verliert die alte Seite beim Laden der nächsten ihren Rahmen. |
+| Nexus | `src/components/chat/` | Menüs über langes Drücken, Rechtsklick oder Fokus. |
+| Mira-Antworten, Playground | `src/components/mira/mira-chat.css`, `mira-playground.css` | Alle Farben über die `--mi-*`-Werte am Anfang von `mira-chat.css`. |

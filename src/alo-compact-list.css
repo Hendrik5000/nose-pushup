@@ -206,3 +206,16 @@ html:root
   input[type="search"]::-webkit-search-cancel-button {
   display: none;
 }
+/* Beside extra row buttons, narrow phones need the width for the title. */
+@media (max-width: 380px) {
+  .alo-compact-list-row:not(:only-child) > .alo-compact-list-arrow {
+    display: none;
+  }
+  html:root body main.alo-compact-list .alo-compact-list-row:not(:only-child) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .alo-compact-list-row {
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+}

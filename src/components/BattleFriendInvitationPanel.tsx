@@ -285,7 +285,7 @@ export function BattleFriendInvitationPanel({
         {dashboard && dashboard.friends.length > 0 ? (
           <ul
             aria-labelledby="battle-friend-picker-title"
-            className="mt-2 grid gap-2 sm:grid-cols-2"
+            className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2"
           >
             {dashboard.friends.map((friend) => (
               <li key={friend.id}>
@@ -322,8 +322,11 @@ export function BattleFriendInvitationPanel({
       </p>
 
       <div className="mt-5 rounded-2xl border border-border bg-background/50 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h3 id="battle-invitation-inbox-title" className="text-sm font-semibold">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3
+            id="battle-invitation-inbox-title"
+            className="min-w-0 text-sm font-semibold wrap-anywhere"
+          >
             Battle-Einladungs-Postfach
           </h3>
           <span className="text-xs text-muted-foreground">

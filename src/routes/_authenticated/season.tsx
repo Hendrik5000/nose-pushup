@@ -216,8 +216,13 @@ function SeasonPage() {
                   {myScore ? `${LEAGUES[myLeagueIdx]?.label}-Liga` : "Dein Saisonstand"}
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  {myScore ? `${myPoints} Punkte · Platz ${myRank}` : "Noch keine Platzierung"} ·
-                  noch {daysLeft} Tage
+                  {myScore
+                    ? `${myPoints.toLocaleString("de-DE")} Punkte · Platz ${myRank}`
+                    : "Noch keine Platzierung"}{" "}
+                  ·{" "}
+                  <span className="whitespace-nowrap">
+                    noch {daysLeft} {daysLeft === 1 ? "Tag" : "Tage"}
+                  </span>
                 </div>
               </div>
               <div className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
@@ -246,7 +251,8 @@ function SeasonPage() {
                   />
                 </div>
                 <div className="mt-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                  Noch {Math.max(0, nextLeague.min - myPoints)} Punkte bis {nextLeague.label}
+                  Noch {Math.max(0, nextLeague.min - myPoints).toLocaleString("de-DE")} Punkte bis{" "}
+                  {nextLeague.label}
                 </div>
               </>
             )}
@@ -258,7 +264,7 @@ function SeasonPage() {
                   label="Saison-Stand teilen"
                   stats={{
                     title: season.name,
-                    headline: `${myPoints} Punkte`,
+                    headline: `${myPoints.toLocaleString("de-DE")} Punkte`,
                     subline: `${LEAGUES[myLeagueIdx]?.label}-Liga`,
                     rows: [
                       { label: "Platz", value: myRank > 0 ? `#${myRank}` : "—" },
@@ -294,7 +300,7 @@ function SeasonPage() {
                       {s.user_id === userId ? " · Du" : ""}
                     </div>
                     <div className="mt-1 text-sm font-semibold tabular-nums text-primary">
-                      {s.points} Punkte
+                      {s.points.toLocaleString("de-DE")} Punkte
                     </div>
                   </li>
                 ))}
@@ -333,7 +339,9 @@ function SeasonPage() {
                   >
                     {names[s.user_id] ?? "Athlet"}
                   </span>
-                  <span className="text-sm font-semibold tabular-nums">{s.points}</span>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {s.points.toLocaleString("de-DE")}
+                  </span>
                 </div>
               ))}
             </div>

@@ -109,7 +109,7 @@ test("daily goal line only shows with a set goal and known reps", () => {
   assert.equal(formatDailyGoalLine(null, 50), null);
   assert.equal(formatDailyGoalLine(30, 0), null);
   assert.equal(formatDailyGoalLine(30, -5), null);
-  assert.equal(formatDailyGoalLine(30, 50), "Heute 30 / 50 Wiederholungen");
+  assert.equal(formatDailyGoalLine(30, 50), "Heute 30 / 50 Liegestütze");
   assert.equal(formatDailyGoalLine(50, 50), "Tagesziel erreicht: 50 / 50");
   assert.equal(formatDailyGoalLine(62, 50), "Tagesziel erreicht: 62 / 50");
 });

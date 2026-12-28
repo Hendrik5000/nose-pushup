@@ -4,6 +4,7 @@ import "@/mira-chat-design.css";
 import "@/mira-pr52-design.css";
 import "@/mira-inline-dictation.css";
 import "@/mira-history-polish.css";
+import "@/components/mira/mira-chat.css";
 // PR52 (95da77c) is a visual opt-in only; current chat, voice and privacy logic stays intact.
 import {
   MiraAttachmentPicker,
@@ -18,11 +19,17 @@ import {
 import { AloHorizon } from "@/components/alo/AloHorizon";
 import { miraMascotEmotion } from "@/lib/mira-mascot";
 import { MiraMascot } from "@/components/mira/MiraMascot";
-import { MiraAppTemplatePicker } from "@/components/mira/MiraAppTemplatePicker";
+import { MiraBuildStage } from "@/components/mira/MiraBuildStage";
 import { MiraConversationActivity } from "@/components/mira/MiraConversationActivity";
 import { miraHistoryPreview, searchMiraHistory } from "@/lib/mira-history-search";
 import { MiraProgressiveAnswer } from "@/components/mira/MiraProgressiveAnswer";
 import { MiraAnswerActions } from "@/components/mira/MiraAnswerActions";
+import { MiraGeneratingIndicator } from "@/components/mira/MiraGeneratingIndicator";
+import { MiraSpark } from "@/components/mira/MiraSpark";
+import { playgroundPartsOf, sketchPlaygroundParts } from "@/lib/mira-playground";
+import { MiraQuestion, MiraTurn } from "@/components/mira/MiraTurn";
+import { useAutoGrowTextarea } from "@/hooks/useAutoGrowTextarea";
+import { prefersReducedMotion } from "@/lib/alo-motion";
 import { copyMiraText, type MiraCopyResult } from "@/apps/mira/mira-copy";
 import { MiraInteractiveCard } from "@/components/mira/MiraInteractiveCard";
 import { MiraVoiceConversationDialog } from "@/components/mira/MiraVoiceConversationDialog";
@@ -110,11 +117,14 @@ import {
 } from "./mira-page-parts";
 import { useServerFn } from "@tanstack/react-start";
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { toast } from "sonner";
@@ -230,7 +240,16 @@ type Msg = Omit<StoredMsg, "meta"> & {
 };
 type SportAiView = "coach" | "chat" | "history";
 type SportAiHistoryFilter = "all" | "plans";
+/** Only loaded once someone opens it. */
+const MiraPlayground = lazy(() =>
+  import("@/components/mira/MiraPlayground").then((module) => ({
+    default: module.MiraPlayground,
+  })),
+);
+
 type MiraSubmitOptions = {
+  /** The playground already knows what is wanted, so nothing has to be guessed from the words. */
+  marketplaceIntent?: "create" | "edit-draft";
   includeAttachments?: boolean;
   preserveComposer?: boolean;
   skipMarketplaceAuthoring?: boolean;
@@ -242,33 +261,41 @@ function getMiraContextPreference() {
   return grants.training || grants.rooms.length > 0;
 }
 
-function MiraGeneratingIndicator({ label = "Mira schreibt" }: { label?: string }) {
-  return (
-    <div
-      className="alo-mira-generating-indicator"
-      role="status"
-      aria-live="polite"
-      aria-atomic="true"
-    >
-      <span>{label}</span>
-      <span className="alo-mira-generating-dots" aria-hidden="true">
-        <span className="alo-mira-generating-dot" />
-        <span className="alo-mira-generating-dot" />
-        <span className="alo-mira-generating-dot" />
-      </span>
-    </div>
-  );
-}
-
 function MiraGreeting({ name }: { name?: string | null }) {
   return (
-    <h3 className="studio-greeting">
+    <h3 aria-level={2} className="studio-greeting">
       <span>Hallo{name ? ` ${name}` : ""}.</span> Wobei kann ich helfen?
     </h3>
   );
 }
 
-function MiraStarterSuggestions({ setInput }: { setInput: (value: string) => void }) {
+function MiraPlaygroundEntry({ onOpen, pill = false }: { onOpen: () => void; pill?: boolean }) {
+  return (
+    <button
+      type="button"
+      className="mi-open-playground"
+      data-pill={pill || undefined}
+      onClick={onOpen}
+    >
+      <span aria-hidden="true">
+        <MiraSpark />
+      </span>
+      <span>
+        <strong>Playground</strong>
+        <small>App oder Spiel entwickeln</small>
+      </span>
+      <ArrowUpRight aria-hidden="true" />
+    </button>
+  );
+}
+
+function MiraStarterSuggestions({
+  setInput,
+  onPlayground,
+}: {
+  setInput: (value: string) => void;
+  onPlayground: () => void;
+}) {
   return (
     <div className="mira-chat-suggestions" role="group" aria-label="Mit einer Aufgabe starten">
       {[
@@ -294,7 +321,7 @@ function MiraStarterSuggestions({ setInput }: { setInput: (value: string) => voi
           </button>
         );
       })}
-      <MiraAppTemplatePicker onChoose={setInput} />
+      <MiraPlaygroundEntry onOpen={onPlayground} />
     </div>
   );
 }
@@ -390,6 +417,18 @@ export function SuperAiPage({
     setLocal(null);
     if (hash === "gta" || hash === "actions") void navigate({ to: ".", hash: "", replace: true });
   }
+  const playgroundOpen = hash === "playground";
+  /** Set while the playground was opened from here, so closing it is the same as going back. */
+  const playgroundEntryRef = useRef(false);
+  const openPlayground = () => {
+    playgroundEntryRef.current = true;
+    void navigate({ to: "/ai", hash: "playground" });
+  };
+  const closePlayground = () => {
+    if (playgroundEntryRef.current) window.history.back();
+    else void navigate({ to: ".", hash: "", replace: true });
+    playgroundEntryRef.current = false;
+  };
   const localPanel = local && (
     <MiraLocal
       key={JSON.stringify([userId, local])}
@@ -475,12 +514,17 @@ export function SuperAiPage({
   const [isPublishingMarketplaceApp, setIsPublishingMarketplaceApp] = useState(false);
   const [marketplaceInstallConfirmOpen, setMarketplaceInstallConfirmOpen] = useState(false);
   const [isInstallingPersonalApp, setIsInstallingPersonalApp] = useState(false);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
+  /** The chat whose latest question is pinned to the top while its answer grows. */
+  const askedRef = useRef<string | null>(null);
   const [replyAnimation, setReplyAnimation] = useState<{ sessionId: string; index: number } | null>(
     null,
   );
   const [attachments, setAttachments] = useState<LocalMiraAttachment[]>([]);
   const [autoSendText, setAutoSendText] = useState<string | null>(null);
   const sendingRef = useRef(false);
+  /** The request the playground sent last; it keeps its own text when a build is cancelled. */
+  const playgroundRequestRef = useRef<string | null>(null);
   useEffect(() => {
     setAttachments([]);
     setPendingUserMessage(null);
@@ -535,7 +579,8 @@ export function SuperAiPage({
   }, [activeId, selectMarketplaceDraft, selectedMarketplaceDraftId, userId]);
   useEffect(() => {
     if (!replyAnimation) return;
-    const timeout = window.setTimeout(() => setReplyAnimation(null), 2200);
+    // Fallback only: the answer itself reports when it is complete.
+    const timeout = window.setTimeout(() => setReplyAnimation(null), 3200);
     return () => window.clearTimeout(timeout);
   }, [replyAnimation]);
   const [error, setError] = useState<string | null>(null);
@@ -719,6 +764,16 @@ export function SuperAiPage({
   dictationStartActionRef.current = startInlineDictation;
   dictationStopActionRef.current = () => confirmInlineDictation();
   dictationCancelActionRef.current = () => cancelInlineDictation();
+  useAutoGrowTextarea(composerRef, input, 148, dictationOpen);
+  // A physical keyboard sends with Enter; on a touch keyboard Enter stays a new line.
+  // Files only ever leave with a deliberate press on the send button.
+  const sendWithEnter = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    if (attachments.length) return;
+    if (!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) return;
+    event.preventDefault();
+    event.currentTarget.form?.requestSubmit();
+  };
   const handleComposerPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLTextAreaElement>) => {
       if (dictationOpenRef.current || loading || event.button !== 0) return;
@@ -954,11 +1009,16 @@ export function SuperAiPage({
   useEffect(() => {
     const container = scrollRef.current;
     if (!container) return;
-    const behavior = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-      ? "auto"
-      : "smooth";
+    const behavior = prefersReducedMotion() ? "auto" : "smooth";
     const question = activePendingUserMessage ? pendingQuestionRef.current : null;
     if (question) {
+      // The question moves to the top and keeps free space below, so the answer can
+      // grow downwards from there without the page jumping under the reader.
+      askedRef.current = activeId;
+      container.style.setProperty(
+        "--mi-room",
+        `${Math.max(0, container.clientHeight - question.offsetHeight - 36)}px`,
+      );
       const questionOffset =
         question.getBoundingClientRect().top - container.getBoundingClientRect().top;
       container.scrollTo({
@@ -967,6 +1027,9 @@ export function SuperAiPage({
       });
       return;
     }
+    if (askedRef.current === activeId && messages.at(-1)?.role === "assistant") return;
+    askedRef.current = null;
+    container.style.removeProperty("--mi-room");
     container.scrollTo({ top: container.scrollHeight, behavior });
   }, [messages, loading, activeId, activePendingUserMessage]);
 
@@ -1078,7 +1141,9 @@ export function SuperAiPage({
       return null;
     }
     const productAnswer =
-      !options.skipMarketplaceAuthoring && submittedAttachments.length === 0
+      !options.skipMarketplaceAuthoring &&
+      !options.marketplaceIntent &&
+      submittedAttachments.length === 0
         ? answerMiraProductQuestion(text)
         : null;
     if (productAnswer) {
@@ -1112,8 +1177,11 @@ export function SuperAiPage({
       }
       return productAnswer.reply;
     }
-    const localTemplate = options.skipMarketplaceAuthoring ? null : buildLocalMiraAppTemplate(text);
-    const intent = localIntent(text) ?? local?.mode;
+    const localTemplate =
+      options.skipMarketplaceAuthoring || options.marketplaceIntent === "edit-draft"
+        ? null
+        : buildLocalMiraAppTemplate(text);
+    const intent = options.marketplaceIntent ? null : (localIntent(text) ?? local?.mode);
     if (intent && !localTemplate) {
       if (submittedAttachments.length) {
         setError("Lokale Aktionen verwenden keine Anhänge. Entferne die Anhänge zuerst.");
@@ -1131,11 +1199,12 @@ export function SuperAiPage({
       ? null
       : localTemplate
         ? "create"
-        : classifyMarketplaceChatIntent(
+        : (options.marketplaceIntent ??
+          classifyMarketplaceChatIntent(
             text,
             activeMarketplaceDraft !== null && activeMarketplaceDraft.sessionId === activeId,
             activeMarketplaceDraft?.manifest.name,
-          );
+          ));
     if (marketplaceIntent) {
       const marketplaceSelection = selectProvider(loadProviders(userId), "general");
       const marketplaceProvider = marketplaceSelection.provider;
@@ -2024,12 +2093,10 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
         onChoose={insertComposerTool}
         onComplete={close}
       />
-      <MiraAppTemplatePicker
-        compact
-        disabled={loading}
-        onChoose={(prompt) => {
-          insertComposerTool(prompt);
+      <MiraPlaygroundEntry
+        onOpen={() => {
           close();
+          openPlayground();
         }}
       />
       <details className="w-full min-w-0 rounded-2xl bg-card px-3 py-2">
@@ -2056,7 +2123,105 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
     </div>
   );
 
+  const renderQuestion = (message: Msg) => (
+    <MiraQuestion
+      text={message.content}
+      attachments={message.attachments}
+      copyStatus={copyStatusFor(message)}
+      onCopy={() => void copyAnswer(message)}
+      onEdit={
+        loading
+          ? undefined
+          : () => {
+              insertComposerTool(message.content);
+              composerRef.current?.focus();
+            }
+      }
+    >
+      {userId && (
+        <ContentActions
+          userId={userId}
+          text={message.content}
+          title="Mira-Frage"
+          source="Mira"
+          iconOnly
+        />
+      )}
+    </MiraQuestion>
+  );
+
+  const cancelAppBuild = () => {
+    if (marketplaceProgress === null) return;
+    const question = activePendingUserMessage?.content ?? "";
+    generationRef.current += 1;
+    sendingRef.current = false;
+    setLoading(false);
+    setMarketplaceProgress(null);
+    setPendingUserMessage(null);
+    setError(null);
+    // A request typed in the chat goes back there; the playground keeps its own field.
+    if (playgroundRequestRef.current !== question && question && !inputRef.current.trim())
+      setInput(question);
+  };
+
+  const buildInPlayground = (text: string, marketplaceIntent: "create" | "edit-draft") => {
+    playgroundRequestRef.current = text;
+    return submit(text, messages, {
+      includeAttachments: false,
+      preserveComposer: true,
+      marketplaceIntent,
+    });
+  };
+
+  const restoreDraftVersion = (versionId: string) => {
+    if (!activeMarketplaceDraft) return;
+    if (loading || isPublishingMarketplaceApp || isInstallingPersonalApp) return;
+    try {
+      if (!isActiveMarketplaceDraft(activeMarketplaceDraft)) return;
+      const restored = restoreMiraMarketplaceDraftVersion(
+        userId,
+        activeMarketplaceDraft.draftId,
+        versionId,
+        activeMarketplaceDraft.manifest,
+      );
+      setMarketplaceDraft({
+        ...activeMarketplaceDraft,
+        manifest: restored.manifest,
+        versions: restored.versions,
+      });
+      setMarketplacePublishConfirmationOpen(false);
+      setMarketplaceInstallConfirmOpen(false);
+      setError(null);
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Version konnte nicht wiederhergestellt werden.",
+      );
+    }
+  };
+
   // Both design modes mount only the selected variant. Use the same interactive draft card.
+  /** The app takes shape right in the chat; the finished one replaces this sketch. */
+  const renderBuildStage = () => {
+    if (marketplaceProgress === null || !activePendingUserMessage) return null;
+    const request = activePendingUserMessage.content;
+    return (
+      <div className="mi-create">
+        <MiraBuildStage
+          building
+          name={activeMarketplaceDraft?.manifest.name ?? "Deine App"}
+          parts={
+            activeMarketplaceDraft
+              ? playgroundPartsOf(activeMarketplaceDraft.manifest)
+              : sketchPlaygroundParts(
+                  request,
+                  /spiel|quiz|memory/iu.test(request) ? "Spiel" : "App",
+                )
+          }
+        />
+      </div>
+    );
+  };
+
   const renderMarketplaceDraft = () =>
     activeMarketplaceDraft && (
       <div className="flex w-full items-start justify-start">
@@ -2080,32 +2245,8 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
             setMarketplaceInstallConfirmOpen(false);
           }}
           editing={loading}
-          onRestoreVersion={(versionId) => {
-            if (loading || isPublishingMarketplaceApp || isInstallingPersonalApp) return;
-            try {
-              if (!isActiveMarketplaceDraft(activeMarketplaceDraft)) return;
-              const restored = restoreMiraMarketplaceDraftVersion(
-                userId,
-                activeMarketplaceDraft.draftId,
-                versionId,
-                activeMarketplaceDraft.manifest,
-              );
-              setMarketplaceDraft({
-                ...activeMarketplaceDraft,
-                manifest: restored.manifest,
-                versions: restored.versions,
-              });
-              setMarketplacePublishConfirmationOpen(false);
-              setMarketplaceInstallConfirmOpen(false);
-              setError(null);
-            } catch (error) {
-              setError(
-                error instanceof Error
-                  ? error.message
-                  : "Version konnte nicht wiederhergestellt werden.",
-              );
-            }
-          }}
+          onRestoreVersion={restoreDraftVersion}
+          onOpenPlayground={openPlayground}
           onRename={(name) => {
             try {
               const manifest = validateMarketplaceAuthoredManifest({
@@ -2348,6 +2489,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
             className={`alo-classic-composer mt-2 rounded-2xl border border-border bg-card/70 p-2 shadow-sm backdrop-blur ${sketchLayout ? "alo-mira-sketch-composer-wrap" : ""}`}
           >
             {!sketchLayout && userId && <MiraSources userId={userId} />}
+            {showStartHorizon && <MiraPlaygroundEntry pill onOpen={openPlayground} />}
             {!dictationOpen && (
               <MiraAttachmentPreview
                 items={attachments}
@@ -2390,8 +2532,10 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     renderTools={sketchLayout ? renderComposerTools : undefined}
                   />
                   <textarea
+                    ref={composerRef}
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={sendWithEnter}
                     placeholder={
                       sketchLayout
                         ? "Frag Mira …"
@@ -2426,11 +2570,11 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
             </form>
           </div>
 
-          <section
-            className="alo-classic-context-note mt-2 rounded-xl border border-border bg-card/50 px-3 py-2 text-[10px] text-muted-foreground"
+          <details
+            className="alo-classic-context-note mt-2 rounded-xl border border-border bg-card/50 px-3 text-xs text-muted-foreground"
             aria-label="Datenkontext vor dem Senden"
           >
-            <div className="font-semibold text-foreground">Daten, die beim Senden mitgehen</div>
+            <summary>Daten, die beim Senden mitgehen</summary>
             <p className="mt-0.5 whitespace-pre-line">
               {!contextAllowed
                 ? "Aus. Mira erhält nur deine Frage und den Verlauf dieses Chats."
@@ -2450,7 +2594,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               Routing heißt: Die App wählt anhand deiner Frage einen passenden KI-Anbieter und ein
               Modell.
             </p>
-          </section>
+          </details>
 
           {/* Sessions drawer */}
           {sessionsOpen && (
@@ -2616,193 +2760,152 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               ))}
 
             {displayMessages.map((m, i) => (
-              <div
+              <MiraTurn
                 key={i}
-                className={m.role === "user" ? "flex justify-end" : "flex justify-start"}
+                kind={m.role === "user" ? "question" : "answer"}
+                latest={i === displayMessages.length - 1}
+                revealing={isFreshAssistantReply(m, i)}
+                wide={Boolean(m.visual || m.marketplaceManifest)}
               >
-                <div
-                  className={
-                    m.role === "user"
-                      ? "max-w-[88%] rounded-2xl rounded-br-md bg-primary px-3.5 py-2.5 text-sm text-primary-foreground shadow-sm"
-                      : m.visual || m.marketplaceManifest
-                        ? "w-full min-w-0 text-sm leading-relaxed"
-                        : "max-w-[92%] min-w-0 text-sm leading-relaxed"
-                  }
-                >
-                  {m.role === "assistant" ? (
-                    <MiraProgressiveAnswer
-                      text={m.content}
-                      animate={isFreshAssistantReply(m, i)}
-                      className={
-                        isFreshAssistantReply(m, i) ? "alo-mira-response-arrival" : undefined
+                {m.role === "assistant" ? (
+                  <MiraProgressiveAnswer
+                    text={m.content}
+                    animate={isFreshAssistantReply(m, i)}
+                    onSettled={() => setReplyAnimation(null)}
+                  />
+                ) : (
+                  renderQuestion(m)
+                )}
+                {m.role === "assistant" && m.marketplaceManifest && (
+                  <MarketplaceManifestView manifest={m.marketplaceManifest} preview />
+                )}
+                {m.role === "assistant" && m.interaction && (
+                  <MiraInteractiveCard
+                    interaction={m.interaction}
+                    onChange={(next) => updateInteraction(i, next)}
+                  />
+                )}
+                {m.role === "assistant" && m.visual && <MiraVisualAnswerCard visual={m.visual} />}
+                {m.role === "assistant" && m.action && (
+                  <MiraActionCard action={m.action} userId={userId} />
+                )}
+                {m.media && <MiraRunwareResult result={m.media} />}
+                {m.role === "assistant" && m.plan && (
+                  <section
+                    className="mt-3 rounded-xl border border-primary/30 bg-primary/5 p-3"
+                    aria-label="Trainingsvorschau"
+                  >
+                    <div className="text-xs font-semibold">Vorschau: {m.plan.title}</div>
+                    <div className="mt-1 text-xs text-foreground">
+                      {m.plan.sets} Sätze × {m.plan.reps} Wiederholungen · {m.plan.rest_s} s Pause
+                    </div>
+                    <p className="mt-1 text-[11px] text-muted-foreground">{m.plan.rationale}</p>
+                    <p className="mt-2 text-[10px] text-muted-foreground">
+                      Nur ein Vorschlag – noch nicht als Training absolviert. Die Einheit startet
+                      erst, wenn du sie dort selbst startest.
+                    </p>
+                    <Link
+                      to="/workout/$exerciseId"
+                      params={{ exerciseId: m.plan.exercise_id }}
+                      search={
+                        {
+                          mode: "manual",
+                          sets: m.plan.sets,
+                          reps: m.plan.reps,
+                          rest_s: m.plan.rest_s,
+                          title: m.plan.title,
+                        } as never
                       }
-                    />
-                  ) : (
-                    <p className="whitespace-pre-wrap">{m.content}</p>
-                  )}
-                  {m.role === "assistant" && m.marketplaceManifest && (
-                    <MarketplaceManifestView manifest={m.marketplaceManifest} preview />
-                  )}
-                  {m.role === "assistant" && m.interaction && (
-                    <MiraInteractiveCard
-                      interaction={m.interaction}
-                      onChange={(next) => updateInteraction(i, next)}
-                    />
-                  )}
-                  {m.role === "assistant" && m.visual && <MiraVisualAnswerCard visual={m.visual} />}
-                  {m.role === "assistant" && m.action && (
-                    <MiraActionCard action={m.action} userId={userId} />
-                  )}
-                  {m.attachments?.length ? (
-                    <ul className="mira-sent-attachments" aria-label="Gesendete Anhänge">
-                      {m.attachments.map((item, index) => (
-                        <li key={index}>
-                          {item.name} · {item.mime}
-                        </li>
-                      ))}
-                      <li>
-                        Dateiinhalte wurden nur für diese Anfrage übertragen und nicht im Verlauf
-                        gespeichert.
-                      </li>
-                    </ul>
-                  ) : null}
-                  {m.media && <MiraRunwareResult result={m.media} />}
-                  {userId && m.role !== "assistant" && (
-                    <ContentActions
-                      userId={userId}
-                      text={m.content}
-                      title={m.plan?.title ?? "Mira-Antwort"}
-                      source="Mira"
-                      extra={m.plan ? { plan: m.plan } : {}}
-                    />
-                  )}
-                  {m.role === "assistant" && m.plan && (
-                    <section
-                      className="mt-3 rounded-xl border border-primary/30 bg-primary/5 p-3"
-                      aria-label="Trainingsvorschau"
+                      className="mt-2 inline-flex rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
                     >
-                      <div className="text-xs font-semibold">Vorschau: {m.plan.title}</div>
-                      <div className="mt-1 text-xs text-foreground">
-                        {m.plan.sets} Sätze × {m.plan.reps} Wiederholungen · {m.plan.rest_s} s Pause
-                      </div>
-                      <p className="mt-1 text-[11px] text-muted-foreground">{m.plan.rationale}</p>
-                      <p className="mt-2 text-[10px] text-muted-foreground">
-                        Nur ein Vorschlag – noch nicht als Training absolviert. Die Einheit startet
-                        erst, wenn du sie dort selbst startest.
+                      Trainingsvorschau öffnen
+                    </Link>
+                    <div
+                      className="mt-2 flex flex-wrap gap-1.5"
+                      aria-label="Trainingsvorschlag bewerten"
+                    >
+                      {(["zu_schwer", "zu_leicht", "passt_nicht", "passt"] as const).map(
+                        (rating) => (
+                          <button
+                            key={rating}
+                            type="button"
+                            onClick={() => {
+                              setMessages((current) =>
+                                current.map((message, messageIndex) =>
+                                  messageIndex === i ? { ...message, feedback: rating } : message,
+                                ),
+                              );
+                              setContextHint(
+                                `Danke — „${rating === "zu_schwer" ? "zu schwer" : rating === "zu_leicht" ? "zu leicht" : rating === "passt_nicht" ? "passt nicht" : "passt"}“ beeinflusst den nächsten Trainingsvorschlag.`,
+                              );
+                            }}
+                            aria-pressed={m.feedback === rating}
+                            className={`rounded-full border px-2 py-1 text-[10px] ${m.feedback === rating ? "border-primary bg-primary/15 text-foreground" : "border-border text-muted-foreground"}`}
+                          >
+                            {rating === "zu_schwer"
+                              ? "Zu schwer"
+                              : rating === "zu_leicht"
+                                ? "Zu leicht"
+                                : rating === "passt_nicht"
+                                  ? "Passt nicht"
+                                  : "Passt"}
+                          </button>
+                        ),
+                      )}
+                    </div>
+                    {m.feedback && (
+                      <p className="mt-1 text-[10px] text-muted-foreground">
+                        Bewertung:{" "}
+                        {m.feedback === "zu_schwer"
+                          ? "Zu schwer"
+                          : m.feedback === "zu_leicht"
+                            ? "Zu leicht"
+                            : m.feedback === "passt_nicht"
+                              ? "Passt nicht"
+                              : "Passt"}
+                        . Diese Rückmeldung ist mit dem Vorschlag gespeichert und wird bei der
+                        nächsten Empfehlung berücksichtigt.
                       </p>
-                      <Link
-                        to="/workout/$exerciseId"
-                        params={{ exerciseId: m.plan.exercise_id }}
-                        search={
-                          {
-                            mode: "manual",
-                            sets: m.plan.sets,
-                            reps: m.plan.reps,
-                            rest_s: m.plan.rest_s,
-                            title: m.plan.title,
-                          } as never
-                        }
-                        className="mt-2 inline-flex rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
-                      >
-                        Trainingsvorschau öffnen
-                      </Link>
-                      <div
-                        className="mt-2 flex flex-wrap gap-1.5"
-                        aria-label="Trainingsvorschlag bewerten"
-                      >
-                        {(["zu_schwer", "zu_leicht", "passt_nicht", "passt"] as const).map(
-                          (rating) => (
-                            <button
-                              key={rating}
-                              type="button"
-                              onClick={() => {
-                                setMessages((current) =>
-                                  current.map((message, messageIndex) =>
-                                    messageIndex === i ? { ...message, feedback: rating } : message,
-                                  ),
-                                );
-                                setContextHint(
-                                  `Danke — „${rating === "zu_schwer" ? "zu schwer" : rating === "zu_leicht" ? "zu leicht" : rating === "passt_nicht" ? "passt nicht" : "passt"}“ beeinflusst den nächsten Trainingsvorschlag.`,
-                                );
-                              }}
-                              aria-pressed={m.feedback === rating}
-                              className={`rounded-full border px-2 py-1 text-[10px] ${m.feedback === rating ? "border-primary bg-primary/15 text-foreground" : "border-border text-muted-foreground"}`}
-                            >
-                              {rating === "zu_schwer"
-                                ? "Zu schwer"
-                                : rating === "zu_leicht"
-                                  ? "Zu leicht"
-                                  : rating === "passt_nicht"
-                                    ? "Passt nicht"
-                                    : "Passt"}
-                            </button>
-                          ),
-                        )}
-                      </div>
-                      {m.feedback && (
-                        <p className="mt-1 text-[10px] text-muted-foreground">
-                          Bewertung:{" "}
-                          {m.feedback === "zu_schwer"
-                            ? "Zu schwer"
-                            : m.feedback === "zu_leicht"
-                              ? "Zu leicht"
-                              : m.feedback === "passt_nicht"
-                                ? "Passt nicht"
-                                : "Passt"}
-                          . Diese Rückmeldung ist mit dem Vorschlag gespeichert und wird bei der
-                          nächsten Empfehlung berücksichtigt.
-                        </p>
-                      )}
-                    </section>
-                  )}
-                  {m.role === "assistant" && (
-                    <MiraAnswerActions
-                      meta={m.meta}
-                      rating={m.answerRating}
-                      onRate={(rating) => rateMiraAnswer(i, rating)}
-                      speaking={speakingMessage === i}
-                      onSpeak={() => speakMiraMessage(i, m.content)}
-                      copyStatus={copyStatusFor(m)}
-                      onCopy={() => void copyAnswer(m)}
-                      onBookmark={() => setFavs(toggleFavPrompt(m.content.slice(0, 120)))}
-                    >
-                      {userId && (
-                        <ContentActions
-                          userId={userId}
-                          text={m.content}
-                          title={m.plan?.title ?? "Mira-Antwort"}
-                          source="Mira"
-                          enableNexusDraft={m.role === "assistant"}
-                          extra={m.plan ? { plan: m.plan } : {}}
-                          iconOnly
-                        />
-                      )}
-                    </MiraAnswerActions>
-                  )}
-                </div>
-              </div>
+                    )}
+                  </section>
+                )}
+                {m.role === "assistant" && (
+                  <MiraAnswerActions
+                    meta={m.meta}
+                    rating={m.answerRating}
+                    onRate={(rating) => rateMiraAnswer(i, rating)}
+                    speaking={speakingMessage === i}
+                    onSpeak={() => speakMiraMessage(i, m.content)}
+                    copyStatus={copyStatusFor(m)}
+                    onCopy={() => void copyAnswer(m)}
+                    onBookmark={() => setFavs(toggleFavPrompt(m.content.slice(0, 120)))}
+                  >
+                    {userId && (
+                      <ContentActions
+                        userId={userId}
+                        text={m.content}
+                        title={m.plan?.title ?? "Mira-Antwort"}
+                        source="Mira"
+                        enableNexusDraft={m.role === "assistant"}
+                        extra={m.plan ? { plan: m.plan } : {}}
+                        iconOnly
+                      />
+                    )}
+                  </MiraAnswerActions>
+                )}
+              </MiraTurn>
             ))}
 
             {renderMarketplaceDraft()}
 
             {activePendingUserMessage && (
-              <div ref={pendingQuestionRef} data-mira-pending-question className="flex justify-end">
-                <div className="max-w-[88%] rounded-2xl rounded-br-md bg-primary px-3.5 py-2.5 text-sm text-primary-foreground shadow-sm">
-                  <p className="whitespace-pre-wrap">{activePendingUserMessage.content}</p>
-                  {activePendingUserMessage.attachments?.length ? (
-                    <ul className="mira-sent-attachments" aria-label="Gesendete Anhänge">
-                      {activePendingUserMessage.attachments.map((item, index) => (
-                        <li key={index}>
-                          {item.name} · {item.mime}
-                        </li>
-                      ))}
-                      <li>
-                        Dateiinhalte wurden nur für diese Anfrage übertragen und nicht im Verlauf
-                        gespeichert.
-                      </li>
-                    </ul>
-                  ) : null}
-                </div>
+              <div ref={pendingQuestionRef} data-mira-pending-question>
+                <MiraTurn kind="question">
+                  <MiraQuestion
+                    text={activePendingUserMessage.content}
+                    attachments={activePendingUserMessage.attachments}
+                  />
+                </MiraTurn>
               </div>
             )}
             {showActiveCompanionStatus && (
@@ -2814,6 +2917,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                 {loading && <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />}
               </MiraCompanionStatus>
             )}
+            {renderBuildStage()}
             {webActivity && (
               <MiraWebActivityCard
                 activity={webActivity}
@@ -3242,7 +3346,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     {sketchLayout && (
                       <section aria-label="Ideen und Vorlagen">
                         <h3>Ideen & Vorlagen</h3>
-                        <MiraStarterSuggestions setInput={setInput} />
+                        <MiraStarterSuggestions setInput={setInput} onPlayground={openPlayground} />
                         <p className="mira-chat-suggestion-hint">
                           Ein Vorschlag füllt deinen Entwurf – gesendet wird erst auf Wunsch.
                         </p>
@@ -3464,7 +3568,10 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                           <p className="mira-chat-welcome-copy">
                             Was möchtest du heute besprechen?
                           </p>
-                          <MiraStarterSuggestions setInput={setInput} />
+                          <MiraStarterSuggestions
+                            setInput={setInput}
+                            onPlayground={openPlayground}
+                          />
                           <span className="mira-chat-suggestion-hint">
                             Ein Vorschlag füllt deinen Entwurf – gesendet wird erst auf Wunsch.
                           </span>
@@ -3473,173 +3580,137 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     </div>
                   )}
                   {displayMessages.map((m, i) => (
-                    <div
+                    <MiraTurn
                       key={i}
-                      className={`flex items-start gap-2 ${m.role === "user" ? "justify-end" : "justify-start"}`}
+                      kind={m.role === "user" ? "question" : "answer"}
+                      latest={i === displayMessages.length - 1}
+                      revealing={isFreshAssistantReply(m, i)}
+                      wide={Boolean(m.visual || m.marketplaceManifest)}
                     >
-                      <article
-                        className={
-                          m.role === "user"
-                            ? "sport-ai-bubble max-w-[90%] rounded-[1.5rem] px-5 py-4 text-sm leading-relaxed shadow-sm mira-chat-user-bubble rounded-br-md bg-primary text-primary-foreground"
-                            : m.visual || m.marketplaceManifest
-                              ? "w-full min-w-0 text-sm leading-relaxed"
-                              : "max-w-[90%] min-w-0 text-sm leading-relaxed"
-                        }
-                      >
-                        {m.role === "assistant" ? (
-                          <MiraProgressiveAnswer
-                            text={m.content}
-                            animate={isFreshAssistantReply(m, i)}
-                            className={
-                              isFreshAssistantReply(m, i) ? "alo-mira-response-arrival" : undefined
+                      {m.role === "assistant" ? (
+                        <MiraProgressiveAnswer
+                          text={m.content}
+                          animate={isFreshAssistantReply(m, i)}
+                          onSettled={() => setReplyAnimation(null)}
+                        />
+                      ) : (
+                        renderQuestion(m)
+                      )}
+                      {m.role === "assistant" && m.marketplaceManifest && (
+                        <MarketplaceManifestView manifest={m.marketplaceManifest} preview />
+                      )}
+                      {m.role === "assistant" && m.interaction && (
+                        <MiraInteractiveCard
+                          interaction={m.interaction}
+                          onChange={(next) => updateInteraction(i, next)}
+                        />
+                      )}
+                      {m.role === "assistant" && m.visual && (
+                        <MiraVisualAnswerCard visual={m.visual} />
+                      )}
+                      {m.role === "assistant" && m.action && (
+                        <MiraActionCard action={m.action} userId={userId} />
+                      )}
+                      {m.media && <MiraRunwareResult result={m.media} />}
+                      {m.role === "assistant" && m.plan && (
+                        <section className="mt-4 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+                          <div className="text-xs font-bold uppercase tracking-wider text-primary">
+                            Trainingsvorschau
+                          </div>
+                          <h4 className="mt-1 font-bold">{m.plan.title}</h4>
+                          <p className="mt-2 text-sm">
+                            {m.plan.sets} Sätze × {m.plan.reps} Wiederholungen · {m.plan.rest_s} s
+                            Pause
+                          </p>
+                          <p className="mt-2 text-xs text-muted-foreground">{m.plan.rationale}</p>
+                          <p className="mt-2 text-[11px] text-muted-foreground">
+                            Nur Vorschlag – startet nicht automatisch als Training.
+                          </p>
+                          <Link
+                            to="/workout/$exerciseId"
+                            params={{ exerciseId: m.plan.exercise_id }}
+                            search={
+                              {
+                                mode: "manual",
+                                sets: m.plan.sets,
+                                reps: m.plan.reps,
+                                rest_s: m.plan.rest_s,
+                                title: m.plan.title,
+                              } as never
                             }
-                          />
-                        ) : (
-                          <p className="whitespace-pre-wrap">{m.content}</p>
-                        )}
-                        {m.role === "assistant" && m.marketplaceManifest && (
-                          <MarketplaceManifestView manifest={m.marketplaceManifest} preview />
-                        )}
-                        {m.role === "assistant" && m.interaction && (
-                          <MiraInteractiveCard
-                            interaction={m.interaction}
-                            onChange={(next) => updateInteraction(i, next)}
-                          />
-                        )}
-                        {m.role === "assistant" && m.visual && (
-                          <MiraVisualAnswerCard visual={m.visual} />
-                        )}
-                        {m.role === "assistant" && m.action && (
-                          <MiraActionCard action={m.action} userId={userId} />
-                        )}
-                        {m.attachments?.length ? (
-                          <ul className="mira-sent-attachments" aria-label="Gesendete Anhänge">
-                            {m.attachments.map((item, index) => (
-                              <li key={index}>
-                                {item.name} · {item.mime}
-                              </li>
-                            ))}
-                            <li>
-                              Dateiinhalte wurden nur für diese Anfrage übertragen und nicht im
-                              Verlauf gespeichert.
-                            </li>
-                          </ul>
-                        ) : null}
-                        {m.media && <MiraRunwareResult result={m.media} />}
-                        {m.role === "assistant" && m.plan && (
-                          <section className="mt-4 rounded-2xl border border-primary/30 bg-primary/5 p-4">
-                            <div className="text-xs font-bold uppercase tracking-wider text-primary">
-                              Trainingsvorschau
-                            </div>
-                            <h4 className="mt-1 font-bold">{m.plan.title}</h4>
-                            <p className="mt-2 text-sm">
-                              {m.plan.sets} Sätze × {m.plan.reps} Wiederholungen · {m.plan.rest_s} s
-                              Pause
-                            </p>
-                            <p className="mt-2 text-xs text-muted-foreground">{m.plan.rationale}</p>
-                            <p className="mt-2 text-[11px] text-muted-foreground">
-                              Nur Vorschlag – startet nicht automatisch als Training.
-                            </p>
-                            <Link
-                              to="/workout/$exerciseId"
-                              params={{ exerciseId: m.plan.exercise_id }}
-                              search={
-                                {
-                                  mode: "manual",
-                                  sets: m.plan.sets,
-                                  reps: m.plan.reps,
-                                  rest_s: m.plan.rest_s,
-                                  title: m.plan.title,
-                                } as never
-                              }
-                              className="mt-3 inline-flex rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
-                            >
-                              Trainingsvorschau öffnen →
-                            </Link>
-                            <div
-                              className="mt-3 flex flex-wrap gap-2"
-                              aria-label="Trainingsvorschlag bewerten"
-                            >
-                              {(["zu_schwer", "zu_leicht", "passt_nicht", "passt"] as const).map(
-                                (rating) => (
-                                  <button
-                                    key={rating}
-                                    type="button"
-                                    onClick={() => {
-                                      setMessages((current) =>
-                                        current.map((message, index) =>
-                                          index === i ? { ...message, feedback: rating } : message,
-                                        ),
-                                      );
-                                      setContextHint(
-                                        `Danke — „${rating === "zu_schwer" ? "zu schwer" : rating === "zu_leicht" ? "zu leicht" : rating === "passt_nicht" ? "passt nicht" : "passt"}“ beeinflusst den nächsten Trainingsvorschlag.`,
-                                      );
-                                    }}
-                                    aria-pressed={m.feedback === rating}
-                                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${m.feedback === rating ? "border-primary bg-primary/15" : "border-border text-muted-foreground"}`}
-                                  >
-                                    {rating === "zu_schwer"
-                                      ? "Zu schwer"
-                                      : rating === "zu_leicht"
-                                        ? "Zu leicht"
-                                        : rating === "passt_nicht"
-                                          ? "Passt nicht"
-                                          : "Passt"}
-                                  </button>
-                                ),
-                              )}
-                            </div>
-                          </section>
-                        )}
-                        {m.role === "assistant" && (
-                          <MiraAnswerActions
-                            meta={m.meta}
-                            rating={m.answerRating}
-                            onRate={(rating) => rateMiraAnswer(i, rating)}
-                            speaking={speakingMessage === i}
-                            onSpeak={() => speakMiraMessage(i, m.content)}
-                            copyStatus={copyStatusFor(m)}
-                            onCopy={() => void copyAnswer(m)}
-                            onBookmark={() => setFavs(toggleFavPrompt(m.content.slice(0, 120)))}
+                            className="mt-3 inline-flex rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
                           >
-                            {userId && (
-                              <ContentActions
-                                userId={userId}
-                                text={m.content}
-                                title={m.plan?.title ?? "Mira-Antwort"}
-                                source="Mira"
-                                extra={m.plan ? { plan: m.plan } : {}}
-                                iconOnly
-                              />
+                            Trainingsvorschau öffnen →
+                          </Link>
+                          <div
+                            className="mt-3 flex flex-wrap gap-2"
+                            aria-label="Trainingsvorschlag bewerten"
+                          >
+                            {(["zu_schwer", "zu_leicht", "passt_nicht", "passt"] as const).map(
+                              (rating) => (
+                                <button
+                                  key={rating}
+                                  type="button"
+                                  onClick={() => {
+                                    setMessages((current) =>
+                                      current.map((message, index) =>
+                                        index === i ? { ...message, feedback: rating } : message,
+                                      ),
+                                    );
+                                    setContextHint(
+                                      `Danke — „${rating === "zu_schwer" ? "zu schwer" : rating === "zu_leicht" ? "zu leicht" : rating === "passt_nicht" ? "passt nicht" : "passt"}“ beeinflusst den nächsten Trainingsvorschlag.`,
+                                    );
+                                  }}
+                                  aria-pressed={m.feedback === rating}
+                                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${m.feedback === rating ? "border-primary bg-primary/15" : "border-border text-muted-foreground"}`}
+                                >
+                                  {rating === "zu_schwer"
+                                    ? "Zu schwer"
+                                    : rating === "zu_leicht"
+                                      ? "Zu leicht"
+                                      : rating === "passt_nicht"
+                                        ? "Passt nicht"
+                                        : "Passt"}
+                                </button>
+                              ),
                             )}
-                          </MiraAnswerActions>
-                        )}
-                      </article>
-                    </div>
+                          </div>
+                        </section>
+                      )}
+                      {m.role === "assistant" && (
+                        <MiraAnswerActions
+                          meta={m.meta}
+                          rating={m.answerRating}
+                          onRate={(rating) => rateMiraAnswer(i, rating)}
+                          speaking={speakingMessage === i}
+                          onSpeak={() => speakMiraMessage(i, m.content)}
+                          copyStatus={copyStatusFor(m)}
+                          onCopy={() => void copyAnswer(m)}
+                          onBookmark={() => setFavs(toggleFavPrompt(m.content.slice(0, 120)))}
+                        >
+                          {userId && (
+                            <ContentActions
+                              userId={userId}
+                              text={m.content}
+                              title={m.plan?.title ?? "Mira-Antwort"}
+                              source="Mira"
+                              extra={m.plan ? { plan: m.plan } : {}}
+                              iconOnly
+                            />
+                          )}
+                        </MiraAnswerActions>
+                      )}
+                    </MiraTurn>
                   ))}
                   {renderMarketplaceDraft()}
                   {activePendingUserMessage && (
-                    <div
-                      ref={pendingQuestionRef}
-                      data-mira-pending-question
-                      className="flex items-start justify-end gap-2"
-                    >
-                      <article className="sport-ai-bubble max-w-[90%] rounded-[1.5rem] px-5 py-4 text-sm leading-relaxed shadow-sm mira-chat-user-bubble rounded-br-md bg-primary text-primary-foreground">
-                        <p className="whitespace-pre-wrap">{activePendingUserMessage.content}</p>
-                        {activePendingUserMessage.attachments?.length ? (
-                          <ul className="mira-sent-attachments" aria-label="Gesendete Anhänge">
-                            {activePendingUserMessage.attachments.map((item, index) => (
-                              <li key={index}>
-                                {item.name} · {item.mime}
-                              </li>
-                            ))}
-                            <li>
-                              Dateiinhalte wurden nur für diese Anfrage übertragen und nicht im
-                              Verlauf gespeichert.
-                            </li>
-                          </ul>
-                        ) : null}
-                      </article>
+                    <div ref={pendingQuestionRef} data-mira-pending-question>
+                      <MiraTurn kind="question">
+                        <MiraQuestion
+                          text={activePendingUserMessage.content}
+                          attachments={activePendingUserMessage.attachments}
+                        />
+                      </MiraTurn>
                     </div>
                   )}
                   {showActiveCompanionStatus && (
@@ -3653,6 +3724,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                       )}
                     </MiraCompanionStatus>
                   )}
+                  {renderBuildStage()}
                   {webActivity && (
                     <MiraWebActivityCard
                       activity={webActivity}
@@ -3709,6 +3781,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   </div>
                 )}
                 {!sketchLayout && userId && <MiraSources userId={userId} />}
+                {showStartHorizon && <MiraPlaygroundEntry pill onOpen={openPlayground} />}
                 {!dictationOpen && (
                   <MiraAttachmentPreview
                     items={attachments}
@@ -3755,8 +3828,10 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         }
                       />
                       <textarea
+                        ref={composerRef}
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
+                        onKeyDown={sendWithEnter}
                         placeholder="Frag Mira …"
                         aria-label="Deine Frage an Mira"
                         rows={1}
@@ -3901,6 +3976,32 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
         />
       ) : (
         chatViews
+      )}
+      {playgroundOpen && (
+        <Suspense fallback={null}>
+          <MiraPlayground
+            open
+            onClose={closePlayground}
+            draft={activeMarketplaceDraft}
+            progress={marketplaceProgress}
+            busy={loading}
+            error={error}
+            hasProvider={activeProvider !== null}
+            onCreate={(request) => buildInPlayground(request, "create")}
+            onRefine={(request) => buildInPlayground(request, "edit-draft")}
+            onCancelBuild={cancelAppBuild}
+            onOpenAccess={() => {
+              closePlayground();
+              setSettingsOpen(true);
+            }}
+            installing={isInstallingPersonalApp}
+            installConfirming={marketplaceInstallConfirmOpen}
+            onAskInstall={requestMarketplaceInstallConfirmation}
+            onConfirmInstall={() => void confirmMarketplaceInstall()}
+            onCancelInstall={() => setMarketplaceInstallConfirmOpen(false)}
+            onRestoreVersion={restoreDraftVersion}
+          />
+        </Suspense>
       )}
       <MiraVoiceConversationDialog
         open={voiceConversationOpen}

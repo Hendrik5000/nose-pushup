@@ -79,7 +79,10 @@ test("the first picture has the same colours as Alo itself, for every theme and 
 });
 
 test("a colour of one's own wins over the theme, with readable text on it", () => {
-  for (const color of ["#aa22cc", "#FFEE88", "#000000", "#969696", "#979797"]) {
+  // White, dark blue and black text, and the greys where one gives way to the next.
+  const greys = Array.from({ length: 256 }, (_, value) => value.toString(16).padStart(2, "0"));
+  const colors = ["#aa22cc", "#FFEE88", "#3b82f6", ...greys.map((grey) => `#${grey.repeat(3)}`)];
+  for (const color of colors) {
     const saved = { "np-theme": "glass", "alo-custom-accent": color };
     const { designStyle, aloStart, ...look } = start(saved).look() as Record<string, string>;
     assert.equal(look["--primary"], color);

@@ -49,6 +49,7 @@ import {
   writeWorkoutSession,
   type WorkoutSession,
 } from "@/lib/workout-session";
+import { formatDecimal } from "@/lib/format-number";
 
 type PushMode = "nose" | "manual" | "camera";
 
@@ -564,13 +565,27 @@ function WorkoutScreen() {
   const handleSurfaceTap = useCallback(() => {
     if (useCamera) return;
     if (detection === "timer" || detection === "motion_vertical") return;
+    // Another tap must not start "Los in 3 …" over again.
+    if (countdown !== null) return;
     if (!active) {
       if (isPlanned && session && ["rest", "paused", "completed"].includes(session.phase)) return;
       start();
       return;
     }
     bump();
-  }, [useCamera, detection, active, start, bump, isPlanned, session]);
+  }, [useCamera, detection, countdown, active, start, bump, isPlanned, session]);
+
+  // Counting on touch-down is quicker than on click. Enter and Space only send the click.
+  const lastTouchDown = useRef(0);
+  const surfaceEvents = {
+    onPointerDown: () => {
+      lastTouchDown.current = Date.now();
+      handleSurfaceTap();
+    },
+    onClick: (event: { detail: number }) => {
+      if (event.detail === 0 && Date.now() - lastTouchDown.current > 700) handleSurfaceTap();
+    },
+  };
 
   const finish = () => {
     if (savingRef.current) return;
@@ -1644,6 +1659,7 @@ function WorkoutScreen() {
             className="alo-training-focus classic-only relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-4"
             data-training-focus={focused}
           >
+            <h1 className="sr-only">Training: {isPushup ? "Liegestütze" : exercise.name}</h1>
             {focusControls}
             <header className="flex items-center justify-between">
               <AloHomeLink className="px-2 text-xs" />
@@ -2104,7 +2120,7 @@ function WorkoutScreen() {
             )}
             {useCamera && cameraReady && lastQuality && (
               <span className="mt-2 text-xs text-muted-foreground">
-                Form {lastQuality.grade.toFixed(1)} / 5
+                Form {formatDecimal(lastQuality.grade)} / 5
                 {lastQuality.full ? " · volle Wiederholung" : " · halbe Wiederholung"}
               </span>
             )}
@@ -2115,7 +2131,7 @@ function WorkoutScreen() {
             )}
             {formStats && (
               <span className="mt-3 text-xs text-muted-foreground">
-                Technik {formStats.formScore.toFixed(1)} · {formStats.cleanReps} saubere
+                Technik {formatDecimal(formStats.formScore)} · {formStats.cleanReps} saubere
                 Wiederholungen
               </span>
             )}
@@ -2242,7 +2258,7 @@ function WorkoutScreen() {
                 <div className="mt-3 flex justify-between rounded-xl bg-background/50 p-3 text-sm">
                   <span>Technik-Note</span>
                   <span className="font-bold">
-                    {summary.formScore.toFixed(1)} / 5 · {summary.cleanReps} sauber
+                    {formatDecimal(summary.formScore)} / 5 · {summary.cleanReps} sauber
                   </span>
                 </div>
               )}
@@ -2276,6 +2292,7 @@ function WorkoutScreen() {
           className="alo-training-focus classic-only relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-4"
           data-training-focus={focused}
         >
+          <h1 className="sr-only">Training: {isPushup ? "Liegestütze" : exercise.name}</h1>
           {focusControls}
           <header className="flex items-center justify-between">
             <AloHomeLink className="px-2 text-xs" />
@@ -2405,8 +2422,8 @@ function WorkoutScreen() {
           )}
 
           <button
-            onPointerDown={handleSurfaceTap}
-            aria-label={isTapDriven ? "Antippen" : "Aktiv"}
+            type="button"
+            {...surfaceEvents}
             className="group relative mt-6 flex flex-1 select-none items-center justify-center overflow-hidden rounded-[2rem] border border-border bg-card/60 backdrop-blur active:bg-card transition-colors"
           >
             {useCamera && (
@@ -2513,7 +2530,7 @@ function WorkoutScreen() {
                   )}
                   {formStats && (
                     <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                      Technik {formStats.formScore.toFixed(1)} · {formStats.cleanReps} sauber
+                      Technik {formatDecimal(formStats.formScore)} · {formStats.cleanReps} sauber
                     </span>
                   )}
                 </div>
@@ -2639,7 +2656,7 @@ function WorkoutScreen() {
                 <div className="mt-2 flex items-center justify-between rounded-xl bg-background/50 px-3 py-2 text-xs">
                   <span className="text-muted-foreground">Technik-Note</span>
                   <span className="font-semibold tabular-nums text-foreground">
-                    {summary.formScore.toFixed(1)} / 5 · {summary.cleanReps} sauber
+                    {formatDecimal(summary.formScore)} / 5 · {summary.cleanReps} sauber
                   </span>
                 </div>
               )}
@@ -2678,9 +2695,9 @@ function Stat({ label, value, unit }: { label: string; value: string; unit?: str
   return (
     <div
       data-studio-stat={label}
-      className="rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur"
+      className="min-w-0 rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur"
     >
-      <div className="text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+      <div className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted-foreground min-[380px]:tracking-[0.2em]">
         {label}
       </div>
       <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-1">

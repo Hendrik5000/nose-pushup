@@ -42,7 +42,7 @@ export function SettingsActionsSidebar({
                 aria-current={activeCategoryId === category.id ? "page" : undefined}
                 onClick={() => setExpanded(false)}
                 data-settings-sidebar-category={category.id}
-                className="flex min-h-10 items-center rounded-xl px-2.5 py-2 text-sm font-medium leading-tight text-muted-foreground transition hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--menu-accent)] aria-[current=page]:bg-[var(--menu-accent-soft)] aria-[current=page]:font-semibold aria-[current=page]:text-[var(--menu-accent)]"
+                className="flex min-h-10 items-center rounded-xl px-2.5 py-2 text-sm font-medium leading-tight text-muted-foreground transition hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--menu-accent)] aria-[current=page]:bg-[var(--menu-accent-soft)] aria-[current=page]:font-semibold aria-[current=page]:text-[var(--menu-accent-text)]"
               >
                 <CategoryIcon id={category.id} />
                 <span>{category.title}</span>

@@ -21,6 +21,8 @@ test("Neonhain audio only accepts bounded cues from the current opaque frame", (
     { drive: 1.01 },
     { drive: -0.01 },
     { drive: "0.5" },
+    { fx: "siren" },
+    { fx: 3 },
   ])
     assert.equal(readNeonhainAudio({ ...msg, data: { ...data, ...payload } }, frame), null);
 });
@@ -53,4 +55,27 @@ test("Neonhain audio has four distinct places and separate motor curves", () => 
   assert.notEqual(a.motorHz, b.motorHz);
   const quiet = neonhainSoundMix({ zone: "silent", motor: "off", drive: 0 });
   assert.equal(quiet.ambient + quiet.electric + quiet.combustion, 0);
+});
+
+test("Neonhain audio carries jets, wind and one-shot effects without mixing in an engine", () => {
+  const frame = {} as Window;
+  const data = {
+    type: "alo:neonhain:audio:v1",
+    zone: "city",
+    motor: "jet",
+    drive: 0.5,
+    fx: "boom",
+  };
+  assert.deepEqual(readNeonhainAudio({ source: frame, origin: "null", data }, frame), {
+    zone: "city",
+    motor: "jet",
+    drive: 0.5,
+    fx: "boom",
+  });
+  const jet = neonhainSoundMix({ zone: "city", motor: "jet", drive: 1 });
+  const wind = neonhainSoundMix({ zone: "city", motor: "wind", drive: 1 });
+  const car = neonhainSoundMix({ zone: "city", motor: "combustion", drive: 1 });
+  assert.ok(jet.jet > 0 && wind.wind > jet.wind && wind.jet === 0);
+  assert.equal(jet.electric + jet.combustion + wind.electric + wind.combustion, 0);
+  assert.equal(car.jet + car.wind, 0);
 });

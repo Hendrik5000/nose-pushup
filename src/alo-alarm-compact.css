@@ -10,6 +10,7 @@ html:root body main.alo-alarm-page.alo-alarm-compact {
 }
 .alo-alarm-compact-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: start;
   justify-content: space-between;
   gap: 8px;

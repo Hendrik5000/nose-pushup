@@ -105,7 +105,7 @@ test("Die Karte holt echte Einträge und bleibt in jedem Zustand ehrlich", () =>
   assert.match(card, /role="img"/);
   assert.match(card, /aria-label=\{`Wochen-Volumen: \$\{totalReps\}/);
   assert.match(card, /bucketBarTitle\(bucket\)/);
-  assert.match(card, /<table className="sr-only">/);
+  assert.match(card, /<div className="sr-only">\s*<table>/);
   assert.match(card, /<caption>/);
   assert.match(card, /<th scope="col">Wiederholungen<\/th>/);
   assert.match(card, /<td>\{bucket\.sessions\}<\/td>/);
@@ -131,7 +131,7 @@ test("Der Wochenchart zeigt den Durchschnitt als zugängliche Akzent-Referenzlin
   assert.match(card, /className="stroke-chart-accent"/);
   assert.match(card, /strokeDasharray="4 4"/);
   assert.match(card, /Die gestrichelte Linie zeigt diesen Durchschnitt/);
-  assert.match(card, /Ø \{average\} WH\/Woche/);
+  assert.match(card, /Ø \{average\} Wdh\. pro Woche/);
 });
 
 test("Das Home-Chart erklärt Skala und Farbakzente für abgeschlossene Wochen", () => {

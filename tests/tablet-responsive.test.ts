@@ -83,9 +83,13 @@ test("the tablet rules cover Home, Mira, Nexus, Health, training and Settings", 
 
 test("Mira and Nexus composers stay in flow with safe-area padding; no tablet overlay is added", () => {
   assert.match(tabletStyles, /\.sport-chat-composer\s*\{[^}]*position: static;/s);
+  const nexus = readFileSync(
+    new URL("../src/components/chat/nexus-chat.css", import.meta.url),
+    "utf8",
+  );
   assert.match(
-    tabletStyles,
-    /\.community-chat-composer, \.sport-chat-composer\)\s*\{[^}]*position: static;/s,
+    nexus,
+    /\.nx-composer \{\s*flex: 0 0 auto;[^}]*max\(8px, env\(safe-area-inset-bottom\)\)/,
   );
   assert.match(tabletStyles, /padding-bottom: max\([^;]*env\(safe-area-inset-bottom/);
   assert.doesNotMatch(tabletStyles, /position:\s*fixed/);

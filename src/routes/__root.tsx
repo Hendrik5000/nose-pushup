@@ -40,7 +40,8 @@ import { readLocal } from "@/lib/local-store";
 import { applyMenuAccent, getStoredMenuAccent, MENU_ACCENT_STORAGE_KEY } from "@/lib/menu-accent";
 import { applyDesignStyle, getStoredDesignStyle } from "@/lib/design-style";
 import { applyNavigationLayout, getStoredNavigationLayout } from "@/lib/navigation-layout";
-import { swipeScreenFromPath } from "@/lib/module-navigation";
+import { useDisplayedPathname } from "@/hooks/useDisplayedPage";
+import { skipToContent } from "@/lib/skip-to-content";
 import { clearProviderStorage, clearSensitiveClientStorage } from "@/lib/sensitive-storage";
 import { clearProviderMemory } from "@/lib/ai-provider-memory";
 import { observeAloAuthSession } from "@/lib/alo-auth-session";
@@ -230,7 +231,7 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         {/* Alo 1.239: Skip-Link für Tastaturnutzung, Ziel ist das Hauptinhalts-Element. */}
-        <a href="#alo-hauptinhalt" className="alo-skip-link">
+        <a href="#alo-hauptinhalt" className="alo-skip-link" onClick={skipToContent}>
           Zum Inhalt springen
         </a>
         {children}
@@ -244,7 +245,10 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   setActiveMiraRouter(router);
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const pathname = useDisplayedPathname();
+  const inAccountArea = useRouterState({
+    select: (state) => state.matches.some((match) => match.routeId === "/_authenticated"),
+  });
 
   // Alo 1.226 + 1.227: gespeicherte A11y-Präferenzen beim Boot anwenden.
   useEffect(() => {
@@ -254,7 +258,9 @@ function RootComponent() {
 
   const [installable, setInstallable] = useState(false);
   const [standalone, setStandalone] = useState(false);
-  const routeKey = swipeScreenFromPath(pathname) ? "alo-swipe-screens" : pathname;
+  // The signed-in area stays mounted between its pages, so the dock can move and a call or an
+  // open message is not cut off by a page change. Its own boundary resets each page.
+  const routeKey = inAccountArea ? "alo-swipe-screens" : pathname;
   const [fullscreenRequested, setFullscreenRequested] = useState(false);
   const [accountRefreshFailed, setAccountRefreshFailed] = useState(false);
 
@@ -467,6 +473,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <div
         key={routeKey}
+        id="alo-hauptinhalt"
         className={routeKey === "alo-swipe-screens" ? "alo-swipe-route" : "route-enter"}
       >
         <Outlet />

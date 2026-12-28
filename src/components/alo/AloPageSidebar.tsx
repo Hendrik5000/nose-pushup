@@ -45,6 +45,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { useAloAppLink } from "@/hooks/useAloAppLink";
 import { isAloSidebarLinkCurrent } from "@/lib/alo-page-sidebar-navigation";
 import "@/alo-page-sidebar.css";
 
@@ -262,6 +263,7 @@ function AloPageMenu({
   commandsRef: { current: AloPageSidebarCommands };
 }) {
   const { setOpenMobile, setOpen, open, isMobile } = useSidebar();
+  const openApp = useAloAppLink();
   const currentPathname = useRouterState({ select: (state) => state.location.pathname });
   const currentHash = useRouterState({ select: (state) => state.location.hash });
   const menu: AppMenu =
@@ -330,7 +332,10 @@ function AloPageMenu({
               <a
                 href={href}
                 aria-current={isActive ? (href?.startsWith("#") ? "location" : "page") : undefined}
-                onClick={() => setOpenMobile(false)}
+                onClick={(event) => {
+                  openApp(event);
+                  setOpenMobile(false);
+                }}
               >
                 <Icon aria-hidden="true" />
                 <span>{label}</span>

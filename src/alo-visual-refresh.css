@@ -208,59 +208,8 @@ html[data-design-style] .alo-mira-sketch-header {
   backdrop-filter: saturate(1.2) blur(18px);
 }
 
-html[data-design-style] .alo-mira-composer-action {
-  border: 1px solid var(--alo-ui-hairline, var(--border));
-  background: var(--alo-ui-surface, var(--card));
-  transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    transform 160ms ease;
-}
-
 html[data-design-style] .community-conversation {
   background: color-mix(in srgb, var(--background) 96%, var(--card));
-}
-
-html[data-design-style] .community-conversation > header {
-  border-color: var(--alo-ui-hairline, var(--border));
-  background: color-mix(in srgb, var(--card) 86%, var(--background));
-  -webkit-backdrop-filter: saturate(1.2) blur(18px);
-  backdrop-filter: saturate(1.2) blur(18px);
-}
-
-html[data-design-style] .community-list-heading {
-  border-color: var(--alo-ui-hairline, var(--border));
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--primary) 10%, var(--card)),
-    color-mix(in srgb, var(--card) 96%, var(--background)) 72%
-  );
-}
-
-html[data-design-style] .community-search {
-  border-color: var(--alo-ui-hairline, var(--border));
-  border-radius: 0.95rem;
-  background: color-mix(in srgb, var(--background) 82%, var(--card));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 3%, transparent);
-}
-
-html[data-design-style] .community-filter-chips button {
-  border-radius: 999px;
-  transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    color 160ms ease;
-}
-
-html[data-design-style] .community-room-avatar {
-  border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--border));
-}
-
-html[data-design-style] .community-conversation-menu > summary,
-html[data-design-style] .community-roomlist-switch {
-  border-color: var(--alo-ui-hairline, var(--border));
-  border-radius: 0.9rem;
-  background: color-mix(in srgb, var(--card) 92%, var(--background));
 }
 
 html[data-design-style] .health-classic-dashboard .health-classic-hero {
@@ -281,7 +230,6 @@ html[data-design-style] .health-classic-dashboard .health-classic-hero {
 }
 
 html[data-design-style] .health-classic-dashboard .health-classic-widget-card,
-html[data-design-style] .health-classic-dashboard .health-classic-source-card,
 html[data-design-style] .health-classic-dashboard .health-classic-history-row {
   border-color: var(--alo-ui-hairline, var(--border));
   border-radius: var(--design-card-radius, 1rem);
@@ -354,42 +302,6 @@ html[data-design-style] .alo-browser {
   );
 }
 
-html[data-design-style] .alo-browser-tabbar {
-  gap: 0.4rem;
-  padding-inline: clamp(0.5rem, 1.8vw, 1rem);
-  border-color: var(--alo-ui-hairline, var(--border));
-  background: color-mix(in srgb, var(--background) 88%, var(--card));
-}
-
-html[data-design-style] .alo-browser-tabbar > div[class*="bg-card"] {
-  border-color: var(--alo-ui-hairline, var(--border));
-  border-radius: 0.85rem 0.85rem 0 0;
-  box-shadow: 0 -1px 0 color-mix(in srgb, var(--foreground) 3%, transparent);
-}
-
-html[data-design-style] .alo-browser-toolbar {
-  gap: 0.65rem;
-  padding: 0.7rem clamp(0.65rem, 1.8vw, 1.1rem);
-  border-color: var(--alo-ui-hairline, var(--border));
-  background: color-mix(in srgb, var(--card) 92%, var(--background));
-}
-
-html[data-design-style] .alo-browser-toolbar > div:has(input) {
-  min-height: 2.8rem;
-  border-color: var(--alo-ui-hairline, var(--border));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--background) 82%, var(--card));
-}
-
-html[data-design-style] .alo-browser-tabbar button,
-html[data-design-style] .alo-browser-toolbar button {
-  border-radius: 0.8rem;
-  transition:
-    color 160ms ease,
-    background-color 160ms ease,
-    transform 160ms ease;
-}
-
 html[data-design-style] .settings-category-screen {
   display: flex;
   flex-direction: column;
@@ -454,12 +366,6 @@ html[data-design-style] .alo-marketplace-search {
 html[data-design-style] .alo-marketplace-categories button {
   min-height: 2.6rem;
   border-radius: 999px;
-}
-
-html[data-design-style] .alo-marketplace-section {
-  border-color: var(--alo-ui-hairline, var(--border));
-  border-radius: calc(var(--design-card-radius, 1rem) + 0.2rem);
-  background: var(--alo-ui-surface, var(--card));
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -607,31 +513,17 @@ html[data-design-style]
 }
 
 /* Marketplace: discovery, categories, app cards and detail/authoring surfaces. */
-html[data-design-style] .alo-marketplace-page,
 html[data-design-style] [data-marketplace-root] {
   width: min(100%, 92rem);
   margin-inline: auto;
   padding-inline: clamp(1rem, 3vw, 2.25rem);
 }
 
-html[data-design-style] .alo-marketplace-page :is(article, [data-marketplace-card]),
 html[data-design-style] [data-marketplace-root] :is(article, [data-marketplace-card]) {
   border-color: var(--alo-ui-hairline, var(--border));
   border-radius: calc(var(--design-card-radius, 1rem) + 0.2rem);
   background: var(--alo-ui-surface, var(--card));
   box-shadow: 0 8px 24px color-mix(in srgb, var(--foreground) 5%, transparent);
-}
-
-html[data-design-style] .alo-marketplace-page :is(input, [role="searchbox"]) {
-  min-height: 3.1rem;
-  border-radius: 1rem;
-  background: var(--alo-ui-surface-raised, var(--card));
-}
-
-html[data-design-style] .alo-marketplace-page [role="tablist"] button,
-html[data-design-style] .alo-marketplace-page .alo-marketplace-categories button {
-  min-height: 2.6rem;
-  border-radius: 999px;
 }
 
 /* Browser: clear browser chrome, tab strip, toolbar and content canvas. */
@@ -1077,7 +969,7 @@ html[data-design-style] .app-homebar .homebar-link {
     transform var(--alo-motion-fast) var(--alo-ease);
 }
 html[data-design-style] .app-homebar .homebar-link[aria-current="page"] {
-  color: var(--primary);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--primary) 12%, transparent);
 }
 html[data-design-style] .alo-site-directory-page {
@@ -1119,7 +1011,7 @@ html[data-design-style] .alo-page-sidebar .alo-page-sidebar-link {
 }
 html[data-design-style] .alo-page-sidebar .alo-page-sidebar-link[data-active="true"] {
   background: color-mix(in srgb, var(--primary) 12%, transparent);
-  color: var(--primary);
+  color: var(--accent-text);
   box-shadow: none;
 }
 html[data-design-style] [role="menu"][data-state="open"],
@@ -1206,7 +1098,7 @@ html[data-design-style] .alo-page-sidebar-mark {
   border-radius: 0.85rem;
   background: color-mix(in srgb, var(--primary) 10%, var(--card));
   box-shadow: none;
-  color: var(--primary);
+  color: var(--accent-text);
 }
 html[data-design-style] .alo-page-sidebar [data-sidebar="group-label"] {
   padding-block: 0.8rem 0.45rem;
@@ -1230,7 +1122,7 @@ html[data-design-style] .alo-page-sidebar .alo-page-sidebar-link:hover {
 html[data-design-style] .alo-page-sidebar .alo-page-sidebar-link[data-active="true"] {
   border-color: transparent;
   background: color-mix(in srgb, var(--primary) 11%, transparent);
-  color: var(--primary);
+  color: var(--accent-text);
   box-shadow: none;
 }
 html[data-design-style] .alo-page-sidebar .alo-page-sidebar-quick-action {
@@ -1253,37 +1145,6 @@ html[data-design-style] .alo-page-sidebar-footer a {
 }
 html[data-design-style] .alo-page-sidebar-footer a:hover {
   background: color-mix(in srgb, var(--foreground) 5%, transparent);
-}
-html[data-design-style] .alo-marketplace-feature {
-  display: flex;
-  min-height: 15rem;
-  align-items: center;
-  border-color: color-mix(in srgb, var(--border) 76%, transparent);
-  background: linear-gradient(
-    115deg,
-    color-mix(in srgb, var(--primary) 8%, var(--card)),
-    var(--card) 58%
-  );
-  box-shadow: none;
-}
-html[data-design-style] .alo-marketplace-feature h2 {
-  max-width: 18ch;
-  font-size: clamp(1.8rem, 1.45rem + 1.4vw, 2.45rem);
-  font-weight: 650;
-  letter-spacing: -0.055em;
-  line-height: 1.08;
-}
-html[data-design-style] .alo-marketplace-feature > div:first-child {
-  max-width: 38rem;
-}
-html[data-design-style] .alo-marketplace-feature button {
-  min-height: 2.85rem;
-  padding-inline: 1.2rem;
-  box-shadow: none;
-}
-html[data-design-style] .alo-marketplace-section {
-  padding: clamp(1rem, 2.2vw, 1.5rem);
-  box-shadow: none;
 }
 html[data-design-style] .alo-health-page {
   gap: clamp(1.25rem, 2.4vw, 2rem);
@@ -1311,15 +1172,6 @@ html[data-design-style] .alo-health-page :is(.health-classic-category-nav, .heal
   border-radius: 1rem;
   box-shadow: none;
 }
-@media (max-width: 640px) {
-  html[data-design-style] .alo-marketplace-feature {
-    min-height: 0;
-    padding: 1.25rem;
-  }
-  html[data-design-style] .alo-marketplace-feature h2 {
-    max-width: 14ch;
-  }
-}
 
 /* Nexus Chat: quieter desktop workspace and a clearer message composer. */
 html[data-design-style] .app-chat-shell {
@@ -1332,56 +1184,8 @@ html[data-design-style] .app-chat-shell > aside {
   border-color: color-mix(in srgb, var(--border) 72%, transparent);
   background: color-mix(in srgb, var(--card) 68%, var(--background));
 }
-html[data-design-style] .app-chat-shell .sport-chat-sidebar {
-  background: transparent;
-}
-html[data-design-style] .app-chat-shell .community-list-heading {
-  border-color: color-mix(in srgb, var(--border) 68%, transparent);
-  background: transparent;
-}
-html[data-design-style] .app-chat-shell .community-list-scroll {
-  padding: 0.9rem;
-}
 html[data-design-style] .app-chat-shell .community-conversation {
   background: color-mix(in srgb, var(--background) 97%, var(--card));
-}
-html[data-design-style] .app-chat-shell .community-conversation > header {
-  min-height: 4.25rem;
-  gap: 0.85rem;
-  border-color: color-mix(in srgb, var(--border) 68%, transparent);
-  background: color-mix(in srgb, var(--background) 90%, var(--card));
-  padding-inline: clamp(0.85rem, 2vw, 1.4rem);
-  box-shadow: none;
-}
-html[data-design-style] .app-chat-shell .community-chat-composer {
-  align-items: flex-end;
-  gap: 0.65rem;
-  border-color: color-mix(in srgb, var(--border) 68%, transparent);
-  background: color-mix(in srgb, var(--background) 92%, var(--card));
-  padding: 0.9rem clamp(0.8rem, 2vw, 1.4rem) max(0.9rem, env(safe-area-inset-bottom));
-}
-html[data-design-style] .app-chat-shell .community-chat-composer textarea {
-  min-height: 2.9rem;
-  max-height: 8rem;
-  border-radius: 1.15rem;
-  border-color: color-mix(in srgb, var(--border) 82%, transparent);
-  background: color-mix(in srgb, var(--card) 92%, var(--background));
-  padding: 0.8rem 1rem;
-  line-height: 1.45;
-}
-html[data-design-style] .app-chat-shell .community-chat-composer button[type="submit"] {
-  width: 2.9rem;
-  height: 2.9rem;
-  border-radius: 1rem;
-  box-shadow: none;
-}
-html[data-design-style] .app-chat-shell .sport-chat-bubble {
-  border-radius: 1.15rem;
-  box-shadow: none;
-}
-html[data-design-style] .app-chat-shell .alo-chat-quick-options {
-  padding: 0.55rem 1rem;
-  border-top: 1px solid color-mix(in srgb, var(--border) 48%, transparent);
 }
 @media (max-width: 767px) {
   html[data-design-style] .app-chat-shell {
@@ -1392,18 +1196,6 @@ html[data-design-style] .app-chat-shell .alo-chat-quick-options {
 }
 
 /* Global area switcher: grouped, calm and easy to scan. */
-html[data-design-style] .alo-area-sheet {
-  width: min(42rem, calc(100vw - 2rem));
-  max-height: min(82dvh, 48rem);
-  overflow-y: auto;
-  border-color: color-mix(in srgb, var(--border) 76%, transparent);
-  border-radius: 1.6rem;
-  padding: clamp(1.1rem, 3vw, 1.65rem);
-  background: var(--alo-frosted);
-  box-shadow: 0 28px 90px color-mix(in srgb, #000 24%, transparent);
-  backdrop-filter: blur(28px) saturate(1.45);
-  -webkit-backdrop-filter: blur(28px) saturate(1.45);
-}
 html[data-design-style] .sport-area-menu {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1417,82 +1209,10 @@ html[data-design-style] .sport-area-menu > div {
   border-radius: 1.1rem;
   background: color-mix(in srgb, var(--card) 62%, transparent);
 }
-html[data-design-style] .sport-area-menu .alo-menu-orientation {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(2, auto);
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.8rem;
-}
-html[data-design-style] .sport-area-menu .alo-menu-orientation > p {
-  grid-column: 1 / -1;
-  margin: 0 0 0.25rem;
-  color: var(--muted-foreground);
-  font-size: 0.78rem;
-}
-html[data-design-style] .sport-area-menu .sport-menu-label {
-  margin: 0.45rem 0.65rem 0.35rem;
-  color: var(--muted-foreground);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: none;
-}
-html[data-design-style] .sport-area-menu .sport-area-link {
-  display: flex;
-  min-height: 2.8rem;
-  align-items: center;
-  gap: 0.7rem;
-  margin: 0.1rem;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid transparent;
-  border-radius: 0.8rem;
-  color: var(--foreground);
-  font-size: 0.86rem;
-  text-decoration: none;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
-}
-html[data-design-style] .sport-area-menu .sport-area-link[aria-current="page"] {
-  background: color-mix(in srgb, var(--primary) 11%, transparent);
-  color: var(--primary);
-}
-html[data-design-style] .sport-area-menu .sport-area-link:hover {
-  border-color: color-mix(in srgb, var(--border) 70%, transparent);
-  background: color-mix(in srgb, var(--foreground) 5%, transparent);
-}
-html[data-design-style] .sport-area-menu .sport-area-link svg {
-  width: 1rem;
-  height: 1rem;
-  flex: 0 0 auto;
-  color: var(--muted-foreground);
-}
-html[data-design-style] .sport-menu-trigger {
-  width: 2.8rem;
-  height: 2.8rem;
-  border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
-  border-radius: 0.95rem;
-  background: var(--alo-frosted);
-  box-shadow: none;
-}
 @media (max-width: 640px) {
   html[data-design-style] .sport-area-menu {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
-  }
-  html[data-design-style] .sport-area-menu .alo-menu-orientation {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  html[data-design-style] .sport-area-menu .alo-menu-orientation > p {
-    grid-column: auto;
-  }
-  html[data-design-style] .alo-area-sheet {
-    width: calc(100vw - 1rem);
-    max-height: 88dvh;
-    border-radius: 1.2rem;
   }
 }
 
@@ -1578,17 +1298,6 @@ html[data-design-style] .alo-training-page > header:first-child h1 {
   font-weight: 650;
   letter-spacing: -0.045em;
 }
-html[data-design-style] .alo-training-page .dashboard-header {
-  align-items: flex-end;
-  margin-block: 0.4rem 0.8rem;
-  padding-bottom: 0.8rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 58%, transparent);
-}
-html[data-design-style] .alo-training-page .dashboard-header h2 {
-  font-size: clamp(1.45rem, 1.2rem + 0.9vw, 1.9rem);
-  font-weight: 650;
-  letter-spacing: -0.045em;
-}
 html[data-design-style] .alo-training-page .training-hero {
   border-color: color-mix(in srgb, var(--border) 76%, transparent);
   border-radius: 1.55rem;
@@ -1625,9 +1334,6 @@ html[data-design-style] .alo-training-page .training-progress {
 
 /* Route families: shared visual language with page-specific rhythm. */
 html[data-design-style] .alo-admin-page,
-html[data-design-style] .alo-areas-page,
-html[data-design-style] .alo-tools-page,
-html[data-design-style] .alo-settings-page,
 html[data-design-style] .alo-profile-page,
 html[data-design-style] .alo-leaderboard-page,
 html[data-design-style] .alo-clubs-page {
@@ -1638,17 +1344,13 @@ html[data-design-style] .alo-clubs-page {
   padding-bottom: max(6rem, env(safe-area-inset-bottom));
 }
 html[data-design-style] .alo-admin-page section[class*="rounded-"][class*="border"],
-html[data-design-style] .alo-profile-page section[class*="rounded-"][class*="border"],
-html[data-design-style] .alo-settings-page section[class*="rounded-"][class*="border"] {
+html[data-design-style] .alo-profile-page section[class*="rounded-"][class*="border"] {
   border-color: var(--alo-site-border, color-mix(in srgb, var(--border) 78%, transparent));
   border-radius: var(--design-card-radius, 1rem);
   background: var(--alo-site-data-surface, var(--alo-ui-surface, var(--card)));
   box-shadow: var(--alo-site-shadow-soft, 0 8px 26px color-mix(in srgb, #000 4%, transparent));
 }
 html[data-design-style] .alo-admin-page h1,
-html[data-design-style] .alo-areas-page h1,
-html[data-design-style] .alo-tools-page h1,
-html[data-design-style] .alo-settings-page h1,
 html[data-design-style] .alo-profile-page h1,
 html[data-design-style] .alo-leaderboard-page h1,
 html[data-design-style] .alo-clubs-page h1 {
@@ -1657,27 +1359,8 @@ html[data-design-style] .alo-clubs-page h1 {
   letter-spacing: -0.05em;
   line-height: 1.12;
 }
-html[data-design-style] .alo-areas-page .group,
-html[data-design-style] .alo-tools-page .group {
-  min-height: 7rem;
-  border-color: color-mix(in srgb, var(--border) 76%, transparent);
-  border-radius: 1.25rem;
-  background: color-mix(in srgb, var(--card) 88%, transparent);
-  box-shadow: none;
-  padding: clamp(1rem, 2vw, 1.35rem);
-  transition:
-    transform 180ms ease,
-    border-color 180ms ease,
-    background-color 180ms ease;
-}
-html[data-design-style] .alo-areas-page .group:hover,
-html[data-design-style] .alo-tools-page .group:hover {
-  transform: translateY(-2px);
-}
 html[data-design-style] .alo-admin-page input,
 html[data-design-style] .alo-admin-page textarea,
-html[data-design-style] .alo-settings-page input,
-html[data-design-style] .alo-settings-page textarea,
 html[data-design-style] .alo-profile-page input,
 html[data-design-style] .alo-profile-page textarea {
   min-height: 2.85rem;
@@ -1716,20 +1399,14 @@ html[data-design-style] .sport-only .sport-back-link:hover {
   background: color-mix(in srgb, var(--foreground) 5%, transparent);
 }
 html[data-design-style] .alo-admin-page button,
-html[data-design-style] .alo-settings-page button,
-html[data-design-style] .alo-profile-page button,
-html[data-design-style] .alo-areas-page button,
-html[data-design-style] .alo-tools-page button {
+html[data-design-style] .alo-profile-page button {
   transition:
     transform 150ms ease,
     background-color 150ms ease,
     border-color 150ms ease;
 }
 html[data-design-style] .alo-admin-page button:active,
-html[data-design-style] .alo-settings-page button:active,
-html[data-design-style] .alo-profile-page button:active,
-html[data-design-style] .alo-areas-page button:active,
-html[data-design-style] .alo-tools-page button:active {
+html[data-design-style] .alo-profile-page button:active {
   transform: scale(0.985);
 }
 @media (min-width: 900px) {
@@ -1739,9 +1416,6 @@ html[data-design-style] .alo-tools-page button:active {
 }
 @media (max-width: 640px) {
   html[data-design-style] .alo-admin-page,
-  html[data-design-style] .alo-areas-page,
-  html[data-design-style] .alo-tools-page,
-  html[data-design-style] .alo-settings-page,
   html[data-design-style] .alo-profile-page,
   html[data-design-style] .alo-leaderboard-page,
   html[data-design-style] .alo-clubs-page {
@@ -1879,19 +1553,6 @@ html[data-design-style] .alo-battle-detail-page > div {
   border-color: color-mix(in srgb, var(--border) 78%, transparent);
   border-radius: 1.35rem;
 }
-html[data-design-style] .sport-auth-page {
-  width: min(100%, 78rem);
-  margin-inline: auto;
-  gap: clamp(2rem, 5vw, 4.5rem);
-}
-html[data-design-style] .sport-auth-page > div {
-  min-width: 0;
-}
-html[data-design-style] .sport-auth-page input,
-html[data-design-style] .sport-auth-page button {
-  min-height: 2.9rem;
-  border-radius: 0.9rem;
-}
 html[data-design-style] .sport-public-profile {
   width: min(100%, 76rem);
   max-width: 76rem;
@@ -1923,4 +1584,10 @@ html[data-design-style] .sport-health-page .health-category-nav a[aria-selected=
 /* Versteckte Tab-Panels zuverlässig ausblenden (Tailwind display-Utilities nicht dominant) */
 html[data-design-style] .health-tab-panel[hidden] {
   display: none;
+}
+/* "Trainingsplan" fits on one line beside the home link on the narrowest phones. */
+@media (max-width: 360px) {
+  html:root body .alo-programs-page .programs-header-title h1 {
+    font-size: 1.4rem !important;
+  }
 }

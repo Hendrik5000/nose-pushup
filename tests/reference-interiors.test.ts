@@ -44,12 +44,12 @@ test("missing, zero-sentinel and invalid sleep do not imply measured good recove
   for (const sleepMinutes of [[], [0, 0], [NaN, -20]]) {
     const html = renderToStaticMarkup(createElement(SleepDebtCard, { sleepMinutes }));
     assert.match(html, /Noch keine Schlafdaten/);
-    assert.doesNotMatch(html, /Im grünen Bereich|0\.0 h/);
+    assert.doesNotMatch(html, /Im grünen Bereich|0[.,]0 h/);
   }
   const measured = renderToStaticMarkup(
     createElement(SleepDebtCard, { sleepMinutes: [480, 0, 420] }),
   );
-  assert.match(measured, /1\.0 h/);
+  assert.match(measured, /1,0 h/);
   assert.match(measured, /2 erfasste Nächte/);
 });
 
@@ -118,7 +118,7 @@ test("community identifies local storage and separates mobile list from conversa
   assert.match(chat, /Nexus Chats durchsuchen/);
   assert.match(chat, /community-show-list/);
   assert.match(chat, /Zur Chatliste/);
-  assert.match(read("sport.css"), /sport-chat-app \.sport-chat-composer\s*\{\s*position: static;/);
+  assert.match(read("components/chat/nexus-chat.css"), /\.nx-composer \{\s*flex: 0 0 auto;/);
 });
 
 test("community and appearance remain reachable from the hub without a fixed upper shortcut", () => {

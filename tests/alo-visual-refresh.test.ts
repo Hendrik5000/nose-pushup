@@ -57,7 +57,6 @@ test("Marketplace, Browser, Settings, Profile, Postfach and Training retain app-
     ".alo-admin-page > header",
     ".alo-marketplace-search",
     ".alo-marketplace-categories",
-    ".alo-marketplace-section",
     ".alo-browser-tabbar",
     ".alo-browser-toolbar",
     ".settings-category-screen",
