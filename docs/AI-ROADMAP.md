@@ -2924,6 +2924,14 @@ tests/theme.test.ts
 - [x] Fünf Modelle aus je drei Garagenperspektiven, Straße bei Tages- und Abendlicht. Lokales Chromium mit Software-WebGL.
 - [ ] Leistung und Speicher auf physischen Mobilgeräten prüfen. Fahrzeugänderungen lokal, kein Live-Publish.
 
+## 2026-12-28 · Neonhain schneller · Claude Code
+
+- [x] **Boden in Quadraten:** `groundCells` teilt Boden und Straßen in Stücke von 48 m; `nearestFirst` und `drawPieces` zeichnen Nahes zuerst und lassen weg, was hinter der Kamera liegt. Der Himmel (`drawSky`) kommt zuletzt.
+- [x] **Tempo-Regler:** `keepPace` misst die Bildzeiten und wählt eine von fünf Größen für die Szene (`PACE_STEPS`). Anzeigen bleiben voll scharf. Vergleiche und Fotos nutzen immer die volle Größe.
+- [x] **Start ohne schwarzes Bild:** `PLAIN_FRAG_SRC` ist die kurze Fassung des großen Schattierers. Sie zeichnet, bis die volle fertig übersetzt ist, und bleibt, falls ein Treiber die volle ablehnt. Neue Effekte gehören in den großen Schattierer hinter den passenden Schalter, damit die kurze Fassung kurz bleibt.
+- [x] `tests/neonhain-pace.test.ts` prüft Regler, Bodenquadrate, Reihenfolge und Programmwahl.
+- [ ] **Offen:** Messung auf einem echten PC mit Grafikkarte und auf einem Handy.
+
 ## 2026-12-20 · Neonhain Sportwagen und Promenade · Codex
 
 - [x] 101eb3ac · Komet GT mit Motorabdeckung, Haubenschlitzen, seitlichen Lufteinlässen und Hecklippe. Geänderte Radläufe und Beleuchtung der Sportwagen, Details an Transporter und Verkehr.
