@@ -37,6 +37,7 @@ import {
   type WeightGoal,
 } from "@/lib/personal-tests";
 import { SleepWeekChart } from "./SleepWeekChart";
+import { SleepRecoveryOverview } from "./SleepRecoveryOverview";
 import { buildMarkdownExport } from "@/lib/alo-markdown-export";
 
 const SLEEP_KEY = "sleep-log";
@@ -298,6 +299,7 @@ export function PersonalExtrasPanel() {
           ))}
         </ul>
         <SleepWeekChart sleepLog={sleepLog} />
+        <SleepRecoveryOverview sleepLog={sleepLog} />
       </div>
 
       {/* Alo 1.214 + 1.230 — Gewohnheiten */}
