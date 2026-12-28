@@ -2903,6 +2903,14 @@ tests/theme.test.ts
 - [x] Separat lokal auf graphics/neonhain-reflections · 1b27806f · vereinfachte Reflexionen der acht nächsten Fassadenblöcke, Asphaltkörnung, Verwitterung und Unterpflanzung. 80 Spieltests, Build, privater Buildtest und Chromium mit Software-WebGL bei Tageslicht, Abendlicht und simuliertem Uniform-Limit bestanden.
 - [ ] Bildrate, Speicher und Reflexionswechsel auf realen Mobilgeräten prüfen. Kein Live-Publish.
 
+## 2026-12-28 · Alo schneller · Claude Code
+
+- [x] **Letzter Stand sofort:** `src/lib/page-memory.ts` merkt Seiteninhalte höchstens zehn Minuten im Speicher der offenen App und vergisst sie bei jedem Kontowechsel. Neue Seiten nutzen `usePageData(key, read, name)`; der Name reicht.
+- [x] **Weniger Serverwege:** Wer nur wissen will, welches Konto angemeldet ist, nimmt `getSession` oder den Route-Kontext. `getUser` fragt jedes Mal den Server und ist dafür nicht nötig; die Rechte prüft weiterhin die Datenbank.
+- [x] **Ruhiger Hintergrund:** `AloFog` zeichnet mit eigenem Takt statt in jedem Bild und pausiert, wenn ihn niemand sieht.
+- [x] `tests/browser/quick-pages.spec.ts` prüft, dass sieben Seiten beim zweiten Öffnen ohne Wartezeit dastehen und die ruhende Startseite kaum zeichnet.
+- [ ] **Offen:** Duell-Einladungen, die Battle-Karte im Dashboard und das Postfach laden noch jedes Mal neu. Messung auf einem echten Handy.
+
 ## 2026-12-20 · Neonhain Straßengärten · Codex
 
 - [x] #561 mit Head f230bbcc auf GitHub erstellt. Merge 0bf44932 auf main verifiziert. Lint & Build und Android-Build grün, Vercel-Vorschauen durch Tageslimit blockiert.

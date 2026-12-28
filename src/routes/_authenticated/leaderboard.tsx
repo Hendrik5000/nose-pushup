@@ -2,6 +2,7 @@ import "@/alo-rank-compact.css";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { recallPage, rememberPage } from "@/lib/page-memory";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { Medal } from "lucide-react";
 
@@ -37,7 +38,8 @@ const METRIC_LABEL: Record<Metric, string> = {
 function LeaderboardPage() {
   const [scope, setScope] = useState<Scope>("global");
   const [metric, setMetric] = useState<Metric>("xp");
-  const [userId, setUserId] = useState<string | null | undefined>(undefined);
+  const { user } = Route.useRouteContext();
+  const [userId, setUserId] = useState<string | null | undefined>(user.id);
   const [authError, setAuthError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [result, setResult] = useState<{
@@ -46,19 +48,20 @@ function LeaderboardPage() {
     error: boolean;
   } | null>(null);
   const requestKey = `${userId ?? ""}:${scope}:${metric}:${retry}`;
+  const memorySlot = `leaderboard:${userId ?? ""}:${scope}:${metric}`;
 
   useEffect(() => {
     let current = true;
     setAuthError(false);
     void supabase.auth
-      .getUser()
+      .getSession()
       .then(({ data, error }) => {
         if (!current) return;
         if (error) {
           setAuthError(true);
           setUserId(null);
         } else {
-          setUserId(data.user?.id ?? null);
+          setUserId(data.session?.user.id ?? null);
         }
       })
       .catch(() => {
@@ -103,12 +106,9 @@ function LeaderboardPage() {
         if (ids) query = query.in("id", ids);
         const { data, error } = await query;
         if (error) throw error;
-        if (current)
-          setResult({
-            key: requestKey,
-            rows: (data ?? []) as unknown as PublicProfile[],
-            error: false,
-          });
+        const rows = (data ?? []) as unknown as PublicProfile[];
+        rememberPage(memorySlot, rows);
+        if (current) setResult({ key: requestKey, rows, error: false });
       } catch {
         if (current) setResult({ key: requestKey, rows: [], error: true });
       }
@@ -117,11 +117,12 @@ function LeaderboardPage() {
     return () => {
       current = false;
     };
-  }, [userId, scope, metric, requestKey]);
+  }, [userId, scope, metric, requestKey, memorySlot]);
 
   const selected = result?.key === requestKey ? result : null;
-  const rows = selected?.rows ?? [];
-  const loading = userId === undefined || (userId !== null && !selected);
+  const remembered = selected || !userId ? null : recallPage<PublicProfile[]>(memorySlot);
+  const rows = selected?.rows ?? remembered ?? [];
+  const loading = userId === undefined || (userId !== null && !selected && !remembered);
   const rank = rows.findIndex((row) => row.id === userId) + 1;
   return (
     <main className="alo-leaderboard-page alo-rank-compact" aria-labelledby="alo-rank-title">
