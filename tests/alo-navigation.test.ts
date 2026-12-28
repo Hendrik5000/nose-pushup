@@ -82,7 +82,7 @@ test("the shared upper Alo header is absent and area navigation lives in the app
   assert.doesNotMatch(layout, /SportAppHeader|<TopNav\s*\/>/);
   assert.match(layout, /<AppNavigation\s*\/>/);
   const nav = read("components/TopNav.tsx");
-  assert.match(nav, /const active = pathname === item.to \|\| pathname.startsWith/);
+  assert.match(nav, /const active = target === item.to \|\| target.startsWith/);
   const globalItems = nav.slice(
     nav.indexOf("const GLOBAL_ITEMS"),
     nav.indexOf("export function AppNavigation"),
