@@ -1,5 +1,5 @@
-.alo-battle-league-page .alo-rank-header > :last-child {
-  justify-self: end;
+html:root body main.alo-rank-compact.alo-battle-league-page .alo-rank-header {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
 }
 .alo-battle-league-back {
   display: grid;

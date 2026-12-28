@@ -3,32 +3,54 @@ import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const root = process.cwd();
-const shell = readFileSync(resolve(root, "src/components/chat/LocalChatShell.tsx"), "utf8");
-const styles = readFileSync(resolve(root, "src/sport.css"), "utf8");
+const read = (file: string) => readFileSync(resolve(process.cwd(), "src", file), "utf8");
+const shell = read("components/chat/LocalChatShell.tsx");
+const row = read("components/chat/NexusMessageRow.tsx");
+const menu = read("components/chat/NexusMessageMenu.tsx");
+const composer = read("components/chat/NexusComposer.tsx");
+const info = read("components/chat/NexusChatInfo.tsx");
+const styles = read("components/chat/nexus-chat.css");
 
-test("Nexus chat exposes compact, honest storage and draft status", () => {
-  assert.match(shell, /className="alo-nexus-status"/);
-  assert.match(shell, /Speicher- und Synchronisierungsstatus/);
-  assert.match(shell, /Cloud-Chat/);
-  assert.match(shell, /Nur auf diesem Gerät/);
+test("Nexus chat keeps honest storage and draft status in the chat info", () => {
+  assert.match(info, /Speicher- und Synchronisierungsstatus/);
+  assert.match(shell, /mode === "supabase" \? "Cloud-Chat" : "Nur auf diesem Gerät"/);
   assert.match(shell, /getSyncState\(\)\.message/);
-  assert.doesNotMatch(shell, /Nachrichten: \{mode === "supabase"/);
+  assert.match(info, /Geladene Nachrichten/);
 });
 
-test("Nexus message groups and action controls remain accessible", () => {
-  assert.match(shell, /alo-message-continuation/);
-  assert.match(shell, /aria-label="Weitere Nachrichtenaktionen"/);
-  assert.match(shell, /<span className="sr-only">Weitere Nachrichtenaktionen<\/span>/);
-  assert.doesNotMatch(shell, /<summary>Nachrichtenaktionen<\/summary>/);
+test("message actions appear only on demand and stay reachable by keyboard and screen reader", () => {
+  assert.match(row, /aria-label="Weitere Nachrichtenaktionen"/);
+  assert.match(row, /aria-haspopup="dialog"/);
+  // Invisible until the bubble is hovered or the button is focused.
+  assert.match(styles, /\.nx-more \{[^}]*opacity: 0;/);
+  assert.match(styles, /\.nx-bubble-wrap:hover > \.nx-more \{\s*opacity: 1;/);
+  assert.match(styles, /&:focus-visible \{\s*opacity: 1;/);
+  for (const action of [
+    "Antworten",
+    "Kopieren",
+    "Anheften",
+    "Bearbeiten",
+    "Löschen",
+    "ContentActions",
+  ])
+    assert.ok(menu.includes(action), action);
+  assert.match(menu, /aria-label=\{`Mit \$\{emoji\} reagieren`\}/);
+  assert.match(menu, /onCloseAutoFocus/);
 });
 
-test("Nexus quick replies and composer keep compact touch-friendly controls", () => {
-  assert.match(shell, /<span>Schnell senden<\/span>/);
-  assert.match(styles, /\.alo-chat-quick-options > summary/);
-  assert.match(styles, /position: sticky;/);
+test("reply is one pull or one menu entry away and never claims delivery or typing", () => {
+  assert.match(row, /if \(effect === "reply"\)/);
+  for (const source of [shell, row, menu, composer])
+    assert.doesNotMatch(source, /zugestellt|gelesen von|schreibt gerade|zuletzt online/i);
+});
+
+test("Nexus composer keeps touch-friendly controls, safe area and reduced motion", () => {
+  assert.match(composer, />Schnell senden</);
+  assert.match(styles, /flex: 0 0 44px;/);
   assert.match(styles, /env\(safe-area-inset-bottom/);
+  assert.match(styles, /prefers-reduced-motion: no-preference/);
   assert.match(styles, /prefers-reduced-motion: reduce/);
+  assert.match(styles, /html:not\(\[data-alo-motion="reduced"\]\)/);
 });
 
 test("Nexus messaging, drafts, realtime, attachments, calls and Mira hooks are preserved", () => {
@@ -37,26 +59,23 @@ test("Nexus messaging, drafts, realtime, attachments, calls and Mira hooks are p
     "saveDraft(",
     "ALO_REMOTE_EVENT",
     "CallButtons",
-    "AttachImageButton",
     "MiraNexusPanel",
     "reactToMessage(",
     "loadMessages(",
+    "onAttachImage(",
+    "askMiraDraft(",
+    "<RoomTools",
   ]) {
     assert.ok(shell.includes(contract), `Missing preserved chat contract: ${contract}`);
   }
+  assert.ok(composer.includes("AttachImageButton"));
 });
 
-test("desktop and mobile chat actions use the same accessible icon controls", () => {
-  const panel = readFileSync(
-    resolve(root, "src/components/chat/NexusConversationActions.tsx"),
-    "utf8",
-  );
-  assert.equal((shell.match(/\{conversationActions\}/g) ?? []).length, 2);
-  assert.match(shell, /<NexusConversationActions/);
-  assert.match(panel, /pressed=\{room.favorite\}/);
-  assert.match(panel, /pressed=\{room.muted\}/);
-  assert.match(panel, /Icon=\{Search\}\s+pressed=\{searchOpen\}/);
-  assert.match(panel, /aria-pressed=\{pressed\}/);
-  assert.match(panel, /<Icon aria-hidden="true"/);
-  assert.match(panel, /size-11 shrink-0/);
+test("favourite, mute, search, media and export share one chat info for every design", () => {
+  assert.equal((shell.match(/<NexusChatInfo/g) ?? []).length, 1);
+  assert.match(info, /pressed=\{room.favorite\}/);
+  assert.match(info, /pressed=\{room.muted\}/);
+  assert.match(info, /aria-pressed=\{pressed\}/);
+  assert.match(info, /Chat exportieren/);
+  assert.match(shell, /aria-label="Suche"\s+aria-pressed=\{searchOpen\}/);
 });

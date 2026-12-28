@@ -454,26 +454,6 @@
 }
 
 @layer components {
-  .sh-card {
-    border-radius: 16px;
-    border: 1px solid var(--color-border);
-    background: var(--color-card);
-    box-shadow: var(--shadow);
-  }
-  .sh-label {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--color-muted-foreground);
-  }
-  .sh-metric {
-    font-size: 1.75rem;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.1;
-  }
-
   /* Existing dashboard cards → Apple Health panels */
   main section.rounded-3xl,
   main .rounded-3xl.border {
@@ -523,10 +503,6 @@
 }
 
 @layer utilities {
-  .text-stroke {
-    -webkit-text-stroke: 2px var(--color-foreground);
-    color: transparent;
-  }
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
@@ -684,7 +660,6 @@ html[data-design-style="hig"] h1 {
   font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.125rem);
 }
 
-html[data-design-style="hig"] .sh-card,
 html[data-design-style="hig"] .rounded-2xl[class*="border"] {
   background-color: color-mix(in srgb, var(--card) 94%, transparent);
 }
@@ -745,7 +720,6 @@ html[data-design-style="hig"] .alo-page-sidebar-link[aria-current] {
   font-weight: 600;
 }
 
-html[data-design-style="hig"] .module-menu,
 html[data-design-style="hig"] nav[aria-label] {
   letter-spacing: 0;
 }
@@ -901,23 +875,6 @@ html[data-design-style]
   max-width: 160px;
 }
 
-html[data-design-style="hig"] .alo-browser-tabbar {
-  background: var(--design-hig-vibrancy);
-  backdrop-filter: saturate(1.6) blur(20px);
-  -webkit-backdrop-filter: saturate(1.6) blur(20px);
-}
-
-html[data-design-style="hig"] .alo-browser-toolbar,
-html[data-design-style="hig"] .alo-browser-mira-panel {
-  background: var(--design-hig-vibrancy);
-  backdrop-filter: saturate(1.6) blur(20px);
-  -webkit-backdrop-filter: saturate(1.6) blur(20px);
-}
-
-html[data-design-style="hig"] .alo-browser-mira-activity {
-  border-color: var(--design-hig-separator);
-}
-
 html[data-design-style="hig"]
   .alo-browser
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
@@ -979,16 +936,6 @@ html[data-design-style] .dashboard-widget-grid {
 
 html[data-design-style] :is(h1, h2) {
   font-family: var(--design-heading-font);
-}
-
-html[data-design-style] .sh-card {
-  border-radius: var(--design-card-radius);
-  border-width: var(--design-border-width) !important;
-  box-shadow: var(--design-shadow);
-}
-
-html[data-design-style] .sh-metric {
-  font-family: var(--design-body-font);
 }
 
 html[data-design-style] main section.rounded-3xl,
@@ -1246,7 +1193,7 @@ html[data-navigation-layout="top-tabs"] .app-homebar .homebar-link {
 }
 html[data-navigation-layout="top-tabs"] .app-homebar .homebar-link[aria-current="page"] {
   border-bottom-color: var(--color-primary);
-  color: var(--color-primary);
+  color: var(--accent-text);
 }
 .homebar-preview {
   position: relative;
@@ -1364,19 +1311,6 @@ html[data-design-style="performance"] main :is(button, a).bg-primary {
 }
 html[data-design-style="performance"] main :is(button, a).bg-primary:hover {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 14%, transparent);
-}
-html[data-design-style="performance"] .dashboard-header {
-  gap: 1rem;
-  padding-bottom: 0.5rem;
-}
-html[data-design-style="performance"] .dashboard-header h1 {
-  margin-top: 0.5rem;
-}
-html[data-design-style="performance"] .dashboard-header > a {
-  width: 3rem;
-  height: 3rem;
-  flex-shrink: 0;
-  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
 }
 html[data-design-style="performance"] main .training-hero {
   margin-top: 2rem;
@@ -1566,19 +1500,6 @@ html[data-design-style="legacy-performance"] main :is(button, a).bg-primary {
 html[data-design-style="legacy-performance"] main :is(button, a).bg-primary:hover {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 14%, transparent);
 }
-html[data-design-style="legacy-performance"] .dashboard-header {
-  gap: 1rem;
-  padding-bottom: 0.5rem;
-}
-html[data-design-style="legacy-performance"] .dashboard-header h1 {
-  margin-top: 0.5rem;
-}
-html[data-design-style="legacy-performance"] .dashboard-header > a {
-  width: 3rem;
-  height: 3rem;
-  flex-shrink: 0;
-  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
-}
 html[data-design-style="legacy-performance"] main .training-hero {
   margin-top: 2rem;
   background: linear-gradient(
@@ -1717,52 +1638,6 @@ html[data-design-style="legacy-performance"] .plan-metric > div:last-child {
 }
 
 /* Alo: three persistent module destinations; the larger legacy bar is optional. */
-.alo-module-switcher {
-  position: fixed;
-  z-index: 60;
-  top: max(0.35rem, env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.25rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-background) 92%, transparent);
-  box-shadow: 0 3px 14px #0003;
-  backdrop-filter: blur(16px);
-}
-.alo-module-link,
-.alo-module-settings {
-  display: inline-flex;
-  min-height: 34px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  padding: 0.35rem 0.65rem;
-  color: var(--color-muted-foreground);
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.alo-module-link.is-active {
-  background: var(--color-primary);
-  color: var(--color-primary-foreground);
-}
-.alo-module-settings {
-  width: 34px;
-  padding: 0;
-}
-.alo-module-settings svg {
-  width: 1rem;
-  height: 1rem;
-}
-.alo-module-switcher a:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
 .app-homebar[hidden] {
   display: none !important;
 }
@@ -1786,14 +1661,7 @@ html[data-navigation-visible="true"][data-navigation-layout="top"] .app-homebar,
 html[data-navigation-visible="true"][data-navigation-layout="top-tabs"] .app-homebar {
   top: calc(2.7rem + env(safe-area-inset-top));
 }
-@media (max-width: 360px) {
-  .alo-module-link {
-    padding-inline: 0.5rem;
-    font-size: 0.7rem;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .alo-module-switcher *,
   .app-homebar * {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
@@ -1805,10 +1673,6 @@ html[data-navigation-visible]:not([data-navigation-expanded="true"])[data-naviga
   .authenticated-shell {
   --homebar-top-space: calc(3.2rem + env(safe-area-inset-top)) !important;
   --homebar-bottom-space: 0px !important;
-}
-.welcome-tour-card {
-  max-height: calc(100dvh - 2rem);
-  overflow-y: auto;
 }
 
 /* A local-only accent that recolors navigation/menu affordances without replacing the app theme. */
@@ -2017,35 +1881,6 @@ html[data-navigation-layout="top-tabs"] .app-homebar .homebar-link[aria-current=
   min-height: 0;
   flex: 1 1 auto;
 }
-.alo-oneui9-home .alo-launcher-greeting {
-  width: min(100%, 32rem);
-  padding: clamp(1rem, 3vw, 1.4rem);
-  border: 1px solid rgb(255 255 255 / 13%);
-  border-radius: 1.55rem;
-  background: linear-gradient(135deg, rgb(255 255 255 / 13%), rgb(255 255 255 / 5%));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 9%),
-    0 14px 35px rgb(0 0 0 / 12%);
-  color: var(--alo-oneui-ink);
-  backdrop-filter: blur(24px) saturate(1.45);
-  -webkit-backdrop-filter: blur(24px) saturate(1.45);
-}
-.alo-oneui9-home .alo-launcher-greeting > p {
-  font-size: clamp(1.2rem, 4vw, 1.65rem);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-}
-.alo-oneui9-home .alo-launcher-greeting > span,
-.alo-oneui9-home .alo-launcher-greeting dl,
-.alo-oneui9-home .alo-launcher-greeting dl :is(dt, dd) {
-  color: var(--alo-oneui-muted);
-}
-.alo-oneui9-home .alo-launcher-greeting dl {
-  border-color: rgb(255 255 255 / 13%);
-}
-.alo-oneui9-home .alo-launcher-greeting dl dt {
-  color: white;
-}
 
 .alo-oneui9-home .alo-launcher-page {
   width: 100%;
@@ -2110,10 +1945,6 @@ html[data-navigation-layout="top-tabs"] .app-homebar .homebar-link[aria-current=
   .alo-oneui9-home .alo-launcher-page .alo-tablet-home-apps {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
-  .alo-oneui9-home .alo-launcher-dock {
-    max-width: 38rem;
-    align-self: center;
-  }
 }
 @media (max-width: 380px) {
   .alo-oneui9-home {
@@ -2146,9 +1977,6 @@ body:has(main.alo-oneui9-fullscreen-home) {
   height: 100dvh;
   min-height: 100dvh;
   overflow: hidden;
-}
-body:has(main.alo-oneui9-fullscreen-home) .alo-module-switcher {
-  display: none !important;
 }
 html[data-navigation-layout="top"] body:has(main.alo-oneui9-fullscreen-home) .app-homebar,
 html[data-navigation-layout="top-tabs"] body:has(main.alo-oneui9-fullscreen-home) .app-homebar {
@@ -2192,17 +2020,6 @@ main.alo-oneui9-fullscreen-home {
   min-height: 0;
   overflow: hidden;
   gap: clamp(0.55rem, 1.4vh, 1rem);
-}
-.alo-oneui9-fullscreen-home .alo-launcher-greeting {
-  flex: 0 0 auto;
-  padding: 0.65rem 0.9rem;
-  border: 0;
-  border-radius: 1rem;
-  background: rgb(255 255 255 / 7%);
-  box-shadow: none;
-}
-.alo-oneui9-fullscreen-home .alo-launcher-greeting dl {
-  margin-top: 0.35rem;
 }
 
 .alo-oneui9-fullscreen-home .alo-launcher-page {
@@ -2307,14 +2124,6 @@ body:has(main.alo-oneui9-fullscreen-home) .alo-mira-home-handoff-actions {
   right: 4.1rem;
   bottom: 0.25rem;
   max-width: min(19rem, calc(100vw - 6rem));
-}
-@media (max-height: 680px) {
-  .alo-oneui9-fullscreen-home .alo-launcher-greeting {
-    padding: 0.4rem 0.7rem;
-  }
-  .alo-oneui9-fullscreen-home .alo-launcher-greeting dl {
-    display: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   body:has(main.alo-oneui9-fullscreen-home),
@@ -2422,10 +2231,6 @@ body:has(main.alo-oneui9-fullscreen-home) main.alo-oneui9-fullscreen-home > .alo
     min-height: auto;
     flex: 0 0 auto;
     overflow: visible;
-  }
-
-  body:has(main.alo-oneui9-fullscreen-home) .alo-oneui9-home .alo-launcher-greeting dl {
-    display: block;
   }
 
   body:has(main.alo-oneui9-fullscreen-home) .alo-oneui9-content [aria-label="Widgets"] {

@@ -7,6 +7,7 @@ export function ContentActionButton({
   label,
   icon: Icon,
   iconOnly = false,
+  withIcon = false,
   onClick,
   pressed,
   className = "text-xs font-semibold text-primary",
@@ -15,6 +16,8 @@ export function ContentActionButton({
   label: string;
   icon: LucideIcon;
   iconOnly?: boolean;
+  /** Menu rows show the label with its icon at the end. */
+  withIcon?: boolean;
   onClick: () => void;
   pressed?: boolean;
   className?: string;
@@ -35,7 +38,10 @@ export function ContentActionButton({
           aria-hidden="true"
         />
       ) : (
-        label
+        <>
+          {label}
+          {withIcon && <Icon aria-hidden="true" />}
+        </>
       )}
     </button>
   );

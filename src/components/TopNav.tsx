@@ -38,6 +38,7 @@ import {
 import { BrowserTabsIcon } from "@/components/browser/BrowserTabsIcon";
 import { useBrowserBar } from "@/lib/browser-bar";
 import { getMountedPostfachSections, samePostfachSections } from "@/lib/postfach-navigation";
+import { useDisplayedPathname } from "@/hooks/useDisplayedPage";
 
 type ContextTab = {
   id: string;
@@ -262,7 +263,9 @@ const GLOBAL_ITEMS = [
 /** App-specific glass tab bar. Home and fullscreen gameplay intentionally keep their own canvas/navigation. */
 /** `docked`: only the area's own tabs, placed above the Alo dock. */
 export function AppNavigation({ docked = false }: { docked?: boolean } = {}) {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pathname = useDisplayedPathname();
+  /** Where a tap is leading: marks the tab at once, while the page is still loading. */
+  const target = useRouterState({ select: (s) => s.location.pathname });
   const appContext = getAppTabs(pathname);
   const browserBar = useBrowserBar();
   const [postfachSections, setPostfachSections] = useState<readonly string[]>([]);
@@ -380,9 +383,9 @@ export function AppNavigation({ docked = false }: { docked?: boolean } = {}) {
           {context.tabs.map((item) => {
             const targetHash = item.hash;
             const active = item.to
-              ? pathname === item.to ||
-                pathname.startsWith(`${item.to}/`) ||
-                (item.to === "/football" && pathname.startsWith("/match/"))
+              ? target === item.to ||
+                target.startsWith(`${item.to}/`) ||
+                (item.to === "/football" && target.startsWith("/match/"))
               : targetHash
                 ? hash === targetHash || (!hash && item.id === "today")
                 : false;
@@ -482,7 +485,7 @@ export function AppNavigation({ docked = false }: { docked?: boolean } = {}) {
     >
       <ul className="ah-segment homebar-items">
         {GLOBAL_ITEMS.map((item) => {
-          const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
+          const active = target === item.to || target.startsWith(`${item.to}/`);
           return (
             <li key={item.to} className="min-w-0 flex-1">
               <Link

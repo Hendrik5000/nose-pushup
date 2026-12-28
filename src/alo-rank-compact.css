@@ -7,8 +7,7 @@ html:root body main.alo-rank-compact {
 }
 html:root body main.alo-rank-compact .alo-rank-header {
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
-  gap: 0.5rem;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
   min-height: 48px;
   margin-bottom: 12px;
@@ -161,4 +160,18 @@ html:root body main.alo-rank-compact :is(a, button, summary):focus-visible {
     padding-inline: max(12px, env(safe-area-inset-left, 0px))
       max(12px, env(safe-area-inset-right, 0px)) !important;
   }
+}
+/* The home link is icon-only here: its label did not fit beside the centred title. */
+.alo-rank-header > a[title="Zur Alo-Startseite"] {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+.alo-rank-header > a[title="Zur Alo-Startseite"] > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }

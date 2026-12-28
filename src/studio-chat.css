@@ -39,9 +39,7 @@ html:root[data-design-style] .app-chat-shell.alo-tablet-nexus {
     & > .community-mobile-list {
       width: clamp(14rem, 27vw, 21rem);
     }
-    & .community-new-chat,
-    & .community-back,
-    & .community-roomlist-switch {
+    & .community-back {
       display: none !important;
     }
   }
@@ -102,7 +100,6 @@ html:root[data-design-style] :is(.alo-tablet-mira, .app-chat-shell.alo-tablet-ne
     :is(
       .sport-chat-composer,
       .mira-classic-composer-form,
-      .community-chat-composer,
       .studio-mira-nexus-form
     ) {
     background: var(--studio-panel) !important;
@@ -289,148 +286,13 @@ html:root[data-design-style] main.alo-tablet-mira {
     color: var(--accent-text);
     border-radius: 14px;
   }
-
-  & .mira-chat-user-bubble {
-    background: var(--chat-wash) !important;
-    color: var(--studio-ink) !important;
-    border-radius: 24px 24px 6px 24px !important;
-    box-shadow: none !important;
-  }
 }
 
-/* Nexus — compact inbox, divided thread and grouped message tails. */
+/* Nexus surfaces; its own look lives in components/chat/nexus-chat.css. */
 html:root[data-design-style] .app-chat-shell.alo-tablet-nexus {
-  &
-    :is(
-      .sport-chat-sidebar,
-      .community-list-heading,
-      .community-list-controls,
-      .community-account,
-      .sport-chat-topbar,
-      .community-conversation > header
-    ) {
-    background: var(--studio-panel) !important;
-    border-color: var(--studio-line) !important;
-    color: var(--studio-ink);
-    box-shadow: none !important;
-  }
-
-  & :is(.community-conversation, .sport-chat-message-list, .community-search) {
+  & :is(.community-conversation) {
     background: var(--studio-paper) !important;
     border-color: var(--studio-line) !important;
-  }
-
-  & .community-list-heading .text-sm {
-    font-size: 1.65rem !important;
-    letter-spacing: -0.055em;
-    font-weight: 800;
-  }
-
-  & .community-conversation-heading h1 {
-    font-weight: 760;
-    letter-spacing: -0.035em;
-    color: var(--studio-ink);
-  }
-
-  & .community-filter-chips {
-    background: var(--studio-paper);
-    border-radius: 18px;
-    gap: 2px;
-    padding: 4px;
-    & button {
-      flex: 1;
-      background: transparent !important;
-      color: var(--studio-muted) !important;
-      border: none !important;
-      border-radius: 14px !important;
-      padding-inline: 0.5rem;
-      &[aria-pressed="true"] {
-        background: var(--studio-panel) !important;
-        color: var(--studio-ink) !important;
-        box-shadow: 0 2px 6px rgb(0 10 40 / 12%);
-      }
-    }
-  }
-
-  & .community-list-scroll button.w-full:has(.community-room-copy) {
-    padding: 0.8rem 0.7rem;
-    gap: 0.75rem;
-    background: transparent !important;
-    color: var(--studio-ink) !important;
-    border: 1px solid transparent !important;
-    border-radius: 20px !important;
-    box-shadow: none !important;
-    &:hover {
-      background: var(--studio-paper) !important;
-    }
-    &[aria-current] {
-      background: var(--chat-wash) !important;
-      border-color: var(--chat-edge) !important;
-      & .community-room-avatar {
-        background: var(--studio-accent) !important;
-        color: var(--primary-foreground) !important;
-      }
-    }
-    & :is(small, time) {
-      color: var(--studio-muted);
-      opacity: 1;
-    }
-    & strong {
-      font-weight: 720;
-      letter-spacing: -0.025em;
-    }
-  }
-
-  & .community-room-avatar {
-    background: var(--chat-wash) !important;
-    color: var(--accent-text) !important;
-    border-radius: 40% !important;
-    flex-shrink: 0;
-  }
-
-  & .alo-nexus-message .sport-chat-bubble {
-    background: var(--studio-panel) !important;
-    border-color: var(--studio-line) !important;
-    color: var(--studio-ink) !important;
-    border-radius: 21px 21px 21px 6px !important;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-  }
-
-  & .alo-nexus-message.items-end .sport-chat-bubble {
-    background: var(--studio-accent) !important;
-    color: var(--primary-foreground) !important;
-    border-radius: 21px 21px 6px 21px !important;
-  }
-
-  & .studio-nexus-empty {
-    width: min(100%, 22rem);
-    margin: clamp(1rem, 10dvh, 7rem) auto 0;
-    padding: 1.5rem;
-    border: 1px solid var(--studio-line);
-    border-radius: 24px;
-    background: var(--studio-panel);
-    overflow-wrap: anywhere;
-    & svg {
-      width: 3rem;
-      height: 3rem;
-      padding: 0.75rem;
-      border-radius: 18px;
-      color: var(--accent-text);
-      background: var(--chat-wash);
-    }
-    & h2 {
-      margin: 1.2rem 0 0.4rem;
-      font-size: 1.6rem;
-      line-height: 1.1;
-      font-weight: 780;
-      letter-spacing: -0.05em;
-      color: var(--studio-ink);
-    }
-    & p {
-      color: var(--studio-muted);
-      font-size: 0.9rem;
-    }
   }
 
   & .studio-no-results {
@@ -444,16 +306,6 @@ html:root[data-design-style] .app-chat-shell.alo-tablet-nexus {
       display: block;
       min-height: 44px;
       color: var(--accent-text);
-    }
-  }
-
-  & :is(.sport-chat-composer, .community-chat-composer, .studio-mira-nexus-form) {
-    margin-inline: clamp(0.4rem, 2vw, 1.4rem);
-    padding-inline: 0.6rem !important;
-    gap: 0.4rem !important;
-    & textarea {
-      background: var(--studio-paper) !important;
-      border-radius: 18px;
     }
   }
 }
@@ -471,12 +323,11 @@ html:root[data-design-style] .app-chat-shell.alo-tablet-nexus {
 
 @media (prefers-reduced-motion: no-preference) {
   :is(.alo-tablet-mira, .alo-tablet-nexus) {
-    & :is(.mira-chat-welcome, .studio-nexus-empty) {
+    & :is(.mira-chat-welcome) {
       animation: studio-chat-arrive 260ms ease-out;
     }
     &
       :is(
-        .community-list-scroll button,
         .sport-ai-session-row,
         .mira-chat-suggestion,
         button[type="submit"]
@@ -522,9 +373,6 @@ html:root[data-design-style] .app-chat-shell.alo-tablet-nexus {
 
 @media (width < 560px) {
   html:root[data-design-style] .alo-tablet-nexus .community-conversation > header.classic-only {
-    flex-wrap: wrap;
-    row-gap: 4px;
-    padding-block-end: 6px;
 
     & > div:last-child {
       flex: 1 0 100%;
@@ -556,250 +404,6 @@ html:root[data-design-style] .app-chat-shell.alo-tablet-nexus {
       margin-block: 0 !important;
       padding-block: 0 !important;
     }
-  }
-}
-
-/* Nexus inbox: keep the conversation, dock and account behavior unchanged. */
-html:root[data-design-style] .app-chat-shell.alo-tablet-nexus .alo-nexus-inbox {
-  --nexus-inbox-paper: var(--studio-paper);
-  --nexus-inbox-raised: color-mix(in srgb, var(--studio-ink) 9%, var(--nexus-inbox-paper));
-  --nexus-inbox-selected: color-mix(in srgb, var(--studio-ink) 15%, var(--nexus-inbox-paper));
-  background: var(--nexus-inbox-paper) !important;
-  color: var(--studio-ink);
-  min-height: 0;
-  overflow: hidden;
-  & :is(.community-list-heading, .community-list-controls, .community-account) {
-    background: var(--nexus-inbox-paper) !important;
-    flex-shrink: 0;
-    border-color: transparent !important;
-  }
-  & .community-list-heading {
-    padding: 0.6rem 0.75rem;
-  }
-  & .community-list-heading .text-sm {
-    font-size: 1.25rem !important;
-    letter-spacing: -0.025em;
-    font-weight: 650;
-  }
-  & .community-list-controls {
-    padding: 0.35rem 0.75rem 0.4rem;
-  }
-  & .community-search {
-    min-height: 44px;
-    padding: 0 0.75rem;
-    background: var(--nexus-inbox-raised) !important;
-    border: 0 !important;
-    border-radius: 999px;
-  }
-  & .community-search input {
-    min-height: 44px;
-    padding-block: 0.35rem;
-  }
-  & .community-filter-chips {
-    gap: 0.35rem;
-    padding: 0;
-    margin: 0.45rem 0 0;
-    background: transparent;
-    flex-wrap: wrap;
-  }
-  & .community-filter-chips button {
-    flex: 0 1 auto;
-    min-height: 40px;
-    padding: 0.3rem 0.8rem;
-    background: transparent !important;
-    border-radius: 999px !important;
-    box-shadow: none !important;
-    font-size: 0.82rem;
-  }
-  & .community-filter-chips button[aria-pressed="true"] {
-    background: var(--nexus-inbox-selected) !important;
-    color: var(--studio-ink) !important;
-    font-weight: 650;
-  }
-  & .community-list-controls > p {
-    margin: 0.35rem 0 0;
-    font-size: 0.72rem;
-    line-height: 1.4;
-  }
-  & .community-list-scroll {
-    padding: 0.25rem 0.5rem 1rem;
-    min-height: 0;
-    scroll-padding-block: 0.5rem 1rem;
-    overscroll-behavior: contain;
-  }
-  & .community-list-scroll button.w-full:has(.community-room-copy) {
-    min-height: 60px;
-    gap: 0.65rem;
-    padding: 0.4rem 0.5rem;
-    background: transparent !important;
-    border: 1px solid transparent !important;
-    border-radius: 12px !important;
-    box-shadow: none !important;
-    color: var(--studio-ink) !important;
-  }
-  & .community-list-scroll button.w-full:has(.community-room-copy):hover,
-  & .community-list-scroll button.w-full:has(.community-room-copy)[aria-current="true"] {
-    background: var(--nexus-inbox-raised) !important;
-  }
-  & .community-list-scroll button.w-full:has(.community-room-copy)[aria-current="true"] {
-    background: var(--nexus-inbox-selected) !important;
-  }
-  & .community-list-scroll button.w-full:has(.community-room-copy) .community-room-avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: 50% !important;
-    background: var(--nexus-inbox-raised) !important;
-    color: var(--studio-ink) !important;
-  }
-  & .community-room-copy {
-    min-width: 0;
-    gap: 0.12rem;
-  }
-  & .community-room-copy strong {
-    font-size: 0.91rem;
-    font-weight: 650;
-  }
-  & .community-room-copy small {
-    font-size: 0.78rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  & .community-room-time {
-    flex-shrink: 0;
-    align-self: center;
-    font-size: 0.68rem;
-    padding-top: 0;
-  }
-  & .community-unread {
-    flex-shrink: 0;
-    border-radius: 999px;
-    padding: 0.2rem 0.45rem;
-    background: var(--studio-ink) !important;
-    color: var(--nexus-inbox-paper) !important;
-  }
-  & .alo-nexus-inbox-add {
-    min-width: 44px;
-    min-height: 44px;
-    color: var(--studio-ink);
-    background: transparent;
-  }
-  & .community-dm-details {
-    margin: 0.1rem 0.5rem 0.4rem;
-  }
-  & .community-dm-details > summary {
-    min-height: 44px;
-    align-content: center;
-  }
-  & :is(button:focus-visible, a:focus-visible, summary:focus-visible, .community-search:focus-within) {
-    outline: 2px solid var(--studio-ink) !important;
-    outline-offset: -2px;
-  }
-}
-html:root[data-design-style][data-theme-mode="dark"] .app-chat-shell.alo-tablet-nexus .alo-nexus-inbox {
-  --nexus-inbox-paper: #000;
-  --studio-ink: #f5f5f5;
-  --studio-muted: #a3a3a3;
-}
-@media (width < 768px) {
-  html:root[data-design-style="performance"] .app-chat-shell.alo-tablet-nexus > .community-mobile-list:has(.alo-nexus-inbox) {
-    border: 0;
-    & .community-new-chat {
-      display: none !important; /* Existing + action stays in the room heading. */
-    }
-  }
-}
-
-/* Nexus thread: preserve room for the name before wrapping the action group. */
-html:root[data-design-style] .app-chat-shell.alo-tablet-nexus .alo-nexus-thread-topbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem 0.6rem;
-  min-width: 0;
-  flex-shrink: 0;
-  padding-inline: 0.75rem;
-  padding-bottom: 0.4rem;
-
-  & .community-conversation-heading {
-    flex: 1 1 12rem;
-    min-width: min(100%, 12rem);
-    max-width: 100%;
-    gap: 0.5rem;
-  }
-  & .alo-nexus-thread-title {
-    min-width: 0;
-    overflow: hidden;
-  }
-  & .alo-nexus-thread-title :is(h1, p) {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    word-break: normal;
-    overflow-wrap: normal;
-  }
-  & .alo-nexus-thread-tools {
-    display: flex;
-    flex: 0 1 auto;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 0.25rem;
-    min-width: 0;
-    max-width: 100%;
-    margin-inline-start: auto;
-  }
-  & .alo-nexus-thread-tools > :is(button, a),
-  & .alo-nexus-thread-tools > details > summary {
-    box-sizing: border-box;
-    flex: 0 0 44px;
-    width: 44px !important;
-    height: 44px !important;
-    min-width: 44px;
-    min-height: 44px;
-    border-radius: 50% !important;
-  }
-  & .community-conversation-menu > .community-conversation-actions {
-    max-width: calc(100vw - 1.5rem);
-    flex-wrap: wrap;
-  }
-}
-@media (width <= 520px) {
-  html:root[data-design-style] .app-chat-shell.alo-tablet-nexus .alo-nexus-thread-topbar {
-    & .community-conversation-heading {
-      flex-basis: 100%;
-    }
-    & .community-conversation-heading > .community-room-avatar {
-      display: none;
-    }
-  }
-  html:root[data-design-style] .app-chat-shell.alo-tablet-nexus .sport-chat-composer {
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    margin-inline: 0.4rem;
-    & textarea {
-      order: -1;
-      flex: 1 0 100%;
-      width: 100%;
-      min-width: 0;
-      box-sizing: border-box;
-      background: transparent !important;
-      padding-inline: 0.65rem;
-    }
-    & button[type="submit"] {
-      margin-inline-start: auto;
-    }
-  }
-}
-html:root[data-design-style][data-theme-mode="dark"]
-  .app-chat-shell.alo-tablet-nexus
-  :is(.alo-nexus-thread-topbar, .alo-nexus-status, .alo-chat-quick-options) {
-  background: #000 !important;
-  border-color: #242424 !important;
-  & :is(button, a, summary) {
-    color: #f5f5f5;
   }
 }
 
@@ -865,16 +469,6 @@ html:root[data-theme-mode]:not([data-theme="contrast"]):has(.app-chat-shell.alo-
     .app-chat-shell.alo-tablet-nexus,
     .app-chat-shell.alo-tablet-nexus > aside,
     .app-chat-shell.alo-tablet-nexus .community-conversation,
-    .app-chat-shell.alo-tablet-nexus .sport-chat-topbar,
-    .app-chat-shell.alo-tablet-nexus .community-conversation > header,
-    .app-chat-shell.alo-tablet-nexus .community-list-heading,
-    .app-chat-shell.alo-tablet-nexus .community-list-controls,
-    .app-chat-shell.alo-tablet-nexus .community-list-scroll,
-    .app-chat-shell.alo-tablet-nexus .community-account,
-    .app-chat-shell.alo-tablet-nexus .alo-nexus-status,
-    .app-chat-shell.alo-tablet-nexus .sport-chat-message-list,
-    .app-chat-shell.alo-tablet-nexus .alo-chat-quick-options,
-    .app-chat-shell.alo-tablet-nexus .community-conversation-actions,
     .alo-page-sidebar-nav[data-app="nexus"],
     .alo-page-sidebar-drawer:has(.alo-page-sidebar-nav[data-app="nexus"]),
     .alo-mobile-shell[data-alo-nexus] .alo-shell-dock
@@ -884,45 +478,5 @@ html:root[data-theme-mode]:not([data-theme="contrast"]):has(.app-chat-shell.alo-
     box-shadow: none !important;
     border-color: var(--studio-line) !important;
     color: var(--studio-ink);
-  }
-
-  & .app-chat-shell.alo-tablet-nexus .studio-nexus-empty {
-    border: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-
-  & .app-chat-shell.alo-tablet-nexus .community-list-scroll button.w-full[aria-current="true"],
-  & .app-chat-shell.alo-tablet-nexus .community-filter-chips button[aria-pressed="true"] {
-    background: var(--accent) !important;
-    color: var(--studio-ink) !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-  }
-
-  & .app-chat-shell.alo-tablet-nexus :is(.community-chat-composer, .sport-chat-composer) {
-    background: var(--secondary) !important;
-    background-image: none !important;
-    box-shadow: none !important;
-    border-color: transparent !important;
-  }
-
-  & .app-chat-shell.alo-tablet-nexus :is(.community-chat-composer, .sport-chat-composer) button[type="submit"] {
-    background: var(--studio-ink) !important;
-    color: var(--studio-paper) !important;
-    box-shadow: none !important;
-  }
-
-  & .app-chat-shell.alo-tablet-nexus .alo-nexus-message .sport-chat-bubble {
-    background: var(--secondary) !important;
-    background-image: none !important;
-    border-color: transparent !important;
-    color: var(--studio-ink) !important;
-    box-shadow: none !important;
-  }
-
-  & .app-chat-shell.alo-tablet-nexus .alo-nexus-message.items-end .sport-chat-bubble {
-    background: var(--accent) !important;
-    color: var(--studio-ink) !important;
   }
 }

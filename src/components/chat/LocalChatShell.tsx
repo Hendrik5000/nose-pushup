@@ -1,39 +1,35 @@
 import { chatRowSummary } from "@/lib/alo-ui";
 import { RoomTools } from "@/components/alo/RoomTools";
-import { ContentActions } from "@/components/alo/ContentActions";
 import { ALO_REMOTE_EVENT, cloudEnabled } from "@/lib/alo-store";
 import { getSyncState } from "@/lib/alo-sync";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
 import {
-  ArrowUpRight,
   ArrowLeft,
-  House,
-  HardDrive,
+  ChevronDown,
   MessageCircle,
-  MoreVertical,
+  MessageCirclePlus,
+  Pin,
   Search,
   Sparkles,
   Users,
-  Mic,
-  MessageCirclePlus,
+  X,
 } from "lucide-react";
-import { NexusConversationActions } from "@/components/chat/NexusConversationActions";
+import "@/components/chat/nexus-chat.css";
+import { NexusChatInfo } from "@/components/chat/NexusChatInfo";
+import { NexusComposer } from "@/components/chat/NexusComposer";
+import { NexusInboxRow } from "@/components/chat/NexusInboxRow";
+import { NexusMessageMenu } from "@/components/chat/NexusMessageMenu";
+import { NexusMessageRow, type NexusMenuAnchor } from "@/components/chat/NexusMessageRow";
 import { NexusMediaInventory } from "@/components/chat/NexusMediaInventory";
 import { MiraNexusPanel } from "@/components/chat/MiraNexusPanel";
-import { Link } from "@tanstack/react-router";
 import { PostfachBell } from "@/components/postfach/PostfachBell";
 import {
   AloPageSidebarTrigger,
   useAloPageSidebarCommands,
   type AloPageSidebarCommands,
 } from "@/components/alo/AloPageSidebar";
-import {
-  AttachImageButton,
-  CallButtons,
-  FriendDmPicker,
-  ImageLightbox,
-  MessageImage,
-} from "@/components/chat/NexusFriendFeatures";
+import { CallButtons, FriendDmPicker, ImageLightbox } from "@/components/chat/NexusFriendFeatures";
 import { BackendNotReadyError } from "@/lib/friends/rpc";
 import {
   loadCloudDms,
@@ -69,19 +65,17 @@ import {
   getOrCreateLocalDm,
   loadChatStore,
 } from "@/lib/chat-backend";
-import { QUICK_EMOJIS, formatTime, initials } from "@/components/chat/types";
+import { formatTime, initials } from "@/components/chat/types";
 import {
   countUnread,
   exportMessagesMarkdown,
   getDraft,
   loadChatPrefs,
   markRead,
-  QUICK_REPLIES,
   saveDraft,
   toggleFavoriteRoom,
   toggleMute,
   togglePinMessage,
-  workoutShareTemplate,
   type ChatPrefs,
 } from "@/lib/chat-extras";
 import { validateNexusHandoffTarget } from "@/lib/mira-nexus-draft";
@@ -96,22 +90,30 @@ import {
 } from "@/lib/mira-nexus-reply-draft";
 import { recordMiraUsage } from "@/lib/mira-usage";
 
-import { MessageLinkEmbeds } from "@/components/chat/MessageLinkEmbeds";
-import { onlyNexusEmbedLinks } from "@/lib/nexus-video-embeds";
+import {
+  groupNexusDays,
+  groupNexusReactions,
+  nexusHue,
+  trackNexusArrivals,
+  type NexusArrivals,
+  type NexusReactionGroup,
+} from "@/lib/nexus-bubbles";
 import { NEXUS_SEARCH_LIMIT, searchNexusMessages } from "@/lib/nexus-message-search";
 import { nexusNearLatest, scrollNexusLatest, scrollNexusMessage } from "@/lib/nexus-scroll";
-import { NexusReplyPreview } from "@/components/chat/NexusReplyPreview";
 import { NexusMessageEditor } from "@/components/chat/NexusMessageEditor";
 import {
   canApplyNexusConversation,
-  nexusDayKey,
   nexusDayLabel,
+  nexusDayName,
   sameNexusConversation,
   visibleNexusConversation,
   type NexusConversationBatch,
 } from "@/lib/nexus-conversation-view";
 
 type Target = { kind: "room" | "dm"; id: string };
+
+const NO_REACTIONS: NexusReactionGroup[] = [];
+const PRESS_HINT_KEY = "alo-nexus-press-hint:v1";
 
 function chatScrollBehavior(): ScrollBehavior {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "instant" : "smooth";
@@ -161,7 +163,6 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   } | null>(null);
   const [sending, setSending] = useState(false);
   const [mobileListOpen, setMobileListOpen] = useState(true);
-  const setMenuOpen = setMobileListOpen;
   const [previews, setPreviews] = useState<
     Record<string, Awaited<ReturnType<typeof loadRoomPreview>>>
   >({});
@@ -222,6 +223,48 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     setAwayFromLatest(false);
     if (messageListRef.current) scrollNexusLatest(messageListRef.current);
   }
+
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [menu, setMenu] = useState<{
+    scope: string;
+    message: LocalMessage;
+    anchor: NexusMenuAnchor;
+  } | null>(null);
+  const [showPressHint, setShowPressHint] = useState(false);
+  const newChatRef = useRef<HTMLButtonElement>(null);
+  const arrivals = useRef<NexusArrivals>({ scope: "", known: null, fresh: new Set() });
+  arrivals.current = trackNexusArrivals(
+    arrivals.current,
+    scrollScope,
+    conversationReady ? messages.map((message) => message.id) : null,
+  );
+  const days = useMemo(() => groupNexusDays(messages), [messages]);
+  const reactionGroups = useMemo(
+    () =>
+      new Map(
+        messages.map((message) => [message.id, groupNexusReactions(reactions, message.id, userId)]),
+      ),
+    [messages, reactions, userId],
+  );
+
+  useEffect(() => {
+    // Touch has no visible menu button, so the gesture is explained exactly once.
+    try {
+      setShowPressHint(
+        window.matchMedia("(pointer: coarse)").matches && !localStorage.getItem(PRESS_HINT_KEY),
+      );
+    } catch {
+      setShowPressHint(false);
+    }
+  }, []);
+  const dismissPressHint = useCallback(() => {
+    setShowPressHint(false);
+    try {
+      localStorage.setItem(PRESS_HINT_KEY, "1");
+    } catch {
+      /* The hint may return next time. */
+    }
+  }, []);
 
   function scrollToMessage(id: string) {
     const message = document.getElementById(`msg-${id}`);
@@ -643,7 +686,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   }, [mode, active, dms]);
   const callButtons =
     !miraOpen && active?.kind === "dm" && dmPeer ? (
-      <CallButtons peer={dmPeer} conversationId={active.id} compact />
+      <CallButtons peer={dmPeer} conversationId={active.id} />
     ) : null;
 
   const sortedRooms = useMemo(() => {
@@ -656,6 +699,90 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       return a.name.localeCompare(b.name);
     });
   }, [rooms, prefs]);
+
+  const authorName = (message: LocalMessage) =>
+    message.user_id === "system"
+      ? "System"
+      : message.user_id === userId
+        ? myName
+        : dms.find((dm) => dm.other_id === message.user_id)?.other_name ||
+          names[message.user_id] ||
+          "Mitglied";
+
+  const headerDetail = (() => {
+    if (!active) return "Tippe links auf ein Gespräch";
+    if (mode === "local") return "Nur auf diesem Gerät gespeichert";
+    if (active.kind === "dm") return "Tippe für Infos";
+    // Only people who really wrote something in the loaded messages.
+    const people = [
+      ...new Set(
+        messages
+          .filter((message) => message.user_id !== "system")
+          .map((message) =>
+            message.user_id === userId ? "Du" : authorName(message).split(" ")[0],
+          ),
+      ),
+    ];
+    return people.length ? people.slice(0, 5).join(", ") : "Raum · Tippe für Infos";
+  })();
+
+  const openMessageMenu = useCallback(
+    (message: LocalMessage, anchor: NexusMenuAnchor) => {
+      dismissPressHint();
+      setMenu({ scope: scrollScope, message, anchor });
+    },
+    [dismissPressHint, scrollScope],
+  );
+  const react = useCallback(
+    (message: LocalMessage, emoji: string) => {
+      if (!userId || !active) return;
+      void reactToMessage(userId, message.id, emoji)
+        .then(() => refresh(userId, active))
+        .catch(() => flash("Reaktion nicht gespeichert."));
+    },
+    [active, flash, refresh, userId],
+  );
+  const openImage = useCallback(
+    (message: LocalMessage, url: string, name: string, origin: HTMLButtonElement) => {
+      if (userId && active && message.attachment_url)
+        setLightbox({
+          url,
+          name,
+          origin,
+          owner: userId,
+          target: active,
+          messageId: message.id,
+          attachmentPath: message.attachment_url,
+        });
+    },
+    [active, userId],
+  );
+  const openQuoted = useCallback((id: string) => scrollToMessage(id), []);
+
+  const copyMessage = async (message: LocalMessage) => {
+    try {
+      await navigator.clipboard.writeText(message.content);
+      flash("Kopiert");
+    } catch {
+      flash("Kopieren fehlgeschlagen");
+    }
+  };
+
+  const changeDraft = (value: string) => {
+    draftRef.current = value;
+    setDraft(value);
+    if (!userId || !active) return;
+    try {
+      saveDraft(userId, active.kind, active.id, value);
+    } catch {
+      flash("Entwurf nicht gespeichert. Gerätespeicher prüfen.");
+    }
+  };
+
+  const toggleSearch = () => {
+    setMediaScope("");
+    setSearchOpen((value) => !value);
+  };
 
   const pinned = useMemo(() => {
     if (!prefs) return [];
@@ -986,64 +1113,67 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   );
 
   const dmComposer = (
-    <div className="community-dm-create mb-2 flex gap-1">
+    <form
+      className="nx-dm-create"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onStartDm();
+      }}
+    >
       <input
         value={dmName}
         onChange={(e) => setDmName(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && void onStartDm()}
-        placeholder="Name…"
+        placeholder="Name …"
         aria-label="Name für Direktnachricht"
-        className="min-w-0 flex-1 rounded-xl border border-border bg-background/60 px-2 py-1.5 text-xs outline-none focus:border-primary"
       />
-      <button
-        type="button"
-        onClick={() => void onStartDm()}
-        className="rounded-xl bg-primary px-2 py-1.5 text-xs font-semibold text-primary-foreground"
-      >
-        DM
+      <button type="submit" className="nx-primary" disabled={!dmName.trim()}>
+        Starten
       </button>
-    </div>
+    </form>
   );
 
-  const sidebar = (
-    <div className="sport-chat-sidebar alo-nexus-inbox flex h-full flex-col">
-      <div className="community-list-heading border-b border-border px-4 py-3">
-        <div className="flex items-center gap-2">
-          <AloPageSidebarTrigger className="community-roomlist-toggle md:hidden" />
-          <span className="classic-only flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/20 text-xl">
-            <Users aria-hidden="true" />
-          </span>
-          <div>
-            <div className="text-sm font-bold">
-              <span className="classic-only">Nexus Chat</span>
-              <span className="sport-only">{mode === "local" ? "Lokale Chats" : "Chats"}</span>
-            </div>
-            <div className="classic-only text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-              {modeLabel}
-            </div>
-          </div>
-          {mode === "supabase" && (
-            <span className="ml-auto">
-              <PostfachBell className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground" />
-            </span>
-          )}
-        </div>
-      </div>
+  const openRoom = (id: string) => {
+    setActive({ kind: "room", id });
+    setMiraOpen(false);
+    setDmPickerOpen(false);
+    setMobileListOpen(false);
+  };
 
-      <div className="sport-only community-list-controls">
-        <div className="community-search-row">
-          <AloPageSidebarTrigger className="community-roomlist-toggle md:hidden" />
-          <label className="community-search">
-            <Search aria-hidden="true" />
-            <input
-              value={roomQuery}
-              onChange={(event) => setRoomQuery(event.target.value)}
-              placeholder="Chats durchsuchen"
-              aria-label="Nexus Chats durchsuchen"
-            />
-          </label>
+  const sidebar = (
+    <div className="nx-inbox">
+      <header className="nx-inbox-head">
+        <AloPageSidebarTrigger className="community-roomlist-toggle md:hidden" />
+        <div>
+          <h1>{mode === "local" ? "Lokale Chats" : "Chats"}</h1>
+          <p>
+            Nexus · {modeLabel}
+            {mode === "local" && " · Kein Versand an andere Geräte."}
+          </p>
         </div>
-        <div className="community-filter-chips" role="group" aria-label="Nexus Chats filtern">
+        {mode === "supabase" && <PostfachBell className="nx-icon relative" />}
+        <button
+          ref={newChatRef}
+          type="button"
+          className="nx-icon nx-icon-strong"
+          aria-label="Neuen Chat starten"
+          aria-haspopup="dialog"
+          onClick={() => setDmPickerOpen(true)}
+        >
+          <MessageCirclePlus aria-hidden="true" />
+        </button>
+      </header>
+
+      <div className="nx-inbox-tools">
+        <label className="nx-search">
+          <Search aria-hidden="true" />
+          <input
+            value={roomQuery}
+            onChange={(event) => setRoomQuery(event.target.value)}
+            placeholder="Chats durchsuchen"
+            aria-label="Nexus Chats durchsuchen"
+          />
+        </label>
+        <div className="nx-filters" role="group" aria-label="Nexus Chats filtern">
           {(
             [
               ["all", "Alle"],
@@ -1061,19 +1191,14 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             </button>
           ))}
         </div>
-        <p role="status">
-          {mode === "local"
-            ? "Nur auf diesem Gerät gespeichert. Kein Versand an andere Geräte."
-            : "Mit Nexus Chat verbunden."}
-        </p>
       </div>
-      <div className="community-list-scroll flex-1 overflow-y-auto px-3 py-3">
+      <div className="community-list-scroll nx-list">
         {!visibleRooms.length && !visibleDms.length && (roomQuery || roomFilter !== "all") && (
-          <div className="studio-no-results" role="status">
+          <div className="nx-none" role="status">
             {roomQuery
               ? "Keine passenden Chats"
               : roomFilter === "favorites"
-                ? "Noch keine Favoriten"
+                ? "Noch keine Favoriten. Halte einen Raum gedrückt, um ihn zu merken."
                 : "Noch keine Direktnachrichten"}
             <button
               type="button"
@@ -1086,305 +1211,155 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             </button>
           </div>
         )}
-        <button
-          type="button"
-          onClick={() => {
-            setMiraOpen(true);
-            setSearchOpen(false);
-            setMobileListOpen(false);
-          }}
-          aria-label="Mira in Nexus öffnen"
-          aria-current={miraOpen || undefined}
-          className="alo-nexus-inbox-row flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left transition hover:bg-secondary/60"
-        >
-          <span
-            aria-hidden="true"
-            className="community-room-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary"
-          >
-            <Sparkles className="h-4 w-4" />
-          </span>
-          <span className="community-room-copy min-w-0 flex-1 truncate font-medium">
-            <strong className="truncate">Mira</strong>
-            <small>Assistentin — direkt in Nexus fragen</small>
-          </span>
-        </button>
-        <div className="mb-1 flex items-center justify-between px-1">
-          <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            {mode === "local" ? "Lokale Räume" : "Räume"}
-          </span>
-          <button
-            type="button"
-            aria-label="Neuen Raum erstellen"
-            onClick={(event) => {
-              newRoomTriggerRef.current = event.currentTarget;
-              setNewRoomOpen(true);
+        {roomFilter === "all" && !roomQuery && (
+          <NexusInboxRow
+            id="mira"
+            title="Mira"
+            label="Mira in Nexus öffnen"
+            preview="Assistentin, direkt hier fragen"
+            avatar={<Sparkles aria-hidden="true" />}
+            tone="mira"
+            current={miraOpen}
+            onOpen={() => {
+              setMiraOpen(true);
+              setSearchOpen(false);
+              setMobileListOpen(false);
             }}
-            className="alo-nexus-inbox-add rounded-full px-2 py-0.5 text-sm font-semibold"
-          >
-            +
-          </button>
-        </div>
-        <div className="space-y-1 pb-2">
-          {!roomsReady &&
-            (roomLoadError ? (
-              <div role="alert" className="rounded-xl bg-muted p-3 text-sm">
-                Räume konnten nicht geladen werden.
-                <button
-                  type="button"
-                  className="block min-h-11 underline"
-                  onClick={() => {
-                    setRoomLoadError(false);
-                    setRetry((n) => n + 1);
-                  }}
-                >
-                  Erneut versuchen
-                </button>
-              </div>
-            ) : (
-              <p role="status" className="p-3 text-sm text-muted-foreground">
-                Räume werden geladen …
-              </p>
-            ))}
-          {roomsReady && !rooms.length && (
-            <p className="p-3 text-sm text-muted-foreground">
-              Noch keine Räume. Mit + erstellst du den ersten.
-            </p>
-          )}
-          {visibleRooms.map((r) => {
-            const muted = prefs?.mutedRoomIds.includes(r.id);
-            const fav = prefs?.favoriteRoomIds.includes(r.id);
-            const storeMsgs =
-              userId && mode === "local"
-                ? loadChatStore(userId).messages.filter((m) => m.room_id === r.id)
-                : [];
-            const summary =
-              mode === "local"
-                ? chatRowSummary(storeMsgs, userId ?? "", prefs?.lastRead[`room:${r.id}`])
-                : previews[r.id];
-            const unread = summary?.unread;
-            const unknownUnread = mode === "supabase" && (!summary || summary.unread === null);
-            const latest = summary?.latest;
-            const previewText =
-              latest?.content ??
-              (mode === "supabase" && (!summary || ("error" in summary && summary.error))
-                ? !summary
-                  ? "Vorschau wird geladen"
-                  : "Vorschau nicht verfügbar"
-                : "Noch keine Nachrichten · Raum öffnen");
-            return (
+          />
+        )}
+        {roomFilter !== "dms" && (visibleRooms.length > 0 || !roomsReady || !rooms.length) && (
+          <h2>{mode === "local" ? "Lokale Räume" : "Räume"}</h2>
+        )}
+        {!roomsReady &&
+          (roomLoadError ? (
+            <div role="alert" className="nx-none">
+              Räume konnten nicht geladen werden.
               <button
-                key={r.id}
                 type="button"
                 onClick={() => {
-                  setActive({ kind: "room", id: r.id });
-                  setMiraOpen(false);
-                  setDmPickerOpen(false);
-                  setMobileListOpen(false);
+                  setRoomLoadError(false);
+                  setRetry((n) => n + 1);
                 }}
-                aria-current={!miraOpen && active?.kind === "room" && active.id === r.id}
-                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition ${
-                  !miraOpen && active?.kind === "room" && active.id === r.id
-                    ? "bg-secondary text-foreground"
-                    : "hover:bg-secondary/60"
-                }`}
               >
-                <span className="community-room-avatar">
-                  <span className="classic-only">{fav ? "★" : "#"}</span>
-                  <Users className="sport-only" aria-hidden="true" />
-                </span>
-                <span className="community-room-copy min-w-0 flex-1 truncate font-medium">
-                  <strong className="truncate">
-                    {r.name}
-                    {fav ? " ★" : ""}
-                    {muted ? " 🔇" : ""}
-                  </strong>
-                  <small>{previewText}</small>
-                </span>
-                {latest && (
-                  <time className="community-room-time" dateTime={latest.created_at}>
-                    {formatTime(latest.created_at)}
-                  </time>
-                )}
-                {unknownUnread && (
-                  <span
-                    className="community-room-time"
-                    aria-label={
-                      summary ? "Ungelesen-Status nicht verfügbar" : "Ungelesen-Status wird geladen"
-                    }
-                  >
-                    ?
-                  </span>
-                )}
-                {typeof unread === "number" &&
-                  unread > 0 &&
-                  (mobileListOpen || active?.id !== r.id) && (
-                    <span
-                      aria-label={`${unread} ungelesene Nachrichten`}
-                      className="community-unread rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground"
-                    >
-                      {unread > 9 ? "9+" : unread}
-                    </span>
-                  )}
+                Erneut versuchen
               </button>
-            );
-          })}
-        </div>
+            </div>
+          ) : (
+            <div role="status" className="nx-skeletons">
+              <span className="sr-only">Räume werden geladen …</span>
+              <i />
+              <i />
+              <i />
+            </div>
+          ))}
+        {roomsReady && !rooms.length && (
+          <p className="nx-none">Noch keine Räume. Über das Plus oben erstellst du den ersten.</p>
+        )}
+        {visibleRooms.map((r) => {
+          const muted = !!prefs?.mutedRoomIds.includes(r.id);
+          const fav = !!prefs?.favoriteRoomIds.includes(r.id);
+          const storeMsgs =
+            userId && mode === "local"
+              ? loadChatStore(userId).messages.filter((m) => m.room_id === r.id)
+              : [];
+          const summary =
+            mode === "local"
+              ? chatRowSummary(storeMsgs, userId ?? "", prefs?.lastRead[`room:${r.id}`])
+              : previews[r.id];
+          const unread = summary?.unread;
+          const unknownUnread = mode === "supabase" && (!summary || summary.unread === null);
+          const latest = summary?.latest;
+          const previewText = latest
+            ? latest.content.trim() || "Anhang"
+            : mode === "supabase" && (!summary || ("error" in summary && summary.error))
+              ? !summary
+                ? "Vorschau wird geladen"
+                : "Vorschau nicht verfügbar"
+              : "Noch keine Nachrichten · Raum öffnen";
+          return (
+            <NexusInboxRow
+              key={r.id}
+              id={r.id}
+              title={r.name}
+              preview={previewText}
+              sender={latest && latest.user_id === userId ? "Du" : names[latest?.user_id ?? ""]}
+              time={latest?.created_at}
+              unread={mobileListOpen || active?.id !== r.id ? unread : 0}
+              unknown={unknownUnread ? (summary ? "failed" : "loading") : undefined}
+              favorite={fav}
+              muted={muted}
+              current={!miraOpen && active?.kind === "room" && active.id === r.id}
+              onOpen={() => openRoom(r.id)}
+              onFavorite={userId ? () => setPrefs(toggleFavoriteRoom(userId, r.id)) : undefined}
+              onMute={userId ? () => setPrefs(toggleMute(userId, r.id)) : undefined}
+            />
+          );
+        })}
 
-        <div className="mb-1 px-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-          Direktnachrichten
-        </div>
-        <div className="classic-only">
-          {mode === "local" ? (
-            dmComposer
-          ) : userId ? (
-            <FriendDmPicker userId={userId} onOpen={(id) => void onOpenFriendDm(id)} />
-          ) : null}
-        </div>
-        <div className="sport-only">
-          {mode === "local" ? (
-            <details
-              className="community-dm-details"
-              open={dmPickerOpen}
-              onToggle={(event) => setDmPickerOpen(event.currentTarget.open)}
-            >
-              <summary>Direktnachricht starten</summary>
-              {dmComposer}
-            </details>
-          ) : userId ? (
-            <details
-              className="community-dm-details"
-              open={dmPickerOpen}
-              onToggle={(event) => setDmPickerOpen(event.currentTarget.open)}
-            >
-              <summary>Mit Freund schreiben</summary>
-              <FriendDmPicker userId={userId} onOpen={(id) => void onOpenFriendDm(id)} />
-            </details>
-          ) : null}
-        </div>
-        <div className="space-y-1">
-          {dms.length === 0 && !roomQuery && roomFilter === "all" && (
-            <p className="px-2 py-2 text-xs text-muted-foreground">
-              Noch keine Direktnachrichten. Starte oben ein Gespräch.
-            </p>
-          )}
-          {visibleDms.map((d) => {
-            const dmMessages =
-              userId && mode === "local"
-                ? loadChatStore(userId).messages.filter((m) => m.conversation_id === d.id)
-                : [];
-            const summary =
-              mode === "local"
-                ? chatRowSummary(dmMessages, userId ?? "", prefs?.lastRead[`dm:${d.id}`])
-                : dmPreviews?.owner === userId
-                  ? dmPreviews.entries[d.id]
-                  : undefined;
-            const latest = summary?.latest;
-            const unread = summary?.unread;
-            const previewText = latest
-              ? latest.content.trim() || "Anhang"
-              : mode === "supabase" && (!summary || ("error" in summary && summary.error))
-                ? !summary
-                  ? "Vorschau wird geladen"
-                  : "Vorschau nicht verfügbar"
-                : "Noch keine Nachrichten";
-            return (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => {
-                  setActive({ kind: "dm", id: d.id });
-                  setMiraOpen(false);
-                  setDmPickerOpen(false);
-                  setMobileListOpen(false);
-                }}
-                aria-current={!miraOpen && active?.kind === "dm" && active.id === d.id}
-                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition ${
-                  !miraOpen && active?.kind === "dm" && active.id === d.id
-                    ? "bg-secondary text-foreground"
-                    : "hover:bg-secondary/60"
-                }`}
-              >
-                <span className="community-room-avatar flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-[10px] font-semibold">
-                  {initials(d.other_name)}
-                </span>
-                <span className="community-room-copy min-w-0 flex-1 truncate font-medium">
-                  <strong className="truncate">{d.other_name}</strong>
-                  <small>{previewText}</small>
-                </span>
-                {latest && (
-                  <time className="community-room-time" dateTime={latest.created_at}>
-                    {formatTime(latest.created_at)}
-                  </time>
-                )}
-                {mode === "supabase" && (!summary || unread === null) && (
-                  <span
-                    className="community-room-time"
-                    aria-label={
-                      summary ? "Ungelesen-Status nicht verfügbar" : "Ungelesen-Status wird geladen"
-                    }
-                  >
-                    ?
-                  </span>
-                )}
-                {typeof unread === "number" && unread > 0 && (
-                  <span
-                    className="community-unread"
-                    aria-label={`${unread} ungelesene Nachrichten`}
-                  >
-                    {unread > 9 ? "9+" : unread}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="community-account border-t border-border px-4 py-3">
-        <div className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-xs font-semibold">
-            {initials(myName)}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-medium">{myName}</div>
-            <div className="text-[10px] text-muted-foreground">{modeLabel}</div>
-          </div>
-          <Link
-            to="/"
-            aria-label="Zur Alo-Startseite"
-            className="text-xs font-medium text-muted-foreground hover:text-foreground"
-          >
-            Startseite
-          </Link>
-        </div>
+        {roomFilter !== "favorites" && (visibleDms.length > 0 || !roomQuery) && (
+          <h2>Direktnachrichten</h2>
+        )}
+        {dms.length === 0 && !roomQuery && roomFilter === "all" && (
+          <p className="nx-none">
+            Noch keine Direktnachrichten.
+            <button type="button" onClick={() => setDmPickerOpen(true)}>
+              Gespräch starten
+            </button>
+          </p>
+        )}
+        {visibleDms.map((d) => {
+          const dmMessages =
+            userId && mode === "local"
+              ? loadChatStore(userId).messages.filter((m) => m.conversation_id === d.id)
+              : [];
+          const summary =
+            mode === "local"
+              ? chatRowSummary(dmMessages, userId ?? "", prefs?.lastRead[`dm:${d.id}`])
+              : dmPreviews?.owner === userId
+                ? dmPreviews.entries[d.id]
+                : undefined;
+          const latest = summary?.latest;
+          const unread = summary?.unread;
+          const previewText = latest
+            ? latest.content.trim() || "Anhang"
+            : mode === "supabase" && (!summary || ("error" in summary && summary.error))
+              ? !summary
+                ? "Vorschau wird geladen"
+                : "Vorschau nicht verfügbar"
+              : "Noch keine Nachrichten";
+          return (
+            <NexusInboxRow
+              key={d.id}
+              id={d.other_id}
+              title={d.other_name}
+              preview={previewText}
+              sender={latest && latest.user_id === userId ? "Du" : undefined}
+              time={latest?.created_at}
+              unread={unread}
+              unknown={
+                mode === "supabase" && (!summary || unread === null)
+                  ? summary
+                    ? "failed"
+                    : "loading"
+                  : undefined
+              }
+              current={!miraOpen && active?.kind === "dm" && active.id === d.id}
+              onOpen={() => {
+                setActive({ kind: "dm", id: d.id });
+                setMiraOpen(false);
+                setDmPickerOpen(false);
+                setMobileListOpen(false);
+              }}
+            />
+          );
+        })}
       </div>
     </div>
   );
 
-  const conversationActions = miraOpen ? null : (
-    <NexusConversationActions
-      room={
-        active?.kind === "room" && userId
-          ? {
-              favorite: !!prefs?.favoriteRoomIds.includes(active.id),
-              muted: !!prefs?.mutedRoomIds.includes(active.id),
-              onFavorite: () => setPrefs(toggleFavoriteRoom(userId, active.id)),
-              onMute: () => setPrefs(toggleMute(userId, active.id)),
-            }
-          : undefined
-      }
-      searchOpen={searchOpen}
-      onSearch={() => {
-        setMediaScope("");
-        setSearchOpen((v) => !v);
-      }}
-      onExport={() => void exportActive()}
-    />
-  );
-
   return (
     <div
-      className={`app-chat-shell sport-chat-app alo-tablet-nexus flex overflow-hidden bg-background ${mobileListOpen ? "community-show-list" : "community-show-conversation"}`}
+      className={`app-chat-shell sport-chat-app alo-tablet-nexus nx-app flex overflow-hidden bg-background ${mobileListOpen ? "community-show-list" : "community-show-conversation"}`}
     >
       <aside
         id="nexus-mobile-chat-list"
@@ -1392,150 +1367,73 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         className="community-mobile-list w-72 shrink-0 border-r border-border"
       >
         {sidebar}
-        <button
-          type="button"
-          className="sport-only community-new-chat min-h-11 min-w-11"
-          aria-label="Neuen Gruppenraum erstellen"
-          onClick={(event) => {
-            newRoomTriggerRef.current = event.currentTarget;
-            setNewRoomOpen(true);
-          }}
-        >
-          <MessageCirclePlus aria-hidden="true" />
-        </button>
       </aside>
 
       <section className="community-conversation flex min-w-0 flex-1 flex-col">
-        <header className="classic-only flex items-center gap-2 border-b border-border bg-card/50 px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur">
+        <header className="nx-head">
           <button
             type="button"
-            className="community-roomlist-switch flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border text-sm md:hidden"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Chatliste öffnen"
+            className="community-back nx-icon"
+            onClick={() => setMobileListOpen(true)}
+            aria-label="Zur Chatliste"
             aria-controls="nexus-mobile-chat-list"
             aria-expanded={mobileListOpen}
           >
-            ☰
+            <ArrowLeft aria-hidden="true" />
           </button>
-          <AloPageSidebarTrigger />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold">{headerTitle}</div>
-            <div className="text-[10px] text-muted-foreground">
-              {miraOpen
-                ? "Assistentin"
-                : `${active?.kind === "room" ? "Raum" : "DM"} · ${mode === "supabase" ? "Cloud" : "lokal"}`}
-            </div>
-          </div>
-          <div className="flex items-center gap-1">
+          <h1 title={headerTitle}>
+            {miraOpen ? (
+              <span className="nx-head-title">
+                <span className="nx-avatar" data-tone="mira" aria-hidden="true">
+                  <Sparkles />
+                </span>
+                <span>
+                  <strong>Mira</strong>
+                  <small>Assistentin</small>
+                </span>
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="nx-head-title"
+                disabled={!active}
+                aria-haspopup="dialog"
+                aria-label={`${headerTitle}: Chat-Info öffnen`}
+                onClick={() => setInfoOpen(true)}
+              >
+                <span
+                  className="nx-avatar"
+                  aria-hidden="true"
+                  style={{ "--nx-hue": nexusHue(dmPeer?.id ?? active?.id ?? "") } as CSSProperties}
+                >
+                  {initials(headerTitle)}
+                </span>
+                <span>
+                  <strong>{headerTitle}</strong>
+                  <small>{headerDetail}</small>
+                </span>
+              </button>
+            )}
+          </h1>
+          <div className="nx-head-tools" role="group" aria-label="Chat-Werkzeuge">
             {callButtons}
-            {conversationActions}
-            <Link
-              to="/"
-              aria-label="Zur Alo-Startseite"
-              className="rounded-full border border-border px-2.5 py-1 text-[10px] uppercase tracking-[0.12em] text-muted-foreground"
-            >
-              Startseite
-            </Link>
+            {!miraOpen && active && (
+              <button
+                type="button"
+                className="nx-icon"
+                aria-label="Suche"
+                aria-pressed={searchOpen}
+                onClick={toggleSearch}
+              >
+                <Search aria-hidden="true" />
+              </button>
+            )}
           </div>
         </header>
-
-        <div className="sport-only sport-chat-topbar alo-nexus-thread-topbar border-b border-border/70 bg-card/70 px-4 py-4 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur sm:px-6">
-          <div className="community-conversation-heading">
-            <button
-              type="button"
-              className="community-back"
-              onClick={() => setMobileListOpen(true)}
-              aria-label="Zur Chatliste"
-              aria-controls="nexus-mobile-chat-list"
-              aria-expanded={mobileListOpen}
-            >
-              <ArrowLeft aria-hidden="true" />
-            </button>
-            <span className="community-room-avatar">
-              <MessageCircle aria-hidden="true" />
-            </span>
-            <div className="alo-nexus-thread-title min-w-0 flex-1">
-              <h1 title={headerTitle}>{headerTitle}</h1>
-              <p>{mode === "local" ? "Lokal auf diesem Gerät" : "Nexus Chat · Cloud"}</p>
-            </div>
-          </div>
-          <div className="alo-nexus-thread-tools" role="group" aria-label="Chat und Navigation">
-            {callButtons}
-            {miraOpen && (
-              <>
-                <AloPageSidebarTrigger />
-                <Link
-                  to="/"
-                  aria-label="Zur Alo-Startseite"
-                  title="Startseite"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground"
-                >
-                  <House aria-hidden="true" />
-                </Link>
-              </>
-            )}
-            {!miraOpen && (
-              <details className="community-conversation-menu">
-                <summary aria-label="Chataktionen">
-                  <MoreVertical aria-hidden="true" />
-                </summary>
-                <div className="community-conversation-actions">
-                  {conversationActions}
-                  <AloPageSidebarTrigger />
-                  <Link
-                    to="/"
-                    aria-label="Zur Alo-Startseite"
-                    title="Startseite"
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground"
-                  >
-                    <House aria-hidden="true" />
-                  </Link>
-                </div>
-              </details>
-            )}
-          </div>
-        </div>
         {miraOpen && userId ? (
           <MiraNexusPanel userId={userId} onBack={() => setMiraOpen(false)} />
         ) : (
           <>
-            {active?.kind === "room" && userId && (
-              <RoomTools
-                key={active.id}
-                userId={userId}
-                roomId={active.id}
-                roomName={headerTitle}
-                mode={mode}
-              />
-            )}
-            <div className="alo-nexus-status" aria-label="Speicher- und Synchronisierungsstatus">
-              <span className="alo-nexus-status-mode">
-                <span className="alo-nexus-status-dot" aria-hidden="true" />
-                {mode === "supabase" ? "Cloud-Chat" : "Nur auf diesem Gerät"}
-              </span>
-              <span className="alo-nexus-status-divider" aria-hidden="true">
-                ·
-              </span>
-              <span className="alo-nexus-status-draft">
-                Entwurf: {cloudEnabled(userId) ? getSyncState().message : "nur auf diesem Gerät"}
-              </span>
-              {conversationReady && scrollScope && (
-                <button
-                  type="button"
-                  aria-label="Nexus Cleaner: Medien & Speicher"
-                  aria-expanded={mediaOpen}
-                  aria-controls={mediaOpen ? "nexus-media-inventory" : undefined}
-                  className="ml-auto flex min-h-11 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  onClick={() => {
-                    setSearchOpen(false);
-                    setMediaScope((scope) => (scope === scrollScope ? "" : scrollScope));
-                  }}
-                >
-                  <HardDrive size={14} aria-hidden="true" />
-                  <span>Medien</span>
-                </button>
-              )}
-            </div>
             {mediaOpen && userId && active && (
               <NexusMediaInventory
                 key={scrollScope}
@@ -1559,7 +1457,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               />
             )}
             {searchOpen && (
-              <div className="border-b border-border bg-card/40 px-3 py-2">
+              <div className="nx-find">
                 <input
                   autoFocus
                   value={search}
@@ -1567,35 +1465,31 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Nachrichten durchsuchen…"
                   aria-label="Nachrichten durchsuchen"
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
                 />
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p>
                   Suche in den geladenen Nachrichten dieses Gesprächs. Mehrere Wörter sind möglich.
                 </p>
                 {search.trim() && (
-                  <p role="status" className="mt-1 text-xs text-muted-foreground">
+                  <p role="status">
                     {messageSearch.total} Treffer
                     {messageSearch.total > hits.length ? ` · letzte ${hits.length} angezeigt` : ""}
                   </p>
                 )}
                 {search.trim() && (
-                  <ul className="mt-2 max-h-36 space-y-1 overflow-y-auto">
-                    {hits.length === 0 && (
-                      <li className="text-xs text-muted-foreground">Keine Treffer</li>
-                    )}
+                  <ul>
+                    {hits.length === 0 && <li>Keine Treffer</li>}
                     {hits.map((h) => (
                       <li key={h.id}>
                         <button
                           type="button"
-                          className="w-full rounded-lg px-2 py-1.5 text-left text-xs hover:bg-secondary/50"
                           onClick={() => {
                             scrollToMessage(h.id);
                           }}
                         >
-                          <span className="block text-muted-foreground">
+                          <span>
                             {nexusDayLabel(h.created_at)} · {formatTime(h.created_at)}
                           </span>
-                          <span className="line-clamp-3 break-words">{h.excerpt}</span>
+                          <strong>{h.excerpt}</strong>
                         </button>
                       </li>
                     ))}
@@ -1605,15 +1499,11 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             )}
 
             {pinned.length > 0 && (
-              <div className="flex gap-2 overflow-x-auto border-b border-border bg-primary/5 px-3 py-2">
+              <div className="nx-pins" role="group" aria-label="Angeheftete Nachrichten">
                 {pinned.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => scrollToMessage(p.id)}
-                    className="max-w-[200px] shrink-0 rounded-xl border border-primary/30 bg-background/60 px-2 py-1.5 text-left text-[11px]"
-                  >
-                    📌 <span className="line-clamp-2">{p.content}</span>
+                  <button key={p.id} type="button" onClick={() => scrollToMessage(p.id)}>
+                    <Pin aria-hidden="true" />
+                    <span>{p.content || p.attachment_name || "Anhang"}</span>
                   </button>
                 ))}
               </div>
@@ -1621,7 +1511,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
 
             <div
               ref={messageListRef}
-              className="sport-chat-message-list flex-1 overflow-y-auto px-4 py-5 sm:px-6"
+              className="sport-chat-message-list nx-thread"
               onScroll={(event) => {
                 const near = nexusNearLatest(event.currentTarget);
                 followsLatest.current = near;
@@ -1630,10 +1520,18 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               tabIndex={0}
               aria-label="Nachrichtenverlauf"
             >
-              <div className="space-y-3">
+              <div className="nx-thread-inner" data-room={active?.kind === "room" || undefined}>
                 {!messages.length && (
-                  <div className="studio-nexus-empty">
-                    <Users aria-hidden="true" />
+                  <div className="nx-empty">
+                    {active && !conversationReady && !conversationFailed ? (
+                      <span className="nx-dots" aria-hidden="true">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                    ) : (
+                      <MessageCircle aria-hidden="true" />
+                    )}
                     <h2>{active ? headerTitle : "Wähle einen Chat"}</h2>
                     <p role="status" aria-live="polite">
                       {!active
@@ -1645,227 +1543,64 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                             : "Nachrichten werden geladen …"}
                     </p>
                     {active && conversationFailed && userId && (
-                      <button
-                        type="button"
-                        className="mt-3 min-h-11 rounded-full border border-border px-4 text-sm font-medium"
-                        onClick={() => void refresh(userId, active)}
-                      >
+                      <button type="button" onClick={() => void refresh(userId, active)}>
                         Erneut versuchen
                       </button>
                     )}
                   </div>
                 )}
-                {messages.map((m, i) => {
-                  const own = m.user_id === userId;
-                  const prev = messages[i - 1];
-                  const newDay =
-                    !prev || nexusDayKey(prev.created_at) !== nexusDayKey(m.created_at);
-                  const showAuthor = newDay || prev?.user_id !== m.user_id;
-                  const author =
-                    m.user_id === "system"
-                      ? "System"
-                      : own
-                        ? myName
-                        : dms.find((d) => d.other_id === m.user_id)?.other_name ||
-                          names[m.user_id] ||
-                          "Mitglied";
-                  const reply = m.reply_to_id ? messages.find((x) => x.id === m.reply_to_id) : null;
-                  const msgReactions = reactions.filter((r) => r.message_id === m.id);
-                  const grouped = msgReactions.reduce<
-                    Record<string, { count: number; mine: boolean }>
-                  >((acc, r) => {
-                    const e = acc[r.emoji] ?? { count: 0, mine: false };
-                    e.count += 1;
-                    if (r.user_id === userId) e.mine = true;
-                    acc[r.emoji] = e;
-                    return acc;
-                  }, {});
-                  const isPinned = prefs?.pinnedMessageIds.includes(m.id);
-                  const embedsOnly = onlyNexusEmbedLinks(m.content);
-
-                  return (
-                    <Fragment key={m.id}>
-                      {newDay && (
-                        <p
-                          className="my-4 text-center text-xs text-muted-foreground"
-                          role="separator"
-                          aria-label={nexusDayLabel(m.created_at)}
-                        >
-                          {nexusDayLabel(m.created_at)}
-                        </p>
-                      )}
-                      <div
-                        id={`msg-${m.id}`}
-                        tabIndex={-1}
-                        className={`alo-nexus-message flex flex-col gap-1 ${own ? "items-end" : "items-start"} ${showAuthor ? "alo-message-start" : "alo-message-continuation"}`}
-                      >
-                        {showAuthor && (
-                          <div className="flex items-center gap-2 px-1 text-[10px] text-muted-foreground">
-                            <span className="font-medium">{own ? "Du" : author}</span>
-                            <span>{formatTime(m.created_at)}</span>
-                            {isPinned && <span>📌</span>}
-                          </div>
-                        )}
-                        {(!embedsOnly || m.reply_to_id || m.attachment_url) && (
-                          <div
-                            className={`sport-chat-bubble max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${
-                              own
-                                ? "rounded-br-sm bg-primary text-primary-foreground"
-                                : m.user_id === "system"
-                                  ? "rounded-bl-sm border border-border bg-card/60 text-muted-foreground"
-                                  : "rounded-bl-sm border border-border/50 bg-secondary/90 text-secondary-foreground"
-                            } ${isPinned ? "ring-1 ring-primary/40" : ""}`}
-                          >
-                            {m.reply_to_id && (
-                              <NexusReplyPreview
-                                original={reply}
-                                answerCreatedAt={m.created_at}
-                                onOpen={(id) => {
-                                  scrollToMessage(id);
-                                }}
-                              />
-                            )}
-                            {m.attachment_url && (
-                              <MessageImage
-                                url={imageUrls[m.attachment_url]}
-                                name={m.attachment_name}
-                                onOpen={(url, name, origin) => {
-                                  if (userId && active && m.attachment_url)
-                                    setLightbox({
-                                      url,
-                                      name,
-                                      origin,
-                                      owner: userId,
-                                      target: active,
-                                      messageId: m.id,
-                                      attachmentPath: m.attachment_url,
-                                    });
-                                }}
-                              />
-                            )}
-                            {m.content && !embedsOnly && (
-                              <div className="whitespace-pre-wrap break-words select-text">
-                                {m.content}
-                              </div>
-                            )}
-                          </div>
-                        )}
-                        <MessageLinkEmbeds content={m.content} />
-                        {m.edited_at && (
-                          <div className="mt-0.5 text-[10px] opacity-60">Bearbeitet</div>
-                        )}
-
-                        {Object.keys(grouped).length > 0 && (
-                          <div className={`flex flex-wrap gap-1 px-1 ${own ? "justify-end" : ""}`}>
-                            {Object.entries(grouped).map(([emoji, info]) => (
-                              <button
-                                key={emoji}
-                                type="button"
-                                onClick={() => {
-                                  if (!userId || !active) return;
-                                  void reactToMessage(userId, m.id, emoji).then(() =>
-                                    refresh(userId, active),
-                                  );
-                                }}
-                                className={`community-reaction-button rounded-full border px-2 py-0.5 text-xs ${
-                                  info.mine
-                                    ? "border-primary bg-primary/15"
-                                    : "border-border bg-card/50"
-                                }`}
-                              >
-                                {emoji} {info.count}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-
-                        <details className="alo-message-actions">
-                          <summary
-                            aria-label="Weitere Nachrichtenaktionen"
-                            title="Weitere Nachrichtenaktionen"
-                          >
-                            <MoreVertical aria-hidden="true" />
-                            <span className="sr-only">Weitere Nachrichtenaktionen</span>
-                          </summary>
-                          <div className={`flex flex-wrap gap-1 px-1 ${own ? "justify-end" : ""}`}>
-                            {QUICK_EMOJIS.slice(0, 4).map((e) => (
-                              <button
-                                key={e}
-                                type="button"
-                                className="text-xs opacity-40 transition hover:opacity-100"
-                                onClick={() => {
-                                  if (!userId || !active) return;
-                                  void reactToMessage(userId, m.id, e).then(() =>
-                                    refresh(userId, active),
-                                  );
-                                }}
-                              >
-                                {e}
-                              </button>
-                            ))}
-                            <button
-                              type="button"
-                              className="text-[10px] text-muted-foreground"
-                              onClick={() => setReplyTo(m)}
-                            >
-                              Antwort
-                            </button>
-                            {userId && (
-                              <button
-                                type="button"
-                                className="text-[10px] text-muted-foreground"
-                                onClick={() => setPrefs(togglePinMessage(userId, m.id))}
-                              >
-                                {isPinned ? "Lösen" : "Pin"}
-                              </button>
-                            )}
-                            {userId && (
-                              <ContentActions
-                                userId={userId}
-                                text={m.content}
-                                title={`Nachricht aus ${headerTitle}`}
-                                source="Nexus"
-                              />
-                            )}
-                            {own && m.user_id !== "system" && (
-                              <>
-                                <button
-                                  type="button"
-                                  className="text-[10px] text-muted-foreground"
-                                  disabled={!!editing}
-                                  onClick={() => {
-                                    if (userId && active)
-                                      setEditing({ message: m, owner: userId, target: active });
-                                  }}
-                                >
-                                  Bearbeiten
-                                </button>
-                                <button
-                                  type="button"
-                                  className="text-[10px] text-destructive disabled:opacity-50"
-                                  disabled={!!deletingMessage}
-                                  onClick={() => void confirmAndDeleteMessage(m.id)}
-                                >
-                                  Löschen
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </details>
-                      </div>
-                    </Fragment>
-                  );
-                })}
+                {days.map((day) => (
+                  // One section per day, so a sticky date leaves together with its day.
+                  <section key={day.key} aria-label={nexusDayLabel(day.at)}>
+                    <p className="nx-day" aria-hidden="true">
+                      <span>{nexusDayName(day.at)}</span>
+                    </p>
+                    {day.bubbles.map(({ message: m, first, last }) => {
+                      const reply = m.reply_to_id
+                        ? messages.find((x) => x.id === m.reply_to_id)
+                        : null;
+                      return (
+                        <NexusMessageRow
+                          key={m.id}
+                          message={m}
+                          author={authorName(m)}
+                          own={m.user_id === userId}
+                          room={active?.kind === "room"}
+                          first={first}
+                          last={last}
+                          fresh={arrivals.current.fresh.has(m.id)}
+                          pinned={!!prefs?.pinnedMessageIds.includes(m.id)}
+                          menuOpen={menu?.message.id === m.id}
+                          reply={reply}
+                          replyAuthor={reply ? authorName(reply) : ""}
+                          imageUrl={m.attachment_url ? imageUrls[m.attachment_url] : undefined}
+                          reactions={reactionGroups.get(m.id) ?? NO_REACTIONS}
+                          onMenu={openMessageMenu}
+                          onReply={setReplyTo}
+                          onReact={react}
+                          onOpenMessage={openQuoted}
+                          onOpenImage={openImage}
+                        />
+                      );
+                    })}
+                  </section>
+                ))}
               </div>
             </div>
-            {awayFromLatest && (
-              <button
-                type="button"
-                onClick={jumpToLatest}
-                className="alo-nexus-latest mx-auto mb-1 flex min-h-11 shrink-0 items-center rounded-full px-4 text-xs font-medium"
-              >
-                ↓ Neueste Nachrichten
-              </button>
+            <div className="nx-latest">
+              {awayFromLatest && (
+                <button type="button" onClick={jumpToLatest} aria-label="Neueste Nachrichten">
+                  <ChevronDown aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            {showPressHint && messages.length > 0 && !menu && (
+              <p className="nx-hint" role="note">
+                Nachricht halten für Aktionen, nach rechts ziehen zum Antworten
+                <button type="button" onClick={dismissPressHint} aria-label="Hinweis schließen">
+                  <X aria-hidden="true" />
+                </button>
+              </p>
             )}
 
             {editing &&
@@ -1917,217 +1652,140 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                 />
               )}
 
-            {replyTo && (
-              <div className="flex items-center gap-2 border-t border-border bg-secondary/30 px-3 py-2 text-xs">
-                <span className="min-w-0 flex-1 line-clamp-2 [overflow-wrap:anywhere]">
-                  Antwort auf:{" "}
-                  <strong>{replyTo.content || replyTo.attachment_name || "Anhang"}</strong>
-                </span>
-                <button
-                  type="button"
-                  aria-label="Antwort abbrechen"
-                  onClick={() => setReplyTo(null)}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  ×
-                </button>
-              </div>
-            )}
-
-            {/* Quick replies + workout share */}
-            {active && (
-              <details key={`${active.kind}:${active.id}`} className="alo-chat-quick-options">
-                <summary>
-                  <Sparkles aria-hidden="true" />
-                  <span>Schnell senden</span>
-                </summary>
-                <div className="community-quick-replies flex flex-wrap gap-2">
-                  {QUICK_REPLIES.map((q) => (
-                    <button
-                      key={q.id}
-                      type="button"
-                      onClick={() => void onSend(q.text)}
-                      className="shrink-0 rounded-full border border-border bg-background/60 px-2.5 py-1 text-[10px] font-medium"
-                    >
-                      {q.label}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    disabled={todayReps <= 0}
-                    title={
-                      todayReps > 0
-                        ? "Erfasste Wiederholungen teilen"
-                        : "Noch keine Wiederholungen erfasst"
-                    }
-                    onClick={() => void onSend(workoutShareTemplate(todayReps))}
-                    className="shrink-0 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-semibold text-primary"
-                  >
-                    🏋️ Workout teilen
-                  </button>
-                </div>
-              </details>
-            )}
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void onSend();
-              }}
-              className="classic-only community-chat-composer flex items-end gap-2 border-t border-border bg-card/60 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-            >
-              <button
-                type="button"
-                onClick={toggleVoice}
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-sm ${
-                  listening
-                    ? "border-primary bg-primary/20 text-primary"
-                    : "border-border bg-secondary/40"
-                }`}
-                aria-label="Sprache"
-              >
-                🎤
-              </button>
-              <button
-                type="button"
-                onClick={() => void askMiraDraft()}
-                disabled={!active || draftBusy}
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-sm ${
-                  draftBusy
-                    ? "border-primary bg-primary/20 text-primary"
-                    : "border-border bg-secondary/40"
-                }`}
-                aria-label="Antwortentwurf bei Mira anfragen"
-                title="Antwortentwurf bei Mira anfragen"
-              >
-                ✨
-              </button>
-              <AttachImageButton
-                enabled={mode === "supabase" && !!active}
-                busy={uploading || sending}
-                onPick={(file) => void onAttachImage(file)}
-              />
-              <textarea
-                value={draft}
-                onChange={(e) => {
-                  draftRef.current = e.target.value;
-                  setDraft(e.target.value);
-                  if (userId && active) {
-                    try {
-                      saveDraft(userId, active.kind, active.id, e.target.value);
-                    } catch {
-                      flash("Entwurf nicht gespeichert. Gerätespeicher prüfen.");
-                    }
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void onSend();
-                  }
-                }}
-                placeholder={active ? "Nachricht…" : "Raum wählen…"}
-                aria-label="Nachricht in Nexus Chat"
-                rows={1}
-                disabled={!active}
-                className="min-w-0 flex-1 resize-none rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm outline-none focus:border-primary disabled:opacity-50"
-                style={{ maxHeight: 120 }}
-              />
-              <button
-                type="submit"
-                disabled={!active || !draft.trim() || sending}
-                aria-label="Nachricht senden"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-40"
-              >
-                ↑<span className="sr-only">Nachricht senden</span>
-              </button>
-            </form>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void onSend();
-              }}
-              className="sport-only sport-chat-composer flex items-end gap-3 border-t border-border/70 bg-card/80 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6"
-            >
-              <button
-                type="button"
-                onClick={toggleVoice}
-                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border text-lg ${listening ? "border-primary bg-primary/20 text-primary" : "border-border bg-secondary/40"}`}
-                aria-label="Spracheingabe"
-              >
-                <Mic className="h-5 w-5" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => void askMiraDraft()}
-                disabled={!active || draftBusy}
-                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border text-lg ${
-                  draftBusy
-                    ? "border-primary bg-primary/20 text-primary"
-                    : "border-border bg-secondary/40"
-                }`}
-                aria-label="Antwortentwurf bei Mira anfragen"
-                title="Antwortentwurf bei Mira anfragen"
-              >
-                <Sparkles className="h-5 w-5" aria-hidden="true" />
-              </button>
-              <AttachImageButton
-                size="lg"
-                enabled={mode === "supabase" && !!active}
-                busy={uploading || sending}
-                onPick={(file) => void onAttachImage(file)}
-              />
-              <textarea
-                value={draft}
-                onChange={(e) => {
-                  draftRef.current = e.target.value;
-                  setDraft(e.target.value);
-                  if (userId && active) saveDraft(userId, active.kind, active.id, e.target.value);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void onSend();
-                  }
-                }}
-                placeholder={replyTo ? "Antwort…" : "Nachricht…"}
-                aria-label="Nachricht in Nexus Chat"
-                rows={1}
-                disabled={!active}
-                className="min-h-12 min-w-0 flex-1 resize-none rounded-2xl border border-border/60 bg-background/70 px-4 py-3 text-sm outline-none focus:border-primary"
-                style={{ maxHeight: 120 }}
-              />
-              <button
-                type="submit"
-                disabled={!active || !draft.trim() || sending}
-                className="flex h-12 items-center justify-center rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground disabled:opacity-40"
-              >
-                <span className="sr-only">Nachricht senden</span>
-                <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </form>
+            <NexusComposer
+              scope={scrollScope}
+              active={!!active}
+              draft={draft}
+              sending={sending}
+              uploading={uploading}
+              listening={listening}
+              draftBusy={draftBusy}
+              imagesEnabled={mode === "supabase" && !!active}
+              todayReps={todayReps}
+              replyTo={replyTo ?? null}
+              replyAuthor={replyTo ? authorName(replyTo) : ""}
+              onDraft={changeDraft}
+              onSend={(text) => void onSend(text)}
+              onVoice={toggleVoice}
+              onAskMira={() => void askMiraDraft()}
+              onAttach={(file) => void onAttachImage(file)}
+              onCancelReply={() => setReplyTo(null)}
+            />
           </>
         )}
         <ImageLightbox image={visibleLightbox} onClose={() => setLightbox(null)} />
         {toast && (
-          <div className="pointer-events-none fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full border border-border bg-card px-4 py-2 text-xs shadow-lg">
+          <div className="nx-toast" role="status">
             {toast}
           </div>
         )}
       </section>
+      {menu && menu.scope === scrollScope && userId && (
+        <NexusMessageMenu
+          message={menu.message}
+          anchor={menu.anchor}
+          own={menu.message.user_id === userId}
+          author={authorName(menu.message)}
+          userId={userId}
+          chatTitle={headerTitle}
+          pinned={!!prefs?.pinnedMessageIds.includes(menu.message.id)}
+          myReactions={(reactionGroups.get(menu.message.id) ?? NO_REACTIONS)
+            .filter((group) => group.mine)
+            .map((group) => group.emoji)}
+          canEdit={menu.message.user_id === userId && !editing}
+          canDelete={menu.message.user_id === userId && !deletingMessage}
+          onClose={() => setMenu(null)}
+          onReact={(emoji) => react(menu.message, emoji)}
+          onReply={() => setReplyTo(menu.message)}
+          onCopy={() => void copyMessage(menu.message)}
+          onPin={() => setPrefs(togglePinMessage(userId, menu.message.id))}
+          onEdit={() => {
+            if (active) setEditing({ message: menu.message, owner: userId, target: active });
+          }}
+          onDelete={() => void confirmAndDeleteMessage(menu.message.id)}
+        />
+      )}
+      {active && userId && !miraOpen && (
+        <NexusChatInfo
+          open={infoOpen}
+          onOpenChange={setInfoOpen}
+          id={dmPeer?.id ?? active.id}
+          title={headerTitle}
+          kindLabel={active.kind === "room" ? "Raum" : "Direktnachricht"}
+          storage={mode === "supabase" ? "Cloud-Chat" : "Nur auf diesem Gerät"}
+          draftStatus={cloudEnabled(userId) ? getSyncState().message : "nur auf diesem Gerät"}
+          messageCount={messages.length}
+          mediaReady={conversationReady}
+          room={
+            active.kind === "room"
+              ? {
+                  favorite: !!prefs?.favoriteRoomIds.includes(active.id),
+                  muted: !!prefs?.mutedRoomIds.includes(active.id),
+                  onFavorite: () => setPrefs(toggleFavoriteRoom(userId, active.id)),
+                  onMute: () => setPrefs(toggleMute(userId, active.id)),
+                }
+              : undefined
+          }
+          onSearch={() => {
+            setMediaScope("");
+            setSearchOpen(true);
+          }}
+          onMedia={() => {
+            setSearchOpen(false);
+            setMediaScope(scrollScope);
+          }}
+          onExport={() => void exportActive()}
+        >
+          {active.kind === "room" && (
+            <RoomTools
+              key={active.id}
+              userId={userId}
+              roomId={active.id}
+              roomName={headerTitle}
+              mode={mode}
+            />
+          )}
+        </NexusChatInfo>
+      )}
+      <Dialog.Root open={dmPickerOpen} onOpenChange={setDmPickerOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="nx-sheet-backdrop" />
+          <Dialog.Content className="nx-sheet" aria-describedby={undefined}>
+            <Dialog.Close className="nx-icon nx-sheet-close" aria-label="Schließen">
+              <X aria-hidden="true" />
+            </Dialog.Close>
+            <Dialog.Title>Neuer Chat</Dialog.Title>
+            <div className="nx-sheet-list">
+              <button
+                type="button"
+                aria-label="Neuen Raum erstellen"
+                onClick={() => {
+                  newRoomTriggerRef.current = newChatRef.current;
+                  setDmPickerOpen(false);
+                  setNewRoomOpen(true);
+                }}
+              >
+                <Users aria-hidden="true" /> Neuer Gruppenraum
+              </button>
+            </div>
+            {mode === "local" ? (
+              dmComposer
+            ) : userId ? (
+              <FriendDmPicker userId={userId} onOpen={(id) => void onOpenFriendDm(id)} />
+            ) : null}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
       {newRoomOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="nx-sheet-backdrop nx-dialog-backdrop">
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="new-room-title"
             ref={newRoomDialogRef}
-            className="w-full max-w-sm rounded-2xl border border-border bg-card p-4"
+            className="nx-dialog"
           >
-            <h2 id="new-room-title" className="text-sm font-semibold">
-              Neuer Raum
-            </h2>
+            <h2 id="new-room-title">Neuer Raum</h2>
             <input
               autoFocus
               ref={newRoomInputRef}
@@ -2136,23 +1794,22 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               onKeyDown={(e) => e.key === "Enter" && void onCreateRoom()}
               placeholder="Name"
               aria-label="Name des neuen Raums"
-              className="mt-3 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
             />
-            <div className="mt-3 flex gap-2">
+            <div>
               <button
                 type="button"
                 onClick={() => {
                   setNewRoomOpen(false);
                   newRoomTriggerRef.current?.focus();
                 }}
-                className="flex-1 rounded-xl border border-border py-2 text-sm"
               >
                 Abbrechen
               </button>
               <button
                 type="button"
+                className="nx-primary"
+                disabled={!newRoomName.trim()}
                 onClick={() => void onCreateRoom()}
-                className="flex-1 rounded-xl bg-primary py-2 text-sm font-semibold text-primary-foreground"
               >
                 Erstellen
               </button>

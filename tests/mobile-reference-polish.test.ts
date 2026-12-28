@@ -11,16 +11,16 @@ test("empty performance coach offers editable starter tasks without sending imme
   assert.match(cards, /setInput\(tool.prompt\)/);
   assert.doesNotMatch(cards, /void submit/);
 });
-test("prompt grid overrides the old welcome icon container and keeps intrinsic height", () => {
+test("the Mira composer keeps clear of the bottom safe area", () => {
   const css = read("ai-reference.css");
-  assert.match(css, /\.ai-welcome > \.ai-starter-grid\s*\{[^}]*height: auto;[^}]*flex-shrink: 0;/);
   assert.match(css, /padding-bottom: max\(1rem, calc\(env\(safe-area-inset-bottom\)/);
 });
 test("community keeps account outside a shrinking scroll region and wraps quick actions", () => {
   const css = read("community-reference.css");
   assert.match(css, /\.community-list-scroll\s*\{[^}]*min-height: 0;/);
-  assert.match(css, /\.community-account\s*\{\s*flex-shrink: 0;/);
-  assert.match(css, /\.community-quick-replies\s*\{[^}]*flex-wrap: wrap;[^}]*overflow: visible;/);
+  const nexus = read("components/chat/nexus-chat.css");
+  assert.match(nexus, /\.nx-list \{[^}]*min-height: 0;[^}]*overflow-y: auto;/);
+  assert.match(nexus, /\.nx-quick \{/);
   assert.match(css, /\[data-navigation-layout\] \.app-homebar \.homebar-link span/);
 });
 

@@ -30,58 +30,6 @@ html[data-design-style="performance"] main.sport-ai-page.sport-ai-chat-mode {
   padding: 0.75rem clamp(0.75rem, 3vw, 2rem) 0.75rem !important;
   gap: 0.65rem !important;
 }
-html[data-design-style="performance"] .sport-ai-chat-mode .sport-ai-compact-heading {
-  display: flex;
-  min-width: 0;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-html[data-design-style="performance"] .sport-ai-model-status {
-  display: flex;
-  flex: 1 1 0;
-  min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.2rem;
-  overflow-wrap: anywhere;
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
-}
-html[data-design-style="performance"] .sport-ai-model-status > strong {
-  color: var(--foreground);
-  font-size: 0.9rem;
-  font-weight: 550;
-}
-html[data-design-style="performance"] .sport-ai-model-status details {
-  max-width: 100%;
-}
-html[data-design-style="performance"] .sport-ai-chat-actions {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 0.125rem;
-}
-html[data-design-style="performance"] .sport-ai-header-action,
-html[data-design-style="performance"] .alo-mira-view-menu > summary {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  border: 1px solid transparent;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--foreground);
-  cursor: pointer;
-}
-html[data-design-style="performance"] .sport-ai-header-action:hover,
-html[data-design-style="performance"] .sport-ai-header-action[aria-pressed="true"],
-html[data-design-style="performance"] .alo-mira-view-menu[open] > summary {
-  background: var(--secondary);
-}
-html[data-design-style="performance"] .sport-ai-header-action svg {
-  width: 1.1rem;
-  height: 1.1rem;
-}
 html[data-design-style="performance"] .sport-ai-chat-mode .sport-ai-hub {
   display: block;
   width: 100%;
@@ -153,115 +101,6 @@ html[data-design-style="performance"] .sport-ai-chat-mode .sport-chat-stage {
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-html[data-design-style="performance"] .sport-ai-chat-mode .sport-ai-bubble {
-  max-width: min(90%, 48rem);
-  min-width: 0;
-  overflow-wrap: anywhere;
-  border-radius: 1.25rem;
-  padding: 0.85rem 1rem;
-  box-shadow: none;
-}
-html[data-design-style="performance"] .sport-ai-chat-mode .sport-ai-bubble.bg-primary {
-  background: color-mix(in srgb, var(--primary) 14%, var(--card));
-  color: var(--foreground);
-  border-end-end-radius: 0.4rem;
-}
-html[data-design-style="performance"] .sport-ai-chat-mode .sport-ai-bubble:not(.bg-primary) {
-  max-width: 100%;
-  border: 0;
-  background: transparent;
-  padding-inline: 0.25rem;
-}
-html[data-design-style="performance"] .sport-ai-chat-mode .ai-welcome {
-  width: min(100%, 36rem);
-  min-height: 0;
-  flex: 0 0 auto;
-  margin-block: auto !important;
-  padding: clamp(0.75rem, 3vh, 2rem) 0;
-}
-html[data-design-style="performance"] .ai-welcome-mark {
-  display: inline-grid;
-  width: 4rem;
-  height: 4rem;
-  place-items: center;
-  background: transparent;
-  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--primary) 15%, transparent));
-}
-html[data-design-style="performance"] .ai-welcome-mark svg {
-  width: 100%;
-  height: 100%;
-}
-html[data-design-style="performance"] .ai-welcome h3 {
-  max-width: 22ch;
-  margin: 0.85rem auto 0;
-  font-size: clamp(1.65rem, 5.5vw, 2.4rem);
-  font-weight: 500;
-  line-height: 1.25;
-  letter-spacing: -0.035em;
-  overflow-wrap: anywhere;
-}
-html[data-design-style="performance"] .ai-welcome p {
-  margin-top: 0.5rem;
-  font-size: 0.85rem;
-  color: var(--muted-foreground);
-}
-html[data-design-style="performance"] .ai-welcome > .ai-starter-grid {
-  display: grid;
-  width: min(100%, 30rem);
-  height: auto;
-  flex-shrink: 0;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.45rem;
-  margin-top: 1.35rem;
-  background: transparent;
-}
-html[data-design-style="performance"] .ai-starter-card {
-  display: flex;
-  min-height: 56px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  min-width: 0;
-  padding: 0.55rem 0.35rem;
-  border: 1px solid var(--border);
-  border-radius: 1.15rem;
-  background: color-mix(in srgb, var(--card) 72%, transparent);
-  color: var(--foreground);
-  text-align: center;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
-}
-html[data-design-style="performance"] .ai-starter-card:hover {
-  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
-  background: var(--secondary);
-}
-html[data-design-style="performance"] .ai-starter-card > svg {
-  width: 1.1rem;
-  height: 1.1rem;
-  flex: 0 0 auto;
-  color: var(--accent);
-}
-html[data-design-style="performance"] .ai-starter-card > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-html[data-design-style="performance"] .ai-starter-card > svg:last-child {
-  display: none;
-  width: 0.95rem;
-  height: 0.95rem;
-  color: var(--muted-foreground);
-}
-html[data-design-style="performance"] .ai-starter-card strong,
-html[data-design-style="performance"] .ai-starter-card small {
-  display: block;
-  font-size: 0.8rem;
-}
-html[data-design-style="performance"] .ai-starter-card strong {
-  font-weight: 550;
-}
-html[data-design-style="performance"] .ai-starter-card small,
 html[data-design-style="performance"] .ai-starter-hint {
   margin-top: 0.2rem;
   font-size: 0.7rem;
@@ -452,8 +291,6 @@ html[data-design-style="performance"] .mira-option-favorites > button {
   background: var(--card);
   text-align: left;
 }
-html[data-design-style="performance"] .sport-ai-header-action:focus-visible,
-html[data-design-style="performance"] .alo-mira-view-menu > summary:focus-visible,
 html[data-design-style="performance"] .sport-ai-chat-mode .mira-chat-home-action:focus-visible,
 html[data-design-style="performance"]
   .sport-ai-chat-mode
@@ -464,7 +301,6 @@ html[data-design-style="performance"]
   .mira-chat-live-preview
   summary:focus-visible,
 html[data-design-style="performance"] .mira-file-help > summary:focus-visible,
-html[data-design-style="performance"] .ai-starter-card:focus-visible,
 html[data-design-style="performance"] .sport-ai-tabs button:focus-visible,
 html[data-design-style="performance"] .sport-chat-composer :is(button, textarea):focus-visible {
   outline: 2px solid var(--ring);
@@ -486,18 +322,6 @@ html[data-design-style="performance"] .sport-chat-composer :is(button, textarea)
   html[data-design-style="performance"] main.sport-ai-page.sport-ai-chat-mode {
     padding-bottom: max(1rem, calc(env(safe-area-inset-bottom) + 0.75rem)) !important;
     gap: 0.5rem !important;
-  }
-  html[data-design-style="performance"] .ai-welcome > p,
-  html[data-design-style="performance"] .ai-starter-card small {
-    display: none;
-  }
-  html[data-design-style="performance"] .ai-starter-card {
-    min-height: 56px;
-    padding: 0.45rem 0.25rem;
-  }
-  html[data-design-style="performance"] .ai-starter-card strong {
-    font-size: 0.7rem;
-    line-height: 1.2;
   }
   html[data-design-style="performance"] .sport-ai-chat-mode .mira-chat-control-panel {
     grid-template-columns: minmax(0, 1fr);
@@ -521,19 +345,6 @@ html[data-design-style="performance"] .sport-chat-composer :is(button, textarea)
     max-width: 52rem;
     margin-inline: auto;
   }
-  html[data-design-style="performance"] .ai-welcome > .ai-starter-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  html[data-design-style="performance"] .ai-starter-card {
-    flex-wrap: wrap;
-    align-content: start;
-    gap: 0.75rem;
-    min-height: 112px;
-  }
-  html[data-design-style="performance"] .ai-starter-card > span {
-    flex: 1 1 100%;
-    order: 1;
-  }
 }
 @media (max-height: 700px) {
   html[data-design-style="performance"] .sport-ai-chat-mode .sport-chat-stage {
@@ -542,24 +353,6 @@ html[data-design-style="performance"] .sport-chat-composer :is(button, textarea)
   html[data-design-style="performance"] .sport-ai-chat-mode .sport-ai-chat-options[open] {
     min-height: 44px;
     flex-shrink: 1;
-  }
-  html[data-design-style="performance"] .sport-ai-chat-mode .ai-welcome {
-    padding-block: 0.5rem;
-  }
-  html[data-design-style="performance"] .ai-welcome-mark {
-    width: 2.5rem;
-    height: 2.5rem;
-  }
-  html[data-design-style="performance"] .ai-welcome h3 {
-    font-size: 1.3rem;
-  }
-  html[data-design-style="performance"] .ai-welcome > .ai-starter-grid {
-    margin-top: 0.85rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-design-style="performance"] .ai-starter-card {
-    transition: none;
   }
 }
 
@@ -576,17 +369,6 @@ html[data-design-style="performance"][data-theme="glacier"]
     0 16px 42px rgba(2, 7, 22, 0.28),
     inset 0 0 24px rgba(62, 157, 255, 0.035);
 }
-html[data-design-style="performance"][data-theme="glacier"] .sport-ai-page .ai-starter-card {
-  border-color: rgba(115, 165, 237, 0.2);
-  background: linear-gradient(145deg, rgba(20, 36, 61, 0.9), rgba(17, 22, 44, 0.92));
-  box-shadow: 0 12px 30px rgba(2, 8, 24, 0.2);
-}
-html[data-design-style="performance"][data-theme="glacier"] .sport-ai-page .ai-starter-card:hover {
-  border-color: rgba(83, 205, 255, 0.46);
-  box-shadow:
-    0 0 24px rgba(74, 165, 255, 0.1),
-    0 12px 30px rgba(2, 8, 24, 0.22);
-}
 
 /* Safari and responsive refinements from the later restoration. */
 html[data-design-style="performance"] .sport-ai-chat-mode .sport-ai-chat-options > summary {
@@ -602,7 +384,6 @@ html[data-design-style="performance"] .sport-ai-chat-mode .sport-ai-chat-options
   -webkit-font-smoothing: antialiased;
 }
 @supports (-webkit-touch-callout: none) {
-  html[data-design-style="performance"] .sport-ai-chat-composer,
   html[data-design-style="performance"] .sport-chat-composer,
   html[data-design-style="performance"] .sport-ai-chat-mode .sport-ai-chat-options {
     -webkit-backdrop-filter: none;
@@ -617,9 +398,6 @@ html[data-design-style="performance"] .sport-ai-chat-mode .sport-ai-chat-options
   html[data-design-style="performance"] .sport-ai-chat-mode .sport-ai-chat-grid {
     display: flex;
     flex-direction: column;
-  }
-  html[data-design-style="performance"] .sport-ai-chat-mode .ai-starter-grid {
-    grid-template-columns: 1fr;
   }
 }
 @media (min-width: 768px) and (max-width: 1024px) {

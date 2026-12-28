@@ -12,9 +12,7 @@ html
     .social-pass,
     .social-friends,
     .social-ring,
-    .social-gym,
-    .social-picker
-  ) {
+    .social-gym) {
   color: var(--studio-ink);
   & :is(h2, h3:not(article h3)) {
     font-size: 1.22rem !important;
@@ -29,7 +27,7 @@ html
     outline-offset: 3px;
   }
   & :is(section.border, article[data-unread], .social-contact),
-  &:is(.social-activity, .social-popup, .social-invites, .social-picker) {
+  &:is(.social-activity, .social-popup, .social-invites) {
     background-color: var(--studio-panel) !important;
     border-color: var(--studio-line);
     border-radius: 24px !important;
@@ -114,8 +112,7 @@ html body :is(.social-friends [role="tablist"], .social-metrics > div) {
   font-size: clamp(1.15rem, 6vw, 1.9rem);
   overflow-wrap: anywhere;
 }
-.social-pass button,
-.social-picker button {
+.social-pass button {
   min-height: 44px;
   letter-spacing: 0;
   text-transform: none;
@@ -126,7 +123,6 @@ html body :is(.social-friends [role="tablist"], .social-metrics > div) {
 .social-activity li > div:last-child {
   height: 0.55rem;
 }
-.social-percent,
 #battle-ranking .text-4xl {
   display: block;
   font-size: clamp(2.7rem, 9vw, 4rem);
@@ -136,43 +132,18 @@ html body :is(.social-friends [role="tablist"], .social-metrics > div) {
   margin-bottom: 0.65rem;
   font-variant-numeric: tabular-nums;
 }
-.social-team .font-mono {
-  user-select: all;
-}
-.social-team > div:last-of-type {
-  border-top: 1px dashed var(--studio-line);
-  padding-top: 1rem;
-  flex-wrap: wrap;
-}
-.social-budget,
-.social-position {
+.social-budget {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.65rem;
   flex-wrap: wrap;
 }
-.social-position {
-  background: var(--studio-ink);
-  color: var(--studio-paper) !important;
-  border-radius: 24px;
-  margin-top: 1rem;
-  padding: 1rem 1.25rem;
-  font-weight: 650;
-}
-.social-position strong {
-  font-size: 2rem;
-  letter-spacing: -0.05em;
-}
-.social-position span {
-  font-size: 0.8rem;
-}
 html body :is(.alo-leaderboard-page, .alo-season-page, .alo-battle-league-page) ol.grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   gap: 0.5rem;
 }
-html body #battle-ranking,
-html body .social-season {
+html body #battle-ranking {
   background: linear-gradient(
     125deg,
     var(--studio-panel) 35%,
@@ -188,10 +159,6 @@ html body .social-season {
 #social-rounds > div > div {
   min-width: 1.45rem;
   border-radius: 12px;
-}
-.social-season .text-lg {
-  font-size: 1.4rem;
-  letter-spacing: -0.045em;
 }
 #social-rewards .space-y-2 {
   display: grid;
@@ -342,9 +309,7 @@ html body .social-call {
       .alo-season-page,
       .alo-battle-league-page,
       .alo-clubs-page,
-      .social-gym,
-      .social-picker
-    )
+      .social-gym)
     button:enabled {
     transition:
       scale 0.16s ease,
@@ -371,9 +336,7 @@ html body .social-call {
       .alo-season-page,
       .alo-battle-league-page,
       .alo-clubs-page,
-      .social-gym,
-      .social-picker
-    )
+      .social-gym)
     * {
     animation: none !important;
     transition: none !important;

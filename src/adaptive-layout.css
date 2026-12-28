@@ -113,7 +113,7 @@ body, #root {
   .authenticated-shell :is(.sport-ai-chat-grid, .sport-profile-page, .alo-tablet-home-apps) {
     min-width: 0;
   }
-  .authenticated-shell :is(.sport-chat-composer, .community-chat-composer, .sport-ai-chat-composer) {
+  .authenticated-shell :is(.sport-chat-composer, .sport-ai-chat-composer) {
     width: 100%;
     min-width: 0;
   }

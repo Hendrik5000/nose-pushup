@@ -124,12 +124,15 @@ test("fixed oEmbed fallback returns a verified ID and refuses oversized response
 });
 
 test("embeds render outside the chat bubble, borderless, with a working fallback and lazy short-link load", () => {
-  const shell = readFileSync("src/components/chat/LocalChatShell.tsx", "utf8");
+  const row = readFileSync("src/components/chat/NexusMessageRow.tsx", "utf8");
   const component = readFileSync("src/components/chat/MessageLinkEmbeds.tsx", "utf8");
   const fn = readFileSync("src/lib/tiktok-preview.functions.ts", "utf8");
-  assert.match(shell, /\{\(!embedsOnly \|\| m.reply_to_id \|\| m.attachment_url\) && \(/);
-  assert.match(shell, /<\/div>\s*\)\}\s*<MessageLinkEmbeds content=\{m.content\}/);
-  assert.match(shell, /m.content && !embedsOnly/);
+  assert.match(
+    row,
+    /showBubble = !embedsOnly \|\| !!message.reply_to_id \|\| !!message.attachment_url/,
+  );
+  assert.match(row, /<\/div>\s*\)\}\s*<MessageLinkEmbeds content=\{message.content\}/);
+  assert.match(row, /\{!embedsOnly && message.content\}/);
   assert.match(component, /aspect-\[9\/16\].*border-0/);
   assert.doesNotMatch(component, /dangerouslySetInnerHTML|autoplay=1|-top-/);
   assert.match(component, /event.origin !== "https:\/\/www.tiktok.com"/);

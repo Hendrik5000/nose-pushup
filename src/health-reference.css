@@ -51,10 +51,6 @@ html[data-design-style="performance"][data-theme="contrast"]
 html[data-design-style="performance"][data-theme="contrast"] body:has(.sport-health-page) {
   background: var(--background);
 }
-
-html[data-design-style="performance"] .health-page-intro {
-  margin: 0;
-}
 html[data-design-style="performance"] .sport-health-page {
   gap: clamp(1rem, 2.4vw, 1.5rem);
   padding-top: clamp(1.25rem, 3vw, 2rem);
@@ -516,41 +512,6 @@ html:not([data-design-style="performance"]) .health-classic-dashboard {
   padding-top: clamp(1rem, 3vw, 1.75rem);
 }
 
-html:not([data-design-style="performance"]) .health-classic-header {
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
-}
-
-.health-classic-top-row {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.health-classic-brand-pill {
-  display: inline-flex;
-  min-height: 2.5rem;
-  align-items: center;
-  gap: 0.5rem;
-  border: 1px solid
-    var(--health-classic-line, color-mix(in srgb, var(--foreground) 13%, transparent));
-  border-radius: 999px;
-  background: var(--health-classic-panel, color-mix(in srgb, var(--card) 88%, transparent));
-  padding: 0.45rem 0.85rem;
-  color: var(--foreground);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.health-classic-brand-pill svg {
-  width: 1rem;
-  height: 1rem;
-  color: var(--accent-text);
-}
-
 .health-classic-kicker {
   margin: 0;
   color: var(--accent-text);
@@ -558,22 +519,6 @@ html:not([data-design-style="performance"]) .health-classic-header {
   font-weight: 750;
   letter-spacing: 0.15em;
   text-transform: uppercase;
-}
-
-.health-classic-header h1 {
-  margin: 0;
-  font-size: clamp(1.8rem, 5vw, 3rem);
-  font-weight: 750;
-  letter-spacing: -0.045em;
-  line-height: 1.08;
-}
-
-.health-classic-header > p:last-child {
-  max-width: 56ch;
-  margin: 0;
-  color: var(--muted-foreground);
-  font-size: clamp(0.92rem, 2vw, 1rem);
-  line-height: 1.6;
 }
 
 html:not([data-design-style="performance"]) .health-classic-dashboard .health-classic-category-nav {
@@ -841,19 +786,6 @@ html:not([data-design-style="performance"]) .health-classic-dashboard .health-cl
   font-weight: 700;
 }
 
-.health-classic-sources-grid {
-  display: grid;
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.85rem;
-}
-
-.health-classic-source-card {
-  min-width: 0;
-  border-color: var(--health-classic-line, var(--border));
-  background: color-mix(in srgb, var(--background) 52%, var(--card));
-}
-
 .health-classic-sources h3 {
   color: var(--foreground);
 }
@@ -921,10 +853,6 @@ html[data-theme="contrast"]:not([data-design-style="performance"])
   }
 
   .health-classic-widgets-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .health-classic-sources-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

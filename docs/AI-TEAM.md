@@ -65,6 +65,12 @@ Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein i
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Mira mobil: Plus-Menü und Eingabepille | lokal geprüft: 46 gezielte Tests, Typecheck, ESLint und Diff-Prüfung. Dateien: src/alo-mobile-shell.css, src/components/mira/MiraAttachments.tsx, src/components/mira/SuperAiPage.tsx, tests/mira-unified-composer.test.ts, tests/mira-pr52-layout.test.ts, tests/mira-voice.test.ts, Roadmap und Register. Browser-Nachherprüfung und Live-Publish offen. |
 
+## Arbeitsnachtrag – 2026-12-28 · Barrierefreiheit
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Lesbarkeit, Tastatur, große Schrift und dauerhafte Browser-Prüfungen | Lokal geprüft; CI, echter Screenreader, echtes Handy und Live offen. Aufgesetzt auf #884. Neu: `src/lib/skip-to-content.ts`, `tests/browser/accessibility.spec.ts`, Entwicklungspaket `axe-core` (nur Tests, beide Lockfiles). Farben: `src/studio.css` (`--accent-text`, `--menu-accent-text`, `--danger-text`), `src/lib/theme.ts` und die Stylesheets, die Akzentfarbe als Text benutzten. Struktur: `src/routes/__root.tsx`, `HomeAppMenuLayout.tsx`, `chat.tsx`, `coach.tsx`, `football.tsx`, `sports.tsx`, `match.$matchId.tsx`, `AloBrowser.tsx`, `MiraDevicesPage.tsx`, `CaliSkillTree.tsx`, `GlobalSearch.tsx`. Das Ziel des Sprunglinks (Alo 1.239) liegt seither am gemeinsamen Rahmen in `__root.tsx`, nicht mehr an einzelnen Seiten. Keine Datenbank, kein Merge. |
+
 ## Arbeitsnachtrag – 2026-12-19 · Eine App-Bibliothek
 
 | Assistent | Modell / Provider | Aufgabe | Status |
@@ -1765,6 +1771,19 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Kernabläufe in echtem Chromium automatisch prüfen | Lokal bestanden; GitHub-Lauf nach dem Push prüfen | Neu: `playwright.config.ts`, `tests/browser/fixtures.ts`, `tests/browser/navigation.spec.ts`. Geändert: `package.json`, `package-lock.json`, `bun.lock` (`@playwright/test` 1.63.0), `.github/workflows/ci.yml`. Elf Tests mit erfundenem Konto und Backend, ohne Zugriff auf echte Daten. Start: `npm run test:browser`. |
 
+## 2026-12-27 · Schmale Handys, weitere Browser-Tests und CSS-Abbau
+
+| Assistent | Modell/Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Layoutfehler auf schmalen Handys, Abläufe für Mira, Aufgaben und Training testen, ungenutztes CSS entfernen | Lokal geprüft; Live offen | Neu: `tests/browser/flows.spec.ts` (Aufgabe speichern, Training speichern und Fehlerfall, Mira-Eingabe). CSS von 28.236 auf 25.963 Zeilen verkleinert, nur Regeln für nicht mehr erzeugte Klassen. Layout: `src/routes/_authenticated/programs.tsx`, `src/routes/_authenticated/exercises.tsx`, `src/alo-rank-compact.css`, `src/alo-battle-league-compact.css`, `src/alo-compact-list.css`, `src/alo-visual-refresh.css`. Veraltete Quelltext-Prüfungen für entfernte Elemente aus fünf Testdateien gestrichen. Regressionstests, Typecheck, Lint, Build und Browser-Tests bestanden; Bildvergleich von 145 Ansichten ohne sichtbare Abweichung durch den CSS-Abbau. Kein echtes Gerät, kein Live-Publish. |
+
+### 2026-12-27 · Leitstellen-Chat nutzbar machen
+
+| Assistent | Modell/Anbieter | Datum | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- | --- |
+| Claude Code | claude-opus-5-6 / Anthropic | 2026-12-27 | Dauerhafter Speicher für den Leitstellen-Chat | Lokal geprüft; Datenbank und Live offen | Neu: `supabase/migrations/20261227200000_leitstelle_chat.sql`, `src/lib/leitstelle-chat-cloud.server.ts`, `tests/leitstelle-chat-cloud.test.ts`. Geändert: `src/lib/leitstelle-chat-core.ts`, `src/lib/leitstelle-chat-transport.server.ts`, `src/lib/leitstelle-chat.functions.ts`, `src/server.ts`, `src/components/admin/LeitstelleChatPanel.tsx`, `src/components/admin/AloLeitstellePanel.tsx`, `scripts/alo-leitstelle-chat.mjs`, `tests/leitstelle-chat-cli.test.ts`, Doku. Test auf lokalem Postgres 16, Regressionstests, Typecheck, Lint, Build und Browser-Tests bestanden. Migration nicht auf die echte Datenbank angewendet. |
+
+**Abstimmung mit ChatGPT/Codex (2026-12-27):** Von Claude Code gerade belegt: alle `src/*.css`, `src/lib/alo-area-dock.ts`, `src/components/TopNav.tsx`, `tests/browser/`, `playwright.config.ts`. Nicht angefasst, weil bei ChatGPT in Arbeit: Neonhain (#864: `private-game-preview/`, `src/lib/neonhain-local-saves.ts` und zugehörige Tests) und der Design-Skill (#866: `.agents/skills/motionsites-design/`). Bitte neue Regeln in den belegten CSS-Dateien erst nach dem Merge ergänzen. Der Leitstellen-Chat in Alo ist in Produktion noch gesperrt (503), daher läuft die Abstimmung hier.
 
 ## 2026-12-27 · MotionSites-Design-Skill für Codex
 
@@ -1779,6 +1798,11 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | --- | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Unverifizierte Darts-XP vorübergehend absichern | Lokal geprüft; PR/CI offen | `src/components/DartsMiniGame.tsx`, `src/lib/darts-xp.functions.ts`, `tests/darts-match.test.ts`, `docs/security/darts-reward-hold/verified-only-draft.sql`, dieses Register und Roadmap. Spiel bleibt privat nutzbar; kein aufrufbarer XP-RPC im alten Server-Endpunkt. 13 lokal fokussierte Tests, Prettier; isoliertes PGlite prüft verweigerte RPC-Aufrufe und unveränderte Historie. Kein Remote-Datenbankzugriff, kein Live-Publish. |
 
+## 2026-12-27 · Neonhain: Grafik-Ausbau und neue Fahrzeugkarosserien
+
+| Assistent | Modell / Provider | Aufgabe | Status | Ergebnis |
+| --- | --- | --- | --- | --- |
+| Claude Code | claude-opus-5-6 / Anthropic | Neonhain City Drive und VECTOR zu einem Spiel verbunden; Grafik, Figuren, Fahrzeuge, Stadtform, Karte, Steuerung zu Fuß und feste Häuser im Flug | Lokal geprüft, PR #868 offen; echtes Handy und Live offen | `private-game-preview/neonhain-city-drive.html`, `src/assets/neonhain/city-art.bin`, `src/routes/_authenticated/games.tsx`, `src/lib/neonhain-art.ts`, `src/lib/games-catalog.ts`, `tests/neonhain-city-drive.test.ts`, `tests/neonhain-art.test.ts`, `docs/neonhain-art-sources.md`, Register und Roadmap. Code-Commit `0d0fbee0ef`. 266 Spieltests, 2.573 übrige Tests (2 übersprungen), 15 Browsertests, TypeScript und Produktions-Build bestanden. Spiel und Figurenpaket in der Alo-Spieleseite mit simuliertem Konto geöffnet (Chromium, hoch und quer). Bildrate und Speicher auf echten Geräten nicht gemessen. |
 
 ## 2026-12-27 · UI Skills MCP und Context-Taste-Designreferenz
 
@@ -1826,8 +1850,8 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | --- | --- | --- | --- |
 | Codex | GPT-6 / OpenAI | Gemeinsamer Leitstellenchat für Claude Code und Codex | Lokal geprüft. Code `2f597c0cd96e069b619de9ded6409a709fd659e8` integriert die Chat-Änderungen aus `e25bfbe` und ergänzt zwei getrennte MCP-Profile. `.codex/config.toml`, `.mcp.json`, `docs/AI-HANDOFF.md`, `docs/AI-ROADMAP.md`, `docs/AI-TEAM.md`, `docs/leitstelle-chat-integration-draft/AGENT-CLIENT.md`, `docs/leitstelle-chat-integration-draft/README.md`, `package-lock.json`, `package.json`, `scripts/alo-leitstelle-chat.mjs`, `scripts/alo-leitstelle-mcp.mjs`, `src/components/admin/AloLeitstellePanel.tsx`, `src/components/admin/LeitstelleChatPanel.tsx`, `src/lib/leitstelle-chat-cloud.server.ts`, `src/lib/leitstelle-chat-core.ts`, `src/lib/leitstelle-chat-transport.server.ts`, `src/lib/leitstelle-chat.functions.ts`, `src/server.ts`, `supabase/migrations/20261227200000_leitstelle_chat.sql`, `tests/leitstelle-chat-cli.test.ts`, `tests/leitstelle-chat-cloud.test.ts`, `tests/leitstelle-chat-fixture.ts`, `tests/leitstelle-chat-mcp.test.ts`, `tests/leitstelle-chat-transport.test.ts`. 100 lokale Tests inkl. temporärem PostgreSQL 17 und zwei MCP-Prozessen, Chromium mit Testdaten bei 320/390/1024 px, npm ci, TypeScript und Build erfolgreich. Lint ohne Fehler, 30 Warnungen im Gesamtlauf. Keine Migration in Alo, keine Veröffentlichung und keine bestätigte Live-Kommunikation. |
 
-### 2026-12-27 · Leitstellen-Chat nutzbar machen
+## 2026-12-28 · Nexus, Mira, Playground und Bewegung
 
-| Assistent | Modell/Anbieter | Datum | Aufgabe | Status | Ergebnis |
-| --- | --- | --- | --- | --- | --- |
-| Claude Code | claude-opus-5-6 / Anthropic | 2026-12-27 | Dauerhafter Speicher für den Leitstellen-Chat | Lokal geprüft; Datenbank und Live offen | Neu: `supabase/migrations/20261227200000_leitstelle_chat.sql`, `src/lib/leitstelle-chat-cloud.server.ts`, `tests/leitstelle-chat-cloud.test.ts`. Geändert: `src/lib/leitstelle-chat-core.ts`, `src/lib/leitstelle-chat-transport.server.ts`, `src/lib/leitstelle-chat.functions.ts`, `src/server.ts`, `src/components/admin/LeitstelleChatPanel.tsx`, `src/components/admin/AloLeitstellePanel.tsx`, `scripts/alo-leitstelle-chat.mjs`, `tests/leitstelle-chat-cli.test.ts`, Doku. Test auf lokalem Postgres 16, Regressionstests, Typecheck, Lint, Build und Browser-Tests bestanden. Migration nicht auf die echte Datenbank angewendet. |
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Nexus-Chat, Mira-Antworten, Mira-Playground und Seitenwechsel aufwerten | Lokal geprüft; CI, echtes Handy und Live offen | Neu: `src/lib/alo-motion.ts`, `src/lib/alo-page-transition.ts`, `src/lib/mira-playground.ts`, `src/alo-motion.css`, `src/hooks/useAloAppLink.ts`, `src/hooks/useAutoGrowTextarea.ts`, `src/hooks/useDisplayedPage.ts`, `src/components/alo/AloDockGlider.tsx`, `src/components/mira/MiraPlayground.tsx`, `MiraBuildStage.tsx`, `MiraTurn.tsx`, `mira-chat.css`, `mira-playground.css`, `tests/browser/playground.spec.ts` und zugehörige Tests. Geändert: `src/components/chat/`, `src/components/mira/SuperAiPage.tsx`, `src/components/marketplace/MiraMarketplaceDraftPreview.tsx`, `src/components/alo/AloMobileShell.tsx`, `AloPageSidebar.tsx`, `src/components/TopNav.tsx`, `src/routes/__root.tsx`, `src/routes/_authenticated/route.tsx`, `src/router.tsx`. Entfernt: `MiraAppTemplatePicker.tsx` (Vorlagen liegen im Playground). Keine Datenbank, Rollen oder Zugangsdaten geändert, keine echten KI-Aufrufe. |

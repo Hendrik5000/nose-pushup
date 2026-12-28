@@ -14,6 +14,7 @@ import {
   type MarketplaceCollectionId,
 } from "@/lib/marketplace-collections";
 import "./marketplace-compact.css";
+import { useAloAppLink } from "@/hooks/useAloAppLink";
 import { searchMarketplaceApps } from "@/lib/marketplace-search";
 import {
   isBuiltInMarketplaceApp,
@@ -146,6 +147,7 @@ function AccountMarketplaceAppCatalog({
   onCollectionChange,
   userId = null,
 }: Props) {
+  const openApp = useAloAppLink();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [removalTarget, setRemovalTarget] = useState<string | null>(null);
   const [removalMessage, setRemovalMessage] = useState<string | null>(null);
@@ -579,6 +581,7 @@ function AccountMarketplaceAppCatalog({
                       {builtIn && selected.action.type === "navigate" ? (
                         <a
                           href={selected.action.to}
+                          onClick={openApp}
                           className="inline-flex min-h-12 items-center rounded-full bg-primary px-8 text-sm font-bold text-primary-foreground"
                         >
                           In Alo öffnen

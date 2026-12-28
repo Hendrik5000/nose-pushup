@@ -198,7 +198,7 @@ const GAME_LABELS: Record<string, string> = {
   chess: "Schach",
   "grid-defense": "Grid Defense",
   "neon-starfighter": "Neon Starfighter",
-  "neonhain-city-drive": "Neonhain City Drive",
+  "neonhain-city-drive": "Neonhain Vector",
   kupferkern: "Kupferkern",
 };
 

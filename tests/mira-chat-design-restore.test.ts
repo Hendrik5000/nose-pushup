@@ -28,7 +28,7 @@ test("Mira's reference chat keeps its formatted, accessible historical answer pr
 
 test("restored chat motion respects reduced-motion preferences and preserves modern voice controls", () => {
   assert.match(chatCss, /@media \(prefers-reduced-motion: reduce\)/);
-  assert.match(chatCss, /\.alo-mira-generating-dot,[\s\S]*?animation: none/);
+  assert.doesNotMatch(chatCss, /alo-mira-generating-dot/);
   assert.match(page, /MiraVoiceConversationDialog/);
   assert.match(voiceDialog, /Mira unterbrechen und weiter zuhören/);
   assert.match(page, /sendTranscript: \(transcript\) =>[\s\S]*?submitRef\.current\(transcript/);

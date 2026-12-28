@@ -148,7 +148,10 @@ test("cloud DMs use owner-bound previews rather than false empty local summaries
   assert.match(row, /Vorschau wird geladen/);
   assert.match(row, /Vorschau nicht verfügbar/);
   assert.match(row, /Noch keine Nachrichten/);
-  assert.match(row, /typeof unread === "number"/);
+  assert.match(
+    readFileSync("src/components/chat/NexusInboxRow.tsx", "utf8"),
+    /typeof unread === "number" &&\s*unread > 0/,
+  );
   assert.match(shell, /dmBatch\?\.owner === userId/);
   assert.match(shell, /if \(cancelled \|\| ownerRef.current !== owner\) return;/);
   assert.match(shell, /Math.min\(4, dms.length\)/);

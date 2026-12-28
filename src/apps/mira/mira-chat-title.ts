@@ -34,6 +34,13 @@ const TITLE_STOP_WORDS = new Set([
   "helfe",
   "hilf",
   "für",
+  "gern",
+  "gerne",
+  "gibt",
+  "habe",
+  "haben",
+  "hast",
+  "hat",
   "ich",
   "im",
   "in",
@@ -70,11 +77,17 @@ const TITLE_STOP_WORDS = new Set([
 
 const REQUEST_PREFIXES = [
   /^(?:hey\s+)?mira\s*[,!:–—-]?\s*/iu,
+  // "Hast du eine Idee, wie …" asks for the part after it.
+  /^(?:hast|hättest|habt)\s+(?:du|ihr)\s+(?:(?:mir|bitte|vielleicht|noch)\s+)*(?:(?:eine?n?|paar|gute)\s+)*(?:ideen?|tipps?|vorschl[aä]ge?|rat)\b\s*,?\s*(?=\p{L})/iu,
   /^(?:(?:kannst|könntest|würdest)\s+du(?:\s+mir)?(?:\s+bitte)?(?:\s+kurz)?|bitte)\s+/iu,
   /^(?:(?:erkläre|erklär|erläutere|erläuter|zeige|zeig|sage|sag|schreibe|schreib|helfe|hilf|nenne|nenn|fasse|fass)\s+mir(?:\s+bitte)?|ich\s+(?:möchte|will|würde\s+gern)\s+wissen)\s+/iu,
   /^(?:(?:kurz|mal)\s+)?(?:erklären|erkläre|erklär|erläutern|erläutere|zeigen|sagen|schreiben|helfen|nennen|zusammenfassen)\b\s*[,;:]?\s*/iu,
   /^(?:was\s+(?:ist|bedeutet)|wie\s+(?:funktioniert|kann\s+ich|bekomme\s+ich)|wo\s+finde\s+ich|warum\s+ist)\s+/iu,
 ];
+
+/** "Baue mir eine App: Ein Trink-Tracker, der …" is about the tracker, not about building. */
+const APP_REQUEST =
+  /^(?:entwickle|erstelle|baue?|programmiere)\s+(?:mir\s+)?(?:bitte\s+)?eine?\s+(?:(?:individuelle|eigene|kleine|neue)s?\s+)*(?:app|spiel)\s*[:,]\s*(?=\p{L})/iu;
 
 /** Create a short, word-boundary-safe label from a Mira conversation's first message. */
 export function createMiraChatTitle(input: string): string {
@@ -84,6 +97,8 @@ export function createMiraChatTitle(input: string): string {
   const firstSentence = normalized.split(/(?<=[!?])\s+|(?<=\.)\s+(?=\p{Lu})/u, 1)[0] ?? normalized;
   let candidate = firstSentence.replace(/[.!?]+$/u, "").trim();
 
+  if (APP_REQUEST.test(candidate))
+    candidate = candidate.replace(APP_REQUEST, "").split(/[:,]/u, 1)[0] ?? candidate;
   for (const prefix of REQUEST_PREFIXES) candidate = candidate.replace(prefix, "");
   candidate = candidate.replace(/^[,;:–—-]+\s*/u, "").trim();
   if (!candidate) candidate = firstSentence.replace(/[.!?]+$/u, "").trim();

@@ -1,7 +1,7 @@
 // Alo 1.263: Spiele — echte Alo-Spiele direkt vom Dashboard öffnen. Es erscheinen
 // nur wirklich registrierte Spiele (PrivateGameId + Route /games), keine Platzhalter.
 // Neu: Die Liste kommt aus der zentralen games-catalog.ts (alle registrierten
-// Alo-Spiele inkl. Neonhain City Drive) statt nur aus dem Marketplace-Katalog.
+// Alo-Spiele inkl. Neonhain Vector) statt nur aus dem Marketplace-Katalog.
 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Gamepad2, Store } from "lucide-react";

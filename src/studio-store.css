@@ -56,12 +56,6 @@ html
     color: var(--studio-ink);
     box-shadow: inset 0 0 0 1px var(--studio-accent);
   }
-  & .alo-marketplace-section {
-    background: transparent;
-    border: none;
-    padding: 0;
-  }
-  & .alo-marketplace-feature,
   & .store-identity,
   &.store-admin > section > header,
   &.store-profile > div,
@@ -77,10 +71,6 @@ html
     border-radius: 24px;
     border: 1px solid var(--studio-line);
   }
-  & .alo-marketplace-feature {
-    container-type: inline-size;
-  }
-  & .alo-marketplace-feature h2,
   & .store-identity h2,
   &.store-profile h1,
   &.store-arcade h2 {
@@ -211,31 +201,6 @@ html
     width: 100%;
     height: 0.65rem;
     accent-color: var(--studio-accent);
-  }
-}
-.store-stack {
-  display: none;
-}
-@container (min-width:40rem) {
-  .store-stack {
-    display: flex;
-    position: absolute;
-    right: 5%;
-    top: 40%;
-    rotate: -12deg;
-  }
-  .store-stack > span {
-    margin-left: -1.3rem;
-    background: var(--studio-panel);
-    box-shadow: 0 12px 24px #10205022;
-    color: var(--accent-text);
-  }
-  .store-stack > span:nth-child(2) {
-    translate: 0 -40%;
-    rotate: 15deg;
-  }
-  .store-stack + div {
-    max-width: 60%;
   }
 }
 @media (width < 64rem) {
