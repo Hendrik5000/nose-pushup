@@ -1,6 +1,7 @@
 import { chatRowSummary } from "@/lib/alo-ui";
 import { RoomTools } from "@/components/alo/RoomTools";
-import { ALO_REMOTE_EVENT, cloudEnabled } from "@/lib/alo-store";
+import { ALO_REMOTE_EVENT, cloudEnabled, getAloOwnerEpoch } from "@/lib/alo-store";
+import { applyNexusReactionIntent } from "@/lib/nexus-reaction-intent";
 import { getSyncState } from "@/lib/alo-sync";
 import { recallPage, rememberPage } from "@/lib/page-memory";
 import {
@@ -100,7 +101,6 @@ import {
   groupNexusDays,
   groupNexusReactions,
   nexusHue,
-  toggleNexusReaction,
   trackNexusArrivals,
   type NexusArrivals,
   type NexusReactionGroup,
@@ -1033,30 +1033,48 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     },
     [dismissPressHint, scrollScope],
   );
+  const reactionInFlight = useRef(new Set<string>());
   const react = useCallback(
     (message: LocalMessage, emoji: string) => {
-      if (!userId || !active) return;
+      if (!userId || !active || !conversationReady || !messages.some((m) => m.id === message.id))
+        return;
       const target = active;
-      changeConversation(target, (batch) => ({
-        ...batch,
-        reactions: toggleNexusReaction(batch.reactions, message.id, userId, emoji),
-      }));
-      void reactToMessage(userId, message.id, emoji)
-        .catch(() => flash("Reaktion nicht gespeichert."))
-        .then(() => loadMessageReactions(userId, message.id))
-        .then((confirmed) => {
+      const epoch = getAloOwnerEpoch();
+      const ticket = JSON.stringify([userId, epoch, target.kind, target.id, message.id]);
+      if (reactionInFlight.current.has(ticket)) return;
+      reactionInFlight.current.add(ticket);
+      const current = () =>
+        ownerRef.current === userId &&
+        getAloOwnerEpoch() === epoch &&
+        sameNexusConversation(activeRef.current, target);
+      void applyNexusReactionIntent(
+        {
+          read: () => loadMessageReactions(userId, message.id),
+          toggle: (value) => reactToMessage(userId, message.id, value),
+          current,
+        },
+        message.id,
+        userId,
+        emoji,
+      )
+        .then(({ reactions: confirmed, complete }) => {
+          if (!current()) return;
           if (confirmed)
-            changeConversation(target, (batch) => ({
-              ...batch,
-              reactions: [
-                ...batch.reactions.filter((reaction) => reaction.message_id !== message.id),
-                ...confirmed,
-              ],
-            }));
+            changeConversation(target, (batch) => {
+              if (!current() || !batch.messages.some((m) => m.id === message.id)) return batch;
+              return {
+                ...batch,
+                reactions: [
+                  ...batch.reactions.filter((reaction) => reaction.message_id !== message.id),
+                  ...confirmed,
+                ],
+              };
+            });
+          if (!complete) flash("Reaktion nicht vollständig gespeichert. Bitte erneut prüfen.");
         })
-        .catch(() => undefined);
+        .finally(() => reactionInFlight.current.delete(ticket));
     },
-    [active, changeConversation, flash, userId],
+    [active, changeConversation, conversationReady, flash, messages, userId],
   );
   const openImage = useCallback(
     (message: LocalMessage, url: string, name: string, origin: HTMLButtonElement) => {

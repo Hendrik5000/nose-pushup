@@ -1,3 +1,4 @@
+import { RoomVoiceRecorder } from "@/components/alo/RoomVoiceRecorder";
 import { roomPollResults, validRoomPollOptions } from "@/lib/nexus-room-poll";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import { FolderOpen } from "lucide-react";
@@ -391,6 +392,27 @@ function AccountRoomTools({
                     )}
                     {kind === "file" && (
                       <>
+                        <RoomVoiceRecorder
+                          disabled={busy || !available}
+                          current={currentOwner}
+                          onSelect={async (recording) => {
+                            const data = await fileToData(recording);
+                            if (!currentOwner()) throw Error("Konto gewechselt.");
+                            const attachment = readAttachment({
+                              name: recording.name,
+                              type: recording.type,
+                              data,
+                            });
+                            if (!attachment) throw Error("Ungültige Audioaufnahme.");
+                            setFile(attachment);
+                            if (!title.trim()) setTitle("Sprachnachricht");
+                          }}
+                        />
+                        {file && (
+                          <button type="button" className="alo-btn" onClick={() => setFile(null)}>
+                            Ausgewählte Datei entfernen
+                          </button>
+                        )}
                         <input
                           type="file"
                           aria-label="Raumdatei auswählen"
@@ -536,6 +558,15 @@ function AccountRoomTools({
                                     In Tagesübersicht übernehmen
                                   </button>
                                 </>
+                              )}
+                              {a?.type.startsWith("audio/") && (
+                                <audio
+                                  className="w-full"
+                                  controls
+                                  preload="none"
+                                  src={a.data}
+                                  aria-label="Raum-Audio anhören"
+                                />
                               )}
                               {a && (
                                 <a className="alo-btn inline-block" href={a.data} download={a.name}>
