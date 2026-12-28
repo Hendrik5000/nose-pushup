@@ -1,3 +1,4 @@
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, ArrowUp, Sparkles } from "lucide-react";
@@ -52,6 +53,9 @@ export function MiraNexusPanel({ userId, onBack }: Props) {
   }, [messages, loaded, busy]);
 
   const ask = async () => {
+    const epoch = getAloOwnerEpoch();
+    const current = () => epoch === getAloOwnerEpoch() && userId === getAloOwner();
+    if (!current()) return;
     const text = draft.trim();
     if (!text || busy || !userId) return;
     const userMessage: MiraNexusMessage = {
@@ -93,6 +97,7 @@ export function MiraNexusPanel({ userId, onBack }: Props) {
             systemExtra,
           },
         });
+        if (!current()) return;
         recordMiraUsage({ userId, provider: res.provider, model: res.model, ok: true });
         const parsed = parseAiResponse(res.reply, { preserveCode: false });
         reply = parsed.reply?.trim() || "Mira hat eine leere Antwort zurückgegeben.";
@@ -102,6 +107,7 @@ export function MiraNexusPanel({ userId, onBack }: Props) {
     } catch {
       reply = miraNexusErrorText();
     }
+    if (!current()) return;
     const assistantMessage: MiraNexusMessage = {
       id: newMiraNexusMessageId(),
       role: "assistant",

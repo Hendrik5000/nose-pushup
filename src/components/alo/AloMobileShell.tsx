@@ -1,3 +1,4 @@
+import { useQuickMenu } from "./AloQuickMenu";
 import { feedbackTap } from "@/lib/feedback";
 import { AloDay } from "./AloDay";
 import { Fragment, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
@@ -395,12 +396,14 @@ export function AloMobileShell({
   const showLeitstelle =
     canSeeAdmin && matchesLibraryQuery(filter, "Alo Leitstelle", "Admin Agenten Projekt Aufgaben");
 
+  const quick = useQuickMenu(userId, pathname);
   const libraryLink = (
     <Link
       to="/areas"
       className="alo-dock-library"
+      {...quick.handlers}
       aria-label="App-Bibliothek"
-      title="Apps"
+      title="Apps · Für Schnellaktionen gedrückt halten oder Umschalt+F10"
       aria-current={headingToLibrary ? "page" : undefined}
     >
       <Grid2X2 aria-hidden="true" />
@@ -424,6 +427,7 @@ export function AloMobileShell({
         undefined
       }
     >
+      {quick.dialog}
       {!library && (
         <AloDay key={userId} userId={userId} pathname={pathname} apps={apps} show={false} />
       )}
