@@ -41,17 +41,39 @@ test("Ctrl+K before the plus menu is loaded opens its search", async ({ member: 
   await expect(page.getByRole("searchbox", { name: "Überall suchen" })).toBeVisible();
 });
 
-test("a part that could not be loaded says so and can be tried again", async ({ member: page }) => {
-  const file = /\/components\/mira\/MiraAiSettingsScreen\.tsx/;
-  await page.route(file, (route) => route.abort());
+const settingsFile = /\/components\/mira\/MiraAiSettingsScreen\.tsx/;
+const openSettings = (page: Page) =>
+  page.getByRole("button", { name: /KI-Zugang einrichten/ }).click();
+const settings = (page: Page) => page.getByRole("heading", { name: "KI-Einstellungen" });
+const tryAgain = (page: Page) =>
+  page
+    .getByRole("alert")
+    .filter({ hasText: "konnte nicht geladen werden" })
+    .getByRole("button", { name: "Erneut versuchen" });
+const reload = (page: Page) => page.getByRole("button", { name: "Seite neu laden" });
+
+test("a part that could not be loaded can be tried again", async ({ member: page }) => {
+  await page.route(settingsFile, (route) => route.abort());
   await page.goto("/ai");
-  await page.getByRole("button", { name: /KI-Zugang einrichten/ }).click();
-  const notice = page.getByRole("alert").filter({ hasText: "konnte nicht geladen werden" });
-  await expect(notice).toBeVisible();
-  await page.unroute(file);
-  await notice.getByRole("button", { name: "Erneut versuchen" }).click();
-  await expect(page.getByRole("heading", { name: "KI-Einstellungen" })).toBeVisible();
-  await expect(notice).toHaveCount(0);
+  await openSettings(page);
+  await expect(tryAgain(page)).toBeVisible();
+  await page.unroute(settingsFile);
+  await tryAgain(page).click();
+  // Depending on the browser the second try fetches the file or repeats the first failure.
+  await expect(settings(page).or(reload(page))).toBeVisible();
+  await expect(tryAgain(page)).toHaveCount(0);
+});
+
+test("a part that keeps failing offers to load the page again", async ({ member: page }) => {
+  await page.route(settingsFile, (route) => route.abort());
+  await page.goto("/ai");
+  await openSettings(page);
+  await tryAgain(page).click();
+  await expect(reload(page)).toBeFocused();
+  await page.unroute(settingsFile);
+  await reload(page).click();
+  await openSettings(page);
+  await expect(settings(page)).toBeVisible();
 });
 
 test("an unknown game leads to the games page", async ({ member: page }) => {

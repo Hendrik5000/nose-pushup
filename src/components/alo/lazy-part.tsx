@@ -39,7 +39,11 @@ function useLoadedPart<P extends object>(
       current = false;
     };
   }, [wanted, ready, preload, attempt, request]);
-  return { failed: failed && !ready, retry: () => setAttempt((count) => count + 1) };
+  return {
+    failed: failed && !ready,
+    retried: attempt > 0,
+    retry: () => setAttempt((count) => count + 1),
+  };
 }
 
 /** Remembers a part once it is there. A failed download is tried again on the next request. */
@@ -73,12 +77,12 @@ export function lazyPart<P extends object>(
   const { loaded, preload } = rememberPart(load);
   function Part(props: P) {
     const wanted = when ? when(props) : true;
-    const { failed, retry } = useLoadedPart(loaded, preload, wanted);
+    const { failed, ...again } = useLoadedPart(loaded, preload, wanted);
     const Loaded = loaded();
     if (Loaded) return <Loaded {...props} />;
     if (fallback) return fallback(props);
     if (!wanted) return null;
-    return <LazyPartNotice failed={failed} retry={retry} floating={when !== undefined} />;
+    return <LazyPartNotice failed={failed} {...again} floating={when !== undefined} />;
   }
   return Object.assign(Part, { preload });
 }
@@ -146,7 +150,12 @@ export function backgroundPart<P extends object>(load: Loader<P>, early: EarlyEv
     /** How often someone has already asked for the part. Then a failure must not stay silent. */
     const [asked, setAsked] = useState(0);
     const missed = useRef<Event | null>(null);
-    const { failed, retry } = useLoadedPart(loaded, asked ? preload : preloadQuietly, soon, asked);
+    const { failed, ...again } = useLoadedPart(
+      loaded,
+      asked ? preload : preloadQuietly,
+      soon,
+      asked,
+    );
     const Loaded = soon ? loaded() : null;
     const ready = Loaded !== null;
     useEffect(() => whenQuiet(() => setSoon(true)), []);
@@ -172,6 +181,6 @@ export function backgroundPart<P extends object>(load: Loader<P>, early: EarlyEv
       return () => listeners.forEach((remove) => remove());
     }, [ready]);
     if (Loaded) return <Loaded {...props} />;
-    return asked && failed ? <LazyPartNotice key={asked} failed retry={retry} floating /> : null;
+    return asked && failed ? <LazyPartNotice key={asked} failed {...again} floating /> : null;
   };
 }
