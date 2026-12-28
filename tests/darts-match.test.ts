@@ -14,7 +14,13 @@ import {
   saveDartsProfile,
   scoreDartsVisit,
 } from "../src/lib/darts-match";
-import { isValidDartScore, scoreDartAt } from "../src/lib/darts-board";
+import {
+  applyDartsThrowAngle,
+  getDartsThrowAngleDegrees,
+  isValidDartScore,
+  mapDartsPointerToBoard,
+  scoreDartAt,
+} from "../src/lib/darts-board";
 
 class MemoryStorage {
   private values = new Map<string, string>();
@@ -203,14 +209,53 @@ test("score input exposes validation errors and result announcements are atomic"
   assert.match(source, /role="status"\s+aria-live="polite"\s+aria-atomic="true"/);
 });
 
-test("the player can score individual throws on the board or with a keyboard value", () => {
+test("the player manually aims and releases each dart, with a keyboard value as an alternative", () => {
   const source = readFileSync(
     new URL("../src/components/DartsMiniGame.tsx", import.meta.url),
     "utf8",
   );
-  assert.ok(source.includes("DartsBoard throws={pendingDarts}"));
+  const stage = readFileSync(
+    new URL("../src/components/DartsThrowStage.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.ok(source.includes("<DartsThrowStage throws={pendingDarts}"));
   assert.ok(source.includes("Einzelwert per Tastatur"));
   assert.ok(source.includes("Wurf {pendingDarts.length + 1} von 3"));
+  assert.match(stage, /setPointerCapture\(event\.pointerId\)/);
+  assert.match(stage, /onPointerUp=\{\(event\) => finishPointer\(event, true\)\}/);
+  assert.match(stage, /perspective/);
+  assert.match(stage, /const point = applyDartsThrowAngle\(rawPoint, angle\)/);
+  assert.doesNotMatch(stage, /style=\{\{ transform: "rotateX\(13deg\)"/);
+  assert.match(stage, /transform: "translateZ\(16px\)"/);
+});
+
+test("manual pointer aim projects to real scoring coordinates and rejects invalid board sizes", () => {
+  const viewport = { left: 20, top: 40, width: 300, height: 300 };
+  assert.deepEqual(mapDartsPointerToBoard(170, 190, viewport), { x: 0, y: 0 });
+  const tripleTwenty = mapDartsPointerToBoard(170, 40 + 69, viewport);
+  assert.ok(tripleTwenty);
+  assert.equal(scoreDartAt(tripleTwenty.x, tripleTwenty.y).score, 60);
+  assert.equal(mapDartsPointerToBoard(20, 40, { ...viewport, width: 0 }), null);
+});
+
+test("manual dart direction angle changes with left and right aim", () => {
+  const origin = { x: 150, y: 400 };
+  assert.equal(getDartsThrowAngleDegrees(origin, { x: 150, y: 100 }), 0);
+  assert.ok(getDartsThrowAngleDegrees(origin, { x: 250, y: 100 }) > 0);
+  assert.ok(getDartsThrowAngleDegrees(origin, { x: 50, y: 100 }) < 0);
+});
+
+test("throw angle changes the projected landing point and can change the scored sector", () => {
+  const sectorAngle = (8 * Math.PI) / 180;
+  const aimPoint = { x: Math.sin(sectorAngle) * 0.6, y: -Math.cos(sectorAngle) * 0.6 };
+  const straightHit = scoreDartAt(aimPoint.x, aimPoint.y);
+  const angledPoint = applyDartsThrowAngle(aimPoint, 35);
+  const angledHit = scoreDartAt(angledPoint.x, angledPoint.y);
+
+  assert.equal(straightHit.segment, 20);
+  assert.equal(angledHit.segment, 1);
+  assert.ok(angledPoint.x > aimPoint.x);
+  assert.ok(applyDartsThrowAngle(aimPoint, -35).x < aimPoint.x);
 });
 
 test("real darts allow only reachable totals and consistent individual throws", () => {

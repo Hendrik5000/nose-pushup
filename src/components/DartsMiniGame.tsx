@@ -1,11 +1,4 @@
-import {
-  type PointerEvent as ReactPointerEvent,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   GameMenuPreferencesPanel,
@@ -26,8 +19,9 @@ import {
   type DartsProfile,
 } from "@/lib/darts-match";
 import { formatDecimal } from "@/lib/format-number";
-import { DartsBoard, type BoardMarker } from "@/components/DartsBoard";
-import { isValidDartScore, scoreDartAt, type DartsBoardHit } from "@/lib/darts-board";
+import { DartsThrowStage } from "@/components/DartsThrowStage";
+import type { BoardMarker } from "@/components/DartsBoard";
+import { isValidDartScore } from "@/lib/darts-board";
 
 type Props = { userId: string };
 type LocalSaveStatus = "idle" | "saved" | "failed";
@@ -168,17 +162,6 @@ export function DartsMiniGame({ userId }: Props) {
     recordDart({ score, label: `${score} Punkte · Tastatur` });
   };
 
-  const handleBoardPointer = (event: ReactPointerEvent<SVGSVGElement>) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    event.preventDefault();
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const x = (((event.clientX - rect.left) / rect.width) * 300 - 150) / 135;
-    const y = (((event.clientY - rect.top) / rect.height) * 300 - 150) / 135;
-    const hit: DartsBoardHit = scoreDartAt(x, y);
-    recordDart({ ...hit, x, y });
-  };
-
   const active = match.status === "playing";
   const finishCandidate =
     gamePreferences.value.showHints && active && !paused && match.turn === "player"
@@ -294,8 +277,8 @@ export function DartsMiniGame({ userId }: Props) {
               <p>Die Alo-KI wirft …</p>
             ) : (
               <p>
-                Du bist dran. Wurf {pendingDarts.length + 1} von 3: Tippe auf die Scheibe oder
-                erfasse den Einzelwert per Tastatur.
+                Du bist dran. Wurf {pendingDarts.length + 1} von 3: Zieh den Dart am Griff, richte
+                ihn aus und lass los.
               </p>
             )}
             {match.lastVisit && (
@@ -314,9 +297,10 @@ export function DartsMiniGame({ userId }: Props) {
           {active && !paused && match.turn === "player" ? (
             <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.7fr)] lg:items-start">
               <div>
-                <DartsBoard throws={pendingDarts} onPointerDown={handleBoardPointer} />
+                <DartsThrowStage throws={pendingDarts} onThrow={recordDart} />
                 <p className="mx-auto mt-2 max-w-[420px] text-center text-xs text-muted-foreground">
-                  Tippe auf ein Feld der Scheibe. Jeder Treffer wird einzeln gewertet.
+                  Jeder Wurf wird einzeln gewertet. Dein Wurfwinkel lenkt den Einschlag mit ab; die
+                  Zielmarkierung zeigt den berechneten Treffer.
                 </p>
               </div>
               <div>

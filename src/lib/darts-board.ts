@@ -7,6 +7,9 @@ const OUTER_BULL_RADIUS = 15.9 / 170;
 const TRIPLE_INNER_RADIUS = 99 / 170;
 const TRIPLE_OUTER_RADIUS = 107 / 170;
 const DOUBLE_INNER_RADIUS = 162 / 170;
+const BOARD_VIEWBOX_SIZE = 300;
+const BOARD_VIEWBOX_CENTER = BOARD_VIEWBOX_SIZE / 2;
+const BOARD_PLAY_RADIUS = 135;
 
 export type DartsBoardArea = "miss" | "single" | "double" | "triple" | "outer-bull" | "bull";
 export type DartsMultiplier = 0 | 1 | 2 | 3;
@@ -18,6 +21,15 @@ export type DartsBoardHit = {
   area: DartsBoardArea;
   label: string;
 };
+
+export type DartsPointerViewport = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
+export type DartsPointerPoint = { x: number; y: number };
 
 const miss: DartsBoardHit = {
   score: 0,
@@ -65,6 +77,53 @@ export function scoreDartAt(x: number, y: number): DartsBoardHit {
     area,
     label: `${prefix}${segment} · ${score}`,
   };
+}
+
+/** Maps a pointer on the visible SVG into coordinates measured in play-radius units. */
+export function mapDartsPointerToBoard(
+  clientX: number,
+  clientY: number,
+  viewport: DartsPointerViewport,
+): DartsPointerPoint | null {
+  if (
+    ![clientX, clientY, viewport.left, viewport.top, viewport.width, viewport.height].every(
+      Number.isFinite,
+    ) ||
+    viewport.width <= 0 ||
+    viewport.height <= 0
+  ) {
+    return null;
+  }
+  return {
+    x:
+      (((clientX - viewport.left) / viewport.width) * BOARD_VIEWBOX_SIZE - BOARD_VIEWBOX_CENTER) /
+      BOARD_PLAY_RADIUS,
+    y:
+      (((clientY - viewport.top) / viewport.height) * BOARD_VIEWBOX_SIZE - BOARD_VIEWBOX_CENTER) /
+      BOARD_PLAY_RADIUS,
+  };
+}
+
+/** Angle of a throw in screen space: zero points straight up, positive angles point right. */
+export function getDartsThrowAngleDegrees(
+  origin: DartsPointerPoint,
+  target: DartsPointerPoint,
+): number {
+  if (![origin.x, origin.y, target.x, target.y].every(Number.isFinite)) return 0;
+  return (Math.atan2(target.x - origin.x, origin.y - target.y) * 180) / Math.PI;
+}
+
+/** Lateral drift from the launch angle, in board play-radius units. */
+export function applyDartsThrowAngle(
+  aimPoint: DartsPointerPoint,
+  angleDegrees: number,
+): DartsPointerPoint {
+  if (![aimPoint.x, aimPoint.y, angleDegrees].every(Number.isFinite)) {
+    return { x: Number.NaN, y: Number.NaN };
+  }
+  const boundedAngle = Math.max(-75, Math.min(75, angleDegrees));
+  const drift = Math.max(-0.18, Math.min(0.18, Math.tan((boundedAngle * Math.PI) / 180) * 0.08));
+  return { x: aimPoint.x + drift, y: aimPoint.y };
 }
 
 /** Scores accepted by the keyboard alternative for a single real dart. */
