@@ -19,6 +19,7 @@ import {
   localDateKey,
   sumTrainingWeekReps,
 } from "@/lib/training-dates";
+import { AloDisclosureSummary } from "@/components/alo/AloDisclosureSummary";
 import { AiCoachCard } from "@/components/AiCoachCard";
 import { WeekPlanCard } from "@/components/WeekPlanCard";
 import { ChallengesPanel } from "@/components/ChallengesPanel";
@@ -705,9 +706,7 @@ export function TrainingDashboard({ user }: { user: User }) {
               />
             </div>
             <details className="text-xs text-muted-foreground">
-              <summary className="flex min-h-11 cursor-pointer items-center font-medium">
-                Plan und Zählmethoden erklärt
-              </summary>
+              <AloDisclosureSummary title="Plan und Zählmethoden erklärt" />
               <p className="mt-2 leading-relaxed">{recommendation.detail}</p>
               <p className="mt-2">{recommendation.readinessNote}</p>
               <p className="mt-2">
@@ -817,9 +816,7 @@ export function TrainingDashboard({ user }: { user: User }) {
               />
             </div>
             <details className="mt-3 text-xs text-muted-foreground">
-              <summary className="flex min-h-11 cursor-pointer items-center font-medium">
-                Plan und Zählmethoden erklärt
-              </summary>
+              <AloDisclosureSummary title="Plan und Zählmethoden erklärt" />
               <p className="mt-2 leading-relaxed">{recommendation.detail}</p>
               <p className="mt-2">{recommendation.readinessNote}</p>
               <p className="mt-2">
@@ -846,10 +843,7 @@ export function TrainingDashboard({ user }: { user: User }) {
               if (event.currentTarget.open && user.is_anonymous !== true) setGymOpenedFor(user.id);
             }}
           >
-            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl px-2 text-sm font-medium hover:bg-muted">
-              <span>Zu zweit trainieren</span>
-              <span className="text-xs text-muted-foreground">Gym ansehen</span>
-            </summary>
+            <AloDisclosureSummary title="Zu zweit trainieren" meta="Gym ansehen" />
             {user.is_anonymous !== true ? (
               gymOpenedFor === user.id && <GymPartnerPanel />
             ) : (
@@ -935,16 +929,16 @@ export function TrainingDashboard({ user }: { user: User }) {
           </section>
 
           <details className="mt-4">
-            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl px-2 text-sm font-medium hover:bg-muted">
-              <span>Fortschritt und Widgets</span>
-              <span className="text-xs text-muted-foreground">
-                {loading
+            <AloDisclosureSummary
+              title="Fortschritt und Widgets"
+              meta={
+                loading
                   ? "Wird geladen …"
                   : !workoutAvailable
                     ? "Gerade nicht verfügbar"
-                    : `Liegestütze diese Woche: ${weekSessions}×`}
-              </span>
-            </summary>
+                    : `Liegestütze diese Woche: ${weekSessions}×`
+              }
+            />
             <DashboardGrid
               key={user.id}
               renderWidget={renderWidget}
