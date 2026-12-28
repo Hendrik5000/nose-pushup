@@ -1,0 +1,632 @@
+/* Mira's conversation: one quiet surface, answers that arrive instead of popping in,
+   and actions that wait until someone wants them. Colours follow the chosen Alo palette. */
+
+:is(
+  .mi-turn,
+  .mi-thinking,
+  .mi-revealing,
+  .mira-answer-content,
+  .alo-mira-capsule-composer,
+  .mi-playground,
+  .mi-create,
+  .mi-open-playground
+) {
+  --mi-ink: var(--foreground);
+  --mi-soft: var(--muted-foreground);
+  --mi-line: color-mix(in oklab, var(--foreground) 13%, transparent);
+  --mi-raised: light-dark(
+    color-mix(in oklab, var(--foreground) 6%, var(--background)),
+    color-mix(in oklab, var(--foreground) 24%, var(--background))
+  );
+  --mi-accent: light-dark(
+    color-mix(in oklab, var(--primary) 52%, #00344f),
+    color-mix(in oklab, var(--primary) 88%, #fff)
+  );
+  --mi-own: light-dark(
+    color-mix(in oklab, var(--primary) 36%, #fff),
+    color-mix(in oklab, var(--primary) 32%, #04080c)
+  );
+  --mi-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --mi-spring: linear(0, 0.36 12%, 0.77 24%, 1.02 37%, 1.09 47%, 1.06 58%, 1.01 73%, 0.995 86%, 1);
+}
+
+/* ---------- turns ---------- */
+
+.mi-turn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 46rem;
+  margin-inline: auto;
+  width: 100%;
+  color: var(--mi-ink);
+  font-size: 0.97rem;
+  line-height: 1.6;
+
+  &[data-kind="question"] {
+    align-items: flex-end;
+  }
+  &[data-kind="answer"] > * {
+    max-width: 100%;
+  }
+  &[data-wide] > :not(.mi-quiet, .mira-answer-actions) {
+    width: 100%;
+  }
+  /* Room under the newest question, so it can sit at the top while the answer grows. */
+  &[data-latest][data-kind="answer"] {
+    min-height: var(--mi-room, 0);
+  }
+}
+[data-mira-pending-question] + :not(:has(+ .mi-create)),
+[data-mira-pending-question] ~ .mi-create {
+  min-height: var(--mi-room, 0);
+}
+/* The question stands on its own; what follows belongs to it. */
+.mi-turn[data-kind="answer"] + .mi-turn[data-kind="question"] {
+  margin-top: 0.75rem;
+}
+
+.mi-question {
+  max-width: min(86%, 34rem);
+  padding: 0.6rem 0.95rem;
+  border-radius: 1.35rem 1.35rem 0.4rem 1.35rem;
+  background: var(--mi-own);
+  color: var(--mi-ink);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  transform-origin: 100% 100%;
+
+  & .mira-sent-attachments {
+    display: grid;
+    gap: 0.3rem;
+    color: var(--mi-soft);
+  }
+  & .mi-file {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--mi-ink);
+
+    & svg {
+      flex: none;
+      width: 0.85rem;
+      height: 0.85rem;
+    }
+  }
+}
+
+/* ---------- actions that wait ---------- */
+
+.mi-quiet {
+  display: flex;
+  align-items: center;
+  margin-inline-end: -0.4rem;
+}
+.mi-turn :is(.mi-quiet, .mira-answer-actions) {
+  & button,
+  & summary {
+    color: var(--mi-soft);
+    border-radius: 50%;
+  }
+  & :is(button, summary):hover,
+  & button[aria-pressed="true"] {
+    color: var(--mi-ink);
+  }
+}
+.mi-turn .mira-answer-actions {
+  margin-top: 0.25rem;
+  margin-inline-start: -0.75rem;
+  gap: 0;
+}
+.mi-turn .mira-answer-actions details[open] > div {
+  background: var(--mi-raised);
+  border-radius: 1.25rem;
+}
+
+.mi-turn :is(.mi-quiet, .mira-answer-actions) {
+  transition:
+    opacity 180ms ease,
+    max-height 260ms var(--mi-out),
+    translate 260ms var(--mi-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mi-quiet {
+    min-height: 2.75rem;
+    margin-bottom: -0.85rem;
+  }
+  .mi-turn:is([data-kind="question"], :not([data-latest])):not(:hover, :focus-within, [data-open])
+    > :is(.mi-quiet, .mira-answer-actions) {
+    opacity: 0;
+    translate: 0 -0.2rem;
+  }
+}
+/* Touch: no empty rows, the actions slide in under the text that was held. */
+@media not ((hover: hover) and (pointer: fine)) {
+  .mi-turn:is([data-kind="question"], :not([data-latest])) > :is(.mi-quiet, .mira-answer-actions) {
+    max-height: 0;
+    margin-block: 0;
+    opacity: 0;
+    overflow: clip;
+    translate: 0 -0.35rem;
+  }
+  .mi-turn:is(:focus-within, [data-open]) > :is(.mi-quiet, .mira-answer-actions) {
+    max-height: 40rem;
+    opacity: 1;
+    translate: none;
+  }
+  .mi-turn[data-open] > :is(.mi-question, .mi-answer) {
+    scale: 0.985;
+  }
+  .mi-turn > :is(.mi-question, .mi-answer) {
+    transition: scale 260ms var(--mi-spring);
+  }
+}
+
+/* Cards and actions wait for the end of the text instead of being pushed around by it. */
+.mi-turn[data-revealing] {
+  & > .mira-answer-actions {
+    opacity: 0;
+    visibility: hidden;
+  }
+  & > :not(.mi-revealing, .mi-answer, .mira-answer-actions) {
+    display: none;
+  }
+}
+
+/* ---------- thinking ---------- */
+
+.mi-thinking {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 46rem;
+  margin-inline: auto;
+  padding-block: 0.2rem;
+  color: var(--mi-soft);
+  font-size: 0.97rem;
+  line-height: 1.6rem;
+}
+.mi-thinking-mark {
+  position: relative;
+  flex: none;
+  width: 1.35rem;
+  height: 1.6rem;
+  display: grid;
+  place-items: center;
+
+  & svg {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -0.35rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, #a3e8c2, transparent 68%);
+    opacity: 0.18;
+  }
+}
+.mi-thinking-status {
+  display: grid;
+  min-width: 0;
+}
+.mi-thinking-label {
+  background: linear-gradient(100deg, var(--mi-soft) 38%, var(--mi-ink) 50%, var(--mi-soft) 62%)
+    100% 0 / 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.mi-thinking-time {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+@media (forced-colors: active) {
+  .mi-thinking-label {
+    background: none;
+    color: CanvasText;
+  }
+}
+
+/* ---------- answer text ---------- */
+
+.mira-answer-content {
+  & > * + * {
+    margin-top: 0.85em;
+  }
+  & > :is(h3, h4, h5) {
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  & > * + :is(h3, h4, h5) {
+    margin-top: 1.5em;
+  }
+  & > :is(h3, h4, h5) + * {
+    margin-top: 0.5em;
+  }
+  & strong {
+    font-weight: 650;
+  }
+  & > :is(ul, ol) {
+    display: grid;
+    gap: 0.45em;
+    padding-inline-start: 1.5em;
+  }
+  & > ol > li::marker {
+    color: var(--mi-accent);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  & > ul > li::marker {
+    color: var(--mi-accent);
+  }
+  & .mi-check {
+    margin-inline-start: -1.5em;
+  }
+  & > hr {
+    border-color: var(--mi-line);
+    margin-block: 1.4em;
+  }
+}
+/* Alo sizes headings app-wide per design; inside an answer they stay part of the text. */
+:is(.mira-answer-content, #mi) > :is(h3, h4, h5) {
+  font-size: 1.05em;
+
+  &[data-level="1"] {
+    font-size: 1.3em;
+  }
+  &[data-level="2"] {
+    font-size: 1.15em;
+  }
+}
+
+.mi-quote {
+  position: relative;
+  padding-inline: 1rem 2.6rem;
+  color: var(--mi-soft);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block: 0.15em;
+    inset-inline-start: 0;
+    width: 3px;
+    border-radius: 3px;
+    background: linear-gradient(
+      var(--mi-accent),
+      color-mix(in oklab, var(--mi-accent) 30%, transparent)
+    );
+  }
+}
+.mi-excerpt-copy {
+  position: absolute;
+  top: -0.6rem;
+  inset-inline-end: -0.4rem;
+
+  & button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    color: var(--mi-soft);
+    opacity: 0.55;
+    transition: opacity 160ms ease;
+  }
+  & button:is(:hover, :focus-visible) {
+    opacity: 1;
+  }
+}
+
+.mi-code {
+  border-radius: 1rem;
+  background: var(--mi-raised);
+  overflow: clip;
+
+  & > :is(figcaption, div) {
+    padding-inline: 1rem 0.35rem;
+  }
+  & pre {
+    padding: 0.1rem 1rem 1rem;
+    font-size: 0.84rem;
+    line-height: 1.6;
+  }
+}
+
+.mi-table {
+  border-radius: 1rem;
+  background: var(--mi-raised);
+  scrollbar-width: thin;
+
+  & table {
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
+  }
+  & :is(th, td) {
+    padding: 0.6rem 0.95rem;
+  }
+  & th {
+    color: var(--mi-soft);
+    font-size: 0.8rem;
+  }
+  & tbody tr {
+    border-top: 1px solid var(--mi-line);
+  }
+}
+.mi-table-copy {
+  & > summary {
+    width: fit-content;
+    opacity: 0.8;
+  }
+  &:not([open]) {
+    margin-bottom: -0.6rem;
+  }
+}
+
+/* ---------- arrival ---------- */
+
+.mi-revealing {
+  cursor: pointer;
+  position: relative;
+}
+/* Off screen until the keyboard reaches it; a tap on the answer does the same. */
+.mi-skip {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: -0.4rem;
+  padding: 0 1rem;
+  min-height: 2.75rem;
+  border-radius: 999px;
+  background: var(--mi-raised);
+  color: var(--mi-ink);
+  font-size: 0.85rem;
+
+  &:not(:focus-visible) {
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & [data-mira-pending-question] .mi-question {
+      animation: mi-send 420ms var(--mi-spring) both;
+    }
+    & .mi-thinking {
+      animation: mi-rise 380ms 120ms var(--mi-out) both;
+    }
+    & .mi-thinking-mark svg {
+      animation: mi-spark 2.4s var(--mi-out) infinite;
+    }
+    & .mi-thinking-mark::before {
+      animation: mi-glow 2.4s ease-in-out infinite;
+    }
+    & .mi-thinking-label {
+      animation:
+        mi-rise 300ms var(--mi-out) both,
+        mi-shimmer 1.9s linear infinite;
+    }
+
+    /* Words fade in with a trace of Mira's colour; blocks glide into place. */
+    & .mi-word {
+      animation: mi-word 460ms calc(var(--mi-step, 0) * 22ms) ease-out both;
+    }
+    & [data-flow] > :is(blockquote, .mi-quote, .mi-code, hr, div, h3, h4, h5) {
+      animation: mi-block 460ms var(--mi-out) both;
+    }
+    & [data-flow="words"] li {
+      animation: mi-item 420ms var(--mi-out) both;
+    }
+    & [data-flow="blocks"] > * {
+      animation: mi-block 420ms var(--mi-out) both;
+    }
+    & [data-flow] tbody tr {
+      animation: mi-block 420ms var(--mi-out) both;
+      animation-delay: calc(60ms * min(var(--mi-row, 1), 8));
+    }
+    & [data-flow] tbody tr:nth-child(2) {
+      --mi-row: 2;
+    }
+    & [data-flow] tbody tr:nth-child(3) {
+      --mi-row: 3;
+    }
+    & [data-flow] tbody tr:nth-child(n + 4) {
+      --mi-row: 4;
+    }
+    & .mi-turn[data-latest] > .mira-answer-actions > * {
+      transition: opacity 260ms ease;
+    }
+    &
+      .mi-turn[data-latest]:not([data-revealing])
+      > :not(.mi-answer, .mi-revealing, .mi-question, .mi-quiet) {
+      animation: mi-block 420ms var(--mi-out) both;
+    }
+  }
+}
+
+@keyframes mi-send {
+  from {
+    opacity: 0;
+    transform: translateY(1.4rem) scale(0.92);
+  }
+}
+@keyframes mi-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem);
+  }
+}
+@keyframes mi-spark {
+  0% {
+    transform: rotate(0) scale(0.82);
+  }
+  50% {
+    transform: rotate(90deg) scale(1.06);
+  }
+  100% {
+    transform: rotate(180deg) scale(0.82);
+  }
+}
+@keyframes mi-glow {
+  50% {
+    opacity: 0.42;
+  }
+}
+@keyframes mi-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes mi-word {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+    color: var(--mi-accent);
+  }
+  60% {
+    filter: none;
+  }
+}
+@keyframes mi-item {
+  from {
+    transform: translateY(0.4rem);
+  }
+}
+@keyframes mi-block {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem);
+  }
+}
+
+/* ---------- header and notes ---------- */
+
+/* The topic is a line under Mira's name, not a second heading. */
+html:root[data-design-style]
+  body
+  .alo-mira-sketch-page
+  :is(.alo-mira-sketch-meta, #mi)
+  .alo-mira-sketch-title {
+  font-size: 0.82rem !important;
+  font-weight: 550;
+  letter-spacing: -0.005em;
+  color: var(--muted-foreground) !important;
+}
+/* Inside the same layer as the page's own focus colour, which would draw a box in the pill. */
+@layer base {
+  html:root[data-design-style]
+    .alo-mira-sketch-page
+    .alo-mira-capsule-composer
+    textarea:focus-visible {
+    background: transparent !important;
+  }
+}
+.alo-classic-context-note {
+  & > summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  &[open] {
+    padding-bottom: 0.75rem;
+  }
+}
+
+/* ---------- way into the playground ---------- */
+
+.mi-open-playground {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 1.2rem;
+  background: color-mix(in oklab, var(--mi-accent) 12%, var(--background));
+  color: var(--mi-ink);
+  text-align: start;
+
+  & svg {
+    display: block;
+    width: 1.35rem;
+    height: 1.35rem;
+    flex: none;
+  }
+  /* The spark is a light colour and needs a dark ground in light mode. */
+  & > span:first-child {
+    flex: none;
+    padding: 0.4rem;
+    border-radius: 0.7rem;
+    background: light-dark(#0f2328, transparent);
+  }
+  & > span:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+  }
+  & strong {
+    display: block;
+    font-size: 0.95rem;
+    font-weight: 620;
+    line-height: 1.25;
+  }
+  & small {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--mi-soft);
+  }
+
+  /* On Mira's start page it is one quiet pill over the field. */
+  &[data-pill] {
+    width: auto;
+    min-height: 2.75rem;
+    margin: 0 auto 0.6rem;
+    padding: 0.3rem 1rem 0.3rem 0.5rem;
+    gap: 0.45rem;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--foreground) 12%, transparent);
+    backdrop-filter: blur(14px);
+
+    & > span:first-child {
+      padding: 0.35rem;
+      border-radius: 50%;
+    }
+    & svg {
+      width: 1.1rem;
+      height: 1.1rem;
+    }
+    & small,
+    & > svg {
+      display: none;
+    }
+  }
+}
+
+/* ---------- composer ---------- */
+
+/* Alo's older composer rules are important, so the pill repeats their weight. */
+html:root[data-design-style]
+  body
+  .alo-mira-sketch-page
+  :is(.sport-chat-composer, .mira-classic-composer-form, #mi).alo-mira-capsule-composer {
+  align-items: flex-end !important;
+  border-radius: 1.75rem !important;
+
+  & textarea {
+    max-height: min(9.25rem, calc(var(--app-viewport-height, 100dvh) * 0.3));
+    padding: 0.62rem 0.35rem;
+    box-shadow: none !important;
+    scrollbar-width: thin;
+  }
+}

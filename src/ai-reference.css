@@ -100,25 +100,6 @@ html[data-design-style="performance"] .sport-ai-chat-mode .sport-chat-stage {
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-html[data-design-style="performance"] .sport-ai-chat-mode .sport-ai-bubble {
-  max-width: min(90%, 48rem);
-  min-width: 0;
-  overflow-wrap: anywhere;
-  border-radius: 1.25rem;
-  padding: 0.85rem 1rem;
-  box-shadow: none;
-}
-html[data-design-style="performance"] .sport-ai-chat-mode .sport-ai-bubble.bg-primary {
-  background: color-mix(in srgb, var(--primary) 14%, var(--card));
-  color: var(--foreground);
-  border-end-end-radius: 0.4rem;
-}
-html[data-design-style="performance"] .sport-ai-chat-mode .sport-ai-bubble:not(.bg-primary) {
-  max-width: 100%;
-  border: 0;
-  background: transparent;
-  padding-inline: 0.25rem;
-}
 html[data-design-style="performance"] .ai-starter-hint {
   margin-top: 0.2rem;
   font-size: 0.7rem;

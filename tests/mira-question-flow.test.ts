@@ -4,7 +4,8 @@ import test from "node:test";
 
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 const page = read("components/mira/SuperAiPage.tsx");
-const chatDesign = read("mira-chat-design.css");
+const miraChat = read("components/mira/mira-chat.css");
+const indicator = read("components/mira/MiraGeneratingIndicator.tsx");
 
 function sliceBetween(source: string, start: string, end: string, from = 0) {
   const startIndex = source.indexOf(start, from);
@@ -52,15 +53,11 @@ test("pending user questions use the right-aligned user bubble and precede Mira'
     assert.match(view, /showMascot=\{!sketchLayout\}/);
     assert.match(
       view,
-      /<p className="whitespace-pre-wrap">\{activePendingUserMessage\.content\}<\/p>/,
+      /data-mira-pending-question>\s*<MiraTurn kind="question">\s*<MiraQuestion\s+text=\{activePendingUserMessage\.content\}\s+attachments=\{activePendingUserMessage\.attachments\}/,
     );
   }
-  assert.match(
-    classic,
-    /data-mira-pending-question[\s\S]*?className="flex justify-end"|className="flex justify-end"[\s\S]*?data-mira-pending-question/,
-  );
-  assert.match(sport, /data-mira-pending-question[\s\S]*?justify-end/);
-  assert.match(page, /role="status"\s+aria-live="polite"\s+aria-atomic="true"/);
+  assert.match(miraChat, /&\[data-kind="question"\] \{\s*align-items: flex-end;/);
+  assert.match(indicator, /role="status"\s+aria-live="polite"\s+aria-atomic="true"/);
 });
 
 test("the pending question is replaced by the saved question and real answer, and errors clear it", () => {
@@ -96,15 +93,11 @@ test("question scrolling and the writing indicator respect reduced-motion prefer
     "const container = scrollRef.current;",
     "}, [messages, loading, activeId, activePendingUserMessage]);",
   );
-  assert.match(
-    scrollEffect,
-    /matchMedia\?\.\("\(prefers-reduced-motion: reduce\)"\)\.matches[\s\S]*?"auto"[\s\S]*?"smooth"/,
-  );
-  assert.match(
-    chatDesign,
-    /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.alo-mira-generating-dot,[\s\S]*?animation: none;/,
-  );
-  assert.match(chatDesign, /\.alo-mira-generating-dot\s*\{[\s\S]*?opacity: 0\.85;/);
+  assert.match(scrollEffect, /prefersReducedMotion\(\) \? "auto" : "smooth"/);
+  // Every animation of the conversation sits behind both switches: system and Alo.
+  const [still, moving] = miraChat.split("@media (prefers-reduced-motion: no-preference)");
+  assert.doesNotMatch(still, /animation:/);
+  assert.match(moving, /html:not\(\[data-alo-motion="reduced"\]\) \{[\s\S]*?\.mi-thinking \{/);
 });
 
 test("leaving the chat cancels a pending send without leaving its spinner or send lock", () => {

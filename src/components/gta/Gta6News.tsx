@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { GTA6_GAME_FACTS } from "@/lib/gta6-catalog";
 import { formatGta6Date } from "@/lib/gta6-catalog";
 
@@ -64,9 +65,9 @@ export function Gta6News() {
           </li>
         </ul>
         <p className="mt-3 text-xs text-muted-foreground">
-          <a href="/ai#gta" className="font-semibold underline">
+          <Link to="/ai" hash="gta" className="font-semibold underline">
             Mira zu Leonida fragen
-          </a>
+          </Link>
           {" · "}Dein Spielstand bleibt auf diesem Gerät.
         </p>
       </section>

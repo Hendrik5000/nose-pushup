@@ -19,6 +19,7 @@ import { AloMobileShell } from "@/components/alo/AloMobileShell";
 import { applyNavigationVisibility, getNavigationVisible } from "@/lib/navigation-layout";
 import "@/alo-mobile.css";
 import "@/alo-header-layout.css";
+import { useDisplayedPathname } from "@/hooks/useDisplayedPage";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -54,13 +55,13 @@ function CurrentAuthenticatedLayout() {
   const { user } = Route.useRouteContext();
   useNotifications(user.id);
   const isGuest = user.is_anonymous === true;
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pathname = useDisplayedPathname();
   const lastUsageVisit = useRef<string | null>(null);
   useEffect(() => {
     lastUsageVisit.current = recordAccountAppVisit(lastUsageVisit.current, user.id, pathname);
   }, [user.id, pathname]);
   const gameOpen = useRouterState({
-    select: (s) => Boolean((s.location.search as { game?: unknown }).game),
+    select: (s) => Boolean((s.matches.at(-1)?.search as { game?: unknown } | undefined)?.game),
   });
   const library = pathname === "/areas";
   const useAloDock =
@@ -74,7 +75,7 @@ function CurrentAuthenticatedLayout() {
     hasAloAreaDock(pathname, gameOpen);
   const content = (
     <div className="alo-module-surface">
-      <AloErrorBoundary section="Diese Seite">
+      <AloErrorBoundary key={pathname} section="Diese Seite">
         <Outlet />
       </AloErrorBoundary>
     </div>

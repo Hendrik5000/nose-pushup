@@ -26,6 +26,7 @@ export function ContentActions({
   onMiraNavigate,
   enableNexusDraft = false,
   iconOnly = false,
+  withIcon,
 }: {
   userId: string;
   text: string;
@@ -36,6 +37,7 @@ export function ContentActions({
   onMiraNavigate?: () => void;
   enableNexusDraft?: boolean;
   iconOnly?: boolean;
+  withIcon?: boolean;
 }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -260,11 +262,13 @@ export function ContentActions({
         source={source}
         onNavigate={onMiraNavigate}
         iconOnly={iconOnly}
+        withIcon={withIcon}
       />
       <ContentActionButton
         label={triggerLabel}
         icon={LayoutGrid}
         iconOnly={iconOnly}
+        withIcon={withIcon}
         onClick={() => void begin()}
       />
       <Dialog

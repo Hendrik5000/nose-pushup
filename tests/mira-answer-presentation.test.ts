@@ -5,7 +5,10 @@ import test from "node:test";
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 const page = read("components/mira/SuperAiPage.tsx");
 const chatDesign = read("mira-chat-design.css");
+const miraChat = read("components/mira/mira-chat.css");
 const answerActions = read("components/mira/MiraAnswerActions.tsx");
+const turn =
+  /<MiraTurn\s+key=\{i\}\s+kind=\{m\.role === "user" \? "question" : "answer"\}\s+latest=\{i === displayMessages\.length - 1\}\s+revealing=\{isFreshAssistantReply\(m, i\)\}\s+wide=\{Boolean\(m\.visual \|\| m\.marketplaceManifest\)\}/;
 
 test("assistant answers flow without a frame or Mira mark in both chat layouts", () => {
   const classicStart = page.indexOf('className="alo-classic-mira-messages');
@@ -24,11 +27,7 @@ test("assistant answers flow without a frame or Mira mark in both chat layouts",
     classic,
     /mira-chat-answer-mark|mira-chat-answer-bubble|<Mira(?:Spark|Mascot|PetSettings|CompanionPanel)/,
   );
-  assert.match(
-    classic,
-    /m\.role === "user"\s*\?\s*"max-w-\[88%\] rounded-2xl rounded-br-md bg-primary px-3\.5 py-2\.5 text-sm text-primary-foreground shadow-sm"\s*:\s*m\.visual \|\| m\.marketplaceManifest\s*\?\s*"w-full min-w-0 text-sm leading-relaxed"\s*:\s*"max-w-\[92%\] min-w-0 text-sm leading-relaxed"/,
-  );
-  assert.doesNotMatch(classic, /rounded-bl-md border border-border\/80 bg-background\/70/);
+  assert.match(classic, turn);
 
   const stageStart = page.indexOf('className="sport-chat-stage');
   const welcomeStart = page.indexOf('className="mira-chat-welcome', stageStart);
@@ -44,12 +43,12 @@ test("assistant answers flow without a frame or Mira mark in both chat layouts",
   );
   assert.doesNotMatch(chatDesign, /mira-chat-answer-(?:mark|bubble)/);
 
-  const articleStart = replies.indexOf("<article");
-  const articleEnd = replies.indexOf(">", articleStart);
-  const article = replies.slice(articleStart, articleEnd);
-  assert.match(
-    article,
-    /m\.role === "user"\s*\?\s*"sport-ai-bubble[\s\S]*?mira-chat-user-bubble rounded-br-md bg-primary text-primary-foreground"\s*:\s*m\.visual \|\| m\.marketplaceManifest\s*\?\s*"w-full min-w-0 text-sm leading-relaxed"\s*:\s*"max-w-\[90%\] min-w-0 text-sm leading-relaxed"/,
+  assert.match(replies, turn);
+  // Only the question has a surface; an answer is plain text on the page.
+  assert.match(miraChat, /\.mi-question \{[^}]*background:/);
+  assert.doesNotMatch(
+    miraChat,
+    /\.mi-answer \{|\[data-kind="answer"\] \{[^}]*(?:background|border):/,
   );
   assert.match(replies, /<MiraProgressiveAnswer[\s\S]*?<MiraAnswerActions/);
 });

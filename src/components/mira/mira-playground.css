@@ -1,0 +1,1112 @@
+/* Mira's playground: an idea on one side, the app being built from it on a phone on the other.
+   Tokens come from mira-chat.css. Movement is transform and opacity only, loops run while
+   something is really being built, and both motion switches turn all of it off. */
+
+.mi-stage,
+.mi-playground {
+  --mi-a: #78e6de;
+  --mi-b: #a3e8c2;
+  --mi-c: #e9ed9b;
+  --mi-wire: color-mix(in oklab, var(--mi-accent) 68%, var(--background));
+  --mi-wire-soft: light-dark(
+    color-mix(in oklab, var(--mi-accent) 24%, var(--background)),
+    color-mix(in oklab, var(--mi-accent) 40%, var(--background))
+  );
+}
+
+/* ---------- surface ---------- */
+
+.mi-playground {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  color: var(--mi-ink);
+  outline: none;
+  font-size: 0.97rem;
+  line-height: 1.5;
+}
+/* App-wide dialog rules paint a grey card; this surface has its own light. */
+:is(.mi-playground, #mi)[role="dialog"] {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background:
+    radial-gradient(
+      70rem 34rem at 12% -6%,
+      color-mix(in oklab, var(--mi-a) 15%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      60rem 32rem at 96% 104%,
+      color-mix(in oklab, var(--mi-c) 10%, transparent),
+      transparent 70%
+    ),
+    var(--background);
+}
+.mi-pg-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  padding: max(0.5rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) 0.5rem
+    max(0.75rem, env(safe-area-inset-left));
+
+  & > :last-child {
+    justify-self: end;
+  }
+}
+:is(.mi-pg-head, #mi) h2 {
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+.mi-pg-icon,
+.mi-pg-new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border-radius: 999px;
+
+  & svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex: none;
+  }
+}
+.mi-pg-icon {
+  justify-self: start;
+  background: var(--mi-raised);
+}
+.mi-pg-new {
+  max-width: 100%;
+  padding-inline: 0.9rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--mi-accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mi-pg-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.25rem max(1rem, env(safe-area-inset-right))
+    max(1.5rem, calc(env(safe-area-inset-bottom) + 1rem)) max(1rem, env(safe-area-inset-left));
+}
+.mi-pg-stage {
+  min-width: 0;
+}
+.mi-pg-panel {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+  max-width: 31rem;
+  margin-inline: auto;
+
+  & form {
+    display: grid;
+    gap: 0.9rem;
+  }
+}
+:is(.mi-pg-panel, #mi) h2 {
+  font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.3rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+:is(.mi-pg-panel, #mi) h3 {
+  font-size: 0.95rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+.mi-pg-lead,
+.mi-pg-goal {
+  color: var(--mi-soft);
+  overflow-wrap: anywhere;
+}
+.mi-pg-goal {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.mi-pg-note {
+  font-size: 0.84rem;
+  color: var(--mi-soft);
+}
+
+/* ---------- controls ---------- */
+
+.mi-pg-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: var(--mi-raised);
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0.2rem 50% 0.2rem 0.2rem;
+    border-radius: inherit;
+    background: light-dark(#fff, color-mix(in oklab, var(--foreground) 34%, var(--background)));
+    box-shadow: 0 1px 5px rgb(0 0 0 / 14%);
+  }
+  .mi-pg-body[data-kind="Spiel"] &::before {
+    transform: translateX(100%);
+  }
+  & button {
+    min-height: 2.75rem;
+    border-radius: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--mi-soft);
+
+    &[aria-pressed="true"] {
+      color: var(--mi-ink);
+    }
+  }
+}
+
+.mi-pg-field {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  border-radius: 1.4rem;
+  background: var(--mi-raised);
+  border: 1.5px solid transparent;
+
+  &:focus-within {
+    border-color: var(--mi-accent);
+  }
+  & button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0.2rem;
+    border-radius: 999px;
+    background: var(--mi-ink);
+    color: var(--background);
+
+    & svg {
+      width: 1.15rem;
+      height: 1.15rem;
+    }
+    &:disabled {
+      opacity: 0.32;
+    }
+  }
+}
+html:root[data-design-style] :is(.mi-pg-field, #mi) textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 0 !important;
+  padding: 0.8rem 1rem !important;
+  border: 0 !important;
+  border-radius: inherit;
+  background: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: var(--mi-ink) !important;
+  font-size: 1rem !important;
+  line-height: 1.45;
+  resize: none;
+
+  &::placeholder {
+    color: var(--mi-soft);
+    opacity: 1;
+  }
+}
+/* The focus of this field is the ring around the whole pill. */
+@layer base {
+  html:root[data-design-style] :is(.mi-pg-field, #mi) textarea:focus-visible {
+    outline: none !important;
+  }
+}
+
+.mi-pg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  & button {
+    min-height: 2.75rem;
+    padding: 0.35rem 1rem;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--mi-accent) 13%, transparent);
+    font-size: 0.89rem;
+    font-weight: 550;
+    text-align: start;
+
+    &[aria-pressed="true"] {
+      background: color-mix(in oklab, var(--mi-accent) 30%, transparent);
+    }
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+}
+
+.mi-pg-primary,
+.mi-pg-secondary,
+.mi-pg-access button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding-inline: 1.35rem;
+  border-radius: 999px;
+  font-weight: 650;
+
+  & svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    flex: none;
+  }
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+.mi-pg-primary {
+  background: linear-gradient(100deg, var(--mi-a), var(--mi-b) 55%, var(--mi-c));
+  color: #06231f;
+}
+.mi-pg-secondary,
+.mi-pg-access button {
+  justify-self: start;
+  min-height: 2.75rem;
+  background: var(--mi-raised);
+  color: var(--mi-ink);
+}
+
+.mi-pg-access,
+.mi-pg-error,
+.mi-pg-install {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+  border-radius: 1.4rem;
+  background: var(--mi-raised);
+  font-size: 0.93rem;
+
+  & button:not(.mi-pg-primary) {
+    background: color-mix(in oklab, var(--mi-ink) 12%, transparent);
+  }
+}
+.mi-pg-error {
+  background: color-mix(in oklab, var(--destructive) 26%, var(--background));
+}
+.mi-pg-install {
+  & p,
+  & ul {
+    color: var(--mi-soft);
+  }
+  & ul {
+    padding-inline-start: 1.1rem;
+    list-style: disc;
+    display: grid;
+    gap: 0.35rem;
+  }
+  & > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+}
+
+.mi-pg-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  font-size: 0.89rem;
+  font-weight: 550;
+
+  & li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+
+    &::before {
+      content: "";
+      width: 0.45rem;
+      height: 0.45rem;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--mi-a), var(--mi-c));
+    }
+  }
+}
+.mi-pg-change label {
+  font-weight: 600;
+}
+
+.mi-pg-templates {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.5rem;
+
+  & ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+  & button {
+    display: grid;
+    align-content: start;
+    gap: 0.15rem;
+    width: 100%;
+    height: 100%;
+    min-height: 4.25rem;
+    padding: 0.75rem 1rem;
+    border-radius: 1.2rem;
+    background: var(--mi-raised);
+    text-align: start;
+
+    & strong {
+      font-weight: 620;
+    }
+    & span {
+      font-size: 0.84rem;
+      line-height: 1.35;
+      color: var(--mi-soft);
+    }
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+}
+
+.mi-pg-versions {
+  & summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.93rem;
+  }
+  & li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-block: 0.3rem;
+
+    & > span {
+      min-width: 0;
+      display: grid;
+      overflow-wrap: anywhere;
+    }
+    & strong {
+      font-weight: 560;
+    }
+    & time {
+      font-size: 0.82rem;
+      color: var(--mi-soft);
+    }
+  }
+  & button {
+    flex: none;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    border-radius: 999px;
+    background: var(--mi-raised);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+}
+
+/* ---------- steps ---------- */
+
+.mi-steps {
+  display: grid;
+  gap: 0.75rem;
+
+  & ol {
+    display: grid;
+    gap: 0.15rem;
+  }
+  & li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.25rem;
+    font-weight: 560;
+    color: var(--mi-soft);
+
+    & > span {
+      display: grid;
+      place-items: center;
+      width: 1.45rem;
+      height: 1.45rem;
+      border-radius: 50%;
+      border: 2px solid var(--mi-line);
+
+      & svg {
+        width: 0.9rem;
+        height: 0.9rem;
+        stroke-width: 3;
+      }
+    }
+    &[data-state="done"] > span {
+      border-color: transparent;
+      background: linear-gradient(135deg, var(--mi-a), var(--mi-c));
+      color: #06231f;
+    }
+    &[data-state="active"] {
+      color: var(--mi-ink);
+
+      & > span {
+        border-color: color-mix(in oklab, var(--mi-accent) 28%, transparent);
+        border-top-color: var(--mi-accent);
+      }
+    }
+  }
+  & p {
+    font-size: 0.89rem;
+    color: var(--mi-soft);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ---------- phone ---------- */
+
+.mi-stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+.mi-stage-glow {
+  position: absolute;
+  inset: 6% 4%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--mi-a) 34%, transparent),
+    color-mix(in oklab, var(--mi-b) 16%, transparent) 55%,
+    transparent
+  );
+  opacity: 0.55;
+}
+.mi-phone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 21rem);
+  overflow: hidden;
+  border-radius: 2.4rem;
+  border: 0.4rem solid light-dark(#17202a, color-mix(in oklab, #fff 17%, #000));
+  background: var(--background);
+  box-shadow: 0 1.5rem 3.5rem -1.25rem
+    light-dark(rgb(12 48 60 / 38%), color-mix(in oklab, var(--mi-a) 30%, #000));
+}
+.mi-phone-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.95rem 1.05rem 0.55rem;
+  min-width: 0;
+
+  & strong {
+    min-width: 0;
+    font-size: 1.05rem;
+    font-weight: 680;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+}
+.mi-phone-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.75rem;
+  background: light-dark(#0f2328, var(--mi-raised));
+  color: #fff;
+
+  & svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+}
+.mi-phone-screen {
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 0.85rem 1.1rem;
+
+  /* The app inside measures the window, not the phone, so its wide layout has to go. */
+  & > section {
+    margin-top: 0;
+    background: none;
+  }
+  & [class*="sm:grid-cols"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & [class*="sm:p-"] {
+    padding: 0.9rem;
+  }
+}
+
+/* ---------- building blocks ---------- */
+
+.mi-phone-sketch {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.6rem;
+  overflow: hidden;
+
+  /* The rest of the screen is still free. */
+  &::after {
+    content: "";
+    flex: 1;
+    min-height: 2.5rem;
+    border: 2px dashed var(--mi-line);
+    border-radius: 1.15rem;
+  }
+}
+.mi-wire {
+  position: relative;
+  flex: none;
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.85rem 0.9rem 0.65rem;
+  border-radius: 1.15rem;
+  background: light-dark(
+    color-mix(in oklab, var(--mi-accent) 9%, var(--background)),
+    color-mix(in oklab, var(--mi-accent) 20%, var(--background))
+  );
+
+  & > span {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--mi-soft);
+  }
+  & svg {
+    display: block;
+    fill: none;
+    stroke: var(--mi-wire-soft);
+    stroke-width: 5;
+    stroke-linecap: round;
+  }
+}
+.mi-wire-art {
+  display: grid;
+  gap: 0.4rem;
+
+  & > i {
+    display: block;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--mi-wire-soft);
+  }
+  [data-part="heading"] & > i {
+    height: 0.85rem;
+    width: 62%;
+    background: var(--mi-wire);
+  }
+  [data-part="paragraph"] & > i:last-child {
+    width: 58%;
+  }
+  [data-part="list"] &,
+  [data-part="checklist"] & {
+    & > i {
+      position: relative;
+      margin-inline-start: 1.35rem;
+
+      &::before {
+        content: "";
+        position: absolute;
+        left: -1.35rem;
+        top: 50%;
+        width: 0.4rem;
+        height: 0.4rem;
+        border-radius: 50%;
+        background: var(--mi-wire);
+        translate: 0.2rem -50%;
+      }
+      &:nth-child(2) {
+        width: 58%;
+      }
+    }
+  }
+  [data-part="checklist"] & {
+    gap: 0.6rem;
+
+    & > i::before {
+      width: 0.85rem;
+      height: 0.85rem;
+      border-radius: 0.3rem;
+      translate: 0 -50%;
+    }
+    & > i:last-child::before {
+      background: none;
+      border: 2px solid var(--mi-wire-soft);
+    }
+  }
+  [data-part="stats"] & {
+    grid-template-columns: 1fr 1fr;
+
+    & > i {
+      height: 2.4rem;
+      border-radius: 0.7rem;
+      background:
+        linear-gradient(var(--mi-wire), var(--mi-wire)) 0.6rem 1.2rem / 45% 0.5rem no-repeat,
+        linear-gradient(var(--mi-wire), var(--mi-wire)) 0.6rem 0.6rem / 28% 0.22rem no-repeat,
+        var(--mi-wire-soft);
+    }
+  }
+  [data-part="entry-log"] &,
+  [data-part="calculator"] &,
+  [data-part="quiz"] & {
+    grid-template-columns: 1fr 1fr;
+
+    & > i {
+      height: 1.5rem;
+      border-radius: 0.6rem;
+    }
+    & > i:last-child {
+      background: var(--mi-wire);
+    }
+  }
+  [data-part="entry-log"] & > i:last-child {
+    grid-column: 1 / -1;
+  }
+  [data-part="quiz"] & > i:last-child {
+    background: var(--mi-wire-soft);
+  }
+  [data-part="quiz"] & > i:nth-child(2) {
+    background: var(--mi-wire);
+  }
+  [data-part="memory-game"] & {
+    grid-template-columns: repeat(4, 1fr);
+
+    & > i {
+      height: 1.9rem;
+      border-radius: 0.5rem;
+    }
+    & > i:nth-child(3),
+    & > i:nth-child(6) {
+      background: var(--mi-wire);
+    }
+  }
+  [data-part="reflex-game"] &,
+  [data-part="connect-game"] & {
+    grid-template-columns: repeat(3, 1fr);
+    justify-items: center;
+
+    & > i {
+      width: 1.35rem;
+      height: 1.35rem;
+    }
+    & > i:nth-child(5) {
+      background: var(--mi-wire);
+    }
+  }
+  [data-part="connect-game"] & {
+    grid-template-columns: repeat(6, 1fr);
+
+    & > i:nth-child(8),
+    & > i:nth-child(9),
+    & > i:nth-child(10) {
+      background: var(--mi-wire);
+    }
+  }
+  [data-part="action"] & > i {
+    height: 1.7rem;
+    background: var(--mi-wire);
+  }
+  [data-part="timer"] & svg {
+    width: 4.4rem;
+    margin-inline: auto;
+    rotate: -90deg;
+
+    & .mi-wire-arc {
+      stroke: var(--mi-wire);
+      stroke-dasharray: 68 100;
+    }
+  }
+  [data-part="maze-game"] & svg {
+    width: 100%;
+    stroke-width: 2.5;
+
+    & .mi-wire-dot {
+      fill: var(--mi-wire);
+      stroke: none;
+    }
+  }
+}
+.mi-scan {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6rem;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    transparent,
+    color-mix(in oklab, var(--mi-a) 32%, transparent) 88%,
+    color-mix(in oklab, var(--mi-c) 90%, transparent) 99%,
+    transparent
+  );
+}
+
+/* ---------- layouts ---------- */
+
+@media (max-width: 899px) {
+  /* While someone is still writing, the phone only peeks in from below its own edge. */
+  .mi-pg-body[data-view="idea"] .mi-pg-stage {
+    height: 12.5rem;
+    overflow: hidden;
+    mask-image: linear-gradient(#000 62%, transparent);
+
+    & .mi-phone {
+      width: min(86%, 18rem);
+    }
+  }
+  .mi-pg-body[data-view="building"] .mi-phone {
+    height: min(26rem, 52dvh);
+  }
+  .mi-pg-body[data-view="result"] .mi-phone {
+    max-height: 50dvh;
+    width: min(100%, 25rem);
+  }
+  /* The phone already carries the name right above. */
+  .mi-pg-body[data-view="result"] .mi-pg-panel > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (min-width: 900px) {
+  .mi-pg-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 3rem;
+    align-items: start;
+    max-width: 74rem;
+    width: 100%;
+    margin-inline: auto;
+    padding-top: 1.5rem;
+  }
+  .mi-pg-stage {
+    position: sticky;
+    top: 0;
+  }
+  .mi-pg-panel {
+    margin-inline: 0;
+    padding-top: 1.5rem;
+  }
+  .mi-phone {
+    height: min(40rem, 100dvh - 8.5rem);
+  }
+  .mi-phone-screen {
+    flex: 1;
+  }
+}
+
+/* The same stage inside the chat, while an app is being made there. */
+.mi-create {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  justify-items: start;
+  width: 100%;
+
+  & .mi-stage {
+    width: min(100%, 17rem);
+  }
+  & .mi-phone {
+    height: 15rem;
+  }
+}
+
+/* ---------- movement ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & :is(.mi-playground, #mi) {
+      animation: mi-pg-in 380ms var(--mi-out) both;
+
+      &[data-state="closed"] {
+        animation: mi-pg-out 180ms ease-in both;
+      }
+    }
+    & .mi-pg-panel > * {
+      animation: mi-pg-rise 480ms var(--mi-out) both;
+
+      &:nth-child(2) {
+        animation-delay: 50ms;
+      }
+      &:nth-child(n + 3) {
+        animation-delay: 100ms;
+      }
+    }
+    & .mi-pg-switch::before {
+      transition: transform 380ms var(--mi-spring);
+    }
+    & .mi-pg-chips button {
+      animation: mi-pg-pop 420ms var(--mi-spring) both;
+
+      &:nth-child(2) {
+        animation-delay: 45ms;
+      }
+      &:nth-child(3) {
+        animation-delay: 90ms;
+      }
+      &:nth-child(4) {
+        animation-delay: 135ms;
+      }
+    }
+    & .mi-playground button {
+      transition:
+        scale 160ms ease-out,
+        background-color 160ms ease-out;
+
+      &:active:not(:disabled) {
+        scale: 0.97;
+      }
+    }
+
+    & .mi-phone-bar strong {
+      animation: mi-pg-rise 320ms var(--mi-out) both;
+    }
+    & .mi-wire {
+      animation: mi-wire-in 620ms var(--mi-spring) both;
+      animation-delay: calc(var(--mi-step) * 80ms);
+
+      &:nth-child(even) {
+        --mi-from: 1.6rem;
+        --mi-tilt: 5deg;
+      }
+    }
+
+    /* Building: blocks lift out and settle again, a light passes over them. */
+    & .mi-stage[data-state="building"] {
+      & .mi-stage-glow {
+        animation: mi-breathe 2.6s ease-in-out infinite alternate;
+      }
+      & .mi-phone-icon svg {
+        animation: mi-turn-spark 3.2s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+      }
+      & .mi-wire {
+        animation:
+          mi-wire-in 620ms var(--mi-spring) both,
+          mi-wire-work 2.8s ease-in-out infinite;
+        animation-delay: calc(var(--mi-step) * 80ms), calc(700ms + var(--mi-step) * 340ms);
+      }
+      & .mi-wire-art > i {
+        animation: mi-wire-fill 2.8s ease-in-out infinite;
+        animation-delay: calc(700ms + var(--mi-step) * 340ms);
+      }
+      & .mi-wire-arc {
+        animation: mi-arc 2.8s ease-in-out infinite alternate;
+      }
+      & .mi-wire-dot {
+        animation: mi-maze 2.8s ease-in-out infinite alternate;
+      }
+      & .mi-scan {
+        animation: mi-scan 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      }
+    }
+    & .mi-steps li[data-state="active"] > span {
+      animation: mi-spin 900ms linear infinite;
+    }
+    & .mi-steps li[data-state="done"] > span {
+      animation: mi-pg-pop 420ms var(--mi-spring) both;
+    }
+
+    /* Finished: the real app takes the place of the sketch. */
+    & .mi-stage[data-state="ready"] {
+      & .mi-phone {
+        animation: mi-ready 620ms var(--mi-spring) both;
+
+        &::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          background: linear-gradient(
+            105deg,
+            transparent 38%,
+            color-mix(in oklab, var(--mi-b) 42%, transparent) 50%,
+            transparent 62%
+          );
+          animation: mi-sweep 900ms 120ms ease-out both;
+        }
+      }
+      & .mi-stage-glow {
+        animation: mi-flash 1.1s ease-out both;
+      }
+      & .mi-phone-screen > section > * {
+        animation: mi-pg-rise 560ms var(--mi-out) both;
+        animation-delay: 140ms;
+
+        &:nth-child(2) {
+          animation-delay: 220ms;
+        }
+        &:nth-child(3) {
+          animation-delay: 300ms;
+        }
+        &:nth-child(n + 4) {
+          animation-delay: 380ms;
+        }
+      }
+    }
+  }
+}
+
+@keyframes mi-pg-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}
+@keyframes mi-pg-out {
+  to {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+@keyframes mi-pg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.9rem);
+  }
+}
+@keyframes mi-pg-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+@keyframes mi-wire-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--mi-from, -1.6rem), 2.2rem) rotate(var(--mi-tilt, -5deg)) scale(0.86);
+  }
+}
+@keyframes mi-wire-work {
+  0%,
+  46%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: translateY(-0.4rem) rotate(-0.8deg) scale(1.025);
+  }
+}
+@keyframes mi-wire-fill {
+  0%,
+  46%,
+  100% {
+    opacity: 1;
+  }
+  16% {
+    opacity: 0.35;
+  }
+}
+@keyframes mi-arc {
+  from {
+    stroke-dashoffset: 60;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes mi-maze {
+  from {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-1.6rem);
+  }
+  to {
+    transform: translate(1.6rem, -1.6rem);
+  }
+}
+@keyframes mi-scan {
+  from {
+    opacity: 1;
+    transform: translateY(-6rem);
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(30rem);
+  }
+}
+@keyframes mi-breathe {
+  from {
+    opacity: 0.4;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+@keyframes mi-turn-spark {
+  0% {
+    transform: rotate(0) scale(1);
+  }
+  50% {
+    transform: rotate(90deg) scale(0.72);
+  }
+  100% {
+    transform: rotate(180deg) scale(1);
+  }
+}
+@keyframes mi-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes mi-ready {
+  from {
+    transform: scale(0.965);
+  }
+}
+@keyframes mi-sweep {
+  from {
+    transform: translateX(-85%);
+  }
+  to {
+    transform: translateX(110%);
+  }
+}
+@keyframes mi-flash {
+  from {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+}

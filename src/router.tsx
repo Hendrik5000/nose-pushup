@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
+import { installPageTransitions } from "./lib/alo-page-transition";
 import { installDynamicImportRecovery } from "./lib/dynamic-import-recovery";
 
 installDynamicImportRecovery();
@@ -23,6 +24,8 @@ export const getRouter = () => {
     ),
     defaultPreloadStaleTime: 0,
   });
+
+  installPageTransitions(router);
 
   return router;
 };

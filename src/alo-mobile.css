@@ -138,16 +138,6 @@ html[data-design-style] .alo-workspace[data-view="search"] {
   flex: 1;
   padding: 2px;
 }
-.alo-room-open {
-  border: 0;
-  background: none;
-  padding: 8px 12px;
-  min-height: 40px;
-  font-size: 12px;
-  color: var(--primary);
-  text-align: left;
-  flex: none;
-}
 .alo-tablet-home-app-action {
   appearance: none;
   border: 0;
@@ -400,45 +390,6 @@ html[data-design-style] .alo-training-focus[data-training-focus="true"] .sport-w
 }
 .alo-home-areas[open] > div {
   margin-top: 8px;
-}
-html[data-design-style] .community-room-copy {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-}
-html[data-design-style] .community-room-copy strong {
-  font-size: 14px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-html[data-design-style] .community-room-copy small {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  opacity: 0.72;
-  font-weight: 400;
-}
-html[data-design-style] .community-room-time {
-  flex: none;
-  font-size: 10px;
-  white-space: nowrap;
-}
-html[data-design-style] .community-unread {
-  flex: none;
-  min-width: 20px;
-  padding: 3px 5px;
-  text-align: center;
-  border-radius: 99px;
-  background: var(--foreground);
-  color: var(--background);
-  font-size: 10px;
 }
 @media (max-width: 767px) {
   html[data-design-style] .alo-training-focus {
@@ -697,83 +648,6 @@ html[data-design-style] .alo-training-focus[data-training-focus="true"] :is(butt
 html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
   min-height: 44px;
 }
-@media (max-width: 767px) {
-  html[data-design-style] .community-mobile-list .community-new-chat {
-    display: none;
-  }
-  html[data-design-style] .community-filter-chips button {
-    min-height: 44px;
-  }
-  html[data-design-style] .community-list-scroll button[aria-label="Neuen Raum erstellen"] {
-    width: 44px;
-    min-height: 44px;
-  }
-}
-
-.alo-chat-quick-options {
-  flex: none;
-  border-top: 1px solid var(--border);
-  padding: 0 12px;
-  max-height: 180px;
-  overflow-y: auto;
-}
-.alo-chat-quick-options > summary,
-.alo-message-actions > summary {
-  min-height: 44px;
-  padding: 12px 4px;
-  font-size: 12px;
-  color: var(--muted-foreground);
-  cursor: pointer;
-}
-html[data-design-style] .alo-chat-quick-options .community-quick-replies {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding: 0 0 12px;
-  border: 0;
-  overflow: visible;
-}
-html[data-design-style] .alo-chat-quick-options .community-quick-replies button {
-  min-height: 44px;
-  border-radius: 12px;
-  font-size: 12px;
-  white-space: normal;
-  padding: 10px;
-}
-html[data-design-style] .alo-chat-quick-options .community-quick-replies button:disabled {
-  opacity: 0.45;
-}
-.alo-message-actions {
-  max-width: 100%;
-}
-.alo-message-actions > summary {
-  width: fit-content;
-}
-.alo-message-actions > div {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding: 8px;
-  max-height: 260px;
-  overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--card);
-}
-.alo-message-actions > div > button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 8px 12px;
-  font-size: 12px;
-  opacity: 1;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-@media (max-width: 767px) {
-  .alo-chat-quick-options {
-    max-height: min(180px, max(44px, calc(var(--app-viewport-height, 100dvh) - 340px)));
-  }
-}
 
 .alo-header-title small {
   display: flex;
@@ -906,14 +780,6 @@ html[data-design-style] .alo-chat-quick-options .community-quick-replies button:
   html[data-design-style] .alo-dialog > header,
   html[data-design-style] [data-slot="dialog-content"] > header {
     padding-right: 40px;
-  }
-
-  .alo-message-actions > div > button,
-  .community-reaction-button,
-  .community-chat-composer button {
-    box-sizing: border-box;
-    min-width: 44px;
-    min-height: 44px;
   }
   html[data-design-style] .sport-ai-chat-mode .sport-ai-tabs button {
     min-height: 44px;
@@ -1131,34 +997,6 @@ html[data-design-style] .alo-chat-quick-options .community-quick-replies button:
 
   html[data-design-style] .alo-tablet-nexus .community-conversation {
     min-width: 0;
-  }
-
-  html[data-design-style] .alo-tablet-nexus .sport-chat-topbar {
-    padding-top: max(1rem, env(safe-area-inset-top, 0px));
-  }
-
-  html[data-design-style] .alo-tablet-nexus :is(.community-chat-composer, .sport-chat-composer) {
-    position: static;
-    flex: 0 0 auto;
-    min-width: 0;
-    padding-left: clamp(0.75rem, 2vw, 1.5rem);
-    padding-right: clamp(0.75rem, 2vw, 1.5rem);
-    padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
-  }
-
-  html[data-design-style]
-    .alo-tablet-nexus
-    :is(.community-chat-composer, .sport-chat-composer)
-    button {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
-  html[data-design-style] .alo-tablet-nexus .sport-chat-message-list > div {
-    width: 100%;
-    max-width: min(100%, 48rem);
-    margin-inline: auto;
-    overflow-wrap: anywhere;
   }
 
   html[data-design-style="performance"] .alo-tablet-health.sport-health-page {

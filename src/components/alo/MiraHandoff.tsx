@@ -19,6 +19,7 @@ export function MiraHandoff({
   onNavigate,
   className = "text-xs font-semibold text-primary",
   iconOnly = false,
+  withIcon,
 }: {
   userId: string;
   text: string;
@@ -27,6 +28,7 @@ export function MiraHandoff({
   onNavigate?: () => void;
   className?: string;
   iconOnly?: boolean;
+  withIcon?: boolean;
 }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -65,6 +67,7 @@ export function MiraHandoff({
         label={label}
         icon={MessageCircle}
         iconOnly={iconOnly}
+        withIcon={withIcon}
         className={className}
         onClick={begin}
       />

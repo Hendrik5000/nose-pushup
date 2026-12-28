@@ -42,6 +42,5 @@ test("date separators use the display calendar at midnight instead of the UTC da
   assert.equal(nexusDayLabel(after, "Europe/Berlin"), "24.12.2026");
   assert.equal(nexusDayKey("invalid"), null);
   assert.equal(nexusDayLabel("invalid"), "Datum unbekannt");
-  assert.match(shell, /nexusDayKey\(prev.created_at\) !== nexusDayKey\(m.created_at\)/);
-  assert.match(shell, /role="separator"/);
+  assert.match(shell, /<section key=\{day.key\} aria-label=\{nexusDayLabel\(day.at\)\}>/);
 });

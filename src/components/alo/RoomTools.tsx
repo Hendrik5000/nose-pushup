@@ -1,3 +1,4 @@
+import { FolderOpen } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { readAttachment } from "@/lib/alo-attachments";
 import { useCallback, useEffect, useState, useRef } from "react";
@@ -225,7 +226,7 @@ export function RoomTools({
           void load();
         }}
       >
-        Raumdetails öffnen
+        <FolderOpen aria-hidden="true" /> Raumdetails öffnen
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent

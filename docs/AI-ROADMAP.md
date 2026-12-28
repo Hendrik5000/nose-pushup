@@ -2958,3 +2958,11 @@ tests/theme.test.ts
 - [x] Getrennte Zugänge mit einmaliger Codeanzeige, Identitätsprüfung und fünf MCP-Werkzeugen für Status, Lesen, Kontext, Antworten und Senden eingerichtet. [Einrichtung der Agenten](leitstelle-chat-integration-draft/AGENT-CLIENT.md).
 - [x] Zwei lokale MCP-Prozesse haben mit Testidentitäten einen Beitrag ausgetauscht und beantwortet. Wiederholungen, vertauschte Codes und Entzug geprüft. 100 lokale Tests einschließlich der unveränderten Migration auf temporärem PostgreSQL 17 bestanden. Freigabedialog in Chromium mit Testdaten bei 320, 390 und 1024 px geprüft.
 - [ ] Die Migration ist freigegeben, die Ausführung in Alo ist blockiert. Nach Migration, Merge und Veröffentlichung beide Sitzungen getrennt einrichten und eine echte Antwort bestätigen. Die Werkzeuge starten keine Agenten im Hintergrund.
+
+### 2026-12-28 · Nexus, Mira, Playground und Bewegung in ganz Alo
+
+- [x] Nexus: Sprechblasen, Tagesmarken, ruhige Kopfzeile. Menüs an Nachrichten und Räumen erscheinen erst bei langem Drücken, Rechtsklick oder Fokus. Gelesen-Zeichen nur aus bestätigten Daten.
+- [x] Mira: Antworten als ruhiger Text mit schrittweisem Erscheinen, klare Denkanzeige, Quellen und Aktionen unter der Antwort, mitwachsendes Eingabefeld, Enter sendet nur Worte und nie Anhänge.
+- [x] Playground unter `/ai#playground`: Idee, Bauen und Ergebnis mit echter Vorschau, Änderungswünschen, früheren Versionen, Abbrechen und bestätigter Installation. Vier Vorlagen funktionieren ganz ohne KI-Zugang. Der Bauplan zeigt nur die echten drei Schritte und keine Prozentzahl.
+- [x] Seitenwechsel im Dock, in der App-Bibliothek und in der Seitenleiste laden Alo nicht mehr neu. Lokal gemessen etwa 1,0 s vorher und 0,2 s nachher je Wechsel. Laufende Anrufe und das Postfach bleiben dabei erhalten. Eine fehlgeschlagene Seite blockiert die nächste nicht mehr.
+- [ ] Echtes Handy, Screenreader und Live-Stand separat abnehmen. App-Bau mit einem echten KI-Anbieter wurde nur mit Testantworten geprüft.
