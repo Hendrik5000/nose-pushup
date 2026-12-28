@@ -248,18 +248,28 @@ test.describe("on a phone", () => {
     await expect(entry(200)).toHaveCount(0);
 
     await entry(260).scrollIntoViewIfNeeded();
-    await thread(page).evaluate((pane) => pane.scrollTo(0, 500));
-    const place = () =>
-      thread(page).evaluate((pane) => {
+    const place = (scrollTo?: number) =>
+      thread(page).evaluate((pane, target) => {
+        if (target !== undefined) pane.scrollTop = target;
         const top = pane.getBoundingClientRect().top;
         const row = [...pane.querySelectorAll(".nx-row")].find(
           (candidate) => candidate.getBoundingClientRect().bottom > top,
         )!;
-        return `${row.textContent} ${Math.round(row.getBoundingClientRect().top - top)}`;
-      });
-    const before = await place();
+        return {
+          text: row.textContent,
+          top: row.getBoundingClientRect().top - top,
+          at: pane.scrollTop,
+        };
+      }, scrollTo);
+    // Scrolled and measured in one step, before the older messages can arrive.
+    const before = await place(500);
+    expect(before.at).toBe(500);
     await expect(entry(200)).toBeAttached();
-    expect(await place()).toBe(before);
+    const after = await place();
+    expect(after.at).toBeGreaterThan(1_000);
+    expect(after.text).toBe(before.text);
+    // A pane scrolls by whole pixels while rows have fractions of one.
+    expect(Math.abs(after.top - before.top)).toBeLessThan(1);
 
     await expect(async () => {
       await thread(page).evaluate((pane) => pane.scrollTo(0, 0));
