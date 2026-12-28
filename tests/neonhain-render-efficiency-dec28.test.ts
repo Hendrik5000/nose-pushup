@@ -158,5 +158,7 @@ test("fresh static mesh geometry transfers ownership without another full copy",
   assert.notEqual(ordinary.vertices[10], 1234);
   assert.notEqual(callback.vertices[10], 1234);
   assert.notEqual(partial.vertices[0], 1234);
-  assert.match(html, /makeBuffer\(fitBend\(new Float32Array\(city\.arrays\), 9, 0\.16\), true\)/);
+  // The town floor is sorted into squares first; that fresh array is handed over just the same.
+  assert.match(html, /groundCells\(fitBend\(new Float32Array\(city\.arrays\), 9, 0\.16\)\)/);
+  assert.match(html, /makeBuffer\(vertices, true\), \{ fitted: true, cells \}/);
 });
