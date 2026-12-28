@@ -11,20 +11,24 @@ export function OfflineBanner() {
   useEffect(() => {
     setOnline(navigator.onLine);
     const refresh = () => void pendingCount().then(setPending);
-    void refresh();
 
     const goOnline = async () => {
       setOnline(true);
       setSyncing(true);
       await flushQueue();
       setSyncing(false);
-      void refresh();
+      refresh();
     };
     const goOffline = () => setOnline(false);
 
     window.addEventListener("online", goOnline);
     window.addEventListener("offline", goOffline);
     const off = onQueueChange(refresh);
+    // Entries from an earlier visit: nobody should have to send them by hand.
+    void pendingCount().then((waiting) => {
+      setPending(waiting);
+      if (waiting > 0 && navigator.onLine) void goOnline();
+    });
     const t = setInterval(refresh, 15000);
     return () => {
       window.removeEventListener("online", goOnline);
@@ -48,10 +52,14 @@ export function OfflineBanner() {
         </span>
         <span>
           {!online
-            ? "Offline — Einträge werden gespeichert"
+            ? pending > 0
+              ? `Offline · ${pending === 1 ? "1 Eintrag" : `${pending} Einträge`} gespeichert`
+              : "Offline · Trainings werden auf dem Gerät gespeichert"
             : syncing
-              ? "Synchronisiere…"
-              : `${pending} Eintrag${pending === 1 ? "" : "e"} warten auf Synchronisierung`}
+              ? "Wird übertragen …"
+              : pending === 1
+                ? "1 Eintrag wartet auf Übertragung"
+                : `${pending} Einträge warten auf Übertragung`}
         </span>
         {online && pending > 0 && !syncing && (
           <button

@@ -1,4 +1,6 @@
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
+import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
+import { describeFailure } from "@/lib/failure-text";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
@@ -119,6 +121,8 @@ function formatFingerprint(value: string): string {
 
 export function MiraDevicesPage() {
   const [snapshot, setSnapshot] = useState<MiraGatewaySnapshot>(EMPTY_SNAPSHOT);
+  /** Before the first answer the empty snapshot says nothing about devices or their setup. */
+  const [known, setKnown] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [deviceName, setDeviceName] = useState("");
   const [platform, setPlatform] = useState<MiraDevicePlatform>("android");
@@ -164,12 +168,11 @@ export function MiraDevicesPage() {
     try {
       const next = await loadState();
       setSnapshot(next);
+      setKnown(true);
       setError(next.message ?? null);
       if (!selectedId && next.devices[0]) setSelectedId(next.devices[0].deviceId);
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Gerätestatus konnte nicht geladen werden.",
-      );
+      setError(describeFailure(cause, "Gerätestatus konnte nicht geladen werden."));
     } finally {
       setLoading(false);
     }
@@ -221,7 +224,7 @@ export function MiraDevicesPage() {
         if (!cancelled) {
           setScreenFrame(null);
           setScreenFrameError(
-            cause instanceof Error ? cause.message : "Bildschirmbild konnte nicht geladen werden.",
+            describeFailure(cause, "Bildschirmbild konnte nicht geladen werden."),
           );
         }
       } finally {
@@ -282,7 +285,7 @@ export function MiraDevicesPage() {
       await refresh();
       return result;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Geräteaktion fehlgeschlagen.");
+      setError(describeFailure(cause, "Geräteaktion fehlgeschlagen."));
       return null;
     } finally {
       setBusy(false);
@@ -336,7 +339,17 @@ export function MiraDevicesPage() {
         }
       />
 
-      {!snapshot.configured ? (
+      {!known ? (
+        loading ? (
+          <LoadWaiting className="mt-5" onRetry={() => void refresh()}>
+            Gerätestatus wird geladen …
+          </LoadWaiting>
+        ) : (
+          <LoadProblem className="mt-5" onRetry={() => void refresh()}>
+            {error}
+          </LoadProblem>
+        )
+      ) : !snapshot.configured ? (
         <section className="mt-5 rounded-2xl border border-border/70 bg-card/75 p-4">
           <h2 className="text-sm font-bold">Noch keine Geräteverbindung</h2>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -366,7 +379,7 @@ export function MiraDevicesPage() {
         </section>
       )}
 
-      {error && (
+      {known && error && (
         <p
           role="alert"
           className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
@@ -515,7 +528,9 @@ export function MiraDevicesPage() {
           >
             Geräteübersicht
           </h2>
-          <span className="text-xs text-muted-foreground">{snapshot.devices.length} Geräte</span>
+          <span className="text-xs text-muted-foreground">
+            {known ? snapshot.devices.length : "–"} Geräte
+          </span>
         </div>
         {snapshot.devices.length === 0 ? (
           <p className="mt-2 rounded-2xl border border-dashed border-border p-4 text-xs text-muted-foreground">

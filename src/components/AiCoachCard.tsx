@@ -1,4 +1,5 @@
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
+import { describeFailure } from "@/lib/failure-text";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -45,7 +46,7 @@ export function AiCoachCard() {
       setData(res);
     } catch (e) {
       if (!isActive()) return;
-      setError(e instanceof Error ? e.message : "Konnte Coach nicht laden");
+      setError(describeFailure(e, "Der Coach ist gerade nicht erreichbar."));
     } finally {
       if (isActive()) {
         setLoading(false);

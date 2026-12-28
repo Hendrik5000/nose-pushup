@@ -307,9 +307,12 @@ export function BattleFriendInvitationPanel({
               </li>
             ))}
           </ul>
+        ) : !dashboard ? (
+          // Without an answer nobody knows whether there are friends; the notice above says why.
+          loading && <p className="mt-2 text-xs text-muted-foreground">Freunde werden geladen …</p>
         ) : (
           <p className="mt-2 text-xs text-muted-foreground">
-            {loading ? "Freunde werden geladen…" : "Noch keine bestätigten Freunde."}{" "}
+            Noch keine bestätigten Freunde.{" "}
             <Link to="/profile" className="underline underline-offset-2">
               Freunde hinzufügen
             </Link>
@@ -330,7 +333,7 @@ export function BattleFriendInvitationPanel({
             Battle-Einladungs-Postfach
           </h3>
           <span className="text-xs text-muted-foreground">
-            {dashboard?.incoming.length ?? 0} offen
+            {dashboard ? dashboard.incoming.length : "–"} offen
           </span>
         </div>
         {dashboard?.incoming.length ? (
@@ -368,7 +371,11 @@ export function BattleFriendInvitationPanel({
           </ul>
         ) : (
           <p className="mt-2 text-xs text-muted-foreground">
-            {loading ? "Postfach wird geladen…" : "Keine offenen Battle-Einladungen."}
+            {loading
+              ? "Postfach wird geladen…"
+              : dashboard
+                ? "Keine offenen Battle-Einladungen."
+                : "Gerade nicht verfügbar."}
           </p>
         )}
       </div>
@@ -419,7 +426,11 @@ export function BattleFriendInvitationPanel({
           </ul>
         ) : (
           <p className="mt-2 text-xs text-muted-foreground">
-            Noch keine gesendeten Battle-Einladungen.
+            {loading && !dashboard
+              ? "Einladungen werden geladen…"
+              : dashboard
+                ? "Noch keine gesendeten Battle-Einladungen."
+                : "Gerade nicht verfügbar."}
           </p>
         )}
       </div>

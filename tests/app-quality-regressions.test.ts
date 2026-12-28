@@ -64,9 +64,12 @@ test("Health history distinguishes loading, query errors, retry, and a true empt
   assert.match(source, /const \{ data, error \} = await supabase/);
   assert.match(source, /if \(error\) throw error/);
   assert.match(source, /setHistoryError\("Der Verlauf konnte nicht geladen werden\."\)/);
-  assert.match(source, /role="status"/);
-  assert.match(source, /role="alert"/);
-  assert.match(source, /Erneut versuchen/);
+  assert.match(source, /if \(loading\)\s*return \(\s*<LoadWaiting [^>]*onRetry=\{onRetry\}/);
+  assert.match(source, /<LoadProblem [^>]*onRetry=\{onRetry\}/);
+  const notes = read("components/alo/LoadProblem.tsx");
+  assert.match(notes, /role="status"/);
+  assert.match(notes, /role="alert"/);
+  assert.match(notes, /Erneut versuchen/);
   assert.match(source, /historyLoading \|\| historyError \|\| entries\.length === 0/);
 });
 

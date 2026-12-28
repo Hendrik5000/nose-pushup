@@ -2,6 +2,7 @@ import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { progressState } from "@/lib/alo-ui";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { LoadProblem } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
 import type { ExerciseMeta } from "@/lib/exercises";
 import { onlyFavoriteExercises } from "@/lib/exercise-catalog";
@@ -102,6 +103,8 @@ export function TrainingDashboard({ user }: { user: User }) {
   const [weekReps, setWeekReps] = useState<number | null>(null);
   const [weekSessions, setWeekSessions] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [mode, setMode] = useState<PushMode>("nose");
   const [routineMode, setRoutineMode] = useState<"push" | "strength" | "mobility">("push");
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
@@ -126,32 +129,35 @@ export function TrainingDashboard({ user }: { user: User }) {
     setWeekReps(null);
     setWeekSessions(0);
     setLoading(true);
-    (async () => {
+    setFailed(false);
+    const load = async () => {
       const now = new Date();
       const today = localDateKey(now);
       const week = getTrainingWeekBounds(now);
-      const [{ data: ex }, { data: p }, { data: he }, workouts] = await Promise.all([
-        supabase.from("exercises").select("*").order("sort_order"),
-        supabase.from("profiles").select(PROFILE_COLS).eq("id", accountId).maybeSingle(),
-        supabase
-          .from("health_entries")
-          .select("steps")
-          .eq("user_id", accountId)
-          .eq("day", today)
-          .maybeSingle(),
-        supabase
-          .from("workouts")
-          .select("count, created_at")
-          .eq("user_id", accountId)
-          .eq("exercise_id", "pushup")
-          .gte("created_at", week.startInclusive)
-          .lt("created_at", week.endExclusive),
-      ]);
+      const [{ data: ex, error: exercisesError }, stored, { data: he }, workouts] =
+        await Promise.all([
+          supabase.from("exercises").select("*").order("sort_order"),
+          supabase.from("profiles").select(PROFILE_COLS).eq("id", accountId).maybeSingle(),
+          supabase
+            .from("health_entries")
+            .select("steps")
+            .eq("user_id", accountId)
+            .eq("day", today)
+            .maybeSingle(),
+          supabase
+            .from("workouts")
+            .select("count, created_at")
+            .eq("user_id", accountId)
+            .eq("exercise_id", "pushup")
+            .gte("created_at", week.startInclusive)
+            .lt("created_at", week.endExclusive),
+        ]);
       if (!active) return;
       if (ex) setExercises(ex as ExerciseMeta[]);
-      let prof = p;
-      if (!prof) {
-        const { data: created } = await supabase
+      let { data: prof, error: profileError } = stored;
+      // Only an answer without a row means a new account; after a failed read nobody knows.
+      if (!prof && !profileError) {
+        const created = await supabase
           .from("profiles")
           .insert({
             id: accountId,
@@ -160,7 +166,7 @@ export function TrainingDashboard({ user }: { user: User }) {
           .select(PROFILE_COLS)
           .maybeSingle();
         if (!active) return;
-        prof = created;
+        ({ data: prof, error: profileError } = created);
       }
       if (prof) {
         const raw = prof as unknown as Omit<Profile, "personal_bests"> & {
@@ -180,12 +186,26 @@ export function TrainingDashboard({ user }: { user: User }) {
       if (he) setTodaySteps(he.steps ?? 0);
       setWeekReps(workouts.error ? null : sumTrainingWeekReps(workouts.data ?? [], now));
       setWeekSessions(workouts.error ? 0 : countTrainingWeekSessions(workouts.data ?? [], now));
+      setFailed(!!(exercisesError || profileError || workouts.error));
       setLoading(false);
-    })();
+    };
+    load().catch(() => {
+      if (!active) return;
+      setWorkoutAvailable(false);
+      setFailed(true);
+      setLoading(false);
+    });
     return () => {
       active = false;
     };
-  }, [accountId, initialDisplayName]);
+  }, [accountId, initialDisplayName, loadAttempt]);
+
+  useEffect(() => {
+    if (!failed) return;
+    const again = () => setLoadAttempt((attempt) => attempt + 1);
+    window.addEventListener("online", again);
+    return () => window.removeEventListener("online", again);
+  }, [failed]);
 
   const lp = useMemo(() => levelProgress(profile?.xp ?? 0), [profile?.xp]);
   const runningStreak = liveStreak(profile);
@@ -223,6 +243,13 @@ export function TrainingDashboard({ user }: { user: User }) {
     readinessLabel: readiness?.label,
     readinessLevel: readiness?.level,
   });
+  // Without the account's own numbers the plan is a general start, not "your first" one.
+  const planIsPersonal = !!profile && workoutAvailable;
+  const planHeadline = planIsPersonal
+    ? recommendation.headline
+    : loading
+      ? "Dein Plan wird geladen …"
+      : "Allgemeiner Einstiegsplan";
   const reminder = getSmartReminder({ todayReps, goal, streak });
   const routineConfig = {
     push: {
@@ -276,7 +303,7 @@ export function TrainingDashboard({ user }: { user: User }) {
               <div>
                 <dt className="text-xs text-muted-foreground">Trainingsserie</dt>
                 <dd className="mt-1 text-xl font-bold tabular-nums">
-                  {loading ? "—" : `${streak} ${streak === 1 ? "Tag" : "Tage"}`}
+                  {!profile ? "—" : `${streak} ${streak === 1 ? "Tag" : "Tage"}`}
                 </dd>
               </div>
             </dl>
@@ -379,7 +406,7 @@ export function TrainingDashboard({ user }: { user: User }) {
             <details className="alo-stat-details">
               <summary>Bestwert, Schritte & Level · Details öffnen</summary>
               <div className="mt-3 space-y-2.5">
-                <RingRow icon="🏆" label="Bestwert" value={`${pushupBest}`} />
+                <RingRow icon="🏆" label="Bestwert" value={profile ? `${pushupBest}` : "—"} />
                 <RingRow
                   icon="👟"
                   label="Schritte"
@@ -581,7 +608,9 @@ export function TrainingDashboard({ user }: { user: User }) {
                       <FavoriteStar exerciseId={ex.id} onChange={setFavoriteIds} />
                     </div>
                     <span className="text-sm font-semibold">{ex.name}</span>
-                    <span className="text-xs text-muted-foreground">Bestwert {best}</span>
+                    <span className="text-xs text-muted-foreground">
+                      Bestwert {profile ? best : "—"}
+                    </span>
                   </Link>
                 );
               })}
@@ -628,6 +657,11 @@ export function TrainingDashboard({ user }: { user: User }) {
               </p>
             </div>
           </div>
+          {failed && (
+            <LoadProblem className="mb-4" onRetry={() => setLoadAttempt((attempt) => attempt + 1)}>
+              Dein Trainingsstand konnte nicht geladen werden. Trainieren kannst du trotzdem.
+            </LoadProblem>
+          )}
           <SportSectionLabel number="01">Dein Plan heute</SportSectionLabel>
           <section
             className="sport-only training-hero rounded-2xl bg-card p-3 sm:p-5"
@@ -638,7 +672,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                 <Dumbbell aria-hidden="true" />
                 {recommendation.title}
               </div>
-              <h2 id="sport-today-plan-title">{recommendation.headline}</h2>
+              <h2 id="sport-today-plan-title">{planHeadline}</h2>
               {goalEditor}
               <p>
                 Dein Fokus: Liegestütze. Ein klarer Plan, saubere Wiederholungen, echter
@@ -706,12 +740,14 @@ export function TrainingDashboard({ user }: { user: User }) {
                 Nasenmodus: Tippe den Zähler mit der Nase an. Kamera zählt automatisch; manuell
                 erfasst du selbst.
               </p>
-              <PlanGoalNote
-                sets={recommendation.sets}
-                reps={recommendation.reps}
-                plannedReps={recommendation.plannedReps}
-                goal={goal}
-              />
+              {planIsPersonal && (
+                <PlanGoalNote
+                  sets={recommendation.sets}
+                  reps={recommendation.reps}
+                  plannedReps={recommendation.plannedReps}
+                  goal={goal}
+                />
+              )}
 
               <p className="alo-mobile-plan-context mt-2">
                 Dein Fokus: Liegestütze. Ein klarer Plan, saubere Wiederholungen, echter
@@ -759,7 +795,7 @@ export function TrainingDashboard({ user }: { user: User }) {
           >
             <div className="text-xs font-semibold text-primary">Trainingsplan · heute</div>
             <h2 id="today-plan-title" className="mt-2 text-2xl font-bold">
-              {recommendation.headline}
+              {planHeadline}
             </h2>
             {goalEditor}
             <div className="training-plan-metrics mt-4 grid grid-cols-3 gap-2 text-center">
@@ -814,12 +850,14 @@ export function TrainingDashboard({ user }: { user: User }) {
                 Nasenmodus: Tippe den Zähler mit der Nase an. Kamera zählt automatisch; manuell
                 erfasst du selbst.
               </p>
-              <PlanGoalNote
-                sets={recommendation.sets}
-                reps={recommendation.reps}
-                plannedReps={recommendation.plannedReps}
-                goal={goal}
-              />
+              {planIsPersonal && (
+                <PlanGoalNote
+                  sets={recommendation.sets}
+                  reps={recommendation.reps}
+                  plannedReps={recommendation.plannedReps}
+                  goal={goal}
+                />
+              )}
 
               {weekReps === 0 && todayReps === 0 && (
                 <p className="mt-2">Starte entspannt – saubere Technik geht vor Tempo.</p>

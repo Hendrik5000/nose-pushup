@@ -1,10 +1,12 @@
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { DesignView } from "@/components/DesignView";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { rowsOrThrow, usePageData } from "@/lib/page-data";
 import { AloHomeLink } from "@/components/AloHomeLink";
+import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { CaliSkillTree } from "@/components/CaliSkillTree";
 import { CaliCheckin } from "@/components/CaliCheckin";
@@ -53,55 +55,54 @@ type WorkoutRow = {
   created_at: string;
 };
 
+type Training = {
+  bests: Record<string, number>;
+  /** The last 28 days, oldest first. */
+  workouts: WorkoutRow[];
+  trends: SkillTrend[];
+};
+
+const NO_TRAINING: Training = { bests: {}, workouts: [], trends: [] };
+
+async function readCalisthenics(userId: string): Promise<Training> {
+  const [profile, newestFirst] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("personal_bests")
+      .eq("id", userId)
+      .maybeSingle()
+      .then(rowsOrThrow),
+    supabase
+      .from("workouts")
+      .select("exercise_id, count, created_at")
+      .eq("user_id", userId)
+      .gte("created_at", new Date(Date.now() - 28 * 86400000).toISOString())
+      .order("created_at", { ascending: false })
+      .then(rowsOrThrow),
+  ]);
+  const workouts = ((newestFirst ?? []) as WorkoutRow[]).slice().reverse();
+  return {
+    bests: (profile?.personal_bests ?? {}) as Record<string, number>,
+    workouts,
+    trends: analyzeSkillTrends(workouts),
+  };
+}
+
 function CalisthenicsPage() {
-  const [bests, setBests] = useState<Record<string, number>>({});
-  const [recentWorkouts, setRecentWorkouts] = useState<WorkoutRow[]>([]);
-  const [trends, setTrends] = useState<SkillTrend[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { user } = Route.useRouteContext();
+  const { data, failed, reload } = usePageData(user.id, () => readCalisthenics(user.id));
+  const { bests, workouts, trends } = data ?? NO_TRAINING;
   const [activeTab, setActiveTab] = useState(0);
-  const [checkin, setCheckin] = useState<CheckinData | null>(null);
-
-  useEffect(() => {
-    // Load today's check-in from localStorage
-    setCheckin(loadCheckin(getTodayKey()));
-
-    (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return;
-
-      const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString();
-      const twentyEightDaysAgo = new Date(Date.now() - 28 * 86400000).toISOString();
-
-      const [{ data: profile }, { data: workouts }, { data: trendWorkouts }] = await Promise.all([
-        supabase.from("profiles").select("personal_bests").eq("id", u.user.id).maybeSingle(),
-        supabase
-          .from("workouts")
-          .select("exercise_id, count, created_at")
-          .eq("user_id", u.user.id)
-          .gte("created_at", sevenDaysAgo)
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("workouts")
-          .select("exercise_id, count, created_at")
-          .eq("user_id", u.user.id)
-          .gte("created_at", twentyEightDaysAgo)
-          .order("created_at", { ascending: true }),
-      ]);
-
-      if (trendWorkouts) setTrends(analyzeSkillTrends(trendWorkouts as WorkoutRow[]));
-
-      const raw = (profile?.personal_bests ?? {}) as Record<string, number>;
-      setBests(raw);
-
-      if (workouts) setRecentWorkouts(workouts as WorkoutRow[]);
-      setLoading(false);
-    })();
-  }, []);
+  // Today's check-in lives on this device
+  const [checkin, setCheckin] = useState<CheckinData | null>(() => loadCheckin(getTodayKey()));
 
   // ─── Fatigue calculation ──────────────────────────────────────────────────
   // Count cali workouts in last 7 days
   const allCaliIds = new Set(CALI_PATHS.flatMap((p) => p.skills.map((s) => s.id)));
-  const caliWorkoutsLast7 = recentWorkouts.filter((w) => allCaliIds.has(w.exercise_id)).length;
+  const sevenDaysAgo = Date.now() - 7 * 86400000;
+  const caliWorkoutsLast7 = workouts.filter(
+    (w) => allCaliIds.has(w.exercise_id) && Date.parse(w.created_at) >= sevenDaysAgo,
+  ).length;
 
   const recentCheckins = loadRecentCheckins(7);
   const avgSoreness =
@@ -110,10 +111,10 @@ function CalisthenicsPage() {
       : null;
 
   // ─── Stagnation (kein Training seit 14 Tagen) + Plateau (keine Verbesserung) ─
-  const fourteenDaysAgo = new Date(Date.now() - 14 * 86400000).toISOString();
+  const fourteenDaysAgo = Date.now() - 14 * 86400000;
   const recentIds = new Set(
-    recentWorkouts
-      .filter((w) => w.created_at >= fourteenDaysAgo && allCaliIds.has(w.exercise_id))
+    workouts
+      .filter((w) => Date.parse(w.created_at) >= fourteenDaysAgo && allCaliIds.has(w.exercise_id))
       .map((w) => w.exercise_id),
   );
   const stagnating = CALI_PATHS.flatMap((p) =>
@@ -127,6 +128,20 @@ function CalisthenicsPage() {
   const masteredCount = (path: (typeof CALI_PATHS)[number]) =>
     path.skills.filter((skill) => getSkillStatus(bests, skill) === "mastered").length;
 
+  const skills = CALI_PATHS.flatMap((path) => path.skills);
+  const masteredTotal = skills.filter(
+    (skill) => (bests[skill.id] ?? 0) >= skill.mastery_threshold,
+  ).length;
+
+  /** In place of the training: every status below depends on it, so nothing is guessed. */
+  const loadState = failed ? (
+    <LoadProblem onRetry={() => void reload()}>
+      Dein Trainingsstand konnte nicht geladen werden.
+    </LoadProblem>
+  ) : (
+    <LoadWaiting onRetry={() => void reload()}>Training wird geladen …</LoadWaiting>
+  );
+
   return (
     <>
       <DesignView variant="sport">
@@ -139,18 +154,11 @@ function CalisthenicsPage() {
             <AloHomeLink />
             <div className="flex items-center gap-2 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-semibold text-primary">
               <CheckCircle2 size={17} />
-              {
-                CALI_PATHS.flatMap((p) =>
-                  p.skills.filter((skill) => (bests[skill.id] ?? 0) >= skill.mastery_threshold),
-                ).length
-              }{" "}
-              / {CALI_PATHS.flatMap((p) => p.skills).length} Skills
+              {data ? masteredTotal : "–"} / {skills.length} Skills
             </div>
           </SportPageIntro>
-          {loading ? (
-            <div className="rounded-3xl border border-border bg-card/50 p-8 text-center text-sm text-muted-foreground">
-              Training wird geladen …
-            </div>
+          {!data ? (
+            loadState
           ) : (
             <div className="flex-1 space-y-6">
               <section className="sport-focus-card rounded-3xl border border-border bg-card/55 p-4 sm:p-6">
@@ -285,18 +293,13 @@ function CalisthenicsPage() {
             subtitle="Schritt für Schritt nach „Zero to Planche“"
             actions={
               <span className="alo-page-header-note">
-                {
-                  Object.values(CALI_PATHS).flatMap((p) =>
-                    p.skills.filter((s) => (bests[s.id] ?? 0) >= s.mastery_threshold),
-                  ).length
-                }
-                /{CALI_PATHS.flatMap((p) => p.skills).length} Skills
+                {data ? masteredTotal : "–"}/{skills.length} Skills
               </span>
             }
           />
 
-          {loading ? (
-            <div className="mt-8 text-center text-sm text-muted-foreground">Lade…</div>
+          {!data ? (
+            loadState
           ) : (
             <div className="mt-5 flex-1 space-y-4">
               {/* Daily Check-in */}

@@ -75,6 +75,7 @@ test("Ladezustände werden von Screenreadern angesagt (aria-live polite)", () =>
   // role="status" ist eine höfliche Live-Region.
   assert.match(read("routes/sports.tsx"), /<p role="status">[\s\S]{0,120}?geladen …/);
   assert.match(read("routes/football.tsx"), /<p role="status">\{name\} wird geladen …/);
-  assert.match(read("routes/_authenticated/exercises.tsx"), /aria-live="polite"/);
-  assert.match(read("routes/_authenticated/programs.tsx"), /aria-live="polite"/);
+  assert.match(read("components/alo/LoadProblem.tsx"), /<p role="status">/);
+  assert.match(read("routes/_authenticated/exercises.tsx"), /<LoadWaiting /);
+  assert.match(read("routes/_authenticated/programs.tsx"), /<LoadWaiting /);
 });

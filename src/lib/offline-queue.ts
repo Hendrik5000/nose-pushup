@@ -132,6 +132,16 @@ async function flush(): Promise<number> {
   return sent;
 }
 
+async function queueRow(table: QueueTable, row: Record<string, unknown>) {
+  const ok = await enqueue(table, row);
+  return {
+    queued: ok,
+    error: ok
+      ? null
+      : "Nicht gespeichert: Der lokale Speicher ist nicht verfügbar. Bitte erneut versuchen und diese Seite geöffnet lassen.",
+  };
+}
+
 export async function saveOrQueue(
   table: QueueTable,
   row: Record<string, unknown>,
@@ -144,15 +154,7 @@ export async function saveOrQueue(
           id: row.id ?? crypto.randomUUID(),
           created_at: row.created_at ?? new Date().toISOString(),
         };
-  const queue = async () => {
-    const ok = await enqueue(table, stableRow);
-    return {
-      queued: ok,
-      error: ok
-        ? null
-        : "Nicht gespeichert: Der lokale Speicher ist nicht verfügbar. Bitte erneut versuchen und diese Seite geöffnet lassen.",
-    };
-  };
+  const queue = () => queueRow(table, stableRow);
   if (typeof navigator !== "undefined" && !navigator.onLine) return queue();
   try {
     const { error, status } = await supabase.from(table as never).insert(stableRow as never);
@@ -174,4 +176,24 @@ export async function saveOrQueue(
   } catch {
     return queue();
   }
+}
+
+/**
+ * Saves rows that belong together, one after the other: each one updates the same totals in the
+ * database. Give every row its own `id` and `created_at`, then a second attempt after an error
+ * cannot save a row twice. Once one row has to wait on the device, the rest waits with it.
+ */
+export async function saveRowsOrQueue(
+  table: "workouts" | "runs",
+  rows: (Record<string, unknown> & { id: string; created_at: string })[],
+): Promise<{ queued: boolean; error: string | null }> {
+  let queued = false;
+  for (const row of rows) {
+    const result: Awaited<ReturnType<typeof saveOrQueue>> = queued
+      ? await queueRow(table, row)
+      : await saveOrQueue(table, row);
+    if (result.error) return { queued, error: result.error };
+    queued ||= result.queued;
+  }
+  return { queued, error: null };
 }

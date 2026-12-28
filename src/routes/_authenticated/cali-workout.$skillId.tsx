@@ -7,29 +7,37 @@ import { DesignView } from "@/components/DesignView";
  * - Rest timer between sets (90 s default, adjustable)
  * - RPE (Rate of Perceived Exertion) after each set
  * - Saves each set as a separate workout entry; best in set shown in progression
+ * - Sets stay on the device until they are saved, also without a connection
  */
-import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { forgetCachedReads } from "@/lib/cached-read";
+import { readCaliSets, storeCaliSets, type CaliSet } from "@/lib/cali-session";
 import { allSkills } from "@/lib/calisthenics";
 import type { CaliSkill } from "@/lib/calisthenics";
 import { feedbackRep, feedbackSuccess } from "@/lib/feedback";
+import { saveRowsOrQueue } from "@/lib/offline-queue";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
 import { ArrowLeft, Check, Timer } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/cali-workout/$skillId")({
   head: ({ params }) => ({
-    meta: [{ title: `${params.skillId} — Cali Workout` }],
+    meta: [
+      {
+        title: `${allSkills().find((skill) => skill.id === params.skillId)?.name ?? "Calisthenics"} — Training — Alo`,
+      },
+    ],
   }),
-  component: CaliWorkoutScreen,
+  component: CaliWorkoutRoute,
 });
 
-type SetRecord = {
-  count: number; // reps or seconds
-  rpe: number; // 1–10
-};
+/** Sets belong to one skill and one account, so either change starts a fresh screen. */
+function CaliWorkoutRoute() {
+  const { skillId } = Route.useParams();
+  const { user } = Route.useRouteContext();
+  return <CaliWorkoutScreen key={`${user.id}:${skillId}`} skillId={skillId} userId={user.id} />;
+}
 
 const DEFAULT_REST_S = 90;
 const RPE_LABELS: Record<number, string> = {
@@ -51,46 +59,53 @@ function formatSec(s: number): string {
   return m > 0 ? `${m}:${r.toString().padStart(2, "0")}` : `${r}s`;
 }
 
-function CaliWorkoutScreen() {
-  const { skillId } = useParams({ from: "/_authenticated/cali-workout/$skillId" });
+function CaliWorkoutScreen({ skillId, userId }: { skillId: string; userId: string }) {
   const navigate = useNavigate();
 
   const skill: CaliSkill | undefined = allSkills().find((s) => s.id === skillId);
 
-  const [userId, setUserId] = useState<string | null>(null);
-  const [prevBest, setPrevBest] = useState(0);
+  /** null until it is loaded: then nothing is announced as a new best. */
+  const [prevBest, setPrevBest] = useState<number | null>(null);
 
   // Workout state
   const [phase, setPhase] = useState<"idle" | "active" | "resting" | "rpe" | "done">("idle");
-  const [sets, setSets] = useState<SetRecord[]>([]);
+  const [sets, setSets] = useState<CaliSet[]>(() =>
+    readCaliSets(window.localStorage, userId, skillId),
+  );
+  const [restored, setRestored] = useState(sets.length > 0);
   const [currentCount, setCurrentCount] = useState(0);
   const [rpe, setRpe] = useState(5);
   const [restSecs, setRestSecs] = useState(DEFAULT_REST_S);
   const [restRemaining, setRestRemaining] = useState(DEFAULT_REST_S);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Timer for holds (seconds-based skills)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isHold = skill?.unit === "seconds";
 
-  // Load user + personal best
+  // Load personal best
   useEffect(() => {
-    (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return;
-      setUserId(u.user.id);
-      const { data: p } = await supabase
+    let current = true;
+    void (async () => {
+      const { data, error } = await supabase
         .from("profiles")
         .select("personal_bests")
-        .eq("id", u.user.id)
+        .eq("id", userId)
         .maybeSingle();
-      if (p) {
-        const pb = (p as { personal_bests: Record<string, number> | null }).personal_bests ?? {};
-        setPrevBest(pb[skillId] ?? 0);
-      }
+      if (!current || error) return;
+      const bests = (data?.personal_bests ?? {}) as Record<string, number>;
+      setPrevBest(bests[skillId] ?? 0);
     })();
-  }, [skillId]);
+    return () => {
+      current = false;
+    };
+  }, [skillId, userId]);
+
+  useEffect(() => {
+    if (phase !== "done") storeCaliSets(window.localStorage, userId, skillId, sets);
+  }, [phase, sets, skillId, userId]);
 
   // Active hold timer
   useEffect(() => {
@@ -132,8 +147,9 @@ function CaliWorkoutScreen() {
 
   const stopSet = useCallback(() => {
     if (phase !== "active") return;
-    setPhase("rpe");
-  }, [phase]);
+    // Started by accident: a set without a single repetition is not a set.
+    setPhase(currentCount > 0 ? "rpe" : "idle");
+  }, [phase, currentCount]);
 
   const addRep = useCallback(() => {
     if (phase !== "active" || isHold) return;
@@ -142,7 +158,12 @@ function CaliWorkoutScreen() {
   }, [phase, isHold, currentCount]);
 
   const confirmRpe = useCallback(() => {
-    const record: SetRecord = { count: currentCount, rpe };
+    const record: CaliSet = {
+      id: crypto.randomUUID(),
+      count: currentCount,
+      rpe,
+      createdAt: new Date().toISOString(),
+    };
     setSets((prev) => [...prev, record]);
     setCurrentCount(0);
     setRpe(5);
@@ -155,43 +176,84 @@ function CaliWorkoutScreen() {
     setPhase("idle");
   };
 
-  const finishWorkout = async () => {
-    if (!userId || sets.length === 0 || !skill) return;
-    setSaving(true);
-
-    // Save each set as a separate workout row
-    const bestSet = Math.max(...sets.map((s) => s.count));
-    const inserts = sets.map((s) => ({
-      user_id: userId,
-      exercise_id: skillId,
-      count: s.count,
-      duration_ms: isHold ? s.count * 1000 : 0,
-    }));
-
-    const { error } = await supabase.from("workouts").insert(inserts);
-    if (!error) forgetCachedReads("alo-home-");
-    if (!error) {
-      feedbackSuccess();
-      // Client-side PB update
-      if (bestSet > prevBest) {
-        await (
-          supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<unknown>
-        )("update_personal_best", {
-          p_user_id: userId,
-          p_exercise_id: skillId,
-          p_count: bestSet,
-        });
-        setPrevBest(bestSet);
-        setSavedMsg(`🏆 Neuer Bestwert: ${bestSet}${isHold ? " Sek." : " Wdh."}`);
-      } else {
-        setSavedMsg(`${sets.length} ${sets.length === 1 ? "Satz" : "Sätze"} gespeichert ✓`);
-      }
-      setPhase("done");
-    } else {
-      setSavedMsg("Fehler beim Speichern — bitte erneut versuchen.");
-    }
-    setSaving(false);
+  const discardSets = () => {
+    setSets([]);
+    setRestored(false);
+    setSaveError(null);
   };
+
+  const finishWorkout = async () => {
+    if (saving || sets.length === 0 || !skill) return;
+    setSaving(true);
+    setSaveError(null);
+
+    // Each set is its own workout row
+    const bestSet = Math.max(...sets.map((s) => s.count));
+    const { queued, error } = await saveRowsOrQueue(
+      "workouts",
+      sets.map((s) => ({
+        id: s.id,
+        created_at: s.createdAt,
+        user_id: userId,
+        exercise_id: skillId,
+        count: s.count,
+        duration_ms: isHold ? s.count * 1000 : 0,
+      })),
+    );
+    setSaving(false);
+    if (error) {
+      setSaveError("Speichern hat nicht geklappt. Deine Sätze sind noch da, versuche es erneut.");
+      return;
+    }
+    storeCaliSets(window.localStorage, userId, skillId, []);
+    feedbackSuccess();
+    const amount = `${sets.length} ${sets.length === 1 ? "Satz" : "Sätze"}`;
+    if (queued) {
+      setSavedMsg(
+        `${amount} auf diesem Gerät gespeichert. Alo überträgt sie, sobald die Verbindung wieder da ist.`,
+      );
+    } else if (prevBest !== null && bestSet > prevBest) {
+      // The database already keeps the best value of saved rows; this is a second safeguard.
+      void (
+        supabase.rpc as unknown as (
+          fn: string,
+          args: Record<string, unknown>,
+        ) => PromiseLike<unknown>
+      )("update_personal_best", {
+        p_user_id: userId,
+        p_exercise_id: skillId,
+        p_count: bestSet,
+      }).then(undefined, () => undefined);
+      setPrevBest(bestSet);
+      setSavedMsg(`Neuer Bestwert: ${bestSet}${isHold ? " Sek." : " Wdh."}`);
+    } else {
+      setSavedMsg(`${amount} gespeichert`);
+    }
+    setPhase("done");
+  };
+
+  /** Above the buttons: sets from before that are still open, and a failed save. */
+  const openSetsNote = phase === "idle" && sets.length > 0 && (saveError || restored) && (
+    <div className="flex flex-wrap items-center justify-center gap-x-3 text-center text-sm text-muted-foreground">
+      {saveError ? (
+        <p role="alert">{saveError}</p>
+      ) : (
+        <>
+          <p>
+            Von {new Date(sets[0].createdAt).toLocaleTimeString("de-DE", { timeStyle: "short" })}{" "}
+            Uhr, noch nicht gespeichert
+          </p>
+          <button
+            type="button"
+            onClick={discardSets}
+            className="min-h-11 font-semibold text-foreground underline underline-offset-4"
+          >
+            Verwerfen
+          </button>
+        </>
+      )}
+    </div>
+  );
 
   if (!skill) {
     return (
@@ -252,7 +314,7 @@ function CaliWorkoutScreen() {
             <StatCell label="Abgeschlossene Sätze" value={sets.length.toString()} />
             <StatCell
               label="Persönlicher Bestwert"
-              value={prevBest > 0 ? prevBest.toString() : "—"}
+              value={prevBest ? prevBest.toString() : "—"}
               unit={isHold ? "Sek." : ""}
             />
             <StatCell
@@ -389,6 +451,7 @@ function CaliWorkoutScreen() {
             )}
           </div>
           <section className="space-y-3">
+            {openSetsNote}
             {phase === "idle" && (
               <>
                 <button
@@ -470,7 +533,7 @@ function CaliWorkoutScreen() {
             <StatCell label="Sätze" value={sets.length.toString()} />
             <StatCell
               label="Bestwert"
-              value={prevBest > 0 ? prevBest.toString() : "—"}
+              value={prevBest ? prevBest.toString() : "—"}
               unit={isHold ? "Sek." : ""}
             />
             <StatCell
@@ -623,6 +686,7 @@ function CaliWorkoutScreen() {
 
           {/* Action buttons */}
           <div className="mt-4 space-y-2">
+            {openSetsNote}
             {phase === "idle" && (
               <>
                 <button

@@ -168,9 +168,11 @@ function BattleLeaguePage() {
               ? "Wertung wird geladen…"
               : me
                 ? `${me.battle_wins ?? 0} Siege · ${me.battle_losses ?? 0} Niederlagen`
-                : userId
-                  ? "Nicht unter den ersten 50"
-                  : "Als Gast öffnen oder anmelden"}
+                : loadError
+                  ? "Gerade nicht verfügbar"
+                  : userId
+                    ? "Nicht unter den ersten 50"
+                    : "Als Gast öffnen oder anmelden"}
           </small>
         </span>
         <strong>{me?.battle_rating != null ? `${me.battle_rating} Elo` : "—"}</strong>

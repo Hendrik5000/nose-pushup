@@ -73,7 +73,7 @@ function reportCause(message: unknown, stack: unknown): Cause | undefined {
   )
     return "Netzwerklimit";
   if (
-    /^(?:failed to fetch\b|networkerror\b|network request failed\b|load failed\b|failed to load resource:.*\b(?:502|503|504)\b)/i.test(
+    /^(?:failed to fetch\b|networkerror\b|network request failed\b|load failed\b|failed to load resource:.*\b(?:502|503|504)\b|alo ist gerade nicht erreichbar\b|keine verbindung zum internet\b)/i.test(
       message,
     )
   )

@@ -2,11 +2,13 @@ import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { LoadProblem } from "@/components/alo/LoadProblem";
 import {
   backfillAchievements,
   listAchievements,
   markAchievementsSeen,
 } from "@/lib/achievements.functions";
+import { usePageData } from "@/lib/page-data";
 
 type Achievement = {
   id: string;
@@ -33,41 +35,26 @@ const CATEGORIES: Record<string, { label: string; color: string }> = {
   run: { label: "Lauf", color: "bg-cyan-500/20 text-cyan-400 border-cyan-500/30" },
 };
 
+const NO_ACHIEVEMENTS: Achievement[] = [];
+const NO_UNLOCKED: Unlocked[] = [];
+
 export function BadgeGallery() {
   const fetchAchievements = useServerFn(listAchievements);
   const backfill = useServerFn(backfillAchievements);
   const markSeen = useServerFn(markAchievementsSeen);
-  const [achievements, setAchievements] = useState<Achievement[]>([]);
-  const [unlocked, setUnlocked] = useState<Unlocked[]>([]);
+  const { data, failed, reload } = usePageData("badges", async () => {
+    // Retroactively unlock achievements based on existing stats; the list works without it.
+    await backfill({ data: undefined }).catch(() => undefined);
+    return fetchAchievements();
+  });
+  const achievements = data?.achievements ?? NO_ACHIEVEMENTS;
+  const unlocked = data?.unlocked ?? NO_UNLOCKED;
   const [filter, setFilter] = useState<string>("all");
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        // Retroactively unlock achievements based on existing stats.
-        await backfill({ data: undefined });
-        const res = await fetchAchievements();
-        if (cancelled) return;
-        setAchievements(res.achievements);
-        setUnlocked(res.unlocked);
-      } catch {
-        // ignore
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [fetchAchievements, backfill]);
 
   // Show toasts for newly unlocked, unseen achievements.
   useEffect(() => {
     const unseen = unlocked.filter((u) => !u.seen);
     if (unseen.length === 0) return;
-    const map = new Map(unlocked.map((u) => [u.achievement_id, u]));
     for (const u of unseen) {
       const ach = achievements.find((a) => a.id === u.achievement_id);
       if (!ach) continue;
@@ -76,9 +63,8 @@ export function BadgeGallery() {
         duration: 5000,
       });
     }
-    markSeen({ data: undefined }).then(() => {
-      setUnlocked((prev) => prev.map((u) => ({ ...u, seen: true })));
-    });
+    // Not marked: the next visit announces them again.
+    markSeen({ data: undefined }).catch(() => undefined);
   }, [achievements, unlocked, markSeen]);
 
   const unlockedIds = useMemo(() => new Set(unlocked.map((u) => u.achievement_id)), [unlocked]);
@@ -94,7 +80,13 @@ export function BadgeGallery() {
     [achievements],
   );
 
-  if (loading) {
+  if (!data) {
+    if (failed)
+      return (
+        <LoadProblem onRetry={() => void reload()}>
+          Deine Badges konnten nicht geladen werden.
+        </LoadProblem>
+      );
     return (
       <div className="grid grid-cols-4 gap-3">
         {Array.from({ length: 8 }).map((_, i) => (

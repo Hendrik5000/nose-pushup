@@ -112,3 +112,7 @@ html:root body main.alo-run-page .alo-run-disclosure {
 html:root[data-alo-running] .alo-mobile-shell > .alo-shell-dock {
   display: none;
 }
+
+.alo-run-saved:not(:empty) {
+  margin-top: 1rem;
+}

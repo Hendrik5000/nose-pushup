@@ -1,4 +1,5 @@
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
+import { describeFailure } from "@/lib/failure-text";
 import "@/studio-details.css";
 import { SuperAiPage } from "@/components/mira/SuperAiPage";
 import { DesignView } from "@/components/DesignView";
@@ -84,7 +85,7 @@ function CoachChatPage() {
       });
       setMessages((m) => [...m, { role: "assistant", content: res.reply, actions: res.actions }]);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Fehler";
+      const msg = describeFailure(e, "Der Coach ist gerade nicht erreichbar.");
       setError(msg);
       setMessages((m) => [...m, { role: "assistant", content: `⚠️ ${msg}` }]);
     } finally {

@@ -15,6 +15,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { localDateKey } from "@/lib/training-dates";
 import { HealthEntryInputError, mergeHealthEntryMetrics } from "@/lib/health-entry";
 import { useEffect, useState, type KeyboardEvent } from "react";
+import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
@@ -362,6 +363,17 @@ function HealthPage() {
   );
   const avgSteps = averageMeasuredHealthValue(week.map((entry) => entry.steps));
   const avgSleep = averageMeasuredHealthValue(week.map((entry) => entry.sleep_min));
+  /** Whether today's values are known at all: an empty list before that says nothing. */
+  const todayText = historyError
+    ? "Deine Werte konnten nicht geladen werden."
+    : historyLoading && !entries.length
+      ? "Deine Werte werden geladen …"
+      : "Noch keine Werte für heute. Verbinde deine Uhr oder erfasse Schritte, Schlaf und aktive Energie.";
+  const missingValueText = historyError
+    ? "Nicht geladen"
+    : historyLoading && !entries.length
+      ? "Wird geladen"
+      : "Nicht erfasst";
   const todayEntry = entries.find((e) => e.day === today());
   const glanceSteps = measuredHealthValue(todayEntry?.steps);
   const glanceKcal = measuredHealthValue(todayEntry?.active_kcal);
@@ -564,7 +576,7 @@ function HealthPage() {
                         : "Für heute sind Gesundheitswerte erfasst. Ergänze weitere Angaben, wenn du möchtest."
                       : todayEntry
                         ? "Für heute gibt es einen Eintrag, aber noch keine erfassten Werte für Schritte, Schlaf oder aktive Energie."
-                        : "Noch keine Werte für heute. Verbinde deine Uhr oder erfasse Schritte, Schlaf und aktive Energie."}
+                        : todayText}
                   </p>
                   <div className="health-classic-hero-actions">
                     <a
@@ -605,7 +617,7 @@ function HealthPage() {
                       <dt>{label}</dt>
                       <dd>
                         <span aria-hidden={!value}>{value ?? "—"}</span>
-                        {!value && <small>Nicht erfasst</small>}
+                        {!value && <small>{missingValueText}</small>}
                       </dd>
                     </div>
                   ))}
@@ -923,7 +935,7 @@ function HealthPage() {
                       : "Für heute sind Gesundheitswerte erfasst. Ergänze weitere Angaben, wenn du möchtest."
                     : todayEntry
                       ? "Für heute gibt es einen Eintrag, aber noch keine erfassten Werte für Schritte, Schlaf oder aktive Energie."
-                      : "Noch keine Werte für heute. Verbinde deine Uhr oder erfasse Schritte, Schlaf und aktive Energie."}
+                      : todayText}
                 </p>
                 {hasTodayGlanceData && (
                   <dl className="health-today-measurements" aria-label="Erfasste Tageswerte">
@@ -941,7 +953,7 @@ function HealthPage() {
                       <div key={label}>
                         <dt>{label}</dt>
                         <dd>{value ?? "—"}</dd>
-                        {!value && <small>Nicht erfasst</small>}
+                        {!value && <small>{missingValueText}</small>}
                       </div>
                     ))}
                   </dl>
@@ -1232,23 +1244,15 @@ function HistoryNotice({
 }) {
   if (loading)
     return (
-      <p role="status" className={className}>
-        Lade Gesundheitsdaten…
-      </p>
+      <LoadWaiting className={className} onRetry={onRetry}>
+        Gesundheitsdaten werden geladen …
+      </LoadWaiting>
     );
   if (!error) return <p className={className}>Noch keine Gesundheitsdaten.</p>;
-
   return (
-    <div role="alert" className={className}>
-      <p>{error}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="mt-3 min-h-11 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-foreground hover:border-primary/50"
-      >
-        Erneut versuchen
-      </button>
-    </div>
+    <LoadProblem className={className} onRetry={onRetry}>
+      {error}
+    </LoadProblem>
   );
 }
 

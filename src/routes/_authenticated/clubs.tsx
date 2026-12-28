@@ -1,4 +1,5 @@
 import "@/alo-clubs-compact.css";
+import { describeFailure } from "@/lib/failure-text";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -274,7 +275,8 @@ function ClubsPage() {
       setMotto("");
       await load();
     } catch (e) {
-      if (accountScope.isCurrent(account)) setError(e instanceof Error ? e.message : "Fehler");
+      if (accountScope.isCurrent(account))
+        setError(describeFailure(e, "Das hat nicht geklappt. Bitte versuche es noch einmal."));
     } finally {
       if (accountScope.isCurrent(account)) setBusy(null);
     }
@@ -292,7 +294,7 @@ function ClubsPage() {
       await load();
     } catch (e) {
       if (accountScope.isCurrent(account))
-        setError(e instanceof Error ? e.message : "Club nicht gefunden");
+        setError(describeFailure(e, "Der Club konnte nicht gesucht werden."));
     } finally {
       if (accountScope.isCurrent(account)) setBusy(null);
     }

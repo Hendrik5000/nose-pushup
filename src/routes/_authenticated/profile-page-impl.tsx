@@ -14,6 +14,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { LoadProblem } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
 import { readWorkoutMetadata } from "@/lib/workout-session";
 import { historyExercise } from "@/lib/workout-history";
@@ -77,6 +78,15 @@ type Workout = {
 const PROFILE_SETTINGS_COLS = `id, display_name, avatar_url, xp, share_activity, theme, sound_enabled, haptics_enabled, ${STREAK_COLUMNS}`;
 const PROFILE_TRAINING_COLS = `${PROFILE_SETTINGS_COLS}, best_count, longest_streak`;
 
+/** Categories that show or change what is stored in the profile; "history" has its own notice. */
+const NEEDS_PROFILE: ReadonlySet<ProfileSettingsCategoryId> = new Set([
+  "profile",
+  "training",
+  "community",
+  "controls",
+  "privacy",
+]);
+
 export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategoryId } = {}) {
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -87,6 +97,8 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   const [workoutsLoading, setWorkoutsLoading] = useState(true);
   const [profileError, setProfileError] = useState(false);
   const [workoutsError, setWorkoutsError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [settingProblem, setSettingProblem] = useState<string | null>(null);
   const [workoutDeleteMessage, setWorkoutDeleteMessage] = useState<string | null>(null);
   const [deletingWorkout, setDeletingWorkout] = useState<string | null>(null);
   const [showAllWorkouts, setShowAllWorkouts] = useState(false);
@@ -224,7 +236,15 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
       cancelled = true;
       workoutScope.current += 1;
     };
-  }, [applyProfile, needsWorkouts, sectionId]);
+  }, [applyProfile, needsWorkouts, sectionId, loadAttempt]);
+
+  const reload = () => setLoadAttempt((attempt) => attempt + 1);
+  const loadFailed = !profileLoading && (profileError || workoutsError);
+  useEffect(() => {
+    if (!loadFailed) return;
+    window.addEventListener("online", reload);
+    return () => window.removeEventListener("online", reload);
+  }, [loadFailed]);
 
   const save = async () => {
     if (!profile || profileLoading || profileError) return;
@@ -279,33 +299,48 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
     }
   };
 
-  const saveSetting = async (patch: Partial<Profile>) => {
+  /** The switch moves at once and returns when the setting could not be stored. */
+  const saveSetting = async (patch: Partial<Profile>, show: (on: boolean) => void, on: boolean) => {
     if (!profile) return;
-    const { error } = await supabase
-      .from("profiles")
-      .update(patch as never)
-      .eq("id", profile.id);
-    if (!error) setProfile({ ...profile, ...patch } as Profile);
+    const owner = profile.id;
+    show(on);
+    setSettingProblem(null);
+    const saved = await Promise.resolve(
+      supabase
+        .from("profiles")
+        .update(patch as never)
+        .eq("id", owner),
+    ).then(
+      ({ error }) => !error,
+      () => false,
+    );
+    if (saved) {
+      setProfile((current) => (current?.id === owner ? { ...current, ...patch } : current));
+      return;
+    }
+    show(!on);
+    setSettingProblem("Nicht gespeichert. Prüfe deine Verbindung und versuche es noch einmal.");
   };
 
-  const toggleShare = async () => {
-    const next = !shareActivity;
-    setShareActivity(next);
-    await saveSetting({ share_activity: next });
+  const showSound = (on: boolean) => {
+    setSoundOn(on);
+    setSoundEnabled(on);
   };
-  const toggleSound = async () => {
-    const next = !soundOn;
-    setSoundOn(next);
-    setSoundEnabled(next);
-    if (next) feedbackSuccess();
-    await saveSetting({ sound_enabled: next });
+  const showHaptics = (on: boolean) => {
+    setHapticsOn(on);
+    setHapticsEnabled(on);
   };
-  const toggleHaptics = async () => {
-    const next = !hapticsOn;
-    setHapticsOn(next);
-    setHapticsEnabled(next);
-    if (next && typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(20);
-    await saveSetting({ haptics_enabled: next });
+  const toggleShare = () =>
+    saveSetting({ share_activity: !shareActivity }, setShareActivity, !shareActivity);
+  const toggleSound = () => {
+    const saving = saveSetting({ sound_enabled: !soundOn }, showSound, !soundOn);
+    if (!soundOn) feedbackSuccess();
+    return saving;
+  };
+  const toggleHaptics = () => {
+    const saving = saveSetting({ haptics_enabled: !hapticsOn }, showHaptics, !hapticsOn);
+    if (!hapticsOn && typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(20);
+    return saving;
   };
 
   const deleteWorkout = async (id: string) => {
@@ -378,6 +413,9 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   const streak = liveStreak(profile).days;
   const category = sectionId ? getProfileSettingsCategory(sectionId) : null;
 
+  const profileProblem = profileError && !profileLoading && (
+    <LoadProblem onRetry={reload}>Dein Profil konnte nicht geladen werden.</LoadProblem>
+  );
   const categoryContent = sectionId ? (
     <SettingsCategoryContent
       categoryId={sectionId}
@@ -403,6 +441,8 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
       upgradeMessage={upgradeMsg}
       onUpgrade={upgradeAccount}
       onSignOut={() => void signOut()}
+      onReload={reload}
+      settingProblem={settingProblem}
       shareActivity={shareActivity}
       onToggleShare={() => void toggleShare()}
       soundOn={soundOn}
@@ -451,7 +491,10 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
             }
           >
             {sectionId && category ? (
-              <SettingsCategoryScreen>{categoryContent}</SettingsCategoryScreen>
+              <SettingsCategoryScreen>
+                {NEEDS_PROFILE.has(category.id) && profileProblem}
+                {categoryContent}
+              </SettingsCategoryScreen>
             ) : (
               <>
                 <ProfileSummaryCard
@@ -466,6 +509,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
                   lp={lp}
                   streak={streak}
                 />
+                {profileProblem}
                 <SettingsCategoryGroups query={settingsSearch} onQueryChange={setSettingsSearch} />
               </>
             )}
@@ -490,7 +534,10 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
             }
           >
             {sectionId && category ? (
-              <SettingsCategoryScreen>{categoryContent}</SettingsCategoryScreen>
+              <SettingsCategoryScreen>
+                {NEEDS_PROFILE.has(category.id) && profileProblem}
+                {categoryContent}
+              </SettingsCategoryScreen>
             ) : (
               <>
                 <ProfileSummaryCard
@@ -505,6 +552,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
                   lp={lp}
                   streak={streak}
                 />
+                {profileProblem}
                 <SettingsCategoryGroups query={settingsSearch} onQueryChange={setSettingsSearch} />
               </>
             )}
@@ -604,7 +652,12 @@ function ProfileSummaryCard({
             title={profile?.display_name || undefined}
             className="truncate text-base font-semibold tracking-tight"
           >
-            {profile?.display_name || (loading ? "Profil wird geladen…" : "Ohne Namen")}
+            {profile?.display_name ||
+              (loading
+                ? "Profil wird geladen…"
+                : profileError
+                  ? "Profil nicht geladen"
+                  : "Ohne Namen")}
           </h2>
           <p className="mt-1 break-words text-sm text-muted-foreground">
             {isAnonymous ? "Gastzugang · Kein Konto verknüpft" : email}
@@ -793,6 +846,8 @@ type SettingsCategoryContentProps = {
   upgradeMessage: string | null;
   onUpgrade: (event: FormEvent) => void;
   onSignOut: () => void;
+  onReload: () => void;
+  settingProblem: string | null;
   shareActivity: boolean;
   onToggleShare: () => void;
   soundOn: boolean;
@@ -1001,7 +1056,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               workouts={workouts}
             />
           ) : (
-            <p role={profileError ? "alert" : "status"} className="text-sm text-muted-foreground">
+            <p role="status" className="text-sm text-muted-foreground">
               {profileLoading ? "Profil wird geladen…" : "Coach ist nicht verfügbar."}
             </p>
           )}
@@ -1044,13 +1099,16 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
             description="Kurze Signaltöne, zum Beispiel bei Wiederholungen und Erfolgen."
             on={props.soundOn}
             onToggle={props.onToggleSound}
+            disabled={!profile}
           />
           <ToggleRow
             label="Vibration"
             description="Haptische Rückmeldung auf unterstützten Geräten."
             on={props.hapticsOn}
             onToggle={props.onToggleHaptics}
+            disabled={!profile}
           />
+          <SettingProblem text={props.settingProblem} />
           <FeedbackPreview enabled={props.soundOn || props.hapticsOn} />
         </SettingsBlock>
       );
@@ -1062,7 +1120,9 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               label="Aktivität mit anderen teilen"
               on={props.shareActivity}
               onToggle={props.onToggleShare}
+              disabled={!profile}
             />
+            <SettingProblem text={props.settingProblem} />
           </SettingsBlock>
           <SettingsBlock title="Daten & Datenschutz">
             <p className="text-sm leading-relaxed text-muted-foreground">
@@ -1104,9 +1164,9 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               Trainings werden geladen…
             </p>
           ) : workoutsError ? (
-            <p role="alert" className="text-sm text-muted-foreground">
+            <LoadProblem onRetry={props.onReload}>
               Trainingsverlauf konnte nicht geladen werden.
-            </p>
+            </LoadProblem>
           ) : workouts.length === 0 ? (
             <p className="text-sm text-muted-foreground">Noch keine Trainings erfasst.</p>
           ) : (
@@ -1385,16 +1445,27 @@ function FeedbackPreview({ enabled }: { enabled: boolean }) {
   );
 }
 
+function SettingProblem({ text }: { text: string | null }) {
+  return (
+    <p role="alert" className="px-3 text-sm text-[color:var(--danger-text)] empty:hidden">
+      {text}
+    </p>
+  );
+}
+
 function ToggleRow({
   label,
   description,
   on,
   onToggle,
+  disabled,
 }: {
   label: string;
   description?: string;
   on: boolean;
   onToggle: () => void;
+  /** The stored value is not known yet, so there is nothing to change. */
+  disabled?: boolean;
 }) {
   const switchId = useId();
   const descriptionId = useId();
@@ -1422,7 +1493,7 @@ function ToggleRow({
         </span>
       </span>
       <span aria-hidden="true" className="shrink-0 text-xs text-muted-foreground">
-        {on ? "Ein" : "Aus"}
+        {disabled ? "–" : on ? "Ein" : "Aus"}
       </span>
       <Switch
         id={switchId}
@@ -1430,6 +1501,7 @@ function ToggleRow({
         checked={on}
         aria-describedby={description ? descriptionId : undefined}
         onCheckedChange={onToggle}
+        disabled={disabled}
       />
     </label>
   );

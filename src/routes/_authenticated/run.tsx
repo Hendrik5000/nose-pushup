@@ -3,6 +3,7 @@ import { DesignView } from "@/components/DesignView";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
 import { saveOrQueue } from "@/lib/offline-queue";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { Footprints, MapPin, Pause, Play, Square } from "lucide-react";
@@ -59,7 +60,12 @@ function fmtTime(ms: number) {
   return (h > 0 ? `${h}:` : "") + `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
 }
 
+/** A finished run that could not be saved, neither online nor on the device. */
+type UnsavedRun = Record<string, unknown> & { id: string; distance_m: number };
+
 function RunPage() {
+  // Known without asking the server: a run mostly ends outdoors, often without a connection.
+  const { user } = Route.useRouteContext();
   const [target, setTarget] = useState(0);
   const [active, setActive] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -72,6 +78,8 @@ function RunPage() {
   const [runsLoading, setRunsLoading] = useState(true);
   const [runsError, setRunsError] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [unsavedRun, setUnsavedRun] = useState<UnsavedRun | null>(null);
+  const [saveNote, setSaveNote] = useState<string | null>(null);
   const [weight, setWeight] = useState<number>(75);
 
   const points = useRef<Point[]>([]);
@@ -116,16 +124,14 @@ function RunPage() {
   useEffect(() => {
     void loadRuns();
     (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return;
       const { data: p } = await supabase
         .from("profiles")
         .select("weight_kg")
-        .eq("id", u.user.id)
+        .eq("id", user.id)
         .maybeSingle();
       if (p?.weight_kg) setWeight(Number(p.weight_kg));
     })();
-  }, []);
+  }, [user.id]);
 
   useEffect(() => {
     if (!active || paused) return;
@@ -141,6 +147,7 @@ function RunPage() {
       return;
     }
     setGpsError(null);
+    setSaveNote(null);
     setGpsFix(false);
     points.current = [];
     smoothed.current = null;
@@ -227,6 +234,21 @@ function RunPage() {
 
   useEffect(() => stopWatch, []);
 
+  const saveRun = async (run: UnsavedRun) => {
+    setSaving(true);
+    setSaveNote(null);
+    const { queued, error } = await saveOrQueue("runs", run);
+    setUnsavedRun(error ? run : null);
+    if (!error)
+      setSaveNote(
+        queued
+          ? "Auf diesem Gerät gespeichert. Alo überträgt den Lauf, sobald die Verbindung wieder da ist."
+          : "Lauf gespeichert.",
+      );
+    setSaving(false);
+    if (!error && !queued) void loadRuns();
+  };
+
   const finish = async () => {
     stopWatch();
     const total = paused
@@ -236,27 +258,38 @@ function RunPage() {
     setPaused(false);
     if (distance < 10) {
       setElapsed(total);
+      setSaveNote("Unter 10 Metern speichert Alo keinen Lauf.");
       return;
     }
-    setSaving(true);
-    const { data: u } = await supabase.auth.getUser();
-    if (u.user) {
-      const km = distance / 1000;
-      const calories = Math.round(km * weight * 1.036);
-      await saveOrQueue("runs", {
-        user_id: u.user.id,
-        distance_m: Math.round(distance),
-        duration_ms: Math.round(total),
-        calories,
-        path: points.current.slice(-500),
-      });
-      await loadRuns();
-    }
-    setSaving(false);
+    const km = distance / 1000;
+    const run: UnsavedRun = {
+      // Fixed from the start, so another attempt cannot save the same run twice.
+      id: crypto.randomUUID(),
+      created_at: new Date().toISOString(),
+      user_id: user.id,
+      distance_m: Math.round(distance),
+      duration_ms: Math.round(total),
+      calories: Math.round(km * weight * 1.036),
+      path: points.current.slice(-500),
+    };
     setDistance(0);
     setElapsed(0);
     setGpsFix(false);
+    await saveRun(run);
   };
+
+  /** Says what became of the last run; a run that is still open can be saved again. */
+  const saveStatus =
+    unsavedRun && !saving ? (
+      <LoadProblem onRetry={() => void saveRun(unsavedRun)}>
+        Dein Lauf über {formatDecimal(unsavedRun.distance_m / 1000, 2)} km ist noch nicht
+        gespeichert. Lass diese Seite offen und versuche es erneut.
+      </LoadProblem>
+    ) : (
+      <p role="status" className="alo-run-saved text-sm text-muted-foreground">
+        {saveNote}
+      </p>
+    );
 
   const km = distance / 1000;
   const paceMinPerKm = km > 0.02 ? elapsed / 60000 / km : 0;
@@ -305,14 +338,13 @@ function RunPage() {
         <span>{runsLoading ? "Lädt…" : runsError ? "Nicht verfügbar" : runs.length}</span>
       </summary>
       <div className="alo-run-history-body">
-        {runsLoading && <p role="status">Läufe werden geladen…</p>}
+        {runsLoading && (
+          <LoadWaiting onRetry={() => void loadRuns()}>Läufe werden geladen …</LoadWaiting>
+        )}
         {runsError && (
-          <p role="status">
-            Der Verlauf konnte nicht geladen werden.{" "}
-            <button type="button" onClick={() => void loadRuns()}>
-              Erneut versuchen
-            </button>
-          </p>
+          <LoadProblem onRetry={() => void loadRuns()}>
+            Deine Läufe konnten nicht geladen werden.
+          </LoadProblem>
         )}
         {!runsLoading && !runsError && runs.length === 0 && <p>Noch kein Lauf aufgezeichnet.</p>}
         {runs.length > 0 && (
@@ -420,6 +452,7 @@ function RunPage() {
                 </button>
               </div>
             )}
+            {saveStatus}
             {distanceGoal}
           </section>
           {active && !gpsFix && !gpsError && (
@@ -505,6 +538,7 @@ function RunPage() {
                 </button>
               </div>
             )}
+            {saveStatus}
             {distanceGoal}
           </section>
 

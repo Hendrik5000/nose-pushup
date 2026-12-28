@@ -1,7 +1,10 @@
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
+import { describeFailure } from "@/lib/failure-text";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
+import { LoadProblem } from "@/components/alo/LoadProblem";
+import { rowsOrThrow, usePageData } from "@/lib/page-data";
 import { supabase } from "@/integrations/supabase/client";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
@@ -39,6 +42,33 @@ type BattleRow = {
   created_at: string;
 };
 
+async function readBattleRecord(userId: string) {
+  const [battles, profile] = await Promise.all([
+    supabase
+      .from("battles")
+      .select(
+        "id, code, status, host_count, guest_count, is_bot, duration_s, winner_id, created_at",
+      )
+      .or(`host_id.eq.${userId},guest_id.eq.${userId}`)
+      .in("status", ["finished", "active"])
+      .order("created_at", { ascending: false })
+      .limit(5)
+      .then(rowsOrThrow),
+    supabase
+      .from("profiles")
+      .select("battle_wins, battle_losses, battle_rating")
+      .eq("id", userId)
+      .maybeSingle()
+      .then(rowsOrThrow),
+  ]);
+  return {
+    history: (battles ?? []) as BattleRow[],
+    wins: profile?.battle_wins ?? 0,
+    losses: profile?.battle_losses ?? 0,
+    rating: profile?.battle_rating ?? 1000,
+  };
+}
+
 function BattleLobby() {
   const navigate = useNavigate();
   const create = useServerFn(createBattle);
@@ -51,40 +81,16 @@ function BattleLobby() {
   const [busy, setBusy] = useState<null | "create" | "bot" | "join" | "match">(null);
   const [mode, setMode] = useState<BattleMode>("timed");
   const [searching, setSearching] = useState(false);
-  const [rating, setRating] = useState(1000);
   const [error, setError] = useState<string | null>(null);
-  const [history, setHistory] = useState<BattleRow[]>([]);
-  const [wins, setWins] = useState(0);
-  const [losses, setLosses] = useState(0);
-
-  useEffect(() => {
-    (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return;
-      const [{ data: rows }, { data: p }] = await Promise.all([
-        supabase
-          .from("battles")
-          .select(
-            "id, code, status, host_count, guest_count, is_bot, duration_s, winner_id, created_at",
-          )
-          .or(`host_id.eq.${u.user.id},guest_id.eq.${u.user.id}`)
-          .in("status", ["finished", "active"])
-          .order("created_at", { ascending: false })
-          .limit(5),
-        supabase
-          .from("profiles")
-          .select("battle_wins, battle_losses, battle_rating")
-          .eq("id", u.user.id)
-          .maybeSingle(),
-      ]);
-      if (rows) setHistory(rows as BattleRow[]);
-      if (p) {
-        setWins((p as { battle_wins: number }).battle_wins ?? 0);
-        setLosses((p as { battle_losses: number }).battle_losses ?? 0);
-        setRating((p as { battle_rating?: number }).battle_rating ?? 1000);
-      }
-    })();
-  }, []);
+  const { user } = Route.useRouteContext();
+  const {
+    data: record,
+    failed: recordFailed,
+    reload,
+  } = usePageData(user.id, () => readBattleRecord(user.id));
+  const history = record?.history ?? [];
+  // A dash as long as the numbers are unknown, never a zero.
+  const { wins, losses, rating } = record ?? { wins: "–", losses: "–", rating: "–" };
 
   const handleCreate = async (bot = false) => {
     setBusy(bot ? "bot" : "create");
@@ -101,7 +107,7 @@ function BattleLobby() {
       });
       navigate({ to: "/battle/$id", params: { id: res.id } });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Fehler");
+      setError(describeFailure(e, "Das hat nicht geklappt. Bitte versuche es noch einmal."));
       setBusy(null);
     }
   };
@@ -121,18 +127,15 @@ function BattleLobby() {
           navigate({ to: "/battle/$id", params: { id: res.id } });
           return;
         }
-        const { data: u } = await supabase.auth.getUser();
-        if (u.user) {
-          const { data: q } = await supabase
-            .from("battle_queue" as never)
-            .select("battle_id")
-            .eq("user_id", u.user.id)
-            .maybeSingle();
-          const bid = (q as unknown as { battle_id: string | null } | null)?.battle_id;
-          if (bid) {
-            setSearching(false);
-            navigate({ to: "/battle/$id", params: { id: bid } });
-          }
+        const { data: q } = await supabase
+          .from("battle_queue" as never)
+          .select("battle_id")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        const bid = (q as unknown as { battle_id: string | null } | null)?.battle_id;
+        if (bid) {
+          setSearching(false);
+          navigate({ to: "/battle/$id", params: { id: bid } });
         }
       } catch {
         /* weiter versuchen */
@@ -144,7 +147,7 @@ function BattleLobby() {
       stop = true;
       clearInterval(t);
     };
-  }, [searching, mode, duration, match, navigate]);
+  }, [searching, mode, duration, match, navigate, user.id]);
 
   const handleMatchmaking = async () => {
     if (searching) {
@@ -163,7 +166,7 @@ function BattleLobby() {
       const res = await join({ data: { code } });
       navigate({ to: "/battle/$id", params: { id: res.id } });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Fehler");
+      setError(describeFailure(e, "Das hat nicht geklappt. Bitte versuche es noch einmal."));
       setBusy(null);
     }
   };
@@ -352,6 +355,11 @@ function BattleLobby() {
           <div className="mt-1 text-2xl font-semibold tabular-nums">{rating}</div>
         </div>
       </section>
+      {recordFailed && (
+        <LoadProblem onRetry={() => void reload()}>
+          Deine Bilanz konnte nicht geladen werden.
+        </LoadProblem>
+      )}
 
       {history.length > 0 && (
         <>

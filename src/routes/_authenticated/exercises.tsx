@@ -4,9 +4,11 @@ import { DesignView } from "@/components/DesignView";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
 import { TrainingActionsSidebar } from "@/components/training/TrainingActionsSidebar";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { ExerciseMeta } from "@/lib/exercises";
+import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
+import { rowsOrThrow, usePageData } from "@/lib/page-data";
 import { searchExerciseCatalog } from "@/lib/exercise-catalog";
 import { CALI_PATHS, getSkillStatus } from "@/lib/calisthenics";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
@@ -40,36 +42,29 @@ const DETECTION_LABEL: Record<ExerciseMeta["detection_type"], string> = {
   combo: "Kombi",
 };
 
+const NO_EXERCISES: ExerciseMeta[] = [];
+
+async function readExercises(user: { id: string }) {
+  const [exercises, profile] = await Promise.all([
+    supabase.from("exercises").select("*").order("sort_order").then(rowsOrThrow),
+    // The list is useful without the bests, so a failure here does not take it away.
+    supabase.from("profiles").select("personal_bests, best_count").eq("id", user.id).maybeSingle(),
+  ]);
+  const { personal_bests, best_count } = (profile.data ?? {}) as Partial<Profile>;
+  const bests = { ...personal_bests };
+  if (best_count && !bests.pushup) bests.pushup = best_count;
+  return { exercises: (exercises ?? []) as ExerciseMeta[], bests: profile.error ? null : bests };
+}
+
 function ExercisesPage() {
   const { user } = Route.useRouteContext();
-  const [exercises, setExercises] = useState<ExerciseMeta[]>([]);
-  const [bests, setBests] = useState<Record<string, number>>({});
-  const [loading, setLoading] = useState(true);
+  const { data, failed, reload } = usePageData(user.id, () => readExercises(user));
+  const exercises = data?.exercises ?? NO_EXERCISES;
+  /** null while the bests are unknown: then the page claims none. */
+  const knownBests = data?.bests ?? null;
+  const bests = knownBests ?? {};
   const [exerciseSearch, setExerciseSearch] = useState("");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-
-  useEffect(() => {
-    (async () => {
-      const [{ data: ex }, profileRes] = await Promise.all([
-        supabase.from("exercises").select("*").order("sort_order"),
-        user
-          ? supabase
-              .from("profiles")
-              .select("personal_bests, best_count")
-              .eq("id", user.id)
-              .maybeSingle()
-          : Promise.resolve({ data: null }),
-      ]);
-      if (ex) setExercises(ex as ExerciseMeta[]);
-      const p = (profileRes as { data: Profile | null }).data;
-      if (p) {
-        const pb = { ...(p.personal_bests ?? {}) };
-        if (p.best_count && !pb.pushup) pb.pushup = p.best_count;
-        setBests(pb);
-      }
-      setLoading(false);
-    })();
-  }, [user]);
 
   // ── Cali summary stats ──────────────────────────────────────────────────────
   const totalCaliSkills = CALI_PATHS.flatMap((p) => p.skills).length;
@@ -84,7 +79,8 @@ function ExercisesPage() {
     exercises.filter((ex) => !ex.id.startsWith("cali_")),
     exerciseSearch,
   ).filter((ex) => !favoriteIds || favoriteIds.includes(ex.id));
-  const results = !loading && (
+  const hasExercises = exercises.some((ex) => !ex.id.startsWith("cali_"));
+  const results = hasExercises && (
     <div className="fit-results">
       <span role="status">{standardExercises.length} Treffer</span>
       {(exerciseSearch || favoritesOnly) && (
@@ -104,6 +100,19 @@ function ExercisesPage() {
     favoritesOnly && (favoriteIds?.length ?? 0) === 0
       ? "Noch keine Favoriten markiert - tippe in einer Übung auf den Stern."
       : "Keine passende Übung gefunden.";
+
+  /** In place of the exercises: on their way, not loaded, or really none. */
+  const listState =
+    !hasExercises &&
+    (failed ? (
+      <LoadProblem onRetry={() => void reload()}>
+        Die Übungen konnten nicht geladen werden.
+      </LoadProblem>
+    ) : !data ? (
+      <LoadWaiting onRetry={() => void reload()}>Übungen werden geladen …</LoadWaiting>
+    ) : (
+      <p className="py-7 text-center text-sm text-muted-foreground">Keine Übungen verfügbar.</p>
+    ));
 
   return (
     <>
@@ -165,7 +174,7 @@ function ExercisesPage() {
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-semibold">{path.name}</span>
                         <span className="text-xs text-muted-foreground">
-                          {mastered}/{path.skills.length} Skills
+                          {knownBests ? mastered : "–"}/{path.skills.length} Skills
                         </span>
                       </span>
                     </div>
@@ -176,7 +185,7 @@ function ExercisesPage() {
                 <div className="mb-2 flex justify-between text-xs text-muted-foreground">
                   <span>Skills gemeistert</span>
                   <span className="font-semibold tabular-nums text-foreground">
-                    {masteredCaliSkills} / {totalCaliSkills}
+                    {knownBests ? masteredCaliSkills : "–"} / {totalCaliSkills}
                   </span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-secondary">
@@ -187,7 +196,7 @@ function ExercisesPage() {
                     }}
                   />
                 </div>
-                {activeCaliSkill && (
+                {knownBests && activeCaliSkill && (
                   <p className="mt-2 text-xs text-muted-foreground">
                     Nächster Skill:{" "}
                     <span className="font-semibold text-foreground">{activeCaliSkill.name}</span>
@@ -228,26 +237,12 @@ function ExercisesPage() {
               </button>
             </div>
             {results}
-            {loading && (
-              <div
-                aria-live="polite"
-                className="rounded-3xl border border-border bg-card/50 p-8 text-center text-sm text-muted-foreground"
-              >
-                Übungen werden geladen …
+            {listState}
+            {hasExercises && standardExercises.length === 0 && (
+              <div className="rounded-3xl border border-border bg-card/50 p-5 text-center text-sm text-muted-foreground">
+                {standardEmptyMessage}
               </div>
             )}
-            {!loading && exercises.filter((ex) => !ex.id.startsWith("cali_")).length === 0 && (
-              <div className="rounded-3xl border border-border bg-card/50 p-8 text-center text-sm text-muted-foreground">
-                Keine Übungen verfügbar.
-              </div>
-            )}
-            {!loading &&
-              exercises.some((ex) => !ex.id.startsWith("cali_")) &&
-              standardExercises.length === 0 && (
-                <div className="rounded-3xl border border-border bg-card/50 p-5 text-center text-sm text-muted-foreground">
-                  {standardEmptyMessage}
-                </div>
-              )}
             <div className="grid gap-3 sm:grid-cols-2">
               {standardExercises.map((ex) => {
                 const best = bests[ex.id] ?? 0;
@@ -287,8 +282,10 @@ function ExercisesPage() {
                             Best{" "}
                             <b className="ml-1 tabular-nums text-foreground">{`${best}${ex.unit === "seconds" ? "s" : ""}`}</b>
                           </>
-                        ) : (
+                        ) : knownBests ? (
                           "Noch kein Bestwert"
+                        ) : (
+                          "Bestwert nicht geladen"
                         )}
                       </span>
                     </span>
@@ -356,7 +353,7 @@ function ExercisesPage() {
                       <EmojiIcon value={path.icon} className="h-4 w-4" />
                       <span className="text-xs font-medium text-foreground">{path.name}</span>
                       <span className="text-[10px] tabular-nums text-muted-foreground">
-                        {mastered}/{path.skills.length}
+                        {knownBests ? mastered : "–"}/{path.skills.length}
                       </span>
                     </div>
                   );
@@ -369,7 +366,7 @@ function ExercisesPage() {
                   <div className="mb-1 flex justify-between text-xs text-muted-foreground">
                     <span>Skills gemeistert</span>
                     <span className="font-semibold text-foreground tabular-nums">
-                      {masteredCaliSkills} / {totalCaliSkills}
+                      {knownBests ? masteredCaliSkills : "–"} / {totalCaliSkills}
                     </span>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
@@ -380,7 +377,7 @@ function ExercisesPage() {
                       }}
                     />
                   </div>
-                  {activeCaliSkill && (
+                  {knownBests && activeCaliSkill && (
                     <p className="mt-1 text-[11px] text-muted-foreground">
                       Nächster Skill:{" "}
                       <span className="font-medium text-foreground">{activeCaliSkill.name}</span>
@@ -428,24 +425,12 @@ function ExercisesPage() {
             </div>
             {results}
 
-            {loading && (
-              <div className="rounded-2xl border border-border bg-card/40 p-6 text-center text-sm text-muted-foreground">
-                Lade…
+            {listState}
+            {hasExercises && standardExercises.length === 0 && (
+              <div className="rounded-2xl border border-border bg-card/40 p-5 text-center text-sm text-muted-foreground">
+                {standardEmptyMessage}
               </div>
             )}
-
-            {!loading && exercises.length === 0 && (
-              <div className="rounded-2xl border border-border bg-card/40 p-6 text-center text-sm text-muted-foreground">
-                Keine Übungen verfügbar.
-              </div>
-            )}
-            {!loading &&
-              exercises.some((ex) => !ex.id.startsWith("cali_")) &&
-              standardExercises.length === 0 && (
-                <div className="rounded-2xl border border-border bg-card/40 p-5 text-center text-sm text-muted-foreground">
-                  {standardEmptyMessage}
-                </div>
-              )}
 
             {standardExercises.map((ex) => {
               const best = bests[ex.id] ?? 0;

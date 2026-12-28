@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { describeFailure } from "@/lib/failure-text";
 import { Dumbbell, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { GymFriendInviteShare } from "@/components/GymFriendInviteShare";
@@ -137,7 +138,7 @@ function GymAccountPanel({ userId }: { userId: string }) {
       // Remove partner data when refreshing fails: a revoked consent must not look current.
       setSnapshot(null);
       setLoaded(false);
-      setError(e instanceof Error ? e.message : "Gym-Daten konnten nicht geladen werden.");
+      setError(describeFailure(e, "Gym-Daten konnten nicht geladen werden."));
     }
   }, [userId]);
 
@@ -179,7 +180,7 @@ function GymAccountPanel({ userId }: { userId: string }) {
       await refresh();
     } catch (e) {
       if (alive.current)
-        setError(e instanceof Error ? e.message : "Aktion fehlgeschlagen. Bitte erneut versuchen.");
+        setError(describeFailure(e, "Aktion fehlgeschlagen. Bitte erneut versuchen."));
     } finally {
       pending.current = false;
       if (alive.current) setBusy(false);

@@ -4,12 +4,25 @@ import { DesignView } from "@/components/DesignView";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
 import { TrainingActionsSidebar } from "@/components/training/TrainingActionsSidebar";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
+import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { ShareCard } from "@/components/ShareCard";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
+import { rowsOrThrow, usePageData } from "@/lib/page-data";
+import { localDateKey } from "@/lib/training-dates";
 import { ArrowUpRight, Check, Clock3, Dumbbell, Flag, Play, RotateCcw } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/programs")({
@@ -68,52 +81,56 @@ const LEVEL_LABEL: Record<string, string> = {
   advanced: "Fortgeschritten",
 };
 
-function ProgramsPage() {
-  const navigate = useNavigate();
-  const [userId, setUserId] = useState<string | null>(null);
-  const [programs, setPrograms] = useState<Program[]>([]);
-  const [days, setDays] = useState<ProgramDay[]>([]);
-  const [active, setActive] = useState<UserProgram | null>(null);
-  const [doneDays, setDoneDays] = useState<number[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [rest, setRest] = useState<number | null>(null);
+type ProgramsData = {
+  programs: Program[];
+  days: ProgramDay[];
+  active: UserProgram | null;
+  doneDays: number[];
+};
 
-  const load = useCallback(async () => {
-    const { data: u } = await supabase.auth.getUser();
-    if (!u.user) return;
-    setUserId(u.user.id);
-
-    const [{ data: progs }, { data: ds }, { data: up }] = await Promise.all([
-      supabase.from("programs").select("*").order("sort_order"),
-      supabase.from("program_days").select("*").order("day_index"),
-      supabase
-        .from("user_programs")
-        .select("id, program_id, started_on, current_day, completed_at")
-        .eq("user_id", u.user.id)
-        .is("completed_at", null)
-        .maybeSingle(),
-    ]);
-
-    setPrograms((progs ?? []) as Program[]);
-    setDays((ds ?? []) as ProgramDay[]);
-    setActive((up ?? null) as UserProgram | null);
-
-    if (up) {
-      const { data: done } = await supabase
+async function readPrograms(userId: string): Promise<ProgramsData> {
+  const [programs, days, activeRow] = await Promise.all([
+    supabase.from("programs").select("*").order("sort_order").then(rowsOrThrow),
+    supabase.from("program_days").select("*").order("day_index").then(rowsOrThrow),
+    supabase
+      .from("user_programs")
+      .select("id, program_id, started_on, current_day, completed_at")
+      .eq("user_id", userId)
+      .is("completed_at", null)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(rowsOrThrow),
+  ]);
+  const active = activeRow as UserProgram | null;
+  const done = active
+    ? await supabase
         .from("user_program_days")
         .select("day_index")
-        .eq("user_program_id", up.id);
-      setDoneDays((done ?? []).map((d) => d.day_index as number));
-    } else {
-      setDoneDays([]);
-    }
-    setLoading(false);
-  }, []);
+        .eq("user_program_id", active.id)
+        .then(rowsOrThrow)
+    : [];
+  return {
+    programs: (programs ?? []) as Program[],
+    days: (days ?? []) as ProgramDay[],
+    active,
+    doneDays: (done ?? []).map((d) => d.day_index as number),
+  };
+}
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+const NO_PROGRAMS: ProgramsData = { programs: [], days: [], active: null, doneDays: [] };
+
+function ProgramsPage() {
+  const navigate = useNavigate();
+  const { user } = Route.useRouteContext();
+  const userId = user.id;
+  const { data, failed, reload } = usePageData(userId, () => readPrograms(userId));
+  const { programs, days, active, doneDays } = data ?? NO_PROGRAMS;
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [quitting, setQuitting] = useState(false);
+  const [finished, setFinished] = useState<{ program: Program; days: number } | null>(null);
+  const [rest, setRest] = useState<number | null>(null);
 
   // Pausen-Timer
   useEffect(() => {
@@ -148,65 +165,145 @@ function ProgramsPage() {
   const today = programDays.find((d) => d.day_index === active?.current_day) ?? null;
   const progressPct = totalDays > 0 ? Math.min(1, doneDays.length / totalDays) : 0;
 
-  const startProgram = async (programId: string) => {
-    if (!userId || busy) return;
+  /** Runs one change and shows the new state, or says that nothing was saved. */
+  const change = async (work: () => Promise<void>, problem: string) => {
+    if (busy) return false;
     setBusy(true);
-    const { data, error } = await supabase
-      .from("user_programs")
-      .upsert(
-        { user_id: userId, program_id: programId, current_day: 1, completed_at: null },
-        { onConflict: "user_id,program_id" },
-      )
-      .select("id, program_id, started_on, current_day, completed_at")
-      .maybeSingle();
-    if (!error && data) {
-      setActive(data as UserProgram);
-      setDoneDays([]);
+    setActionError(null);
+    let saved = true;
+    try {
+      await work();
+      await reload();
+    } catch {
+      saved = false;
+      setActionError(problem);
     }
     setBusy(false);
+    return saved;
   };
 
+  const startProgram = (programId: string) =>
+    change(async () => {
+      setFinished(null);
+      const row = rowsOrThrow(
+        await supabase
+          .from("user_programs")
+          .upsert(
+            {
+              user_id: userId,
+              program_id: programId,
+              started_on: localDateKey(new Date()),
+              current_day: 1,
+              completed_at: null,
+            },
+            { onConflict: "user_id,program_id" },
+          )
+          .select("id")
+          .single(),
+      );
+      // A second round starts empty. Ticks from the first one would block every day.
+      rowsOrThrow(
+        await supabase
+          .from("user_program_days")
+          .delete()
+          .eq("user_program_id", row?.id ?? ""),
+      );
+    }, "Das Programm konnte nicht gestartet werden. Prüfe deine Verbindung und versuche es erneut.");
+
   const completeDay = async (repsDone: number) => {
-    if (!userId || !active || !today || busy) return;
-    setBusy(true);
-    await supabase.from("user_program_days").insert({
-      user_id: userId,
-      user_program_id: active.id,
-      day_index: today.day_index,
-      reps_done: repsDone,
-    });
+    if (!active || !today) return;
     const nextDay = today.day_index + 1;
-    const finished = nextDay > totalDays;
-    await supabase
-      .from("user_programs")
-      .update({
-        current_day: finished ? totalDays : nextDay,
-        completed_at: finished ? new Date().toISOString() : null,
-      })
-      .eq("id", active.id);
-    setBusy(false);
-    await load();
+    const last = nextDay > totalDays;
+    const saved = await change(async () => {
+      const { error } = await supabase.from("user_program_days").insert({
+        user_id: userId,
+        user_program_id: active.id,
+        day_index: today.day_index,
+        reps_done: repsDone,
+      });
+      // Already ticked in an attempt that only got halfway: carry on from there.
+      if (error && error.code !== "23505") throw error;
+      rowsOrThrow(
+        await supabase
+          .from("user_programs")
+          .update({
+            current_day: last ? totalDays : nextDay,
+            completed_at: last ? new Date().toISOString() : null,
+          })
+          .eq("id", active.id),
+      );
+    }, "Der Tag konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.");
+    if (saved && last && activeProgram) setFinished({ program: activeProgram, days: totalDays });
   };
 
   const skipDay = async () => {
-    if (!active || !today || busy) return;
-    setBusy(true);
-    await supabase
-      .from("user_programs")
-      .update({ current_day: Math.min(totalDays, today.day_index + 1) })
-      .eq("id", active.id);
-    setBusy(false);
-    await load();
+    if (!active || !today) return;
+    await change(async () => {
+      rowsOrThrow(
+        await supabase
+          .from("user_programs")
+          .update({ current_day: Math.min(totalDays, today.day_index + 1) })
+          .eq("id", active.id),
+      );
+    }, "Der Tag konnte nicht übersprungen werden. Prüfe deine Verbindung und versuche es erneut.");
   };
 
   const quitProgram = async () => {
+    setQuitting(false);
     if (!active) return;
-    setBusy(true);
-    await supabase.from("user_programs").delete().eq("id", active.id);
-    setActive(null);
-    setDoneDays([]);
-    setBusy(false);
+    await change(async () => {
+      rowsOrThrow(await supabase.from("user_programs").delete().eq("id", active.id));
+    }, "Das Programm konnte nicht beendet werden. Prüfe deine Verbindung und versuche es erneut.");
   };
+
+  const actionProblem = actionError && (
+    <p role="alert" className="mt-3 text-center text-sm" style={{ color: "var(--danger-text)" }}>
+      {actionError}
+    </p>
+  );
+
+  /** In place of the programs while they load or did not load. */
+  const loadState = failed ? (
+    <LoadProblem onRetry={() => void reload()} className="lg:col-start-2">
+      {data
+        ? "Der neueste Stand konnte nicht geladen werden."
+        : "Deine Programme konnten nicht geladen werden."}
+    </LoadProblem>
+  ) : (
+    !data && (
+      <LoadWaiting onRetry={() => void reload()} className="lg:col-start-2">
+        Programme werden geladen …
+      </LoadWaiting>
+    )
+  );
+
+  const finishedCard = finished && (
+    <section
+      aria-label="Programm abgeschlossen"
+      className="mt-5 min-w-0 rounded-3xl border border-border bg-card/60 p-6 text-center lg:col-start-2"
+    >
+      <Flag className="mx-auto text-primary" size={28} aria-hidden="true" />
+      <h2 className="mt-3 text-xl font-bold">{finished.program.title} abgeschlossen</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Du hast alle {finished.days} Tage geschafft.
+      </p>
+      <div className="mt-4">
+        <ShareCard
+          label="Zertifikat teilen"
+          stats={{
+            title: "Programm abgeschlossen",
+            headline: finished.program.title,
+            subline: `${finished.days} Tage durchgezogen`,
+            rows: [
+              { label: "Programm", value: finished.program.title },
+              { label: "Dauer", value: `${finished.program.weeks} Wochen` },
+              { label: "Tage", value: `${finished.days}` },
+            ],
+          }}
+        />
+      </div>
+    </section>
+  );
 
   return (
     <>
@@ -227,15 +324,9 @@ function ProgramsPage() {
           >
             <TrainingActionsSidebar activePage="programs" />
           </HomeAppMenuSidebar>
-          {loading && (
-            <div
-              aria-live="polite"
-              className="min-w-0 rounded-3xl border border-border bg-card/50 p-8 text-center text-sm text-muted-foreground lg:col-start-2"
-            >
-              Programme werden geladen …
-            </div>
-          )}
-          {!loading && active && activeProgram && (
+          {loadState}
+          {finishedCard}
+          {active && activeProgram && (
             <section className="sport-focus-card min-w-0 rounded-[2rem] border border-primary/30 bg-card/70 p-6 sm:p-8 lg:col-start-2">
               <SportSectionLabel number="01">Dein aktueller Block</SportSectionLabel>
               <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
@@ -331,10 +422,18 @@ function ProgramsPage() {
                     </button>
                   </div>
                   <div className="mt-3 flex flex-wrap justify-between gap-3 text-xs text-muted-foreground">
-                    <button onClick={skipDay} className="underline underline-offset-4">
-                      Tag nachholen/überspringen
+                    <button
+                      onClick={() => void skipDay()}
+                      disabled={busy}
+                      className="underline underline-offset-4"
+                    >
+                      Tag überspringen
                     </button>
-                    <button onClick={quitProgram} className="underline underline-offset-4">
+                    <button
+                      onClick={() => setQuitting(true)}
+                      disabled={busy}
+                      className="underline underline-offset-4"
+                    >
                       Programm beenden
                     </button>
                   </div>
@@ -345,6 +444,7 @@ function ProgramsPage() {
                   <div className="mt-2 font-bold">Programm abgeschlossen!</div>
                 </div>
               )}
+              {actionProblem}
               <div className="mt-5 grid grid-cols-7 gap-2">
                 {programDays.map((d) => {
                   const done = doneDays.includes(d.day_index);
@@ -385,7 +485,7 @@ function ProgramsPage() {
               )}
             </section>
           )}
-          {!loading && (
+          {data && (
             <section className="min-w-0 space-y-4 lg:col-start-2">
               <SportSectionLabel number={active ? "02" : "01"}>
                 {active ? "Weitere Programme" : "Programm wählen"}
@@ -394,6 +494,7 @@ function ProgramsPage() {
                 Wochenzahl = hinterlegte Laufzeit; Einheiten = gespeicherte Tagespläne, nicht
                 automatisch auf Wochen verteilt.
               </p>
+              {!active && actionProblem}
               <div className="grid gap-4 sm:grid-cols-2">
                 {programs
                   .filter((p) => p.id !== active?.program_id)
@@ -473,14 +574,11 @@ function ProgramsPage() {
             <TrainingActionsSidebar activePage="programs" />
           </HomeAppMenuSidebar>
 
-          {loading && (
-            <div className="mt-6 min-w-0 rounded-2xl border border-border bg-card/40 p-6 text-center text-sm text-muted-foreground lg:col-start-2">
-              Lade…
-            </div>
-          )}
+          {loadState}
+          {finishedCard}
 
           {/* Aktives Programm */}
-          {!loading && active && activeProgram && (
+          {active && activeProgram && (
             <section className="mt-5 min-w-0 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur lg:col-start-2">
               <div className="flex items-start justify-between">
                 <div>
@@ -568,10 +666,10 @@ function ProgramsPage() {
                     </button>
                   </div>
                   <div className="mt-2 flex justify-between text-[11px] text-muted-foreground">
-                    <button onClick={skipDay} className="underline">
-                      Tag nachholen/überspringen
+                    <button onClick={() => void skipDay()} disabled={busy} className="underline">
+                      Tag überspringen
                     </button>
-                    <button onClick={quitProgram} className="underline">
+                    <button onClick={() => setQuitting(true)} disabled={busy} className="underline">
                       Programm beenden
                     </button>
                   </div>
@@ -584,6 +682,7 @@ function ProgramsPage() {
               )}
 
               {/* Tagesübersicht */}
+              {actionProblem}
               <div className="mt-4 grid grid-cols-7 gap-1.5">
                 {programDays.map((d) => {
                   const done = doneDays.includes(d.day_index);
@@ -633,7 +732,7 @@ function ProgramsPage() {
           )}
 
           {/* Programmauswahl */}
-          {!loading && (
+          {data && (
             <section className="mt-6 min-w-0 lg:col-start-2">
               <h2 className="mb-3 text-sm font-medium text-muted-foreground">
                 {active ? "Andere Programme" : "Programm wählen"}
@@ -642,6 +741,7 @@ function ProgramsPage() {
                 Wochenzahl = hinterlegte Laufzeit; Einheiten = gespeicherte Tagespläne, nicht
                 automatisch auf Wochen verteilt.
               </p>
+              {!active && actionProblem}
               <div className="space-y-3">
                 {programs
                   .filter((p) => p.id !== active?.program_id)
@@ -704,6 +804,23 @@ function ProgramsPage() {
           )}
         </main>
       </DesignView>
+      <AlertDialog open={quitting} onOpenChange={setQuitting}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Programm beenden?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Dein Fortschritt in „{activeProgram?.title}“ wird gelöscht
+              {doneDays.length > 0 &&
+                ` (${doneDays.length} ${doneDays.length === 1 ? "erledigter Tag" : "erledigte Tage"})`}
+              . Deine gespeicherten Trainings bleiben erhalten.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Weitermachen</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void quitProgram()}>Beenden</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
