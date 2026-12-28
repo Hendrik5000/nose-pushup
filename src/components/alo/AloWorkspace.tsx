@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { FocusModeCard } from "@/components/alo/FocusModeCard";
+import { TodayOverviewCard } from "@/components/alo/TodayOverviewCard";
 import {
   ALO_EVENT,
   ALO_REMOTE_EVENT,
@@ -684,6 +685,28 @@ function Today({
           })}
         </p>
       </div>
+      <TodayOverviewCard
+        userId={userId}
+        now={now}
+        openTasks={activeTasks.filter((task) => !task.body.done).length}
+        dueTasks={
+          activeTasks.filter(
+            (task) =>
+              !task.body.done &&
+              typeof task.body.due === "string" &&
+              Number.isFinite(Date.parse(task.body.due)) &&
+              Date.parse(task.body.due) <= now,
+          ).length
+        }
+        onTasks={() => {
+          if (taskDetails.current) {
+            taskDetails.current.open = true;
+            taskDetails.current.querySelector("summary")?.focus({ preventScroll: true });
+            taskDetails.current.scrollIntoView({ block: "start", behavior: "instant" });
+          }
+        }}
+        onNavigate={onNavigate}
+      />
       <div className="alo-priority-cards" aria-label="Deine zwei wichtigsten Karten">
         <article className="alo-card">
           <p className="text-xs text-primary">
