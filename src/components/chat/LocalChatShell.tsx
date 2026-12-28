@@ -237,6 +237,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const messageListRef = useRef<HTMLDivElement>(null);
   const followsLatest = useRef(true);
   const lastScrollScope = useRef("");
+  const lastScrollTop = useRef(0);
   const [awayFromLatest, setAwayFromLatest] = useState(false);
   const scrollScope = userId && active ? JSON.stringify([userId, active.kind, active.id]) : "";
   const [outbox, setOutbox] = useState<NexusOutgoing[]>([]);
@@ -681,6 +682,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     const pane = messageListRef.current;
     if (lastScrollScope.current !== scrollScope) {
       lastScrollScope.current = scrollScope;
+      lastScrollTop.current = 0;
       followsLatest.current = true;
       setAwayFromLatest(false);
       setLoadingOlder("");
@@ -1870,11 +1872,17 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               ref={messageListRef}
               className="sport-chat-message-list nx-thread"
               onScroll={(event) => {
-                const near = nexusNearLatest(event.currentTarget);
+                const { scrollTop } = event.currentTarget;
+                // Turning the device or opening the menu changes the height. Only scrolling up
+                // means that somebody wants to leave the end.
+                const wentUp = scrollTop < lastScrollTop.current - 1;
+                lastScrollTop.current = scrollTop;
+                const near =
+                  nexusNearLatest(event.currentTarget) || (followsLatest.current && !wentUp);
                 followsLatest.current = near;
                 setAwayFromLatest(!near);
                 // Older messages are ready before the finger reaches the top.
-                if (event.currentTarget.scrollTop < 600 && !near && !loadingOlder) void loadOlder();
+                if (scrollTop < 600 && !near && !loadingOlder) void loadOlder();
               }}
               tabIndex={0}
               aria-label="Nachrichtenverlauf"

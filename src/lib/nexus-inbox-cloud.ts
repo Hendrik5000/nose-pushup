@@ -72,11 +72,6 @@ async function loadOneByOne(
   return previews;
 }
 
-export function loadNexusPreview(userId: string, key: string, marks: Marks) {
-  const [kind, id] = key.split(":") as ["room" | "dm", string];
-  return loadOneByOne(userId, [{ kind, id }], marks);
-}
-
 /** Only messages after the oldest read mark can be unread, so older ones are not even requested. */
 const oldestMark = (kind: "room" | "dm", marks: Marks) =>
   oldestNexusRead(
@@ -92,14 +87,23 @@ async function readPreviews(
   marks: Marks,
   since: string | undefined,
 ): Promise<NexusPreviews> {
+  const keyOf = ({ id }: Row) => `${kind}:${id}`;
+  // A chat that was never opened also counts messages from before the oldest mark.
+  const unopened = since ? rows.filter((row) => !marks[keyOf(row)] && row.latest?.length) : [];
+  const again = new Map<string, Row>();
+  if (unopened.length) {
+    const table = kind === "room" ? "rooms" : "conversations";
+    const ids = unopened.map(({ id }) => id);
+    const { data } = await embedded(table, "id", userId, undefined).in("id" as never, ids as never);
+    for (const row of (data ?? []) as unknown as Row[]) again.set(row.id, row);
+  }
   const previews: NexusPreviews = {};
   const missing: { kind: "room" | "dm"; id: string }[] = [];
   for (const row of rows) {
-    const key = `${kind}:${row.id}`;
-    const preview = readEmbeddedPreview(row, marks[key]);
-    // A chat that was never opened also counts messages from before the oldest mark.
-    if (!preview || (since && !marks[key] && preview.latest)) missing.push({ kind, id: row.id });
-    else previews[key] = preview;
+    const source = unopened.includes(row) ? again.get(row.id) : row;
+    const preview = source && readEmbeddedPreview(source, marks[keyOf(row)]);
+    if (preview) previews[keyOf(row)] = preview;
+    else missing.push({ kind, id: row.id });
   }
   return { ...previews, ...(await loadOneByOne(userId, missing, marks)) };
 }

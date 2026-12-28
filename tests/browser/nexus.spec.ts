@@ -2,6 +2,7 @@ import type { Page, Request } from "@playwright/test";
 import { open, problems } from "./checks";
 import { fillAccount } from "./filled-account";
 import { expect, test } from "./fixtures";
+import { liveUpdates } from "./realtime";
 
 const me = "00000000-0000-4000-8000-000000000001";
 const minute = 60_000;
@@ -11,31 +12,35 @@ const field = (page: Page) => page.getByRole("textbox", { name: "Nachricht in Ne
 const thread = (page: Page) => page.getByLabel("Nachrichtenverlauf");
 const titles = (page: Page) => chats(page).locator(".nx-chat strong").allTextContents();
 
-/** A full account; `prefs` is what this device remembers about read chats and favourites. */
-async function openChats(page: Page, prefs: object = {}) {
+type Tables = Awaited<ReturnType<typeof fillAccount>>;
+
+const roomNamed = (tables: Tables, name: string) =>
+  String(tables.rooms.find((room) => room.name === name)?.id);
+
+/** A full account; `read` says up to when a room was read on this device. */
+async function openChats(
+  page: Page,
+  read: (tables: Tables) => Record<string, unknown> = () => ({}),
+) {
   const tables = await fillAccount(page);
   tables.postfach_items = [];
+  const lastRead = Object.fromEntries(
+    Object.entries(read(tables)).map(([name, at]) => [`room:${roomNamed(tables, name)}`, at]),
+  );
   await page.addInitScript(
-    ([owner, saved]) => {
-      if (!localStorage.getItem(`np-chat-prefs:${owner}`))
-        localStorage.setItem(`np-chat-prefs:${owner}`, saved);
+    ([key, prefs]) => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, prefs);
     },
     [
-      me,
-      JSON.stringify({
-        mutedRoomIds: [],
-        favoriteRoomIds: [],
-        pinnedMessageIds: [],
-        lastRead: {},
-        ...prefs,
-      }),
+      `np-chat-prefs:${me}`,
+      JSON.stringify({ mutedRoomIds: [], favoriteRoomIds: [], pinnedMessageIds: [], lastRead }),
     ],
   );
   return tables;
 }
 
-const roomNamed = (tables: Awaited<ReturnType<typeof fillAccount>>, name: string) =>
-  String(tables.rooms.find((room) => room.name === name)?.id);
+const rounds = (tables: Tables) =>
+  tables.messages.filter(({ content }) => String(content).startsWith("Runde"));
 
 async function enter(page: Page, name: RegExp) {
   await chats(page).getByRole("button", { name }).click();
@@ -48,7 +53,8 @@ test.describe("on a phone", () => {
   test("the list needs few requests, shows unread counts and the latest chat first", async ({
     member: page,
   }) => {
-    const tables = await openChats(page);
+    // One room was read before, the others were never opened.
+    const tables = await openChats(page, () => ({ "Leerer Raum": new Date().toISOString() }));
     // Two more rooms with a conversation each: the number of requests must not grow with them.
     for (const index of [1, 2]) {
       const id = `00000000-0000-4000-8099-00000000000${index}`;
@@ -196,22 +202,12 @@ test.describe("on a phone", () => {
   });
 
   test("reading starts at the first unread message", async ({ member: page }) => {
-    const tables = await openChats(page);
-    const rounds = tables.messages.filter(({ content }) => String(content).startsWith("Runde"));
-    const read = rounds[39];
-    const unread = rounds.slice(40).filter(({ user_id }) => user_id !== me);
-    const roomId = roomNamed(tables, "Runden zählen");
-    await page.addInitScript(
-      ([owner, room, at]) => {
-        const key = `np-chat-prefs:${owner}`;
-        const prefs = JSON.parse(localStorage.getItem(key) ?? "{}");
-        if (!prefs.lastRead?.[`room:${room}`]) {
-          prefs.lastRead = { ...prefs.lastRead, [`room:${room}`]: at };
-          localStorage.setItem(key, JSON.stringify(prefs));
-        }
-      },
-      [me, roomId, String(read.created_at)],
-    );
+    const tables = await openChats(page, (all) => ({
+      "Runden zählen": rounds(all)[39].created_at,
+    }));
+    const unread = rounds(tables)
+      .slice(40)
+      .filter(({ user_id }) => user_id !== me);
     await open(page, "/chat");
     const label = `${unread.length} ungelesene Nachrichten`;
     await expect(
@@ -227,9 +223,10 @@ test.describe("on a phone", () => {
     await page.getByRole("button", { name: "Neueste Nachrichten" }).click();
     await expect(thread(page).getByText("Runde 70", { exact: true })).toBeInViewport();
     await page.getByRole("button", { name: "Zur Chatliste" }).click();
-    await expect(chats(page).getByRole("button", { name: /Runden zählen/ })).not.toContainText(
-      String(unread.length),
-    );
+    await expect(chats(page).getByRole("button", { name: /Runden zählen/ })).toBeVisible();
+    await expect(
+      chats(page).getByRole("button", { name: /Runden zählen.*ungelesen/s }),
+    ).toHaveCount(0);
   });
 
   test("older messages load above without moving what is being read", async ({ member: page }) => {
@@ -290,6 +287,114 @@ test.describe("on a phone", () => {
     await expect(chats(page).getByRole("button", { name: /Revanche/ })).toBeVisible();
     await expect(chats(page).getByText("konnten nicht geladen")).toHaveCount(0);
   });
+});
+
+test("messages of others arrive live, count, change and disappear without a reload", async ({
+  member: page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const live = await liveUpdates(page);
+  const tables = await openChats(page);
+  const roomId = roomNamed(tables, "Runden zählen");
+  const quiet = roomNamed(tables, "Leerer Raum");
+  const [mia] = tables.messages.filter(({ user_id }) => user_id !== me);
+  let index = 0;
+  const say = (room_id: string, content: string) => {
+    const message = {
+      ...mia,
+      id: `00000000-0000-4000-8096-${String(++index).padStart(12, "0")}`,
+      room_id,
+      content,
+      created_at: new Date(Date.now() + index).toISOString(),
+    };
+    tables.messages.push(message);
+    return message;
+  };
+  await open(page, "/chat");
+  await enter(page, /Runden zählen/);
+  await expect(thread(page).getByText("Runde 70", { exact: true })).toBeInViewport();
+  await expect.poll(() => live.listeners("messages")).toBeGreaterThan(0);
+
+  const asked: string[] = [];
+  page.on("request", (request: Request) => {
+    const { pathname } = new URL(request.url());
+    if (/\/(rooms|conversations|messages)$/.test(pathname)) asked.push(pathname);
+  });
+  const hello = say(roomId, "Bin auch dabei");
+  live.send("INSERT", "messages", hello);
+  live.send("INSERT", "messages", hello);
+  const row = thread(page).locator(".nx-row", { hasText: "Bin auch dabei" });
+  await expect(row).toHaveCount(1);
+  await expect(row).toBeInViewport();
+  const inList = (name: RegExp) => chats(page).getByRole("button", { name });
+  await expect(inList(/Runden zählen/)).toContainText("Bin auch dabei");
+  await expect(inList(/Runden zählen.*ungelesen/s)).toHaveCount(0);
+
+  // Another chat moves up and counts, the open one stays as it is.
+  live.send("INSERT", "messages", say(quiet, "Hört mich wer?"));
+  live.send("INSERT", "messages", say(quiet, "Hallo?"));
+  await expect(inList(/Leerer Raum.*2 ungelesene Nachrichten/s)).toContainText("Hallo?");
+  expect((await titles(page))[1]).toBe("Leerer Raum");
+  await expect(thread(page).getByText("Hallo?")).toHaveCount(0);
+  expect(asked).toEqual([]);
+
+  const heart = { id: "1", message_id: hello.id, user_id: mia.user_id, emoji: "❤️" };
+  live.send("INSERT", "message_reactions", heart);
+  await expect(row.getByText("❤️")).toBeVisible();
+  live.send("DELETE", "message_reactions", heart);
+  await expect(row.getByText("❤️")).toHaveCount(0);
+
+  Object.assign(hello, { content: "Bin doch nicht dabei", edited_at: new Date().toISOString() });
+  live.send("UPDATE", "messages", hello);
+  const edited = thread(page).locator(".nx-row", { hasText: "Bin doch nicht dabei" });
+  await expect(edited).toBeVisible();
+  await expect(inList(/Runden zählen/)).toContainText("Bin doch nicht dabei");
+  tables.messages.splice(tables.messages.indexOf(hello), 1);
+  live.send("DELETE", "messages", hello);
+  await expect(edited).toHaveCount(0);
+  await expect(inList(/Runden zählen/)).toContainText("Runde 70");
+
+  // While reading further up, a new message does not pull anybody down.
+  await thread(page).evaluate((pane) => pane.scrollBy(0, -900));
+  const newest = page.getByRole("button", { name: /^Neueste Nachrichten/ });
+  await expect(newest).toHaveAccessibleName("Neueste Nachrichten");
+  live.send("INSERT", "messages", say(roomId, "Letzte Runde"));
+  await expect(newest).toHaveAccessibleName("Neueste Nachrichten, 1 neue");
+  await expect(thread(page).getByText("Letzte Runde")).not.toBeInViewport();
+  await newest.click();
+  await expect(thread(page).getByText("Letzte Runde")).toBeInViewport();
+
+  // Nobody repeats what was said while the connection was gone, so it is fetched.
+  await live.drop();
+  say(roomId, "Im Funkloch gesagt");
+  await expect(thread(page).getByText("Im Funkloch gesagt")).toBeVisible({ timeout: 30_000 });
+});
+
+test("the end of the chat stays in view when the menu opens or the window changes", async ({
+  member: page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await openChats(page);
+  await open(page, "/chat");
+  await enter(page, /Frühsport Blankenese/);
+  const last = thread(page).locator(".nx-row").last();
+  const newest = page.getByRole("button", { name: /Neueste Nachrichten/ });
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Bereichsmenü einblenden" }).click();
+  await expect(page.getByRole("button", { name: "Bereichsmenü schließen" })).toBeVisible();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  for (const size of [
+    { width: 780, height: 600 },
+    { width: 1200, height: 480 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(newest).toHaveCount(0);
+  }
+  await thread(page).evaluate((pane) => pane.scrollBy(0, -400));
+  await expect(newest).toBeVisible();
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await expect(newest).toBeVisible();
 });
 
 for (const [width, scheme] of [

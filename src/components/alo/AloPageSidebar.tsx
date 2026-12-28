@@ -154,7 +154,7 @@ const appMenus: Record<AloPageSection, AppMenu> = {
   },
   nexus: {
     name: "Nexus",
-    subtitle: "Alo · Räume und Direktnachrichten",
+    subtitle: "Alo · Räume und Freunde",
     groupLabel: "Nexus Chat",
     Icon: MessageCircle,
     quickActions: [

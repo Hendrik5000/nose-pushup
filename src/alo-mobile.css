@@ -998,8 +998,8 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
   }
 
   html[data-design-style] .alo-tablet-nexus > aside {
-    width: clamp(15rem, 26vw, 19rem);
-    flex: 0 0 clamp(15rem, 26vw, 19rem);
+    width: clamp(15rem, 36%, 19rem);
+    flex: 0 0 clamp(15rem, 36%, 19rem);
     min-width: 0;
   }
 
