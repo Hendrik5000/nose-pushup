@@ -85,7 +85,9 @@ test("the shared directory shell covers the site catalogues and app directories"
 test("the standalone games hub has its own visual treatment without styling the immersive canvas", () => {
   assert.match(games, /alo-games-page/);
   assert.match(css, /\.alo-games-page/);
-  assert.match(css, /:not\(:has\(iframe\)\)/);
+  // The page itself says that a game is running; asking with :has() slowed down every page.
+  assert.match(css, /\.alo-games-page:not\(\[data-game-running\]\) > \*/);
+  assert.match(games, /data-game-running=\{showsDocument \|\| undefined\}/);
 });
 
 test("Mira, Nexus, Health, Training, Postfach and Admin keep app-specific visual hooks", () => {

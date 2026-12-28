@@ -127,6 +127,12 @@ Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein i
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Nativer Android-Prototyp nach Open-Skydive-Vorbild | Code und Kotlin-Prüffälle für ScreenHelpActivity, ScreenHelpPolicy, Einstieg und Manifest erstellt; keine neuen Rechte. Android-SDK und Gradle fehlen lokal, CI und Geräteabnahme offen. |
 
+## Arbeitsnachtrag – 2026-12-28 · Schnellere Reaktion durch günstigeres CSS
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | CSS-Regeln finden und ersetzen, die bei jeder Änderung die ganze Seite neu gestalten | Lokal geprüft; CI, echtes Handy und Live offen. Aussehen unverändert: alle berechneten Stilwerte auf 27 Seiten verglichen. Neue Klassen: `alo-marketplace-main`, `store-app-detail`, `fit-layout`, `alo-privacy-card`; neues Attribut `data-game-running`. Neuer Test: `tests/browser/style-cost.spec.ts`. Keine Datenbankänderung, kein Merge. |
+
 ## Laufender Arbeitsnachweis – 2026-12-05
 
 | Assistent | Modell / Provider | Aufgabe | Status | Aktualisiert | Ergebnis / Dateien / Prüfungen / Commit |

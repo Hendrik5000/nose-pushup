@@ -1,7 +1,7 @@
 html
   body
   :is(
-    main:has(.alo-marketplace-search),
+    main.alo-marketplace-main,
     .store-detail,
     .store-profile,
     .sport-public-profile,
@@ -247,7 +247,7 @@ html body .alo-games-page {
   .store-game-tools button span {
     display: none;
   }
-  html body main:has(.alo-marketplace-search) .store-row {
+  html body main.alo-marketplace-main .store-row {
     gap: 0.4rem;
     padding: 0.5rem;
   }
@@ -290,7 +290,7 @@ html body .alo-games-page {
     .store-arcade,
     .store-sharing,
     .store-manager,
-    main:has(.alo-marketplace-search),
+    main.alo-marketplace-main,
     .store-profile,
     .sport-public-profile
   ),
@@ -299,7 +299,7 @@ html body .alo-games-page {
       .store-arcade,
       .store-sharing,
       .store-manager,
-      main:has(.alo-marketplace-search),
+      main.alo-marketplace-main,
       .store-profile,
       .sport-public-profile
     )
