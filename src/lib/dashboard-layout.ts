@@ -284,19 +284,23 @@ export function resolveDashboardWidgets<T>(
   layout: readonly LayoutItem[],
   supportedIds: readonly WidgetId[] | undefined,
   renderWidget: (id: WidgetId, size: WidgetSize) => DashboardWidgetRender<T>,
-): { widgets: ResolvedDashboardWidget<T>[]; hasRenderableWidgets: boolean } {
+): {
+  widgets: ResolvedDashboardWidget<T>[];
+  hasRenderableWidgets: boolean;
+  visibleIds: Set<WidgetId>;
+} {
   const supported = supportedIds ? new Set(supportedIds) : null;
   const widgets: ResolvedDashboardWidget<T>[] = [];
-  let hasRenderableWidgets = false;
+  const visibleIds = new Set<WidgetId>();
   for (const item of layout) {
     if (supported && !supported.has(item.id)) continue;
     const rendered = renderWidget(item.id, item.size);
     widgets.push({ item, body: rendered.body });
     if (rendered.hasRenderableContent && hasRenderableContent(rendered.body)) {
-      hasRenderableWidgets = true;
+      visibleIds.add(item.id);
     }
   }
-  return { widgets, hasRenderableWidgets };
+  return { widgets, hasRenderableWidgets: visibleIds.size > 0, visibleIds };
 }
 
 /** Move a widget relative to the nearest supported neighbor without dropping hidden layout items. */

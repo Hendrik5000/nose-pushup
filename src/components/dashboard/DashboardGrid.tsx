@@ -61,6 +61,20 @@ export function DashboardGrid({
   const focusAddWidgetAfterSelectionRef = useRef(false);
   const resolvedLayout = resolveDashboardWidgets(layout, supportedIds, renderWidget);
   const hasRenderableWidgets = resolvedLayout.hasRenderableWidgets;
+  const [stack, setStack] = useState<{ scope: string; id: WidgetId } | null>(null);
+  const stackItems = resolvedLayout.widgets.filter((widget) =>
+    resolvedLayout.visibleIds.has(widget.item.id),
+  );
+  const stacking = !editing && stack?.scope === layoutScopeId && stackItems.length > 1;
+  const stackIndex = Math.max(
+    0,
+    stackItems.findIndex((widget) => widget.item.id === stack?.id),
+  );
+  const card = stackItems[stackIndex]?.item;
+  function showCard(index: number) {
+    const selected = stackItems[(index + stackItems.length) % stackItems.length];
+    if (selected) setStack({ scope: layoutScopeId, id: selected.item.id });
+  }
 
   // Server and first client render match. Never persist defaults during hydration.
   useEffect(() => {
@@ -200,6 +214,16 @@ export function DashboardGrid({
         >
           {editing ? "Fertig" : "Übersicht anpassen"}
         </button>
+        {!editing && stackItems.length > 1 && (
+          <button
+            type="button"
+            className="min-h-11 rounded-full border border-border px-3 text-xs"
+            aria-pressed={stacking}
+            onClick={() => (stacking ? setStack(null) : showCard(0))}
+          >
+            {stacking ? "Alle Widgets anzeigen" : "Als Stapel anzeigen"}
+          </button>
+        )}
         {editing && (
           <>
             <button
@@ -279,6 +303,23 @@ export function DashboardGrid({
         </p>
       )}
 
+      {stacking && card && (
+        <div
+          className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm"
+          role="group"
+          aria-label="Widget-Stapel"
+        >
+          <button type="button" className="min-h-11 px-2" onClick={() => showCard(stackIndex - 1)}>
+            Zurück
+          </button>
+          <span role="status">
+            {widgetMeta(card.id).label} · {stackIndex + 1} von {stackItems.length}
+          </span>
+          <button type="button" className="min-h-11 px-2" onClick={() => showCard(stackIndex + 1)}>
+            Weiter
+          </button>
+        </div>
+      )}
       <div className="dashboard-widget-grid grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-4">
         {resolvedLayout.widgets.map(({ item, body }) => {
           // Hide empty slots (e.g. challenges before login id is ready) unless editing
@@ -287,6 +328,16 @@ export function DashboardGrid({
           return (
             <div
               key={item.id}
+              hidden={stacking && card?.id !== item.id}
+              style={
+                stacking
+                  ? {
+                      display: card?.id === item.id ? undefined : "none",
+                      gridColumn: "1 / -1",
+                      minWidth: 0,
+                    }
+                  : undefined
+              }
               data-widget-id={item.id}
               data-widget-size={item.size}
               draggable={editing}

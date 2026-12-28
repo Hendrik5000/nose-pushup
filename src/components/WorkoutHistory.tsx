@@ -1,3 +1,4 @@
+import { TrainingReview } from "./TrainingReview";
 /**
  * WorkoutHistory — last 35 days heatmap + weekly bar chart.
  * Derives activity charts and exercise breakdown from already-loaded workout rows.
@@ -169,6 +170,7 @@ export function WorkoutHistory({ userId }: { userId: string }) {
         <option value={35}>35 Tage</option>
         <option value={90}>90 Tage</option>
         <option value={180}>180 Tage</option>
+        <option value={366}>366 Tage</option>
       </select>
     </label>
   );
@@ -479,6 +481,7 @@ export function WorkoutHistory({ userId }: { userId: string }) {
           })}
         </div>
       )}
+      <TrainingReview key={userId} rows={recentWorkouts} annual={rangeDays === 366} />
       <TrainingStudio userId={userId} rows={recentWorkouts} rangeDays={rangeDays} />
     </div>
   );
