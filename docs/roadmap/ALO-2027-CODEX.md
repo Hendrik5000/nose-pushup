@@ -26,8 +26,10 @@ Status: Offen / In Arbeit / Blockiert / Implementiert / Getestet / PR offen / Ge
 **Laufende PRs:** #908 Health/Motion (001,008–010,121–122,124); #909 Neonhain (184); #910 Darts (185); #911 GTA Hub; #912 Stockfish (186). Nur Teilnachweise, keine automatische Abnahme. #912 Node-Regression reproduziert, Testkorrektur lokal 5/5 bestanden, neuer Commit in CI. Erst nach tatsächlichen Tests Status aktualisieren.
 
 ## Eigene Aufgaben
-- [ ] **ALO-019 – Automatische Leistungsanpassung**: Schwächere Geräte reduzieren aufwendige Effekte kontrolliert.
-- [ ] **ALO-020 – Motion-Qualitätsprüfung**: Kernabläufe auch mit reduzierter Bewegung vollständig.
+- [x] **ALO-019 – Automatische Leistungsanpassung**: Schwächere Geräte reduzieren aufwendige Effekte kontrolliert.
+  - Lokal getestet. Automatisch bei ≤ 2 GB Speicher, ≤ 2 Kernen oder ruckelndem Scrollen; Auswahl Automatisch/Voll/Weniger unter „Meine Alo-Daten“. `src/lib/alo-effects.ts`, `tests/alo-effects.test.ts`, `tests/browser/effects.spec.ts` (320/1280 px, hell/dunkel). Offen: echtes schwaches Handy.
+- [x] **ALO-020 – Motion-Qualitätsprüfung**: Kernabläufe auch mit reduzierter Bewegung vollständig.
+  - Lokal getestet. Alos Schalter und die Systemeinstellung gelten in allen Wischgesten und Sprüngen. `src/lib/alo-motion.ts`, `tests/alo-motion.test.ts`, `tests/browser/effects.spec.ts`. Offen: echtes Handy.
 - [ ] **ALO-036 – Globale Suche ausbauen**: Apps, Aufgaben, Einstellungen, freigegebene Inhalte auffindbar.
 - [ ] **ALO-038 – Startseiten-Backup**: Layouts exportieren und wiederherstellen.
 - [ ] **ALO-040 – Kontosichere Personalisierung**: Bei Kontowechsel nur eigene Einstellungen.
@@ -72,7 +74,8 @@ Status: Offen / In Arbeit / Blockiert / Implementiert / Getestet / PR offen / Ge
 - [ ] **ALO-151 – Micro-Challenge-Boni**: Server prüft Zielerreichung und einmalige Vergabe.
 - [ ] **ALO-153 – Synchronisierter Countdown**: Beide Geräte gleicher serverseitiger Startzeitpunkt.
 - [ ] **ALO-158 – XP-Verlauf**: Grund, Zeitpunkt und Betrag dokumentiert.
-- [ ] **ALO-159 – Dart-Regel erhalten**: Admin-Bonus 20 XP je 24 Stunden entsprechend PR #902.
+- [x] **ALO-159 – Dart-Regel erhalten**: Admin-Bonus 20 XP je 24 Stunden entsprechend PR #902.
+  - Regel unverändert, isoliert in PGlite geprüft: `tests/darts-xp-claim.test.ts`. Offen: ob die Migration produktiv angewendet ist.
 - [ ] **ALO-160 – Schutz bestehender Leistungen**: Historische XP, Rekorde und Trainingswerte unverändert.
 - [ ] **ALO-163 – Interaktive Testversionen**: Mini-Apps isoliert vor Installation ausprobieren.
 - [ ] **ALO-165 – App-Bewertungen**: Je Konto und App eine änderbare Bewertung.
@@ -83,12 +86,15 @@ Status: Offen / In Arbeit / Blockiert / Implementiert / Getestet / PR offen / Ge
 - [ ] **ALO-182 – Spielstände über Geräte hinweg**: Freigegebene Spielstände konfliktgesichert synchronisieren.
 - [ ] **ALO-188 – Eigene Spiel-Challenges**: Persönliche Herausforderungen ohne freie XP-Vergabe.
 - [ ] **ALO-191 – Schnellere Startzeit**: Medianer Kaltstart 20 % schneller als gemessene Ausgangsversion.
-- [ ] **ALO-192 – Intelligentes Vorladen**: Häufig genutzte Bereiche schneller, keine privaten Inhalte vorladen.
+  - **Nicht erreicht.** Median `/` bei 1,6 Mbit/s, 150 ms und 4x gedrosselter CPU, je 5 Kaltstarts: 5,04 s vorher, 5,06 s nachher. Google-Fonts-Stylesheet entfernt, weil es kein auswählbares Design nutzt; bei 3 s langsamem Google-Server 5,50 s vorher, 5,09 s nachher (je 3 Läufe).
+- [x] **ALO-192 – Intelligentes Vorladen**: Häufig genutzte Bereiche schneller, keine privaten Inhalte vorladen.
+  - Lokal getestet. Lädt im Leerlauf nur Programmdateien der drei meistgenutzten Bereiche, nie Daten; nicht bei Datensparmodus oder 2G/3G. `src/lib/frequent-pages.ts`, `tests/frequent-pages.test.ts`. Zeitgewinn nicht gemessen.
 - [ ] **ALO-193 – Offline-Verfügbarkeit**: Persönliche Entwürfe und unterstützte Kernfunktionen offline.
 - [ ] **ALO-194 – Universelle Wiederherstellung**: Unterbrochene Eingaben und Trainings nach Neustart fortsetzen.
 - [ ] **ALO-195 – Zentrale Geräteverwaltung**: Aktive Sitzungen erkennen und einzeln widerrufen.
 - [ ] **ALO-196 – Vollständiger Datenschutzexport**: Eigene unterstützte Daten gesammelt herunterladen.
 - [ ] **ALO-197 – Lovable-Sicherheitsabgleich**: Alle verfügbaren Befunde mit Status, Nachweis, Verantwortlichem.
+  - **Teilweise.** Eigener Abgleich mit 14 Befunden: `docs/security/LOVABLE-ABGLEICH-2026-12-28.md`. Die 14 Lovable-Einzelfunde liegen nicht im Repository; Export von Hendrik nötig.
 - [ ] **ALO-198 – Automatisierte Mobile-Abnahme**: Kernabläufe auf Smartphone, Tablet, Desktop testen.
 
 ## Integration

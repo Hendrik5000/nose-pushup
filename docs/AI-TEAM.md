@@ -6,6 +6,12 @@ Dieses Register ist Repository-Dokumentation und wird nicht in die App eingebund
 
 Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROADMAP.md`](AI-ROADMAP.md). Jede KI liest sie vor der Arbeitsplanung und hakt nur nachweislich abgeschlossene Arbeit ab. Teilstände, Blocker, unbekannte Ursachen, Remote-Migrationen, echte Geräteprüfungen, Push und Live-Publish müssen getrennt und ehrlich bleiben. Roadmap-Änderungen erhalten einen datierten Changelog-Eintrag; historische Beiträge anderer KIs werden nicht nachträglich als eigene Arbeit erfasst.
 
+## Arbeitsnachtrag – 2026-12-28 · ALO 2027, Paket Backend/Sicherheit (PR #915)
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Übernahme von PR #915 auf Hendriks Auftrag; erster Block ALO-019, 020, 159, 191, 192, 197 und Seitenspeicher | In Arbeit; Code `7dda468`. Neu: `src/lib/alo-effects.ts`, `src/lib/frequent-pages.ts`, `docs/security/LOVABLE-ABGLEICH-2026-12-28.md`, `docs/security/plank-xp-limit/`, `tests/alo-effects.test.ts`, `tests/alo-motion.test.ts`, `tests/frequent-pages.test.ts`, `tests/darts-xp-claim.test.ts`, `tests/plank-xp-limit.test.ts`, `tests/browser/effects.spec.ts`. Geändert: `src/lib/page-memory.ts`, `page-data.ts`, `cached-read.ts`, `alo-motion.ts`, `alo-preferences.ts`, `start-script.ts`, `src/styles.css`, `src/routes/__root.tsx`, `src/routes/_authenticated/route.tsx`, `src/components/settings/LocalDataPanel.tsx` und die Stellen mit weichem Scrollen. TypeScript, Build und Lint (0 Fehler, 30 bestehende Warnungen) bestanden. 122 von 124 Browser-Tests im Gesamtlauf bestanden, die beiden übrigen danach einzeln. Status je Punkt: `docs/roadmap/ALO-2027-CODEX.md`. Keine Migration, keine Veröffentlichung. |
+
 ## Arbeitsnachtrag – 2026-12-19 · Alo-Auftragskanal
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |

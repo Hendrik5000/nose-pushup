@@ -11,6 +11,12 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - Ein Häkchen bezieht sich nur auf den darunter benannten Umfang. Es darf nicht auf Migration, Live-Betrieb, echte Geräte oder Veröffentlichung übertragen werden.
 - Prüfe bei jedem neuen Coding-Auftrag diese Roadmap. Hake nur Arbeit ab, die in diesem Auftrag wirklich fertig wurde; aktualisiere Status, Beleg, Abhängigkeit und Changelog. Erfinde keine früheren Beiträge anderer KIs und übertrage nicht ungeprüft veraltete Pläne.
 
+## Nachtrag 2026-12-28 – ALO 2027, PR #915
+
+- [x] ALO-019, 020, 159, 192 und der Seitenspeicher beim Kontowechsel: im Repository umgesetzt und lokal getestet, nicht live.
+- [ ] ALO-191: Ziel (20 % schnellerer Kaltstart) nicht erreicht, Messwerte in `docs/roadmap/ALO-2027-CODEX.md`.
+- [ ] ALO-197: Lovable-Einzelfunde fehlen. Plank-XP ohne Obergrenze: Entwurf in `docs/security/plank-xp-limit/`, Freigabe offen.
+
 ## Produktvertrag und Sicherheitsgrenzen
 
 **Querschnitts-Akzeptanz für alle neuen Funktionen (2026-11-24):** Light- und Dark-Mode müssen jeweils lesbar und vollständig nutzbar sein; Layouts müssen sich an relevante Bildschirmgrößen anpassen. Mobile-Web und Desktop-Web sind unterschiedliche Nutzungskontexte und brauchen jeweils passende Darstellung und Prüfung, nicht bloß eine verkleinerte Desktopansicht. Statische oder automatisierte Prüfungen ersetzen keine noch offene echte Geräte- oder Screenreader-Abnahme.
