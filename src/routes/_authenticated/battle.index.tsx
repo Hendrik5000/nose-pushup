@@ -265,7 +265,7 @@ function BattleLobby() {
             "Suche Gegner… (abbrechen)"
           ) : (
             <>
-              <span className="classic-only">🎯 </span>
+              <span className="classic-only mr-2">🎯</span>
               <Crosshair className="sport-only mr-2 inline h-4 w-4" /> Gegner suchen
             </>
           )}
@@ -286,7 +286,7 @@ function BattleLobby() {
             "…"
           ) : (
             <>
-              <span className="classic-only">🤖 </span>
+              <span className="classic-only mr-2">🤖</span>
               <Bot className="sport-only mr-2 inline h-4 w-4" /> Gegen Bot antreten
             </>
           )}

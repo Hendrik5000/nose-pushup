@@ -599,9 +599,7 @@ export function TrainingDashboard({ user }: { user: User }) {
       <header className="mb-3 flex flex-wrap items-center justify-between gap-3 sm:mb-5">
         <div className="min-w-0">
           <p className="s3-kicker">Deine Übersicht</p>
-          <h1 className="text-xl font-bold tracking-tight hyphens-auto wrap-anywhere">
-            Trainingsübersicht & Gym
-          </h1>
+          <h1 className="text-xl font-bold tracking-tight">Trainingsübersicht & Gym</h1>
         </div>
         <AloHomeLink />
       </header>
