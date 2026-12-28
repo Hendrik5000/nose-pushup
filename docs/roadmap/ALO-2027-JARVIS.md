@@ -1,0 +1,100 @@
+# ALO 2027 – Arbeitsauftrag Jarvis
+
+Produktlogik, Mira, Integration und Gesamtabnahme. 67 eindeutig zugewiesene Punkte. Status zunächst offen/Abgleich; Änderungen nur in diesem Arbeitsbranch. Herausgeber: Jarvis im Auftrag von Hendrik, keine Behauptung, dass Jarvis die Arbeit bereits übernommen hat.
+
+## Start
+ALO-018, ALO-021, ALO-023; Stockfish #912 abschließen; ALO-199 Qualität/PR-Status. Shared contracts vor UI-Arbeit abstimmen.
+
+# Arbeitsauftrag und Zuständigkeiten
+
+Ziel: Alo als persönliches digitales Zuhause, bestehendes Design bewahren. Hendriks Masterplan vom 28.12.2026, 200 eigenständige Aufträge. Drei große **Entwurfs-PRs**, jeweils ein dedizierter Branch und eine zuständige KI; keine Überschreibung fremder Arbeit. Bestehende PRs #908–#912 werden zuerst normal integriert; Sicherheitsmigrationen getrennt vorbereiten und produktiv nur nach eigener Freigabe. Die drei Pakete sind keine Freigabe zur Produktion.
+
+| Verantwortlich | Aufträge | Schwerpunkt |
+|---|---:|---|
+| J – Jarvis | 67 | Architektur, Integration, Produktlogik, Merge-Prüfung |
+| C – Claude | 69 | Design, Motion, UX, Oberflächen, Spiele |
+| X – Codex | 64 | Backend, Sicherheit, Datenintegrität, technische Qualität |
+
+Status: Offen / In Arbeit / Blockiert / Implementiert / Getestet / PR offen / Gemergt / Live geprüft. Kein Häkchen ohne Nachweis. Die Statusaufnahme vorhandener Funktionen läuft, daher bedeuten die offenen Zeilen nicht, dass die Funktion zwangsläufig neu ist.
+
+**Reihenfolge:** 001–020,191–192,197; 021–040,193–194; 041–060,195–196; 061–080; 081–100; 121–140; 101–120; 141–160; 161–180; 181–190,198–200.
+
+**Motion:** Tap 80–140 ms; Icon 150–220; Dock 180–260; Menü 180–240; Seite 240–320; App 280–380; Fortschritt 450–750; Ringe 600–900; Level 800–1400; Jahresrückblick pausier-/überspringbar. Gemeinsame Tokens, transform/opacity bevorzugen, 60 FPS auf geeigneten Referenzgeräten als Ziel, keine unsichtbaren Dauereffekte, reduzierte Bewegung respektieren, nichts blockiert Eingabe. #908 zuerst integrieren und bewerten.
+
+**Abnahme:** 320/390 px, Tablet/Desktop, beide Farbschemata, Bildschirmtastatur, reduzierte Bewegung, Tastatur/Screenreader, leere und gefüllte Konten, Netzprobleme, Kontowechsel/Sitzungsablauf, Zugriff zweites Testkonto, wiederholte/konkurrierende Aktionen, Erhalt vorhandener Daten; vollständige Web-, Android-, Browser-CI. Keine neuen kostenpflichtigen Dienste oder automatischen kostenpflichtigen KI-Aufrufe; keine Produktionsmigration oder Veröffentlichung ohne erforderliche Freigabe. Bestehende Leistungen erhalten. #902 bleibt als dokumentierte Admin-Ausnahme unverändert; offene verifizierte Sicherheitsbefunde weiter prüfen. #897 Migration separat verifizieren.
+
+**Laufende PRs:** #908 Health/Motion (001,008–010,121–122,124); #909 Neonhain (184); #910 Darts (185); #911 GTA Hub; #912 Stockfish (186). Nur Teilnachweise, keine automatische Abnahme. #912 Node-Regression reproduziert, Testkorrektur lokal 5/5 bestanden, neuer Commit in CI. Erst nach tatsächlichen Tests Status aktualisieren.
+
+## Eigene Aufgaben
+- [ ] **ALO-018 – Bewegungsintensität**: Aus, Dezent und Dynamisch in Einstellungen.
+- [ ] **ALO-021 – Persönliche Tagesübersicht**: Termine, Aufgaben und Trainingsziele gemeinsam.
+- [ ] **ALO-023 – Intelligente App-Vorschläge**: Eigene lokale Nutzung.
+- [ ] **ALO-025 – Frei konfigurierbare Widget-Seiten**: Mehrere persönliche Seiten speichern.
+- [ ] **ALO-030 – Flexible Dock-Profile**: Eigene Dock-Zusammenstellungen wechseln.
+- [ ] **ALO-034 – Fokusmodus erweitern**: Timer, erlaubte Apps, Ablenkungsfilter konfigurierbar.
+- [ ] **ALO-037 – Persönliche Suchfavoriten**: Häufige Suchtreffer anheften.
+- [ ] **ALO-039 – Gerätespezifische Layouts**: Smartphone und Tablet passende Anordnungen.
+- [ ] **ALO-041 – Persönliches Mira-Profil**: Ansprache, Sprache, Antwortstil bestimmbar.
+- [ ] **ALO-043 – Erinnerungsvorschläge**: Vor dauerhaftem Speichern persönlicher Infos fragen.
+- [ ] **ALO-048 – Gesprächszusammenfassungen**: Lange Chats auf Wunsch zusammenfassen.
+- [ ] **ALO-049 – Sprachunterhaltung**: Vollständiger Sprachdialog auf unterstützten Geräten.
+- [ ] **ALO-052 – Antwortvarianten**: Alternativen erzeugen und vergleichen.
+- [ ] **ALO-054 – Intelligente Folgefragen**: Höchstens drei passende optionale Folgeaktionen.
+- [ ] **ALO-056 – Dokumentenarbeitsbereich**: Freigegebene Dokumente bearbeiten und zusammenfassen.
+- [ ] **ALO-057 – Bildverständnis**: Unterstützte Anbieter analysieren ausdrücklich gewählte Bilder.
+- [ ] **ALO-059 – Offline-Grundfunktionen**: Lokale Suche, Notizen, einfache Befehle ohne Anbieter.
+- [ ] **ALO-061 – Natürlichsprachliche Navigation**: Öffne mein Training führt direkt dorthin.
+- [ ] **ALO-062 – Aufgaben per Gespräch**: Nach Bestätigung echte Aufgabe.
+- [ ] **ALO-063 – Termine per Gespräch**: Datum, Uhrzeit und Titel vor Speicherung sichtbar.
+- [ ] **ALO-064 – Erinnerungen per Sprache**: Erstellen und ändern.
+- [ ] **ALO-065 – Persönliche Tagesplanung**: Bearbeitbarer Plan aus freigegebenen Infos.
+- [ ] **ALO-066 – Wochenplanung**: Aufgaben, Training und freie Zeit gemeinsam.
+- [ ] **ALO-067 – Trainingsplanung**: Speicherbare Vorschläge mit Übungen und Pausen.
+- [ ] **ALO-068 – Nachrichtenvorschläge**: Entwürfe in Nexus übernehmen.
+- [ ] **ALO-075 – Persönlicher Morgenbericht**: Optional wichtige Infos bündeln.
+- [ ] **ALO-076 – Persönlicher Abendbericht**: Erledigtes und offene Aufgaben zusammenfassen.
+- [ ] **ALO-082 – Emoji-Reaktionen**: Hinzufügen, wechseln, entfernen.
+- [ ] **ALO-086 – Sprachnachrichten**: Aufnahme, Vorschau, Abbruch, Versand.
+- [ ] **ALO-090 – Nachrichtenfavoriten**: Persönlich gespeichert.
+- [ ] **ALO-091 – Angeheftete Nachrichten**: Berechtigte Mitglieder können anheften.
+- [ ] **ALO-097 – Gruppenumfragen**: Abstimmen und Ergebnisse nachvollziehen.
+- [ ] **ALO-098 – Gemeinsame Chat-Aufgaben**: Nachrichten in zugewiesene Aufgaben umwandeln.
+- [ ] **ALO-104 – Persönliche Statusmeldungen**: Mit Ablaufzeit veröffentlichen.
+- [ ] **ALO-105 – Freundesgruppen**: Kontakte privaten Gruppen zuordnen.
+- [ ] **ALO-106 – Gemeinsame Tagesziele**: Freunde nehmen gemeinsames Ziel ausdrücklich an.
+- [ ] **ALO-108 – Gemeinsame Trainingsplanung**: Zwei Nutzer stimmen Termine ab.
+- [ ] **ALO-112 – Gemeinsame Sammlungen**: Freigegebene Links, Apps, Notizen bündeln.
+- [ ] **ALO-114 – Club-Challenges**: Gemeinsame Ziele verfolgen.
+- [ ] **ALO-115 – Club-Kalender**: Berechtigte Mitglieder verwalten Ereignisse.
+- [ ] **ALO-116 – Gemeinsame Spieleabende**: Einladungen führen zur richtigen Spielrunde.
+- [ ] **ALO-117 – Freunde direkt herausfordern**: Annehmen, ablehnen, zurückziehen.
+- [ ] **ALO-124 – Schlafübersicht**: Fehlende Messwerte als fehlend kennzeichnen.
+- [ ] **ALO-125 – Erholungsübersicht**: Messwerte und Berechnungsgrundlagen sichtbar.
+- [ ] **ALO-126 – Persönliche Belastungstrends**: Trainingswochen vergleichen.
+- [ ] **ALO-128 – Eigene Übungen**: Name, Einheit und Zielmuskelgruppe definieren.
+- [ ] **ALO-130 – Adaptive Trainingsvorschläge**: Dokumentierte Leistung und Nutzerziele berücksichtigen.
+- [ ] **ALO-133 – Supersätze**: Mehrere Übungen zu Serie verbinden.
+- [ ] **ALO-145 – Wöchentliche Herausforderungen**: Klarer Zeitraum, nachvollziehbarer Fortschritt.
+- [ ] **ALO-146 – Mehrstufige Challenges**: Teilziele einzeln speichern und werten.
+- [ ] **ALO-148 – Saisonpass ohne Kaufzwang**: Nur bestätigte Saisonereignisse.
+- [ ] **ALO-155 – Revanche-Funktion**: Eigenständige neue Runde.
+- [ ] **ALO-156 – Turniermodus**: Privater Turnierbaum.
+- [ ] **ALO-161 – Personalisierter Marketplace**: Lokal gewählte Interessen berücksichtigen.
+- [ ] **ALO-164 – Persönliche Wunschliste**: Kontogebundene Vormerkungen.
+- [ ] **ALO-166 – Versionshistorie**: Änderungen vor Update erkennbar.
+- [ ] **ALO-170 – Mira-App-Generator erweitern**: Beschreibung ergibt validierte bedienbare App-Vorschau.
+- [ ] **ALO-171 – Persönliche App-Vorlagen**: Checklisten, Tracker und Rechner als Vorlage speichern.
+- [ ] **ALO-173 – Persönliche Finanzübersicht**: Einnahmen/Ausgaben lokal kategorisieren und exportieren.
+- [ ] **ALO-175 – Persönlicher Kalender**: Termine, Aufgaben und Training gemeinsam.
+- [ ] **ALO-176 – Gewohnheitstracker**: Flexible Wochentage.
+- [ ] **ALO-177 – Wissenssammlung**: Notizen, Links, eigene Dokumente thematisch verbinden.
+- [ ] **ALO-178 – Lernkarten-App**: Lernfortschritt und Wiederholungsintervalle speichern.
+- [ ] **ALO-186 – Schachtraining**: Lokale Analyse, Stellungseditor, Trainingsaufgaben nachvollziehbar.
+- [ ] **ALO-187 – Gemeinsame Minispiele**: Private synchronisierte Runden.
+- [ ] **ALO-199 – Zentrale Produktqualitätsübersicht**: Geprüfte Builds, Fehler, Aufgaben und Freigaben.
+- [ ] **ALO-200 – Alo-Gesamtabnahme**: Integrations-, Datenschutz- und Gerätetests aller freigegebenen Funktionen.
+
+## Integration
+- Prüfbare kleine Commits, alles in diesem großen Draft-PR bündeln. Vor Änderungen an gemeinsamem Code den anderen Branch abgleichen und kommunizieren; keine Force-Pushes.
+- Sicherheitskritische, produktive Datenbankänderungen bleiben getrennt prüfbar, ausdrücklich nicht aktiviert.
+- Pro ID Nachweis, Tests, verbleibende Risiken im Arbeitsregister. Erst nach vollständiger CI und Prüfung freigeben. Keine Veröffentlichung ohne erforderliche Freigabe.
