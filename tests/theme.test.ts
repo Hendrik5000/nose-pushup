@@ -308,6 +308,19 @@ test("custom accent colors persist, override the selected preset, and can be res
   );
 });
 
+test("text on any own accent colour stays readable", () => {
+  const { document } = mockGlobals({ stored: "glacier" });
+  const steps = ["00", "33", "66", "80", "99", "cc", "ff"];
+  for (const red of steps)
+    for (const green of steps)
+      for (const blue of steps) {
+        const accent = `#${red}${green}${blue}`;
+        applyCustomAccent(accent);
+        const text = document.documentElement.style.values["--primary-foreground"];
+        assert.ok(contrast(accent, text) >= 4.5, `${text} auf ${accent}`);
+      }
+});
+
 test("appearance mode and custom accents still apply when local storage is blocked", () => {
   const { document, metas } = mockGlobals({ blockedWrite: true });
   applyThemeMode("light");

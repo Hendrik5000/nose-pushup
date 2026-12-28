@@ -18,8 +18,9 @@
     color-mix(in oklab, var(--foreground) 6%, var(--background)),
     color-mix(in oklab, var(--foreground) 24%, var(--background))
   );
+  /* Also a text colour, so never lighter than 4.5:1 on white allows. */
   --mi-accent: light-dark(
-    color-mix(in oklab, var(--primary) 52%, #00344f),
+    oklch(from color-mix(in oklab, var(--primary) 52%, #00344f) min(l, 0.5) c h),
     color-mix(in oklab, var(--primary) 88%, #fff)
   );
   --mi-own: light-dark(

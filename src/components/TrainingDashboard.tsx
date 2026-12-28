@@ -597,7 +597,7 @@ export function TrainingDashboard({ user }: { user: User }) {
   return (
     <main className="alo-tablet-home-page alo-training-page relative mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col px-3 pt-4 pb-24 sm:px-5 sm:pt-6">
       <header className="mb-3 flex flex-wrap items-center justify-between gap-3 sm:mb-5">
-        <div>
+        <div className="min-w-0">
           <p className="s3-kicker">Deine Übersicht</p>
           <h1 className="text-xl font-bold tracking-tight">Trainingsübersicht & Gym</h1>
         </div>

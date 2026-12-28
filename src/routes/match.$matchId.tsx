@@ -206,7 +206,6 @@ function MatchDetailPage() {
   return (
     <StandaloneAppShell>
       <main
-        id="alo-hauptinhalt"
         data-alo-menu-surface="true"
         aria-labelledby="match-detail-heading"
         data-studio-match=""

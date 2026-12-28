@@ -139,7 +139,7 @@ function MarketplaceGuestView({ sessionChecked }: { sessionChecked: boolean }) {
 function MarketplaceFooterInfo({ description }: { description: string }) {
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--menu-accent)]">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--menu-accent-text)]">
         ALO · KURATIERT
       </p>
       <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Marketplace</h1>

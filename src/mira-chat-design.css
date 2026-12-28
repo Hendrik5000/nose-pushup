@@ -28,7 +28,7 @@ html[data-design-style] .sport-ai-chat-mode .mira-chat-welcome-mark {
     ),
     color-mix(in srgb, var(--card) 84%, var(--background));
   box-shadow: 0 0.6rem 2rem color-mix(in srgb, var(--primary) 10%, transparent);
-  color: var(--primary);
+  color: var(--accent-text);
 }
 
 html[data-design-style] .sport-ai-chat-mode .mira-chat-welcome-mark svg {
@@ -37,7 +37,7 @@ html[data-design-style] .sport-ai-chat-mode .mira-chat-welcome-mark svg {
 }
 
 .mira-chat-welcome-label {
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -103,7 +103,7 @@ html[data-design-style] .sport-ai-chat-mode .mira-chat-suggestion:focus-visible 
 html[data-design-style] .sport-ai-chat-mode .mira-chat-suggestion > svg:first-child {
   width: 1.2rem;
   height: 1.2rem;
-  color: var(--primary);
+  color: var(--accent-text);
 }
 
 html[data-design-style] .sport-ai-chat-mode .mira-chat-suggestion > span {

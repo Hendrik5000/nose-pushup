@@ -514,7 +514,7 @@ html:not([data-design-style="performance"]) .health-classic-dashboard {
 
 .health-classic-kicker {
   margin: 0;
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 0.68rem;
   font-weight: 750;
   letter-spacing: 0.15em;
@@ -570,7 +570,7 @@ html:not([data-design-style="performance"]) .health-classic-dashboard .health-cl
   width: 1rem;
   height: 1rem;
   flex: 0 0 auto;
-  color: var(--primary);
+  color: var(--accent-text);
 }
 
 .health-classic-hero {
@@ -713,8 +713,12 @@ html:not([data-design-style="performance"]) .health-classic-dashboard .health-cl
 }
 
 .health-classic-today-measurements small {
+  display: block;
+  margin-top: 0.28rem;
   color: var(--muted-foreground);
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
+  font-weight: 400;
+  letter-spacing: normal;
 }
 
 .health-classic-activity {

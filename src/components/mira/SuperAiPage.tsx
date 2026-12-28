@@ -258,7 +258,7 @@ function getMiraContextPreference() {
 
 function MiraGreeting({ name }: { name?: string | null }) {
   return (
-    <h3 className="studio-greeting">
+    <h3 aria-level={2} className="studio-greeting">
       <span>Hallo{name ? ` ${name}` : ""}.</span> Wobei kann ich helfen?
     </h3>
   );

@@ -48,6 +48,14 @@ Bei einer größeren Prüfung wähle eine konkrete Oberfläche, z. B. Nexus-Chat
 
 Statische Kandidaten sind nicht automatisch Fehler. Wiederhole die Quellenprüfung und verwerfe unsichere Behauptungen. Bei breiter UI-Arbeit höchstens drei priorisierte Befunde je Runde. Für eine reine Prüfung nur dokumentieren; bei ausdrücklich beauftragter Umsetzung das passende kleine Paket umsetzen. Behauptungen über Nutzererlebnis, Kontrast, visuelle Dichte oder tatsächliche Funktion anhand sichtbarer oder gemeldeter Evidenz prüfen, nicht aus Quelltext allein erraten.
 
+### Lesbarkeit und Tastatur
+
+- **Akzentfarbe als Text oder Symbol:** `var(--accent-text)`, `var(--menu-accent-text)` oder `var(--danger-text)`, nie `--primary`, `--studio-accent` oder `--destructive` direkt. Die Flächenfarbe ist für Schrift oft zu hell. Wer in einem Bereich die Akzentfarbe überschreibt, setzt dort auch `--accent-text`.
+- **Jede Seite** hat genau einen sichtbaren `main` und eine `h1`. Der Sprunglink findet den Inhalt darüber von selbst; keine eigene `id="alo-hauptinhalt"` vergeben.
+- **`aria-label`** beginnt mit dem sichtbaren Text. Zusätzliches gehört in `aria-describedby`.
+- **Kopfzeilen und Knopfreihen** dürfen umbrechen (`flex-wrap`), sonst schiebt große Schrift die Seite seitlich auf.
+- **Prüfen:** `npm run test:browser -- accessibility.spec.ts`. Eine neue Seite kommt dort in die Liste `pages`.
+
 ## 4. Gemeinsame Definition of Done
 
 Ein UI-PR enthält eine kurze Angabe **Bereich · verwendeter Skill/Designquelle · maßgeblicher vorhandener Komponentenowner · Änderung · Tests · verbleibende Grenzen**. Dokumentiere vor/nach wenn visuell sinnvoll, prüfe mobile 320/390 px und Desktop, beide relevanten Themes, Tastatur/Fokus, lange Texte und leere/fehlerhafte Zustände. Automatisierte Tests, reale Browser-Ansicht und echte Geräteabnahme bleiben getrennt. Nur erforderliche grüne Prüfungen und normaler Merge; Live-Publish separat nach Freigabe und tatsächlicher Verifikation.

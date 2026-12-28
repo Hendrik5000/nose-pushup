@@ -27,7 +27,7 @@ html:root body main.alo-run-page .alo-run-header h1 {
   color: var(--muted-foreground);
 }
 .alo-run-status[data-active] {
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .alo-run-distance {
   padding-block: 8px;

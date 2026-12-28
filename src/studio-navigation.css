@@ -86,7 +86,7 @@ html .alo-page-sidebar-nav .alo-page-sidebar-mark,
 html .alo-page-sidebar-trigger[data-sidebar],
 html .alo-home-menu-trigger {
   background: var(--nav-tint) !important;
-  color: var(--nav-blue) !important;
+  color: var(--accent-text) !important;
   border-color: var(--nav-line) !important;
   box-shadow: none;
 }
@@ -140,7 +140,7 @@ html .alo-page-sidebar-nav .alo-page-sidebar-link {
 
 html .alo-page-sidebar-nav .alo-page-sidebar-link svg,
 html .app-homebar .homebar-link.is-active .homebar-icon {
-  color: var(--nav-blue);
+  color: var(--accent-text);
 }
 
 html[data-navigation-layout] .app-homebar .homebar-items .homebar-link.is-active,

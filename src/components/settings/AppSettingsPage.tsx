@@ -153,7 +153,7 @@ function AppSettingsHeader({
     <header data-app-preferences="" className="flex items-start gap-2 sm:gap-3">
       <AppSettingsBackLink returnTo={returnTo} variant={variant} />
       <div className="min-w-0 flex-1 rounded-2xl border border-border/70 bg-card/70 p-4 sm:p-5">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--menu-accent)]">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--menu-accent-text)]">
           Alo · App-Einstellungen
         </p>
         <h1
@@ -197,7 +197,7 @@ function SettingsBlock({
     >
       <div className="flex items-start gap-3">
         {icon && (
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--menu-accent-soft)] text-[var(--menu-accent)]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--menu-accent-soft)] text-[var(--menu-accent-text)]">
             {icon}
           </span>
         )}

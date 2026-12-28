@@ -65,6 +65,12 @@ Das Register hält fest, was die Assistenten selbst melden. Ein Eintrag allein i
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Mira mobil: Plus-Menü und Eingabepille | lokal geprüft: 46 gezielte Tests, Typecheck, ESLint und Diff-Prüfung. Dateien: src/alo-mobile-shell.css, src/components/mira/MiraAttachments.tsx, src/components/mira/SuperAiPage.tsx, tests/mira-unified-composer.test.ts, tests/mira-pr52-layout.test.ts, tests/mira-voice.test.ts, Roadmap und Register. Browser-Nachherprüfung und Live-Publish offen. |
 
+## Arbeitsnachtrag – 2026-12-28 · Barrierefreiheit
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Lesbarkeit, Tastatur, große Schrift und dauerhafte Browser-Prüfungen | Lokal geprüft; CI, echter Screenreader, echtes Handy und Live offen. Aufgesetzt auf #884. Neu: `src/lib/skip-to-content.ts`, `tests/browser/accessibility.spec.ts`, Entwicklungspaket `axe-core` (nur Tests, beide Lockfiles). Farben: `src/studio.css` (`--accent-text`, `--menu-accent-text`, `--danger-text`), `src/lib/theme.ts` und die Stylesheets, die Akzentfarbe als Text benutzten. Struktur: `src/routes/__root.tsx`, `HomeAppMenuLayout.tsx`, `chat.tsx`, `coach.tsx`, `football.tsx`, `sports.tsx`, `match.$matchId.tsx`, `AloBrowser.tsx`, `MiraDevicesPage.tsx`, `CaliSkillTree.tsx`, `GlobalSearch.tsx`. Das Ziel des Sprunglinks (Alo 1.239) liegt seither am gemeinsamen Rahmen in `__root.tsx`, nicht mehr an einzelnen Seiten. Keine Datenbank, kein Merge. |
+
 ## Arbeitsnachtrag – 2026-12-19 · Eine App-Bibliothek
 
 | Assistent | Modell / Provider | Aufgabe | Status |

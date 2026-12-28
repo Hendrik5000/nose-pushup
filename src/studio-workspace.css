@@ -21,7 +21,7 @@ html body .alo-dialog.alo-workspace {
   height: 50px;
   background: var(--studio-panel);
   border-radius: 16px;
-  color: var(--studio-accent);
+  color: var(--accent-text);
 }
 .ws-header :is(h2, p) {
   grid-column: 2;
@@ -57,7 +57,7 @@ html body .alo-dialog.alo-workspace {
   border: 1px solid var(--studio-line);
   border-radius: 18px;
   margin-bottom: 16px;
-  color: var(--studio-accent);
+  color: var(--accent-text);
   font-weight: 650;
 }
 .ws-preview span,
@@ -124,7 +124,7 @@ html body :is(.ws-directory nav, .alo-workspace .alo-command-list) button[data-t
 .ws-type {
   padding: 9px 13px;
   background: var(--studio-panel);
-  color: var(--studio-accent);
+  color: var(--accent-text);
   border: 1px solid var(--studio-line);
   font-size: 13px;
 }
@@ -196,7 +196,7 @@ html body .ws-day .alo-priority-cards article:first-child,
   margin-inline-end: 6px;
 }
 .alo-workspace[data-view="privacy"] h3:focus {
-  color: var(--studio-accent);
+  color: var(--accent-text);
   outline: none;
 }
 .alo-workspace[data-view="shortcuts"] form > .alo-btn-primary,

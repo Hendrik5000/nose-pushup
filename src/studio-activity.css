@@ -37,7 +37,7 @@ html
     line-height: 1.06;
   }
   & :is(.sport-eyebrow, .s3-kicker, .health-classic-kicker) {
-    color: var(--studio-accent);
+    color: var(--accent-text);
     font:
       750 0.69rem/1.5 system-ui,
       sans-serif;
@@ -151,7 +151,7 @@ html body main.alo-training-page {
     font-weight: 800;
     letter-spacing: -0.055em;
     line-height: 1.1;
-    color: var(--studio-accent);
+    color: var(--accent-text);
   }
 }
 .s3-analysis summary::after {

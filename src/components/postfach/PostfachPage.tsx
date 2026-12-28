@@ -511,7 +511,7 @@ export function PostfachPage() {
           <Link
             to="/settings/$category"
             params={{ category: "notifications" }}
-            className="mt-2 inline-block text-xs text-muted-foreground underline hover:text-foreground"
+            className="mt-2 inline-block max-w-full text-xs text-muted-foreground underline wrap-anywhere hover:text-foreground"
           >
             Benachrichtigungseinstellungen öffnen
           </Link>

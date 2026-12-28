@@ -350,7 +350,7 @@ html[data-design-style] .sport-eyebrow {
   border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
   border-radius: 999px;
   background: color-mix(in srgb, var(--primary) 8%, var(--card));
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 0.68rem;
   font-weight: 750;
   letter-spacing: 0.12em;
@@ -412,7 +412,7 @@ html[data-design-style] .sport-section-number {
   border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border));
   border-radius: 0.55rem;
   background: color-mix(in srgb, var(--primary) 9%, var(--card));
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 0.65rem;
   font-weight: 800;
 }
@@ -682,7 +682,7 @@ html[data-design-style] .alo-games-page > aside[aria-label="Alo-Spiele"] nav a >
 }
 
 html[data-design-style] .alo-games-page > aside[aria-label="Alo-Spiele"] > div > p:first-child {
-  color: var(--primary);
+  color: var(--accent-text);
 }
 
 html[data-design-style] .alo-games-page > aside[aria-label="Alo-Spiele"] > div > p:last-child,

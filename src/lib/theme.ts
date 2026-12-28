@@ -227,13 +227,17 @@ function effectiveMode(mode: ThemeMode, fallback: ThemeMode): "light" | "dark" {
   return fallback === "light" ? "light" : "dark";
 }
 
+/** Text on the accent colour: the first of these that reaches 4.5:1. One of them always does. */
 function accentForeground(hex: string): string {
-  const channels = hex
-    .slice(1)
-    .match(/.{2}/g)
-    ?.map((part) => parseInt(part, 16)) ?? [0, 0, 0];
-  const brightness = (channels[0] * 299 + channels[1] * 587 + channels[2] * 114) / 1000;
-  return brightness > 150 ? "#102033" : "#ffffff";
+  const channels = hex.slice(1).match(/.{2}/g) ?? ["00", "00", "00"];
+  const [red, green, blue] = channels.map((part) => {
+    const value = parseInt(part, 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  if (1.05 / (luminance + 0.05) >= 4.5) return "#ffffff";
+  // 0.0143 is the luminance of the dark blue below.
+  return (luminance + 0.05) / (0.0143 + 0.05) >= 4.5 ? "#102033" : "#000000";
 }
 
 function applyAccentStyles(color: string, adaptiveGlass = false) {

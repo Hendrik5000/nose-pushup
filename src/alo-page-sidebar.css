@@ -207,7 +207,7 @@
 .alo-page-sidebar .alo-page-sidebar-link svg {
   width: 1.15rem;
   height: 1.15rem;
-  color: color-mix(in srgb, var(--menu-accent, var(--primary)) 75%, var(--foreground));
+  color: var(--menu-accent-text);
 }
 
 .alo-page-sidebar .alo-page-sidebar-quick-action {

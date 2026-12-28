@@ -86,7 +86,7 @@ html[data-design-style] .alo-workspace[data-view="search"] {
 }
 .alo-text-action {
   display: inline-block;
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 12px;
   font-weight: 600;
   padding-block: 8px;
@@ -124,7 +124,7 @@ html[data-design-style] .alo-workspace[data-view="search"] {
   text-align: left;
 }
 .alo-source-trigger[data-active="true"] {
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .alo-room-sheet {
   height: min(88dvh, 850px);

@@ -42,7 +42,10 @@ test("secondary actions move into the chat info but voice and video remain in th
 test("surfaces and composer follow the chosen palette and quick send remains reachable", () => {
   assert.match(layout, /background: var\(--alo-shell-surface\) !important/);
   assert.match(chatStyles, /--nx-paper: var\(--background\)/);
-  assert.match(chatStyles, /--nx-accent: light-dark\(\s*color-mix\(in oklab, var\(--primary\)/);
+  assert.match(
+    chatStyles,
+    /--nx-accent: light-dark\(\s*oklch\(from color-mix\(in oklab, var\(--primary\) [^)]*\) min\(l, 0\.5\)/,
+  );
   assert.match(chatStyles, /\.nx-send \{[^}]*background: var\(--nx-accent\)/);
   assert.match(composer, />Schnell senden</);
   assert.match(shell, /onVoice=\{toggleVoice\}/);

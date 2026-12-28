@@ -122,6 +122,8 @@ function CalisthenicsPage() {
   );
   const plateaus = trends.filter((t) => t.plateau);
   const dailyFocus = getDailyFocus(bests, checkin);
+  const masteredCount = (path: (typeof CALI_PATHS)[number]) =>
+    path.skills.filter((skill) => getSkillStatus(bests, skill) === "mastered").length;
 
   return (
     <>
@@ -219,7 +221,7 @@ function CalisthenicsPage() {
                     <button
                       key={path.id}
                       aria-pressed={activeTab === i}
-                      aria-label={path.name}
+                      aria-label={`${path.name}, ${masteredCount(path)} von ${path.skills.length} gemeistert`}
                       data-path={path.id}
                       title={path.name}
                       onClick={() => setActiveTab(i)}
@@ -227,11 +229,7 @@ function CalisthenicsPage() {
                     >
                       {path.name}
                       <small>
-                        {
-                          path.skills.filter((skill) => getSkillStatus(bests, skill) === "mastered")
-                            .length
-                        }{" "}
-                        / {path.skills.length}
+                        {masteredCount(path)} / {path.skills.length}
                       </small>
                     </button>
                   ))}
@@ -330,7 +328,7 @@ function CalisthenicsPage() {
                       <Link
                         to="/workout/$exerciseId"
                         params={{ exerciseId: dailyFocus.skill.id }}
-                        className="mt-2 inline-block rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition active:scale-[0.98]"
+                        className="mt-2 inline-flex items-center rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition active:scale-[0.98]"
                       >
                         {dailyFocus.skill.icon} {dailyFocus.skill.name} trainieren →
                       </Link>
@@ -368,7 +366,7 @@ function CalisthenicsPage() {
                     <button
                       key={path.id}
                       aria-pressed={activeTab === i}
-                      aria-label={path.name}
+                      aria-label={`${path.name}, ${masteredCount(path)} von ${path.skills.length} gemeistert`}
                       data-path={path.id}
                       title={path.name}
                       onClick={() => setActiveTab(i)}
@@ -381,11 +379,7 @@ function CalisthenicsPage() {
                       <span>{path.icon}</span>
                       <span className="fit-path-name">{path.name}</span>
                       <small>
-                        {
-                          path.skills.filter((skill) => getSkillStatus(bests, skill) === "mastered")
-                            .length
-                        }{" "}
-                        / {path.skills.length}
+                        {masteredCount(path)} / {path.skills.length}
                       </small>
                     </button>
                   ))}

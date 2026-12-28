@@ -1597,7 +1597,7 @@ export default function AloBrowser() {
       </header>
 
       <div className="alo-browser-body">
-        <section
+        <main
           className="alo-browser-content"
           aria-label="Browser-Inhalt"
           aria-busy={activeTab.loading}
@@ -1781,7 +1781,7 @@ export default function AloBrowser() {
               onSummarize={() => askMira("Fasse diese Seite in 5 kurzen Stichpunkten zusammen.")}
             />
           ) : null}
-        </section>
+        </main>
 
         {panel === "tabs" ? (
           <BrowserTabOverview

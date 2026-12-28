@@ -530,12 +530,15 @@ html:root[data-theme="glass"] .studio-hub main[data-section] button.bg-fuchsia-6
 }
 .alo-health-page [id="health-activity"] {
   --studio-accent: light-dark(#11674b, #83dfb9);
+  --accent-text: var(--studio-accent);
 }
 .alo-health-page [id="health-sleep"] {
   --studio-accent: light-dark(#6752a2, #bbaaff);
+  --accent-text: var(--studio-accent);
 }
 .alo-health-page [id="health-fitness"] {
   --studio-accent: light-dark(#9a4f15, #ffbd89);
+  --accent-text: var(--studio-accent);
 }
 .alo-health-page :is([id="health-activity"], [id="health-sleep"], [id="health-fitness"]) h2 {
   border-inline-start: 3px solid var(--studio-accent);
