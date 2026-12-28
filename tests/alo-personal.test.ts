@@ -79,3 +79,22 @@ test("visual editor validates through the published schema and cannot create hos
     assert.ok(!validApp({ ...item, blocks }));
   assert.ok(!validApp({ ...item, color: "url(x)" }));
 });
+
+import { interestText, sharedInterests } from "../src/lib/shared-interests";
+test("only explicit interests of the current peer in this direct chat are shown", () => {
+  const record = {
+    user_id: "b",
+    conversation_id: "ab",
+    room_id: null,
+    content: interestText(["Yoga", "Wandern", "unknown"]),
+  };
+  assert.deepEqual(sharedInterests([record], "ab", "b"), ["Yoga", "Wandern"]);
+  for (const message of [
+    { ...record, user_id: "a" },
+    { ...record, conversation_id: "bc" },
+    { ...record, room_id: "team" },
+    { ...record, content: "Laufen" },
+    { ...record, content: record.content + ", secret" },
+  ])
+    assert.deepEqual(sharedInterests([message], "ab", "b"), []);
+});

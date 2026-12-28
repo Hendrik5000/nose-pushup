@@ -1,3 +1,5 @@
+import { sharedInterests } from "@/lib/shared-interests";
+import { SharedInterests } from "./SharedInterests";
 import { background, backgrounds } from "@/lib/conversation-layout";
 import { scopedStorageKey } from "@/integrations/supabase/backendScope";
 import { chatRowSummary } from "@/lib/alo-ui";
@@ -2198,6 +2200,20 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               ))}
             </select>
           </label>
+          {active.kind === "dm" && dmPeer && conversationReady && infoOpen && (
+            <SharedInterests
+              key={scrollScope}
+              name={dmPeer.name}
+              values={sharedInterests(messages, active.id, dmPeer.id)}
+              blocked={!!draft || draftBusy || !!editing || listening || uploading}
+              insert={(text) => {
+                if (!draftRef.current && text) {
+                  changeDraft(text);
+                  setInfoOpen(false);
+                }
+              }}
+            />
+          )}
           {wall.key === wallpaperKey && wall.failed && (
             <p role="status">Hintergrund konnte nicht gelesen oder gespeichert werden.</p>
           )}
