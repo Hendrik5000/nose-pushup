@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import "@/components/chat/nexus-chat.css";
 import { NexusFavoritesPanel } from "@/components/chat/NexusMessageFavorites";
+import { NexusFriendGoals } from "@/components/chat/NexusFriendGoals";
 import { NexusChatInfo } from "@/components/chat/NexusChatInfo";
 import { NexusComposer } from "@/components/chat/NexusComposer";
 import { NexusInboxRow } from "@/components/chat/NexusInboxRow";
@@ -2299,6 +2300,35 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               }}
             />
           )}
+          {infoOpen &&
+            conversationReady &&
+            mode === "supabase" &&
+            active.kind === "dm" &&
+            dmPeer && (
+              <NexusFriendGoals
+                key={userId + ":" + active.id}
+                owner={userId}
+                peer={dmPeer.id}
+                conversationId={active.id}
+                messages={messages}
+                pending={outbox
+                  .filter(
+                    (entry) =>
+                      entry.owner === userId && sameNexusConversation(entry.target, active),
+                  )
+                  .map((entry) => entry.message.content)}
+                complete={conversationBatch?.complete === true}
+                onSend={(content) => {
+                  if (
+                    ownerRef.current !== userId ||
+                    !sameNexusConversation(activeRef.current, active) ||
+                    !dmsRef.current.some((dm) => dm.id === active.id && dm.other_id === dmPeer.id)
+                  )
+                    return false;
+                  return send(content);
+                }}
+              />
+            )}
           {active.kind === "room" && (
             <RoomTools
               key={active.id}
