@@ -1,0 +1,177 @@
+.alo-chess-analysis {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: auto;
+  background: var(--background, #000);
+  color: var(--foreground, #fff);
+  border: 0;
+  padding: 0;
+  overscroll-behavior: contain;
+}
+.alo-chess-analysis::backdrop {
+  background: #000;
+}
+.alo-chess-analysis header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(16px + env(safe-area-inset-top)) 16px 14px;
+  background: inherit;
+  border-bottom: 1px solid var(--border, #333);
+}
+.alo-chess-analysis h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+  margin: 0;
+}
+.alo-chess-analysis h3 {
+  font-size: 1rem;
+  font-weight: 650;
+  margin: 0;
+}
+.alo-chess-analysis p {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  margin: 6px 0;
+  color: var(--muted-foreground, #aaa);
+}
+.chess-analysis-content {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+}
+.chess-analysis-content section {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.alo-chess-analysis button,
+.alo-chess-analysis input:not([hidden]),
+.alo-chess-analysis select {
+  min-height: 44px;
+  border: 1px solid var(--border, #333);
+  border-radius: 14px;
+  padding: 8px 12px;
+  background: var(--muted, #222);
+  color: inherit;
+  min-width: 0;
+  font: inherit;
+}
+.alo-chess-analysis button:disabled {
+  opacity: 0.5;
+}
+.alo-chess-analysis button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.alo-chess-analysis button svg {
+  width: 18px;
+  height: 18px;
+}
+.chess-analysis-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chess-analysis-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.chess-analysis-close {
+  border-radius: 50% !important;
+}
+.chess-analysis-photo {
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  display: block;
+  border-radius: 12px;
+  background: #111;
+}
+.chess-analysis-palette {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.chess-analysis-palette button {
+  font-size: 24px;
+  padding: 0;
+}
+.chess-analysis-palette button[aria-pressed="true"] {
+  background: var(--foreground, #fff);
+  color: var(--background, #000);
+}
+.chess-analysis-board {
+  width: 100%;
+  max-width: 560px;
+  margin: auto;
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  border-radius: 8px;
+  overflow: hidden;
+}
+.alo-chess-analysis .chess-analysis-board button {
+  border: 0;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  padding: 0;
+  border-radius: 0;
+  background: #f0d9b5;
+  color: #111;
+  font-size: clamp(20px, 6vw, 42px);
+  line-height: 1;
+}
+.alo-chess-analysis .chess-analysis-board button[data-dark="true"] {
+  background: #946e50;
+  color: #111;
+}
+.chess-analysis-board small {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  font-size: 8px;
+  color: #222;
+}
+.alo-chess-analysis label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.875rem;
+}
+.alo-chess-analysis .chess-analysis-primary {
+  background: var(--foreground, #fff);
+  color: var(--background, #000);
+  font-weight: 650;
+}
+.chess-analysis-result {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border, #333);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.chess-analysis-source a {
+  text-decoration: underline;
+}
+@media (max-width: 740px) {
+  .chess-analysis-content {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
