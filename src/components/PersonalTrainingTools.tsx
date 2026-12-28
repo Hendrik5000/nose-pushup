@@ -1,3 +1,4 @@
+import { PersonalWeeklyChallenges } from "./PersonalWeeklyChallenges";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import {
@@ -121,6 +122,7 @@ function AccountTrainingTools({
   };
   return (
     <div className="space-y-3">
+      <PersonalWeeklyChallenges userId={userId} epoch={epoch} />
       <details className="rounded-xl border border-border p-3">
         <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">
           Wöchentliche Belastung · {focus.name}
