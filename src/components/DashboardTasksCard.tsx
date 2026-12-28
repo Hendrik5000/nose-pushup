@@ -449,6 +449,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         >
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/50">
             <div
+              data-fill
               className="h-full rounded-full bg-primary transition-[width] duration-300"
               style={{ width: `${Math.round((done / tasks.length) * 100)}%` }}
             />
@@ -502,6 +503,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                   >
                     {chip.count > 0 && (
                       <span
+                        data-grow
                         className={`block min-h-[2px] w-full rounded-full ${
                           chip.isToday ? "bg-primary" : "bg-chart-accent"
                         }`}
@@ -557,6 +559,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                   >
                     {chip.count > 0 && (
                       <span
+                        data-grow
                         className={`block min-h-[2px] w-full rounded-full ${
                           chip.isToday ? "bg-primary" : "bg-chart-accent"
                         }`}

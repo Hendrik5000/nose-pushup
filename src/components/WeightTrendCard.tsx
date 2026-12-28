@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { formatDecimal } from "@/lib/format-number";
 
@@ -34,13 +35,14 @@ export function WeightTrendCard({ points }: { points: Array<{ day: string; weigh
         <EmojiIcon value="⚖️" className="h-7 w-7" />
       </div>
       <div className="mt-3 flex h-16 items-end gap-1">
-        {data.map((d) => {
+        {data.map((d, index) => {
           const h = max === min ? 50 : ((d.weight_kg - min) / (max - min)) * 100;
           return (
             <div
               key={d.day}
+              data-grow
               className="flex-1 rounded-t bg-primary/70"
-              style={{ height: `${Math.max(8, h)}%` }}
+              style={{ height: `${Math.max(8, h)}%`, "--order": index } as CSSProperties}
               title={`${d.day}: ${d.weight_kg} kg`}
             />
           );

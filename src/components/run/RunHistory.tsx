@@ -74,7 +74,7 @@ export function RunList({
   const [shown, setShown] = useState(FIRST);
   return (
     <>
-      <ul className="alo-run-list">
+      <ul data-rise className="alo-run-list">
         {runs.slice(0, shown).map((run) => (
           <li key={run.id}>
             <button type="button" onClick={() => onOpen(run)}>

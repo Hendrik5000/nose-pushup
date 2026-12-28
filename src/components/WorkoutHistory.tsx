@@ -317,6 +317,7 @@ export function WorkoutHistory({ userId }: { userId: string }) {
               </span>
               <div className="w-full flex-1 flex items-end">
                 <div
+                  data-grow
                   className={`w-full rounded-sm transition-all duration-500 ${
                     isToday ? "bg-primary" : "bg-primary/40"
                   }`}

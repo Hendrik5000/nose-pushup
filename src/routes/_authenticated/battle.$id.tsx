@@ -439,6 +439,7 @@ function BattleArena() {
         </div>
         <div className="s3-balance col-span-2" aria-hidden="true">
           <div
+            data-fill
             style={{
               width: `${myCount + oppCount ? (100 * myCount) / (myCount + oppCount) : 50}%`,
             }}

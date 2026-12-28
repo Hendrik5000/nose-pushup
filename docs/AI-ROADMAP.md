@@ -2926,6 +2926,14 @@ tests/theme.test.ts
 - [x] 6dec1ee8 auf graphics/neonhain-gardens lokal. Reifenkontakt und Unterboden, Pflanzstreifen an Wohnfassaden, offene Kronen und Schatten. 80/80 Spieltests, Build, privater Buildtest, Prettier und Chromium mit Software-WebGL bei Tages- und Abendlicht bestanden.
 - [ ] Fahrtest auf physischem Mobilgerät, Bildrate und Speicher prüfen. Kein Live-Publish.
 
+## 2026-12-28 · Alo Health in Bewegung · Claude Code
+
+- [x] **Drei Bausteine für alle Seiten** in `src/alo-motion.css`: `data-fill` lässt einen Balken voll laufen, `data-grow` eine Säule wachsen (`--order` staffelt), `data-rise` die Zeilen einer Liste nacheinander kommen. Neue Seiten brauchen nur das Attribut.
+- [x] **`CountUp`** (`src/components/alo/CountUp.tsx`) zählt eine Zahl hoch, sobald sie zu sehen ist. Der fertige Text steht von Anfang an in der Seite.
+- [x] **Health:** `HealthDayRings`, `WaterGlass` und die Schlafwoche aus den Kontowerten; Ringe nur für erfasste Werte. Am PC gleiche Fläche bis zum Rand, keine leeren Riesenkarten und kein abgeschnittener Text mehr.
+- [x] `tests/health-motion.test.ts` erlaubt in beiden Dateien nur Bewegung von Ort, Größe und Deckkraft (plus Ringlänge) und keine Dauerschleifen.
+- [ ] **Offen:** Ansicht auf einem echten Handy.
+
 ## 2026-12-20 · Neonhain Karosserie · Codex
 
 - [x] #562 für Straßengärten auf GitHub erstellt. Merge 3dd910e1 verifiziert. Lint & Build und Android-Build grün, Vercel-Vorschauen durch Tageslimit blockiert.
