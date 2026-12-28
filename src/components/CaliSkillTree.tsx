@@ -98,7 +98,7 @@ function SkillCard({
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 items-start gap-3">
+      <div className="flex min-w-0 flex-1 flex-wrap items-start gap-3">
         {/* Icon + status */}
         <div
           className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border text-2xl ${
@@ -114,7 +114,7 @@ function SkillCard({
           </span>
         </div>
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 grow basis-28">
           <div className="flex items-center gap-2 flex-wrap">
             <span
               className={`text-sm font-semibold ${isLocked ? "text-muted-foreground" : "text-foreground"}`}
