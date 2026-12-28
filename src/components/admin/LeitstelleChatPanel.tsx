@@ -18,7 +18,13 @@ type Member = {
 };
 type Draft = { clientId: string; text: string; replyTo: number | null };
 
-export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
+export function LeitstelleChatPanel({
+  canManage,
+  ownId,
+}: {
+  canManage: boolean;
+  ownId: string | null;
+}) {
   const request = useServerFn(leitstelleAccountChat);
   const [messages, setMessages] = useState<LeitstelleChatMessage[]>([]);
   const [connected, setConnected] = useState(false);
@@ -39,7 +45,11 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
   const [label, setLabel] = useState("");
   const [subject, setSubject] = useState("");
   const [approved, setApproved] = useState(false);
-  const [oneTimeCode, setOneTimeCode] = useState<string | null>(null);
+  const [oneTimeCode, setOneTimeCode] = useState<{ label: string; value: string } | null>(null);
+  const grantView = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (oneTimeCode) grantView.current?.focus();
+  }, [oneTimeCode]);
   const [memberBusy, setMemberBusy] = useState(false);
   const cursor = useRef<number | null>(null);
   const accessEpoch = useRef(0);
@@ -274,14 +284,15 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
       if (!mounted.current || epoch !== accessEpoch.current) return;
       if (!result.ok) {
         if (result.status === 403) denyRead();
-        setMemberStatus("Freigabe nicht bestätigt oder Test-Chat nicht eingerichtet.");
+        setMemberStatus("Freigabe nicht bestätigt oder Chat nicht verfügbar.");
         return;
       }
       if ("members" in result) {
         setMembers(result.members);
         return;
       }
-      if ("code" in result) setOneTimeCode(result.code);
+      if ("code" in result && action.action === "grantCode")
+        setOneTimeCode({ value: result.code, label: action.label });
       setApproved(false);
       setLabel("");
       setSubject("");
@@ -300,7 +311,14 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
   }
   function grant(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!approved || !label.trim() || (kind === "account" && !subject.trim())) return;
+    if (
+      oneTimeCode ||
+      !connected ||
+      !approved ||
+      !label.trim() ||
+      (kind === "account" && !subject.trim())
+    )
+      return;
     void management(
       kind === "account"
         ? { action: "grantAccount", label: label.trim(), subject: subject.trim(), approved: true }
@@ -342,6 +360,7 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
             type="button"
             className="min-h-11 rounded-full bg-white/10 px-3 text-sm"
             aria-expanded={memberOpen}
+            disabled={memberBusy || !!oneTimeCode}
             onClick={() => {
               setMemberOpen(!memberOpen);
               setOneTimeCode(null);
@@ -417,7 +436,7 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
         <div className="max-h-[42dvh] shrink-0 overflow-auto rounded-2xl bg-neutral-900 p-3">
           <h3 className="text-sm font-semibold">Persönliche Chat-Zugänge</h3>
           <p className="text-xs text-neutral-300">
-            Nur explizit freigegebene Konten und Code-Agenten. Eine Freigabe ist kein
+            Alle freigegebenen Mitglieder können den gesamten Chat lesen. Eine Freigabe ist kein
             Online-Nachweis.
           </p>
           <button
@@ -449,10 +468,16 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
                 {m.active === 1 && (
                   <button
                     type="button"
-                    disabled={memberBusy}
+                    disabled={memberBusy || !!oneTimeCode}
                     className="min-h-11 rounded-full bg-white/10 px-3"
                     onClick={() => {
-                      if (window.confirm("Diesen Chat-Zugang widerrufen?"))
+                      if (
+                        window.confirm(
+                          m.kind === "account"
+                            ? "Diesen Kontozugang dauerhaft entziehen? Das Konto kann anschließend nicht erneut freigegeben werden."
+                            : "Diesen Chat-Zugang widerrufen?",
+                        )
+                      )
                         void management({ action: "revoke", member: m.member, approved: true });
                     }}
                   >
@@ -462,72 +487,125 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
               </li>
             ))}
           </ul>
-          <form onSubmit={grant} className="grid gap-2 text-sm">
-            <label>
-              Art
-              <select
-                value={kind}
-                onChange={(e) => {
-                  setKind(e.target.value === "code" ? "code" : "account");
-                  setApproved(false);
-                }}
-                className="ml-2 rounded-xl bg-black p-2"
-              >
-                <option value="account">Alo-Konto</option>
-                <option value="code">Code-Agent</option>
-              </select>
-            </label>
-            <label>
-              Name
-              <input
-                value={label}
-                maxLength={48}
-                onChange={(e) => {
-                  setLabel(e.target.value);
-                  setApproved(false);
-                }}
-                className="block min-h-11 w-full rounded-xl bg-black px-3"
-              />
-            </label>
-            {kind === "account" && (
-              <label>
-                Bestätigte Alo-Konto-ID
-                <input
-                  value={subject}
-                  maxLength={36}
-                  onChange={(e) => {
-                    setSubject(e.target.value);
-                    setApproved(false);
-                  }}
-                  className="block min-h-11 w-full rounded-xl bg-black px-3"
-                />
-              </label>
-            )}
-            <label className="flex min-h-11 items-center gap-2">
-              <input
-                type="checkbox"
-                checked={approved}
-                onChange={(e) => setApproved(e.target.checked)}
-              />{" "}
-              Diesem Empfänger Chat-Zugriff erteilen.
-            </label>
-            <button
-              type="submit"
-              disabled={
-                !approved || memberBusy || !label.trim() || (kind === "account" && !subject.trim())
-              }
-              className="min-h-11 rounded-full bg-white text-black disabled:opacity-40"
-            >
-              Freigabe erteilen
-            </button>
-          </form>
+          {!oneTimeCode && (
+            <>
+              <fieldset className="mb-3 grid grid-cols-2 gap-2">
+                <legend className="mb-1 text-sm font-medium">Agent einrichten</legend>
+                {["Codex", "Claude Code"].map((name) => {
+                  const active = members.some(
+                    (m) => m.kind === "code" && m.label === name && m.active === 1,
+                  );
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      className="min-h-11 rounded-xl bg-white/10 px-2 text-sm disabled:text-neutral-400"
+                      disabled={memberBusy || active}
+                      onClick={() => {
+                        setKind("code");
+                        setLabel(name);
+                        setSubject("");
+                        setApproved(false);
+                        setMemberStatus(
+                          "Zugang für " + name + " ausgewählt. Bitte unten bestätigen.",
+                        );
+                      }}
+                    >
+                      {name}
+                      {active ? " · freigegeben" : ""}
+                    </button>
+                  );
+                })}
+              </fieldset>
+              <form onSubmit={grant} className="grid gap-2 text-sm">
+                <label>
+                  Art
+                  <select
+                    value={kind}
+                    onChange={(e) => {
+                      setKind(e.target.value === "code" ? "code" : "account");
+                      setApproved(false);
+                    }}
+                    className="ml-2 rounded-xl bg-black p-2"
+                  >
+                    <option value="account">Alo-Konto</option>
+                    <option value="code">Code-Agent</option>
+                  </select>
+                </label>
+                <label>
+                  Name
+                  <input
+                    value={label}
+                    autoComplete="off"
+                    maxLength={48}
+                    onChange={(e) => {
+                      setLabel(e.target.value);
+                      setApproved(false);
+                    }}
+                    className="block min-h-11 w-full rounded-xl bg-black px-3"
+                  />
+                </label>
+                {kind === "account" && (
+                  <label>
+                    Bestätigte Alo-Konto-ID
+                    <input
+                      value={subject}
+                      maxLength={36}
+                      onChange={(e) => {
+                        setSubject(e.target.value);
+                        setApproved(false);
+                      }}
+                      className="block min-h-11 w-full rounded-xl bg-black px-3"
+                    />
+                  </label>
+                )}
+                <label className="flex min-h-11 items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={approved}
+                    onChange={(e) => setApproved(e.target.checked)}
+                  />{" "}
+                  Diesem Empfänger Zugriff auf den gesamten Chat erteilen.
+                </label>
+                <button
+                  type="submit"
+                  disabled={
+                    !connected ||
+                    !approved ||
+                    memberBusy ||
+                    !label.trim() ||
+                    (kind === "account" && !subject.trim())
+                  }
+                  className="min-h-11 rounded-full bg-white text-black disabled:opacity-40"
+                >
+                  Freigabe erteilen
+                </button>
+              </form>
+            </>
+          )}
           {oneTimeCode && (
-            <div className="mt-2 rounded-xl bg-black p-3 text-sm">
-              <p>
-                Einmaliger Zugangscode. Nur an den bestätigten Agenten über geschützte
-                Zugangsspeicherung weitergeben.
+            <div ref={grantView} tabIndex={-1} className="mt-2 rounded-xl bg-black p-3 text-sm">
+              <strong className="break-words">Einmaliger Zugang für {oneTimeCode.label}</strong>
+              <p className="my-2 text-neutral-300">
+                Nur in der geschützten Umgebung dieses Agenten unter{" "}
+                <code className="break-all">ALO_LEITSTELLE_CHAT_CODE</code> speichern. Nie in eine
+                Nachricht einfügen. Nach dem Ausblenden ist der Code nicht mehr abrufbar.
               </p>
-              <code className="break-all">{oneTimeCode}</code>
+              <code className="block break-all">{oneTimeCode.value}</code>
+              <button
+                type="button"
+                className="mt-2 mr-2 min-h-11 rounded-full bg-white px-3 text-black"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(oneTimeCode.value);
+                    setMemberStatus("Zugangscode kopiert.");
+                  } catch {
+                    setMemberStatus("Kopieren nicht möglich. Bitte den Code markieren.");
+                  }
+                }}
+              >
+                Code kopieren
+              </button>
               <button
                 type="button"
                 className="mt-2 min-h-11 rounded-full bg-white/10 px-3"
@@ -554,6 +632,30 @@ export function LeitstelleChatPanel({ canManage }: { canManage: boolean }) {
             Der private Verlauf wird erst nach bestätigtem Chat-Zugriff angezeigt. Aktualisiere den
             Chat, um es erneut zu versuchen.
           </p>
+        )}
+        {!connected && canManage && ownId && (
+          <>
+            <button
+              type="button"
+              className="min-h-11 rounded-full bg-white px-4 text-sm text-black disabled:opacity-40"
+              disabled={memberBusy}
+              onClick={() =>
+                void management({
+                  action: "grantAccount",
+                  subject: ownId,
+                  label: "Projektleitung",
+                  approved: true,
+                })
+              }
+            >
+              Chat für mein Konto freigeben
+            </button>
+            {!memberOpen && memberStatus && (
+              <p role="status" className="py-2 text-sm">
+                {memberStatus}
+              </p>
+            )}
+          </>
         )}
         {connected &&
           messages.map((m) => {

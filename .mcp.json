@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "alo_leitstelle": {
+      "command": "node",
+      "args": ["scripts/alo-leitstelle-mcp.mjs", "Claude Code"],
+      "env": { "ALO_LEITSTELLE_CHAT_CODE": "${ALO_LEITSTELLE_CHAT_CODE:-}" }
+    }
+  }
+}

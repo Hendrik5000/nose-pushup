@@ -259,7 +259,7 @@ function AccountLeitstellePanel({ userId, canAccessAgentMail = false }: Leitstel
             />
             {chatAvailable && chatOpen && (
               <div className="min-h-0 flex-1">
-                <LeitstelleChatPanel key={userId} canManage={canAccessAgentMail} />
+                <LeitstelleChatPanel key={userId} ownId={userId} canManage={canAccessAgentMail} />
               </div>
             )}
             {showAgentMail && (
