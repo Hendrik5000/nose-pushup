@@ -1,4 +1,3 @@
-import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { useState } from "react";
 import {
   WATER_GOAL_ML,
@@ -10,7 +9,11 @@ import {
   undoWaterMl,
 } from "@/lib/extra-features";
 import { useGoalMoment } from "@/hooks/useGoalMoment";
+import { CountUp } from "@/components/alo/CountUp";
+import { WaterGlass } from "@/components/health/WaterGlass";
 import { formatDecimal } from "@/lib/format-number";
+
+const liters = (value: number) => formatDecimal(value / 1000, 2);
 
 export function WaterTracker() {
   const [ml, setMl] = useState(() => getWaterMl());
@@ -63,13 +66,14 @@ export function WaterTracker() {
         <div>
           <div className="text-xs text-muted-foreground">Wasser</div>
           <div className="mt-1 text-xl font-semibold tabular-nums">
-            {formatDecimal(ml / 1000, 2)} / {formatDecimal(WATER_GOAL_ML / 1000)} L
+            <CountUp value={ml} text={liters} /> / {formatDecimal(WATER_GOAL_ML / 1000)} L
           </div>
         </div>
-        <EmojiIcon value="💧" className="h-7 w-7 text-muted-foreground" />
+        <WaterGlass share={pct} />
       </div>
       <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-secondary">
         <div
+          data-fill
           className="h-full rounded-full bg-sky-400 transition-all"
           style={{ width: `${pct * 100}%` }}
         />
@@ -108,7 +112,7 @@ export function WaterTracker() {
             if (event.key === "Enter") addCustom();
           }}
           placeholder="Eigene ml"
-          className="min-h-11 min-w-0 flex-1 rounded-xl border border-border bg-background/60 px-3 text-sm"
+          className="min-h-11 min-w-0 grow basis-32 rounded-xl border border-border bg-background/60 px-3 text-sm"
         />
         <button
           type="button"

@@ -141,7 +141,7 @@ function LeaderboardPage() {
           <summary>
             Podium <span>{METRIC_LABEL[metric]}</span>
           </summary>
-          <ol>
+          <ol data-rise>
             {rows.slice(0, 3).map((p, i) => (
               <li key={p.id} title={p.display_name || "Ohne Namen"}>
                 <Medal size={16} aria-hidden="true" />
@@ -180,7 +180,7 @@ function LeaderboardPage() {
           <p>Noch keine Einträge.</p>
         )}
         {rows.length > 0 && (
-          <ol>
+          <ol data-rise>
             {rows.map((p, i) => {
               const isMe = p.id === userId;
               return (

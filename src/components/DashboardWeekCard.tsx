@@ -307,6 +307,7 @@ function AccountWeekCard({ userId }: { userId: string }) {
                       </span>
                       <span aria-hidden="true" className="flex h-8 w-full items-end justify-center">
                         <span
+                          data-grow
                           className={`w-3 rounded-full motion-safe:transition-[height] motion-safe:duration-300 ${barColor}`}
                           style={{ height: `${barHeight}px` }}
                         />
@@ -492,6 +493,7 @@ function AccountWeekCard({ userId }: { userId: string }) {
             >
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/50">
                 <div
+                  data-fill
                   className="h-full rounded-full bg-primary transition-[width] duration-300"
                   style={{ width: `${Math.round((counts.done / counts.total) * 100)}%` }}
                 />

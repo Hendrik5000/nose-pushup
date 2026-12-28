@@ -725,6 +725,7 @@ function ProfileSummaryCard({
                 aria-valuenow={Math.round(lp.progress * 100)}
               >
                 <div
+                  data-fill
                   className="h-full rounded-full bg-primary"
                   style={{ width: `${lp.progress * 100}%` }}
                 />

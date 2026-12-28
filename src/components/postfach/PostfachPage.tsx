@@ -599,7 +599,7 @@ export function PostfachPage() {
           ) : !reminders.length ? (
             <p className="mt-3 text-sm text-muted-foreground">Keine fälligen Aufgaben.</p>
           ) : (
-            <div className="mt-2 divide-y divide-border/40">
+            <div data-rise className="mt-2 divide-y divide-border/40">
               {reminders.slice(0, filter === "all" ? 3 : 10).map((item) => (
                 <button
                   type="button"
@@ -740,7 +740,7 @@ export function PostfachPage() {
                 />
               )}
             {groupPostfachByDate(rest, now).map(({ key, label, entries }) => (
-              <section key={key} aria-label={label} className="space-y-2 pb-3">
+              <section key={key} aria-label={label} data-rise className="space-y-2 pb-3">
                 <h3 className="px-1 pt-2 text-sm font-medium text-muted-foreground">{label}</h3>
                 {entries.map((item) => (
                   <ItemCard key={`${ownerEpoch}:${item.id}`} item={item} now={now}>

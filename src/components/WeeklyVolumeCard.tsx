@@ -364,6 +364,7 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
                     <span className="text-muted-foreground">{caption}</span>
                     <span aria-hidden="true" className="h-1.5 rounded-full bg-muted/70">
                       <span
+                        data-fill
                         className={`block h-full rounded-full ${color}`}
                         style={{
                           width: `${Math.max(0, Math.min(100, (bucket.reps / comparisonMaxReps) * 100))}%`,

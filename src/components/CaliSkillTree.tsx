@@ -155,6 +155,7 @@ function SkillCard({
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
                 <div
+                  data-fill
                   className="h-full rounded-full bg-primary transition-all duration-500"
                   style={{ width: `${progress * 100}%` }}
                 />

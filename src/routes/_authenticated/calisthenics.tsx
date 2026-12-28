@@ -487,6 +487,7 @@ function PlateauCard({ trend }: { trend: SkillTrend }) {
           <div className="mt-3 flex h-10 items-end gap-0.5">
             {trend.series.map((p) => (
               <div
+                data-grow
                 key={p.day}
                 title={`${p.day}: ${p.value}${unitLabel}`}
                 className="flex-1 rounded-sm bg-orange-400/60"

@@ -502,7 +502,7 @@ function ClubsPage() {
 
           <ClubFold title="Mitglieder diese Woche" summary={`${members.length} Mitglieder`}>
             {members.length ? (
-              <ol className="alo-club-list">
+              <ol data-rise className="alo-club-list">
                 {members.map((m, i) => (
                   <li key={m.user_id}>
                     <span>{i + 1}</span>
@@ -595,7 +595,7 @@ function ClubsPage() {
               <small role="status">{visiblePosts.length} Treffer in den geladenen Beiträgen</small>
             )}
             {visiblePosts.length ? (
-              <ul className="alo-club-posts">
+              <ul data-rise className="alo-club-posts">
                 {visiblePosts.map((p) => (
                   <li key={p.id}>
                     {p.user_id === userId && <small>Dein Beitrag</small>}
@@ -706,7 +706,7 @@ function ClubsPage() {
               </button>
             </div>
           ) : league.length ? (
-            <ol className="alo-club-list">
+            <ol data-rise className="alo-club-list">
               {league.map((row, i) => (
                 <li key={row.club_id} data-self={club?.id === row.club_id}>
                   <span>{i + 1}</span>
