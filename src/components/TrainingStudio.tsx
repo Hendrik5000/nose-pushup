@@ -10,6 +10,7 @@ import {
   type TrainingStudioGoals,
 } from "@/lib/training-studio";
 import { historyExercise, type HistoryWorkout } from "@/lib/workout-history";
+import { PersonalTrainingTools } from "./PersonalTrainingTools";
 
 const copyGoals = (goals: TrainingStudioGoals): TrainingStudioGoals => ({ ...goals });
 
@@ -117,6 +118,12 @@ export function TrainingStudio({
         Gerät.
       </p>
       <div className="mt-3 space-y-2">
+        <PersonalTrainingTools
+          userId={userId}
+          rows={rows}
+          focusExerciseId={goals.focusExerciseId}
+          focusGoal={goals.focusBestTarget}
+        />
         {groups.map((group) => (
           <details
             key={group.id}

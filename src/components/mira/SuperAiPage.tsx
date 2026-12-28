@@ -46,6 +46,7 @@ import {
   withMiraResponseDeadline,
 } from "@/lib/mira-response-deadline";
 import { MiraActionCard } from "@/components/mira/MiraActionCard";
+import { MiraSaveTrainingPlan } from "@/components/mira/MiraSaveTrainingPlan";
 import { MiraFollowupSuggestions } from "@/components/mira/MiraFollowupSuggestions";
 import { MiraConversationReview } from "@/components/mira/MiraConversationReview";
 import { MiraMemoryConsent } from "@/components/mira/MiraMemoryConsent";
@@ -3120,6 +3121,13 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         >
                           Trainingsvorschau öffnen
                         </Link>
+                        {userId && (
+                          <MiraSaveTrainingPlan
+                            key={JSON.stringify(m.plan)}
+                            userId={userId}
+                            plan={m.plan}
+                          />
+                        )}
                         <div
                           className="mt-2 flex flex-wrap gap-1.5"
                           aria-label="Trainingsvorschlag bewerten"
@@ -3964,6 +3972,13 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                               >
                                 Trainingsvorschau öffnen →
                               </Link>
+                              {userId && (
+                                <MiraSaveTrainingPlan
+                                  key={JSON.stringify(m.plan)}
+                                  userId={userId}
+                                  plan={m.plan}
+                                />
+                              )}
                               <div
                                 className="mt-3 flex flex-wrap gap-2"
                                 aria-label="Trainingsvorschlag bewerten"
