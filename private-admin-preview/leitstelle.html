@@ -292,6 +292,19 @@ main {
 
 <div class="progress"><strong id="ring"></strong><span id="done"></span></div></header>
 <section class="metrics" aria-label="Projektübersicht"><article><span>Letzter Merge</span><strong id="metric-merge">–</strong><small id="fresh">Nicht abgerufen</small></article><article><span>Offene PRs</span><strong id="metric-pr">–</strong><small>GitHub, nach Abruf</small></article><article><span>In Arbeit</span><strong id="metric-doing">0</strong><small>Dein Plan</small></article><article><span>Geplant</span><strong id="metric-plan">0</strong><small>Dein Plan</small></article></section>
+<details class="task disclosure" id="quality-overview">
+<summary><span class="copy"><strong>Produktqualität</strong><small>CI-Prüfungen und Freigabe getrennt</small></span></summary>
+<p class="fine">Prüfe einen Pull Request anhand seines aktuellen Commits. Es werden nur GitHub-Metadaten gelesen; keine Aktion führt einen Merge oder eine Veröffentlichung aus.</p>
+<label>Pull-Request-Nummer<input id="quality-pr-number" type="number" min="1" max="9999999" step="1" inputmode="numeric" placeholder="z. B. 912"></label>
+<button id="quality-check" class="secondary" type="button">CI-Status prüfen</button>
+<p id="quality-status" class="fine" role="status">Noch keine CI-Prüfung abgerufen.</p>
+<div id="quality-results" hidden>
+<p id="quality-head" class="fine"></p>
+<ul id="quality-checks"></ul>
+<p id="quality-release" class="fine">Lovable-Freigabe und tatsächliche Live-Funktion: nicht durch GitHub-CI nachgewiesen.</p>
+</div>
+<p class="fine">Aufgaben und offene PRs findest du oben; fehlende Prüfungen gelten nicht als erfolgreich.</p>
+</details>
 <div class="section-head"><h2>Als Nächstes</h2><button class="secondary" id="all">Zum Plan →</button></div>
 <div class="quick"><button id="urgent"></button><button id="high"></button></div>
 <div id="next"></div>
@@ -723,6 +736,99 @@ function feed(sel,items,empty,total=null){
     const li=el('li');li.append(a);list.append(li);
   });
 }
+// Product quality: exact head, latest named CI run for both events, no inferred release.
+const qualityRequiredJobs=['Lint & Build','Android Agent Build','Browser Tests'];
+function qualityPrNumber(value){
+  const n=Number(value);
+  return /^\d{1,7}$/.test(String(value))&&Number.isSafeInteger(n)&&n>0?n:null;
+}
+function qualityRun(runs,head,event){
+  if(!Array.isArray(runs))return null;
+  return runs.filter(r=>r&&r.name==='CI'&&r.event===event&&r.head_sha===head&&Number.isSafeInteger(r.id)&&r.id>0)
+    .sort((a,b)=>b.id-a.id)[0]||null;
+}
+function qualityJobs(run,jobs,head){
+  const list=Array.isArray(jobs)?jobs:[];
+  return qualityRequiredJobs.map(name=>{
+    if(!run)return {name,status:'missing'};
+    if(run.status!=='completed'&&run.status!=='in_progress'&&run.status!=='queued')return {name,status:'unknown'};
+    const matching=list.filter(j=>j&&j.name===name&&j.run_id===run.id&&j.head_sha===head&&Number.isSafeInteger(j.id)&&j.id>0)
+      .sort((a,b)=>b.id-a.id);
+    const job=matching[0];
+    if(!job)return {name,status:run.status==='completed'?'missing':'pending'};
+    const status=job.status==='completed'
+      ?(['success','failure','cancelled','skipped','timed_out','action_required','neutral'].includes(job.conclusion)?job.conclusion:'unknown')
+      :(['queued','in_progress','waiting','pending','requested'].includes(job.status)?'pending':'unknown');
+    return {name,status,id:job.id,runId:run.id,runStatus:run.status==='completed'?run.conclusion:'pending'};
+  });
+}
+function qualityVerdict(rows){
+  if(rows.length!==qualityRequiredJobs.length*2)return 'incomplete';
+  if(!['pull_request','push'].every(event=>qualityRequiredJobs.every(name=>rows.filter(r=>r.event===event&&r.name===name).length===1)))return 'incomplete';
+  if(rows.every(r=>r.status==='success'&&r.runStatus==='success'))return 'green';
+  if(rows.some(r=>['failure','cancelled','timed_out','action_required','skipped','neutral'].includes(r.status)||['failure','cancelled','timed_out','action_required','skipped','neutral'].includes(r.runStatus)))return 'not-green';
+  return 'incomplete';
+}
+const qualityText={success:'Bestanden',failure:'Fehlgeschlagen',cancelled:'Abgebrochen',skipped:'Übersprungen',timed_out:'Zeitlimit',action_required:'Aktion erforderlich',neutral:'Neutral',unknown:'Unbekannt',missing:'Fehlt',pending:'Läuft / wartet'};
+async function qualityFetch(path){
+  const res=await fetch('https://api.github.com/repos/'+repo+path,{signal:AbortSignal.timeout(8500),credentials:'omit',redirect:'error',headers:{Accept:'application/vnd.github+json'}});
+  if(!res.ok)throw Error('GitHub '+res.status);
+  return res.json();
+}
+async function loadQuality(n){
+  const pr=await qualityFetch('/pulls/'+n);
+  const head=pr?.head?.sha;
+  if(pr?.number!==n||typeof head!=='string'||!/^[a-f0-9]{40}$/.test(head)||pr?.base?.repo?.full_name!==repo)throw Error('Ungültiger PR');
+  const results=await Promise.all(['pull_request','push'].map(async event=>{
+    const data=await qualityFetch('/actions/runs?head_sha='+head+'&event='+event+'&per_page=30');
+    const run=qualityRun(data?.workflow_runs,head,event);
+    let jobs=[];
+    if(run){
+      const response=await qualityFetch('/actions/runs/'+run.id+'/jobs?filter=latest&per_page=100');
+      jobs=response?.jobs;
+    }
+    return qualityJobs(run,jobs,head).map(row=>({...row,event}));
+  }));
+  const current=await qualityFetch('/pulls/'+n);
+  if(current?.head?.sha!==head||current?.number!==n)throw Error('PR wurde während der Prüfung geändert');
+  return {head,rows:results.flat(),draft:current.draft===true,merged:current.merged===true,state:current.state};
+}
+let qualityGeneration=0;
+function resetQuality(){
+  qualityGeneration++;
+  $('#quality-results').hidden=true;
+  $('#quality-status').textContent='Noch keine CI-Prüfung für diese Nummer abgerufen.';
+  $('#quality-check').disabled=false;
+}
+$('#quality-pr-number').addEventListener('input',resetQuality);
+$('#quality-check').addEventListener('click',async()=>{
+  const n=qualityPrNumber($('#quality-pr-number').value);
+  if(!n){$('#quality-status').textContent='Bitte eine gültige PR-Nummer eingeben.';return;}
+  const token=++qualityGeneration;
+  $('#quality-check').disabled=true;
+  $('#quality-results').hidden=true;
+  $('#quality-status').textContent='GitHub-CI wird geprüft …';
+  try{
+    const report=await loadQuality(n);
+    if(token!==qualityGeneration)return;
+    const label=qualityVerdict(report.rows);
+    $('#quality-head').textContent='#'+n+' · '+report.head.slice(0,12)+' · '+(report.merged?'Gemergt':report.draft?'Entwurf':report.state==='open'?'Offen':'Geschlossen')+' · '+fmt(Date.now());
+    const list=$('#quality-checks');list.replaceChildren();
+    for(const row of report.rows){
+      const li=el('li');
+      const detail=(row.event==='pull_request'?'PR':'Push')+' · '+row.name+': '+qualityText[row.status];
+      if(row.id){const a=el('a',detail);a.href='https://github.com/'+repo+'/actions/runs/'+row.runId+'/job/'+row.id;
+        a.target='_blank';a.rel='noopener noreferrer';li.append(a);
+      }else li.append(el('span',detail));
+      list.append(li);
+    }
+    $('#quality-results').hidden=false;
+    $('#quality-status').textContent=label==='green'?'6/6 erforderliche Prüfungen bestanden – kein Live-Nachweis.':label==='not-green'?'Mindestens eine erforderliche Prüfung ist nicht bestanden.':'Prüfung unvollständig; kein grüner Status.';
+  }catch{
+    if(token===qualityGeneration)$('#quality-status').textContent='CI nicht zuverlässig abrufbar oder PR geändert. Prüfung später erneut starten; keine Freigabe abgeleitet.';
+  }finally{if(token===qualityGeneration)$('#quality-check').disabled=false;}
+});
+
 function applyGitHub(data){
   try{syncPR(data)}catch{$('#pr-info').textContent='Abgleich nicht möglich. Plan prüfen.'}
   $('#fresh').textContent='Abruf '+fmt(data.time);

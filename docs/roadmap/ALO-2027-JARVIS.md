@@ -98,3 +98,9 @@ Status: Offen / In Arbeit / Blockiert / Implementiert / Getestet / PR offen / Ge
 - Prüfbare kleine Commits, alles in diesem großen Draft-PR bündeln. Vor Änderungen an gemeinsamem Code den anderen Branch abgleichen und kommunizieren; keine Force-Pushes.
 - Sicherheitskritische, produktive Datenbankänderungen bleiben getrennt prüfbar, ausdrücklich nicht aktiviert.
 - Pro ID Nachweis, Tests, verbleibende Risiken im Arbeitsregister. Erst nach vollständiger CI und Prüfung freigeben. Keine Veröffentlichung ohne erforderliche Freigabe.
+
+## Arbeitsnachweis 28.12.2026
+
+- ALO-199 **Teilimplementierung / lokal getestet:** Leitstelle zeigt per explizitem Abruf für eine PR-Nummer die sechs tatsächlichen CI-Jobs auf dem aktuellen Commit. Unbekannte, geänderte oder fehlende Prüfungen bleiben nicht grün; Freigabe und Live getrennt. Fünf isolierte Tests mit synthetischen GitHub-Antworten bestanden. Reale GitHub-Abrufe aus der produktiven Adminansicht, Geräteabnahme und vollständige CI offen. Kein Häkchen für den ganzen Auftrag.
+- ALO-186: bestehender #912 lokal im ESM-Projekt reproduzierter CI-Fehler behoben; unveränderte Stockfish-WASM-Dateien in isoliertem CommonJS-Test ausgeführt, 5/5 grün, neuer Head 8938116294e65bee9e8da86312a81cedf98a5605; CI noch offen. Keine vollständige Trainingsabnahme.
+- ALO-018: Codex arbeitet bereits an der gemeinsamen Einstellung in seinem vorhandenen Auftrag; Jarvis übernimmt Integration/Abnahme und bearbeitet nicht dieselben Dateien parallel.
