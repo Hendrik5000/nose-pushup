@@ -5,6 +5,8 @@ export type NexusConversationBatch = {
   target: NexusConversation;
   messages: LocalMessage[];
   reactions: LocalReaction[];
+  /** True once the first message of the conversation is loaded. */
+  complete?: boolean;
 };
 
 export function sameNexusConversation(
@@ -49,6 +51,101 @@ export function canApplyNexusConversation(
   );
 }
 
+const inOrder = (a: LocalMessage, b: LocalMessage) =>
+  Date.parse(a.created_at) - Date.parse(b.created_at);
+
+/**
+ * A reload brings the newest page. Older pages that were already read stay, unless messages in
+ * between are missing: then the gap would be invisible, so reading starts again from the page.
+ */
+export function mergeNexusHistory(
+  previous: NexusConversationBatch | null,
+  page: NexusConversationBatch,
+): NexusConversationBatch {
+  const first = page.messages[0];
+  if (
+    page.complete ||
+    !first ||
+    !previous ||
+    previous.owner !== page.owner ||
+    !sameNexusConversation(previous.target, page.target)
+  )
+    return page;
+  const fresh = new Set(page.messages.map((message) => message.id));
+  if (!previous.messages.some((message) => fresh.has(message.id))) return page;
+  const older = previous.messages.filter(
+    (message) => !fresh.has(message.id) && Date.parse(message.created_at) < Date.parse(first.created_at),
+  );
+  if (!older.length) return page;
+  const kept = new Set(older.map((message) => message.id));
+  return {
+    ...page,
+    messages: [...older, ...page.messages],
+    reactions: [
+      ...previous.reactions.filter((reaction) => kept.has(reaction.message_id)),
+      ...page.reactions,
+    ],
+    complete: previous.complete,
+  };
+}
+
+export function prependNexusHistory(
+  current: NexusConversationBatch,
+  page: NexusConversationBatch,
+): NexusConversationBatch {
+  const known = new Set(current.messages.map((message) => message.id));
+  const older = page.messages.filter((message) => !known.has(message.id));
+  const added = new Set(older.map((message) => message.id));
+  return {
+    ...current,
+    messages: [...older, ...current.messages].sort(inOrder),
+    reactions: [
+      ...page.reactions.filter((reaction) => added.has(reaction.message_id)),
+      ...current.reactions,
+    ],
+    complete: page.complete,
+  };
+}
+
+/** Adds a message or replaces an older version of it. */
+export function putNexusMessage(
+  batch: NexusConversationBatch,
+  message: LocalMessage,
+): NexusConversationBatch {
+  const index = batch.messages.findIndex((known) => known.id === message.id);
+  return {
+    ...batch,
+    messages:
+      index < 0
+        ? [...batch.messages, message].sort(inOrder)
+        : batch.messages.map((known) => (known.id === message.id ? message : known)),
+  };
+}
+
+export function dropNexusMessage(
+  batch: NexusConversationBatch,
+  id: string,
+): NexusConversationBatch {
+  return {
+    ...batch,
+    messages: batch.messages.filter((message) => message.id !== id),
+    reactions: batch.reactions.filter((reaction) => reaction.message_id !== id),
+  };
+}
+
+/** The first message of others after the read mark, and how many follow from there. */
+export function firstUnreadNexusMessage(
+  messages: LocalMessage[],
+  since: string | undefined,
+  owner: string,
+): { id: string; count: number } | null {
+  if (!since) return null;
+  const unread = messages.filter(
+    (message) => message.user_id !== owner && message.created_at > since,
+  );
+  return unread.length ? { id: unread[0].id, count: unread.length } : null;
+}
+
 /** Use the same device calendar as the displayed message time; explicit zone supports deterministic tests. */
 export function nexusDayKey(value: string, timeZone?: string): string | null {
   const date = new Date(value);
@@ -71,17 +168,22 @@ export function nexusDayLabel(value: string, timeZone?: string): string {
   return new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeZone }).format(date);
 }
 
-/** "Heute" and "Gestern" read faster than a date; older days keep the date. */
+/** "Heute", "Gestern" and the weekday read faster than a date; older days keep the date. */
 export function nexusDayName(
   value: string,
   { now = new Date(), short = false }: { now?: Date; short?: boolean } = {},
 ): string {
   const key = nexusDayKey(value);
-  if (key && key === nexusDayKey(now.toISOString())) return "Heute";
-  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
-  if (key && key === nexusDayKey(yesterday.toISOString())) return "Gestern";
   const date = new Date(value);
-  return short && Number.isFinite(date.getTime())
+  if (!key) return nexusDayLabel(value);
+  // Noon keeps the distance right when the clocks change.
+  const noon = (day: Date) =>
+    new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12).getTime();
+  const daysAgo = Math.round((noon(now) - noon(date)) / 86_400_000);
+  if (daysAgo === 0) return "Heute";
+  if (daysAgo === 1) return "Gestern";
+  if (daysAgo > 1 && daysAgo < 7) return date.toLocaleDateString("de-DE", { weekday: "long" });
+  return short
     ? date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" })
     : nexusDayLabel(value);
 }

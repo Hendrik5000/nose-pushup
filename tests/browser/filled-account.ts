@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import { xpToLevel } from "../../src/lib/level";
+import { answerStorage, chatFunctions, chatTables } from "./filled-chat";
 
 type Row = Record<string, unknown>;
 
@@ -147,6 +148,7 @@ export function filledAccount(): Record<string, Row[]> {
   const plan = id(7, 1);
   const monday = (new Date().getDay() + 6) % 7;
   return {
+    ...chatTables({ id: me, name: "Alex" }, people),
     exercises: seeded("exercises"),
     achievements: seeded("achievements"),
     programs: seeded("programs"),
@@ -328,6 +330,7 @@ export function filledAccount(): Record<string, Row[]> {
 }
 
 const functions: Record<string, (tables: Record<string, Row[]>, input: Row) => unknown> = {
+  ...chatFunctions(people),
   has_global_role: () => false,
   get_friend_public_profiles: ({ profiles }, { p_user_ids }) =>
     profiles.filter((entry) => (p_user_ids as string[]).includes(String(entry.id))),
@@ -475,13 +478,13 @@ function answer(route: Route, tables: Record<string, Row[]>, headers: Record<str
 /** Gives the signed-in test account a full backend. Later routes win over the empty one. */
 export async function fillAccount(page: Page) {
   const tables = filledAccount();
-  await page.route("**/rest/v1/**", (route) =>
-    answer(route, tables, {
-      "access-control-allow-origin": "*",
-      "access-control-allow-headers": "*",
-      "access-control-allow-methods": "*",
-      "access-control-expose-headers": "content-range",
-    }),
-  );
+  const headers = {
+    "access-control-allow-origin": "*",
+    "access-control-allow-headers": "*",
+    "access-control-allow-methods": "*",
+    "access-control-expose-headers": "content-range",
+  };
+  await page.route("**/rest/v1/**", (route) => answer(route, tables, headers));
+  await page.route("**/storage/v1/**", (route) => answerStorage(route, headers));
   return tables;
 }
