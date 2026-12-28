@@ -501,57 +501,8 @@
         color: var(--teal);
         background: rgba(20, 44, 54, 0.85);
       }
-      #overlay {
-        position: fixed;
-        inset: 0;
-        z-index: 5;
-        display: grid;
-        place-items: center;
-        padding: 16px;
-        background: radial-gradient(ellipse at 50% -10%, #17304a 0%, var(--bg) 60%);
-      }
       [hidden] {
         display: none !important;
-      }
-      #overlay.hidden {
-        display: none;
-      }
-      .overlay-card {
-        width: min(560px, 100%);
-        padding: 22px;
-        border: 1px solid var(--line);
-        border-radius: 18px;
-        background: rgba(11, 20, 31, 0.92);
-        box-shadow: 0 24px 70px #0008;
-      }
-      .overlay-card h1 {
-        margin: 0;
-        font-size: clamp(22px, 4.4vw, 32px);
-        letter-spacing: -0.03em;
-      }
-      .overlay-card .eyebrow {
-        margin: 0 0 6px;
-        color: var(--teal);
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: 0.2em;
-        text-transform: uppercase;
-      }
-      .overlay-card p {
-        margin: 10px 0 0;
-        color: var(--muted);
-        font-size: 13px;
-      }
-      .overlay-card .stats {
-        display: flex;
-        gap: 16px;
-        flex-wrap: wrap;
-        margin-top: 12px;
-      }
-      .overlay-card .stats span {
-        color: var(--text);
-        font-weight: 800;
-        font-variant-numeric: tabular-nums;
       }
       .controls-list {
         margin: 12px 0 0;
@@ -564,13 +515,6 @@
       }
       .controls-list b {
         color: var(--text);
-      }
-      .overlay-actions {
-        display: flex;
-        gap: 10px;
-        flex-wrap: wrap;
-        align-items: center;
-        margin-top: 16px;
       }
       .primary-button {
         min-height: 46px;
@@ -815,84 +759,171 @@
         top: max(128px, calc(env(safe-area-inset-top) + 116px));
         min-height: 44px;
       }
+      /* Start, pause and end of a drive share one column. At the start the city itself is the
+         picture and the menu begins below it; a wide window puts the menu beside the city. */
       #overlay {
-        background: var(--alo-canvas);
+        --menu-ink: #08070c;
+        position: fixed;
+        inset: 0;
+        z-index: 5;
         overflow: auto;
-        align-content: safe center;
-        padding: 64px 12px 12px;
+        overscroll-behavior: contain;
+        padding: max(76px, calc(env(safe-area-inset-top) + 64px)) 16px 28px;
+        background: linear-gradient(#08070cc9, #08070cf0 46%);
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+      }
+      #overlay.hidden {
+        display: none;
       }
       .overlay-card {
-        padding: 12px;
-        border: 0;
-        box-shadow: none;
-        background: var(--alo-panel);
-        border-radius: 14px;
+        position: relative;
+        margin-inline: auto;
       }
-      #overlay {
-        background:
-          radial-gradient(ellipse at 85% 22%, rgba(86, 45, 99, 0.3), transparent 58%),
-          radial-gradient(ellipse at 10% 12%, rgba(98, 54, 35, 0.25), transparent 54%),
-          var(--alo-canvas);
+      #overlay .overlay-card,
+      #overlay[data-mode] .overlay-card.alo-shared-pause {
+        width: min(520px, 100%);
+        padding: 0;
+        background: none !important;
       }
-      .overlay-card {
-        width: min(660px, 100%);
-        padding: clamp(16px, 3.4vw, 36px);
-        background: rgba(15, 13, 19, 0.94);
+      #overlay[data-mode="intro"] {
+        padding-top: max(44vh, 220px);
+        background: linear-gradient(#08070c73, #08070c00 96px);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+      /* The dark ground belongs to the menu and scrolls with it, so text never meets the bright sky. */
+      #overlay[data-mode="intro"] .overlay-card::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: -150px -50vw -28px;
+        min-height: calc(56vh + 150px);
+        background: linear-gradient(#08070c00, #08070cbf 130px, var(--menu-ink) 330px);
+        pointer-events: none;
+      }
+      .hud[data-screen="intro"] {
+        visibility: hidden;
       }
       .overlay-card h1 {
-        font-size: clamp(30px, 6vw, 60px);
-        font-weight: 850;
-        line-height: 0.96;
-        margin-block: 0.35em;
-        letter-spacing: -0.065em;
-      }
-      #overlay[data-mode="paused"] {
-        background:
-          radial-gradient(ellipse at 82% 15%, #713a6a55, transparent 62%),
-          linear-gradient(110deg, #11101ae6, #19131c91);
-        -webkit-backdrop-filter: blur(12px);
-        backdrop-filter: blur(12px);
-      }
-      #overlay[data-mode="paused"] .overlay-card h1 {
-        font-size: clamp(20px, 3.2vw, 26px);
-        font-weight: 720;
-        letter-spacing: -0.025em;
-        line-height: 1.15;
-      }
-      .overlay-card .eyebrow {
-        color: #e7b9d8;
+        margin: 0;
+        font-size: clamp(38px, 11.5vw, 52px);
         font-weight: 800;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
+        line-height: 0.98;
+        letter-spacing: -0.045em;
+        text-wrap: balance;
       }
-      .city-menu-section {
-        margin-top: 6px;
-        border-radius: 12px;
-        background: #232029;
+      #overlay:not([data-mode="intro"]) .overlay-card h1 {
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
       }
-      .city-menu-section:first-of-type {
+      .overlay-card p {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.45;
+      }
+      #overlay #overlay-text {
+        color: #dcdae0;
+        font-size: 16px;
+      }
+      .overlay-card .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 8px;
+        margin-top: 16px;
+      }
+      .overlay-card .stats span {
+        padding: 10px 14px;
+        border-radius: 14px;
+        background: #ffffff12;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .overlay-card .stats b {
+        display: block;
+        color: var(--text);
+        font-size: 18px;
+        font-variant-numeric: tabular-nums;
+      }
+      .overlay-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
         margin-top: 18px;
       }
+      #overlay .overlay-actions > button {
+        flex: 1 1 40%;
+        width: auto;
+        min-height: 52px;
+        margin: 0;
+        padding: 0 14px;
+        border: 0;
+        border-radius: 999px;
+        font-size: 15px;
+        font-weight: 650;
+      }
+      #overlay .overlay-actions > .primary-button,
+      #overlay[data-mode="ended"] .overlay-actions > #restart-button {
+        flex-basis: 100%;
+        background: var(--text);
+        color: var(--alo-canvas);
+        font-size: 16px;
+      }
+      #overlay[data-mode="intro"] .overlay-actions > button {
+        flex: 0 1 auto;
+      }
+      #overlay[data-mode="intro"] .overlay-actions > .primary-button {
+        flex: 1 1 auto;
+      }
+      #overlay .overlay-actions > :not(.primary-button) {
+        background: #ffffff1f;
+        color: var(--text);
+      }
+      @media (min-width: 640px) and (min-aspect-ratio: 1/1) {
+        #overlay[data-mode="intro"] {
+          padding: max(76px, 13vh) 24px 28px clamp(24px, 6vw, 96px);
+          background: linear-gradient(90deg, #08070cf7 32%, #08070cb8 44%, #08070c00 64%);
+        }
+        #overlay[data-mode="intro"] .overlay-card:nth-child(n) {
+          margin-inline: 0;
+          width: min(420px, 100%);
+        }
+        #overlay[data-mode="intro"] .overlay-card::before {
+          display: none;
+        }
+      }
+
+      /* Main areas are one list; opening one shows the existing panels inside. */
       .city-menu-section summary {
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 12px;
         min-height: 48px;
         padding-inline: 14px;
         list-style: none;
         color: #efedf0;
-        font-weight: 700;
+        font-weight: 650;
         cursor: pointer;
       }
       .city-menu-section summary::-webkit-details-marker {
         display: none;
       }
-      .city-menu-section summary::after {
-        content: "+";
-        color: #e7b9d8;
+      :is(.city-menu-section, .settings-subgroup) > summary::after {
+        content: "";
+        flex: none;
+        width: 8px;
+        height: 8px;
+        margin: -4px 5px 0;
+        border: solid var(--muted);
+        border-width: 0 2px 2px 0;
+        rotate: 45deg;
       }
-      .city-menu-section[open] > summary::after {
-        content: "−";
+      :is(.city-menu-section, .settings-subgroup)[open] > summary::after {
+        margin-top: 4px;
+        rotate: 225deg;
       }
       .city-menu-section .controls-list,
       .city-menu-settings {
@@ -901,19 +932,27 @@
         background: transparent;
       }
 
-      /* Compact pause menu: main groups first, existing detail panels inside. */
       .city-menu-main {
-        margin-top: 8px;
-        background: #17171b;
+        border-top: 1px solid #ffffff14;
+        background: #1b1a20f2;
+      }
+      .city-menu-main:first-of-type {
+        margin-top: 24px;
+        border-top: 0;
+        border-radius: 20px 20px 0 0;
+      }
+      .city-menu-main:last-of-type {
+        border-radius: 0 0 20px 20px;
       }
       .city-menu-main > summary {
-        min-height: 58px;
-        gap: 12px;
+        min-height: 66px;
+        padding-inline: 16px;
+        font-size: 16px;
       }
       .city-menu-main > summary small {
         display: block;
-        margin-top: 3px;
-        font-size: 11px;
+        margin-top: 2px;
+        font-size: 13px;
         font-weight: 400;
         color: var(--muted);
       }
@@ -922,18 +961,15 @@
       }
       .city-menu-group-content > .city-menu-section {
         margin-top: 4px;
-        background: #202025;
+        border-radius: 12px;
+        background: #26252c;
       }
-      .city-menu-section > summary::after { content: "+"; color: var(--muted); }
-      .city-menu-section[open] > summary::after { content: "−"; color: var(--muted); }
       .settings-priority h3 { margin: 0 0 4px; font-size: 13px; }
       .settings-description { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 4px 0 10px; }
       .settings-priority .quality-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
       .settings-priority select { width: 100%; }
       .settings-subgroup { background: #202025; border-radius: 12px; margin-top: 8px; }
       .settings-subgroup > summary { min-height: 48px; font-size: 13px; gap: 10px; }
-      .settings-subgroup > summary::after { content: "+"; color: var(--muted); }
-      .settings-subgroup[open] > summary::after { content: "−"; color: var(--muted); }
       .settings-fields { padding: 0 10px 10px; min-width: 0; }
       .settings-fields fieldset { min-width: 0; }
       #gamepad-input-check { min-width: 0; margin-top: 12px; }
@@ -947,7 +983,6 @@
         #keyboard-menu-hint { display: none; }
       }
       @media (max-width: 420px) {
-        .city-menu-main > summary { padding-inline: 12px; }
         .city-menu-group-content { padding-inline: 6px; }
         .settings-priority { padding-inline: 10px; }
       }
@@ -1668,7 +1703,7 @@
         outline: 2px solid #f5dc9e;
         outline-offset: -3px;
       }
-      #keyboard-menu-hint { color: #ddd4eb; font-size: 13px; }
+      #overlay #keyboard-menu-hint { font-size: 13px; }
       #route-options { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin: 8px 0 2px; }
       #route-options label { margin: 0; }
       #route-profile { color: #fff; background: #26242b; border: 1px solid #87818e; padding: 5px 8px; border-radius: 6px; min-height: 36px; }
@@ -2177,15 +2212,27 @@
         }
       }
       #vector-entry {
-        border-block: 1px solid var(--line); margin: 14px 0; padding: 12px 0;
+        margin-top: 12px;
+        padding: 16px;
+        border-radius: 20px;
+        background: #1b1a20f2;
       }
-      #vector-entry .v-row {display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
-      #vector-entry b {color:#ffd497;letter-spacing:.23em;font-size:15px;font-style:italic}
-      #vector-entry label {font-size:12px;color:var(--muted)}
-      #vector-entry select {color:var(--text);background:#192330;border:1px solid var(--line);padding:6px;border-radius:8px;min-height:44px}
-      #vector-entry button {flex:1 1 auto;padding:0 10px;margin-top:8px;font-size:13px}
-      #vector-entry #vector-launch {color:#ffe7c0;background:#673228;border-color:#c78258}
-      #vector-entry #vector-note {margin:9px 0 0;font-size:12px;line-height:1.45;color:var(--muted)}
+      #vector-entry h2 {margin:0;font-size:16px;font-weight:650;letter-spacing:-.01em}
+      #vector-entry #vector-note {margin:2px 0 0;font-size:13px;line-height:1.45}
+      #vector-frame {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;min-width:0;margin:14px 0 0;padding:0;border:0}
+      #vector-frame label {position:relative;display:block;cursor:pointer}
+      #vector-frame input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+      #vector-frame span {display:grid;place-content:center;min-height:58px;border-radius:14px;background:#ffffff12;color:var(--muted);font-size:12px;text-align:center}
+      #vector-frame b {color:var(--text);font-size:15px;font-weight:650}
+      #vector-frame input:checked + span {background:#ffd4971f;box-shadow:inset 0 0 0 2px #ffd497;color:#ffe3bb}
+      #vector-frame input:focus-visible + span {outline:2px solid #f5dc9e;outline-offset:2px}
+      #vector-entry .v-actions {display:flex;gap:8px;margin-top:10px}
+      #vector-entry button {flex:1 1 auto;min-height:48px;padding:0 14px;font-size:15px;font-weight:650}
+      #vector-entry #vector-launch {color:#25160a;background:#ffd497}
+      #vector-entry #vector-free {background:#ffffff1f}
+      @media (max-width: 350px) {
+        #vector-frame {grid-template-columns:1fr 1fr}
+      }
       .vector-mode #overlay .overlay-card > :is(details,#vector-entry,#keyboard-menu-hint),
       .vector-mode #driving-hud > :not(#vector-hud),
       #vector-hud[hidden],.vector-mode #driving-hud[inert] #vector-hud {display:none!important}
@@ -2584,15 +2631,9 @@
 
     <div id="overlay">
       <div class="overlay-card" role="dialog" aria-labelledby="overlay-title" aria-modal="true">
-        <p class="eyebrow">Alo Arcade / Open World</p>
         <h1 id="overlay-title">Neonhain Vector</h1>
-        <p id="overlay-text">
-          Erkunde die fiktive Inselstadt Neonhain mit ihren vier Bezirken — Funkwerk, Hafenkante,
-          Lindenring und Kupferviertel. Fahre zum leuchtenden Marker, um Checkpoints zu sammeln.
-          Neonhain ist eine frei erfundene Welt.
-        </p>
+        <p id="overlay-text">Vier Bezirke, ein Fluganzug und eine ganze Insel, die dir offensteht.</p>
         <p id="paused-mission" aria-label="Aktuelles Missionsziel" hidden></p>
-        <p id="keyboard-menu-hint">Im Spiel: K Karte · Z Zielsuche · B Kartenebenen · O Optionen · Esc Pause.</p>
         <div class="stats" id="overlay-stats" hidden>
           <span>Punkte: <b id="final-score">0</b></span>
           <span>Checkpoints: <b id="final-checkpoints">0</b></span>
@@ -2603,7 +2644,7 @@
         </div>
         <div class="overlay-actions">
           <button class="primary-button" id="start-button" type="button">Spiel starten</button>
-          <button class="secondary-button" id="resume-button" type="button" hidden>
+          <button class="primary-button" id="resume-button" type="button" hidden>
             Weiterfahren
           </button>
           <button class="secondary-button" id="recover-button" type="button" hidden>
@@ -2613,22 +2654,23 @@
             Neu starten
           </button>
         </div>
-        <section id="vector-entry" aria-label="VECTOR Fluganzug">
-          <div class="v-row"><b>VECTOR-ANZUG</b><label>Anzug
-            <select id="vector-frame">
-              <option value="2">III · Helios — Lanze</option>
-              <option value="0">I · Atlas — Schild</option>
-              <option value="1">II · Stratos — Turbo</option>
-              <option value="3">IV · Nano — Reparatur</option>
-            </select></label></div>
-          <div class="v-row">
-            <button type="button" class="primary-button" id="vector-launch">Nachtstrom starten</button>
+        <section id="vector-entry" aria-labelledby="vector-title">
+          <h2 id="vector-title">Fluganzug</h2>
+          <p id="vector-note" role="status"></p>
+          <fieldset id="vector-frame">
+            <legend class="sr-only">Anzug wählen</legend>
+            <label><input type="radio" name="vector-suit" value="2" checked><span><b>Helios</b>Lanze</span></label>
+            <label><input type="radio" name="vector-suit" value="0"><span><b>Atlas</b>Schild</span></label>
+            <label><input type="radio" name="vector-suit" value="1"><span><b>Stratos</b>Turbo</span></label>
+            <label><input type="radio" name="vector-suit" value="3"><span><b>Nano</b>Reparatur</span></label>
+          </fieldset>
+          <div class="v-actions">
+            <button type="button" class="primary-button" id="vector-launch">Mission Nachtstrom</button>
             <button type="button" class="secondary-button" id="vector-free">Freiflug</button>
           </div>
-          <p id="vector-note" role="status">Fliegen, am Magnetseil schwingen, über Dächer laufen: Mit V wechselst du im Stand vom Auto in den Anzug.</p>
         </section>
         <details id="display-options" class="city-menu-section city-menu-main" name="neonhain-main-menu">
-          <summary aria-keyshortcuts="O"><span>Einstellungen <small id="settings-summary">Grafik · Steuerung</small></span></summary>
+          <summary aria-keyshortcuts="O"><span>Grafik &amp; Steuerung <small id="settings-summary">Grafik · Steuerung</small></span></summary>
           <div class="city-menu-settings settings-priority">
             <h3>Schnelleinstellungen</h3>
             <p class="settings-description">Die wichtigsten Einstellungen zuerst. Weitere Optionen findest du in den drei Bereichen darunter.</p>
@@ -3570,6 +3612,7 @@
         </details>
           </div>
         </details>
+        <p id="keyboard-menu-hint">Im Spiel: K Karte · Z Zielsuche · B Kartenebenen · O Optionen · Esc Pause.</p>
         <p id="webgl-warning" class="sr-only" role="alert"></p>
       </div>
     </div>
@@ -21377,7 +21420,7 @@
         if (!state.onFoot) toggleVehicle();
         if (!state.onFoot) return;
         clearInputs();
-        const index = Number(vectorEl("frame").value || 2);
+        const index = Number([...document.querySelectorAll('[name="vector-suit"]')].find((suit) => suit.checked)?.value ?? 2);
         const frame = vectorFrames[index];
         const home = {
           x: state.x,
@@ -22248,6 +22291,9 @@
         vectorEl("lock").textContent = locked ? "◎" : "＋";
         vectorEl("hud").dataset.hit = v.hit > 0 ? "yes" : "no";
       }
+      const vectorInvite = () =>
+        "Fliegen, am Magnetseil schwingen, über Dächer laufen." +
+        (document.body.classList.contains("touch") ? "" : " Im Spiel wechselst du mit V.");
       const vectorInstructions =
         "V · Anzug starten oder landen   /   WASD · Steuern   /   E halten · Magnetseil   /   U und J · Höhe   /   Leertaste · Feuer   /   Q · Fähigkeit   /   C · Ansicht";
       vectorEl("launch").addEventListener("click", () => launchVector(true));
@@ -26054,8 +26100,15 @@
       for (const id of ["quality-select", "steering-select"])
         document.getElementById(id).addEventListener("change", paintSettingsSummary);
       paintSettingsSummary();
+      /** Alo shows its dock beside the start and end screen, never beside a running or paused drive. */
+      function showScreen(screen) {
+        hud.dataset.screen = screen;
+        if (window.parent && window.parent !== window)
+          window.parent.postMessage({ type: "alo:neonhain:screen:v1", screen }, "*");
+      }
       function showOverlay(mode) {
         clearInputs();
+        showScreen(mode);
         overlay.scrollTop = 0;
         paintSettingsSummary();
         overlay.querySelectorAll(".city-menu-section[open]").forEach((section) => {
@@ -26067,7 +26120,7 @@
         overlayStats.hidden = mode !== "ended";
         startButton.hidden = mode !== "intro";
         vectorEl("entry").hidden = mode === "ended" || !!vectorFlight || graphicsLost;
-        vectorEl("note").textContent = vectorReady() || vectorInstructions;
+        vectorEl("note").textContent = vectorReady() || vectorInvite();
         syncHomeFurnishMenu();
         syncHomeStartMenu();
         promenadeStart.hidden = mode !== "intro";
@@ -26111,7 +26164,8 @@
           if (vectorFlight) {
             resumeButton.textContent = "Flug fortsetzen";
             recoverButton.textContent = "Flug abbrechen";
-            pausedMission.textContent = vectorEl("goal").textContent + " · " + vectorInstructions;
+            pausedMission.textContent = vectorEl("goal").textContent +
+              (document.body.classList.contains("touch") ? "" : " · " + vectorInstructions);
           }
           resumeButton.focus?.({ preventScroll: true });
         } else if (mode === "ended") {
@@ -26608,6 +26662,7 @@
         closeFaceEditor();
         hud.inert = false;
         overlay.classList.add("hidden");
+        showScreen("playing");
         canvas.focus?.({ preventScroll: true });
         state.phase = "running";
         updateDistrictLabel();
@@ -27596,6 +27651,15 @@
       }
 
       // Frame the bodywork at city speeds and ease back to the wide road view at speed.
+      /** Behind the start menu the lens drifts slowly around the car. */
+      function introCamera(now) {
+        const still = shouldReduceMotion("transition") || document.documentElement.dataset.aloMenuMotion === "reduced";
+        const [x, z] = forwardVector(state.heading + 0.5 + (still ? 0 : 0.32 * Math.sin(now / 9000)));
+        return {
+          position: [state.x - x * 8.4, 2.5 + (still ? 0 : 0.5 * Math.sin(now / 13000)), state.z - z * 8.4],
+          look: [state.x + x * 3, 1.9, state.z + z * 3],
+        };
+      }
       function chaseFraming(speed, aspect) {
         const t = Math.min(1, Math.abs(speed) / 28);
         const wide = t * t * (3 - 2 * t);
@@ -30424,11 +30488,16 @@
           proj[0]=zoom/aspect;proj[5]=zoom;
         }
         const modeCamera = cockpit ?? airCamera ?? (["cable","bus","train","car-ferry","amphi"].includes(state.cruise?.mode)?cableCamera(boatPose):
-          state.cruise ? cruiseCameraGoal(boatPose) : walkCamera);
+          state.cruise ? cruiseCameraGoal(boatPose) : walkCamera) ?? (state.phase === "intro" ? introCamera(now) : null);
         if (!benchmark && (!modeCamera || walkCamera && !vectorFlight && modeCamera === walkCamera) && aspect < 1 && document.body.classList.contains("touch")) {
           // Leave room for the minimap and pedals even on short portrait screens.
           const space = Math.max(0.1, Math.min(0.29, 0.47 - canvas.clientHeight * 0.00042));
           proj[9] = -space * Math.min(1, (1 - aspect) * 3);
+        }
+        if (state.phase === "intro" && !benchmark) {
+          // Keep the car clear of the start menu: above it on a phone, beside it in a wide window.
+          if (aspect < 1 || canvas.clientWidth < 640) proj[9] = -0.56;
+          else proj[8] = -0.34;
         }
         const framing=chaseFraming(state.speed,aspect),utility=utilityDriveShape(state.carId);
         const camDist=framing.distance+utility.cameraBack, cameraHeight=framing.height+utility.cameraLift;
