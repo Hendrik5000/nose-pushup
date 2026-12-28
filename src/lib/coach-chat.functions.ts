@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { liveStreak } from "@/lib/training-streak";
 import { createCoachChatGate, isVerifiedCoachAccount } from "./coach-safety";
 
 const paidChatGate = createCoachChatGate();
@@ -197,7 +198,7 @@ NUTZER-KONTEXT:
 - Alter: ${age ?? "unbekannt"}, Größe: ${h ?? "unbekannt"} cm, Gewicht: ${w ?? "unbekannt"} kg, Geschlecht: ${(profile as { sex?: string } | null)?.sex ?? "unbekannt"}${bmi ? `, BMI: ${bmi}` : ""}
 - Tagesziel: ${(profile as { daily_goal?: number } | null)?.daily_goal ?? 50} Reps
 - Level: ${(profile as { level?: number } | null)?.level ?? 1}, XP: ${(profile as { xp?: number } | null)?.xp ?? 0}
-- Aktuelle Streak: ${(profile as { current_streak?: number } | null)?.current_streak ?? 0} Tage
+- Aktuelle Streak: ${liveStreak(profile).days} Tage
 - Push-Up Bestwert: ${(profile as { best_count?: number } | null)?.best_count ?? 0}
 - Reps letzte 14 Tage: ${weekReps}
 - Letzte Läufe: ${runSummary}

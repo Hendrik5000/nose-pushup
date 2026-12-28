@@ -38,6 +38,13 @@ Gilt für alle Menschen und Coding-Assistenten, die an Alo arbeiten. Diese Seite
 
 Die Eigentümer sind beim nächsten PR gegen den aktuellen Commit nachzuprüfen. Designwerte aus einer öffentlichen Referenz gehören nicht als globale Defaults in Alo.
 
+### Startzeit: was beim Öffnen geladen wird
+
+- Alles, was erst nach einem Tippen erscheint (Einstellungen, Dialoge, Werkzeuge), wird mit `lazyPart` aus `src/components/alo/lazy-part.tsx` eingebunden, nicht mit einem direkten Import. Der Baustein lädt nach, zeigt bei einem Ausfall „Erneut versuchen“ und lässt den Rest der Seite stehen. Beispiele: `src/components/mira/mira-page-parts.ts`, `src/components/marketplace/lazy-manifest-view.ts`.
+- Was auf jeder Seite im Hintergrund mitläuft, gehört als `backgroundPart` in `src/components/alo/background-parts.ts`. Es startet nach dem ersten Bild; ein früherer Tastendruck geht nicht verloren.
+- Dateien unter `src/routes/` stecken mit Adressprüfung und Kopfdaten in jedem Start. Dort keine Bibliotheken wie `zod` importieren.
+- Das erste Bild kommt vom Server: `src/components/alo/AloStartFrame.tsx` (Dock-Platz) und `src/lib/start-script.ts` (gespeicherte Farben). Wer Farben in `src/lib/theme.ts` ändert, prüft `tests/start-script.test.ts`.
+
 ## 3. Beweise vor Änderungen
 
 Bei einer größeren Prüfung wähle eine konkrete Oberfläche, z. B. Nexus-Chat, Mira-Eingabe, Leitstellen-Aufgaben oder App-Dock. Befunde müssen drei Fragen beantworten:
@@ -81,4 +88,8 @@ Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Ein
 | Links mit Adresse aus Daten | `src/hooks/useAloAppLink.ts` | `onClick={openApp}` an ein echtes `<a href>`; sonst lädt Alo komplett neu. |
 | Layout, das von der Seite abhängt | `src/hooks/useDisplayedPage.ts` | `useDisplayedPathname()` statt `location.pathname`, sonst verliert die alte Seite beim Laden der nächsten ihren Rahmen. |
 | Nexus | `src/components/chat/` | Menüs über langes Drücken, Rechtsklick oder Fokus. |
+| Nexus-Liste und Zähler | `src/lib/nexus-inbox-cloud.ts` (`loadNexusInbox`) | Eine Anfrage für alle Chats. Nie je Chat einzeln fragen; `null` heißt „unbekannt“, nicht null Nachrichten. |
+| Nachrichtentext | `src/components/chat/NexusText.tsx`, `plainNexusText` | In der Blase mit Links und Fettdruck, in Vorschau und Zitat ohne Zeichen. Nie als HTML einsetzen. |
 | Mira-Antworten, Playground | `src/components/mira/mira-chat.css`, `mira-playground.css` | Alle Farben über die `--mi-*`-Werte am Anfang von `mira-chat.css`. |
+| Mira-Nachrichtenliste | `src/components/mira/MiraStable.tsx` | Nur neu zeichnen, wenn sich ein Wert aus `drawnWith` ändert. Hängt eine Nachricht an einem neuen Wert, gehört er in diese Liste. |
+| Mitwachsende Textfelder | `src/hooks/useAutoGrowTextarea.ts` | Diesen Hook nutzen statt selbst zu messen: Eigenes Messen berechnet bei jedem Zeichen die ganze Seite neu. |

@@ -132,7 +132,10 @@ test("embeds render outside the chat bubble, borderless, with a working fallback
     /showBubble = !embedsOnly \|\| !!message.reply_to_id \|\| !!message.attachment_url/,
   );
   assert.match(row, /<\/div>\s*\)\}\s*<MessageLinkEmbeds content=\{message.content\}/);
-  assert.match(row, /\{!embedsOnly && message.content\}/);
+  assert.match(
+    row,
+    /\{!embedsOnly && message.content && <NexusText content=\{message.content\} \/>\}/,
+  );
   assert.match(component, /aspect-\[9\/16\].*border-0/);
   assert.doesNotMatch(component, /dangerouslySetInnerHTML|autoplay=1|-top-/);
   assert.match(component, /event.origin !== "https:\/\/www.tiktok.com"/);

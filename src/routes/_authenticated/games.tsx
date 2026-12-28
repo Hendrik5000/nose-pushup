@@ -12,7 +12,7 @@ import {
 import { getPrivateGameDocument } from "@/lib/private-game.functions";
 import { isCurrentPrivateGameDocument } from "@/lib/private-game-access-policy";
 import { usePrivateGameAccess } from "@/lib/use-private-game-access";
-import { PRIVATE_GAME_IDS, type PrivateGameId } from "@/lib/private-game-policy";
+import { parseGamesSearch, type PrivateGameId } from "@/lib/private-game-policy";
 import { toggleGameFullscreen } from "@/lib/game-fullscreen";
 import cityArtUrl from "@/assets/neonhain/city-art.bin?url";
 import { isNeonhainArtRequest } from "@/lib/neonhain-art";
@@ -40,7 +40,6 @@ import {
 } from "lucide-react";
 import "@/alo-compact-list.css";
 import { AloArtwork } from "@/components/alo/AloArtwork";
-import { z } from "zod";
 import {
   emptyGameExtras,
   lastAvailableGame,
@@ -53,7 +52,6 @@ import {
 import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 import { readEngagement, writeEngagement, hasLegacyEngagement } from "@/lib/private-engagement";
 
-const searchSchema = z.object({ game: z.enum(PRIVATE_GAME_IDS).optional() });
 type GameLoadState =
   | {
       game: PrivateGameId;
@@ -73,7 +71,7 @@ type GameLoadState =
 const GAMES = ALO_GAMES;
 export const Route = createFileRoute("/_authenticated/games")({
   ssr: false,
-  validateSearch: (search) => searchSchema.parse(search),
+  validateSearch: parseGamesSearch,
   head: () => ({
     meta: [
       { title: "Alo-Spiele" },

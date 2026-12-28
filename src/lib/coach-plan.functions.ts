@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { liveStreak, STREAK_COLUMNS } from "@/lib/training-streak";
 import { isAnonymousCoachIdentity, isVerifiedCoachAccount } from "./coach-safety";
 import type { WeekPlan } from "./coach-plan.server";
 
@@ -53,7 +54,7 @@ export const getWeekPlan = createServerFn({ method: "POST" })
         supabase
           .from("profiles")
           .select(
-            "level, xp, current_streak, best_count, birth_year, height_cm, weight_kg, daily_goal",
+            `level, xp, best_count, birth_year, height_cm, weight_kg, daily_goal, ${STREAK_COLUMNS}`,
           )
           .eq("id", userId)
           .maybeSingle(),
@@ -73,7 +74,7 @@ export const getWeekPlan = createServerFn({ method: "POST" })
       .reduce((s, d) => s + d.total_reps, 0);
     const activeDays = days14.filter((d) => d.total_reps > 0).length;
     const best = profile?.best_count ?? 0;
-    const streak = profile?.current_streak ?? 0;
+    const streak = liveStreak(profile).days;
 
     let plan: WeekPlan = fallbackPlan(weekStart, { best, streak, weekReps, activeDays });
 

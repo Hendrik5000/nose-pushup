@@ -240,19 +240,29 @@ function accentForeground(hex: string): string {
   return (luminance + 0.05) / (0.0143 + 0.05) >= 4.5 ? "#102033" : "#000000";
 }
 
-function applyAccentStyles(color: string, adaptiveGlass = false) {
+function accentStyles(color: string, adaptiveGlass = false): Record<string, string> {
   const accent = adaptiveGlass ? "light-dark(#086678, #94edf3)" : color;
+  return {
+    "--primary": accent,
+    "--ring": accent,
+    "--glow-1": `color-mix(in srgb, ${accent} 24%, transparent)`,
+    "--primary-foreground": adaptiveGlass
+      ? "light-dark(#ffffff, #102735)"
+      : accentForeground(accent),
+  };
+}
+
+function applyAccentStyles(color: string, adaptiveGlass = false) {
   if (typeof document === "undefined") return;
-  document.documentElement.style.setProperty("--primary", accent);
-  document.documentElement.style.setProperty("--ring", accent);
-  document.documentElement.style.setProperty(
-    "--glow-1",
-    `color-mix(in srgb, ${accent} 24%, transparent)`,
-  );
-  document.documentElement.style.setProperty(
-    "--primary-foreground",
-    adaptiveGlass ? "light-dark(#ffffff, #102735)" : accentForeground(accent),
-  );
+  for (const [name, value] of Object.entries(accentStyles(color, adaptiveGlass)))
+    document.documentElement.style.setProperty(name, value);
+}
+
+/** The accent colours of every theme, for the script that runs before the page is drawn. */
+export function themeStartValues(): Record<ThemeId, Record<string, string>> {
+  return Object.fromEntries(
+    THEMES.map((theme) => [theme.id, accentStyles(theme.swatch[0], theme.id === "glass")]),
+  ) as Record<ThemeId, Record<string, string>>;
 }
 
 /** Background color for browser/system UI metadata, following the active appearance mode. */

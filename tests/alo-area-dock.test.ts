@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { hasAloAreaDock, hasAloAreaTabs } from "../src/lib/alo-area-dock";
+import { hasAloAreaDock, hasAloAreaTabs, hasAloDock } from "../src/lib/alo-area-dock";
 import { activeAloDockPin } from "../src/lib/alo-dock-active";
 
 test("areas keep the dock, including settings and the games catalogue", () => {
@@ -23,6 +23,17 @@ test("running activities and unknown routes never get a dock", () => {
   }
   for (const path of ["/browser", "/admin", "/trainingx"]) {
     assert.equal(hasAloAreaDock(path), false, path);
+  }
+});
+
+test("Mira, Nexus and single app pages have the dock, a running game has none", () => {
+  for (const path of ["/ai", "/areas", "/chat", "/gta6", "/alarm", "/dashboard", "/training"]) {
+    assert.equal(hasAloDock(path), true, path);
+  }
+  assert.equal(hasAloDock("/games"), true);
+  assert.equal(hasAloDock("/games", true), false);
+  for (const path of ["/", "/auth", "/run", "/browser", "/admin", "/workout/push-up"]) {
+    assert.equal(hasAloDock(path), false, path);
   }
 });
 

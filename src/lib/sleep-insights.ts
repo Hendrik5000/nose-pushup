@@ -1,3 +1,5 @@
+import { formatDecimal } from "@/lib/format-number";
+
 /**
  * Schlaf-Insights aus den geladenen Einträgen (Feature-Lauf 15.11.2026).
  * Rein clientseitig; keine Speicherung, keine DB-Änderung.
@@ -44,8 +46,8 @@ export function summarizeSleep(entries: SleepEntry[]): SleepInsights {
     nights.length < 3
       ? `Erste Einblicke ab drei erfassten Nächten (${nights.length} bisher).`
       : consistency === "regelmäßig"
-        ? `Dein Schlaf ist mit Ø ${average.toFixed(1)} h ziemlich regelmäßig.`
-        : `Dein Schlaf schwankt zwischen ${shortest.hours.toFixed(1)} h und ${best.hours.toFixed(1)} h.`;
+        ? `Dein Schlaf ist mit Ø ${formatDecimal(average)} h ziemlich regelmäßig.`
+        : `Dein Schlaf schwankt zwischen ${formatDecimal(shortest.hours)} h und ${formatDecimal(best.hours)} h.`;
 
   return {
     nights: nights.length,

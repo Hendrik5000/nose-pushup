@@ -1,0 +1,83 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+
+const dock = (page: Page) => page.getByRole("navigation", { name: "Alo-Dock" });
+
+/** Holds back a source file until `release` is called, like a slow connection. */
+async function holdBack(page: Page, file: RegExp) {
+  let release = () => {};
+  const open = new Promise<void>((resolve) => (release = resolve));
+  await page.route(file, async (route) => {
+    await open;
+    await route.fallback();
+  });
+  return release;
+}
+
+test("the first picture has the saved look and the dock's place", async ({ member: page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("np-theme", "forest");
+    localStorage.setItem("alo-theme-mode", "light");
+  });
+  // Every module, but no stylesheet: those belong to the first picture.
+  const release = await holdBack(page, /\/(?:src|node_modules|@[\w-]+)\/(?!.*\.css)/);
+  await page.goto("/ai", { waitUntil: "commit" });
+  await expect(page.getByRole("status", { name: "Alo wird geladen" })).toBeAttached();
+  await expect(page.locator(".alo-start-dock")).toHaveCount(1);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "forest");
+  await expect(page.locator("html")).toHaveAttribute("data-theme-mode", "light");
+  release();
+  await expect(dock(page)).toBeVisible();
+  await expect(page.locator(".alo-start-dock")).toHaveCount(0);
+});
+
+test("Ctrl+K before the plus menu is loaded opens its search", async ({ member: page }) => {
+  const release = await holdBack(page, /\/components\/alo\/AloWorkspace\.tsx/);
+  await page.goto("/training");
+  await expect(dock(page)).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  release();
+  await expect(page.getByRole("searchbox", { name: "Überall suchen" })).toBeVisible();
+});
+
+const settingsFile = /\/components\/mira\/MiraAiSettingsScreen\.tsx/;
+const openSettings = (page: Page) =>
+  page.getByRole("button", { name: /KI-Zugang einrichten/ }).click();
+const settings = (page: Page) => page.getByRole("heading", { name: "KI-Einstellungen" });
+const tryAgain = (page: Page) =>
+  page
+    .getByRole("alert")
+    .filter({ hasText: "konnte nicht geladen werden" })
+    .getByRole("button", { name: "Erneut versuchen" });
+const reload = (page: Page) => page.getByRole("button", { name: "Seite neu laden" });
+
+test("a part that could not be loaded can be tried again", async ({ member: page }) => {
+  await page.route(settingsFile, (route) => route.abort());
+  await page.goto("/ai");
+  await openSettings(page);
+  await expect(tryAgain(page)).toBeVisible();
+  await page.unroute(settingsFile);
+  await tryAgain(page).click();
+  // Depending on the browser the second try fetches the file or repeats the first failure.
+  await expect(settings(page).or(reload(page))).toBeVisible();
+  await expect(tryAgain(page)).toHaveCount(0);
+});
+
+test("a part that keeps failing offers to load the page again", async ({ member: page }) => {
+  await page.route(settingsFile, (route) => route.abort());
+  await page.goto("/ai");
+  await openSettings(page);
+  await tryAgain(page).click();
+  await expect(reload(page)).toBeFocused();
+  await page.unroute(settingsFile);
+  await reload(page).click();
+  await openSettings(page);
+  await expect(settings(page)).toBeVisible();
+});
+
+test("an unknown game leads to the games page", async ({ member: page }) => {
+  await page.goto("/games?game=unbekannt");
+  await expect(page.getByRole("heading", { level: 1, name: "Spiele" })).toBeVisible();
+  await expect(dock(page)).toBeVisible();
+});

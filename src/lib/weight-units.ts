@@ -1,3 +1,5 @@
+import { formatDecimal } from "@/lib/format-number";
+
 /**
  * kg/lb-Einheiten-Umschalter für Gewichtswerte (Feature-Lauf 15.11.2026).
  * Rein clientseitig; Einstellung bleibt gerätelokal.
@@ -18,7 +20,7 @@ export function lbToKg(lb: number): number {
 
 export function formatWeight(kg: number, unit: WeightUnit): string {
   if (!Number.isFinite(kg) || kg <= 0) return "—";
-  return unit === "kg" ? `${kg.toFixed(1)} kg` : `${kgToLb(kg).toFixed(1)} lb`;
+  return unit === "kg" ? `${formatDecimal(kg)} kg` : `${formatDecimal(kgToLb(kg))} lb`;
 }
 
 export function getPreferredWeightUnit(): WeightUnit {

@@ -113,7 +113,7 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
         </span>
       </div>
       <p className="mt-0.5 text-xs text-muted-foreground">
-        Echte Einträge · Nullwochen zählen im Durchschnitt mit.
+        Liegestütze · Echte Einträge · Nullwochen zählen im Durchschnitt mit.
       </p>
 
       {state === "loading" && (
@@ -135,7 +135,7 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
 
       {state === "ready" && hasAnyEntry && runningWeek && (
         <>
-          <dl role="group" aria-label="Wochen-Kennzahlen" className="mt-4 grid grid-cols-3 gap-2">
+          <dl aria-label="Wochen-Kennzahlen" className="mt-4 grid grid-cols-3 gap-2">
             {[
               {
                 label: "Diese Woche",
@@ -296,41 +296,44 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
               strokeDasharray="4 4"
             />
           </svg>
-          <table className="sr-only">
-            <caption>
-              Wochenwerte: Wiederholungen und gespeicherte Einträge je Woche. Der Durchschnitt von{" "}
-              {average} Wiederholungen zählt Nullwochen mit.
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Woche</th>
-                <th scope="col">Wiederholungen</th>
-                <th scope="col">Einträge</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {buckets.map((bucket, index) => {
-                const isRunningWeek = index === runningWeekIndex;
-                const isBestCompletedWeek =
-                  !isRunningWeek && bestCompletedReps > 0 && bucket.reps === bestCompletedReps;
-                return (
-                  <tr key={bucket.startDay}>
-                    <th scope="row">{bucket.label}</th>
-                    <td>{bucket.reps}</td>
-                    <td>{bucket.sessions}</td>
-                    <td>
-                      {isRunningWeek
-                        ? "Laufende Woche"
-                        : isBestCompletedWeek
-                          ? "Stärkster abgeschlossener Wochenwert"
-                          : "Abgeschlossene Woche"}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          {/* A table never gets narrower than its words, so a box around it has to hide it. */}
+          <div className="sr-only">
+            <table>
+              <caption>
+                Wochenwerte: Wiederholungen und gespeicherte Einträge je Woche. Der Durchschnitt von{" "}
+                {average} Wiederholungen zählt Nullwochen mit.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Woche</th>
+                  <th scope="col">Wiederholungen</th>
+                  <th scope="col">Einträge</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {buckets.map((bucket, index) => {
+                  const isRunningWeek = index === runningWeekIndex;
+                  const isBestCompletedWeek =
+                    !isRunningWeek && bestCompletedReps > 0 && bucket.reps === bestCompletedReps;
+                  return (
+                    <tr key={bucket.startDay}>
+                      <th scope="row">{bucket.label}</th>
+                      <td>{bucket.reps}</td>
+                      <td>{bucket.sessions}</td>
+                      <td>
+                        {isRunningWeek
+                          ? "Laufende Woche"
+                          : isBestCompletedWeek
+                            ? "Stärkster abgeschlossener Wochenwert"
+                            : "Abgeschlossene Woche"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
           <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 text-xs">
             <span className="text-muted-foreground">{buckets[0]?.label}</span>
             <span className="text-muted-foreground">{buckets[buckets.length - 1]?.label}</span>
@@ -394,7 +397,7 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
                 aria-hidden="true"
                 className="w-5 shrink-0 border-t-2 border-dashed border-chart-accent"
               />
-              Ø {average} WH/Woche
+              Ø {average} Wdh. pro Woche
             </span>
           </div>
         </>

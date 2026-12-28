@@ -38,3 +38,11 @@ export function hasAloAreaDock(pathname: string, gameOpen = false): boolean {
     path.startsWith("/settings/")
   );
 }
+
+/** Single pages with the dock that are not one of the areas above. */
+const DOCK_PAGES = new Set(["/ai", "/areas", "/chat", "/gta6", "/clubs", "/alarm", "/dashboard"]);
+
+/** Whether a page of the signed-in area shows the Alo dock at the lower edge. */
+export function hasAloDock(pathname: string, gameOpen = false): boolean {
+  return DOCK_PAGES.has(pathname) || hasAloAreaDock(pathname, gameOpen);
+}

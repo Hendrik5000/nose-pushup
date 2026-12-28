@@ -57,7 +57,9 @@ test("the training app retains the existing plans, counting modes, widgets, hist
     assert.ok(training.includes(`<${component}`), `${component} must remain in the training app`);
   }
   assert.match(training, /useReadiness\(\{ userId: user\.id, streak \}\)/);
-  assert.match(training, /\.eq\("user_id", user\.id\)/);
+  assert.match(training, /const accountId = user\.id;/);
+  assert.match(training, /\.eq\("user_id", accountId\)/);
+  assert.doesNotMatch(training, /\.eq\("user_id", (?!accountId\))/);
   assert.match(training, /getDashboardRecommendation/);
   assert.match(training, /getQuickStartPlan/);
   assert.match(training, /to="\/workout\/\$exerciseId"/);
