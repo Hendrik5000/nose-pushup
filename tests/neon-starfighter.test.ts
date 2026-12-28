@@ -13,9 +13,10 @@ test("Neon Starfighter: Alo-Branding, CSP und server-only-Marker", () => {
   assert.match(game, /neon-starfighter-server-only-v2/);
   assert.match(game, /Content-Security-Policy/);
   assert.match(game, /Alo Arcade/);
-  assert.match(game, /Alo-Spiel · Alo-Konto erforderlich/);
-  assert.match(game, /Geschützte Auslieferung/);
   assert.match(game, /Spielstand nur für diese Sitzung/);
+  // Wie das Spiel ausgeliefert wird, gehört nicht auf den Bildschirm der Spielenden.
+  // Dass ein Konto nötig ist, setzt der Server durch (private-game-route.test.ts).
+  assert.doesNotMatch(game, /Alo-Konto erforderlich|Geschützte Auslieferung/);
 });
 
 test("Neon Starfighter: keine externen Assets, kein Netzwerk, kein Speicher-Zugriff", () => {
