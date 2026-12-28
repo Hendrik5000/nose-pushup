@@ -62,7 +62,8 @@ test("only explicit save writes; old account epoch and other account are rejecte
 test("offline note proposals preserve the full validated content without a provider", () => {
   const text = "Ein längerer eigener Text. ".repeat(10).trim();
   const note = parseLocalMiraEntry("Notiz: " + text);
-  assert.equal(note?.kind, "note");
+  assert.ok(note?.type === "createAloEntry");
+  assert.equal(note.kind, "note");
   assert.equal(note?.text, text);
   assert.ok(note && note.title.length <= 80);
   assert.equal(parseLocalMiraEntry("Save a note: Hello")?.title, "Hello");
@@ -71,5 +72,7 @@ test("offline note proposals preserve the full validated content without a provi
   assert.equal(parseLocalMiraEntry("Notiz: https://example.com"), null);
   assert.equal(parseLocalMiraEntry("Notiz: " + "x".repeat(601)), null);
   assert.equal(isLocalMiraEntryCommand("Was ist eine Notiz?"), false);
-  assert.equal(parseLocalMiraEntry("Aufgabe: Beispiel")?.kind, "task");
+  const task = parseLocalMiraEntry("Aufgabe: Beispiel");
+  assert.ok(task?.type === "createAloEntry");
+  assert.equal(task.kind, "task");
 });

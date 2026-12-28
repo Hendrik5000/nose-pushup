@@ -31,6 +31,7 @@ import {
   type FocusState,
 } from "@/lib/focus-mode";
 import { TodayOverviewCard } from "@/components/alo/TodayOverviewCard";
+import { PersonalCalendar } from "@/components/alo/PersonalCalendar";
 import {
   ALO_EVENT,
   ALO_REMOTE_EVENT,
@@ -725,6 +726,7 @@ function Today({
         }}
         onNavigate={onNavigate}
       />
+      <PersonalCalendar userId={userId} tasks={tasks} />
       <div
         className="alo-priority-cards"
         aria-label={focusFiltered ? "Deine wichtigsten Aufgaben" : "Deine zwei wichtigsten Karten"}
