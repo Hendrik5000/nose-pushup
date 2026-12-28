@@ -45,8 +45,8 @@ test("the Nexus shell embeds Mira like a Meta AI assistant entry", () => {
   const root = process.cwd();
   const shell = readFileSync(resolve(root, "src/components/chat/LocalChatShell.tsx"), "utf8");
   assert.match(shell, /MiraNexusPanel/);
-  assert.match(shell, /aria-label="Mira in Nexus öffnen"/);
-  assert.match(shell, /Assistentin — direkt in Nexus fragen/);
+  assert.match(shell, /label="Mira in Nexus öffnen"/);
+  assert.match(shell, /Assistentin, direkt hier fragen/);
   assert.match(shell, /if \(miraOpen\) return "Mira · Assistentin";/);
   assert.match(shell, /setMiraOpen\(true\)/);
   assert.match(shell, /setMiraOpen\(false\)/);
@@ -117,7 +117,7 @@ test("the Nexus Mira panel reuses the shared visual answer pipeline", () => {
   assert.match(panel, /systemExtra,/);
   assert.match(panel, /parseAiResponse\(res\.reply, \{ preserveCode: false \}\)/);
   assert.match(panel, /\.\.\.\(visual \? \{ visual \} : \{\}\)/);
-  assert.match(panel, /m\.role === "assistant" && m\.visual && <MiraVisualAnswerCard/);
+  assert.match(panel, /!own && m\.visual && <MiraVisualAnswerCard/);
 });
 
 function withStorage(initial: Record<string, string>, run: () => void) {

@@ -263,7 +263,16 @@ test("only deliberate submit sends attachments; failures preserve drafts and byt
   assert.match(failure, /restoreMiraComposerTextAfterFailure/);
   assert.doesNotMatch(failure, /setAttachments\(\[\]\)|role: "assistant"/);
   assert.match(page, /sendingRef.current/);
-  assert.doesNotMatch(page, /onKeyDown=\{/);
+  // Enter may send words, never files: those need the send button itself.
+  assert.deepEqual([...new Set(page.match(/onKeyDown=\{[^}]*\}/g))], ["onKeyDown={sendWithEnter}"]);
+  const enter = page.slice(
+    page.indexOf("const sendWithEnter ="),
+    page.indexOf("const handleComposerPointerDown ="),
+  );
+  assert.match(
+    enter,
+    /if \(attachments\.length\) return;[\s\S]*\(hover: hover\) and \(pointer: fine\)[\s\S]*requestSubmit\(\)/,
+  );
   assert.equal(
     (page.match(/void submit\(\);/g) ?? []).length,
     2,

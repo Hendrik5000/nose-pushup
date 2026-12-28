@@ -618,22 +618,8 @@ html[data-design-style] .app-chat-shell > aside {
   backdrop-filter: blur(16px) saturate(1.2);
 }
 
-html[data-design-style] .app-chat-shell .community-list-heading {
-  border-color: var(--alo-site-border);
-  background: var(--alo-site-data-surface);
-}
-
 html[data-design-style] .app-chat-shell .community-conversation {
   background: var(--alo-site-panel);
-}
-
-html[data-design-style] .app-chat-shell .community-conversation > header,
-html[data-design-style] .app-chat-shell .community-chat-composer {
-  border-color: var(--alo-site-border);
-  background: var(--alo-site-glass);
-  box-shadow: var(--alo-site-shadow-soft);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-  backdrop-filter: blur(16px) saturate(1.2);
 }
 
 /* Standalone Mira: keep its minimal canvas and composer geometry intact. */
@@ -789,31 +775,7 @@ html[data-design-style] .alo-marketplace-search {
 }
 
 /* Chat content: tune only message surfaces and text-entry paint, not content or controls. */
-html[data-design-style] .alo-tablet-nexus .sport-chat-bubble {
-  background-image: var(
-    --alo-ambient-image,
-    linear-gradient(145deg, color-mix(in srgb, var(--primary) 4%, transparent), transparent 72%)
-  );
-  box-shadow: var(--alo-site-shadow-soft);
-}
 
-html[data-design-style] .alo-tablet-nexus .sport-chat-bubble:not(.bg-primary),
-html[data-design-style]
-  .alo-tablet-nexus
-  [aria-label="Mira in Nexus"]
-  .sport-chat-message-list
-  article
-  > div.bg-card {
-  border-color: var(--alo-site-border);
-}
-
-html[data-design-style] .alo-tablet-nexus .sport-chat-bubble.bg-primary,
-html[data-design-style]
-  .alo-tablet-nexus
-  [aria-label="Mira in Nexus"]
-  .sport-chat-message-list
-  article
-  > div.bg-primary,
 html[data-design-style]
   .alo-classic-mira
   .alo-classic-mira-messages
@@ -827,36 +789,6 @@ html[data-design-style]
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--primary-foreground) 14%, transparent),
     0 0.35rem 1.1rem color-mix(in srgb, var(--primary) 12%, transparent);
-}
-
-html[data-design-style]
-  .alo-tablet-nexus
-  [aria-label="Mira in Nexus"]
-  .sport-chat-message-list
-  article
-  > div.bg-card {
-  background-image: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--primary) 4%, transparent),
-    transparent 72%
-  );
-  box-shadow: var(--alo-site-shadow-soft);
-}
-
-html[data-design-style] .alo-tablet-nexus :is(.community-chat-composer, .sport-chat-composer),
-html[data-design-style] .alo-tablet-nexus [aria-label="Mira in Nexus"] > form {
-  border-color: var(--alo-site-border);
-  background: var(--alo-site-glass);
-  box-shadow: var(--alo-site-shadow-soft);
-}
-
-html[data-design-style]
-  .alo-tablet-nexus
-  :is(.community-chat-composer, .sport-chat-composer)
-  > textarea,
-html[data-design-style] .alo-tablet-nexus [aria-label="Mira in Nexus"] > form > textarea {
-  border-color: var(--alo-site-border);
-  background: var(--alo-site-panel-raised);
 }
 
 /* Contextual app navigation: a real bottom tab bar, separate from the Home launcher. */

@@ -9,6 +9,8 @@ const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.met
 const page = read("components/mira/SuperAiPage.tsx");
 const css = read("ai-reference.css");
 const chatDesign = read("mira-chat-design.css");
+const miraChat = read("components/mira/mira-chat.css");
+const turn = read("components/mira/MiraTurn.tsx");
 const miraSketchDesign = read("mira-pr52-design.css");
 const responsive = read("ai-responsive.css");
 const replyActions = read("components/mira/MiraAnswerActions.tsx");
@@ -104,7 +106,8 @@ test("Mira conversation stages stay frameless while keeping scrolling and user b
     responsive.indexOf("@media (prefers-reduced-transparency: reduce)"),
   );
   assert.doesNotMatch(reducedTransparency, /\.alo-classic-mira-messages/);
-  assert.match(page, /mira-chat-user-bubble rounded-br-md bg-primary text-primary-foreground/);
+  assert.match(turn, /<div className="mi-question">/);
+  assert.match(miraChat, /\.mi-question \{[^}]*background: var\(--mi-own\);/);
 });
 
 test("Mira's chat start keeps its welcome mark while answers stay unframed", () => {
@@ -123,7 +126,10 @@ test("Mira's chat start keeps its welcome mark while answers stay unframed", () 
   );
   assert.match(welcome, /sketchLayout \? \([\s\S]*?<MiraGreeting name=\{profileName\}/);
   assert.match(page, /Wobei kann ich helfen\?/);
-  assert.match(welcome, /<MiraStarterSuggestions setInput=\{setInput\} \/>/);
+  assert.match(
+    welcome,
+    /<MiraStarterSuggestions\s+setInput=\{setInput\}\s+onPlayground=\{openPlayground\}\s*\/>/,
+  );
   assert.match(
     page,
     /className="mira-chat-suggestion"[\s\S]*?onClick=\{\(\) => setInput\(tool\.prompt\)\}/,

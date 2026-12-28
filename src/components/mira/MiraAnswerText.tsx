@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Check, Copy, Square, SquareCheck, WrapText } from "lucide-react";
 import {
   miraCodeLanguageLabel,
@@ -37,8 +37,48 @@ function allowedInlineHref(href: string): boolean {
   }
 }
 
-function renderInline(text: string, allowLinks = true): ReactNode[] {
+/** How a fresh answer arrives: word by word, block by block, or (undefined) all there. */
+export type MiraAnswerFlow = "words" | "blocks" | undefined;
+
+/** Lines that arrive as a whole let their words follow each other; later words share a step. */
+const MAX_WORD_STEP = 14;
+
+/** Every word is its own element, so only new ones fade in while the text grows. */
+function flowWords(text: string, offset: number, step: (() => number) | null): ReactNode[] {
+  let position = offset;
+  return text.split(/(\s+)/).map((piece) => {
+    const key = position;
+    position += piece.length;
+    if (!piece || /^\s/.test(piece)) return piece;
+    return (
+      <span
+        key={`word-${key}`}
+        className="mi-word"
+        style={step ? ({ "--mi-step": step() } as CSSProperties) : undefined}
+      >
+        {piece}
+      </span>
+    );
+  });
+}
+
+function renderInline(
+  text: string,
+  allowLinks = true,
+  flow?: MiraAnswerFlow,
+  staggered = false,
+): ReactNode[] {
   const parts: ReactNode[] = [];
+  const animated = flow === "words";
+  let count = 0;
+  const step = staggered ? () => Math.min(count++, MAX_WORD_STEP) : null;
+  const wordClass = (base = "") => (animated ? `mi-word ${base}`.trim() : base || undefined);
+  const wordStyle = () =>
+    animated && step ? ({ "--mi-step": step() } as CSSProperties) : undefined;
+  const plain = (value: string, offset: number) => {
+    if (animated) parts.push(...flowWords(value, offset, step));
+    else parts.push(value);
+  };
   const pattern =
     /\\([\\`*_[\]()])|\[([^\][\n]{1,2048})\]\(|\*\*(?!\s)((?:\\[^\n]|[^*\\\n]){1,4096}?)(?<!\s)\*\*|__(?!\s)((?:\\[^\n]|[^_\\\n]){1,4096}?)(?<!\s)__|`([^`\n]+)`|(?<!\*)\*(?![\s*])((?:\\[^\n]|[^*\\\n]){1,4096}?)(?<!\s)\*(?!\*)/g;
   const literalEscapes = (value: string) => value.replace(/\\([\\`*_[\]()])/g, "$1");
@@ -47,7 +87,7 @@ function renderInline(text: string, allowLinks = true): ReactNode[] {
   while ((match = pattern.exec(text))) {
     const whole = match[0];
     const start = match.index;
-    if (start > cursor) parts.push(text.slice(cursor, start));
+    if (start > cursor) plain(text.slice(cursor, start), cursor);
     cursor = start + whole.length;
 
     if (match[1] !== undefined) {
@@ -67,7 +107,8 @@ function renderInline(text: string, allowLinks = true): ReactNode[] {
             href={link.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="break-all text-primary underline underline-offset-2"
+            className={wordClass("break-all text-primary underline underline-offset-2")}
+            style={wordStyle()}
           >
             {renderInline(match[2], false)}
           </a>,
@@ -76,27 +117,45 @@ function renderInline(text: string, allowLinks = true): ReactNode[] {
         parts.push(text.slice(start, cursor));
       }
     } else if (match[3] !== undefined || match[4] !== undefined) {
-      parts.push(<strong key={`strong-${start}`}>{literalEscapes(match[3] ?? match[4]!)}</strong>);
+      parts.push(
+        <strong key={`strong-${start}`} className={wordClass()} style={wordStyle()}>
+          {literalEscapes(match[3] ?? match[4]!)}
+        </strong>,
+      );
     } else if (match[5] !== undefined) {
       parts.push(
         <code
           key={`inline-code-${start}`}
-          className="rounded bg-secondary px-1 py-0.5 text-[0.92em]"
+          className={wordClass("rounded bg-secondary px-1 py-0.5 text-[0.92em]")}
+          style={wordStyle()}
         >
           {match[5]}
         </code>,
       );
     } else if (match[6] !== undefined) {
-      parts.push(<em key={`em-${start}`}>{literalEscapes(match[6])}</em>);
+      parts.push(
+        <em key={`em-${start}`} className={wordClass()} style={wordStyle()}>
+          {literalEscapes(match[6])}
+        </em>,
+      );
     }
   }
-  if (cursor < text.length) parts.push(text.slice(cursor));
+  if (cursor < text.length) plain(text.slice(cursor), cursor);
   return parts;
 }
 
 type CodeCopyState = { text: string; status: "pending" | "copied" | "error" };
 
-function MiraCopyExcerpt({ text, label }: { text: string; label: string }) {
+function MiraCopyExcerpt({
+  text,
+  label,
+  quiet = false,
+}: {
+  text: string;
+  label: string;
+  /** Icon only; the label stays for screen readers and as a tooltip. */
+  quiet?: boolean;
+}) {
   const [copyState, setCopyState] = useState<CodeCopyState | null>(null);
   const request = useRef(0);
   const status = copyState?.text === text ? copyState.status : undefined;
@@ -112,10 +171,11 @@ function MiraCopyExcerpt({ text, label }: { text: string; label: string }) {
     }
   }
   return (
-    <div className="min-w-0">
+    <div className={quiet ? "mi-excerpt-copy" : "min-w-0"}>
       <button
         type="button"
         aria-label={label}
+        title={quiet ? label : undefined}
         disabled={status === "pending"}
         onClick={() => void copyExcerpt()}
         className="inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-xs text-muted-foreground hover:bg-secondary focus-visible:outline focus-visible:outline-2 disabled:opacity-60"
@@ -125,9 +185,11 @@ function MiraCopyExcerpt({ text, label }: { text: string; label: string }) {
         ) : (
           <Copy size={15} aria-hidden="true" />
         )}
-        <span>
-          {status === "copied" ? "Kopiert" : status === "pending" ? "Kopiere…" : "Kopieren"}
-        </span>
+        {!quiet && (
+          <span>
+            {status === "copied" ? "Kopiert" : status === "pending" ? "Kopiere…" : "Kopieren"}
+          </span>
+        )}
       </button>
       <p
         role="status"
@@ -145,11 +207,9 @@ function MiraCopyExcerpt({ text, label }: { text: string; label: string }) {
 
 function MiraAnswerQuote({ text, number }: { text: string; number: number }) {
   return (
-    <div className="min-w-0">
-      <blockquote className="whitespace-pre-wrap rounded-r-xl border-l-2 border-primary/60 bg-primary/5 px-3 py-2 text-muted-foreground">
-        {renderInline(text)}
-      </blockquote>
-      <MiraCopyExcerpt text={text} label={`Zitat ${number} kopieren`} />
+    <div className="mi-quote min-w-0">
+      <blockquote className="whitespace-pre-wrap">{renderInline(text)}</blockquote>
+      <MiraCopyExcerpt quiet text={text} label={`Zitat ${number} kopieren`} />
     </div>
   );
 }
@@ -181,7 +241,7 @@ function MiraAnswerCode({
     }
   }
   return (
-    <figure className="min-w-0 max-w-full rounded-xl bg-secondary/70">
+    <figure className="mi-code min-w-0 max-w-full">
       <Toolbar className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 px-3">
         <span className="text-xs font-medium text-muted-foreground">{label ?? "Code"}</span>
         <div className="ml-auto flex flex-wrap items-center gap-1">
@@ -276,17 +336,17 @@ function MiraAnswerTable({ block }: { block: Extract<MiraAnswerBlock, { type: "t
         role="region"
         aria-label={overflow ? "Tabelle, horizontal verschiebbar" : "Tabelle"}
         tabIndex={overflow ? 0 : undefined}
-        className="max-w-full overflow-x-auto rounded-xl border border-border focus-visible:outline focus-visible:outline-2"
+        className="mi-table max-w-full overflow-x-auto focus-visible:outline focus-visible:outline-2"
       >
-        <table ref={table} className="w-full border-collapse text-left text-xs">
-          <thead className="bg-secondary/70">
+        <table ref={table} className="w-full border-collapse text-left">
+          <thead>
             <tr>
               {block.headers.map((header, cellIndex) => (
                 <th
                   key={cellIndex}
                   scope="col"
                   style={{ textAlign: block.alignments?.[cellIndex] ?? "left" }}
-                  className="whitespace-nowrap border-b border-border px-3 py-2 font-semibold"
+                  className="whitespace-nowrap font-semibold"
                 >
                   {renderInline(header)}
                 </th>
@@ -295,13 +355,13 @@ function MiraAnswerTable({ block }: { block: Extract<MiraAnswerBlock, { type: "t
           </thead>
           <tbody>
             {block.rows.map((row, rowIndex) => (
-              <tr key={rowIndex} className="even:bg-secondary/30">
+              <tr key={rowIndex}>
                 {row.map((cell, cellIndex) => (
                   <td
                     key={cellIndex}
                     style={{ textAlign: block.alignments?.[cellIndex] ?? "left" }}
                     aria-label={cell ? undefined : "Kein Wert angegeben"}
-                    className="border-b border-border/70 px-3 py-2 align-top"
+                    className="align-top"
                   >
                     {cell ? renderInline(cell) : <span aria-hidden="true">—</span>}
                   </td>
@@ -317,7 +377,7 @@ function MiraAnswerTable({ block }: { block: Extract<MiraAnswerBlock, { type: "t
         </p>
       )}
       {block.rows.length > 0 && (
-        <details className="text-xs text-muted-foreground">
+        <details className="mi-table-copy text-xs text-muted-foreground">
           <summary className="min-h-11 cursor-pointer py-3">Tabellenzeile kopieren</summary>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <select
@@ -344,31 +404,31 @@ function MiraAnswerTable({ block }: { block: Extract<MiraAnswerBlock, { type: "t
   );
 }
 
-export function MiraAnswerText({ text }: { text: string }) {
+export function MiraAnswerText({ text, flow }: { text: string; flow?: MiraAnswerFlow }) {
   const blocks = parseMiraAnswer(text);
+  // A growing paragraph or list is not re-animated; only what mounts new glides in.
+  const inline = (value: string, staggered = false) => renderInline(value, true, flow, staggered);
   let codeNumber = 0;
   let quoteNumber = 0;
   return (
     <div
-      className="mira-answer-content min-w-0 max-w-full space-y-2 break-words"
+      className="mira-answer-content min-w-0 max-w-full break-words"
+      data-flow={flow}
       style={{ overflowWrap: "anywhere" }}
     >
       {blocks.map((block, index) => {
         if (block.type === "heading") {
           const Heading = block.level === 1 ? "h3" : block.level === 2 ? "h4" : "h5";
           return (
-            <Heading
-              key={index}
-              className={`mt-2 font-semibold tracking-tight ${block.level === 1 ? "text-base" : "text-sm"}`}
-            >
-              {renderInline(block.text)}
+            <Heading key={index} data-level={block.level}>
+              {inline(block.text, true)}
             </Heading>
           );
         }
         if (block.type === "paragraph") {
           return (
-            <p key={index} className="whitespace-pre-wrap leading-relaxed">
-              {renderInline(block.text)}
+            <p key={index} className="whitespace-pre-wrap">
+              {inline(block.text)}
             </p>
           );
         }
@@ -378,7 +438,7 @@ export function MiraAnswerText({ text }: { text: string }) {
             <List
               key={index}
               {...(block.ordered && block.start !== undefined ? { start: block.start } : {})}
-              className={`space-y-1 pl-5 ${block.ordered ? "list-decimal" : "list-disc"}`}
+              className={block.ordered ? "list-decimal" : "list-disc"}
             >
               {block.items.map((item, itemIndex) => {
                 const check = /^\[([ xX])\]\s+(.+)$/.exec(item);
@@ -386,7 +446,7 @@ export function MiraAnswerText({ text }: { text: string }) {
                   const done = check[1] !== " ";
                   const Icon = done ? SquareCheck : Square;
                   return (
-                    <li key={itemIndex} className="list-none pl-0.5">
+                    <li key={itemIndex} className="mi-check list-none">
                       <span className="flex items-start gap-2">
                         <Icon
                           size={16}
@@ -395,17 +455,13 @@ export function MiraAnswerText({ text }: { text: string }) {
                         />
                         <span className="min-w-0">
                           <span className="sr-only">{done ? "Erledigt: " : "Offen: "}</span>
-                          {renderInline(check[2]!)}
+                          {inline(check[2]!, true)}
                         </span>
                       </span>
                     </li>
                   );
                 }
-                return (
-                  <li key={itemIndex} className="pl-0.5">
-                    {renderInline(item)}
-                  </li>
-                );
+                return <li key={itemIndex}>{inline(item, true)}</li>;
               })}
             </List>
           );
