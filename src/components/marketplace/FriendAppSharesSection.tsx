@@ -1,3 +1,4 @@
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useState } from "react";
 import { describeFailure } from "@/lib/failure-text";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -50,9 +51,7 @@ export function FriendAppSharesSection({ userId }: Props) {
         className="rounded-2xl border border-dashed border-border bg-card/40 px-5 py-10 text-center"
         aria-live="polite"
       >
-        <p className="text-sm text-muted-foreground" role="status">
-          Geteilte Apps werden geladen …
-        </p>
+        <LoadPlace count={2}>Geteilte Apps werden geladen …</LoadPlace>
       </section>
     );
   }

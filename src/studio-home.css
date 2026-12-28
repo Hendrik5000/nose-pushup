@@ -260,14 +260,14 @@ html:is([data-theme="contrast"], [data-alo-contrast]) .studio-hero .alo-fog {
 @media (prefers-reduced-motion: no-preference) {
   .studio-actions :is(a, button) {
     transition:
-      background-color 0.18s,
-      transform 0.18s;
+      background-color var(--alo-state-time),
+      transform var(--alo-state-time);
   }
   .studio-actions :is(a, button):hover {
     transform: translateY(-2px);
   }
   .studio-actions :is(a, button):active {
-    transform: scale(0.97);
+    scale: 0.97;
   }
   .studio-birds {
     animation: studio-flight 1.6s var(--studio-ease) both;

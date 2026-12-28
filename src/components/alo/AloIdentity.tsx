@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { levelProgress, levelToXp, MAX_LEVEL } from "@/lib/level";
 import { scopedStorageKey } from "@/integrations/supabase/backendScope";
 import { milestone } from "@/lib/alo-milestones";
@@ -30,6 +30,13 @@ export function AloIdentity({ owner, xp }: { owner: string; xp: number }) {
       setFailure(true);
     }
   }, [key, level]);
+  // The frame belongs to the picture above; marking the card spares a costly `:has()` rule.
+  const details = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const card = details.current?.closest(".settings-profile-card");
+    card?.toggleAttribute("data-identity-frame", style.frame);
+    return () => card?.removeAttribute("data-identity-frame");
+  }, [style.frame]);
   function update(next: typeof style) {
     try {
       localStorage.setItem(key, JSON.stringify(next));
@@ -61,7 +68,7 @@ export function AloIdentity({ owner, xp }: { owner: string; xp: number }) {
           }}
         />
       )}
-      <details className="my-2 text-sm" data-identity-frame={style.frame || undefined}>
+      <details ref={details} className="my-2 text-sm">
         <summary className="cursor-pointer py-2">Mein Profil auf diesem Gerät</summary>
         <label className="flex flex-wrap items-center justify-between gap-2">
           Banner
@@ -91,7 +98,11 @@ export function AloIdentity({ owner, xp }: { owner: string; xp: number }) {
             ? "Höchstes Level erreicht"
             : xpToNext + " XP bis Level " + (level + 1)}
         </p>
-        <ol className="max-h-44 overflow-auto" aria-label="Erreichte Level nach aktuellem XP-Stand">
+        <ol
+          className="max-h-44 overflow-auto"
+          tabIndex={0}
+          aria-label="Erreichte Level nach aktuellem XP-Stand"
+        >
           {Array.from({ length: level }, (_, i) => (
             <li className="py-1" key={i}>
               Level {level - i} · ab {levelToXp(level - i).toLocaleString("de-DE")} XP

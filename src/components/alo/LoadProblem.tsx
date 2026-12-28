@@ -19,8 +19,46 @@ export function LoadProblem({ children, onRetry, className }: LoadNoteProps) {
   );
 }
 
+/** What the content will look like: rows with a picture, plain cards, or a few values. */
+export type LoadShape = "rows" | "cards" | "values";
+
+/** Keeps the place of content that is on its way, in the shape it will have. */
+export function LoadShapes({ shape = "rows", count = 3 }: { shape?: LoadShape; count?: number }) {
+  return (
+    <div className="alo-load-shapes" data-shape={shape} aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => (
+        <i key={index} />
+      ))}
+    </div>
+  );
+}
+
+/** A short loading text above the shapes of the content. */
+export function LoadPlace({
+  children,
+  shape,
+  count,
+}: {
+  children: ReactNode;
+  shape?: LoadShape;
+  count?: number;
+}) {
+  return (
+    <div className="alo-load-place">
+      <p role="status">{children}</p>
+      <LoadShapes shape={shape} count={count} />
+    </div>
+  );
+}
+
 /** Loading text that offers another try when the answer does not come. */
-export function LoadWaiting({ children, onRetry, className }: LoadNoteProps) {
+export function LoadWaiting({
+  children,
+  onRetry,
+  className,
+  shape,
+  count,
+}: LoadNoteProps & { shape?: LoadShape; count?: number }) {
   const [attempt, setAttempt] = useState(0);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -29,7 +67,7 @@ export function LoadWaiting({ children, onRetry, className }: LoadNoteProps) {
     return () => window.clearTimeout(timer);
   }, [attempt]);
   return (
-    <div className={cn("alo-load-problem", className)}>
+    <div className={cn("alo-load-place", className)}>
       <p role="status">{slow ? "Das dauert länger als gewohnt." : children}</p>
       {slow && (
         <button
@@ -42,6 +80,7 @@ export function LoadWaiting({ children, onRetry, className }: LoadNoteProps) {
           Erneut versuchen
         </button>
       )}
+      <LoadShapes shape={shape} count={count} />
     </div>
   );
 }

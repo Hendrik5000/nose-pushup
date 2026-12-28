@@ -1,3 +1,4 @@
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { LayoutBackup } from "./LayoutBackup";
 import { SportSectionLabel } from "@/components/SportPageIntro";
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from "react";
@@ -193,11 +194,7 @@ export function DashboardGrid({
   }, [addOpen]);
 
   if (loadedLayout === null) {
-    return (
-      <p className="mt-4 text-xs text-muted-foreground" role="status">
-        Übersicht wird geladen…
-      </p>
-    );
+    return <LoadPlace shape="cards">Übersicht wird geladen…</LoadPlace>;
   }
 
   return (

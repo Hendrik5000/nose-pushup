@@ -2,6 +2,7 @@
 // Ehrlich: lokal auf diesem Gerät gespeichert (user-scoped), keine Cloud-
 // Synchronisation und keine erfundenen Aufgaben.
 
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, ChevronDown, ListTodo, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
@@ -587,11 +588,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         </p>
       )}
 
-      {!loaded && (
-        <p role="status" className="mt-3 text-sm text-muted-foreground">
-          Lade Aufgaben…
-        </p>
-      )}
+      {!loaded && <LoadPlace count={2}>Lade Aufgaben…</LoadPlace>}
 
       {loaded && tasks.length === 0 && (
         <p className="mt-3 text-sm text-muted-foreground">

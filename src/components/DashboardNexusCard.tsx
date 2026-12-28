@@ -4,6 +4,7 @@
 // aggregateUnread). Keine erfundenen Vorschauen: Der Text kommt aus der
 // tatsächlich letzten Nachricht des Raums.
 
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { MessagesSquare } from "lucide-react";
@@ -122,11 +123,7 @@ export function DashboardNexusCard({ userId }: { userId: string }) {
         </div>
       </div>
 
-      {state === "loading" && (
-        <p role="status" className="mt-3 text-sm text-muted-foreground">
-          Lade Favoriten-Räume…
-        </p>
-      )}
+      {state === "loading" && <LoadPlace count={2}>Lade Favoriten-Räume…</LoadPlace>}
       {state === "error" && (
         <p role="status" className="mt-3 text-sm text-muted-foreground">
           Nexus derzeit nicht erreichbar — bitte später erneut öffnen.

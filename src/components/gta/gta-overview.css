@@ -68,7 +68,7 @@ html:root body .studio-hub .alo-gta-home-width main[data-section="home"] {
 @media (prefers-reduced-motion: no-preference) {
   .gta-overview-value {
     animation: gta-overview-fill 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    transition: stroke-dashoffset 480ms ease;
+    transition: stroke-dashoffset var(--alo-launch-time) ease;
   }
 }
 @keyframes gta-overview-fill {

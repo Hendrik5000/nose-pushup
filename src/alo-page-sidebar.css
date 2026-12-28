@@ -173,10 +173,10 @@
   color: color-mix(in srgb, var(--foreground) 78%, var(--muted-foreground));
   text-decoration: none;
   transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease;
+    border-color var(--alo-state-time) ease,
+    background-color var(--alo-state-time) ease,
+    color var(--alo-state-time) ease,
+    box-shadow var(--alo-state-time) ease;
 }
 
 .alo-page-sidebar .alo-page-sidebar-link:hover {

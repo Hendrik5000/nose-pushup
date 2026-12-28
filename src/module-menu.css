@@ -1,6 +1,6 @@
 /* The compact menu is fixed; release its reserved padding when it fades away. */
 .authenticated-shell {
-  transition: padding-top 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: padding-top var(--alo-dock-time) cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Reflow once when revealing the menu, not on every frame of a swipe. */

@@ -58,8 +58,8 @@
   cursor: pointer;
   list-style: none;
   transition:
-    background-color 180ms ease,
-    transform 180ms ease;
+    background-color var(--alo-state-time) ease,
+    transform var(--alo-state-time) ease;
 }
 
 .mira-voice-icon-button::-webkit-details-marker {
@@ -73,7 +73,7 @@
 .mira-voice-icon-button:active,
 .mira-voice-control-button:active,
 .mira-voice-close-button:active {
-  transform: scale(0.96);
+  scale: 0.96;
 }
 
 .mira-voice-icon-button:focus-visible,
@@ -133,8 +133,8 @@
     0 0 5rem rgba(76, 111, 246, 0.2);
   animation: mira-voice-orb-idle 8s ease-in-out infinite;
   transition:
-    box-shadow 350ms ease,
-    transform 350ms ease;
+    box-shadow var(--alo-launch-time) ease,
+    transform var(--alo-launch-time) ease;
 }
 
 .mira-voice-orb::before {
@@ -251,10 +251,10 @@
   border-radius: 50%;
   cursor: pointer;
   transition:
-    background-color 180ms ease,
-    color 180ms ease,
-    box-shadow 180ms ease,
-    transform 180ms ease;
+    background-color var(--alo-state-time) ease,
+    color var(--alo-state-time) ease,
+    box-shadow var(--alo-state-time) ease,
+    transform var(--alo-state-time) ease;
 }
 
 .mira-voice-control-button {

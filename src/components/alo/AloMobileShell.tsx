@@ -258,9 +258,9 @@ export function AloMobileShell({
     const dialog = folderDialog.current;
     if (openFolderId && dialog && !dialog.open) {
       dialog.showModal();
-      const box = dialog.getBoundingClientRect();
-      dialog.style.transformOrigin =
-        "calc(var(--folder-x) - " + box.left + "px) calc(var(--folder-y) - " + box.top + "px)";
+      // The place in the layout: the box on screen is already being scaled by the animation.
+      const { offsetLeft, offsetTop } = dialog;
+      dialog.style.transformOrigin = `calc(var(--folder-x) - ${offsetLeft}px) calc(var(--folder-y) - ${offsetTop}px)`;
     }
   }, [openFolderId]);
 

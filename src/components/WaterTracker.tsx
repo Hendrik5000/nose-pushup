@@ -9,6 +9,7 @@ import {
   setWaterMl,
   undoWaterMl,
 } from "@/lib/extra-features";
+import { useGoalMoment } from "@/hooks/useGoalMoment";
 import { formatDecimal } from "@/lib/format-number";
 
 export function WaterTracker() {
@@ -18,6 +19,8 @@ export function WaterTracker() {
   const [status, setStatus] = useState("");
   const pct = Math.min(1, ml / WATER_GOAL_ML);
   const remaining = Math.max(0, WATER_GOAL_ML - ml);
+
+  useGoalMoment("water", ml >= WATER_GOAL_ML, "Trinkziel erreicht!");
 
   const bump = (amount: number) => {
     const expected = getWaterMl() + amount;

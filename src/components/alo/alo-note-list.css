@@ -56,7 +56,7 @@
 .alo-note-row summary > svg {
   flex: none;
   opacity: 0.65;
-  transition: transform 160ms ease;
+  transition: transform var(--alo-state-time) ease;
 }
 .alo-notes-manage[open] summary > svg,
 .alo-note-row[open] summary > svg {

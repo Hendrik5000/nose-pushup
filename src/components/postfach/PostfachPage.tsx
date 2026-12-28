@@ -1,3 +1,4 @@
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Bell,
@@ -590,9 +591,7 @@ export function PostfachPage() {
             Fällig oder innerhalb der nächsten 24 Stunden. Aus deinen gespeicherten Alo-Aufgaben.
           </p>
           {!reminderCurrent ? (
-            <p role="status" className="mt-3 text-sm text-muted-foreground">
-              Aufgaben werden geladen…
-            </p>
+            <LoadPlace count={2}>Aufgaben werden geladen…</LoadPlace>
           ) : reminderError ? (
             <p role="status" className="mt-3 text-sm text-muted-foreground">
               Aufgaben konnten nicht geladen werden.
@@ -726,11 +725,7 @@ export function PostfachPage() {
             </button>
           )}
           <div className="mt-3 space-y-2">
-            {postfach.loading && (
-              <p role="status" className="text-sm text-muted-foreground">
-                Meldungen werden geladen…
-              </p>
-            )}
+            {postfach.loading && <LoadPlace>Meldungen werden geladen…</LoadPlace>}
             {postfach.available &&
               !postfach.loading &&
               !postfach.syncStatus?.failed &&

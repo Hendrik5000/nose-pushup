@@ -4,6 +4,7 @@
 
 import { Link } from "@tanstack/react-router";
 import { Activity, Flame, Target } from "lucide-react";
+import { useGoalMoment } from "@/hooks/useGoalMoment";
 import { useHomeDayData } from "@/hooks/useHomeDayData";
 
 export function DashboardDayStatsCard({ userId }: { userId: string }) {
@@ -11,6 +12,11 @@ export function DashboardDayStatsCard({ userId }: { userId: string }) {
   const goal = dailyGoal > 0 ? dailyGoal : null;
   const reps = dailyReps ?? null;
   const goalReached = goal !== null && reps !== null && reps >= goal;
+  useGoalMoment(
+    "pushups",
+    goal === null || reps === null ? null : goalReached,
+    "Tagesziel erreicht!",
+  );
   const goalProgress =
     goal !== null && reps !== null
       ? Math.max(0, Math.min(100, Math.round((reps / goal) * 100)))

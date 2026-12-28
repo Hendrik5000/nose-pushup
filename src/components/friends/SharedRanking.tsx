@@ -1,3 +1,4 @@
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { localDateKey } from "@/lib/training-dates";
@@ -77,7 +78,7 @@ export function SharedRanking({ owner }: { owner: string }) {
         Nur für dich sichtbare Tageswerte. Kein Einfluss auf XP oder Wettbewerbe.
       </p>
       {data?.key !== key ? (
-        <p role="status">Training wird geladen …</p>
+        <LoadPlace>Training wird geladen …</LoadPlace>
       ) : data.failed ? (
         <button type="button" onClick={() => retry((n) => n + 1)}>
           Laden fehlgeschlagen · Erneut versuchen

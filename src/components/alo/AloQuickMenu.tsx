@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { feedbackTap } from "@/lib/feedback";
 import { getAloOwner } from "@/lib/alo-store";
 const Mira = lazy(async () => {
@@ -12,7 +13,7 @@ export function useQuickMenu(userId: string, pathname: string) {
   const timer = useRef<number | undefined>(undefined);
   const origin = useRef({ x: 0, y: 0 });
   const consumed = useRef(false);
-  const trigger = useRef<HTMLAnchorElement | null>(null);
+  const trigger = useRef<HTMLElement | null>(null);
   function cancel() {
     window.clearTimeout(timer.current);
   }
@@ -20,13 +21,14 @@ export function useQuickMenu(userId: string, pathname: string) {
     setPanel(null);
     return cancel;
   }, [pathname, userId]);
-  function open(link: HTMLAnchorElement) {
+  function show(next: "menu" | "mira", from: HTMLElement) {
     cancel();
     if (getAloOwner() !== userId) return;
-    trigger.current = link;
-    setPanel("menu");
+    trigger.current = from;
+    setPanel(next);
     feedbackTap();
   }
+  const open = (link: HTMLAnchorElement) => show("menu", link);
   const handlers = {
     "aria-keyshortcuts": "Shift+F10",
     onPointerDown(event: PointerEvent<HTMLAnchorElement>) {
@@ -98,7 +100,7 @@ export function useQuickMenu(userId: string, pathname: string) {
             </button>
           </div>
         ) : (
-          <Suspense fallback={<p role="status">Bereich wird geladen …</p>}>
+          <Suspense fallback={<LoadPlace>Bereich wird geladen …</LoadPlace>}>
             {panel === "mira" && (
               <div
                 className="nx-sheet flex min-h-0 flex-col"
@@ -113,5 +115,5 @@ export function useQuickMenu(userId: string, pathname: string) {
       </DialogContent>
     </Dialog>
   );
-  return { handlers, dialog };
+  return { handlers, dialog, show };
 }

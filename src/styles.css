@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./alo-motion-tokens.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -377,6 +378,23 @@
   * {
     border-color: var(--color-border);
   }
+  /* Everything that can be pressed gives way at once. `scale` leaves the layout alone, and any
+     class of its own wins over this layer. Large surfaces give way less than buttons. */
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-alo-motion="reduced"]) {
+      & :where(button, [role="button"], summary, a[class]) {
+        transition: scale var(--alo-dock-time) var(--alo-response);
+      }
+      & :where(button, [role="button"]):active:not(:disabled, [aria-disabled="true"]) {
+        scale: 0.97;
+        transition-duration: var(--alo-press-time);
+      }
+      & :where(summary, a[class]):active {
+        scale: 0.985;
+        transition-duration: var(--alo-press-time);
+      }
+    }
+  }
   html,
   body {
     height: 100%;
@@ -388,8 +406,8 @@
   }
   body {
     transition:
-      background-color 280ms ease,
-      color 280ms ease;
+      background-color var(--alo-dock-time) ease,
+      color var(--alo-dock-time) ease;
     background: linear-gradient(
       180deg,
       color-mix(in srgb, var(--background) 94%, var(--primary)) 0%,
@@ -507,9 +525,9 @@
     text-align: center;
     color: var(--color-muted-foreground);
     transition:
-      background-color 180ms ease,
-      color 180ms ease,
-      box-shadow 180ms ease;
+      background-color var(--alo-state-time) ease,
+      color var(--alo-state-time) ease,
+      box-shadow var(--alo-state-time) ease;
   }
   .ah-segment a.active,
   .ah-segment a[data-status="active"],
@@ -758,13 +776,8 @@ html[data-design-style="hig"] [role="button"][class*="rounded-full"] {
 html[data-design-style="hig"] button,
 html[data-design-style="hig"] [role="button"] {
   transition-property: transform, opacity, background-color, border-color, box-shadow, color;
-  transition-duration: 200ms;
+  transition-duration: var(--alo-state-time);
   transition-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-
-html[data-design-style="hig"] button:active,
-html[data-design-style="hig"] [role="button"]:active {
-  transform: scale(0.97);
 }
 
 html[data-design-style="hig"] :focus-visible {
@@ -1318,8 +1331,8 @@ html[data-design-style="performance"] main :is(button, a).bg-primary {
   border-radius: 1rem;
   font-weight: 700;
   transition:
-    background-color 160ms ease,
-    box-shadow 160ms ease;
+    background-color var(--alo-state-time) ease,
+    box-shadow var(--alo-state-time) ease;
 }
 html[data-design-style="performance"] main :is(button, a).bg-primary:hover {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 14%, transparent);
@@ -1506,8 +1519,8 @@ html[data-design-style="legacy-performance"] main :is(button, a).bg-primary {
   border-radius: 1rem;
   font-weight: 700;
   transition:
-    background-color 160ms ease,
-    box-shadow 160ms ease;
+    background-color var(--alo-state-time) ease,
+    box-shadow var(--alo-state-time) ease;
 }
 html[data-design-style="legacy-performance"] main :is(button, a).bg-primary:hover {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 14%, transparent);

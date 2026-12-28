@@ -150,3 +150,8 @@ export function feedbackSuccess() {
 export function feedbackTap() {
   vibrate(10);
 }
+
+/** A daily goal is reached: felt, not heard, because it can happen on any page. */
+export function feedbackGoal() {
+  vibrate([20, 45, 20]);
+}

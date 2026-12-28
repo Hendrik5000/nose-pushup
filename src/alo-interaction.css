@@ -1,27 +1,4 @@
-/* Shared timing for the shell, menus and app launches. System reduction always wins. */
-:root {
-  --alo-press-time: 110ms;
-  --alo-dock-time: 220ms;
-  --alo-page-time: 260ms;
-  --alo-launch-time: 320ms;
-  --alo-response: cubic-bezier(0.25, 1.15, 0.45, 1);
-  --alo-launch-scale: 0.84;
-  --alo-slide: 2.5%;
-}
-html[data-alo-motion="dynamic"] {
-  --alo-dock-time: 260ms;
-  --alo-page-time: 300ms;
-  --alo-launch-time: 360ms;
-  --alo-response: cubic-bezier(0.25, 1.38, 0.48, 1);
-  --alo-launch-scale: 0.68;
-  --alo-slide: 5%;
-}
-html[data-alo-motion="subtle"] {
-  --alo-page-time: 140ms;
-  --alo-dock-time: 180ms;
-  --alo-response: ease-out;
-}
-
+/* Press, menus, dialogs and app launches. Times come from alo-motion-tokens.css. */
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-alo-motion="reduced"]) {
     &
@@ -71,8 +48,21 @@ html[data-alo-motion="subtle"] {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-alo-motion="reduced"]) .alo-folder-dialog[open] {
-    animation: alo-folder-in var(--alo-dock-time) var(--alo-response) both;
+  html:not([data-alo-motion="reduced"]) .alo-folder-dialog {
+    /* Closing goes back to the same icon; the dialog stays on top until it has gone. */
+    scale: 0.82;
+    opacity: 0;
+    transition:
+      scale var(--alo-state-time) ease-in,
+      opacity var(--alo-state-time) ease-in,
+      display var(--alo-state-time) allow-discrete,
+      overlay var(--alo-state-time) allow-discrete;
+
+    &[open] {
+      scale: 1;
+      opacity: 1;
+      animation: alo-folder-in var(--alo-dock-time) var(--alo-response) both;
+    }
   }
 }
 @keyframes alo-folder-in {
@@ -81,17 +71,17 @@ html[data-alo-motion="subtle"] {
     opacity: 0;
   }
 }
-.settings-profile-card:has([data-identity-frame]) .settings-identity > div:first-child {
+.settings-profile-card[data-identity-frame] .settings-identity > div:first-child {
   outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-alo-motion="reduced"]) {
-    & .settings-profile-card:has([data-identity-frame]) .settings-identity > div:first-child {
+    & .settings-profile-card[data-identity-frame] .settings-identity > div:first-child {
       transition: scale var(--alo-dock-time) var(--alo-response);
     }
     &
-      .settings-profile-card:has([data-identity-frame]):is(:hover, :focus-within)
+      .settings-profile-card[data-identity-frame]:is(:hover, :focus-within)
       .settings-identity
       > div:first-child {
       scale: 1.04;
@@ -108,9 +98,6 @@ html[data-alo-motion="subtle"] {
     & [data-slot="dropdown-menu-content"],
     & [data-slot="context-menu-content"] {
       transform-origin: var(--radix-popper-transform-origin);
-      animation-duration: var(--alo-dock-time);
-    }
-    & [data-slot="dialog-content"] {
       animation-duration: var(--alo-dock-time);
     }
   }

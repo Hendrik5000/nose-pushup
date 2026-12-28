@@ -6,6 +6,13 @@ export function milestone(previous: string | null, level: number) {
   const valid = Number.isInteger(seen) && seen >= 1 && seen <= 50;
   return { celebrate: valid && level > seen, highest: valid ? Math.max(seen, level) : level };
 }
+/** Once a day, and only when the goal was seen open before: opening Alo late is no new success. */
+export function goalMoment(stored: string | null, today: string, reached: boolean) {
+  const open = `${today}:open`;
+  if (!reached) return { celebrate: false, store: stored === `${today}:done` ? null : open };
+  if (stored === `${today}:done`) return { celebrate: false, store: null };
+  return { celebrate: stored === open, store: `${today}:done` };
+}
 export function reorder<T>(items: readonly T[], index: number, direction: 1 | -1) {
   const copy = [...items];
   const target = index + direction;

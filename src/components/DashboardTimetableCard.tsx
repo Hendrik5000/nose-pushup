@@ -2,6 +2,7 @@
 // Ehrlich: lokal auf diesem Gerät gespeichert (user-scoped), keine Cloud-
 // Synchronisation und keine erfundenen Fächer.
 
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Pencil, Plus, Trash2 } from "lucide-react";
 import { duplicateTimetableEntry } from "@/lib/timetable-duplicate";
@@ -362,11 +363,7 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
         </p>
       )}
 
-      {!loaded && (
-        <p role="status" className="mt-3 text-sm text-muted-foreground">
-          Lade Stundenplan…
-        </p>
-      )}
+      {!loaded && <LoadPlace count={2}>Lade Stundenplan…</LoadPlace>}
 
       {loaded && entries.length > 0 && (
         <details ref={searchDetails} className="mt-2 text-sm">

@@ -1,3 +1,4 @@
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { SharedRanking } from "@/components/friends/SharedRanking";
 import "@/alo-rank-compact.css";
 import { createFileRoute } from "@tanstack/react-router";
@@ -159,18 +160,7 @@ function LeaderboardPage() {
         aria-label="Platzierungen"
         aria-busy={loading}
       >
-        {loading && (
-          <div role="status">
-            <p>Rangliste wird geladen…</p>
-            {[1, 2, 3].map((id) => (
-              <div
-                key={id}
-                aria-hidden="true"
-                className="my-2 h-14 rounded-xl bg-muted motion-safe:animate-pulse"
-              />
-            ))}
-          </div>
-        )}
+        {loading && <LoadPlace>Rangliste wird geladen…</LoadPlace>}
         {(authError || selected?.error) && (
           <p role="status">
             Rangliste nicht verfügbar.{" "}

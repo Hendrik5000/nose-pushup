@@ -241,7 +241,7 @@
       animation: mh-up 380ms var(--mh-out) both;
     }
     & .mh-go {
-      transition: scale 160ms ease-out;
+      transition: scale var(--alo-state-time) ease-out;
 
       &:active:not(:disabled) {
         scale: 0.98;

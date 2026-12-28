@@ -518,7 +518,8 @@ function RootComponent() {
         richColors
         visibleToasts={2}
         closeButton
-        mobileOffset={{ top: "calc(env(safe-area-inset-top, 0px) + 56px)", left: 12, right: 12 }}
+        // Below the controls of every page header, above the dock and the input fields.
+        mobileOffset={{ top: "calc(env(safe-area-inset-top, 0px) + 80px)", left: 12, right: 12 }}
       />
     </QueryClientProvider>
   );

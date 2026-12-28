@@ -1,3 +1,4 @@
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { TrainingReview } from "./TrainingReview";
 /**
  * WorkoutHistory — last 35 days heatmap + weekly bar chart.
@@ -221,7 +222,7 @@ export function WorkoutHistory({ userId }: { userId: string }) {
     return (
       <div className="rounded-2xl border border-border bg-card/50 p-4 text-center text-xs text-muted-foreground backdrop-blur">
         <div className="mb-2 flex justify-center">{rangeControl}</div>
-        Lade Verlauf…
+        <LoadPlace>Lade Verlauf…</LoadPlace>
       </div>
     );
   }

@@ -4,6 +4,7 @@
 // "battle_reps", Gegnernamen ehrlich aus "public_profiles". Keine erfundenen
 // Werte: Was nicht ladbar ist, wird benannt statt geschätzt.
 
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
@@ -172,11 +173,7 @@ export function DashboardBattleCard({ userId }: { userId: string }) {
         </div>
       </div>
 
-      {state === "loading" && (
-        <p role="status" className="mt-3 text-sm text-muted-foreground">
-          Lade Battle-Daten…
-        </p>
-      )}
+      {state === "loading" && <LoadPlace shape="values">Lade Battle-Daten…</LoadPlace>}
       {state === "error" && (
         <p role="status" className="mt-3 text-sm text-muted-foreground">
           Battles derzeit nicht erreichbar — bitte später erneut öffnen.

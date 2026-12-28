@@ -110,8 +110,8 @@
   border-radius: 50%;
   color: var(--nx-ink);
   transition:
-    background-color 160ms ease,
-    scale 160ms ease;
+    background-color var(--alo-state-time) ease,
+    scale var(--alo-state-time) ease;
 
   & svg {
     width: 21px;
@@ -185,7 +185,7 @@
   font-weight: 650;
   color: var(--nx-paper);
   background: var(--nx-ink);
-  transition: opacity 160ms ease;
+  transition: opacity var(--alo-state-time) ease;
 
   &:disabled {
     opacity: 0.4;
@@ -290,7 +290,7 @@
       content: "";
       border-radius: 16px;
       background: var(--nx-raised);
-      transition: background-color 200ms ease;
+      transition: background-color var(--alo-state-time) ease;
     }
     &[aria-pressed="true"] {
       color: var(--nx-accent);
@@ -338,8 +338,8 @@
   -webkit-user-select: none;
   user-select: none;
   transition:
-    background-color 160ms ease,
-    scale 200ms var(--nx-out);
+    background-color var(--alo-state-time) ease,
+    scale var(--alo-state-time) var(--nx-out);
 
   &:hover {
     background: color-mix(in oklab, var(--nx-ink) 5%, transparent);
@@ -515,7 +515,7 @@
   padding: 2px 14px 2px 6px;
   border-radius: 24px;
   text-align: left;
-  transition: background-color 160ms ease;
+  transition: background-color var(--alo-state-time) ease;
 
   & .nx-avatar {
     width: 40px;
@@ -761,8 +761,8 @@ button.nx-head-title:enabled:is(:hover, :active) {
 .nx-reactions {
   transform: translate3d(var(--nx-pull, 0), 0, 0);
   transition:
-    transform 320ms var(--nx-spring),
-    scale 220ms var(--nx-out);
+    transform var(--alo-launch-time) var(--nx-spring),
+    scale var(--alo-dock-time) var(--nx-out);
 
   [data-pulling] > & {
     transition: none;
@@ -778,7 +778,7 @@ button.nx-head-title:enabled:is(:hover, :active) {
   [data-pressing] > & {
     scale: 0.97;
     transition-delay: 120ms;
-    transition-duration: 300ms;
+    transition-duration: var(--alo-dock-time);
   }
 }
 
@@ -792,7 +792,7 @@ button.nx-head-title:enabled:is(:hover, :active) {
   line-height: 1.38;
   color: var(--nx-ink);
   background: var(--nx-raised);
-  transition: background-color 400ms ease;
+  transition: background-color var(--alo-launch-time) ease;
 
   [data-own] & {
     background: var(--nx-own);
@@ -1047,9 +1047,9 @@ button.nx-head-title:enabled:is(:hover, :active) {
   opacity: 0;
   scale: 0.5;
   transition:
-    opacity 140ms ease,
-    scale 240ms var(--nx-spring),
-    background-color 140ms ease;
+    opacity var(--alo-state-time) ease,
+    scale var(--alo-dock-time) var(--nx-spring),
+    background-color var(--alo-state-time) ease;
 
   & svg {
     width: 17px;
@@ -1080,7 +1080,7 @@ button.nx-head-title:enabled:is(:hover, :active) {
   color: var(--nx-ink);
   background: color-mix(in oklab, var(--nx-raised) 90%, transparent);
   opacity: 0;
-  transition: opacity 140ms ease;
+  transition: opacity var(--alo-state-time) ease;
 
   & svg {
     width: 17px;
@@ -1210,7 +1210,7 @@ button.nx-head-title:enabled:is(:hover, :active) {
   border-radius: 26px;
   color: var(--nx-ink);
   background: var(--nx-raised);
-  transition: box-shadow 200ms ease;
+  transition: box-shadow var(--alo-state-time) ease;
 
   &:focus-within {
     box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--nx-accent) 55%, transparent);
@@ -1250,13 +1250,13 @@ button.nx-head-title:enabled:is(:hover, :active) {
   height: 44px;
   border-radius: 50%;
   transition:
-    background-color 160ms ease,
-    scale 160ms ease;
+    background-color var(--alo-state-time) ease,
+    scale var(--alo-state-time) ease;
 
   & svg {
     width: 22px;
     height: 22px;
-    transition: rotate 320ms var(--nx-spring);
+    transition: rotate var(--alo-launch-time) var(--nx-spring);
   }
   &:active {
     scale: 0.88;
@@ -1365,7 +1365,7 @@ button.nx-head-title:enabled:is(:hover, :active) {
   border-radius: 50%;
   color: light-dark(hsl(var(--tone) 60% 30%), hsl(var(--tone) 85% 80%));
   background: light-dark(hsl(var(--tone) 70% 88%), hsl(var(--tone) 45% 22%));
-  transition: scale 160ms ease;
+  transition: scale var(--alo-state-time) ease;
 
   & svg {
     width: 22px;
@@ -1445,7 +1445,7 @@ button.nx-head-title:enabled:is(:hover, :active) {
     border-radius: 23px;
     font-size: 1.6rem;
     line-height: 1;
-    transition: scale 220ms var(--nx-spring);
+    transition: scale var(--alo-dock-time) var(--nx-spring);
 
     &:hover {
       scale: 1.22;
@@ -1513,7 +1513,7 @@ button.nx-head-title:enabled:is(:hover, :active) {
     font-weight: 450;
     text-align: left;
     color: var(--nx-ink);
-    transition: background-color 120ms ease;
+    transition: background-color var(--alo-press-time) ease;
 
     &:is(:hover, :active, :focus-visible) {
       background: color-mix(in oklab, var(--nx-ink) 9%, transparent);
@@ -1621,7 +1621,7 @@ button.nx-head-title:enabled:is(:hover, :active) {
     border-radius: 16px;
     font-size: 0.76rem;
     background: var(--nx-raised);
-    transition: scale 160ms ease;
+    transition: scale var(--alo-state-time) ease;
 
     &:active {
       scale: 0.95;
