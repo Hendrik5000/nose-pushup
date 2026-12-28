@@ -1,0 +1,69 @@
+{
+  "people": {
+    "kai": {
+      "body": "Adults/Male_Adult_09",
+      "head": "Adults/Male_Adult_06"
+    },
+    "hoodie": "Adults/Male_Adult_17",
+    "red": {
+      "body": "Adults/Male_Adult_06",
+      "head": "Adults/Male_Adult_02"
+    },
+    "denim": "Adults/Male_Adult_12",
+    "olive": "Adults/Male_Adult_04",
+    "polo": "Adults/Male_Adult_14",
+    "suit": "Professions/Business_Male_02",
+    "courier": "Professions/Delivery_Male_01",
+    "builder": "Professions/Construction_Male_05",
+    "police": "Professions/Police_Male_05",
+    "medic": "Professions/Medical_Male_02",
+    "lina": "Adults/Female_Adult_17",
+    "pink": "Adults/Female_Adult_01",
+    "purple": "Adults/Female_Adult_03",
+    "coat": "Adults/Female_Adult_09",
+    "night": "Adults/Female_Party_02",
+    "office": "Professions/Business_Female_01"
+  },
+  "dogs": {
+    "beagle": "Dog_Beagle_01",
+    "shepherd": "Dog_GermanShepard_01"
+  },
+  "clips": {
+    "idle": ["static/m_idle_neutral_01", 6],
+    "breathe": ["static/m_idle_breathe_01", 5],
+    "idleF": ["static/f_idle_neutral_01", 6],
+    "walk": ["xy/m_walk_neutral", 6],
+    "walkF": ["xy/f_walk_neutral", 6],
+    "run": ["xy/m_run_neutral", 6],
+    "sprint": ["xy/m_run_fast_01", 6],
+    "runF": ["xy/f_run_neutral", 6],
+    "limp": ["xy/m_run_injured", 6],
+    "phone": ["static/m_cell_phone_talk_01", 7],
+    "text": ["static/m_cell_phone_textmessage", 6],
+    "talk": ["static/m_gestic_talk_neutral_01", 7],
+    "talkF": ["static/f_gestic_talk_excited_01", 7],
+    "angry": ["static/m_gestic_listen_angry_01", 5],
+    "nervous": ["static/m_gestic_talk_nervous_01", 6],
+    "sit": ["static/m_sit_chair_idle_neutral_01", 5],
+    "crouch": ["static/m_crouch_idle", 4],
+    "dance": ["static/m_dancing_cool", 8],
+    "danceF": ["static/f_dancing_neutral", 8],
+    "drink": ["static/m_drink_drinking", 5],
+    "photo": ["static/m_take_picture", 5],
+    "wave": ["static/m_wave_01", 4],
+    "work": ["static/m_work_mid", 6],
+    "read": ["static/m_newspaper_hand_idle", 5]
+  },
+  "guns": "Professions/Police_Female_01",
+  "build": {
+    "kai": 1.75,
+    "red": 1.4,
+    "courier": 1.2,
+    "builder": 1.2,
+    "medic": 1,
+    "olive": 0.9,
+    "suit": 0.9,
+    "police": 0.6
+  },
+  "hero": "kai"
+}

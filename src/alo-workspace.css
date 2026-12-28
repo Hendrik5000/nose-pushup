@@ -77,29 +77,6 @@
   outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
-.alo-tabs {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  flex: none;
-  padding: 0 0 8px;
-}
-.alo-tabs button {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 6px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  padding: 10px 12px;
-  font-size: 12px;
-  font-weight: 600;
-}
-.alo-tabs button.is-active {
-  color: var(--primary-foreground);
-  background: var(--primary);
-  border-color: var(--primary);
-}
 .alo-card {
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -171,27 +148,5 @@
   .alo-dialog {
     animation: none !important;
     transition: none !important;
-  }
-}
-.alo-tabs {
-  scrollbar-width: none;
-}
-.alo-tabs::-webkit-scrollbar {
-  display: none;
-}
-@media (max-width: 480px) {
-  .alo-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-    overflow: visible;
-  }
-  .alo-tabs button {
-    flex-direction: column;
-    justify-content: center;
-    min-width: 0;
-    padding: 8px 5px;
-    font-size: 10px;
-    gap: 4px;
   }
 }

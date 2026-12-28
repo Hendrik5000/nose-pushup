@@ -109,7 +109,7 @@ const apps: readonly App[] = [
     label: "Neonhain",
     href: "/games?game=neonhain-city-drive",
     Icon: Gamepad2,
-    description: "Neonhain City Drive",
+    description: "Neonhain Vector",
   },
   { id: "training", label: "Training", href: "/training", Icon: Dumbbell },
   { id: "exercises", label: "Übungen", href: "/exercises", Icon: Activity },

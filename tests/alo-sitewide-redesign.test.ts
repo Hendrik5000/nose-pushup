@@ -70,7 +70,6 @@ test("sports, football, training, profile and authentication pages share page-sp
     ".alo-focus-toolbar",
     ".alo-session-strip",
     ".sport-public-profile",
-    ".sport-auth-page",
     ".run-stat-grid",
   ]) {
     assert.ok(css.includes(selector), `missing page family selector ${selector}`);

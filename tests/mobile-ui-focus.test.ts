@@ -83,7 +83,6 @@ test("mobile UI has no persistent capture launcher, swipe hint, edge preview or 
   assert.match(read("components/alo/MiraSources.tsx"), /aria-haspopup="dialog"/);
   assert.match(read("components/alo/RoomTools.tsx"), /Raumdetail auswählen/);
   const css = read("alo-mobile.css");
-  assert.match(css, /max-width: 350px[\s\S]*?\.alo-progress-ring[\s\S]*?display: none/);
   assert.match(css, /\.sport-chat-composer[\s\S]*?position: static/);
   assert.match(css, /safe-area-inset-bottom/);
   assert.match(css, /--tw-translate-x: 0px !important/);

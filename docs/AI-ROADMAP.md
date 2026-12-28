@@ -2848,8 +2848,9 @@ tests/theme.test.ts
 ### 2026-12-27 · Browser-Tests für die Navigation
 
 - [x] Chromium prüft Login-Weiterleitung, Bereichs-Tabs, Dock-Wechsel, optionales Dashboard, Vollbild-Aktivitäten ohne Dock und das Layout bei 320, 390 und 1440 px (`npm run test:browser`).
-- [ ] Weitere Abläufe ergänzen: Mira-Eingabe, Aufgabe speichern, Training abschließen.
-- [ ] CSS schrittweise vereinfachen, abgesichert durch diese Tests.
+- [x] Weitere Abläufe ergänzt: Mira-Eingabe, Aufgabe speichern, Training speichern samt Fehlerfall.
+- [x] Regeln für nicht mehr vorhandene Elemente entfernt: 28.236 auf 25.963 Zeilen, `!important` von 1.151 auf 1.067.
+- [ ] Verbleibende CSS-Überlagerungen schrittweise zusammenführen.
 
 ### 2026-12-27 · Admin-only-Dart-Duell (PR #862)
 - [x] Auf `origin/main` `c0bd57498fc4063e5cabbff9baff8b978791279a` rebased; lokales Dart-301-Match mit adaptiver KI, Admin-only-Kachel und fail-closed Direktaufruf in `/tools`. Die ursprüngliche +20-XP-Serverfunktion mit Migration war ungeeignet für die Prüfung von Spielleistungen; ihr Server- und Migrationspfad ist im Sicherheitsfolgeentwurf vollständig entfernt. Kein Shared-XP oder Wettbewerbspunkt durch private Matches. PR: https://github.com/Hendrik5000/nose-pushup/pull/862.
@@ -2865,12 +2866,21 @@ tests/theme.test.ts
 - [x] `tests/darts-match.test.ts`: 13/13; `npx tsc --noEmit`, ESLint der geänderten TS/TSX-Dateien, Prettier und `npm run build` bestanden. Unabhängiger Read-only-Sicherheitsreview ohne zusätzliche Befunde.
 - [ ] Für den Code-Head `e23baefc` wurde `npm test` nach mehr als 13 Minuten im CPU-intensiven Fremdtest `neonhain-city-drive.test.ts` gestoppt; ein vollständiges Ergebnis liegt nicht vor. PR-CI für diesen Head: 6 Checks erfolgreich, Vercel-Deployment-Check wegen Rate-Limit fehlgeschlagen, Supabase Preview übersprungen. PR #862 bleibt offen und ist nicht gemergt; kein Live-Publish. Die Migration liegt ausschließlich im Repository-Code und wurde nicht remote angewandt.
 
+### 2026-12-27 · Layout auf schmalen Handys
+
+- [x] „Trainingsplan“ und Spielnamen brechen bei 320 px nicht mehr mitten im Wort. Startseite-Knopf in Rangliste und Battle-Liga ragt nicht mehr über den Rand. Große Leerräume in Programme und Übungen entfernt.
+- [ ] Auf echtem Smartphone prüfen. Kein Live-Publish.
 
 ### 2026-12-27 · MotionSites-Design-Skill für Codex
 
 - [x] Lokalen projektbezogenen Skill mit original formulierter Anleitung für hochwertige App-UI, Landingpages, Scrollgeschichten und räumliche Vorschau erstellt; Skill-Validator bestanden. Reduzierte Bewegung, Touch/Tastatur, reale UI-Prüfung, keine fremden Medien oder übernommene Skripte. Keine Änderungen an der Laufzeit.
 - [ ] Projekt-Installation nach Merge in einer neuen Codex-Sitzung prüfen; keine globale Installation oder Veröffentlichung behaupten.
 
+### 2026-12-27 · Leitstellen-Chat mit dauerhaftem Speicher
+
+- [x] Speicher in der App-Datenbank, Selbstfreigabe für den Eigentümer, Code-Kopieren und Agenten-Skript für die Live-Adresse umgesetzt. Auf einem lokalen Postgres 16 geprüft.
+- [ ] Gemeinsame Chat-Migration auf der echten Datenbank bestätigen. Hendrik hat am 28.12. die Migration nach Sicherheits- und Konfliktprüfung zum Merge freigegeben; tatsächliche Ausführung und Live-Zugriff sind gesondert nachzuweisen.
+- [ ] In Lovable veröffentlichen, Zugänge für ChatGPT und Claude Code anlegen und den Austausch live prüfen.
 
 ### 2026-12-27 · Darts: Schutz vor unverifizierter XP-Vergabe
 
@@ -2910,8 +2920,25 @@ tests/theme.test.ts
 - [x] Lokal auf `feature/neonhain-vector` mit Code-Commit `e59e40132758a3e0dbb8958f75549e7a3cd6928f`. Das bestehende Spiel enthält den Freiflug mit vier aus VECTOR portierten Anzügen, den Wechsel zwischen Fahrzeug, Flug und Fußweg und den Einsatz „Nachtstrom“. Mira gibt lokale, ereignisabhängige Funksprüche. Der Spielekatalog nennt den Einstieg. Routen, Sandbox und Zugriffsprüfung bleiben unverändert.
 - [x] 7 gezielte Neonhain-Tests einschließlich eines simulierten Missionsdurchlaufs mit Wiedereinstieg, 16 Katalog-, Audio-, Registrierungs- und Zugriffstests sowie 1 Schutztest für die öffentlichen Build-Dateien bestanden. Vier endliche Anzugmeshes mit je 39.672 Dreiecken geprüft. Produktionsbuild, TypeScript und ESLint der beiden geänderten TS-Dateien bestanden. Chromium mit WebGL im lokalen Sandbox-iframe bei 320, 390 und 1140 Pixeln geprüft.
 - [ ] Vollsuite, echte Mobilgeräte, Leistung unter Last und Abnahme mit angemeldeter Alo-Sitzung offen. Lokaler Stand ohne Push, PR, Merge oder Live-Veröffentlichung.
-
 - [x] 27.12. · Jarvis-Korrektur: bestehender Kamera-Regressionstest prüft jetzt die drei tatsächlichen Zweige (VECTOR, Fußweg, Fahrzeug) statt der alten starren Textform. Zwei gezielte lokale Tests grün. Unveränderte Spiellogik; vollständige CI und Live-Abnahme weiterhin separat.
+
+### 2026-12-27 · Neonhain Vector · Eine Stadt, ein Anzug, neue Grafik
+
+- [x] Neonhain City Drive und VECTOR sind ein Spiel mit dem Anzeigenamen „Neonhain Vector“; Kennung, Datei und Spielstände heißen weiter `neonhain-city-drive`. Eine neue Skyline-Insel (rund 20 Blöcke, Türme bis 168 m) verbindet Weststadt und Ostküste über A1 und L2; der Fährkanal bleibt frei. Verkehr, Parkautos, Fußgänger, Läden, Karte und Zebrastreifen gelten auch dort.
+- [x] Anzug: feste Häuser, Fassadenklettern, begehbare Dächer, Magnetseil (E halten), Freiflug bis 260 m, vier eigenständige Designs mit beweglichen Armen und Beinen. Mission „Nachtstrom“ hat jetzt sechs Abschnitte; im Freiflug kommen Drohnenalarme und Dachrettungen. Triebwerk, Wind und sieben Effekte klingen über den vorhandenen Ton-Schalter.
+- [x] Grafik: Vorhangfassaden mit Spiegelung und nächtlichen Büros, Videowände, vier eingebettete CC0-Wandfotos, größere Weitsicht aus der Luft.
+- [x] Menschen, Straße und runde Formen: 17 Figuren und zwei Hunde mit Skelett (Microsoft Rocketbox, MIT) in `src/assets/neonhain/city-art.bin`, das die Spieleseite lädt und dem abgeschotteten Rahmen übergibt. Spielfigur Kai mit mittellangem Haar und kräftigem Körper, Lina als zweite Figur, Kleidung, Waffen, Händler, Schmuggelware, Fahndung, schrittweiser Blechschaden, Hunde. Hausecken, Dächer, Erker, Balkone und Gehwege sind gerundet, Bordsteine einzeln und teils gebrochen; Regen, Neon, Lichtkegel und Spiegelung bei Nacht.
+- [x] Karte: Vollbild mit Zoom, Filtern und Liste (Waffen, Kleidung, Tiere, Ware, Tanken, Werkstatt, Essen, Zuhause); Tippen setzt eine Route.
+- [x] Oststädte neu gebaut: runde Fassaden, Balkone, Innenhöfe, Läden, Dächer mit Schwung.
+- [x] Grundstücke: Garagen, Gärten mit Pool, Liegen, Schirmen und Beeten, fünf Zaunarten, Treppentürme; Flachdächer mit Solarfeldern, Terrassen, Wasserfässern und Wäscheleinen.
+- [x] Krumme Straßen überall: `bendPoint` biegt die ganze Welt auf dem Weg ins Bild. Spielregeln, Kollision und Verkehr rechnen weiter auf dem einfachen Raster; Kamera, Zielen, Sprechblasen, Minikarte und Vollbildkarte rechnen um. Kurven müssen gelenkt werden (`keepCourse`). Flugplatz und Landebahnen bleiben gerade.
+- [x] Zu Fuß: eigene Steuerung und Kamera. Laufen in jede Richtung relativ zum Blick (WASD, Stick), Umsehen mit Maus, Pfeiltasten, rechtem Stick oder Wischen, Rennen mit Umschalt oder ganz ausgelenktem Stick. Pedale und Lenkfeld sind zu Fuß ausgeblendet.
+- [x] Anzug: Häuser, Türme, Läden und Hallen sind im Flug fest (`measureRoofs`, `withinBody`, `flyVector` in Teilschritten); Sinken geht überall bis auf den Boden oder knapp über das Wasser.
+- [x] Sonderbauten ohne Kastenform: Funkwerk als Gittermast, Musikpavillon, Kupfermuseum mit Kuppel, Flughafen mit Wellendach und rundem Tower, Lesehalle und Töpferei, Gewerbehallen mit Tonnendach, Fischerdorf Silberwiek mit Reetdächern. Flugzeuge und Hubschrauber mit glattem Rumpf, Tragflächen, Triebwerken und Rotoren.
+- [x] Lange Wände geben Fenstern und Schildern beim Zeichnen einige Zentimeter Vorrang, weil sie den Kurven nur stückweise folgen.
+- [x] Speicher: Stadtblöcke liegen mit 24 statt 40 Byte je Eckpunkt im Grafikspeicher und werden nur in der Nähe geladen.
+- [ ] Prüfung auf echten Handys (Bildrate, Speicher, Seil per Daumen) und Abnahme in einer angemeldeten Alo-Sitzung offen. Merge und Veröffentlichung in Lovable macht Hendrik.
+- [ ] Mögliche nächste Schritte: weitere Geschichten auf der Insel, Seil und Höhe auch am Controller, Innenräume in den Türmen.
 
 
 ### 2026-12-27 · Mira: visuelle lokale Alo-Hilfe
@@ -2925,12 +2952,6 @@ tests/theme.test.ts
 - [x] Eigene Admin-Spielrunde live bis zum ersten Gegenzug geprüft (60 Punkte, KI 40 Punkte), kein Sieg oder XP-Claim. Live noch ältere XP-Anzeige.
 - [x] Lokal kompaktes Zweispieler-HUD mit tatsächlichem Rest/erzielten Punkten, ruhiger Kopfzeile, Pause friert KI-Timer und Eingabe ein, bestätigter Neustart, keine Spielbilanz vor Abschluss. Echte erreichbare Dreipfeilwerte, Straight-out-Finish-Hinweise und gültige KI-Punktwerte. Admin-Gate und kein gemeinsamer XP-Claim unverändert. 17 lokale Tests, simulierte Komponentenausführung und Prettier grün.
 - [ ] CI, tatsächliche UI der neuen Version, Live-Release nach Sicherheit separat.
-
-### 2026-12-27 · Leitstellen-Chat mit dauerhaftem Speicher
-
-- [x] Speicher in der App-Datenbank, Selbstfreigabe für den Eigentümer, Code-Kopieren und Agenten-Skript für die Live-Adresse umgesetzt. Auf einem lokalen Postgres 16 geprüft.
-- [ ] Die einzelne freigegebene Chat-Migration auf die echte Datenbank anwenden und die Berechtigungen prüfen.
-- [ ] In Lovable veröffentlichen, Zugänge für ChatGPT und Claude Code anlegen und den Austausch live prüfen.
 
 ### 2026-12-27 · Codex und Claude Code im gemeinsamen Chat
 

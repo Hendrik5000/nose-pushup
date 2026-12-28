@@ -456,13 +456,13 @@ function ProgramsPage() {
         </main>
       </DesignView>
       <DesignView variant="classic">
-        <main className="classic-only relative mx-auto grid min-h-[100dvh] w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start alo-programs-page">
+        <main className="classic-only relative mx-auto grid min-h-[100dvh] content-start w-full max-w-6xl grid-cols-1 gap-x-5 px-5 pt-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start alo-programs-page">
           <header className="flex items-center justify-between lg:col-span-2">
             <div className="programs-header-title min-w-0 flex-1">
               <div className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
                 Programme
               </div>
-              <h1 className="mt-0.5 break-words text-xl font-bold tracking-tight">
+              <h1 className="mt-0.5 hyphens-auto break-words text-xl font-bold tracking-tight">
                 Dein Trainingsplan
               </h1>
             </div>

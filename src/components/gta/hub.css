@@ -1,14 +1,6 @@
 .studio-hub {
   padding-bottom: calc(6rem + env(safe-area-inset-bottom));
 }
-.hub-switch {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.86rem;
-  font-weight: 650;
-}
-.hub-switch a,
 .studio-start a {
   display: inline-flex;
   align-items: center;

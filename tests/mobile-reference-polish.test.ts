@@ -11,9 +11,8 @@ test("empty performance coach offers editable starter tasks without sending imme
   assert.match(cards, /setInput\(tool.prompt\)/);
   assert.doesNotMatch(cards, /void submit/);
 });
-test("prompt grid overrides the old welcome icon container and keeps intrinsic height", () => {
+test("the Mira composer keeps clear of the bottom safe area", () => {
   const css = read("ai-reference.css");
-  assert.match(css, /\.ai-welcome > \.ai-starter-grid\s*\{[^}]*height: auto;[^}]*flex-shrink: 0;/);
   assert.match(css, /padding-bottom: max\(1rem, calc\(env\(safe-area-inset-bottom\)/);
 });
 test("community keeps account outside a shrinking scroll region and wraps quick actions", () => {

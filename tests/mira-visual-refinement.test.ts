@@ -212,7 +212,6 @@ test("small-screen chat keeps a non-floating composer, scrollable messages and s
   assert.match(css, /mira-chat-bottom-row\s*\{[^}]*flex: 0 0 auto;/s);
   assert.match(css, /@media \(max-width: 767px\)/);
   assert.match(css, /@media \(min-width: 768px\)/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   const attachments = read("mira-attachments.css");
   assert.match(attachments, /grid-template-columns: 44px minmax\(0, 1fr\) 44px 44px;/);
   assert.match(attachments, /grid-column: 1 \/ -1;/);

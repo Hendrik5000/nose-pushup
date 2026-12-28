@@ -23,6 +23,22 @@ const STYLES = {
   body: ["stock", "sport", "tour"],
 } as const;
 const TUNING = ["comfort", "allterrain", "track"] as const;
+// Street life: magazine size per weapon, clothes per figure and the two dogs.
+const WEAPON_MAGAZINES: Record<string, number> = {
+  bat: 0,
+  pistol: 15,
+  heavy: 7,
+  smg: 30,
+  shotgun: 8,
+  rifle: 30,
+  sniper: 5,
+  grenade: 1,
+};
+const OUTFITS = {
+  kai: ["kai", "red", "polo", "hoodie", "suit", "courier", "builder", "medic"],
+  lina: ["lina", "pink", "purple", "coat", "night", "office"],
+} as const;
+const PETS = ["beagle", "shepherd"] as const;
 const RECEIPTS = ["wellen:meal", "wellen:outfit", "sonne:rhythm", "sonne:slalom"] as const;
 export const NEONHAIN_SAVE_MAX = 16_384;
 export const NEONHAIN_SAVE_SLOTS = [0, 1, 2] as const;
@@ -35,6 +51,17 @@ type GarageCar = {
   damage: number;
   visual: Record<keyof typeof STYLES, string>;
 };
+export type NeonhainStreet = {
+  look: keyof typeof OUTFITS;
+  outfit: string;
+  outfits: string[];
+  cash: number;
+  armor: number;
+  contraband: number;
+  weapons: [string, number, number][];
+  pets: string[];
+  pet: string | null;
+};
 export type NeonhainSave = {
   version: 1;
   score: number;
@@ -46,6 +73,7 @@ export type NeonhainSave = {
   tuning: [string, string][];
   receipts: string[];
   face?: NeonhainFace;
+  street?: NeonhainStreet;
 };
 type SlotRecord = { savedAt: string; game: NeonhainSave };
 type Store = Pick<Storage, "getItem" | "setItem">;
@@ -85,6 +113,50 @@ function parseCar(raw: unknown): GarageCar | null {
   )
     return null;
   return { model, color, original, fuel, damage, visual: { paint, rim, seat, body } };
+}
+const wholeValue = (x: unknown, high: number): x is number =>
+  numberValue(x, 0, high) && Number.isInteger(x);
+function uniqueList(x: unknown, allowed: readonly string[]): string[] | null {
+  if (!Array.isArray(x) || x.length > allowed.length || new Set(x).size !== x.length) return null;
+  return x.every((entry) => enumValue(entry, allowed)) ? [...x] : null;
+}
+function parseStreet(raw: unknown): NeonhainStreet | null {
+  const look = field(raw, "look");
+  const outfit = field(raw, "outfit");
+  const outfits = uniqueList(field(raw, "outfits"), Object.values(OUTFITS).flat());
+  const cash = field(raw, "cash");
+  const armor = field(raw, "armor");
+  const contraband = field(raw, "contraband");
+  const pets = uniqueList(field(raw, "pets"), PETS);
+  const pet = field(raw, "pet");
+  const rawWeapons = field(raw, "weapons");
+  if (
+    (look !== "kai" && look !== "lina") ||
+    !enumValue(outfit, OUTFITS[look]) ||
+    !outfits?.includes(outfit) ||
+    !wholeValue(cash, 10_000_000) ||
+    !wholeValue(armor, 100) ||
+    !wholeValue(contraband, 999) ||
+    !pets ||
+    (pet !== null && !(typeof pet === "string" && pets.includes(pet))) ||
+    !Array.isArray(rawWeapons) ||
+    rawWeapons.length > Object.keys(WEAPON_MAGAZINES).length
+  )
+    return null;
+  const weapons: [string, number, number][] = [];
+  for (const entry of rawWeapons) {
+    if (!Array.isArray(entry) || entry.length !== 3) return null;
+    const [id, loaded, stock] = entry as unknown[];
+    if (
+      !enumValue(id, Object.keys(WEAPON_MAGAZINES)) ||
+      !wholeValue(loaded, WEAPON_MAGAZINES[id]) ||
+      !wholeValue(stock, 9999) ||
+      weapons.some(([owned]) => owned === id)
+    )
+      return null;
+    weapons.push([id, loaded, stock]);
+  }
+  return { look, outfit, outfits, cash, armor, contraband, weapons, pets, pet };
 }
 export function normalizeNeonhainSave(value: unknown): NeonhainSave | null {
   if (field(value, "version") !== 1) return null;
@@ -140,6 +212,9 @@ export function normalizeNeonhainSave(value: unknown): NeonhainSave | null {
   const rawFace = field(value, "face");
   const face = rawFace === undefined ? undefined : parseNeonhainFace(rawFace);
   if (face === null) return null;
+  const rawStreet = field(value, "street");
+  const street = rawStreet === undefined ? undefined : parseStreet(rawStreet);
+  if (street === null) return null;
   return {
     version: 1,
     score,
@@ -151,6 +226,7 @@ export function normalizeNeonhainSave(value: unknown): NeonhainSave | null {
     tuning,
     receipts,
     ...(face ? { face } : {}),
+    ...(street ? { street } : {}),
   };
 }
 function saveKey(userId: string, slot: NeonhainSaveSlot) {
