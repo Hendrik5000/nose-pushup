@@ -1110,8 +1110,10 @@
     position: absolute;
     bottom: 0.5rem;
     left: 0.75rem;
+    max-width: 8rem;
     color: light-dark(#23525c, #c9dde6);
     font-size: 0.75rem;
+    line-height: 1.35;
   }
 
   /* Suchfeld und Auswahl teilen sich eine Fläche. */
@@ -1213,6 +1215,10 @@
   @media (max-width: 22rem) {
     .gta-goal {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .gta-map > button {
+      gap: 0.15rem;
+      font-size: 0.75rem;
     }
   }
 }

@@ -85,6 +85,8 @@ function PositionPicker({
   const [chapter, setChapter] = useState(() => currentGta6Chapter(progress).number);
   const [index, setIndex] = useState(0);
   const [before, setBefore] = useState<string[] | null>(null);
+  // Nur der Anfangszustand: Bestätigung und „Rückgängig“ sollen nach dem Setzen stehen bleiben.
+  const [startsOpen] = useState(open);
   const missions = gta6ChapterMissions(chapter);
   const mission = missions[Math.min(index, missions.length - 1)];
   const guess = progress.storyPercent > 0 && gta6StoryDone(progress) === 0;
@@ -92,7 +94,7 @@ function PositionPicker({
     setIndex((value) => Math.min(missions.length - 1, Math.max(0, value + move)));
 
   return (
-    <details className="gta-panel gta-position" open={open || undefined}>
+    <details className="gta-panel gta-position" open={startsOpen || undefined}>
       <AloDisclosureSummary title="Wo bist du gerade?" />
       <div className="gta-position-body">
         <p>
