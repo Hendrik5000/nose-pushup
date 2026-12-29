@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useState, useRef, type RefObject } from "react";
 import { prefersReducedMotion } from "@/lib/alo-motion";
 export function VoiceLevel({ stream }: { stream: RefObject<MediaStream | null> }) {
   const wave = useRef<SVGPolylineElement>(null);
@@ -60,5 +60,68 @@ export function VoiceLevel({ stream }: { stream: RefObject<MediaStream | null> }
       </svg>
       <meter ref={meter} min={0} max={1} aria-label="Mikrofonpegel" className="w-full" />
     </div>
+  );
+}
+
+export function RecordingPlayback({
+  src,
+  label,
+  preload,
+}: {
+  src: string;
+  label?: string;
+  preload?: "none" | "metadata";
+}) {
+  const [progress, setProgress] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const playback = useRef<MediaStream | null>(null);
+  function release() {
+    playback.current?.getTracks().forEach((track) => track.stop());
+    playback.current = null;
+  }
+  useEffect(() => release, [src]);
+  return (
+    <>
+      <audio
+        controls
+        aria-label={label}
+        preload={preload}
+        src={src}
+        className="w-full"
+        onPlaying={(event) => {
+          const element = event.currentTarget as HTMLAudioElement & {
+            captureStream?: () => MediaStream;
+          };
+          if (!element.captureStream || playback.current) return;
+          try {
+            playback.current = element.captureStream();
+            setPlaying(true);
+          } catch {
+            release();
+          }
+        }}
+        onEnded={() => {
+          release();
+          setPlaying(false);
+        }}
+        onError={() => {
+          release();
+          setPlaying(false);
+        }}
+        onPause={() => {
+          release();
+          setPlaying(false);
+        }}
+        onTimeUpdate={({ currentTarget: audio }) =>
+          setProgress(
+            Number.isFinite(audio.duration) && audio.duration > 0
+              ? audio.currentTime / audio.duration
+              : 0,
+          )
+        }
+      />
+      {playing && <VoiceLevel stream={playback} />}
+      <progress max={1} value={progress} aria-label="Abspielposition" className="w-full" />
+    </>
   );
 }

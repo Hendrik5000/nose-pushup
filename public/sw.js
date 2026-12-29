@@ -207,7 +207,12 @@ const offlineDocument = `<!doctype html>
     p { color: #c3c3c3; margin: 0 0 1.5rem }
     a { display: inline-flex; min-height: 44px; align-items: center; border-radius: 2rem;
       padding: .5rem 1rem; text-decoration: none; background: #fff; color: #000; font-weight: 600 }
-    a:focus-visible { outline: 2px solid #fff; outline-offset: 4px }
+    details { margin: 1rem 0; border-top: 1px solid #525252; padding: 1rem 0 }
+    summary, label { cursor: pointer; min-height: 44px }
+    label { display: flex; align-items: center; gap: .75rem }
+    input { width: 1.5rem; height: 1.5rem; accent-color: white }
+    input:checked + span { text-decoration: line-through; color: #bdbdbd }
+    :focus-visible { outline: 2px solid #fff; outline-offset: 4px }
   </style>
 </head>
 <body>
@@ -216,6 +221,14 @@ const offlineDocument = `<!doctype html>
     <h1>Keine Verbindung</h1>
     <p>Diese Seite ist gerade nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.</p>
     <a href="">Erneut versuchen</a>
+    <details>
+      <summary>Offline trainieren · drei Sätze</summary>
+      <p>Wähle deine gewohnte Übung und hake die Sätze ab. Nur für diese Ansicht. Beim Neuladen gehen die Haken verloren. Keine Speicherung oder XP.</p>
+      <label><input type="checkbox" autocomplete="off"><span>Aufwärmen</span></label>
+      <label><input type="checkbox" autocomplete="off"><span>Satz 1</span></label>
+      <label><input type="checkbox" autocomplete="off"><span>Satz 2</span></label>
+      <label><input type="checkbox" autocomplete="off"><span>Satz 3</span></label>
+    </details>
   </main>
 </body>
 </html>`;

@@ -35,6 +35,48 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - [ ] Hendrik: Datenbankpaket ALO 2027 freigeben, vorher und nachher `verify.sql` vergleichen.
 - [ ] Hendrik: für ALO-150 festlegen, welche geprüften Ergebnisse Saisonpunkte bringen.
 
+## 29.12.2026 · Codex · [Restabnahme nach #913 und #914](https://github.com/Hendrik5000/nose-pushup/pull/919)
+
+Code `8fc966e1`. Lokal geprüft, noch keine Produktionsabnahme.
+
+| ALO | Befund und Änderung | Abnahme |
+|---|---|---|
+| 021, 037 | Heute berücksichtigt datierte Kalendereinträge und den Stundenplan. Eigene Aufgaben lassen sich als Suchtreffer anheften. Nur die Kennung wird gespeichert. Erneute Anzeige erst auf Wunsch. | Lokales Datum, minutengenaue Grenze, beschädigte Pin-Liste, Kontoabgrenzung |
+| 056 | Unter „Bearbeiten“ entsteht eine lokale Kurzfassung aus bis zu drei Sätzen der aktuellen Kopie. Kein automatischer Versand. | Texttreue, Kürzung und leere Eingabe |
+| 086, 087 | Raumaufnahme, Vorschau und Wiedergabe nutzen denselben realen Pegel wie die Schnellerfassung. | Chromium mit synthetischem Mikrofon, Aufnahme, Anhören, Verwerfen, Übernehmen. Keine echte Hardware. |
+| 098, 108 | Im privaten Nexus-Chat unter „Gemeinsame Tagesziele“ eine geladene Nachricht dem Gegenüber zuweisen oder Training vereinbaren. Nur die erste bestätigte Antwort des Gegenübers zählt. Separate Übernahme in die persönlichen Daten. | Falsche Identität, Edit, fremder Chat, Zeitumstellung, verspätete Antwort |
+| 112, 115 | Club-Sammlung verlinkt geprüfte App-IDs. Korrektur eines eigenen Termins per Folgebeitrag. Das Original bleibt im Feed und kann nach Entfernen der Korrektur wieder sichtbar werden. | Beliebige URLs und Admin-ID abgewiesen. Fremde Korrektur ersetzt keinen Termin. |
+| 116 | Im Direktchat „Gemeinsam spielen“ öffnen, private Drei-gewinnt-Runde auswählen und teilen. Die Einladung öffnet ausschließlich die bestätigte Runden-ID der beiden Freunde. | Fremder Chat, ungültige ID und Duplikat. Private Runde setzt Jarvis’ Schema voraus. Öffentliche Kataloglinks bleiben reine Spielstarts. |
+| 157 | Vergleich nach Disziplin vorbereitet. Keine Auswertung fremder Tageswerte. | Version 1 sperrt den Filter. Version 2 und exakte Disziplin je Antwort notwendig. |
+| 191, 193, 194 | Marketplace-Viewer und Mira-Übergabe laden bei Bedarf. Offline-Start bietet temporäre Satzliste ohne Kontodaten. Neue Planentwürfe einschließlich Zahlen und Übungen werden kontogebunden lokal wiederhergestellt. | Offline-Antwort ohne Skript, Formularversand oder Cache. Defekte Entwürfe und ungültige Zahlen verworfen. |
+
+## Prüfergebnisse
+
+- 111 gezielte Tests bestanden, mit synthetischen Konten und isoliertem PostgreSQL. Einschließlich Admin-Dart-Ausnahme #902, Saisonpass, Selbstvergabe und Rollen.
+- Zusätzlich 217 Tests in berührten Bereichen bestanden, teilweise Überschneidung mit der Auswahl. Lokaler Produktionsbuild mit synthetischer Konfiguration und Prüfung öffentlicher Dateien auf private Spielinhalte bestanden.
+- Chromium mit Testmikrofon im isolierten RoomVoiceRecorder. Aufnahme und Wiedergabe wechselten zwischen Stille und Signal, Verwerfen übernahm keine Datei.
+- TypeScript und ESLint der geänderten Dateien bestanden, drei bestehende Hook-Warnungen. GitHub-Prüfungen siehe Checks.
+- Grundlage für die Darstellung sind die vorhandenen Alo-Formulare, Motion-Einstellungen und VoiceLevel. Kein neues Designsystem.
+
+## Offene Abnahme und Übergabe
+
+- **Jarvis** prüft die DB. ALO-157 benötigt bei zusätzlicher expliziter Einwilligung in die Disziplinaufschlüsselung die kompatible Version 2 von `friend_activity_summary_ready()` und `friend_activity_by_exercise(p_days, p_exercise)` mit `user_id, sessions, exercise_id`. Das ist ein Schnittstellenvorschlag. Die bisherige Freigabe für Gesamtzahlen reicht dafür nicht. Version 1 behält die bisherige Ansicht.
+- **086, 091** bleiben auf erlaubte Raumdateien und Autor-Pins begrenzt. Private Audio-Uploads und Pins fremder Nachrichten benötigen passende serverseitige Regeln. Keine Umgehung über Text- oder Bildanhänge.
+- **148, 150, 151** brauchen eine autorisierte Ergebnisquelle. Keine neue XP-Vergabe aus Eigenmeldungen. Die ausdrücklich gewünschte Dart-Ausnahme bleibt bestehen.
+- **191, 193, 194** benötigen erneute Messung des Kaltstarts, Abnahme des Offlineumfangs und Prüfung weiterer Formulare. Kein Nachweis für 20 Prozent Beschleunigung. Die Offline-Liste speichert nichts. Kein vollständiger Offline-Zugang zu Kontodaten.
+- **197** Lovable bietet hier keinen Scan-Abruf. Keine aktuelle Liste der 14 Einzelfunde in den Projektunterlagen oder im Chat gefunden. Kein neuer Scan ausgelöst.
+- **100, 153, 198–200** und weitere Geräte-, Rollen- und Freigabeprüfungen stehen aus. Keine Echtdaten, Echtgeldanbieter oder Produktionstests. Jarvis übernimmt die Merge-Prüfung.
+
+## 2026-12-29 · Nexus und Wiederaufnahme · Nachtrag zu #919
+
+Code `18b77e32` · lokal geprüft, CI separat auf GitHub · weder gemergt noch live bestätigt.
+
+- Nexus-Räume bieten Sprachnachrichten direkt an. Synthetisches Mikrofon in Chromium für Aufnahme, Audiowelle bei Aufnahme und Wiedergabe, Verwerfen und explizites Anhängen geprüft. Private Audioübertragung bleibt vom zulässigen Dateityp des Backends abhängig.
+- Aufgaben, gemeinsame Termine und Spiele sind unabhängig vom Zielbereich erreichbar. Konkrete Runden werden auch außerhalb der jüngsten 50 anhand ihrer ID und der Beteiligten geladen. Datenbankabnahme der Runden und des zustimmungsgebundenen Disziplinfilters bei Jarvis offen. Keine Punkteänderung.
+- 193/194 · Laufende Pläne sichern Fortschritt und absolutes Pausenende lokal je Konto. Versionsvergleich schützt vor Überschreiben eines fremden Tab-Stands. Einzelplan als eigenständige Offline-Datei exportierbar. Kein Nachweis eines vollständigen Offline-Kaltstarts der App.
+- 191 · Interne Anmeldung behält das sichere Rücksprungziel. Messroutine `node scripts/measure-alo-start.mjs 5100` für einen lokalen synthetischen Build, fünf frische Chromium-Starts. Vorläufiger Vergleich unter Last mit separatem Messaufbau (Median 15,803 s vorher, 19,509 s nachher, lokale SSR-/Hydrationsfehler) belegt keine Beschleunigung. Ziel offen.
+- 39 gezielte Tests bestanden, ESLint ohne Fehler mit einer bestehenden Warnung in RoomTools. Keine Migration, Veröffentlichung oder produktiven Konten.
+
 ## Nachtrag 2026-12-28 – ALO 2027, PR #913
 
 - [x] 67 von 69 Punkten (Design, Motion, UX, Spiele) sind im Repository umgesetzt und lokal getestet, nicht live. ALO-101 und ALO-157 sind Teilstände: Trainingswerte von Freunden bleiben aus, bis es eine ausdrückliche Freigabe gibt. Nachweis und Grenzen je Punkt stehen in `docs/roadmap/ALO-2027-CLAUDE.md`.
