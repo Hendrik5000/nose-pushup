@@ -295,7 +295,7 @@ function MiraSaveCard({
               const Icon = ICONS[part.icon];
               return (
                 <li key={index}>
-                  <label htmlFor={`${id}-${index}`}>
+                  <label htmlFor={`${id}-${index}`} data-off={off.has(index) || undefined}>
                     <Icon aria-hidden="true" />
                     <span>
                       <strong>

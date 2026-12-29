@@ -21,11 +21,12 @@
   }
   & button {
     --turn: 0;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 56px;
-    padding: 8px 14px;
+    /* The sign stands above the name, so a long name has the whole width. */
+    display: grid;
+    align-content: center;
+    gap: 6px;
+    min-height: 76px;
+    padding: 10px 12px;
     border: 0;
     border-radius: 18px;
     background: light-dark(

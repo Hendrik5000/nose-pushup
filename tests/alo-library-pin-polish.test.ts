@@ -23,7 +23,7 @@ test("desktop library uses more of the window, while small screens keep three si
   assert.match(css, /@media \(min-width: 1024px\)/);
   assert.match(css, /max-width: 64rem !important/);
   assert.match(css, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
-  assert.match(css, /minmax\(min\(5\.1rem, 33%\), 1fr\)/);
+  assert.match(css, /minmax\(min\(5\.4rem, 33%\), 1fr\)/);
   assert.match(css, /&\[data-pinned\] > button/);
   assert.match(css, /:focus-visible \{/);
   assert.match(page, /label: "Alo Sports"/);
