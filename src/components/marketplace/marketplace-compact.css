@@ -260,3 +260,23 @@ html:root
   min-block-size: 20px;
   flex-shrink: 0;
 }
+
+/* Keep the editorial marks legible independently of the row's inherited tint.
+   A solid stroke and a stable, opaque surface also survive tablet resizing. */
+html:root body main.alo-marketplace-main .alo-marketplace-list-row .alo-marketplace-artwork {
+  color: light-dark(#242424, #eeeeee) !important;
+  background: light-dark(#f2f2f2, #181818) !important;
+  opacity: 1;
+}
+html:root body main.alo-marketplace-main .alo-marketplace-list-row .alo-marketplace-artwork > svg {
+  color: inherit !important;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  opacity: 1;
+}
+@media (forced-colors: active) {
+  html:root body main.alo-marketplace-main .alo-marketplace-list-row .alo-marketplace-artwork {
+    color: CanvasText !important;
+    background: Canvas !important;
+  }
+}
