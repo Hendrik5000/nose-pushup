@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import {
   dashboardLayoutStorageKey,
@@ -17,6 +17,13 @@ import {
   type HomeWidgetPages as Pages,
 } from "@/lib/home-widget-pages";
 
+/** The grid starts over for every page; whether it is being arranged is remembered here. */
+export type WidgetPageEditing = {
+  initialEditing: boolean;
+  onEditingChange: (editing: boolean) => void;
+  editPanel: ReactNode;
+};
+
 export function HomeWidgetPages({
   userId,
   children,
@@ -24,7 +31,7 @@ export function HomeWidgetPages({
 }: {
   userId: string;
   defaultLayout: readonly LayoutItem[];
-  children: (scope: string) => ReactNode;
+  children: (scope: string, edit: WidgetPageEditing) => ReactNode;
 }) {
   const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
   if (getAloOwner() !== userId) return null;
@@ -48,12 +55,15 @@ function AccountWidgetPages({
   userId: string;
   epoch: number;
   defaultLayout: readonly LayoutItem[];
-  children: (scope: string) => ReactNode;
+  children: (scope: string, edit: WidgetPageEditing) => ReactNode;
 }) {
   const [pages, setPages] = useState<Pages>(defaultWidgetPages);
   const [ready, setReady] = useState(false);
   const [name, setName] = useState("");
   const [status, setStatus] = useState("");
+  const [editing, setEditing] = useState(false);
+  /** Switching the arrangement replaces the grid and this panel; the switch keeps the focus. */
+  const refocus = useRef(false);
   const [viewport, setViewport] = useState<"phone" | "wide">("phone");
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
@@ -105,109 +115,124 @@ function AccountWidgetPages({
   };
   const active = pages.pages.filter((page) => !page.archived);
   const archived = pages.pages.filter((page) => page.archived);
+  const editPanel = (
+    <section
+      className="mb-3 rounded-2xl border border-border bg-card p-4"
+      aria-label="Widget-Seiten"
+    >
+      <h3 className="text-sm font-semibold">Seiten</h3>
+      <p className="text-xs text-muted-foreground">
+        Jede Seite hat eine eigene Widget-Anordnung. Lokal für dein Konto gespeichert.
+      </p>
+      <label className="flex min-h-11 items-center gap-2 text-xs">
+        <input
+          type="checkbox"
+          ref={(box) => {
+            if (!box || !refocus.current) return;
+            refocus.current = false;
+            box.focus();
+          }}
+          disabled={!ready}
+          checked={pages.deviceLayouts === true}
+          onChange={(e) => {
+            refocus.current = true;
+            setDeviceLayouts(e.target.checked);
+          }}
+        />
+        Getrennte Widget-Anordnung für kleine und breite Bildschirme
+      </label>
+      {pages.deviceLayouts && (
+        <p className="text-xs text-muted-foreground">
+          Aktiv: {viewport === "phone" ? "kleiner Bildschirm" : "breiter Bildschirm"}. Die
+          gemeinsame Anordnung bleibt erhalten.
+        </p>
+      )}
+      <form
+        className="mt-2 flex flex-wrap gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          change((current) => createWidgetPage(current, name, "p:" + crypto.randomUUID()));
+          setName("");
+        }}
+      >
+        <input
+          required
+          maxLength={28}
+          disabled={!ready}
+          aria-label="Name der Widget-Seite"
+          className="min-h-11 min-w-0 flex-1 rounded-xl border border-border bg-background px-2 text-sm"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Neue Seite"
+        />
+        <button
+          type="submit"
+          disabled={!ready || active.length >= 4 || pages.pages.length >= 10}
+          className="min-h-11 rounded-xl bg-primary px-3 text-xs text-primary-foreground disabled:opacity-50"
+        >
+          Hinzufügen
+        </button>
+      </form>
+      {active.map((page) => (
+        <div key={page.id} className="mt-2 flex items-center justify-between gap-2">
+          <span className="break-words text-xs">{page.name}</span>
+          <button
+            type="button"
+            className="min-h-11 shrink-0 text-xs"
+            onClick={() => change((current) => archiveWidgetPage(current, page.id, true))}
+          >
+            Archivieren
+          </button>
+        </div>
+      ))}
+      {archived.map((page) => (
+        <div key={page.id} className="mt-2 flex items-center justify-between gap-2">
+          <span className="break-words text-xs">{page.name} · archiviert</span>
+          <button
+            type="button"
+            className="min-h-11 shrink-0 text-xs"
+            onClick={() => change((current) => archiveWidgetPage(current, page.id, false))}
+          >
+            Wiederherstellen
+          </button>
+        </div>
+      ))}
+    </section>
+  );
   return (
     <>
-      <div className="mb-3 space-y-2" aria-label="Persönliche Widget-Seiten">
-        <div className="flex flex-wrap gap-2">
-          {[{ id: HOME_WIDGET_DEFAULT_PAGE, name: "Meine Übersicht" }, ...active].map((page) => (
-            <button
-              type="button"
-              disabled={!ready}
-              className={
-                "min-h-11 rounded-xl px-3 text-xs " +
-                (pages.selected === page.id
-                  ? "bg-primary text-primary-foreground"
-                  : "border border-border")
-              }
-              aria-pressed={pages.selected === page.id}
-              key={page.id}
-              onClick={() => change((current) => ({ ...current, selected: page.id }))}
-            >
-              {page.name}
-            </button>
-          ))}
-        </div>
-        <details className="rounded-xl border border-border px-3 py-1">
-          <summary className="min-h-11 cursor-pointer content-center text-xs font-medium">
-            Widget-Seiten verwalten
-          </summary>
-          <p className="text-xs text-muted-foreground">
-            Jede Seite hat eine eigene Widget-Anordnung. Lokal für dein Konto gespeichert.
-          </p>
-          <label className="flex min-h-11 items-center gap-2 text-xs">
-            <input
-              type="checkbox"
-              disabled={!ready}
-              checked={pages.deviceLayouts === true}
-              onChange={(e) => setDeviceLayouts(e.target.checked)}
-            />
-            Getrennte Widget-Anordnung für kleine und breite Bildschirme
-          </label>
-          {pages.deviceLayouts && (
-            <p className="text-xs text-muted-foreground">
-              Aktiv: {viewport === "phone" ? "kleiner Bildschirm" : "breiter Bildschirm"}. Die
-              gemeinsame Anordnung bleibt erhalten.
+      {(active.length > 0 || status) && (
+        <div className="mb-3 space-y-2" aria-label="Persönliche Widget-Seiten">
+          <div className="flex flex-wrap gap-2">
+            {active.length > 0 &&
+              [{ id: HOME_WIDGET_DEFAULT_PAGE, name: "Meine Übersicht" }, ...active].map((page) => (
+                <button
+                  type="button"
+                  disabled={!ready}
+                  className={
+                    "min-h-11 rounded-xl px-3 text-xs " +
+                    (pages.selected === page.id
+                      ? "bg-primary text-primary-foreground"
+                      : "border border-border")
+                  }
+                  aria-pressed={pages.selected === page.id}
+                  key={page.id}
+                  onClick={() => change((current) => ({ ...current, selected: page.id }))}
+                >
+                  {page.name}
+                </button>
+              ))}
+          </div>
+          {status && (
+            <p role="status" className="text-xs text-muted-foreground">
+              {status}
             </p>
           )}
-          <form
-            className="mt-2 flex flex-wrap gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              change((current) => createWidgetPage(current, name, "p:" + crypto.randomUUID()));
-              setName("");
-            }}
-          >
-            <input
-              required
-              maxLength={28}
-              disabled={!ready}
-              aria-label="Name der Widget-Seite"
-              className="min-h-11 min-w-0 flex-1 rounded-xl border border-border bg-background px-2 text-sm"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Neue Seite"
-            />
-            <button
-              type="submit"
-              disabled={!ready || active.length >= 4 || pages.pages.length >= 10}
-              className="min-h-11 rounded-xl bg-primary px-3 text-xs text-primary-foreground disabled:opacity-50"
-            >
-              Hinzufügen
-            </button>
-          </form>
-          {active.map((page) => (
-            <div key={page.id} className="mt-2 flex items-center justify-between gap-2">
-              <span className="break-words text-xs">{page.name}</span>
-              <button
-                type="button"
-                className="min-h-11 shrink-0 text-xs"
-                onClick={() => change((current) => archiveWidgetPage(current, page.id, true))}
-              >
-                Archivieren
-              </button>
-            </div>
-          ))}
-          {archived.map((page) => (
-            <div key={page.id} className="mt-2 flex items-center justify-between gap-2">
-              <span className="break-words text-xs">{page.name} · archiviert</span>
-              <button
-                type="button"
-                className="min-h-11 shrink-0 text-xs"
-                onClick={() => change((current) => archiveWidgetPage(current, page.id, false))}
-              >
-                Wiederherstellen
-              </button>
-            </div>
-          ))}
-        </details>
-        {status && (
-          <p role="status" className="text-xs text-muted-foreground">
-            {status}
-          </p>
-        )}
-      </div>
+        </div>
+      )}
       {children(
         homeWidgetScope(userId, pages.selected, pages.deviceLayouts ? viewport : undefined),
+        { initialEditing: editing, onEditingChange: setEditing, editPanel },
       )}
     </>
   );

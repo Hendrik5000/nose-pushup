@@ -1,4 +1,13 @@
-import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
+import { ChevronRight, NotebookPen, Search, Sparkles } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { LoadPlace } from "@/components/alo/LoadProblem";
 import { feedbackTap } from "@/lib/feedback";
@@ -8,12 +17,42 @@ const Mira = lazy(async () => {
   return { default: (await import("@/components/chat/MiraNexusPanel")).MiraNexusPanel };
 });
 const Capture = lazy(async () => ({ default: (await import("./QuickCapture")).QuickCapture }));
-export function useQuickMenu(userId: string, pathname: string) {
+/** One line of the quick actions: picture, what it does, and a hint below. */
+function Action({
+  icon,
+  label,
+  hint,
+  onClick,
+}: {
+  icon: ReactNode;
+  label: string;
+  hint: string;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" aria-label={label} onClick={onClick}>
+      <span aria-hidden="true">{icon}</span>
+      <span>
+        <strong>{label}</strong>
+        <small>{hint}</small>
+      </span>
+      <ChevronRight aria-hidden="true" />
+    </button>
+  );
+}
+
+/** `more` adds what only the dock itself knows, such as its own editor and the last apps. */
+export function useQuickMenu(
+  userId: string,
+  pathname: string,
+  more?: (close: () => void) => ReactNode,
+) {
   const [panel, setPanel] = useState<"menu" | "capture" | "mira" | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const origin = useRef({ x: 0, y: 0 });
   const consumed = useRef(false);
   const trigger = useRef<HTMLElement | null>(null);
+  const searching = useRef(false);
   function cancel() {
     window.clearTimeout(timer.current);
   }
@@ -80,25 +119,47 @@ export function useQuickMenu(userId: string, pathname: string) {
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           trigger.current?.focus();
+          // The search takes over only now, so the two never fight over the focus.
+          if (searching.current)
+            window.dispatchEvent(new CustomEvent("alo-open", { detail: "search" }));
+          searching.current = false;
         }}
       >
         <DialogTitle>
           {panel === "mira" ? "Mira" : panel === "capture" ? "Schnell erfassen" : "Schnellaktionen"}
         </DialogTitle>
-        <DialogDescription>
+        <DialogDescription className={panel === "menu" ? "sr-only" : undefined}>
           Die aktuelle App bleibt geöffnet. Inhalte werden nicht automatisch an Mira übergeben.
         </DialogDescription>
         {panel === "menu" ? (
-          <div className="grid gap-2 [&>button]:min-h-11 [&>button]:rounded-xl [&>button]:bg-muted">
-            {pathname !== "/chat" && pathname !== "/ai" && (
-              <button type="button" onClick={() => setPanel("mira")}>
-                Mira in Nexus öffnen
-              </button>
-            )}
-            <button type="button" onClick={() => setPanel("capture")}>
-              Notiz oder Aufnahme erstellen
-            </button>
-          </div>
+          <>
+            <div className="alo-actions">
+              {pathname !== "/chat" && pathname !== "/ai" && (
+                <Action
+                  icon={<Sparkles />}
+                  label="Mira in Nexus öffnen"
+                  hint="Kurz fragen, ohne die App zu verlassen"
+                  onClick={() => setPanel("mira")}
+                />
+              )}
+              <Action
+                icon={<NotebookPen />}
+                label="Notiz oder Aufnahme erstellen"
+                hint="Text, Link, Bild oder Sprache festhalten"
+                onClick={() => setPanel("capture")}
+              />
+              <Action
+                icon={<Search />}
+                label="Überall suchen"
+                hint="Apps, Notizen und Gespeichertes finden"
+                onClick={() => {
+                  searching.current = true;
+                  close();
+                }}
+              />
+            </div>
+            {more?.(close)}
+          </>
         ) : (
           <Suspense fallback={<LoadPlace>Bereich wird geladen …</LoadPlace>}>
             {panel === "mira" && (

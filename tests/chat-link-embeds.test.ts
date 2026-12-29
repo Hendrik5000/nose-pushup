@@ -83,6 +83,14 @@ test("oEmbed extracts only the numeric ID, never the supplied code or non-TikTok
   assert.equal(videoIdFromOEmbed({ embed_product_id: "1?evil=true" }), null);
 });
 
+test("share links that lead to an address without a name still reach the video", async () => {
+  const nameless = `https://www.tiktok.com/@/video/${id}`;
+  assert.equal(parseTikTokLink(nameless + "?_r=1")?.videoId, id);
+  const mock: typeof fetch = async () =>
+    new Response(null, { status: 301, headers: { location: nameless + "?_r=1&_t=abc" } });
+  assert.equal(await resolveTikTokPostId(share, mock), id);
+});
+
 test("manual short-link redirect stops at canonical ID without requesting video", async () => {
   const requested: string[] = [];
   const mock: typeof fetch = async (input, init) => {
@@ -126,17 +134,19 @@ test("fixed oEmbed fallback returns a verified ID and refuses oversized response
 test("embeds render outside the chat bubble, borderless, with a working fallback and user-initiated player load", () => {
   const row = readFileSync("src/components/chat/NexusMessageRow.tsx", "utf8");
   const component = readFileSync("src/components/chat/MessageLinkEmbeds.tsx", "utf8");
-  const fn = readFileSync("src/lib/tiktok-preview.functions.ts", "utf8");
+  const fn = readFileSync("src/lib/nexus-video-preview.functions.ts", "utf8");
   assert.match(
     row,
     /showBubble = !embedsOnly \|\| !!message.reply_to_id \|\| !!message.attachment_url/,
   );
-  assert.match(row, /<\/div>\s*\)\}\s*<MessageLinkEmbeds content=\{message.content\}/);
+  assert.match(row, /<\/div>\s*\)\}\s*<MessageLinkEmbeds\s+content=\{message.content\}/);
   assert.match(
     row,
     /\{!embedsOnly && message.content && <NexusText content=\{message.content\} \/>\}/,
   );
-  assert.match(component, /aspect-\[9\/16\].*border-0/);
+  const styles = readFileSync("src/components/chat/nexus-media.css", "utf8");
+  assert.match(component, /data-shape="portrait"/);
+  assert.match(styles, /\[data-shape="portrait"\] > & \{\s*aspect-ratio: 9 \/ 16;/);
   assert.doesNotMatch(component, /dangerouslySetInnerHTML|autoplay=1|-top-/);
   const handshake = readFileSync("src/lib/tiktok-player-state.ts", "utf8");
   assert.match(handshake, /event.origin !== "https:\/\/www.tiktok.com"/);
@@ -145,8 +155,8 @@ test("embeds render outside the chat bubble, borderless, with a working fallback
   assert.match(component, /readTikTokPlayerMessage\(event, frame.current\?\.contentWindow\)/);
   assert.match(component, /generation.current !== attempt/);
   assert.match(component, /TIKTOK_PLAYER_TIMEOUT_MS/);
-  assert.match(component, /onClick=\{\(\) => void load\(\)\}/);
-  assert.doesNotMatch(component, /new IntersectionObserver|onLoad=/);
+  assert.match(component, /onPlay=\{\(\) => void load\(\)\}/);
+  assert.doesNotMatch(component, /new IntersectionObserver/);
   assert.match(fn, /middleware\(\[requireSupabaseAuth\]\)/);
 });
 

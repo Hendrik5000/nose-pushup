@@ -10,7 +10,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import {
   Activity,
   ChevronLeft,
@@ -18,13 +18,17 @@ import {
   CirclePlus,
   Check,
   Dumbbell,
-  Folder,
+  Globe,
+  GraduationCap,
+  GripVertical,
   Gamepad2,
   Grid2X2,
   LayoutDashboard,
+  Laptop,
   Mail,
   MessageCircle,
   Search,
+  PanelBottom,
   Settings2,
   ShieldCheck,
   Sparkles,
@@ -35,6 +39,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ALARM_SETTINGS_EVENT, readSavedAlarmSettings, type AlarmSettings } from "@/lib/alarm";
+import { scopedStorageKey } from "@/integrations/supabase/backendScope";
+import { recentApps, visibleShortcuts } from "@/lib/alo-day";
 import { browserGta6Storage } from "@/lib/gta6-progress";
 import { getAdminAreaAccessStatus } from "@/lib/admin.functions";
 import { resolveLibraryAdminAccess, type AdminAccessStatus } from "@/lib/admin-access-status";
@@ -121,6 +127,28 @@ function DockAppIcon({ app }: { app: App }) {
   return app.id === "mira" ? <MiraDockMark /> : <app.Icon aria-hidden="true" />;
 }
 
+/** The picture of an app wherever it stands for itself: library, folders, dock editor. */
+function AppPicture({ app }: { app: App }) {
+  return app.id === "mira" ? (
+    <span className="alo-artwork" aria-hidden="true">
+      <MiraDockMark />
+    </span>
+  ) : (
+    <AloArtwork id={app.id} fallback={<app.Icon aria-hidden="true" />} />
+  );
+}
+
+/** A folder shows what is inside, so two folders never look the same. */
+function FolderPicture({ apps: inside }: { apps: readonly App[] }) {
+  return (
+    <span className="alo-folder-picture" aria-hidden="true">
+      {inside.slice(0, 4).map((app) => (
+        <DockAppIcon app={app} key={app.id} />
+      ))}
+    </span>
+  );
+}
+
 function externalAppAttributes(app: App) {
   return app.external ? { target: "_blank", rel: "noopener noreferrer" } : {};
 }
@@ -163,6 +191,27 @@ const apps: readonly App[] = [
     adminOnly: true,
   },
   { id: "tools", label: "Werkzeuge", href: "/tools", Icon: Wrench },
+  {
+    id: "coach",
+    label: "Coach",
+    href: "/coach",
+    Icon: GraduationCap,
+    description: "Trainingsplan und Fragen zum Training",
+  },
+  {
+    id: "browser",
+    label: "Browser",
+    href: "/browser",
+    Icon: Globe,
+    description: "Im Internet suchen und lesen",
+  },
+  {
+    id: "mira-devices",
+    label: "Geräte",
+    href: "/mira-devices",
+    Icon: Laptop,
+    description: "Computer mit Mira verbinden",
+  },
   { id: "postfach", label: "Postfach", href: "/postfach", Icon: Mail },
   { id: "settings", label: "Einstellungen", href: "/profile", Icon: Settings2 },
   ...HOME_OTHER_AREAS.map(({ to, label, icon, description }) => ({
@@ -223,6 +272,7 @@ function AccountAloMobileShell({
     if (migrated) setBaseLayout(migrated);
   }, [storage]);
   const openApp = useAloAppLink();
+  const router = useRouter();
   /** Where a tap is leading: the marker moves at once, while the page is still loading. */
   const target = useRouterState({ select: (state) => state.location.pathname });
   const headingToLibrary = target === "/areas";
@@ -456,7 +506,71 @@ function AccountAloMobileShell({
   const showLeitstelle =
     canSeeAdmin && matchesLibraryQuery(filter, "Alo Leitstelle", "Admin Agenten Projekt Aufgaben");
 
-  const quick = useQuickMenu(userId, pathname);
+  const appsIn = (id: string) => {
+    const app = byId.get(id);
+    if (app) return [app];
+    const inside = folders.find((folder) => folder.id === id)?.apps ?? [];
+    return inside.flatMap((one) => byId.get(one) ?? []);
+  };
+  const pinPicture = (id: string) =>
+    byId.has(id) ? <AppPicture app={byId.get(id)!} /> : <FolderPicture apps={appsIn(id)} />;
+
+  const quick = useQuickMenu(userId, pathname, (close) => {
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(scopedStorageKey("alo-recent-apps", userId));
+    } catch {
+      // Without storage there is simply no list of the last apps.
+    }
+    const recent = visibleShortcuts(apps, recentApps(saved)).filter(
+      ({ href, external, adminOnly }) => href !== pathname && !external && !adminOnly,
+    );
+    return (
+      <>
+        <div className="alo-actions">
+          <button
+            type="button"
+            aria-label="Dock anpassen"
+            onClick={() => {
+              setReplacement(null);
+              setEditing(true);
+              close();
+              if (!library) void router.navigate({ to: "/areas" });
+            }}
+          >
+            <span aria-hidden="true">
+              <PanelBottom />
+            </span>
+            <span>
+              <strong>Dock anpassen</strong>
+              <small>Apps und Ordner auswählen, tauschen und sortieren</small>
+            </span>
+            <ChevronRight aria-hidden="true" />
+          </button>
+        </div>
+        {recent.length > 0 && (
+          <section className="alo-recent" aria-label="Zuletzt geöffnet">
+            <h3>Zuletzt geöffnet</h3>
+            <div>
+              {recent.map((app) => (
+                <a
+                  key={app.id}
+                  href={app.href}
+                  onClick={(event) => {
+                    openApp(event);
+                    close();
+                  }}
+                >
+                  <AppPicture app={app} />
+                  {app.label}
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+      </>
+    );
+  });
   const libraryLink = (
     <Link
       to="/areas"
@@ -467,6 +581,9 @@ function AccountAloMobileShell({
       aria-current={headingToLibrary ? "page" : undefined}
     >
       <Grid2X2 aria-hidden="true" />
+      <span className="alo-dock-label" aria-hidden="true">
+        Apps
+      </span>
     </Link>
   );
 
@@ -547,15 +664,9 @@ function AccountAloMobileShell({
                 </a>
               )}
               {libraryAccess === "unavailable" && (
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3 text-sm">
-                  <p role="status" className="text-muted-foreground">
-                    Weitere Apps konnten nicht geprüft werden.
-                  </p>
-                  <button
-                    type="button"
-                    className="rounded-full border border-border px-3 py-2 text-sm"
-                    onClick={retryAdminAccess}
-                  >
+                <div className="alo-shell-hint">
+                  <p role="status">Weitere Apps konnten nicht geprüft werden.</p>
+                  <button type="button" onClick={retryAdminAccess}>
                     Erneut prüfen
                   </button>
                 </div>
@@ -597,11 +708,7 @@ function AccountAloMobileShell({
                                 </small>
                               )}
                             </span>
-                            {app.id === "mira" ? (
-                              <MiraDockMark />
-                            ) : (
-                              <AloArtwork id={app.id} fallback={<app.Icon aria-hidden="true" />} />
-                            )}
+                            <AppPicture app={app} />
                           </a>
                           <button
                             type="button"
@@ -702,109 +809,125 @@ function AccountAloMobileShell({
       )}
       {library && editing && (
         <section className="alo-shell-edit" aria-label="Dock bearbeiten">
-          {currentReplacement && (
-            <section className="mb-3 space-y-2 rounded-2xl border border-border p-3">
-              <h2 ref={replacementRef} tabIndex={-1} className="text-sm font-semibold">
-                {getLabel(currentReplacement.incoming)} ins Dock
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Alle Plätze sind belegt. Wähle bewusst einen Eintrag zum Ersetzen. Apps und Ordner
-                bleiben erhalten.
-              </p>
-              <div className="grid gap-1">
-                {currentReplacement.pins.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className="min-h-11 w-full rounded-xl px-3 text-sm"
-                    onClick={() => confirmReplacement(id)}
-                  >
-                    {getLabel(id)} ersetzen
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                className="min-h-11 w-full rounded-xl px-3 text-sm"
-                onClick={() => {
+          <header>
+            <h2 ref={replacementRef} tabIndex={-1}>
+              {currentReplacement
+                ? `${getLabel(currentReplacement.incoming)} ins Dock`
+                : "Dein Dock"}
+              <small>
+                {currentReplacement
+                  ? "Alle Plätze sind belegt. Welcher Eintrag macht Platz?"
+                  : `${pins.length} von ${ALO_DOCK_LIMIT} Plätzen belegt`}
+              </small>
+            </h2>
+            <button
+              type="button"
+              className="alo-shell-edit-text"
+              onClick={() => {
+                if (currentReplacement) setReplacement(null);
+                else setEditing(false);
+                dockEditRef.current?.focus();
+              }}
+            >
+              {currentReplacement ? "Abbrechen" : "Fertig"}
+            </button>
+          </header>
+          {currentReplacement ? (
+            <div className="alo-shell-replace">
+              {currentReplacement.pins.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-label={`${getLabel(id)} ersetzen`}
+                  onClick={() => confirmReplacement(id)}
+                >
+                  {pinPicture(id)}
+                  <span>{getLabel(id)}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <>
+              {pins.length === 0 && <p>Das Dock ist leer. Wähle eine App aus der Bibliothek.</p>}
+              {pins.length > 0 && (
+                <ol>
+                  {pins.map((id, i) => (
+                    <li key={id}>
+                      {pinPicture(id)}
+                      <span>{getLabel(id)}</span>
+                      <button
+                        type="button"
+                        disabled={i === 0}
+                        aria-label={getLabel(id) + " nach links"}
+                        onClick={() => place(id, i - 1)}
+                      >
+                        <ChevronLeft aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={i === pins.length - 1}
+                        aria-label={getLabel(id) + " nach rechts"}
+                        onClick={() => place(id, i + 1)}
+                      >
+                        <ChevronRight aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={getLabel(id) + " aus Dock entfernen"}
+                        onClick={() =>
+                          save(
+                            { ...layout, pins: pins.filter((x) => x !== id) },
+                            "Aus Dock entfernt.",
+                          )
+                        }
+                      >
+                        <X aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <AloDockFolderEditor
+                apps={filterAloAppsForAccess([...byId.values()], canSeeAdmin)}
+                folders={folders}
+                pins={pins}
+                onSave={saveFolder}
+                onPin={(id) => place(id, pins.length)}
+                onDelete={(id) =>
+                  save(
+                    {
+                      pins: pins.filter((pin) => pin !== id),
+                      folders: folders.filter((folder) => folder.id !== id),
+                    },
+                    "Ordner gelöscht. Deine Apps bleiben erhalten.",
+                  )
+                }
+              />
+              <AloDockProfiles
+                profiles={profiles}
+                viewport={viewport}
+                pins={pins}
+                onProfiles={saveProfiles}
+                onApply={(profilePins) => {
                   setReplacement(null);
-                  dockEditRef.current?.focus();
+                  setOpenFolderId(null);
+                  save({ ...layout, pins: profilePins }, "Dock-Profil angewendet.");
                 }}
-              >
-                Abbrechen
-              </button>
-            </section>
-          )}
-          {pins.length === 0 && <p>Das Dock ist leer. Wähle eine App aus der Bibliothek.</p>}
-          {pins.map((id, i) => (
-            <div key={id}>
-              <span>{getLabel(id)}</span>
+              />
               <button
                 type="button"
-                disabled={i === 0}
-                aria-label={getLabel(id) + " nach links"}
-                onClick={() => place(id, i - 1)}
-              >
-                <ChevronLeft aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                disabled={i === pins.length - 1}
-                aria-label={getLabel(id) + " nach rechts"}
-                onClick={() => place(id, i + 1)}
-              >
-                <ChevronRight aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label={getLabel(id) + " aus Dock entfernen"}
+                className="alo-shell-edit-text"
                 onClick={() =>
-                  save({ ...layout, pins: pins.filter((x) => x !== id) }, "Aus Dock entfernt.")
+                  save(
+                    sanitizeAloDockLayout({ ...layout, pins: [...ALO_DOCK_DEFAULTS] }, allowed),
+                    "Standard-Dock wiederhergestellt. Deine Ordner bleiben erhalten.",
+                  )
                 }
               >
-                <X aria-hidden="true" />
+                Standard-Dock wiederherstellen
               </button>
-            </div>
-          ))}
-          <button
-            type="button"
-            className="min-h-11 w-full rounded-xl bg-secondary px-3 text-sm font-medium"
-            onClick={() =>
-              save(
-                sanitizeAloDockLayout({ ...layout, pins: [...ALO_DOCK_DEFAULTS] }, allowed),
-                "Standard-Dock wiederhergestellt. Deine Ordner bleiben erhalten.",
-              )
-            }
-          >
-            Standard-Dock wiederherstellen
-          </button>
-          <AloDockProfiles
-            profiles={profiles}
-            viewport={viewport}
-            pins={pins}
-            onProfiles={saveProfiles}
-            onApply={(profilePins) => {
-              setReplacement(null);
-              setOpenFolderId(null);
-              save({ ...layout, pins: profilePins }, "Dock-Profil angewendet.");
-            }}
-          />
-          <AloDockFolderEditor
-            apps={filterAloAppsForAccess([...byId.values()], canSeeAdmin)}
-            folders={folders}
-            pins={pins}
-            onSave={saveFolder}
-            onPin={(id) => place(id, pins.length)}
-            onDelete={(id) =>
-              save(
-                {
-                  pins: pins.filter((pin) => pin !== id),
-                  folders: folders.filter((folder) => folder.id !== id),
-                },
-                "Ordner gelöscht. Deine Apps bleiben erhalten.",
-              )
-            }
-          />
+            </>
+          )}
         </section>
       )}
       {hasAloAreaTabs(pathname) && <AppNavigation docked />}
@@ -834,6 +957,9 @@ function AccountAloMobileShell({
                     aria-current={activePin === id ? "page" : undefined}
                   >
                     <DockAppIcon app={app} />
+                    <span className="alo-dock-label" aria-hidden="true">
+                      {app.label}
+                    </span>
                   </a>
                 ) : (
                   <button
@@ -854,7 +980,10 @@ function AccountAloMobileShell({
                       setOpenFolderId(id);
                     }}
                   >
-                    <Folder aria-hidden="true" />
+                    <FolderPicture apps={appsIn(id)} />
+                    <span className="alo-dock-label" aria-hidden="true">
+                      {getLabel(id)}
+                    </span>
                   </button>
                 )}
                 {library && editing && (
@@ -868,7 +997,7 @@ function AccountAloMobileShell({
                     onPointerCancel={cancelDrag}
                     onLostPointerCapture={cancelDrag}
                   >
-                    <Grid2X2 aria-hidden="true" />
+                    <GripVertical aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -908,8 +1037,8 @@ function AccountAloMobileShell({
                         folderDialog.current?.close();
                       }}
                     >
-                      <DockAppIcon app={app} />
-                      {app.label}
+                      <AppPicture app={app} />
+                      <span>{app.label}</span>
                     </a>
                   </li>
                 )

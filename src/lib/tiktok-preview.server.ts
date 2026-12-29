@@ -1,5 +1,34 @@
 import { parseTikTokLink, tiktokOEmbedUrl, videoIdFromOEmbed } from "./link-embeds";
 
+/** The body, or null as soon as it is larger than allowed. */
+export async function readCapped(response: Response, limit: number): Promise<Uint8Array | null> {
+  if (!response.body) return null;
+  const reader = response.body.getReader();
+  const parts: Uint8Array[] = [];
+  let bytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > limit) {
+        await reader.cancel();
+        return null;
+      }
+      parts.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const all = new Uint8Array(bytes);
+  let at = 0;
+  for (const part of parts) {
+    all.set(part, at);
+    at += part.byteLength;
+  }
+  return all;
+}
+
 /** Resolve only shared TikTok posts. Never fetch the video or follow an arbitrary redirect. */
 export async function resolveTikTokPostId(
   raw: string,
@@ -42,27 +71,9 @@ export async function resolveTikTokPostId(
       referrerPolicy: "no-referrer",
       signal,
     });
-    if (!response.ok || !response.body) return null;
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let bytes = 0;
-    let body = "";
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        bytes += value.byteLength;
-        if (bytes > 65536) {
-          await reader.cancel();
-          return null;
-        }
-        body += decoder.decode(value, { stream: true });
-      }
-      body += decoder.decode();
-      return videoIdFromOEmbed(JSON.parse(body));
-    } finally {
-      reader.releaseLock();
-    }
+    if (!response.ok) return null;
+    const body = await readCapped(response, 65536);
+    return body && videoIdFromOEmbed(JSON.parse(new TextDecoder().decode(body)));
   } catch {
     return null;
   }

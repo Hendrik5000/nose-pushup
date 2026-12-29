@@ -326,7 +326,7 @@ function BattleLobby() {
             disabled={busy !== null || code.length < 4}
             className="rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50"
           >
-            {busy === "join" ? "…" : "Join"}
+            {busy === "join" ? "…" : "Beitreten"}
           </button>
         </div>
         {error && (
@@ -339,18 +339,21 @@ function BattleLobby() {
       <div className="sport-only mt-7">
         <SportSectionLabel number="03">Deine Bilanz</SportSectionLabel>
       </div>
-      <section data-studio-detail="bots" className="mt-6 grid grid-cols-3 gap-3">
-        <div className="rounded-2xl border border-border bg-card/50 px-4 py-3 backdrop-blur">
-          <div className="text-xs text-muted-foreground">Wins</div>
+      <section
+        data-studio-detail="bots"
+        className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(5.6rem,1fr))] gap-3"
+      >
+        <div className="rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur">
+          <div className="text-xs text-muted-foreground">Siege</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums text-primary">{wins}</div>
         </div>
-        <div className="rounded-2xl border border-border bg-card/50 px-4 py-3 backdrop-blur">
-          <div className="text-xs text-muted-foreground">Losses</div>
+        <div className="rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur">
+          <div className="text-xs text-muted-foreground">Niederlagen</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums text-muted-foreground">
             {losses}
           </div>
         </div>
-        <div className="rounded-2xl border border-border bg-card/50 px-4 py-3 backdrop-blur">
+        <div className="rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur">
           <div className="text-xs text-muted-foreground">Wertung</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums">{rating}</div>
         </div>
@@ -366,7 +369,7 @@ function BattleLobby() {
           <div className="sport-only mt-7">
             <SportSectionLabel number="04">Zuletzt im Ring</SportSectionLabel>
           </div>
-          <section data-studio-detail="duels" className="mt-6">
+          <section data-studio-detail="duels" className="mt-6 battle-history">
             <h2 className="mb-3 text-sm font-medium text-muted-foreground">Letzte Battles</h2>
             <ul data-rise className="space-y-2">
               {history.map((b) => (
@@ -389,7 +392,13 @@ function BattleLobby() {
                     </div>
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {b.status === "finished" ? "Beendet" : "Läuft"}
+                    {b.status !== "finished"
+                      ? "Läuft"
+                      : b.winner_id === user.id
+                        ? "Sieg"
+                        : b.winner_id
+                          ? "Niederlage"
+                          : "Beendet"}
                   </div>
                 </li>
               ))}

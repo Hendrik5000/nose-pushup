@@ -194,7 +194,7 @@ function AccountTrainingTools({
   return (
     <div className="space-y-3">
       <PersonalWeeklyChallenges userId={userId} epoch={epoch} />
-      <details className="rounded-xl border border-border p-3">
+      <details className="alo-fold">
         <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">
           Wöchentliche Belastung · {focus.name}
         </summary>
@@ -232,7 +232,7 @@ function AccountTrainingTools({
           </p>
         )}
       </details>
-      <details className="rounded-xl border border-border p-3">
+      <details className="alo-fold">
         <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">
           Persönlicher Trainingsvorschlag
         </summary>
@@ -286,7 +286,7 @@ function AccountTrainingTools({
           </>
         )}
       </details>
-      <details className="rounded-xl border border-border p-3">
+      <details className="alo-fold">
         <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">
           Eigene Übungen
         </summary>
@@ -394,7 +394,7 @@ function AccountTrainingTools({
           </>
         )}
       </details>
-      <details className="rounded-xl border border-border p-3" open={moves.length > 0 || undefined}>
+      <details className="alo-fold" open={moves.length > 0 || undefined}>
         <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">
           Eigene Trainingspläne &amp; Supersätze
         </summary>

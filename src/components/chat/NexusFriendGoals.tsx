@@ -3,6 +3,7 @@ import { invitedRounds, roundInvite } from "@/lib/nexus-private-plans";
 import type { FriendEntry } from "@/lib/friends/friends-client";
 import { NexusPrivatePlans } from "./NexusPrivatePlans";
 import { useEffect, useRef, useState } from "react";
+import { Target } from "lucide-react";
 import { loadFriendEntries } from "@/lib/friends/supabase-friends";
 import { getAloOwnerEpoch } from "@/lib/alo-store";
 import type { LocalMessage } from "@/lib/local-chat";
@@ -86,8 +87,10 @@ export function NexusFriendGoals({
   };
   if (!allowed) return null;
   return (
-    <details className="space-y-2 border-t border-border pt-3">
-      <summary className="cursor-pointer font-medium">Gemeinsame Tagesziele</summary>
+    <details className="alo-fold space-y-2">
+      <summary>
+        <Target aria-hidden="true" /> Gemeinsame Tagesziele
+      </summary>
       <p className="text-xs text-muted-foreground">
         Ein freiwilliger Vorschlag im privaten Chat. Erst die ausdrückliche Antwort des Freundes
         bestätigt das Ziel. Keine XP-Vergabe.

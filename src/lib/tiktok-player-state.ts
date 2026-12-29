@@ -1,6 +1,8 @@
-export type TikTokPlayerPhase = "idle" | "resolving" | "loading" | "ready" | "error";
+export type TikTokPlayerPhase =
+  "idle" | "resolving" | "loading" | "ready" | "unconfirmed" | "error";
 
-export const TIKTOK_PLAYER_TIMEOUT_MS = 12_000;
+/** How long the cover waits for the player's own "ready" before it steps aside. */
+export const TIKTOK_PLAYER_TIMEOUT_MS = 9_000;
 
 export function isTikTokPostId(value: unknown): value is string {
   return typeof value === "string" && /^\d{6,25}$/.test(value);

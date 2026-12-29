@@ -78,12 +78,12 @@ export function TravelDiary({ owner }: { owner: string }) {
   const memories = annualMemories(items, today);
   return (
     <details
-      className="m-2 rounded-2xl bg-card p-3 text-sm [overflow-wrap:anywhere]"
+      className="alo-fold mt-3 text-sm [overflow-wrap:anywhere]"
       onToggle={(event) => {
         if (!event.currentTarget.open) setReview([]);
       }}
     >
-      <summary className="cursor-pointer py-3 font-semibold">Reisetagebuch</summary>
+      <summary>Reisetagebuch</summary>
       <p>
         Privat auf diesem Gerät. Fotos werden als verkleinerte Kopien ohne Standortdaten
         gespeichert.
@@ -102,7 +102,7 @@ export function TravelDiary({ owner }: { owner: string }) {
         <>
           <fieldset className="my-3 grid gap-2">
             <legend>Mein Alo-Jahr · auf Wunsch zusätzlich einblenden</legend>
-            <label>
+            <label className="flex min-h-11 items-center gap-3">
               <input
                 type="checkbox"
                 checked={tasks}
@@ -110,7 +110,7 @@ export function TravelDiary({ owner }: { owner: string }) {
               />{" "}
               Erledigte Aufgaben
             </label>
-            <label>
+            <label className="flex min-h-11 items-center gap-3">
               <input
                 type="checkbox"
                 checked={sleep}

@@ -51,12 +51,6 @@ html:root [data-studio-detail] {
 [data-studio-detail="app-actions"] button:not([aria-label]) {
   min-height: 44px;
 }
-[data-studio-detail="embeds"] > * {
-  border-radius: 1rem;
-  overflow-wrap: anywhere;
-  border-inline-start: 3px solid var(--detail-edge);
-  max-width: 100%;
-}
 [data-studio-detail="reports"] ul {
   scroll-padding: 1rem;
   overscroll-behavior: contain;
@@ -183,7 +177,7 @@ html:root [data-studio-detail] {
   box-shadow: inset 0 0 0 1px var(--detail-edge);
 }
 html:root .mira-attachment-menu {
-  max-height: min(25rem, 60dvh);
+  max-height: min(31rem, 66dvh);
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 1.2rem;

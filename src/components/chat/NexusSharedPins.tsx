@@ -112,12 +112,9 @@ export function NexusSharedPins({
     .slice(-30)
     .reverse();
   return (
-    <details
-      className="space-y-2 border-t border-border pt-3"
-      onToggle={(e) => setExpanded(e.currentTarget.open)}
-    >
-      <summary className="cursor-pointer font-medium">
-        <Pin className="mr-1 inline size-4" aria-hidden="true" /> Gemeinsame Pins
+    <details className="alo-fold space-y-2" onToggle={(e) => setExpanded(e.currentTarget.open)}>
+      <summary>
+        <Pin aria-hidden="true" /> Gemeinsame Pins
       </summary>
       {expanded && (
         <>

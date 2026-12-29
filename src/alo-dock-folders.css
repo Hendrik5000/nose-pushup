@@ -23,7 +23,7 @@
 .alo-folder-editor {
   margin-top: 6px;
 }
-.alo-folder-editor summary,
+
 .alo-folder-option {
   min-height: 44px;
   padding: 10px 6px;
@@ -80,15 +80,15 @@
   position: fixed;
   inset: auto 0 calc(var(--alo-shell-dock-height) + 8px);
   width: min(calc(100% - 24px), 28rem);
-  max-height: min(60dvh, 30rem);
+  max-height: min(70dvh, 34rem);
   margin: 0 auto;
-  padding: 8px 12px 12px;
+  padding: 10px 14px 16px;
   overflow: auto;
   overscroll-behavior: contain;
-  border: 0;
-  border-radius: 20px;
+  border: 1px solid var(--alo-shell-line);
+  border-radius: 28px;
   color: var(--alo-shell-ink);
-  background: light-dark(#fff, #151515);
+  background: light-dark(#fff, #181818);
 }
 .alo-folder-dialog::backdrop {
   background: rgb(0 0 0 / 45%);
@@ -108,14 +108,58 @@
   font-weight: 650;
   overflow-wrap: anywhere;
 }
-.alo-folder-dialog a {
-  padding: 8px 10px;
-  border-radius: 12px;
+.alo-folder-dialog ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+  gap: 6px;
 }
-.alo-folder-dialog svg {
-  flex: 0 0 20px;
-  width: 20px;
-  height: 20px;
+.alo-folder-dialog a {
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 12px 4px 10px;
+  border-radius: 18px;
+  font-size: 0.76rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.alo-folder-dialog a > .alo-artwork {
+  inline-size: 56px;
+  block-size: 52px;
+  border-radius: 16px;
+}
+.alo-folder-dialog
+  :is(button, .alo-artwork[data-artwork="icon"], .alo-artwork:not([data-artwork]))
+  > svg {
+  width: 24px;
+  height: 24px;
+}
+/* The first apps of a folder in small: in the dock, in its editor and in lists. */
+.alo-folder-picture {
+  display: grid;
+  grid-template-columns: repeat(2, 10px);
+  gap: 2px;
+  place-content: center;
+  width: 28px;
+  height: 24px;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.alo-shell-dock .alo-folder-picture > svg,
+.alo-folder-picture > svg {
+  width: 10px;
+  height: 10px;
+}
+.alo-shell-edit .alo-folder-picture {
+  grid-template-columns: repeat(2, 13px);
+  flex: 0 0 auto;
+  width: 40px;
+  height: 36px;
+  border-radius: 9px;
+}
+.alo-shell-edit .alo-folder-picture > svg {
+  width: 13px;
+  height: 13px;
 }
 
 .alo-shell-dock .alo-dock-folder-launch[aria-current="location"] {

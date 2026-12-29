@@ -58,6 +58,7 @@ const ContextMenuContent = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ContextMenuPrimitive.Portal>
     <ContextMenuPrimitive.Content
+      collisionPadding={10}
       data-slot="context-menu-content"
       ref={ref}
       className={cn(

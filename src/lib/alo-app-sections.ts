@@ -1,5 +1,9 @@
 const sections = [
-  { id: "communication", label: "KI & Kommunikation", apps: ["mira", "nexus", "postfach"] },
+  {
+    id: "communication",
+    label: "KI & Kommunikation",
+    apps: ["mira", "nexus", "postfach", "mira-devices"],
+  },
   {
     id: "sports",
     label: "Sport & Gesundheit",
@@ -9,6 +13,7 @@ const sections = [
       "exercises",
       "health",
       "programs",
+      "coach",
       "calisthenics",
       "run",
       "season",
@@ -22,7 +27,7 @@ const sections = [
   {
     id: "tools",
     label: "Alltag & Einstellungen",
-    apps: ["dashboard", "tools", "alarm", "marketplace", "settings"],
+    apps: ["dashboard", "browser", "tools", "alarm", "marketplace", "settings"],
   },
   { id: "other", label: "Weitere Apps", apps: [] },
 ] as const;

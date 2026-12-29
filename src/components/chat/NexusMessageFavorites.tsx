@@ -147,9 +147,9 @@ function FavoritesPanelBody({
   const missing = refs.length - loaded.length;
   const [confirmClear, setConfirmClear] = useState(false);
   return (
-    <details className="rounded-xl border border-border px-3 py-2">
-      <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">
-        Nachrichtenfavoriten · {ready ? refs.length : "–"}
+    <details className="alo-fold">
+      <summary>
+        <Star aria-hidden="true" /> Nachrichtenfavoriten · {ready ? refs.length : "–"}
       </summary>
       <div className="min-w-0 space-y-2">
         <p className="text-xs text-muted-foreground">

@@ -57,8 +57,13 @@ function AccountFriendProfile({ friend }: { friend: FriendEntry }) {
   }, [open, attempt, friend.id]);
   const years = anniversary(friend.acceptedOn);
   return (
-    <details className="mt-2 text-xs" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="flex min-h-11 cursor-pointer items-center">Freundesprofil</summary>
+    <details
+      className="friend-profile mt-2 text-xs"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary aria-label={`Freundesprofil von ${friend.displayName}`}>
+        <span>Freundesprofil</span>
+      </summary>
       <p>
         {friend.xp.toLocaleString("de-DE")} XP · {friend.battleWins} Battle-Siege · {friend.streak}{" "}
         Tage Serie

@@ -80,6 +80,8 @@ test("player origins are fixed and playback never starts on its own", () => {
   assert.equal(vm.searchParams.get("dnt"), "1");
   assert.equal(yt.searchParams.get("autoplay"), "0");
   assert.equal(vm.searchParams.get("autoplay"), "0");
+  const tapped = new URL(externalVideoPlayer(parseExternalVideo(youtube)!, true));
+  assert.equal(tapped.searchParams.get("autoplay"), "1");
   assert.throws(() =>
     externalVideoPlayer({
       provider: "youtube",
@@ -95,7 +97,7 @@ test("extra providers mount only after click; original links and message actions
   const row = readFileSync("src/components/chat/NexusMessageRow.tsx", "utf8");
   assert.match(component, /useState\(false\)/);
   assert.match(component, /enabled && !failed \? \(/);
-  assert.match(component, /Externen Player laden/);
+  assert.match(component, /-Player laden/);
   assert.match(component, /Player schließen/);
   assert.match(component, /strict-origin-when-cross-origin/);
   assert.match(component, /href=\{link.url\}/);

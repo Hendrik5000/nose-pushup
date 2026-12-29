@@ -38,7 +38,8 @@ export function parseTikTokLink(raw: string): TikTokLink | null {
     return null;
 
   const id =
-    /^\/@[^/]+\/(?:video|photo)\/(\d{6,25})\/?$/.exec(url.pathname)?.[1] ??
+    // Share links often redirect to an address without a name: /@/video/123.
+    /^\/@[^/]*\/(?:video|photo)\/(\d{6,25})\/?$/.exec(url.pathname)?.[1] ??
     /^\/v\/(\d{6,25})(?:\.html)?\/?$/.exec(url.pathname)?.[1] ??
     /^\/(?:player\/v1|embed\/v2)\/(\d{6,25})\/?$/.exec(url.pathname)?.[1] ??
     null;

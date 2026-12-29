@@ -111,11 +111,6 @@ function AloToolsPage() {
       )}
       <nav className="alo-compact-list-content" aria-label="Alo-Werkzeuge">
         <ul>
-          {diary && (
-            <li>
-              <TravelDiary key={user.id} owner={user.id} />
-            </li>
-          )}
           {showDarts && (
             <li>
               <Link
@@ -158,6 +153,11 @@ function AloToolsPage() {
               </li>
             );
           })}
+          {diary && (
+            <li>
+              <TravelDiary key={user.id} owner={user.id} />
+            </li>
+          )}
         </ul>
       </nav>
     </main>

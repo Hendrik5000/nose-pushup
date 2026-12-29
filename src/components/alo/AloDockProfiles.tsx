@@ -18,7 +18,7 @@ export function AloDockProfiles({
   const [error, setError] = useState("");
   const [remove, setRemove] = useState<string | null>(null);
   return (
-    <details className="mt-3 space-y-3 rounded-xl border border-border p-3">
+    <details className="alo-fold mt-2 space-y-3">
       <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">
         Dock-Profile &amp; Geräte
       </summary>
