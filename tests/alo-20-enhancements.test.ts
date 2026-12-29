@@ -233,7 +233,7 @@ test("15. exercise search matches names and descriptions without changing the ca
   ];
   assert.deepEqual(searchExerciseCatalog(items, "ARME"), [items[0]]);
   assert.deepEqual(searchExerciseCatalog(items, "  "), items);
-  assert.match(source("../src/routes/_authenticated/exercises.tsx"), /Übungen durchsuchen/);
+  assert.match(source("../src/components/training/ExerciseLibrary.tsx"), /Übungen durchsuchen/);
 });
 
 test("16. rest timer can add a useful 30-second extension without changing the current pause", () => {

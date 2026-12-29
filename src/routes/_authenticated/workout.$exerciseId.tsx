@@ -1,5 +1,5 @@
 import { WorkoutResult, type WorkoutResultValues } from "@/components/training/WorkoutResult";
-import { EmojiIcon } from "@/components/alo/EmojiIcon";
+import { ExerciseFigure, hasFigure } from "@/components/training/ExerciseFigure";
 import { TrainingPathArt } from "@/components/TrainingPathArt";
 import {
   adjustManualCount,
@@ -24,12 +24,12 @@ import {
 import { WorkoutRing } from "@/components/training/WorkoutRing";
 import { celebrate } from "@/lib/alo-alive";
 import { DesignView } from "@/components/DesignView";
-import { createFileRoute, useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
-import { Activity, Dumbbell, Pause, Play, RotateCcw, Timer } from "lucide-react";
+import { Activity, ChevronLeft, Dumbbell, Pause, Play, RotateCcw } from "lucide-react";
 import { useExerciseEngine, ensureMotionPermission } from "@/hooks/useExerciseEngine";
 import { useCameraDetection, type RepQuality } from "@/hooks/useCameraDetection";
 import { feedbackRep, feedbackSuccess } from "@/lib/feedback";
@@ -77,6 +77,12 @@ const MOTIVATIONAL = [
 ];
 
 let workoutVisitSequence = 0;
+
+const MODE_LABEL: Record<PushMode, string> = {
+  nose: "Nase",
+  manual: "Manuell",
+  camera: "Kamera",
+};
 
 function formatTime(ms: number) {
   const s = Math.floor(ms / 1000);
@@ -238,49 +244,55 @@ function WorkoutScreen() {
     };
   }, [active]);
 
-  const focusControls = (
-    <>
-      <div className="alo-focus-toolbar">
-        {performanceLayout && focused ? (
-          // The large heading of this look is away in the focus view; the page still has a name.
-          <h1 className="alo-focus-name">Dein Training</h1>
-        ) : (
-          <span>Dein Training</span>
-        )}
-        <button
-          type="button"
-          className="alo-btn"
-          aria-pressed={focused}
-          onClick={() => setFocused((v) => !v)}
-        >
-          {focused ? "Details anzeigen" : "Fokusmodus"}
-        </button>
-      </div>
-      {isPlanned && session && (
-        <div className="alo-session-strip" role="status">
-          <strong>
-            Satz {Math.min(session.currentSet, plan.sets)}/{plan.sets}
-          </strong>
-          <span>
-            {session.phase === "rest"
-              ? `Pause · ${restRemaining ?? 0}s`
-              : session.phase === "paused"
-                ? "Pausiert"
-                : session.phase === "completed"
-                  ? "Abgeschlossen"
-                  : session.phase === "preparation"
-                    ? "Bereit"
-                    : "Aktiv"}
-          </span>
-          <span>
-            {planResult.total ?? session.currentReps}
-            {plan.reps && planResult.total === null ? `/${plan.reps}` : ""}{" "}
-            {workoutCountUnit(exercise?.unit ?? "reps")}
-          </span>
+  /** The one line above every state of a training. `asTitle` where no other title is on the page. */
+  const trainingHead = (asTitle: boolean) => {
+    const Name = asTitle ? "h1" : "span";
+    return (
+      <>
+        <div className="alo-focus-toolbar">
+          <Link to="/exercises" className="alo-focus-back" aria-label="Zurück zu den Übungen">
+            <ChevronLeft aria-hidden="true" />
+          </Link>
+          {!focused && <AloHomeLink iconOnly />}
+          <Name className="alo-focus-name">
+            {isPushup ? "Liegestütze" : (exercise?.name ?? "Training")}
+            {isPushup && <small>{MODE_LABEL[pushMode]}</small>}
+          </Name>
+          <button
+            type="button"
+            className="alo-btn"
+            aria-label={focused ? "Details anzeigen" : "Fokusmodus"}
+            onClick={() => setFocused((v) => !v)}
+          >
+            {focused ? "Details" : "Fokus"}
+          </button>
         </div>
-      )}
-    </>
-  );
+        {isPlanned && session && (
+          <div className="alo-session-strip" role="status">
+            <strong>
+              Satz {Math.min(session.currentSet, plan.sets)}/{plan.sets}
+            </strong>
+            <span>
+              {session.phase === "rest"
+                ? `Pause · ${restRemaining ?? 0}s`
+                : session.phase === "paused"
+                  ? "Pausiert"
+                  : session.phase === "completed"
+                    ? "Abgeschlossen"
+                    : session.phase === "preparation"
+                      ? "Bereit"
+                      : "Aktiv"}
+            </span>
+            <span>
+              {planResult.total ?? session.currentReps}
+              {plan.reps && planResult.total === null ? `/${plan.reps}` : ""}{" "}
+              {workoutCountUnit(exercise?.unit ?? "reps")}
+            </span>
+          </div>
+        )}
+      </>
+    );
+  };
   // Effective detection: for push-ups we honor the mode toggle.
   const detection = useMemo(() => {
     if (!exercise) return "touch" as const;
@@ -948,7 +960,7 @@ function WorkoutScreen() {
             className="alo-training-focus sport-only mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col justify-center gap-6 px-5 py-8 sm:px-8"
             data-training-focus={focused}
           >
-            {focusControls}
+            {trainingHead(focused)}
             <SportPageIntro
               eyebrow="WORKOUT · ENTWURF GESICHERT"
               title="Dein Training wartet"
@@ -959,7 +971,7 @@ function WorkoutScreen() {
               role="alert"
               aria-labelledby="saved-draft-sport-title"
             >
-              <SportSectionLabel number="01">Offener Trainingsentwurf</SportSectionLabel>
+              <SportSectionLabel>Offener Trainingsentwurf</SportSectionLabel>
               <h2 id="saved-draft-sport-title" className="mt-4 text-2xl font-bold">
                 {draftConflict.plan.title ?? "Training"}
               </h2>
@@ -994,7 +1006,7 @@ function WorkoutScreen() {
             className="alo-training-focus classic-only mx-auto flex min-h-[100dvh] w-full max-w-md flex-col justify-center px-5 py-8"
             data-training-focus={focused}
           >
-            {focusControls}
+            {trainingHead(false)}
             <section
               className="rounded-3xl border border-border bg-card p-5"
               aria-labelledby="saved-draft-title"
@@ -1041,8 +1053,6 @@ function WorkoutScreen() {
       </>
     );
   }
-
-  const modeLabel: Record<PushMode, string> = { nose: "Nase", manual: "Manuell", camera: "Kamera" };
 
   const manualEnabled = !isPlanned || session?.phase === "active";
   const updateManualInput = (value: string) => {
@@ -1454,16 +1464,9 @@ function WorkoutScreen() {
             className="alo-training-focus sport-only mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col gap-6 px-5 py-6 sm:px-8"
             data-training-focus={focused}
           >
-            {focusControls}
-            <SportPageIntro
-              eyebrow="SESSION · MANUELLE ERFASSUNG"
-              title={isPushup ? "Liegestütze" : exercise.name}
-              description="Du gibst dein Ergebnis selbst ein. Dein Entwurf und Satzplan bleiben während der Session erhalten."
-            >
-              <AloHomeLink />
-            </SportPageIntro>
+            {trainingHead(true)}
             <section className="alo-training-secondary sport-focus-card rounded-3xl border border-border bg-card/60 p-5 sm:p-7">
-              <SportSectionLabel number="01">Dein Leistungsstand</SportSectionLabel>
+              <SportSectionLabel>Dein Leistungsstand</SportSectionLabel>
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <Stat
                   label="Persönlicher Bestwert"
@@ -1482,7 +1485,7 @@ function WorkoutScreen() {
                 className="alo-session-controls rounded-3xl border border-primary/25 bg-primary/5 p-5 text-center"
                 aria-live="polite"
               >
-                <SportSectionLabel number="02">Trainingsplan</SportSectionLabel>
+                <SportSectionLabel>Trainingsplan</SportSectionLabel>
                 {plan.title && <div className="mt-3 text-lg font-bold">{plan.title}</div>}
                 <div className="mt-2 text-sm font-semibold text-muted-foreground">
                   Satz {Math.min(session.currentSet, plan.sets)} / {plan.sets} ·{" "}
@@ -1582,9 +1585,7 @@ function WorkoutScreen() {
                       : `Satz ${Math.min(session.currentSet, plan.sets)} / ${plan.sets} · ${session.phase === "rest" ? `Pause ${restRemaining ?? 0}s` : "Wiederholungen eintragen"}`}
                   </div>
                 )}
-                <SportSectionLabel number={isPlanned ? "03" : "02"}>
-                  Erfasse deine Wiederholungen
-                </SportSectionLabel>
+                <SportSectionLabel>Erfasse deine Wiederholungen</SportSectionLabel>
                 <label
                   htmlFor="manual-repetitions-sport"
                   className="mt-6 text-xs font-bold text-muted-foreground"
@@ -1667,22 +1668,8 @@ function WorkoutScreen() {
             className="alo-training-focus classic-only relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-4"
             data-training-focus={focused}
           >
-            <h1 className="sr-only">Training: {isPushup ? "Liegestütze" : exercise.name}</h1>
-            {focusControls}
-            <header className="flex items-center justify-between">
-              <AloHomeLink className="px-2 text-xs" />
-              <div className="flex items-center gap-2">
-                <EmojiIcon value={exercise.icon} className="h-6 w-6" />
-                <span className="text-sm font-medium text-foreground">
-                  {isPushup ? "Liegestütze" : exercise.name}
-                  <span className="ml-2 rounded-full border border-border bg-secondary px-2 py-0.5 text-xs text-muted-foreground">
-                    Manuell
-                  </span>
-                </span>
-              </div>
-            </header>
-
-            <section className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(9.5rem,100%),1fr))] gap-3">
+            {trainingHead(true)}
+            <section className="alo-training-stats" data-wide="">
               <Stat
                 label="Bestwert"
                 value={bestStatValue}
@@ -1878,13 +1865,24 @@ function WorkoutScreen() {
               </p>
             )}
             <p className="mt-3 text-center text-xs text-muted-foreground">
-              {savedHint ?? "Ehrlichkeitsmodus 🙏"}
+              {savedHint ?? "Ehrlich und in deinem Tempo"}
             </p>
           </main>
         </DesignView>
       </>
     );
   }
+
+  /** Shows the movement until the first repetition. Its place stays, so the ring never jumps. */
+  const demo = hasFigure(exerciseId) && (
+    <span
+      className="alo-workout-demo"
+      data-figure-card=""
+      data-away={active || count > 0 || (session && session.phase !== "preparation") || undefined}
+    >
+      <ExerciseFigure id={exerciseId} />
+    </span>
+  );
 
   return (
     <>
@@ -1893,23 +1891,9 @@ function WorkoutScreen() {
           className="alo-training-focus sport-only relative mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col gap-6 px-5 py-6 sm:px-8 pb-10"
           data-training-focus={focused}
         >
-          {focusControls}
-          <SportPageIntro
-            eyebrow={isPlanned ? "WORKOUT · GEPLANTE SESSION" : "WORKOUT · LIVE-TRACKING"}
-            title={isPushup ? "Liegestütze" : "" + exercise.name}
-            description={
-              isPlanned
-                ? (plan.title ??
-                  `${plan.sets} Sätze${plan.reps ? ` · ${formatWorkoutCount(plan.reps, exercise.unit)} je Satz` : ` · Freies ${exercise.unit === "seconds" ? "Sekundenziel" : "Wiederholungsziel"}`}`)
-                : exercise.unit === "seconds"
-                  ? "Halte die Position. Deine Zeit und Bestleistung werden live erfasst."
-                  : "Bleib im Rhythmus. Deine Wiederholungen und Bestleistung werden live erfasst."
-            }
-          >
-            <AloHomeLink />
-          </SportPageIntro>
-          <section className="alo-training-secondary grid gap-3 sm:grid-cols-3">
-            <Stat label="Trainingszeit" value={formatTime(elapsed)} />
+          {trainingHead(true)}
+          <section className="alo-training-secondary alo-training-stats">
+            <Stat label="Zeit" value={formatTime(elapsed)} />
             <Stat
               label={exercise.unit === "seconds" ? "Status" : "Tempo"}
               value={
@@ -1924,7 +1908,7 @@ function WorkoutScreen() {
               unit={exercise.unit === "seconds" ? undefined : "/min"}
             />
             <Stat
-              label="Persönlicher Bestwert"
+              label="Bestwert"
               value={bestStatValue}
               unit={
                 best !== null && bestStatus === "loaded" && exercise.unit === "seconds"
@@ -1938,7 +1922,7 @@ function WorkoutScreen() {
               className="alo-session-controls rounded-3xl border border-primary/25 bg-primary/5 p-5"
               aria-live="polite"
             >
-              <SportSectionLabel number="01">Satzsteuerung</SportSectionLabel>
+              <SportSectionLabel>Satzsteuerung</SportSectionLabel>
               {plan.title && <p className="mt-3 text-base font-bold">{plan.title}</p>}
               <div className="mt-2 flex flex-wrap items-baseline gap-2">
                 <span className="text-xl font-bold">
@@ -2040,18 +2024,7 @@ function WorkoutScreen() {
                 muted
               />
             )}
-            <SportSectionLabel number={isPlanned ? "02" : "01"}>
-              {exercise.unit === "seconds" ? (
-                <>
-                  <Timer className="mr-2 inline" size={15} />
-                  {exercise.name}
-                </>
-              ) : isPushup ? (
-                `Liegestütze · ${modeLabel[pushMode]}`
-              ) : (
-                exercise.name
-              )}
-            </SportSectionLabel>
+            {demo}
             {countdown !== null && (
               <span className="mt-6 rounded-full border border-primary/30 bg-primary/10 px-5 py-2 text-sm font-bold text-primary">
                 Los in {countdown} …
@@ -2250,27 +2223,8 @@ function WorkoutScreen() {
           className="alo-training-focus classic-only relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-4"
           data-training-focus={focused}
         >
-          <h1 className="sr-only">Training: {isPushup ? "Liegestütze" : exercise.name}</h1>
-          {focusControls}
-          <header className="flex items-center justify-between">
-            <AloHomeLink className="px-2 text-xs" />
-            <div className="flex items-center gap-2">
-              <EmojiIcon value={exercise.icon} className="h-6 w-6" />
-              <span className="text-sm font-medium text-foreground">
-                {isPushup ? "Liegestütze" : exercise.name}
-                {isPushup && (
-                  <span
-                    data-studio-detail="mode"
-                    className="ml-2 rounded-full border border-border bg-secondary px-2 py-0.5 text-xs text-muted-foreground"
-                  >
-                    {modeLabel[pushMode]}
-                  </span>
-                )}
-              </span>
-            </div>
-          </header>
-
-          <section className="alo-training-secondary mt-6 grid grid-cols-3 gap-3">
+          {trainingHead(true)}
+          <section className="alo-training-secondary alo-training-stats">
             <Stat label="Zeit" value={formatTime(elapsed)} />
             <Stat
               label={exercise.unit === "seconds" ? "Status" : "Tempo"}
@@ -2383,7 +2337,7 @@ function WorkoutScreen() {
           <button
             type="button"
             {...surfaceEvents}
-            className="group relative mt-6 flex flex-1 py-4 select-none items-center justify-center overflow-hidden rounded-[2rem] border border-border bg-card/60 backdrop-blur active:bg-card transition-colors"
+            className="group relative flex flex-1 py-4 select-none items-center justify-center overflow-hidden rounded-[2rem] border border-border bg-card/60 backdrop-blur active:bg-card transition-colors"
           >
             {useCamera && (
               <video
@@ -2395,9 +2349,7 @@ function WorkoutScreen() {
             )}
 
             <div className="relative z-10 flex flex-col items-center gap-3 px-4 text-center">
-              <span className="text-xs font-medium text-muted-foreground">
-                {isPushup ? `Liegestütze · ${modeLabel[pushMode]}` : exercise.name}
-              </span>
+              {demo}
               {countdown !== null && (
                 <div className="rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary">
                   Los in {countdown}…
@@ -2499,11 +2451,6 @@ function WorkoutScreen() {
                 </div>
               )}
             </div>
-
-            <Corner className="left-3 top-3" />
-            <Corner className="right-3 top-3 rotate-90" />
-            <Corner className="right-3 bottom-3 rotate-180" />
-            <Corner className="left-3 bottom-3 -rotate-90" />
           </button>
 
           {!active &&
@@ -2641,14 +2588,6 @@ function Stat({ label, value, unit }: { label: string; value: string; unit?: str
         {unit && <span className="text-[10px] text-muted-foreground">{unit}</span>}
       </div>
     </div>
-  );
-}
-
-function Corner({ className = "" }: { className?: string }) {
-  return (
-    <span
-      className={`pointer-events-none absolute h-5 w-5 border-l-2 border-t-2 border-primary/70 ${className}`}
-    />
   );
 }
 

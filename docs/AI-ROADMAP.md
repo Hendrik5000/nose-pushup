@@ -3103,3 +3103,15 @@ tests/theme.test.ts
 - [x] Hinweis kurz vor dem Zeichenlimit; iPhone zoomt beim Tippen in kleine Felder nicht mehr hinein.
 - [ ] Tippen mit echter Bildschirmtastatur auf iPhone und Android ansehen.
 - [x] Auswahllisten öffnen sich als Alo-Menü mit 44 Pixel hohen Zeilen, Häkchen und klarem Pfeil. Es bleibt ein echtes `<select>`; Safari behält sein eigenes Rad. „Escape“ schließt nur die Liste, nicht mehr das Fenster darum.
+
+### 2026-12-29 · Übungen und Trainingsansicht neu
+
+Hendriks Auftrag: „Kannst du einmal Übungen komplett überarbeiten vom Design?“ Bereich: Übungen und Training · Quelle: `DESIGN.md` und Alo UI-Praxis · Owner: `src/components/training/ExerciseLibrary.tsx`.
+
+- [x] Eine gemeinsame Übungen-Seite für alle Designstile: Suche über Übungen und Calisthenics-Skills, Favoriten per Stern, „Weiter mit …“ mit der zuletzt trainierten Übung.
+- [x] Jede Übung hat eine eigene Farbe und eine kleine Figur, die die Bewegung zweimal vorführt und dann ruht. Bei reduzierter Bewegung steht sie still.
+- [x] Karten zeigen Bestwert und letztes Training aus echten Daten. Fehlen Daten, steht das da; nichts wird geschätzt.
+- [x] Calisthenics-Pfade zeigen ihre Stufen und öffnen direkt den gewählten Pfad (`/calisthenics?path=…`).
+- [x] Trainingsansicht: ein Kopf mit Weg zurück zu den Übungen, Name und Ansicht; keine doppelten Titel, Eckklammern und Nummern mehr. Pausieren, Korrigieren, Speichern und Kamera sind unverändert.
+- [x] Geprüft: `tests/exercise-library.test.ts`, `tests/browser/exercises.spec.ts` (320 hell, 390 dunkel, 1280 hell) und die bestehenden Trainingsabläufe.
+- [ ] Echtes Handy, Kamera- und Sensorzählung sowie Live-Stand prüfen.

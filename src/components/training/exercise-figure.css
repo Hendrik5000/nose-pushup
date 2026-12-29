@@ -1,0 +1,47 @@
+/* A small person made of a few round lines. Takes the colour of the text around it. */
+.alo-figure {
+  inline-size: 86%;
+  block-size: 88%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  & > circle {
+    fill: currentColor;
+    stroke: none;
+  }
+  & > .alo-figure-arm {
+    stroke-width: 5.5;
+  }
+  & > .alo-figure-ground {
+    stroke-width: 2;
+    opacity: 0.35;
+  }
+}
+
+/* On the training surface it waits above the ring and leaves with the first repetition. */
+.alo-workout-demo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  block-size: clamp(3.5rem, 11dvh, 6.5rem);
+  inline-size: 12rem;
+  margin-block-end: 0.5rem;
+  color: var(--accent-text);
+  transition: opacity var(--alo-state-time) ease-out;
+
+  &[data-away] {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alo-workout-demo {
+    transition: none;
+  }
+}
+html[data-alo-motion="reduced"] .alo-workout-demo {
+  transition: none;
+}

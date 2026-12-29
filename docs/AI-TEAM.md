@@ -2012,3 +2012,9 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: Textfelder erweitern sich, statt innen zu scrollen, und sind allgemein besser | Lokal geprüft; CI, echte Handys und Live offen | Neu: `src/alo-fields.css`, `src/lib/grow-fields.ts`, `src/components/alo/AloLineField.tsx`, `tests/grow-fields.test.ts`, `tests/browser/text-fields.spec.ts`. Geändert: `src/hooks/useAutoGrowTextarea.ts` und die Formulare in Aufgaben, Notizen, Kalender, Routinen, Listen, Clubs, Freunden, Nexus, Mira, Coach, Browser, Werkzeugen, GTA 6 und Leitstelle. Keine Datenbank-, Rollen- oder KI-Änderung. |
 
 Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-choices.ts`, `tests/browser/choices.spec.ts`), geprüft bei 320/1280 px hell und 320 px dunkel samt Tastatur. Offen: echtes Safari und echte Handys.
+
+## 2026-12-29 · Übungen und Trainingsansicht neu
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: Übungen vom Design her komplett überarbeiten | Lokal geprüft; CI, echte Handys und Live offen | Neu: `src/lib/exercise-library.ts`, `src/components/training/ExerciseLibrary.tsx`, `ExerciseFigure.tsx`, `exercise-library.css`, `exercise-figure.css`, `tests/exercise-library.test.ts`, `tests/browser/exercises.spec.ts`. Geändert: `exercises.tsx`, `calisthenics.tsx` (Pfad aus der Adresse), `workout.$exerciseId.tsx` (nur Kopf und Darstellung), `workout-ring.css`, `SportPageIntro.tsx`. Die Seite liest zusätzlich die letzten 60 eigenen Trainings; keine Datenbank-, Rechte- oder Speicheränderung. |

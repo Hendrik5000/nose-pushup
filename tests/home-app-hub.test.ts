@@ -357,7 +357,7 @@ test("every primary app offers a visible route back to the Alo home screen", () 
       /to="\/"[\s\S]*?Startseite|aria-label="Zur Alo-Startseite"/,
     ],
     ["src/components/chat/NexusChatInfo.tsx", /aria-label="Zur Alo-Startseite"[\s\S]*?Startseite/],
-    ["src/routes/_authenticated/exercises.tsx", /to="\/"[\s\S]*?← Startseite/],
+    ["src/routes/_authenticated/exercises.tsx", /<AloHomeLink \/>/],
     [
       "src/routes/_authenticated/profile-page-impl.tsx",
       /<AppPageHeader[\s\S]*?back=\{\s*sectionId \?[\s\S]*?: undefined\s*\}/,
@@ -523,6 +523,15 @@ test("secondary-section Home actions remain available in both visual variants", 
     if (routeFile === "run.tsx") {
       assert.match(source, /const runHeader = \(\s*<AppPageHeader/);
       assert.equal((source.match(/\{runHeader\}/g) ?? []).length, 2);
+      continue;
+    }
+    if (routeFile === "workout.$exerciseId.tsx") {
+      // One head for every state of a training: draft, manual and live, each in both variants.
+      assert.match(
+        source,
+        /const trainingHead = [\s\S]*?to="\/exercises"[\s\S]*?<AloHomeLink iconOnly \/>[\s\S]*?alo-focus-name/,
+      );
+      assert.equal((source.match(/\{trainingHead\((?:true|false|focused)\)\}/g) ?? []).length, 6);
       continue;
     }
     if (routeFile === "health.tsx") {

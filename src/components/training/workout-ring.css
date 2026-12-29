@@ -139,8 +139,80 @@ html:root[data-design-style]
   > :is(.sport-workout-stage, .alo-workout-start, .alo-workout-actions) {
   order: 0;
 }
-html:root:root body main .alo-focus-toolbar > .alo-focus-name {
-  margin: 0;
-  font: inherit;
-  letter-spacing: inherit;
+/* Back, name, view: one line above every training. */
+html:root:root body main .alo-focus-toolbar {
+  gap: 0.75rem;
+  min-block-size: 44px;
+
+  & > .alo-focus-back {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    border: 1px solid var(--studio-line, var(--border));
+    border-radius: 50%;
+    color: var(--foreground);
+    background: var(--studio-panel, var(--card));
+
+    & > svg {
+      inline-size: 20px;
+      block-size: 20px;
+    }
+  }
+  & > .alo-focus-name {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+    color: var(--foreground);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-align: start;
+
+    & > small {
+      display: block;
+      color: var(--muted-foreground);
+      font-size: 0.8125rem;
+      font-weight: 450;
+      letter-spacing: 0;
+    }
+  }
+  & > .alo-btn {
+    flex: none;
+    min-inline-size: 5rem;
+    border: 1px solid var(--studio-line, var(--border));
+    border-radius: 999px;
+    color: var(--foreground);
+    background: var(--studio-panel, var(--card));
+    white-space: nowrap;
+  }
+}
+@media (max-width: 359px) {
+  html:root:root body main .alo-focus-toolbar {
+    gap: 0.5rem;
+
+    & > .alo-focus-name {
+      font-size: 0.9375rem;
+    }
+    & > .alo-btn {
+      min-inline-size: 4rem;
+      padding-inline: 0.75rem;
+    }
+  }
+}
+/* The numbers of the training in one row, each on its own surface and none around all of them. */
+html:root:root body main > .alo-training-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+
+  &[data-wide] {
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  }
 }

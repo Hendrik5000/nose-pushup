@@ -19,14 +19,19 @@ test("Alo 1.212/1.213/1.214/1.216/1.217/1.230/1.231: PersonalExtrasPanel ist in 
   assert.match(panel, /aria-pressed/);
 });
 
-test("Alo 1.215: exercises.tsx filtert nach echten Favoriten und bleibt bei leeren Favoriten ehrlich", () => {
-  const src = read("src/routes/_authenticated/exercises.tsx");
-  assert.match(src, /import \{ getFavoriteExercises \} from "@\/lib\/extra-features";/);
-  assert.match(src, /const favoriteIds = favoritesOnly \? getFavoriteExercises\(\) : null;/);
+test("Alo 1.215: Übungen filtern nach echten Favoriten und bleiben bei leeren Favoriten ehrlich", () => {
+  const src = read("src/components/training/ExerciseLibrary.tsx");
+  assert.match(
+    src,
+    /import \{ getFavoriteExercises, toggleFavoriteExercise \} from "@\/lib\/extra-features";/,
+  );
+  assert.match(src, /useState\(getFavoriteExercises\)/);
+  assert.match(src, /setFavorites\(toggleFavoriteExercise\(exercise\.id\)\)/);
   assert.match(src, /aria-pressed=\{favoritesOnly\}/);
+  assert.match(src, /aria-pressed=\{favorite\}/);
   assert.match(src, /Nur Favoriten/);
   assert.match(src, /Noch keine Favoriten markiert/);
-  assert.equal((src.match(/aria-label="Übungen durchsuchen"/g) ?? []).length, 2);
+  assert.equal((src.match(/aria-label="Übungen durchsuchen"/g) ?? []).length, 1);
 });
 
 test("Alo 1.218 + 1.219: AloBrowser nutzt die Browser-Extras-Bibliothek gerätelokal", () => {
