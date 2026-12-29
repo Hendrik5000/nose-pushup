@@ -72,6 +72,7 @@ const PAGE_INTROS: Readonly<Record<string, FeatureIntro>> = {
     points: [
       "Er liest dein GitHub-Repository und ändert Dateien selbst.",
       "Du siehst jede Änderung, bevor sie auf GitHub landet.",
+      "Schlagen Tests fehl, kann er den Fehler beheben.",
     ],
     scene: "apps",
     hue: 160,

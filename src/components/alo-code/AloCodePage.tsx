@@ -1,6 +1,26 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { ExternalLink, GitPullRequest, LogOut, Play, Square } from "lucide-react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
+import {
+  CircleCheck,
+  CircleX,
+  ExternalLink,
+  FlaskConical,
+  GitPullRequest,
+  LoaderCircle,
+  LogOut,
+  Play,
+  Square,
+  Wrench,
+} from "lucide-react";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
+import { clearTaskForAloCode, taskForAloCode } from "@/lib/alo-code/handoff";
 import {
   aloCodeSession,
   readSetup,
@@ -8,8 +28,10 @@ import {
   STEP_LIMITS,
   type AloCodeState,
 } from "@/lib/alo-code/session";
-import { findFreeCodeModel, FREE_CODE_MODEL } from "@/lib/alo-code/omniroute";
+import { otherModels, strongModels } from "@/lib/alo-code/models";
+import { findFreeCodeModel, FREE_CODE_MODEL, isFreeCodeModel } from "@/lib/alo-code/omniroute";
 import { AloCodeChanges } from "./AloCodeChanges";
+import { AloCodeSkills } from "./AloCodeSkills";
 
 const card = "mt-4 min-w-0 rounded-2xl border border-border/70 bg-card/75 p-4";
 const field =
@@ -19,7 +41,7 @@ const primary =
 const secondary =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold disabled:opacity-40";
 const TOKEN_LINK =
-  "https://github.com/settings/personal-access-tokens/new?name=Alo+Code&contents=write&pull_requests=write";
+  "https://github.com/settings/personal-access-tokens/new?name=Alo+Code&contents=write&pull_requests=write&actions=read";
 
 export function AloCodePage({ userId }: { userId: string }) {
   const state = useSyncExternalStore(
@@ -71,6 +93,7 @@ function Setup({ state, userId }: { state: AloCodeState; userId: string }) {
   const [githubToken, setGithubToken] = useState("");
   const id = useId();
   const busy = state.busy !== null;
+  const [task] = useState(() => taskForAloCode(userId));
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -79,6 +102,12 @@ function Setup({ state, userId }: { state: AloCodeState; userId: string }) {
 
   return (
     <form onSubmit={submit} autoComplete="off">
+      {task && (
+        <p className={`${card} whitespace-pre-wrap break-words text-sm`} role="status">
+          <strong className="block text-xs text-muted-foreground">Dein Auftrag aus Mira</strong>
+          {task}
+        </p>
+      )}
       <section className={card} aria-labelledby={`${id}-omni`}>
         <h2 id={`${id}-omni`} className="text-sm font-bold">
           1. Dein OmniRoute
@@ -186,7 +215,8 @@ function Setup({ state, userId }: { state: AloCodeState; userId: string }) {
         />
         <p id={`${id}-token-help`} className="mt-2 text-xs leading-relaxed text-muted-foreground">
           Erstelle ein Token nur für dieses eine Repository, mit den Rechten „Contents“ und „Pull
-          requests“ (Lesen und Schreiben) und kurzer Laufzeit.
+          requests“ (Lesen und Schreiben), „Actions“ (Lesen, für die Testergebnisse) und kurzer
+          Laufzeit.
         </p>
         <a
           className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-medium underline"
@@ -222,22 +252,30 @@ function Work({
   unsaved: boolean;
 }) {
   const [saved] = useState(() => readSetup(userId));
-  const [task, setTask] = useState("");
+  const [task, setTask] = useState(() => taskForAloCode(userId));
+  useEffect(clearTaskForAloCode, []);
   const offered = findFreeCodeModel(connection.models);
-  const model = offered ?? FREE_CODE_MODEL;
+  // Every visit starts with the free model. A paid one is always a fresh decision.
+  const [model, setModel] = useState(offered ?? FREE_CODE_MODEL);
+  const strong = useMemo(() => strongModels(connection.models, 6), [connection.models]);
+  const others = useMemo(() => otherModels(connection.models, strong), [connection.models, strong]);
+  const paid = !isFreeCodeModel(model);
+  const available = connection.models.includes(model);
   const [confirmed, setConfirmed] = useState(false);
-  const freeAvailable = offered !== undefined;
+  const [skills, setSkills] = useState<string[]>([]);
   const [maxSteps, setMaxSteps] = useState(saved.maxSteps);
+  const [thorough, setThorough] = useState(saved.thorough);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const id = useId();
   const running = state.busy === "running";
 
   const start = (event: FormEvent) => {
     event.preventDefault();
-    if (!task.trim() || state.busy || !confirmed || !freeAvailable) return;
-    saveSetup(userId, { model, maxSteps });
-    void aloCodeSession.run(task, model, maxSteps, confirmed);
+    if (!task.trim() || state.busy || !confirmed || !available) return;
+    saveSetup(userId, { maxSteps, thorough });
+    void aloCodeSession.run(task, { model, maxSteps, thorough, confirmed, paid, skills });
     setConfirmed(false);
+    setSkills([]);
     setTask("");
   };
 
@@ -286,6 +324,28 @@ function Work({
       {state.changes.length > 0 && !running && (
         <Publish state={state} baseBranch={connection.baseBranch} />
       )}
+      {state.work?.url && state.published && !running && (
+        <Checks
+          key={`${model} ${maxSteps} ${thorough}`}
+          state={state}
+          available={available}
+          paidModel={paid ? model : null}
+          maxSteps={maxSteps}
+          onRepair={(includeLogs) =>
+            void aloCodeSession.repair(
+              {
+                model,
+                maxSteps,
+                thorough,
+                confirmed: true,
+                paid,
+                skills: ["ci"],
+              },
+              includeLogs,
+            )
+          }
+        />
+      )}
 
       <form onSubmit={start} className={card}>
         <label className="block text-sm font-bold" htmlFor={`${id}-task`}>
@@ -305,10 +365,42 @@ function Work({
             <label className="block text-sm" htmlFor={`${id}-model`}>
               Modell
             </label>
-            <input id={`${id}-model`} className={field} value={model} readOnly />
-            {!freeAvailable && (
+            <select
+              id={`${id}-model`}
+              className={field}
+              value={model}
+              disabled={running}
+              onChange={(event) => {
+                setModel(event.target.value);
+                setConfirmed(false);
+              }}
+            >
+              <optgroup label="Kostenlos">
+                <option value={offered ?? FREE_CODE_MODEL}>{offered ?? FREE_CODE_MODEL}</option>
+              </optgroup>
+              {strong.length > 0 && (
+                <optgroup label="Stark, kann Geld kosten">
+                  {strong.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {others.length > 0 && (
+                <optgroup label="Weitere, können Geld kosten">
+                  {others.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+            {!available && (
               <p role="status" className="mt-2 text-xs text-muted-foreground">
-                Dein Server bietet die kostenlose Route nicht an. Richte sie zuerst ein.
+                Dein Server bietet die kostenlose Route nicht an. Richte sie ein oder wähle ein
+                anderes Modell.
               </p>
             )}
           </div>
@@ -320,7 +412,10 @@ function Work({
               id={`${id}-steps`}
               className={field}
               value={maxSteps}
-              onChange={(event) => setMaxSteps(Number(event.target.value))}
+              onChange={(event) => {
+                setMaxSteps(Number(event.target.value));
+                setConfirmed(false);
+              }}
               disabled={running}
             >
               {STEP_LIMITS.map((limit) => (
@@ -331,6 +426,20 @@ function Work({
             </select>
           </div>
         </div>
+        <label className="mt-3 flex min-h-11 items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="size-5 shrink-0 accent-current"
+            checked={thorough}
+            disabled={running}
+            onChange={(event) => {
+              setThorough(event.target.checked);
+              setConfirmed(false);
+            }}
+          />
+          Gründlich nachdenken (langsamer{paid && ", teurer"})
+        </label>
+        <AloCodeSkills chosen={skills} disabled={running} onChange={setSkills} />
         <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
           Nach dem Start liest der Agent passende Dateien und sendet sie an dein OmniRoute (
           {connection.host}) sowie dessen Anbieter. Typische Schlüsseldateien sind gesperrt,
@@ -338,18 +447,13 @@ function Work({
           Repository, dessen Inhalte du dafür freigeben darfst. GitHub ändert sich erst nach deiner
           Bestätigung. Alo kann die Konfiguration deines externen Servers nicht prüfen.
         </p>
-        <label className="mt-3 flex items-start gap-3 text-sm">
-          <input
-            type="checkbox"
-            checked={confirmed}
-            disabled={running || !freeAvailable}
-            onChange={(event) => setConfirmed(event.target.checked)}
-          />
-          <span>
-            Ich erlaube die Dateiübertragung für diesen Auftrag und habe eine kostenlose Route ohne
-            kostenpflichtigen Fallback eingerichtet.
-          </span>
-        </label>
+        <Consent
+          checked={confirmed}
+          disabled={running || !available}
+          paidModel={paid ? model : null}
+          maxSteps={maxSteps}
+          onChange={setConfirmed}
+        />
         {running ? (
           <button
             type="button"
@@ -362,7 +466,7 @@ function Work({
           <button
             type="submit"
             className={`${primary} mt-3 w-full sm:w-auto`}
-            disabled={!task.trim() || state.busy !== null || !confirmed || !freeAvailable}
+            disabled={!task.trim() || state.busy !== null || !confirmed || !available}
           >
             <Play size={16} aria-hidden="true" /> Auftrag starten
           </button>
@@ -499,6 +603,192 @@ function Publish({ state, baseBranch }: { state: AloCodeState; baseBranch: strin
           </button>
         </form>
       )}
+    </section>
+  );
+}
+
+const CHECK_STATES = {
+  failed: { icon: CircleX, label: "Fehlgeschlagen" },
+  running: { icon: LoaderCircle, label: "Läuft noch" },
+  passed: { icon: CircleCheck, label: "Bestanden" },
+} as const;
+
+/** Asked again for every task, because each one sends files and uses the person's own provider. */
+function Consent({
+  checked,
+  disabled,
+  paidModel,
+  maxSteps,
+  onChange,
+}: {
+  checked: boolean;
+  disabled: boolean;
+  /** Null for the free route. */
+  paidModel: string | null;
+  maxSteps: number;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="mt-3 flex min-h-11 items-start gap-3 text-sm">
+      <input
+        type="checkbox"
+        className="size-5 shrink-0 accent-current"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span className="min-w-0 break-words">
+        {paidModel ? (
+          <>
+            Ich erlaube die Dateiübertragung für diesen Auftrag und bezahle mögliche Kosten für{" "}
+            <strong>{paidModel}</strong> selbst. Es sind bis zu {maxSteps} Anfragen. Alo kennt den
+            Preis nicht, er steht bei meinem KI-Anbieter.
+          </>
+        ) : (
+          <>
+            Ich erlaube die Dateiübertragung für diesen Auftrag und habe eine kostenlose Route ohne
+            kostenpflichtigen Fallback eingerichtet.
+          </>
+        )}
+      </span>
+    </label>
+  );
+}
+
+function Checks({
+  state,
+  available,
+  paidModel,
+  maxSteps,
+  onRepair,
+}: {
+  state: AloCodeState;
+  available: boolean;
+  paidModel: string | null;
+  maxSteps: number;
+  /** Only called once the person agreed to this task. */
+  onRepair: (includeLogs: boolean) => void;
+}) {
+  const [confirmed, setConfirmed] = useState(false);
+  const id = useId();
+  const { checks } = state;
+  const [includeLogs, setIncludeLogs] = useState(false);
+  const logs = checks?.filter((job) => job.state === "failed" && job.log) ?? [];
+  const failed = checks?.some((job) => job.state === "failed");
+  const running = checks?.some((job) => job.state === "running");
+  return (
+    <section className={card} aria-labelledby={`${id}-heading`}>
+      <h2 id={`${id}-heading`} className="text-sm font-bold">
+        Tests auf GitHub
+      </h2>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground" role="status">
+        {!checks
+          ? "Hat dein Repository Tests in GitHub Actions, siehst du hier, ob die Änderung sie besteht."
+          : !checks.length
+            ? "Für diese Änderung läuft bei GitHub noch keine Prüfung. Vielleicht startet sie gleich."
+            : failed
+              ? "Mindestens eine Prüfung ist fehlgeschlagen."
+              : running
+                ? "Einige Prüfungen laufen noch."
+                : "Alle Prüfungen sind bestanden."}
+      </p>
+      {!!checks?.length && (
+        <ul className="mt-2 divide-y divide-border">
+          {checks.map((job, index) => {
+            const { icon: Icon, label } = CHECK_STATES[job.state];
+            return (
+              <li key={`${job.name}-${index}`} className="flex min-w-0 gap-3 py-3 text-sm">
+                <Icon size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 break-words">
+                  {job.name}
+                  <span className="block text-xs text-muted-foreground">
+                    {label}
+                    {job.steps.length > 0 && `: ${job.steps.join(", ")}`}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {failed && (
+        <>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            „Fehler beheben lassen“ startet einen neuen Auftrag. Standardmäßig erhält dein Anbieter
+            nur die Namen und fehlgeschlagenen Schritte der Prüfungen.
+          </p>
+          {logs.length > 0 && (
+            <div className="mt-3 space-y-2">
+              <details>
+                <summary className="cursor-pointer text-sm font-medium">
+                  Prüfprotokolle ansehen
+                </summary>
+                {logs.map((job, index) => (
+                  <div key={`${job.name}-${index}`} className="mt-2 min-w-0">
+                    <p className="text-xs font-medium">{job.name}</p>
+                    <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs">
+                      {job.log}
+                    </pre>
+                  </div>
+                ))}
+              </details>
+              <label className="flex min-h-11 items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-5 shrink-0 accent-current"
+                  checked={includeLogs}
+                  disabled={state.busy !== null || !available}
+                  onChange={(event) => setIncludeLogs(event.target.checked)}
+                />
+                <span>
+                  Ich habe die Protokolle auf Zugangsdaten und private Informationen geprüft und
+                  erlaube ihre Übermittlung für diesen Auftrag.
+                </span>
+              </label>
+            </div>
+          )}
+          <Consent
+            checked={confirmed}
+            disabled={state.busy !== null || !available}
+            paidModel={paidModel}
+            maxSteps={maxSteps}
+            onChange={setConfirmed}
+          />
+        </>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {failed && (
+          <button
+            type="button"
+            className={primary}
+            disabled={state.busy !== null || !confirmed || !available}
+            onClick={() => {
+              onRepair(includeLogs && logs.length > 0);
+              setConfirmed(false);
+              setIncludeLogs(false);
+            }}
+          >
+            <Wrench size={16} aria-hidden="true" /> Fehler beheben lassen
+          </button>
+        )}
+        <button
+          type="button"
+          className={secondary}
+          disabled={state.busy !== null}
+          onClick={() => {
+            setConfirmed(false);
+            setIncludeLogs(false);
+            void aloCodeSession.check();
+          }}
+        >
+          <FlaskConical size={16} aria-hidden="true" />
+          {state.busy === "checking"
+            ? "Frage GitHub …"
+            : checks
+              ? "Neu abfragen"
+              : "Testergebnisse ansehen"}
+        </button>
+      </div>
     </section>
   );
 }

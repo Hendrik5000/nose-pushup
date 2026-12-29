@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CalendarDays,
   CircleCheck,
+  CodeXml,
   Droplets,
   Dumbbell,
   GraduationCap,
@@ -46,4 +47,5 @@ export const MIRA_ICONS: Record<MiraSkill["icon"], typeof Sun> = {
   cards: WalletCards,
   grade: GraduationCap,
   free: CalendarClock,
+  code: CodeXml,
 };
