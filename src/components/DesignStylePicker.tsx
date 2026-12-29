@@ -25,16 +25,10 @@ export function DesignStylePicker() {
   };
 
   return (
-    <section className="design-style-picker studio-picker" aria-labelledby="alo-design-title">
-      <div className="mb-4">
-        <h3 id="alo-design-title" className="text-base font-semibold">
-          Designstil
-        </h3>
-        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-          Wähle aus sechs Oberflächenstilen. Deine Farbwelt, Navigation, Widgets und Trainingsdaten
-          bleiben davon unabhängig.
-        </p>
-      </div>
+    <div className="design-style-picker studio-picker">
+      <p className="mb-3 text-sm leading-relaxed text-muted-foreground">
+        Sechs Oberflächenstile. Farbwelt, Navigation und Widgets bleiben gleich.
+      </p>
       <div role="group" aria-label="Designstil auswählen" className="studio-pair">
         {DESIGN_STYLES.map((style) => (
           <button
@@ -43,7 +37,7 @@ export function DesignStylePicker() {
             data-design-style-option={style.id}
             aria-pressed={active === style.id}
             onClick={() => select(style.id)}
-            className="flex min-h-16 items-start justify-between gap-3 rounded-xl border border-border p-3 text-left transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="relative flex min-h-16 items-start rounded-xl border border-border p-3 text-left transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span className="min-w-0 flex-1">
               <span className="studio-type" aria-hidden="true">
@@ -58,7 +52,7 @@ export function DesignStylePicker() {
               </span>
             </span>
             {active === style.id && (
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <Check className="absolute end-3 bottom-3 size-4" aria-hidden="true" />
             )}
           </button>
         ))}
@@ -66,6 +60,6 @@ export function DesignStylePicker() {
       <p role="status" aria-live="polite" className="mt-3 text-xs text-muted-foreground">
         Aktiv: {DESIGN_STYLES.find((style) => style.id === active)?.label ?? "Apple HIG"}.
       </p>
-    </section>
+    </div>
   );
 }

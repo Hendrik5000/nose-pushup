@@ -1,0 +1,200 @@
+/* Alo comes alive: colour for each area, light under the finger, sparks for a success.
+   Behaviour: src/lib/alo-alive.ts. Nothing here moves on its own. */
+
+/* ---------- colour for each area ---------- */
+
+/* The person's own colour, turned a little further in each area. A grey palette stays grey. */
+html {
+  --alo-area-turn: 0;
+  --alo-area: oklch(from var(--primary) l c calc(h + var(--alo-area-turn)));
+  --alo-area-near: light-dark(
+    oklch(from var(--primary) 0.9 min(c, 0.085) calc(h + var(--alo-area-turn))),
+    oklch(from var(--primary) 0.33 min(c, 0.1) calc(h + var(--alo-area-turn)))
+  );
+  --alo-area-far: light-dark(
+    oklch(from var(--primary) 0.93 min(c, 0.06) calc(h + var(--alo-area-turn) + 55)),
+    oklch(from var(--primary) 0.27 min(c, 0.09) calc(h + var(--alo-area-turn) + 55))
+  );
+}
+html[data-alo-area="people"] {
+  --alo-area-turn: 45;
+}
+html[data-alo-area="training"] {
+  --alo-area-turn: -160;
+}
+html[data-alo-area="health"] {
+  --alo-area-turn: -70;
+}
+html[data-alo-area="play"] {
+  --alo-area-turn: 95;
+}
+
+/* Light from above, behind the title and first card. Pages set their own `background`, some of
+   them with more weight, hence the !important. It fades out
+   towards the very top, where the status bar of the phone continues the plain page. Settings stay
+   one calm surface. */
+html:root:root[data-alo-area]:not(
+    [data-theme="contrast"],
+    [data-alo-contrast],
+    [data-alo-area="settings"]
+  )
+  body
+  .alo-mobile-shell
+  main:not(.alo-browser, .gta-hub, .alo-mira-sketch-page) {
+  background-image:
+    radial-gradient(75% 7rem at 12% 7rem, var(--alo-area-near), transparent),
+    radial-gradient(70% 8.5rem at 95% 8.5rem, var(--alo-area-far), transparent) !important;
+  background-repeat: no-repeat !important;
+}
+
+/* The place one is at, in the dock and in the tabs above it, carries that colour. */
+html:root[data-alo-area]:not([data-theme="contrast"], [data-alo-contrast])
+  :is(
+    .alo-dock-glider,
+    [data-docked] .alo-context-tab-item > :is(a, button):is(.is-active, [aria-current="page"])
+  ) {
+  background-image: linear-gradient(120deg, var(--alo-area-near), var(--alo-area-far));
+}
+
+/* Every app picture in the library has a colour of its own, all from the chosen palette. */
+html:root:not([data-theme="contrast"], [data-alo-contrast])
+  body
+  .alo-mobile-shell[data-alo-library]
+  .alo-shell-tile {
+  &:nth-child(6n + 2) {
+    --alo-tile-turn: 60;
+  }
+  &:nth-child(6n + 3) {
+    --alo-tile-turn: 125;
+  }
+  &:nth-child(6n + 4) {
+    --alo-tile-turn: -60;
+  }
+  &:nth-child(6n + 5) {
+    --alo-tile-turn: -125;
+  }
+  &:nth-child(6n) {
+    --alo-tile-turn: 180;
+  }
+  & a > .alo-artwork {
+    background: light-dark(
+      oklch(from var(--primary) 0.87 min(c, 0.1) calc(h + var(--alo-tile-turn, 0))),
+      oklch(from var(--primary) 0.38 min(c, 0.11) calc(h + var(--alo-tile-turn, 0)))
+    );
+  }
+}
+
+/* ---------- light under the finger ---------- */
+
+.alo-touch-light,
+.alo-sparks {
+  position: fixed;
+  inset: auto;
+  z-index: 2147483000;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: hidden;
+  pointer-events: none;
+
+  & > i {
+    position: absolute;
+    display: block;
+  }
+}
+.alo-touch-light > i {
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, #fff 70%, transparent),
+    color-mix(in oklab, var(--alo-area) 60%, transparent) 40%,
+    transparent
+  );
+}
+.alo-sparks {
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+
+  & > i {
+    inline-size: 9px;
+    block-size: 14px;
+    border-radius: 3px;
+    background: oklch(0.78 0.17 calc(var(--spark) * 60));
+  }
+  & > i:nth-child(3n) {
+    block-size: 9px;
+    border-radius: 50%;
+  }
+}
+
+/* ---------- arriving ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    /* The parts of a page come in one after the other. */
+    &
+      :where(
+        :is(.alo-mobile-shell main, .alo-mobile-shell main > div)
+          > :is(section, details, dl, article)
+      ) {
+      animation: alo-part-in 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+    &
+      :where(
+        :is(.alo-mobile-shell main, .alo-mobile-shell main > div)
+          > :is(section, details, dl, article):nth-child(3)
+      ) {
+      animation-delay: 50ms;
+    }
+    &
+      :where(
+        :is(.alo-mobile-shell main, .alo-mobile-shell main > div)
+          > :is(section, details, dl, article):nth-child(4)
+      ) {
+      animation-delay: 100ms;
+    }
+    &
+      :where(
+        :is(.alo-mobile-shell main, .alo-mobile-shell main > div)
+          > :is(section, details, dl, article):nth-child(n + 5)
+      ) {
+      animation-delay: 150ms;
+    }
+    /* The new destination in the dock greets with a hop. */
+    & .alo-shell-dock [aria-current] > :is(svg, img, .alo-folder-picture) {
+      animation: alo-dock-hop 460ms cubic-bezier(0.25, 1.15, 0.45, 1);
+    }
+    /* Rows and tiles unfold while they are scrolled into view. */
+    @supports (animation-timeline: view()) {
+      &:not([data-alo-motion="subtle"]) :is(.alo-shell-tile, [data-rise] > *) > :first-child {
+        animation: alo-scroll-in linear backwards;
+        animation-timeline: view();
+        animation-range: entry 0px entry 110px;
+      }
+    }
+  }
+}
+@keyframes alo-part-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.97);
+  }
+}
+@keyframes alo-dock-hop {
+  40% {
+    transform: translateY(-7px) scale(1.16);
+  }
+  70% {
+    transform: translateY(1px) scale(0.96);
+  }
+}
+@keyframes alo-scroll-in {
+  from {
+    scale: 0.88;
+    translate: 0 14px;
+  }
+}

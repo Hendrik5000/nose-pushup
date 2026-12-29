@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { pageKeeper, recallPage } from "@/lib/page-memory";
 import { AloHomeLink } from "@/components/AloHomeLink";
-import { Medal } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/leaderboard")({
   head: () => ({
@@ -136,24 +135,6 @@ function LeaderboardPage() {
           <span>Zur Zeile ↓</span>
         </a>
       )}
-      {rows.length > 0 && (
-        <details className="alo-rank-podium">
-          <summary>
-            Podium <span>{METRIC_LABEL[metric]}</span>
-          </summary>
-          <ol data-rise>
-            {rows.slice(0, 3).map((p, i) => (
-              <li key={p.id} title={p.display_name || "Ohne Namen"}>
-                <Medal size={16} aria-hidden="true" />
-                <span>
-                  {i + 1}. {p.display_name || "Ohne Namen"}
-                </span>
-                <strong>{p[metric]?.toLocaleString("de-DE") ?? "—"}</strong>
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
       <section
         data-studio-detail="rankings"
         className="alo-rank-results"
@@ -189,6 +170,7 @@ function LeaderboardPage() {
                   id={isMe ? "social-my-rank" : undefined}
                   tabIndex={isMe ? -1 : undefined}
                   data-own-row={isMe || undefined}
+                  data-place={i < 3 ? i + 1 : undefined}
                 >
                   <span className="alo-rank-number">{i + 1}</span>
                   <span className="alo-rank-avatar" aria-hidden="true">

@@ -45,7 +45,7 @@ export function visibleShortcuts<T extends { id: string }>(
 ) {
   return ids.flatMap((id) => apps.filter((app) => app.id === id));
 }
-export const shelves = { all: "Alle Spiele", favorites: "Favoriten", recent: "Zuletzt gespielt" };
+export const shelves = { all: "Alle", favorites: "Favoriten", recent: "Zuletzt" };
 export function gameShelf<T extends { game: string }>(
   games: readonly T[],
   store: { favorites?: readonly string[]; lastPlayed: Record<string, string> },

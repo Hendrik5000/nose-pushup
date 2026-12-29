@@ -1,0 +1,393 @@
+/* Mira creates: a dark canvas with her own colours of light. It moves only while a job is
+   running or a picture is still loading. The colours are the same in light and dark. */
+.mc-creating,
+.mc-picture {
+  --mc-1: #56e6dc;
+  --mc-2: #8a7bff;
+  --mc-3: #ff6fc4;
+  --mc-4: #ffc861;
+  margin: 0;
+}
+.mc-frame {
+  position: relative;
+  isolation: isolate;
+  padding: 3px;
+  border-radius: 24px;
+  overflow: clip;
+  overflow-clip-margin: 0;
+
+  /* The edge of light that runs around the canvas. */
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 50% auto auto 50%;
+    inline-size: 150%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    background: conic-gradient(
+      var(--mc-1),
+      var(--mc-2) 22%,
+      var(--mc-3) 45%,
+      var(--mc-4) 62%,
+      transparent 74%,
+      transparent 90%,
+      var(--mc-1)
+    );
+  }
+}
+/* The light on the page around it. */
+.mc-creating {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -14px -8px auto;
+    block-size: 90%;
+    background:
+      radial-gradient(closest-side, color-mix(in srgb, var(--mc-2) 50%, transparent), transparent) 0
+        40% / 70% 90% no-repeat,
+      radial-gradient(closest-side, color-mix(in srgb, var(--mc-1) 50%, transparent), transparent)
+        100% 0 / 70% 90% no-repeat,
+      radial-gradient(closest-side, color-mix(in srgb, var(--mc-3) 45%, transparent), transparent)
+        70% 100% / 80% 70% no-repeat;
+    opacity: 0.7;
+  }
+  & figcaption {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 12px 4px 10px;
+    font-size: 0.875rem;
+
+    & strong {
+      font-size: 1rem;
+    }
+    & span {
+      color: var(--muted-foreground);
+      font-variant-numeric: tabular-nums;
+    }
+    & p {
+      grid-column: 1 / -1;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      color: var(--muted-foreground);
+      overflow-wrap: anywhere;
+    }
+  }
+}
+.mc-canvas {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 4 / 3;
+  inline-size: 100%;
+  border-radius: 21px;
+  overflow: hidden;
+  background: #060914;
+
+  & > * {
+    position: absolute;
+    inset: 0;
+  }
+}
+.mc-light i {
+  position: absolute;
+  inline-size: 85%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--mc-colour), transparent);
+  opacity: 0.75;
+  mix-blend-mode: screen;
+
+  &:nth-child(1) {
+    --mc-colour: color-mix(in srgb, var(--mc-1) 80%, transparent);
+    inset: -30% auto auto -20%;
+  }
+  &:nth-child(2) {
+    --mc-colour: color-mix(in srgb, var(--mc-2) 90%, transparent);
+    inset: -10% -25% auto auto;
+  }
+  &:nth-child(3) {
+    --mc-colour: color-mix(in srgb, var(--mc-3) 75%, transparent);
+    inset: auto auto -45% 0;
+  }
+  &:nth-child(4) {
+    --mc-colour: color-mix(in srgb, var(--mc-4) 55%, transparent);
+    inset: auto -20% -50% auto;
+  }
+}
+.mc-source {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  opacity: 0.45;
+  mix-blend-mode: luminosity;
+}
+/* Points of a picture that is not there yet. */
+.mc-grid {
+  background: radial-gradient(circle, #ffffff70 1px, transparent 1.6px) 0 0 / 16px 16px;
+  opacity: 0.45;
+}
+.mc-wave {
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    #ffffff14 46%,
+    #ffffff66 50%,
+    #ffffff14 54%,
+    transparent 62%
+  );
+  mix-blend-mode: overlay;
+}
+.mc-motes i {
+  position: absolute;
+  inset-block-end: calc(4% + mod(var(--i) * 29%, 55%));
+  inset-inline-start: calc(5% + mod(var(--i) * 37%, 90%));
+  inline-size: calc(3px + mod(var(--i), 3) * 1.5px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px 2px var(--mc-1);
+  opacity: 0.6;
+
+  &:nth-child(3n) {
+    box-shadow: 0 0 12px 3px var(--mc-3);
+  }
+  &:nth-child(3n + 1) {
+    box-shadow: 0 0 12px 3px var(--mc-4);
+  }
+}
+.mc-spark {
+  display: grid;
+  place-items: center;
+
+  &::before {
+    content: "";
+    grid-area: 1 / 1;
+    inline-size: 9rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, #ffffffb3, #ffffff26 45%, transparent);
+  }
+  & svg {
+    grid-area: 1 / 1;
+    inline-size: 4rem;
+    block-size: 4rem;
+  }
+}
+.mc-sound {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+
+  & i {
+    inline-size: 6px;
+    block-size: 46%;
+    border-radius: 6px;
+    background: linear-gradient(var(--mc-1), #fff, var(--mc-3));
+    scale: 1 calc(0.25 + mod(var(--i) * 0.31, 0.7));
+  }
+}
+
+/* A finished picture comes out of the light. */
+.mc-picture {
+  position: relative;
+  border-radius: 21px;
+  overflow: hidden;
+
+  & > .mc-canvas {
+    aspect-ratio: 16 / 9;
+  }
+  & > img {
+    display: block;
+    inline-size: 100%;
+    max-block-size: 24rem;
+    object-fit: contain;
+  }
+  &:not([data-state="ready"]) > img {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+}
+
+/* Mira works: her input field glows with her. */
+.alo-mira-capsule-composer[data-working] {
+  outline: 2px solid #56b8ff;
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & .mc-frame::before {
+      animation: mc-turn 3.2s linear infinite;
+    }
+    & .mc-creating {
+      animation: mc-arrive 620ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+    & .mc-creating::before {
+      animation: mc-breathe 2.4s ease-in-out infinite alternate;
+    }
+    & .mc-light i {
+      animation: mc-drift 7s ease-in-out infinite alternate;
+
+      &:nth-child(2) {
+        --mc-x: -38%;
+        --mc-y: 30%;
+        animation-duration: 5.5s;
+      }
+      &:nth-child(3) {
+        --mc-x: 42%;
+        --mc-y: -36%;
+        animation-duration: 6.2s;
+      }
+      &:nth-child(4) {
+        --mc-x: -46%;
+        --mc-y: -28%;
+        animation-duration: 8s;
+      }
+    }
+    & .mc-wave {
+      animation: mc-sweep 2.4s ease-in-out infinite;
+    }
+    & .mc-motes i {
+      animation: mc-mote 3.6s ease-out calc(var(--i) * -0.7s) infinite;
+    }
+    & .mc-spark svg {
+      animation: mc-spark 2.8s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+    }
+    & .mc-spark::before {
+      animation: mc-breathe 1.4s ease-in-out infinite alternate;
+    }
+    & .mc-sound i {
+      animation: mc-sound 620ms ease-in-out calc(var(--i) * -170ms) infinite alternate;
+    }
+    & .mc-picture[data-state="ready"] > img {
+      animation: mc-develop 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    }
+    & .mc-picture[data-state="ready"][data-fresh]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        105deg,
+        transparent 35%,
+        color-mix(in srgb, var(--mc-1) 60%, transparent) 45%,
+        #ffffffd9 50%,
+        color-mix(in srgb, var(--mc-3) 60%, transparent) 55%,
+        transparent 65%
+      );
+      animation: mc-sweep 1.2s ease-out both;
+      pointer-events: none;
+    }
+    & .alo-mira-capsule-composer[data-working] {
+      animation: mc-working 4s linear infinite;
+    }
+  }
+}
+/* Weak devices keep the colours and leave out the many small lights. */
+html[data-alo-effects="reduced"] :is(.mc-motes, .mc-wave, .mc-creating::before) {
+  display: none;
+}
+
+@keyframes mc-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes mc-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.92);
+  }
+}
+@keyframes mc-breathe {
+  from {
+    opacity: 0.35;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+@keyframes mc-drift {
+  to {
+    transform: translate(var(--mc-x, 44%), var(--mc-y, 34%)) scale(1.25);
+  }
+}
+@keyframes mc-sweep {
+  from {
+    transform: translateX(-75%);
+  }
+  to {
+    transform: translateX(75%);
+  }
+}
+@keyframes mc-mote {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.4);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-90px) scale(1.1);
+  }
+}
+@keyframes mc-spark {
+  0% {
+    transform: rotate(0) scale(0.85);
+  }
+  50% {
+    transform: rotate(90deg) scale(1.2);
+  }
+  100% {
+    transform: rotate(180deg) scale(0.85);
+  }
+}
+@keyframes mc-sound {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1.7);
+  }
+}
+@keyframes mc-develop {
+  from {
+    opacity: 0;
+    filter: blur(28px) saturate(2.2) brightness(1.6);
+    transform: scale(1.08);
+  }
+  45% {
+    opacity: 1;
+  }
+}
+@keyframes mc-working {
+  0%,
+  100% {
+    outline-color: #35c9bd;
+    box-shadow: 0 0 22px -2px #35c9bd99;
+  }
+  25% {
+    outline-color: #8a7bff;
+    box-shadow: 0 0 30px 0 #8a7bffa6;
+  }
+  50% {
+    outline-color: #ff6fc4;
+    box-shadow: 0 0 24px -2px #ff6fc499;
+  }
+  75% {
+    outline-color: #f5a83c;
+    box-shadow: 0 0 30px 0 #f5a83c99;
+  }
+}

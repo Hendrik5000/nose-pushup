@@ -40,7 +40,7 @@ export function VerifiedSeasonPass({ owner, seasonId }: { owner: string; seasonI
     };
   }, [open, owner, seasonId, attempt]);
   return (
-    <details className="alo-season-fold" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details className="alo-fold" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>Kostenloser Saisonpass</summary>
       {open && (
         <div className="space-y-3">

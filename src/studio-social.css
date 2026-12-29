@@ -34,7 +34,7 @@ html
     border-radius: 24px !important;
     box-shadow: 0 4px 16px #00102a08;
   }
-  & :is([data-self="true"], #social-my-rank, article[data-unread="true"]) {
+  & :is([data-self="true"], #social-my-rank) {
     background: color-mix(in srgb, var(--studio-accent) 9%, var(--studio-panel)) !important;
   }
   & :is(section, h2, div)[id] {
@@ -224,12 +224,6 @@ html body #battle-ranking {
 }
 .alo-postfach-page article button {
   min-height: 42px;
-}
-.social-invites > div:first-child {
-  flex-wrap: wrap;
-}
-.social-invites > div:first-child > div {
-  flex: 1 1 14rem;
 }
 .social-invites ul button,
 .social-popup button:not([aria-label]) {
