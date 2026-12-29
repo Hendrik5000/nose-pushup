@@ -3157,3 +3157,13 @@ Code `475cdc87` in [PR #934](https://github.com/Hendrik5000/nose-pushup/pull/934
 - [x] Alte Speicherstände ohne Etappenindex bleiben lesbar. Gespeichert werden abgeschlossene Schritte und verstrichene ganze Rennsekunden. Ein laufendes Gefecht oder Rätsel beginnt beim Laden am Etappenanfang. Keine neuen Netzwerkaufrufe, Saisonpunkte oder XP.
 - [x] 22 lokale Tests für Kampagne, Spielstände und Menü, TypeScript und ESLint bestanden. Chromium erreichte mit zwei Entscheidungsfolgen Ende 1. Spielerpositionen und Treffer wurden simuliert, die Begleitfiguren liefen mit der Wegfindung des Spiels. Filmdialog bei 320, 390 und 1280 px ohne horizontalen Überlauf.
 - [ ] Vollständiger manueller Durchlauf mit Touch-Steuerung und Prüfung des Schwierigkeitsgrads stehen aus. CI und Vorschau separat im PR prüfen.
+
+## 2026-12-29 · Neonhain Vector · Vorbereitungsmissionen
+
+Code `1d61ae03` für PR #934. Lokal getestet, keine Veröffentlichung.
+
+- [x] Zwölf bisher kurze Hauptaufträge haben jeweils fünf bis zehn Etappen. In „Die Wahrheit über Mutter“ rekonstruierst du die Unfallminute anhand von Aufnahmen. In „Noch 24 Stunden“ besorgst du einen Akku, testest das Mischpult und probst die Sendung vor der Zeitfahrt.
+- [x] Zwölf Planungsrätsel mit drei bis fünf Karten, Hinweisen, Rücknahme und Fehlerkorrektur. Das Storymenü zeigt erledigte, aktuelle und kommende Schritte.
+- [x] Acht Fahrproben mit 12 bis 40 km/h am Kontrollpunkt und einer Sekunde Stillstand im Zielbereich. Nach einem Zeitfehler geht es zurück zur Startlinie. Vorbereitungen bleiben erhalten. Ein ungelöstes Kartenrätsel startet beim Laden von vorn.
+- [x] 24 lokale Tests bestanden, einschließlich falscher Reihenfolge, unterbrochenem Stopp, Tempoverstoß und Laden vor einer Zeitüberschreitung. TypeScript und ESLint bestanden. Das Planungsrätsel mit fünf Karten passte bei 320, 390 und 1280 px ins Fenster. Chromium erreichte mit simulierten Fahrten und Treffern Ende 1.
+- [ ] Fahrzeiten und Schwierigkeit auf echten Mobilgeräten bleiben zu prüfen. Keine gemessene Gesamtspielzeit, kein Merge und kein Live-Release.
