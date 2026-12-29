@@ -1,11 +1,16 @@
-import { getAloOwner, subscribeAloOwner } from "@/lib/alo-store";
+import { getAloOwner, getMiraGrants, subscribeAloOwner } from "@/lib/alo-store";
 import { runSteps } from "@/lib/alo-code/loop";
 import type { ChatMessage } from "@/lib/alo-code/omniroute";
 import type { MiraActionCard } from "@/lib/mira-action-cards";
 import { miraMemorySystemBlock } from "@/lib/mira-memory";
 import { setModeWorking } from "@/lib/mira-modes";
 import { allowedSteps, askMiraModel, miraModelChoices } from "@/lib/mira-model";
-import { agentPrompt, type AgentAccess } from "./definitions";
+import {
+  agentPrompt,
+  agentTaskHistory,
+  type AgentAccess,
+  type AgentHistoryScope,
+} from "./definitions";
 import {
   addressesIn,
   runAgentTool,
@@ -49,6 +54,7 @@ class MiraAgentSession {
   private state = EMPTY;
   private messages: ChatMessage[] = [];
   private known = new Set<string>();
+  private historyScope: AgentHistoryScope | null = null;
   private aborter: AbortController | null = null;
   private owner: string | null = null;
   private nextId = 1;
@@ -88,6 +94,7 @@ class MiraAgentSession {
     this.owner = null;
     this.messages = [];
     this.known = new Set();
+    this.historyScope = null;
     this.set(EMPTY);
   };
 
@@ -109,12 +116,25 @@ class MiraAgentSession {
     const { access } = setup;
     const id = this.nextId++;
     const maxSteps = allowedSteps(choice, setup.maxSteps);
-    for (const address of addressesIn(wanted)) this.known.add(address);
+    const scope = {
+      ...access,
+      choiceId: choice.id,
+      training: access.data && getMiraGrants(userId).training,
+    };
+    const history = agentTaskHistory(
+      { scope: this.historyScope, messages: this.messages, known: this.known },
+      scope,
+      wanted,
+    );
+    this.historyScope = scope;
+    const known = history.known;
+    this.known = known;
+    for (const address of addressesIn(wanted)) known.add(address);
     // Fresh every time: the hour and what is allowed may have changed since the last task.
     const memory = access.data ? (miraMemorySystemBlock(userId) ?? "") : "";
     this.messages = [
       { role: "system", content: agentPrompt(access, new Date(), memory) },
-      ...this.messages.slice(1),
+      ...history.messages,
       { role: "user", content: wanted },
     ];
     const { messages } = this;
@@ -166,7 +186,7 @@ class MiraAgentSession {
             {
               userId,
               access,
-              known: this.known,
+              known,
               onPlan: (plan) => change(() => ({ plan })),
               onStep: step,
               onSource: (source) =>

@@ -1,7 +1,33 @@
-import type { ToolDefinition } from "@/lib/alo-code/omniroute";
+import type { ChatMessage, ToolDefinition } from "@/lib/alo-code/omniroute";
 
 /** What Mira's agent may look at for one task. */
 export type AgentAccess = { web: boolean; data: boolean };
+/** Previous model context is reusable only for an explicitly continued task with unchanged grants. */
+export type AgentHistoryScope = AgentAccess & { choiceId: string; training: boolean };
+
+export function agentTaskHistory(
+  previous: {
+    scope: AgentHistoryScope | null;
+    messages: ChatMessage[];
+    known: Set<string>;
+  },
+  scope: AgentHistoryScope,
+  task: string,
+): { messages: ChatMessage[]; known: Set<string> } {
+  const prior = previous.scope;
+  const explicit = /^(?:bitte\s+)?(?:mach weiter|weitermachen|weiter|fortsetzen|continue)[.!?]*$/i;
+  const continuing =
+    explicit.test(task.trim()) &&
+    prior !== null &&
+    prior.choiceId === scope.choiceId &&
+    prior.web === scope.web &&
+    prior.data === scope.data &&
+    prior.training === scope.training;
+  return continuing
+    ? { messages: previous.messages.slice(1), known: new Set(previous.known) }
+    : { messages: [], known: new Set() };
+}
+
 export const AGENT_AREAS = ["tasks", "calendar", "notes", "health"] as const;
 export type AgentArea = (typeof AGENT_AREAS)[number];
 export const MAX_PLAN_STEPS = 8;
