@@ -20,15 +20,19 @@ import {
   Wrench,
 } from "lucide-react";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
+import { MiraModelField, useMiraModels } from "@/components/mira/MiraModelField";
+import { MiraModes } from "@/components/mira/MiraModes";
 import { clearTaskForAloCode, taskForAloCode } from "@/lib/alo-code/handoff";
 import {
   aloCodeSession,
   readSetup,
   saveSetup,
   STEP_LIMITS,
+  type AiSource,
   type AloCodeState,
 } from "@/lib/alo-code/session";
 import { otherModels, strongModels } from "@/lib/alo-code/models";
+import { allowedSteps } from "@/lib/mira-model";
 import { findFreeCodeModel, FREE_CODE_MODEL, isFreeCodeModel } from "@/lib/alo-code/omniroute";
 import { AloCodeChanges } from "./AloCodeChanges";
 import { AloCodeSkills } from "./AloCodeSkills";
@@ -64,6 +68,7 @@ export function AloCodePage({ userId }: { userId: string }) {
   return (
     <main className="mx-auto w-full min-w-0 max-w-3xl px-4 pb-32 pt-4">
       <AppPageHeader title="Alo Code" subtitle="Programmier-Agent für dein GitHub-Repository" />
+      <MiraModes active="code" />
       {state.connection ? (
         <Work state={state} connection={state.connection} userId={userId} unsaved={unsaved} />
       ) : (
@@ -85,8 +90,106 @@ function ErrorText({ text }: { text: string }) {
   );
 }
 
+const SOURCES: ReadonlyArray<{ ai: AiSource; name: string; about: string }> = [
+  { ai: "mira", name: "Mit Mira", about: "Nutzt die Modelle, die du in Mira schon hast." },
+  {
+    ai: "omniroute",
+    name: "Mit eigenem OmniRoute",
+    about: "Für weitere Modelle über deinen eigenen Server.",
+  },
+];
+
+function OwnServer({
+  id,
+  busy,
+  baseUrl,
+  apiKey,
+  onBaseUrl,
+  onApiKey,
+}: {
+  id: string;
+  busy: boolean;
+  baseUrl: string;
+  apiKey: string;
+  onBaseUrl: (value: string) => void;
+  onApiKey: (value: string) => void;
+}) {
+  return (
+    <>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+        OmniRoute verbindet Alo Code mit deinen eigenen Anbietern. Voreingestellt ist die kostenlose
+        Route openrouter/free. Richte sie ohne kostenpflichtigen Fallback ein.
+      </p>
+      <label className="mt-3 block text-sm" htmlFor={`${id}-url`}>
+        Adresse
+      </label>
+      <input
+        id={`${id}-url`}
+        className={field}
+        value={baseUrl}
+        onChange={(event) => onBaseUrl(event.target.value)}
+        inputMode="url"
+        autoCapitalize="none"
+        spellCheck={false}
+        required
+        disabled={busy}
+      />
+      <label className="mt-3 block text-sm" htmlFor={`${id}-key`}>
+        OmniRoute-API-Key
+      </label>
+      <input
+        id={`${id}-key`}
+        className={field}
+        type="password"
+        value={apiKey}
+        onChange={(event) => onApiKey(event.target.value)}
+        autoComplete="off"
+        required
+        disabled={busy}
+      />
+      <details className="mt-3 text-sm">
+        <summary className="min-h-11 cursor-pointer py-3 font-medium">
+          So richtest du OmniRoute ein
+        </summary>
+        <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
+          <li>
+            Installiere auf deinem Computer Node.js und danach OmniRoute:{" "}
+            <code className="break-all text-foreground">npm install -g omniroute</code>
+          </li>
+          <li>
+            Starte es mit <code className="text-foreground">omniroute</code> und öffne{" "}
+            <code className="break-all text-foreground">http://localhost:20128</code>.
+          </li>
+          <li>
+            Verbinde dort ausschließlich die kostenlose Route openrouter/free ohne kostenpflichtigen
+            Fallback und erstelle einen API-Key.
+          </li>
+          <li>
+            Fragt der Browser nach Zugriff auf Geräte im lokalen Netzwerk, erlaube ihn. Safari
+            blockiert die lokale Adresse; nimm dort Chrome, Edge oder eine https-Adresse.
+          </li>
+          <li>
+            Am Handy brauchst du OmniRoute unter einer eigenen https-Adresse, denn „localhost“ wäre
+            das Handy selbst.
+          </li>
+        </ol>
+        <a
+          className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium underline"
+          href="https://github.com/cheaper-inference/OmniRoute#quick-start"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Anleitung von OmniRoute <ExternalLink size={14} aria-hidden="true" />
+        </a>
+      </details>
+    </>
+  );
+}
+
 function Setup({ state, userId }: { state: AloCodeState; userId: string }) {
   const [saved] = useState(() => readSetup(userId));
+  const [ai, setAi] = useState<AiSource>(saved.ai);
+  const { choice } = useMiraModels(userId, "");
   const [baseUrl, setBaseUrl] = useState(saved.baseUrl);
   const [repository, setRepository] = useState(saved.repository);
   const [apiKey, setApiKey] = useState("");
@@ -97,7 +200,7 @@ function Setup({ state, userId }: { state: AloCodeState; userId: string }) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    void aloCodeSession.connect({ userId, baseUrl, apiKey, repository, githubToken });
+    void aloCodeSession.connect({ userId, ai, baseUrl, apiKey, repository, githubToken });
   };
 
   return (
@@ -108,77 +211,51 @@ function Setup({ state, userId }: { state: AloCodeState; userId: string }) {
           {task}
         </p>
       )}
-      <section className={card} aria-labelledby={`${id}-omni`}>
-        <h2 id={`${id}-omni`} className="text-sm font-bold">
-          1. Dein OmniRoute
+      <section className={card} aria-labelledby={`${id}-ai`}>
+        <h2 id={`${id}-ai`} className="text-sm font-bold">
+          1. Womit soll Alo Code denken?
         </h2>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          OmniRoute verbindet Alo Code mit deinem eigenen Gratis-Modell. Richte eine kostenlose
-          Route ohne kostenpflichtigen Fallback ein; Alo selbst fordert ausschließlich
-          openrouter/free an.
-        </p>
-        <label className="mt-3 block text-sm" htmlFor={`${id}-url`}>
-          Adresse
-        </label>
-        <input
-          id={`${id}-url`}
-          className={field}
-          value={baseUrl}
-          onChange={(event) => setBaseUrl(event.target.value)}
-          inputMode="url"
-          autoCapitalize="none"
-          spellCheck={false}
-          required
-          disabled={busy}
-        />
-        <label className="mt-3 block text-sm" htmlFor={`${id}-key`}>
-          OmniRoute-API-Key
-        </label>
-        <input
-          id={`${id}-key`}
-          className={field}
-          type="password"
-          value={apiKey}
-          onChange={(event) => setApiKey(event.target.value)}
-          autoComplete="off"
-          required
-          disabled={busy}
-        />
-        <details className="mt-3 text-sm">
-          <summary className="min-h-11 cursor-pointer py-3 font-medium">
-            So richtest du OmniRoute ein
-          </summary>
-          <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
-            <li>
-              Installiere auf deinem Computer Node.js und danach OmniRoute:{" "}
-              <code className="break-all text-foreground">npm install -g omniroute</code>
-            </li>
-            <li>
-              Starte es mit <code className="text-foreground">omniroute</code> und öffne{" "}
-              <code className="break-all text-foreground">http://localhost:20128</code>.
-            </li>
-            <li>
-              Verbinde dort ausschließlich die kostenlose Route openrouter/free ohne
-              kostenpflichtigen Fallback und erstelle einen API-Key.
-            </li>
-            <li>
-              Fragt der Browser nach Zugriff auf Geräte im lokalen Netzwerk, erlaube ihn. Safari
-              blockiert die lokale Adresse; nimm dort Chrome, Edge oder eine https-Adresse.
-            </li>
-            <li>
-              Am Handy brauchst du OmniRoute unter einer eigenen https-Adresse, denn „localhost“
-              wäre das Handy selbst.
-            </li>
-          </ol>
-          <a
-            className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium underline"
-            href="https://github.com/cheaper-inference/OmniRoute#quick-start"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Anleitung von OmniRoute <ExternalLink size={14} aria-hidden="true" />
-          </a>
-        </details>
+        <div role="radiogroup" aria-labelledby={`${id}-ai`} className="mt-2 grid sm:grid-cols-2">
+          {SOURCES.map((source) => (
+            <label key={source.ai} className="flex min-h-11 items-start gap-3 py-2 text-sm">
+              <input
+                type="radio"
+                name={`${id}-ai`}
+                className="mt-0.5 size-5 shrink-0 accent-current"
+                checked={ai === source.ai}
+                disabled={busy}
+                onChange={() => setAi(source.ai)}
+              />
+              <span className="min-w-0">
+                <span className="font-semibold">{source.name}</span>
+                <span className="block text-xs text-muted-foreground">{source.about}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        {ai === "mira" ? (
+          choice ? (
+            <p className="mt-2 text-xs text-muted-foreground">Bereit: {choice.name}</p>
+          ) : (
+            <MiraModelField
+              id={`${id}-model`}
+              choices={[]}
+              choice={undefined}
+              disabled={busy}
+              className={field}
+              onChange={() => {}}
+            />
+          )
+        ) : (
+          <OwnServer
+            id={id}
+            busy={busy}
+            baseUrl={baseUrl}
+            apiKey={apiKey}
+            onBaseUrl={setBaseUrl}
+            onApiKey={setApiKey}
+          />
+        )}
       </section>
 
       <section className={card} aria-labelledby={`${id}-github`}>
@@ -229,8 +306,9 @@ function Setup({ state, userId }: { state: AloCodeState; userId: string }) {
       </section>
 
       <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-        Dein Browser spricht direkt mit OmniRoute und GitHub. Beide Schlüssel bleiben nur in diesem
-        Tab, gehen nicht an Alo und sind nach dem Neuladen oder Abmelden weg.
+        {ai === "mira"
+          ? "Dein Browser spricht direkt mit GitHub. Das Token bleibt nur in diesem Tab, geht nicht an Alo und ist nach dem Neuladen oder Abmelden weg."
+          : "Dein Browser spricht direkt mit OmniRoute und GitHub. Beide Schlüssel bleiben nur in diesem Tab, gehen nicht an Alo und sind nach dem Neuladen oder Abmelden weg."}
       </p>
       <ErrorText text={state.error} />
       <button type="submit" className={`${primary} mt-4 w-full sm:w-auto`} disabled={busy}>
@@ -256,11 +334,15 @@ function Work({
   useEffect(clearTaskForAloCode, []);
   const offered = findFreeCodeModel(connection.models);
   // Every visit starts with the free model. A paid one is always a fresh decision.
-  const [model, setModel] = useState(offered ?? FREE_CODE_MODEL);
+  const [chosen, setChosen] = useState("");
+  const own = connection.ai === "omniroute";
+  const { choices, choice } = useMiraModels(userId, chosen);
+  const model = own ? chosen || (offered ?? FREE_CODE_MODEL) : (choice?.id ?? "");
   const strong = useMemo(() => strongModels(connection.models, 6), [connection.models]);
   const others = useMemo(() => otherModels(connection.models, strong), [connection.models, strong]);
-  const paid = !isFreeCodeModel(model);
-  const available = connection.models.includes(model);
+  const paid = own ? !isFreeCodeModel(model) : Boolean(choice?.paid);
+  const paidModel = !paid ? null : own ? model : (choice?.name ?? model);
+  const available = own ? connection.models.includes(model) : Boolean(choice);
   const [confirmed, setConfirmed] = useState(false);
   const [skills, setSkills] = useState<string[]>([]);
   const [maxSteps, setMaxSteps] = useState(saved.maxSteps);
@@ -268,6 +350,7 @@ function Work({
   const [confirmEnd, setConfirmEnd] = useState(false);
   const id = useId();
   const running = state.busy === "running";
+  const steps = own ? maxSteps : allowedSteps(choice, maxSteps);
 
   const start = (event: FormEvent) => {
     event.preventDefault();
@@ -286,7 +369,7 @@ function Work({
           <div className="min-w-0">
             <h2 className="break-words text-sm font-bold">{connection.repository}</h2>
             <p className="mt-1 break-words text-xs text-muted-foreground">
-              Basis {connection.baseBranch} · KI über {connection.host}
+              Basis {connection.baseBranch} · KI über {own ? connection.host : "Mira"}
               {state.tokens > 0 && ` · ${state.tokens.toLocaleString("de-DE")} Tokens`}
             </p>
           </div>
@@ -329,8 +412,9 @@ function Work({
           key={`${model} ${maxSteps} ${thorough}`}
           state={state}
           available={available}
-          paidModel={paid ? model : null}
-          maxSteps={maxSteps}
+          own={own}
+          paidModel={paidModel}
+          maxSteps={steps}
           onRepair={() =>
             void aloCodeSession.repair({
               model,
@@ -359,46 +443,62 @@ function Work({
         />
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div className="min-w-0">
-            <label className="block text-sm" htmlFor={`${id}-model`}>
-              Modell
-            </label>
-            <select
-              id={`${id}-model`}
-              className={field}
-              value={model}
-              disabled={running}
-              onChange={(event) => {
-                setModel(event.target.value);
-                setConfirmed(false);
-              }}
-            >
-              <optgroup label="Kostenlos">
-                <option value={offered ?? FREE_CODE_MODEL}>{offered ?? FREE_CODE_MODEL}</option>
-              </optgroup>
-              {strong.length > 0 && (
-                <optgroup label="Stark, kann Geld kosten">
-                  {strong.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {others.length > 0 && (
-                <optgroup label="Weitere, können Geld kosten">
-                  {others.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-            {!available && (
-              <p role="status" className="mt-2 text-xs text-muted-foreground">
-                Dein Server bietet die kostenlose Route nicht an. Richte sie ein oder wähle ein
-                anderes Modell.
-              </p>
+            {own ? (
+              <>
+                <label className="block text-sm" htmlFor={`${id}-model`}>
+                  Modell
+                </label>
+                <select
+                  id={`${id}-model`}
+                  className={field}
+                  value={model}
+                  disabled={running}
+                  onChange={(event) => {
+                    setChosen(event.target.value);
+                    setConfirmed(false);
+                  }}
+                >
+                  <optgroup label="Kostenlos">
+                    <option value={offered ?? FREE_CODE_MODEL}>{offered ?? FREE_CODE_MODEL}</option>
+                  </optgroup>
+                  {strong.length > 0 && (
+                    <optgroup label="Stark, kann Geld kosten">
+                      {strong.map((name) => (
+                        <option key={name} value={name}>
+                          {name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {others.length > 0 && (
+                    <optgroup label="Weitere, können Geld kosten">
+                      {others.map((name) => (
+                        <option key={name} value={name}>
+                          {name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+                {!available && (
+                  <p role="status" className="mt-2 text-xs text-muted-foreground">
+                    Dein Server bietet die kostenlose Route nicht an. Richte sie ein oder wähle ein
+                    anderes Modell.
+                  </p>
+                )}
+              </>
+            ) : (
+              <MiraModelField
+                id={`${id}-model`}
+                choices={choices}
+                choice={choice}
+                disabled={running}
+                className={field}
+                onChange={(next) => {
+                  setChosen(next);
+                  setConfirmed(false);
+                }}
+              />
             )}
           </div>
           <div className="min-w-0">
@@ -421,34 +521,46 @@ function Work({
                 </option>
               ))}
             </select>
+            {steps < maxSteps && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Mit dem gemeinsamen Zugang sind es höchstens {steps}. Halte Aufträge klein oder nimm
+                einen eigenen Schlüssel.
+              </p>
+            )}
           </div>
         </div>
-        <label className="mt-3 flex min-h-11 items-center gap-3 text-sm">
-          <input
-            type="checkbox"
-            className="size-5 shrink-0 accent-current"
-            checked={thorough}
-            disabled={running}
-            onChange={(event) => {
-              setThorough(event.target.checked);
-              setConfirmed(false);
-            }}
-          />
-          Gründlich nachdenken (langsamer{paid && ", teurer"})
-        </label>
+        {own && (
+          <label className="mt-3 flex min-h-11 items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              className="size-5 shrink-0 accent-current"
+              checked={thorough}
+              disabled={running}
+              onChange={(event) => {
+                setThorough(event.target.checked);
+                setConfirmed(false);
+              }}
+            />
+            Gründlich nachdenken (langsamer{paid && ", teurer"})
+          </label>
+        )}
         <AloCodeSkills chosen={skills} disabled={running} onChange={setSkills} />
         <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-          Nach dem Start liest der Agent passende Dateien und sendet sie an dein OmniRoute (
-          {connection.host}) sowie dessen Anbieter. Typische Schlüsseldateien sind gesperrt,
-          eingebettete Geheimnisse können aber nicht vollständig erkannt werden. Verwende nur ein
-          Repository, dessen Inhalte du dafür freigeben darfst. GitHub ändert sich erst nach deiner
-          Bestätigung. Alo kann die Konfiguration deines externen Servers nicht prüfen.
+          Nach dem Start liest der Agent passende Dateien und sendet sie{" "}
+          {own
+            ? `an dein OmniRoute (${connection.host}) sowie dessen Anbieter`
+            : `über Alo an ${choice?.paid ? "Google" : "OpenRouter"}`}
+          . Typische Schlüsseldateien sind gesperrt, eingebettete Geheimnisse können aber nicht
+          vollständig erkannt werden. Verwende nur ein Repository, dessen Inhalte du dafür freigeben
+          darfst. GitHub ändert sich erst nach deiner Bestätigung.
+          {own && " Alo kann die Konfiguration deines externen Servers nicht prüfen."}
         </p>
         <Consent
           checked={confirmed}
           disabled={running || !available}
-          paidModel={paid ? model : null}
-          maxSteps={maxSteps}
+          own={own}
+          paidModel={paidModel}
+          maxSteps={steps}
           onChange={setConfirmed}
         />
         {running ? (
@@ -612,12 +724,14 @@ const CHECK_STATES = {
 
 /** Asked again for every task, because each one sends files and uses the person's own provider. */
 function Consent({
+  own,
   checked,
   disabled,
   paidModel,
   maxSteps,
   onChange,
 }: {
+  own: boolean;
   checked: boolean;
   disabled: boolean;
   /** Null for the free route. */
@@ -641,6 +755,8 @@ function Consent({
             <strong>{paidModel}</strong> selbst. Es sind bis zu {maxSteps} Anfragen. Alo kennt den
             Preis nicht, er steht bei meinem KI-Anbieter.
           </>
+        ) : !own ? (
+          "Ich erlaube die Dateiübertragung für diesen Auftrag."
         ) : (
           <>
             Ich erlaube die Dateiübertragung für diesen Auftrag und habe eine kostenlose Route ohne
@@ -654,11 +770,13 @@ function Consent({
 
 function Checks({
   state,
+  own,
   available,
   paidModel,
   maxSteps,
   onRepair,
 }: {
+  own: boolean;
   state: AloCodeState;
   available: boolean;
   paidModel: string | null;
@@ -710,9 +828,10 @@ function Checks({
         <>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
             „Fehler beheben lassen“ startet einen neuen Auftrag und sendet die Fehlermeldungen an
-            dein OmniRoute und dessen Anbieter.
+            {own ? "dein OmniRoute und dessen Anbieter" : "den KI-Anbieter von Mira"}.
           </p>
           <Consent
+            own={own}
             checked={confirmed}
             disabled={state.busy !== null || !available}
             paidModel={paidModel}

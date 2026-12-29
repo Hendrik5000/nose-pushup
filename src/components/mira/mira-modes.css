@@ -1,0 +1,86 @@
+/* Mira, Agent and Code: one bar, and a mark that slides to the chosen one. */
+html:root body .mira-modes {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  inline-size: min(100%, 22rem);
+  margin: 0.5rem auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 5%, var(--background));
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block: 4px;
+    inset-inline-start: 4px;
+    inline-size: calc((100% - 8px) / 3);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--primary) 18%, var(--card));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent);
+    translate: calc(var(--place) * 100%);
+    transition: translate var(--alo-page-time) var(--alo-response);
+  }
+  & > a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-block-size: 44px;
+    border-radius: 999px;
+    color: var(--muted-foreground);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      color var(--alo-state-time),
+      scale var(--alo-press-time);
+
+    &:hover,
+    &[aria-current] {
+      color: var(--foreground);
+    }
+    &:active {
+      scale: 0.96;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--foreground);
+      outline-offset: -2px;
+    }
+    & svg {
+      inline-size: 18px;
+      block-size: 18px;
+    }
+    &[aria-current] svg {
+      color: var(--accent-text);
+    }
+  }
+}
+.mira-modes-working {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--accent-text);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .mira-modes-working {
+    animation: mira-modes-working 1.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes mira-modes-working {
+  to {
+    opacity: 0.35;
+    scale: 0.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root body .mira-modes::before {
+    transition: none;
+  }
+}
+html[data-alo-motion="reduced"] body .mira-modes::before {
+  transition: none;
+}

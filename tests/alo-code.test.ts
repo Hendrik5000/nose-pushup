@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { runAgent, shortenConversation, systemPrompt, TOOLS } from "../src/lib/alo-code/agent.ts";
+import { runAgent, systemPrompt, TOOLS } from "../src/lib/alo-code/agent.ts";
+import { shortenConversation } from "../src/lib/alo-code/loop.ts";
 import {
   GitHubRepository,
   parseRepositoryName,

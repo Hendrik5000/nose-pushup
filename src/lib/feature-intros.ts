@@ -66,6 +66,17 @@ const PAGE_INTROS: Readonly<Record<string, FeatureIntro>> = {
     hue: 285,
     tour: "mira",
   },
+  "/mira-agent": {
+    id: "mira-agent",
+    title: "Mira erledigt es für dich",
+    points: [
+      "Nenne ein Ziel, und sie macht einen Plan.",
+      "Du siehst jeden Schritt und kannst sie jederzeit anhalten.",
+      "Gespeichert wird erst, was du bestätigst.",
+    ],
+    scene: "talk",
+    hue: 210,
+  },
   "/alo-code": {
     id: "alo-code",
     title: "Alo Code: dein Programmier-Agent",

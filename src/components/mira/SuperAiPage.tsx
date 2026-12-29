@@ -42,6 +42,7 @@ import { useAutoGrowTextarea } from "@/hooks/useAutoGrowTextarea";
 import { prefersReducedMotion } from "@/lib/alo-motion";
 import { copyMiraText, type MiraCopyResult } from "@/apps/mira/mira-copy";
 import { MiraInteractiveCard } from "@/components/mira/MiraInteractiveCard";
+import { MiraModes } from "@/components/mira/MiraModes";
 import { MiraVoiceButton } from "@/components/mira/MiraVoiceButton";
 import { MiraVoiceConversationDialog } from "@/components/mira/MiraVoiceConversationDialog";
 import { MiraVisualAnswerCard } from "@/components/mira/MiraVisualAnswerCard";
@@ -2795,6 +2796,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               </>
             )}
           </div>
+          <MiraModes active="mira" />
           {/* Header */}
           <details
             id="mira-classic-options"

@@ -55,7 +55,7 @@ import "@/alo-page-sidebar.css";
 export type AloPageSection = "mira" | "nexus" | "health" | "gta6" | "settings";
 
 /** Pages of the Mira area without a chat, so its commands would do nothing there. */
-const miraPages = new Set(["/mira-devices", "/alo-code"]);
+const miraPages = new Set(["/mira-devices", "/mira-agent", "/alo-code"]);
 
 type AloSidebarCommand =
   | "mira-new-chat"
@@ -126,6 +126,12 @@ const appMenus: Record<AloPageSection, AppMenu> = {
         label: "Geräte",
         Icon: MonitorSmartphone,
         href: "/mira-devices",
+      },
+      {
+        id: "mira-view-agent",
+        label: "Agent",
+        Icon: ListChecks,
+        href: "/mira-agent",
       },
       {
         id: "mira-view-code",

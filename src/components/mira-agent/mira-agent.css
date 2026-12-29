@@ -1,0 +1,484 @@
+/* Mira's agent: a goal at the top, her plan and work below it, and one field for the next goal. */
+.mira-agent {
+  inline-size: 100%;
+  max-inline-size: 48rem;
+  min-inline-size: 0;
+  margin-inline: auto;
+  padding: 1rem 1rem 8rem;
+  overflow-wrap: break-word;
+
+  & h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+  & svg {
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+  }
+}
+.mira-agent-welcome {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 1.75rem 0 1.5rem;
+  text-align: center;
+  text-wrap: balance;
+
+  & svg.mira-mark {
+    inline-size: 64px;
+    block-size: 64px;
+  }
+  & h2 {
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+  & p {
+    max-inline-size: 30rem;
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+}
+.mira-agent-turns {
+  display: grid;
+  gap: 2rem;
+  margin: 1rem 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+.mira-agent-turn {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+
+  & > * {
+    min-inline-size: 0;
+  }
+}
+.mira-agent-task {
+  justify-self: end;
+  max-inline-size: 88%;
+  margin: 0;
+  padding: 0.7rem 1rem;
+  border-radius: 1.25rem 1.25rem 0.35rem 1.25rem;
+  background: color-mix(in srgb, var(--primary) 16%, var(--card));
+  white-space: pre-wrap;
+}
+
+/* ---------- plan ---------- */
+
+.mira-agent-plan {
+  position: relative;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--card);
+
+  & ol {
+    display: grid;
+    gap: 0.65rem;
+    margin: 0.85rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  & li {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    align-items: start;
+    gap: 0.65rem;
+    line-height: 24px;
+    transition: color var(--alo-state-time);
+
+    & > span[aria-hidden] {
+      display: grid;
+      place-items: center;
+      inline-size: 24px;
+      block-size: 24px;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      transition:
+        background-color var(--alo-state-time),
+        border-color var(--alo-state-time);
+    }
+    & svg {
+      inline-size: 14px;
+      block-size: 14px;
+      stroke-width: 3;
+    }
+  }
+  & li[data-state="done"] {
+    color: var(--muted-foreground);
+
+    & > span[aria-hidden] {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+  }
+  & li[data-state="now"] {
+    font-weight: 600;
+
+    & > span[aria-hidden] {
+      border-color: var(--accent-text);
+    }
+  }
+  & > p {
+    margin: 0.85rem 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+  }
+}
+
+/* ---------- what she did ---------- */
+
+.mira-agent-steps {
+  & > summary {
+    display: flex;
+    align-items: center;
+    min-block-size: 44px;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  & > summary::after {
+    content: "";
+    inline-size: 7px;
+    block-size: 7px;
+    margin-inline-start: 0.6rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+    transition: rotate var(--alo-state-time);
+  }
+  &[open] > summary::after {
+    rotate: 225deg;
+  }
+  & ul {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0.25rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+  }
+  & li {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 0.65rem;
+    color: var(--muted-foreground);
+  }
+  & li > svg {
+    margin-block-start: 1px;
+    color: var(--accent-text);
+  }
+  & li[data-kind="failed"] > svg {
+    color: var(--danger-text);
+  }
+}
+.mira-agent-error {
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--danger-text) 45%, transparent);
+  border-radius: 1rem;
+}
+.mira-agent-report [role="status"] {
+  min-block-size: 1.25rem;
+  margin: 0.35rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.mira-agent-code > p {
+  max-block-size: 14rem;
+  margin: 0.5rem 0 0;
+  overflow-y: auto;
+  color: var(--muted-foreground);
+  white-space: pre-wrap;
+}
+.mira-agent-sources {
+  & ul {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  & a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-block-size: 44px;
+    color: var(--accent-text);
+    font-size: 0.9375rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  & svg {
+    inline-size: 14px;
+    block-size: 14px;
+  }
+}
+
+/* ---------- the next goal ---------- */
+
+.mira-agent-form {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--card);
+
+  & label:not(.mira-agent-access *, .mira-agent-consent) {
+    display: block;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  & textarea {
+    inline-size: 100%;
+    margin-block: 0.4rem 0.75rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--background);
+    font-size: 1rem;
+  }
+  & fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  & legend {
+    padding: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  & p {
+    margin: 0.75rem 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+}
+.mira-agent-access {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.5rem 0.9rem;
+
+  & label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 44px;
+    padding-inline: 0.9rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted-foreground);
+    font-size: 0.9375rem;
+    cursor: pointer;
+    transition:
+      background-color var(--alo-state-time),
+      color var(--alo-state-time),
+      scale var(--alo-press-time);
+
+    &:active {
+      scale: 0.97;
+    }
+    &[data-on] {
+      border-color: color-mix(in srgb, var(--primary) 60%, transparent);
+      background: color-mix(in srgb, var(--primary) 16%, transparent);
+      color: var(--foreground);
+    }
+  }
+  & input {
+    inline-size: 20px;
+    block-size: 20px;
+    margin: 0;
+    accent-color: var(--primary);
+  }
+}
+.mira-agent-choices {
+  display: grid;
+  gap: 0.75rem;
+
+  @media (min-width: 40rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  & > div {
+    min-inline-size: 0;
+  }
+}
+html:root body .mira-agent-select {
+  inline-size: 100%;
+  min-block-size: 44px;
+  margin-block-start: 0.35rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 1rem;
+}
+.mira-agent-consent {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 0.75rem;
+  min-block-size: 44px;
+  margin-block-start: 0.75rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  & input {
+    inline-size: 20px;
+    block-size: 20px;
+    margin: 0;
+    accent-color: var(--primary);
+  }
+}
+.mira-agent-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.75rem;
+
+  & > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    padding-inline: 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--foreground);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    transition: scale var(--alo-press-time);
+
+    &:active {
+      scale: 0.96;
+    }
+    &:disabled {
+      opacity: 0.45;
+    }
+  }
+  & > button[data-main] {
+    border-color: transparent;
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  & > button[data-icon] {
+    padding: 0;
+  }
+  & > .mira-agent-select {
+    inline-size: auto;
+    margin: 0;
+    border-radius: 999px;
+  }
+}
+
+/* ---------- tasks to keep ---------- */
+
+.mira-agent-saved {
+  margin-block-start: 1.75rem;
+
+  & ul {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  & li {
+    padding-block: 0.9rem;
+  }
+  & li + li {
+    border-block-start: 1px solid var(--border);
+  }
+  & li > p {
+    margin: 0;
+    white-space: pre-wrap;
+  }
+  & li strong {
+    display: block;
+    color: var(--accent-text);
+    font-size: 0.8125rem;
+  }
+}
+.mira-agent-note {
+  margin-block: 1.5rem 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---------- movement, only for work that is really going on or has just arrived ---------- */
+
+@property --mira-agent-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & .mira-agent-turn[data-working] .mira-agent-plan::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      padding: 2px;
+      border-radius: inherit;
+      background: conic-gradient(
+        from var(--mira-agent-turn),
+        transparent 35%,
+        oklch(from var(--primary) l c calc(h - 60)),
+        var(--primary),
+        oklch(from var(--primary) l c calc(h + 60)),
+        transparent 95%
+      );
+      mask:
+        linear-gradient(#000 0 0) content-box exclude,
+        linear-gradient(#000 0 0);
+      pointer-events: none;
+      animation: mira-agent-turn 2.8s linear infinite;
+    }
+    & .mira-agent-plan li[data-state="now"] > span[aria-hidden]::before {
+      content: "";
+      inline-size: 10px;
+      block-size: 10px;
+      border-radius: 50%;
+      background: var(--accent-text);
+      animation: mira-agent-now 0.9s ease-in-out infinite alternate;
+    }
+    & .mira-agent-plan li[data-state="done"] svg {
+      animation: mira-agent-arrive var(--alo-state-time) var(--alo-response);
+    }
+    & .mira-agent-plan > p,
+    & .mira-agent-report,
+    & .mira-agent-proposals > *,
+    & .mira-agent-code {
+      animation: mira-agent-arrive var(--alo-page-time) var(--alo-response);
+    }
+  }
+}
+@keyframes mira-agent-turn {
+  to {
+    --mira-agent-turn: 360deg;
+  }
+}
+@keyframes mira-agent-now {
+  from {
+    opacity: 0.4;
+    scale: 0.6;
+  }
+}
+@keyframes mira-agent-arrive {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}

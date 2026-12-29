@@ -14,6 +14,7 @@ const TABBED_AREAS = new Set([
   "/season",
   "/clubs",
   "/mira-devices",
+  "/mira-agent",
   "/alo-code",
 ]);
 

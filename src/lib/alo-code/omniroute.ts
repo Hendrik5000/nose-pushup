@@ -105,7 +105,7 @@ function retryAfter(response: Response): number | null {
   return Number.isFinite(wait) ? Math.max(0, wait) : null;
 }
 
-const pause = (ms: number, signal: AbortSignal) =>
+export const pause = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
     if (signal.aborted) return reject(signal.reason);
     const stop = () => {
