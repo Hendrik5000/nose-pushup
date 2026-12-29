@@ -1,10 +1,10 @@
 /* Mira's agent: a goal at the top, her plan and work below it, and one field for the next goal. */
 html:root body main.mira-agent {
   inline-size: 100%;
-  max-inline-size: 48rem;
+  max-inline-size: none;
   min-inline-size: 0;
-  margin-inline: auto;
-  padding: 1rem 1rem 8rem;
+  /* The page keeps its full width, so its colours do not end at the column. */
+  padding: 1rem max(1rem, calc((100% - 46rem) / 2)) 8rem;
   overflow-wrap: break-word;
 
   & h2 {

@@ -146,3 +146,22 @@ test("without a model the agent shows the way to one", async ({ member: page }) 
   await page.getByLabel("Dein Auftrag").fill("Etwas");
   await expect(page.getByRole("button", { name: "Loslegen" })).toBeDisabled();
 });
+
+test("a click beside the dock never reaches what is hidden behind it", async ({ member: page }) => {
+  await page.setViewportSize({ width: 1280, height: 844 });
+  for (const path of ["/mira-agent", "/training"]) {
+    await open(page, path);
+    const dock = page.locator(".alo-shell-dock");
+    await expect(dock).toBeVisible();
+    const inDock = await dock.evaluate((element) =>
+      [100, 200, 1100, 1200].map((x) =>
+        element.contains(document.elementFromPoint(x, innerHeight - 20)),
+      ),
+    );
+    expect(inDock).toEqual([true, true, true, true]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      "no sideways scrolling",
+    ).toBe(true);
+  }
+});
