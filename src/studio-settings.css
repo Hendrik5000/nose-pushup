@@ -345,6 +345,7 @@ html body main.alo-profile-page[data-preferences="overview"] [data-profile-summa
 
 .settings-profile-progress summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.375rem;
   min-height: 44px;

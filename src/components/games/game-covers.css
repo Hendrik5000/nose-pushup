@@ -151,7 +151,9 @@ html:root body main.alo-games-catalog {
 
     & > div {
       display: flex;
+      flex-wrap: wrap;
       gap: 6px;
+      min-width: 0;
     }
   }
 }
