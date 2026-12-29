@@ -1,3 +1,4 @@
+import { useNeonhainAutosave } from "@/lib/use-neonhain-autosave";
 import { gameShelf, shelves } from "@/lib/alo-day";
 import { PrivateGameSettingsBridge } from "@/components/settings/PrivateGameSettingsBridge";
 import { NeonhainSaveControls } from "@/components/NeonhainSaveControls";
@@ -343,6 +344,12 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
       ? currentLoad.document
       : null;
 
+  const autoSave = useNeonhainAutosave(
+    user.id,
+    edgeToEdge && hasAccess ? currentDocument : null,
+    gameFrameRef,
+    menuOpen,
+  );
   useKupferkernProgress(user.id, selectedGame === "kupferkern" && !!currentDocument, gameFrameRef);
 
   // The dock belongs to menus only: during a drive a stray tap must not end it.
@@ -626,6 +633,7 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
         </section>
       ) : currentDocument ? (
         <iframe
+          key={user.id + ":" + selectedGame}
           ref={gameFrameRef}
           title={title}
           srcDoc={currentDocument}
@@ -691,6 +699,15 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
           />
         </Suspense>
       )}
+      {edgeToEdge && autoSave?.error && !menuOpen && (
+        <button
+          className="absolute bottom-20 left-1/2 z-[65] w-[min(92vw,24rem)] -translate-x-1/2 rounded-2xl bg-foreground p-3 text-sm text-background"
+          type="button"
+          onClick={() => setMenuOpen(true)}
+        >
+          {autoSave.message} Menü öffnen
+        </button>
+      )}
       {fullscreenFailed && (
         <p
           role="alert"
@@ -734,7 +751,13 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
             {/* The same order in every game: the game itself, sound, Mira, then leaving. */}
             <div className="alo-game-menu-actions">
               {edgeToEdge && currentDocument && hasAccess && (
-                <NeonhainSaveControls key={user.id} userId={user.id} frame={gameFrameRef} />
+                <>
+                  <p role="status" className="alo-game-menu-note">
+                    {autoSave?.message} Lokal alle 10 Sekunden und vor dem Spielwechsel. Beim
+                    nächsten Start wird der letzte Stand geladen.
+                  </p>
+                  <NeonhainSaveControls key={user.id} userId={user.id} frame={gameFrameRef} />
+                </>
               )}
               {edgeToEdge && currentDocument && (
                 <button

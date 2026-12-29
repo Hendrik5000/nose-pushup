@@ -11,6 +11,18 @@ Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROA
 - **Owner:** `components/film/` (Szenen, Film, Einführung, Schalter), `lib/alo-film.ts` (Teile und Reihenfolge), `lib/feature-intros.ts` (Texte je Seite und Werkzeug). Eine neue App braucht dort einen Eintrag; `tests/feature-intros.test.ts` meldet sie sonst.
 - **Regel:** Die Szenen sind gezeichnetes CSS/SVG, spielen einmal und enden. Eine Einführung verspricht nur, was die Funktion heute kann. Browser-Tests laufen ohne Film und Einführungen, außer mit `test.use({ newcomer: true })`.
 
+## 2026-12-29 · Neonhain Vector
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Codex | GPT-6, OpenAI | Vector-Speicherstand | 52a331f4 · src/lib/neonhain-autosave.ts, src/lib/use-neonhain-autosave.ts, src/routes/_authenticated/games.tsx, tests/neonhain-local-saves.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md · 18 Tests, Chromium mit simuliertem Spiel, tsc, ESLint bestanden · nicht live |
+
+## 2026-12-29 · Dart-Fernwurf
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Codex | GPT-6, OpenAI | Dart-Fernwurf | d71eeed6 · 31 Darttests, tsc, ESLint und isoliertes Chromium 320/390/1280 bestanden · src/components/DartsDistanceStage.tsx, src/components/DartsMiniGame.tsx, src/components/darts-distance.css, src/lib/darts-distance.ts, tests/darts-distance.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md · nicht live |
+
 ## Arbeitsnachtrag – 2026-12-29 · Tagesverlauf, Gesten, Teilen und Profil
 
 - Owner: Claude, Branch `claude/zealous-clarke-79o92w`. Bausteine für alle: `SwipeRow` (Zeile wischen, Knopf daneben ist Pflicht), `usePageRefresh` (Seite zum Herunterziehen anmelden; `usePageData` tut es von selbst), `offerUndo` (Löschen zurücknehmen).
