@@ -23,8 +23,11 @@ async function services(page: Page) {
     if (request.url().endsWith("/v1/models"))
       return route.fulfill({
         headers,
-        json: { data: [{ id: "auto" }, { id: "test/model" }, { id: "test/claude-opus-9" }] },
+        json: {
+          data: [{ id: "openrouter/openrouter/free" }, { id: "auto" }, { id: "test/model" }],
+        },
       });
+    expect(request.postDataJSON().model).toBe("openrouter/openrouter/free");
     const tool = (name: string, args: object) => ({
       content: null,
       tool_calls: [
@@ -113,14 +116,16 @@ for (const scheme of ["light", "dark"] as const)
     await expect(page.getByRole("heading", { name: "alex/app" })).toBeVisible();
 
     await expect(page.getByLabel("Was soll Alo Code machen?")).toHaveValue("Begrüße höflicher");
-    const strong = page.getByRole("button", { name: "test/claude-opus-9" });
-    await strong.click();
-    await expect(strong).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Auftrag starten" })).toBeDisabled();
     await page.getByLabel(/Gründlich nachdenken/).check();
+    await page.getByRole("checkbox", { name: /Ich erlaube die Dateiübertragung/ }).check();
     await page.getByRole("button", { name: "Auftrag starten" }).click();
     await expect(page.getByText("Die Begrüßung ist geändert.")).toBeVisible();
     expect(writes).toEqual([]);
-    expect(bodies[0]).toMatchObject({ model: "test/claude-opus-9", reasoning_effort: "high" });
+    expect(bodies[0]).toMatchObject({
+      model: "openrouter/openrouter/free",
+      reasoning_effort: "high",
+    });
 
     await page.getByText("src/hallo.ts +1 −1").click();
     const diff = page.getByRole("region", { name: "Änderungen in src/hallo.ts" });
@@ -163,7 +168,13 @@ for (const scheme of ["light", "dark"] as const)
         path: `${process.env.ALO_SHOTS}/tests-${scheme}.png`,
         fullPage: true,
       });
-    await page.getByRole("button", { name: "Fehler beheben lassen" }).click();
+    const repair = page.getByRole("button", { name: "Fehler beheben lassen" });
+    await expect(repair).toBeDisabled();
+    await page
+      .getByRole("region", { name: "Tests auf GitHub" })
+      .getByRole("checkbox", { name: /Ich erlaube die Dateiübertragung/ })
+      .check();
+    await repair.click();
     await expect(page.getByText("Der Test passt wieder.")).toBeVisible();
     expect(JSON.stringify(bodies.at(-2)?.messages)).toContain("Guten Morgen erwartet");
     expect(writes).toHaveLength(4);

@@ -9,6 +9,8 @@ import {
 } from "./github";
 import {
   complete,
+  FREE_CODE_MODEL,
+  isFreeCodeModel,
   listModels,
   normalizeOmniRouteUrl,
   type ChatMessage,
@@ -17,7 +19,7 @@ import {
 import { Workspace, type StagedFile } from "./workspace";
 
 export const STEP_LIMITS = [10, 25, 50] as const;
-export const DEFAULT_MODEL = "auto";
+export const DEFAULT_MODEL = FREE_CODE_MODEL;
 
 export type LogEntry = {
   id: number;
@@ -79,7 +81,7 @@ export function readSetup(userId: string): AloCodeSetup {
       string,
       unknown
     > | null;
-    for (const key of ["baseUrl", "repository", "model"] as const) {
+    for (const key of ["baseUrl", "repository"] as const) {
       const value = saved?.[key];
       if (typeof value === "string" && value) setup[key] = value;
     }
@@ -112,6 +114,9 @@ type Live = {
  * One session per tab. It lives outside the page component, so a look at another
  * Alo area does not stop the agent. Signing out or switching accounts ends it.
  */
+/** One task. `confirmed` is the person's consent for exactly this one, never remembered. */
+type RunSetup = Pick<AloCodeSetup, "model" | "maxSteps" | "thorough"> & { confirmed: boolean };
+
 class AloCodeSession {
   private state = EMPTY;
   private live: Live | null = null;
@@ -159,7 +164,7 @@ class AloCodeSession {
     repository: string;
     githubToken: string;
   }): Promise<void> {
-    if (this.state.busy) return;
+    if (this.state.busy || !input.userId || getAloOwner() !== input.userId) return;
     this.end();
     const aborter = new AbortController();
     this.aborter = aborter;
@@ -175,7 +180,10 @@ class AloCodeSession {
         throw new Error("API-Key oder GitHub-Token enthält ungültige Zeichen.");
       const omniroute = { baseUrl, apiKey };
       const github = new GitHubRepository(name, token);
-      const [models, repo] = await Promise.all([listModels(omniroute), github.open()]);
+      const [models, repo] = await Promise.all([
+        listModels(omniroute, fetch, aborter.signal),
+        github.open(aborter.signal),
+      ]);
       if (aborter.signal.aborted) return;
       this.live = {
         omniroute,
@@ -203,11 +211,27 @@ class AloCodeSession {
 
   async run(
     task: string,
-    { model, maxSteps, thorough }: Pick<AloCodeSetup, "model" | "maxSteps" | "thorough">,
+    { model, maxSteps, thorough, confirmed }: RunSetup,
     shown = task,
   ): Promise<void> {
     const live = this.live;
     if (!live || this.state.busy || !task.trim()) return;
+    if (!this.owner || getAloOwner() !== this.owner) {
+      this.end();
+      return;
+    }
+    if (
+      !confirmed ||
+      !isFreeCodeModel(model) ||
+      !this.state.connection?.models.includes(model) ||
+      !STEP_LIMITS.some((limit) => limit === maxSteps)
+    ) {
+      this.set({
+        error:
+          "Bestätige die kostenlose Route und Dateifreigabe; wähle ein verfügbares Gratis-Modell und Anfragelimit.",
+      });
+      return;
+    }
     const aborter = new AbortController();
     this.aborter = aborter;
     const { signal } = aborter;
@@ -227,19 +251,27 @@ class AloCodeSession {
         maxSteps,
         signal,
         ask: (messages, abort) =>
-          complete(live.omniroute, model.trim() || DEFAULT_MODEL, messages, TOOLS, abort, {
+          complete(live.omniroute, model, messages, TOOLS, abort, {
             thorough,
-            onWait: (seconds) =>
-              this.log("note", `Der KI-Anbieter ist beschäftigt. Neuer Versuch in ${seconds} s.`),
+            onWait: (seconds) => {
+              if (this.live === live && !signal.aborted)
+                this.log("note", `Der KI-Anbieter ist beschäftigt. Neuer Versuch in ${seconds} s.`);
+            },
           }),
         onStep: (label, failed) => {
+          if (this.live !== live || signal.aborted) return;
           this.log(failed ? "failed" : "step", label);
           this.refreshChanges(live);
         },
-        onText: (text) => this.log("answer", text),
-        onTokens: (tokens) => this.set({ tokens: this.state.tokens + tokens }),
+        onText: (text) => {
+          if (this.live === live && !signal.aborted) this.log("answer", text);
+        },
+        onTokens: (tokens) => {
+          if (this.live === live && !signal.aborted)
+            this.set({ tokens: this.state.tokens + tokens });
+        },
       });
-      if (end === "limit")
+      if (this.live === live && !signal.aborted && end === "limit")
         this.log(
           "note",
           `Schrittgrenze erreicht (${maxSteps}). Schreib „mach weiter“, um fortzusetzen.`,
@@ -280,18 +312,36 @@ class AloCodeSession {
   async publish(title: string, body: string): Promise<void> {
     const live = this.live;
     if (!live || this.state.busy || !title.trim()) return;
+    if (!this.owner || getAloOwner() !== this.owner) {
+      this.end();
+      return;
+    }
     const files = live.workspace.fileChanges();
     if (!files.length) return;
+    const aborter = new AbortController();
+    this.aborter = aborter;
     this.set({ busy: "publishing", error: "" });
     try {
       let work = this.state.work;
       if (!work || !this.state.published) {
-        work = await live.github.commit(live.workspace.repo, files, title.trim(), work);
+        work = await live.github.commit(
+          live.workspace.repo,
+          files,
+          title.trim(),
+          work,
+          aborter.signal,
+        );
         if (this.live !== live) return;
         this.set({ work, published: true, checks: null });
       }
       if (!work.url) {
-        work = await live.github.openPullRequest(live.workspace.repo, work, title.trim(), body);
+        work = await live.github.openPullRequest(
+          live.workspace.repo,
+          work,
+          title.trim(),
+          body,
+          aborter.signal,
+        );
         if (this.live !== live) return;
         this.set({ work });
       }
@@ -328,7 +378,7 @@ class AloCodeSession {
   }
 
   /** Hands the failed tests to the agent. The result is a draft again, like every other task. */
-  async repair(setup: Pick<AloCodeSetup, "model" | "maxSteps" | "thorough">): Promise<void> {
+  async repair(setup: RunSetup): Promise<void> {
     const failed = this.state.checks?.filter(({ state }) => state === "failed") ?? [];
     if (!failed.length) return;
     const report = failed

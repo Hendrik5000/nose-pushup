@@ -1,12 +1,4 @@
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type FormEvent,
-} from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import {
   CircleCheck,
   CircleX,
@@ -21,7 +13,6 @@ import {
 } from "lucide-react";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { clearTaskForAloCode, taskForAloCode } from "@/lib/alo-code/handoff";
-import { strongModels } from "@/lib/alo-code/models";
 import {
   aloCodeSession,
   readSetup,
@@ -29,7 +20,7 @@ import {
   STEP_LIMITS,
   type AloCodeState,
 } from "@/lib/alo-code/session";
-import { cn } from "@/lib/utils";
+import { findFreeCodeModel, FREE_CODE_MODEL } from "@/lib/alo-code/omniroute";
 import { AloCodeChanges } from "./AloCodeChanges";
 
 const card = "mt-4 min-w-0 rounded-2xl border border-border/70 bg-card/75 p-4";
@@ -112,8 +103,9 @@ function Setup({ state, userId }: { state: AloCodeState; userId: string }) {
           1. Dein OmniRoute
         </h2>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          OmniRoute verbindet Alo Code mit den KI-Modellen, die du dort selbst einrichtest. Kosten
-          und Limits hängen von deinen Anbietern ab.
+          OmniRoute verbindet Alo Code mit deinem eigenen Gratis-Modell. Richte eine kostenlose
+          Route ohne kostenpflichtigen Fallback ein; Alo selbst fordert ausschließlich
+          openrouter/free an.
         </p>
         <label className="mt-3 block text-sm" htmlFor={`${id}-url`}>
           Adresse
@@ -155,7 +147,10 @@ function Setup({ state, userId }: { state: AloCodeState; userId: string }) {
               Starte es mit <code className="text-foreground">omniroute</code> und öffne{" "}
               <code className="break-all text-foreground">http://localhost:20128</code>.
             </li>
-            <li>Verbinde dort einen KI-Anbieter und erstelle einen API-Key.</li>
+            <li>
+              Verbinde dort ausschließlich die kostenlose Route openrouter/free ohne
+              kostenpflichtigen Fallback und erstelle einen API-Key.
+            </li>
             <li>
               Fragt der Browser nach Zugriff auf Geräte im lokalen Netzwerk, erlaube ihn. Safari
               blockiert die lokale Adresse; nimm dort Chrome, Edge oder eine https-Adresse.
@@ -249,19 +244,22 @@ function Work({
   const [saved] = useState(() => readSetup(userId));
   const [task, setTask] = useState(() => taskForAloCode(userId));
   useEffect(clearTaskForAloCode, []);
-  const [model, setModel] = useState(saved.model);
+  const offered = findFreeCodeModel(connection.models);
+  const model = offered ?? FREE_CODE_MODEL;
+  const [confirmed, setConfirmed] = useState(false);
+  const freeAvailable = offered !== undefined;
   const [maxSteps, setMaxSteps] = useState(saved.maxSteps);
   const [thorough, setThorough] = useState(saved.thorough);
-  const strong = useMemo(() => strongModels(connection.models), [connection.models]);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const id = useId();
   const running = state.busy === "running";
 
   const start = (event: FormEvent) => {
     event.preventDefault();
-    if (!task.trim() || state.busy) return;
+    if (!task.trim() || state.busy || !confirmed || !freeAvailable) return;
     saveSetup(userId, { model, maxSteps, thorough });
-    void aloCodeSession.run(task, { model, maxSteps, thorough });
+    void aloCodeSession.run(task, { model, maxSteps, thorough, confirmed });
+    setConfirmed(false);
     setTask("");
   };
 
@@ -313,7 +311,10 @@ function Work({
       {state.work?.url && state.published && !running && (
         <Checks
           state={state}
-          onRepair={() => void aloCodeSession.repair({ model, maxSteps, thorough })}
+          freeAvailable={freeAvailable}
+          onRepair={() =>
+            void aloCodeSession.repair({ model, maxSteps, thorough, confirmed: true })
+          }
         />
       )}
 
@@ -335,22 +336,12 @@ function Work({
             <label className="block text-sm" htmlFor={`${id}-model`}>
               Modell
             </label>
-            <input
-              id={`${id}-model`}
-              className={field}
-              list={`${id}-models`}
-              value={model}
-              onChange={(event) => setModel(event.target.value)}
-              autoCapitalize="none"
-              spellCheck={false}
-              required
-              disabled={running}
-            />
-            <datalist id={`${id}-models`}>
-              {connection.models.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
+            <input id={`${id}-model`} className={field} value={model} readOnly />
+            {!freeAvailable && (
+              <p role="status" className="mt-2 text-xs text-muted-foreground">
+                Dein Server bietet die kostenlose Route nicht an. Richte sie zuerst ein.
+              </p>
+            )}
           </div>
           <div className="min-w-0">
             <label className="block text-sm" htmlFor={`${id}-steps`}>
@@ -371,33 +362,6 @@ function Work({
             </select>
           </div>
         </div>
-        {strong.length > 0 && (
-          <fieldset className="mt-3 min-w-0">
-            <legend className="text-sm">Starke Modelle zum Programmieren</legend>
-            <div className="mt-1 flex flex-wrap gap-2">
-              {strong.map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={model === name}
-                  disabled={running}
-                  onClick={() => setModel(name)}
-                  className={cn(
-                    "min-h-11 min-w-0 max-w-full break-words rounded-xl border px-3 text-left text-sm disabled:opacity-40",
-                    model === name
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border",
-                  )}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              Starke Modelle schaffen größere Aufträge, kosten bei deinem Anbieter aber oft mehr.
-            </p>
-          </fieldset>
-        )}
         <label className="mt-3 flex min-h-11 items-center gap-3 text-sm">
           <input
             type="checkbox"
@@ -406,13 +370,16 @@ function Work({
             disabled={running}
             onChange={(event) => setThorough(event.target.checked)}
           />
-          Gründlich nachdenken (langsamer, braucht mehr Tokens)
+          Gründlich nachdenken (langsamer)
         </label>
         <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-          Nach dem Start liest der Agent selbst passende Dateien und sendet sie an dein OmniRoute
-          und den dort gewählten KI-Anbieter. Typische Schlüsseldateien wie .env sind gesperrt.
-          GitHub ändert sich erst nach deiner Bestätigung.
+          Nach dem Start liest der Agent passende Dateien und sendet sie an dein OmniRoute (
+          {connection.host}) sowie dessen Anbieter. Typische Schlüsseldateien sind gesperrt,
+          eingebettete Geheimnisse können aber nicht vollständig erkannt werden. Verwende nur ein
+          Repository, dessen Inhalte du dafür freigeben darfst. GitHub ändert sich erst nach deiner
+          Bestätigung. Alo kann die Konfiguration deines externen Servers nicht prüfen.
         </p>
+        <Consent checked={confirmed} disabled={running || !freeAvailable} onChange={setConfirmed} />
         {running ? (
           <button
             type="button"
@@ -425,7 +392,7 @@ function Work({
           <button
             type="submit"
             className={`${primary} mt-3 w-full sm:w-auto`}
-            disabled={!task.trim() || state.busy !== null}
+            disabled={!task.trim() || state.busy !== null || !confirmed || !freeAvailable}
           >
             <Play size={16} aria-hidden="true" /> Auftrag starten
           </button>
@@ -572,7 +539,44 @@ const CHECK_STATES = {
   passed: { icon: CircleCheck, label: "Bestanden" },
 } as const;
 
-function Checks({ state, onRepair }: { state: AloCodeState; onRepair: () => void }) {
+/** Asked again for every task, because each one sends files and uses the person's own provider. */
+function Consent({
+  checked,
+  disabled,
+  onChange,
+}: {
+  checked: boolean;
+  disabled: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="mt-3 flex min-h-11 items-start gap-3 text-sm">
+      <input
+        type="checkbox"
+        className="size-5 shrink-0 accent-current"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span>
+        Ich erlaube die Dateiübertragung für diesen Auftrag und habe eine kostenlose Route ohne
+        kostenpflichtigen Fallback eingerichtet.
+      </span>
+    </label>
+  );
+}
+
+function Checks({
+  state,
+  freeAvailable,
+  onRepair,
+}: {
+  state: AloCodeState;
+  freeAvailable: boolean;
+  /** Only called once the person agreed to this task. */
+  onRepair: () => void;
+}) {
+  const [confirmed, setConfirmed] = useState(false);
   const id = useId();
   const { checks } = state;
   const failed = checks?.some((job) => job.state === "failed");
@@ -612,12 +616,25 @@ function Checks({ state, onRepair }: { state: AloCodeState; onRepair: () => void
           })}
         </ul>
       )}
+      {failed && (
+        <>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            „Fehler beheben lassen“ startet einen neuen Auftrag und sendet die Fehlermeldungen an
+            dein OmniRoute und dessen Anbieter.
+          </p>
+          <Consent
+            checked={confirmed}
+            disabled={state.busy !== null || !freeAvailable}
+            onChange={setConfirmed}
+          />
+        </>
+      )}
       <div className="mt-3 flex flex-wrap gap-2">
         {failed && (
           <button
             type="button"
             className={primary}
-            disabled={state.busy !== null}
+            disabled={state.busy !== null || !confirmed || !freeAvailable}
             onClick={onRepair}
           >
             <Wrench size={16} aria-hidden="true" /> Fehler beheben lassen
@@ -637,11 +654,6 @@ function Checks({ state, onRepair }: { state: AloCodeState; onRepair: () => void
               : "Testergebnisse ansehen"}
         </button>
       </div>
-      {failed && (
-        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-          Das startet einen neuen Auftrag und sendet die Fehlermeldungen an deinen KI-Anbieter.
-        </p>
-      )}
     </section>
   );
 }

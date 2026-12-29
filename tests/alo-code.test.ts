@@ -15,9 +15,11 @@ import {
   taskForAloCode,
 } from "../src/lib/alo-code/handoff.ts";
 import { countChanges, diffHunks } from "../src/lib/alo-code/line-diff.ts";
-import { strongModels } from "../src/lib/alo-code/models.ts";
 import {
   complete,
+  findFreeCodeModel,
+  FREE_CODE_MODEL,
+  isFreeCodeModel,
   listModels,
   normalizeOmniRouteUrl,
   parseCompletion,
@@ -101,7 +103,7 @@ test("provider failures become German messages without the key", async () => {
   for (const status of [401, 429, 500]) {
     const fetcher = (async () => new Response("geheim", { status })) as unknown as typeof fetch;
     await assert.rejects(
-      complete(connection, "auto", [], [], new AbortController().signal, {
+      complete(connection, FREE_CODE_MODEL, [], [], new AbortController().signal, {
         fetcher,
         wait: async () => {},
       }),
@@ -299,7 +301,7 @@ test("keys are never written to browser storage and never sent through Alo", () 
     assert.doesNotMatch(saved, /apiKey|token/i);
   assert.match(session, /subscribeAloOwner/);
   assert.match(read("lib/sensitive-storage.ts"), /"alo-code-setup:"/);
-  for (const name of ["session", "omniroute", "github", "agent", "workspace", "handoff", "models"])
+  for (const name of ["session", "omniroute", "github", "agent", "workspace", "handoff"])
     assert.doesNotMatch(read(`lib/alo-code/${name}.ts`), /createServerFn|console\./);
 });
 
@@ -325,7 +327,7 @@ test("a busy provider gets another try, an empty account does not", async () => 
   const wait = async (ms: number) => void waits.push(ms);
   const first = replies(busy(503), busy(429, "7"), { content: "da" });
   const told: number[] = [];
-  const done = await complete(connection, "m", [], [], live, {
+  const done = await complete(connection, FREE_CODE_MODEL, [], [], live, {
     fetcher: first.fetcher,
     wait,
     onWait: (seconds) => told.push(seconds),
@@ -340,7 +342,10 @@ test("a busy provider gets another try, an empty account does not", async () => 
     [1, 2, 3, 4].map(() => busy()),
   ])
     await assert.rejects(
-      complete(connection, "m", [], [], live, { fetcher: replies(...rows).fetcher, wait }),
+      complete(connection, FREE_CODE_MODEL, [], [], live, {
+        fetcher: replies(...rows).fetcher,
+        wait,
+      }),
       /OmniRoute/,
     );
 });
@@ -353,17 +358,18 @@ test("models without extra thinking are asked again without it, but only once", 
     { content: "b" },
     { content: "c" },
   );
+  const SMALL = `openrouter/${FREE_CODE_MODEL}`;
   const options = { fetcher, thorough: true };
-  await complete(connection, "klein", [], [], live, options);
-  await complete(connection, "klein", [], [], live, options);
-  await complete(connection, "stark", [], [], live, options);
+  await complete(connection, SMALL, [], [], live, options);
+  await complete(connection, SMALL, [], [], live, options);
+  await complete(connection, FREE_CODE_MODEL, [], [], live, options);
   assert.deepEqual(
     bodies.map(({ model, reasoning_effort, max_tokens }) => [model, reasoning_effort, max_tokens]),
     [
-      ["klein", "high", 32_000],
-      ["klein", undefined, 8_000],
-      ["klein", undefined, 8_000],
-      ["stark", "high", 32_000],
+      [SMALL, "high", 32_000],
+      [SMALL, undefined, 8_000],
+      [SMALL, undefined, 8_000],
+      [FREE_CODE_MODEL, "high", 32_000],
     ],
   );
 });
@@ -440,31 +446,6 @@ test("the search shows lines, knows drafts and says what it left out", async () 
   await assert.rejects(space.find("  ", "lib"));
 });
 
-test("strong models: the newest of each family, nothing small and no pictures", () => {
-  assert.deepEqual(
-    strongModels([
-      "auto",
-      "anthropic/claude-opus-4-20250514",
-      "anthropic/claude-opus-5-5",
-      "anthropic/claude-opus-5-6",
-      "anthropic/claude-haiku-5-5",
-      "openai/gpt-5.6",
-      "openai/gpt-5.6-mini",
-      "openai/gpt-image-2",
-      "google/gemini-3.5-pro",
-      "google/gemini-3.5-flash",
-      "deepseek/deepseek-v4",
-    ]),
-    [
-      "anthropic/claude-opus-5-6",
-      "openai/gpt-5.6",
-      "google/gemini-3.5-pro",
-      "deepseek/deepseek-v4",
-    ],
-  );
-  assert.deepEqual(strongModels(["auto", "test/model"]), []);
-});
-
 test("GitHub's test results: failures first, with the part of the log that explains them", async () => {
   const asked: string[] = [];
   const fetcher = (async (url: string) => {
@@ -523,4 +504,53 @@ test("a task from Mira waits for its own account only", () => {
   assert.equal(taskForAloCode("a"), "Baue");
   clearTaskForAloCode();
   assert.equal(taskForAloCode("a"), "");
+});
+
+test("Alo Code rejects arbitrary and automatic models before any provider request", async () => {
+  const connection = { baseUrl: "https://ai.example.org/v1", apiKey: "fixture" };
+  const signal = new AbortController().signal;
+  let requests = 0;
+  const fetcher = (async (_url: string, init: RequestInit) => {
+    requests++;
+    assert.equal(JSON.parse(String(init.body)).model, FREE_CODE_MODEL);
+    return Response.json({ choices: [{ message: { content: "ok" }, finish_reason: "stop" }] });
+  }) as unknown as typeof fetch;
+  for (const model of ["auto", "paid/model", "", "openrouter/free "])
+    await assert.rejects(
+      complete(connection, model, [], [], signal, { fetcher }),
+      /nur openrouter\/free/,
+    );
+  assert.equal(requests, 0);
+  await complete(connection, FREE_CODE_MODEL, [], [], signal, { fetcher });
+  assert.equal(requests, 1);
+});
+
+test("account closure aborts a pending GitHub commit before any later write", async () => {
+  const aborter = new AbortController();
+  const requests: string[] = [];
+  const fetcher = (async (_url: string, init: RequestInit) => {
+    requests.push(String(init.method));
+    if (init.method === "POST") aborter.abort();
+    return Response.json({ sha: "tree", tree: { sha: "base" } });
+  }) as unknown as typeof fetch;
+  const github = new GitHubRepository("me/app", "fixture", fetcher);
+  await assert.rejects(
+    github.commit(
+      repo,
+      [{ path: "a", mode: "100644", content: "new" }],
+      "title",
+      null,
+      aborter.signal,
+    ),
+  );
+  assert.deepEqual(requests, ["GET", "POST"]);
+});
+
+test("the free model is found under OmniRoute's own name for it, and nothing else is", () => {
+  const listed = "openrouter/openrouter/free";
+  assert.equal(findFreeCodeModel(["auto", "openrouter/auto", listed]), listed);
+  assert.equal(findFreeCodeModel([FREE_CODE_MODEL]), FREE_CODE_MODEL);
+  assert.equal(findFreeCodeModel(["auto", "openrouter/auto", "cline/openrouter/free"]), undefined);
+  for (const model of ["openrouter/auto", "openrouter/openrouter/auto", "free", undefined])
+    assert.equal(isFreeCodeModel(model), false);
 });

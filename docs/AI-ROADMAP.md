@@ -15,10 +15,10 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 
 - [x] Programmier-Agent `/alo-code` für alle angemeldeten Konten: sucht, liest und ändert Dateien eines eigenen GitHub-Repositorys, zeigt die Änderungen und erstellt erst nach Klick einen Pull Request. Im Repository umgesetzt und mit nachgestelltem OmniRoute und GitHub getestet, nicht live.
 - [x] Jeder Nutzer richtet OmniRoute selbst ein. Der Browser spricht direkt mit OmniRoute und GitHub; Schlüssel bleiben nur im Arbeitsspeicher des Tabs. Keine Datenbank-, Server- oder Abhängigkeitsänderung.
-- [x] Entscheidung Hendrik (2026-12-29): Alo Code darf über das eigene OmniRoute des Nutzers beliebige Modelle nutzen. Die Free-only-Regel des Mira-Chats bleibt unverändert.
-- [x] Statt jede Datei einzeln freizugeben, startet der Nutzer den Auftrag bewusst. Empfänger und Höchstzahl der KI-Anfragen stehen vor dem Start, jede gelesene Datei im Ablauf, Anhalten ist jederzeit möglich.
+- [x] Merge-Prüfung: Alo Code fordert nur die angebotene Route `openrouter/free` an. Vor jedem Auftrag bestätigt der Nutzer die Dateiübertragung und dass sein eigener OmniRoute-Server ohne kostenpflichtigen Fallback eingerichtet ist. Keine automatische Weiterleitung auf andere Modelle; die externe Serverkonfiguration ist nicht von Alo verifizierbar.
+- [x] Der Nutzer bestätigt pro Auftrag den Empfänger und die Dateiübertragung. Empfänger und Höchstzahl der KI-Anfragen stehen vor dem Start, jede gelesene Datei im Ablauf, Anhalten ist jederzeit möglich. Kontowechsel stoppt weitere Anfragen.
 - [ ] Mit echtem OmniRoute, echtem GitHub-Token und auf echten Geräten ausprobieren.
-- [x] Ausbau für starke Modelle: Denkschritte gehen unverändert zurück, lange Antworten, neue Versuche bei beschäftigtem Anbieter, Auswahl starker Modelle aus dem eigenen OmniRoute, „Gründlich nachdenken“. Mit nachgestelltem OmniRoute getestet.
+- [x] Ausbau: Denkschritte gehen unverändert zurück, längere Antworten, neue Versuche bei beschäftigtem Anbieter, „Gründlich nachdenken“. Weiterhin nur die kostenlose Route und eine Zustimmung je Auftrag, auch beim Beheben fehlgeschlagener Tests. Mit nachgestelltem OmniRoute getestet.
 - [x] Suche liefert Zeilen statt nur Dateinamen und kennt in Ordnern auch die Entwürfe.
 - [x] Testergebnisse aus GitHub Actions ansehen und Fehler nach einem Klick beheben lassen. Das Ergebnis ist wieder ein Entwurf.
 - [x] Auftrag direkt aus Mira: „/code“ und der Text. Gestartet wird erst in Alo Code.

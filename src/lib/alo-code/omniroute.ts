@@ -35,6 +35,19 @@ export type OmniRouteConnection = {
   plain?: Set<string>;
 };
 
+/** Alo never requests automatic routing or a model that is not explicitly free. */
+export const FREE_CODE_MODEL = "openrouter/free";
+/**
+ * OmniRoute puts the provider's name in front of the model's own name, so a connected
+ * OpenRouter account lists its free model with the prefix twice.
+ */
+const FREE_CODE_MODELS: readonly unknown[] = [`openrouter/${FREE_CODE_MODEL}`, FREE_CODE_MODEL];
+export const isFreeCodeModel = (model: unknown): model is string =>
+  FREE_CODE_MODELS.includes(model);
+/** The name under which this server offers the free model, if it does. */
+export const findFreeCodeModel = (offered: readonly string[]): string | undefined =>
+  FREE_CODE_MODELS.filter(isFreeCodeModel).find((model) => offered.includes(model));
+
 /** Thinking counts as output too, so a small limit cuts strong models off in mid-file. */
 const MAX_OUTPUT_TOKENS = 32_000;
 const SMALL_OUTPUT_TOKENS = 8_000;
@@ -107,6 +120,7 @@ async function request(
   signal: AbortSignal,
   fetcher: typeof fetch,
 ): Promise<unknown> {
+  signal.throwIfAborted();
   let response: Response;
   try {
     response = await fetcher(`${baseUrl}${path}`, {
@@ -125,6 +139,7 @@ async function request(
       "OmniRoute antwortet nicht. Prüfe, ob der Server läuft, die Adresse stimmt und der Browser den Zugriff auf das lokale Netzwerk erlaubt.",
     );
   }
+  signal.throwIfAborted();
   if (!response.ok) {
     const { status } = response;
     const message =
@@ -138,7 +153,9 @@ async function request(
     throw new OmniRouteError(message, status, retryAfter(response));
   }
   try {
-    return (await response.json()) as unknown;
+    const result = (await response.json()) as unknown;
+    signal.throwIfAborted();
+    return result;
   } catch (error) {
     if (signal.aborted) throw error;
     throw new Error("Die Antwort von OmniRoute war unlesbar.");
@@ -148,12 +165,13 @@ async function request(
 export async function listModels(
   connection: OmniRouteConnection,
   fetcher: typeof fetch = fetch,
+  signal?: AbortSignal,
 ): Promise<string[]> {
   const body = await request(
     connection,
     "/models",
     { method: "GET" },
-    AbortSignal.timeout(20_000),
+    signal ? AbortSignal.any([signal, AbortSignal.timeout(20_000)]) : AbortSignal.timeout(20_000),
     fetcher,
   );
   const rows = isRecord(body) && Array.isArray(body.data) ? body.data : null;
@@ -228,6 +246,8 @@ export async function complete(
     wait?: (ms: number, signal: AbortSignal) => Promise<void>;
   } = {},
 ): Promise<Completion> {
+  if (!isFreeCodeModel(model))
+    throw new Error("Alo Code erlaubt nur openrouter/free, ohne automatischen Modellwechsel.");
   let plain = connection.plain?.has(model) ?? false;
   for (let attempt = 1; ; attempt++) {
     const timeout = AbortSignal.timeout(ANSWER_TIMEOUT_MS);

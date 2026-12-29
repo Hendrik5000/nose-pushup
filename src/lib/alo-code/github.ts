@@ -69,7 +69,9 @@ export class GitHubRepository {
     path: string,
     options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
   ): Promise<unknown> {
-    return (await this.send(path, options)).json();
+    const result = (await (await this.send(path, options)).json()) as unknown;
+    options.signal?.throwIfAborted();
+    return result;
   }
 
   private async send(
@@ -80,6 +82,7 @@ export class GitHubRepository {
       signal,
     }: { method?: string; body?: unknown; signal?: AbortSignal } = {},
   ): Promise<Response> {
+    signal?.throwIfAborted();
     const timeout = AbortSignal.timeout(30_000);
     let response: Response;
     try {
@@ -92,6 +95,7 @@ export class GitHubRepository {
           ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
+        redirect: "error",
         credentials: "omit",
         cache: "no-store",
         referrerPolicy: "no-referrer",
@@ -101,6 +105,7 @@ export class GitHubRepository {
       if (signal?.aborted) throw error;
       throw new Error("GitHub ist gerade nicht erreichbar.");
     }
+    signal?.throwIfAborted();
     if (!response.ok) {
       const limited =
         response.status === 429 || response.headers.get("x-ratelimit-remaining") === "0";
@@ -120,14 +125,17 @@ export class GitHubRepository {
     return response;
   }
 
-  async open(): Promise<Repository> {
-    const info = await this.call(`/repos/${this.name}`);
+  async open(signal?: AbortSignal): Promise<Repository> {
+    const info = await this.call(`/repos/${this.name}`, { signal });
     const baseBranch = field(info, "default_branch");
     const head = await this.call(
       `/repos/${this.name}/commits/${baseBranch.split("/").map(encodeURIComponent).join("/")}`,
+      { signal },
     );
     const baseSha = field(head, "sha");
-    const tree = await this.call(`/repos/${this.name}/git/trees/${baseSha}?recursive=1`);
+    const tree = await this.call(`/repos/${this.name}/git/trees/${baseSha}?recursive=1`, {
+      signal,
+    });
     if (!isRecord(tree) || !Array.isArray(tree.tree))
       throw new Error("Die Antwort von GitHub war unlesbar.");
     const files = tree.tree.flatMap((entry): RepoFile[] =>
@@ -198,10 +206,12 @@ export class GitHubRepository {
     changes: FileChange[],
     title: string,
     previous: PublishedWork | null,
+    signal?: AbortSignal,
   ): Promise<PublishedWork> {
-    const base = await this.call(`/repos/${this.name}/git/commits/${repo.baseSha}`);
+    const base = await this.call(`/repos/${this.name}/git/commits/${repo.baseSha}`, { signal });
     const tree = await this.call(`/repos/${this.name}/git/trees`, {
       method: "POST",
+      signal,
       body: {
         base_tree: field(base, "tree", "sha"),
         tree: changes.map(({ path, mode, content }) => ({
@@ -215,6 +225,7 @@ export class GitHubRepository {
     const commit = field(
       await this.call(`/repos/${this.name}/git/commits`, {
         method: "POST",
+        signal,
         body: {
           message: title,
           tree: field(tree, "sha"),
@@ -227,6 +238,7 @@ export class GitHubRepository {
       try {
         await this.call(`/repos/${this.name}/git/refs/heads/${previous.branch}`, {
           method: "PATCH",
+          signal,
           body: { sha: commit, force: false },
         });
       } catch (error) {
@@ -241,6 +253,7 @@ export class GitHubRepository {
     const branch = `alo-code/${slug(title)}-${crypto.randomUUID().slice(0, 8)}`;
     await this.call(`/repos/${this.name}/git/refs`, {
       method: "POST",
+      signal,
       body: { ref: `refs/heads/${branch}`, sha: commit },
     });
     return { branch, commit, url: null };
@@ -308,9 +321,11 @@ export class GitHubRepository {
     work: PublishedWork,
     title: string,
     body: string,
+    signal?: AbortSignal,
   ): Promise<PublishedWork> {
     const pull = await this.call(`/repos/${this.name}/pulls`, {
       method: "POST",
+      signal,
       body: { title, body, head: work.branch, base: repo.baseBranch },
     });
     const url = field(pull, "html_url");
