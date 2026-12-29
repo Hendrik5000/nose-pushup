@@ -219,14 +219,11 @@ test("stopping leaves a conversation that can be continued", async () => {
 test("long conversations lose old file contents, not the task", () => {
   const messages: ChatMessage[] = [
     { role: "user", content: "Auftrag" },
-    ...Array.from(
-      { length: 20 },
-      (_, index): ChatMessage => ({
-        role: "tool",
-        tool_call_id: String(index),
-        content: "x".repeat(30_000),
-      }),
-    ),
+    ...Array.from({ length: 20 }, (_, index): ChatMessage => ({
+      role: "tool",
+      tool_call_id: String(index),
+      content: "x".repeat(30_000),
+    })),
   ];
   const shorter = shortenConversation(messages);
   assert.equal(shorter.length, messages.length);
