@@ -1,4 +1,7 @@
 import { SettingsFlow } from "./SettingsFlow";
+import { lazyPart } from "@/components/alo/lazy-part";
+import { SocialArea } from "@/components/social/SocialArea";
+import { useSocialReady } from "@/components/social/useSocialReady";
 /**
  * Alo 1.233: Sicherheitszentrum (Phase 4) — bündelt sicherheitsrelevante
  * Einstellungen an einem Ort, ohne etwas doppelt zu bauen.
@@ -12,8 +15,10 @@ import { SettingsFlow } from "./SettingsFlow";
  *   Lese-Queries — kein Schema-/Migrationszugriff).
  * - Gerätelokale Daten & Wiederherstellung: Kategorie „Meine Alo-Daten" (Alo 1.224/1.225).
  *
- * Ehrlich: Geräte-/Sitzungsverwaltung am Konto und Account-Löschung sind
- * Datenbank-/Auth-Phase-Punkte und werden hier bewusst nicht angeboten.
+ * Ehrlich: Sichtbarkeit und die Geräteliste mit einzelnem Abmelden brauchen den noch nicht
+ * freigegebenen Datenbankteil (docs/security/alo-2027) und bleiben bis dahin ausgeblendet. Die
+ * Account-Löschung wird bewusst nicht angeboten. Alle anderen Geräte auf einmal abmelden geht
+ * über Supabase Auth.
  */
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -38,7 +43,27 @@ import {
   type AccountExportClient,
 } from "@/lib/account-data-export";
 
+import { SignOutOtherDevices } from "./SignOutOtherDevices";
 import { accountExportFeedback, createAccountExportGate } from "@/lib/account-export-feedback";
+
+const SocialPrivacy = lazyPart(() =>
+  import("@/components/social/SocialPrivacy").then((part) => part.SocialPrivacy),
+);
+const AccountDevices = lazyPart(() =>
+  import("@/components/social/AccountDevices").then((part) => part.AccountDevices),
+);
+
+/** The single list replaces the note that there is none. */
+function Devices() {
+  if (useSocialReady()) return <AccountDevices />;
+  return (
+    <p className="text-sm text-muted-foreground">
+      <ShieldCheck className="mr-1 inline size-4" aria-hidden="true" />
+      Eine Liste deiner angemeldeten Geräte gibt es noch nicht. Du kannst aber alle anderen Geräte
+      auf einmal abmelden.
+    </p>
+  );
+}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -47,7 +72,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       tabIndex={-1}
       className="rounded-2xl border border-border bg-card/50 p-4"
     >
-      <h3 className="text-sm font-bold">{title}</h3>
+      <h2 className="text-sm font-bold">{title}</h2>
       <div className="mt-3 space-y-2">{children}</div>
     </section>
   );
@@ -265,9 +290,10 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
       <Section title="Datenhoheit: Konto-Daten exportieren">
         <p className="text-sm text-muted-foreground">
           Erstellt eine JSON-Datei mit den gelesenen Daten aus Profil, Training, Gesundheit,
-          Tagesstatistiken, Läufen, Erfolgen, Programmen, Coach-Ratschlägen und Postfach. Der Export
-          ist keine vollständige Kontosicherung; nicht gelesene Bereiche oder Einträge können
-          fehlen. Die Datei enthält persönliche Daten. Bewahre sie sicher auf.
+          Tagesstatistiken, Läufen, Erfolgen, Plänen, Saison, Battles, Freundschaften, Club,
+          Postfach und deinen eigenen Nachrichten. Das ist keine vollständige Kontosicherung:
+          Hochgeladene Dateien, Gym-Partner-Sätze, Geräteschlüssel und Nachrichten anderer fehlen.
+          Die Datei enthält persönliche Daten. Bewahre sie sicher auf.
         </p>
         <p className="text-xs text-muted-foreground">
           Daten in ein anderes Konto übertragen oder das Konto endgültig löschen geht hier noch
@@ -322,11 +348,17 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
         </Link>
       </Section>
 
+      {userId && (
+        <SocialArea>
+          <Section title="Sichtbarkeit & Kontakte">
+            <SocialPrivacy key={userId} />
+          </Section>
+        </SocialArea>
+      )}
+
       <Section title="Geräte & Sitzungen">
-        <p className="text-sm text-muted-foreground">
-          <ShieldCheck className="mr-1 inline size-4" aria-hidden="true" />
-          Eine Liste deiner angemeldeten Geräte gibt es noch nicht.
-        </p>
+        <Devices />
+        {userId && <SignOutOtherDevices key={userId} />}
       </Section>
     </SettingsFlow>
   );

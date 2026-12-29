@@ -24,7 +24,18 @@ export function recallPage<T>(slot: string, now = Date.now()): T | null {
   return last && now - last.at < PAGE_MEMORY_MS ? (last.data as T) : null;
 }
 
-/** `slot` names the page and the account. */
+/**
+ * Call it before the server is asked. The answer is kept only if the same sign-in is still open
+ * by then: one that arrives after a sign-out would stay in memory while someone else uses Alo.
+ */
+export function pageKeeper(slot: string): (data: unknown) => void {
+  const askedIn = getAloOwnerEpoch();
+  return (data) => {
+    if (askedIn === getAloOwnerEpoch()) rememberPage(slot, data);
+  };
+}
+
+/** For what is on the screen right now. `slot` names the page and the account. */
 export function rememberPage(slot: string, data: unknown, now = Date.now()) {
   ofThisAccount().set(slot, { data, at: now });
 }

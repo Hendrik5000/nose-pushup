@@ -7,6 +7,8 @@ import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { Bot, RotateCcw, Swords, Trophy } from "lucide-react";
 import { createBattle, finishBattle, startBattle } from "@/lib/battle.functions";
+import { battleCountdown, clockOffset } from "@/lib/battle-clock";
+import { readServerTime } from "@/lib/battle-clock.functions";
 import { feedbackRep, feedbackWin, feedbackLose, feedbackSuccess } from "@/lib/feedback";
 
 export const Route = createFileRoute("/_authenticated/battle/$id")({
@@ -39,13 +41,13 @@ function BattleArena() {
   const start = useServerFn(startBattle);
   const finish = useServerFn(finishBattle);
   const create = useServerFn(createBattle);
+  const serverTime = useServerFn(readServerTime);
 
   const [userId, setUserId] = useState<string | null>(null);
   const [battle, setBattle] = useState<Battle | null>(null);
   const [myCount, setMyCount] = useState(0);
   const [oppCount, setOppCount] = useState(0);
   const [now, setNow] = useState(Date.now());
-  const [countdown, setCountdown] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
 
@@ -101,30 +103,35 @@ function BattleArena() {
     };
   }, [id, userId, battle?.id]);
 
+  // The device's own clock may be wrong; until the answer is there it has to do.
+  const ahead = useRef(0);
+  useEffect(() => {
+    let current = true;
+    const asked = Date.now();
+    serverTime()
+      .then((time) => {
+        if (current) ahead.current = clockOffset(asked, time, Date.now());
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [serverTime]);
+
   // Timer
   useEffect(() => {
     if (battle?.status !== "active") return;
-    const t = setInterval(() => setNow(Date.now()), 200);
+    const tick = () => setNow(Date.now() + ahead.current);
+    tick();
+    const t = setInterval(tick, 200);
     return () => clearInterval(t);
   }, [battle?.status]);
 
-  // 3-2-1 countdown right after status flips to active
-  useEffect(() => {
-    if (battle?.status !== "active") return;
-    setCountdown(3);
-    const seq = [3, 2, 1, 0];
-    let i = 0;
-    const t = setInterval(() => {
-      i++;
-      if (i >= seq.length) {
-        clearInterval(t);
-        setCountdown(null);
-        return;
-      }
-      setCountdown(seq[i]);
-    }, 800);
-    return () => clearInterval(t);
-  }, [battle?.status]);
+  // Both devices count from the start the server has set, not from when the news arrived.
+  const countdown =
+    battle?.status === "active" && battle.started_at
+      ? battleCountdown(now - Date.parse(battle.started_at))
+      : null;
 
   // Mirror the database clock schedule. Broadcasts never settle a match.
   const botCount =

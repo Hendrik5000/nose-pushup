@@ -27,14 +27,18 @@ export function searchMiraHistory<T extends HistorySession>(
   });
 }
 
+/** The newest message that contains a searched word, or -1. */
+export function miraHistoryHit(session: HistorySession, query: string): number {
+  const tokens = terms(query);
+  for (let index = session.messages.length - 1; index >= 0; index -= 1)
+    if (tokens.some((token) => fold(session.messages[index].content).includes(token))) return index;
+  return -1;
+}
+
 export function miraHistoryPreview(session: HistorySession, query: string): string {
   const tokens = terms(query);
   const latest = session.messages.at(-1);
-  const matching = tokens.length
-    ? [...session.messages]
-        .reverse()
-        .find((message) => tokens.some((token) => fold(message.content).includes(token)))
-    : undefined;
+  const matching = session.messages[miraHistoryHit(session, query)];
   const message = matching ?? latest;
   if (!message) return "Noch keine Nachrichten";
   const prefix = message.role === "user" ? "Du: " : "Mira: ";

@@ -96,7 +96,7 @@ test("the inbox asks once per kind of chat; single previews stay exact and bound
   assert.match(backend, /loadRoomPreview[\s\S]*?\.limit\(1\)/);
   assert.match(
     inbox,
-    /latest:\$\{key\}\(content, created_at, user_id\), unread:\$\{key\}\(created_at\)/,
+    /latest:\$\{key\}\(content, created_at, user_id, attachment_url\), unread:\$\{key\}\(created_at\)/,
   );
   assert.match(inbox, /\.limit\(1, \{ referencedTable: "latest" \}\)/);
   assert.match(inbox, /\.neq\("unread\.user_id" as never, userId as never\)/);

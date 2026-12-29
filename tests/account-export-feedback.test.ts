@@ -8,6 +8,7 @@ import {
 } from "../src/lib/account-export-feedback.ts";
 
 test("coverage counts only returned areas; absent profile or failed area remains partial", () => {
+  const count = ACCOUNT_EXPORT_TABLES.length;
   const complete: AccountDataExport = {
     kind: "alo-account-data-export",
     accountId: "account",
@@ -18,16 +19,16 @@ test("coverage counts only returned areas; absent profile or failed area remains
   };
   assert.deepEqual(accountExportFeedback(complete), {
     partial: false,
-    summary: "8 von 8 Datenbereichen, 0 gelesene Einträge. Profil enthalten.",
+    summary: `${count} von ${count} Datenbereichen, 0 gelesene Einträge. Profil enthalten.`,
   });
   assert.equal(accountExportFeedback({ ...complete, profile: null }).partial, true);
   const partial = accountExportFeedback({
     ...complete,
-    tables: complete.tables.slice(0, 7),
+    tables: complete.tables.slice(1),
     errors: ["internal private error"],
   });
   assert.equal(partial.partial, true);
-  assert.match(partial.summary, /7 von 8 Datenbereichen/);
+  assert.match(partial.summary, new RegExp(`${count - 1} von ${count} Datenbereichen`));
   assert.doesNotMatch(partial.summary, /internal private error/);
 });
 test("duplicate export, wrong account and stale completion after unmount or new start are suppressed", () => {

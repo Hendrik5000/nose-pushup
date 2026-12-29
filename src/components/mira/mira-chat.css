@@ -122,6 +122,13 @@
   }
 }
 /* The question stands on its own; what follows belongs to it. */
+/* The message a search led to. */
+.mi-turn[data-found] {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 8px;
+  border-radius: 1rem;
+}
+
 .mi-turn[data-kind="answer"] + .mi-turn[data-kind="question"] {
   margin-top: 0.75rem;
 }

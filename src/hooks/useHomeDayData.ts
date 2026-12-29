@@ -6,7 +6,7 @@ import { liveStreak } from "@/lib/training-streak";
 import { EMPTY_HOME_PROFILE, loadHomeProfile, type HomeProfile } from "@/lib/home-profile";
 import { cachedRead, HOME_DATA_CACHE_TTL_MS, onForgottenReads } from "@/lib/cached-read";
 import { parseHealthTodayRow, type HomeHealthToday } from "@/lib/home-day-widgets";
-import { recallPage, rememberPage } from "@/lib/page-memory";
+import { pageKeeper, recallPage } from "@/lib/page-memory";
 
 type HomeDayDataOptions = Readonly<{
   fallbackName?: string | null;
@@ -90,12 +90,13 @@ export function useHomeDayData(
   useEffect(() => {
     const slot = homeDaySlot(userId);
     setDay(recallPage<HomeDay>(slot));
+    const keep = pageKeeper(slot);
     let active = true;
     // Several cards of one screen ask at the same moment; they share one answer.
     void cachedRead(`alo-home-day:${slot}:${savedChanges}`, SHARED_READ_MS, () =>
       readHomeDay(userId, options.fallbackName ?? null),
     ).then((next) => {
-      rememberPage(slot, next);
+      keep(next);
       if (active) setDay(next);
     });
     return () => {

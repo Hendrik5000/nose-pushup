@@ -11,6 +11,19 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - Ein Häkchen bezieht sich nur auf den darunter benannten Umfang. Es darf nicht auf Migration, Live-Betrieb, echte Geräte oder Veröffentlichung übertragen werden.
 - Prüfe bei jedem neuen Coding-Auftrag diese Roadmap. Hake nur Arbeit ab, die in diesem Auftrag wirklich fertig wurde; aktualisiere Status, Beleg, Abhängigkeit und Changelog. Erfinde keine früheren Beiträge anderer KIs und übertrage nicht ungeprüft veraltete Pläne.
 
+## Nachtrag 2026-12-28 – ALO 2027, PR #915
+
+- [x] ALO-019, 020, 159, 192 und der Seitenspeicher beim Kontowechsel: im Repository umgesetzt und lokal getestet, nicht live.
+- [ ] ALO-191: Ziel (20 % schnellerer Kaltstart) nicht erreicht, Messwerte in `docs/roadmap/ALO-2027-CODEX.md`.
+- [ ] ALO-197: Lovable-Einzelfunde fehlen. Plank-XP ohne Obergrenze: Entwurf in `docs/security/plank-xp-limit/`, Freigabe offen.
+
+**Zweiter und dritter Block (2026-12-28).** 30 von 64 Punkten sind umgesetzt und lokal getestet. Neu sind unter anderem temporäre Mira-Chats, Suchtreffer in der Nachricht, Automationen in der Tagesübersicht, eigene Spiel-Challenges ohne XP, Layout-Sicherung, frühere Bestwerte und Saisons, Ausprobieren von Mini-Apps, „Andere Geräte abmelden“ und ein Kontoexport ohne 1.000-Zeilen-Grenze. 34 Punkte bleiben offen; Grund je Punkt steht in `docs/roadmap/ALO-2027-CODEX.md`. Keine Migration, keine Veröffentlichung.
+
+**Vierter Block (2026-12-28).** 32 von 64 Punkten sind umgesetzt und lokal getestet. Für 21 weitere ist der App-Code fertig, aber ausgeblendet: Er erscheint erst, wenn Hendrik das nicht aktivierte Datenbankpaket `docs/security/alo-2027/` freigibt. 11 Punkte bleiben aus anderen Gründen offen (`docs/roadmap/ALO-2027-CODEX.md`). Keine Migration, keine Veröffentlichung.
+
+- [ ] Hendrik: Datenbankpaket ALO 2027 freigeben, vorher und nachher `verify.sql` vergleichen.
+- [ ] Hendrik: für ALO-150 festlegen, welche geprüften Ergebnisse Saisonpunkte bringen.
+
 ## Produktvertrag und Sicherheitsgrenzen
 
 **Querschnitts-Akzeptanz für alle neuen Funktionen (2026-11-24):** Light- und Dark-Mode müssen jeweils lesbar und vollständig nutzbar sein; Layouts müssen sich an relevante Bildschirmgrößen anpassen. Mobile-Web und Desktop-Web sind unterschiedliche Nutzungskontexte und brauchen jeweils passende Darstellung und Prüfung, nicht bloß eine verkleinerte Desktopansicht. Statische oder automatisierte Prüfungen ersetzen keine noch offene echte Geräte- oder Screenreader-Abnahme.
@@ -2955,6 +2968,14 @@ tests/theme.test.ts
 - [x] ae04e679, 2e07b297, f8837fa8 · Fassaden, Wohnhäuser, Garage, Hotelterrassen, Licht bei Nacht und nasse Straße. Spiegelungen unter der Straße bleiben sichtbar. Niedrige Qualität überspringt die zusätzliche Lichtstreuung. Stand einschließlich Kupfercafé #585.
 - [x] Lokal 116/116 Neonhain-Tests, Build, privater Spiele-Buildtest, Typecheck, Prettier und ESLint bestanden. 21 Warnungen im Projekt. Chromium mit Software-WebGL, fünf Garagenmodelle und neun Straßenansichten einschließlich 390 × 720 im simulierten Hochformat geprüft.
 - [ ] Bildrate und Grafikspeicher auf physischen Mobilgeräten prüfen. Keine Live-Veröffentlichung.
+
+## 2026-12-28 · GTA VI Hub: echte Inhalte und neue Optik · Claude Code
+
+- [x] **Story:** Alle 92 Missionen in fünf Kapiteln, spätere Namen verdeckt; wer mitten im Spiel ist, setzt die Stelle in drei Tippern.
+- [x] **100 % und Trophäen:** 35 Zähler und 55 Trophäen; was aus Story oder Zählern folgt, wird von selbst erkannt.
+- [x] **Fahrzeuge:** Liste mit 230 Grundmodellen; Garage schlägt Namen vor und kennt die Klasse.
+- [x] **Optik:** Eigene Zeichnungen für Szenen (Tag, Abend, Nacht), Karte und Fahrzeuge; keine Bilder oder Karten von Rockstar.
+- [ ] **Offen:** Listen nach größeren Spiel-Updates prüfen; auf einem echten Handy ansehen.
 
 ## 2026-12-20 · Neonhain Straßenbild und Fahrkamera · Codex
 

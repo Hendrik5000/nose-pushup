@@ -58,6 +58,25 @@ export type ProviderCatalogEntry = {
   requiresClientKey: boolean;
 };
 
+/** What each selectable model can do in Alo, shown before it is chosen. */
+export const MODEL_FACTS: Record<string, { name: string; can: string; cost: string }> = {
+  "gemini-4-hydrogen": {
+    name: "Gemini 4 Hydrogen",
+    can: "Text, Bilder und PDF; für Pläne, Analysen und längere Antworten",
+    cost: "je nach Tarif deines Google-Kontos, kann kosten",
+  },
+  "gemini-3.1-flash-lite": {
+    name: "Gemini 3.1 Flash-Lite",
+    can: "Text, Bilder und PDF; für kurze, schnelle Antworten",
+    cost: "je nach Tarif deines Google-Kontos, kann kosten",
+  },
+  "openrouter/free": {
+    name: "OpenRouter Free",
+    can: "nur Text; das antwortende Modell wechselt",
+    cost: "nur kostenlose Modelle, mit Tageslimit des Anbieters",
+  },
+};
+
 /** Only fixed Google Gemini and OpenRouter endpoints/models are enabled. */
 export const SUPPORTED_PROVIDER_CATALOG: ProviderCatalogEntry[] = [
   {

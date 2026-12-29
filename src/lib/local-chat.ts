@@ -30,6 +30,8 @@ export type LocalDm = {
   other_id: string;
   other_name: string;
   last_message_at: string;
+  /** Set for a private group; then `other_id` is empty. */
+  group?: { role: "owner" | "moderator" | "member"; members: number };
 };
 
 type Store = {

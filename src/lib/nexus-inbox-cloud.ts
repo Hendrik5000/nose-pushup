@@ -9,7 +9,7 @@ import {
   type LocalRoom,
 } from "@/lib/chat-backend";
 import { BackendNotReadyError } from "@/lib/friends/rpc";
-import { loadCloudDms } from "@/lib/nexus-cloud";
+import { loadCloudDms, loadCloudGroups } from "@/lib/nexus-cloud";
 import {
   NEXUS_UNREAD_LIMIT,
   oldestNexusRead,
@@ -38,7 +38,7 @@ function embedded(
   let query = supabase
     .from(table as never)
     .select(
-      `${columns}, latest:${key}(content, created_at, user_id), unread:${key}(created_at)` as never,
+      `${columns}, latest:${key}(content, created_at, user_id, attachment_url), unread:${key}(created_at)` as never,
     )
     .order("created_at" as never, { referencedTable: "latest", ascending: false })
     .limit(1, { referencedTable: "latest" })
@@ -124,9 +124,11 @@ async function loadRoomList(userId: string, marks: Marks) {
 }
 
 async function loadDmList(userId: string, marks: Marks) {
-  const dms = await loadCloudDms().catch((error) =>
-    error instanceof BackendNotReadyError ? [] : null,
-  );
+  const [direct, groups] = await Promise.all([
+    loadCloudDms().catch((error) => (error instanceof BackendNotReadyError ? [] : null)),
+    loadCloudGroups().catch(() => []),
+  ]);
+  const dms: LocalDm[] | null = direct && [...direct, ...groups];
   if (!dms?.length) return { dms, previews: {} };
   const since = oldestMark("dm", marks);
   const { data } = await embedded("conversations", "id", userId, since).in(

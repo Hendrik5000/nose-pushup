@@ -32,7 +32,10 @@ test("the horizon loads nothing from other hosts", () => {
 
 test("fog respects reduced motion, hidden pages and unmounting", () => {
   assert.match(fog, /prefers-reduced-motion: reduce/);
-  assert.match(fog, /dataset\.aloMotion === "reduced"/);
+  assert.match(
+    fog,
+    /prefersReducedMotion\(\) || document\.documentElement\.dataset\.aloEffects === "reduced"/,
+  );
   assert.match(
     fog,
     /if \(frame \|\| !onScreen \|\| document\.hidden \|\| prefersStillness\(\)\) return;/,

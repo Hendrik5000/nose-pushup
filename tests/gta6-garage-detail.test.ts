@@ -14,5 +14,5 @@ test("the garage keeps actions discoverable without opening multiple forms by de
   assert.match(panel, /aria-pressed=\{done\}/);
   assert.match(panel, /<details ref=\{editor\}>[\s\S]*Eintrag hinzufügen/);
   assert.match(shelf, /<summary className=[^>]+>[\s\S]*Foto hinzufügen/);
-  assert.match(hub, /alo-gta-garage-width max-w-6xl px-2.5/);
+  assert.match(hub, /const Gta6Garage = lazyPart\(/);
 });

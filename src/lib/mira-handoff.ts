@@ -1,4 +1,5 @@
 import { getAloOwner, listAlo, putAlo, signalAlo } from "./alo-store";
+import { isTemporaryMiraChat } from "./mira-temporary-chat";
 import { loadSessions, newSessionId } from "./super-ai-tools";
 
 export type MiraDraftChoice = "keep" | "append" | "new";
@@ -7,10 +8,17 @@ export function miraDraftId(sessionId: string): string {
   return listAlo("draft").some((row) => row.id === scoped) ? scoped : "draft:mira";
 }
 export function readMiraDraft(sessionId: string): string {
+  if (isTemporaryMiraChat(sessionId)) return "";
   return String(listAlo("draft").find((row) => row.id === miraDraftId(sessionId))?.body.text ?? "");
+}
+/** What is typed into a temporary chat stays on the screen only. */
+export function saveMiraDraft(sessionId: string, text: string) {
+  if (isTemporaryMiraChat(sessionId)) return;
+  putAlo("draft", { target: "mira", text }, miraDraftId(sessionId));
 }
 const activeSessionKey = () => `alo-active-mira:${getAloOwner() ?? "guest"}`;
 export function rememberMiraSession(sessionId: string) {
+  if (isTemporaryMiraChat(sessionId)) return;
   window.sessionStorage.setItem(activeSessionKey(), sessionId);
 }
 export function currentMiraSession(): string {

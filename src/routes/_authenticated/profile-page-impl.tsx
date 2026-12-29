@@ -54,6 +54,12 @@ import {
 } from "@/lib/profile-settings";
 import { formatAloVersionLabel } from "@/lib/alo-version";
 import { liveStreak, STREAK_COLUMNS, type StreakColumns } from "@/lib/training-streak";
+import { lazyPart } from "@/components/alo/lazy-part";
+import { SocialArea } from "@/components/social/SocialArea";
+
+const XpHistory = lazyPart(() =>
+  import("@/components/social/XpHistory").then((part) => part.XpHistory),
+);
 
 type Profile = StreakColumns & {
   id: string;
@@ -1055,22 +1061,31 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
       );
     case "training":
       return (
-        <SettingsBlock title="Smart Coach">
-          {profile ? (
-            <CoachPanel
-              profile={{
-                ...profile,
-                best_count: profile.best_count ?? 0,
-                longest_streak: profile.longest_streak ?? 0,
-              }}
-              workouts={workouts}
-            />
-          ) : (
-            <p role="status" className="text-sm text-muted-foreground">
-              {profileLoading ? "Profil wird geladen…" : "Coach ist nicht verfügbar."}
-            </p>
+        <SettingsFlow>
+          <SettingsBlock title="Smart Coach">
+            {profile ? (
+              <CoachPanel
+                profile={{
+                  ...profile,
+                  best_count: profile.best_count ?? 0,
+                  longest_streak: profile.longest_streak ?? 0,
+                }}
+                workouts={workouts}
+              />
+            ) : (
+              <p role="status" className="text-sm text-muted-foreground">
+                {profileLoading ? "Profil wird geladen…" : "Coach ist nicht verfügbar."}
+              </p>
+            )}
+          </SettingsBlock>
+          {profile && (
+            <SocialArea>
+              <SettingsBlock title="XP-Verlauf">
+                <XpHistory key={profile.id} />
+              </SettingsBlock>
+            </SocialArea>
           )}
-        </SettingsBlock>
+        </SettingsFlow>
       );
     case "community":
       return (

@@ -1,3 +1,5 @@
+import { getAloOwner } from "@/lib/alo-store";
+import { useSavedText } from "@/hooks/useSavedText";
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { describeFailure } from "@/lib/failure-text";
 import "@/studio-details.css";
@@ -9,6 +11,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { coachChat } from "@/lib/coach-chat.functions";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
+import { scrollMotion } from "@/lib/alo-motion";
 
 export const Route = createFileRoute("/_authenticated/coach")({
   head: () => ({
@@ -49,7 +52,7 @@ function CoachChatPage() {
       return [];
     }
   });
-  const [input, setInput] = useState("");
+  const [input, setInput] = useSavedText("coach", getAloOwner());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -64,7 +67,7 @@ function CoachChatPage() {
   }, [messages]);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: scrollMotion() });
   }, [messages, loading]);
 
   const submit = async (textOverride?: string) => {

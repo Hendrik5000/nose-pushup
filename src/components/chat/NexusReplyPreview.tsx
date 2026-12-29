@@ -31,7 +31,9 @@ export function NexusReplyPreview({
         {editedAfterAnswer && " · Original bearbeitet"}
       </span>
       <span className="nx-quote-text">
-        {plainNexusText(original.content) || original.attachment_name || "Anhang"}
+        {plainNexusText(original.content) ||
+          original.attachment_name ||
+          (original.attachment_url === null ? "Nachricht zurückgezogen" : "Anhang")}
       </span>
     </button>
   );

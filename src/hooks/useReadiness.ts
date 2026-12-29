@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { localDateKey } from "@/lib/training-dates";
-import { recallPage, rememberPage } from "@/lib/page-memory";
+import { pageKeeper, recallPage } from "@/lib/page-memory";
 import {
   computeReadiness,
   recordReadiness,
@@ -59,9 +59,10 @@ export function useReadiness({
     const now = new Date();
     const memorySlot = `readiness:${userId}:${localDateKey(now)}`;
     setSigns(recallPage<DaySigns>(memorySlot));
+    const keep = pageKeeper(memorySlot);
     void readDaySigns(userId, now)
       .then((next) => {
-        rememberPage(memorySlot, next);
+        keep(next);
         if (active) setSigns(next);
       })
       .catch(() => undefined);

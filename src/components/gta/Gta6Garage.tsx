@@ -4,6 +4,7 @@ import {
   formatGta6Date,
   formatGta6Money,
   GTA6_VEHICLE_CLASSES,
+  parseGta6Amount,
   type Gta6VehicleClass,
 } from "@/lib/gta6-catalog";
 import {
@@ -22,8 +23,12 @@ import {
   sameGarageName,
   type GarageTuningFilter,
 } from "@/lib/gta6-garage-filter";
+import { gta6VehicleClassOf, searchGta6Vehicles, vehiclePaint } from "@/lib/gta6-vehicles";
+import { SectionBanner, Segments } from "./gta6-parts";
 import { Gta6GaragePoster } from "./Gta6GaragePoster";
 import { Gta6GaragePhotoShelf } from "./Gta6GaragePhotoShelf";
+import { Gta6VehicleList } from "./Gta6VehicleList";
+import { VehicleArt } from "./VehicleArt";
 import type { Gta6Mutate } from "./gta6-sections";
 import type { Gta6Progress } from "@/lib/gta6-progress";
 
@@ -33,7 +38,36 @@ type Gta6GarageProps = {
   mutate: Gta6Mutate;
 };
 
+const views = [
+  ["garage", "Meine Garage"],
+  ["list", "Fahrzeugliste"],
+] as const;
+
 export function Gta6Garage({ userId, progress, mutate }: Gta6GarageProps) {
+  const [view, setView] = useState<(typeof views)[number][0]>("garage");
+  return (
+    <div className="gta-stack">
+      <SectionBanner
+        title="Garage"
+        value={
+          progress.garage.length === 0
+            ? "Noch leer"
+            : `${progress.garage.length === 1 ? "1 Fahrzeug" : `${progress.garage.length} Fahrzeuge`} im Besitz`
+        }
+        region="port-gellhorn"
+        phase="dawn"
+      />
+      <Segments label="Garage oder Liste" options={views} value={view} onChange={setView} />
+      {view === "list" && <Gta6VehicleList progress={progress} mutate={mutate} />}
+      {/* Bleibt eingehängt, damit ein Foto beim Umschalten fertig gespeichert wird. */}
+      <div className="gta-stack" hidden={view !== "garage"}>
+        <OwnGarage userId={userId} progress={progress} mutate={mutate} />
+      </div>
+    </div>
+  );
+}
+
+function OwnGarage({ userId, progress, mutate }: Gta6GarageProps) {
   const [name, setName] = useState("");
   const [className, setClassName] = useState<Gta6VehicleClass>("Sportwagen");
   const [price, setPrice] = useState("");
@@ -43,10 +77,18 @@ export function Gta6Garage({ userId, progress, mutate }: Gta6GarageProps) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [tuning, setTuning] = useState<GarageTuningFilter>("all");
+  const suggestions = searchGta6Vehicles(name, 5).filter((hit) => hit.name !== name);
   const duplicates = sameGarageName(progress.garage, name);
   const matching = filterGarageVehicles(progress.garage, query, category, tuning);
   const matchingIds = new Set(matching.map((vehicle) => vehicle.id));
   const hasFilters = Boolean(query.trim() || category || tuning !== "all");
+
+  /** Kennt die Fahrzeugliste das Modell, steht die Klasse schon fest. */
+  function rename(value: string) {
+    setName(value);
+    const known = gta6VehicleClassOf(value);
+    if (known) setClassName(known);
+  }
 
   async function deleteVehicle(id: string, label: string) {
     if (removing || busyPhotos[id]) return;
@@ -71,21 +113,15 @@ export function Gta6Garage({ userId, progress, mutate }: Gta6GarageProps) {
     ) {
       return;
     }
-    const parsedPrice = Number(price.replace(",", "."));
-    mutate((draft) =>
-      recordGta6VehiclePurchase(draft, {
-        name,
-        className,
-        price: Number.isFinite(parsedPrice) ? parsedPrice : 0,
-      }),
-    );
+    const cost = Math.max(0, parseGta6Amount(price));
+    mutate((draft) => recordGta6VehiclePurchase(draft, { name, className, price: cost }));
     setName("");
     setPrice("");
   };
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
+    <>
+      <div className="gta-panel gta-garage-tools">
         <details className="alo-disclosure">
           <summary className="alo-disclosure-summary">
             <span className="inline-flex items-center gap-2">
@@ -109,9 +145,10 @@ export function Gta6Garage({ userId, progress, mutate }: Gta6GarageProps) {
             <input
               id="gta6-vehicle-name"
               className="min-h-11 w-full flex-1 rounded-xl border border-border bg-background px-3 text-sm"
-              placeholder="Fahrzeugname"
+              placeholder="Name, zum Beispiel Banshee"
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              autoComplete="off"
+              onChange={(event) => rename(event.target.value)}
             />
             <label className="sr-only" htmlFor="gta6-vehicle-class">
               Klasse
@@ -148,6 +185,15 @@ export function Gta6Garage({ userId, progress, mutate }: Gta6GarageProps) {
               {duplicates.length ? "Weiteres Exemplar" : "Hinzufügen"}
             </button>
           </div>
+          {suggestions.length > 0 && (
+            <div className="gta-chips" role="group" aria-label="Vorschläge aus der Fahrzeugliste">
+              {suggestions.map((hit) => (
+                <button key={hit.name} type="button" onClick={() => rename(hit.name)}>
+                  {hit.name}
+                </button>
+              ))}
+            </div>
+          )}
           {duplicates.length > 0 && (
             <div className="mt-2 space-y-1 rounded-xl bg-muted/50 p-3 text-xs" role="status">
               <p>Namensgleiche Einträge: {duplicates.length}. Ein weiteres Exemplar ist möglich.</p>
@@ -165,27 +211,10 @@ export function Gta6Garage({ userId, progress, mutate }: Gta6GarageProps) {
       </div>
 
       {progress.garage.length === 0 && (
-        <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
-          <svg aria-hidden="true" viewBox="0 0 220 86" className="mx-auto mb-4 w-44">
-            <ellipse cx="110" cy="73" rx="100" ry="6" fill="currentColor" opacity=".14" />
-            <path fill="#6488bc" d="M12 43l44-9 31-23h62l31 26 24 6 6 19H9z" />
-            <path fill="#152643" d="M69 34l22-18h22v18zm51 0V16h26l22 18z" />
-            <path stroke="#fde8ae" strokeWidth="5" d="M13 46h26" />
-            {[50, 169].map((cx) => (
-              <circle
-                key={cx}
-                cx={cx}
-                cy="61"
-                r="13"
-                fill="#bccce4"
-                stroke="#1c2335"
-                strokeWidth="8"
-              />
-            ))}
-          </svg>
-          Noch kein Fahrzeug eingetragen. Trage ein, was du im Spiel besitzt – inklusive Tuning und
-          Historie.
-        </p>
+        <div className="gta-panel gta-empty">
+          <VehicleArt className="Sportwagen" paint="var(--accent)" />
+          <p>Trage dein erstes Fahrzeug ein. Fotos, Tuning und Verlauf gehören dazu.</p>
+        </div>
       )}
 
       {progress.garage.length > 0 && (
@@ -265,85 +294,92 @@ export function Gta6Garage({ userId, progress, mutate }: Gta6GarageProps) {
           {removeError}
         </p>
       )}
-      {progress.garage.map((vehicle) => (
-        <article
-          key={vehicle.id}
-          hidden={!matchingIds.has(vehicle.id)}
-          aria-label={vehicle.name}
-          className={matchingIds.has(vehicle.id) ? "min-w-0 bg-background py-3 sm:px-2" : "hidden"}
-        >
-          <div className="flex min-w-0 items-start justify-between gap-2 px-2">
-            <div className="min-w-0">
-              <h3 className="break-words text-lg font-semibold">{vehicle.name}</h3>
-              <p className="mt-1 break-words text-sm text-muted-foreground">
-                {vehicle.className} · {formatGta6Money(vehicle.purchasePrice)} ·{" "}
-                {formatGta6Date(vehicle.purchaseDate)}
-              </p>
-            </div>
-            <details className="relative shrink-0">
-              <summary
-                aria-label={`Optionen für ${vehicle.name}`}
-                className="grid min-h-11 min-w-11 cursor-pointer list-none place-items-center rounded-lg hover:bg-muted"
-              >
-                <Ellipsis size={22} aria-hidden="true" />
-              </summary>
-              <div className="absolute right-0 z-10 rounded-xl bg-card p-1 shadow-lg">
-                <button
-                  type="button"
-                  disabled={Boolean(removing) || busyPhotos[vehicle.id]}
-                  onClick={() => void deleteVehicle(vehicle.id, vehicle.name)}
-                  className="min-h-11 whitespace-nowrap rounded-lg px-3 text-sm text-destructive hover:bg-muted disabled:opacity-50"
-                >
-                  Fahrzeug entfernen
-                </button>
+      <div className="gta-garage-list">
+        {progress.garage.map((vehicle) => (
+          <article
+            key={vehicle.id}
+            hidden={!matchingIds.has(vehicle.id)}
+            aria-label={vehicle.name}
+            className={matchingIds.has(vehicle.id) ? "gta-panel gta-car" : "hidden"}
+          >
+            <div className="flex min-w-0 items-start justify-between gap-2 px-2">
+              <div className="min-w-0">
+                <h3 className="break-words text-lg font-semibold">{vehicle.name}</h3>
+                <p className="mt-1 break-words text-sm text-muted-foreground">
+                  {vehicle.className} · {formatGta6Money(vehicle.purchasePrice)} ·{" "}
+                  {formatGta6Date(vehicle.purchaseDate)}
+                </p>
               </div>
-            </details>
-          </div>
+              <details className="relative shrink-0">
+                <summary
+                  aria-label={`Optionen für ${vehicle.name}`}
+                  className="grid min-h-11 min-w-11 cursor-pointer list-none place-items-center rounded-lg hover:bg-muted"
+                >
+                  <Ellipsis size={22} aria-hidden="true" />
+                </summary>
+                <div className="absolute right-0 z-10 rounded-xl bg-card p-1 shadow-lg">
+                  <button
+                    type="button"
+                    disabled={Boolean(removing) || busyPhotos[vehicle.id]}
+                    onClick={() => void deleteVehicle(vehicle.id, vehicle.name)}
+                    className="min-h-11 whitespace-nowrap rounded-lg px-3 text-sm text-destructive hover:bg-muted disabled:opacity-50"
+                  >
+                    Fahrzeug entfernen
+                  </button>
+                </div>
+              </details>
+            </div>
 
-          <Gta6GaragePhotoShelf
-            userId={userId}
-            vehicleId={vehicle.id}
-            name={vehicle.name}
-            removing={removing === vehicle.id}
-            onBusy={(busy) => setBusyPhotos((previous) => ({ ...previous, [vehicle.id]: busy }))}
-          />
-          <details className="mt-2">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm hover:bg-muted">
-              <span className="font-semibold">Tuning</span>
-              <span className="flex items-center gap-2 text-muted-foreground">
-                {GTA6_TUNING_AREAS.filter((area) => vehicle.tuningDone.includes(area)).length} von{" "}
-                {GTA6_TUNING_AREAS.length} erledigt
-                <ChevronDown size={16} aria-hidden="true" />
-              </span>
-            </summary>
-            <ul className="grid gap-1 sm:grid-cols-2">
-              {GTA6_TUNING_AREAS.map((area) => {
-                const done = vehicle.tuningDone.includes(area);
-                return (
-                  <li key={area}>
-                    <button
-                      type="button"
-                      aria-pressed={done}
-                      onClick={() => mutate((draft) => toggleGta6Tuning(draft, vehicle.id, area))}
-                      className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-muted"
-                    >
-                      <span
-                        className="grid size-5 shrink-0 place-items-center rounded-md bg-muted"
-                        aria-hidden="true"
+            <Gta6GaragePhotoShelf
+              userId={userId}
+              vehicleId={vehicle.id}
+              name={vehicle.name}
+              removing={removing === vehicle.id}
+              onBusy={(busy) => setBusyPhotos((previous) => ({ ...previous, [vehicle.id]: busy }))}
+              fallback={
+                <div className="gta-car-art">
+                  <VehicleArt className={vehicle.className} paint={vehiclePaint(vehicle.id)} />
+                </div>
+              }
+            />
+            <details className="mt-2">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm hover:bg-muted">
+                <span className="font-semibold">Tuning</span>
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  {GTA6_TUNING_AREAS.filter((area) => vehicle.tuningDone.includes(area)).length} von{" "}
+                  {GTA6_TUNING_AREAS.length} erledigt
+                  <ChevronDown size={16} aria-hidden="true" />
+                </span>
+              </summary>
+              <ul className="grid gap-1 sm:grid-cols-2">
+                {GTA6_TUNING_AREAS.map((area) => {
+                  const done = vehicle.tuningDone.includes(area);
+                  return (
+                    <li key={area}>
+                      <button
+                        type="button"
+                        aria-pressed={done}
+                        onClick={() => mutate((draft) => toggleGta6Tuning(draft, vehicle.id, area))}
+                        className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-muted"
                       >
-                        {done && <Check size={15} />}
-                      </span>
-                      {area}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </details>
-          <VehicleHistory vehicle={vehicle} mutate={mutate} />
-        </article>
-      ))}
-    </div>
+                        <span
+                          className="grid size-5 shrink-0 place-items-center rounded-md bg-muted"
+                          aria-hidden="true"
+                        >
+                          {done && <Check size={15} />}
+                        </span>
+                        {area}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+            <VehicleHistory vehicle={vehicle} mutate={mutate} />
+          </article>
+        ))}
+      </div>
+    </>
   );
 }
 

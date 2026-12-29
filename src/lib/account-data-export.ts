@@ -26,17 +26,35 @@ export type AccountDataExport = {
   errors: string[];
 };
 
-/** Konto-eigene Tabellen, die der Export über `user_id` liest. */
-export const ACCOUNT_EXPORT_TABLES = [
-  "workouts",
-  "health_entries",
-  "daily_stats",
-  "runs",
-  "user_achievements",
-  "user_programs",
-  "coach_advice",
-  "postfach_items",
-] as const;
+/** Konto-eigene Tabellen mit den Spalten, in denen das eigene Konto steht. */
+const ACCOUNT_EXPORT_OWNERS = {
+  workouts: ["user_id"],
+  health_entries: ["user_id"],
+  daily_stats: ["user_id"],
+  runs: ["user_id"],
+  meal_logs: ["user_id"],
+  user_achievements: ["user_id"],
+  user_challenges: ["user_id"],
+  user_programs: ["user_id"],
+  user_program_days: ["user_id"],
+  training_plans: ["user_id"],
+  plan_days: ["user_id"],
+  coach_advice: ["user_id"],
+  season_scores: ["user_id"],
+  user_items: ["user_id"],
+  battles: ["host_id", "guest_id"],
+  friendships: ["requester_id", "addressee_id"],
+  club_members: ["user_id"],
+  club_posts: ["user_id"],
+  messages: ["user_id"],
+  message_reactions: ["user_id"],
+  notifications: ["user_id"],
+  postfach_items: ["user_id"],
+} as const;
+export type AccountExportTable = keyof typeof ACCOUNT_EXPORT_OWNERS;
+export const ACCOUNT_EXPORT_TABLES = Object.keys(ACCOUNT_EXPORT_OWNERS) as AccountExportTable[];
+export const accountExportOwners = (table: AccountExportTable): readonly string[] =>
+  ACCOUNT_EXPORT_OWNERS[table];
 
 type AccountExportResponse<T> = PromiseLike<{ data: T; error: { message: string } | null }>;
 
@@ -50,12 +68,39 @@ export type AccountExportClient = {
       eq: (
         column: string,
         value: string,
-      ) => AccountExportResponse<unknown[]> & {
+      ) => {
         maybeSingle: () => AccountExportResponse<unknown>;
+        order: (column: string) => {
+          range: (from: number, to: number) => AccountExportResponse<unknown[] | null>;
+        };
       };
     };
   };
 };
+
+const PAGE = 500;
+
+/** The server cuts a single answer off at 1,000 rows without saying so, so read page by page. */
+export async function readAllOwnRows(
+  client: AccountExportClient,
+  table: string,
+  column: string,
+  userId: string,
+): Promise<unknown[]> {
+  const rows: unknown[] = [];
+  for (;;) {
+    const { data, error } = await client
+      .from(table)
+      .select("*")
+      .eq(column, userId)
+      .order("id")
+      .range(rows.length, rows.length + PAGE - 1);
+    if (error) throw new Error(`${table}: ${error.message}`);
+    const page = Array.isArray(data) ? data : [];
+    rows.push(...page);
+    if (page.length < PAGE) return rows;
+  }
+}
 
 export function accountDataFileName(date: Date = new Date()): string {
   const day = date.toISOString().slice(0, 10);
@@ -64,14 +109,12 @@ export function accountDataFileName(date: Date = new Date()): string {
 
 async function readUserTable(
   client: AccountExportClient,
-  table: string,
+  table: AccountExportTable,
   userId: string,
 ): Promise<AccountExportTableEntry> {
-  const { data, error } = await client.from(table).select("*").eq("user_id", userId);
-  if (error) {
-    throw new Error(`${table}: ${error.message}`);
-  }
-  const rows = Array.isArray(data) ? data : [];
+  const rows: unknown[] = [];
+  for (const column of accountExportOwners(table))
+    rows.push(...(await readAllOwnRows(client, table, column, userId)));
   return { table, count: rows.length, rows };
 }
 
