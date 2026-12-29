@@ -174,18 +174,22 @@ function AuthPage() {
           <p className="mt-2 text-sm">
             Mit einem Konto hast du auf allen Geräten Zugriff auf deine Daten.
           </p>
-          <button className="studio-guest" onClick={handleGuest} disabled={loading}>
-            Als Gast fortfahren <ArrowRight size={19} aria-hidden />
-          </button>
-          <details className="mt-2 text-xs leading-relaxed">
-            <summary className="cursor-pointer py-1">Wichtige Hinweise zum Gastkonto</summary>
-            <p className="py-2">
-              Training ohne E-Mail starten — später im Profil das Konto sichern. Der Zugang gilt nur
-              in diesem Browser auf diesem Gerät. Wenn du dich abmeldest oder Websitedaten löschst,
-              kannst du den Zugang verlieren. Sichere ihn früh unter{" "}
-              <strong>Profil → Konto sichern</strong>.
-            </p>
-          </details>
+          {ALO_AUTH_CONFIG.mode === "lovable" && (
+            <>
+              <button className="studio-guest" onClick={handleGuest} disabled={loading}>
+                Als Gast fortfahren <ArrowRight size={19} aria-hidden />
+              </button>
+              <details className="mt-2 text-xs leading-relaxed">
+                <summary className="cursor-pointer py-1">Wichtige Hinweise zum Gastkonto</summary>
+                <p className="py-2">
+                  Training ohne E-Mail starten — später im Profil das Konto sichern. Der Zugang gilt
+                  nur in diesem Browser auf diesem Gerät. Wenn du dich abmeldest oder Websitedaten
+                  löschst, kannst du den Zugang verlieren. Sichere ihn früh unter{" "}
+                  <strong>Profil → Konto sichern</strong>.
+                </p>
+              </details>
+            </>
+          )}
           <div className="studio-providers">
             {ALO_AUTH_CONFIG.providers.map((provider) => {
               const name = provider === "google" ? "Google" : "Apple";

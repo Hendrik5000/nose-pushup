@@ -16,6 +16,7 @@ test("Lovable remains the default on the original project", () => {
 
 test("external authentication is opt-in and limited to the exact migration destination", () => {
   assert.equal(resolveAloAuthConfig(at(target)).mode, "unavailable");
+  assert.equal(resolveAloAuthConfig({ ...at(old), url: at(target).url }).mode, "unavailable");
   assert.equal(resolveAloAuthConfig({ ...at(old), backend: "supabase" }).mode, "unavailable");
   assert.equal(
     resolveAloAuthConfig({ ...at(target), url: at(old).url, backend: "supabase" }).mode,
