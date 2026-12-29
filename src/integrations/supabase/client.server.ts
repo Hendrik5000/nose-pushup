@@ -4,6 +4,7 @@
 // For user-authenticated queries (with RLS), use the auth middleware instead.
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./types";
+import { resolveAloAdminBackend } from "./adminBackend.server";
 
 function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith("sb_publishable_") || value.startsWith("sb_secret_");
@@ -33,23 +34,20 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 }
 
 function createSupabaseAdminClient() {
-  const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
-  // Lovable manages this server-only credential for the bound legacy project.
-  const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-    const missing = [
-      ...(!SUPABASE_URL ? ["SUPABASE_URL"] : []),
-      ...(!SUPABASE_SERVICE_ROLE_KEY ? ["SUPABASE_SERVICE_ROLE_KEY"] : []),
-    ];
-    const message = `Missing Supabase environment variable(s): ${missing.join(", ")}. Configure the managed server secret for the bound legacy project.`;
-    console.error(`[Supabase] ${message}`);
-    throw new Error(message);
+  const config = resolveAloAdminBackend({
+    backend: import.meta.env.VITE_ALO_AUTH_BACKEND,
+    projectId: import.meta.env.VITE_SUPABASE_PROJECT_ID || process.env.SUPABASE_PROJECT_ID,
+    url: import.meta.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL,
+    legacyKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    externalKey: process.env.ALO_EXTERNAL_SUPABASE_SERVICE_ROLE_KEY,
+  });
+  if (!config) {
+    // Fail closed on a mixed project or absent server secret. Never log the supplied keys.
+    throw new Error("[Supabase] Admin backend is not configured for the selected Alo project.");
   }
-
-  return createClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+  return createClient<Database>(config.url, config.key, {
     global: {
-      fetch: createSupabaseFetch(SUPABASE_SERVICE_ROLE_KEY),
+      fetch: createSupabaseFetch(config.key),
     },
     auth: {
       storage: undefined,
