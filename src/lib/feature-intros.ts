@@ -66,6 +66,16 @@ const PAGE_INTROS: Readonly<Record<string, FeatureIntro>> = {
     hue: 285,
     tour: "mira",
   },
+  "/alo-code": {
+    id: "alo-code",
+    title: "Alo Code: dein Programmier-Agent",
+    points: [
+      "Er liest dein GitHub-Repository und ändert Dateien selbst.",
+      "Du siehst jede Änderung, bevor sie auf GitHub landet.",
+    ],
+    scene: "apps",
+    hue: 160,
+  },
   "/chat": {
     id: "nexus",
     title: "Nexus: deine Chats",
