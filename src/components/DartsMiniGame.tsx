@@ -5,7 +5,7 @@ import {
   GameMenuPreferencesPanel,
   useGameMenuPreferences,
 } from "@/components/settings/GameMenuPreferencesPanel";
-import { ArrowLeft, Bot, RotateCcw, Target, Trophy, UserRound } from "lucide-react";
+import { ArrowLeft, Bot, RotateCcw, Swords, Target, Trophy, UserRound } from "lucide-react";
 import {
   averageDartsVisit,
   createDartsMatch,
@@ -22,6 +22,7 @@ import {
 import { formatDecimal } from "@/lib/format-number";
 import { DartsDistanceStage } from "./DartsDistanceStage";
 import { DartsThrowStage } from "@/components/DartsThrowStage";
+import { DartsOnlineDuel } from "@/components/DartsOnlineDuel";
 import type { BoardMarker } from "@/components/DartsBoard";
 import { isValidDartScore } from "@/lib/darts-board";
 import { claimDartsMatchXp, type DartsXpClaimResult } from "@/lib/darts-xp.functions";
@@ -36,6 +37,7 @@ export function DartsMiniGame({ userId }: Props) {
   const [profile, setProfile] = useState<DartsProfile>(() => readDartsProfile(userId));
   const [match, setMatch] = useState<DartsMatch>(() => createDartsMatch());
   const [distance, setDistance] = useState(false);
+  const [onlineMode, setOnlineMode] = useState(false);
   const [entry, setEntry] = useState("");
   const [entryError, setEntryError] = useState("");
   const [pendingDarts, setPendingDarts] = useState<RecordedDart[]>([]);
@@ -77,7 +79,7 @@ export function DartsMiniGame({ userId }: Props) {
   );
 
   useEffect(() => {
-    if (paused || match.status !== "playing" || match.turn !== "ai") return;
+    if (onlineMode || paused || match.status !== "playing" || match.turn !== "ai") return;
     const epoch = roundEpoch.current;
     const timer = window.setTimeout(() => {
       if (pausedRef.current || epoch !== roundEpoch.current) return;
@@ -88,7 +90,7 @@ export function DartsMiniGame({ userId }: Props) {
       if (next.status === "finished") finishMatch(next);
     }, 550);
     return () => window.clearTimeout(timer);
-  }, [finishMatch, match, paused, profile.aiSkill]);
+  }, [finishMatch, match, onlineMode, paused, profile.aiSkill]);
 
   useEffect(() => {
     const dialog = pauseDialogRef.current;
@@ -141,7 +143,8 @@ export function DartsMiniGame({ userId }: Props) {
   };
 
   const recordDart = (dart: RecordedDart) => {
-    if (pausedRef.current || match.status !== "playing" || match.turn !== "player") return;
+    if (onlineMode || pausedRef.current || match.status !== "playing" || match.turn !== "player")
+      return;
     const nextDarts = [...pendingDarts, dart];
     setEntry("");
     setEntryError("");
@@ -188,6 +191,28 @@ export function DartsMiniGame({ userId }: Props) {
   const playerAverage = averageDartsVisit(match.playerVisits);
   const aiAverage = averageDartsVisit(match.aiVisits);
 
+  const finishOnlineMatch = useCallback(
+    (playerWon: boolean) => {
+      if (!playerWon) return;
+      setXpClaimFeedback("checking");
+      void claimDartsXp()
+        .then((result) => setXpClaimFeedback(result.status))
+        .catch(() => setXpClaimFeedback("failed"));
+    },
+    [claimDartsXp],
+  );
+
+  if (onlineMode) {
+    return (
+      <DartsOnlineDuel
+        userId={userId}
+        xpFeedback={xpClaimFeedback}
+        onFinish={finishOnlineMatch}
+        onExit={() => setOnlineMode(false)}
+      />
+    );
+  }
+
   return (
     <main className="alo-darts-game w-full min-w-0 px-3 pb-10 pt-4 text-foreground sm:px-6 sm:pt-8">
       <nav className="mb-5">
@@ -211,6 +236,13 @@ export function DartsMiniGame({ userId }: Props) {
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 301 Punkte, drei Pfeile pro Aufnahme, exakt auf null (Straight-out-Training).
               </p>
+              <button
+                type="button"
+                onClick={() => setOnlineMode(true)}
+                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-4 text-sm font-semibold text-primary transition hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <Swords className="h-4 w-4" aria-hidden="true" /> 1v1 gegen echten Spieler
+              </button>
             </div>
             {active ? (
               <button
