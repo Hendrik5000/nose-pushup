@@ -57,8 +57,14 @@ export function PostfachFilterBar({
   );
 }
 
-export function PostfachEmpty({ kind, text }: { kind: "inbox" | "history"; text: string }) {
-  const Icon = kind === "inbox" ? Inbox : Bell;
+export function PostfachEmpty({
+  kind,
+  text,
+}: {
+  kind: "inbox" | "tasks" | "history";
+  text: string;
+}) {
+  const Icon = { inbox: Inbox, tasks: ListTodo, history: Bell }[kind];
   return (
     <div className="alo-postfach-empty">
       <Icon size={27} strokeWidth={1.4} aria-hidden="true" />

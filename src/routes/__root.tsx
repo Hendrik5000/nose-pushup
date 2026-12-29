@@ -11,6 +11,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
+import { aloArea, installTouch } from "@/lib/alo-alive";
 
 import { Toaster } from "@/components/ui/sonner";
 import { OfflineBanner } from "@/components/OfflineBanner";
@@ -268,6 +269,10 @@ function RootComponent() {
   const [accountRefreshFailed, setAccountRefreshFailed] = useState(false);
 
   useEffect(watchViewport, []);
+  useEffect(installTouch, []);
+  useEffect(() => {
+    document.documentElement.dataset.aloArea = aloArea(pathname);
+  }, [pathname]);
 
   useEffect(() => {
     clearProviderStorage();

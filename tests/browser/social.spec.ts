@@ -191,7 +191,6 @@ test("training shows shared activities and common goals; health names each origi
 }) => {
   const calls = await release(page);
   await open(page, "/clubs");
-  await page.getByText("Club-Feed").click();
   await expect(page.getByRole("button", { name: "Melden" })).toHaveCount(1);
   await open(page, "/health#health-sources");
   const origins = page.getByText("Herkunft der Werte");

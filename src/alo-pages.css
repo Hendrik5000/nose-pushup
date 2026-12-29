@@ -1,0 +1,205 @@
+/* Inbox: a quiet status line, and one row for each part that has nothing to show. */
+html:root:root body main.alo-postfach-page {
+  & > [data-postfach-sync] {
+    margin-block-start: 6px;
+    padding: 0 4px 0 12px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+
+    &[data-failed] {
+      padding-block: 8px;
+      border-radius: 16px;
+      background: var(--color-card);
+    }
+  }
+  & .alo-postfach-tool {
+    display: grid;
+    flex: none;
+    inline-size: 44px;
+    block-size: 44px;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--color-muted-foreground);
+
+    &:hover {
+      background: color-mix(in srgb, currentColor 10%, transparent);
+    }
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+  & > [data-postfach-empty] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+    min-block-size: 56px;
+    margin-block-start: 8px;
+    padding: 10px 16px;
+    border-radius: 18px;
+
+    & > div {
+      margin: 0;
+    }
+    & h2 {
+      font-size: 0.95rem !important;
+      letter-spacing: -0.01em !important;
+    }
+  }
+  & > [data-postfach-empty] .alo-postfach-empty {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    text-align: start;
+
+    & > svg {
+      flex: none;
+      inline-size: 17px;
+      block-size: 17px;
+    }
+  }
+  /* Messages are rows of their part, so no card stands inside another card. */
+  & > section:not([data-postfach-plain]) > div section {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  & > section article {
+    margin: 0;
+    padding: 14px 0;
+    /* The shared card look for messages is written with !important. */
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+
+    & + article {
+      border-block-start: 1px solid var(--color-border) !important;
+    }
+  }
+  /* The two cards for friend codes stand on the page, not inside a third one. */
+  & > [data-postfach-plain] {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+}
+
+/* Both rows that open on this page share one surface. */
+html:root:root body main.alo-health-compact .alo-health-overview {
+  border: 0;
+  background: var(--health-panel);
+}
+/* Health: today's figures are one line of values, not three framed boxes. */
+html:root:root body .health-classic-today-measurements {
+  gap: 0;
+
+  & > div {
+    min-block-size: 0;
+    padding: 2px 12px;
+    border: 0;
+    border-inline-start: 1px solid var(--color-border);
+    border-radius: 0;
+    background: none;
+
+    &:first-child {
+      padding-inline-start: 0;
+      border: 0;
+    }
+  }
+}
+
+/* Calisthenics: check-in and load share the frame of the line that opens them. */
+html:root:root body .alo-calisthenics-page .alo-fold > div > div {
+  padding: 12px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Wettkampf: people, results and the record are lines, not cards in a card. */
+html:root:root body .alo-battle-page {
+  & :is(.battle-friends, .battle-incoming ul, .social-invites .alo-fold ul) {
+    & > li,
+    & > li > button {
+      padding-inline: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+    & > li:not(:last-child) {
+      border-block-end: 1px solid var(--color-border);
+    }
+  }
+  & .battle-friends > li > button {
+    min-block-size: 52px;
+    border: 0;
+  }
+  & .battle-record {
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    text-align: center;
+
+    & dt {
+      color: var(--color-muted-foreground);
+      font-size: 0.75rem;
+    }
+    & dd {
+      font-size: 1.5rem;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  & .battle-history ul {
+    padding-inline: 16px;
+    border-radius: 18px;
+    background: var(--color-card);
+  }
+  & .battle-friends .social-initial {
+    background: var(--color-secondary);
+  }
+  & .battle-history li {
+    border-radius: 0;
+    background: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+
+    &:not(:last-child) {
+      border-block-end: 1px solid var(--color-border);
+    }
+    & small {
+      display: block;
+      color: var(--color-muted-foreground);
+      font-size: 0.75rem;
+    }
+  }
+}
+
+/* Rankings: the first three places stand out in the list itself. */
+html:root:root body main li[data-place] .alo-rank-number {
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  background: light-dark(#e7c25a, #d9ad3a);
+  color: #1c1503;
+  font-weight: 700;
+}
+html:root:root body main li[data-place="2"] .alo-rank-number {
+  background: #c3c9d2;
+}
+html:root:root body main li[data-place="3"] .alo-rank-number {
+  background: #d99a6c;
+}

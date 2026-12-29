@@ -538,10 +538,7 @@ function AccountMarketplaceAppCatalog({
           </button>
         )}
       </form>
-      <nav
-        className="alo-marketplace-categories grid grid-cols-2 gap-1 lg:hidden"
-        aria-label="Marketplace-Kategorien"
-      >
+      <nav className="alo-marketplace-categories lg:hidden" aria-label="Marketplace-Kategorien">
         {MARKETPLACE_COLLECTIONS.map((collection) => (
           <button
             key={collection.id}
@@ -559,15 +556,11 @@ function AccountMarketplaceAppCatalog({
         activeCollection === "recommended" &&
         !manageInstalled &&
         searchResults === null && (
-          <details className="alo-catalog-disclosure group min-w-0 max-w-full rounded-2xl border border-border px-3 py-1">
+          <details className="alo-catalog-disclosure group alo-fold min-w-0 max-w-full rounded-2xl">
             <summary className="flex min-h-11 min-w-0 flex-wrap cursor-pointer items-center justify-between gap-2 text-sm font-semibold focus-visible:outline focus-visible:outline-current">
               Meine Interessen
               <span className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 {interests.length ? `${interests.length} gewählt` : "Optional"}
-                <ChevronDown
-                  className="h-4 w-4 shrink-0 group-open:rotate-180"
-                  aria-hidden="true"
-                />
               </span>
             </summary>
             <div
@@ -609,7 +602,7 @@ function AccountMarketplaceAppCatalog({
         </p>
       )}
       {userId && searchResults === null && !manageInstalled && activeCollection !== "friends" && (
-        <details className="alo-catalog-disclosure group min-w-0 max-w-full rounded-2xl border border-border px-3 py-1">
+        <details className="alo-catalog-disclosure group alo-fold min-w-0 max-w-full rounded-2xl">
           <summary
             ref={watchlistSummary}
             className="flex min-h-11 min-w-0 flex-wrap cursor-pointer items-center justify-between gap-2 text-sm font-semibold focus-visible:outline focus-visible:outline-current"
@@ -620,7 +613,6 @@ function AccountMarketplaceAppCatalog({
             </span>
             <span className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
               {watchlistPlugins.length} gemerkt
-              <ChevronDown className="h-4 w-4 shrink-0 group-open:rotate-180" aria-hidden="true" />
             </span>
           </summary>
           {watchlistPlugins.length ? (
