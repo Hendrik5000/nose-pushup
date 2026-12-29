@@ -863,7 +863,9 @@ function WorkoutScreen() {
           ? "Nicht verfügbar"
           : latestStatus === "empty"
             ? "Noch keine Erfassung"
-            : formatWorkoutCount(latestCount ?? 0, exercise?.unit ?? "reps");
+            : String(latestCount ?? 0);
+  const latestStatUnit =
+    latestStatus === "loaded" ? workoutCountUnit(exercise?.unit ?? "reps") : undefined;
   const bestStatValue =
     bestStatus === "loading"
       ? "Lädt …"
@@ -1477,7 +1479,7 @@ function WorkoutScreen() {
                       : undefined
                   }
                 />
-                <Stat label="Letzte Erfassung" value={latestStatValue} />
+                <Stat label="Letzte Erfassung" value={latestStatValue} unit={latestStatUnit} />
               </div>
             </section>
             {isPlanned && session && (
@@ -1679,7 +1681,7 @@ function WorkoutScreen() {
                     : undefined
                 }
               />
-              <Stat label="Letzte Erfassung" value={latestStatValue} />
+              <Stat label="Letzte Erfassung" value={latestStatValue} unit={latestStatUnit} />
             </section>
 
             {isPlanned && session && (
@@ -2585,7 +2587,7 @@ function Stat({ label, value, unit }: { label: string; value: string; unit?: str
         <span className="break-words text-base font-semibold tabular-nums text-foreground sm:text-xl">
           {value}
         </span>
-        {unit && <span className="text-[10px] text-muted-foreground">{unit}</span>}
+        {unit && <span className="text-xs text-muted-foreground">{unit}</span>}
       </div>
     </div>
   );
