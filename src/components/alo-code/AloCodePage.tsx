@@ -66,7 +66,7 @@ export function AloCodePage({ userId }: { userId: string }) {
   }, [unsaved]);
 
   return (
-    <main className="mx-auto w-full min-w-0 max-w-3xl px-4 pb-32 pt-4">
+    <main className="alo-code-page mx-auto w-full min-w-0 max-w-3xl px-4 pb-32 pt-4">
       <AppPageHeader
         title={<MiraModes active="code" name="Alo Code" />}
         subtitle="Programmier-Agent für dein GitHub-Repository"

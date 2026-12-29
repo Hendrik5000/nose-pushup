@@ -3229,3 +3229,10 @@ Code `1d61ae03` für PR #934. Lokal getestet, keine Veröffentlichung.
 ## 2026-12-29 · Mira · Datenangabe in den Einstellungen
 
 - [x] „Daten, die beim Senden mitgehen“ steht nicht mehr über der Eingabe im Chat, sondern in den Mira-Einstellungen direkt unter den Datenfreigaben. Freigaben und Übertragung sind unverändert, die Quellen unter einer Antwort zeigen weiter, was benutzt wurde.
+
+## 2026-12-29 · Alle Seiten · breite Ansichten am Computer
+
+- [x] Ab 1200 px reichen die Seiten bis zum Rand. Der Platz wird mit Spalten gefüllt statt mit langgezogenen Zeilen: Plan neben Werkzeugen, Tageswerte neben Verlauf, Duell neben Freunden, Rangliste neben Auswahl, Profil neben Einstellungen.
+- [x] Listen wie Werkzeuge, Marketplace und Freunde stehen in mehreren Spalten, Spiele und Übungen als große Kacheln in einer Reihe.
+- [x] Gespräche mit Coach und Agent behalten ihre lesbare Breite, das laufende Training bleibt unverändert. Handy und Tablet sind nicht betroffen.
+- [x] Alleiniger Eigentümer der Computerbreite ist `src/alo-wide.css`; geprüft bei 1280, 1920 und 2560 px sowie im Stil „Performance“.

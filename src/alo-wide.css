@@ -1,0 +1,471 @@
+/* Alo on a computer: pages reach from edge to edge and fill the room with columns.
+   Nothing is drawn longer than it needs to be: rows become columns, cards stand side by side, and
+   text and forms keep the width at which they read well. Phones and tablets are not touched. */
+
+@media (min-width: 1200px) {
+  html {
+    --alo-wide-edge: clamp(1.5rem, 2.4vw, 4rem);
+    --alo-wide-gap: clamp(1rem, 1.2vw, 1.75rem);
+  }
+
+  /* ---------- the page itself ---------- */
+
+  html:root:root:root
+    body
+    main:is(
+      .alo-training-page,
+      .alo-health-page,
+      .alo-compact-list,
+      .alo-exercises-page,
+      .alo-calisthenics-page,
+      .alo-programs-page,
+      .alo-postfach-page,
+      .alo-site-directory-page,
+      .alo-leaderboard-page,
+      .alo-battle-league-page,
+      .alo-battle-page,
+      .alo-clubs-page,
+      .alo-season-page,
+      .alo-run-page,
+      .alo-admin-page,
+      .alo-profile-page,
+      .alo-code-page,
+      .mira-agent,
+      .manage-devices,
+      [data-studio-coach]
+    ) {
+    inline-size: 100% !important;
+    max-inline-size: none !important;
+    margin-inline: 0;
+    padding-inline: var(--alo-wide-edge) !important;
+  }
+
+  /* The colour of an area also runs behind the narrow strip that holds the button for the
+     sidebar; before, it stopped there with a hard edge. */
+  html:root:root:root
+    body
+    .alo-page-sidebar-content:has(> main:is(.alo-health-page, .alo-code-page, .mira-agent)) {
+    margin-inline-start: -52px;
+
+    & > main {
+      padding-inline-start: max(var(--alo-wide-edge), 64px) !important;
+    }
+  }
+  html:root .alo-page-sidebar-provider > .studio-desktop-sidebar-toggle {
+    z-index: 2;
+  }
+
+  /* ---------- rows become columns ---------- */
+
+  /* Tools and the marketplace: one row stays short, more of them stand side by side. */
+  html:root:root:root body {
+    & main.alo-compact-list:not(.alo-games-catalog) .alo-compact-list-content > ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+      gap: 0.25rem var(--alo-wide-gap);
+    }
+    & main.alo-site-directory-page section.space-y-1 {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+      gap: 0.25rem var(--alo-wide-gap);
+
+      & > * {
+        margin-block: 0;
+      }
+      & > h2 {
+        grid-column: 1 / -1;
+      }
+    }
+    & main.alo-site-directory-page .alo-marketplace-search {
+      max-inline-size: 60rem;
+      inline-size: 100%;
+    }
+  }
+
+  /* ---------- games and exercises: larger pictures ---------- */
+
+  /* The size follows the screen, so all games and all exercises stand in one row, and a single
+     search result does not grow across the page. */
+
+  html:root:root:root body {
+    & main.alo-games-catalog .alo-game-shelf {
+      grid-template-columns: repeat(auto-fill, minmax(14.2vw, 1fr));
+      gap: var(--alo-wide-gap);
+    }
+    & main.alo-exercises-page .alo-exercise-grid {
+      grid-template-columns: repeat(auto-fill, minmax(17vw, 1fr));
+      gap: var(--alo-wide-gap);
+    }
+  }
+
+  /* ---------- a main column and what belongs beside it ---------- */
+
+  html:root:root:root body {
+    /* Training: today's plan on the left, everything else on the right. */
+    & main.alo-training-page > .fit-layout > .min-w-0:has(> .training-hero.classic-only) {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      grid-template-rows: repeat(6, auto) 1fr;
+      column-gap: var(--alo-wide-gap);
+      align-items: start;
+
+      & > * {
+        grid-column: 2;
+      }
+      & > .training-hero {
+        grid-column: 1;
+        grid-row: 1 / -1;
+      }
+      & > :not(.training-hero):first-of-type,
+      & > .training-hero + * {
+        margin-block-start: 0.75rem;
+      }
+    }
+
+    /* The inbox: what is open beside what has been. */
+    & main.alo-postfach-page:has(> [aria-labelledby="postfach-open"]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: repeat(6, auto) 1fr;
+      column-gap: var(--alo-wide-gap);
+      align-items: start;
+
+      & > * {
+        grid-column: 1 / -1;
+      }
+      & > :is([aria-labelledby="postfach-open"], [aria-labelledby="postfach-reminders"]),
+      & > [aria-labelledby="postfach-add"] {
+        grid-column: 1;
+        margin-block-start: var(--alo-wide-gap);
+      }
+      & > [aria-labelledby="postfach-history"] {
+        grid-column: 2;
+        grid-row: 5 / span 4;
+        margin-block-start: var(--alo-wide-gap);
+      }
+    }
+
+    /* Clubs: members, posts and the rest. */
+    & main.alo-clubs-page:has(> .alo-club-goal) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-rows: auto;
+      column-gap: var(--alo-wide-gap);
+      align-items: start;
+
+      & > * {
+        grid-column: 3;
+      }
+      & > :is(header, .alo-club-goal) {
+        grid-column: 1 / -1;
+      }
+      & > details:nth-of-type(1) {
+        grid-column: 1;
+        grid-row: 3 / span 12;
+      }
+      & > details:nth-of-type(2) {
+        grid-column: 2;
+        grid-row: 3 / span 12;
+      }
+    }
+
+    /* The season: where I stand on the left, everyone on the right. */
+    & main.alo-season-page:has(> .alo-season-progress) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+      column-gap: var(--alo-wide-gap);
+      align-items: start;
+
+      & > * {
+        grid-column: 1;
+      }
+      & > header {
+        grid-column: 1 / -1;
+      }
+      & > details:has(.alo-season-ranking) {
+        grid-column: 2;
+        grid-row: 2 / span 12;
+      }
+    }
+
+    /* Rankings: the choice stays beside the list. */
+    & main.alo-leaderboard-page:has(> .alo-rank-results) {
+      display: grid;
+      grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
+      grid-template-rows: auto auto auto 1fr;
+      column-gap: calc(var(--alo-wide-gap) * 1.5);
+      align-items: start;
+
+      & > * {
+        grid-column: 1;
+      }
+      & > header {
+        grid-column: 1 / -1;
+      }
+      & > .alo-rank-results {
+        grid-column: 2;
+        grid-row: 2 / span 12;
+      }
+    }
+    & main:is(.alo-leaderboard-page, .alo-battle-league-page) .alo-rank-results > ol {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+      gap: 0.25rem var(--alo-wide-gap);
+    }
+
+    /* Running: the console on the left, bests and past runs on the right. */
+    & main.alo-run-page:has(> .alo-run-console[data-phase="idle"]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      grid-template-rows: auto auto 1fr;
+      column-gap: calc(var(--alo-wide-gap) * 1.5);
+      align-items: start;
+
+      & > * {
+        grid-column: 2;
+      }
+      & > header {
+        grid-column: 1 / -1;
+      }
+      & > .alo-run-console {
+        grid-column: 1;
+        grid-row: 2 / span 12;
+      }
+    }
+
+    /* The duel: start one on the left, friends and results on the right. */
+    & main.alo-battle-page {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      grid-auto-flow: row;
+      column-gap: var(--alo-wide-gap);
+      align-content: start;
+      align-items: start;
+
+      & > * {
+        grid-column: 1;
+      }
+      & > header {
+        grid-column: 1 / -1;
+      }
+      & > .social-invites {
+        grid-column: 2;
+        grid-row: 2 / span 24;
+      }
+    }
+
+    /* Calisthenics: today's advice beside the path. */
+    & main.alo-calisthenics-page > .space-y-4:has(> .alo-fold) {
+      display: grid;
+      grid-template-columns: minmax(20rem, 1fr) minmax(0, 2.2fr);
+      grid-template-rows: auto auto 1fr;
+      gap: 1rem var(--alo-wide-gap);
+      align-content: start;
+      align-items: start;
+
+      & > * {
+        grid-column: 1;
+        margin-block: 0;
+      }
+      & > :last-child {
+        grid-column: 2;
+        grid-row: 1 / span 12;
+      }
+    }
+
+    /* A programme that is running beside the others. */
+    & main.alo-programs-page:has(> section + section) {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) !important;
+      column-gap: var(--alo-wide-gap);
+
+      & > :not(section) {
+        grid-column: 1 / -1 !important;
+      }
+      & > section {
+        grid-column: 1 !important;
+        margin-block-start: 1.25rem;
+      }
+      & > section + section {
+        grid-column: 2 !important;
+      }
+    }
+
+    /* My profile stays in sight while the settings pass by. */
+    & main.alo-profile-page > .settings-overview {
+      display: grid;
+      grid-template-columns: minmax(22rem, 30rem) minmax(0, 1fr);
+      gap: calc(var(--alo-wide-gap) * 1.5);
+      align-items: start;
+
+      & > .settings-profile-card {
+        position: sticky;
+        inset-block-start: 1.5rem;
+      }
+      & .settings-compact-groups {
+        display: block;
+        columns: 3 22rem;
+        column-gap: var(--alo-wide-gap);
+
+        & > section {
+          break-inside: avoid;
+          margin-block-end: 1rem;
+        }
+      }
+    }
+
+    /* Settings with several parts: two beside each other, each with its name on top. */
+    & main[data-preferences] .settings-flow:has(> section + section) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--alo-wide-gap);
+      align-items: start;
+
+      & > :not(section) {
+        grid-column: 1 / -1;
+      }
+      & > section[data-preference] {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 0.75rem;
+        margin-inline: 0;
+        padding: 0 0 1.5rem;
+        border: 0;
+
+        & > :not(:first-child) {
+          grid-column: 1;
+        }
+      }
+      /* Three parts: the first is the long one, the other two stand beside it. */
+      &:not(:has(> section:nth-of-type(4))):has(> section:nth-of-type(3)) {
+        grid-template-rows: auto 1fr;
+      }
+      &:not(:has(> section:nth-of-type(4))):has(> section:nth-of-type(3)) > section:nth-of-type(1) {
+        grid-row: span 2;
+      }
+    }
+    & main[data-preferences] [data-preference]:only-of-type > :not(:first-child) {
+      max-inline-size: 76rem;
+    }
+    & main[data-preferences] nav:has(> .settings-app-row) {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+      column-gap: var(--alo-wide-gap);
+
+      & > :not(a, button) {
+        display: none;
+      }
+    }
+    & .social-friends :has(> .social-contact) {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+      gap: 0.5rem var(--alo-wide-gap);
+
+      & > * {
+        margin-block: 0;
+      }
+      & > :not(.social-contact) {
+        grid-column: 1 / -1;
+      }
+    }
+
+    /* Code: who thinks and where the work happens are two cards side by side. */
+    & main.alo-code-page > form:has(> section + section) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--alo-wide-gap);
+      align-items: start;
+
+      & > :not(section) {
+        grid-column: 1 / -1;
+        justify-self: start;
+      }
+    }
+
+    /* Health: today on the left, what to write down and past days on the right. */
+    & main.alo-health-page.classic-only #health-panel-heute:not([hidden]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      grid-auto-flow: row;
+      gap: 1.25rem var(--alo-wide-gap);
+      align-items: start;
+
+      & > * {
+        grid-column: 1;
+      }
+      & > .health-classic-history {
+        grid-column: 2;
+        grid-row: 1 / span 24;
+      }
+    }
+
+    /* The "Performance" style has headings and lists of its own. */
+    & main :is(.sport-page-intro, .sport-section-label) {
+      inline-size: auto !important;
+      max-inline-size: none !important;
+    }
+    & main.alo-calisthenics-page > .space-y-6:has(> .sport-feature-card) {
+      display: grid;
+      grid-template-columns: minmax(24rem, 1fr) minmax(0, 1.7fr);
+      grid-template-rows: auto 1fr;
+      gap: var(--alo-wide-gap);
+      align-items: start;
+
+      & > * {
+        grid-column: 1;
+        margin-block: 0;
+      }
+      & > .sport-focus-card > .grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      & > .sport-feature-card {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+      }
+    }
+    & main.sport-health-page #health-panel-heute:not([hidden]) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--alo-wide-gap);
+      align-items: start;
+
+      & > * {
+        grid-column: 1 / -1;
+      }
+      & > .health-daily-hero {
+        grid-column: 1;
+        grid-row: 1 / span 3;
+      }
+      & > :is(.health-today, #health-entry, .tool-shelf) {
+        grid-column: 2;
+      }
+      & > ol {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+      }
+    }
+
+    /* A conversation keeps the width at which it reads well. */
+    & main[data-studio-coach] > section {
+      inline-size: 100%;
+      max-inline-size: 64rem;
+      margin-inline: auto;
+    }
+  }
+
+  /* ---------- the app library ---------- */
+
+  html:root:root:root[data-alo-mobile-shell="true"]
+    body
+    .alo-mobile-shell[data-alo-library]
+    main.alo-shell-library {
+    inline-size: 100% !important;
+    max-inline-size: none !important;
+
+    & .alo-shell-library-scroll {
+      padding-inline: var(--alo-wide-edge);
+    }
+    & .alo-shell-groups {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+      gap: var(--alo-wide-gap);
+    }
+    & .alo-shell-search {
+      inline-size: min(100% - 2 * var(--alo-wide-edge), 46rem);
+      margin-inline: auto;
+    }
+  }
+}
