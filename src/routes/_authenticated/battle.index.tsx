@@ -339,18 +339,21 @@ function BattleLobby() {
       <div className="sport-only mt-7">
         <SportSectionLabel number="03">Deine Bilanz</SportSectionLabel>
       </div>
-      <section data-studio-detail="bots" className="mt-6 grid grid-cols-3 gap-3">
-        <div className="rounded-2xl border border-border bg-card/50 px-4 py-3 backdrop-blur">
+      <section
+        data-studio-detail="bots"
+        className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(5.6rem,1fr))] gap-3"
+      >
+        <div className="rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur">
           <div className="text-xs text-muted-foreground">Siege</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums text-primary">{wins}</div>
         </div>
-        <div className="rounded-2xl border border-border bg-card/50 px-4 py-3 backdrop-blur">
+        <div className="rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur">
           <div className="text-xs text-muted-foreground">Niederlagen</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums text-muted-foreground">
             {losses}
           </div>
         </div>
-        <div className="rounded-2xl border border-border bg-card/50 px-4 py-3 backdrop-blur">
+        <div className="rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur">
           <div className="text-xs text-muted-foreground">Wertung</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums">{rating}</div>
         </div>

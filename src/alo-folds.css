@@ -21,6 +21,9 @@ html:root:root body .alo-fold {
     margin: 0;
     font-size: 0.9rem;
     font-weight: 600;
+    /* Long words break before they push the page wider, for example with large text. */
+    overflow-wrap: anywhere;
+    hyphens: auto;
     list-style: none;
     cursor: pointer;
   }
@@ -88,10 +91,6 @@ html:root:root body .nx-sheet-list > .alo-fold {
 /* A friend's own line opens the profile, so the list needs no extra row for it. */
 html:root:root body .social-contact {
   position: relative;
-
-  &:has(> .friend-profile) > :first-child {
-    padding-inline-end: 28px;
-  }
 }
 html:root:root body .friend-profile {
   margin: 0;
