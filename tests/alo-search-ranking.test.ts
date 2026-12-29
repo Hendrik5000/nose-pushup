@@ -51,7 +51,7 @@ test("component keeps initial suggestions public and personal reads scoped to ex
     new URL("../src/components/alo/GlobalSearch.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(source, /key=\{props.userId\}/);
+  assert.match(source, /key=\{props\.userId \+ ":" \+ getAloOwnerEpoch\(\)\}/);
   assert.match(source, /listAlo\("mira", userId\)/);
   assert.doesNotMatch(source, /loadSessions\(|loadChatStore\(/);
   assert.match(source, /PROFILE_SETTINGS_CATEGORIES.map/);

@@ -335,7 +335,16 @@ test("app artwork is square and original, and training is no longer a collapsibl
   // auf der Trainings-Seite (kein GymPartnerPanel auf Home).
   assert.doesNotMatch(home, /<GymPartnerPanel/);
   assert.match(home, /<HomeDashboard\b[^>]*userId=\{user\.id\}/);
-  assert.match(homeDashboard, /layoutScopeId=\{`home:\$\{userId\}`\}/);
+  assert.match(homeDashboard, /<HomeWidgetPages userId=\{userId\}/);
+  assert.match(homeDashboard, /<DashboardGrid\s+key=\{scope\}[\s\S]*?layoutScopeId=\{scope\}/);
+  const pages = readFileSync(resolve(root, "src/components/home/HomeWidgetPages.tsx"), "utf8");
+  assert.match(pages, /getAloOwner\(\) !== userId/);
+  assert.match(pages, /homeWidgetScope\(userId, pages\.selected,/);
+  const scopes = readFileSync(resolve(root, "src/lib/home-widget-pages.ts"), "utf8");
+  assert.match(
+    scopes,
+    /page === HOME_WIDGET_DEFAULT_PAGE \? "home:" \+ userId : "home:" \+ userId \+ ":page:" \+ page/,
+  );
   const training = readFileSync(resolve(root, "src/components/TrainingDashboard.tsx"), "utf8");
   assert.match(training, /<GymPartnerPanel \/>/);
   assert.match(training, /layoutScopeId=\{`training:\$\{user\.id\}`\}/);

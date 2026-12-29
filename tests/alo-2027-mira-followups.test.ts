@@ -47,7 +47,8 @@ test("composer only receives an optional draft and does not send an answer or ov
     new URL("../src/components/mira/MiraFollowupSuggestions.tsx", import.meta.url),
     "utf8",
   );
-  assert.equal((page.match(/\{renderFollowups\(\)\}/g) ?? []).length, 2);
+  assert.equal((page.match(/\{renderConversationTools\(\)\}/g) ?? []).length, 2);
+  assert.match(page, /const followups = renderFollowups\(\);[\s\S]*?<details[\s\S]*?\{followups\}/);
   assert.match(
     page,
     /inputRef\.current\.trim\(\) \|\| sendingRef\.current \|\| loading \|\| attachments.length/,

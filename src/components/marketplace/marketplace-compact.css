@@ -219,6 +219,9 @@ html:root
 html:root body main.alo-marketplace-main .alo-catalog-disclosure {
   min-inline-size: 0;
   max-inline-size: 100%;
+  /* The generic directory .group rule is intended for app tiles, not collapsed controls. */
+  min-block-size: 0;
+  background: transparent;
   overflow-wrap: anywhere;
 }
 html:root body main.alo-marketplace-main .alo-catalog-disclosure > summary {

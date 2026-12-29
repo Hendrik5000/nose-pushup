@@ -327,7 +327,9 @@ test("Alo 1.270: Die Startseite IST das Dashboard; Apps öffnen über das App-Be
   assert.match(heading, /id="home-dashboard-heading"/);
   assert.match(heading, /Dein Dashboard/);
   // Gleiche Layout-Konfiguration wie die Trainings-Übersicht (eine Wahrheit)
-  assert.match(heading, /DashboardGrid\s*\n?\s*renderWidget=\{renderWidget\}/);
+  assert.match(heading, /<HomeWidgetPages userId=\{userId\}/);
+  assert.match(heading, /<DashboardGrid\s+key=\{scope\}\s+renderWidget=\{renderWidget\}/);
+  assert.match(heading, /layoutScopeId=\{scope\}/);
   assert.match(heading, /supportedIds=\{HOME_DASHBOARD_WIDGET_IDS\}/);
 });
 
