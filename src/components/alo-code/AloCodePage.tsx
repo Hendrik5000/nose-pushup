@@ -67,8 +67,10 @@ export function AloCodePage({ userId }: { userId: string }) {
 
   return (
     <main className="mx-auto w-full min-w-0 max-w-3xl px-4 pb-32 pt-4">
-      <AppPageHeader title="Alo Code" subtitle="Programmier-Agent für dein GitHub-Repository" />
-      <MiraModes active="code" />
+      <AppPageHeader
+        title={<MiraModes active="code" name="Alo Code" />}
+        subtitle="Programmier-Agent für dein GitHub-Repository"
+      />
       {state.connection ? (
         <Work state={state} connection={state.connection} userId={userId} unsaved={unsaved} />
       ) : (

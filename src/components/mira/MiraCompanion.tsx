@@ -1,3 +1,4 @@
+import { MiraModes } from "./MiraModes";
 import { useEffect, useState, type ReactNode } from "react";
 import { MiraMascot } from "./MiraMascot";
 import {
@@ -255,9 +256,17 @@ export function MiraCompanionHeader({
   return (
     <div className="alo-mira-companion-header">
       <MiraMascot variant={mascot} emotion={emotion} waving={waving} size="header" />
-      <span className="alo-mira-companion-header-name">
-        Mira{nickname ? <span className="alo-mira-companion-nickname"> · {nickname}</span> : null}
-      </span>
+      <div className="alo-mira-companion-header-name">
+        <MiraModes
+          active="mira"
+          name={
+            <>
+              Mira
+              {nickname ? <span className="alo-mira-companion-nickname"> · {nickname}</span> : null}
+            </>
+          }
+        />
+      </div>
       <span className="sr-only" role="status">
         {emotion === "idle" ? "" : STATUS_LABELS[emotion]}
       </span>

@@ -72,8 +72,10 @@ export function MiraAgentPage({ userId }: { userId: string }) {
   );
   return (
     <main className="mira-agent">
-      <AppPageHeader title="Mira" subtitle="Plant und erledigt, du bestätigst" />
-      <MiraModes active="agent" />
+      <AppPageHeader
+        title={<MiraModes active="agent" />}
+        subtitle="Plant und erledigt, du bestätigst"
+      />
 
       {turns.length === 0 ? (
         <div className="mira-agent-welcome">

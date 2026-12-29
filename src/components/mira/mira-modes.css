@@ -1,58 +1,88 @@
-/* Mira, Agent and Code: one bar, and a mark that slides to the chosen one. */
+/* Mira, Agent and Code: the name in the head opens a menu with the three modes. */
 html:root body .mira-modes {
-  position: relative;
-  display: grid;
-  flex: none;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  inline-size: min(100%, 22rem);
-  margin: 0.5rem auto;
-  padding: 4px;
-  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 0 0.75rem;
+  border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--foreground) 5%, var(--background));
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--alo-state-time),
+    scale var(--alo-press-time);
 
-  &::before {
-    content: "";
-    position: absolute;
-    inset-block: 4px;
-    inset-inline-start: 4px;
-    inline-size: calc((100% - 8px) / 3);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--primary) 18%, var(--card));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent);
-    translate: calc(var(--place) * 100%);
-    transition: translate var(--alo-page-time) var(--alo-response);
+  &:hover,
+  &[data-state="open"] {
+    background: color-mix(in srgb, var(--foreground) 9%, transparent);
   }
-  & > a {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    min-block-size: 44px;
-    border-radius: 999px;
-    color: var(--muted-foreground);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    text-decoration: none;
-    transition:
-      color var(--alo-state-time),
-      scale var(--alo-press-time);
+  &:active {
+    scale: 0.96;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: -2px;
+  }
+  & svg {
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+    opacity: 0.75;
+    transition: rotate var(--alo-state-time) var(--alo-response);
+  }
+  &[data-state="open"] svg {
+    rotate: 180deg;
+  }
+}
+/* In the head of a page the button is taller than the line, so the lines around it stay close. */
+.alo-page-header-title .mira-modes {
+  margin-block: -8px !important;
+}
+/* The marked row shows where the keyboard is, not a frame around all of them. In the same layer
+   as the general focus frame, because an important rule there wins over one outside. */
+@layer base {
+  html:root body .mira-modes-menu:focus-visible {
+    outline: none !important;
+  }
+}
+html:root body .mira-modes-menu {
+  inline-size: min(18rem, calc(100vw - 20px));
 
-    &:hover,
-    &[aria-current] {
-      color: var(--foreground);
+  & a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-block-size: 56px;
+    padding: 0.4rem 0.75rem;
+    color: var(--foreground);
+    text-align: start;
+    text-decoration: none;
+
+    & > span:not(.mira-modes-working) {
+      flex: 1;
+      min-inline-size: 0;
     }
-    &:active {
-      scale: 0.96;
+    & :is(strong, small) {
+      display: block;
     }
-    &:focus-visible {
-      outline: 2px solid var(--foreground);
-      outline-offset: -2px;
+    & strong {
+      font-size: 0.9375rem;
+      font-weight: 600;
+    }
+    & small {
+      color: var(--muted-foreground);
+      font-size: 0.8125rem;
     }
     & svg {
-      inline-size: 18px;
-      block-size: 18px;
+      flex: none;
+      inline-size: 20px;
+      block-size: 20px;
     }
     &[aria-current] svg {
       color: var(--accent-text);
@@ -60,6 +90,7 @@ html:root body .mira-modes {
   }
 }
 .mira-modes-working {
+  flex: none;
   inline-size: 8px;
   block-size: 8px;
   border-radius: 50%;
@@ -75,12 +106,4 @@ html:root body .mira-modes {
     opacity: 0.35;
     scale: 0.7;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  html:root body .mira-modes::before {
-    transition: none;
-  }
-}
-html[data-alo-motion="reduced"] body .mira-modes::before {
-  transition: none;
 }

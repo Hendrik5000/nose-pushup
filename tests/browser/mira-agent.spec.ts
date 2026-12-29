@@ -5,7 +5,8 @@ import { expect, test } from "./fixtures";
 import { answerWork } from "./mira-work";
 
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
-const modes = (page: Page) => page.getByRole("navigation", { name: "Miras Modi" });
+const modes = (page: Page) => page.getByRole("menu", { name: /Modus wechseln/ });
+const openModes = (page: Page) => page.getByRole("button", { name: /Modus wechseln/ }).click();
 
 async function shot(page: Page, name: string) {
   if (process.env.ALO_SHOTS)
@@ -59,11 +60,21 @@ for (const [scheme, width] of [
     await open(page, "/ai");
     await connectMira(page);
     await shot(page, `modes-${scheme}-${width}`);
-    await expect(modes(page).getByRole("link", { name: "Mira" })).toHaveAttribute(
+    await openModes(page);
+    await expect(modes(page).getByRole("menuitem", { name: /^Mira/ })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    await modes(page).getByRole("link", { name: "Agent" }).click();
+    for (const mode of await modes(page).getByRole("menuitem").all()) {
+      const { x, width: wide, height } = (await mode.boundingBox())!;
+      expect(height).toBeGreaterThanOrEqual(44);
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x + wide).toBeLessThanOrEqual(width);
+    }
+    await shot(page, `modes-open-${scheme}-${width}`);
+    await modes(page)
+      .getByRole("menuitem", { name: /^Agent/ })
+      .click();
     await expect(page.getByRole("heading", { name: "Was soll ich erledigen?" })).toBeVisible();
     const start = page.getByRole("button", { name: "Loslegen" });
     await expect(start).toBeDisabled();
@@ -78,10 +89,11 @@ for (const [scheme, width] of [
     await start.click();
     await expect(page.getByRole("button", { name: "Anhalten" })).toBeVisible();
     // It keeps working while something else in Alo is open, and the switch says so.
-    await modes(page).getByRole("link", { name: "Code" }).click();
-    await expect(modes(page).getByRole("link", { name: /Agent arbeitet gerade/ })).toBeVisible();
+    await openModes(page);
+    await modes(page).getByRole("menuitem", { name: /^Code/ }).click();
+    await page.getByRole("button", { name: /Alo Code\s+Modus wechseln\s+arbeitet gerade/ }).click();
     await modes(page)
-      .getByRole("link", { name: /^Agent/ })
+      .getByRole("menuitem", { name: /^Agent.*arbeitet gerade/ })
       .click();
     await expect(page.getByRole("heading", { name: "Mira arbeitet" })).toBeVisible();
     await shot(page, `agent-working-${scheme}-${width}`);

@@ -3,10 +3,17 @@ html:root body main.mira-agent {
   inline-size: 100%;
   max-inline-size: none;
   min-inline-size: 0;
-  /* The page keeps its full width, so its colours do not end at the column. */
-  padding: 1rem max(1rem, calc((100% - 46rem) / 2)) 8rem;
+  padding: 1rem 1rem 8rem;
   overflow-wrap: break-word;
 
+  /* The page keeps its full width, so its colours do not end where the column does. */
+  & > :not(header) {
+    inline-size: 100%;
+    max-inline-size: 46rem;
+    margin-inline: auto;
+  }
+}
+.mira-agent {
   & h2 {
     margin: 0;
     font-size: 1rem;
