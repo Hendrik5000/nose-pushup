@@ -62,7 +62,53 @@ export type NeonhainStreet = {
   pets: string[];
   pet: string | null;
 };
+export type NeonhainSaga = {
+  step: number;
+  choices: string;
+  ending: number;
+  side: number[];
+  route: number;
+  leg: number;
+};
+export function parseNeonhainSaga(value: unknown): NeonhainSaga | null {
+  const step = field(value, "step"),
+    choices = field(value, "choices"),
+    ending = field(value, "ending"),
+    side = field(value, "side"),
+    route = field(value, "route"),
+    leg = field(value, "leg");
+  if (
+    typeof step !== "number" ||
+    !Number.isInteger(step) ||
+    step < 0 ||
+    step > 84 ||
+    typeof choices !== "string" ||
+    !/^[01]{0,11}$/.test(choices) ||
+    choices.length !==
+      [15, 26, 32, 35, 39, 53, 57, 67, 72, 74, 78].filter((n) => n < step).length ||
+    typeof ending !== "number" ||
+    !Number.isInteger(ending) ||
+    ending < 0 ||
+    ending > 5 ||
+    !!ending !== (step === 84) ||
+    !Array.isArray(side) ||
+    side.length !== 10 ||
+    !side.every((n) => Number.isInteger(n) && n >= 0 && n <= 10) ||
+    typeof route !== "number" ||
+    !Number.isInteger(route) ||
+    route < -1 ||
+    route > 10 ||
+    (route === 10 && step === 84) ||
+    (route >= 0 && route < 10 && side[route] === 10) ||
+    (leg !== 0 && leg !== 1 && leg !== 2) ||
+    (leg === 2 && route !== 10)
+  )
+    return null;
+  return { step, choices, ending, side: side.slice(), route, leg };
+}
+
 export type NeonhainSave = {
+  saga?: NeonhainSaga;
   version: 1;
   score: number;
   checkpoints: number;
@@ -209,6 +255,9 @@ export function normalizeNeonhainSave(value: unknown): NeonhainSave | null {
     if (!enumValue(receipt, RECEIPTS) || receipts.includes(receipt)) return null;
     receipts.push(receipt);
   }
+  const rawSaga = field(value, "saga");
+  const saga = rawSaga === undefined ? undefined : parseNeonhainSaga(rawSaga);
+  if (saga === null) return null;
   const rawFace = field(value, "face");
   const face = rawFace === undefined ? undefined : parseNeonhainFace(rawFace);
   if (face === null) return null;
@@ -225,6 +274,7 @@ export function normalizeNeonhainSave(value: unknown): NeonhainSave | null {
     garage,
     tuning,
     receipts,
+    ...(saga ? { saga } : {}),
     ...(face ? { face } : {}),
     ...(street ? { street } : {}),
   };

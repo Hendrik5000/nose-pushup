@@ -191,7 +191,7 @@ function simulation(owner: string, data = new Map<string, string>()) {
   const screen = (screen: string) => send({ type: "alo:neonhain:screen:v1", screen });
   const reply = (score: number, ok = true, source = frame) =>
     send({ ...requests.at(-1), type: "alo:neonhain:save-reply:v1", game: file(score), ok }, source);
-  return { requests, session, screen, reply, data, store, failed: () => failed };
+  return { frame, requests, session, screen, reply, data, store, failed: () => failed };
 }
 function timers(t: import("node:test").TestContext) {
   const old = Object.getOwnPropertyDescriptor(globalThis, "window");
@@ -290,4 +290,32 @@ test("storage failure or missing acknowledgement never confirms a save", async (
   assert.equal(await result, false);
   a.reply(77);
   assert.equal(a.data.size, 0);
+});
+test("campaign checkpoint survives a paused decision and strips extra data", async (t) => {
+  timers(t);
+  const a = simulation("alpha");
+  const saga = { step: 15, route: 10, leg: 2, side: Array(10).fill(0), choices: "", ending: 0 };
+  const game = normalizeNeonhainSave({ ...file(), saga: { ...saga, ignored: "x" } });
+  assert.deepEqual(game?.saga, saga);
+  assert.equal(normalizeNeonhainSave({ ...file(), saga: { ...saga, step: 84 } }), null);
+  assert.equal(normalizeNeonhainSave({ ...file(), saga: { ...saga, side: [99] } }), null);
+  a.screen("paused");
+  const source = a.frame;
+  a.session.receive({
+    source,
+    origin: "null",
+    data: { type: "alo:neonhain:checkpoint:v1" },
+  } as MessageEvent);
+  a.reply(30);
+  await Promise.resolve();
+  assert.equal(a.requests.length, 2);
+  a.session.receive({
+    source,
+    origin: "null",
+    data: { ...a.requests[1], type: "alo:neonhain:save-reply:v1", ok: true, game },
+  } as MessageEvent);
+  const resumed = simulation("alpha", a.data);
+  resumed.screen("intro");
+  assert.deepEqual(normalizeNeonhainSave(resumed.requests[0].game)?.saga, saga);
+  resumed.reply(0);
 });

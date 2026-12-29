@@ -2254,6 +2254,21 @@
       @media(max-height:490px) and (max-width:560px){
         #vector-hud #vector-readout {top:calc(var(--v-inset) + 96px);bottom:auto;width:94%;max-width:94%;font-size:11px}
       }
+      #saga-film {padding:0;border:1px solid #293334;background:#050707;color:#f8f6ec;width:min(94vw,850px);max-height:92dvh;border-radius:16px;overflow:auto;overscroll-behavior:contain}
+      #saga-film::backdrop {background:#000e}
+      #saga-shot {display:block;width:100%;height:auto;max-height:42dvh;object-fit:cover}
+      #saga-copy {padding:clamp(14px,4vw,36px);text-align:left}
+      #saga-tag {color:#81e7d5;letter-spacing:.1em;text-transform:uppercase;font:600 12px/1.5 system-ui}
+      #saga-title {font:700 clamp(23px,5vw,39px)/1.12 system-ui;letter-spacing:-.03em;margin:8px 0;outline:none}
+      #saga-text {white-space:pre-line;line-height:1.55;font-size:clamp(15px,2.4vw,18px);color:#e0e4e6}
+      #saga-choices {display:flex;flex-wrap:wrap;gap:8px}
+      #saga-choices button,#saga-open {font:600 15px/1.35 system-ui;color:#edffff;background:#172324;border:1px solid #374344;min-height:46px;padding:10px 15px;border-radius:12px;cursor:pointer}
+      #saga-choices button:first-child,#saga-open {background:#a6f1dc;color:#081a18}
+      #saga-open {width:100%;margin-top:10px}
+      #saga-choices button:focus-visible,#saga-open:focus-visible {outline:3px solid #ffbc68;outline-offset:2px}
+      #saga-track {position:absolute;z-index:5;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(46%,310px);background:#031011ed;color:#b9ffef;padding:7px;border-radius:10px;text-align:center;font:600 12px/1.35 system-ui;pointer-events:none}
+      #saga-track[hidden],#saga-open[hidden]{display:none!important}
+      @media (max-height:480px) and (orientation:landscape){#saga-inner {display:grid;grid-template-columns:37% 1fr}#saga-shot{position:sticky;top:0;max-height:none;height:88dvh}#saga-copy{padding:14px}}
     </style>
   </head>
   <body>
@@ -2261,6 +2276,7 @@
     <p id="keyboard-driving-help" class="sr-only">Tastatur im Spiel: K für Karte, Z für Zielsuche, E für Ein- oder Aussteigen, B für Kartenebenen, O für Spiel und Anzeige, Escape für Pause.</p>
 
     <div class="hud" id="driving-hud">
+      <div id="saga-track" hidden></div>
       <section id="vector-hud" hidden aria-label="Flugsystem">
         <div class="v-top">
           <div id="vector-telemetry"></div>
@@ -2604,6 +2620,17 @@
       </div>
     </div>
 
+    <dialog id="saga-film" aria-labelledby="saga-title">
+      <div id="saga-inner">
+        <canvas id="saga-shot" aria-hidden="true" width="900" height="380"></canvas>
+        <div id="saga-copy">
+          <small id="saga-tag"></small>
+          <h2 id="saga-title" tabindex="-1"></h2>
+          <p id="saga-text"></p>
+          <div id="saga-choices"></div>
+        </div>
+      </div>
+    </dialog>
     <div id="overlay">
       <div class="overlay-card" role="dialog" aria-labelledby="overlay-title" aria-modal="true">
         <h1 id="overlay-title">Neonhain Vector</h1>
@@ -2629,6 +2656,7 @@
             Neu starten
           </button>
         </div>
+        <button id="saga-open" type="button">Story starten · Vorgeschichte</button>
         <section id="vector-entry" aria-labelledby="vector-title">
           <h2 id="vector-title">Fluganzug</h2>
           <p id="vector-note" role="status"></p>
@@ -22967,6 +22995,7 @@
       }
       window.addEventListener("keydown", (event) => {
         if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+        if(sagaFilm.open)return;
         const openMapDialog = destinationDialog.open ? destinationDialog : mapLayersDialog.open ? mapLayersDialog : streetShop.open ? streetShop : cityMap.open ? cityMap : null;
         if (openMapDialog) {
           if (event.code === "Escape") {
@@ -26435,6 +26464,7 @@
       function showOverlay(mode) {
         clearInputs();
         showScreen(mode);
+        sagaRefresh();
         overlay.scrollTop = 0;
         paintSettingsSummary();
         overlay.querySelectorAll(".city-menu-section[open]").forEach((section) => {
@@ -26898,7 +26928,7 @@
         return {version:1,score:Math.max(0,Math.round(state.score)),checkpoints:state.checkpoints,
           balance:serviceBudget.balance,active:savedNeonhainCar(state),
           ...(playerFace?{face:{...playerFace}}:{}),
-          street:captureStreet(),
+          street:captureStreet(),saga:parseSaga(saga),
           activeBay:state.onFoot?(homeBayFor(state.lastVehicle)?.index??-1):-1,
           garage:NEON_HOME_BAYS.map(b=>savedNeonhainCar(homeBayOccupant(b.index,parkedCars)??{})),
           tuning:Array.from(savedDriveTuning),
@@ -26912,7 +26942,7 @@
       }
       function restoreNeonhainSave(s){
         const number=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
-        if(state.phase!=="intro"||!s||s.version!==1||
+        if(state.phase!=="intro"||!s||s.version!==1||(s.saga!==undefined&&!parseSaga(s.saga))||
           (s.face!==undefined&&!parseNeonFace(s.face))||(s.street!==undefined&&!parseStreet(s.street))||!number(s.score,0,10000000)||
           !number(s.checkpoints,0,1000000)||!number(s.balance,-10000000,10000000)||!checkedNeonhainCar(s.active)||
           !Array.isArray(s.garage)||s.garage.length!==3||!s.garage.every(c=>c===null||checkedNeonhainCar(c))||
@@ -26964,6 +26994,8 @@
         }
         adoptNeonFace(s.face===undefined?null:parseNeonFace(s.face));
         if(s.street)adoptStreet(s.street);
+        saga=parseSaga(s.saga)??newSaga();
+        sagaRefresh();
         serviceBudget.balance=s.balance;
         serviceBudget.log.length=0;
         if(homeBayMenu.open)paintHomeBays();
@@ -26981,7 +27013,441 @@
             action:cmd.action,ok:restoreNeonhainSave(cmd.game)},"*");
         }
       });
+      // The campaign lives in the same sandbox and uses the existing driving and save systems.
+      const sagaScenes = `Zwei kurze Lichter|0|Leon|Zweimal aufblenden heißt „Ich bin da“. Wenn der Funk ausfällt, erkennst du mich daran.|Ein Kind malt zwei Scheinwerfer auf die Rückseite eines Familienfotos.
+Die Probefahrt|3|Vater|Unser Kaito bremst vor einem Ball. VECTOR will morgen schon wissen, welches Kind ihn werfen wird.|Dein Vater zieht die Sicherung aus dem Bordcomputer.
+Die fehlende Minute|5|Mutter|Am Brückenpfeiler fehlt eine Minute auf dem Band. Verwahr die zweite Kopie dort, wo wir immer Eis essen.|Am Horizont blinken zwei Lichter. Dann schlägt Metall auf Wasser.
+Ein Ticket nach Norden|1|Leon|Ich bleibe hier. Wenn ich dich brauche, schicke ich dir die Nummer unserer Garage.|Ein Bus fährt ab. Ein Jahr später erklärt Neonhain Leon für tot.
+Die letzte Nachricht|6|Leon · Mailbox|Vertrau niemandem, der deinen richtigen Namen kennt. Such unseren alten Wagen.|Sieben Jahre später rollt dein Bus über dieselbe Brücke. Dein Telefon zeigt eine 17.
+Garage 17|0|Du|Die Plane ist staubig. Die Reifen sind warm. Wer hat den Wagen gefahren?|Im Aschenbecher liegt eine Speicherkarte. Draußen springen zwei schwarze Limousinen an.
+Alte Freunde|2|Mila|Ich hab den Schlüssel vor sechs Jahren mit Leon begraben. Woher hast du den?|Mila dreht das Schild auf Geschlossen. Unter dem Lack sitzt ein Sender.
+Ein Dach über dem Kopf|1|Mila|Über der Werkstatt ist ein Bett frei. Die Heizung klopft dreimal, bevor sie anspringt.|An der Decke kleben Sterne. Leon hat hier gewohnt.
+Ehrliches Geld|4|Küchenchef|Bring die letzte Schicht zum Markt. Dein Vater hat mir mal mit genau diesem Auto das Leben gerettet.|In der Kiste klappert ein Ersatzteil für den Kaito.
+Ein Freund auf vier Pfoten|7|Mila|Geh langsam hin. Schau, der Hund trägt eine Marke mit derselben Nummer wie die Garage.|Koda legt dir einen öligen Handschuh vor die Füße.
+Benzin im Blut|3|Rico|Dein Bruder hat die Küste in weniger als einer Minute geschafft. Zeig mir, was du kannst.|Die Ampel springt um. Im Rückspiegel erscheint ein schwarzer Wagen.
+Der schwarze Wagen|5|Nova|Du fährst genauso wie dein Bruder. Lass sie an der letzten Kreuzung vorbeiziehen.|Ein weißes V leuchtet auf der Tür des Verfolgers.
+Die Frau ohne Gesicht|8|Nova|Beobachte den Abschlepper. Auf dem Dach steht eine Nummer, die in keinem Register auftaucht.|Der Fahrer steigt mit Leons alter Jacke aus.
+Nachtgeschäft|9|Rico|Im Eclipse bezahlt man mit Gefallen. Mir schuldet der Türsteher noch zwei.|Im VIP-Raum sitzt die halbe Stadtregierung.
+Die Asphaltwölfe|6|Rico|Drei Kurven, drei Zeugen. Wenn du gewinnst, sagen sie uns, wer gestern am Kai war.|Jemand hat Leons Grab auf eigene Rechnung räumen lassen.
+Der erste große Auftrag|0|Unbekannter|Fünftausend fürs Fahren. Keine Fragen zum Laderaum.|Von hinten klopft jemand zweimal. Dann noch einmal.
+Blaulicht|2|Voss|Ich hatte gehofft, wenigstens du bleibst dieser Stadt fern.|Auf ihrer Visitenkarte steht die Uhrzeit des Unfalls.
+Erinnerungen|1|Du|Die Sterne über meinem Kinderbett ergeben einen Stadtplan.|Die hellste Markierung liegt unter dem Forschungszentrum.
+Die Speicherkarte|4|Mila|Hör auf die Stimme hinter der Kamera. Das ist dein Vater.|Im Bild trägt er einen VECTOR-Ausweis. Auf dem Tisch liegt ein Kinderfoto.
+Feuer in der Werkstatt|2|Mila|Koda ist draußen. Hol die metallene Kassette, dann raus hier!|Die Flammen fressen das Dach. Darunter wird ein altes Firmenschild sichtbar.
+Asche und Stahl|0|Mila|Das Schild gehörte deinem Vater. Er hat VECTOR hier gegründet.|Zwischen verbrannten Papieren liegt der Grundriss eines Tunnels.
+Das alte Industriegebiet|8|Rico|Wir bauen hier neu auf. Ich hab einen Schlüssel und ungefähr zwölf helfende Hände.|Auf dem Boden eines leeren Hangars ist ein V eingeritzt.
+Unter der Stadt|7|Nova|Die Lüftungsschächte folgen den alten Bahngleisen. Hörst du den Zug?|Im Tunnel fährt ein Waggon ohne Fenster.
+Der Mann vom Hafen|6|Fischer|Euer Vater war ein schlechter Angler. Dafür konnte er aus jedem Funkgerät ein Archiv machen.|Er gibt dir einen rostigen Empfänger.
+Das verschwundene Schiff|5|Fischer|Die Fähre hat damals einen Container aufgenommen. Die Frachtliste nennt nur einen Namen.|Der Name gehört deiner Mutter.
+Familienangelegenheiten|1|Mutter · Tonband|Wenn die Stadt eure Schritte kennt, lauft einen Umweg. Nur so erkennt ihr, wer folgt.|Eine zweite Stimme zählt Kinder auf. Dein Name fällt zuletzt.
+Vertrauensfrage|9|Voss|Mit dem Original kann ich einen Richter überzeugen. Mit einer Kopie verlieren wir Zeit.|Rico wartet im Treppenhaus auf deine Entscheidung.
+Projekt Echo|8|Mutter · Lautsprecher|Willkommen zu Hause.|Auf hundert Monitoren siehst du dich selbst, sogar im Bus von heute Morgen.
+Das erste Unternehmen|2|Mila|Ich will wieder Motoren hören. Wir fangen mit einem einzigen Auftrag an.|Die erste Rechnung geht an ein Postfach von VECTOR.
+Neue Gesichter|7|Rico|Kennst du die Nachtschicht vom Hafen? Die haben mehr Kameras gesehen als jede Streife.|Die Arbeiter bringen eine Liste geheimer Zugänge mit.
+Straßen über den Wolken|5|Rico|Der Sturm kommt von Westen. Bleib vor ihm auf der Brücke.|Ein Blitz beleuchtet Falks Transportkonvoi.
+Die Millionenvilla|10|Falk|Du hast den Blick deines Vaters. Er sah auch immer zuerst nach den Ausgängen.|Auf dem Balkon steht eine zweite Tasse mit Mutters Initialen.
+Der Preis des Erfolgs|9|Falk|Eine Million. Eine Wohnung. Dafür lässt du die Toten ruhen.|Ein Vertrag liegt vor dir. Die letzte Seite fehlt.
+König der Küste|3|Rico|Die Wölfe hören heute auf den Sieger. Ich brauche sie für eine Sache.|An der Ziellinie nimmt Rico einen Anruf an und wird kreidebleich.
+Verrat|0|Mila|Rico ist weg. Die Kasse auch. Und der Wagen vor der Tür ist ein anderer.|Auf dem Beifahrersitz liegt das Foto eines Mädchens.
+Die Jagd|5|Rico|Es ist meine Schwester. Sie haben mir ihre Stimme am Telefon vorgespielt.|Rico legt dir die Schlüssel hin. Seine Hände zittern.
+Dunkelheit|9|Nova|Sie schalten Viertel für Viertel ab. Jetzt gleich bist du dran.|Das letzte Licht über der Kreuzung erlischt.
+Menschen in Gefahr|5|Voss|Am Brückenkopf steckt ein Bus fest. Stell dich mit den Scheinwerfern zur Fahrbahn.|Die Fahrgäste folgen deinem Licht ins Freie.
+Das Krankenhaus|7|Mila|Das Aggregat läuft noch zwei Minuten. Bring die Sicherungen zur Notaufnahme.|Hinter den Fenstern geht ein Stockwerk nach dem anderen wieder an.
+Die Plünderer|2|Rico|Die Werkstatt ist offen. Gegenüber ruft jemand um Hilfe.|Zwei Straßen, ein Wagen. Du musst dich entscheiden.
+Ein Licht im Tunnel|8|Nova|Fahr dem Summen nach. Der Strom ist da, er fließt nur woanders hin.|Hinter der Wand läuft ein kompletter Rechnerpark.
+Der Kontrollraum|11|Voss|Sie messen unsere Reaktionszeiten. Jeder Notruf ist für sie nur ein Datenpunkt.|Der Bericht über den Stromausfall war schon gestern fertig.
+Das Gesicht von Nova|1|Nova|Meine erste Erinnerung ist dein vierter Geburtstag. Ich war nie dort. Deine Mutter schon.|Auf dem Monitor entsteht das Gesicht deiner Mutter aus Tausenden Lichtpunkten.
+Die Rückkehr|10|Leon|Du bist ganz schön groß geworden.|Die Stadt leuchtet wieder. Ein Mann lässt den Garagenschlüssel in deine Hand fallen.
+Zwei Brüder, ein Wagen|0|Leon|Sechs Jahre habe ich mich versteckt. ORACLE kennt jeden meiner Wege, bis auf diesen.|Leon klappt das alte Handschuhfach auf. Die Karte darin ist handgezeichnet.
+Der verlorene Sommer|4|Leon|Hier sind wir mit den Fahrrädern gestürzt. Du hast behauptet, die Straße hätte angefangen.|Unter der Bank steckt noch immer die zweite Kopie des Unfallbands.
+Hinter verschlossenen Türen|8|Ricos Schwester|Ich heiße Lia. Ich habe die Namen der anderen auswendig gelernt.|Sie beginnt zu erzählen. Erst nach zwanzig Minuten macht sie eine Pause.
+Das Rennen der Vergangenheit|3|Leon|Vater fuhr genau diese Linie. Schau auf die Uhr, wenn du den Pfeiler erreichst.|Die Uhr springt eine Minute vor.
+Unfallstelle 17|5|Voss|Die Bremse war intakt. Das Fahrzeug bekam einen fremden Fahrbefehl.|Eine Signatur führt direkt in Falks Büro.
+Die Wahrheit über Mutter|1|Leon|Sie ist ausgestiegen, bevor der Wagen ins Wasser fiel. Jemand hat sie abgeholt.|Auf dem Band erkennt ihr das Kennzeichen einer Firmenfähre.
+Die Insel|11|Nova|Das Labor wurde vor drei Jahren stillgelegt. Warum bestellt dort noch jemand jeden Morgen Kaffee?|Zwei frische Fußspuren führen vom Anleger zum Eingang.
+Die leere Wohnung|10|Mutter · Kamera|Viktor, du hast versprochen, meine Kinder in Ruhe zu lassen.|Die Übertragung ist live. Falk dreht die Kamera zur Wand.
+Die erste Grenze|6|Mila|Die Leute hier brauchen jemanden, dem sie vertrauen. Mach die Zufahrt frei.|Die Nachtschicht malt ein Zeichen an die Hallentür.
+Schutzgeld|4|Küchenchef|Gestern wollten sie Geld. Heute wollen sie die Gästeliste.|Im Hinterhof warten die Familien der Hafenarbeiter.
+Die goldene Meile|3|Lia|Zwischen den Festivallichtern sehe ich den Mann aus dem Labor.|Ein roter Schal verschwindet in der Menge.
+Eine Stadt erhebt sich|9|Voss|Die Menschen wollen wissen, wer ihre Namen verkauft hat.|Überall auf dem Platz werden Handys in die Luft gehalten.
+Sturmflut|6|Nova|Das Wasser erreicht gleich die erste Unterführung. Bring die Warnung zum Hafen.|Am Horizont verschwinden die Lichter der Fähre.
+Keine Zeit mehr|7|Mila|Rico funkt von der Brücke. Die Klinik bittet um einen Fahrer. Wohin soll ich die Crew schicken?|Die Verbindung bricht im Gewitter ab.
+Der Morgen danach|2|Lia|Wir haben Türen aus den Angeln gehoben und daraus Boote gebaut.|An der Werkstatt hängen nasse Fotos zum Trocknen.
+Die rote Liste|11|Leon|99,97 Prozent. So hoch ist die Wahrscheinlichkeit, dass du VECTOR zerstörst.|Ein Drucker rattert. Unter deinem Namen stehen die Namen deiner Freunde.
+Einladung zum Abendessen|10|Mutter|Ich habe jedes Jahr an deinem Geburtstag hier für drei gedeckt.|Leon bleibt im Türrahmen stehen.
+Die andere Seite|9|Falk|Meine Tochter starb an einer grünen Ampel. Ich wollte wissen, wie man die nächste Sekunde zurückholt.|Er stellt ein kleines rotes Fahrrad an die Wand.
+Eine perfekte Welt|11|Nova|In der Simulation gibt es keine Unfälle. Versuch einmal, deinen Beruf zu wechseln.|Auf dem Bildschirm steht für jede Anfrage dieselbe Antwort.
+Die Entscheidung deiner Mutter|1|Mutter|Ich dachte, ich könnte das System von innen ändern. Dann wurde ich selbst ein Teil davon.|Leon zieht ein zweites Protokoll aus seiner Jacke.
+Zerbrochenes Vertrauen|8|Mila|Leon wusste seit Jahren, wo du bist. Er hat gewartet, bis die Prognose stimmte.|Dein Bruder widerspricht ihr nicht.
+Allein|0|Du|Die Garage ist leer. Nur auf der alten Decke liegt noch jemand.|Koda hebt den Kopf und schiebt dir einen Handschuh zu.
+Der letzte Brief|2|Vater · Brief|Ein Mensch darf Fehler machen. Auch du.|Auf dem Papier sind zwei kleine Scheinwerfer gezeichnet.
+Familie|4|Leon|Ich wollte gewinnen. Irgendwann habe ich vergessen, was ich dafür verlieren könnte.|Er wartet auf eine Antwort.
+Noch 24 Stunden|0|Nova|Morgen um Mitternacht geht ORACLE ans Netz. Wir haben noch eine Nacht.|Auf der Werkbank liegt eine Karte mit acht markierten Straßen.
+Der letzte Wagen|2|Mila|Ich habe den alten Schalter wieder eingebaut. Zweimal blinken, weißt du noch?|Der Motor springt beim ersten Versuch an.
+Die letzte Schuld|6|Rico|Ich schulde dir eine Fahrt. Heute bestimme ich den Preis selbst.|Er legt die Schlüssel zum schnellsten Wagen der Wölfe auf den Tisch.
+Der Hafen brennt|7|Voss|Der Wind dreht. Die letzte Schicht braucht einen sicheren Weg nach draußen.|Ein langer Zug von Menschen folgt den Rücklichtern.
+Die Stimme der Stadt|9|Nova|Jeder Bildschirm gehört dir für genau eine Minute. Welche Aufnahme soll ich senden?|Die Werbetafeln flackern. Auf den Straßen wird es still.
+Über den Wolken|10|Leon|Der Aufzug endet hier. Die letzten Stockwerke müssen wir zu Fuß schaffen.|Hinter der Glasfront kreisen die Suchscheinwerfer.
+Ein letzter Anruf|1|Du|Es klingelt dreimal. Dann höre ich eine vertraute Stimme.|Am anderen Ende der Leitung hält jemand den Atem an.
+Mitternacht|11|ORACLE|Die Zukunft wurde berechnet.|Alle Ampeln stehen auf Rot. Nur das Radio des Kaito spielt weiter.
+Kontrollverlust|9|Falk|Meine eigene Tür nimmt meinen Ausweis nicht mehr an.|Die Anzeige wechselt von Gast zu Bedrohung.
+Der Fehler im System|8|Nova|ORACLE hat die gefährlichste Person der Stadt bestimmt. Es ist sein Schöpfer.|Falk schaut zum ersten Mal verängstigt aus.
+Feinde|10|Falk|Ich kenne einen Weg nach draußen. Ohne dich schaffe ich ihn nicht.|Die Sicherheitstüren schließen sich nacheinander.
+Die letzte Fahrt|3|Leon|Erinnerst du dich an die erste Nacht? Diesmal fahren wir zusammen.|Zweimal blenden Scheinwerfer hinter dir auf.
+Zurück zum Anfang|0|Mila|Unter der Hebebühne ist ein zweiter Boden. Hilf mir mal.|Ein alter Rechner trägt die Handschrift deines Vaters.
+Geschwister|1|Leon|Ich würde alles abschalten. Aber das ist deine Entscheidung.|Mutter stellt den Schlüssel zwischen euch auf den Tisch.
+Der letzte Sonnenaufgang|5|Nova|Du hast noch Zeit für einen letzten Blick auf deine Stadt.|Am Brückenpfeiler bleibt die Uhr für eine Minute stehen.
+Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr es geschafft.|Auf dem alten Rechner blinkt eine einzige Frage. Wem gehört morgen?`.split("\n").map(row=>row.split("|"));
+      const sagaChapters = ["Willkommen zurück","Unter den Neonlichtern","Die Schatten der Vergangenheit","Vom Niemand zur Legende","Blackout","Brüder","Krieg um Neonhain","Der Preis der Wahrheit","Die letzte Nacht","VECTOR"];
+      const sagaPlaces = [
+        ["Garage 17",-150,-100],["Lindenring",-50,0],["Werkstatt",-100,100],["Küstenstraße",150,150],
+        ["Markt",0,100],["Brückenkopf",200,50],["Hafenstraße",50,-150],["Rettungsstation",-100,-50],
+        ["Industriehof",150,-100],["Eclipse",100,50],["Dachauffahrt",-150,150],["Forschungsring",0,-200]
+      ];
+      const sagaForks = {
+        15:["Laderaum öffnen","Vertrag einhalten"],
+        26:["Voss das Original geben","Beweise bei der Crew lassen"],
+        32:["Falk abweisen","Auf Falks Angebot eingehen"],
+        35:["Rico verzeihen","Schlüssel zurückfordern"],
+        39:["Nachbarn helfen","Werkstatt sichern"],
+        53:["Küchenchef schützen","Liste an VECTOR geben"],
+        57:["Crew zur Klinik schicken","Rico zuerst retten"],
+        67:["Leon eine Chance geben","Allein weiterfahren"],
+        72:["Unfallband veröffentlichen","Familie schützen"],
+        74:["Mila anrufen","Leon anrufen"],
+        78:["Falk mitnehmen","Falk zurücklassen"]
+      };
+      const sagaEchoes = [
+        ["Der Mann im Laderaum hat Voss angerufen. Sie weiß, dass du ihm geholfen hast.","Die Rechnung im Handschuhfach trägt den Namen des Mannes, den du nicht gesehen hast."],
+        ["Ein Richter hat die Akten versiegelt. Voss gibt dir die Nummer des Verfahrens.","Rico versteckt die Beweise im doppelten Boden seiner Bassbox."],
+        ["Der Concierge nimmt dir die Gästekarte ab. Mila wartet grinsend am Seitenausgang.","Falk hat deinen Namen an die Tür eines leeren Büros schreiben lassen."],
+        ["Rico bleibt auf dem Funkkanal und gibt dir auf Zeitfahrten 15 Sekunden Vorsprung.","Rico meldet sich ab. Jetzt musst du die Zeitfahrten ohne seinen Vorsprung schaffen."],
+        ["Die Nachbarn stellen einen gedeckten Tisch vor die Werkstatt.","Die Werkstatt ist heil geblieben. Gegenüber hängen Decken vor den Fenstern."],
+        ["Die Gäste bilden eine Kette bis zum Marktplatz.","Die Reservierungen für die nächsten sechs Wochen wurden storniert."],
+        ["Aus der Klinik kommt ein Foto. Das Kind auf dem Arm der Ärztin heißt Mila.","Rico funkt durch, dass auch die letzten Familien von der Brücke runter sind."],
+        ["Leon schiebt seine Karte neben deine. Zwei Wege ergeben zum ersten Mal einen Sinn.","Leon zieht seine Jacke an und lässt die Karte auf dem Tisch liegen."],
+        ["Im ganzen Viertel wird die fehlende Minute auf Hauswände projiziert.","Auf dem Bildschirm erscheint euer Familienfoto. Die Namen bleiben verborgen."],
+        ["Mila hebt ab. „Die Werkstatt bleibt heute offen. Egal wie spät es wird.“","Leon hebt ab. „Ich warte mit laufendem Motor. Zwei kurze Lichter.“"],
+        ["Falk sitzt auf der Rückbank. Er hält das Foto seiner Tochter in beiden Händen.","Im Spiegel wird Falk immer kleiner. Schließlich verschwindet er im Nebel."]
+      ];
+      function sagaEcho(n){
+        const index=Object.keys(sagaForks).indexOf(String(n-1));
+        return index<0?"":sagaEchoes[index][Number(saga.choices[index])];
+      }
+      const sagaEndings=[
+        ["Freiheit","Du ziehst den Stecker. Am Morgen regelt eine Bäckerin mit einer roten Schürze den Verkehr. Monate später ruft Rico an. „Eine Runde?“ Koda sitzt schon im Wagen."],
+        ["Der neue König","Du setzt deinen Namen unter den Vertrag. Weit unter deinem Büro verlöschen die Lichter der Werkstatt. ORACLE zeigt dir das Gesicht der nächsten Bedrohung. Es ist deins."],
+        ["Eine zweite Chance","Voss verliest das neue Stadtgesetz. Maschinen dürfen bremsen, aber keinem Menschen seine Zukunft vorschreiben. Im Garten stehen drei Teller und eine Schale für Koda."],
+        ["Verschwunden","Die Brücke wird im Rückspiegel kleiner. Auf der Rückbank schnarcht Koda. Dein Telefon vibriert. Nova fragt, wohin wir fahren."],
+        ["Projekt Ursprung","Die vier Erinnerungen ergeben den Namen HAIN. Nova erkennt die zweite Stimme deines Vaters. Leon nimmt deine Hand. Weit draußen auf einer Insel erwacht ein Bildschirm. VECTOR INTERNATIONAL · Testgebiet 01 abgeschlossen."]
+      ];
+      const sagaJobs=["Milas Ersatzteile","Ricos Zeitrennen","Voss’ Beobachtung","Familienarchiv","Kodas Spur","Hafenpost","Immobilienrunde","Laborproben","Nachbarschaftshilfe","Oldtimer-Tour"];
+      const sagaGoals=["Anhalten","Zeitfahrt","Leise annähern","Zu Fuß erreichen","Durchfahren"];
+      const sagaEl=id=>document.getElementById("saga-"+id);
+      const sagaFilm=sagaEl("film");
+      function newSaga(){return {step:0,choices:"",ending:0,side:Array(10).fill(0),route:-1,leg:0}}
+      function parseSaga(s){
+        if(!s||!Number.isInteger(s.step)||s.step<0||s.step>84||typeof s.choices!=="string"||
+           !/^[01]{0,11}$/.test(s.choices)||s.choices.length!==Object.keys(sagaForks).filter(n=>+n<s.step).length||
+           !Number.isInteger(s.ending)||s.ending<0||s.ending>5||!!s.ending!==(s.step===84)||
+           !Array.isArray(s.side)||s.side.length!==10||!s.side.every(n=>Number.isInteger(n)&&n>=0&&n<=10)||
+           !Number.isInteger(s.route)||s.route< -1||s.route>10||s.route===10&&s.step===84||
+           s.route>=0&&s.route<10&&s.side[s.route]===10||![0,1,2].includes(s.leg)||(s.leg===2&&s.route!==10))return null;
+        return {step:s.step,choices:s.choices,ending:s.ending,side:s.side.slice(),route:s.route,leg:s.leg};
+      }
+      let saga=newSaga(),sagaTarget=null,sagaClock=0,sagaAnim=0,sagaPrior=[],sagaDriving=false;
+      const sagaTrust=()=>saga.choices.split("").filter(c=>c==="0").length;
+      function sagaLabel(n){
+        return n<4?"Vorgeschichte · "+(2034+Math.min(n,1))+" · "+(n+1)+"/4":
+          "Kapitel "+(1+Math.floor((n-4)/8))+" · "+sagaChapters[Math.floor((n-4)/8)]+" · "+(n-3)+"/80";
+      }
+      function sagaPaint(seed,angle){
+        cancelAnimationFrame(sagaAnim);
+        const c=sagaEl("shot").getContext("2d");
+        if(!c)return;
+        const still=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        const start=performance.now();
+        function draw(now){
+          const t=still ? .55 : Math.min(1,(now-start)/8200),night=seed>=36&&seed<44;
+          const palette=[["#121e46","#fa855d"],["#081e31","#29aaab"],["#190f32","#df4779"],["#091430","#465eb2"]][seed%4];
+          const sky=c.createLinearGradient(0,0,0,345);
+          sky.addColorStop(0,night?"#030410":palette[0]);sky.addColorStop(1,night?"#223957":palette[1]);
+          c.fillStyle=sky;c.fillRect(0,0,900,380);
+          const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+          function disc(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+          function shape(points,color){c.fillStyle=color;c.beginPath();for(const [x,y] of points)c.lineTo(x,y);c.closePath();c.fill()}
+          c.save();c.translate(450,190);c.scale(1+t*.1,1+t*.1);c.translate(-450,-190);
+          disc(140+seed*79%620,105-t*24,47,"#ffedcd");
+          for(let layer=0;layer<3;layer++){
+            for(let i=0;i<32;i++){
+              const x=i*47-120-t*(24+layer*110),h=40+Math.abs(Math.sin(seed*31+i*81+layer*9))*165-layer*15;
+              box(x,275-h,46,h+1,["#302e5266","#102037cc","#08101f"][layer]);
+              if(i%4===0)box(x+22,250-h,2,27,"#142035");
+              if(!night)for(let k=0;k<4;k++)for(let y=288-h;y<270;y+=13)if((i+k+Math.floor(y)+seed)%4===0)box(x+6+k*9,y,5,3,k%2?"#f6c184":"#95eff2");
+            }
+          }
+          box(0,275,900,105,"#060a12");
+          for(let i=0;i<20;i++)box((i*93-t*500+1000)%1000-60,295+i%4*18,53,2,"#41617e");
+          const kind=(seed+angle)%6;
+          if(kind===4){
+            box(0,225,900,165,"#0a111e");
+            for(let i=0;i<4;i++){const x=i*244-48;box(x,78,26,250,"#111425");box(x,78,128,6,"#121527");box(x+30,85,80,4,"#ffe7ba")}
+            const x=430-t*90;
+            box(x-124,132,248,172,"#191a2b");box(x-110,149,220,131,"#070c13");
+            for(let i=0;i<12;i++)box(x-110,149+i*9-t*49,220,7,"#313647");
+            c.fillStyle="#efb570";c.font="bold 42px monospace";c.fillText("17",x-26,137);
+            for(const a of [-64,64]){
+              const lit=still||t>.18&&t<.29||t>.4&&t<.52||t>.83;
+              disc(x+a,252,11,lit?"#fff7dd":"#484238");
+              if(lit)shape([[x+a-10,252],[x+a+10,252],[x+a*3+100,380],[x+a*3-100,380]],"#fff2ce55");
+            }
+          }else if(kind===5){
+            box(0,237,900,143,"#0e293e");
+            for(let k=0;k<57;k++)box((k*89+t*100)%920-20,240+k*29%140,12+k%53,2,k%2?"#397383":"#214254");
+            const x=185+t*370,y=281+4*Math.sin(t*21);
+            shape([[x-90,y],[x+90,y],[x+48,y+33],[x-47,y+33]],"#eadfc2");
+            shape([[x-51,y],[x+13,y-52],[x+59,y]],"#fff4df");
+            shape([[x-12,y],[x+13,y-52],[x+59,y]],"#b19781");
+            box(0,204,900,11,"#090d17");for(let i=0;i<5;i++)box(i*222,211,12,39,"#090d17");
+            box(840-840*t,186,58,18,"#cf7947");
+          }else if(kind===0||kind===1){
+            const x=kind===0?-90+810*t:520-240*t;
+            for(let i=0;i<5;i++){const p=(i*270-600*t+1400)%1350-80;box(p,118,5,170,"#080e17");box(p,118,60,6,"#080e17");shape([[p+41,124],[p+57,124],[p+128,295],[p-32,295]],"#efdaa318")}
+            shape([[x,299],[x+10,258],[x+49,251],[x+98,215],[x+177,215],[x+232,252],[x+287,267],[x+294,299]],kind?"#881f35":"#142e40");
+            shape([[x+70,250],[x+103,221],[x+172,221],[x+214,250]],"#06101d");
+            box(x+139,221,6,30,"#284058");
+            for(const offset of [55,239]){disc(x+offset,298,23,"#050609");disc(x+offset,298,12,"#718092");disc(x+offset,298,7,"#222c38")}
+            box(x+3,263,27,8,"#ff5146");box(x+269,268,22,6,"#fffdde");
+            shape([[x+291,268],[x+680,244],[x+680,337],[x+291,275]],"#f8f6c826");
+          }else if(kind===2){
+            for(const x of [70,790])box(x,0,24,380,"#040711");
+            box(0,0,900,25,"#040711");box(0,255,900,10,"#040711");
+            for(const x of [310,515]){
+              const y=(x===310?166:144)+Math.sin(t*7)*2;
+              disc(x,y,36,"#080b14");shape([[x-30,y+22],[x+28,y+22],[x+73,y+61],[x+93,380],[x-87,380],[x-70,y+56]],"#080b14");
+              box(x-28,y+39,56,3,"#244454");
+            }
+          }else{
+            box(158,43,584,303,"#060f1af2");box(170,55,560,278,"#0a1e2c");
+            for(let i=0;i<82;i++){const a=5+76*Math.abs(Math.sin(i*.27+t*15)*Math.cos(i*.11+t*4));box(207+i*6,186-a/2,3,a,"#69ebd7")}
+            c.fillStyle="#a5f8ee";c.font="bold 19px monospace";c.fillText("VECTOR    /    "+String(seed).padStart(3,"0"),208,100);
+            box(200,285,500*t,2,"#84eee1");
+          }
+          if(seed%3===0)for(let i=0;i<140;i++)box((i*83)%900,(i*53+t*1600)%380,1,18,"#c0e8ff40");
+          c.restore();
+          if(!still&&t<1&&sagaFilm.open)sagaAnim=requestAnimationFrame(draw);
+        }
+        draw(start);
+      }
+      function sagaScreen(tag,title,text,actions,seed,angle=0){
+        if(!sagaFilm.open)sagaFilm.showModal();
+        sagaEl("tag").textContent=tag;
+        sagaEl("title").textContent=title;
+        sagaEl("text").textContent=text;
+        const buttons=sagaEl("choices");
+        buttons.replaceChildren();
+        for(const [label,action] of actions){
+          const button=document.createElement("button");
+          button.type="button";button.textContent=label;button.addEventListener("click",action);
+          buttons.append(button);
+        }
+        sagaFilm.scrollTop=0;sagaEl("title").focus({preventScroll:true});
+        sagaPaint(seed,angle);
+      }
+      function sagaSave(){
+        sagaRefresh();
+        if(window.parent!==window)window.parent.postMessage({type:"alo:neonhain:checkpoint:v1"},"*");
+      }
+      function sagaRefresh(){
+        sagaEl("open").textContent=saga.ending?"Chronik · "+sagaEndings[saga.ending-1][0]:
+          saga.step===0&&saga.route===-1?"Story starten · Vorgeschichte":"Story · "+sagaScenes[saga.step][0];
+        sagaEl("open").hidden=!!vectorFlight||!!state.cruise||!!airFlight||state.phase==="ended";
+      }
+      function sagaClose(){
+        cancelAnimationFrame(sagaAnim);
+        if(sagaFilm.open)sagaFilm.close();
+      }
+      // The first four reels tell the story before the player's return in 2042.
+      const sagaReels = {
+        0:[[4,"August 2034 · Hafenstraße","Im Kofferraum riecht es nach Salz und heißem Gummi. Leon hält die Taschenlampe zwischen den Zähnen. Unter der Rückbank findet er zwei lose Kabel."],
+           [2,"Du","„Wenn Papa fragt, warst du das.“"],
+           [0,"Leon","„Wenn Papa fragt, ist es eine Erfindung.“ Er verbindet die Drähte. Auf der anderen Seite der Bucht antwortet ein Paar Scheinwerfer."]],
+        1:[[5,"Februar 2035 · Testgelände","Eine rote Linie auf dem Asphalt. Ein Kinderfahrrad mit Stützrädern. Dein Vater drückt dir eine Stoppuhr in die Hand."],
+           [1,"Vater","„Drück, sobald der Ball auf die Straße rollt.“ Der Wagen kommt schon vorher zum Stehen."],
+           [3,"Testprotokoll 17","Bewegung vorhergesagt. Quelle · Schulwegprofil. Versuchsperson · Du."]],
+        2:[[0,"18. November 2035 · 23:16","Der Kaito verschwindet im Regen. Über Funk bittet Mama euch, das Gespräch auf Kassette aufzunehmen."],
+           [3,"Leitstelle","„Fahrzeug erkannt. Abweichung vom genehmigten Weg. Übernahme in drei Sekunden.“"],
+           [4,"Leon","„Ich habe die Kassette umgedreht. Wenn wir Glück haben, passt der Rest noch drauf.“"]],
+        3:[[2,"19. November · Bussteig 6","Du hältst zwei Fahrkarten. Leon nimmt dir eine ab, faltet sie zu einem Schiff und setzt es in die Pfütze."],
+           [5,"Du","„Versprich mir, dass du mit dem nächsten Bus kommst.“"],
+           [1,"Leon","Er legt dir die Jacke um die Schultern. Als er zurücktritt, siehst du erst, dass er barfuß ist."]],
+        4:[[1,"Neonhain · 2042","Die Küstenbrücke hat jetzt sechs Spuren. An der Stelle, an der ihr damals das Papierschiff ausgesetzt habt, steht ein Fitnessstudio."],
+           [3,"Mailbox · Gestern, 02:17","Eine Nachricht von einer Nummer, die du vor sechs Jahren gelöscht hast. Im Hintergrund hörst du den Blinker eures Kaito."]],
+        12:[[2,"Eclipse · Hintereingang","Eine einzige Kamera dreht sich gegen die anderen. Du gehst drei Schritte zurück. Sie folgt dir."],[3,"Nova","„Du musst mir nicht vertrauen. Zähl die Sekunden, bis der Abschleppwagen kommt. Drei. Zwei …“"]],
+        20:[[4,"Morgengrauen","Mila legt die verkohlten Schlüssel in einer Reihe auf den Boden. Für einen fehlt das passende Schloss."],[2,"Mila","„Dein Vater hatte immer einen Plan für den nächsten Morgen. Lass uns seinen finden.“"]],
+        28:[[1,"Kupferallee · Erste Schicht","Vier Autos stehen vor dem Tor. Alle vier haben denselben Defekt. Die Uhren laufen rückwärts."],[3,"Auftragsannahme","Der erste Auftrag ist bereits bezahlt. Als Auftraggeber steht dein eigener Name im System."]],
+        36:[[0,"23:41 · Stromnetz","Zuerst erlischt die Leuchtreklame am Hafen. Dann die Brücke. Die Dunkelheit wandert in geraden Linien auf dich zu."],[4,"Autoradio","Zwischen zwei Sendern zählt jemand rückwärts. Bei null hörst du deinen eigenen Atem."]],
+        44:[[2,"Dach der Zentrale","Sein linkes Auge ist vernarbt. Seine Hände zittern. Du wartest, dass er etwas sagt."],[4,"Leon","Zwei kurze Lichtzeichen. So habt ihr euch als Kinder im Dunkeln gefunden."]],
+        52:[[5,"Vor der Sturmflut","Die Fähren bleiben heute im Hafen. Auf der Fahrbahn sitzen Möwen und rühren sich nicht."],[2,"Voss","„Die Stadt hat alle Pumpen abgeschaltet. Angeblich wohnt da unten niemand.“"]],
+        60:[[2,"Penthouse · Tisch für drei","Neben deinem Glas steht ein Papierschiff. Die Fahrkarte trägt noch das Datum deiner Abreise."],[4,"Mutter","„Ich habe es aus der Pfütze gefischt, als dein Bus um die Ecke bog.“"]],
+        68:[[3,"ORACLE · Aktivierung in 24 Stunden","Jeder Name auf der Liste trägt eine Uhrzeit. Neben Leons Namen steht die aktuelle Minute."],[1,"Leon","„Du fährst. Wenn ich sage, du sollst anhalten, fahr weiter.“"]],
+        76:[[3,"00:01 · VECTOR Tower","Die Stadt hat alle Türen gleichzeitig verriegelt. In der Stille hörst du aus dem Treppenhaus ein leises Klopfen."],[2,"Du","Zweimal kurz. Du klopfst zurück. Jemand auf der anderen Seite lacht vor Erleichterung."]],
+        83:[[4,"Garage 17 · Der letzte Morgen","In der Kassette fehlt genau eine Minute. Du spulst sie zurück. Da ist neben der Stimme deines Vaters noch eine zweite."],[2,"Du · Aufnahme von 2034","„Wenn wir schon wissen, was morgen passiert, dürfen wir es dann trotzdem anders machen?“"]]
+      };
+      function sagaReel(n,index=0,replay=false,clue=false){
+        const shots=sagaReels[n];
+        const done=()=>clue?sagaClue(n):replay?sagaArchive(n):sagaIntro(n);
+        if(!shots||index>=shots.length){done();return}
+        const [view,caption,line]=shots[index];
+        sagaScreen(sagaLabel(n)+" · "+(index+1)+"/"+shots.length,caption,line,[
+          ["Weiter",()=>sagaReel(n,index+1,replay,clue)],
+          ["Überspringen",done],["Zurück",()=>clue?sagaClue(n):replay?sagaArchive(n):sagaHub()]
+        ],n,view-n);
+      }
+      function sagaHub(){
+        const n=saga.step;
+        const actions=[];
+        if(saga.leg===2)actions.push(["Szene fortsetzen",()=>sagaArrival(n)]);
+        else if(saga.route!==-1)actions.push(["Auftrag fortsetzen",()=>sagaDrive(saga.route,true)],["Auftrag aussetzen",()=>{sagaStop();sagaSave();sagaHub()}]);
+        else if(n<84)actions.push([n<4?"Vorgeschichte spielen":"Mission beginnen",()=>sagaReel(n)]);
+        else actions.push(["Abspann ansehen",()=>sagaEnding(saga.ending-1)]);
+        actions.push(["Nebenaufträge · "+saga.side.reduce((a,b)=>a+b,0)+"/100",sagaSide]);
+        if(n)actions.push(["Szenen ansehen",()=>sagaArchive(n-1)]);
+        actions.push(["Zurück zum Spielmenü",sagaClose]);
+        sagaScreen(n===84?"Nach der letzten Fahrt":sagaLabel(n),n===84?"Deine Chronik":sagaScenes[n][0],
+          "Vertrauen "+sagaTrust()+" / 11 · Erinnerungen "+saga.side[3]+" / 10\n"+
+          (saga.route>=0&&saga.route<10?"Aktiv · "+sagaJobs[saga.route]:"Fahre die markierten Ziele an. Deine Entscheidungen bestimmen, wie die Nacht endet."),actions,n);
+      }
+      function sagaArchive(n){
+        const [title,,actor,line,after]=sagaScenes[n];
+        const actions=[];
+        if(sagaReels[n])actions.push(["Film ansehen",()=>sagaReel(n,0,true)]);
+        if(n>0)actions.push(["Vorherige",()=>sagaArchive(n-1)]);
+        if(n+1<saga.step)actions.push(["Nächste",()=>sagaArchive(n+1)]);
+        actions.push(["Chronik",sagaHub]);
+        sagaScreen(sagaLabel(n),title,actor+" · "+line+"\n\n"+after,actions,n,1);
+      }
+      function sagaIntro(n){
+        const [title,,actor,line]=sagaScenes[n];
+        const answer=sagaEcho(n);
+        const final=+sagaScenes[n][1];
+        sagaScreen(sagaLabel(n),title,actor+"\n„"+line+"“\n"+answer+"\n"+sagaPlaces[(final+3+n%7)%12][0]+" → "+sagaPlaces[final][0],
+          [["Zur Fahrt",()=>sagaDrive(10,false)],["Zurück",sagaHub]],n);
+      }
+      function sagaSide(){
+        const actions=[];
+        if(saga.route===-1)for(let i=0;i<10;i++){
+          if(saga.side[i]<10)actions.push([sagaJobs[i]+" · "+(1+saga.side[i])+"/10",()=>sagaDrive(i,false)]);
+        }
+        actions.push(["Zurück",sagaHub]);
+        sagaScreen("Freie Aufträge","Neonhain bei Nacht",saga.route!==-1?"Setze zuerst den aktiven Auftrag aus.":"Zehn Bezirksrouten je Reihe. Das Familienarchiv öffnet den geheimen Schluss.",actions,21);
+      }
+      function sagaGoal(){
+        const n=saga.step,j=saga.route;
+        const kind=j===10?([10,14,30,33,47,79].includes(n)?1:[9,17,22,44,74].includes(n)?3:[12,19,28,55].includes(n)?2:n%2?0:4):j%5;
+        const final=j===10?+sagaScenes[n][1]:(saga.side[j]*5+j*7+1)%12;
+        const index=saga.leg?final:(final+3+(j===10?n:j)%7)%12;
+        const [name,x,z]=sagaPlaces[index];
+        return {id:"story-"+index,name,x,z,kind};
+      }
+      function sagaTrack(){
+        sagaTarget=sagaGoal();
+        setPersonalDestination(sagaTarget);
+        sagaClock=0;
+        sagaEl("track").hidden=false;
+      }
+      function sagaDrive(j,resume){
+        if(!gl||graphicsLost||graphicsRefused)return;
+        sagaClose();
+        if(!resume){saga.route=j;saga.leg=0}
+        if(!sagaDriving)sagaPrior=personalStops.map(stop=>({...stop}));
+        sagaDriving=true;
+        startGame();
+        sagaTrack();
+        sagaSave();
+      }
+      function sagaStop(){
+        if(sagaDriving&&(!personalDestination||personalDestination===sagaTarget)){
+          personalStops.splice(0,personalStops.length,...sagaPrior);
+          syncActiveWaypoint();
+        }
+        sagaTarget=null;sagaDriving=false;saga.route=-1;saga.leg=0;sagaEl("track").hidden=true;
+      }
+      function sagaFinish(){
+        const j=saga.route,n=saga.step;
+        sagaStop();
+        togglePause();
+        if(j<10){
+          saga.side[j]++;
+          sagaSave();
+          sagaScreen("Nebenauftrag erledigt",sagaJobs[j],saga.side[j]+" von 10 Routen abgeschlossen.",
+            [["Weitere Aufträge",sagaSide],["Chronik",sagaHub]],j,1);
+          return;
+        }
+        saga.route=10;saga.leg=2;sagaSave();
+        sagaArrival(n);
+      }
+      const sagaClues = [
+        ["Leons Signal","Die andere Seite der Bucht wartet auf das vereinbarte Zeichen.",["Fernlicht anlassen","Zweimal kurz aufblenden","Einmal hupen"],1,"Leon hat gesagt, dass zwei kurze Lichtzeichen „Ich bin da“ bedeuten.",4],
+        ["Die Probefahrt","Die Uhr am Kaito zeigt 09:12:07 beim Bremsen. Der Ball rollt um 09:12:09 auf die Straße. Was trägst du ins Protokoll ein?",["Zwei Sekunden vorher","Gleichzeitig","Zwei Sekunden später"],0,"Die Bremse reagierte schon um 09:12:07. Der Ball kam erst danach.",3],
+        ["Das zweite Band","Auf Seite A springt die Uhr von 23:16 auf 23:18. Wo suchst du die fehlende Minute?",["Den letzten Titel löschen","Die Aufnahme überspielen","Kassette umdrehen"],2,"Leon hat die andere Seite der Kassette benutzt. Beide Aufnahmen sollen erhalten bleiben.",3],
+        ["Das Papierschiff","Der Bus fährt gleich ab. Unten auf dem Ticket steht das Feld für eure geheime Rückrufnummer.",["Bussteig 6","Garage 17","Linie 42"],1,"Leon wollte sich mit der Nummer eurer Garage melden. Sie steht auf dem Tor am Hafen.",5]
+      ];
+      function sagaClue(n,hint=false){
+        const [title,text,options,correct,help,view]=sagaClues[n];
+        const actions=options.map((option,i)=>[option,()=>i===correct?sagaResult(n):sagaClue(n,true)]);
+        actions.push(["Szene wiederholen",()=>sagaReel(n,0,false,true)]);
+        sagaScreen(sagaLabel(n),title,text+(hint?"\n\nHinweis · "+help:""),actions,n,view-n);
+      }
+      function sagaArrival(n){
+        if(n<4)sagaClue(n);
+        else sagaResult(n);
+      }
+      function sagaResult(n){
+        const actions=n===83?[["Zukunft wählen",sagaFinal]]:
+          (sagaForks[n]||["Weiter"]).map((label,i)=>[label,()=>{
+            if(saga.step!==n)return;
+            if(sagaForks[n])saga.choices+=String(i);
+            sagaStop();saga.step++;sagaSave();sagaHub();
+          }]);
+        sagaScreen(sagaLabel(n),sagaScenes[n][0],sagaScenes[n][4],actions,n,1);
+      }
+      function sagaFinal(){
+        const actions=[];
+        for(let i=0;i<sagaEndings.length;i++){
+          if(i===2&&sagaTrust()<7||i===4&&saga.side[3]<4)continue;
+          actions.push([sagaEndings[i][0],()=>{saga.ending=i+1;saga.step=84;sagaStop();sagaSave();sagaEnding(i)}]);
+        }
+        sagaScreen("Entscheidung · 80/80","Wem gehört morgen?","Eine zweite Chance braucht 7 Vertrauen. Projekt Ursprung braucht 4 Familienerinnerungen.",actions,83,2);
+      }
+      function sagaEnding(i){
+        const [name,epilogue]=sagaEndings[i];
+        sagaScreen("Neonhain Vector · Ende "+(i+1)+" / 5",name,epilogue,
+          [["Freie Fahrt",()=>{sagaClose();startGame()}],["Chronik",sagaHub]],i+10,2);
+      }
+      function sagaTick(dt){
+        if(!sagaDriving||!sagaTarget||state.phase!=="running"||state.cruise||airFlight||vectorFlight)return;
+        const {x,z,kind,name}=sagaTarget;
+        const distance=Math.hypot(x-state.x,z-state.z);
+        const speed=Math.abs(state.speed)*KMH_FACTOR;
+        const limit=saga.choices[3]==="0"?105:90;
+        if(saga.leg&&kind===1)sagaClock+=dt;
+        const fail=saga.leg&&((kind===1&&sagaClock>limit)||(kind===2&&distance<45&&speed>30));
+        if(fail){saga.leg=0;sagaTrack();travelHint(kind===1?"Zeit abgelaufen. Zurück zum Startpunkt.":"Entdeckt! Ab 45 m unter 30 km/h bleiben.");sagaSave();return}
+        const task=!saga.leg?"Start · "+sagaGoals[kind]:kind===1?Math.ceil(limit-sagaClock)+" s":kind===2?"Max. 30 km/h ab 45 m":sagaGoals[kind];
+        const line=task+" · "+name+" · "+Math.round(distance)+" m";
+        const readout=sagaEl("track");
+        if(readout.textContent!==line)readout.textContent=line;
+        if(distance>12)return;
+        if(kind===1&&state.onFoot){readout.textContent="Für die Zeitfahrt ins Auto einsteigen";return}
+        if(!saga.leg){saga.leg=1;sagaTrack();sagaSave();return}
+        if(kind===0&&speed>3||kind===3&&!state.onFoot||kind===1&&state.onFoot)return;
+        sagaFinish();
+      }
+      sagaEl("open").addEventListener("click",sagaHub);
+      sagaFilm.addEventListener("close",()=>cancelAnimationFrame(sagaAnim));
       function startGame() {
+        if (sagaFilm.open) return;
         if (!gl || graphicsLost || graphicsRefused) return;
         clearInputs();
         stopBasketball();
@@ -27006,6 +27472,7 @@
         }
       }
       function restartGame() {
+        sagaStop();
         clearVector();
         resetStreet();
         kitchenJob=null;portFreight=null;
@@ -30771,6 +31238,7 @@
       function frame(now) {
         if (!gl || graphicsLost) return;
         renderFrameRequest = requestAnimationFrame(frame);
+        if (sagaFilm.open) { lastTime=now; return; }
         if (finishFullProgram()) {
           forgetReflections();
           pictureChecks = 3;
@@ -30778,7 +31246,7 @@
         const sincePicture = now - lastTime;
         const dt = Math.max(0, Math.min(0.05, sincePicture / 1000 || 0));
         lastTime = now;
-        const mapModalOpen = destinationDialog.open || mapLayersDialog.open || streetShop.open === true || cityMap.open === true;
+        const mapModalOpen = sagaFilm.open || destinationDialog.open || mapLayersDialog.open || streetShop.open === true || cityMap.open === true;
         if (!mapModalOpen) pollGamepad();
         if (state.phase === "running" && !mapModalOpen) {
           const course = courseMark();
@@ -30796,6 +31264,7 @@
           updateTraffic(dt);
           updatePedestrians(dt);
           updateStreet(dt);
+          sagaTick(dt);
           for (let i = dismountedNpcs.length - 1; i >= 0; i -= 1) {
             const npc = dismountedNpcs[i];
             npc.life -= dt;
