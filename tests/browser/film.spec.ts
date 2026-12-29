@@ -103,6 +103,25 @@ test("a feature introduces itself when first opened, then never again", async ({
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("an introduction never covers something that was already begun", async ({ member: page }) => {
+  await page.goto("/season");
+  await page.getByRole("button", { name: "Los geht’s" }).click();
+  // Goes to the page inside the app and touches it before the introduction is due.
+  await page.evaluate(() => {
+    history.pushState({}, "", "/run");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await page.waitForURL("**/run");
+  await page.evaluate(() =>
+    document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })),
+  );
+  await expect(page.locator("h1").first()).toBeVisible();
+  await page.waitForTimeout(2_000);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
 test("the film goes before the first steps of a new account", async ({ member: page }) => {
   await page.addInitScript(() => {
     for (const key of Object.keys(localStorage))

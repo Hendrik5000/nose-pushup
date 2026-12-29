@@ -57,12 +57,25 @@ export function FeatureIntro({ userId, pathname }: { userId: string; pathname: s
   const [shown, setShown] = useState<Intro | null>(null);
   const [round, setRound] = useState(0);
   const title = useRef<HTMLHeadingElement>(null);
+  // Whoever has already begun, say a run, is not covered up: then it comes at the next visit.
+  const begun = useRef<boolean | null>(null);
+  useEffect(() => {
+    begun.current = begun.current === null && Boolean(navigator.userActivation?.hasBeenActive);
+    const begin = () => (begun.current = true);
+    window.addEventListener("pointerdown", begin, true);
+    window.addEventListener("keydown", begin, true);
+    return () => {
+      window.removeEventListener("pointerdown", begin, true);
+      window.removeEventListener("keydown", begin, true);
+    };
+  }, [pathname]);
   useEffect(() => {
     setShown(null);
     const intro = introForPage(pathname);
     if (!intro || !wantsIntro(window.localStorage, userId, intro.id)) return;
     const timer = window.setTimeout(() => {
-      if (new URLSearchParams(window.location.search).has("game") || busy()) return;
+      if (new URLSearchParams(window.location.search).has("game") || begun.current || busy())
+        return;
       markIntro(window.localStorage, userId, intro.id);
       setShown(intro);
     }, SETTLE);

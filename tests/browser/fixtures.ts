@@ -56,8 +56,11 @@ async function isolate(page: Page) {
 async function knowsAlo(page: Page) {
   await page.addInitScript((id) => {
     localStorage.setItem("alo-film-seen-v1", "1");
-    for (const owner of [id, "besuch"])
-      localStorage.setItem(`alo-intros-v1:v2:unconfigured:${owner}`, '{"seen":[],"off":true}');
+    // One test counts by the address of the made-up project instead of without a project.
+    const scopes = ["unconfigured", "supabase%3Ahttps%3A%2F%2Falo-browser-test.invalid"];
+    for (const scope of scopes)
+      for (const owner of [id, "besuch"])
+        localStorage.setItem(`alo-intros-v1:v2:${scope}:${owner}`, '{"seen":[],"off":true}');
   }, user.id);
 }
 
