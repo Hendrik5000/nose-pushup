@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "./alo-motion";
 import { getSwipeDestination, isModuleSwipeBlocked, type AloSwipeRoute } from "./module-navigation";
 import { startModuleSwipeTransition } from "./module-swipe-transition";
 
@@ -108,7 +109,7 @@ export function installModuleSwipeGesture(
     if (document.querySelector('[aria-modal="true"], [role="dialog"], #sport-area-menu')) return;
     if (touch.clientX < 24 || touch.clientX > win.innerWidth - 24) return;
     if (isModuleSwipeBlocked(event.target, gesturePath)) return;
-    reducedMotion = win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    reducedMotion = prefersReducedMotion();
     const currentOffset = reducedMotion ? 0 : readVisualOffset();
     if (transition) {
       // Cancel visual feedback immediately, even while router navigation is pending.

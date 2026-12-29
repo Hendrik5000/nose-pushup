@@ -6,12 +6,23 @@
  * ausschließlich im Speicher des Ger\u00e4ts.
  */
 
+import { getAloOwnerEpoch } from "./alo-store";
+
 export const HOME_DATA_CACHE_TTL_MS = 30_000;
 
 type CacheEntry = { value: unknown; expiresAt: number };
 
 const cache = new Map<string, CacheEntry>();
 const inflight = new Map<string, Promise<unknown>>();
+let epoch = getAloOwnerEpoch();
+
+/** Nothing outlives the sign-in it was read for; answers still under way are dropped as well. */
+function forgetOtherSignIns() {
+  if (epoch === getAloOwnerEpoch()) return;
+  epoch = getAloOwnerEpoch();
+  cache.clear();
+  inflight.clear();
+}
 
 export async function cachedRead<T>(
   key: string,
@@ -19,12 +30,14 @@ export async function cachedRead<T>(
   loader: () => Promise<T>,
   now: () => number = Date.now,
 ): Promise<T> {
+  forgetOtherSignIns();
   const hit = cache.get(key);
   if (hit && hit.expiresAt > now()) return hit.value as T;
   const pending = inflight.get(key);
   if (pending) return pending as Promise<T>;
   const promise: Promise<T> = loader()
     .then((value) => {
+      forgetOtherSignIns();
       // Dropped while it was under way: the answer may be older than the write.
       if (inflight.get(key) === promise) cache.set(key, { value, expiresAt: now() + ttlMs });
       return value;

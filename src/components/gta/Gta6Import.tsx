@@ -2,6 +2,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import "./gta6-import.css";
 import { formatGta6Date, formatGta6Money } from "@/lib/gta6-catalog";
 import { confirmGta6Import, parseGta6Import } from "@/lib/gta6-import";
+import { gta6GoalsDone, gta6TrophiesDone } from "@/lib/gta6-guide";
 import { GTA6_BACKUP_STORAGE_KEY, type Gta6Progress, type Gta6Storage } from "@/lib/gta6-progress";
 import type { Gta6Mutate } from "./gta6-sections";
 
@@ -55,18 +56,18 @@ export function Gta6Import({
         Object.assign(draft, next);
       });
       reset();
-      setStatus("Spielstand importiert. Der vorherige Stand ist lokal gesichert.");
+      setStatus("Spielstand übernommen. Der vorherige ist auf diesem Gerät gesichert.");
       input.current?.focus({ preventScroll: true });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Import fehlgeschlagen.");
+      setError(e instanceof Error ? e.message : "Der Spielstand konnte nicht übernommen werden.");
     }
   }
   return (
     <div className="gta6-import mt-4 space-y-3 text-sm text-[var(--studio-ink)]">
       {blocked && (
         <p role="alert" className="rounded-xl bg-[var(--studio-wash)] p-3">
-          Lokaler Speicher blockiert oder voll. Änderungen können beim Neuladen verloren gehen.
-          Bitte den Spielstand als JSON kopieren.
+          Der Speicher dieses Geräts ist voll oder gesperrt. Änderungen können verloren gehen.
+          Kopiere deinen Spielstand am besten einmal.
         </p>
       )}
       <details
@@ -74,10 +75,12 @@ export function Gta6Import({
           if (!event.currentTarget.open) reset();
         }}
       >
-        <summary className="cursor-pointer py-3 font-semibold">Spielstand importieren</summary>
+        <summary className="cursor-pointer py-3 font-semibold">
+          Kopierten Spielstand einfügen
+        </summary>
         <div className="space-y-3">
           <label className="block">
-            JSON aus „Als JSON kopieren“ einfügen
+            Text aus „Spielstand kopieren“
             <textarea
               ref={input}
               className="mt-2 block w-full rounded-xl border border-[var(--studio-line)] bg-[var(--studio-paper)] p-3 font-mono"
@@ -113,13 +116,13 @@ export function Gta6Import({
               <h3 className="font-semibold">Vorschau vom {formatGta6Date(preview.updatedAt)}</h3>
               <p>
                 Geld {formatGta6Money(preview.money)} · Story {preview.storyPercent} % ·{" "}
-                {preview.missions.length} Missionen · {preview.garage.length} Fahrzeuge ·{" "}
-                {preview.collectibles.length} Sammelobjekte · {preview.markers.length}{" "}
-                Kartenmarkierungen
+                {gta6TrophiesDone(preview)} Trophäen · {gta6GoalsDone(preview)} Punkte für 100 % ·{" "}
+                {preview.garage.length} Fahrzeuge · {preview.missions.length} eigene Ziele ·{" "}
+                {preview.collectibles.length} Fundstücke · {preview.markers.length} Markierungen
               </p>
               <p>
-                Der Import ersetzt den Spielstand dieses Kontos auf diesem Gerät. Der aktuelle Stand
-                wird vorher gesichert und ersetzt die letzte Sicherung.
+                Das ersetzt deinen Spielstand auf diesem Gerät. Der jetzige wird vorher gesichert
+                und ersetzt die letzte Sicherung.
               </p>
               <div className="flex flex-wrap gap-2">
                 <button

@@ -2,7 +2,7 @@ import "@/alo-rank-compact.css";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { recallPage, rememberPage } from "@/lib/page-memory";
+import { pageKeeper, recallPage } from "@/lib/page-memory";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { Medal } from "lucide-react";
 
@@ -78,6 +78,7 @@ function LeaderboardPage() {
   useEffect(() => {
     if (!userId) return;
     let current = true;
+    const keep = pageKeeper(memorySlot);
     const load = async () => {
       try {
         let ids: string[] | null = null;
@@ -107,7 +108,7 @@ function LeaderboardPage() {
         const { data, error } = await query;
         if (error) throw error;
         const rows = (data ?? []) as unknown as PublicProfile[];
-        rememberPage(memorySlot, rows);
+        keep(rows);
         if (current) setResult({ key: requestKey, rows, error: false });
       } catch {
         if (current) setResult({ key: requestKey, rows: [], error: true });
@@ -158,7 +159,7 @@ function LeaderboardPage() {
           <summary>
             Podium <span>{METRIC_LABEL[metric]}</span>
           </summary>
-          <ol>
+          <ol data-rise>
             {rows.slice(0, 3).map((p, i) => (
               <li key={p.id} title={p.display_name || "Ohne Namen"}>
                 <Medal size={16} aria-hidden="true" />
@@ -197,7 +198,7 @@ function LeaderboardPage() {
           <p>Noch keine Einträge.</p>
         )}
         {rows.length > 0 && (
-          <ol>
+          <ol data-rise>
             {rows.map((p, i) => {
               const isMe = p.id === userId;
               return (

@@ -347,6 +347,7 @@ function DashboardTimetableForAccount({ userId }: { userId: string }) {
                 className="mt-1 h-1 w-full overflow-hidden rounded-full bg-muted/70"
               >
                 <span
+                  data-fill
                   className="block h-full rounded-full bg-primary"
                   style={{ width: `${(perDay[index] / maxEntriesPerDay) * 100}%` }}
                 />

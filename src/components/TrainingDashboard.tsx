@@ -1,10 +1,11 @@
+import "@/components/health/health-motion.css";
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { progressState } from "@/lib/alo-ui";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { LoadProblem } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
-import { recallPage, rememberPage } from "@/lib/page-memory";
+import { pageKeeper, recallPage } from "@/lib/page-memory";
 import type { ExerciseMeta } from "@/lib/exercises";
 import { onlyFavoriteExercises } from "@/lib/exercise-catalog";
 import { getFavoriteExercises } from "@/lib/extra-features";
@@ -75,6 +76,15 @@ import {
 import type { User } from "@supabase/supabase-js";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { TrainingActionsSidebar } from "@/components/training/TrainingActionsSidebar";
+import { lazyPart } from "@/components/alo/lazy-part";
+import { SocialArea } from "@/components/social/SocialArea";
+
+const ActivityFeed = lazyPart(() =>
+  import("@/components/social/ActivityFeed").then((part) => part.ActivityFeed),
+);
+const CoopChallenges = lazyPart(() =>
+  import("@/components/social/CoopChallenges").then((part) => part.CoopChallenges),
+);
 
 type Profile = StreakColumns & {
   id: string;
@@ -160,6 +170,7 @@ export function TrainingDashboard({ user }: { user: User }) {
     };
     const before = recallPage<TrainingDay>(memorySlot);
     if (before) show(before);
+    const keep = pageKeeper(memorySlot);
     const load = async () => {
       const week = getTrainingWeekBounds(now);
       const [{ data: ex, error: exercisesError }, stored, { data: he }, workouts] =
@@ -205,7 +216,7 @@ export function TrainingDashboard({ user }: { user: User }) {
         workouts: workouts.error ? null : (workouts.data ?? []),
       };
       const unread = !!(exercisesError || profileError || workouts.error);
-      if (!unread) rememberPage(memorySlot, day);
+      if (!unread) keep(day);
       show(day);
       setFailed(unread);
     };
@@ -337,6 +348,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                 aria-valuenow={Math.min(todayReps, goal)}
               >
                 <div
+                  data-fill
                   className="h-full rounded-full bg-primary"
                   style={{ width: `${goalPct * 100}%` }}
                 />
@@ -368,6 +380,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                     aria-valuenow={Math.min(weekReps, weeklyTarget)}
                   >
                     <div
+                      data-fill
                       className="h-full rounded-full bg-primary"
                       style={{
                         width: `${Math.min(100, Math.round((weekReps / Math.max(weeklyTarget, 1)) * 100))}%`,
@@ -413,6 +426,7 @@ export function TrainingDashboard({ user }: { user: User }) {
             streak={streak}
             readinessLevel={readiness?.available ? readiness.level : "yellow"}
             plankBest={profile?.personal_bests?.plank}
+            bonusReady={!!profile}
           />,
           size,
         );
@@ -445,6 +459,7 @@ export function TrainingDashboard({ user }: { user: User }) {
                 </div>
                 <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-secondary">
                   <div
+                    data-fill
                     className="h-full rounded-full bg-primary transition-all"
                     style={{ width: `${lp.progress * 100}%` }}
                   />
@@ -589,9 +604,29 @@ export function TrainingDashboard({ user }: { user: User }) {
       case "aiCoach":
         return wrap(<AiCoachCard />, size);
       case "challenges":
-        return userId ? wrap(<ChallengesPanel userId={userId} />, size) : null;
+        return userId
+          ? wrap(
+              <>
+                <ChallengesPanel userId={userId} />
+                <SocialArea>
+                  <CoopChallenges key={userId} userId={userId} />
+                </SocialArea>
+              </>,
+              size,
+            )
+          : null;
       case "friends":
-        return userId ? wrap(<FriendActivity userId={userId} />, size) : null;
+        return userId
+          ? wrap(
+              <>
+                <FriendActivity userId={userId} />
+                <SocialArea>
+                  <ActivityFeed key={userId} userId={userId} />
+                </SocialArea>
+              </>,
+              size,
+            )
+          : null;
       case "history":
         return userId ? wrap(<WorkoutHistory userId={userId} />, size) : null;
       case "exercises":

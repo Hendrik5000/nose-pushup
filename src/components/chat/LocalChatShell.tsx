@@ -4,6 +4,7 @@ import { RoomTools } from "@/components/alo/RoomTools";
 import { ALO_REMOTE_EVENT, cloudEnabled, getAloOwnerEpoch } from "@/lib/alo-store";
 import { applyNexusReactionIntent } from "@/lib/nexus-reaction-intent";
 import { getSyncState } from "@/lib/alo-sync";
+import { scrollMotion } from "@/lib/alo-motion";
 import { recallPage, rememberPage } from "@/lib/page-memory";
 import {
   Fragment,
@@ -44,9 +45,14 @@ import {
   useAloPageSidebarCommands,
   type AloPageSidebarCommands,
 } from "@/components/alo/AloPageSidebar";
+import { lazyPart } from "@/components/alo/lazy-part";
+import { useChatPresence } from "@/components/social/useChatPresence";
+import { useSocialReady } from "@/components/social/useSocialReady";
+import { presenceText, readReceipt } from "@/lib/social";
 import { CallButtons, FriendDmPicker, ImageLightbox } from "@/components/chat/NexusFriendFeatures";
 import {
   loadDisplayNames,
+  prepareChatFile,
   prepareChatImage,
   signChatImages,
   uploadChatImage,
@@ -75,6 +81,7 @@ import {
   type LocalRoom,
   getOrCreateLocalDm,
   loadChatStore,
+  withdrawChatMessage,
 } from "@/lib/chat-backend";
 import { formatTime, initials } from "@/components/chat/types";
 import {
@@ -152,6 +159,14 @@ type NexusLists = {
   previewBatch: PreviewBatch | null;
 };
 
+const chatSocial = () => import("@/components/social/ChatSocial");
+const BlockPerson = lazyPart(() => chatSocial().then((part) => part.BlockPerson));
+const GroupTools = lazyPart(() => chatSocial().then((part) => part.GroupTools));
+const NewGroup = lazyPart(() => chatSocial().then((part) => part.NewGroup));
+const ReportContent = lazyPart(() =>
+  import("@/components/social/ReportContent").then((part) => part.ReportContent),
+);
+
 const NO_REACTIONS: NexusReactionGroup[] = [];
 const NO_PREVIEWS: NexusPreviews = {};
 /** Signed addresses are valid for an hour. Asking again earlier would load every picture again. */
@@ -161,10 +176,6 @@ const AWAY_MS = 20_000;
 const PRESS_HINT_KEY = "alo-nexus-press-hint:v1";
 
 const isWide = () => window.matchMedia("(min-width: 768px)").matches;
-
-function chatScrollBehavior(): ScrollBehavior {
-  return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "instant" : "smooth";
-}
 
 export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const sendMira = useServerFn(superAiChat);
@@ -295,6 +306,24 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   }
 
   const [infoOpen, setInfoOpen] = useState(false);
+  const socialAvailable = useSocialReady();
+  const social = socialAvailable && mode === "supabase";
+  const [reporting, setReporting] = useState<{ scope: string; id: string } | null>(null);
+  const activeGroup =
+    active?.kind === "dm" ? dms.find((dm) => dm.id === active.id)?.group : undefined;
+  /** Several people speak here, so every message shows its author. */
+  const manyPeople = active?.kind === "room" || !!activeGroup;
+  const watching = social && active?.kind === "dm" && !miraOpen && conversationReady;
+  const peers = useChatPresence(
+    watching && (!mobileListOpen || (typeof window !== "undefined" && isWide())) ? active.id : null,
+    draft,
+    messages.at(-1)?.created_at,
+  );
+  const readText = readReceipt(
+    peers,
+    messages.filter((message) => message.user_id === userId).at(-1),
+    !!activeGroup,
+  );
   const [menu, setMenu] = useState<{
     scope: string;
     message: LocalMessage;
@@ -346,7 +375,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     if (!pane || !message || !pane.contains(message)) return;
     followsLatest.current = false;
     message.focus({ preventScroll: true });
-    scrollNexusMessage(pane, message, chatScrollBehavior());
+    scrollNexusMessage(pane, message, scrollMotion());
   }
   const draftRef = useRef(draft);
   draftRef.current = draft;
@@ -1015,6 +1044,9 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const headerDetail = (() => {
     if (!active) return "Tippe links auf ein Gespräch";
     if (mode === "local") return "Nur auf diesem Gerät gespeichert";
+    const presence = presenceText(peers, !!activeGroup);
+    if (presence) return presence;
+    if (activeGroup) return `Gruppe · ${activeGroup.members} Mitglieder`;
     if (active.kind === "dm") return "Tippe für Infos";
     // Only people who really wrote something in the loaded messages.
     const people = [
@@ -1250,6 +1282,33 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     }
   };
 
+  const withdraw = async (message: LocalMessage) => {
+    if (!userId || !active) return;
+    const target = active;
+    if (
+      !window.confirm(
+        "Diese Nachricht für alle zurückziehen? Text, Anhang und Reaktionen verschwinden sofort, ein Hinweis bleibt bis zu 30 Tage stehen.",
+      )
+    )
+      return;
+    try {
+      if (!(await withdrawChatMessage(userId, message)))
+        throw new Error("Nachricht nicht gefunden.");
+      changeConversation(target, (batch) => ({
+        ...batch,
+        messages: batch.messages.map((row) =>
+          row.id === message.id
+            ? { ...row, content: "", attachment_url: null, attachment_name: null, edited_at: null }
+            : row,
+        ),
+        reactions: batch.reactions.filter((reaction) => reaction.message_id !== message.id),
+      }));
+      flash("Nachricht zurückgezogen.");
+    } catch (error) {
+      flash(error instanceof Error ? error.message : "Zurückziehen konnte nicht bestätigt werden.");
+    }
+  };
+
   const changeOutbox = useCallback(
     (owner: string, change: (entries: NexusOutgoing[]) => NexusOutgoing[]) => {
       outboxRef.current = change(outboxRef.current);
@@ -1370,6 +1429,24 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     return () => window.removeEventListener("online", onOnline);
   }, [deliver]);
 
+  const onAttachFile = async (file: File) => {
+    if (!userId || !active || !social || uploading) return;
+    const target = active;
+    setUploading(true);
+    try {
+      const prepared = await prepareChatFile(file);
+      if (!sameNexusConversation(target, activeRef.current)) {
+        flash("Datei nicht gesendet, weil du den Chat gewechselt hast.");
+        return;
+      }
+      send("", { ...prepared, url: URL.createObjectURL(prepared.blob) });
+    } catch (error) {
+      flash(error instanceof Error ? error.message : "Die Datei konnte nicht gesendet werden.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const onAttachImage = async (file: File) => {
     if (!userId || !active || mode !== "supabase" || uploading) return;
     const target = active;
@@ -1387,6 +1464,15 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     } finally {
       setUploading(false);
     }
+  };
+
+  const leaveChat = () => {
+    if (!userId) return;
+    setInfoOpen(false);
+    setActive(null);
+    setConversationBatch(null);
+    setMobileListOpen(true);
+    void loadLists(userId).catch(() => undefined);
   };
 
   const onOpenFriendDm = async (conversationId: string) => {
@@ -1627,7 +1713,12 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       latest,
       unread: summary?.unread,
       text: latest
-        ? plainNexusText(latest.content).trim() || "Bild"
+        ? plainNexusText(latest.content).trim() ||
+          (latest.attachment_url === null
+            ? "Nachricht zurückgezogen"
+            : /\.(pdf|txt)$/.test(latest.attachment_url ?? "")
+              ? "Datei"
+              : "Bild")
         : !summary
           ? "Vorschau wird geladen"
           : failed
@@ -1816,7 +1907,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           return (
             <NexusInboxRow
               key={d.id}
-              id={d.other_id}
+              id={d.other_id || d.id}
               title={d.other_name}
               preview={text}
               sender={latest && latest.user_id === userId ? "Du" : undefined}
@@ -2008,7 +2099,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               tabIndex={0}
               aria-label="Nachrichtenverlauf"
             >
-              <div className="nx-thread-inner" data-room={active?.kind === "room" || undefined}>
+              <div className="nx-thread-inner" data-room={manyPeople || undefined}>
                 {!shown.length && (
                   <div className="nx-empty">
                     {active && !conversationReady && !conversationFailed ? (
@@ -2074,7 +2165,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                             message={m}
                             author={authorName(m)}
                             own={m.user_id === userId}
-                            room={active?.kind === "room"}
+                            room={manyPeople}
                             first={first || m.id === unreadId}
                             last={last}
                             fresh={arrivals.current.fresh.has(m.id)}
@@ -2101,6 +2192,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                     })}
                   </section>
                 ))}
+                {readText && <p className="nx-read">{readText}</p>}
               </div>
             </div>
             <div className="nx-latest">
@@ -2195,6 +2287,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               onVoice={toggleVoice}
               onAskMira={() => void askMiraDraft()}
               onAttach={(file) => void onAttachImage(file)}
+              onAttachFile={social ? (file) => void onAttachFile(file) : undefined}
               onCancelReply={() => setReplyTo(null)}
             />
           </>
@@ -2239,6 +2332,17 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             if (active) setEditing({ message: menu.message, owner: userId, target: active });
           }}
           onDelete={() => void confirmAndDeleteMessage(menu.message.id)}
+          onWithdraw={
+            social &&
+            (menu.message.user_id === userId || (activeGroup && activeGroup.role !== "member"))
+              ? () => void withdraw(menu.message)
+              : undefined
+          }
+          onReport={
+            social && menu.message.user_id !== userId
+              ? () => setReporting({ scope: scrollScope, id: menu.message.id })
+              : undefined
+          }
         />
       )}
       {active && userId && !miraOpen && (
@@ -2247,7 +2351,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           onOpenChange={setInfoOpen}
           id={dmPeer?.id ?? active.id}
           title={headerTitle}
-          kindLabel={active.kind === "room" ? "Raum" : "Direktnachricht"}
+          kindLabel={active.kind === "room" ? "Raum" : activeGroup ? "Gruppe" : "Direktnachricht"}
           storage={mode === "supabase" ? "Cloud-Chat" : "Nur auf diesem Gerät"}
           draftStatus={cloudEnabled(userId) ? getSyncState().message : "nur auf diesem Gerät"}
           messageCount={messages.length}
@@ -2347,8 +2451,42 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               mode={mode}
             />
           )}
+          {social && activeGroup && (
+            <GroupTools
+              key={active.id}
+              userId={userId}
+              groupId={active.id}
+              onChanged={() => void loadLists(userId).catch(() => undefined)}
+              onLeft={leaveChat}
+            />
+          )}
+          {social && dmPeer && (
+            <BlockPerson key={dmPeer.id} person={dmPeer} onBlocked={leaveChat} />
+          )}
         </NexusChatInfo>
       )}
+      <Dialog.Root
+        open={!!reporting && reporting.scope === scrollScope}
+        onOpenChange={(open) => !open && setReporting(null)}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="nx-sheet-backdrop" />
+          <Dialog.Content className="nx-sheet" aria-describedby={undefined}>
+            <Dialog.Close className="nx-icon nx-sheet-close" aria-label="Schließen">
+              <X aria-hidden="true" />
+            </Dialog.Close>
+            <Dialog.Title>Nachricht melden</Dialog.Title>
+            {reporting && (
+              <ReportContent
+                kind="message"
+                target={reporting.id}
+                open
+                onDone={() => setReporting(null)}
+              />
+            )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
       <Dialog.Root open={dmPickerOpen} onOpenChange={setDmPickerOpen}>
         <Dialog.Portal>
           <Dialog.Overlay className="nx-sheet-backdrop" />
@@ -2373,7 +2511,10 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             {mode === "local" ? (
               dmComposer
             ) : userId ? (
-              <FriendDmPicker userId={userId} onOpen={(id) => void onOpenFriendDm(id)} />
+              <>
+                <FriendDmPicker userId={userId} onOpen={(id) => void onOpenFriendDm(id)} />
+                {social && <NewGroup userId={userId} onOpen={(id) => void onOpenFriendDm(id)} />}
+              </>
             ) : null}
           </Dialog.Content>
         </Dialog.Portal>

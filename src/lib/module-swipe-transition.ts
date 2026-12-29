@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "./alo-motion";
+
 export type ModuleSwipeDirection = "left" | "right";
 
 /** Settle the finger's actual position while routing, without a second full-screen entrance. */
@@ -8,7 +10,7 @@ export function startModuleSwipeTransition(
   dragOffset = 0,
 ): { finished: Promise<void>; cancel: () => void; readonly navigating: boolean } {
   const root = document.documentElement;
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = prefersReducedMotion();
   let navigating = true;
   let animation: Animation | undefined;
   const clear = () => {

@@ -2095,3 +2095,31 @@ button.nx-head-title:enabled:is(:hover, :active) {
     border-radius: 22px;
   }
 }
+
+.nx-withdrawn {
+  color: var(--muted-foreground);
+}
+
+.nx-read {
+  margin: 4px 6px 0;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  text-align: end;
+}
+
+.nx-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  & svg {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+  }
+}

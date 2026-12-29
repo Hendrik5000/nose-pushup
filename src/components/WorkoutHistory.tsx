@@ -21,6 +21,7 @@ import {
   type WorkoutActivityUnit,
   type WorkoutHistoryRange,
 } from "@/lib/workout-history";
+import { RecordHistory } from "./training/RecordHistory";
 import { TrainingStudio } from "./TrainingStudio";
 
 const DAYS = 35; // 5 weeks
@@ -317,6 +318,7 @@ export function WorkoutHistory({ userId }: { userId: string }) {
               </span>
               <div className="w-full flex-1 flex items-end">
                 <div
+                  data-grow
                   className={`w-full rounded-sm transition-all duration-500 ${
                     isToday ? "bg-primary" : "bg-primary/40"
                   }`}
@@ -418,6 +420,8 @@ export function WorkoutHistory({ userId }: { userId: string }) {
           ))}
         </section>
       )}
+      <RecordHistory userId={userId} />
+
       {/* Recent sessions */}
       {recentWorkouts.length > 0 && (
         <div className="space-y-1.5 pt-1">

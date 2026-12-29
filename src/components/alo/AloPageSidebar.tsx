@@ -8,10 +8,12 @@ import {
   ListChecks,
   Map,
   MessageCircle,
+  MessageCircleDashed,
   MessageSquarePlus,
   MonitorSmartphone,
   Moon,
   Newspaper,
+  Percent,
   Plus,
   Search,
   Settings2,
@@ -53,6 +55,7 @@ export type AloPageSection = "mira" | "nexus" | "health" | "gta6" | "settings";
 
 type AloSidebarCommand =
   | "mira-new-chat"
+  | "mira-temporary-chat"
   | "mira-view-chat"
   | "mira-view-history"
   | "mira-view-tasks"
@@ -100,6 +103,12 @@ const appMenus: Record<AloPageSection, AppMenu> = {
     Icon: Bot,
     quickActions: [
       { id: "mira-new-chat", label: "Neuer Chat", Icon: Plus, command: "mira-new-chat" },
+      {
+        id: "mira-temporary-chat",
+        label: "Temporärer Chat",
+        Icon: MessageCircleDashed,
+        command: "mira-temporary-chat",
+      },
     ],
     items: [
       {
@@ -141,12 +150,13 @@ const appMenus: Record<AloPageSection, AppMenu> = {
     Icon: Car,
     quickActions: [],
     items: [
-      { id: "gta6-home", label: "Home", Icon: House, href: "/gta6" },
+      { id: "gta6-home", label: "Start", Icon: House, href: "/gta6" },
+      { id: "gta6-missions", label: "Story", Icon: ListChecks, href: "/gta6#missions" },
+      { id: "gta6-collections", label: "100 %", Icon: Percent, href: "/gta6#collections" },
+      { id: "gta6-trophies", label: "Trophäen", Icon: Trophy, href: "/gta6#trophies" },
       { id: "gta6-garage", label: "Garage", Icon: Car, href: "/gta6#garage" },
-      { id: "gta6-missions", label: "Missionen", Icon: ListChecks, href: "/gta6#missions" },
       { id: "gta6-map", label: "Karte", Icon: Map, href: "/gta6#map" },
-      { id: "gta6-collections", label: "Sammlungen", Icon: Trophy, href: "/gta6#collections" },
-      { id: "gta6-news", label: "News", Icon: Newspaper, href: "/gta6#news" },
+      { id: "gta6-news", label: "Infos", Icon: Newspaper, href: "/gta6#news" },
       { id: "gta6-apps-mira", label: "Mira", Icon: Bot, href: "/ai#gta" },
       { id: "gta6-apps-nexus", label: "Nexus Chat", Icon: MessageCircle, href: "/chat" },
       { id: "gta6-apps-health", label: "Alo Health", Icon: HeartPulse, href: "/health" },

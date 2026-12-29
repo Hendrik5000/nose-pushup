@@ -16,12 +16,14 @@ import {
   readLocal,
   writeLocal,
 } from "@/lib/local-store";
+import { applyEffects, type EffectsPreference } from "@/lib/alo-effects";
 import { getAloOwnerEpoch } from "@/lib/alo-store";
 import {
   APP_LABELS,
   applyA11yPrefsToDocument,
   CONTRAST_LABELS,
   DEFAULT_A11Y_PREFS,
+  EFFECTS_LABELS,
   MOTION_LABELS,
   normalizeA11yPrefs,
   normalizeUsageStore,
@@ -35,6 +37,7 @@ import {
 
 const TEXT_SCALES: TextScale[] = ["standard", "gross", "xxl"];
 const MOTION_OPTIONS: MotionPreference[] = ["system", "reduced"];
+const EFFECTS_OPTIONS: EffectsPreference[] = ["auto", "full", "reduced"];
 const CONTRAST_OPTIONS: ContrastPreference[] = ["standard", "hoch"];
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -66,6 +69,7 @@ export function LocalDataPanel() {
 
   useEffect(() => {
     applyA11yPrefsToDocument(a11y, document);
+    applyEffects(a11y.effects);
   }, [a11y]);
 
   const updateA11y = (next: A11yPrefs) => {
@@ -182,6 +186,27 @@ export function LocalDataPanel() {
             </button>
           ))}
         </div>
+        <div role="group" aria-label="Effekte" className="flex flex-wrap gap-2">
+          {EFFECTS_OPTIONS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={a11y.effects === option}
+              onClick={() => updateA11y({ ...a11y, effects: option })}
+              className={`min-h-11 rounded-xl border px-4 text-sm font-semibold transition ${
+                a11y.effects === option
+                  ? "border-primary/40 bg-primary/10 text-primary"
+                  : "border-border bg-secondary/40 text-muted-foreground"
+              }`}
+            >
+              {EFFECTS_LABELS[option]}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Automatisch lässt Glas- und Nebeleffekte weg, wenn dieses Gerät beim Scrollen nicht
+          mitkommt. Inhalte und Funktionen bleiben gleich.
+        </p>
       </Section>
 
       <Section title="Backup (gerätelokal)">

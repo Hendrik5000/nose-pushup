@@ -1,7 +1,10 @@
 import { getAloOwner, getAloOwnerEpoch, listAlo, putAlo, removeAlo } from "./alo-store";
 import { trimMiraChat } from "./mira-context-window";
 import { createMiraChatTitle } from "../apps/mira/mira-chat-title";
+import { isTemporaryMiraChat } from "./mira-temporary-chat";
 import { loadSessions, saveSessions, type AiSession } from "./super-ai-tools";
+
+export { isTemporaryMiraChat, temporaryMiraChatId } from "./mira-temporary-chat";
 
 type Message = AiSession["messages"][number];
 
@@ -64,6 +67,11 @@ export function endMiraRun(run: MiraRun) {
   if (findMiraRun(run.sessionId) === run) running.delete(keyOf(run.sessionId));
 }
 
+/** Leaving a temporary chat ends it: its answer would have nowhere to go. */
+export function stopTemporaryMiraChat(sessionId: string) {
+  if (isTemporaryMiraChat(sessionId)) stopMiraRun(sessionId);
+}
+
 /** Nobody is looking at this chat: save the answer there and tell whoever opens it. */
 export function finishMiraRun(run: MiraRun, result: MiraRunResult): "shown" | "waiting" | null {
   if (!isMiraRunWanted(run)) return null;
@@ -105,6 +113,7 @@ export function subscribeMiraRuns(listener: Listener) {
 
 /** Writes this one chat only; the others stay untouched. False when nothing changed. */
 export function saveMiraChat(sessionId: string, messages: readonly Message[]): boolean {
+  if (isTemporaryMiraChat(sessionId)) return false;
   const sessions = loadSessions();
   const old = sessions.find((session) => session.id === sessionId);
   const kept = trimMiraChat(messages);

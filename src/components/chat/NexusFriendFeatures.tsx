@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ImagePlus, Phone, Video, X } from "lucide-react";
+import { FileText, FileUp, ImagePlus, Phone, Video, X } from "lucide-react";
 import { initials } from "@/components/chat/types";
 import { useCalls } from "@/components/calls/CallProvider";
 import { loadFriendEntries } from "@/lib/friends/supabase-friends";
@@ -133,6 +133,70 @@ export function AttachImageButton({
         {busy ? "Lädt …" : "Bild"}
       </button>
     </>
+  );
+}
+
+/** PDF and text files. Only rendered once the database accepts them. */
+export function AttachFileButton({
+  busy,
+  onPick,
+}: {
+  busy: boolean;
+  onPick: (file: File) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        accept=".pdf,.txt,application/pdf,text/plain"
+        className="hidden"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (file) onPick(file);
+        }}
+      />
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => input.current?.click()}
+        aria-label="Datei senden"
+        title="PDF oder Textdatei, bis 5 MB"
+        className="nx-tile"
+      >
+        <span className="nx-tile-icon" data-tone="image">
+          <FileUp aria-hidden="true" />
+        </span>
+        Datei
+      </button>
+    </>
+  );
+}
+
+/** Opens in its own tab on the storage address, never inside Alo. */
+export function MessageFile({
+  url,
+  name,
+}: {
+  url: string | undefined;
+  name: string | null | undefined;
+}) {
+  const label = name?.trim() || "Datei";
+  if (!url)
+    return (
+      <span className="nx-file">
+        <FileText aria-hidden="true" /> {label}
+      </span>
+    );
+  return (
+    <a className="nx-file" href={url} target="_blank" rel="noopener noreferrer">
+      <FileText aria-hidden="true" /> <span>{label}</span>
+      <span className="sr-only"> öffnen</span>
+    </a>
   );
 }
 

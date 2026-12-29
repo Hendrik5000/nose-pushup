@@ -191,3 +191,31 @@ export function summarizeWorkoutDays(rows: readonly HistoryWorkout[]): WorkoutDa
       a.exerciseId.localeCompare(b.exerciseId),
   );
 }
+
+export type WorkoutRecord = { id: string; day: string; value: number; before: number | null };
+
+/** Every workout of one exercise that beat all earlier ones, newest first. */
+export function workoutRecords(
+  rows: readonly HistoryWorkout[],
+  exerciseId: string,
+): WorkoutRecord[] {
+  const records: WorkoutRecord[] = [];
+  const own = rows
+    .filter(
+      (row) =>
+        row.exercise_id === exerciseId &&
+        Number.isFinite(row.count) &&
+        row.count > 0 &&
+        Number.isFinite(Date.parse(row.created_at)),
+    )
+    .sort(
+      (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id),
+    );
+  for (const row of own) {
+    const before = records.at(-1)?.value ?? null;
+    if (before !== null && row.count <= before) continue;
+    const day = localDateKey(new Date(row.created_at));
+    records.push({ id: row.id, day, value: row.count, before });
+  }
+  return records.reverse();
+}

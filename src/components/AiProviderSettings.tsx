@@ -5,6 +5,7 @@ import "./ai-provider-settings.css";
 import {
   DEFAULT_PROVIDERS,
   GEMINI_MODEL_LABELS,
+  MODEL_FACTS,
   SUPPORTED_PROVIDER_CATALOG,
   isSupportedProvider,
   isProviderReady,
@@ -267,6 +268,22 @@ export function AiProviderSettings({
                   <div className="alo-provider-detail">
                     <p>{catalogEntry.summary}</p>
                     <p>{catalogEntry.freeAccess}</p>
+                    <ul>
+                      {catalogEntry.models
+                        .filter((model) => MODEL_FACTS[model])
+                        .map((model) => (
+                          <li key={model}>
+                            <strong>{MODEL_FACTS[model].name}</strong>
+                            <br />
+                            Verfügbar:{" "}
+                            {isProviderReady(provider) ? "ja" : "erst mit aktivem Schlüssel"}
+                            <br />
+                            Kann: {MODEL_FACTS[model].can}
+                            <br />
+                            Kosten: {MODEL_FACTS[model].cost}
+                          </li>
+                        ))}
+                    </ul>
                     <p>Freigegebene Modelle: {catalogEntry.models.join(", ")}</p>
                     <p>Aufgaben: {provider.tasks.join(", ")}</p>
                     <div className="alo-provider-actions">

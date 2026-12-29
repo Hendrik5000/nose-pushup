@@ -1,0 +1,11 @@
+Stockfish.js 19.0.2 (unmodified lite, single-thread WebAssembly engine)
+Copyright 2026 Chess.com LLC and Stockfish contributors.
+GPL version 3: see COPYING.txt in this directory.
+Corresponding source, including the build scripts and network references:
+https://github.com/nmrugg/stockfish.js/tree/v19.0.2
+https://github.com/nmrugg/stockfish.js/archive/refs/tags/v19.0.2.tar.gz
+Exact release: https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.2
+Original upstream engine: https://github.com/official-stockfish/Stockfish
+The two binary files are unchanged from stockfish@19.0.2 on npm; Alo communicates with this independently licensed engine over UCI messages.
+SHA256 stockfish-19-lite-single.js: 2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c
+SHA256 stockfish-19-lite-single.wasm: ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de

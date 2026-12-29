@@ -257,7 +257,7 @@ test("only deliberate submit sends attachments; failures preserve drafts and byt
   assert.ok(
     ordinarySubmit.indexOf('setInput("")') < ordinarySubmit.indexOf("await readMiraAttachments("),
   );
-  assert.match(ordinarySubmit, /putAlo\("draft", \{ target: "mira", text: "" \}/);
+  assert.match(ordinarySubmit, /saveMiraDraft\(submissionSessionId, ""\)/);
   assert.ok(ordinarySubmit.indexOf("await send(") < ordinarySubmit.indexOf("setAttachments([])"));
   const failure = ordinarySubmit.slice(ordinarySubmit.indexOf("catch (e)"));
   assert.match(failure, /restoreMiraComposerTextAfterFailure/);

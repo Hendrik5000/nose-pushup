@@ -101,6 +101,7 @@ export function FriendActivity({ userId }: { userId: string }) {
                 </div>
                 <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
                   <div
+                    data-fill
                     className={`h-full rounded-full transition-all ${r.self ? "bg-primary" : "bg-accent"}`}
                     style={{ width: `${(r.reps / max) * 100}%` }}
                   />

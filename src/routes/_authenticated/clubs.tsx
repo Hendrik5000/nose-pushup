@@ -1,3 +1,4 @@
+import { useSavedText } from "@/hooks/useSavedText";
 import { parseClubPlan } from "@/lib/club-planning";
 import { ClubPlanningPanel } from "@/components/alo/ClubPlanningPanel";
 import "@/alo-clubs-compact.css";
@@ -18,6 +19,8 @@ import {
   type ClubPostPreview,
 } from "@/lib/club-feed-preview";
 import { ChevronDown, Copy } from "lucide-react";
+import { lazyPart } from "@/components/alo/lazy-part";
+import { SocialArea } from "@/components/social/SocialArea";
 
 export const Route = createFileRoute("/_authenticated/clubs")({
   head: () => ({
@@ -48,6 +51,8 @@ type Club = {
   code: string;
   owner_id: string;
   weekly_goal: number;
+  /** Missing until the database knows private clubs. */
+  is_private?: boolean;
 };
 type MemberStat = {
   user_id: string;
@@ -72,6 +77,16 @@ type Post = {
   created_at: string;
 };
 type ClubView = { club: Club | null; members: MemberStat[]; posts: Post[]; league: LeagueRow[] };
+
+const ClubPrivacy = lazyPart(() =>
+  import("@/components/social/ClubPrivacy").then((part) => part.ClubPrivacy),
+);
+const MyClubInvitations = lazyPart(() =>
+  import("@/components/social/SocialPrivacy").then((part) => part.MyClubInvitations),
+);
+const ReportContent = lazyPart(() =>
+  import("@/components/social/ReportContent").then((part) => part.ReportContent),
+);
 
 const TIERS = [
   { min: 5000, label: "Elite", icon: "💎" },
@@ -135,7 +150,7 @@ function ClubsPage() {
   const [motto, setMotto] = useState("");
   const [goal, setGoal] = useState(1000);
   const [code, setCode] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useSavedText("club-post", userId);
   const [copyNotice, setCopyNotice] = useState("");
   const [postPreview, setPostPreview] = useState<ClubPostPreview | null>(null);
   const [ownPostsOnly, setOwnPostsOnly] = useState(false);
@@ -219,11 +234,12 @@ function ClubsPage() {
         setLeague(league);
         const clubId = ((membership.data ?? []) as unknown as { club_id: string }[])[0]?.club_id;
         if (clubTarget.current?.id !== clubId) {
+          // A saved text comes back with the first club shown; it never moves on to another one.
+          if (clubTarget.current) setMessage("");
           clubTarget.current = null;
           confirmedClubTarget.current = null;
           postAttempt.current = null;
           setPostPreview(null);
-          setMessage("");
           setOwnPostsOnly(false);
           setPostSearch("");
           setClub(null);
@@ -476,32 +492,55 @@ function ClubsPage() {
             </ClubFold>
           )}
 
-          <ClubFold title="Einladung" summary="Code ansehen und kopieren">
-            <p>
-              Einladungscode: <strong className="alo-club-code">{club.code}</strong>
-            </p>
-            <button
-              type="button"
-              onClick={async () => {
-                const account = accountScope.snapshot();
-                if (account.userId !== userId) return;
-                try {
-                  await navigator.clipboard.writeText(club.code);
-                  if (accountScope.isCurrent(account)) setCopyNotice("Code kopiert.");
-                } catch {
-                  if (accountScope.isCurrent(account))
-                    setCopyNotice("Bitte markiere und kopiere den Code manuell.");
-                }
-              }}
+          {club.is_private && club.owner_id !== userId ? null : (
+            <ClubFold
+              title="Einladung"
+              summary={
+                club.is_private ? "Freunde persönlich einladen" : "Code ansehen und kopieren"
+              }
             >
-              <Copy size={16} aria-hidden="true" /> Code kopieren
-            </button>
-            <p role="status">{copyNotice}</p>
-          </ClubFold>
+              {!club.is_private && (
+                <>
+                  <p>
+                    Einladungscode: <strong className="alo-club-code">{club.code}</strong>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const account = accountScope.snapshot();
+                      if (account.userId !== userId) return;
+                      try {
+                        await navigator.clipboard.writeText(club.code);
+                        if (accountScope.isCurrent(account)) setCopyNotice("Code kopiert.");
+                      } catch {
+                        if (accountScope.isCurrent(account))
+                          setCopyNotice("Bitte markiere und kopiere den Code manuell.");
+                      }
+                    }}
+                  >
+                    <Copy size={16} aria-hidden="true" /> Code kopieren
+                  </button>
+                  <p role="status">{copyNotice}</p>
+                </>
+              )}
+              {club.owner_id === userId && (
+                <SocialArea>
+                  <ClubPrivacy
+                    key={club.id}
+                    userId={userId}
+                    clubId={club.id}
+                    isPrivate={!!club.is_private}
+                    members={members.map((member) => member.user_id)}
+                    onChanged={() => void load(true)}
+                  />
+                </SocialArea>
+              )}
+            </ClubFold>
+          )}
 
           <ClubFold title="Mitglieder diese Woche" summary={`${members.length} Mitglieder`}>
             {members.length ? (
-              <ol className="alo-club-list">
+              <ol data-rise className="alo-club-list">
                 {members.map((m, i) => (
                   <li key={m.user_id}>
                     <span>{i + 1}</span>
@@ -594,7 +633,7 @@ function ClubsPage() {
               <small role="status">{visiblePosts.length} Treffer in den geladenen Beiträgen</small>
             )}
             {visiblePosts.length ? (
-              <ul className="alo-club-posts">
+              <ul data-rise className="alo-club-posts">
                 {visiblePosts.map((p) => (
                   <li key={p.id}>
                     {p.user_id === userId && <small>Dein Beitrag</small>}
@@ -613,6 +652,11 @@ function ClubsPage() {
                         timeStyle: "short",
                       })}
                     </time>
+                    {p.user_id !== userId && (
+                      <SocialArea>
+                        <ReportContent kind="club_post" target={p.id} />
+                      </SocialArea>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -630,6 +674,11 @@ function ClubsPage() {
       ) : (
         <>
           <p>Trainiere mit anderen auf ein gemeinsames Wochenziel.</p>
+          <SocialArea>
+            <ClubFold title="Einladungen an dich" summary="Von Freunden in private Clubs">
+              <MyClubInvitations key={userId} onJoined={() => void load(true)} />
+            </ClubFold>
+          </SocialArea>
           <ClubFold title="Club beitreten" summary="Ich habe einen Einladungscode">
             <form
               onSubmit={(e) => {
@@ -703,7 +752,7 @@ function ClubsPage() {
               </button>
             </div>
           ) : league.length ? (
-            <ol className="alo-club-list">
+            <ol data-rise className="alo-club-list">
               {league.map((row, i) => (
                 <li key={row.club_id} data-self={club?.id === row.club_id}>
                   <span>{i + 1}</span>

@@ -1,4 +1,5 @@
 import { GTA6_VEHICLE_CLASSES, type Gta6VehicleClass } from "./gta6-catalog";
+import { createGta6Guide, normalizeGta6Guide, type Gta6Guide } from "./gta6-guide";
 
 /**
  * Lokaler Spielstand für den GTA VI Hub. Bewusst ohne Datenbank: alles bleibt
@@ -140,6 +141,8 @@ export type Gta6MapMarker = {
   label: string;
   category: string;
   note: string;
+  /** Ort auf der Leonida-Skizze (Kürzel aus gta6-places.ts), falls gewählt. */
+  region?: string;
 };
 
 export type Gta6MoneyEntry = {
@@ -152,10 +155,12 @@ export type Gta6Progress = {
   money: number;
   moneyLog: Gta6MoneyEntry[];
   storyPercent: number;
+  /** Eigene Ziele. Die Missionen des Spiels stehen in `guide`. */
   missions: Gta6Mission[];
   garage: Gta6OwnedVehicle[];
   collectibles: Gta6Collectible[];
   markers: Gta6MapMarker[];
+  guide: Gta6Guide;
   updatedAt: string;
 };
 
@@ -166,12 +171,16 @@ export type Gta6Storage = {
   setItem(key: string, value: string): void;
 };
 
-export const GTA6_MISSION_STARTERS: readonly { title: string; chapter: string }[] = Object.freeze([
-  { title: "Prolog abschließen", chapter: "Prolog" },
-  { title: "Erstes Fahrzeug dauerhaft sichern (Spielstand anlegen)", chapter: "Prolog" },
-  { title: "Erste Story-Mission in Vice City abgeschlossen", chapter: "Vice City" },
-  { title: "Eigene Garage oder Wohnschaft gekauft", chapter: "Vice City" },
-  { title: "Erster Tuning-Lauf gemacht", chapter: "Vice City" },
+/**
+ * Frühere Beispielziele. Sie standen in jedem neuen Spielstand, solange es noch
+ * keine echte Missionsliste gab, und fallen unberührt weg (siehe unten).
+ */
+const RETIRED_STARTERS = new Set([
+  "Prolog abschließen",
+  "Erstes Fahrzeug dauerhaft sichern (Spielstand anlegen)",
+  "Erste Story-Mission in Vice City abgeschlossen",
+  "Eigene Garage oder Wohnschaft gekauft",
+  "Erster Tuning-Lauf gemacht",
 ]);
 
 export function makeGta6Id(): string {
@@ -186,15 +195,11 @@ export function createGta6Progress(now = new Date().toISOString()): Gta6Progress
     money: 0,
     moneyLog: [],
     storyPercent: 0,
-    missions: GTA6_MISSION_STARTERS.map((mission, index) => ({
-      id: `starter-${index + 1}`,
-      title: mission.title,
-      chapter: mission.chapter,
-      done: false,
-    })),
+    missions: [],
     garage: [],
     collectibles: [],
     markers: [],
+    guide: createGta6Guide(),
     updatedAt: now,
   };
 }
@@ -242,7 +247,11 @@ export function normalizeGta6Progress(raw: unknown, now = new Date().toISOString
         done: entry.done === true,
       };
     })
-    .filter((mission): mission is Gta6Mission => mission !== null);
+    .filter((mission): mission is Gta6Mission => mission !== null)
+    .filter(
+      (mission) =>
+        mission.done || !mission.id.startsWith("starter-") || !RETIRED_STARTERS.has(mission.title),
+    );
 
   const garage = asArray(raw.garage)
     .map((entry, index): Gta6OwnedVehicle | null => {
@@ -298,6 +307,7 @@ export function normalizeGta6Progress(raw: unknown, now = new Date().toISOString
         label,
         category: asString(entry.category, "Eigener").trim() || "Eigener",
         note: asString(entry.note).trim(),
+        ...(asString(entry.region).trim() ? { region: asString(entry.region).trim() } : {}),
       };
     })
     .filter((item): item is Gta6MapMarker => item !== null);
@@ -319,13 +329,11 @@ export function normalizeGta6Progress(raw: unknown, now = new Date().toISOString
     money: asNumber(raw.money),
     moneyLog,
     storyPercent: Math.min(100, Math.max(0, Math.round(asNumber(raw.storyPercent)))),
-    missions:
-      missions.length > 0 || (Array.isArray(raw.missions) && raw.missions.length === 0)
-        ? missions
-        : base.missions,
+    missions,
     garage,
     collectibles,
     markers,
+    guide: normalizeGta6Guide(raw.guide),
     updatedAt: asString(raw.updatedAt, now),
   };
 }
@@ -440,16 +448,6 @@ export function addGta6VehicleHistory(
   return touch(progress, now);
 }
 
-export function setGta6StoryPercent(
-  progress: Gta6Progress,
-  percent: number,
-  now = new Date().toISOString(),
-): Gta6Progress {
-  if (!Number.isFinite(percent)) return progress;
-  progress.storyPercent = Math.min(100, Math.max(0, Math.round(percent)));
-  return touch(progress, now);
-}
-
 export function addGta6Mission(
   progress: Gta6Progress,
   title: string,
@@ -529,6 +527,7 @@ export function addGta6Marker(
   label: string,
   category: string,
   note: string,
+  region = "",
   now = new Date().toISOString(),
 ): Gta6Progress {
   const cleanLabel = label.trim();
@@ -538,6 +537,7 @@ export function addGta6Marker(
     label: cleanLabel,
     category: category.trim() || "Eigener",
     note: note.trim(),
+    ...(region ? { region } : {}),
   });
   return touch(progress, now);
 }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { GTA6_VEHICLE_CLASSES } from "./gta6-catalog";
+import { createGta6Guide, normalizeGta6Guide } from "./gta6-guide";
 import {
   GTA6_BACKUP_STORAGE_KEY,
   GTA6_PROGRESS_STORAGE_KEY,
@@ -56,9 +57,21 @@ const progressSchema = z.strictObject({
         label: required,
         category: required,
         note: z.string().trim(),
+        region: z.string().trim().min(1).optional(),
       }),
     )
     .refine(uniqueIds),
+  // Exporte vor dem 28.12.2026 kennen die Spiellisten noch nicht.
+  guide: z
+    .strictObject({
+      missions: z.array(required),
+      trophies: z.array(required),
+      counts: z.record(required, z.int().nonnegative()),
+      vehicles: z.array(required),
+      spoilers: z.boolean(),
+    })
+    .default(createGta6Guide)
+    .transform(normalizeGta6Guide),
 });
 
 export const GTA6_IMPORT_LIMIT = 1_000_000;
@@ -69,7 +82,9 @@ export function parseGta6Import(json: string): Gta6Progress {
   try {
     data = JSON.parse(json);
   } catch {
-    throw new Error("Ungültiges JSON. Bitte den vollständigen Export einfügen.");
+    throw new Error(
+      "Das ist kein vollständiger Spielstand. Bitte den ganzen kopierten Text einfügen.",
+    );
   }
   const result = progressSchema.safeParse(data);
   if (!result.success) {

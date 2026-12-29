@@ -1,7 +1,13 @@
 import type { LocalDm, LocalRoom } from "./local-chat";
 
 export type NexusPreview = {
-  latest: { content: string; created_at: string; user_id: string } | null;
+  latest: {
+    content: string;
+    created_at: string;
+    user_id: string;
+    /** Null together with an empty text: the message was withdrawn. */
+    attachment_url?: string | null;
+  } | null;
   /** Counted up to NEXUS_UNREAD_LIMIT; null means the count is not known. */
   unread: number | null;
   error: boolean;
@@ -50,6 +56,7 @@ export function noteNexusMessage(
     user_id: string;
     content: string;
     created_at: string;
+    attachment_url?: string | null;
   },
   own: boolean,
   read: boolean,
@@ -65,6 +72,7 @@ export function noteNexusMessage(
         content: message.content,
         created_at: message.created_at,
         user_id: message.user_id,
+        attachment_url: message.attachment_url,
       },
       unread: read
         ? 0

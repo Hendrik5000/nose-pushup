@@ -1,10 +1,11 @@
 export const GTA6_SECTIONS = [
-  { id: "home", label: "Home" },
+  { id: "home", label: "Start" },
+  { id: "missions", label: "Story" },
+  { id: "collections", label: "100 %" },
+  { id: "trophies", label: "Trophäen" },
   { id: "garage", label: "Garage" },
-  { id: "missions", label: "Missionen" },
   { id: "map", label: "Karte" },
-  { id: "collections", label: "Sammlungen" },
-  { id: "news", label: "News" },
+  { id: "news", label: "Infos" },
   { id: "assistant", label: "Mira" },
 ] as const;
 

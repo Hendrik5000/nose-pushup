@@ -48,8 +48,12 @@ const LEAGUES = [
   { id: "elite", label: "Elite", icon: "💎", min: 3000 },
 ];
 
+type PastSeason = { id: string; name: string; ends_on: string; points: number; league: string };
+
 type SeasonData = {
   season: Season | null;
+  /** Own results of seasons that are over, latest first. */
+  past: PastSeason[];
   scores: Score[];
   names: Record<string, string>;
   coins: number;
@@ -59,6 +63,7 @@ type SeasonData = {
 
 const NO_SEASON: SeasonData = {
   season: null,
+  past: [],
   scores: [],
   names: {},
   coins: 0,
@@ -68,7 +73,7 @@ const NO_SEASON: SeasonData = {
 
 async function readSeason(userId: string): Promise<SeasonData> {
   const today = new Date().toISOString().slice(0, 10);
-  const [season, shop, profile, mine] = await Promise.all([
+  const [season, shop, profile, mine, past] = await Promise.all([
     supabase
       .from("seasons")
       .select("id, name, starts_on, ends_on")
@@ -82,10 +87,19 @@ async function readSeason(userId: string): Promise<SeasonData> {
     supabase.from("shop_items").select("*").order("sort_order").then(rowsOrThrow),
     supabase.from("profiles").select("coins").eq("id", userId).maybeSingle().then(rowsOrThrow),
     supabase.from("user_items").select("item_id").eq("user_id", userId).then(rowsOrThrow),
+    supabase
+      .from("season_scores")
+      .select("points, league, seasons!inner(id, name, ends_on)")
+      .eq("user_id", userId)
+      .lt("seasons.ends_on", today)
+      .then(rowsOrThrow),
   ]);
   const data: SeasonData = {
     ...NO_SEASON,
     season: season as Season | null,
+    past: (past ?? [])
+      .map(({ points, league, seasons }) => ({ points, league, ...seasons }))
+      .sort((a, b) => b.ends_on.localeCompare(a.ends_on)),
     items: (shop ?? []) as ShopItem[],
     coins: profile?.coins ?? 0,
     owned: (mine ?? []).map((row) => row.item_id as string),
@@ -110,6 +124,39 @@ async function readSeason(userId: string): Promise<SeasonData> {
   return data;
 }
 
+function SeasonHistory({ seasons }: { seasons: PastSeason[] }) {
+  return (
+    <details className="alo-season-fold">
+      <summary>Frühere Saisons ({seasons.length})</summary>
+      {seasons.length === 0 ? (
+        <p className="p-4 text-sm text-muted-foreground">
+          Noch keine abgeschlossene Saison mit deinen Punkten.
+        </p>
+      ) : (
+        <ol className="space-y-2">
+          {seasons.map((past) => (
+            <li
+              key={past.id}
+              className="flex items-center gap-3 rounded-2xl border border-border bg-card/50 p-3"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block break-words text-sm font-medium">{past.name}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {LEAGUES.find((league) => league.id === past.league)?.label ?? past.league} · bis{" "}
+                  {new Date(`${past.ends_on}T12:00:00`).toLocaleDateString("de-DE")}
+                </span>
+              </span>
+              <span className="text-sm font-semibold tabular-nums">
+                {past.points.toLocaleString("de-DE")} Punkte
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </details>
+  );
+}
+
 function SeasonPage() {
   const { user } = Route.useRouteContext();
   const userId = user.id;
@@ -119,7 +166,8 @@ function SeasonPage() {
     loading: reading,
     reload,
   } = usePageData(userId, () => readSeason(userId), "season");
-  const { season, scores, names, coins, items, owned } = data ?? NO_SEASON;
+  // A copy kept on the device from before this update has no past seasons.
+  const { season, past = [], scores, names, coins, items, owned } = data ?? NO_SEASON;
   const loading = reading && !data;
   const [affordable, setAffordable] = useState(false);
   const [rewardsOpen, setRewardsOpen] = useState(false);
@@ -229,6 +277,7 @@ function SeasonPage() {
               <>
                 <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-secondary">
                   <div
+                    data-fill
                     className="h-full rounded-full bg-primary transition-all"
                     style={{
                       width: `${Math.min(100, (myPoints / nextLeague.min) * 100)}%`,
@@ -267,7 +316,7 @@ function SeasonPage() {
           {scores.length > 0 && (
             <details className="alo-season-fold">
               <summary>Saison-Podium</summary>
-              <ol className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <ol data-rise className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {scores.slice(0, 3).map((s, i) => (
                   <li
                     key={s.user_id}
@@ -360,7 +409,7 @@ function SeasonPage() {
                 <p role="status">Aktuell gibt es für dein Guthaben keine weiteren Belohnungen.</p>
               )}{" "}
             {hint && <p className="mb-2 text-center text-xs text-muted-foreground">{hint}</p>}
-            <div className="space-y-2">
+            <div data-rise className="space-y-2">
               {items.map((item) => {
                 const has = owned.includes(item.id) && item.kind !== "streak_freeze";
                 if (affordable && (has || coins < item.cost)) return null;
@@ -410,6 +459,7 @@ function SeasonPage() {
           </details>
         </>
       )}
+      {!loading && !loadError && <SeasonHistory seasons={past} />}
     </main>
   );
 }
