@@ -3024,33 +3024,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
             </form>
           </div>
 
-          <details
-            className="alo-classic-context-note mt-2 rounded-xl border border-border bg-card/50 px-3 text-xs text-muted-foreground"
-            aria-label="Datenkontext vor dem Senden"
-          >
-            <summary>Daten, die beim Senden mitgehen</summary>
-            <p className="mt-0.5 whitespace-pre-line">
-              {!contextAllowed
-                ? "Aus. Mira erhält nur deine Frage und den Verlauf dieses Chats."
-                : contextLoading
-                  ? "Freigegebene App-Daten werden geladen …"
-                  : appContext
-                    ? describeContext(appContext)
-                    : userId
-                      ? "App-Kontext gerade nicht verfügbar; es werden keine App-Daten ergänzt."
-                      : "Noch nicht angemeldet oder kein App-Kontext geladen; es werden keine App-Daten ergänzt."}
-            </p>
-            <p className="mt-1">
-              Dazu kommen deine Eingabe und die letzten Nachrichten dieses Chats, so viele auf
-              einmal hineinpassen. Fehlende Werte bleiben unbekannt; es werden keine Trainings- oder
-              Gesundheitswerte erfunden.
-            </p>
-            <p className="mt-1">
-              Routing heißt: Die App wählt anhand deiner Frage einen passenden KI-Anbieter und ein
-              Modell.
-            </p>
-          </details>
-
           {/* Sessions drawer */}
           {sessionsOpen && (
             <section className="mt-3 rounded-2xl border border-border bg-card/80 p-3">

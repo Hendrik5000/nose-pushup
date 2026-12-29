@@ -502,9 +502,6 @@ html[data-design-style] .alo-dialog > header {
     order: 5;
     margin: 0;
   }
-  html[data-design-style] .alo-classic-mira .alo-classic-context-note {
-    display: none;
-  }
   .alo-classic-mira > section {
     flex: none;
     max-height: 35%;

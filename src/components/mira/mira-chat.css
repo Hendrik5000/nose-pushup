@@ -594,19 +594,6 @@ html:root[data-design-style]
     background: transparent !important;
   }
 }
-.alo-classic-context-note {
-  & > summary {
-    display: flex;
-    align-items: center;
-    min-height: 2.75rem;
-    cursor: pointer;
-    font-weight: 600;
-    color: var(--foreground);
-  }
-  &[open] {
-    padding-bottom: 0.75rem;
-  }
-}
 
 /* ---------- composer ---------- */
 

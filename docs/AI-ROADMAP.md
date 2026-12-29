@@ -3225,3 +3225,7 @@ Code `1d61ae03` für PR #934. Lokal getestet, keine Veröffentlichung.
 - [x] Das Foto wird mit dem vorhandenen `photoCopy` verkleinert und neu gezeichnet. Ortsangaben entfallen dabei. Es liegt nur im Gerätespeicher dieses Kontos, kein Upload.
 - [x] `tests/browser/profile-banner.spec.ts` bei 320, 390 und 1280 px, hell und dunkel, mit unlesbarer Datei und nach Neuladen.
 - [ ] Banner auf allen Geräten und für Freunde sichtbar braucht einen Speicherort in der Datenbank. Das wartet auf die Datenbankfreigabe.
+
+## 2026-12-29 · Mira · Datenangabe in den Einstellungen
+
+- [x] „Daten, die beim Senden mitgehen“ steht nicht mehr über der Eingabe im Chat, sondern in den Mira-Einstellungen direkt unter den Datenfreigaben. Freigaben und Übertragung sind unverändert, die Quellen unter einer Antwort zeigen weiter, was benutzt wurde.
