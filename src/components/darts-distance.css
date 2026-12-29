@@ -1,0 +1,91 @@
+.dart-range {
+  max-width: 440px;
+  margin: auto;
+  font-size: 0.85rem;
+}
+.dart-lane {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 1/1.13;
+  border-radius: 18px;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+  background:
+    radial-gradient(ellipse at 50% 30%, #46524d, transparent 58%),
+    repeating-linear-gradient(90deg, #111617 0 6%, #090d0d 6% 6.6%);
+}
+.dart-lane:before,
+.dart-lane:after {
+  z-index: -1;
+  content: "";
+  position: absolute;
+  inset: 73% 0 0;
+  background: linear-gradient(#0b1010, #252b29);
+  border-top: 2px solid #6edac078;
+}
+.dart-lane:after {
+  clip-path: polygon(27% 0, 73% 0, 100% 100%, 0 100%);
+  background:
+    linear-gradient(to bottom, transparent, #0b1713aa),
+    repeating-linear-gradient(#30413c 0 23%, #1d2926 23% 25%);
+}
+.dart-wall {
+  position: absolute;
+  width: 52%;
+  left: 24%;
+  top: 44%;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 5px #0e1111,
+    0 0 0 6px #9ca69e,
+    0 10px 24px #000b;
+}
+.dart-lane > * {
+  pointer-events: none;
+  z-index: 1;
+}
+.dart-meters {
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #abffe5;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+}
+.dart-reticle,
+.dart-flight {
+  position: absolute;
+  width: 32px;
+  transform: translate(-50%, -50%);
+  color: #ffeb72;
+  filter: drop-shadow(0 1px 2px #000);
+}
+.dart-flight {
+  left: 50%;
+  top: 93%;
+  width: 7%;
+}
+.dart-range p {
+  text-align: center;
+  margin: 10px 0;
+}
+.dart-range label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.dart-range input {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  height: 44px;
+  accent-color: #72e6c1;
+}
+.dart-range button {
+  min-height: 48px;
+}
