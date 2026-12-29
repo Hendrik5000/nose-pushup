@@ -6,6 +6,12 @@ Dieses Register ist Repository-Dokumentation und wird nicht in die App eingebund
 
 Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROADMAP.md`](AI-ROADMAP.md). Jede KI liest sie vor der Arbeitsplanung und hakt nur nachweislich abgeschlossene Arbeit ab. Teilstände, Blocker, unbekannte Ursachen, Remote-Migrationen, echte Geräteprüfungen, Push und Live-Publish müssen getrennt und ehrlich bleiben. Roadmap-Änderungen erhalten einen datierten Changelog-Eintrag; historische Beiträge anderer KIs werden nicht nachträglich als eigene Arbeit erfasst.
 
+## 2026-12-29 · Neonhain Vector
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Codex | GPT-6, OpenAI | Vector-Speicherstand | 52a331f4 · src/lib/neonhain-autosave.ts, src/lib/use-neonhain-autosave.ts, src/routes/_authenticated/games.tsx, tests/neonhain-local-saves.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md · 18 Tests, Chromium mit simuliertem Spiel, tsc, ESLint bestanden · nicht live |
+
 ## Arbeitsnachtrag – 2026-12-29 · Mira-Aktionen, Werkzeuge, Kalender, Apps und Spiele
 
 - Owner: Claude, Branch `claude/zealous-clarke-79o92w`. Neue Dateien vor allem unter `src/components/tools/`, `src/components/games/`, `src/components/alo/AppIcon.tsx` und `src/lib/kupferkern-progress.ts`.

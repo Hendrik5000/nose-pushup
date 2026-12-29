@@ -3109,3 +3109,12 @@ tests/theme.test.ts
 - [x] Coach meldet einen Fehler einmal und bietet „Erneut senden“. Werkzeuge mit eigenen Farben.
 - [x] Dock springt beim Öffnen von Nexus nicht mehr kurz in die Bildschirmmitte.
 - [ ] Kamera- und Lagesensor-Zählung mit dem Ring auf echten Handys ansehen; hier gibt es weder Kamera noch Sensor.
+
+## 2026-12-29 · Neonhain Vector · Automatischer Spielstand
+
+- [x] Eigener lokaler Speicherplatz pro Alo-Konto. Die drei manuellen Plätze und der Cloud-Speicher bleiben getrennt. Beim Start lädt das Spiel den letzten automatischen Stand im Intro.
+- [x] Beim Fahren alle zehn Sekunden prüfen und Änderungen sichern. Zusätzlich bei Pause, Rückkehr zur Fahrt, Spielende, Menüöffnung und beim Ausblenden der Seite. Bei Navigation innerhalb von Alo eine frische Antwort abwarten. Bei Fehlern vor dem Verlassen nachfragen und manuelles Speichern anbieten.
+- [x] Das vorhandene Speicherformat erhält unter anderem Auto, Garage, Tuning, Budget und Punkte. Die Fahrt beginnt am normalen Startort. Keine laufenden Missionen oder exakten Koordinaten. Bei hartem Browserabbruch kann der letzte noch unbestätigte Fortschritt fehlen. Keine neue Cloud-Verbindung oder Migration.
+- [x] Code `52a331f4`. 12 Tests zu Speicherständen und Spielphasen bestanden, einschließlich Kontotrennung, Schreibfehler, Timeout und veralteter Antworten. Chromium mit echtem TanStack-Router und simuliertem Spiel im isolierten iframe prüfte 10-Sekunden-Intervall, letzten Stand beim Verlassen und erneutes Laden.
+- [x] Sechs weitere Tests mit dem Spielcode für Speicherformat und Garage, TypeScript und ESLint der geänderten Dateien bestanden.
+- [ ] GitHub-CI, Tests auf echten Geräten, Merge und Live-Freigabe separat prüfen.
