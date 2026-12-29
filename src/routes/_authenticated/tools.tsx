@@ -45,7 +45,7 @@ const icons = {
 const DARTS_TOOL = {
   id: "darts",
   label: "Dart-Duell",
-  description: "Admin-Testspiel gegen eine adaptive Alo-KI",
+  description: "Admin-Dartduell gegen KI oder echten Spieler im 1v1",
 };
 
 export const Route = createFileRoute("/_authenticated/tools")({
