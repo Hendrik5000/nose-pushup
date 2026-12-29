@@ -103,7 +103,7 @@ for (const scheme of ["light", "dark"] as const)
     await page.getByRole("option", { name: /^Code/ }).click();
     await expect(field).toHaveValue("/code ");
     await field.pressSequentially("Begrüße höflicher");
-    await field.press("Enter");
+    await page.getByRole("button", { name: "Nachricht senden" }).click();
     await expect(page).toHaveURL(/\/alo-code$/);
     await expect(page.getByText("Dein Auftrag aus Mira")).toBeVisible();
 
