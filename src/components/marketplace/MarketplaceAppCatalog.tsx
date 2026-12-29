@@ -720,7 +720,7 @@ function AccountMarketplaceAppCatalog({
             event.preventDefault();
             manageButton.current.focus();
           }}
-          className="store-detail store-app-detail !fixed !left-0 !top-0 !z-50 !m-0 !flex !h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-y-auto !rounded-none !border-0 !p-0 !shadow-none"
+          className="store-detail store-app-detail !fixed !left-0 !top-0 !z-[95] !m-0 !flex !h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-y-auto !rounded-none !border-0 !p-0 !shadow-none"
         >
           {selected &&
             (() => {

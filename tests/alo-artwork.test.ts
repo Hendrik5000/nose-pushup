@@ -35,7 +35,8 @@ test("library artwork and the separate Mira dock mark preserve app navigation", 
   const library = shell.slice(libraryStart, shell.indexOf("</nav>", libraryStart));
   assert.match(library, /section.apps.map\(\(app\)/);
   assert.match(library, /<a\s+href=\{app.href\}/);
-  assert.match(library, /<AloArtwork id=\{app.id\}/);
+  assert.match(library, /<AppPicture app=\{app\}/);
+  assert.match(shell, /<AloArtwork id=\{app.id\}/);
   assert.match(shell, /app.id === "mira" \? <MiraDockMark \/> : <app.Icon/);
   assert.match(
     shell,

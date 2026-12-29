@@ -60,6 +60,7 @@ const DropdownMenuContent = React.forwardRef<
 >(({ className, sideOffset = 4, ...props }, ref) => (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
+      collisionPadding={10}
       data-slot="dropdown-menu-content"
       ref={ref}
       sideOffset={sideOffset}

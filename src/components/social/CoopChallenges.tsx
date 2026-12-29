@@ -99,8 +99,8 @@ export function CoopChallenges({ userId }: { userId: string }) {
           </article>
         );
       })}
-      <details>
-        <summary className="min-h-11 content-center text-sm font-medium">Neue Challenge</summary>
+      <details className="alo-fold">
+        <summary>Neue Challenge</summary>
         <form
           className="space-y-3"
           onSubmit={(event) => {

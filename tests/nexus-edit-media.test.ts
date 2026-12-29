@@ -21,14 +21,13 @@ test("private edit is separate from the send composer and only applies a confirm
 });
 
 test("photo viewer is scoped to the current message and restores focus without scrolling", () => {
-  assert.match(shell, /message.attachment_url === lightbox.attachmentPath/);
+  assert.match(shell, /message.attachment_url \?\? ""\) === lightbox.attachmentPath/);
   assert.match(shell, /lightbox.owner === userId/);
   assert.match(shell, /<ImageLightbox image=\{visibleLightbox\}/);
   assert.match(media, /dialog.showModal\(\)/);
   assert.match(media, /origin.focus\(\{ preventScroll: true \}\)/);
   assert.match(media, /onCancel=\{/);
-  assert.match(media, /className=\{messageImageFrame\}/);
-  assert.match(media, /aspect-\[4\/3\]/);
+  assert.match(media, /"--nx-shape": clampShape\(shape \|\| 4 \/ 3\)/);
   assert.match(media, /Bild nicht verfügbar/);
 });
 

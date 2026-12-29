@@ -74,7 +74,7 @@ function TournamentBody({ owner, epoch }: { owner: string; epoch: number }) {
         ? "Halbfinale"
         : "Viertelfinale";
   return (
-    <details className="mt-4 rounded-2xl border border-border bg-background/50 p-4">
+    <details className="alo-fold mt-4">
       <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">
         Privates Turnier · {rows.length}
       </summary>

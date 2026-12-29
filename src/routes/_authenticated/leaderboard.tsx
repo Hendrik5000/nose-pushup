@@ -33,8 +33,8 @@ type Metric = "xp" | "best_count" | "current_streak" | "battle_wins";
 const METRIC_LABEL: Record<Metric, string> = {
   xp: "XP",
   best_count: "Bestwert",
-  current_streak: "Streak",
-  battle_wins: "Wins",
+  current_streak: "Serie",
+  battle_wins: "Siege",
 };
 
 function LeaderboardPage() {

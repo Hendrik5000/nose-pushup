@@ -1,0 +1,290 @@
+/* One look for every dialog, question and menu. On a phone they come up from the lower edge,
+   where the thumb is; on wider screens they stay in the middle or next to what opened them.
+   Full-screen views, the area drawer and the workspace keep their own layout. */
+html:root:root body {
+  & [data-slot="dialog-overlay"] {
+    z-index: 94;
+    background: rgb(8 11 18 / 52%);
+    backdrop-filter: blur(3px);
+  }
+  & :is([data-slot="dialog-content"], [data-studio-confirm]) {
+    z-index: 95;
+  }
+  /* Menus opened inside a dialog lie above it. Radix writes their place inline. */
+  & [data-radix-popper-content-wrapper] {
+    z-index: 96 !important;
+  }
+}
+
+html:root:root
+  body
+  :is(
+    [data-studio-confirm],
+    [data-slot="dialog-content"]:not(
+      .alo-home-category-drawer,
+      .alo-workspace,
+      .alo-system-dialog,
+      .mira-voice-dialog,
+      [class*="100dvh"],
+      [class*="fullscreen"],
+      [data-view="search"]
+    )
+  ) {
+  gap: 14px;
+  border: 1px solid var(--studio-line);
+  border-radius: 26px;
+  color: var(--studio-ink);
+  background: var(--studio-panel);
+  box-shadow: 0 24px 80px rgb(3 8 22 / 28%);
+  backdrop-filter: none;
+
+  & h2 {
+    font-size: 1.22rem;
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: -0.012em;
+    overflow-wrap: anywhere;
+  }
+  &:not([data-studio-confirm]) h2:first-child,
+  &:not([data-studio-confirm]) > div:first-child > h2 {
+    padding-inline-end: 44px;
+  }
+
+  @media (max-width: 639px) {
+    /* The keyboard rule in alo-typing.css centres dialogs; a sheet moves up with its edge. */
+    top: auto !important;
+    bottom: var(--alo-keyboard-covers, 0px);
+    left: 0;
+    width: 100%;
+    max-width: none;
+    max-height: calc(var(--app-viewport-height, 100dvh) - 36px - env(safe-area-inset-top, 0px));
+    translate: none;
+    padding: 26px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+    border-width: 1px 0 0;
+    border-radius: 26px 26px 0 0;
+
+    &::before {
+      position: absolute;
+      top: 8px;
+      left: calc(50% - 19px);
+      width: 38px;
+      height: 4px;
+      border-radius: 2px;
+      content: "";
+      background: color-mix(in srgb, var(--studio-ink) 24%, transparent);
+    }
+  }
+}
+
+/* ---------- menus ---------- */
+
+html:root:root body [data-radix-popper-content-wrapper] [role="menu"] {
+  /* Opened in the middle of a phone, neither side has room for the full width. */
+  min-width: min(13rem, var(--radix-popper-available-width, 100vw));
+  max-width: min(20rem, var(--radix-popper-available-width, 100vw));
+  padding: 6px;
+  border-radius: 20px;
+
+  & [role^="menuitem"] {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    margin: 0;
+    padding-inline: 12px;
+    border-radius: 14px;
+    font-size: 0.93rem;
+    hyphens: auto;
+    overflow-wrap: break-word;
+
+    @media (max-width: 359px) {
+      gap: 8px;
+      padding-inline: 8px;
+      font-size: 0.86rem;
+    }
+  }
+  & [role^="menuitem"] > svg:not(.ml-auto) {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* ---------- a list of things to do, used in quick actions ---------- */
+
+.alo-actions {
+  display: grid;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 18px;
+
+  & > :is(a, button) {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 18px;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 8px 14px 8px 10px;
+    text-align: left;
+    color: var(--studio-ink);
+    background: color-mix(in srgb, var(--studio-ink) 6%, transparent);
+
+    &:hover {
+      background: color-mix(in srgb, var(--studio-ink) 11%, transparent);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: -3px;
+      border-radius: 14px;
+    }
+    & > span:first-child {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      color: var(--accent-text);
+      background: color-mix(in srgb, var(--accent-text) 14%, transparent);
+    }
+    & > span:first-child svg {
+      width: 20px;
+      height: 20px;
+    }
+    & > svg {
+      width: 18px;
+      height: 18px;
+      color: var(--studio-muted);
+    }
+    & strong,
+    & small {
+      display: block;
+    }
+    & strong {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    & small {
+      font-size: 0.78rem;
+      line-height: 1.35;
+      color: var(--studio-muted);
+    }
+  }
+}
+.alo-recent {
+  display: grid;
+  gap: 8px;
+
+  & > h3 {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--studio-muted);
+  }
+  & > div {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+  & a {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 6px;
+    min-height: 72px;
+    padding: 6px 2px;
+    border-radius: 14px;
+    font-size: 0.7rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+
+    &:hover {
+      background: color-mix(in srgb, var(--studio-ink) 7%, transparent);
+    }
+  }
+}
+
+/* ---------- a longer form in clear steps ---------- */
+
+.alo-steps {
+  display: grid;
+  gap: 12px;
+
+  & > section {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    padding: 14px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--studio-ink) 5%, transparent);
+  }
+  & h3 {
+    font-size: 0.95rem;
+    font-weight: 650;
+  }
+  & p {
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--studio-muted);
+  }
+  & .alo-quote {
+    max-height: 8rem;
+    overflow: auto;
+    font: inherit;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ---------- motion ---------- */
+
+@media (max-width: 639px) {
+  html:root:root
+    body
+    :is(
+      [data-studio-confirm],
+      [data-slot="dialog-content"]:not(
+        .alo-home-category-drawer,
+        .alo-workspace,
+        .alo-system-dialog,
+        .mira-voice-dialog,
+        [class*="100dvh"],
+        [class*="fullscreen"],
+        [data-view="search"]
+      )
+    ) {
+    animation: none;
+
+    @media (prefers-reduced-motion: no-preference) {
+      html:not([data-alo-motion="reduced"]) &[data-state="open"] {
+        animation: alo-sheet-in var(--alo-launch-time) cubic-bezier(0.18, 0.86, 0.2, 1) both;
+      }
+      html:not([data-alo-motion="reduced"]) &[data-state="closed"] {
+        animation: alo-sheet-out var(--alo-dock-time) ease-in both;
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) :is(.alo-actions, .alo-recent) :is(a, button) {
+    transition:
+      background-color var(--alo-state-time) ease-out,
+      scale var(--alo-dock-time) var(--alo-response);
+
+    &:active {
+      scale: 0.975;
+      transition-duration: var(--alo-press-time);
+    }
+  }
+}
+@keyframes alo-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes alo-sheet-out {
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}

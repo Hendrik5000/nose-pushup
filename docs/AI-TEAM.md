@@ -6,6 +6,12 @@ Dieses Register ist Repository-Dokumentation und wird nicht in die App eingebund
 
 Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROADMAP.md`](AI-ROADMAP.md). Jede KI liest sie vor der Arbeitsplanung und hakt nur nachweislich abgeschlossene Arbeit ab. Teilstände, Blocker, unbekannte Ursachen, Remote-Migrationen, echte Geräteprüfungen, Push und Live-Publish müssen getrennt und ehrlich bleiben. Roadmap-Änderungen erhalten einen datierten Changelog-Eintrag; historische Beiträge anderer KIs werden nicht nachträglich als eigene Arbeit erfasst.
 
+## Arbeitsnachtrag – 2026-12-29 · Einbettungen in Nexus, Pop-ups und App-Dock
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag vom 29.12.: TikToks und Bilder in Nexus richtig einbetten, Pop-up-Menüs neu gestalten, App-Dock übersichtlicher | Umgesetzt auf `claude/zealous-clarke-79o92w`, lokal getestet, nicht live. Einbettungen: `src/components/chat/` und `src/lib/nexus-*`. Gemeinsames Aussehen aller Pop-ups: `src/alo-popups.css`. Dock und Schnellaktionen: `AloMobileShell.tsx`, `AloQuickMenu.tsx`. TikTok selbst war nicht erreichbar, nur nachgestellt |
+
 ## Arbeitsnachtrag – 2026-12-28 · ALO 2027, Paket Backend/Sicherheit (PR #915)
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |

@@ -1,4 +1,5 @@
 import { parseTikTokLink, type TikTokLink } from "./link-embeds";
+import { parseImageLink, type NexusImageLink } from "./nexus-image-links";
 
 export type ExternalVideoLink = {
   provider: "youtube" | "vimeo";
@@ -8,7 +9,8 @@ export type ExternalVideoLink = {
   startSeconds?: number;
 };
 
-export type NexusEmbed = { provider: "tiktok"; link: TikTokLink } | ExternalVideoLink;
+export type NexusEmbed =
+  { provider: "tiktok"; link: TikTokLink } | ExternalVideoLink | NexusImageLink;
 
 const URL_RE = /https?:\/\/[^\s<>"')\]]+/gi;
 const TRAILING_PUNCT_RE = /[.,;:!?)\]]+$/;
@@ -83,7 +85,8 @@ export function parseExternalVideo(raw: string): ExternalVideoLink | null {
 function parseNexusEmbed(raw: string): NexusEmbed | null {
   const clean = raw.replace(TRAILING_PUNCT_RE, "");
   const tiktok = parseTikTokLink(clean);
-  return tiktok ? { provider: "tiktok", link: tiktok } : parseExternalVideo(clean);
+  if (tiktok) return { provider: "tiktok", link: tiktok };
+  return parseExternalVideo(clean) ?? parseImageLink(clean);
 }
 
 export function extractNexusEmbeds(content: string): NexusEmbed[] {
@@ -96,7 +99,9 @@ export function extractNexusEmbeds(content: string): NexusEmbed[] {
     const key =
       embed.provider === "tiktok"
         ? `tiktok:${embed.link.videoId ?? embed.link.url}`
-        : `${embed.provider}:${embed.id}:${embed.startSeconds ?? 0}`;
+        : embed.provider === "image"
+          ? `image:${embed.src}`
+          : `${embed.provider}:${embed.id}:${embed.startSeconds ?? 0}`;
     if (seen.has(key)) continue;
     seen.add(key);
     result.push(embed);
@@ -111,14 +116,16 @@ export function onlyNexusEmbedLinks(content: string): boolean {
     .replace(/[\s.,;:!?()[\]]/g, "");
 }
 
-export function externalVideoPlayer(link: ExternalVideoLink): string {
+/** `play` is only for a player the person has just asked for with a tap. */
+export function externalVideoPlayer(link: ExternalVideoLink, play = false): string {
+  const autoplay = play ? 1 : 0;
   if (link.provider === "youtube" && YOUTUBE_ID.test(link.id)) {
     const start = link.startSeconds;
     const time =
       start && Number.isInteger(start) && start > 0 && start <= 86400 ? `&start=${start}` : "";
-    return `https://www.youtube-nocookie.com/embed/${link.id}?autoplay=0&playsinline=1&controls=1${time}`;
+    return `https://www.youtube-nocookie.com/embed/${link.id}?autoplay=${autoplay}&playsinline=1&controls=1${time}`;
   }
   if (link.provider === "vimeo" && VIMEO_ID.test(link.id))
-    return `https://player.vimeo.com/video/${link.id}?autoplay=0&dnt=1`;
+    return `https://player.vimeo.com/video/${link.id}?autoplay=${autoplay}&dnt=1`;
   throw new Error("Ungültiges Video");
 }
