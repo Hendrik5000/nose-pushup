@@ -1,5 +1,5 @@
 import { Camera, ImagePlus, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import {
   addGaragePhoto,
   GARAGE_IMAGE_TYPES,
@@ -42,9 +42,18 @@ type Props = {
   name: string;
   removing: boolean;
   onBusy: (busy: boolean) => void;
+  /** Zeichnung, solange es noch kein eigenes Foto gibt. */
+  fallback?: ReactNode;
 };
 
-export function Gta6GaragePhotoShelf({ userId, vehicleId, name, removing, onBusy }: Props) {
+export function Gta6GaragePhotoShelf({
+  userId,
+  vehicleId,
+  name,
+  removing,
+  onBusy,
+  fallback,
+}: Props) {
   const picker = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const mounted = useRef(false);
@@ -123,6 +132,7 @@ export function Gta6GaragePhotoShelf({ userId, vehicleId, name, removing, onBusy
   const disabled = busy || loading || removing || photos.length >= GARAGE_PHOTO_LIMIT || !!preview;
   return (
     <section aria-label={`Fotos von ${name}`} className="mt-3 min-w-0">
+      {!photos[0] && !loading && fallback}
       {photos[0] && (
         <div className="mb-2 max-h-36 overflow-hidden rounded-xl sm:max-h-48">
           <Photo key={photos[0].id} row={photos[0]} label={`Titelbild von ${name}`} />

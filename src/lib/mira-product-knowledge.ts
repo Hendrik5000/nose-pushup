@@ -46,10 +46,19 @@ const details: Readonly<
   },
   gta6: {
     features:
-      "Inoffizieller GTA VI Fan-Hub: persönliche Garage mit Fotos und Garagenposter, Missionen, Karte, Sammeln, News und Mira-Einstieg.",
+      "Inoffizieller GTA VI Fan-Hub: alle 92 Story-Missionen in fünf Kapiteln zum Abhaken (spätere Namen verdeckt), 35 Punkte für 100 %, 55 Trophäen, Liste mit 230 Fahrzeugen, persönliche Garage mit Fotos und Garagenposter, Karte und Mira-Einstieg.",
     limits:
-      "Manuell gepflegter lokaler Fortschritt, kein direkter Zugriff auf Rockstar-Konto oder echte Spielstände.",
-    extraAliases: ["garage", "missionen", "gta6", "leonida", "fahrzeuge", "fahrzeugfoto"],
+      "Manuell gepflegter Fortschritt auf diesem Gerät, kein direkter Zugriff auf Rockstar-Konto oder echte Spielstände.",
+    extraAliases: [
+      "garage",
+      "missionen",
+      "gta6",
+      "leonida",
+      "fahrzeuge",
+      "fahrzeugfoto",
+      "trophäen",
+      "100 prozent",
+    ],
   },
   health: {
     features:
@@ -359,7 +368,7 @@ export function answerMiraProductQuestion(userMessage: string): MiraLocalProduct
           { label: "Spiele", detail: ALO_GAMES.map((game) => game.title).join(" · ") },
           {
             label: "GTA VI Hub",
-            detail: namesFor(["gta6"]) + " · Garage, Karte, Sammeln, Missionen",
+            detail: namesFor(["gta6"]) + " · Story, 100 %, Trophäen, Garage, Karte",
           },
           {
             label: "Apps & Werkzeuge",
