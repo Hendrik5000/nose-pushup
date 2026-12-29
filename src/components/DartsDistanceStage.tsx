@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DartsBoard, type BoardMarker } from "./DartsBoard";
 import { boardRadius, distanceThrow, limitSight, rangeMetres } from "@/lib/darts-distance";
+import { prefersReducedMotion } from "@/lib/alo-motion";
 import "./darts-distance.css";
 
 type Props = {
@@ -33,9 +34,7 @@ export function DartsDistanceStage({ throws, onThrow }: Props) {
     if (timer.current !== null || drag.current) return;
     const shot = distanceThrow(aim, speed);
     setBusy(true);
-    const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 0
-      : shot.seconds * 1800;
+    const duration = prefersReducedMotion() ? 0 : shot.seconds * 1800;
     // Project flight onto the lane. The sight and impact share the board's SVG scale.
     if (duration)
       dart.current?.animate?.(

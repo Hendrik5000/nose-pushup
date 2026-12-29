@@ -1,0 +1,122 @@
+.alo-studio {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 100dvh;
+  background: #000;
+  color: #f5f5f5;
+  padding: calc(env(safe-area-inset-top) + 1rem) clamp(12px, 4vw, 36px)
+    calc(7rem + env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+  color-scheme: dark;
+}
+.alo-studio > * {
+  max-width: 66rem;
+  margin-inline: auto;
+}
+.alo-studio :is(section, article, form, fieldset) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  padding: 16px 0;
+}
+.alo-studio article {
+  border-top: 1px solid #333;
+}
+.alo-studio header,
+.alo-studio .actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.alo-studio h1 {
+  font-size: clamp(1.35rem, 5vw, 2rem);
+  font-weight: 680;
+  line-height: 1.2;
+}
+.alo-studio :is(h2, h3) {
+  font-weight: 650;
+  font-size: 1.08rem;
+}
+.alo-studio p {
+  color: #c3c6cd;
+  white-space: pre-wrap;
+}
+.alo-studio :is(label, output) {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.alo-studio :is(input, textarea, select, button) {
+  min-width: 0;
+  min-height: 46px;
+  max-width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #494949;
+  border-radius: 14px;
+  background: #141414;
+  font-size: 1rem;
+  color: inherit;
+}
+.alo-studio :is(input, select, textarea) {
+  width: 100%;
+}
+.alo-studio textarea {
+  min-height: 8rem;
+}
+.alo-studio button {
+  font-weight: 550;
+  white-space: normal;
+  cursor: pointer;
+}
+.alo-studio button.primary {
+  background: #f4f4f5;
+  color: #111;
+}
+.alo-studio button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.alo-studio :focus-visible {
+  outline: 3px solid #83bcff;
+  outline-offset: 3px;
+}
+.alo-studio :is(img, canvas, video) {
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+.alo-studio [role="status"]:not(:empty) {
+  border-left: 3px solid #83bcff;
+  padding: 8px 12px;
+  margin-block: 8px;
+}
+.alo-studio .grid-fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+}
+.alo-studio input[type="checkbox"] {
+  width: 24px;
+  min-height: 24px;
+  margin: 6px;
+}
+.alo-studio summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+.alo-studio .tick {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .alo-studio button:active {
+    transform: scale(0.98);
+  }
+}
+.alo-studio [hidden] {
+  display: none !important;
+}
