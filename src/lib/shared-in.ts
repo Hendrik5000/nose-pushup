@@ -36,8 +36,7 @@ export function readSharedIn(owner: string): SharedIn | null {
   if (!owner) return null;
   try {
     const value = JSON.parse(window.sessionStorage.getItem(SHARED_IN_KEY) ?? "null") as
-      | (SharedIn & { owner?: string })
-      | null;
+      (SharedIn & { owner?: string }) | null;
     if (
       !value ||
       typeof value.title !== "string" ||
