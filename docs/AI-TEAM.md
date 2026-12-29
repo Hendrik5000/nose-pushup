@@ -12,6 +12,12 @@ Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROA
 | --- | --- | --- | --- |
 | Codex | GPT-6, OpenAI | Vector-Speicherstand | 52a331f4 · src/lib/neonhain-autosave.ts, src/lib/use-neonhain-autosave.ts, src/routes/_authenticated/games.tsx, tests/neonhain-local-saves.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md · 18 Tests, Chromium mit simuliertem Spiel, tsc, ESLint bestanden · nicht live |
 
+## 2026-12-29 · Dart-Fernwurf
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Codex | GPT-6, OpenAI | Dart-Fernwurf | d71eeed6 · 31 Darttests, tsc, ESLint und isoliertes Chromium 320/390/1280 bestanden · src/components/DartsDistanceStage.tsx, src/components/DartsMiniGame.tsx, src/components/darts-distance.css, src/lib/darts-distance.ts, tests/darts-distance.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md · nicht live |
+
 ## Arbeitsnachtrag – 2026-12-29 · Tagesverlauf, Gesten, Teilen und Profil
 
 - Owner: Claude, Branch `claude/zealous-clarke-79o92w`. Bausteine für alle: `SwipeRow` (Zeile wischen, Knopf daneben ist Pflicht), `usePageRefresh` (Seite zum Herunterziehen anmelden; `usePageData` tut es von selbst), `offerUndo` (Löschen zurücknehmen).
