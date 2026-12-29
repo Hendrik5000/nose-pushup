@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pageKeeper, recallPage } from "./page-memory";
+import { usePageRefresh } from "./page-refresh";
 
 /** The rows of a database answer. A failed read throws, so it cannot pass for "nothing there". */
 export function rowsOrThrow<T>({ data, error }: { data: T; error: unknown }): T {
@@ -54,6 +55,8 @@ export function usePageData<T>(key: string, read: () => Promise<T>, name?: strin
       newestRead.current += 1;
     };
   }, [reload]);
+
+  usePageRefresh(reload);
 
   // Another account's data is hidden at once, before the effect above has run.
   const current = state.key === key;

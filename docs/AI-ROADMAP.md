@@ -3021,6 +3021,14 @@ tests/theme.test.ts
 - [x] Mira-Bilderstellung mit leuchtender Fläche, gemessenen Sekunden und Bild, das aus dem Licht entsteht. Das Eingabefeld leuchtet, solange Mira arbeitet. Geprüft nur mit Testantworten, nie mit einem echten KI-Auftrag.
 - [ ] Vibrieren auf echtem Android-Handy und Ticken auf echtem iPhone prüfen; der Weg für iPhones ist im Browser nicht testbar.
 
+### 2026-12-29 · Tagesverlauf, Gesten, Teilen und Profil
+
+- [x] Dashboard zeigt den Tag von morgens bis abends: Stundenplan, Termine, Countdowns und fällige Aufgaben mit „Jetzt“.
+- [x] Zeilen wischen (Aufgaben, Einkaufsliste) und Seiten zum Aktualisieren herunterziehen; Wischen hat immer einen Knopf daneben. Löschen mit „Rückgängig“ statt Nachfrage bei Notizen, Sammlungen, Schnellaktionen, Trainingsnotizen, Trainingsplan, Reisetagebuch und eigenen Mini-Apps. Was auf dem Server oder samt Fotos verschwindet, fragt weiter nach.
+- [x] Suche erledigt Dinge direkt, etwa „500 ml Wasser“. Bilder im Chat erscheinen als Album. Profil mit Banner, Level-Ring, Trophäen und schnellen Wegen. Einstieg in drei Schritten, der alte Rundgang bleibt auf Wunsch.
+- [x] Alo als Ziel im Teilen-Menü von Android: Mira, Aufgabe oder Chat (Nachweis: `tests/shared-in.test.ts`, `tests/browser/shared-in.spec.ts`).
+- [ ] Teilen und Gesten auf einem echten Handy prüfen. iPhones kennen kein Teilen-Ziel für Web-Apps.
+
 ### 2026-12-29 · Einstellungen, Freunde, Wecker und Geräte klarer aufgebaut
 
 - [x] Freunde als eine Zeile je Person mit Nachricht-Knopf; Battle, Anruf, Video und Entfernen in der aufgeklappten Zeile. Sicherheitszentrum, Hilfe, Datenschutz und Meine Alo-Daten kürzer, lange Erklärungen erst auf Wunsch.

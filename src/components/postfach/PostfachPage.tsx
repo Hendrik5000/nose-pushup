@@ -1,5 +1,6 @@
 import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePageRefresh } from "@/lib/page-refresh";
 import {
   Bell,
   CheckCircle2,
@@ -58,6 +59,7 @@ import { PostfachEmpty, PostfachFilterBar } from "./PostfachFilterBar";
 
 export function PostfachPage() {
   const postfach = usePostfach();
+  usePageRefresh(postfach.refresh);
   const [filter, setFilter] = useState<AloNotificationFilter>("all");
   const [reminderState, setReminderState] = useState<{
     owner: string | null;

@@ -13,6 +13,7 @@ import {
 import { photoCopy } from "@/lib/photo-copy";
 import { byAisle, splitShopping } from "@/lib/shopping";
 import { daysUntil } from "@/lib/countdown";
+import { SwipeRow } from "@/components/alo/SwipeRow";
 import { RemoveButton, shortDate, type ToolProps } from "./ToolKit";
 import { useAloList } from "./use-alo-list";
 
@@ -61,7 +62,22 @@ export function ShoppingTool({ userId }: ToolProps) {
           <h3>{aisle}</h3>
           <ul className="tool-checks">
             {rows.map((row) => (
-              <li key={row.id}>
+              <SwipeRow
+                as="li"
+                key={row.id}
+                start={{
+                  label: "Im Wagen",
+                  Icon: Check,
+                  tone: "good",
+                  run: () => list.change(row.id, { done: true }),
+                }}
+                end={{
+                  label: "Entfernen",
+                  Icon: X,
+                  tone: "bad",
+                  run: () => list.remove([row.id], row.name),
+                }}
+              >
                 <button
                   type="button"
                   role="checkbox"
@@ -75,7 +91,7 @@ export function ShoppingTool({ userId }: ToolProps) {
                   {row.name}
                 </button>
                 <RemoveButton label={row.name} onClick={() => list.remove([row.id], row.name)} />
-              </li>
+              </SwipeRow>
             ))}
           </ul>
         </section>

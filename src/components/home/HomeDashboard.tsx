@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Dumbbell, LayoutGrid, Sparkles } from "lucide-react";
 import { AloFog } from "@/components/alo/AloFog";
+import { DayLine } from "./DayLine";
 import { HomeLandscape } from "./HomeLandscape";
 import { HomeWidgetPages } from "./HomeWidgetPages";
 import { useEffect, useState } from "react";
@@ -172,6 +173,7 @@ export function HomeDashboard({
   return (
     <section aria-labelledby="home-dashboard-heading" className="studio-dashboard">
       <HomeDashboardHero displayName={displayName} onOpenApps={onOpenApps} />
+      <DayLine userId={userId} />
       <HomeWidgetPages userId={userId} defaultLayout={HOME_DASHBOARD_DEFAULT_LAYOUT}>
         {(scope, edit) => (
           <DashboardGrid

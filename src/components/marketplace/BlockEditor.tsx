@@ -13,7 +13,11 @@ import { reorder } from "@/lib/alo-milestones";
 import { MarketplaceManifestView } from "./lazy-manifest-view";
 import { MarketplaceIcon } from "./MarketplaceIcon";
 export function BlockEditor({ owner }: { owner: string }) {
-  const { items, save, ready, error, reload } = useDeviceList(owner, "alo-block-apps", validApp);
+  const { items, save, remove, ready, error, reload } = useDeviceList(
+    owner,
+    "alo-block-apps",
+    validApp,
+  );
   const [draft, setDraft] = useState<LocalApp | null>(null);
   const [opened, setOpened] = useState("");
   const app = items.find((a) => a.id === opened);
@@ -212,13 +216,7 @@ export function BlockEditor({ owner }: { owner: string }) {
               <button type="button" onClick={() => setDraft(item)}>
                 Bearbeiten
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (window.confirm("Mini-App löschen?"))
-                    save(items.filter((a) => a.id !== item.id));
-                }}
-              >
+              <button type="button" onClick={() => remove(item, `${item.name} gelöscht`)}>
                 Löschen
               </button>
             </div>

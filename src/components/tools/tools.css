@@ -573,9 +573,13 @@ html:root:root body .alo-tool .tool-number input {
 .tool-checks {
   margin: 0;
 
-  & li {
+  & li:not(.swipe-row),
+  & .swipe-row-body {
     display: flex;
     align-items: center;
+  }
+  & [data-pulling] > .swipe-row-body {
+    background: var(--background);
   }
   & button[role="checkbox"] {
     flex: 1;
