@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { localDateKey } from "@/lib/training-dates";
 import { periodRows, type Activity } from "@/lib/shared-period";
-import { loadFriendEntries } from "@/lib/friends/supabase-friends";
 
 export function SharedRanking({ owner }: { owner: string }) {
   const [days, setDays] = useState(7);
@@ -11,7 +10,6 @@ export function SharedRanking({ owner }: { owner: string }) {
   const [revision, retry] = useState(0);
   const [data, setData] = useState<{
     key: string;
-    people: { id: string; displayName: string }[];
     activity: Activity[];
     failed: boolean;
   }>();
@@ -23,36 +21,35 @@ export function SharedRanking({ owner }: { owner: string }) {
   useEffect(() => {
     let current = true;
     async function load() {
-      const friends = await loadFriendEntries(owner);
-      const people = [{ id: owner, displayName: "Du" }, ...friends];
-      const activity: Activity[] = [];
-      // At most one daily row per person. Keep every page below 500 rows.
-      for (let i = 0; i < people.length; i += 15) {
-        if (!current) return;
-        const { data, error } = await supabase
-          .from("daily_stats")
-          .select("user_id, day, total_reps, sessions")
-          .in(
-            "user_id",
-            people.slice(i, i + 15).map((p) => p.id),
-          )
-          .gte("day", from)
-          .lte("day", to);
-        if (error || !data) throw Error();
-        activity.push(...data);
-      }
-      if (current) setData({ key, people, activity, failed: false });
+      const { data: session } = await supabase.auth.getSession();
+      if (session.session?.user.id !== owner || !current) throw Error();
+      const { data: activity, error } = await supabase
+        .from("daily_stats")
+        .select("user_id, day, total_reps, sessions")
+        .eq("user_id", owner)
+        .gte("day", from)
+        .lte("day", to);
+      if (error || !activity) throw Error();
+      const { data: latest } = await supabase.auth.getSession();
+      if (current && latest.session?.user.id === owner)
+        setData({ key, activity: activity.filter((row) => row.user_id === owner), failed: false });
     }
     void load().catch(() => {
-      if (current) setData({ key, people: [], activity: [], failed: true });
+      if (current) setData({ key, activity: [], failed: true });
     });
     return () => {
       current = false;
     };
   }, [key, owner, from, to]);
-  const rows = data?.key === key ? periodRows(data.people, data.activity, metric, from, to) : [];
+  const rows =
+    data?.key === key
+      ? periodRows([{ id: owner, displayName: "Du" }], data.activity, metric, from, to)
+      : [];
   return (
-    <section className="my-3 rounded-2xl bg-card p-3 text-sm" aria-label="Geteiltes Training">
+    <section
+      className="my-3 rounded-2xl bg-card p-3 text-sm"
+      aria-label="Eigenes Training nach Zeitraum"
+    >
       <div className="flex flex-wrap gap-2 [&>select]:min-h-11 [&>select]:rounded-xl [&>select]:bg-muted [&>select]:p-2">
         <select
           aria-label="Zeitraum"
@@ -75,7 +72,8 @@ export function SharedRanking({ owner }: { owner: string }) {
         </select>
       </div>
       <p className="my-2 text-xs">
-        Nur für dich sichtbare Tageswerte. Kein Einfluss auf XP oder Wettbewerbe.
+        Deine eigenen Tageswerte. Ein Vergleich mit Freunden benötigt eine ausdrückliche
+        Aktivitätsfreigabe. Kein Einfluss auf XP oder Wettbewerbe.
       </p>
       {data?.key !== key ? (
         <LoadPlace>Training wird geladen …</LoadPlace>
@@ -85,17 +83,15 @@ export function SharedRanking({ owner }: { owner: string }) {
         </button>
       ) : rows.length ? (
         <ol>
-          {rows.map(({ person, value }, i) => (
+          {rows.map(({ person, value }) => (
             <li className="flex justify-between gap-2 border-b py-3" key={person.id}>
-              <span className="truncate">
-                {i + 1}. {person.displayName}
-              </span>
+              <span className="truncate">{person.displayName}</span>
               <strong>{value.toLocaleString("de-DE")}</strong>
             </li>
           ))}
         </ol>
       ) : (
-        <p>Keine geteilten Werte in diesem Zeitraum.</p>
+        <p>Keine eigenen Werte in diesem Zeitraum.</p>
       )}
     </section>
   );

@@ -64,7 +64,7 @@ Status: Offen / In Arbeit / Blockiert / Implementiert / Getestet / PR offen / Ge
 - [x] **ALO-083 – Antworten mit Zitat**: Antippen führt zur ursprünglichen Nachricht.
 - [x] **ALO-087 – Animierte Audiowellen**: Tatsächliche Aufnahme und Wiedergabe abbilden.
 - [x] **ALO-092 – Chat-Hintergründe**: Eigene Einstellungen kontogebunden.
-- [x] **ALO-101 – Erweiterte Freundesprofile**: Freigegebene Interessen und Aktivitäten.
+- [ ] **ALO-101 – Erweiterte Freundesprofile**: Freigegebene Interessen und Aktivitäten.
 - [x] **ALO-102 – Individuelle Profilbanner**: Auswählen und wieder entfernen.
 - [x] **ALO-103 – Animierte Profilrahmen**: Optional dezent auf Interaktionen reagieren.
 - [x] **ALO-107 – Gegenseitige Motivation**: Kurze Reaktionen unter persönlichen Benachrichtigungsregeln.
@@ -84,7 +84,7 @@ Status: Offen / In Arbeit / Blockiert / Implementiert / Getestet / PR offen / Ge
 - [x] **ALO-144 – Persönliche Trophäenvitrine**: Freigeschaltete Erfolge individuell präsentieren.
 - [x] **ALO-152 – Battle-Lobby**: Gegner, Modus und Bereitschaft vor Start.
 - [x] **ALO-154 – Battle-Ergebnisanimation**: Nur bestätigtes Endergebnis bestimmt Darstellung.
-- [x] **ALO-157 – Ranglistenfilter**: Freunde, Zeitraum, Disziplin getrennt.
+- [ ] **ALO-157 – Ranglistenfilter**: Freunde, Zeitraum, Disziplin getrennt.
 - [x] **ALO-162 – Animierte App-Vorschauen**: Tatsächliche Funktionen zeigen.
 - [x] **ALO-169 – Visueller Mini-App-Editor**: Unterstützte Bausteine ohne Programmierung anordnen.
 - [x] **ALO-172 – Eigene App-Icons**: Symbole und Farben persönlicher Apps wählen.
@@ -131,7 +131,7 @@ Die letzten 24 offenen Punkte hat Claude Code am 28.12.2026 auf Hendriks Wunsch 
 | 053, 072 | Bestehende Fragenbearbeitung und Aktionskarten zeigen Text, Termin bzw. Dokument vor dem Speichern. mira-question-flow und mira-action-cards bestanden. | Keine neuen Mira-Aktionen oder kostenpflichtigen Modelltests. |
 | 081, 083 | NexusMessageRow und NexusReplyPreview mit bestehenden Tests nexus-bubbles und nexus-reply-preview. | Verlaufssprünge bei nachgeladenen Nachrichten am Gerät prüfen. |
 | 092 | Lokale Auswahl aus vier Hintergründen. alo-day prüft Kontoschlüssel und Ablehnung freier CSS-Werte. | Keine Cloud-Synchronisierung. |
-| 101, 107 | 101: Das Freundesprofil zeigt beim Aufklappen die geteilten Tageswerte der letzten sieben Tage und die Interessen, die diese Person selbst geschickt hat. motion-2027 und alo-2027.spec prüfen, dass eigene und fremde Werte nicht erscheinen. 107: Motivation und Interessen bleiben Entwürfe, 9c3ce383 prüft fremde Absender, Räume und andere Unterhaltungen. | Was sichtbar ist, entscheiden die bestehenden Zugriffsregeln der Datenbank; sie wurden nicht verändert oder abgefragt. Keine automatischen Nachrichten. |
+| 101, 107 | 101: Das Freundesprofil zeigt nach Jarvis-Datenschutzprüfung nur ausdrücklich im bestätigten Direktchat gesendete Interessen. Die neue Aktivitätsaggregation bleibt gesperrt. 107: Motivation und Interessen bleiben Entwürfe, 9c3ce383 prüft fremde Absender, Räume und andere Unterhaltungen. | Die historische share_activity-Voreinstellung true beweist keine ausdrückliche Freigabe. Kontogebundene Aktivitätsfreigabe und Integration offen. Keine automatischen Nachrichten. |
 | 102, 103 | AloIdentity bietet drei Banner, Entfernen und einen optionalen Profilrahmen mit Fokus- und Hover-Reaktion. | Auf dem eigenen Gerät sichtbar. |
 | 111 | Freundesprofil zeigt den Jahrestag beim Aufklappen. Grundlage ist updated_at der angenommenen Freundschaft, das beim Bestätigen gesetzt wird. alo-personal prüft Datum, fehlende Werte und Zukunft. | Bei späterer Änderung dieses Zeitstempels ist der ursprüngliche Annahmezeitpunkt nicht rekonstruierbar. |
 
@@ -145,7 +145,7 @@ Die letzten 24 offenen Punkte hat Claude Code am 28.12.2026 auf Hendriks Wunsch 
 | 141, 142 | Levelgrenzen aus aktueller XP-Formel. Lokaler Höchststand verhindert Wiederholung bei erneutem Öffnen. Tests für erste Beobachtung, Aufstieg, Rückgang und beschädigten Wert. | Keine erfundenen Zeitpunkte. Einmaligkeit pro Konto und Gerät bei verfügbarem Speicher. |
 | 143, 144 | BadgeGallery kombiniert Kategorie und Freischaltstatus. Maximal drei bestätigte Erfolge pro lokaler Vitrine. | Interaktion mit gefülltem synthetischem Konto ausstehend. |
 | 152, 154 | Waiting-Ansicht zeigt Gegnerart, Modus und Startbereitschaft. Animation nur für die bestehende Ergebnisansicht bei finished. | Keine Änderung der serverseitigen Auswertung. |
-| 157 | SharedRanking kombiniert Freunde und freigegebene Tageswerte für 1, 7 oder 30 Tage mit Einheiten oder Wiederholungen. alo-personal prüft Dubletten, Sichtbarkeit und Zeitraum. | Global bleibt die bestehende Gesamtwertung. Kein Einfluss auf XP. |
+| 157 | SharedRanking zeigt ausschließlich eigene Tageswerte für 1, 7 oder 30 Tage mit Einheiten oder Wiederholungen. Kein Abruf fremder Tageswerte bis zur ausdrücklichen Aktivitätsfreigabe. | Global bleibt die bestehende Gesamtwertung. Kein Einfluss auf XP. Freundesvergleich für neue Zeitraumfilter offen. |
 | 162, 169, 172 | BlockEditor mit fünf zulässigen Blocktypen, Sortieren, Symbol und Farbe. Vorschau und Ausführung verwenden den vorhandenen Manifest-Renderer. Chromium prüft Timer nach Neuladen. Negativtest lehnt Host-Aktionen ab. | Bausteine und Konfiguration liegen lokal. Laufende Timer und Häkchen gelten für die Sitzung. |
 | 179, 190 | TravelDiary speichert Tag, Ort, Text und optional ein verkleinertes Bild. Rückblick mit Pause, Überspringen und Schließen. Aufgaben und Schlaf nur nach Auswahl. Chromium prüft Speichern, fremden Kontoschlüssel, Löschen und parallele Tab-Änderung. | Kein automatischer Standortzugriff. Kein Geräteabgleich. |
 | 181 | Sammlungen und Steuerung kombinierbar. alo-day prüft Zukunftsdaten, Sortierung und Verfügbarkeit. | Nur zugängliche Spiele. |
@@ -157,3 +157,7 @@ Die letzten 24 offenen Punkte hat Claude Code am 28.12.2026 auf Hendriks Wunsch 
 #908 bis #912 und #915 sind über main enthalten. Für den GTA VI Hub gilt der Stand aus #911; geändert sind dort nur feste Übergangszeiten. Keine fremden Branches geändert.
 
 Keine produktive Änderung, keine Änderung der Ausnahme #902 und keine Freigabe für #897. Der aktuelle Lovable-Detailbericht liegt nicht verifiziert vor.
+
+### Jarvis-Datenschutzprüfung (29.12.)
+
+ALO-101 und ALO-157 bleiben Teilimplementierungen. Historisch voreingestellte Profilfreigaben sind kein Nachweis für ausdrückliches Teilen neuer Aktivitätsauswertungen. Keine fremden Tageswerte im neuen Freundesprofil/Zeitraumvergleich; der bestehende Gesamtrang und persönliche Werte bleiben unverändert. Browsernegative prüfen, dass kein Fremdabruf stattfindet. Für die spätere Aktivierung ist ein geprüfter kontogebundener Freigabeweg erforderlich. Keine Datenbankmigration.

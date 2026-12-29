@@ -3,26 +3,20 @@ import { LoadPlace, LoadProblem } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
 import { loadCloudDms } from "@/lib/nexus-cloud";
 import type { FriendEntry } from "@/lib/friends/friends-client";
-import { friendWeek, INTEREST_PREFIX, sharedInterests } from "@/lib/shared-interests";
-import { anniversary, type Activity } from "@/lib/shared-period";
-import { localDateKey } from "@/lib/training-dates";
+import { INTEREST_PREFIX, sharedInterests } from "@/lib/shared-interests";
+import { anniversary } from "@/lib/shared-period";
 import type { LocalMessage } from "@/lib/local-chat";
 
-type Shared = { days: Activity[]; interests: string[] };
+type Shared = { interests: string[] };
 
-/** Daily values the friend shares, and interests they wrote to this account themselves. */
-async function loadShared(friendId: string, from: string): Promise<Shared> {
-  const [days, dms] = await Promise.all([
-    supabase
-      .from("daily_stats")
-      .select("user_id, day, total_reps, sessions")
-      .eq("user_id", friendId)
-      .gte("day", from),
-    loadCloudDms(),
-  ]);
-  if (days.error) throw days.error;
-  const chat = dms.find((dm) => dm.other_id === friendId);
-  if (!chat) return { days: days.data, interests: [] };
+/** Only interests the peer deliberately sent in this accepted friend's direct chat.
+ * Legacy daily_stats visibility defaulted to true; it cannot establish consent
+ * to aggregate activity in this new surface.
+ */
+async function loadShared(friendId: string): Promise<Shared> {
+  const dms = await loadCloudDms();
+  const chat = dms.find((dm) => dm.other_id === friendId && dm.is_friend);
+  if (!chat) return { interests: [] };
   const { data, error } = await supabase
     .from("messages" as never)
     .select("user_id, room_id, conversation_id, content")
@@ -33,7 +27,7 @@ async function loadShared(friendId: string, from: string): Promise<Shared> {
     .limit(1);
   if (error) throw error;
   const messages = data as unknown as LocalMessage[];
-  return { days: days.data, interests: sharedInterests(messages, chat.id, friendId) };
+  return { interests: sharedInterests(messages, chat.id, friendId) };
 }
 
 /** Opened on demand, so a long list of friends does not load everyone's values. */
@@ -41,22 +35,18 @@ export function FriendProfile({ friend }: { friend: FriendEntry }) {
   const [open, setOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [shared, setShared] = useState<Shared | "failed" | null>(null);
-  const start = new Date();
-  start.setDate(start.getDate() - 6);
-  const from = localDateKey(start);
   useEffect(() => {
     if (!open) return;
     let current = true;
     setShared(null);
-    loadShared(friend.id, from)
+    loadShared(friend.id)
       .then((value) => current && setShared(value))
       .catch(() => current && setShared("failed"));
     return () => {
       current = false;
     };
-  }, [open, attempt, friend.id, from]);
+  }, [open, attempt, friend.id]);
   const years = anniversary(friend.acceptedOn);
-  const week = shared && shared !== "failed" ? friendWeek(shared.days, friend.id, from) : null;
   return (
     <details className="mt-2 text-xs" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary className="flex min-h-11 cursor-pointer items-center">Freundesprofil</summary>
@@ -69,21 +59,17 @@ export function FriendProfile({ friend }: { friend: FriendEntry }) {
           Heute seit {years} {years === 1 ? "Jahr" : "Jahren"} befreundet!
         </p>
       )}
-      {shared === null && <LoadPlace count={1}>Geteilte Aktivitäten werden geladen …</LoadPlace>}
+      {shared === null && <LoadPlace count={1}>Geteilte Interessen werden geladen …</LoadPlace>}
       {shared === "failed" && (
         <LoadProblem onRetry={() => setAttempt((value) => value + 1)}>
-          Geteilte Aktivitäten konnten nicht geladen werden.
+          Geteilte Interessen konnten nicht geladen werden.
         </LoadProblem>
       )}
-      {week && shared && shared !== "failed" && (
+      {shared && shared !== "failed" && (
         <dl className="mt-2 grid gap-2">
           <div>
-            <dt className="font-semibold">Aktivität · letzte 7 Tage</dt>
-            <dd>
-              {week.days
-                ? `${week.sessions.toLocaleString("de-DE")} ${week.sessions === 1 ? "Einheit" : "Einheiten"} · ${week.reps.toLocaleString("de-DE")} Wiederholungen an ${week.days} ${week.days === 1 ? "Tag" : "Tagen"}`
-                : "Keine geteilten Werte in diesem Zeitraum."}
-            </dd>
+            <dt className="font-semibold">Aktivität</dt>
+            <dd>Die persönliche Trainingsübersicht benötigt eine ausdrückliche Freigabe.</dd>
           </div>
           <div>
             <dt className="font-semibold">Interessen</dt>

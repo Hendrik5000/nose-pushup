@@ -339,10 +339,30 @@ test("a friend's profile shows what they shared, and only that", async ({ member
     .filter({ has: page.getByText("Freundesprofil") })
     .first();
   await expect(row.getByText("Emre", { exact: true })).toBeVisible();
+  const activityRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.endsWith("/daily_stats"))
+      activityRequests.push(request.url());
+  });
   await row.getByText("Freundesprofil").click();
-  await expect(row.getByText("2 Einheiten · 70 Wiederholungen an 1 Tag")).toBeVisible();
+  await expect(row.getByText(/ausdrückliche Freigabe/)).toBeVisible();
   await expect(row.getByText("Laufen, Wandern")).toBeVisible();
-  await expect(row.getByText(/Yoga|999/)).toHaveCount(0);
+  await expect(row.getByText(/Yoga|999|70 Wiederholungen/)).toHaveCount(0);
+  expect(activityRequests).toEqual([]);
+
+  await open(page, "/leaderboard");
+  const ownRequests: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.endsWith("/daily_stats"))
+      ownRequests.push(url.searchParams.get("user_id") ?? "");
+  });
+  await page.getByRole("button", { name: "Training nach Zeitraum" }).click();
+  const panel = page.getByRole("region", { name: "Eigenes Training nach Zeitraum" });
+  await expect(panel.getByText("999", { exact: true })).toBeVisible();
+  await expect(panel.getByText(/70|Emre/)).toHaveCount(0);
+  expect(ownRequests.length).toBeGreaterThan(0);
+  expect(ownRequests.every((filter) => filter === `eq.${me}`)).toBe(true);
 });
 
 for (const game of ["kupferkern", "neonhain-city-drive"])
