@@ -157,8 +157,7 @@ class MiraAgentSession {
             choice,
             messages: conversation,
             signal: abort,
-            onWait: (seconds) =>
-              step("note", `Der KI-Anbieter ist beschäftigt. Neuer Versuch in ${seconds} s.`),
+            onWait: (seconds) => step("note", `Kurze Pause, es geht in ${seconds} s weiter.`),
           });
         },
         runTool: (call, abort) =>

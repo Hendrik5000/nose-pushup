@@ -22,6 +22,7 @@ const pages = [
   "/season",
   "/clubs",
   "/mira-devices",
+  "/mira-agent",
   "/alo-code",
   "/games",
   "/gta6",

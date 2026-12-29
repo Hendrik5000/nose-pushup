@@ -12,7 +12,7 @@ import { ACTION_FORMS, AGENT_TOOLS, agentPrompt } from "../src/lib/mira-agent/de
 import { isDue } from "../src/lib/mira-agent/saved.ts";
 import { addressesIn, runAgentTool, type AgentDesk } from "../src/lib/mira-agent/tools.ts";
 import { allowedSteps, askMiraModel, type MiraModelChoice } from "../src/lib/mira-model.ts";
-import { ProviderBusy, requestMiraModel } from "../src/lib/mira-model.server.ts";
+import { requestMiraModel } from "../src/lib/mira-model.server.ts";
 import { MAX_CONVERSATION_CHARS, readMiraWorkRequest } from "../src/lib/mira-model-request.ts";
 
 const { signal } = new AbortController();
@@ -123,17 +123,19 @@ test("OpenRouter gets no signature of Google", async () => {
   assert.doesNotMatch(JSON.stringify(body.messages), /extra_content/);
 });
 
-test("a short wait is reported as busy, a long one ends the task", async () => {
-  const limited = (seconds: string) => () =>
-    new Response("{}", { status: 429, headers: { "retry-after": seconds } });
-  await assert.rejects(
-    send("openrouter/free", limited("7")),
-    (error) => error instanceof ProviderBusy && error.seconds === 7,
-  );
-  await assert.rejects(
-    send("openrouter/free", limited("9000")),
-    (error) => error instanceof Error && !(error instanceof ProviderBusy),
-  );
+test("a refused request ends the task and is never repeated by itself", async () => {
+  for (const model of ["gemini-4-hydrogen", "openrouter/free"] as const)
+    for (const status of [400, 429, 503]) {
+      let asked = 0;
+      await assert.rejects(
+        send(model, () => {
+          asked++;
+          return new Response("geheim", { status, headers: { "retry-after": "1" } });
+        }),
+        (error) => error instanceof Error && !error.message.includes("geheim"),
+      );
+      assert.equal(asked, 1);
+    }
 });
 
 const choice = (change: Partial<MiraModelChoice> = {}): MiraModelChoice => ({
@@ -151,7 +153,7 @@ test("the shared access is held to a few requests", () => {
   assert.equal(allowedSteps(choice({ sharedRemaining: 3 }), 50), 3);
 });
 
-test("a busy provider is asked again and the person sees how long that takes", async () => {
+test("Alo's own limit is waited for and the person sees how long that takes", async () => {
   const waits: number[] = [];
   let asked = 0;
   const run = (busy: number) => {

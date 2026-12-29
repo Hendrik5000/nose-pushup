@@ -15,17 +15,6 @@ const ADDRESS = {
 } as const;
 /** Gemini counts its thinking as output too. */
 const MAX_OUTPUT = { openrouter: 8_000, google: 16_000 } as const;
-const MAX_WAIT_SECONDS = 60;
-
-/** The provider is busy. Asking again later makes sense, so this is not an error. */
-export class ProviderBusy extends Error {
-  constructor(
-    message: string,
-    readonly seconds: number,
-  ) {
-    super(message);
-  }
-}
 
 /** Google refuses a function call without its signature, for example one another model made. */
 const UNSIGNED = { google: { thought_signature: "skip_thought_signature_validator" } };
@@ -50,11 +39,6 @@ function forGoogle(tools: ToolDefinition[]): ToolDefinition[] {
     const { additionalProperties: _unknownToGoogle, ...known } = parameters;
     return { type, function: { ...rest, parameters: known } };
   });
-}
-
-function retrySeconds(response: Response): number {
-  const seconds = Number(response.headers.get("retry-after"));
-  return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 20;
 }
 
 export function requestMiraModel(
@@ -87,15 +71,10 @@ export function requestMiraModel(
         fetcher,
       );
       if (!response.ok) {
-        const message =
-          provider === "google"
-            ? safeGeminiError({ status: response.status }).message
-            : safeOpenRouterErrorMessage(response.status);
-        const seconds = retrySeconds(response);
-        // The daily limit answers with a long wait. Nobody should sit in front of that.
-        if ((response.status === 429 || response.status === 503) && seconds <= MAX_WAIT_SECONDS)
-          throw new ProviderBusy(message, seconds);
-        throw new Error(message);
+        // Asked only once: an attempt may already have cost something or used up a daily amount.
+        throw provider === "google"
+          ? safeGeminiError({ status: response.status })
+          : new Error(safeOpenRouterErrorMessage(response.status));
       }
       let body: unknown;
       try {

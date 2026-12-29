@@ -59,7 +59,7 @@ const MAX_OUTPUT_TOKENS = 32_000;
 const SMALL_OUTPUT_TOKENS = 8_000;
 const ANSWER_TIMEOUT_MS = 10 * 60_000;
 /** Busy or restarting servers get another try. Nothing was answered yet, so nothing is lost. */
-const BUSY = new Set([429, 502, 503, 504, 529]);
+const BUSY = new Set([502, 503, 504, 529]);
 const MAX_TRIES = 4;
 const MAX_WAIT_MS = 60_000;
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -292,8 +292,11 @@ export async function complete(
       if (timeout.aborted && !signal.aborted)
         throw new Error("Das Modell hat zu lange nicht geantwortet.");
       if (!(error instanceof OmniRouteError) || signal.aborted) throw error;
+      // A paid attempt may already have incurred costs. Never issue another paid request here.
+      // A quota response is terminal even for a free model.
+      if (paid || error.status === 429) throw error;
       // Smaller models refuse the long answer or the extra thinking: once more without both.
-      if ((error.status === 400 || error.status === 422) && !plain) {
+      if ((error.status === 400 || error.status === 422) && !plain && attempt < MAX_TRIES) {
         plain = true;
         continue;
       }

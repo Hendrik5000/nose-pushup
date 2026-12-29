@@ -7,6 +7,7 @@ import {
   GitHubRepository,
   parseRepositoryName,
   usefulLog,
+  repairReport,
   type Repository,
 } from "../src/lib/alo-code/github.ts";
 import {
@@ -333,7 +334,7 @@ test("a busy provider gets another try, an empty account does not", async () => 
   const connection = { baseUrl: "https://ai.example.org/v1", apiKey: "k" };
   const waits: number[] = [];
   const wait = async (ms: number) => void waits.push(ms);
-  const first = replies(busy(503), busy(429, "7"), { content: "da" });
+  const first = replies(busy(503), busy(502, "7"), { content: "da" });
   const told: number[] = [];
   const done = await complete(connection, FREE_CODE_MODEL, [], [], live, {
     fetcher: first.fetcher,
@@ -347,7 +348,7 @@ test("a busy provider gets another try, an empty account does not", async () => 
     [busy(402)],
     [busy(401)],
     [busy(429, "3600")],
-    [1, 2, 3, 4].map(() => busy()),
+    [1, 2, 3, 4].map(() => busy(503)),
   ])
     await assert.rejects(
       complete(connection, FREE_CODE_MODEL, [], [], live, {
@@ -356,6 +357,46 @@ test("a busy provider gets another try, an empty account does not", async () => 
       }),
       /OmniRoute/,
     );
+});
+
+test("repair reports keep log content local without explicit per-task approval", () => {
+  const jobs = [
+    { name: "Tests", state: "failed" as const, steps: ["npm test"], log: "private fixture" },
+  ];
+  assert.match(repairReport(jobs), /npm test/);
+  assert.doesNotMatch(repairReport(jobs), /private fixture/);
+  assert.match(repairReport(jobs, true), /private fixture/);
+});
+
+test("paid failures and exhausted free quota never generate automatic follow-up requests", async () => {
+  const connection = { baseUrl: "https://ai.example.org/v1", apiKey: "fixture" };
+  for (const status of [400, 422, 429, 502, 503, 504, 529]) {
+    const provider = replies(busy(status), { content: "should not arrive" });
+    await assert.rejects(
+      complete(connection, "provider/strong", [], [], live, {
+        paid: true,
+        fetcher: provider.fetcher,
+        wait: async () => {},
+      }),
+    );
+    assert.equal(provider.bodies.length, 1);
+  }
+  const quota = replies(busy(429, "2"), { content: "should not arrive" });
+  await assert.rejects(
+    complete(connection, FREE_CODE_MODEL, [], [], live, {
+      fetcher: quota.fetcher,
+      wait: async () => {},
+    }),
+  );
+  assert.equal(quota.bodies.length, 1);
+  const free = replies(busy(503), busy(503), busy(503), busy(400), { content: "no fifth try" });
+  await assert.rejects(
+    complete(connection, FREE_CODE_MODEL, [], [], live, {
+      fetcher: free.fetcher,
+      wait: async () => {},
+    }),
+  );
+  assert.equal(free.bodies.length, 4);
 });
 
 test("models without extra thinking are asked again without it, but only once", async () => {

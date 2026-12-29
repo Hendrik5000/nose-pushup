@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 import { open, problems } from "./checks";
+import { connectMira } from "./filled-mira";
 import { expect, test } from "./fixtures";
+import { answerWork } from "./mira-work";
 
 const headers = {
   "access-control-allow-origin": "*",
@@ -83,6 +85,7 @@ async function services(page: Page) {
 }
 
 async function connect(page: Page, key: string) {
+  await page.getByRole("radio", { name: /Mit eigenem OmniRoute/ }).check();
   await page.getByLabel("Adresse").fill("https://omni.test");
   await page.getByLabel("OmniRoute-API-Key").fill(key);
   await page.getByLabel("Repository", { exact: true }).fill("alex/app");
@@ -200,6 +203,11 @@ for (const scheme of ["light", "dark"] as const)
       .getByRole("region", { name: "Tests auf GitHub" })
       .getByRole("checkbox", { name: /Ich erlaube die Dateiübertragung/ })
       .check();
+    const logs = page.getByRole("checkbox", { name: /Ich habe die Protokolle/ });
+    await expect(logs).not.toBeChecked();
+    await page.getByText("Prüfprotokolle ansehen").click();
+    await expect(page.getByText("AssertionError: Guten Morgen erwartet")).toBeVisible();
+    await logs.check();
     await repair.click();
     await expect(page.getByText("Der Test passt wieder.")).toBeVisible();
     expect(JSON.stringify(bodies.at(-2)?.messages)).toContain("Guten Morgen erwartet");
@@ -211,3 +219,39 @@ for (const scheme of ["light", "dark"] as const)
     );
     expect(stored).not.toMatch(/omni-key|gh-token/);
   });
+
+test("Alo Code works with a normal model of Mira", async ({ member: page }) => {
+  const { writes, bodies } = await services(page);
+  const work = await answerWork(page, [
+    { tool: "read_file", args: { path: "src/hallo.ts" } },
+    {
+      tool: "edit_file",
+      args: { path: "src/hallo.ts", old_text: "Hallo", new_text: "Guten Tag" },
+    },
+    { text: "Die Begrüßung ist geändert." },
+  ]);
+  await open(page, "/alo-code");
+  await connectMira(page);
+  await expect(page.getByRole("radio", { name: /Mit Mira/ })).toBeChecked();
+  await expect(page.getByLabel("Adresse")).toHaveCount(0);
+  expect(await problems(page)).toEqual([]);
+  if (process.env.ALO_SHOTS)
+    await page.screenshot({ path: `${process.env.ALO_SHOTS}/code-setup.png`, fullPage: true });
+  await page.getByLabel("Repository", { exact: true }).fill("alex/app");
+  await page.getByLabel("GitHub-Token").fill("gh-token");
+  await page.getByRole("button", { name: "Verbinden", exact: true }).click();
+  await expect(page.getByText(/KI über Mira/)).toBeVisible();
+  await page.getByLabel("Was soll Alo Code machen?").fill("Begrüße höflicher");
+  await page.getByRole("checkbox", { name: /Ich erlaube die Dateiübertragung/ }).check();
+  expect(await problems(page)).toEqual([]);
+  if (process.env.ALO_SHOTS)
+    await page.screenshot({ path: `${process.env.ALO_SHOTS}/code-mira.png`, fullPage: true });
+  await page.getByRole("button", { name: "Auftrag starten" }).click();
+  await expect(page.getByText("Die Begrüßung ist geändert.")).toBeVisible();
+  await expect(page.getByText("src/hallo.ts +1 −1")).toBeVisible();
+  expect(work.requests.map(({ purpose }) => purpose)).toEqual(["code", "code", "code"]);
+  // The token for GitHub stays in the browser, and the own server is not asked at all.
+  expect(JSON.stringify(work.requests)).not.toContain("gh-token");
+  expect(bodies).toEqual([]);
+  expect(writes).toEqual([]);
+});

@@ -87,7 +87,7 @@ const sendToAlo: Send = async (input) => {
   return askMiraWorkModel(input);
 };
 
-/** One step. A busy provider is asked again a few times, everything else ends the task. */
+/** One step. Only Alo's own limit is waited for. What a provider answers is final. */
 export async function askMiraModel(
   {
     userId,
