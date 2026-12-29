@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import "@/components/chat/nexus-chat.css";
 import { NexusFavoritesPanel } from "@/components/chat/NexusMessageFavorites";
+import { NexusSharedPins } from "@/components/chat/NexusSharedPins";
 import { NexusFriendGoals } from "@/components/chat/NexusFriendGoals";
 import { NexusChatInfo } from "@/components/chat/NexusChatInfo";
 import { NexusComposer } from "@/components/chat/NexusComposer";
@@ -2298,6 +2299,14 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                     scrollToMessage(id);
                 });
               }}
+            />
+          )}
+          {infoOpen && conversationReady && mode === "supabase" && (
+            <NexusSharedPins
+              key={userId + ":" + active.kind + ":" + active.id}
+              owner={userId}
+              target={active}
+              messages={messages}
             />
           )}
           {infoOpen &&
