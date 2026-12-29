@@ -3132,3 +3132,12 @@ tests/theme.test.ts
 - [x] Bestehende 301-Wertung, Gegner, Adminzugang und XP-Regel erhalten. Keine Migration oder neuen Abhängigkeiten.
 - [x] Code `d71eeed6` lokal geprüft. 31 Darttests einschließlich isoliertem PostgreSQL-Test, TypeScript und ESLint der geänderten Dateien bestanden. Isolierter Chromium-Komponententest mit synthetischem Spieler bei 320, 390 und 1280 px bestanden. Klassischer Start, Moduswechsel, Zielen, Kraft per Tastatur, Bullseye, zweiter Wurf und Modussperre geprüft. Reduzierte Bewegung bei 320 px.
 - [ ] GitHub-CI, echte Touchgeräte, Merge und Live-Freigabe separat prüfen.
+
+## 2026-12-29 · Neonhain Vector · Automatischer Spielstand
+
+- [x] Eigener lokaler Speicherplatz pro Alo-Konto. Die drei manuellen Plätze und der Cloud-Speicher bleiben getrennt. Beim Start lädt das Spiel den letzten automatischen Stand im Intro.
+- [x] Beim Fahren alle zehn Sekunden prüfen und Änderungen sichern. Zusätzlich bei Pause, Rückkehr zur Fahrt, Spielende, Menüöffnung und beim Ausblenden der Seite. Bei Navigation innerhalb von Alo eine frische Antwort abwarten. Bei Fehlern vor dem Verlassen nachfragen und manuelles Speichern anbieten.
+- [x] Das vorhandene Speicherformat erhält unter anderem Auto, Garage, Tuning, Budget und Punkte. Die Fahrt beginnt am normalen Startort. Keine laufenden Missionen oder exakten Koordinaten. Bei hartem Browserabbruch kann der letzte noch unbestätigte Fortschritt fehlen. Keine neue Cloud-Verbindung oder Migration.
+- [x] Code `52a331f4`. 12 Tests zu Speicherständen und Spielphasen bestanden, einschließlich Kontotrennung, Schreibfehler, Timeout und veralteter Antworten. Chromium mit echtem TanStack-Router und simuliertem Spiel im isolierten iframe prüfte 10-Sekunden-Intervall, letzten Stand beim Verlassen und erneutes Laden.
+- [x] Sechs weitere Tests mit dem Spielcode für Speicherformat und Garage, TypeScript und ESLint der geänderten Dateien bestanden.
+- [ ] GitHub-CI, Tests auf echten Geräten, Merge und Live-Freigabe separat prüfen.
