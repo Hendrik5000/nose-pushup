@@ -93,6 +93,8 @@ export const NexusMessageRow = memo(function NexusMessageRow({
   const embedsOnly = onlyNexusEmbedLinks(message.content);
   const showBubble = !embedsOnly || !!message.reply_to_id || !!message.attachment_url || withdrawn;
   const big = !message.reply_to_id && !message.attachment_url && isNexusEmojiOnly(message.content);
+  const isPicture =
+    !!message.attachment_url && message.attachment_type?.startsWith("image/") !== false;
   const time = formatTime(message.created_at);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -198,7 +200,10 @@ export const NexusMessageRow = memo(function NexusMessageRow({
         <div ref={bubble} className="nx-bubble-wrap">
           <span className="sr-only">{own ? "Du" : author}: </span>
           {showBubble && (
-            <div className={big ? "nx-bubble nx-bubble-emoji" : "nx-bubble"}>
+            <div
+              className={big ? "nx-bubble nx-bubble-emoji" : "nx-bubble"}
+              data-picture={(isPicture && !message.content) || undefined}
+            >
               {room && first && !own && !system && (
                 <span className="nx-author" aria-hidden="true">
                   {author}
@@ -220,14 +225,13 @@ export const NexusMessageRow = memo(function NexusMessageRow({
                     name={message.attachment_name}
                   />
                 )}
-              {message.attachment_url &&
-                message.attachment_type?.startsWith("image/") !== false && (
-                  <MessageImage
-                    url={imageUrl}
-                    name={message.attachment_name}
-                    onOpen={(url, name, origin) => onOpenImage(message, url, name, origin)}
-                  />
-                )}
+              {isPicture && (
+                <MessageImage
+                  url={imageUrl}
+                  name={message.attachment_name}
+                  onOpen={(url, name, origin) => onOpenImage(message, url, name, origin)}
+                />
+              )}
               <div className="nx-text">
                 {!embedsOnly && message.content && <NexusText content={message.content} />}
                 {/* Reserves room on the last line, so the time never covers a word. */}
@@ -238,7 +242,10 @@ export const NexusMessageRow = memo(function NexusMessageRow({
               <span className="nx-meta">{meta}</span>
             </div>
           )}
-          <MessageLinkEmbeds content={message.content} />
+          <MessageLinkEmbeds
+            content={message.content}
+            onOpenImage={(url, name, origin) => onOpenImage(message, url, name, origin)}
+          />
           {!showBubble && <span className="nx-meta nx-meta-below">{meta}</span>}
           {!quiet && (
             <button

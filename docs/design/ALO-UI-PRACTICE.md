@@ -71,6 +71,7 @@ Statische Kandidaten sind nicht automatisch Fehler. Wiederhole die Quellenprüfu
 
 ### Dialoge
 
+- Das Aussehen aller Dialoge, Rückfragen und Menüs steht in `src/alo-popups.css`: auf dem Handy ein Blatt von unten, sonst mittig oder am Auslöser. Neue Dialoge nutzen `src/components/ui/` ohne eigene Farben und Rundungen; Listen von Aktionen nutzen `.alo-actions`, längere Formulare `.alo-steps`.
 - Dialoge aus `src/components/ui/` geben den Fokus nach dem Schließen selbst zurück. Eigenes `onCloseAutoFocus` nur, wenn das auslösende Element dann nicht mehr da ist.
 - Zeilen und Knöpfe nie als Komponente innerhalb einer Komponente definieren: Sie entstehen bei jeder Änderung neu und verlieren den Fokus.
 

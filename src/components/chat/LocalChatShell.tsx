@@ -31,6 +31,7 @@ import {
   X,
 } from "lucide-react";
 import "@/components/chat/nexus-chat.css";
+import "@/components/chat/nexus-media.css";
 import { NexusChatInfo } from "@/components/chat/NexusChatInfo";
 import { NexusComposer } from "@/components/chat/NexusComposer";
 import { NexusInboxRow } from "@/components/chat/NexusInboxRow";
@@ -291,7 +292,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     sameNexusConversation(lightbox.target, active) &&
     shown.some(
       (message) =>
-        message.id === lightbox.messageId && message.attachment_url === lightbox.attachmentPath,
+        message.id === lightbox.messageId &&
+        (message.attachment_url ?? "") === lightbox.attachmentPath,
     )
       ? lightbox
       : null;
@@ -1110,7 +1112,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   );
   const openImage = useCallback(
     (message: LocalMessage, url: string, name: string, origin: HTMLButtonElement) => {
-      if (userId && active && message.attachment_url)
+      if (userId && active)
         setLightbox({
           url,
           name,
@@ -1118,7 +1120,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           owner: userId,
           target: active,
           messageId: message.id,
-          attachmentPath: message.attachment_url,
+          attachmentPath: message.attachment_url ?? "",
         });
     },
     [active, userId],

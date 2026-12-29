@@ -54,7 +54,12 @@ export function AloDay({
       <div className="flex flex-wrap items-center gap-2">
         <strong>{title}</strong>
         {entries.map((a) => (
-          <a key={a.id} href={a.href} onClick={open} className="rounded-full bg-muted px-3 py-2">
+          <a
+            key={a.id}
+            href={a.href}
+            onClick={open}
+            className="inline-flex min-h-11 items-center rounded-full bg-muted px-4 font-medium"
+          >
             {a.label}
           </a>
         ))}

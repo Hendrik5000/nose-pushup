@@ -287,90 +287,104 @@ export function ContentActions({
           <DialogDescription>
             Quelle: {source}. Es wird eine Kopie gespeichert; das Original bleibt unverändert.
           </DialogDescription>
-          <h3 className="font-semibold">{title}</h3>
-          <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-secondary/50 p-3 text-xs">
-            {text}
-          </pre>
-          {attachment && (
-            <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={includeAttachment}
-                onChange={(event) => setIncludeAttachment(event.target.checked)}
-              />
-              <span className="min-w-0 break-words">
-                Datei mit der privaten Kopie speichern: {attachment.name}
-              </span>
-            </label>
-          )}
-          <button
-            type="button"
-            className="alo-btn-primary min-h-11"
-            disabled={!text.trim() && !includeAttachment}
-            onClick={() => savePrivateCopy()}
-          >
-            In Alo-Schnellablage speichern
-          </button>
-          <p className="text-xs text-muted-foreground">
-            Private Notiz für dein Konto, Cloud nur mit deiner Workspace-Synchronisierung. Kein
-            automatischer Versand an Mira oder Nexus.
-          </p>
-          <button type="button" className="alo-btn" onClick={saveNote}>
-            Als Trainingsnotiz speichern
-          </button>
-          <label>
-            Sammlung
-            <select
-              aria-label="Zielsammlung"
-              value={collection}
-              onChange={(e) => setCollection(e.target.value)}
-            >
-              <option value="">Sammlung wählen</option>
-              {collections.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {String(c.body.title)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {!collections.length && (
-            <p className="text-xs text-muted-foreground">
-              Lege zuerst über Alo → Sammlungen eine Sammlung an.
-            </p>
-          )}
-          <button type="button" className="alo-btn" disabled={!collection} onClick={saveCollection}>
-            In Sammlung ablegen
-          </button>
-          <label>
-            Nexus-Empfänger
-            <select
-              aria-label="Nexus-Empfänger"
-              value={room}
-              disabled={draftBusy || busy}
-              onChange={(e) => selectRoom(e.target.value)}
-            >
-              <option value="">Raum wählen</option>
-              {rooms.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="text-xs text-muted-foreground">
-            {mode}. Inhalt der Nachricht: obiger Titel und vollständiger Text. Anhänge werden nicht
-            mitgesendet. Vorhandene Nexus-Cloudräume sind keine privaten Räume.
-          </p>
-          <button
-            type="button"
-            className="alo-btn-primary"
-            disabled={!room || busy || draftBusy}
-            onClick={() => void share()}
-          >
-            {busy
-              ? "Wird gesendet …"
-              : `In Nexus teilen · ${rooms.find((r) => r.id === room)?.name ?? "Raum wählen"}`}
-          </button>
+          <div className="alo-steps">
+            <section>
+              <h3>{title}</h3>
+              <pre className="alo-quote">{text}</pre>
+              {attachment && (
+                <label className="flex min-h-11 items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={includeAttachment}
+                    onChange={(event) => setIncludeAttachment(event.target.checked)}
+                  />
+                  <span className="min-w-0 break-words">
+                    Datei mit der privaten Kopie speichern: {attachment.name}
+                  </span>
+                </label>
+              )}
+            </section>
+            <section>
+              <h3>Für dich speichern</h3>
+              <button
+                type="button"
+                className="alo-btn-primary min-h-11"
+                disabled={!text.trim() && !includeAttachment}
+                onClick={() => savePrivateCopy()}
+              >
+                In Alo-Schnellablage speichern
+              </button>
+              <button type="button" className="alo-btn" onClick={saveNote}>
+                Als Trainingsnotiz speichern
+              </button>
+              {collections.length > 0 ? (
+                <>
+                  <label>
+                    Sammlung
+                    <select
+                      aria-label="Zielsammlung"
+                      value={collection}
+                      onChange={(e) => setCollection(e.target.value)}
+                    >
+                      <option value="">Sammlung wählen</option>
+                      {collections.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {String(c.body.title)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="alo-btn"
+                    disabled={!collection}
+                    onClick={saveCollection}
+                  >
+                    In Sammlung ablegen
+                  </button>
+                </>
+              ) : (
+                <p>Sammlungen legst du unter Alo → Sammlungen an.</p>
+              )}
+              <p>
+                Private Notiz für dein Konto, Cloud nur mit deiner Workspace-Synchronisierung. Kein
+                automatischer Versand an Mira oder Nexus.
+              </p>
+            </section>
+            <section>
+              <h3>In Nexus teilen</h3>
+              <label>
+                Nexus-Empfänger
+                <select
+                  aria-label="Nexus-Empfänger"
+                  value={room}
+                  disabled={draftBusy || busy}
+                  onChange={(e) => selectRoom(e.target.value)}
+                >
+                  <option value="">Raum wählen</option>
+                  {rooms.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="alo-btn-primary"
+                disabled={!room || busy || draftBusy}
+                onClick={() => void share()}
+              >
+                {busy
+                  ? "Wird gesendet …"
+                  : `In Nexus teilen · ${rooms.find((r) => r.id === room)?.name ?? "Raum wählen"}`}
+              </button>
+              <p>
+                {mode}. Inhalt der Nachricht: obiger Titel und vollständiger Text. Anhänge werden
+                nicht mitgesendet. Vorhandene Nexus-Cloudräume sind keine privaten Räume.
+              </p>
+            </section>
+          </div>
           {enableNexusDraft && (
             <section
               className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-3"

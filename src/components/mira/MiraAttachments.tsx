@@ -176,7 +176,7 @@ export function MiraAttachmentPicker({
             Dateien vom Gerät
           </button>
           {!allowGoogleAttachments && (
-            <p className="px-3 py-2 text-[10px] text-muted-foreground">
+            <p className="px-3 pb-2 text-xs text-muted-foreground">
               Bilder und PDFs benötigen einen aktivierten Gemini-Key.
             </p>
           )}

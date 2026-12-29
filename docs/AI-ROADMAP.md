@@ -11,6 +11,13 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - Ein Häkchen bezieht sich nur auf den darunter benannten Umfang. Es darf nicht auf Migration, Live-Betrieb, echte Geräte oder Veröffentlichung übertragen werden.
 - Prüfe bei jedem neuen Coding-Auftrag diese Roadmap. Hake nur Arbeit ab, die in diesem Auftrag wirklich fertig wurde; aktualisiere Status, Beleg, Abhängigkeit und Changelog. Erfinde keine früheren Beiträge anderer KIs und übertrage nicht ungeprüft veraltete Pläne.
 
+## Nachtrag 2026-12-29 – Nexus-Medien, Pop-ups und App-Dock
+
+- [x] Nexus: TikTok, YouTube und Vimeo mit Titelbild, Name und festem Seitenverhältnis; Bildlinks als Bild (unbekannte Server erst nach Antippen); gesendete Bilder im eigenen Format; Großansicht mit Vergrößern. Im Repository umgesetzt und mit nachgestellten Anbietern getestet, nicht live.
+- [x] Dialoge und Rückfragen auf dem Handy als Blatt von unten, Menüs einheitlich und immer im Bild; Schnellaktionen mit Suche, Dock und zuletzt geöffneten Apps.
+- [x] App-Dock mit Namen, Ordner mit Vorschau und Raster, übersichtlicher Dock-Editor; Coach, Browser und Geräte neu in der App-Bibliothek.
+- [ ] Hendrik: TikTok auf einem echten Gerät abspielen. TikTok war aus der Arbeitsumgebung nicht erreichbar.
+
 ## Nachtrag 2026-12-28 – ALO 2027, PR #915
 
 - [x] ALO-019, 020, 159, 192 und der Seitenspeicher beim Kontowechsel: im Repository umgesetzt und lokal getestet, nicht live.

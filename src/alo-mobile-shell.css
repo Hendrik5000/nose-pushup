@@ -280,8 +280,27 @@ html:root[data-alo-mobile-shell="true"]
   color: var(--alo-shell-ink);
 }
 .alo-shell-dock svg {
-  width: 23px;
-  height: 23px;
+  width: 22px;
+  height: 22px;
+}
+/* Icon and name together are one target; the name says what the icon alone leaves open. */
+.alo-shell-dock :is(a, .alo-dock-folder-launch) {
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-height: 46px;
+  border-radius: 16px;
+}
+.alo-dock-label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.64rem;
+  font-weight: 550;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .alo-shell-dock .alo-dock-library {
   margin-left: auto;
@@ -300,41 +319,135 @@ html:root[data-alo-mobile-shell="true"]
   background: var(--alo-shell-control);
   pointer-events: none;
 }
+/* The icon stays visible while its place is being moved; only a small grip marks it. */
 .alo-dock-grab {
   position: absolute;
   inset: 0;
   width: 100%;
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
-  background: var(--alo-shell-control);
+  border-radius: 16px;
+  outline: 1.5px dashed color-mix(in srgb, var(--alo-shell-muted) 60%, transparent);
+  outline-offset: -2px;
   touch-action: none;
+  cursor: grab;
+}
+.alo-shell-dock .alo-dock-grab > svg {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  width: 13px;
+  height: 13px;
+  color: var(--alo-shell-muted);
 }
 .alo-shell-edit {
   position: fixed;
   z-index: 83;
   bottom: calc(var(--alo-shell-dock-height) + 68px);
   inset-inline: 0;
-  width: min(calc(100% - 24px), 28rem);
-  max-height: 46dvh;
+  width: min(calc(100% - 24px), 30rem);
+  max-height: 58dvh;
   overflow: auto;
-  padding: 10px;
+  overscroll-behavior: contain;
+  padding: 14px;
   border: 1px solid var(--alo-shell-line);
-  border-radius: 16px;
-  background: var(--alo-shell-surface);
+  border-radius: 24px;
+  background: var(--alo-shell-control);
+  box-shadow: 0 18px 60px rgb(0 0 0 / 30%);
   margin-inline: auto;
+
+  & > header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  & > header h2 {
+    flex: 1;
+    min-width: 0;
+    font-size: 1.05rem;
+    font-weight: 650;
+    outline: none;
+  }
+  & > header small {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.78rem;
+    font-weight: 450;
+    color: var(--alo-shell-muted);
+  }
+  & li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 52px;
+  }
+  & li > span:not(.alo-artwork, .alo-folder-picture) {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: 0.93rem;
+    overflow-wrap: anywhere;
+  }
+  & li > button {
+    border-color: transparent;
+    background: transparent;
+  }
+  & li > button:hover {
+    background: var(--alo-shell-active);
+  }
+  & .alo-shell-edit-text {
+    padding-inline: 16px;
+    border: 0;
+    font-size: 0.86rem;
+    font-weight: 600;
+    background: var(--alo-shell-active);
+  }
+  & > .alo-shell-edit-text {
+    width: 100%;
+    margin-top: 10px;
+  }
 }
-.alo-shell-edit > div {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.alo-shell-edit > div span {
-  margin-right: auto;
-  overflow-wrap: anywhere;
+.alo-shell-replace {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4.4rem, 1fr));
+  gap: 8px;
+
+  & > button {
+    align-content: center;
+    gap: 8px;
+    min-height: 88px;
+    padding: 10px 4px;
+    border: 0;
+    border-radius: 18px;
+    font-size: 0.76rem;
+    background: var(--alo-shell-active);
+    overflow-wrap: anywhere;
+  }
 }
 .alo-shell-edit button:disabled {
   opacity: 0.4;
+}
+/* The heading only receives the focus so it is read out; it is nothing to press. */
+@layer base {
+  .alo-shell-edit h2:focus-visible {
+    outline: none !important;
+  }
+}
+.alo-shell-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding-inline: 4px;
+  font-size: 0.8rem;
+  color: var(--alo-shell-muted);
+
+  & button {
+    flex: 0 0 auto;
+    min-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .alo-shell-notice {
   position: fixed;
@@ -830,7 +943,7 @@ html:root
   .alo-mobile-shell[data-alo-library]
   .alo-shell-tile
   a
-  > .alo-artwork[data-artwork="icon"]
+  > .alo-artwork:is([data-artwork="icon"], :not([data-artwork]))
   > svg {
   width: 18px;
   height: 18px;
