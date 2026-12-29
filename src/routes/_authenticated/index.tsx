@@ -160,6 +160,7 @@ type HubAppRoute =
   | "/coach"
   | "/postfach"
   | "/mira-devices"
+  | "/alo-code"
   | "/sports"
   | "/football"
   | "/ai"
@@ -301,6 +302,7 @@ function buildHomeHubTiles(
       artwork: "settings",
       to: "/mira-devices",
     },
+    { kind: "standard", id: "alo-code", title: "Alo Code", artwork: "mira", to: "/alo-code" },
     { kind: "standard", id: "sports", title: "Alo Sports", artwork: "training", to: "/sports" },
     { kind: "standard", id: "coach", title: "Coach", artwork: "mira", to: "/coach" },
     {
@@ -372,6 +374,7 @@ const HOME_ROUTE_GROUPS: Record<string, HomeAppGroupId> = {
   "/chat": "communication",
   "/postfach": "communication",
   "/mira-devices": "intelligence",
+  "/alo-code": "intelligence",
   "/exercises": "sport",
   "/health": "sport",
   "/sports": "sport",
