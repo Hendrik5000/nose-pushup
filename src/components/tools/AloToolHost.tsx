@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { UndoBar } from "@/components/alo/UndoBar";
 import { lazyPart } from "@/components/alo/lazy-part";
+import { ToolIntro } from "@/components/film/FeatureIntro";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getAloOwner } from "@/lib/alo-store";
 import {
@@ -76,6 +77,7 @@ export function AloToolHost({ userId }: { userId: string }) {
           </div>
         </header>
         <div className="alo-tool-body">
+          <ToolIntro key={shown.tool} userId={userId} tool={shown.tool} />
           <Part key={shown.turn} userId={userId} start={shown.start} close={() => setOpen(false)} />
         </div>
         <UndoBar />

@@ -3021,6 +3021,13 @@ tests/theme.test.ts
 - [x] Mira-Bilderstellung mit leuchtender Fläche, gemessenen Sekunden und Bild, das aus dem Licht entsteht. Das Eingabefeld leuchtet, solange Mira arbeitet. Geprüft nur mit Testantworten, nie mit einem echten KI-Auftrag.
 - [ ] Vibrieren auf echtem Android-Handy und Ticken auf echtem iPhone prüfen; der Weg für iPhones ist im Browser nicht testbar.
 
+### 2026-12-29 · Film zum Start und eine Einführung je Funktion
+
+- [x] Beim allerersten Öffnen zeigt Alo einen Film aus acht gezeichneten Teilen (rund eine halbe Minute): überspringen, anhalten, blättern, später wieder ansehen. Danach folgt der Einstieg in drei Schritten.
+- [x] Jede App und jedes Werkzeug stellt sich beim ersten Öffnen mit einer kurzen bewegten Zeichnung vor, einmal je Konto. Abschaltbar in der Einführung und im Profil unter „Tutorials“. Texte gegen die vorhandenen Funktionen geprüft.
+- [x] Mit „weniger Bewegung“ bleiben es Standbilder zum Blättern (Nachweis: `tests/feature-intros.test.ts`, `tests/browser/film.spec.ts`).
+- [ ] Welche Einführungen gesehen wurden, merkt sich nur das Gerät. Für alle Geräte braucht es die Datenbankfreigabe.
+
 ### 2026-12-29 · Tagesverlauf, Gesten, Teilen und Profil
 
 - [x] Dashboard zeigt den Tag von morgens bis abends: Stundenplan, Termine, Countdowns und fällige Aufgaben mit „Jetzt“.
