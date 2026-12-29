@@ -14,6 +14,7 @@ import { buildMiraSystemPrompt, prepareMiraProviderMessages } from "@/lib/mira-r
 import { buildMarketplaceMiraSystemInstructions } from "@/lib/marketplace-authoring";
 import { runGeminiChat } from "@/lib/gemini.server";
 import { isGeminiModelMode } from "@/lib/gemini-models";
+import { MIRA_LOOKUP_MAX_CHARS, MIRA_SYSTEM_MAX_CHARS } from "@/lib/mira-context-window";
 import { normalizeProviderApiKey, safeOpenRouterErrorMessage } from "@/lib/ai-provider-errors";
 import {
   MIRA_AUTHORING_DEADLINE_MS,
@@ -206,7 +207,10 @@ export const superAiChat = createServerFn({ method: "POST" })
       generationMode:
         raw.generationMode === "marketplace-authoring" ? "marketplace-authoring" : "general",
       replyPreferences: normalizeMiraReplyPreferences(raw.replyPreferences),
-      systemExtra: String(raw.systemExtra ?? "").slice(0, 12000),
+      systemExtra: String(raw.systemExtra ?? "").slice(
+        0,
+        MIRA_SYSTEM_MAX_CHARS + MIRA_LOOKUP_MAX_CHARS,
+      ),
     };
   })
   .handler(async ({ data, context }): Promise<SuperAiResult> => {

@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
 import {
   CircleCheck,
   CircleX,
@@ -20,8 +28,10 @@ import {
   STEP_LIMITS,
   type AloCodeState,
 } from "@/lib/alo-code/session";
-import { findFreeCodeModel, FREE_CODE_MODEL } from "@/lib/alo-code/omniroute";
+import { otherModels, strongModels } from "@/lib/alo-code/models";
+import { findFreeCodeModel, FREE_CODE_MODEL, isFreeCodeModel } from "@/lib/alo-code/omniroute";
 import { AloCodeChanges } from "./AloCodeChanges";
+import { AloCodeSkills } from "./AloCodeSkills";
 
 const card = "mt-4 min-w-0 rounded-2xl border border-border/70 bg-card/75 p-4";
 const field =
@@ -245,9 +255,14 @@ function Work({
   const [task, setTask] = useState(() => taskForAloCode(userId));
   useEffect(clearTaskForAloCode, []);
   const offered = findFreeCodeModel(connection.models);
-  const model = offered ?? FREE_CODE_MODEL;
+  // Every visit starts with the free model. A paid one is always a fresh decision.
+  const [model, setModel] = useState(offered ?? FREE_CODE_MODEL);
+  const strong = useMemo(() => strongModels(connection.models, 6), [connection.models]);
+  const others = useMemo(() => otherModels(connection.models, strong), [connection.models, strong]);
+  const paid = !isFreeCodeModel(model);
+  const available = connection.models.includes(model);
   const [confirmed, setConfirmed] = useState(false);
-  const freeAvailable = offered !== undefined;
+  const [skills, setSkills] = useState<string[]>([]);
   const [maxSteps, setMaxSteps] = useState(saved.maxSteps);
   const [thorough, setThorough] = useState(saved.thorough);
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -256,10 +271,11 @@ function Work({
 
   const start = (event: FormEvent) => {
     event.preventDefault();
-    if (!task.trim() || state.busy || !confirmed || !freeAvailable) return;
-    saveSetup(userId, { model, maxSteps, thorough });
-    void aloCodeSession.run(task, { model, maxSteps, thorough, confirmed });
+    if (!task.trim() || state.busy || !confirmed || !available) return;
+    saveSetup(userId, { maxSteps, thorough });
+    void aloCodeSession.run(task, { model, maxSteps, thorough, confirmed, paid, skills });
     setConfirmed(false);
+    setSkills([]);
     setTask("");
   };
 
@@ -310,10 +326,20 @@ function Work({
       )}
       {state.work?.url && state.published && !running && (
         <Checks
+          key={`${model} ${maxSteps} ${thorough}`}
           state={state}
-          freeAvailable={freeAvailable}
+          available={available}
+          paidModel={paid ? model : null}
+          maxSteps={maxSteps}
           onRepair={() =>
-            void aloCodeSession.repair({ model, maxSteps, thorough, confirmed: true })
+            void aloCodeSession.repair({
+              model,
+              maxSteps,
+              thorough,
+              confirmed: true,
+              paid,
+              skills: ["ci"],
+            })
           }
         />
       )}
@@ -336,10 +362,42 @@ function Work({
             <label className="block text-sm" htmlFor={`${id}-model`}>
               Modell
             </label>
-            <input id={`${id}-model`} className={field} value={model} readOnly />
-            {!freeAvailable && (
+            <select
+              id={`${id}-model`}
+              className={field}
+              value={model}
+              disabled={running}
+              onChange={(event) => {
+                setModel(event.target.value);
+                setConfirmed(false);
+              }}
+            >
+              <optgroup label="Kostenlos">
+                <option value={offered ?? FREE_CODE_MODEL}>{offered ?? FREE_CODE_MODEL}</option>
+              </optgroup>
+              {strong.length > 0 && (
+                <optgroup label="Stark, kann Geld kosten">
+                  {strong.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {others.length > 0 && (
+                <optgroup label="Weitere, können Geld kosten">
+                  {others.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+            {!available && (
               <p role="status" className="mt-2 text-xs text-muted-foreground">
-                Dein Server bietet die kostenlose Route nicht an. Richte sie zuerst ein.
+                Dein Server bietet die kostenlose Route nicht an. Richte sie ein oder wähle ein
+                anderes Modell.
               </p>
             )}
           </div>
@@ -351,7 +409,10 @@ function Work({
               id={`${id}-steps`}
               className={field}
               value={maxSteps}
-              onChange={(event) => setMaxSteps(Number(event.target.value))}
+              onChange={(event) => {
+                setMaxSteps(Number(event.target.value));
+                setConfirmed(false);
+              }}
               disabled={running}
             >
               {STEP_LIMITS.map((limit) => (
@@ -368,10 +429,14 @@ function Work({
             className="size-5 shrink-0 accent-current"
             checked={thorough}
             disabled={running}
-            onChange={(event) => setThorough(event.target.checked)}
+            onChange={(event) => {
+              setThorough(event.target.checked);
+              setConfirmed(false);
+            }}
           />
-          Gründlich nachdenken (langsamer)
+          Gründlich nachdenken (langsamer{paid && ", teurer"})
         </label>
+        <AloCodeSkills chosen={skills} disabled={running} onChange={setSkills} />
         <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
           Nach dem Start liest der Agent passende Dateien und sendet sie an dein OmniRoute (
           {connection.host}) sowie dessen Anbieter. Typische Schlüsseldateien sind gesperrt,
@@ -379,7 +444,13 @@ function Work({
           Repository, dessen Inhalte du dafür freigeben darfst. GitHub ändert sich erst nach deiner
           Bestätigung. Alo kann die Konfiguration deines externen Servers nicht prüfen.
         </p>
-        <Consent checked={confirmed} disabled={running || !freeAvailable} onChange={setConfirmed} />
+        <Consent
+          checked={confirmed}
+          disabled={running || !available}
+          paidModel={paid ? model : null}
+          maxSteps={maxSteps}
+          onChange={setConfirmed}
+        />
         {running ? (
           <button
             type="button"
@@ -392,7 +463,7 @@ function Work({
           <button
             type="submit"
             className={`${primary} mt-3 w-full sm:w-auto`}
-            disabled={!task.trim() || state.busy !== null || !confirmed || !freeAvailable}
+            disabled={!task.trim() || state.busy !== null || !confirmed || !available}
           >
             <Play size={16} aria-hidden="true" /> Auftrag starten
           </button>
@@ -543,10 +614,15 @@ const CHECK_STATES = {
 function Consent({
   checked,
   disabled,
+  paidModel,
+  maxSteps,
   onChange,
 }: {
   checked: boolean;
   disabled: boolean;
+  /** Null for the free route. */
+  paidModel: string | null;
+  maxSteps: number;
   onChange: (checked: boolean) => void;
 }) {
   return (
@@ -558,9 +634,19 @@ function Consent({
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
       />
-      <span>
-        Ich erlaube die Dateiübertragung für diesen Auftrag und habe eine kostenlose Route ohne
-        kostenpflichtigen Fallback eingerichtet.
+      <span className="min-w-0 break-words">
+        {paidModel ? (
+          <>
+            Ich erlaube die Dateiübertragung für diesen Auftrag und bezahle mögliche Kosten für{" "}
+            <strong>{paidModel}</strong> selbst. Es sind bis zu {maxSteps} Anfragen. Alo kennt den
+            Preis nicht, er steht bei meinem KI-Anbieter.
+          </>
+        ) : (
+          <>
+            Ich erlaube die Dateiübertragung für diesen Auftrag und habe eine kostenlose Route ohne
+            kostenpflichtigen Fallback eingerichtet.
+          </>
+        )}
       </span>
     </label>
   );
@@ -568,11 +654,15 @@ function Consent({
 
 function Checks({
   state,
-  freeAvailable,
+  available,
+  paidModel,
+  maxSteps,
   onRepair,
 }: {
   state: AloCodeState;
-  freeAvailable: boolean;
+  available: boolean;
+  paidModel: string | null;
+  maxSteps: number;
   /** Only called once the person agreed to this task. */
   onRepair: () => void;
 }) {
@@ -624,7 +714,9 @@ function Checks({
           </p>
           <Consent
             checked={confirmed}
-            disabled={state.busy !== null || !freeAvailable}
+            disabled={state.busy !== null || !available}
+            paidModel={paidModel}
+            maxSteps={maxSteps}
             onChange={setConfirmed}
           />
         </>
@@ -634,7 +726,7 @@ function Checks({
           <button
             type="button"
             className={primary}
-            disabled={state.busy !== null || !confirmed || !freeAvailable}
+            disabled={state.busy !== null || !confirmed || !available}
             onClick={onRepair}
           >
             <Wrench size={16} aria-hidden="true" /> Fehler beheben lassen

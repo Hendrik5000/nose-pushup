@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { runAgent, shortenConversation } from "../src/lib/alo-code/agent.ts";
+import { runAgent, shortenConversation, systemPrompt, TOOLS } from "../src/lib/alo-code/agent.ts";
 import {
   GitHubRepository,
   parseRepositoryName,
@@ -26,6 +26,13 @@ import {
   type ChatMessage,
   type Completion,
 } from "../src/lib/alo-code/omniroute.ts";
+import { otherModels, strongModels } from "../src/lib/alo-code/models.ts";
+import {
+  CODE_SKILLS,
+  MAX_PINNED_SKILLS,
+  SKILL_GROUPS,
+  withSkills,
+} from "../src/lib/alo-code/skills.ts";
 import { isSecretPath, normalizePath, Workspace } from "../src/lib/alo-code/workspace.ts";
 
 const file = (path: string, mode = "100644") => ({ path, mode, size: 10, sha: `sha-${path}` });
@@ -515,11 +522,19 @@ test("Alo Code rejects arbitrary and automatic models before any provider reques
     assert.equal(JSON.parse(String(init.body)).model, FREE_CODE_MODEL);
     return Response.json({ choices: [{ message: { content: "ok" }, finish_reason: "stop" }] });
   }) as unknown as typeof fetch;
-  for (const model of ["auto", "paid/model", "", "openrouter/free "])
+  for (const model of ["paid/model", "", "openrouter/free "])
     await assert.rejects(
       complete(connection, model, [], [], signal, { fetcher }),
       /nur openrouter\/free/,
     );
+  // Even with consent there is no routing that could end at any model and any price.
+  for (const model of ["auto", "openrouter/auto", "auto/best", "auto:cheap", "x/auto-fast"])
+    for (const paid of [false, true])
+      await assert.rejects(
+        complete(connection, model, [], [], signal, { fetcher, paid }),
+        /automatischen Modellwechsel/,
+      );
+  await assert.rejects(complete(connection, " ", [], [], signal, { fetcher, paid: true }));
   assert.equal(requests, 0);
   await complete(connection, FREE_CODE_MODEL, [], [], signal, { fetcher });
   assert.equal(requests, 1);
@@ -553,4 +568,72 @@ test("the free model is found under OmniRoute's own name for it, and nothing els
   assert.equal(findFreeCodeModel(["auto", "openrouter/auto", "cline/openrouter/free"]), undefined);
   for (const model of ["openrouter/auto", "openrouter/openrouter/auto", "free", undefined])
     assert.equal(isFreeCodeModel(model), false);
+});
+
+test("a stronger model is asked only with consent, and only that one", async () => {
+  const connection = { baseUrl: "https://ai.example.org/v1", apiKey: "fixture" };
+  const signal = new AbortController().signal;
+  const asked: string[] = [];
+  const fetcher = (async (_url: string, init: RequestInit) => {
+    asked.push(JSON.parse(String(init.body)).model);
+    return Response.json({ choices: [{ message: { content: "ok" }, finish_reason: "stop" }] });
+  }) as unknown as typeof fetch;
+  const model = "anbieter/gpt-9";
+  await assert.rejects(complete(connection, model, [], [], signal, { fetcher }));
+  await complete(connection, model, [], [], signal, { fetcher, paid: true });
+  assert.deepEqual(asked, [model]);
+});
+
+test("the choice shows strong models first and never automatic or picture models", () => {
+  const offered = [
+    "auto",
+    "openrouter/auto",
+    "openrouter/openrouter/free",
+    "a/claude-opus-4-1",
+    "a/claude-opus-5",
+    "a/gpt-5-mini",
+    "a/gpt-image-2",
+    "b/kleines-modell",
+  ];
+  const strong = strongModels(offered);
+  assert.deepEqual(strong, ["a/claude-opus-5"]);
+  assert.deepEqual(otherModels(offered, strong), [
+    "a/claude-opus-4-1",
+    "a/gpt-5-mini",
+    "b/kleines-modell",
+  ]);
+});
+
+test("every built-in skill is complete, unique and short enough", () => {
+  assert.ok(CODE_SKILLS.length >= 25);
+  assert.equal(new Set(CODE_SKILLS.map(({ id }) => id)).size, CODE_SKILLS.length);
+  for (const { id, name, use, group, steps } of CODE_SKILLS) {
+    assert.match(id, /^[a-z-]+$/);
+    assert.ok(SKILL_GROUPS.includes(group), id);
+    assert.ok(name.length <= 24 && use.length <= 100, id);
+    assert.ok(steps.length > 300 && steps.length < 6_000, id);
+    // The agent sees the list, not the instructions, until it asks for them.
+    assert.ok(systemPrompt("me/app").includes(`- ${id}: `), id);
+    assert.ok(!systemPrompt("me/app").includes(steps), id);
+  }
+  assert.ok(TOOLS.some(({ function: { name } }) => name === "use_skill"));
+});
+
+test("the agent loads a skill, learns from a wrong name, and a person can insist on some", async () => {
+  const { end, messages, steps } = run(workspace(), [
+    answer(
+      null,
+      call("use_skill", { skill: "react" }),
+      call("use_skill", { skill: "zaubern" }, "2"),
+    ),
+  ]);
+  assert.equal(await end, "done");
+  assert.match(JSON.stringify(messages), /useEffect nur für die Verbindung nach außen/);
+  assert.equal(steps[0], "Skill genutzt: React");
+  assert.match(steps[1], /^!use_skill: Diesen Skill gibt es nicht\. Vorhanden: planen,/);
+
+  assert.equal(withSkills("Auftrag", []), "Auftrag");
+  const wanted = withSkills("Auftrag", ["tests", "tests", "react", "layout", "node", "python"]);
+  assert.ok(wanted.startsWith("Auftrag\n"));
+  assert.equal(wanted.match(/^## /gm)?.length, MAX_PINNED_SKILLS);
 });

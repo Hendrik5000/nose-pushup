@@ -170,6 +170,7 @@ import { buildAppContext, contextToSystemBlock } from "@/lib/ai-context";
 import { readMiraDraft, rememberMiraSession, saveMiraDraft } from "@/lib/mira-handoff";
 import {
   fitMiraHistory,
+  addMiraLookup,
   fitMiraSystemBlocks,
   miraQuestionProblem,
 } from "@/lib/mira-context-window";
@@ -233,6 +234,7 @@ import { superAiChat } from "@/lib/super-ai.functions";
 import { readMiraReplyPreferences } from "@/lib/mira-reply-preference-storage";
 import { getMiraAloKnowledgeContext } from "@/lib/mira-alo-knowledge";
 import { answerMiraProductQuestion } from "@/lib/mira-product-knowledge";
+import { getMiraToolbox } from "@/lib/mira-toolbox";
 import { recordMiraUsage } from "@/lib/mira-usage";
 import { MiraUsageSummary } from "@/components/mira/MiraUsageSummary";
 import { miraActionReply } from "@/lib/mira-action-view";
@@ -1872,7 +1874,10 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
       // Notes, app data and web results share what is left; the server would cut them off unseen.
       systemExtra = conversationReview
         ? MIRA_REVIEW_SYSTEM
-        : fitMiraSystemBlocks(systemExtra, [memoryBlock, appDataBlock, webContextBlock]);
+        : addMiraLookup(
+            fitMiraSystemBlocks(systemExtra, [memoryBlock, appDataBlock, webContextBlock]),
+            getMiraToolbox(text),
+          );
       const sentData = !!appDataBlock && systemExtra.includes(appDataBlock.slice(0, 80));
       if (!wanted()) return null;
       const res = await withMiraResponseDeadline(

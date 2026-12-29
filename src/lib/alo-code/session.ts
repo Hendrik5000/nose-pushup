@@ -10,12 +10,13 @@ import {
 import {
   complete,
   FREE_CODE_MODEL,
-  isFreeCodeModel,
+  mayUseModel,
   listModels,
   normalizeOmniRouteUrl,
   type ChatMessage,
   type OmniRouteConnection,
 } from "./omniroute";
+import { withSkills } from "./skills";
 import { Workspace, type StagedFile } from "./workspace";
 
 export const STEP_LIMITS = [10, 25, 50] as const;
@@ -110,13 +111,19 @@ type Live = {
   reverted: string[];
 };
 
+/** One task. Both consents count for exactly this one and are never remembered. */
+export type RunSetup = Pick<AloCodeSetup, "model" | "maxSteps" | "thorough"> & {
+  /** Files may go to the person's OmniRoute and its provider. */
+  confirmed: boolean;
+  /** This model may cost money there. */
+  paid: boolean;
+  skills: readonly string[];
+};
+
 /**
  * One session per tab. It lives outside the page component, so a look at another
  * Alo area does not stop the agent. Signing out or switching accounts ends it.
  */
-/** One task. `confirmed` is the person's consent for exactly this one, never remembered. */
-type RunSetup = Pick<AloCodeSetup, "model" | "maxSteps" | "thorough"> & { confirmed: boolean };
-
 class AloCodeSession {
   private state = EMPTY;
   private live: Live | null = null;
@@ -211,7 +218,7 @@ class AloCodeSession {
 
   async run(
     task: string,
-    { model, maxSteps, thorough, confirmed }: RunSetup,
+    { model, maxSteps, thorough, confirmed, paid, skills }: RunSetup,
     shown = task,
   ): Promise<void> {
     const live = this.live;
@@ -222,13 +229,13 @@ class AloCodeSession {
     }
     if (
       !confirmed ||
-      !isFreeCodeModel(model) ||
+      !mayUseModel(model, paid) ||
       !this.state.connection?.models.includes(model) ||
       !STEP_LIMITS.some((limit) => limit === maxSteps)
     ) {
       this.set({
         error:
-          "Bestätige die kostenlose Route und Dateifreigabe; wähle ein verfügbares Gratis-Modell und Anfragelimit.",
+          "Bestätige Modell und Dateifreigabe für diesen Auftrag und wähle ein Modell, das dein Server anbietet.",
       });
       return;
     }
@@ -236,11 +243,12 @@ class AloCodeSession {
     this.aborter = aborter;
     const { signal } = aborter;
     const reverted = live.reverted.splice(0);
+    const wanted = withSkills(task.trim(), skills);
     live.messages.push({
       role: "user",
       content: reverted.length
-        ? `${task.trim()}\n\n[Der Mensch hat diese Entwürfe verworfen: ${reverted.join(", ")}]`
-        : task.trim(),
+        ? `${wanted}\n\n[Der Mensch hat diese Entwürfe verworfen: ${reverted.join(", ")}]`
+        : wanted,
     });
     this.log("task", shown.trim());
     this.set({ busy: "running", error: "" });
@@ -253,6 +261,7 @@ class AloCodeSession {
         ask: (messages, abort) =>
           complete(live.omniroute, model, messages, TOOLS, abort, {
             thorough,
+            paid,
             onWait: (seconds) => {
               if (this.live === live && !signal.aborted)
                 this.log("note", `Der KI-Anbieter ist beschäftigt. Neuer Versuch in ${seconds} s.`);

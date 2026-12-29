@@ -35,7 +35,7 @@ export type OmniRouteConnection = {
   plain?: Set<string>;
 };
 
-/** Alo never requests automatic routing or a model that is not explicitly free. */
+/** The model Alo Code uses as long as nobody chooses another one for a task. */
 export const FREE_CODE_MODEL = "openrouter/free";
 /**
  * OmniRoute puts the provider's name in front of the model's own name, so a connected
@@ -47,6 +47,12 @@ export const isFreeCodeModel = (model: unknown): model is string =>
 /** The name under which this server offers the free model, if it does. */
 export const findFreeCodeModel = (offered: readonly string[]): string | undefined =>
   FREE_CODE_MODELS.filter(isFreeCodeModel).find((model) => offered.includes(model));
+
+/** Automatic routing may end at any model at any price, so nobody could agree to it. */
+export const isAutomaticModel = (model: string) => /(^|[/:])auto([/:_-]|$)/i.test(model.trim());
+/** Anything but the free route may cost money and needs the person's consent for each task. */
+export const mayUseModel = (model: string, paid: boolean) =>
+  (paid && Boolean(model.trim()) && !isAutomaticModel(model)) || isFreeCodeModel(model);
 
 /** Thinking counts as output too, so a small limit cuts strong models off in mid-file. */
 const MAX_OUTPUT_TOKENS = 32_000;
@@ -235,19 +241,26 @@ export async function complete(
   signal: AbortSignal,
   {
     thorough = false,
+    paid = false,
     onWait = () => {},
     fetcher = fetch,
     wait = pause,
   }: {
     /** Asks for more thinking. Models without that setting are asked again without it. */
     thorough?: boolean;
+    /** The person agreed to this model and its possible costs for this task. */
+    paid?: boolean;
     onWait?: (seconds: number) => void;
     fetcher?: typeof fetch;
     wait?: (ms: number, signal: AbortSignal) => Promise<void>;
   } = {},
 ): Promise<Completion> {
-  if (!isFreeCodeModel(model))
-    throw new Error("Alo Code erlaubt nur openrouter/free, ohne automatischen Modellwechsel.");
+  if (!mayUseModel(model, paid))
+    throw new Error(
+      isAutomaticModel(model)
+        ? "Alo Code nutzt keinen automatischen Modellwechsel. Wähle ein bestimmtes Modell."
+        : "Ohne deine Zustimmung nutzt Alo Code nur openrouter/free.",
+    );
   let plain = connection.plain?.has(model) ?? false;
   for (let attempt = 1; ; attempt++) {
     const timeout = AbortSignal.timeout(ANSWER_TIMEOUT_MS);

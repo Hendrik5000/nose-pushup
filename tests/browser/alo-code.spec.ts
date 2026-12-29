@@ -24,10 +24,9 @@ async function services(page: Page) {
       return route.fulfill({
         headers,
         json: {
-          data: [{ id: "openrouter/openrouter/free" }, { id: "auto" }, { id: "test/model" }],
+          data: [{ id: "openrouter/openrouter/free" }, { id: "auto" }, { id: "test/gpt-9" }],
         },
       });
-    expect(request.postDataJSON().model).toBe("openrouter/openrouter/free");
     const tool = (name: string, args: object) => ({
       content: null,
       tool_calls: [
@@ -118,14 +117,41 @@ for (const scheme of ["light", "dark"] as const)
     await expect(page.getByLabel("Was soll Alo Code machen?")).toHaveValue("Begrüße höflicher");
     await expect(page.getByRole("button", { name: "Auftrag starten" })).toBeDisabled();
     await page.getByLabel(/Gründlich nachdenken/).check();
-    await page.getByRole("checkbox", { name: /Ich erlaube die Dateiübertragung/ }).check();
+    const consent = page.getByRole("checkbox", { name: /Ich erlaube die Dateiübertragung/ });
+    await consent.check();
+    // A stronger model needs its own consent, which names the model and the number of requests.
+    const model = page.getByLabel("Modell", { exact: true });
+    await expect(model.locator("option")).toHaveText(["openrouter/openrouter/free", "test/gpt-9"]);
+    await model.selectOption("test/gpt-9");
+    await expect(consent).not.toBeChecked();
+    await expect(page.getByText(/mögliche Kosten für test\/gpt-9 selbst/)).toContainText(
+      "bis zu 25 Anfragen",
+    );
+    await consent.check();
+    await page.getByText(/\d+ Skills/).click();
+    await page.getByRole("checkbox", { name: "Texte und Sprachen" }).check();
+    expect(await problems(page)).toEqual([]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
+    if (process.env.ALO_SHOTS)
+      await page.screenshot({
+        path: `${process.env.ALO_SHOTS}/skills-${scheme}.png`,
+        fullPage: true,
+      });
+    await page.getByText(/\d+ Skills/).click();
+    await expect(page.getByText("Fest gewählt: Texte und Sprachen")).toBeVisible();
     await page.getByRole("button", { name: "Auftrag starten" }).click();
     await expect(page.getByText("Die Begrüßung ist geändert.")).toBeVisible();
     expect(writes).toEqual([]);
     expect(bodies[0]).toMatchObject({
-      model: "openrouter/openrouter/free",
+      model: "test/gpt-9",
       reasoning_effort: "high",
     });
+    expect(JSON.stringify(bodies[0].messages)).toContain("## Texte und Sprachen");
+    // Nothing of it stays for the next task: neither the consent nor the skills.
+    await expect(consent).not.toBeChecked();
+    await expect(page.getByText("Alo Code wählt passende selbst")).toBeVisible();
 
     await page.getByText("src/hallo.ts +1 −1").click();
     const diff = page.getByRole("region", { name: "Änderungen in src/hallo.ts" });

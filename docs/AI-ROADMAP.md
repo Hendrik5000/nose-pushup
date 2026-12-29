@@ -22,6 +22,9 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - [x] Suche liefert Zeilen statt nur Dateinamen und kennt in Ordnern auch die Entwürfe.
 - [x] Testergebnisse aus GitHub Actions ansehen und Fehler nach einem Klick beheben lassen. Das Ergebnis ist wieder ein Entwurf.
 - [x] Auftrag direkt aus Mira: „/code“ und der Text. Gestartet wird erst in Alo Code.
+- [x] Stärkere Modelle als freiwillige Auswahl (Hendriks Entscheidung vom 29.12.2026). Jeder Besuch beginnt mit der kostenlosen Route. Ein anderes Modell braucht für jeden Auftrag eine eigene Zustimmung, die Modell und Höchstzahl der Anfragen nennt; jede Änderung an Modell, Anzahl oder Gründlichkeit löscht sie. Automatische Weiterleitung bleibt gesperrt. Die Kosten entstehen beim Anbieter des Nutzers, den Preis kennt Alo nicht.
+- [x] Eingebaute Skills: Arbeitsanleitungen, die der Agent selbst passend lädt; bis zu vier lassen sich je Auftrag fest vorgeben. Skills im bearbeiteten Repository gehen vor.
+- [x] Mira und Alo Code kennen die Alo-Werkzeugkiste (Stand 29.12.2026) als Nachschlagewerk. Mira bekommt höchstens drei passende Abschnitte und nur bei Fragen zum Entwickeln; Notizen und App-Daten behalten ihren Platz.
 - [ ] Offen: Terminal und Live-Vorschau in einer isolierten Umgebung.
 
 ## Nachtrag 2026-12-29 – Nexus-Medien, Pop-ups und App-Dock
