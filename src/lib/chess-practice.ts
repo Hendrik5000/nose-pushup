@@ -96,14 +96,11 @@ export function practiceMove(
   } else if (piece === "k") {
     if (Math.max(ar, ac) !== 1) return null;
   } else {
-    if (
-      !(
-        (piece === "q" && (diagonal || straight)) ||
-        (piece === "r" && straight) ||
-        (piece === "b" && diagonal)
-      )
-    )
-      return null;
+    const allowed =
+      (piece === "q" && (diagonal || straight)) ||
+      (piece === "r" && straight) ||
+      (piece === "b" && diagonal);
+    if (!allowed) return null;
     const steps = Math.max(ar, ac);
     for (let i = 1; i < steps; i++) {
       if (board[(r + Math.sign(dr) * i) * 8 + c + Math.sign(dc) * i]) return null;
@@ -117,9 +114,8 @@ export function practiceMove(
   return next;
 }
 
-export type PracticeResult =
-  | { kind: "illegal" | "not-mate" }
-  | { kind: "mate"; board: ChessPiece[] };
+type PracticeFailure = { kind: "illegal" | "not-mate" };
+export type PracticeResult = PracticeFailure | { kind: "mate"; board: ChessPiece[] };
 export function checkPracticeMove(
   puzzle: PracticePuzzle,
   from: number,

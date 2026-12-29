@@ -96,6 +96,7 @@ test("friend comparison never displays unconfirmed identities or loads automatic
 }) => {
   const setup = await prepare(page);
   await open(page, "/leaderboard");
+  await page.getByRole("button", { name: "Freunde", exact: true }).click();
   await page.getByRole("button", { name: "Training nach Zeitraum" }).click();
   const own = page.getByRole("region", { name: "Eigenes Training nach Zeitraum" });
   await expect(own.getByText("999", { exact: true })).toBeVisible();
