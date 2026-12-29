@@ -61,12 +61,14 @@ for (const width of [320, 1280])
         await open(page, path);
         await prepare?.(page);
         const area = page.locator(inside).last();
-        // The part may still be loading, so the first field is waited for.
-        await area.evaluate((node) => {
-          for (const fold of node.querySelectorAll("details")) fold.setAttribute("open", "");
-        });
         const fields = area.locator("textarea:enabled").filter({ visible: true });
-        await expect(fields.first(), `${path} ${prepare}`).toBeVisible();
+        // The part may still be loading, and its folds appear only with it.
+        await expect(async () => {
+          await area.evaluate((node) => {
+            for (const fold of node.querySelectorAll("details")) fold.setAttribute("open", "");
+          });
+          await expect(fields.first(), `${path} ${prepare}`).toBeVisible({ timeout: 500 });
+        }).toPass({ timeout: 30_000 });
         for (const field of await fields.all()) {
           const name = await field.evaluate(
             (node: HTMLTextAreaElement) =>
