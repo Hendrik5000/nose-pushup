@@ -555,10 +555,10 @@ const Day = ({ gap }: { gap?: boolean }) => (
 const Coast = () => (
   <svg viewBox="0 0 320 240" className="f-coast" preserveAspectRatio="xMidYMid slice">
     <circle className="f-rise" style={at(0.2)} cx="160" cy="118" r="62" />
-    <path className="f-sea" d="M-10 152h340v100H-10z" />
+    <path className="f-sea" d="M-200 152h720v200H-200z" />
     <path className="f-draw f-shine" style={at(1)} d="M110 170h100M124 186h72" pathLength="1" />
     <g className="f-palm" style={at(0.6)}>
-      <path d="M60 236c-2-50 4-84 20-112" />
+      <path d="M60 290v-54c-2-50 4-84 20-112" />
       <path d="M80 124c-30-22-52-8-60 12 22-8 42-8 60-12Zm0 0c-14-30-2-48 16-54 2 24-6 40-16 54Zm0 0c26-20 50-10 58 8-22-2-40-4-58-8Zm0 0c-30 2-42 22-40 42 16-16 28-28 40-42Zm0 0c24 6 34 22 30 40-12-14-22-26-30-40Z" />
     </g>
   </svg>

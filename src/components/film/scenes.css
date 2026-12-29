@@ -788,6 +788,7 @@
   }
 }
 .film-scene[data-scene="coast"] > svg {
+  overflow: visible;
   inline-size: 100%;
   block-size: 100%;
 }
