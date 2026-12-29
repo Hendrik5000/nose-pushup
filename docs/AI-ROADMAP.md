@@ -18,6 +18,7 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - [x] App-Dock mit Namen, Ordner mit Vorschau und Raster, übersichtlicher Dock-Editor; Coach, Browser und Geräte neu in der App-Bibliothek.
 - [x] Zweiter Durchgang: alles Aufklappbare sieht gleich aus (`src/alo-folds.css`), Dashboard mit einer statt drei Verwaltungszeilen, Freundesprofil über die Namenszeile, Wettkampf und Rangliste vollständig deutsch, Reisetagebuch und Dock-Profile eingeordnet. Lokal getestet, nicht live.
 - [x] Dritter Durchgang (`src/alo-pages.css`): Postfach ohne ineinanderliegende Karten und mit einer Zeile je leerem Bereich, Marketplace-Kategorien in einer Zeile, Programme mit der heutigen Einheit zuerst, Übungsliste ohne großen Vorspann, Gesundheitswerte als ruhige Zeile. Nachweis: `tests/browser/compact-pages.spec.ts`.
+- [x] Vierter Durchgang: „Darstellung & Menüfarbe“ deutlich kürzer (alle Farben, Stile, Looks und Layouts erhalten), Calisthenics mit der heutigen Übung zuerst und Check-in als aufklappbare Zeile, Ranglisten markieren Platz 1–3 in der Liste statt in einem zweiten Podium. Nachweis: `tests/browser/clear-order.spec.ts`.
 - [ ] Hendrik: TikTok auf einem echten Gerät abspielen. TikTok war aus der Arbeitsumgebung nicht erreichbar.
 
 ## Nachtrag 2026-12-28 – ALO 2027, PR #915

@@ -789,10 +789,6 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
 }
 
 @media (max-width: 420px) {
-  html[data-design-style] .design-style-picker [role="group"],
-  html[data-design-style] .navigation-layout-picker [role="group"] {
-    grid-template-columns: minmax(0, 1fr);
-  }
   html[data-design-style] .settings-section-content {
     padding-inline: 12px;
   }

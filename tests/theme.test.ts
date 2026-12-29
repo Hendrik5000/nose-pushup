@@ -168,7 +168,7 @@ test("theme picker uses current palette copy and keeps the menu accent separate"
     "utf8",
   );
   assert.match(picker, /Farbwelten für den appweiten Farblook/);
-  assert.match(picker, /Menü-Akzentfarbe bleiben separat/);
+  assert.match(picker, /Menü-Akzentfarbe\s+bleiben separat/);
   assert.doesNotMatch(picker, /Bisheriger Soft-Stil|Health-Orange|Homebar oben/);
 });
 

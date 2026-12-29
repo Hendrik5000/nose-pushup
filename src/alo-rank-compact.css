@@ -54,8 +54,7 @@ html:root body main.alo-rank-compact .alo-rank-filters button[aria-pressed="true
   color: var(--secondary-foreground);
   font-weight: 680;
 }
-.alo-rank-position,
-.alo-rank-podium summary {
+.alo-rank-position {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -64,29 +63,9 @@ html:root body main.alo-rank-compact .alo-rank-filters button[aria-pressed="true
   padding-inline: 8px;
   font-size: 0.875rem;
 }
-.alo-rank-position > span,
-.alo-rank-podium summary > span {
+.alo-rank-position > span {
   margin-inline-start: auto;
   color: var(--muted-foreground);
-}
-.alo-rank-podium {
-  margin-block: 4px 8px;
-  border-radius: 0.75rem;
-  background: var(--alo-chrome-panel, var(--card));
-}
-.alo-rank-podium summary {
-  cursor: pointer;
-}
-.alo-rank-podium li {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding-inline: 8px;
-}
-.alo-rank-podium li span {
-  overflow-wrap: anywhere;
 }
 .alo-rank-results li {
   display: grid;
@@ -174,4 +153,22 @@ html:root body main.alo-rank-compact :is(a, button, summary):focus-visible {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+/* The first three places stand out in the list itself. */
+html:root body main.alo-rank-compact li[data-place] .alo-rank-number {
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  background: light-dark(#e7c25a, #d9ad3a);
+  color: #1c1503;
+  font-weight: 700;
+}
+html:root body main.alo-rank-compact li[data-place="2"] .alo-rank-number {
+  background: #c3c9d2;
+}
+html:root body main.alo-rank-compact li[data-place="3"] .alo-rank-number {
+  background: #d99a6c;
 }

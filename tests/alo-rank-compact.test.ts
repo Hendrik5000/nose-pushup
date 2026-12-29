@@ -15,7 +15,7 @@ test("rankings retain both scopes, all metrics, and the personal jump around one
   assert.match(route, /Object\.keys\(METRIC_LABEL\)/);
   assert.match(route, /href="#social-my-rank"/);
   assert.match(route, /id=\{isMe \? "social-my-rank" : undefined\}/);
-  assert.match(route, /<details className="alo-rank-podium">/);
+  assert.match(route, /data-place=\{i < 3/);
 });
 test("guest, loading, read error and genuine empty results are distinct", () => {
   assert.match(route, /result\?\.key === requestKey \? result : null/);
