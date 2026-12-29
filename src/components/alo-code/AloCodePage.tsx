@@ -8,6 +8,7 @@ import {
   STEP_LIMITS,
   type AloCodeState,
 } from "@/lib/alo-code/session";
+import { FREE_CODE_MODEL } from "@/lib/alo-code/omniroute";
 import { AloCodeChanges } from "./AloCodeChanges";
 
 const card = "mt-4 min-w-0 rounded-2xl border border-border/70 bg-card/75 p-4";
@@ -83,8 +84,9 @@ function Setup({ state, userId }: { state: AloCodeState; userId: string }) {
           1. Dein OmniRoute
         </h2>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          OmniRoute verbindet Alo Code mit den KI-Modellen, die du dort selbst einrichtest. Kosten
-          und Limits hängen von deinen Anbietern ab.
+          OmniRoute verbindet Alo Code mit deinem eigenen Gratis-Modell. Richte eine kostenlose
+          Route ohne kostenpflichtigen Fallback ein; Alo selbst fordert ausschließlich
+          openrouter/free an.
         </p>
         <label className="mt-3 block text-sm" htmlFor={`${id}-url`}>
           Adresse
@@ -126,7 +128,10 @@ function Setup({ state, userId }: { state: AloCodeState; userId: string }) {
               Starte es mit <code className="text-foreground">omniroute</code> und öffne{" "}
               <code className="break-all text-foreground">http://localhost:20128</code>.
             </li>
-            <li>Verbinde dort einen KI-Anbieter und erstelle einen API-Key.</li>
+            <li>
+              Verbinde dort ausschließlich die kostenlose Route openrouter/free ohne
+              kostenpflichtigen Fallback und erstelle einen API-Key.
+            </li>
             <li>
               Fragt der Browser nach Zugriff auf Geräte im lokalen Netzwerk, erlaube ihn. Safari
               blockiert die lokale Adresse; nimm dort Chrome, Edge oder eine https-Adresse.
@@ -218,7 +223,9 @@ function Work({
 }) {
   const [saved] = useState(() => readSetup(userId));
   const [task, setTask] = useState("");
-  const [model, setModel] = useState(saved.model);
+  const model = FREE_CODE_MODEL;
+  const [confirmed, setConfirmed] = useState(false);
+  const freeAvailable = connection.models.includes(model);
   const [maxSteps, setMaxSteps] = useState(saved.maxSteps);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const id = useId();
@@ -226,9 +233,10 @@ function Work({
 
   const start = (event: FormEvent) => {
     event.preventDefault();
-    if (!task.trim() || state.busy) return;
+    if (!task.trim() || state.busy || !confirmed || !freeAvailable) return;
     saveSetup(userId, { model, maxSteps });
-    void aloCodeSession.run(task, model, maxSteps);
+    void aloCodeSession.run(task, model, maxSteps, confirmed);
+    setConfirmed(false);
     setTask("");
   };
 
@@ -296,22 +304,12 @@ function Work({
             <label className="block text-sm" htmlFor={`${id}-model`}>
               Modell
             </label>
-            <input
-              id={`${id}-model`}
-              className={field}
-              list={`${id}-models`}
-              value={model}
-              onChange={(event) => setModel(event.target.value)}
-              autoCapitalize="none"
-              spellCheck={false}
-              required
-              disabled={running}
-            />
-            <datalist id={`${id}-models`}>
-              {connection.models.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
+            <input id={`${id}-model`} className={field} value={model} readOnly />
+            {!freeAvailable && (
+              <p role="status" className="mt-2 text-xs text-muted-foreground">
+                Dein Server bietet die kostenlose Route nicht an. Richte sie zuerst ein.
+              </p>
+            )}
           </div>
           <div className="min-w-0">
             <label className="block text-sm" htmlFor={`${id}-steps`}>
@@ -333,10 +331,24 @@ function Work({
           </div>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-          Nach dem Start liest der Agent selbst passende Dateien und sendet sie an dein OmniRoute
-          und den dort gewählten KI-Anbieter. Typische Schlüsseldateien wie .env sind gesperrt.
-          GitHub ändert sich erst nach deiner Bestätigung.
+          Nach dem Start liest der Agent passende Dateien und sendet sie an dein OmniRoute (
+          {connection.host}) sowie dessen Anbieter. Typische Schlüsseldateien sind gesperrt,
+          eingebettete Geheimnisse können aber nicht vollständig erkannt werden. Verwende nur ein
+          Repository, dessen Inhalte du dafür freigeben darfst. GitHub ändert sich erst nach deiner
+          Bestätigung. Alo kann die Konfiguration deines externen Servers nicht prüfen.
         </p>
+        <label className="mt-3 flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={confirmed}
+            disabled={running || !freeAvailable}
+            onChange={(event) => setConfirmed(event.target.checked)}
+          />
+          <span>
+            Ich erlaube die Dateiübertragung für diesen Auftrag und habe eine kostenlose Route ohne
+            kostenpflichtigen Fallback eingerichtet.
+          </span>
+        </label>
         {running ? (
           <button
             type="button"
@@ -349,7 +361,7 @@ function Work({
           <button
             type="submit"
             className={`${primary} mt-3 w-full sm:w-auto`}
-            disabled={!task.trim() || state.busy !== null}
+            disabled={!task.trim() || state.busy !== null || !confirmed || !freeAvailable}
           >
             <Play size={16} aria-hidden="true" /> Auftrag starten
           </button>

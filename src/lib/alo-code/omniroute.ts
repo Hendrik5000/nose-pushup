@@ -22,6 +22,11 @@ export type Completion = {
 };
 export type OmniRouteConnection = { baseUrl: string; apiKey: string };
 
+/** Alo never requests automatic routing or a model that is not explicitly free. */
+export const FREE_CODE_MODEL = "openrouter/free";
+export const isFreeCodeModel = (model: unknown): model is typeof FREE_CODE_MODEL =>
+  model === FREE_CODE_MODEL;
+
 const MAX_OUTPUT_TOKENS = 8_000;
 const ANSWER_TIMEOUT_MS = 5 * 60_000;
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -56,6 +61,7 @@ async function request(
   signal: AbortSignal,
   fetcher: typeof fetch,
 ): Promise<unknown> {
+  signal.throwIfAborted();
   let response: Response;
   try {
     response = await fetcher(`${baseUrl}${path}`, {
@@ -74,6 +80,7 @@ async function request(
       "OmniRoute antwortet nicht. Prüfe, ob der Server läuft, die Adresse stimmt und der Browser den Zugriff auf das lokale Netzwerk erlaubt.",
     );
   }
+  signal.throwIfAborted();
   if (response.status === 401 || response.status === 403)
     throw new Error("OmniRoute hat den API-Key abgelehnt.");
   if (response.status === 402 || response.status === 429)
@@ -85,7 +92,9 @@ async function request(
       `OmniRoute meldet Fehler ${response.status}. Prüfe das Modell und den verbundenen Anbieter.`,
     );
   try {
-    return (await response.json()) as unknown;
+    const result = (await response.json()) as unknown;
+    signal.throwIfAborted();
+    return result;
   } catch (error) {
     if (signal.aborted) throw error;
     throw new Error("Die Antwort von OmniRoute war unlesbar.");
@@ -95,12 +104,13 @@ async function request(
 export async function listModels(
   connection: OmniRouteConnection,
   fetcher: typeof fetch = fetch,
+  signal?: AbortSignal,
 ): Promise<string[]> {
   const body = await request(
     connection,
     "/models",
     { method: "GET" },
-    AbortSignal.timeout(20_000),
+    signal ? AbortSignal.any([signal, AbortSignal.timeout(20_000)]) : AbortSignal.timeout(20_000),
     fetcher,
   );
   const rows = isRecord(body) && Array.isArray(body.data) ? body.data : null;
@@ -153,6 +163,8 @@ export async function complete(
   signal: AbortSignal,
   fetcher: typeof fetch = fetch,
 ): Promise<Completion> {
+  if (!isFreeCodeModel(model))
+    throw new Error("Alo Code erlaubt nur openrouter/free, ohne automatischen Modellwechsel.");
   const timeout = AbortSignal.timeout(ANSWER_TIMEOUT_MS);
   try {
     return parseCompletion(

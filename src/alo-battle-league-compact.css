@@ -41,11 +41,9 @@ html:root body main.alo-battle-league-page .alo-battle-league-extras ul li {
   background: transparent;
   box-shadow: none;
 }
-.alo-battle-league-extras li a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
 .alo-battle-league-extras > div {
   padding: 2px 8px 8px;
+}
+html:root body main.alo-battle-league-page .alo-battle-league-extras {
+  margin-block-start: 10px;
 }

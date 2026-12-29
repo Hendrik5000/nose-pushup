@@ -82,3 +82,12 @@ test("worker registers after late hydration and unregisters a stale load listene
   assert.match(root, /window.addEventListener\("load", registerWorker, \{ once: true \}\)/);
   assert.match(root, /window.removeEventListener\("load", registerWorker\)/);
 });
+test("offline start supports a session-only training checklist, without posting any inputs", async () => {
+  const { dispatch } = fixture(new Error("network"));
+  const response = await dispatch();
+  assert.ok(response);
+  const body = await response.text();
+  assert.match(body, /Offline trainieren/);
+  assert.equal(body.match(/type="checkbox" autocomplete="off"/g)?.length, 4);
+  assert.doesNotMatch(body, /<form|<script|localStorage|indexedDB|private=not-visible/i);
+});

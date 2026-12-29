@@ -15,8 +15,8 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 
 - [x] Programmier-Agent `/alo-code` für alle angemeldeten Konten: sucht, liest und ändert Dateien eines eigenen GitHub-Repositorys, zeigt die Änderungen und erstellt erst nach Klick einen Pull Request. Im Repository umgesetzt und mit nachgestelltem OmniRoute und GitHub getestet, nicht live.
 - [x] Jeder Nutzer richtet OmniRoute selbst ein. Der Browser spricht direkt mit OmniRoute und GitHub; Schlüssel bleiben nur im Arbeitsspeicher des Tabs. Keine Datenbank-, Server- oder Abhängigkeitsänderung.
-- [x] Entscheidung Hendrik (2026-12-29): Alo Code darf über das eigene OmniRoute des Nutzers beliebige Modelle nutzen. Die Free-only-Regel des Mira-Chats bleibt unverändert.
-- [x] Statt jede Datei einzeln freizugeben, startet der Nutzer den Auftrag bewusst. Empfänger und Höchstzahl der KI-Anfragen stehen vor dem Start, jede gelesene Datei im Ablauf, Anhalten ist jederzeit möglich.
+- [x] Merge-Prüfung: Alo Code fordert nur die angebotene Route `openrouter/free` an. Vor jedem Auftrag bestätigt der Nutzer die Dateiübertragung und dass sein eigener OmniRoute-Server ohne kostenpflichtigen Fallback eingerichtet ist. Keine automatische Weiterleitung auf andere Modelle; die externe Serverkonfiguration ist nicht von Alo verifizierbar.
+- [x] Der Nutzer bestätigt pro Auftrag den Empfänger und die Dateiübertragung. Empfänger und Höchstzahl der KI-Anfragen stehen vor dem Start, jede gelesene Datei im Ablauf, Anhalten ist jederzeit möglich. Kontowechsel stoppt weitere Anfragen.
 - [ ] Mit echtem OmniRoute, echtem GitHub-Token und auf echten Geräten ausprobieren.
 - [ ] Offen: Testergebnisse aus GitHub Actions lesen und selbst nachbessern; Terminal und Live-Vorschau in einer isolierten Umgebung.
 
@@ -26,6 +26,9 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - [x] Dialoge und Rückfragen auf dem Handy als Blatt von unten, Menüs einheitlich und immer im Bild; Schnellaktionen mit Suche, Dock und zuletzt geöffneten Apps.
 - [x] App-Dock mit Namen, Ordner mit Vorschau und Raster, übersichtlicher Dock-Editor; Coach, Browser und Geräte neu in der App-Bibliothek.
 - [x] Zweiter Durchgang: alles Aufklappbare sieht gleich aus (`src/alo-folds.css`), Dashboard mit einer statt drei Verwaltungszeilen, Freundesprofil über die Namenszeile, Wettkampf und Rangliste vollständig deutsch, Reisetagebuch und Dock-Profile eingeordnet. Lokal getestet, nicht live.
+- [x] Dritter Durchgang (`src/alo-pages.css`): Postfach ohne ineinanderliegende Karten und mit einer Zeile je leerem Bereich, Marketplace-Kategorien in einer Zeile, Programme mit der heutigen Einheit zuerst, Übungsliste ohne großen Vorspann, Gesundheitswerte als ruhige Zeile. Nachweis: `tests/browser/compact-pages.spec.ts`.
+- [x] Vierter Durchgang: „Darstellung & Menüfarbe“ deutlich kürzer (alle Farben, Stile, Looks und Layouts erhalten), Calisthenics mit der heutigen Übung zuerst und Check-in als aufklappbare Zeile, Ranglisten markieren Platz 1–3 in der Liste statt in einem zweiten Podium. Nachweis: `tests/browser/clear-order.spec.ts`.
+- [x] Fünfter Durchgang: Im Wettkampf steht eine offene Einladung ganz oben, Freunde, Bilanz und letzte Battles sind Zeilen statt Karten in Karten, und Fehler erscheinen dort, wo sie entstanden sind. Die Saison zeigt ihre Rangliste ohne Antippen, ein Club seine Mitglieder und Beiträge. Spiele haben eine Filterzeile, die Spiele stehen vor den Hubs. Nachweis: `tests/browser/compete-play.spec.ts`.
 - [ ] Hendrik: TikTok auf einem echten Gerät abspielen. TikTok war aus der Arbeitsumgebung nicht erreichbar.
 
 ## Nachtrag 2026-12-28 – ALO 2027, PR #915
@@ -40,6 +43,48 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 
 - [ ] Hendrik: Datenbankpaket ALO 2027 freigeben, vorher und nachher `verify.sql` vergleichen.
 - [ ] Hendrik: für ALO-150 festlegen, welche geprüften Ergebnisse Saisonpunkte bringen.
+
+## 29.12.2026 · Codex · [Restabnahme nach #913 und #914](https://github.com/Hendrik5000/nose-pushup/pull/919)
+
+Code `8fc966e1`. Lokal geprüft, noch keine Produktionsabnahme.
+
+| ALO | Befund und Änderung | Abnahme |
+|---|---|---|
+| 021, 037 | Heute berücksichtigt datierte Kalendereinträge und den Stundenplan. Eigene Aufgaben lassen sich als Suchtreffer anheften. Nur die Kennung wird gespeichert. Erneute Anzeige erst auf Wunsch. | Lokales Datum, minutengenaue Grenze, beschädigte Pin-Liste, Kontoabgrenzung |
+| 056 | Unter „Bearbeiten“ entsteht eine lokale Kurzfassung aus bis zu drei Sätzen der aktuellen Kopie. Kein automatischer Versand. | Texttreue, Kürzung und leere Eingabe |
+| 086, 087 | Raumaufnahme, Vorschau und Wiedergabe nutzen denselben realen Pegel wie die Schnellerfassung. | Chromium mit synthetischem Mikrofon, Aufnahme, Anhören, Verwerfen, Übernehmen. Keine echte Hardware. |
+| 098, 108 | Im privaten Nexus-Chat unter „Gemeinsame Tagesziele“ eine geladene Nachricht dem Gegenüber zuweisen oder Training vereinbaren. Nur die erste bestätigte Antwort des Gegenübers zählt. Separate Übernahme in die persönlichen Daten. | Falsche Identität, Edit, fremder Chat, Zeitumstellung, verspätete Antwort |
+| 112, 115 | Club-Sammlung verlinkt geprüfte App-IDs. Korrektur eines eigenen Termins per Folgebeitrag. Das Original bleibt im Feed und kann nach Entfernen der Korrektur wieder sichtbar werden. | Beliebige URLs und Admin-ID abgewiesen. Fremde Korrektur ersetzt keinen Termin. |
+| 116 | Im Direktchat „Gemeinsam spielen“ öffnen, private Drei-gewinnt-Runde auswählen und teilen. Die Einladung öffnet ausschließlich die bestätigte Runden-ID der beiden Freunde. | Fremder Chat, ungültige ID und Duplikat. Private Runde setzt Jarvis’ Schema voraus. Öffentliche Kataloglinks bleiben reine Spielstarts. |
+| 157 | Vergleich nach Disziplin vorbereitet. Keine Auswertung fremder Tageswerte. | Version 1 sperrt den Filter. Version 2 und exakte Disziplin je Antwort notwendig. |
+| 191, 193, 194 | Marketplace-Viewer und Mira-Übergabe laden bei Bedarf. Offline-Start bietet temporäre Satzliste ohne Kontodaten. Neue Planentwürfe einschließlich Zahlen und Übungen werden kontogebunden lokal wiederhergestellt. | Offline-Antwort ohne Skript, Formularversand oder Cache. Defekte Entwürfe und ungültige Zahlen verworfen. |
+
+## Prüfergebnisse
+
+- 111 gezielte Tests bestanden, mit synthetischen Konten und isoliertem PostgreSQL. Einschließlich Admin-Dart-Ausnahme #902, Saisonpass, Selbstvergabe und Rollen.
+- Zusätzlich 217 Tests in berührten Bereichen bestanden, teilweise Überschneidung mit der Auswahl. Lokaler Produktionsbuild mit synthetischer Konfiguration und Prüfung öffentlicher Dateien auf private Spielinhalte bestanden.
+- Chromium mit Testmikrofon im isolierten RoomVoiceRecorder. Aufnahme und Wiedergabe wechselten zwischen Stille und Signal, Verwerfen übernahm keine Datei.
+- TypeScript und ESLint der geänderten Dateien bestanden, drei bestehende Hook-Warnungen. GitHub-Prüfungen siehe Checks.
+- Grundlage für die Darstellung sind die vorhandenen Alo-Formulare, Motion-Einstellungen und VoiceLevel. Kein neues Designsystem.
+
+## Offene Abnahme und Übergabe
+
+- **Jarvis** prüft die DB. ALO-157 benötigt bei zusätzlicher expliziter Einwilligung in die Disziplinaufschlüsselung die kompatible Version 2 von `friend_activity_summary_ready()` und `friend_activity_by_exercise(p_days, p_exercise)` mit `user_id, sessions, exercise_id`. Das ist ein Schnittstellenvorschlag. Die bisherige Freigabe für Gesamtzahlen reicht dafür nicht. Version 1 behält die bisherige Ansicht.
+- **086, 091** bleiben auf erlaubte Raumdateien und Autor-Pins begrenzt. Private Audio-Uploads und Pins fremder Nachrichten benötigen passende serverseitige Regeln. Keine Umgehung über Text- oder Bildanhänge.
+- **148, 150, 151** brauchen eine autorisierte Ergebnisquelle. Keine neue XP-Vergabe aus Eigenmeldungen. Die ausdrücklich gewünschte Dart-Ausnahme bleibt bestehen.
+- **191, 193, 194** benötigen erneute Messung des Kaltstarts, Abnahme des Offlineumfangs und Prüfung weiterer Formulare. Kein Nachweis für 20 Prozent Beschleunigung. Die Offline-Liste speichert nichts. Kein vollständiger Offline-Zugang zu Kontodaten.
+- **197** Lovable bietet hier keinen Scan-Abruf. Keine aktuelle Liste der 14 Einzelfunde in den Projektunterlagen oder im Chat gefunden. Kein neuer Scan ausgelöst.
+- **100, 153, 198–200** und weitere Geräte-, Rollen- und Freigabeprüfungen stehen aus. Keine Echtdaten, Echtgeldanbieter oder Produktionstests. Jarvis übernimmt die Merge-Prüfung.
+
+## 2026-12-29 · Nexus und Wiederaufnahme · Nachtrag zu #919
+
+Code `18b77e32` · lokal geprüft, CI separat auf GitHub · weder gemergt noch live bestätigt.
+
+- Nexus-Räume bieten Sprachnachrichten direkt an. Synthetisches Mikrofon in Chromium für Aufnahme, Audiowelle bei Aufnahme und Wiedergabe, Verwerfen und explizites Anhängen geprüft. Private Audioübertragung bleibt vom zulässigen Dateityp des Backends abhängig.
+- Aufgaben, gemeinsame Termine und Spiele sind unabhängig vom Zielbereich erreichbar. Konkrete Runden werden auch außerhalb der jüngsten 50 anhand ihrer ID und der Beteiligten geladen. Datenbankabnahme der Runden und des zustimmungsgebundenen Disziplinfilters bei Jarvis offen. Keine Punkteänderung.
+- 193/194 · Laufende Pläne sichern Fortschritt und absolutes Pausenende lokal je Konto. Versionsvergleich schützt vor Überschreiben eines fremden Tab-Stands. Einzelplan als eigenständige Offline-Datei exportierbar. Kein Nachweis eines vollständigen Offline-Kaltstarts der App.
+- 191 · Interne Anmeldung behält das sichere Rücksprungziel. Messroutine `node scripts/measure-alo-start.mjs 5100` für einen lokalen synthetischen Build, fünf frische Chromium-Starts. Vorläufiger Vergleich unter Last mit separatem Messaufbau (Median 15,803 s vorher, 19,509 s nachher, lokale SSR-/Hydrationsfehler) belegt keine Beschleunigung. Ziel offen.
+- 39 gezielte Tests bestanden, ESLint ohne Fehler mit einer bestehenden Warnung in RoomTools. Keine Migration, Veröffentlichung oder produktiven Konten.
 
 ## Nachtrag 2026-12-28 – ALO 2027, PR #913
 
@@ -134,8 +179,6 @@ Keine KI-Anfrage, Nachricht, Trainingsaktion, Upload, Datenbankänderung, kosten
 
 - [ ] **STATUSNACHTRAG 2026-12-05 – PR #380 gemergt; Gesamtziel weiterhin TEILWEISE.** Der Code-Commit `31ca591557750a825fd5af642dcd840db59321b0` wurde mit [PR #380](https://github.com/Hendrik5000/nose-pushup/pull/380) per Squash integriert; Merge-Commit und verifizierter Remote-`main`-Stand: `712e4ac1ec69000a488521a26cdf1f65f70bb0a4`. Auf dem exakten PR-Head bestanden PR- und Push-CI jeweils mit `Lint & Build` und `Android Agent Build`; beide Vercel-Previewchecks waren erfolgreich, Supabase Preview wurde übersprungen. [Post-Merge-CI 47559775501](https://github.com/Hendrik5000/nose-pushup/actions/runs/47559775501) bestand auf dem Merge-Commit mit Lint, Regressionstests, Typecheck, Build, Prüfung privater Spiele-Payloads, Android-Verhaltenstests und Debug-APK. Finaler lokaler Fokussatz 91/91; zuvor dokumentierter breiter Mira-/Marketplace-Fokussatz 108/108. UTC-Vollsuite: 1585 bestanden, 1 fehlgeschlagen (`tests/mcp-adapter-integration.test.ts`, 500 statt erwartetem 200), 1 übersprungen; der Fehler ist nicht diesem Patch zugeordnet. Prettier, Diff-Check und ESLint auf geänderten Dateien bestanden; lokaler Volltypecheck wegen fehlendem `@google/genai` und lokaler Build wegen des vorhandenen Vite/Rolldown-Paketbaums blockiert; die generierte Routendatei wurde zurückgesetzt. Der feste Manifest-v4-Renderer ermöglicht persönliche Protokolle, keine beliebigen Skripte/HTML, freien Workflows oder Live-/Netzdaten; Einträge bleiben gerätelokal, ohne Datenbankänderung. Echte Browser-/Geräte-E2E-Abnahme, Lovable-/Production-Publish und Live-Stand bleiben offen/unverifiziert. Der Roadmappunkt bleibt bewusst offen, bis die allgemeine App-Erstellung visuell und auf einem echten Ablauf abgenommen ist; keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung.
 
-
-
 ### Ergänzung · 05.12.2026 – Mira-App-Erstellung: Vorschau und Öffnen verbessert; Gesamtziel TEILWEISE
 
 Die früheren Einträge bleiben unverändert. Dieser Folgefix verbessert den bestehenden, begrenzten natürlichen App-Erstellungsfluss und die Darstellung; er macht Mira nicht zu einem freien Codegenerator.
@@ -177,11 +220,10 @@ Die frühere PR-#389-Ergänzung bleibt unverändert. Dieser Folgefix hält gewö
 - <b>Prüfungen und Ausnahmen:</b> Mira-Fokus-/Integrationsprüfungen 36/36, Prettier und `git diff --check` bestanden. Gezieltes ESLint lokal durch fehlendes `@eslint/js` im verfügbaren Paketbaum blockiert; keine Installation versucht. Zwei optionale Vercel-Previewchecks scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen.
 - <b>Weiter offen / Grenzen:</b> Keine echte Browser-/Geräteabnahme und kein Lovable-/Production-Publish; öffentlicher Live-Stand nicht geprüft. Keine Datenbank-, Schema-, Migrations-, Policy-, Trigger-, Nutzerdaten- oder Secretänderung.
 
-
 ## Nachtrag 2026-12-19 · Alo-Auftragskanal für Jarvis
 
 - [ ] Für den Live-Austausch fehlen der persistente Nachrichtenspeicher und ein
-  geschützter, zweckgebundener Jarvis-Zugang.
+      geschützter, zweckgebundener Jarvis-Zugang.
 - Der Client für den vorhandenen Auftragskanal sendet Meldungen und fragt freigegebene
   Antworten ab. Lokal mit isoliertem Speicher und simulierter Eigentümerfreigabe
   getestet. Kein Live-Datenbankzugriff und keine produktiven Nachrichten.
@@ -340,7 +382,6 @@ Die frühere PR-#389-Ergänzung bleibt unverändert. Dieser Folgefix hält gewö
 
 - **2026-11-23 – Settings-Seitenleiste für bestehende Kategorien umgesetzt und gemergt (PR #258; kein Lovable-Live-Publish).** Branch `feat/settings-sidebar-roadmap` ab bestätigtem `main` `ebe5b96d3957b848958c85f6bb87da2a1e1fb6de`; Code-Commit `988a4b74b313de22003a0f08b53c3fb581c83550`; finaler PR-Head `c2ba17b3eacd891a7df98c36e394074a07c57db2`; Merge-Commit `6c9b5d3cb3b22cf2bac214394e0fa7f2c5832bd9`. `src/components/settings/SettingsActionsSidebar.tsx` verlinkt die zehn vorhandenen Settings-Kategorien über echte `/settings/$category`-Routen; `src/routes/_authenticated/profile-page-impl.tsx` bindet sie auf Detailseiten in Classic und Sport ein; die Übersicht und Controls bleiben unverändert. Regression in `tests/app-sidebar.test.ts`. Prüfungen: `npm ci --no-audit --no-fund` erfolgreich; fokussiert 7/7; `TZ=UTC npm test` 1.085 bestanden/1 bestehender Skip; TypeScript, Produktionsbuild, Prettier der Code-/Testdateien und Diff-Check bestanden; ESLint 0 Fehler/15 bestehende Warnungen. PR-CI am finalen Head: 7 Checks erfolgreich, 1 Supabase Preview übersprungen; Pflichtcheck `Lint & Build` erfolgreich. Post-Merge-CI Run `45226181731` erfolgreich (Lint, Regressionstests, Typecheck, Build, Android-Unit-Tests/Debug-APK). PR #255 blieb unberührt offen und Draft. Keine Datenbank-/Auth-/Security-/Migrations-/Policy-/Secret-Änderung. Kein Lovable-Publish; Projekt-/Commit-Mapping ungeklärt.
 
-
 - **2026-11-19 – BYOK-Schlüssel flüchtig halten:** PR #206 verschiebt den OpenRouter-Key aus Browser-Storage in konto-getrennten Tab-Arbeitsspeicher, entfernt alte persistierte Kopien beim App-Start und leert den Key bei Logout/Kontowechsel. Kein DB-/SQL-/RLS-Eingriff; XSS-Lesbarkeit während der aktiven Sitzung bleibt ausdrücklich bestehen. CI vollständig bestanden (Runs `44531428210` und `44531416156`); Draft-PR/Review/Merge und Live-Nachweis noch offen.
 
 - **2026-11-08 – 20 neue lokale Alo-Verbesserungen umgesetzt; PR [#104](https://github.com/Hendrik5000/nose-pushup/pull/104) offen, noch kein Merge oder Live-Publish.** Auf ausschließlich dem freigegebenen Snapshot `f88c56281b58fe5f7bd037ec0089b4efa5ca9d3b` im isolierten Branch `cue/alo-20-useful-improvements-20261108`, Feature-Commit `691ed406002cf4f5677d52d7db5c7cfc252e0b03`, entstanden: (1) Trainingsverlauf über 35/90 Tage; (2) Filter nach Übung; (3) sicherer CSV-Export mit Formel-Schutz; (4) Tageszusammenfassung kopieren; (5) Trainingsnotiz bearbeiten, ihre ID/Erstellzeit erhalten und Speicherfehler sichtbar melden; (6) Notizen durchsuchen; (7) 500-Zeichen-Limit samt Zähler; (8) einzelne Notiz kopieren; (9) ältere Notizen seitenweise laden; (10) eigene Wassermenge von 10–2.000 ml eintragen; (11) letzten Wasserzugang rückgängig machen; (12) Restmenge bis zum bestehenden Tagesziel anzeigen; (13) heutigen Stimmungseintrag entfernen; (14) Trainingsübersicht auf Favoriten filtern; (15) Übungskatalog nach Name/Beschreibung durchsuchen; (16) Pausentimer um 30 Sekunden verlängern; (17) Timer aus der aktuellen Empfehlung neu starten; (18) Pauseende zugänglich und höflich ankündigen; (19) Abschluss-Callback pro Timerlauf nur einmal auslösen; (20) sichtbare Schnellablage-Texte lokal als TXT herunterladen, ohne Anhänge oder Konto-/Sammlungsmetadaten. 21/21 fokussierte Tests (20 Featureverträge plus Speichertest), Vollsuite 776/776, `npx tsc --noEmit`, Produktionsbuild, ESLint (0 Fehler/17 bestehende Warnungen), Prettier für geänderte Code-/Testdateien und `git diff --check` bestanden. Zwei unabhängige Sicherheits-/Endstandsreviews ohne verbleibende Blocker; ein gefundener Notiz-Speicherfehler wurde korrigiert und gezielt regressionsgetestet. Keine Geräte-/Screenreaderabnahme; keine DB-/Migration-/RLS-/Rollen-/Policy-/API-/Provider-/Konto-/Secret-/Datenfreigabeänderung; Admin-only Marketplace und bestehender Sync-Vertrag bleiben bestehen; `main` unberührt. PR-Push-/Pull-Request-CI und beide Vercel-Previews laufen (Supabase Preview regulär übersprungen); Snapshot-Merge und Lovable-Live-Verifikation stehen aus; der Qualitätszähler bleibt bis zur öffentlichen Verifikation bei 13/300. Ausgangs-Live-SHA `3d622487d2480a66fa90c23c9ff93c1898a5800f`.
@@ -429,7 +470,6 @@ Die frühere PR-#389-Ergänzung bleibt unverändert. Dieser Folgefix hält gewö
 
 - **2026-11-07 – Home-Hub mit installierten Marketplace-Apps, Personalisierung und Halten-zum-Diktieren ergänzt; Review-PR #78 offen, kein Merge oder Live-Publish.** Basis ausschließlich `publish/snapshot-ab757ba-20261104` bei `e968d35bc8c7e893e1c1854bfa4c0dc15c17e845`; Feature-Branch `cue/alo-marketplace-home-mira-followups-20261107`, Code-Commit `5bd5b6f38f177db06e7d775d2082d1bcde30a272`; PR [#78](https://github.com/Hendrik5000/nose-pushup/pull/78). Veröffentlichte Marketplace-Apps bleiben deklarativ; Aktionen sind versionsbezogen, explizit und auf registrierte Host-Aktionen begrenzt. Home-Einstellungen und eigene Hintergründe bleiben lokal/konto-scoped; Bildheader und Größenlimits greifen vor dem Decode. Mira überträgt Diktattext nicht automatisch. Geänderte Dateien: `public/home-backgrounds/aurora.svg`, `public/home-backgrounds/dawn.svg`, `public/home-backgrounds/forest.svg`, `public/home-backgrounds/ocean.svg`, `src/components/marketplace/MarketplaceCustomApps.tsx`, `src/components/marketplace/MarketplaceManifestView.tsx`, `src/components/marketplace/MarketplacePublishedAppViewer.tsx`, `src/components/mira/MiraVoiceChatDialog.tsx`, `src/lib/home-app-hub.ts`, `src/lib/marketplace-authoring.ts`, `src/lib/mira-inline-dictation.ts`, `src/mira-home-overlay.css`, `src/routes/_authenticated/index.tsx`, `tests/admin-access.test.ts`, `tests/alo-game-registration.test.ts`, `tests/alo-navigation.test.ts`, `tests/home-app-hub-personalization.test.ts`, `tests/home-app-hub.test.ts`, `tests/home-mira-overlay.test.ts`, `tests/marketplace-authoring.test.ts`, `tests/marketplace-mira-integration.test.ts`, `tests/marketplace-publishing.test.ts`, `tests/mira-inline-dictation.test.ts`, `tests/reference-interiors.test.ts`, `tests/training-app-page.test.ts`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`. Lokal: `npm test` 591/591; TypeScript und Produktionsbuild bestanden; ESLint 0 Fehler/18 Warnungen; Prettier auf 21 unterstützten geänderten Dateien, SVG-XML und `git diff --check` bestanden. Unabhängiger Sicherheitsreview ohne umsetzungsrelevante Blocker. Keine echte Geräte-/Mikrofon-/Screenreaderabnahme und keine Datenbank-/RLS-/Policy-/Secretänderung oder Migration. Nach dem Dokumentations-Follow-up-Commit sind neue Remotechecks erforderlich; PR bleibt offen, kein Merge und kein Live-Publish.
 
-
 - **2026-11-07 – Mira-/Alo-Folgearbeit auf PR #78 gepusht; Remotechecks auf PR-Head `9e910a00eb81ad98c22fe62ae9d752c1c4a7a65f`: 5 erfolgreich, 1 übersprungen, 0 fehlgeschlagen; kein Merge/Live-Publish.** Code-Commit `8b6cff4154ae9d9229eaba91c393aaf96e4a49db` und Status-Dokumentation-Commit `d643af9eedd2853c5806a13346e2c5481683dd5b` auf `cue/alo-marketplace-home-mira-followups-20261107`, PR [#78](https://github.com/Hendrik5000/nose-pushup/pull/78) weiterhin offen gegen ausschließlich `publish/snapshot-ab757ba-20261104`. Serverseitige Mira-Grundregel unterdrückt ungefragte Codeblöcke und erhält ausdrücklich verlangten Code sowie den festen deklarativen App-Authoring-Flow; Alo-/Codearchitektur wird als begrenzter statischer Kontext nur für passende Fragen ergänzt. Home-Diktat zeigt den Zwischen-/Endtext über dem unten mittigen Symbol; ein Regressionstest schützt Position und kein-Autosenden-Verhalten. Das unabhängige Sicherheitsreview fand keine umsetzbaren Befunde; das UX-Review bestätigte Home-Personalisierung, Marketplace-App-Öffnen, Namen/Berechtigungsprüfung und die bereits vorhandene Mira-Schreibanimation. Geräte-lokale Speicherung/Admin-Gate sowie fehlende echte Mikrofon-/Touch-/Screenreaderabnahme bleiben kenntlich. `npm test` 596/596; TypeScript und Produktionsbuild erfolgreich; ESLint 0 Fehler/18 bestehende Warnungen; Prettier und `git diff --check` erfolgreich. Keine DB-/RLS-/Rollen-/Policy-/Secret-/Provider-/Cloudänderung; die bereits in der Release-Basis vorhandene Migration wurde nicht geändert oder ausgeführt. Nach Push neue Remotechecks erforderlich; ausdrücklich kein PR-Merge und kein Live-Publish.
 
 - **2026-11-07 – Home-Drag-and-drop und Mira-Quizspiele umgesetzt; lokal committed, nicht gepusht/gemergt/veröffentlicht.** Cue Coding Assistant; Modell/Provider unbekannt. Branch `cue/alo-home-drag-game-authoring-20261107`, Basis ausschließlich `publish/snapshot-ab757ba-20261104` bei `7b2980f44453982e037285f3a404ac1339c51cda`, Code-Commit `3fd50760e00ae82de2df82d732c4e5eec62ca8db`. Home erhält Pointer-Drag mit Vor-/Nach-Dropzonen, Tastaturfallback und lokale Long-Press-Aktionen zum Umbenennen/Deinstallieren; Katalog und Veröffentlichungen bleiben erhalten. Normale Mira-Spielanfragen erzeugen ein fest gerendertes, lokal spielbares Multiple-Choice-Quiz aus strikt validierten v2-Daten; kein generierter Code/HTML, keine neuen Rechte oder Hintergrund-/Netzaktionen. Validator-Migration `supabase/migrations/20261107104500_marketplace_declarative_quiz_v2.sql` wurde nicht angewandt; in der Umgebung war kein `psql`/SQL-Parser verfügbar, daher nur statische Allowlist-/Migrationsregression und unabhängiger Read-only-Review, keine Datenbankprüfung/-änderung. Sicherheitsreview ohne Befund. UX-Review fand zunächst zwei P2-Punkte (Long-Press nach Loslassen außerhalb; Feedback nicht zuverlässig angesagt); globale Pointer-Ende-Abbrüche, stabile Live-Region und fokuserhaltende Quizantworten wurden ergänzt und gezielt getestet; kein erneuter unabhängiger Reviewlauf. Geändert: `src/routes/_authenticated/index.tsx`, `src/lib/home-app-hub.ts`, `src/lib/marketplace-authoring.ts`, `src/lib/marketplace-chat-intent.ts`, `src/components/marketplace/MarketplaceManifestView.tsx`, `src/components/marketplace/MarketplacePublishedAppViewer.tsx`, `src/components/marketplace/MiraMarketplaceDraftPreview.tsx`, `src/components/marketplace/MarketplaceCustomApps.tsx`, `src/components/mira/SuperAiPage.tsx`, die neue Migration, fünf Home-/Marketplace-Testdateien sowie `docs/AI-TEAM.md` und diese Roadmap. Prüfungen nach UX-Fixes: gezielt 43/43; vollständige `npm test` 602/602; TypeScript, Produktionsbuild, Prettier und `git diff --check` erfolgreich; ESLint 0 Fehler/18 bestehende Warnungen. Screenshot-Inhalt bleibt keiner eindeutigen Live-/Altversion zuzuordnen; keine echte Gerät-/Screenreaderprüfung. `main` und Live-Stand unverändert; kein Push oder PR.
@@ -440,7 +480,6 @@ Die frühere PR-#389-Ergänzung bleibt unverändert. Dieser Folgefix hält gewö
 - **2026-11-07 – PR #80 geöffnet: Mira-Appantwort als validierte lokale Vorschau und Home-Icons direkt bearbeiten.** Code-Commit `cfd9a59f340c50cf6e3762aee54aacdab068e505`, Branch `cue/alo-mira-chat-app-preview-home-longpress-20261107`, Basis ausschließlich `publish/snapshot-ab757ba-20261104` bei `56b7f9a51807e9ba3226987206c01122a3a7f117`; [PR #80](https://github.com/Hendrik5000/nose-pushup/pull/80) offen. Der normale Mira-Chat extrahiert ausschließlich streng validierte App-Manifeste aus Erklärungs-/Wrapper-/Escape-Varianten und übergibt sie der bestehenden lokalen Vorschau; explizite Codeantworten bleiben intakt. Ein finales Visual wird nur bei exakt gültigem Schema als feste Karte gerendert. Home-Bearbeitung verwendet direkte Icon-Drag-Gesten (Beginn erst über 12 px), ruhendes Halten öffnet lokale App-Aktionen, leerflächiger Long-Press schaltet Bearbeiten; top-right Editier-Icon und sichtbare Nebencontrols entfallen, Tastaturalternative bleibt. Lokales Entfernen löscht keine Katalog-/Releaseeinträge. `npm test` 604/604, fokussierte Tests 27/27, TypeScript, Build, Prettier und `git diff --check` bestanden; Lint 0 Fehler/18 Warnungen. Sicherheitsreview ohne Befund; unabhängiges UX-Review bestätigt Gesture-Fix und keinen interaktiven Link/Knopf im Editiermodus. Device-/Screenreaderabnahme offen. Keine DB-/RLS-/Rollen-/Policy-/Secret-/Provider-/Cloudänderung; die Quiz-v2-Migration aus PR #79 bleibt unapplied und ihr Public-Publish-Limit bleibt bestehen. `main` unverändert; kein Merge/Live-Publish.
 
 - **2026-11-07 – Zehn kleine Alo-Verbesserungen als PR #81 offen, nicht gemergt oder veröffentlicht.** Cue Coding Assistant; Modell/Provider unbekannt. Feature-Branch `cue/alo-ten-small-improvements-20261107`, Basis ausschließlich `publish/snapshot-ab757ba-20261104` bei `896db832677a5f449de2a85825d3dbf92e5c2097`; Code-Commit `f8c19fd0d11d2266a728f0ef010e37a0fbe5f857`; PR https://github.com/Hendrik5000/nose-pushup/pull/81. Zehn Verbesserungen in Gym/Training, Mira und Nexus: beschreibende Gelenkbelastungstrends, sichere Ruhe-Timer-Fallbacks, präzise gezählte gespeicherte Liegestütz-Einträge, Workout-Tageszusammenfassungen, manuelle Mira-Memory-Deduplikation und Accountwechsel-Isolation, satzbewusstes Antwort-Reveal, revisionssicheres Wiederherstellen fehlgeschlagener Entwürfe, lokale Antwortbezug-Bereinigung, lokale Ungelesen-Zusammenfassung geladener Lieblingsräume und barrierearme 44px-Antwort-Abbrechen-Steuerung. Die bestehende Trainingsabfrage liefert keine Übungs-ID; deshalb wurde keine zusätzliche Datenabfrage eingeführt und stattdessen die Wochenzahl klar auf gespeicherte Liegestütz-Einträge begrenzt. Geändert: 18 Source-Dateien und 10 neue Regressionstestdateien im Teamregistereintrag. `npm test` 636/636; TypeScript, Produktionsbuild, Prettier für alle 28 geänderten TS/TSX-Dateien und `git diff --check` erfolgreich; ESLint 0 Fehler/18 bereits in der Baseline vorhandene Warnungen. Unabhängige Sicherheits- und Mobile-UX-Reviews nach den Korrekturen ohne Blocker; echte Geräte-/Screenreader-Prüfung nicht erfolgt. Remote: 5 PR-Checks erfolgreich, Supabase Preview ohne Datenbankänderung übersprungen; Vercel-Previewchecks erfolgreich. Keine Migration oder Schema-/RLS-/Rollen-/Policy-/Secret-/Provider-/Cloudänderung; Marketplace unverändert. Benutzerlokale AI-Team-/Roadmap-Notizen im ursprünglichen Checkout nicht verändert. `main` unverändert; kein Merge und kein Live-Publish.
-
 
 - **2026-11-07 – Enger MCP-Sicherheitsfix als PR #85 offen; Club-High-Hold bleibt, kein Merge/Live-Publish.** Cue Coding Assistant; Modell/Provider unbekannt. Branch `security/mcp-request-limits-20261107`, exakte Release-Basis `ab8613c259a2eb41a4dae160410aa9b90df55080`, Code-Commit `b8c1a82c14944e170441ffa7fe035c22062ded83`; [PR #85](https://github.com/Hendrik5000/nose-pushup/pull/85) gegen ausschließlich `publish/snapshot-ab757ba-20261104`. `package.json`, `package-lock.json` und `bun.lock` pinnen das SDK auf1.32.2 bei unverändertem Adapter0.26.1. `src/server.ts` und `src/lib/mcp/request-limits.server.ts` begrenzen nur die aktiven MCP-/REST-MCP-Pfade vor Adapter-Parsing: tatsächlich gelesene64KiB, maximal16Batch-Einträge,1024Objektmitglieder/Arrayelemente und32Verschachtelungsebenen; kodierte/trailing-slash Pfadvarianten sind abgedeckt. Die generierten Routen bleiben unverändert, ebenso Auth/Toolrechte/Provider und alle übrigen App-Pfade. `tests/mcp-request-limits.test.ts` und `tests/mcp-adapter-integration.test.ts` ergänzen18Regressionen mit harmloser lokaler Echo-Fixture und deaktivierter Telemetrie. npm-ci, vollständige705/705Tests, TypeScript, Produktionsbuild, Prettier und diff-check erfolgreich; ESLint0Fehler/17bestehendeWarnungen. Separater Bun-Frozen-Install und echte Adapterintegration3/3 erfolgreich. Finaler unabhängiger MCP-Review ohne Codeblocker; keine Live-Ingress-/Geräteprüfung. Die reale Club-RPC und ihre ACL/RLS wurden nur lesend geprüft; das separate, unabhängig alsHigh bewertete Code-Guessing-Restrisiko bleibt ein Release-Blocker. Keine DB-/RLS-/Policy-/Migrations-/Provideränderung und keine Postfach-/Digest-/Nachrichtenaktion. Der Audit enthält weiterhin13betroffenePakete(1critical/7high/5moderate), daher keine pauschale Scanner-Freigabe; `proxy-addr` ist nicht auf dem ausgewählten WebStandard-MCP-Pfad erreichbar. `main`, Release-Branch und Live-Stand unverändert; kein Auto-Merge. Remotechecks gehören zum jeweils aktuellen PR-Head und werden separat berichtet.
 
@@ -462,21 +501,21 @@ Die frühere PR-#389-Ergänzung bleibt unverändert. Dieser Folgefix hält gewö
 
 Der ausdrückliche Auftrag lautet weiterhin **300 tatsächliche nützliche Verbesserungen**, nicht 300 UI-Elemente. Reviews, Tests, Dokumentation, Schutzprüfungen und bloße Vorschläge zählen nicht zusätzlich. Aktueller Live-Stand: **13/300**, öffentlich durch `data-commit-sha="2adf1f07dd41bd417c563529b90d59c646344173"` belegt; **287 offen**. PR #94 ergänzt genau eine zusammengehörige Verbesserung Nr. 13: serverseitige UTC-Datumsorientierung und ehrliche Aktualitätsgrenze im zentralen Mira-Prompt. PR #96 bestätigt den Snapshot-Stand öffentlich, zählt den bereits erfassten Home-Drag-Folgefix aber nicht erneut. Das ist keine hinzugefügte Webrecherche oder Garantie des Modellverhaltens. PR #98 bleibt bis zur Merge- und öffentlichen Verifikation ungezählt.
 
-| Nr. | Kategorie | Tatsächliche Verbesserung | Beleg |
-| --- | --- | --- | --- |
-| 1 | Sicherheit | Auth-Weiterleitungen auf normalisierte same-origin relative Ziele begrenzt, einschließlich dot-segment-Schutz | PR #87; `tests/app-quality-regressions.test.ts`; live `961b49d` |
-| 2 | Barrierefreiheit | Notification-Einstellungen als native, tastaturbedienbare Toggle-Buttons mit Status | PR #87; gleiche Regressionen; live `961b49d` |
-| 3 | Bedienung | Lesbare App-/Chattexte wieder markier- und kopierbar, Interaktionskontrollen weiterhin ohne Textselektion | PR #87; gleiche Regressionen; live `961b49d` |
-| 4 | Zuverlässigkeit | Health-Verlauf zeigt Lade-/Fehlerzustand samt Wiederholen statt irreführender Leere | PR #87; gleiche Regressionen; live `961b49d` |
-| 5 | Zuverlässigkeit | Freunde/Einladungen unterscheiden fehlgeschlagenes Laden von leerer Liste und bieten Retry/Statusansage | PR #87; gleiche Regressionen; live `961b49d` |
-| 6 | Mira-App-Erstellung | Registrierte Symbol-IDs im Prompt und sicherer lokaler Fallback für einfache unbekannte Symbol-Slugs, ohne Lockerung des Manifestvalidators | PR #88; `tests/marketplace-authoring.test.ts`, `tests/marketplace-mira-integration.test.ts`; live `961b49d` |
-| 7 | Bedienung | Home-App-Drag: Pointer-State-/Mehrtouch-Teilfix plus Folgekorrektur für verzögertes Quell-Icon-Capture, Pending-Bewegung außerhalb des Rasters und synchronen Editmodus; echte Geräteabnahme offen | PR #89 und Folgefix #96; live `2adf1f0`; 727/727 Tests, unabhängige Reviews; kein Geräte-End-to-End-Nachweis und kein zusätzlicher Zählpunkt |
-| 8 | Mira-App-Erstellung | Natürliche Appwünsche einschließlich Vergleichswünschen erkennen, Fragen/Negationen/explizite Codewünsche getrennt erhalten | PR #90; `tests/mira-marketplace-reply.test.ts`; 722/722; live `b4d667d` |
-| 9 | Mira-Darstellung | Nur validierte Manifest-Vorschauen statt rohem App-JSON in beiden Chatlayouts; unzulässige Appformate verständlich abfangen, Kopieren/Vorlesen folgen der dargestellten Antwort | PR #90; `tests/mira-marketplace-reply.test.ts`; 722/722; live `b4d667d` |
-| 10 | Mira-Zuverlässigkeit | Echte Authoring-Prüf-/Erstellphasen und kontrollierte Fehleranzeige mit wiederherstellbarer Texteingabe | PR #90; `tests/mira-marketplace-reply.test.ts`; 722/722; live `b4d667d` |
-| 11 | Mira-Authoring | Exakte bestehende Manifest-Feldformen und ehrliche Live-/Screen-Grenzen im Authoring-Prompt statt nicht unterstützter Funktionen | PR #90; `tests/mira-marketplace-reply.test.ts`; 722/722; live `b4d667d` |
-| 12 | Mira-Dateianhänge | Validierte Textanhänge tatsächlich an alle fünf bestehenden Providerpfade weitergeben, mit 10.000 Zeichen Textanhangslimit innerhalb des unveränderten 12.000-Zeichen-Gesamtbudgets | PR #92; `tests/mira-attachments.test.ts`; 723/723; live `2223fea` |
-| 13 | Mira-Aktualität | Zentraler serverseitiger Prompt mit UTC-Datumsorientierung und relevanter ehrlicher Wissens-/Live-Abgleich-Grenze statt vorgetäuschter Recherche oder erfundenem Modell-Cutoff | PR #94; `tests/mira-response-policy.test.ts`; 726/726; live `a3bb953` |
+| Nr. | Kategorie            | Tatsächliche Verbesserung                                                                                                                                                                          | Beleg                                                                                                                                        |
+| --- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Sicherheit           | Auth-Weiterleitungen auf normalisierte same-origin relative Ziele begrenzt, einschließlich dot-segment-Schutz                                                                                      | PR #87; `tests/app-quality-regressions.test.ts`; live `961b49d`                                                                              |
+| 2   | Barrierefreiheit     | Notification-Einstellungen als native, tastaturbedienbare Toggle-Buttons mit Status                                                                                                                | PR #87; gleiche Regressionen; live `961b49d`                                                                                                 |
+| 3   | Bedienung            | Lesbare App-/Chattexte wieder markier- und kopierbar, Interaktionskontrollen weiterhin ohne Textselektion                                                                                          | PR #87; gleiche Regressionen; live `961b49d`                                                                                                 |
+| 4   | Zuverlässigkeit      | Health-Verlauf zeigt Lade-/Fehlerzustand samt Wiederholen statt irreführender Leere                                                                                                                | PR #87; gleiche Regressionen; live `961b49d`                                                                                                 |
+| 5   | Zuverlässigkeit      | Freunde/Einladungen unterscheiden fehlgeschlagenes Laden von leerer Liste und bieten Retry/Statusansage                                                                                            | PR #87; gleiche Regressionen; live `961b49d`                                                                                                 |
+| 6   | Mira-App-Erstellung  | Registrierte Symbol-IDs im Prompt und sicherer lokaler Fallback für einfache unbekannte Symbol-Slugs, ohne Lockerung des Manifestvalidators                                                        | PR #88; `tests/marketplace-authoring.test.ts`, `tests/marketplace-mira-integration.test.ts`; live `961b49d`                                  |
+| 7   | Bedienung            | Home-App-Drag: Pointer-State-/Mehrtouch-Teilfix plus Folgekorrektur für verzögertes Quell-Icon-Capture, Pending-Bewegung außerhalb des Rasters und synchronen Editmodus; echte Geräteabnahme offen | PR #89 und Folgefix #96; live `2adf1f0`; 727/727 Tests, unabhängige Reviews; kein Geräte-End-to-End-Nachweis und kein zusätzlicher Zählpunkt |
+| 8   | Mira-App-Erstellung  | Natürliche Appwünsche einschließlich Vergleichswünschen erkennen, Fragen/Negationen/explizite Codewünsche getrennt erhalten                                                                        | PR #90; `tests/mira-marketplace-reply.test.ts`; 722/722; live `b4d667d`                                                                      |
+| 9   | Mira-Darstellung     | Nur validierte Manifest-Vorschauen statt rohem App-JSON in beiden Chatlayouts; unzulässige Appformate verständlich abfangen, Kopieren/Vorlesen folgen der dargestellten Antwort                    | PR #90; `tests/mira-marketplace-reply.test.ts`; 722/722; live `b4d667d`                                                                      |
+| 10  | Mira-Zuverlässigkeit | Echte Authoring-Prüf-/Erstellphasen und kontrollierte Fehleranzeige mit wiederherstellbarer Texteingabe                                                                                            | PR #90; `tests/mira-marketplace-reply.test.ts`; 722/722; live `b4d667d`                                                                      |
+| 11  | Mira-Authoring       | Exakte bestehende Manifest-Feldformen und ehrliche Live-/Screen-Grenzen im Authoring-Prompt statt nicht unterstützter Funktionen                                                                   | PR #90; `tests/mira-marketplace-reply.test.ts`; 722/722; live `b4d667d`                                                                      |
+| 12  | Mira-Dateianhänge    | Validierte Textanhänge tatsächlich an alle fünf bestehenden Providerpfade weitergeben, mit 10.000 Zeichen Textanhangslimit innerhalb des unveränderten 12.000-Zeichen-Gesamtbudgets                | PR #92; `tests/mira-attachments.test.ts`; 723/723; live `2223fea`                                                                            |
+| 13  | Mira-Aktualität      | Zentraler serverseitiger Prompt mit UTC-Datumsorientierung und relevanter ehrlicher Wissens-/Live-Abgleich-Grenze statt vorgetäuschter Recherche oder erfundenem Modell-Cutoff                     | PR #94; `tests/mira-response-policy.test.ts`; 726/726; live `a3bb953`                                                                        |
 
 **Home-Nachprüfung:** Der Nutzer meldet trotz PR #89 weiter einen realen Verschiebefehler. Nr. 7 bezeichnet den belegten früheren Pointer-State-/Mehrtouch-Teilfix, nicht eine erfolgreiche echte Touch-End-to-End-Abnahme. Sein Folgefix und die Geräteabnahme bleiben getrennt; dieselbe Reparatur erhöht den Stand nicht nochmals.
 
@@ -504,7 +543,6 @@ Noch nicht umgesetzt oder gezählt: restliche Qualitätsserie, über das geprüf
 
 - **2026-11-08 – Erklärenden Sync-Hinweis unter den Home-App-Kacheln entfernt; Release-Prüfung offen.** Ausschließlich auf Remote-Snapshot-Basis `b8b45d90ebb598992994d1c8412542bfd88689ac`, Branch `cue/remove-home-sync-caption-20261108`, Code-Commit `5da33c6b3936c9b3ffb2899edcc83a3035d6bfb2`. `src/routes/_authenticated/index.tsx` rendert die erklärende Statuszeile nicht mehr; `useHomeAppAccountSync(user.id)` bleibt als Auslöser des Kontoabgleichs aktiv. Kacheln, Layout, Sync-Hook und Datenverhalten bleiben unverändert. Regression in `tests/home-app-hub.test.ts`; bestehende Konto-Sync-Tests unverändert. Fokussiert 27/27; Gesamt 776/777 bestanden, 1 übersprungen; TypeScript und Produktionsbuild bestanden; ESLint 0 Fehler/17 Warnungen; Prettier auf den TS/TSX-Dateien und Diff-Check bestanden. `npm ci` wegen 100 % Inode-Belegung nicht ausgeführt; installierte Dependencies bei identischem Lockfile-Hash verwendet, frischer Installationslauf ist dem Remote-CI vorbehalten. Zwei unabhängige Read-only-Reviews ohne verbleibenden App-Codeblocker. Keine echte Geräteabnahme; Merge-, Lovable-/Buildstatus und Veröffentlichung sind nicht bestätigt, `main` und fremde Worktrees unangetastet. Die bestehende Qualitätsserie wird dadurch nicht zusätzlich gezählt.
 
-
 - **2026-11-12 – Training Studio mit 50 eindeutigen Insights lokal umgesetzt; Release-Nachweise ausstehend.** Cue Coding Assistant; Modell/Provider unbekannt. Basis `main`/`origin/main` exakt `3ae12a796ad522d47fef85640404df7df798fb10`, Branch `feat/alo-50-new-features-20261112`. Ein einzelner eingeklappter Bereich im bestehenden Verlauf bündelt fünf Gruppen mit je zehn eindeutigen Insights; er nutzt die geladene 35-/90-/180-Tage-Historie, trennt Wiederholungen/Sekunden/unbekannte Einheiten, vergleicht Wochen- und 14-Tage-Fenster und bietet lokale Zielpflege plus kopierbare Zusammenfassung. Zielaktionen sind beim Kontowechsel gesperrt; Bestwerte werden zeitraumbezogen und ohne Fokusdaten als unbekannt angezeigt; Zielprojektion erst bei mindestens vier Messungen über mindestens 28 Tage; Kalenderabstände sind DST-sicher. Mobile Verlaufs-Kopfzeile bricht um. Keine zusätzlichen Home-Kacheln und kein Reset-Knopf. Geänderte Dateien: `src/components/TrainingStudio.tsx`, `src/lib/training-studio.ts`, `src/components/WorkoutHistory.tsx`, `src/lib/workout-history.ts`, `tests/training-studio.test.ts`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`. Standard-Cache-`npm ci` zunächst gescheitert; Wiederholung mit `--cache=/dev/shm/alo-npm-cache` erfolgreich. Danach `npm test` 788/788, fokussiert 20/20, TypeScript, Produktionsbuild, Prettier und Diff-Check erfolgreich; ESLint 0 Fehler/17 Warnungen ausschließlich in unveränderten Dateien. Unabhängige Reviews fanden Grenzfälle, die korrigiert und regression-getestet wurden; finale Read-only-Gegenprüfung ohne Restbefunde. Keine Dependencies/Lockfiles, Datenbank-/Schema-/RLS-/Seed-Artefakte, SQL-Ausführung, Migration, echte Trainingsdaten, Reset-/Rollbackaktion oder Datenlöschung. Keine echte Geräte-/Screenreaderabnahme. Branch noch nicht gepusht; PR, frische Remotechecks, Merge und Live-Veröffentlichung stehen aus. Lovable-Metadatei enthält nur das App-Template, daher ist noch kein eindeutiges Zielprojekt bestätigt; nichts als live behauptet.
 
 ### 2026-11-12 – Training-Studio-Release und Mira-App-Laufzeit
@@ -518,7 +556,6 @@ Noch nicht umgesetzt oder gezählt: restliche Qualitätsserie, über das geprüf
 
 Keine DB-/SQL-/DDL-/Migrations-/Schema-/RLS-/Seed-Änderung, keine SQL-Ausführung und keine produktiven Testschreibvorgänge. Kein Reset, Restore, Revert, Rollback oder Entfernen bestehender Funktionen/Daten. Bestehender Tageszeitplan bleibt ausschließlich beim Coordinator; kein neuer oder veränderter Zeitplan in diesem Auftrag.
 
-
 - **2026-11-15 – `/games` und `/marketplace` ohne Anmeldung zugänglich (Feature-Branch, gepusht; PR offen, kein Merge/Publish).** Vibe (Mistral); GLM / Mistral (Vibe Work). Port des veralteten PR #45 auf `main` (`6e61986edcc1e48f41f7cfa9976f457c145d672f`). `/games` ist eine öffentliche Root-Route mit Spielauswahl (Grid Defense, Kupferkern); Auslieferung über neue Serverfunktion mit strikter Zwei-Spiele-Allowlist, `no-store`/`nosniff`, HTML als `?raw`-Import, ohne Auth-/Datenbank-/Rollenaufrufe; Rendering ausschließlich in sandboxed iframe (`allow-scripts`, srcDoc). `/marketplace` ist eine öffentliche Root-Route: Katalog für Gäste sichtbar (Lesemodus mit Anmeldehinweis), lokale Installationen pro Konto für jedes angemeldete Konto, Mira-App-Authoring und Admin-Kachel bleiben admin-geschützt. Spiel- und Marketplace-Kachel im Home sind nicht mehr admin-gesperrt; Admin-Kachel bleibt serverbestätigt. Private, serverautorisierte Spielauslieferung bleibt unverändert bestehen. Geändert: `src/routes/games.tsx` (neu), `src/routes/marketplace.tsx` (neu), `src/lib/public-game-policy.ts` (neu), `src/lib/public-game.functions.ts` (neu), `src/routeTree.gen.ts`, `src/routes/_authenticated/index.tsx`, `src/lib/marketplace.ts` (nur Katalogtexte), `private-game-preview/grid-defense.html`, `private-game-preview/kupferkern.html`, `private-game-preview/README.md`, `src/routes/_authenticated/marketplace.tsx` (im PR ersetzt), `tests/alo-game-registration.test.ts`, `tests/private-game-route.test.ts`, `tests/private-game-branding.test.ts`, `tests/home-app-hub.test.ts`, `tests/marketplace.test.ts`, `tests/admin-access.test.ts`, `tests/marketplace-mira-integration.test.ts`, `tests/marketplace-publishing.test.ts`, `docs/AI-TEAM.md`, diese Roadmap. Keine DB-/SQL-/Schema-/RLS-/Seed-/Migrations-Änderung, kein Reset/Revert/Rollback, keine Secret-/Provider-Änderung, kein Lovable-Publish. Lokale Tests/Build wegen ausgefallener Arbeitsumgebung nicht ausführbar; TypeScript-/Testnachweis über PR-CI ausstehend. Commit-SHA und CI-Ergebnis werden nach Push im KI-Register nachgetragen.
 - **2026-11-15 – Mira-App-Generator verallgemeinert: schemaVersion 3 für promptgesteuerte Apps (Feature-Branch, gepusht; PR offen, kein Merge/Publish).** Vibe (Mistral); GLM / Mistral (Vibe Work). Der „nicht unterstütztes Format"-Fehler aus `src/lib/mira-marketplace-reply.ts` trat auf, weil Mira-Entwürfe strikt auf v1 (feste Schnellzugriff-Blöcke + Pflicht-Aktionen) bzw. v2 (Quiz) beschränkt waren und der `alo_app`-Umschlag nicht geparst wurde. Neu: `MARKETPLACE_FLEX_MANIFEST_SCHEMA_VERSION = 3` in `src/lib/marketplace-authoring.ts` mit zusätzlichen deklarativen Blöcken `stats`, `checklist` und `divider`, optionalen registrierten Aktionen (0–4) und optionalem Quiz-Spiel; Mira-Anweisungen beschreiben v3. `parseMarketplaceMiraManifestReply` akzeptiert jetzt auch `{"alo_app": {...}}`. Renderer `MarketplaceManifestView.tsx` rendert Stats-Grid, Checkliste (lokale Abhaken, keine Speicherung) und Trennlinie; `marketplace-runtime.ts` beschreibt den neuen Typ. Test neu: `tests/marketplace-authoring-v3.test.ts`. Manifest bleibt JSON in bestehenden Spalten — keine DB-/SQL-/Schema-/RLS-/Seed-/Migrations-Änderung, kein Reset/Revert/Rollback, keine Secret-/Provider-Änderung, kein Lovable-Publish. Lokale Tests/Build wegen ausgefallener Arbeitsumgebung nicht ausführbar; TypeScript-/Testnachweis über PR-CI ausstehend.
 - **2026-11-15 – Feature-Lauf nachgeholt: Health-Werkzeugkasten mit fünf Funktionen (Feature-Branch, gepusht; PR offen, kein Merge/Publish).** Vibe (Mistral); GLM / Mistral (Vibe Work). Der ausgefallene Lauf vom 14./15.11. wird mit einem kompakten Lauf nachgeholt: fünf neue, rein clientseitige Funktionen im neuen `HealthToolbox` (`src/components/HealthToolbox.tsx`), eingebunden in beiden Designvarianten von `/health` als Sektion „Werkzeuge & Einblicke": (1) CSV-Export der Gesundheitsdaten (`src/lib/health-export.ts`), (2) BMI-Rechner mit gerätelokal gespeicherter Körpergröße (`src/lib/body-metrics.ts`, localStorage, Validierung 80–250 cm), (3) Gesundheits-Meilensteine (`src/lib/health-milestones.ts`), (4) kg/lb-Umschalter mit Umrechner (`src/lib/weight-units.ts`), (5) Schlaf-Insights mit Regelmäßigkeitseinschätzung ab drei Nächten (`src/lib/sleep-insights.ts`). Ehrliche Abgrenzung: fünf zusammenhängende Funktionen statt 50 große eigenständige Funktionspakete. Keine DB-/SQL-/Schema-/RLS-/Seed-/Migrations-Änderung, keine Datenspeicherung in der Datenbank, kein Reset/Revert/Rollback, keine Secret-/Provider-Änderung, kein Lovable-Publish. Tests neu: `tests/health-feature-run.test.ts`. Lokale Tests/Build wegen ausgefallener Arbeitsumgebung nicht ausführbar; TypeScript-/Testnachweis über PR-CI ausstehend.
@@ -527,7 +564,6 @@ Keine DB-/SQL-/DDL-/Migrations-/Schema-/RLS-/Seed-Änderung, keine SQL-Ausführu
 - **2026-11-16 – Alo-Browser zeigt die erste verfügbare Darstellung früher (Feature-Branch, CI-Prüfung ausstehend).** ChatGPT (OpenAI), GPT-6. Beim Öffnen einer Webseite blockierte zuvor `Promise.all` die Anzeige, bis sowohl der HTML-Proxy als auch der separate Jina-Reader fertig waren. Neu lädt `loadBrowserPageInParallel` beide Quellen weiter parallel, veröffentlicht HTML und Reader-Text aber jeweils sofort über eigene Callbacks. Dadurch kann die Webansicht bereits erscheinen, während der Reader noch lädt; wenn Reader-Text zuerst eintrifft, wird er ebenfalls direkt angezeigt. Neue Regressionstests prüfen beide möglichen Antwortreihenfolgen. Geändert: `src/components/browser/AloBrowser.tsx`, `src/lib/browser-page-loading.ts` (neu), `tests/browser-page-loading.test.ts` (neu), `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`. Keine DB-/SQL-/Schema-/RLS-/Seed-/Migrationsänderung, keine Secrets, kein Reset/Revert/Rollback. GitHub-CI-Lauf `43872199588`: Install erfolgreich, Lint fehlgeschlagen und dadurch Regressionstests/Typecheck/Build übersprungen. Alle gemeldeten Lintfehler in den eigenen Browserdateien wurden korrigiert; der letzte CI-Lauf meldet noch 28 Fehler in anderen, von diesem Branch nicht geänderten Dateien des PR-Basisstands. Neue CI-Prüfung ausstehend. Kein Merge und kein Lovable-Publish.
 
 - **2026-11-16 – Öffentliche Alo-Spiele mit Vollbildsteuerung (PR #140, Entwurf).** ChatGPT (OpenAI), GPT-6. Die öffentliche Spielansicht bietet für Grid Defense und Kupferkern eine Vollbild-Schaltfläche. Die Vollbildfläche umfasst Steuerleiste und Spiel-iframe; der Button wechselt zwischen „Vollbild“ und „Vollbild verlassen“, synchronisiert sich mit `fullscreenchange` (einschließlich Escape) und zeigt bei nicht unterstütztem oder verweigertem Vollbild eine verständliche Meldung. Die Umschaltlogik liegt in `src/lib/game-fullscreen.ts`; `tests/game-fullscreen.test.ts` deckt Eintritt, Austritt, fehlende Unterstützung und verweigerte Anfragen ab. Feature-Branch `gpt6/games-fullscreen-20261116`, PR #140, Head-Commit `ffad9e55ca5fadad7eb5baa0c8d0331215a55ec5` (Code-Commit `62906ee070bdff6faa760062e4e151200cd6fd89`). CI-Lauf #810: Install erfolgreich, repo-weites Lint fehlgeschlagen mit 38 Fehlern in anderen Basisdateien; die eigene `src/routes/games.tsx`-Datei meldet keinen Lintfehler. Regressionstests, Typecheck und Build wurden wegen des Lint-Abbruchs übersprungen. Kein Merge und kein Lovable-Publish.
-
 
 - **2026-11-16 – Mira: persönliche App-Entwürfe für alle angemeldeten Nutzer (PR #144, Entwurf).** Neue Alo-Apps können über explizite Mira-Bauanfragen auch ohne Admin-Rechte als lokaler Entwurf erzeugt, im Chat weiterbearbeitet und in der bestehenden Manifest-Vorschau ausprobiert werden. Bearbeitung veröffentlichter Apps und gemeinsames Veröffentlichen bleiben Admin-only; die Veröffentlichung erfordert weiterhin eine erneute Serverprüfung und explizite Bestätigung. Geändert: `src/components/mira/SuperAiPage.tsx`, `tests/marketplace-mira-integration.test.ts`. Branch `gpt6/mira-personal-app-authoring-20261116`, Commit `d59455575bb02a20c23da51ed7f648490b0a0c76`, PR #144. CI #831 läuft. Grenzen: Entwürfe sind noch nicht dauerhaft privat gespeichert/installierbar; Apps verwenden das deklarative Manifest-Schema, keinen beliebigen generierten JS/TS-Code. Keine DB-/Schema-/RLS-/Migrationsänderung.
 
@@ -552,7 +588,6 @@ Keine DB-/SQL-/DDL-/Migrations-/Schema-/RLS-/Seed-Änderung, keine SQL-Ausführu
 
 **Zweiter UI-Umsetzungsschritt 2026-11-18:** Weitere gezielte Verfeinerungen für Admin, Alo-Browser, Marketplace (eigene Such-/Kategorie-/Bereichs-Hooks), Einstellungen, Profil, Postfach und Training ergänzt. Die Regeln nutzen weiterhin die bestehenden Theme-Tokens. Diese Ergänzungen sind noch nicht durch CI, Browser-Screenshots oder reale Geräte geprüft.
 
-
 ## 2026-12-28 · Barrierefreiheit · Claude Code
 
 - [x] Text und Symbole in Akzentfarbe erreichen in allen geprüften Farbwelten den nötigen Kontrast; eigene Akzentfarben bekommen immer lesbare Knopfschrift. Beleg: `tests/browser/accessibility.spec.ts`, `tests/theme.test.ts`.
@@ -573,7 +608,6 @@ Keine DB-/SQL-/DDL-/Migrations-/Schema-/RLS-/Seed-Änderung, keine SQL-Ausführu
 - CI auf Commit `81c054b0e93cfef7d9deb1a6a09aac1719300c84` vollständig erfolgreich: Lint, Regressionstests, TypeScript und Produktionsbuild. GitHub Actions Run `44326564862`.
 - Draft-PR #195: https://github.com/Hendrik5000/nose-pushup/pull/195. Kein Merge, kein Live-Publish.
 - Offen: Marketplace, Browser, Profil, Einstellungen, Spiele, Sport/Fußball und weitere Werkzeuge einzeln verfeinern; anschließend visuelle Prüfung auf Smartphone, Tablet, Laptop und großen Displays sowie in allen bestehenden Designstilen und Farbwelten.
-
 
 ## 2026-12-28 · Alo mit gefülltem Konto · Claude Code
 
@@ -629,7 +663,6 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Noch offen: jede Route einzeln visuell durchgehen; eigene Header-/Hero-/Content-Hierarchie, Filter/Tabellen, Empty-/Loading-/Error-States, Formulare und Detailansichten prüfen; Überlappungen und Kontrast in allen Themes/Styles prüfen; Screenshots und reale Geräteabnahme für Smartphone, Tablet, Laptop und große Displays. Keine Behauptung einer vollständigen visuellen Abnahme, solange diese Schritte fehlen.
 - Änderungen bleiben auf `gpt6/fix-alo-ui-lint-20261118`. Kein PR, kein Merge und kein Live-Publish in diesem Statusupdate.
 
-
 ## 2026-12-28 · Schnellere Reaktion durch günstigeres CSS · Claude Code
 
 - [x] **Ursache:** Zwölf Regelgruppen mit `:has()` passten am Ende auf fast jedes Element. Deshalb gestaltete der Browser bei jeder kleinen Textänderung einen großen Teil der Seite neu, auch auf Seiten, die die Regel nicht betraf.
@@ -646,7 +679,6 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - `prefers-reduced-motion` wird respektiert; Animationen werden bei entsprechender Systemeinstellung deaktiviert.
 - Die bestehende Farbpalette, die sieben Designstile und die vorhandenen App-Funktionen bleiben unverändert.
 - Offen: CI-Ergebnis abwarten, die noch offenen Einzelrouten visuell prüfen und Animationen auf echten Geräten hinsichtlich Performance und Bewegungsgefühl validieren. Dieser Durchgang ist ein gemeinsames Fundament und noch kein abgeschlossener Redesign-Abschluss aller 47 Routen.
-
 
 ## 2026-12-28 · Marketplace-Startansicht · Claude Code
 
@@ -669,7 +701,6 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Animationen bleiben dezent und schnell; prefers-reduced-motion wird weiterhin respektiert.
 - Offen: CI vollständig grün bekommen, die Marketplace-Textregressionen prüfen und die tatsächlichen Seiten auf verschiedenen Viewports visuell durchgehen. Keine Live-Veröffentlichung ohne Review.
 
-
 ## 2026-12-28 · Mira baut Apps zuverlässig, „Mit Mira besprechen“ · Claude Code
 
 - [x] App-Bau: eigene Ausgabegrenze (Gemini 16.384, OpenRouter 8.192 Token statt 1.200) und 55 Sekunden Frist; Chatantworten unverändert. Abgeschnittene Antworten werden als solche erkannt.
@@ -690,7 +721,6 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Lint war in Run `44344536375` erfolgreich. Regressionstests zeigten veraltete Sidebar-Breitenannahmen und beschädigte Marketplace-Texte; beide Ursachen wurden bearbeitet. CI für den aktuellen Head `7c0e6593d4a3ec901db2f52425fde904fd37a676` läuft in Run `44345492252`.
 - Noch offen: CI vollständig grün, weitere Routen individuell überarbeiten, visuelle Browser-/Screenshotabnahme bei mehreren Viewports und echte Geräteprüfung. Kein PR, kein Merge und kein Live-Publish.
 
-
 ## 2026-12-28 · Neonhain-Startmenü mit Alo-Dock · Claude Code
 
 - [x] Startmenü: Stadt sichtbar mit langsamer Kamera (steht still bei reduzierter Bewegung), kurzer Text, klare Hauptaktion, Anzug als Auswahlkacheln statt Klappliste. Pause und Ende im selben Aufbau.
@@ -706,7 +736,6 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Routen-Verfeinerungen dieser Runde: Marketplace, Health, Nexus Chat, Mira, Training sowie globale Bereichsnavigation und App-Menürahmen.
 - CI-Grün ist noch keine visuelle Freigabe: Browser-/Screenshotabnahme aller 47 Routendateien und Geräteprüfung auf Smartphone, Tablet, Laptop und großen Displays stehen noch aus.
 - Kein PR, kein Merge und kein Live-Publish in diesem Statusupdate.
-
 
 ## 2026-12-28 · Offene Bildschirmtastatur überall aufgeräumt · Claude Code
 
@@ -725,7 +754,6 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - Der PR wird als Draft eröffnet, weil die Code-/CI-Prüfung abgeschlossen ist, aber Browser-Screenshots und echte Geräteabnahme (Smartphone, Tablet, Laptop und große Displays) hier nicht durchgeführt werden konnten. Diese Grenze wird im PR ausdrücklich festgehalten.
 - Kein Merge und kein Lovable-Live-Publish; die Veröffentlichung bleibt separat.
 
-
 ## Nachtrag 2026-12-28 – Einheitliche Oberfläche in Apps, Spielen und Einstellungen
 
 - **Kopfzeile:** Neue Seiten nutzen `src/components/alo/AppPageHeader.tsx`; die Titelgröße steht einmal in `--alo-page-title` (`src/styles.css`). Eigene Kopfregeln der alten Designschichten wurden entfernt.
@@ -737,32 +765,38 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 ## Nachtrag 2026-11-18 – PR #198, Free-only-Sicherheitsprüfung und Zugriffsstatus
 
 ### Verifizierter GitHub-Stand
+
 - `main` bleibt auf `1feffca6a1dbf2ceafe6b15a62cb5a5891ab249c` (Alo Modern, PR #197).
 - Es gibt genau einen offenen PR: Draft-PR [#199](https://github.com/Hendrik5000/nose-pushup/pull/199), Branch `gpt6/alo-roadmap-followup-20261118`, Basis `main` `fcb77742ff6ab1bf25c52ac6e885f8a2ebb9c247`, 9 Dateien, 216 Ergänzungen und 266 Löschungen. PR #198 ist gemergt.\n- Der bisherige PR-Code-Head `ab574e526b4ea2bfa62e467437348fcbfeb11a59` besteht GitHub Actions Run `44375770284` vollständig: Lint, Regressionstests, TypeScript und Build erfolgreich. Der nun vorbereitete Folgepatch zur Bereinigung der unerreichbaren Providerpfade und zum früheren Ablehnen von Bild-/PDF-Anhängen ist darin noch nicht enthalten und benötigt einen neuen CI-Lauf.
 - Vercel-Bot-Kommentar vom 18.11.2026, 19:33:59 UTC, meldet eine Ready-Preview für PR #199 im Projekt `nose-pushup`: https://nose-pushup-git-gpt6-alo-1e2953-hendrikkamps2011-6017s-projects.vercel.app. Der exakte Deployment-Commit ist nicht bestätigt und die Preview wurde nicht visuell abgenommen. Zwei weitere Projekt-Deployments scheiterten am Free-Plan-Limit von mehr als 100 Deployments pro Tag. Kein Production-Livegang bestätigt.\n
+
 ### Supabase – Live-Prüfung weiterhin blockiert
+
 - Der verbundene Supabase-Zugang listet das Projekt `Alo` (`mujuqmcxhdjwgoeaphpe`) als `ACTIVE_HEALTHY` in `eu-central-1`.
 - Abfragen der Migration-History und der Tabellenübersicht scheitern derzeit mit PostgreSQL `28P01: password authentication failed for user postgres`. Deshalb sind angewandte Migrationen, RLS-Policies und die Live-Existenz von `friend_app_shares` weiterhin **nicht verifiziert**.
 - Keine Migration wurde ausgeführt oder verändert. Keine Secrets wurden gelesen. Keine Live-Daten wurden geschrieben.
 
 ### Free-only-KI – zusätzliche Codehärtung im Folgepatch
+
 - Der Serverpfad wird auf den einen freigegebenen Provider `openrouter` und das feste Modell `openrouter/free` reduziert. Unerreichbare Implementierungen für Lovable, OpenAI, Anthropic, Google sowie Custom-URL/DNS-Prüfpfade werden entfernt; die OpenRouter-URL wird fest im Servercode verankert.
 - Mira lehnt Bild- und PDF-Anhänge bereits vor dem Netzwerkaufruf mit einer zutreffenden Free-only-Meldung ab. Unterstützt bleiben Textdateien (TXT, MD, CSV, TSV, JSON). Der bisherige Hinweis, für PDFs Google auszuwählen, war im Free-only-Modus irreführend.
 - Der OpenRouter-Key bleibt vorläufig unverschlüsselt in `sessionStorage` und ist für aktive Seitenskripte/XSS lesbar. Das ist ausdrücklich nur eine Zwischenlösung, kein zentraler Schlüsseltresor.
 - Das KI-Rate-Limit liegt weiterhin pro Serverprozess im Arbeitsspeicher und ist keine globale, dauerhafte Mehrinstanzquote. Vor einer größeren Freigabe sind persistente Quoten und Parallelitäts-/Mehrinstanztests erforderlich.
 
 ### Status und nächste Abhängigkeiten
+
 - PR #198 wurde am 18.11.2026 um 19:18:43 UTC gemergt (Merge-Commit `fcb77742ff6ab1bf25c52ac6e885f8a2ebb9c247`). Der Merge enthält den geprüften PR-Head `ab574e526b4ea2bfa62e467437348fcbfeb11a59`; spätere Folgecommits `39c0694`, `53e0a86`, `42319f6`, `fabb722` und `f08c917` sind nicht Teil des Merges. Diese Änderungen liegen nun in Draft-PR [#199](https://github.com/Hendrik5000/nose-pushup/pull/199), Branch `gpt6/alo-roadmap-followup-20261118`, Basis `main` `fcb77742ff6ab1bf25c52ac6e885f8a2ebb9c247`. PR #199 umfasst 9 Dateien (216 Ergänzungen, 266 Löschungen) und 5 Commits. Kein Livegang ist bestätigt.
 - Phase 0 bleibt teilweise offen: Supabase-Migrations-/RLS-Prüfung, Secret-Hygieneprüfung, reale Kernabläufe auf Geräten und vollständige Live-Abnahme fehlen.
 - Nächster technischer Schritt: PR #199 nach vollständigem CI und Review sicher abschließen; Ready-Preview visuell auf Desktop/Tablet/Mobil prüfen, sobald ein Browserzugang verfügbar ist. Supabase-Audit erst nach Behebung des PostgreSQL-28P01-Zugriffs fortsetzen.\n
 
 ### CI-Nachtrag zum Free-only-Folgepatch
+
 - CI-Run `44379257455` stoppte im Lint ausschließlich wegen zweier Prettier-Formatierungen in `src/lib/mira-attachments.ts` und `src/lib/super-ai.functions.ts`; 15 bestehende Warnungen waren nicht blockierend. Regressionstests, TypeScript und Build wurden deshalb übersprungen. Die beiden Formatstellen sind korrigiert; ein erneuter CI-Lauf ist erforderlich.
 
 - Regression-CI `44379444270`: Lint erfolgreich; 1 von 1.052 Tests fehlgeschlagen (1.050 bestanden, 1 übersprungen). Der alte Test in `tests/mira-attachments.test.ts` erwartete noch vier Provider-Fetches; der Server hat jetzt absichtlich nur noch einen fest gepinnten OpenRouter-Free-Fetch. Assertion und Testname wurden angepasst; nächster CI-Lauf erforderlich. TypeScript und Build wurden wegen des Testfehlers übersprungen.
 
-
 ### Health-Datenintegrität – Schutz partieller manueller Einträge
+
 - Beim manuellen Speichern in Alo Health wurden nicht ausgefüllte Felder zuvor als `0` bzw. `null` in den Tagesdatensatz geschrieben. Dadurch konnten vorhandene Schritte, Kalorien, Schlaf- oder Gewichtswerte desselben Tages unbeabsichtigt überschrieben werden.
 - Der Folgepatch liest nun den vorhandenen Tagesdatensatz und führt nur explizit eingegebene Werte zusammen; leere Felder bleiben erhalten. Profilgewicht wird nur aktualisiert, wenn tatsächlich ein neuer Gewichtswert eingegeben wurde. Ungültige Zahlen erhalten eine konkrete Eingabemeldung.
 - Neue Unit-/Integrationsabdeckung: `src/lib/health-entry.ts`, `tests/health-entry-merge.test.ts`; Health-Teileinträge bewahren bestehende Werte bei leeren Feldern. PR #199 aktueller Head `bd6bfb4a71290854819b54f54ac3522f5ea6163e` bestand den manuellen PR-CI-Lauf `44382651985` vollständig (Lint, Regressionstests, TypeScript und Build).\n
@@ -778,6 +812,7 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - [ ] **Offen:** Zwei echte Geräte, echte Verbindungsabbrüche und Live-Veröffentlichung nicht geprüft. Der Lesestand liegt weiter nur auf dem Gerät; Lesebestätigungen und ein gemeinsamer Stand über Geräte hinweg brauchen eine Datenbankänderung. Nicht gesendete Bilder gehen beim Neuladen verloren.
 
 ## Sicherheits- und Merge-Nachtrag 2026-11-18
+
 - PR #198 ist in `main` integriert: Merge-Commit `fcb77742ff6ab1bf25c52ac6e885f8a2ebb9c247`; aktueller `main`-Head wurde damit verifiziert. Der Merge enthält PR-Head `ab574e...`, nicht die späteren Follow-up-Commits.
 - GitHub Secret Scanning und Push Protection sind aktiviert; die Abfrage offener Alerts ohne Secret-Werte lieferte 0 offene Funde. Dependabot Alerts bleiben deaktiviert; Dependency-Schwachstellen werden dadurch nicht mit Dependabot Alerts überwacht.
 - `main` ist als protected markiert, aber `required_status_checks.enforcement_level` ist `off`, die Checkliste leer und für `main` wurden keine aktiven Rulesets zurückgegeben. CI ist damit nicht als verpflichtende Merge-Bedingung nachgewiesen.
@@ -814,7 +849,6 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 
 **Ergebnis:** Audit abgeschlossen, keine Funktions-Checkbox abgehakt. Nächster sicherer Schritt ist die Produktentscheidung zu Mira/Games und die separate, read-only verifizierte Supabase-Migrations-/RLS-Prüfung, sobald der Zugang wieder funktioniert.
 
-
 ## CI-Korrekturen 2026-11-19 – PR #202 und #203
 
 - **PR #203 – Alo-Systemoberfläche:** Die fünf anfänglichen Prettier-Fehler wurden in `src/components/NavigationLayoutPicker.tsx`, `src/components/alo/AloSystemChrome.tsx`, `tests/alo-system-chrome.test.ts` und `tests/theme.test.ts` korrigiert. Die anschließende Regression deckte zusätzlich auf, dass `src/components/TopNav.tsx` die verbindlichen Navigationsregeln verletzte: Die Homebar erschien auch bei `top`/`top-tabs`, und auf Einstellungen konnte doppelte Navigation erscheinen. Korrigiert: Homebar ausschließlich bei `bottom`/`floating`, verborgen auf `/settings` und `/profile`. Der neue System-Chrome-Test wurde an diese Vertragsregeln angepasst.
@@ -823,23 +857,20 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 - **PR #202 CI-Nachweis:** GitHub Actions Run `44471157560` (Run #1295, Head `aba70dba8811398c40fef437075b2c14234ec9ca`) vollständig erfolgreich: Installation, Lint, Regressionstests, TypeScript und Produktionsbuild. 15 bestehende ESLint-Warnungen bleiben nicht blockierend.
 - **Grenzen:** Beide Pull Requests bleiben offen und ungemergt. Kein Datenbank-/RLS-Schreibzugriff, keine Migration, kein Lovable-Publish und keine Live-Geräteabnahme. GitHub-CI-Erfolg bestätigt ausschließlich die automatisierten Repository-Prüfungen.
 
-
 ## Nachtrag 2026-11-19 – PR #202 gemergt, PR #203 vollständig geprüft
 
 - PR #202 wurde am 19.11.2026 um 06:19:44 UTC geschlossen und in `main` gemergt. Merge-Commit: `2a355d6214a7bc806e14f18185cb67d8d548bba8`; enthaltener PR-Head: `aba70dba8811398c40fef437075b2c14234ec9ca`. Der Merge erfolgte nicht durch diesen Assistenten. Die CI auf dem enthaltenen Head war vollständig grün (Run #1295: Lint, Regressionstests, TypeScript und Build). Keine Migration/DB-/RLS-Änderung und kein Live-Publish.
 - PR #203 bleibt offen und ungemergt. Auf dem geprüften Code-Head `6ab5714015b897c0cb6b48f1721c7470491c6cb1` war Run #1301 vollständig grün; der anschließende Dokumentations-Head `5d6658aecbb75f9b6fd66ef7828ed3ace35420fc` bestand Run #1302 ebenfalls vollständig (Lint, Regressionstests, TypeScript und Build).
 - **Wichtiger Merge-Blocker:** Durch den zwischenzeitlichen Merge von PR #202 ist `main` jetzt `2a355d6214a7bc806e14f18185cb67d8d548bba8`, während PR #203 noch auf Basis `4493ca93aeb035543e7de5fbe8555285d748ef4e` steht. GitHub meldet PR #203 derzeit als nicht mergebar. Vor einem späteren Merge muss der Branch sicher auf den neuen `main`-Stand aktualisiert, auf Konflikte geprüft und die CI erneut ausgeführt werden. Kein Merge und kein Publish durch diesen Assistenten.
 
-
 ## Nexus Chat UX – Issue #15, 2026-11-19
 
 ### Nachtrag 2026-12-19 · Konversationsaktionen
 
 - [ ] Desktop und mobile Aktionsliste nutzen die gleichen ruhigen Symbole,
-  44-Pixel-Ziele, sichtbaren Tastaturfokus und beschriebene Umschaltzustände.
-  20 fokussierte Tests grün. Browser-Nachherprüfung mit Testinhalten,
-  Merge und Live-Abnahme offen. Keine Änderung an Chat-Daten, Rechten oder Versand.
-
+      44-Pixel-Ziele, sichtbaren Tastaturfokus und beschriebene Umschaltzustände.
+      20 fokussierte Tests grün. Browser-Nachherprüfung mit Testinhalten,
+      Merge und Live-Abnahme offen. Keine Änderung an Chat-Daten, Rechten oder Versand.
 
 - **Umfang:** UI-Verfeinerung auf eigenem Branch `gpt6/nexus-chat-ux-20261119`, Basis `main` `f18362e600655b3c1d5b1aa4ea71015fa22eb54f`. Draft-PR [#204](https://github.com/Hendrik5000/nose-pushup/pull/204) erstellt.
 - **Umgesetzt:** Technische Statuszeile zu einer kompakten, barrierefrei benannten Speicher-/Entwurfsanzeige verdichtet; Nachrichten desselben Autors optisch enger gruppiert; pro Nachricht sichtbaren Text „Nachrichtenaktionen“ durch ein zugängliches Overflow-Symbol ersetzt; Schnellantwortbereich klarer benannt; Composer sticky, touch-freundlich und mit Safe-Area-/Reduced-Motion-Regeln gestaltet.
@@ -890,7 +921,6 @@ Branch: `gpt6/full-site-ui-redesign-20261118`. Code-/Test-Commits bis `366362d5b
 
 Stand: Chunk-Recovery implementiert und CI-validiert; Auth- und Push-Produktivursache sowie Live-Abnahme offen. Keine Datenbank-/RLS-Schreibzugriffe, Migrationen, Secrets-Änderungen oder Production-Deployments.
 
-
 ## Aktueller Statusabgleich und verbindliche Reihenfolge (2026-11-19)
 
 ### Verifizierter PR-Stand
@@ -914,9 +944,7 @@ Stand: Chunk-Recovery implementiert und CI-validiert; Auth- und Push-Produktivur
 - Reale Geräteabnahmen als offen markieren, bis sie tatsächlich auf den Zielgeräten durchgeführt wurden.
 - Keine Funktion als live oder vollständig erledigt markieren, nur weil Code gemergt oder CI grün ist.
 
-
 - 2026-11-25: Alo Schach bleibt im bestehenden servergeschützten Admin-Spiele-Hub und enthält jetzt die chess.js-1.4.0-Regelengine samt vollständiger BSD-Lizenz direkt im privaten HTML statt der defekten CDN-Abhängigkeit. Das Brett wird lokal mit 64 Feldern gerendert; bestehendes Hotseat-Spiel bleibt und ein rein lokaler Mira-Bot mit legalen Zügen ist ergänzt. Gezielte Regressionstests: 5 bestanden (Brettdarstellung, lokaler Bot, Offline-/Lizenzvertrag, Admin-Schutz und Mira-Freunde-Link); der zusätzliche Public-Assets-Leaktest wurde mangels `.output/public` übersprungen. PR [#312](https://github.com/Hendrik5000/nose-pushup/pull/312) gegen `main` offen. Zwei Push-/PR-CI-Läufe scheiterten nur am Test-Lint (zuerst Formatierung/`any`, danach eine Prettier-Zeilenumbruchstelle); die Android Builds waren beide erfolgreich. Format korrigiert, fokussierte Tests 5/5 bestanden; neue Pflicht-CI ausstehend. Keine Datenbank-/Supabase-/Migrationsänderung. Online-Partien gegen Freunde sind bis zur ausdrücklich gesperrten Datenbank-/Signalisierungsarbeit zurückgestellt; kein Live-Publish.
-
 
 ## Mira Device Control – Statusabgleich und nächste Umsetzung (2026-11-20)
 
@@ -930,8 +958,6 @@ Stand: Chunk-Recovery implementiert und CI-validiert; Auth- und Push-Produktivur
 - [ ] Phase 8 – Geräteübergreifende Aufgaben und Übergabe zwischen Geräten.
 - [ ] Live-Abnahme: Gateway deployen, Windows-Agent koppeln, Rechte/Not-Aus/Widerruf, Eingabe, Dateien und Screen-Session auf echten Geräten testen.
 - Verbindliche Sperre: keine Datenbank-, Supabase-, SQL-, Migration- oder RLS-Arbeit bis zum Abschluss der übrigen Alo-Roadmap.
-
-
 
 ## Mira Device Control – Statuskorrektur (2026-11-21)
 
@@ -949,16 +975,14 @@ Der Abschnitt vom 20.11. oben ist durch die inzwischen gemergten PRs überholt. 
 
 Phase 6 CI für Draft-PR #239: [Run 44898052823](https://github.com/Hendrik5000/nose-pushup/actions/runs/44898052823) erfolgreich (Android-Unit-Tests, Debug-APK-Build, Lint, Regressionstests, Typecheck, Web-Build). Das ist keine reale Geräteabnahme. Keine Datenbank-, Supabase-, SQL-, Migrations- oder RLS-Arbeiten bis zum Abschluss der übrigen Alo-Roadmap.
 
-
 ### 2026-11-21 – Android-WebSocket-Reconnect gegen veraltete Callbacks absichern
-
 
 - [x] **CODE AUF MAIN; ANDROID-CI BESTANDEN:** `ConnectionGeneration` weist Verbindungsversuchen monotone Generationen zu; Socket-Callbacks, Heartbeats und verzögerte Reconnects prüfen die aktuelle Generation, und `stopConnection()` invalidiert sie. Die vorhandenen Generation-Unit-Tests prüfen den Wechsel, das Stoppen und die Gültigkeit der aktiven Generation.
 - [ ] **SERVICE-/GERÄTEABNAHME OFFEN:** Die Unit-Tests führen `MiraGatewayService` nicht aus und prüfen daher nicht direkt wiederholte `onStartCommand()`-Aufrufe oder tatsächliche Socket-Überlappung. Der Service-Code enthält einen Duplikat-Startschutz und verwirft vorherige Sockets, aber ein Service-Integrationstest sowie die echte Android-Geräteabnahme und der Gateway-Livebetrieb stehen aus.
 - Umfang: `android-device-agent/app/src/main/java/app/alo/miraagent/ConnectionGeneration.kt`, `android-device-agent/app/src/main/java/app/alo/miraagent/MiraGatewayService.kt` und `android-device-agent/app/src/test/java/app/alo/miraagent/ConnectionGenerationTest.kt`. Keine Android-Fernsteuerungsaktionen, keine Bildschirmaufnahme und keine Datenbankzugriffe ergänzt.
 - Nachweis: Code-Commit `d303cb701808d93ddb45b0ad0c4fee3d4175e43b` aus PR [#241](https://github.com/Hendrik5000/nose-pushup/pull/241) wurde in PR [#240](https://github.com/Hendrik5000/nose-pushup/pull/240) übernommen; PR #241 wurde am 21.11.2026 in den PR-Branch gemergt, PR #240 am selben Tag mit Merge-Commit `bbff9931e5ff0314bca3dfec73347f4fdce1a823` in `main`. Android-Agent-CI auf #241 und #240 erfolgreich ([Run 44900738004](https://github.com/Hendrik5000/nose-pushup/actions/runs/44900738004), [Run 44903273248](https://github.com/Hendrik5000/nose-pushup/actions/runs/44903273248)); die drei Dateien sind im aktuellen `origin/main` vorhanden. Echte Android-Geräteabnahme und Gateway-Livebetrieb bleiben separat offen.
-## 2026-11-23 – Marketplace-Katalog: deutsche Texte und Beschriftungen
 
+## 2026-11-23 – Marketplace-Katalog: deutsche Texte und Beschriftungen
 
 - Der Marketplace-Detailseiten-Schritt aus PR #177 ist bereits auf `main`; dieser kleine Folgepatch korrigiert verbliebene fehlerhaft codierte deutsche Katalog- und Accessibility-Texte und ergänzt einen Regressionstest.
 - Geändert: `src/components/marketplace/MarketplaceAppCatalog.tsx`, `tests/marketplace-detail.test.ts`, `docs/AI-TEAM.md` und diese Roadmap.
@@ -966,7 +990,6 @@ Phase 6 CI für Draft-PR #239: [Run 44898052823](https://github.com/Hendrik5000/
 - Zeitzonenhinweis: Ohne TZ-Override liefen drei zeitabhängige Fußballtests in CET fehl; unter `TZ=UTC` bestand die vollständige Suite. Fußballcode und -tests wurden nicht geändert.
 - Build-Nebenwirkung `src/routeTree.gen.ts` wurde zurückgesetzt; `package-lock.json` blieb unverändert. Keine Datenbank-, Supabase-, Migrations- oder Policy-Arbeit. PR #253 und Draft-PR #255 blieben unberührt.
 - PR-/Merge-Status: [PR #260](https://github.com/Hendrik5000/nose-pushup/pull/260) wurde am 2026-11-23 in `main` gemergt; Merge-Commit `9021dfd48d0df538150eec7144ebb33852b44296` enthält den Code-/Test-Commit `017df91cde7344ff3873b8ac2473f4cdf79a0b3f`. Der vorgeschriebene GitHub-Check `Lint & Build` und alle übrigen ausführbaren Checks bestanden (7 erfolgreich, Supabase Preview übersprungen). Kein Lovable-Publish; Live-Stand nicht geprüft.
-
 
 ## 2026-11-23 – Alo-Spiele: gemeinsame App-Menü-Seitenleiste
 
@@ -989,13 +1012,13 @@ Phase 6 CI für Draft-PR #239: [Run 44898052823](https://github.com/Hendrik5000/
 - Status: PR [#268](https://github.com/Hendrik5000/nose-pushup/pull/268) ist mit dem geprüften Head `ade473db3f2f84866b74ae3753b785e85670575e` per Squash gemergt; Merge-Commit und verifizierter Remote-`main`-Head sind `bc7debe311c2a3ab6198cbdbf728ace16ae5c4d5`. PR-CI auf dem finalen Head: [Run 45288377315](https://github.com/Hendrik5000/nose-pushup/actions/runs/45288377315) und [Run 45288371427](https://github.com/Hendrik5000/nose-pushup/actions/runs/45288371427) erfolgreich (7 Checks erfolgreich, 1 optionale Supabase Preview übersprungen). Post-Merge-CI auf dem Merge-Commit: [Run 45288854865](https://github.com/Hendrik5000/nose-pushup/actions/runs/45288854865) erfolgreich (Lint & Build und Android Agent Build). Die ersten Läufe `45287833083` und `45287822721` scheiterten ausschließlich am unnötigen `no-useless-escape` in `tests/app-sidebar.test.ts:117`; der Escape wurde korrigiert und der Fix durch die erfolgreichen PR-Läufe bestätigt. Lovable-Publish: nicht erfolgt; Live-Stand: nicht verifiziert. PR #253, Draft-PR #255 und PRs #251/#252 blieben unangetastet. Keine Datenbank-, Supabase-, SQL-, Migrations-, Auth-, Policy- oder Secret-Arbeit. Priorität 2, Punkt 7 bleibt insgesamt offen; dieser Eintrag belegt nur den Marketplace-Teilschritt.
 
 ## 2026-11-24 – Admin-Bereiche: responsive Sprungnavigation
+
 - Auf dem geprüften `main`-Stand `b0bd642f24be002f036f3349f94322ba6615d666` ergänzt `/admin` eine mobile-first Navigation zu den bereits vorhandenen Bereichen Feature-Digest und Adminzugriffe. Sie nutzt die gemeinsame `HomeAppMenuSidebar`; auf schmalen Ansichten werden Links umgebrochen, ab `lg` erscheinen sie in der 220-px-Seitenleiste neben dem Inhaltsbereich. Die Links springen zu bestehenden Abschnittsüberschriften; Tastaturfokus bleibt sichtbar.
 - Zugriff bleibt unverändert: `beforeLoad` prüft weiterhin `getAdminAreaAccess()`. Link und Verwaltungsabschnitt für Adminzugriffe bleiben an `roleAccess?.canManage` gebunden. Keine Rollen-, Spiel-, Datenbank-, Migration-, Policy-, Secret- oder Supabase-Änderung.
 - Geändert: `src/routes/_authenticated/admin.tsx`, `tests/admin-navigation.test.ts`, `docs/AI-TEAM.md` und diese Roadmap.
 - Lokal bestanden: `node --experimental-strip-types --test tests/admin-navigation.test.ts tests/app-sidebar.test.ts tests/private-game-route.test.ts` (15/15); `git diff --check`.
 - Lokale Grenzen: Die Regressionen prüfen den Quelltextvertrag, nicht ein gerendertes Browser-/Geräteverhalten. Vollsuite, vollständiger Typecheck, Lint und Build wurden lokal nicht ausgeführt: `node_modules` fehlen und die Inode-Auslastung liegt bei 98 %; keine Installation versucht. Der direkte Node-Lauf von `tests/admin-access.test.ts` kann den extensionlosen Import `src/lib/admin-policy` ohne den Projekt-Test-Runner nicht auflösen; daraus folgt keine bestätigte Produktregression.
 - Getrennte Statusfelder: Feature-Commit `c213585` (`feat(admin): add responsive section navigation`) erstellt und gepusht; PR [#270](https://github.com/Hendrik5000/nose-pushup/pull/270) offen (nicht Draft). Erste CI-Läufe `45292316294` (Push) und `45292307792` (PR) scheiterten ausschließlich an drei Prettier-Formatierungsfehlern in `src/routes/_authenticated/admin.tsx:208` und `tests/admin-navigation.test.ts:7,21`. Die Formatierung ist in Fix-Commit `5d3e4c6915f9e1be176f107dd5428d5a6ce32f3a` korrigiert; fokussierte Regressionen danach 15/15, `git diff --check` bestanden. Fix-Commit `5d3e4c6915f9e1be176f107dd5428d5a6ce32f3a` wurde gepusht. Finaler PR-Head `d33d908d471b0eecc7544c08e61e34730148f41f` bestand mit Runs [45293121121](https://github.com/Hendrik5000/nose-pushup/actions/runs/45293121121) und [45293114951](https://github.com/Hendrik5000/nose-pushup/actions/runs/45293114951) (7 Checks erfolgreich, optionale Supabase Preview übersprungen). PR [#270](https://github.com/Hendrik5000/nose-pushup/pull/270) per Squash gemergt; Merge-Commit und verifizierter `origin/main`-Head `1975e4b6352f020cb7f84b5203d1f6516a1e4ca5`. Post-Merge-Run [45293417362](https://github.com/Hendrik5000/nose-pushup/actions/runs/45293417362) erfolgreich: Lint, Regressionstests, Typecheck, Build, Android-Unit-Tests und Debug-APK. Lovable-Publish nicht erfolgt; Live-Stand nicht verifiziert. PR #251/#252/#253 bleiben unangetastet offen; PR #255 bleibt unangetastet offen und Draft. Die Spielezugriffsfrage bleibt ungeklärt und unangetastet.
-
 
 ## 2026-11-24 – Trainingsnavigation in der Übungen-App (lokal umgesetzt)
 
@@ -1014,7 +1037,6 @@ Phase 6 CI für Draft-PR #239: [Run 44898052823](https://github.com/Hendrik5000/
 - Finaler Status getrennt: Basis `main`/`origin/main` `9b78ca4ac81287674f3fe614262c2656ce313e39`; Branch `cue/training-overview-sidebar-20261124`; Feature-Commit `52c6c85b8308829cf85538074cc4176835436c2d`, Status-Doku-Commit `3fc4e70c6721a500f4cfb55d7b5675972ba498e2`, Fix-Commit und PR-Head `3be1dc86e63fdc95159aa068a112670cb8ea724f`. PR [#274](https://github.com/Hendrik5000/nose-pushup/pull/274) wurde per Squash gemergt; Merge-Commit und verifizierter `origin/main`-Head `51df7aa3f65467971772063bcf6878d08704a727`. Post-Merge-CI [Run 45300068927](https://github.com/Hendrik5000/nose-pushup/actions/runs/45300068927) erfolgreich (Lint, Regressionstests, Typecheck, Build, Android-Unit-Tests und Debug-APK). Kein Lovable-Publish; Live nicht verifiziert. Keine Datenbank-/Supabase-/SQL-/Migrations-/Auth-/Policy-/Secret-Änderung. PR #251/#252/#253 sowie Draft-PR #255 blieben unangetastet.
 - Der Abschluss wurde nach zwischenzeitlichen TLS-Timeouts auch in der zentralen Notion-Roadmap unter Priorität 2, Punkt 7 nachgetragen. Der Repository-Statusnachtrag erfolgte separat über [Doku-PR #275](https://github.com/Hendrik5000/nose-pushup/pull/275), per Squash gemergt; Merge-Commit und verifizierter `origin/main`-Head `f580c72386da39e2f70caa04055ac94781e84ab9`. Post-Merge-CI [Run 45301669386](https://github.com/Hendrik5000/nose-pushup/actions/runs/45301669386) erfolgreich. Kein Lovable-Publish; Live-Stand nicht verifiziert.
 
-
 ## 2026-11-24 – Gemeinsame Trainingsnavigation in Coach (PR #276 gemergt; nicht live veröffentlicht)
 
 - Alo-Roadmap Priorität 2, Punkt 7 bleibt insgesamt offen. `/coach` hatte den gemeinsamen Navigationsblock noch nicht; die vorhandene Linkliste enthält Coach bereits. Die gemeinsame `TrainingActionsSidebar` ist jetzt in Classic und Sport eingebunden: mobil als zweispaltiger Trainingsblock, ab `lg` als linke Seitenleiste. Der bisherige Classic-Chat und die Sport-Ansicht `SuperAiPage` bleiben erhalten; Chat-, Trainings-, Daten- und Berechtigungslogik wurden nicht geändert.
@@ -1023,15 +1045,14 @@ Phase 6 CI für Draft-PR #239: [Run 44898052823](https://github.com/Hendrik5000/
 - Lokale Prüfgrenzen: Prettier-CLI und Projektabhängigkeiten sind im frischen Checkout nicht vorhanden; Vollsuite, TypeScript, Lint und Build wurden wegen fehlendem `node_modules` und 98 % Inode-Auslastung nicht erzwungen, keine Abhängigkeiten installiert. PR-CI Run `45304185359` und Post-Merge-CI Run `45304436287` bestanden; Lint, Regressionstests, TypeScript, Build sowie Android-Unit-Tests und Debug-APK erfolgreich.
 - Getrennter Status: Code-Commit `d5554db92f0ee09a97d660518a87e042f8320aa1`; finaler PR-Head `93822c6f4d6afc3f7183a6e25ef78a7738fded7b`. PR [#276](https://github.com/Hendrik5000/nose-pushup/pull/276) am 2026-11-24 gemergt; Merge-Commit und verifizierter `main`-Head `67e720216568de5e6f36c45e6c3dc5003b7ab546`. PR-CI `45304185359` und Post-Merge-CI `45304436287` erfolgreich. Vercel-Previews wegen Build-Rate-Limit fehlgeschlagen (nicht erforderlicher Check); kein Lovable-Publish, Live-Stand nicht verifiziert. Keine Datenbank-/Supabase-/SQL-/Migrations-/Auth-/Policy-/Secret-Änderung. PR #251/#252/#253 sowie Draft-PR #255 unangetastet. Der Doku-PR #275 wurde im vorherigen Absatz auf den bestätigten Merge- und CI-Status korrigiert.
 
-
 ## 2026-11-24 – Merge-Abschluss PRs #251, #252, #253 und #255
+
 - PR [#251](https://github.com/Hendrik5000/nose-pushup/pull/251) „fix(home): route Alo Health tile to health overview“ ist mit Merge-Commit `16d3c43bf9756d9f6b523ca9976a65ecf806ef9b` in `main` gemergt. Geändert: `src/routes/_authenticated/index.tsx`, `tests/alo-navigation.test.ts`, `tests/home-app-hub.test.ts`. Finaler PR-Head `a857e033137480a1ffa81b6cb4b6a36bd340ebe1`; PR-CI 7 erfolgreich, 1 optionale Supabase Preview übersprungen.
 - PR [#252](https://github.com/Hendrik5000/nose-pushup/pull/252) „fix(auth): preserve protected route after sign-in“ ist mit Merge-Commit `4d09c1a93870554ee7e1856a7399e325a25c4240` gemergt. Geändert: `src/lib/safe-next.ts`, `src/routes/_authenticated/route.tsx`, `tests/auth-network-hygiene.test.ts`. Finaler PR-Head `4f47b04a30504558434fa5a5e6faeae80ed5f851`; PR-CI 7 erfolgreich, 1 optionale Supabase Preview übersprungen.
 - PR [#253](https://github.com/Hendrik5000/nose-pushup/pull/253) „fix(browser): render page and reader as they arrive“ ist mit Merge-Commit `43f2b491b04cd3434c08a7246f0eaa84d02f90ca` gemergt. Merge-Konflikte betrafen nur `docs/AI-ROADMAP.md` und `docs/AI-TEAM.md`; die aktuellen Main-Einträge wurden bewahrt. Geändert: `src/components/browser/AloBrowser.tsx`, `tests/alo-browser.test.ts` sowie die genannten Registerdateien. Finaler PR-Head `eae7e7bc61338f69234bd31b1424575b353039a6`; PR-CI 7 erfolgreich, 1 optionale Supabase Preview übersprungen.
 - Draft-PR [#255](https://github.com/Hendrik5000/nose-pushup/pull/255) „Revert #254: restore OpenLigaDB status parser behavior“ wurde nach ausdrücklicher Freigabe aus Draft genommen und mit Merge-Commit `d3224b523fee2cb41ca84a59ab1615295813f795` gemergt. Damit ist die in #254 ergänzte `FT`-Statusableitung zurückgenommen. Geändert: `src/lib/football.ts`, `tests/football-app.test.ts` sowie die historischen Registerzeilen zu #254. Finaler PR-Head `3c86896b3de697cccf764d4e4ed1baeac92e919e`; PR-CI 7 erfolgreich, 1 optionale Supabase Preview übersprungen.
 - Finaler `main`-Head: `d3224b523fee2cb41ca84a59ab1615295813f795`; Post-Merge-CI Run [45353492998](https://github.com/Hendrik5000/nose-pushup/actions/runs/45353492998) erfolgreich. Keine offenen Pull Requests.
 - Getrennte Release-Angaben: Kein Lovable-/Production-Publish ausgeführt; Live-Stand nicht verifiziert. Keine Datenbank-, Migration-, Policy-, Secret- oder Supabase-Änderungen in diesen vier PRs.
-
 
 ## 2026-11-24 – UX-Issue #12: Kameraberechtigung und manueller Fallback
 
@@ -1059,8 +1080,6 @@ Phase 6 CI für Draft-PR #239: [Run 44898052823](https://github.com/Hendrik5000/
 - Getrennter Code-/Merge-Status: Basis `main` `1eb31f60c676edbc169002806ac9b02512308c33`; Branch `cue/browser-app-navigation-sidebar-20261124`; Code-Commit `5bcfefc7feefdb0446067769750231e217c81361`; Register-Commit/finaler PR-Head `900c1058d027aa7bd38d5d80295f3a7095d36438`. PR [#285](https://github.com/Hendrik5000/nose-pushup/pull/285) per Squash gemergt; Merge-Commit und verifizierter `origin/main`-Head `43d19d37cdebf5118af1238337a7bf4f9512c322`. PR-CI [45370094248](https://github.com/Hendrik5000/nose-pushup/actions/runs/45370094248) und Push-CI [45370075018](https://github.com/Hendrik5000/nose-pushup/actions/runs/45370075018) bestanden: `Lint & Build` und Android Agent Build. Post-Merge-CI [45370569222](https://github.com/Hendrik5000/nose-pushup/actions/runs/45370569222) erfolgreich: Lint, Regressionstests, TypeScript, Build, strikter Spiele-Payload-Leaktest, Android-Unit-Tests und Debug-APK.
 - Nicht erforderliche CI-Hinweise: Eine Vercel-Preview scheiterte am Deployment-Rate-Limit, eine weitere Preview war erfolgreich; Supabase Preview wurde übersprungen. Kein Lovable-/Production-Publish; Live-Stand nicht verifiziert. Keine Datenbank-, Auth-, Migrations-, Policy-, Secret- oder geschützte Supabase-Änderung. Offene Issues #12, #13 und #130 blieben unverändert.
 
-
-
 ## 2026-11-24 – Eigene Freunde-Kachel auf Alo Home (PR #287 gemergt; Post-Merge-CI bestanden)
 
 - Alo-Roadmap Priorität 2, Punkt 7 bleibt insgesamt offen. Der Home-Launcher enthält jetzt eine eigene „Freunde“-App-Kachel neben den bestehenden Apps. Das ruhige Ice-Blue-Artwork führt direkt in die vorhandene geschützte Community-Kategorie `/settings/community`, die `FriendsPanel` rendert. Das kleine Freunde-Symbol im Home-Header und der ungenutzte Hash-Sprung wurden entfernt; Profilzugriff, Community-Daten, Authentifizierung und Server-/Datenbanklogik blieben unverändert.
@@ -1070,7 +1089,6 @@ Phase 6 CI für Draft-PR #239: [Run 44898052823](https://github.com/Hendrik5000/
 - Erste Läufe auf Head `58f633d` ([PR 45374369886](https://github.com/Hendrik5000/nose-pushup/actions/runs/45374369886), [Push 45374361095](https://github.com/Hendrik5000/nose-pushup/actions/runs/45374361095)) meldeten ausschließlich zwei Prettier-Zeilenumbrüche; korrigiert in `aee59c0`. Finale PR-CI [45374861980](https://github.com/Hendrik5000/nose-pushup/actions/runs/45374861980) und Push-CI [45374852665](https://github.com/Hendrik5000/nose-pushup/actions/runs/45374852665) bestanden jeweils `Lint & Build` und `Android Agent Build`. Post-Merge-CI [45375307672](https://github.com/Hendrik5000/nose-pushup/actions/runs/45375307672) erfolgreich: Lint, Regressionstests, TypeScript, Build, strikter Spiele-Payload-Leaktest, Android-Unit-Tests und Debug-APK.
 - Vercel-Previews scheiterten am 24-Stunden-Deployment-Rate-Limit (nicht erforderliche Checks); Supabase Preview wurde übersprungen. Issues #12 (echte Smartphone-Abnahme offen), #13 (DB-Migration blockiert) und #130 (Vorschlag) blieben unverändert. Kein Lovable-/Production-Publish; Live-Stand nicht verifiziert. Keine Datenbank-, Migrations-, Policy-, Secret- oder geschützte Supabase-Änderung.
 
-
 ## 2026-11-24 – Android-WebSocket-Reconnect: Startschutz als Policy unit-testbar gemacht
 
 - Dieser kleine Teil des Roadmap-Follow-ups zieht ausschließlich die bestehende `onStartCommand`-Entscheidung in `ConnectionStartPolicy.shouldIgnoreStart()` heraus. Das boolesche Verhalten bleibt identisch: ein aktiver Socket oder ein ausstehender Reconnect verhindert einen doppelten Start; nach Stop kann der Service erneut starten. Der Service-Lifecycle selbst wird damit noch nicht als Android-Integration ausgeführt.
@@ -1078,8 +1096,8 @@ Phase 6 CI für Draft-PR #239: [Run 44898052823](https://github.com/Hendrik5000/
 - Vier JUnit-Fälle decken Idle-Start, vorhandenen Socket, laufenden Reconnect und Wiederstart nach Stop ab. Lokal bestanden: `git diff --check` und ein statischer Strukturcheck für Service-Einbindung sowie alle vier Testfälle. Die Android-Unit-Tests wurden lokal nicht ausgeführt: Gradle und Kotlin-Compiler sind nicht installiert, `ANDROID_HOME`/`ANDROID_SDK_ROOT` sind nicht gesetzt und kein SDK-Verzeichnis ist vorhanden. Bei 98% Inode-Auslastung wurden keine Pakete installiert. GitHub-CI auf dem Code-Commit `f41b49d7415229db95eb408ef4492204838136cb` bestätigte Android-Agent-Build, Unit-Tests und Debug-APK.
 - Status getrennt: geprüfte Basis `main`/`origin/main` `b94871eae51431fe48307cb32f08df3c06545bf0`; Branch `cue/android-reconnect-start-guard-test-20261124`; Code-Commit und erster geprüfter PR-Head `f41b49d7415229db95eb408ef4492204838136cb`. PR [#294](https://github.com/Hendrik5000/nose-pushup/pull/294) offen, nicht gemergt. PR-CI [45408358129](https://github.com/Hendrik5000/nose-pushup/actions/runs/45408358129) und Push-CI [45408328904](https://github.com/Hendrik5000/nose-pushup/actions/runs/45408328904) erfolgreich: jeweils `Lint & Build` und `Android Agent Build`; Mira Device Control Run [45408357833](https://github.com/Hendrik5000/nose-pushup/actions/runs/45408357833) und beide Vercel-Previews ebenfalls erfolgreich; insgesamt 11 Checks erfolgreich, 1 optionale Supabase Preview übersprungen. Es gab kein bestehendes passendes Android-Reconnect-/WebSocket-Issue, daher wurde keines geändert oder neu erstellt. PR #293 bleibt unangetastet, unabhängig und offen; kein PR wurde gemergt. Kein Datenbank-/Supabase-/Migrations-/Policy-/Secret-Zugriff oder -Änderung; kein Lovable-Publish; Live nicht verifiziert. Echte Android-Serviceintegration, Geräteabnahme und Gateway-Liveabnahme bleiben offen.
 
-
 ## 2026-11-24 — Abschluss der freigegebenen PRs und gezielte Folgeprüfung
+
 - **Statuskorrektur zu den älteren Einträgen:** Die dort noch als offen beschriebenen PRs #293 und #294 wurden im Rahmen der ausdrücklichen Freigabe gemergt. PR [#293](https://github.com/Hendrik5000/nose-pushup/pull/293) wurde auf geprüftem Head `dee9a524c143873dbc3a79b78b46d0e117cccc0f` gemergt; Merge-Commit `6591a7a41b92de628916d499674d07b1d8d0d696`; Post-Merge-CI [45412760716](https://github.com/Hendrik5000/nose-pushup/actions/runs/45412760716) erfolgreich. Der zugehörige Nachweis steht in [Issue #292](https://github.com/Hendrik5000/nose-pushup/issues/292), das anschließend geschlossen wurde.
 - PR [#294](https://github.com/Hendrik5000/nose-pushup/pull/294) wurde nach Prüfung des finalen PR-Heads `dc9e039cf0ddf9b0467c4d63874a003b09c760c3` gemergt; Merge-Commit und aktueller `main`-Head `b9899abbb97c3c1e40a7d199379ac42a225c4f0c`. Die erforderlichen PR-Gates `Lint & Build` und `Android Agent Build` waren erfolgreich. Post-Merge-CI [45413902728](https://github.com/Hendrik5000/nose-pushup/actions/runs/45413902728) und Mira Device Control [45413902703](https://github.com/Hendrik5000/nose-pushup/actions/runs/45413902703) waren ebenfalls erfolgreich. Vercel-Preview-Checks scheiterten nur am Deployment-Rate-Limit; die optionale Supabase Preview wurde übersprungen. Keine neuen PRs wurden gemergt.
 - **Gezielte Folgeprüfung ohne neue Codeänderung:** Die aktuellen App-Einstellungsdetails haben bereits einen zugänglichen Startseiten-Rückweg (`src/components/settings/AppSettingsPage.tsx`, `aria-label="Zur Alo-Startseite"`); `tests/app-settings-navigation.test.ts` schützt diesen Vertrag. Nexus-/Chat-TikTok-Einbettung ist vorhanden: `MessageLinkEmbeds` rendert Video-iFrames und einen oEmbed-Kurzlink-Fallback; `LocalChatShell` bindet die Komponente ein. `tests/chat-link-embeds.test.ts` prüft Parser, Hosts, Duplikate, Embed-URL, Kurzlink-Fallback und die Einbindung im Chat. Auf dem geprüften `main` wurde keine Regression festgestellt; kein unnötiger UI-Fix vorgenommen.
@@ -1094,7 +1112,6 @@ Phase 6 CI für Draft-PR #239: [Run 44898052823](https://github.com/Hendrik5000/
 - Status getrennt: Basis `origin/main` `b9899abbb97c3c1e40a7d199379ac42a225c4f0c`; Branch `cue/roadmap-ux39-coach-set-test-20261124`; Code-/Test-Commit `e28acd23a62938023acaa649b47ea5c8df29d3bd`; PR #296 `https://github.com/Hendrik5000/nose-pushup/pull/296`, exakter geprüfter Head `69358bcff44d812884640f2f2b563c93e003df35`, offen und nicht gemergt. Push-CI [45419052797](https://github.com/Hendrik5000/nose-pushup/actions/runs/45419052797) und PR-CI [45419066245](https://github.com/Hendrik5000/nose-pushup/actions/runs/45419066245) erfolgreich (jeweils `Lint & Build` und Android Agent Build). Zwei nicht erforderliche Vercel-Previews scheiterten am Deployment-Limit; Supabase Preview übersprungen. Dieser Doku-Statuscommit bewegt den Branch-Head und benötigt erneute CI-Verifikation. Kein Lovable-/Production-Publish; Live nicht verifiziert.
 - Issue [#12](https://github.com/Hendrik5000/nose-pushup/issues/12) bleibt offen: Der Test ersetzt weder den geforderten echten Gast-Durchlauf auf Smartphone/Desktop noch Screenreader- und Geräteabnahme. Keine Datenbank-, Supabase-, Migrations-, Policy- oder Secret-Änderung.
 
-
 ## 2026-11-24 – Abschluss der ausdrücklich freigegebenen PRs #295 und #296
 
 - **Verifizierter Merge-Status:** PR [#295](https://github.com/Hendrik5000/nose-pushup/pull/295) zielte auf `main`, geprüfter Head `3f09f92831854ab0557de58dc7ef65b12c8766a9`, Merge-Commit `ee6b0ca067743e451d3189f5dbdf91c9492e27dc`. PR [#296](https://github.com/Hendrik5000/nose-pushup/pull/296) zielte ebenfalls auf `main`, finaler geprüfter Head `931042021f2512a3d9b4d607944c4dca2488e726`, Merge-Commit `503158e32e27774bec0310a357d479ce79a8b349`. Remote-`main` wurde erneut verifiziert und steht auf `503158e32e27774bec0310a357d479ce79a8b349`. Die Nutzerfreigabe umfasste genau diese beiden PRs; es wurde kein weiterer PR gemergt.
@@ -1102,7 +1119,6 @@ Phase 6 CI für Draft-PR #239: [Run 44898052823](https://github.com/Hendrik5000/
 - **UX-Issue #12:** Punkt 39 (Coach-Satzliste stimmt mit dem Trainingsplan überein) ist durch den Test in #296 abgesichert; der Nachweis wurde in [Issue #12](https://github.com/Hendrik5000/nose-pushup/issues/12) ergänzt. Punkt 40 bleibt offen: ein echter Gastablauf auf Smartphone und Desktop einschließlich Screenreader-/Geräteabnahme ist durch Quellcode und CI nicht ersetzt.
 - **Restliche Roadmap-Blocker:** Echte Smartphone-/Desktop- und Screenreader-Abnahme sowie Android-Service-/Gateway-Liveabnahme benötigen reale Geräte bzw. den Gateway-Livepfad. Datenbankpunkt #13 bleibt wegen der ausdrücklich geltenden Datenbank-Sperre zurückgestellt; es fand weder Datenbankzugriff noch eine Schema-Prüfung statt. Vorschlag #130 hat keine Priorisierung/Freigabe und wurde nicht als Auftrag behandelt. In dieser Prüfung wurde kein weiterer sicherer, unabhängiger Codepunkt gefunden; weitere Implementierung würde einen dieser Blocker oder eine neue Produktentscheidung voraussetzen.
 - **Status dieses Nachtrags:** Nur Dokumentation in `docs/AI-TEAM.md` und `docs/AI-ROADMAP.md`, als separates Status-Follow-up [PR #297](https://github.com/Hendrik5000/nose-pushup/pull/297). PR #297 bleibt offen und ungemergt, da die ausdrückliche Merge-Freigabe nur #295 und #296 betraf. Keine Produktcode-, Datenbank-, Supabase-, Migrations-, Policy- oder Secret-Änderung. Kein Lovable-/Production-Publish; Live-Stand nicht verifiziert.
-
 
 ## 2026-11-24 – PR #297 gemergt; Post-Merge-CI verifiziert
 
@@ -1132,20 +1148,17 @@ Phase 6 CI für Draft-PR #239: [Run 44898052823](https://github.com/Hendrik5000/
 - **PR #299:** [PR #299](https://github.com/Hendrik5000/nose-pushup/pull/299) gegen `main` wurde eröffnet. Der erste Code-/Dokumentationscommit ist `245bbc1d33d3326756765d9e56ccb7c3687224ae`; nach dem Registerstatus-Update müssen die Pflichtchecks auf dem endgültigen PR-Head erfolgreich sein, bevor der PR gemergt wird.
 - **Offene Gates:** Issue [#12](https://github.com/Hendrik5000/nose-pushup/issues/12) bleibt wegen realem Smartphone-/Desktop-Gastablauf, Screenreader und Geräteabnahme offen. Android-Service-/Gateway-Liveabnahme wurde nicht durchgeführt. Issue #13 und sonstige DB-/Schema-/Migrations-/Policy-Arbeit bleiben gemäß Nutzerentscheidung bis zum Ende der übrigen Roadmap zurückgestellt; es wurde kein Datenbankzugriff vorgenommen. Issue #130 bleibt ein nicht priorisierter Vorschlag. `.env`/`.env.production` wurden nicht geöffnet; enthaltene Werte sind nicht geprüft oder geteilt. Kein Lovable-/Production-Publish; Live nicht verifiziert.
 
-
 ## 2026-11-24 – PR #299: veraltete Profil-Regression vor erneuter CI korrigiert
 
 - Auf dem ursprünglichen PR-Head `879bb988f01e510715dfad2b17b722f694e38939` scheiterten PR-CI [45435247126](https://github.com/Hendrik5000/nose-pushup/actions/runs/45435247126) und Push-CI [45435226557](https://github.com/Hendrik5000/nose-pushup/actions/runs/45435226557) beim Pflichtcheck `Lint & Build`. Beide vollständigen Fehlerprotokolle weisen denselben Test #904 (`tests/profile-sections.test.ts:60`) aus: Der Test erwartete noch zwei JSX-Verwendungen ohne Props, während `profile-page-impl.tsx` die Einstellungsgruppen inzwischen zweimal mit der neuen Suchsteuerung `query`/`onQueryChange` rendert. Das war eine veraltete Testassertion, kein belegter Produktfehler. Die TAP-Endsumme meldet zwei Failures, die Protokolle enthalten jedoch nur diese eine explizite `not ok`-Assertion; die Abweichung bleibt dokumentiert.
 - Die Testassertion prüft jetzt die vorhandenen Such-Props in beiden Ansichten. Keine Produktlogik wurde geändert. Lokal bestanden: `tests/profile-sections.test.ts`, `tests/settings-hub.test.ts` und `tests/theme.test.ts` zusammen 19/19; Prettier 3.9.10 und `git diff --check` bestanden. Ein nativer Node-Lauf ohne temporären Extension-Resolver kann die bestehenden extensionlosen TypeScript-Imports nicht auflösen; kein Abhängigkeitsinstall wurde versucht.
 - Die gezielte Korrektur und diese Statusdokumentation werden auf PR #299 aufgenommen. Der neue exakte PR-Head benötigt eine erneute erfolgreiche Pflichtprüfung vor Merge; Android Agent Build und optionale/deployment- bzw. Datenbankbezogene Status sind davon getrennt. Kein Datenbank-/Supabase-/Migrations-/Policy-/Secret-Zugriff oder -Änderung; kein Lovable-/Production-Publish; Live-Stand nicht verifiziert.
 
-
 ## 2026-11-24 – PR #299: zweite veraltete Settings-Assertion aktualisiert
 
 - Die CI auf dem Zwischenstand `67a6b1732c2a013d35fda167970270ef2fcdab26` hatte die Profilassertion aus dem vorherigen Nachtrag bestanden, meldete aber Test #164 in `tests/app-sidebar.test.ts:83` noch rot. Dieser Test verlangte `PROFILE_SETTINGS_GROUPS.map` direkt in der Routendatei; der vorhandene Einstellungs-Hub verwendet nach der Suchergänzung jetzt `filterProfileSettingsGroups(query)` und rendert `groups.map`. Die statische Erwartung war veraltet; es wurde kein Produktfehler belegt.
 - Die Regression prüft nun den neuen Filteraufruf und die einzelne Gruppenrenderung. Kein Produktcode geändert. Lokal bestanden: `tests/app-sidebar.test.ts`, `tests/profile-sections.test.ts`, `tests/settings-hub.test.ts` und `tests/theme.test.ts` zusammen 33/33; Prettier 3.9.10 und `git diff --check` bestanden.
 - PR-CI [45436660110](https://github.com/Hendrik5000/nose-pushup/actions/runs/45436660110) und Push-CI [45436644754](https://github.com/Hendrik5000/nose-pushup/actions/runs/45436644754) waren auf diesem Zwischenstand wegen Test #164 fehlgeschlagen; Android Agent Builds bestanden, Vercel-Previews scheiterten am Deployment-Rate-Limit und Supabase Preview wurde übersprungen. Der korrigierte neue Head benötigt erneut den Pflichtcheck `Lint & Build`, bevor PR #299 gemergt werden darf. Datenbank-/Supabase-/Migrations-/Policy-/Secret-Arbeit bleibt unverändert ausgeschlossen; kein Lovable-Publish, Live nicht verifiziert.
-
 
 ## 2026-11-24 – PR #299 gemergt; Einstellungs-Suche und Roadmap-Audit abgeschlossen
 
@@ -1172,7 +1185,6 @@ Phase 6 CI für Draft-PR #239: [Run 44898052823](https://github.com/Hendrik5000/
 
 **Änderungen und Prüfung.** Diese Runde ändert nur `docs/AI-ROADMAP.md` und den eigenen Statusnachweis in `docs/AI-TEAM.md`. Kein Produktcode, keine Datenbank-/Supabase-/Migrations-/Policy-/Secret-Änderung; keine Produktionsversion geprüft oder veröffentlicht. App-Tests laufen für diese reine Dokumentationsrunde nicht; `git diff --check` wurde ausgeführt.
 
-
 ## 2026-11-25 – Browser-Navigation und iframe-Nachrichten abgesichert (lokal; PR ausstehend)
 
 - Pro Tab werden asynchrone HTML-/Reader- und Suchergebnisse nur übernommen, wenn die auslösende Navigation noch aktuell ist; verspätete Ergebnisse überschreiben weder die sichtbare Seite noch den Cache. URL- und Sucheinstiege sind typisierte History-Ziele; Zurück/Vorwärts öffnet beide erneut, ein neuer Einstieg nach Zurück schneidet nur den Vorwärtszweig ab. Der Vorwärtsknopf bleibt auch in Such- und Startansichten erreichbar. Beim Neuladen einer Suchansicht wird die gespeicherte aktuelle Suchanfrage am selben Verlaufspunkt erneut ausgeführt; eine ungesendete Eingabe im Adressfeld ersetzt diese Suche nicht. Der Verlauf wird aus dem funktionalen aktuellen Tabzustand berechnet; beim Schließen des letzten Tabs werden Verlauf und offene Arbeit verworfen.
@@ -1181,18 +1193,15 @@ Phase 6 CI für Draft-PR #239: [Run 44898052823](https://github.com/Hendrik5000/
 - Lokale Fokustests: 34/34 bestanden. `tests/browser-navigation-guard.test.ts`, `tests/alo-browser.test.ts` und `tests/app-sidebar.test.ts`: 32/32; `tests/browser-page-loading.test.ts`: 2/2 mit einem temporären extensionlosen TypeScript-Resolver, ohne Projektabhängigkeiten. Isolierte strikte TypeScript-Prüfung von `src/lib/browser-navigation-guard.ts` und `src/lib/browser-frame-messages.ts` bestanden; `git diff --check` bestanden. Prettier, Gesamtsuite, Projekt-Typecheck, Lint und Build lokal nicht ausgeführt: frischer Checkout ohne `node_modules`, kein globales/cached Prettier, Inode-Auslastung 97 %, keine Installation versucht. Keine echte React-/Browser-/Geräteabnahme; die externe Browser-Renderprüfung war nicht verfügbar.
 - Stand dieser Dokumentation: lokaler Branch `cue/daily-improvements-20261125`, Basis `cbe116e1bb39628dde90fb5b4ea72e5fb8c05da3`. Der unabhängige Erst-Review fand einen P2-Fehler beim Neuladen der Suchansicht; der Fix erhielt einen unabhängigen Nachreview ohne weiteren konkreten Befund. Dies ist keine React-/Browserlaufzeitabnahme. PR/CI, Merge und Veröffentlichung noch nicht erfolgt; Live nicht verifiziert. Keine Datenbank-, Supabase-, SQL-, Migrations-, Policy- oder Secret-Änderung.
 
-
 ## 2026-11-25 – PR #304 eröffnet; Pflichtprüfungen laufen
 
 - Code-Commit `a519e6c9eb9c0168e97de95aab877419d73bb89b` auf `cue/daily-improvements-20261125`; normaler PR [#304](https://github.com/Hendrik5000/nose-pushup/pull/304) gegen `main` offen. Der überprüfte PR-Head stimmt mit diesem Commit überein.
 - Beim ersten Statusabruf liefen die Pflichtchecks `Lint & Build` und `Android Agent Build` sowohl für den Push- als auch den PR-Lauf; Vercel-Previews waren noch ausstehend, die optionale Supabase Preview war übersprungen. Die genauen ersten Läufe: [45546798118](https://github.com/Hendrik5000/nose-pushup/actions/runs/45546798118) und [45546825784](https://github.com/Hendrik5000/nose-pushup/actions/runs/45546825784). Vor einem Merge müssen die erforderlichen Checks auf dem finalen PR-Head frisch erfolgreich sein.
 - Kein Merge und kein Lovable-/Production-Publish; Live nicht verifiziert. Keine Datenbank-, Supabase-, SQL-, Migrations-, Policy- oder Secret-Änderung.
 
-
 ## 2026-11-25 – PR #304: erste Pflichtchecks fanden reine Formatfehler
 
 Auf PR-Head `83a07a340b3b095debe36efc2ad77c33f6781af3` schlugen die Push- und PR-Läufe [45546930440](https://github.com/Hendrik5000/nose-pushup/actions/runs/45546930440) und [45546937417](https://github.com/Hendrik5000/nose-pushup/actions/runs/45546937417) in `Lint & Build` ausschließlich wegen drei Prettier-Formatstellen fehl; die übrigen sichtbaren ESLint-Meldungen waren Warnungen. Beide Android Agent Builds und beide Vercel-Previews waren erfolgreich; die optionale Supabase Preview wurde übersprungen. Die drei betroffenen Stellen in der neuen History-Typdeklaration und in zwei Testaufrufen wurden lokal korrigiert. Danach bestanden erneut die fokussierten 32 Tests, die zwei `browser-page-loading`-Tests, die isolierte strikte TypeScript-Prüfung der Helper, die TSX-Syntaxprüfung und `git diff --check`. Die Korrektur ist noch nicht committed oder gepusht; daher stehen neue Pflichtchecks auf dem endgültigen PR-Head aus. Kein Merge, kein Lovable-/Production-Publish; Live nicht verifiziert. Keine Datenbank-, Supabase-, SQL-, Migrations-, Policy- oder Secret-Änderung.
-
 
 ## 2026-11-25 – PR #304: History-Union gemäß CI-Format korrigiert
 
@@ -1204,7 +1213,6 @@ Der zweite Satz PR-/Push-Pflichtchecks auf Head `658883a8f77af1a90cb28e62853ff17
 - [Post-Merge-CI 45547890356](https://github.com/Hendrik5000/nose-pushup/actions/runs/45547890356) auf genau diesem Merge-Commit war erfolgreich (Lint, Regressionstests, Typecheck, Build, Spiele-Payload-Leaktest, Android-Unit-Tests und Debug-APK).
 - Lovable-Projekt `40995ef3-9b15-4ba7-9ebb-89713e15105b` ist mit Repository `Hendrik5000/nose-pushup` und Branch `main` verbunden. Der exakt synchronisierte Commit und ein erfolgreicher Lovable-Build dafür wurden jedoch nicht bestätigt. Deshalb kein Lovable-/Production-Publish; der Live-Stand bleibt unverifiziert.
 - Dieser Statusnachtrag ändert nur Repository-Dokumentation. Keine Produktcode-, Datenbank-, Supabase-, SQL-, Migrations-, Policy- oder Secret-Änderung.
-
 
 ## 2026-11-25 – Alo-Glas-Redesign selektiv rekonstruiert (PR #306 gemergt; Live unverifiziert)
 
@@ -1237,6 +1245,7 @@ Der zweite Satz PR-/Push-Pflichtchecks auf Head `658883a8f77af1a90cb28e62853ff17
 - **Verbleibende Grenze:** Das bestehende Beitritts-Ratenlimit ist pro Serverprozess im Arbeitsspeicher und wurde nicht zu einem verteilten Limit gemacht. Dieser eng umrissene Patch ersetzt die vorhersagbare Code-Erzeugung; er belegt keine verteilte Brute-Force-Abwehr. Keine Datenbank-, Supabase-, SQL-, Migrations-, Policy- oder Secret-Änderung.
 
 ## 2026-11-25 – Begrenzter Freunde-Einstieg aus Mira und Schach lokal repariert (Ausgangsstand vor PR #312)
+
 - Das Mira-Menü verlinkt auf die bestehende `/settings/community`-Ansicht; keine Chat- oder Mira-Daten werden mit dem Link mitgegeben. Die P1-Freunde-Verknüpfung bleibt insgesamt offen.
 - `private-game-preview/chess.html` verwendet eine lokal eingebettete chess.js 1.4.0-Regelengine mit vollständiger Lizenz, entfernt die CDN-Abhängigkeit und bietet einen lokalen Bot-Gegner. Hotseat, bestehende Züge/Umwandlung/Undo/Boarddrehen und das serverseitige Admin-Gate bleiben erhalten; Light-/Dark-Systemfarben und schmale mobile Ansicht sind berücksichtigt. Regressionen: `node --experimental-strip-types --test tests/alo-chess-game.test.ts tests/mira-friends-shortcut.test.ts` – 5/5 bestanden. `git diff --check` bestanden.
 - **Offen:** Online-Schach gegen Freunde braucht geteilte Züge/Signalisierung und bleibt wegen der Nutzersperre für alle Datenbankarbeit zurückgestellt. Keine lokalen vollständigen Tests/Typecheck/Lint/Build, da `node_modules` fehlen; reguläre PR-Pflicht-CI soll diese Prüfungen übernehmen. Noch kein PR, Merge, Push oder Publish; Live-Stand nicht verifiziert.
@@ -1247,7 +1256,6 @@ Der zweite Satz PR-/Push-Pflichtchecks auf Head `658883a8f77af1a90cb28e62853ff17
 - **Prüfungen:** Finale PR-CI [45630952234](https://github.com/Hendrik5000/nose-pushup/actions/runs/45630952234) und Push-CI [45630939035](https://github.com/Hendrik5000/nose-pushup/actions/runs/45630939035) bestanden; Post-Merge-CI [45631378637](https://github.com/Hendrik5000/nose-pushup/actions/runs/45631378637) auf exakt dem Merge-Commit ebenfalls bestanden. Frühere PR-/Push-Läufe [45629987588](https://github.com/Hendrik5000/nose-pushup/actions/runs/45629987588)/[45629975416](https://github.com/Hendrik5000/nose-pushup/actions/runs/45629975416) scheiterten an Testformatierung und explizitem `any`; die zweite Runde [45630581767](https://github.com/Hendrik5000/nose-pushup/actions/runs/45630581767)/[45630562160](https://github.com/Hendrik5000/nose-pushup/actions/runs/45630562160) nur an einer Prettier-Zeilenumbruchstelle. Die Korrekturen sind in den final grünen Pflichtprüfungen enthalten. Lokal bestanden der Fokustest `node --experimental-strip-types --test tests/alo-chess-game.test.ts tests/mira-friends-shortcut.test.ts` (5/5) und `git diff --check`; der buildabhängige Payload-Test wurde lokal mangels `.output/public` übersprungen. Vollsuite, Typecheck, Lint und Build wurden lokal mangels `node_modules` nicht ausgeführt.
 - **Umfang:** Miras Menü führt zur bestehenden `/settings/community`-Verwaltung, ohne Chat- oder Mira-Kontext zu übertragen. Das bleibt ein begrenzter Teil der insgesamt weiterhin offenen P1-Freunde-Verknüpfung. Das Schachbrett nutzt lokal eingebettetes chess.js 1.4.0 samt BSD-Lizenz und funktioniert offline; Hotseat und ein lokaler Mira-Bot sind verfügbar. Admin-Schutz sowie Light-/Dark-Mode und schmale Ansichten bleiben berücksichtigt.
 - **Getrennte Status:** Keine Datenbank-, Supabase-, SQL-, Schema-, Migrations-, Policy-, Trigger- oder Datenänderung. Kein Lovable-/Production-Publish; exakte Lovable-Projekt-/Commit-Zuordnung und erfolgreicher Build für diesen Commit sind nicht bestätigt, daher ist der öffentliche Live-Stand unverifiziert. Online-Schach gegen Freunde bleibt wegen der Datenbank-Sperre zurückgestellt; es wäre geteilte Zug-Synchronisierung/Signalisierung erforderlich.
-
 
 ## 2026-11-25 – Alo-Spiele für alle angemeldeten Nutzer (lokale Implementierung)
 
@@ -1281,7 +1289,6 @@ Der zweite Satz PR-/Push-Pflichtchecks auf Head `658883a8f77af1a90cb28e62853ff17
 - PR-Statusupdate: Die lokale Implementierung wurde als Feature-Commit `9f4039ae59681d4f0852e4a8ae8d75d4e2b8d5c3` gepusht; [PR #317](https://github.com/Hendrik5000/nose-pushup/pull/317) ist gegen `main` offen. Dieser Status-Dokumentationsnachtrag ändert den PR-Head; die endgültige PR-/Push-Pflicht-CI ist nach diesem Nachtrag erneut zu prüfen. Die zuvor notierten Zustände „noch nicht gepusht“ und „kein PR“ waren Zwischenstände.
 - CI-Folgekorrektur: PR-CI [45641658643](https://github.com/Hendrik5000/nose-pushup/actions/runs/45641658643) und Push-CI [45641639822](https://github.com/Hendrik5000/nose-pushup/actions/runs/45641639822) auf Head `9a0230744ffc657f1a09db6e5679387b8e10cf57` scheiterten beide ausschließlich an einem von Prettier geforderten Zeilenumbruch in `games.tsx:204`; Lint brach vor Tests, Typecheck und Build ab. Der Inline-Ternärausdruck wurde wie von CI verlangt formatiert. Anschließend bestanden lokale Fokustests erneut mit 18/18, `git diff --check`, der strikte DOM-Typcheck des Vollbild-Helpers und die TSX-Syntaxtranspilation. Beide Android-Builds und Vercel-Previews des ersten Laufs bestanden; Supabase Preview wurde übersprungen. Neue Pflicht-CI für den korrigierten und dokumentierten Head steht aus.
 
-
 ## 2026-11-25 – Alo Home: Vollbreite, schwarzer Hintergrund und minimaler Seitenindikator (lokale Umsetzung)
 
 - **Ziel:** Die Alo-Startseite soll die verfügbare Viewportbreite vollständig nutzen. Auf ausdrücklichen Wunsch bleibt der Hintergrund dieser Home-Ansicht vollständig schwarz; die App-Icons erhalten 10px Ecken, und der Seitenindikator sitzt am unteren Rand und wird auf kleine Punkte ohne Glaskapsel reduziert.
@@ -1289,7 +1296,6 @@ Der zweite Satz PR-/Push-Pflichtchecks auf Head `658883a8f77af1a90cb28e62853ff17
 - **Dateien:** `src/styles.css`, `tests/home-app-hub.test.ts`, `docs/AI-TEAM.md` und diese Roadmap.
 - **Lokale/CI-Prüfungen:** Fokustest `node --experimental-strip-types --test tests/home-app-hub.test.ts` bestanden (13/13); `git diff --check` bestanden. Vollsuite, Lint und Build lokal nicht ausgeführt, da `node_modules` fehlen und die Inode-Auslastung 98 % beträgt; keine Installation versucht. Finale PR-CI [45647618281](https://github.com/Hendrik5000/nose-pushup/actions/runs/45647618281) und Push-CI [45647600715](https://github.com/Hendrik5000/nose-pushup/actions/runs/45647600715) bestanden `Lint & Build` sowie Android Agent Build. Post-Merge-CI [45648071221](https://github.com/Hendrik5000/nose-pushup/actions/runs/45648071221) auf dem Merge-Commit erfolgreich: Regressionstests, Typecheck, Build, private Spiele-Payload-Prüfung, Android-Unit-Tests und Debug-APK. Nicht erforderliche Vercel-Previews scheiterten am Deployment-Rate-Limit; Supabase Preview übersprungen.
 - **Status getrennt:** Basis `main` `e33758c0c9244a968dd575a56e3f192a81ec1f01`; Branch `cue/home-full-width-20261125`; Code-Commit `cf92a91721bfcc02ae0e44b92e7cd37adf3b39e8`; Register-/Roadmap-Commit `5e896c35e7594d683b2bdb1beb95af1ed86d8681`; Prettier-Korrekturcommit und finaler PR-Head `42256208a9153b2f55cc8471012c2311e88a6242`. [PR #319](https://github.com/Hendrik5000/nose-pushup/pull/319) wurde am 2026-11-25 per Squash gemergt; Merge-Commit und bestätigter Remote-`main`-Head `844fa6b4e84e53ae02177e237c0ddc468409a449`. Geändert: `src/styles.css`, `tests/home-app-hub.test.ts`, `docs/AI-TEAM.md` und diese Roadmap. Der erste Lint-Lauf meldete zwei Prettier-Fehler im neuen Test; der Korrekturcommit behob sie, und die finalen PR-/Push-/Post-Merge-Prüfungen bestanden. Keine Datenbankaktion. Kein Lovable-Publish; exakte Projekt-/Repository-/Branch-/Commit-Zuordnung, passender Lovable-Build und Live-Stand bleiben unbestätigt.
-
 
 ## 2026-11-25 – Gemini/Mira aus Alo Google AI Studio portiert (PR #321, gemergt)
 
@@ -1299,13 +1305,11 @@ Der zweite Satz PR-/Push-Pflichtchecks auf Head `658883a8f77af1a90cb28e62853ff17
 - **Lokale Prüfungen:** Fokussierte Provider-, Modell-, Key-Isolations-, Auth-, Fehler-, Mira- und Anhangstests liefen mit Node 24 und temporärem TypeScript-Loader: 43/43 bestanden; `git diff --check` bestanden. `npm ci --no-audit --no-fund` scheiterte mit `ENOSPC`/`TAR_ENTRY_ERROR` an der Inode-Grenze. Ausschließlich das dabei erzeugte unvollständige `node_modules` wurde entfernt; vorhandene Caches oder fremde Dateien blieben unangetastet. Anschließend 25 GB Speicher und 32.925 freie Inodes (99% belegt). Vollsuite, Projekt-Lint und Build lokal nicht ausgeführt; reguläre PR-CI soll sie prüfen.
 - **Status getrennt:** Ausgangsbasis `origin/main` `434f1252df080fc929a6f74c7eb0e0241717fbc7`; Branch `cue/mira-gemini-main-ai-20261125`; Implementierungscommit `33da74fece40a9f19e474843f1df57f30f2dfd12`, Lint-Fix `9d4be0b33ba575c635a209200f07857d0aa85042`, letzter UI-Fix und finaler PR-Head `5c2909770abaf55c2a523d1ccc7aa43e4c78a659`. [PR #321](https://github.com/Hendrik5000/nose-pushup/pull/321) per Squash gemergt; Merge-Commit und verifizierter Remote-`main`-Head `2bf061593f33026529bc7c95a8fa9da0e069b2ae`. PR-CI [45662774991](https://github.com/Hendrik5000/nose-pushup/actions/runs/45662774991) und Push-CI [45662755785](https://github.com/Hendrik5000/nose-pushup/actions/runs/45662755785) bestanden `Lint & Build` und `Android Agent Build`; beide Vercel-Previews erfolgreich, Supabase Preview übersprungen. Post-Merge-CI [45663286162](https://github.com/Hendrik5000/nose-pushup/actions/runs/45663286162) auf exakt dem Merge-Commit erfolgreich. Frühere Lint- und Mira-Regressionsfehler wurden vor dem Merge behoben. Lokale Fokustests 43/43, Prettier und `git diff --check` bestanden. `npm ci --no-audit --no-fund` scheiterte an `ENOSPC`/`TAR_ENTRY_ERROR` wegen der Inode-Grenze; nur das dabei angelegte unvollständige `node_modules` wurde entfernt. Vollsuite, Projekt-Lint und Build lokal nicht ausgeführt; finale PR-/Push-/Post-Merge-CI grün. Kein globaler `GEMINI_API_KEY` verfügbar; keine Secrets erstellt, geändert oder ausgelesen. Keine Datenbank-/Schema-/Migrations-/Policy-/Trigger-/Datenänderung. Kein Lovable-Publish; genaue Projekt-/Repository-/Branch-/Commit-Zuordnung, passender erfolgreicher Lovable-Build und Live-Stand bleiben unbestätigt.
 
-
 ## 2026-11-26 – Mira: Gemini-Diagnose, automatische Zugangsdaten-Eingabe und Modellwahl (in Arbeit)
 
 - Anlass: Mira zeigte „Die Gemini-Anfrage ist fehlgeschlagen. Providerdetails wurden zum Schutz deiner Daten ausgeblendet.“ Der Nutzer bestätigte, dass keine exportierten Fehlerberichte vorliegen. Codeprüfung ergab: Die Fehlerklassifizierung las bislang nur direkte numerische `status`-/`code`-Felder; verschachtelte Google-SDK-HTTP-Statuswerte und symbolische Statuscodes konnten dadurch in der allgemeinen Meldung landen. Außerdem verschluckte die primäre Mira-Oberfläche Fehlerdetails bei der Modell-/Providerdiagnose nicht weiter; der neue Patch klassifiziert strukturierte Fehler weiterhin ohne Providerantworten, Tokens oder Schlüssel offenzulegen.
 - Geplant/implementiert: explizite Modellauswahl in Miras Composer (Automatisch, Gemini 4 Hydrogen, Gemini 3.1 Flash Lite, OpenRouter Free), nicht geheime Modellpräferenz geräte-/konto-bezogen in `localStorage`, Auswahl wird serverseitig gegen konfigurierte Anbieter geprüft. API-Key-Eingaben werden sofort im bereits vorgesehenen konto-getrennten flüchtigen Tab-Arbeitsspeicher gespeichert und beim Einfügen automatisch aktiviert. Das ist absichtlich keine dauerhafte Secret-Speicherung: Schlüssel bleiben nach Neuladen/Schließen des Tabs nicht erhalten; dauerhaftes Speichern erfordert einen gesondert geprüften sicheren Secret-Speicher.
 - Historischer Zwischenstand vor Abschluss: Quelländerungen vorbereitet; Tests, Formatprüfung, GitHub-Commit, PR-CI und Merge waren zu diesem Zeitpunkt noch nicht bestätigt. Die späteren Statusfortschreibungen unten dokumentieren die abgeschlossenen Prüfungen und den Merge. Keine echte Gemini-Anfrage ausgeführt, da dies einen echten Nutzer-Key und einen kosten-/datenschutzrelevanten Provideraufruf erfordern würde. Keine Secrets gelesen oder geändert; keine Datenbank-, Schema-, Migrations-, Policy-, Trigger- oder Datenänderung. Kein Lovable-Publish; Live-Stand unverifiziert.
-
 
 ## 2026-11-27 – PR #327: Mira-Gemini-Modellwahl und Fehlerdiagnose (gemergt; CI erfolgreich)
 
@@ -1318,7 +1322,6 @@ Der zweite Satz PR-/Push-Pflichtchecks auf Head `658883a8f77af1a90cb28e62853ff17
 
 Nach dem Startprotokoll wurden ausschließlich die 13 von GitHub-`Lint & Build` gemeldeten Prettier-Stellen in `src/components/AiProviderSettings.tsx`, `src/components/mira/SuperAiPage.tsx`, `src/lib/ai-provider-errors.ts` und `tests/gemini-models-and-errors.test.ts` korrigiert. Die fokussierte Regression lief ohne Paketinstallation mit Node 24 und einem temporären Alias-Resolver außerhalb des Repositories: 8/8 Tests bestanden; `git diff --check` bestanden. Lokales Gesamt-Lint und Build wurden nicht ausgeführt, da `node_modules` fehlen und weiterhin nur 7.479 Inodes frei sind; kein Installationsversuch. PR #327 ist noch offen und auf dem ursprünglichen Head; die Korrekturen sind bislang lokal, noch nicht committed oder gepusht, daher stehen neue Pflichtchecks aus. Die Serverfunktion verwendet den vom Nutzer eingegebenen Key pro bewusst gesendeter Anfrage; dafür ist kein gemeinsamer Gemini-Projekt-Key erforderlich. Die read-only Suche ergab keinen gespeicherten Gemini-Key; es wurde kein Secret gelesen, erstellt oder geändert. Weiterhin keine Datenbankaktion und kein Lovable-Publish; die exakte Lovable-SHA-/Build-Zuordnung bleibt unbestätigt.
 
-
 ### Statusfortschreibung 2026-11-27, 05:14 CET
 
 Der Formatierungsfix wurde als Commit `8ba3434ed31900ffa3455c4a2b736a3a29aba4e1` (`fix: format Mira Gemini PR changes`) auf den bestehenden PR-Zweig `fix/mira-gemini-model-selection-20261126` gepusht. GitHub bestätigt PR #327 weiterhin offen, Basis `863a24db0d46d5db0eca0915b3cb7a42203317ad`, Head `8ba3434ed31900ffa3455c4a2b736a3a29aba4e1`; zum Prüfzeitpunkt waren sechs Checks noch offen, Vercel Preview Comments erfolgreich und Supabase Preview übersprungen. Es wird weder umgangen noch vor grünen erforderlichen Checks gemergt. `main` bleibt unverändert. Keine Datenbank- oder Publish-Aktion.
@@ -1330,7 +1333,6 @@ PR #327 wurde nach Prüfung des exakten Diffs, der aktuellen Basis und des final
 Die fokussierten Mira-/Gemini-Tests bestanden lokal 8/8; `git diff --check` war sauber. Das vollständige lokale Lint/Build lief nicht, weil `node_modules` fehlen und die Inode-Auslastung 100 % beträgt; es wurde nichts installiert. Die gezielte SSR-Prüfung ergab, dass `SuperAiPage` unter `/_authenticated` mit `ssr: false` gerendert wird; der `localStorage`-Startwert erzeugt daher keine SSR-Hydration-Abweichung.
 
 Geändert wurden `src/components/AiProviderSettings.tsx`, `src/components/mira/SuperAiPage.tsx`, `src/lib/ai-provider-errors.ts`, `src/lib/ai-providers.ts`, `tests/gemini-models-and-errors.test.ts`, `docs/AI-TEAM.md` und diese Roadmap. Kein echter Gemini-Aufruf; kein gespeicherter globaler Gemini-Key gefunden und keine Secrets gelesen, erstellt oder geändert. Keine Datenbank-/Schema-/Migrations-/Policy-/Trigger-/Datenänderung. Kein Lovable-Publish, da exakte Projekt-/Repository-/Branch-/Commit-Zuordnung und passender erfolgreicher Lovable-Build unverifiziert bleiben; Live-Status ebenfalls nicht bestätigt.
-
 
 ## 2026-12-05 – Notion-Abgleich und lokale doneAt-Zeitzonenkorrektur
 
@@ -1352,7 +1354,6 @@ Der temporäre Symlink wurde nach dem Versuch entfernt. Der Build schrieb offenb
 
 Die vier vorgesehenen Dateien wurden im isolierten Branch `cue/alo-notion-open-tasks-20261205` mit Commit `a0111e45606c445ac30b9cca639c8a309cc4d0a2` festgeschrieben. Remote-Push und PR-Erstellung stehen noch aus; Basis bleibt `origin/main` / `396dc1ab97d9b2bb748f6696975eb9ddefe74ae8`.
 
-
 ## 2026-12-05 – PR #375 abgeschlossen; Notion-Aufgabenstand aktualisiert
 
 - **Verbindliche Quelle:** Ausschließlich [bestätigte Notion-Seite 9550556c9d038247b4ee0125c5665921](https://app.notion.com/p/9550556c9d038247b4ee0125c5665921), erneut abgerufen am `2026-12-05T14:54:20.489Z`. Die ähnlich benannte Seite aus dem anderen Workspace blieb unberührt.
@@ -1364,7 +1365,6 @@ Die vier vorgesehenen Dateien wurden im isolierten Branch `cue/alo-notion-open-t
 - **Getrennte Grenzen:** Keine Datenbank-, Schema-, Migrations-, Policy- oder Datenänderung; keine Secrets; kein Lovable-/Production-Publish. Vercel-PR-Previews sind kein Live-Publish; genaue Lovable-Projekt-/Commit-Zuordnung und Live-Stand sind unverifiziert.
 - **Geschützter Checkout:** Der ursprüngliche Checkout `/workspace/nose-pushup` wurde nicht zurückgesetzt oder bearbeitet; sein getrackter Stand blieb laut `git status` unverändert. Ein für den Buildversuch vorübergehend verwendeter Symlink wurde entfernt. Der Build schrieb offenbar ignorierte `.nitro`-Artefakte unter `/workspace/nose-pushup/node_modules`; deren vorheriger Zustand war nicht bekannt, daher wurden sie nicht gelöscht.
 
-
 ## 2026-12-05 – Mira-App-Authoring-Folgefix (lokaler Code-/Teststand)
 
 - **Fußballwünsche:** Bei Fußball- oder Ergebniswünschen soll Mira die registrierte `route:/football`-Aktion als klar benannte Hauptaktion einbauen; ein Regressionstest bestätigt, dass diese Aktion auf die bestehende Alo-Route `/football` zeigt. Das feste Manifest darf keine Live-Ergebnisse oder nicht vorhandenen Datenquellen erfinden. Der Entwurf bleibt innerhalb des deklarativen App-Baukastens und ist keine frei programmierte App.
@@ -1372,7 +1372,6 @@ Die vier vorgesehenen Dateien wurden im isolierten Branch `cue/alo-notion-open-t
 - **Geänderte Dateien:** `src/components/marketplace/MarketplaceManifestView.tsx`, `src/components/mira/SuperAiPage.tsx`, `src/lib/marketplace-authoring.ts`, `src/lib/marketplace-runtime.ts`, `tests/marketplace-authoring.test.ts`, `tests/marketplace-mira-integration.test.ts`, `tests/marketplace-runtime.test.ts`, `docs/AI-TEAM.md` und diese Roadmap.
 - **Lokale Prüfungen:** `TZ=UTC npm test`: 1578/1579 Tests bestanden, 1 übersprungen; die vier fokussierten Marketplace-Testdateien bestanden 45/45. `npm run lint`: 0 Fehler und 18 Warnungen; Prettier für geänderte Quell-/Testdateien sowie `git diff --check` bestanden. Ohne gesetztes `TZ=UTC` schlugen drei bestehende Football-Tests wegen der lokalen Europe/Berlin-Zeitzone fehl; der UTC-Lauf bestand. `npx tsc --noEmit` lokal blockiert, weil der vorhandene Paketbaum `@google/genai` nicht enthält. Der lokale Build wurde wegen der `node_modules`-Verknüpfung auf den geschützten Checkout `/workspace/nose-pushup` nicht gestartet; der vollständige Build muss durch PR-CI geprüft werden.
 - **Statusgrenzen:** Basis `76a31a6c484aa853237c6998304325e83690af46`; Branch `fix/mira-app-authoring-followup-20261205`; Code-Commit `9cda44b6d917ccff5331312eaf1f7c0e8d0ba7b7`. PR, Push und Pflicht-CI stehen noch aus. Keine Datenbank-/Schema-/Migrations-/Policy-/Daten-/Secret-Änderung; keine echte App-Vorschau-, Browser- oder Geräteabnahme; kein Lovable-Publish und kein Live-Status bestätigt.
-
 
 ## 2026-12-05 – PR #377 eröffnet; erste Pflicht-CI erfolgreich
 
@@ -1382,7 +1381,6 @@ Die vier vorgesehenen Dateien wurden im isolierten Branch `cue/alo-notion-open-t
 - **Grenzen:** Keine Datenbank-, Schema-, Migrations-, Policy-, Daten- oder Secret-Änderung; keine echte App-/Browser-/Geräteabnahme; kein Lovable-Publish und kein bestätigter Live-Stand.
 - **Einordnung:** Die vorherige Statuszeile „PR, Push und Pflicht-CI stehen noch aus“ hielt den damaligen lokalen Stand fest; dieser Nachtrag aktualisiert ihn.
 
-
 ## 2026-12-05 – Mira-App-Erstellung: persönliches Öffnen verbessert, Gesamtziel weiterhin TEILWEISE offen
 
 - **Umgesetzt:** PR #377 ergänzt sichere, eng umrissene Verbesserungen an den bestehenden deklarativen App-Bausteinen und leitet passende Fußballwünsche auf die registrierte Alo-Fußballseite, ohne Live-Ergebnisse zu erfinden. PR #378 erlaubt persönliche Entwürfe ohne Admin-Gate (Admin-Prüfung bleibt für veröffentlichte App-Bearbeitung und Veröffentlichung) und öffnet nach erfolgreicher persönlicher Installation den Marketplace mit der installierten App ausgeklappt und sichtbar. Der Übergabewert im URL-Fragment wird auf 160 Zeichen begrenzt. Workspace-Sync wird nicht fälschlich als ausschließlich gerätelokale Speicherung dargestellt.
@@ -1391,7 +1389,6 @@ Die vier vorgesehenen Dateien wurden im isolierten Branch `cue/alo-notion-open-t
 - **Prüfungen:** Lokal Fokustests 62/62; `TZ=UTC npm test`: 1.580 bestanden, 1 übersprungen, 0 fehlgeschlagen; Lint 0 Fehler/18 Warnungen; Prettier und `git diff --check` bestanden. Lokales TypeScript war durch das fehlende `@google/genai` im vorhandenen Paketbaum blockiert; lokaler Build wurde wegen der `node_modules`-Verknüpfung zum geschützten Checkout nicht ausgeführt. PR-CI bestand auf dem exakten PR-Head (7 Checks erfolgreich, Supabase Preview übersprungen); Post-Merge-CI [47555558836](https://github.com/Hendrik5000/nose-pushup/actions/runs/47555558836) bestand auf dem Merge-Commit mit Android-Build, Lint, Regressionstests, Typecheck, Build und Leak-Prüfung.
 - **Weiterhin TEILWEISE / offen:** Der Generator bleibt auf ein festes deklaratives Manifest begrenzt. Beliebige Skripte/HTML, freie Formulare, individuelle Workflows, persistente eigene Nutzerdaten, Netzwerkzugriff und Live-Daten sind nicht unterstützt. Das allgemeine Ziel, aus einer natürlichen Bitte eine frei funktionsfähige App zu bauen, ist daher nicht abgeschlossen. Eine echte Browser-/Geräteabnahme fehlt; kein Lovable-/Production-Publish oder Live-Status bestätigt. Keine Datenbank-, Schema-, Migrations-, Policy-, Trigger-, Daten- oder Secret-Änderung.
 
-
 ### Abschlussnachtrag · 05.12.2026 – PR #384/#385 gemergt; sichtbare Dashboard-UX-Verbesserung bleibt offen
 
 - **PR #384 – Mira-Installationshinweis:** [PR #384](https://github.com/Hendrik5000/nose-pushup/pull/384) wurde per Squash gemergt. Finaler PR-Head: `6b3f6ba25651bae045097ee4039a65514ec2617c`; Merge-Commit: `cc443f97470ffe1c1a5e5cbc6468ea7961e6c555`. Wenn Mira eine App erfolgreich anlegt, aber die anschließende Navigation fehlschlägt, bleibt der Installationshinweis als globaler Sonner-Toast sichtbar – auch nach einem Chatwechsel. Ein Regressionstest deckt diesen Race-Fall ab. Geändert: `src/components/mira/SuperAiPage.tsx`, `tests/mira-personal-apps.test.ts`.
@@ -1399,7 +1396,6 @@ Die vier vorgesehenen Dateien wurden im isolierten Branch `cue/alo-notion-open-t
 - **CI- und lokale Prüfungen:** Für beide PRs bestanden die PR-/Push-Pflichtchecks `Lint & Build` und `Android Agent Build`. Post-Merge-CI für #384 [47567326884](https://github.com/Hendrik5000/nose-pushup/actions/runs/47567326884) und für #385 [47567630971](https://github.com/Hendrik5000/nose-pushup/actions/runs/47567630971) bestand auf den jeweiligen Merge-Commits. Für #385 bestanden lokal die fokussierten Node-Tests 2/2, ein isolierter strikter TypeScript-Check des Helpers und `git diff --check`; keine vollständige Suite, kein lokaler Build und kein lokales Projekt-Lint. Die finale Mira-Testdatei wurde lokal nicht erneut ausgeführt, weil `tsx` im Worktree fehlte; die Regression lief in der Pflicht-CI. Es wurden keine Pakete installiert.
 - **Nicht blockierende Grenze bei #385:** Zwei optionale Vercel-Deployment-Statuschecks meldeten „Deployment rate limited — retry in 24 hours“. Der erforderliche Branch-Schutzcheck `Lint & Build` sowie der Android-Agent-Build waren erfolgreich; die Vercel-Rate-Limit-Checks waren nicht mergepflichtig. Kein Live-Deployment oder Publish wird daraus abgeleitet.
 - **Offen / nicht bestätigt:** PR #385 war ausschließlich ein DST-Fix und **keine** sichtbare Design-/UX-Verbesserung. Die ausdrücklich gewünschte, klar abgegrenzte Dashboard-UX-/Design-Verbesserung ist zum Zeitpunkt dieses Nachtrags **offen und noch nicht begonnen**; sie wird separat nach Abschluss der Statusdokumentation bearbeitet. Es gab keine Browser-/Geräteabnahme und keine Light-/Dark-/Responsive-Sichtprüfung dieser Fixes. Kein Lovable-/Production-Publish und kein Live-Stand bestätigt. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secret-Änderung.
-
 
 ### Arbeitsnachtrag · 05.12.2026 – Home-Dashboard-Hero erhält eine sichtbare Glass-Verfeinerung (lokal umgesetzt; PR-/CI-/Merge-Abnahme offen)
 
@@ -1410,7 +1406,6 @@ Die vier vorgesehenen Dateien wurden im isolierten Branch `cue/alo-notion-open-t
 - **Lokale Prüfgrenze:** Die deklarierten Runner `tsx`, ESLint, Vite und TypeScript-CLI sind im Worktree nicht verfügbar. Deshalb wurden kein vollständiges `npm test`, lokaler Lint oder Build ausgeführt; gemäß Auftrag wurden keine Pakete installiert. Pflicht-CI steht noch aus.
 - **Offen / nicht bestätigt:** PR, Push, Pflicht-CI und Merge stehen aus. Keine Browser-/Geräte- oder tatsächliche Light-/Dark-/Responsive-Sichtabnahme. Kein Lovable-/Production-Publish oder bestätigter Live-Stand. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secret-Änderung.
 
-
 ### Abschlussnachtrag · 05.12.2026 – Home-Dashboard-Hero: PR #387 gemergt
 
 - **Scope und Ergebnis:** Genau eine sichtbare Stylingverbesserung am bestehenden Dashboard-Hero wurde umgesetzt: responsive Innenabstände (`p-5 sm:p-7`), stärkerer Rahmen und dezenter Schatten, ein weicher gradientförmiger Glass-Overlay mit den vorhandenen Light-/Dark-Theme-Tokens und `backdrop-blur-md`, plus klare Hover-, Aktivierungs- und Tastaturfokuszustände für den bestehenden „Apps öffnen“-Button. Dashboard-Grundform, Navigation und Widget-Verhalten blieben unverändert; keine Tabbar oder neuen Widgets.
@@ -1420,7 +1415,6 @@ Die vier vorgesehenen Dateien wurden im isolierten Branch `cue/alo-notion-open-t
 - **Lokale Prüfungen:** `node --test tests/home-dashboard.test.ts tests/home-dashboard-date.test.ts` – 7/7 bestanden; `git diff --check` bestanden. Die Worktree-Toolchain enthielt kein `tsx`, ESLint, Vite oder TypeScript-CLI; daher wurden kein vollständiges lokales `npm test`, Lint oder Build ausgeführt. Es wurden keine Pakete installiert.
 - **Geänderte Dateien:** `src/components/home/HomeDashboard.tsx`, `tests/home-dashboard.test.ts`, `docs/AI-TEAM.md` und diese Roadmap.
 - **Noch offen / Grenzen:** Keine Browser-/Geräte- oder tatsächliche Light-/Dark-/Responsive-Sichtabnahme; Farbkontrast und Verhalten bei konkreten Bildschirmgrößen sind daher nicht visuell bestätigt. Kein Lovable-/Production-Publish und kein bestätigter Live-Stand. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secret-Änderung.
-
 
 ### Ergänzung · 05.12.2026 – Home-Dashboard-Hero: Desktop-Lesbarkeit; PR #390 gemergt
 
@@ -1433,7 +1427,6 @@ Der vorhandene Home-Bildschirm bleibt das Dashboard. Dieser kleine Textsatz-Foll
 - <b>PR-/Post-Merge-CI:</b> Der vorgeschriebene Branch-Schutzcheck `Lint & Build` und Android Agent Build bestanden. Zwei optionale Vercel-Previewchecks scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen. Post-Merge-CI [47572973020](https://github.com/Hendrik5000/nose-pushup/actions/runs/47572973020) bestand auf exakt dem Merge-Commit mit Lint, Regressionstests, Typecheck, Build, Prüfung privater Spiele-Payloads, Android-Verhaltenstests und Debug-APK.
 - <b>Offen / Grenzen:</b> Keine Browser-/Geräte-/Light-/Dark-/Responsive-Sichtabnahme; das Ergebnis ist nicht visuell abgenommen. Kein Lovable-/Production-Publish. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung.
 
-
 ### Ergänzung · 05.12.2026 – Home-Hero-Zeitaktualisierung und allgemeiner Einkaufslisten-Intent; PR #394/#395 gemergt
 
 Die vorherigen Roadmap-Einträge bleiben unverändert. Die allgemeinen Mira-App-Fähigkeiten bleiben **TEILWEISE**: Dieser Folgefix erweitert nur die Erkennung eines interaktiven Einkaufslistenwunsches im vorhandenen deklarativen Renderer; freie Programme, beliebige Skripte/HTML, Live-Daten und neue persistente Speicherarten sind damit nicht belegt.
@@ -1445,7 +1438,6 @@ Die vorherigen Roadmap-Einträge bleiben unverändert. Die allgemeinen Mira-App-
 - <b>Geänderte Code-/Testdateien:</b> #394: <code>src/components/home/HomeDashboard.tsx</code>, <code>tests/dashboard-greeting-now.test.ts</code>. #395: <code>src/lib/marketplace-chat-intent.ts</code>, <code>tests/mira-marketplace-reply.test.ts</code>. Dieses Statusdokument ergänzt <code>docs/AI-TEAM.md</code> und <code>docs/AI-ROADMAP.md</code>.
 - <b>Weiter offen / Grenzen:</b> Echte Browser-/Geräteabnahme und visuelle Prüfung im Hell-/Dunkelmodus sowie bei Mobil-/Desktopgrößen bleiben offen. Keine Lovable-/Production-Veröffentlichung; Live-Stand nicht geprüft. Keine Datenbank-, Schema-, Migrations-, Policy-, Trigger-, Nutzerdaten- oder Secretänderung.
 
-
 ### Ergänzung · 05.12.2026 – Home-Dashboard-Anpassungsschalter: Touchhöhe verbessert; PR ausstehend
 
 Das bestehende Home-Dashboard bleibt erhalten. Dieser kleine Zugänglichkeits-Follow-up ändert weder Dashboard-Aufbau, Widgets, App-Zugang noch Navigation.
@@ -1455,7 +1447,6 @@ Das bestehende Home-Dashboard bleibt erhalten. Dieser kleine Zugänglichkeits-Fo
 - <b>Prüfungen:</b> Prettier für geänderte TypeScript-Dateien und `git diff --check` bestanden. Gezieltes ESLint lokal durch fehlendes `@eslint/js` im verfügbaren Paketbaum blockiert; Typecheck und Build lokal nicht ausgeführt, da diesem Worktree `node_modules` fehlen. Keine Pakete installiert. PR-/Push-Pflicht-CI steht noch aus.
 - <b>Stand:</b> Basis `origin/main` `784d3b34b188ef520d7af3d180d21c5b4d72cfd0`; Branch `fix/home-dashboard-customize-touch-target-20261205`. Geändert: `src/components/dashboard/DashboardGrid.tsx` und `tests/home-dashboard.test.ts`; die Registerzeile in `docs/AI-TEAM.md` führt die Arbeits- und Testdetails.
 - <b>Offen / Grenzen:</b> Keine echte Browser-/Geräte-, Screenreader-, Hell-/Dunkelmodus- oder Mobil-/Desktop-Abnahme. PR/Push/Merge stehen aus. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung; kein Lovable-/Production-Publish.
-
 
 ### Abschlussnachtrag · 05.12.2026 – PR #397 gemergt; Post-Merge-CI erfolgreich
 
@@ -1474,7 +1465,6 @@ Der vorangehende Eintrag hält den damaligen Vor-PR-Stand fest und bleibt als Ve
 - <b>Lokale Prüfungen:</b> Home-/Dashboard-Layout-/Hero-Zeitfokussuite 21/21 bestanden; Prettier für `src/components/dashboard/DashboardGrid.tsx` und `tests/home-dashboard.test.ts` sowie `git diff --check` bestanden; gezieltes ESLint für dieselben TypeScript-Dateien bestanden.
 - <b>Nicht lokal ausgeführt:</b> Vollständiger TypeScript-Check und Produktionsbuild, weil diesem Worktree `node_modules` fehlen; es wurden keine Pakete installiert. Vollständiges Projekt-Lint wurde nicht ausgeführt. Erforderliche PR-/Push-CI steht noch aus.
 - <b>Weiter offen / Grenzen:</b> Keine echte Browser-, Geräte-, Screenreader-, Hell-/Dunkelmodus- oder Mobil-/Desktop-Abnahme. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung; kein Lovable-/Production-Publish.
-
 
 ### Abschlussnachtrag · 05.12.2026 – PR #399 gemergt, Pflicht-CI bestätigt
 
@@ -1495,7 +1485,6 @@ Dieser additive Folgeeintrag erweitert nur den bereits vorhandenen festen Manife
 - **Abgrenzung:** Gewöhnliche Listen, generische „Liste zum Abhaken“ ohne näheren Zweck, Informations-/Erklärfragen und Verneinungen bleiben im normalen Chat. Bestehende Einkaufslisten-Erkennung, explizite App-Wünsche und aktive Entwurfsbearbeitung bleiben erhalten. Keine freien Skripte/HTML, Live-Daten, Netzwerkrechte, Datenbankänderungen oder Speicherung persönlicher Freitext-Einträge.
 - **Prüfungen:** 13 fokussierte Marketplace-/Mira-Testdateien: 109/109 bestanden; vollständiges `eslint .` mit 0 Fehlern (18 Warnungen), gezieltes ESLint, Prettier-Prüfung und `git diff --check` bestanden. Vollständiger `tsc --noEmit` ist in der vorhandenen Paketumgebung wegen des fehlenden `@google/genai` in `src/lib/gemini.server.ts` blockiert. Lokaler Produktionsbuild nicht ausgeführt; keine Pakete installiert.
 - **Stand:** Basis `main`/`origin/main` `725718416490fd09cfb33e28511cf8e2240b7b58`; Branch `fix/mira-interactive-checklist-intent-20261206`. Commit, Push, PR und Pflicht-CI stehen noch aus. Keine Browser-/Geräteabnahme und kein Lovable-/Production-Publish; Live-Stand nicht geprüft. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung.
-
 
 ### Abschlussnachtrag · 06.12.2026 – Mira-Checklist PR #401 gemergt; CI bestätigt
 
@@ -1527,7 +1516,6 @@ Nach der Korrektur bestanden die beiden fokussierten Testdateien mit 21/21, Pret
 
 Code-Commit `509a19217ef4b47924247cfca1febc63e86a4283` wurde auf Branch `fix/mira-cleaning-checklist-dashboard-widget-states-20261206` aus exakt bestätigtem `origin/main` `9daaf51f531d77c96ca1e9a509f0cd8a196ef203` erstellt. Die sechs betroffenen Dateien und die lokalen Prüfungsgrenzen sind im vorstehenden Teamregister-Eintrag festgehalten. Push, PR, Pflicht-CI und Merge sind zu diesem Status noch offen.
 
-
 ### PR-/CI-Nachtrag · 06.12.2026 – PR #403 auf Code-Head geprüft; Doku-Follow-up noch einmal zu prüfen
 
 Der lokale Implementierungs- und Korrekturverlauf oben bleibt erhalten; der übergeordnete Punkt „Apps müssen richtig gebaut werden“ bleibt **TEILWEISE**. Home bleibt das bestehende Dashboard. Dieser Nachtrag dokumentiert PR und CI auf dem vor dem Doku-Follow-up geprüften Head.
@@ -1537,7 +1525,6 @@ Der lokale Implementierungs- und Korrekturverlauf oben bleibt erhalten; der übe
 - <b>Weitere CI-Status:</b> Ein optionaler Vercel-Deploymentstatus meldete „Deployment rate limited — retry in 24 hours“; der zweite Vercel-Deploymentstatus und Vercel Preview Comments waren erfolgreich. Supabase Preview wurde übersprungen. GitHub meldete `mergeable=MERGEABLE` und `mergeStateStatus=UNSTABLE`; vor Merge wird nach dem Doku-Follow-up die neue Pflicht-CI auf dem exakten PR-Head erneut geprüft.
 - <b>Änderung und lokale Evidenz:</b> Der Mira-Intent blockt nun auch nachgestellte Verneinungen vor Abhak-/Checkbox-Markern. Bestehende Dashboard-Widget-Auswahl erhält nur dezentes Theme-Hover und sichtbaren Tastaturfokus. Fokustests 21/21; Prettier, gezieltes ESLint und `git diff --check` bestanden; volles ESLint zuvor 0 Fehler/18 Warnungen. Lokaler Typecheck wegen fehlendem `@google/genai` blockiert; Build zum Schutz von `src/routeTree.gen.ts` nicht ausgeführt. Keine echte Browser-/Geräte-/Light-/Dark-/Responsive-Abnahme.
 - <b>Grenzen:</b> Keine neuen Widgets, keine Dashboard-Layout-/Navigationsänderung, keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung und kein Lovable-/Production-Publish.
-
 
 ### Abschlussnachtrag · 06.12.2026 – PR #403 gemergt; Post-Merge-CI erfolgreich
 
@@ -1560,7 +1547,6 @@ Der Gesamtpunkt „Apps müssen richtig gebaut werden“ bleibt **TEILWEISE**: M
 - <b>Nicht lokal bestätigt:</b> Gezieltes ESLint konnte wegen des im verfügbaren vorhandenen Paketbaum fehlenden `@eslint/js` nicht starten; es wurden keine Pakete installiert. Vollständiger Typecheck und Produktionsbuild wurden lokal nicht ausgeführt; der Worktree hat keinen vollständigen Dependency-Baum und ein lokaler Build könnte `src/routeTree.gen.ts` neu schreiben. Reguläre PR-/Push-CI, Typecheck und Build stehen aus. Keine echte Browser-/Geräte-/Light-/Dark-/Responsive-Abnahme.
 - <b>Stand und Grenzen:</b> Repository `Hendrik5000/nose-pushup`, Basis `main`/`origin/main` `1796af8f1e850f1ed799dbe1aff9d353afc92da6`, Branch `fix/mira-study-checklist-dashboard-focus-20261206`; Code-Commit `658792c713f5526b2910c097fa1d51f2bcd66dcc` wurde auf den Branch gepusht. PR-Eröffnung und Pflicht-CI stehen aus; kein Merge. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung; kein Lovable-/Production-Publish. Ein Merge oder Code-Commit bedeutet keine Live-Veröffentlichung.
 
-
 ### Statusnachtrag · 06.12.2026 – PR #405 eröffnet; erste Pflicht-CI bestanden, finaler Doku-Head erneut zu prüfen
 
 Der vorherige lokale Implementierungsstand bleibt als Verlauf erhalten; „Apps müssen richtig gebaut werden“ bleibt **TEILWEISE**. Home bleibt das bestehende Dashboard.
@@ -1570,7 +1556,6 @@ Der vorherige lokale Implementierungsstand bleibt als Verlauf erhalten; „Apps 
 - <b>Branchschutz und weitere Status:</b> Die Branchschutz-API meldete `strict=true`, `Lint & Build` als einzigen erforderlichen Statuskontext und 0 erforderliche PR-Freigaben. Beide optionalen Vercel-Kontexte meldeten `Deployment rate limited — retry in 24 hours`; Supabase Preview wurde übersprungen. PR-API: `mergeable=true`, `mergeable_state=unstable` wegen der nicht erforderlichen fehlgeschlagenen Vercel-Kontexte. Kein Bypass verwendet.
 - <b>Erneuter Pflicht-Gate:</b> Dieser Doku-Follow-up ergänzt den Status im PR-Branch und ändert damit dessen Head. Der neue exakte PR-Head wird nach Push erneut bestätigt; vor einem regulären Merge müssen die erforderlichen Checks auch auf diesem neuen Head erfolgreich sein. Zum Stand dieses Nachtrags ist PR #405 noch offen und nicht gemergt.
 - <b>Grenzen:</b> Die lokalen 35/35 Fokusprüfungen, Prettier und `git diff --check` sind im vorstehenden Implementierungsstand dokumentiert. Lokales ESLint blieb wegen des fehlenden `@eslint/js` blockiert; Typecheck und Produktionsbuild wurden zum Schutz des unvollständigen Worktree-Abhängigkeitsbaums und der generierten `src/routeTree.gen.ts` nicht ausgeführt. Keine echte Browser-/Geräte-/Light-/Dark-/Responsive-Abnahme, keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung und kein Lovable-/Production-Publish. Ein Merge oder CI-Erfolg ist keine Live-Veröffentlichung.
-
 
 ### Abschlussnachtrag · 06.12.2026 – PR #405 gemergt; Pflicht- und Post-Merge-CI erfolgreich
 
@@ -1582,7 +1567,6 @@ Der vorherige offene Status zu PR #405 bleibt als Verlauf erhalten. Der konkrete
 - **Post-Merge-CI:** [Lauf 47587003654](https://github.com/Hendrik5000/nose-pushup/actions/runs/47587003654) war auf exakt dem Merge-Commit erfolgreich; Lint, Regressionstests, Typecheck, Build, Prüfung privater Spiele-Payloads, Android-Verhaltenstests und Debug-APK bestanden. Der separate `Supabase Preview`-Check auf dem Merge-SHA schloss ebenfalls erfolgreich ab.
 - **Lokale Prüfungen und Grenzen:** 35 fokussierte Tests, Prettier und `git diff --check` bestanden. Lokales ESLint war wegen des fehlenden `@eslint/js` blockiert; Typecheck und lokaler Produktionsbuild wurden wegen unvollständiger Abhängigkeiten und zum Schutz der generierten `src/routeTree.gen.ts` nicht ausgeführt. Keine echte Browser-/Geräte-/Light-/Dark-/Responsive-Abnahme. Keine direkten Supabase-Tool-/API-/SQL-Aufrufe und keine Schema- oder Nutzerdatenänderung durch diese Arbeit; kein Lovable-/Production-Publish und Live-Stand nicht geprüft.
 
-
 ### Arbeitsnachtrag · 06.12.2026 – Mira-Checklist-Speicherfehler transparent behandeln (lokal umgesetzt; PR-/CI-Abnahme offen)
 
 Der vorangehende PR-#405-Abschluss bleibt unverändert. Das übergeordnete Roadmap-Ziel „Apps müssen richtig gebaut werden“ bleibt **TEILWEISE**; dieser Follow-up verbessert nur die Zuverlässigkeit des vorhandenen lokalen Checklist-Renderers.
@@ -1591,7 +1575,6 @@ Der vorangehende PR-#405-Abschluss bleibt unverändert. Das übergeordnete Roadm
 - <b>Dateien:</b> `src/components/marketplace/MarketplaceManifestView.tsx`, `tests/marketplace-mira-integration.test.ts`, `tests/marketplace-runtime.test.ts`, `docs/AI-TEAM.md`.
 - <b>Lokale Prüfungen:</b> `git diff --check` und eine TypeScript-Syntaxprüfung der drei TS/TSX-Dateien bestanden. Lokale Fokustests waren durch fehlendes `tsx`, Lint durch fehlendes `eslint`, Build durch fehlendes `vite` und `tsc --noEmit` durch fehlendes `vite/client` blockiert; keine Abhängigkeiten installiert. Der unabhängige Read-only-Review fand keinen blockierenden Logikfehler. Testgrenze: der Mira-UI-Regressionstest prüft Quelltextmuster und die Runtime-Tests die Fehlerweitergabe; ein gemounteter Komponenteneffekt wird nicht direkt ausgeführt.
 - <b>Stand / CI / Grenzen:</b> Basis `origin/main` `d7e95c519c64adfdff791e8006db91619acaf944`; Branch `fix/mira-checklist-storage-feedback-20261206`; Code-Commit `270f058a733922c22fe58d76963aece889f8ff5b`; Formatfix-Commit `70c191c2e7863cf0eb16d1043db7a9cf27bc1317`; [PR #407](https://github.com/Hendrik5000/nose-pushup/pull/407) offen. Auf exakt `9cd651ebc4cea2b677963fcea76fb32a867ebf58` bestanden PR-CI `47588806371` und Push-CI `47588802502`, jeweils mit erfolgreichem `Lint & Build` und Android Agent Build. Branchschutz strikt, einziger Pflichtkontext `Lint & Build`; kein Bypass. Zwei optionale Vercel-Prüfungen meldeten Deployment-Rate-Limit; Supabase Preview wurde übersprungen. PR-API meldete `mergeable=MERGEABLE`, `mergeStateStatus=UNSTABLE` wegen der optionalen Statusprüfungen. Der vorangegangene Lint-/Prettier-Fehler auf `e6e000e` wurde korrigiert; dieser Doku-Follow-up ändert erneut den Head, weshalb Pflicht-CI vor Merge auf dem neuen exakten Head erneut zu prüfen ist. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzer- oder Secretänderung; keine direkte Supabase-Abfrage, keine Browser-/Geräteabnahme und kein Lovable-/Production-Publish.
-
 
 ### Abschlussnachtrag · 06.12.2026 – PR #407 regulär gemergt
 
@@ -1604,7 +1587,6 @@ Der vorangehende Status bleibt als Verlauf erhalten. PR #407 schließt den eng b
 - <b>Lokale Prüfungen und Review:</b> `git diff --check` und TypeScript-Syntaxprüfung bestanden. Fokustests, lokaler Lint, Typecheck und Build waren mangels `tsx`, `eslint`, `vite` beziehungsweise `vite/client` im vorhandenen Paketbaum blockiert; keine Abhängigkeiten installiert. Unabhängiger Read-only-Review ohne blockierenden Logikbefund. Die UI-Regression prüft Quelltextmuster und die Runtime-Tests Fehlerweitergabe; ein gemounteter Komponenteneffekt wurde nicht direkt ausgeführt.
 - <b>Grenzen:</b> Keine direkte Supabase-/SQL-Ausführung, Schema-, Nutzerdaten- oder Secretänderung. Keine echte Browser-/Geräte-/Screenreader-/Hell-/Dunkel-/Responsive-Abnahme; kein Lovable-/Production-Publish und daher keine Aussage über den öffentlichen Live-Stand. Der Patch verbessert nur den lokalen Checklisten-Speicherstatus und erweitert weder den Manifestumfang noch die App-Architektur.
 
-
 ### Arbeitsnachtrag · 06.12.2026 – Mira-Rezeptbuch-/Kochbuch-Erkennung, sichere lokale Eingabeprotokolle und Home-Dashboard-Speicherfeedback (lokal umgesetzt; PR/CI offen)
 
 Das bestehende Home bleibt das Dashboard; es wurden weder die frühere paginierte/Swipe-Ansicht wiederhergestellt noch neue Widgets oder eine Home-Tabbar ergänzt. Das übergeordnete Ziel „Apps müssen richtig gebaut werden“ bleibt **TEILWEISE**: Mira nutzt weiterhin den vorhandenen validierten deklarativen Manifest-Renderer, nicht freie Codeausführung oder eine beliebige App-Laufzeit.
@@ -1616,7 +1598,6 @@ Das bestehende Home bleibt das Dashboard; es wurden weder die frühere paginiert
 - <b>Lokale Prüfungen:</b> Dashboard-Layouttests 7/7 und Home-Dashboardtests 9/9 bestanden. Direkte Intentprüfungen 7/7 sowie direkter Test des tatsächlichen Entry-Log-Runtime-Helpers 6/6 bestanden, einschließlich fehlendem, leerem, beschädigtem, zu großem und nicht lesbarem Storage. TypeScript-Syntaxprüfung der geänderten TS-/TSX-Dateien und `git diff --check` bestanden. `npm test`/Fokustests konnten nicht gestartet werden, da `tsx` fehlt; Lint und Build fehlen `eslint`/`vite`, voller Typecheck `vite/client`. Es wurden keine Pakete installiert.
 - <b>Unabhängige Reviews:</b> Dashboard-Read-only-Review ohne umsetzbare Befunde. Mira-Review identifizierte den Randfall eines vorhandenen leeren Storage-Strings; Implementierung und Regressionstest wurden entsprechend ergänzt. Kein gemounteter Browser-/Komponenteneffekt-Test oder echte Geräte-/Light-/Dark-/Responsive-Abnahme.
 - <b>Stand und Grenzen:</b> Repository `Hendrik5000/nose-pushup`, Basis `origin/main` `7dd8f2d9d304d654f554ac84dd9a34fc8d1b76a6`, Branch `feat/alo-mira-home-improvements-20261206`. PR/Pflicht-CI, Merge und Post-Merge-CI stehen aus. Keine Datenbank-/Schema-/Migrations-/Policy-/Nutzerdaten-/Secretänderung; kein Lovable-/Production-Publish, daher keine Aussage über den öffentlichen Live-Stand.
-
 
 ### Abschlussnachtrag · 06.12.2026 – PR #409 regulär gemergt; Gesamtziel weiterhin TEILWEISE
 
@@ -1663,7 +1644,6 @@ Der vorherige Arbeitsnachtrag bleibt als Verlauf erhalten; er beschreibt den Sta
 - <b>Änderungen in PR #412:</b> `src/components/TrainingDashboard.tsx`, `src/components/dashboard/DashboardGrid.tsx`, `src/components/home/HomeDashboard.tsx`, `src/lib/dashboard-layout.ts`, `src/lib/marketplace-chat-intent.ts`, `tests/dashboard-layout.test.ts`, `tests/home-dashboard.test.ts`, `tests/mira-marketplace-reply.test.ts`, `tests/dashboard-tasks.test.ts`, `tests/dashboard-week.test.ts`, `tests/mobile-targeted-improvements.test.ts` sowie `docs/AI-TEAM.md` und diese Roadmap.
 - <b>Weiter offen / Grenzen:</b> PR #412 ist noch nicht gemergt; Pflicht-CI für den neuen lokalen Folgefix ausstehend. Keine echte Browser-/Geräte-/Screenreader-/Hell-/Dunkel-/Responsive-Abnahme. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung und kein Lovable-/Production-Publish; öffentlicher Live-Stand nicht geprüft.
 
-
 ### Abschlussnachtrag · 06.12.2026 – PR #412 gemergt; Post-Merge-CI erfolgreich
 
 Der vorherige Arbeitsnachtrag bleibt unverändert als Verlauf. PR #412 schließt diesen begrenzten Mira-/Home-Follow-up ab, nicht das übergeordnete Ziel „Apps müssen richtig gebaut werden“: Mira bleibt beim validierten deklarativen Manifest-Renderer. Home bleibt das bestehende Dashboard; keine paginierte/Swipe-Ansicht, Home-Tabbar oder neuen Widgets wurden ergänzt.
@@ -1677,7 +1657,6 @@ Der vorherige Arbeitsnachtrag bleibt unverändert als Verlauf. PR #412 schließt
 - <b>Geänderte PR-Dateien:</b> `src/components/TrainingDashboard.tsx`, `src/components/dashboard/DashboardGrid.tsx`, `src/components/home/HomeDashboard.tsx`, `src/lib/dashboard-layout.ts`, `src/lib/marketplace-chat-intent.ts`, `tests/dashboard-layout.test.ts`, `tests/dashboard-tasks.test.ts`, `tests/dashboard-week.test.ts`, `tests/home-dashboard.test.ts`, `tests/mira-marketplace-reply.test.ts`, `tests/mobile-targeted-improvements.test.ts`, `docs/AI-TEAM.md` und `docs/AI-ROADMAP.md`.
 - <b>Weiter offen / Grenzen:</b> Keine echte Browser-/Geräte-/Screenreader-/Hell-/Dunkel-/Responsive-Abnahme; der breitere App-Erstellungsumfang bleibt TEILWEISE. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung. Kein Lovable-/Production-Publish; öffentlicher Live-Stand nicht geprüft.
 
-
 ### Arbeitsnachtrag · 06.12.2026 – Mira-Verneinungen und dynamischer Dashboard-Leerzustand (lokal umgesetzt; PR/CI offen)
 
 Der vorherige PR-#412-Abschluss bleibt unverändert als Verlauf. Das übergeordnete Mira-Ziel „Apps müssen richtig gebaut werden“ bleibt **TEILWEISE**: Mira verwendet weiterhin den validierten deklarativen Manifest-Renderer, keine freie App-Laufzeit. Home bleibt das bestehende Dashboard; keine paginierte/Swipe-Ansicht, Home-Tabbar oder neue Widgets.
@@ -1688,7 +1667,6 @@ Der vorherige PR-#412-Abschluss bleibt unverändert als Verlauf. Das übergeordn
 - <b>Lokale Prüfungen:</b> Installationsfreie Mira-Intent-Kontrastmatrix 12/12; `node --experimental-strip-types --test tests/home-dashboard.test.ts` 12/12; unabhängiger Read-only-Review ohne konkrete Befunde; `git diff --check` bestanden.
 - <b>Lokale Blocker:</b> Die gesamte Mira-Reply-Testdatei kann das fehlende transitive Paket `lucide-react` nicht laden; `npm test` findet kein `tsx`, Lint kein `eslint`, Build kein `vite`; lokale TypeScript- und Prettier-Binaries fehlen. Keine Abhängigkeiten installiert.
 - <b>Stand und Grenzen:</b> Repository `Hendrik5000/nose-pushup`; bestätigte Basis und `origin/main` `ec82871ac31905b669b8f530c86f29d66fde46f0`; Branch `fix/mira-negated-draft-dashboard-status-20261206`. Code-Follow-up noch nicht committet/gepusht; PR-/Pflicht-CI, Merge und Post-Merge-CI ausstehend. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzer- oder Secretänderung. Keine echte Browser-/Geräte-/Screenreader-/Hell-/Dunkel-/Responsive-Abnahme; kein Lovable-/Production-Publish und kein bestätigter Live-Stand.
-
 
 ### Statusaktualisierung · 06.12.2026 – Code-Commit erstellt
 
@@ -1709,7 +1687,6 @@ Die davor dokumentierten lokalen, Commit- und Push-Zwischenstände bleiben als V
 - <b>Lokale Prüfungen und Blocker:</b> Installationsfreie Mira-Intent-Kontrastmatrix 12/12, Home-Dashboard-Testdatei 12/12, `git diff --check` bestanden; unabhängiger Read-only-Review ohne konkrete Befunde. Die gesamte Mira-Reply-Testdatei konnte das fehlende `lucide-react` nicht laden; `npm test`, Lint, Build, Typecheck und Prettier waren wegen fehlender Worktree-Abhängigkeiten/Binaries blockiert. Keine Abhängigkeiten installiert.
 - <b>Weiter offen / Grenzen:</b> Keine echte Browser-/Geräte-/Screenreader-/Hell-/Dunkel-/Responsive-Abnahme. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung. Kein Lovable-/Production-Publish; öffentlicher Live-Stand nicht geprüft.
 
-
 ### Arbeitsnachtrag · 06.12.2026 – Mira-App-Vorschau und Home-Dashboard-Hero (lokal umgesetzt; PR/CI ausstehend)
 
 Der bestehende Home-Bildschirm bleibt das Dashboard. Keine Paginierungs-/Swipe-Ansicht, Home-Tabbar oder neuen Widgets ergänzt. Das größere Mira-Ziel „Apps müssen richtig gebaut werden“ bleibt **TEILWEISE**: Die Vorschau verwendet weiterhin den festen deklarativen Manifest-Renderer; keine freie Code-, HTML- oder sonstige ausführbare App-Laufzeit.
@@ -1721,11 +1698,9 @@ Der bestehende Home-Bildschirm bleibt das Dashboard. Keine Paginierungs-/Swipe-A
 - <b>Lokale Blocker:</b> Projektweiter Typecheck findet <code>vite/client</code> nicht. Vollsuite, Lint und Build bleiben wegen fehlender Worktree-Abhängigkeiten/Binaries <code>tsx</code>, <code>eslint</code> und <code>vite</code> blockiert. Keine Pakete installiert; Inode-Reserve bleibt knapp.
 - <b>Stand und Grenzen:</b> Repository <code>Hendrik5000/nose-pushup</code>; Branch <code>feat/mira-home-dashboard-polish-20261206</code>; Basis und bestätigtes <code>origin/main</code> <code>7c2efe249c99acc6907fc9f644e40a45b790ca54</code>. Änderungen lokal, noch nicht committet/gepusht; PR-/Pflicht-CI, Merge und Post-Merge-CI ausstehend. Keine echte Browser-/Geräte-/Screenreader-/Light-/Dark-/Responsive-Abnahme. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung. Kein Lovable-/Production-Publish; öffentlicher Live-Stand nicht geprüft.
 
-
 ### Statusaktualisierung · 06.12.2026 – Code-Commit erstellt
 
 Der Code- und lokale Statusstand ist als Commit `aab8eddab5c4421457b269d363e936d54e48e50d` auf `feat/mira-home-dashboard-polish-20261206` gesichert. Branch-Push, PR, Pflicht-CI, Merge und Post-Merge-CI stehen noch aus. Keine Datenbank- oder Publish-Aktion.
-
 
 ### Abschlussnachtrag · 06.12.2026 – PR #416 gemergt; Dashboard-Touchziel-Test-Follow-up in Arbeit
 
@@ -1738,7 +1713,6 @@ Der vorherige Mira-/Home-Arbeitsstand bleibt als Verlauf erhalten. Das übergeor
 - <b>Prüfungen:</b> Mira-/Home-Fokustests aus PR #416 24/24; <code>git diff --check</code> und TSX-/Tests-Transpilation bestanden. Ein zusätzlicher Test-Follow-up in <code>tests/home-dashboard.test.ts</code> sichert <code>min-w-11</code> für die vier vorhandenen Widget-Bearbeitungsaktionen ab; lokaler Home-Dashboard-Test 12/12. Der Follow-up ändert keine Produkt-UI; eigener PR-/CI-Abschluss steht noch aus.
 - <b>Weiter offen / Grenzen:</b> Keine echte Browser-/Geräte-/Screenreader-/Light-/Dark-/Responsive-Abnahme. Vollsuite/Lint/Build/Typecheck waren lokal wegen fehlender Worktree-Binaries <code>tsx</code>, <code>eslint</code>, <code>vite</code> und <code>vite/client</code> blockiert; keine Abhängigkeiten installiert. Keine Datenbank-/Schema-/Migrations-/Policy-/Nutzerdaten-/Secretänderung; kein Lovable-/Production-Publish und keine Aussage zum öffentlichen Live-Stand.
 
-
 ### Abschlussnachtrag · 06.12.2026 – PR #417 gemergt; Dashboard-Touchziel-Regression abgesichert
 
 Der vorher dokumentierte PR-#416-Abschluss bleibt unverändert; dieser Test-only Folge-PR schließt dessen offenen Status ab. Das bestehende Home-Dashboard, seine vier Bearbeitungsaktionen und alle Widgets bleiben unverändert; keine neue Tabbar oder Swipe-/Paginierungsansicht.
@@ -1748,7 +1722,6 @@ Der vorher dokumentierte PR-#416-Abschluss bleibt unverändert; dieser Test-only
 - <b>PR und Merge:</b> [PR #417](https://github.com/Hendrik5000/nose-pushup/pull/417) wurde am 06.12.2026 regulär per Squash gemergt. Finaler PR-Head `e1d39b18eadb5e44378b00707c7e03ddd2dddb1e`; Merge-Commit und nach Fetch bestätigtes `origin/main` `3693f1ee7b1fe95f4e745ae9721a456d7fca21f7`. PR-CI [47606204928](https://github.com/Hendrik5000/nose-pushup/actions/runs/47606204928) und Push-CI [47606195002](https://github.com/Hendrik5000/nose-pushup/actions/runs/47606195002) bestanden auf exakt dem PR-Head jeweils `Lint & Build` und `Android Agent Build`. Zwei optionale Vercel-Previews scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen.
 - <b>Post-Merge-CI:</b> [Run 47606415602](https://github.com/Hendrik5000/nose-pushup/actions/runs/47606415602) bestand auf exakt `3693f1ee7b1fe95f4e745ae9721a456d7fca21f7` mit Lint, Regressionstests, Typecheck, Produktionsbuild, Prüfung privater Spiele-Payloads, Android-Verhaltenstests und Debug-APK. Es blieben nur vorhandene Lint-/Action-Deprecation-Warnungen.
 - <b>Weiter offen / Grenzen:</b> Keine echte Browser-/Geräte-/Screenreader-/Light-/Dark-/Responsive-Abnahme. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung; kein Lovable-/Production-Publish und kein Nachweis zum öffentlichen Live-Stand.
-
 
 ### Zwischenstand · 06.12.2026 – Mira-Löschhinweis bei Workspace-Sync (lokale Änderung, PR ausstehend)
 
@@ -1760,7 +1733,6 @@ Der vorherige Abschluss für PR #417 bleibt unverändert. Ein aktueller Codeabgl
 - <b>Lokale Prüfungen:</b> `git diff --check` bestanden. Der gezielte Testlauf wurde nicht ausgeführt, weil `node_modules/.bin/tsx` fehlt; Prettier war wegen fehlendem `node_modules/.bin/prettier` nicht verfügbar. Keine Pakete installiert. Branch `fix/mira-personal-app-removal-sync-copy-20261206`, bestätigt auf Basis `main`/`origin/main` `5db80e67e7bb1d5631624dee79491b747ce62422`; Code-Commit, Push, PR und CI ausstehend.
 - <b>Grenzen:</b> Keine Änderung an Datenbank, Schema, Migration, Policies, tatsächlichem Lösch-/Sync-Verhalten, Nutzerdaten oder Secrets. Keine Browser-/Geräte-/Screenreader-Abnahme und kein Lovable-/Production-Publish; Live-Stand unverifiziert.
 
-
 ### Statusaktualisierung · 06.12.2026 – PR #419: erster CI-Lauf und Formatkorrektur
 
 - <b>PR:</b> [PR #419](https://github.com/Hendrik5000/nose-pushup/pull/419) ist offen auf Branch `fix/mira-personal-app-removal-sync-copy-20261206`, initialer Code-/Dokumentations-Commit `0ee1fe4d914a523b85144c50df7599f60842fc74`.
@@ -1768,16 +1740,13 @@ Der vorherige Abschluss für PR #417 bleibt unverändert. Ein aktueller Codeabgl
 - <b>Folgeschritt:</b> Die von CI benannten Zeilenumbrüche wurden korrigiert. Der neue Commit/Push und die erneuten PR-/Push-Pflichtchecks stehen noch aus; die verbleibende Android-CI läuft/steht ebenfalls noch aus. Die frühere lokale Einschränkung bleibt bestehen: `tsx` und Prettier fehlen im Worktree, keine Pakete installiert.
 - <b>Grenzen:</b> Kein Datenbank-/Schema-/Migrations-/Policy-/Nutzerdaten-/Secret-Zugriff und kein Publish. Der bestehende Lösch- und Sync-Code wurde nicht geändert; echte Geräte-/Screenreader-Abnahme bleibt offen.
 
-
 ### Statusaktualisierung · 06.12.2026 – PR #419: Regressionstest korrigiert
 
 Nach dem Formatfix liefen die Pflicht-CI-Jobs erneut auf exakt `969611072cb933cddc46f5d195205c55773d0406`. Push-CI [47607957845](https://github.com/Hendrik5000/nose-pushup/actions/runs/47607957845) und PR-CI [47607961887](https://github.com/Hendrik5000/nose-pushup/actions/runs/47607961887) scheiterten beide im Regressionstest an einer zu strengen Quelltext-Assertion: Die Aussage im JSX war lediglich über Zeilen umbrochen, die Assertion behandelte den Umbruch nicht als Leerraum. Das ist ein Testproblem, kein Fehler im Lösch-/Sync-Verhalten. Die Assertion wurde jetzt whitespace-tolerant gemacht; dritter Commit/Push und neue Pflicht-CI stehen aus. Frühere Runs und Fixes bleiben hier als Verlauf erhalten.
 
-
 ### Statusaktualisierung · 06.12.2026 – PR #419: letzter lokaler Prettier-Fund
 
 Auf dem gepushten Head `d5363a6003a5aad1d3165f5b483bb3f857adf9bf` bestanden die Android Agent Builds in Push-CI [47608270765](https://github.com/Hendrik5000/nose-pushup/actions/runs/47608270765) und PR-CI [47608276241](https://github.com/Hendrik5000/nose-pushup/actions/runs/47608276241). Beide `Lint & Build`-Jobs scheiterten ausschließlich im Lint-Schritt an Prettier, das die kurze whitespace-tolerante Regex-Assertion als Einzeiler erwartet; die Testschritte liefen in diesen beiden Jobs deshalb nicht. Die Assertionslogik selbst war mit dem vorherigen Fix korrigiert. Die von CI exakt verlangte Einzeilenformatierung ist nun gesetzt; neuer Commit/Push und erneute CI stehen aus.
-
 
 ### Abschlussnachtrag · 06.12.2026 – PR #419 gemergt; Mira-Löschhinweis an Workspace-Sync angepasst
 
@@ -1790,7 +1759,6 @@ Die vorherigen Zwischenstände bleiben unverändert erhalten. Der konkrete Klarh
 - <b>Post-Merge-CI:</b> [Run 47608681714](https://github.com/Hendrik5000/nose-pushup/actions/runs/47608681714) war auf exakt `193009f061df13630534e3d15d71b6400dca35e0` erfolgreich: Lint, Regressionstests, Typecheck, Build, private Spiele-Payload-Prüfung, Android-Gateway-Verhaltenstests und Debug-APK. Es gab nicht blockierende vorhandene Lint- und Action-Deprecation-Warnungen.
 - <b>Lokale Prüfungen und Grenzen:</b> Dependencyfreie Copy-Prüfung und `git diff --check` bestanden. Der lokale gezielte Test und Prettier wurden wegen fehlender `tsx`-/Prettier-Binaries nicht ausgeführt; keine Pakete installiert. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzer-, Secret- oder Produktionsänderung. Keine echte Browser-/Geräte-/Screenreader-/Light-/Dark-/Responsive-Abnahme. Kein Lovable-/Production-Publish; öffentlicher Live-Stand nicht geprüft.
 
-
 ### Zwischenstand · 06.12.2026 – Home-Dashboard-Sortierung korrigiert; PR/CI ausstehend
 
 Die vorherigen Roadmap-Einträge bleiben unverändert. Das Home bleibt das bestehende Dashboard; dieser eng begrenzte Fix fügt weder neue Widgets noch eine Home-Tabbar oder Swipe-/Paginierungsansicht hinzu.
@@ -1801,7 +1769,9 @@ Die vorherigen Roadmap-Einträge bleiben unverändert. Das Home bleibt das beste
 - <b>Status und Grenzen:</b> Branch `fix/home-dashboard-visible-widget-reorder-20261206`, Basis `main`/`origin/main` `9130a8d22085c451e9398d2b9ca82e045de8851a`. Push, PR, Pflicht-CI und Merge stehen aus. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzer- oder Secretänderung. Keine Browser-/Geräte-/Screenreader-/Light-/Dark-/Responsive-Abnahme und kein Lovable-/Production-Publish; Live-Stand unverifiziert.
 
 ### Abschlussnachtrag · 06.12.2026 – PR #421 gemergt; Post-Merge-CI erfolgreich
+
 Der vorherige Zwischenstand bleibt als Verlauf unverändert erhalten. PR #421 schließt den eng begrenzten sichtbaren Widget-Sortierfix ab. Das bestehende Home-Dashboard bleibt erhalten; es kamen weder Widgets noch Home-Tabbar oder Swipe-/Paginierungsansicht hinzu.
+
 - <b>Befund und Änderung:</b> Wenn das gespeicherte Widget-Layout nicht unterstützte Trainingseinträge zwischen sichtbaren Home-Widgets enthält, tauscht `moveDashboardWidget` das aktive Widget nun mit dem nächsten unterstützten Nachbarn der aktuellen Ansicht. Verborgene Layout-Einträge bleiben erhalten. Ohne `supportedIds` bleibt die bisherige Nachbar-Sortierung unverändert.
 - <b>Dateien:</b> `src/lib/dashboard-layout.ts`, `src/components/dashboard/DashboardGrid.tsx`, `tests/dashboard-layout.test.ts`, `tests/home-dashboard.test.ts`, `docs/AI-TEAM.md` und diese Roadmap.
 - <b>Lokale Prüfungen:</b> Dashboard-/Home-Fokustests 27/27 mit Node-24-TypeScript-Stripper, gezielter strikter Typecheck des reinen Helpers und `git diff --check` bestanden. Die Projekt-Vollsuite blieb wegen fehlendem `tsx`, der vollständige Typecheck wegen `vite/client`, ESLint wegen `eslint`, Build wegen `vite` und Prettier wegen fehlendem Binary lokal blockiert. Es wurden keine Abhängigkeiten installiert.
@@ -1809,7 +1779,6 @@ Der vorherige Zwischenstand bleibt als Verlauf unverändert erhalten. PR #421 sc
 - <b>PR-/Push-CI:</b> Push-CI [47609995600](https://github.com/Hendrik5000/nose-pushup/actions/runs/47609995600) und PR-CI [47610005646](https://github.com/Hendrik5000/nose-pushup/actions/runs/47610005646) bestanden auf exakt dem PR-Head; beide erforderlichen `Lint & Build`-Checks und beide Android Agent Builds erfolgreich. Zwei optionale Vercel-Previews scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen.
 - <b>Post-Merge-CI:</b> [Run 47610239709](https://github.com/Hendrik5000/nose-pushup/actions/runs/47610239709) erfolgreich auf exakt `7d02eaa6fac4ef9983e2cdd3d6050a78de8eacdb`: Lint, Regressionstests, Typecheck, Build, Prüfung privater Spiele-Payloads, Android-Gateway-Verhaltenstests und Debug-APK bestanden.
 - <b>Grenzen:</b> Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzer- oder Secretänderung. Keine Browser-/Geräte-/Screenreader-/Light-/Dark-/Responsive-Abnahme; kein Lovable-/Production-Publish, Live-Stand nicht geprüft.
-
 
 ### Untersuchung · 06.12.2026 – Android MiraGatewayService-Lifecycle-Testlücke bestätigt
 
@@ -1821,7 +1790,6 @@ Dieser Nachtrag dokumentiert eine Abgrenzung vorhandener Unit-Tests; er ist kein
 - <b>Weiter offen / möglicher Folgeweg:</b> Ein separater, datenbankfreier Test-Follow-up könnte die Service-Orchestrierung über injizierbare Identitäts-/Socket-/Scheduler-Abhängigkeiten oder einen eigenständigen Connection-Controller deterministisch prüfbar machen. Zuerst sollte ein minimaler Seam ohne neue Abhängigkeiten geprüft werden; Robolectric/MockWebServer wäre nur nach belegtem Bedarf hinzuzunehmen. Noch nicht umgesetzt oder CI-validiert.
 - <b>Grenzen:</b> Keine Android-Codeänderung und keine neue Testabhängigkeit in dieser Analyse. Keine echte Geräte-, Gateway- oder Netzabnahme behauptet. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzer-, Secret- oder Produktionsänderung; kein Lovable-/Production-Publish.
 
-
 ### Abschlussnachtrag · 06.12.2026 – Android-Gateway-Testlücke in PR #423 dokumentiert und gemergt
 
 Der vorherige Untersuchungsnachtrag bleibt unverändert. PR #423 schloss die Dokumentation der bestätigten Testlücke ab; er enthält keine Android-Codeänderung und ersetzt keine Service- oder Geräteabnahme.
@@ -1830,7 +1798,6 @@ Der vorherige Untersuchungsnachtrag bleibt unverändert. PR #423 schloss die Dok
 - <b>Checks:</b> Push-CI [47611196081](https://github.com/Hendrik5000/nose-pushup/actions/runs/47611196081) und PR-CI [47611205050](https://github.com/Hendrik5000/nose-pushup/actions/runs/47611205050) bestanden auf exakt dem finalen Head; die erforderlichen `Lint & Build`-Checks und beide Android Agent Builds waren grün. Post-Merge-CI [47611412544](https://github.com/Hendrik5000/nose-pushup/actions/runs/47611412544) bestand auf exakt dem Merge-Commit Lint, Regressionstests, Typecheck, Build, private Spiele-Payload-Prüfung, Android-Gateway-Verhaltenstests und Debug-APK. Zwei optionale Vercel-Previews meldeten `Deployment rate limited — retry in 24 hours`; Supabase Preview wurde übersprungen, kein Bypass.
 - <b>Notion:</b> Die bestätigte Alo-Roadmap [wurde nach erneutem Abruf append-only ergänzt](https://app.notion.com/p/9550556c9d038247b4ee0125c5665921), einschließlich PR #423, Merge-SHA, erfolgreicher Post-Merge-CI und der weiterhin offenen Service-/Socket-Abdeckung.
 - <b>Weiter offen / Grenzen:</b> Die bestätigte Lücke bleibt unverändert: vorhandene Policy-/Generation-Tests starten `MiraGatewayService` nicht und prüfen keine echten Service-/Socket-Lifecycle-Ereignisse. Ein minimaler, datenbankfreier Test-Seam ist nur ein Folge-Vorschlag und noch nicht umgesetzt. Keine Android-Codeänderung oder neue Testabhängigkeit, keine echte Geräte-/Gateway-/Netzabnahme, keine Datenbank- oder Publish-Aktion.
-
 
 ### Teilumsetzung · 06.12.2026 – JVM-testbarer Mira-Gateway-Connection-Controller; CI/PR offen
 
@@ -1843,11 +1810,9 @@ Der zuvor vorgeschlagene, datenbankfreie Seam ist lokal umgesetzt. Er macht nur 
 - **Lokale Prüfungen:** `git diff --check` bestanden. Gradle-Tests, Debug-APK-Build und Android-Lint nicht ausgeführt: Gradle, Kotlin-Compiler und Android-SDK-Umgebungsvariablen fehlen. Wegen des Inode-Engpasses wurden keine Dependencies oder SDKs installiert. Pflicht-CI ist noch nicht gelaufen.
 - **Weiter offen:** Unabhängiges Nachreview, Commit/Push, regulärer PR, erfolgreiche Pflicht-CI und (nur danach) regulärer Merge/Post-Merge-CI. Echte Android-Service-/Handler-/OkHttp-/Gateway-/Geräteabnahme bleibt offen; kein Live-Stand geprüft. Keine Datenbank-/Schema-/Migrations-/Policy-/Nutzer-/Secretänderung und kein Publish; geschützter Checkout `/workspace/nose-pushup` unverändert.
 
-
 ### Weitere Teilfortschreibung · 06.12.2026 – OkHttp-Socketstart mit Stop serialisiert
 
 Das unabhängige Nachreview nach der ersten Korrektur fand noch ein schmales Fenster zwischen `canStartConnection()` und dem tatsächlichen Aufruf von `newWebSocket()`. Dieses ist jetzt gezielt geschlossen: `GatewayConnectionController.createAndAttachSocket()` hält denselben synchronisierten Controller-Monitor, den `stop()` verwendet, während die Service-Fabrik `client.newWebSocket()` aufruft und den zurückgegebenen Socket einträgt. Wenn Stop die Sperre zuerst bekommt, wird die Fabrik nicht ausgeführt; wenn die Socket-Erzeugung sie zuerst bekommt, wartet Stop, entnimmt anschließend den angehängten Socket und die Servicebereinigung schließt ihn. Der neue Latch-Test hält die Fabrik währenddessen absichtlich an und prüft, dass Stop blockiert und genau diesen Socket übernimmt. Weiterhin nur JVM-Controller-/Fake-Socket-Tests; keine Abnahme des echten Android-Service, des Handler/Looper, echter OkHttp-Callbacks, Gateways oder Geräte. `git diff --check` ist bestanden; unabhängiges Nachreview, Pflicht-CI, PR und Merge sind noch ausstehend. Keine Datenbank-, Abhängigkeits- oder Publishänderung.
-
 
 ### Reviewstatus · 06.12.2026 – Race-Fix geprüft, Build/CI-Abnahme offen
 
@@ -1855,13 +1820,11 @@ Ein drittes unabhängiges Read-only-Review des aktuellen Fixes fand keine konkre
 
 Der Reviewer weist darauf hin, dass die gebundene Prüfung auf `Thread.State.BLOCKED` leicht JVM-scheduling-empfindlich sein kann; der Test hat eine 5-Sekunden-Deadline und gibt die blockierte Fabrik in `finally` frei. Diese Einschätzung ersetzt keine Ausführung. `git diff --check` besteht, aber weder Kotlin-Kompilierung noch Gradle-Tests, Android-Lint oder Debug-APK-Build wurden lokal ausgeführt, da Gradle/Kotlin-Compiler/Android-SDK fehlen. Die normale erforderliche PR-CI bleibt die Build-/Test-Abnahme; PR, Merge und Post-Merge-CI stehen aus. Die echte Android-Service-/Handler-/OkHttp-/Geräteabnahme bleibt separat offen.
 
-
 ### PR-Status · 06.12.2026 – PR #426 offen; Pflicht-CI läuft
 
 Die Implementierung wurde mit Commit `645011505f13ebc04f1a67fd331c21a322ac30cc` auf Branch `fix/android-gateway-connection-controller-20261206` gepusht; [PR #426](https://github.com/Hendrik5000/nose-pushup/pull/426) zielt auf `main`. Exakt verifizierte Basis und Eltern-SHA: `69c2eab740550e7ba8ede721e04489f0bee223d0`. PR-Head beim Abruf: `645011505f13ebc04f1a67fd331c21a322ac30cc`; keine Änderungen an `main`.
 
 Der Branchschutz listet `Lint & Build` als erforderlichen Status. Sowohl Push- als auch PR-`Lint & Build` liefen noch; die beiden Android Agent Builds und Jobs des separaten Mira Device Control Workflows waren ebenfalls noch in Arbeit. Ein optionaler Vercel-Preview-Status scheiterte mit Deployment-Rate-Limit, ein weiterer war noch ausstehend; Supabase Preview war übersprungen. Noch kein erforderlicher Check als bestanden, kein Merge. Lokale Android-Test-/Lint-/APK-Ausführung bleibt mangels Gradle, Kotlin-Compiler und Android-SDK blockiert; keine SDKs/Dependencies installiert. Keine Datenbank- oder Publish-Aktion.
-
 
 ### Abschlussnachtrag · 06.12.2026 – PR #426 gemergt; Post-Merge-CI erfolgreich
 
@@ -1905,7 +1868,6 @@ Dieser Nachtrag dokumentiert nur den aktuellen lokalen Code- und Teststand. Das 
 - **Branch und Status:** Repository `Hendrik5000/nose-pushup`; Branch `feat/alo-dashboard-accessibility-20261206`; Basis und `origin/main` `8e7cebeb66b8e3de811e855294508423dbade947`. Zum Eintragszeitpunkt noch kein Commit, Push oder PR; reguläre Pflicht-CI steht aus.
 - **Noch offen / Grenzen:** Kein echter Browser-, Responsive-, Light-/Dark-, Screenreader- oder Geräteabnahmelauf. Kein Lovable-/Production-Publish; Live-Stand unverifiziert. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzer- oder Secretänderung.
 
-
 ### Zwischenstand · 06.12.2026, 07:46 MEZ – Mira-Erfassung, Formular-Tag und Checklisten-Touchfläche
 
 Dieser Nachtrag ergänzt den Verlauf; die allgemeine Roadmap-Anforderung an Miras App-Erstellung bleibt TEILWEISE, weil die eigentliche App-Erstellung weiterhin im festen, validierten Manifestumfang liegt und keine visuelle/echte Geräteabnahme erfolgt ist.
@@ -1919,7 +1881,6 @@ Dieser Nachtrag ergänzt den Verlauf; die allgemeine Roadmap-Anforderung an Mira
 - **Branch / Status:** Repository `Hendrik5000/nose-pushup`; lokaler Folgebranch `fix/mira-personal-capture-dashboard-day-20261206`, Basis und `origin/main` `d13c98c1cb6f105082f5b19409338d5aadf4d080`. Diese Folgeänderungen sind lokal und uncommitted; Push, PR-CI und Merge stehen aus.
 - **Grenzen:** Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung; kein Lovable-/Production-Publish. Visuelle, Screenreader- und echte Geräteabnahme weiterhin offen.
 
-
 ### Zwischenstand · 06.12.2026, 07:55 MEZ – „nicht nur“, Konto-Wechsel und Aufgaben-Touchziele
 
 Dieser Nachtrag ergänzt den vorherigen Zwischenstand; er lässt das bestehende Home-Dashboard bestehen. Miras App-Erstellung bleibt insgesamt TEILWEISE, weil der feste, validierte Manifestumfang und eine echte visuelle/Geräteabnahme weiterhin Grenzen sind.
@@ -1932,7 +1893,6 @@ Dieser Nachtrag ergänzt den vorherigen Zwischenstand; er lässt das bestehende 
 - **Git/CI-Status:** Basis und zuvor bestätigtes `origin/main` `d13c98c1cb6f105082f5b19409338d5aadf4d080`; Branch `fix/mira-personal-capture-dashboard-day-20261206`; PR #431s vorheriger Head `42458474cbf911b6c1f6212be4aa90feb6fd563b` bestand Push- und PR-CI (`47619619779`, `47619707449`). Die hier beschriebenen Folgeänderungen sind lokal, noch nicht committed oder gepusht; neue Pflicht-CI und Merge stehen aus.
 - **Grenzen:** Keine Datenbankabfrage, -änderung oder Migration; kein Lovable-/Production-Publish. Echte Responsive-, Light-/Dark-, Screenreader- und Geräteabnahme bleibt offen.
 
-
 ### CI-Folgekorrektur · 06.12.2026, 07:59 MEZ – Dashboard-Quellverträge berücksichtigen den account-key
 
 Der vorherige Status bleibt als Verlauf erhalten. PR #431 wird erst nach erfolgreichen Pflichtläufen gemergt; die CI-Fehler wurden nicht übergangen.
@@ -1942,7 +1902,6 @@ Der vorherige Status bleibt als Verlauf erhalten. PR #431 wird erst nach erfolgr
 - **Lokale Folgeprüfungen:** Die sechs relevanten Mira-/Home-Dashboard-Testdateien bestehen 61/61; Prettier-Check der neun betroffenen Code-/Testdateien, vollständiger Lint (0 Fehler, 18 Warnungen in unveränderten Dateien) und `git diff --check` bestanden.
 - **Git-/CI-Status:** Die Korrektur ist noch nicht committed oder gepusht; neue Pflicht-CI steht aus. Kein Merge erfolgt.
 - **Grenzen:** Der lokale Testlauf verwendete die vorhandene Toolchain; zehn eindeutig selbst erzeugte TSX-Cachedateien wurden entfernt, wodurch der Inode-Spielraum auf 15 freie Dateien stieg. Keine Pakete installiert, keine Datenbankabfrage/-änderung und kein Lovable-/Production-Publish; visuelle, Screenreader-, Responsive- und echte Geräteabnahme offen.
-
 
 ### Abschlussnachtrag · 06.12.2026, 08:04 MEZ – PR #431 gemergt; Mira-/Dashboard-Folgefix verifiziert
 
@@ -1956,7 +1915,6 @@ Der vorherige Verlauf bleibt erhalten. Das Home bleibt das bestehende Dashboard;
 - **Lokale Prüfungen und Dateien:** Sechs relevante Mira-/Home-Dashboard-Testdateien bestanden 61/61; Prettier, `git diff --check` und vollständiger Lint (0 Fehler, 18 Warnungen in unveränderten Dateien) bestanden. Lokaler Typecheck war durch fehlendes `@google/genai` blockiert; ein lokaler Build wurde wegen der erschöpften Inodes nicht gestartet. Geändert: `src/lib/marketplace-chat-intent.ts`, `src/routes/_authenticated/index.tsx`, `src/components/DashboardTasksCard.tsx`; Tests `tests/mira-marketplace-reply.test.ts`, `tests/home-dashboard.test.ts`, `tests/dashboard-ui-completion.test.ts`, `tests/dashboard-day-suggestions.test.ts`, `tests/home-app-hub.test.ts`, `tests/home-widgets.test.ts` sowie Register/Roadmap.
 - **Weiter offen / Grenzen:** Keine visuelle, Responsive-, Light-/Dark-, Screenreader- oder echte Geräteabnahme. Der allgemeine App-Erstellungsumfang bleibt auf die bestehende deklarative Manifestarchitektur begrenzt. Keine Datenbankabfrage, -änderung oder Migration; kein Lovable-/Production-Publish, öffentlicher Live-Stand und exakte Lovable-Projektzuordnung unverifiziert.
 
-
 ### Zwischenstand · 06.12.2026, 08:40 MEZ – Mira-App-Identitäten, englische Erstellungswünsche und Dashboard-Kontoisolation
 
 Dieser Eintrag ergänzt die Historie. Die Mira-App-Erstellung bleibt insgesamt TEILWEISE; das Home bleibt das bestehende Dashboard. Der Stand ist lokal und noch nicht durch PR-CI oder Merge bestätigt.
@@ -1969,7 +1927,6 @@ Dieser Eintrag ergänzt die Historie. Die Mira-App-Erstellung bleibt insgesamt T
 - **Git-Status:** Repository `Hendrik5000/nose-pushup`; Branch `fix/mira-app-identity-dashboard-account-scope-20261206`; Basis und `origin/main` `d6f7859bece00531990b3b998cfadaca1bb3df9b`. Änderungen lokal und uncommitted; Commit, Push, regulärer PR, Pflicht-CI, Merge und Post-Merge-CI stehen aus.
 - **Weiter offen / Grenzen:** Keine echte Browser-, Screenreader-, Responsive-, Light-/Dark- oder Geräteabnahme. Allgemeine App-Erstellung bleibt auf das vorhandene deklarative Manifest beschränkt; Live-/Netzwerkdaten und frei programmierbare Apps sind damit nicht belegt. Keine Datenbankabfrage oder -änderung, Migration, Policy-, Nutzer- oder Secretänderung; kein Lovable-/Production-Publish, Live-Stand und exakte Lovable-Projektzuordnung unverifiziert.
 
-
 ### Nachprüfung · 06.12.2026, 08:46 MEZ – zusätzliche englische Negationen vor PR behoben
 
 Der Zwischenstand oben bleibt als Historie erhalten. Ein späterer unabhängiger Read-only-Review fand noch zwei nicht abgedeckte Fehltrigger: „Don't build me an app“ konnte in den App-Erstellungsweg gelangen, und „I don't want you to update my app“ konnte als Änderungswunsch gelten.
@@ -1978,7 +1935,6 @@ Der Zwischenstand oben bleibt als Historie erhalten. Ein späterer unabhängiger
 - **Nachweise:** Alle sechs fokussierten Mira-/Dashboard-Testdateien bestehen jetzt 73/73. `npm run lint`: 0 Fehler, 18 Warnungen in unveränderten Dateien; Prettier-Check der zwei geänderten Code-/Testdateien und `git diff --check` bestanden. `tsc --noEmit` ist lokal weiterhin durch fehlendes `@google/genai` blockiert. Build wegen nur 58 freien Inodes nicht gestartet; keine Pakete installiert. Der unabhängige Nachreview fand keine konkreten Blocker.
 - **Git-/CI-Status:** Weiterhin lokaler uncommitted Stand auf `fix/mira-app-identity-dashboard-account-scope-20261206`, Basis `d6f7859bece00531990b3b998cfadaca1bb3df9b`; Commit, Push, PR-CI, Merge und Post-Merge-CI stehen aus.
 - **Grenzen:** Keine Datenbankabfrage/-änderung, Migration, Secret-/Nutzerdatenänderung oder Veröffentlichung. Echte Browser-, Responsive-, Screenreader-, Light-/Dark- und Geräteabnahme sowie Live-Stand bleiben offen.
-
 
 ### Abschlussnachtrag · 06.12.2026, 09:53 MEZ – PR #433 gemergt; Mira-/Dashboard-Korrektur bestätigt
 
@@ -1991,7 +1947,6 @@ Der vorangegangene lokale Zwischenstand bleibt als Verlauf erhalten. Der Home-Bi
 - **Pflicht-CI:** PR-CI [47629612393](https://github.com/Hendrik5000/nose-pushup/actions/runs/47629612393) und Push-CI [47629607593](https://github.com/Hendrik5000/nose-pushup/actions/runs/47629607593) bestanden auf dem exakten PR-Head; je 7 Checks erfolgreich und 1 optionale Supabase Preview übersprungen. Post-Merge-CI [47629895607](https://github.com/Hendrik5000/nose-pushup/actions/runs/47629895607) bestand auf exakt `d296f9e` mit Lint, Regressionstests, Typecheck, Build, Android Agent Build und Prüfung privater Spiele-Payloads.
 - **Lokale Prüfungen:** Vier relevante Testdateien 60/60; gezieltes ESLint, Prettier und `git diff --check` erfolgreich. Die Vollsuite wurde lokal nach den letzten Mira-Änderungen nicht erneut ausgeführt; lokaler Typecheck war wegen fehlendem `@google/genai` blockiert und ein lokaler Build wurde nicht ausgeführt. Die endgültigen GitHub-CI-Läufe validierten Regressionstests, Typecheck, Build und Android-Build.
 - **Offen / Grenzen:** Keine visuelle Light-/Dark-Kontrast-, Screenreader- oder echte Geräteabnahme; öffentliche Live-Ansicht nicht geprüft. Auto-Deploy ist laut [Deployment-Dokumentation](https://github.com/Hendrik5000/nose-pushup/blob/d296f9e750e4094078b4104b362d9067f05b1261/docs/DEPLOYMENT.md) pausiert und öffentliches Lovable-Publish bleibt manuell; kein Lovable-/Production-Publish erfolgt. Keine Datenbank-, Schema-, Migration-, Policy-, Nutzerdaten- oder Secretänderung. Die Notion-Roadmap [Alo (alo-web.lovable.app)](https://app.notion.com/p/9550556c9d038247b4ee0125c5665921) wurde mit demselben Status append-only ergänzt.
-
 
 ### Abschlussnachtrag · 06.12.2026, 10:26 MEZ – PR #435: Wochenvolumen-Diagramm im bestehenden Home-Dashboard
 
@@ -2026,7 +1981,6 @@ Mira erkennt gewöhnliche Wünsche auf Deutsch („Ich würde gern …“) sowie
 
 Der getestete Mira-Fix und die vorläufigen Register-/Roadmap-Einträge wurden lokal auf Branch `fix/mira-natural-app-intent-contractions-20261206` committed: `89b640ff4c5a88982ef417954e07622da8c15c26`, Parent exakt `ab695d9e7afe3bc10b594676aead5212f93b68b9`. Der Commit enthält `src/lib/marketplace-chat-intent.ts`, `tests/marketplace-authoring.test.ts`, `docs/AI-TEAM.md` und `docs/AI-ROADMAP.md`. Er ist noch nicht gepusht; PR und CI stehen aus. Lokale fokussierte Tests 38/38, Prettier, gezieltes ESLint und `git diff --check` bestanden; kein DB-Zugriff und kein Publish.
 
-
 ### Abschlussnachtrag · 06.12.2026, 11:03 MEZ – PR #438: natürliche Mira-App-Wünsche
 
 [PR #438](https://github.com/Hendrik5000/nose-pushup/pull/438) wurde regulär gemergt. Finaler PR-Head `5bec0cba8944e342fd4f622917aabde1cebe6d72`; Merge-Commit und bestätigtes `main` `a904798dea1cc9d4e6dc3664205c11d44aed8383`. Natürliche deutsche und englische App-Erstellungswünsche werden erkannt, während indirekte Informationsfragen normale Fragen bleiben. Der bestehende Installations-/Öffnungsweg wurde nicht geändert.
@@ -2037,13 +1991,11 @@ Vier fokussierte Mira-Testdateien bestanden 38/38; Prettier, gezieltes ESLint un
 
 Ausgewählt, noch nicht implementiert: den schon vorhandenen Ungelesen-Zähler in `src/components/DashboardNewsCard.tsx` bei positiven Werten kompakt mit vorhandenen Theme-Tokens hervorheben und bei null neutral belassen. Datenquelle, Zählerlogik, Widget-Anzahl und Dashboard-Struktur bleiben unverändert. Branch `feat/dashboard-news-unread-pill-20261206` startet auf frisch bestätigtem `main` `a904798dea1cc9d4e6dc3664205c11d44aed8383`. Layout-Kontrast und Enge im 320-px-Kartenkopf sind bei Umsetzung und fokussierten Tests zu berücksichtigen; echte 320-px-Visuallprüfung bleibt separat offen.
 
-
 ### Lokaler Prüfstand · 06.12.2026, 11:05 MEZ – kompakter Ungelesen-Akzent in der News-Karte
 
 Die bestehende News-Karte hebt den vorhandenen positiven Ungelesen-Zähler jetzt kompakt als Pill mit den gepaarten Theme-Tokens `bg-primary` und `text-primary-foreground` hervor. Bei null bleibt „alles gelesen“ neutral. Datenquelle, Zählung, Route, Widget-Anzahl und Dashboard-Struktur blieben unverändert. Geändert: `src/components/DashboardNewsCard.tsx`; Regressionstest: `tests/dashboard-news-games.test.ts`.
 
 Drei fokussierte Suites (`dashboard-news-games`, `dashboard-design`, `alo-sitewide-redesign`) bestanden 14/14. Prettier für die beiden Code-Dateien, gezieltes ESLint und `git diff --check` waren erfolgreich. Ein unabhängiger Read-only-Review fand keine konkreten Befunde. Die Markdown-Register waren bereits auf Basis-`main` nicht Prettier-formatiert; sie wurden deshalb ausschließlich append-only aktualisiert. Commit, Push, PR und CI stehen noch aus. Echte 320-px-Visuallprüfung bleibt offen.
-
 
 ### Abschlussnachtrag · 06.12.2026, 11:11 MEZ – PR #439 gemergt
 
@@ -2051,11 +2003,9 @@ Drei fokussierte Suites (`dashboard-news-games`, `dashboard-design`, `alo-sitewi
 
 Die Änderung betrifft `src/components/DashboardNewsCard.tsx` und `tests/dashboard-news-games.test.ts`: positive vorhandene Ungelesen-Zahlen erhalten einen kompakten Theme-Token-Pill; „alles gelesen“ bleibt neutral. Datenquelle, Zählung, Navigation, Widget-Anzahl und Dashboard-Struktur blieben unverändert. Fokussierte Dashboard-/Theme-Tests 14/14, Prettier für Code, gezieltes ESLint, `git diff --check` und unabhängiger Read-only-Review ohne konkrete Befunde. Keine Datenbankarbeit und kein Lovable-/Production-Publish. Die echte 320-px-Visuallprüfung bleibt offen.
 
-
 ### In Arbeit · 06.12.2026, 11:18 MEZ – englische persönliche Erfassungswünsche in Mira
 
 Read-only-Review fand eine konkrete Abdeckungslücke: `I want to track my expenses` wird trotz eindeutigem Erstpersonenwunsch und Erfassungsaktion nicht als App-Erstellung erkannt, weil `PERSONAL_VALUE_RECORD_TARGET` bislang deutsche Begriffe enthält. Geplanter enger Fix in `src/lib/marketplace-chat-intent.ts` mit Regressionen in `tests/mira-marketplace-reply.test.ts`: ergänzen nur eine begrenzte Liste englischer persönlicher Erfassungsziele und weiterhin normale Informationsfragen und verneinte Wünsche ausschließen. Der bestehende Installieren-/Öffnen-Pfad wurde separat geprüft, zeigte keinen konkreten Codefehler und wird nicht geändert. Dies ist noch eine Analyse-/Arbeitsnotiz; Implementierung und Tests stehen aus.
-
 
 ### Zwischenstand · 06.12.2026, 11:20 MEZ – englische Mira-Erfassungswünsche
 
@@ -2063,11 +2013,9 @@ Die begrenzte Änderung ist lokal implementiert: `PERSONAL_VALUE_RECORD_TARGET` 
 
 Vier fokussierte Mira-Testdateien bestanden 44/44. Code-Prettier, gezieltes ESLint und `git diff --check` bestanden. Geändert: `src/lib/marketplace-chat-intent.ts`, `tests/mira-marketplace-reply.test.ts`; Register-/Roadmap-Nachträge sind append-only. Lokaler Build/Typecheck bewusst ausgelassen, da der Abhängigkeits-Symlink in den geschützten Checkout zeigt; Build/Typecheck und erforderliche Pflichtchecks gehören zur normalen PR-CI. Unabhängiger Read-only-Review, Commit, PR, Pflicht-CI und Merge stehen noch aus. Keine Datenbankarbeit und kein Lovable-/Production-Publish; persönliche App-Erstellung insgesamt bleibt TEILWEISE und visuelle/echte Geräteabnahme offen.
 
-
 ### Review-Folge · 06.12.2026, 11:22 MEZ – Mischintentionen bei englischen Erfassungswünschen
 
 Der unabhängige Read-only-Review fand, dass `I want to know how to track my expenses, and I want to track my expenses` zunächst fälschlich als reine Informationsfrage endete. Eine Regression wurde ergänzt; die Erfassungsabsicht wird jetzt zusätzlich an Satzgrenzen sowie an `and`/Komma vor einem neuen `I`-/`we`-Satz geprüft. Dadurch bleibt die erste Frage informativ, während ein expliziter späterer Erstellungswunsch Vorrang erhält. Die schon vorhandene englische Informationsabgrenzung für `I would like to know …` bleibt geschützt. Die vier fokussierten Mira-Intent-/Handoff-/Öffnungssuiten liefen nach dem Fix erneut erfolgreich: 44/44. Finale Format-/Lint-/Diff-Prüfung und ein zweiter Read-only-Review stehen noch aus; Commit, PR, Pflicht-CI und Merge sind noch nicht erfolgt.
-
 
 ### Review-Folge · 06.12.2026, 11:25 MEZ – englische Verneinungen und Informationslisten
 
@@ -2075,13 +2023,11 @@ Der zweite unabhängige Review identifizierte weitere false positives: ausdrück
 
 Nach diesen Änderungen bestanden die vier fokussierten Mira-Intent-/Handoff-/Öffnungssuites mit 44/44 Tests; Code-Prettier, gezieltes ESLint und `git diff --check` ebenfalls. Ein letzter unabhängiger Read-only-Review läuft noch. Lokaler Build/Typecheck wird wegen des Symlinks auf den geschützten Checkout nicht ausgeführt; diese Pflichtchecks bleiben der normalen PR-CI vorbehalten. Noch kein Commit, PR oder Merge; keine Datenbankarbeit und kein Publish.
 
-
 ### Abschluss des lokalen Mira-Intent-Fixes · 06.12.2026, 11:31 MEZ
 
 Der dritte unabhängige statische Read-only-Review fand weitere gewöhnliche englische Formen: `not to`/`never`, Fragen nach suggestions/guidance/strategies sowie positive Verben `record`/`log`. Diese sind jetzt eng ergänzt. Persönliche Wünsche mit expenses/spending/income, work hours, weight, sleep, mood, water intake, meals, steps oder habits gehen mit einer ausdrücklichen Erfassungsaktion in Miras normalen Authoring-Fluss; `record` und `log` zählen als solche Aktionen. Englische Informationsfragen, Verneinungen, Listen-/Tippsuche und bestehende deutsche Fälle bleiben Chat. Ein expliziter Erstpersonenwunsch nach einer vorangehenden Informations-/Ratgeberfrage bleibt durch Satz-/Folgesatzprüfung erkennbar.
 
 Evidenz nach der letzten Quell-/Teständerung: vier fokussierte Mira-Testdateien bestanden 44/44; `mira-marketplace-reply.test.ts` allein 19/19; Code-Prettier, gezieltes ESLint und `git diff --check` bestanden. Der unabhängige statische Review meldete keinen verbleibenden Klassifikationsbefund. Sein separater zusätzlicher Testversuch wurde wegen `ENOSPC`/Inode-Erschöpfung nicht abgeschlossen; die oben genannten lokalen Testläufe waren erfolgreich. Es wurden ausschließlich 454 vom eigenen Testprozess neu erzeugte `tsx`-Tempcache-Dateien entfernt; keine Nutzerdateien, Abhängigkeiten oder Projekt-`node_modules` wurden entfernt/installiert. Build/Typecheck bleiben wegen des geschützten Symlinks auf `/workspace/nose-pushup/node_modules` für die PR-CI vorgesehen. Code-Commit, PR, Pflicht-CI und Merge stehen noch aus. Keine Datenbankarbeit und kein Publish; die allgemeine persönliche App-Erstellung bleibt TEILWEISE, visuelle/echte Geräteabnahme offen.
-
 
 ### Abschlussnachtrag · 06.12.2026, 11:40 MEZ – Mira-Intent-Fix gemergt; nächste Dashboard-Politur
 
@@ -2093,7 +2039,6 @@ Evidenz nach der letzten Quell-/Teständerung: vier fokussierte Mira-Testdateien
 
 **Lokale Prüfung / Status:** Dependencyfreier Node-24-Testlauf (`--experimental-strip-types`) für `tests/dashboard-day-suggestions.test.ts` und `tests/dashboard-design.test.ts`: 9/9 bestanden; `git diff --check` bestanden. Vollsuite, Build, Typecheck, ESLint und Prettier nicht lokal verifiziert: ein `pnpm exec`-Versuch scheiterte vor Teststart mit `ENOSPC`/Inode-Erschöpfung und versuchte Registry-Pakete abzurufen; direkte Prettier-Binärdatei im vorhandenen `node_modules`-Symlink zeigt auf ein fehlendes Modul, globale Prettier-/ESLint-Binärdateien fehlen. Keine Paketinstallation oder lokaler Build ausgeführt; der gemeinsame pnpm-Store wurde nicht manuell bereinigt. Branch `fix/dashboard-suggestions-icon-accent-20261206` basiert exakt auf Merge-Commit `619f5e4aa27aafc4d7f83ad38c2420912f1cfd46`; Dashboard-Änderung noch ohne Commit/PR/CI. Die offene 320-px-Visuallprüfung bleibt offen. Zuletzt waren nur 12 Inodes frei (Anzeige gerundet 100%); keine fremden Cache-/Projektdateien entfernt.
 
-
 ### Abschlussnachtrag · 06.12.2026 – Home-Dashboard-Akzent, PR #442 gemergt
 
 Das Home bleibt das bestehende Dashboard. Dieser kleine visuelle Schritt ergänzt ausschließlich den vorhandenen Vorschlagsbereich; die frühere Dashboard-Struktur, Widgets, Sortierung, Navigation sowie Swipe-/Paginierungsfreiheit bleiben erhalten.
@@ -2103,7 +2048,6 @@ Das Home bleibt das bestehende Dashboard. Dieser kleine visuelle Schritt ergänz
 - <b>PR, Merge und Pflicht-CI:</b> [PR #442](https://github.com/Hendrik5000/nose-pushup/pull/442) wurde per Squash gemergt. Finaler PR-Head `e4da5cda92ee90231309f926a529a717ad5cde25`; Merge-Commit und nach Fetch bestätigter `origin/main` `60699efc99ffcd80d0fa221543ca2a06a060784f`. PR-CI [47640049394](https://github.com/Hendrik5000/nose-pushup/actions/runs/47640049394) und Push-CI [47640046862](https://github.com/Hendrik5000/nose-pushup/actions/runs/47640046862) bestanden auf exakt dem finalen PR-Head: erforderliches `Lint & Build` und beide Android Agent Builds waren erfolgreich. Post-Merge-CI [47640245890](https://github.com/Hendrik5000/nose-pushup/actions/runs/47640245890) bestand auf exakt dem Merge-Commit mit Lint, Regressionstests, Typecheck, Build, Prüfung privater Spiele-Payloads, Android-Verhaltenstests und Debug-APK. Zwei optionale Vercel-Previews scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen.
 - <b>Weiter offen / Grenzen:</b> Eine 320-px-Visuallprüfung sowie echte Browser-/Geräte-/Hell-/Dunkel-/Responsive-Abnahme stehen aus. Kein Lovable-/Production-Publish, Live-Stand nicht geprüft. Keine Datenbank-, Schema-, Migrations-, Policy-, Trigger-, Nutzerdaten- oder Secretänderung. Miras übergeordnetes Ziel, beliebige Apps frei zu erstellen, bleibt teilweise offen; PR #441 verbesserte nur die Erkennung gewöhnlicher englischer persönlicher Erfassungswünsche im vorhandenen Authoring-Fluss.
 
-
 ### Zwischenstand · 06.12.2026, 12:00 MEZ – Wochenverteilung in der bestehenden Stundenplan-Karte
 
 Das Home bleibt das vorhandene Dashboard ohne Swipe- oder Paginierungsansicht. Die bestehende Stundenplan-Karte visualisiert ihre bereits sichtbaren Terminanzahlen nun mit einer schmalen relativen Balkenreihe je Wochentag. Die Berechnung nutzt ausschließlich `perDay = countEntriesPerDay(entries)`; Tageszahlen und Hervorhebung des heutigen Tags bleiben erhalten. Die Balken sind dekorativ (`aria-hidden`) und verwenden die bestehenden Theme-Tokens `bg-muted/70` und `bg-primary`; es gibt weder eine neue Datenquelle noch eine Aussage über Termindauer.
@@ -2112,7 +2056,6 @@ Das Home bleibt das vorhandene Dashboard ohne Swipe- oder Paginierungsansicht. D
 - <b>Lokale Prüfung:</b> `tests/dashboard-days-window-outlook.test.ts` und `tests/dashboard-design.test.ts`: 9/9 bestanden; `git diff --check` bestanden. Dependencyfreier Node-24-Testlauf mit einem temporären Importloader; keine Pakete installiert.
 - <b>Status und Grenzen:</b> Branch `feat/dashboard-timetable-count-bars-20261206`, Basis `aaed0cdc8e3661ccba78fbd09b7fd5cb33ce0b22`; noch kein Commit, Push, PR oder CI. Vollsuite, Build, Typecheck, ESLint und Prettier lokal nicht ausgeführt, da `node_modules` in den geschützten Checkout symlinkt. Echte 320-px-, Light-/Dark- und Geräteabnahme bleibt offen. Keine Datenbankarbeit und kein Lovable-/Production-Publish.
 
-
 ### CI-Folge · 06.12.2026, 12:03 MEZ – PR #444: Formatkorrektur in den Regressionstests
 
 Der Stundenplan-Visualschritt aus dem vorherigen Eintrag ist in [PR #444](https://github.com/Hendrik5000/nose-pushup/pull/444) auf Branch `feat/dashboard-timetable-count-bars-20261206` eröffnet; Basis `aaed0cdc8e3661ccba78fbd09b7fd5cb33ce0b22`, bisheriger PR-Head `f6c3c22f47e25387be6833611c507a9e61bea9e6`. Der PR ist offen und mergeable, aber noch nicht gemergt.
@@ -2120,7 +2063,6 @@ Der Stundenplan-Visualschritt aus dem vorherigen Eintrag ist in [PR #444](https:
 Die initialen Push- und PR-Läufe `47641446890` und `47641470200` meldeten in `tests/dashboard-days-window-outlook.test.ts` zwei Prettier-Formatierungsstellen; es wurde kein Verhaltensfehler aus den fokussierten Tests gemeldet. Beide Assertions sind lokal an das von CI erwartete Format angepasst. Der dependencyfreie Node-24-Fokustest aus `tests/dashboard-days-window-outlook.test.ts` und `tests/dashboard-design.test.ts` bestand erneut 9/9; `git diff --check` bestand. Lokale Vollsuite, Prettier, ESLint, Typecheck und Build bleiben wegen des auf den geschützten Checkout symlinkenden `node_modules` ausgelassen; keine Installation ausgeführt.
 
 Auf dem bisherigen PR-Head bestanden beide Android-Agent-Builds. Die zwei optionalen Vercel-Previews scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen. Der Formatierungsfix ist noch nicht committet oder gepusht; neuer PR-Head und Pflicht-CI stehen aus. Kein Merge, kein Datenbankzugriff oder -änderung und kein Lovable-/Production-Publish. Echte 320-px-, Light-/Dark- und Geräteabnahme bleibt offen.
-
 
 ### Abschlussnachtrag · 06.12.2026, 12:10 MEZ – PR #444 gemergt: Stundenplan-Balken im bestehenden Dashboard
 
@@ -2132,7 +2074,6 @@ Der dependencyfreie Node-24-Fokustest mit `tests/dashboard-days-window-outlook.t
 
 Keine Datenbank-, Schema-, Migration-, Policy-, Nutzer- oder Secretänderung und kein Lovable-/Production-Publish; der öffentliche Live-Stand ist nicht geprüft. Die echte 320-px-, Light-/Dark- und Geräteabnahme bleibt offen.
 
-
 ### Ergänzung · 06.12.2026, 12:22 MEZ – Mira erkennt direkte „wish I had“-Produktwünsche; PR/Abnahme offen
 
 Der vorherige Roadmap- und Dashboard-Verlauf bleibt unverändert. Dieser begrenzte Intent-Follow-up erweitert nur die Erkennung im vorhandenen deklarativen Mira-App-Erstellungsfluss; er ändert weder den festen Manifest-Renderer noch die App-Öffnungsroute und schließt den breiteren Roadmap-Punkt zur zuverlässigen App-Erstellung weiterhin nicht ab.
@@ -2142,7 +2083,6 @@ Der vorherige Roadmap- und Dashboard-Verlauf bleibt unverändert. Dieser begrenz
 - **Branch / Basis:** `fix/mira-app-wish-intent-20261206`, Start exakt von `origin/main` `6650c0c2c5740a7be459d805985c28eef1ce99e0`. Änderung ist lokal; Commit, Push und PR stehen noch aus.
 - **Noch ausstehend / Grenzen:** Review mit Formatter/Lint/Build/Typecheck sowie normale PR-Pflicht-CI noch aus. Lokale Format-, Lint-, Build- und Typecheck-Werkzeuge wurden nicht gestartet, da kein globales Werkzeug verfügbar ist, `node_modules` in den geschützten Checkout symlinkt und `/workspace` 100 % Inode-Belegung meldet. Die zugehörigen Mira-Öffnungsprüfungen bestanden, aber der Öffnungspfad wurde nicht geändert. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzer-, Secret- oder Produktionsänderung; kein Lovable-/Production-Publish. Gesamtziel und echte Geräte-/visuelle Abnahme bleiben offen.
 
-
 ### Statusnachtrag · 06.12.2026, 12:27 MEZ – Mira-Intent-Fix PR #446 gemergt; Post-Merge-CI läuft
 
 Der vorherige Mira- und Dashboard-Verlauf bleibt erhalten. PR [#446](https://github.com/Hendrik5000/nose-pushup/pull/446) wurde per Squash gemergt. PR-Head `b87db17f6ea397c562bb8cd99121765eeb27b097`; Merge-Commit und bestätigtes `origin/main` `cbe194258b8e11aa9437a02ab61b3fabbd1ec526`. Die Branch Protection verlangt `Lint & Build`; PR- und Push-Lauf bestanden auf exakt dem PR-Head. Beide Android Agent Builds waren ebenfalls erfolgreich. Ein optionaler Vercel-Preview-Check scheiterte am Deployment-Rate-Limit; Supabase Preview wurde übersprungen. Post-Merge-CI [47643794892](https://github.com/Hendrik5000/nose-pushup/actions/runs/47643794892) läuft noch auf exakt dem Merge-Commit.
@@ -2151,13 +2091,11 @@ Die lokale Mira-Intent-/Reply-Suite bestand 19/19, benachbarte Mira-Authoring-/p
 
 Getrennte Dashboard-Folgearbeit hat auf frischem Branch `fix/dashboard-battle-result-accents-20261206`, exakt vom Merge-Commit `cbe194258b8e11aa9437a02ab61b3fabbd1ec526`, begonnen. Die bestehende Dashboard-/Battle-Baseline bestand 38/38. Geplant ist nur eine dezente Theme-Kennzeichnung der bereits vorhandenen Ergebnisse in der Battle-Karte; Layout, Widget-Auswahl und Datenquellen bleiben unverändert. Die Codeänderung ist noch nicht erfolgt. 320-px-, Light-/Dark- und echte Geräteabnahme bleiben offen.
 
-
 ### Abschlussnachtrag · 06.12.2026, 12:28 MEZ – PR #446 und Post-Merge-CI abgeschlossen
 
 Post-Merge-CI [47643794892](https://github.com/Hendrik5000/nose-pushup/actions/runs/47643794892) ist auf exakt dem Merge-Commit `cbe194258b8e11aa9437a02ab61b3fabbd1ec526` erfolgreich: Lint, Regressionstests, Typecheck, Build, Prüfung privater Spiele-Payloads, Android-Verhaltenstests und Debug-APK bestanden. Es gab nur Node.js-20-/setup-java-v4-Deprecation-Warnungen, keine fehlgeschlagenen Jobs. Damit ist PR #446 vollständig abgeschlossen; der optionale Vercel-Preview-Rate-Limit-Fehler änderte nichts an den erfolgreichen Pflichtchecks. Keine Datenbankänderung und kein Lovable-/Production-Publish.
 
 Die getrennte Dashboard-Battle-Farbkennzeichnung läuft weiter auf `fix/dashboard-battle-result-accents-20261206`, Basis `cbe194258b8e11aa9437a02ab61b3fabbd1ec526`; Code und Regressionstest wurden begonnen. PR-CI und Post-Merge-CI für diese Dashboard-Änderung sind noch ausstehend.
-
 
 ### Fortschrittsnachtrag · 06.12.2026, 12:29 MEZ – Battle-Ergebnisfarben lokal umgesetzt
 
@@ -2165,28 +2103,23 @@ Der bestehende Battle-Eintrag auf dem Dashboard verwendet jetzt die semantischen
 
 Fokussierte Battle-, Home-Dashboard-, Layout- und Design-Suites bestanden 39/39; `git diff --check` bestanden. Keine lokale Installation oder Build-/Typecheck-/Lint-Ausführung, da der gemeinsame `node_modules`-Symlink in den geschützten Checkout `/workspace/nose-pushup` zeigt. Noch kein Commit, Push, PR oder CI für diese Änderung. Keine Datenbank-/Produktionsänderung und kein Publish. Echte 320-px-, Light-/Dark- und Geräteabnahme bleibt offen.
 
-
 ### Statusnachtrag · 06.12.2026, 12:30 MEZ – Dashboard Battle-Folgefix als PR #447 offen
 
 Die schmale Battle-Ergebniskennzeichnung wurde in Commit `59b42c408036e69c4e0f2845b3c577d5a5a3b553` auf Branch `fix/dashboard-battle-result-accents-20261206` gepusht. [PR #447](https://github.com/Hendrik5000/nose-pushup/pull/447) zielt auf `main` mit Basis `cbe194258b8e11aa9437a02ab61b3fabbd1ec526`; exakt dieser Commit ist der PR-Head. Branch Protection verlangt `Lint & Build`; PR- und Push-CI laufen noch. Beide Android-Agent-Builds laufen ebenfalls. Zwei optionale Vercel-Previewchecks scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen.
 
 Battle-/Home-Dashboard-/Layout-/Design-Fokustests 39/39 und `git diff --check` bestanden. Lokaler Build, Lint und Typecheck wurden wegen des gemeinsamen `node_modules`-Symlinks in den geschützten Checkout nicht ausgeführt; die normale PR-CI prüft sie. Umfang: `src/components/DashboardBattleCard.tsx`, `tests/dashboard-battle.test.ts`, Register und Roadmap. Keine Datenbank-/Produktionsänderung, kein Publish; echte 320-px-, Light-/Dark- und Geräteabnahme bleibt offen. Merge und Post-Merge-CI stehen aus.
 
-
 ### CI-Nachtrag · 06.12.2026, 12:33 MEZ – PR #447 Formatkorrektur offen
 
 Auf dem PR-Head `a7b8ce4ade3bbf3e1edaaa515c4ccdc4e038eb77` scheiterten beide erforderlichen `Lint & Build`-Läufe, weil Prettier das neue Ergebnis-`span` in `src/components/DashboardBattleCard.tsx:233` kompakt in einer Zeile erwartet. Die vollständigen Logs melden keinen weiteren Fehler in den geänderten Dateien; übrige ESLint-Warnungen bestehen in unberührten Dateien. Beide Android-Agent-Builds bestanden. Zwei optionale Vercel-Previews scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen. Es ist nur eine gezielte Formatkorrektur vorgesehen; die Pflichtchecks müssen danach auf dem neuen PR-Head erneut bestehen, bevor gemergt wird.
-
 
 ### Lokaler CI-Formatfix · 06.12.2026, 12:34 MEZ
 
 Der CI-Hinweis wurde punktgenau umgesetzt: Das Ergebnis-`span` in `src/components/DashboardBattleCard.tsx` steht nun einzeilig; Ergebnislogik, Labels und Farbklassen bleiben unverändert. Die Battle-/Home-Dashboard-/Layout-/Design-Suiten liefen erneut mit 39/39 Tests durch, `git diff --check` ist erfolgreich. Commit, Push und Wiederholung der erforderlichen PR-CI stehen noch aus; PR #447 bleibt bis zu grünen Pflichtchecks offen.
 
-
 ### PR-Head nach Formatfix · 06.12.2026, 12:35 MEZ
 
 Commit `6955b76bae8a5dc618a80ea978f2885944719921` ist auf den bestehenden Branch gepusht. [PR #447](https://github.com/Hendrik5000/nose-pushup/pull/447) ist offen und mergeable, mit exakt diesem Head und Basis `cbe194258b8e11aa9437a02ab61b3fabbd1ec526`. Die beiden erforderlichen `Lint & Build`-Läufe `47644601571` und `47644605610` laufen; Android-Agent-Builds sind pending/in progress. Zwei optionale Vercel-Previews scheiterten erneut am Deployment-Rate-Limit; Supabase Preview übersprungen. Merge folgt nur nach grünen Pflichtchecks.
-
 
 ### Abschlussnachtrag · 06.12.2026, 12:39 MEZ – PR #447 gemergt, Post-Merge-CI grün
 
@@ -2196,13 +2129,11 @@ Battle-/Home-Dashboard-/Layout-/Design-Fokustests 39/39 und `git diff --check` b
 
 Keine Datenbank-/Schema-/Migrations-/Policy-/Nutzerdaten-/Secretänderung und kein Lovable-/Production-Publish; der Live-Stand wurde nicht geprüft. Echte 320-px-, Light-/Dark- und Geräteabnahme bleibt offen. Die freigegebene Arbeit läuft bis 15:00 MEZ weiter; eine weitere gezielte Dashboard-Verbesserung wird auf dem frischen Merge-Stand geprüft.
 
-
 ### Read-only-Folgeprüfung · 06.12.2026, 12:41 MEZ – Dashboard bewusst nicht weiter verdichten; Mira-Intent-Kandidat offen
 
 Ein Review der aktuellen Home-Karten empfiehlt vorerst keine zusätzliche Mikrovisualisierung: Tages-/Wochenfortschritt, Wochenchart, Terminverteilung, Aufgabenbalken, Battle-Ergebnisfarben und News-Akzent decken die vorhandenen klaren Kennzahlen ab. Eine weitere Karte oder doppelte Balken/Abzeichen würden das Dashboard eher verdichten als besser erklären. Das Home bleibt ein Dashboard ohne neue Widgets oder Swipe-/Paginierungsrückbau.
 
 Ein separater read-only-Review schlägt den englischen Alltagssatz „I could use a habit tracker.“ als möglichen, noch nicht lokal bestätigten Mira-Erstellungswunsch vor. Vor Quelländerung werden der aktuelle Matcher und die angrenzenden Fragen-/Negations-/Ratgeberguards geprüft. Erwartete Grenzen: kein Erstellen für hypothetische If-Sätze, Informationsfragen oder Tipps/Advice; vorhandene Installations-/Öffnungsroute bleibt unverändert. Bis hierher keine Codeänderung, kein Provideraufruf und kein DB-/Publish-Zugriff.
-
 
 ### Mira-Intent-Folge · 06.12.2026, 12:46 MEZ – „I could use a habit tracker“
 
@@ -2213,11 +2144,9 @@ Der Read-only-Hinweis wurde lokal bestätigt: Vor dem Quellfix klassifizierte �
 - **Status:** lokaler Branch `fix/mira-could-use-app-intent-20261206` auf Basis `origin/main` `85b1684408761312aeba30c335b3ba26d9f8799e`; Commit, Push, PR und Pflicht-CI noch ausstehend. Der Home-Bildschirm bleibt das bestehende Dashboard; diese Mira-Änderung ergänzt weder Widgets noch eine zusätzliche Dashboard-Visualisierung.
 - **Grenzen:** Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzer- oder Secretänderung; kein Lovable-/Production-Publish und kein Live-Aufruf. Echte 320-px-, Light-/Dark- und Geräteabnahme bleiben offen; der deklarative Manifestumfang bleibt unverändert.
 
-
 ### Read-only-Review zur Mira-Intent-Folge · 06.12.2026, 12:47 MEZ
 
 Ein unabhängiger Review bestätigt, dass der neue Matcher an die gesamte normalisierte Nachricht gebunden und auf das bekannte App-Zielvokabular begrenzt ist. Frage, Bedingung, Ratwunsch und Verneinung bleiben außerhalb; die bestehende Installations-/Öffnungsroute wurde nicht verändert. Der optionale Anredefall „Mira, I could really use a habit tracker!“ ist nun ebenfalls regressionstest-gesichert. Erweiterte Sätze mit weiterem Inhalt nach dem Wunsch bleiben bewusst außerhalb dieses eng begrenzten Musters. Alle fünf fokussierten Mira-/Authoring-/Installations-/Öffnungsdateien liefen erneut mit 57/57; `git diff --check` ist erfolgreich. Commit, PR und CI stehen noch aus.
-
 
 ### Abschlussnachtrag · 06.12.2026, 12:53 MEZ – PR #448 gemergt; Mira-Intent-Folge abgeschlossen, Gesamtziel TEILWEISE
 
@@ -2230,11 +2159,9 @@ Ein unabhängiger Review bestätigt, dass der neue Matcher an die gesamte normal
 - **Post-Merge-CI:** [Lauf 47645981900](https://github.com/Hendrik5000/nose-pushup/actions/runs/47645981900) war auf exakt dem Merge-Commit erfolgreich: Lint, Regressionstests, Typecheck, Build, Schutzprüfung privater Spiele-Payloads, Android-Verhaltenstests und Debug-APK. Nicht blockierende Hinweise zu Node.js 20/setup-java v4 und bestehende Lint-Warnungen blieben bestehen. Zwei optionale Vercel-Previews scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen.
 - **Weiter offen / Grenzen:** Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzer- oder Secretänderung; kein Lovable-/Production-Publish und kein Live-Aufruf. Echte 320-px-, Light-/Dark-, Screenreader- und Geräteabnahme bleibt offen. Keine weitere hochsichere Wortlautlücke im aktuellen Matcher belegt; bestehender Install-to-open-Pfad ist durch Tests abgedeckt. Home bleibt das Dashboard: keine zusätzliche Karte, kein Widget und kein Swipe-/Paginierungsrückbau.
 
-
 ### Read-only-Folgeprüfung · 06.12.2026, 12:56 MEZ – deutsche natürliche Wunschformulierung noch nicht erkannt
 
 Der frische `origin/main`-Stand `248ada09eaf1eb912cc188b1eb1048a632f5b24b` klassifiziert `Ich könnte einen Habit-Tracker gebrauchen.` und `Mira, ich könnte wirklich einen Habit-Tracker gebrauchen!` derzeit als `null`, obwohl die gleichgerichteten Alltagsformulierungen `Ich brauche einen Habit-Tracker.` und `Ich hätte gern einen Habit-Tracker.` bereits `create` ergeben. Die Fähigkeitssatzfrage `Könnte ich einen Habit-Tracker gebrauchen?`, die Negation `Ich könnte keinen Habit-Tracker gebrauchen.` und der Konditionalsatz `Wenn ich einen Habit-Tracker gebrauchen könnte, würde ich dich fragen.` bleiben `null`. Das ist ein enger, reproduzierter deutscher Wunsch-Intent-Kandidat; Quell- und Teständerungen sind hier noch nicht begonnen. Der Home-Dashboard-Umfang bleibt unberührt; keine DB-, Nutzer-, Secret- oder Publish-Aktion.
-
 
 ### Lokal umgesetzt, test-first · 06.12.2026, 13:00 MEZ – deutscher „könnte … gebrauchen“-Wunsch
 
@@ -2245,11 +2172,9 @@ Der frische `origin/main`-Stand `248ada09eaf1eb912cc188b1eb1048a632f5b24b` klass
 - **Prüfungen:** Fünf fokussierte Mira-/Authoring-/Integration-/Installations-/Routing-Dateien bestanden mit 57/57; `git diff --check` bestanden. Der bestehende Integrationstest bestätigt weiterhin den direkten Übergang zur installierten persönlichen App. Lokaler Build, Typecheck und Projekt-Lint nicht ausgeführt, um den gemeinsamen `node_modules`-Symlink zum geschützten Checkout nicht zu beschreiben.
 - **Status und Grenzen:** Branch `fix/mira-german-could-use-app-intent-20261206`, Basis des bestätigten `origin/main` `248ada09eaf1eb912cc188b1eb1048a632f5b24b`; Commit/Push/PR/CI ausstehend. Keine Datenbank-/Schema-/Nutzerdaten-/Secret-Änderung, kein Lovable-/Production-Publish oder Live-Aufruf. Home-Dashboard nicht verändert; echte 320-px-, Light-/Dark- und Geräteabnahme offen. Das breitere Produktziel bleibt TEILWEISE.
 
-
 ### Unabhängiger Review · 06.12.2026, 13:03 MEZ – physische Buchziele vor Merge ausschließen
 
 Ein read-only-Review des offenen [PR #450](https://github.com/Hendrik5000/nose-pushup/pull/450) fand eine konkrete Ambiguität im ersten deutschen „könnte … gebrauchen“-Matcher: Das wiederverwendete breite Zielvokabular enthält `kochbuch`, `rezeptbuch` und `tagebuch`; `Ich könnte ein Kochbuch gebrauchen.` kann daher fälschlich wie ein App-Wunsch wirken. Fragen, Konditionale, Ratwünsche, Negationen und zusätzliche Satzteile waren nach Review durch die Vollsatzverankerung abgesichert; der Installations-/Öffnungspfad ist unberührt. Vor Merge wird der neue deutsche Direktwunsch auf eindeutige App-/Tracker-Nomen begrenzt und um Buch-/Planer-Negativtests ergänzt. PR #450 bleibt offen; kein Merge, keine DB-Änderung und kein Publish.
-
 
 ### Abschlussnachtrag · 06.12.2026, 13:13 MEZ – PR #450: deutschen Mira-App-Wunsch sicher eingrenzen
 
@@ -2259,7 +2184,6 @@ Ein read-only-Review des offenen [PR #450](https://github.com/Hendrik5000/nose-p
 - **CI:** PR-/Push-Läufe `47647522128` und `47647526865` erfolgreich mit den Pflichtjobs `Lint & Build` und Android Agent Build. Post-Merge-CI [47647754198](https://github.com/Hendrik5000/nose-pushup/actions/runs/47647754198) auf exakt dem Merge-Commit erfolgreich: Lint, Regressionstests, Typecheck, Build, private Spiele-Payload-Prüfung und Android-Tests/Debug-APK. Ein früherer PR-Lauf scheiterte ausschließlich an Prettier-Formatierung und wurde mit einem reinen Einzeilenformatfix korrigiert. Optionale Vercel-Previews am Rate-Limit gescheitert; Supabase Preview übersprungen.
 - **Grenzen / offen:** Keine DB-/Schema-/Nutzerdaten-/Secret-Änderung und kein Lovable-/Production-Publish oder Live-Aufruf. Home-Dashboard und Widgets unverändert; echte 320-px-, Light-/Dark- und Geräteabnahme offen. Gesamtziel Mira-App-Erstellung bleibt TEILWEISE.
 
-
 ### Ergänzung · 06.12.2026, 13:34 MEZ – Mira öffnet installierte persönliche Apps zuverlässig (PR #452)
 
 - **Bestätigt:** Der Fall „Öffne Trainingsstart“ war reproduzierbar: die statische Teilzeichenfolge „Training“ verdrängte den persönlichen App-Namen und führte zum falschen Ziel `/training`. Das war ein Code-/Planner-Befund, keine Live- oder Gerätebeobachtung.
@@ -2268,7 +2192,6 @@ Ein read-only-Review des offenen [PR #450](https://github.com/Hendrik5000/nose-p
 - **PR / Merge:** [PR #452](https://github.com/Hendrik5000/nose-pushup/pull/452) per Squash gemergt. Finaler Head `e5adf675b0ca80b5b7d5efa010d9feab5d720566`; Merge-Commit und verifiziertes `origin/main` `5db54c78676d641da59fab4e8a9c9b8a9b4d1707`.
 - **CI:** Beide finalen PR-/Push-Läufe ([47649531030](https://github.com/Hendrik5000/nose-pushup/actions/runs/47649531030), [47649526470](https://github.com/Hendrik5000/nose-pushup/actions/runs/47649526470)) bestanden `Lint & Build` und `Android Agent Build`. Post-Merge-Lauf [47649845529](https://github.com/Hendrik5000/nose-pushup/actions/runs/47649845529) bestand auf exakt dem Merge-Commit einschließlich Typecheck, Build, Regressionen und Android-Checks. Ein früherer Pflichtlauf scheiterte nur an fünf Prettier-Formatierungen und wurde vor dem finalen Head rein formatiert. Optionale Vercel-Previews scheiterten am Rate-Limit; Supabase Preview war übersprungen.
 - **Home / weiterhin offen:** Das Home bleibt ein Dashboard; es gab keine weitere Visualisierung oder Layoutänderung, da vorhandene Charts, Fortschrittsanzeigen, Terminbalken und semantische Farben die Kennzahlen bereits abdecken. Schmale Ansicht, Light/Dark und echte Geräteabnahme sind nicht bestätigt. Keine Datenbank-/Schema-/Nutzer-/Secretänderung, kein Lovable-/Production-Publish und kein Live-Aufruf; Gesamtziel der freien App-Erstellung bleibt TEILWEISE.
-
 
 ### Ergänzung · 06.12.2026, 13:56 MEZ – App-Öffnung und semantische Home-Progressfarbe (PR #454–456)
 
@@ -2293,7 +2216,6 @@ Das bestehende Dashboard-Layout und frühere Berichte bleiben unverändert. Die 
 - **Status / nicht blockierende Checks:** Optionale Vercel-Previews scheiterten bei #458–460 am Deployment-Rate-Limit; Supabase Preview wurde übersprungen. Erforderliche Prüfungen bestanden regulär. Keine Datenbank-, Schema-, Nutzer- oder Secretänderung; kein Lovable-/Production-Publish oder öffentlicher Live-Aufruf. Exakte Lovable-Projekt-/Repository-/Branch-/Commit-Zuordnung bleibt unbestätigt.
 - **Home / offen:** Keine weitere Mikrovisualisierung wurde vorgenommen: Ein unabhängiger Read-only-Review fand Wochenchart, Fortschrittsanzeigen, Terminbalken und semantische Farben bereits vorhanden; weitere Duplikate könnten die Karten verdichten. Dashboard bleibt Dashboard, ohne Widget-Erweiterung oder Swipe-/Paginierungsrückbau. Echte Prüfung bei 320 px sowie Light-/Dark- und Geräteabnahme bleibt offen. Miras allgemeines Ziel „Apps aus beliebigen Beschreibungen erstellen“ bleibt TEILWEISE. Technische Umgebung: 4.010 freie Inodes (Dateisystemanzeige gerundet 100 % belegt) und rund 27 GB freier Speicher; keine weiteren Dateien oder Caches entfernt.
 
-
 ### Statusnachtrag · 06.12.2026, 15:42 MEZ — Aufgaben-Erledigungen der letzten sieben Tage
 
 Der frühere Planungsstatus ist durch diesen Nachtrag aktualisiert, ohne Audit- oder Roadmap-Text zu überschreiben. Im bestehenden Aufgaben-Widget wurde die siebentägige Folge bisher gleichartiger Chips als kompakte Balkenreihe visualisiert. Die Daten stammen weiter ausschließlich aus `doneDayChips`; positive Werte werden relativ zum höchsten Tageswert skaliert, Nulltage bleiben sichtbar, heute nutzt `bg-primary`, frühere Tage `bg-chart-accent`. Zählungen, Tageslabels und Screenreader-Beschriftungen bleiben erhalten. Es gibt kein neues Widget, keinen Dashboard-Layoutwechsel und keine Datenbankabfrage.
@@ -2301,7 +2223,6 @@ Der frühere Planungsstatus ist durch diesen Nachtrag aktualisiert, ohne Audit- 
 Geändert: `src/components/DashboardTasksCard.tsx`, `tests/dashboard-tasks-done-chips.test.ts`. Fokussierte Regressionen für die Balken, Aufgaben-Widget, Wochenblick, Home-Dashboard und Dashboard-Design: **35/35 bestanden**; `git diff --check` erfolgreich. Prettier/ESLint lokal blockiert, da im gemeinsamen `node_modules`-Symlink zum geschützten `/workspace/nose-pushup` `prettier/bin/prettier.cjs` beziehungsweise `eslint-plugin-prettier` fehlen. Keine Installation und kein lokaler Build. Vollständiger Typecheck nicht ausgeführt.
 
 Statusgrenzen: Der reale 320-px-/Light-/Dark-/Sechs-Themes-/Gerätelauf bleibt offen. Kein Datenbankzugriff, keine Schema-/Produktionsänderung und kein Lovable-Publish. Branch `feat/dashboard-task-completion-heatmap-20261206`, Basis und zuletzt bestätigtes Remote-`main` `43372d12573c4b179220e36eb61b2c72c09959ad`; Commit, Push, PR, Pflicht-CI und Merge stehen zu diesem Nachtragszeitpunkt aus. Modell/Provider: unbekannt.
-
 
 ### Statusnachtrag · 06.12.2026, 15:51 MEZ — Analytics-first Home und Drawer-Regression
 
@@ -2315,7 +2236,6 @@ Fokussierte Regressionen: **71/71 bestanden**; `git diff --check` sauber. Der vo
 
 Statusgrenzen: kein Datenbank-/Schema-Zugriff, kein Lovable-Publish und bislang kein Commit, Push, PR oder CI-Lauf. Basis und zuletzt bestätigtes Remote-`main`: `43372d12573c4b179220e36eb61b2c72c09959ad`. Echter 320-px-, Light-/Dark-, Sechs-Themes- und Gerätelauf bleibt offen. Modell/Provider: unbekannt.
 
-
 ### Abschlussnachtrag · 06.12.2026, 16:02 MEZ — Home-Dashboard, PR #462 gemergt
 
 Der bestehende Home-Bildschirm bleibt ein Dashboard. Das App-Bereiche-Menü oben links erhielt keinen neuen CSS-Fix: der Panel-/Overlay-Stacking-Fix aus Alo 1.272 (`d3bd82b`) ist bereits im geprüften `main`; die Regression prüft beide Elemente nun getrennt. Für neue oder ausdrücklich zurückgesetzte Home-Ansichten stehen Tageskennzahlen und ein breiter Wochenchart zuerst. Gespeicherte persönliche Home-Layouts und das Trainings-Dashboard-Standardlayout bleiben unverändert; die bestehende Wochenkarte nutzt dieselbe Trainingsabfrage für drei kompakte Kennzahlen, und das Aufgaben-Widget behält seine 7-Tage-Balkenreihe. Keine neue Datenquelle und keine Datenbankabfrage.
@@ -2323,7 +2243,6 @@ Der bestehende Home-Bildschirm bleibt ein Dashboard. Das App-Bereiche-Menü oben
 Geänderte Code-/Testdateien: `src/components/DashboardTasksCard.tsx`, `src/components/WeeklyVolumeCard.tsx`, `src/components/dashboard/DashboardGrid.tsx`, `src/components/home/HomeDashboard.tsx`, `src/lib/dashboard-layout.ts`, `tests/dashboard-layout.test.ts`, `tests/dashboard-tasks-done-chips.test.ts`, `tests/home-dashboard.test.ts`, `tests/home-drawer-stacking.test.ts`, `tests/weekly-volume.test.ts`. Die Fokusregressionen bestanden 71/71; `git diff --check` war sauber. Der erste PR-Lintlauf scheiterte ausschließlich an fünf Prettier-Formatierungsstellen; Commit `21fcbb90b146336ba47bd9a82499993b21f1568b` korrigierte sie. [PR #462](https://github.com/Hendrik5000/nose-pushup/pull/462) wurde regulär gemergt; Merge-Commit/verifiziertes `origin/main` `e04d842e11fe2dc763526a838cf1b5f63eca190f`. PR-CI [47663732301](https://github.com/Hendrik5000/nose-pushup/actions/runs/47663732301), Push-CI [47663726526](https://github.com/Hendrik5000/nose-pushup/actions/runs/47663726526) und Post-Merge-CI [47664162599](https://github.com/Hendrik5000/nose-pushup/actions/runs/47664162599) bestanden mit Lint, Regressionstests, Typecheck, Build, privater Spiele-Payload-Prüfung, Android-Verhaltenstests und Debug-APK; Supabase Preview wurde übersprungen.
 
 Der vollständige lokale Testlauf war wegen fehlender `@tanstack/react-start`, abweichender Zeit-/Zeitzonenerwartung und weiterer nicht untersuchter Marketplace-/MCP-Testmeldungen nicht grün. Lokale Lint-/Prettier-/Build-/Typecheck-Läufe wurden ausgelassen, um den geschützten gemeinsamen Abhängigkeits-Checkout nicht zu verändern. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung. Kein manueller Lovable-Publish. Für `e04d842` meldete Vercel ein READY-Deployment `target=production` in `nose-pushup-c7wl`; die Projektabfrage meldete `live=false` und SSO-Schutz. Echte 320-px-, Light-/Dark-, Sechs-Themes- und Geräteabnahme bleibt offen. Modell/Provider: unbekannt.
-
 
 ### Abschlussnachtrag · 06.12.2026 — App-Bereiche-Menü und Aufgabenkarte, PR #464 gemergt
 
@@ -2335,7 +2254,6 @@ Der Home-Bildschirm bleibt ein Dashboard; persönliche Anordnungen und vorhanden
 - **CI:** Push-CI [47667895081](https://github.com/Hendrik5000/nose-pushup/actions/runs/47667895081) und PR-CI [47667899357](https://github.com/Hendrik5000/nose-pushup/actions/runs/47667899357) bestanden auf dem exakten PR-Head beide erforderlichen `Lint & Build`-Checks sowie beide Android Agent Builds. Post-Merge-CI [47668196215](https://github.com/Hendrik5000/nose-pushup/actions/runs/47668196215) war auf exakt dem Merge-Commit erfolgreich: Lint, Regressionstests, Typecheck, Build, Prüfung privater Spiele-Payloads, Android-Verhaltenstests und Debug-APK. Zwei optionale Vercel-Previews scheiterten am Deployment-Rate-Limit; Supabase Preview wurde übersprungen.
 - **Weiter offen / Grenzen:** Eine echte 320-px-, Browser-/Geräte-, Light-/Dark- und Sechs-Themes-Abnahme ist nicht erfolgt. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung; kein Lovable-/Production-Publish, daher Live-Stand nicht bestätigt.
 
-
 ### Arbeitsnachtrag · 06.12.2026 — Home-Wochenblick und Mira-Verlauf (PR/CI ausstehend)
 
 Der bestehende Home-Bildschirm und die gespeicherten persönlichen Anordnungen bleiben erhalten. Das oben links liegende App-Bereiche-Menü wurde erneut geprüft: Drawer und Overlay liegen im geprüften Stack über der System-Chrome, und die Kontextleiste ist auf `/` verborgen; ein weiterer Menü-CSS-Fix war nicht belegt. In der Wochenkarte ersetzen sieben Tagesbalken die wiederholten Text-Hinweise zu Tagesverteilung, morgen, Wochenende, freien Tagen und vollstem Tag. Die Grafik zählt ausschließlich die bereits geladenen Vorschau-Termine und ergänzt zugängliche Tages-/Datumslabels.
@@ -2346,9 +2264,7 @@ Geänderte Code-/Testpfade: `src/components/DashboardWeekCard.tsx`, `src/lib/tim
 
 Branch `feat/alo-dashboard-mira-overhaul-20261206` basiert lokal und laut bestätigtem GitHub-Connector weiterhin exakt auf `main` `0bcc25aa2248029d8bb12f0fe66428d7fc6ff91e`; Remote-Branch/PR noch nicht angelegt, daher Pflicht-CI, Review und Merge offen. Keine Datenbank-/Schema-/Migrations-/Policy-/Nutzerdaten-/Secretänderung. Kein Live-Publish; echte Browser-/Geräte-, 320-px-, Light-/Dark- und Sechs-Themes-Abnahme bleibt offen.
 
-
 **Commit-Status · 06.12.2026:** `e617093922bfb97e6bea2406c34a621bdeac1019` (`feat(alo): add weekly and Mira activity charts`) enthält den beschriebenen Arbeitsstand und die lokalen Prüfergebnisse. Commit liegt auf `feat/alo-dashboard-mira-overhaul-20261206` über der zuvor per GitHub-Connector bestätigten `main`-Basis `0bcc25aa2248029d8bb12f0fe66428d7fc6ff91e`. Push, PR, Pflicht-CI und Merge stehen noch aus; kein Live-Publish.
-
 
 ### Statuskorrektur und Arbeitsnachtrag · 06.12.2026 – PR #466 gemergt; Trainingsverlaufs-Charts verfeinert
 
@@ -2360,18 +2276,15 @@ Der zuvor angehängte Stand „Home-Wochenblick und Mira-Verlauf (PR/CI ausstehe
 - **PR/Veröffentlichung noch offen:** Arbeitsbranch `feat/alo-visual-progress-insights-20261206`, Basis `e878c3dfc9313f72f4f46250fb7f68fef04e30af`; noch kein Commit, Push oder PR. Read-only-Vercel-Prüfung fand zwei Git-verknüpfte Projekte (`nose-pushup-c7wl` und `nose-pushup`) für dasselbe Repository. `nose-pushup-c7wl` hat ein `READY`-Production-Deployment exakt auf dem bestätigten `main`-Commit `e878c3dfc9313f72f4f46250fb7f68fef04e30af`; `nose-pushup` zeigt zusätzliche historische Production-Datensätze. Die lokale `.lovable/project.json` enthält nur Template-Metadaten, keine eindeutige Lovable-Projekt-ID. Da der tatsächliche Lovable-/Production-Zielbezug so nicht eindeutig bestätigt ist, erfolgt kein Merge und kein Publish, bevor Hendrik das richtige Projekt bestätigt.
 - **Weiter offen:** PR-Pflicht-CI, Merge, echter 320-px-/Geräte-/Light-/Dark-/Sechs-Themes-/Screenreader-Durchlauf. Keine Datenbank-, Schema-, Migration-, Policy-, Nutzerdaten- oder Secretänderung; keine Fehlerberichte angelegt.
 
-
 ### Commitstatus · 06.12.2026 – Trainingsverlauf-Filter auf Feature-Branch festgehalten
 
 Der Code-/Testcommit `362b3b731e43658437ec0e9834a6e5902352133d` (`feat(alo): filter workout history charts by exercise`) liegt auf `feat/alo-visual-progress-insights-20261206` über der bestätigten Basis `e878c3dfc9313f72f4f46250fb7f68fef04e30af`. Die fünf fokussierten Verlauf-/Studio-Tests bestehen 26/26; gezielter Helper-Typecheck, TS/TSX-Syntaxtranspilation und `git diff --check` bestehen. Push, PR und Pflicht-CI sind weiterhin ausstehend. ESLint/Prettier bleiben durch fehlende Pakete im geschützten gemeinsamen Dependency-Baum blockiert; der vollständige Typecheck findet `vite/client` nicht, lokaler Build wurde nicht ausgeführt. Kein Paket installiert, keine Änderung am geschützten Checkout und keine Datenbank- oder Veröffentlichungsaktion. Vor einem Merge muss Hendrik das tatsächliche Lovable-/Production-Ziel bestätigen; der read-only Befund zweier Repo-verknüpfter Vercel-Projekte ist im vorherigen Nachtrag festgehalten.
-
 
 ### PR-/CI-Nachtrag · 06.12.2026 – PR #467, Pflichtchecks bestanden; Merge ausgesetzt
 
 [PR #467](https://github.com/Hendrik5000/nose-pushup/pull/467) ist offen und zielt auf `main`; geprüfte Basis `e878c3dfc9313f72f4f46250fb7f68fef04e30af`. Der Code-/Test-Fixcommit `e16f9a4446784ea5a23c27b71e49f8f41a364ec9` enthält die Formatkorrektur für zwei Testassertions. Der erste Push-CI-Lauf [47674896702](https://github.com/Hendrik5000/nose-pushup/actions/runs/47674896702) scheiterte ausschließlich an diesen Prettier-Abweichungen; keine Produktcode- oder Testlogikfehler wurden gemeldet. Nach dem Fix bestanden auf exakt `e16f9a4446784ea5a23c27b71e49f8f41a364ec9` beide Pflichtläufe: PR-CI [47675093008](https://github.com/Hendrik5000/nose-pushup/actions/runs/47675093008) und Push-CI [47675088787](https://github.com/Hendrik5000/nose-pushup/actions/runs/47675088787), jeweils `Lint & Build` und Android Agent Build. CI enthielt Regressionstests, Typecheck, Build, private Spiele-Payload-Prüfung sowie Android-Verhaltenstests und Debug-APK; alle erfolgreich. Der gezielte lokale Verlauf-/Studio-Fokustest blieb nach dem Formatfix 26/26.
 
 Die optionalen Vercel-Previewchecks meldeten für beide Projektverknüpfungen ein Deployment-Rate-Limit; Supabase Preview wurde übersprungen. Für den exakten Code-/Test-Head lag kein Vercel-Deploymentdatensatz vor; die letzte Read-only-Projektprüfung zeigte das `READY` Production-Deployment `nose-pushup-c7wl` nur auf dem zuvor bestätigten `main`-Commit `e878c3dfc9313f72f4f46250fb7f68fef04e30af`. `nose-pushup` ist ebenfalls mit demselben GitHub-Repository verbunden und hat historische Production-Datensätze. `.lovable/project.json` enthält weiterhin keine eindeutige Lovable-Projekt-ID. Daher trotz bestandener Pflicht-CI kein Merge und kein Publish, bis Hendrik das tatsächliche Ziel bestätigt. Keine Datenbank-, Schema-, Nutzerdaten- oder Secretänderung; echte 320-px-/Geräte-/Light-/Dark-/Sechs-Themes-Abnahme bleibt offen.
-
 
 ### Arbeitsnachtrag · 06.12.2026 – Seitenmenü und Kalenderlabels nach PR #467 (PR/Pflicht-CI offen)
 
@@ -2383,13 +2296,13 @@ PR #467 wurde regulär auf `main` gemergt; bestätigter Merge-Commit und damalig
 - **PR/Status:** Arbeitsbranch `feat/alo-home-mira-visual-next-20261206` basiert exakt auf `main`/`origin/main` `d05aa2906b70dee317d09fcacfcdc65b16002a60`. Für diese Folgearbeit sind Commit, Push, PR und Pflicht-CI noch ausstehend.
 - **Weiter offen / Grenzen:** Die echte 320-px-/Geräte-/Light-/Dark-/Sechs-Themes-Abnahme fehlt weiterhin. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung; kein Lovable-/Production-Publish.
 
-
 ### Statusnachtrag · 06.12.2026 – PR #468: reine Prettier-Fehler der ersten Pflicht-CI korrigiert; Neuprüfung ausstehend
+
 [PR #468](https://github.com/Hendrik5000/nose-pushup/pull/468) ist offen und zielt auf `main`. Der bestätigte lokale Branch `feat/alo-home-mira-visual-next-20261206` basiert auf Merge-Commit `d05aa2906b70dee317d09fcacfcdc65b16002a60`; der erste PR-Head war `edb5055c4261832654d9e0b399cbf1e81cc73e04`.
+
 - **CI-Rückmeldung:** Der erste Pflichtlauf meldete ausschließlich vier Prettier-Formatierungsstellen: den Kalenderlabel-Aufruf in `src/components/WorkoutHistory.tsx`, zwei Zeilen in `src/lib/alo-page-sidebar-navigation.ts` sowie eine Assertion in `tests/workout-history-day-summaries.test.ts`. Es wurden keine Logik- oder Regressionstestfehler gemeldet. Push-CI-Lauf `47679828586`.
 - **Lokale Korrektur und Nachweise:** Genau diese vier Formatstellen sind korrigiert. Fokustests 26/26, separater strikter Helper-Typecheck, TS/TSX-Syntaxtranspilation 11/11 und `git diff --check` bestanden. Commit/Push der Korrektur sowie erneute Pflicht-CI stehen noch aus.
 - **Umfang und Grenzen:** Die Vollsuite zuvor 1.647/1.654; sieben nicht bestandene Tests entfallen auf fehlende projektfremde Paketauflösungen bzw. feste Football-Jahres-/Uhrzeiterwartungen. Lokaler Lint, Prettier, Projekt-Typecheck und Build sind wegen fehlender Pakete im gemeinsamen `node_modules`-Symlink blockiert; nichts installiert und der geschützte Checkout `/workspace/nose-pushup` blieb unverändert. Keine DB-/Schema-/Migrations-/Policy-/Nutzerdaten-/Secretänderung, kein manueller Deploy; echte 320-px-/Geräte-/Light-/Dark-/Sechs-Themes-Abnahme bleibt offen.
-
 
 ### Abschlussnachtrag · 06.12.2026 – PR #468 gemergt; Production-Deployment nicht bestätigt
 
@@ -2413,7 +2326,6 @@ Der vorläufige Status unter PR #470 bleibt als Verlauf erhalten. Dieser Nachtra
 - <b>Vercel / Production:</b> Für Hendriks bestätigtes Projekt <code>nose-pushup-c7wl</code> meldete Vercel das automatische Deployment <code>dpl_71wYemiWLwdwsjFxHAw9G7Q6H9DV</code> als <code>READY</code>, Ziel <code>production</code>, Branch <code>main</code>, exakt auf dem Merge-SHA <code>fe1d0255d48cfb881b4292ad9b46695936258e43</code>; kanonischer Alias <code>nose-pushup-c7wl.vercel.app</code>. <code>get_project</code> meldete zugleich <code>live=false</code>. Deshalb ist nur das bereite Production-Deployment bestätigt; ein öffentlicher Live-Aufruf ist nicht unabhängig bestätigt. Kein manueller Deploy und kein Lovable-Publish gestartet.
 - <b>Dokumentation und Grenzen:</b> Ein Statusnachtrag wurde an Notion-Seite <code>9550556c9d038247b4ee0125c5665921</code> angehängt. Dieser datierte Roadmap-Eintrag und der eigene Registereintrag in <code>docs/AI-TEAM.md</code> sind append-only in einem regulären Dokumentations-Follow-up-PR gebündelt; Dokumentation und Code-Merge bleiben getrennt. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung. Echte Abnahme bei 320 px, auf Geräten, in sechs Themes und mit Screenreader bleibt offen.
 
-
 ### Arbeitsnachtrag · 06.12.2026 — Überfällige Aufgaben im Wochenblick schneller erfassen (PR/Pflicht-CI ausstehend)
 
 Der Home-Bildschirm bleibt das bestehende Dashboard. Die Wochenblick-Karte hebt jetzt die bereits aus den lokal gespeicherten Aufgaben berechnete Überfälligkeitszahl im Kartenkopf hervor: ein kompakter, semantisch eingefärbter Badge erscheint nur nach dem Laden und nur bei mindestens einer überfälligen Aufgabe. Der Kartenkopf darf bei schmaler Breite umbrechen. Die heutige Fälligkeit bleibt als eigene Zeile erhalten; die vorher doppelte Überfälligkeitszeile im unteren Aufgabenbereich entfällt. Es kommen weder Widgets noch Datenquellen oder Datenbankabfragen hinzu. Die bestehende Screenreader-Zusammenfassung mit der echten Überfälligkeitszahl bleibt erhalten.
@@ -2424,11 +2336,9 @@ Der Home-Bildschirm bleibt das bestehende Dashboard. Die Wochenblick-Karte hebt 
 - **Vercel / Production:** Das bestätigte Projekt `nose-pushup-c7wl` (Projekt-ID `prj_JUZDVHTlNxOb4nkQdY7mCHCkTwmE`) wurde erneut gelesen; `live=false`. Für Basis-Commit `b4e32288358e07a135a1e5d9a30bbd9b402a8399` wurde kein Production-Deployment gefunden. Nach einem PR sind Projektbezug, Repository/Branch/exakter Commit und Pflichtchecks erneut zu verifizieren; kein manueller Deploy.
 - **Weiter offen / Grenzen:** Echte 320-px-, Geräte-, Light-/Dark-, Sechs-Themes- und Screenreader-Abnahme nicht erfolgt; kein Merge oder Live-Publish behauptet. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung.
 
-
 ### Commitstatus · 06.12.2026 — Wochenblick-Überfälligkeit
 
 Der Code-/Testcommit `602cfd0c7eb4ca257533d8f25e109fb3b2a6a511` (`feat(home): surface overdue tasks in weekly overview`) liegt auf `fix/dashboard-week-overdue-priority-20261206`; sein Parent ist exakt das geprüfte `main`-Basis-Commit `b4e32288358e07a135a1e5d9a30bbd9b402a8399`. Er enthält ausschließlich `src/components/DashboardWeekCard.tsx` und `tests/dashboard-tasks-due.test.ts`. Die 12 dependencyfreien Assertions und `git diff --check` bestehen. Die append-only Aktualisierung der Register-/Roadmapdateien, Push, PR und Pflicht-CI sind noch ausstehend. Kein Datenbankzugriff, keine Daten-/Secretänderung, kein Deploy oder Publish.
-
 
 ### CI-Nachtrag · 06.12.2026 — PR #472 initialer Head und Formatkorrektur
 
@@ -2436,7 +2346,6 @@ Der Code-/Testcommit `602cfd0c7eb4ca257533d8f25e109fb3b2a6a511` (`feat(home): su
 - Die eine Formatabweichung wurde lokal einzeilig korrigiert; es kam keine Verhaltensänderung hinzu. Der fokussierte Node-24-Test `tests/dashboard-tasks-due.test.ts` bestand anschließend 3/3; `git diff --check` bestand. Korrekturcommit, Push und erneute Pflicht-CI stehen noch aus.
 - Read-only bestätigt: Vercel-Projekt `nose-pushup-c7wl` (`prj_JUZDVHTlNxOb4nkQdY7mCHCkTwmE`) verknüpfte den initialen PR-Head exakt mit Repository `Hendrik5000/nose-pushup`, Branch `fix/dashboard-week-overdue-priority-20261206` und SHA `9b43738367891253caf510d530fbdbcd7a802aa7`. Dafür ist Deployment `dpl_n9Qfyv84NVUDyPjSPiBE2rR5Z74T` als `READY` erfasst, aber `target=null`; es ist ein Preview, kein Production-Deployment. Für diesen Branch/SHA wurde kein Production-Deployment gefunden und das Projekt meldet `live=false`. Der getrennte generische `Vercel – nose-pushup`-Status meldete Deployment-Rate-Limit; Supabase Preview wurde übersprungen. Kein manueller Deploy oder Publish.
 - Keine Datenbank-/Schema-/Nutzerdaten-/Secretänderung. Visuelle 320-px-/Geräte-/Light-/Dark-/Sechs-Themes-/Screenreader-Abnahme bleibt offen.
-
 
 ### Abschlussnachtrag · 06.12.2026 — Wochenblick-Überfälligkeit, PR #472 gemergt
 
@@ -2446,7 +2355,6 @@ Der Code-/Testcommit `602cfd0c7eb4ca257533d8f25e109fb3b2a6a511` (`feat(home): su
 - **Dateien und lokale Prüfungen:** Produktänderung und Regressionstest: `src/components/DashboardWeekCard.tsx`, `tests/dashboard-tasks-due.test.ts`. Der Node-24-Fokustest bestand 3/3 mit temporärem Alias-Resolver; 12 dependencyfreie Assertions und `git diff --check` bestanden. Lokale Vollsuite, Projekt-Lint, Typecheck und Build wurden ausgelassen, da der gemeinsame `node_modules`-Symlink in den geschützten Checkout `/workspace/nose-pushup` zeigte und die Inode-Reserve bei 455 freien Inodes knapp war; keine Pakete installiert. Es wurden keine neuen Fehlerberichte angelegt.
 - **Vercel / Veröffentlichung:** Das bestätigte Vercel-Projekt ist `nose-pushup-c7wl` (`prj_JUZDVHTlNxOb4nkQdY7mCHCkTwmE`) und meldet `live=false`. Für den korrigierten Head `cffe657` wurden wegen des Build-Rate-Limits keine Preview- oder Production-Deployments verzeichnet; beide optionalen Vercel-Statuskontexte scheiterten daran, Supabase Preview wurde übersprungen. Der frühere READY-Preview für initialen Head `9b43738` hatte `target=null` und war kein Production-Deployment. Kein manueller Deploy, kein Lovable-/Production-Publish; Live-Stand nicht bestätigt.
 - **Weiter offen / Grenzen:** Eine echte 320-px-, Geräte-, Light-/Dark-, Sechs-Themes- und Screenreader-Abnahme erfolgte nicht. Keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung.
-
 
 ### Abschlussnachtrag · 06.12.2026 — Dashboard-Aufgaben-Fälligkeitsverteilung, PR #474 gemergt
 
@@ -2479,7 +2387,6 @@ Der vorherige Zwischenstand bleibt unverändert als Verlauf erhalten. Dieser Nac
 - **Dokumentation:** Diese Roadmap und der eigene Teamregister-Eintrag wurden mit dem bestätigten Merge-/CI-Status ergänzt; die Alo-Notion-Seite erhielt einen separaten additiven Abschlussnachtrag. Der normale verknüpfte Doku-Worktree blieb unberührt.
 - **Grenzen:** Keine neuen Fehlerberichte, keine Datenbank-, Schema-, Migrations-, Policy-, Nutzerdaten- oder Secretänderung. Kein Lovable-/Production-Publish; öffentliche Live-Auslieferung nicht bestätigt. Echte Browser-/Geräte-/320-/390-px-/Light-/Dark-/Sechs-Themes-Abnahme bleibt offen.
 
-
 ### Home-Abnahme · 07.12.2026 – statische Prüfungen abgeschlossen, visuelle Abnahme offen
 
 - **Basis / Umfang:** Repository `Hendrik5000/nose-pushup`, exakt aktueller `main`-Stand `1705ad9a22f8a227551e0ac65718c5bafb4e4bc5`; isolierter Arbeitsbranch `work/alo-home-acceptance-20261207`. Home bleibt ein Dashboard ohne Pager-/Swipe-Kachelansicht. Im Quellcode ist das Raster `grid-cols-1 md:grid-cols-3 xl:grid-cols-4`; der Hero wechselt von `p-5` auf `sm:p-7`. Diese Klassen belegen Breakpoint-Absichten, keine gemessene Darstellung bei konkreten Viewports.
@@ -2489,7 +2396,6 @@ Der vorherige Zwischenstand bleibt unverändert als Verlauf erhalten. Dieser Nac
 - **Widget-Nutzung / offene Produktregel:** Das aktive Home rendert kein Alo-Health-Widget. Die sichtbaren Widgets werden in `HomeDashboard.tsx` jedoch statisch mit `hasRenderableContent: true` registriert. Nexus zeigt bei fehlenden Favoriten einen ausdrücklichen Leerzustand, statt dadurch automatisch verborgen zu werden. Es wurde nicht auf Konten oder Datenbankdaten zugegriffen; „keine Favoriten“ ist kein belegter Nachweis dafür, dass der Nutzer Nexus nie genutzt hat. Da für nutzungsbasiertes Verbergen keine autoritative Regel/Signalquelle aus dem erlaubten Code-Check hervorgeht, wurde keine Verhaltensänderung geraten; die genaue Nutzungsregel bleibt offen.
 - **Noch nicht abgenommen:** tatsächliche 320-px-Ansicht und horizontale Überläufe; Tablet-/Desktop-Darstellung; sichtbare Lesbarkeit/Kontrast in Light und Dark für jeden der sechs Stile; echte Screenreader- und Gerätebedienung. Eine Vorschau wurde nicht gestartet, da Home-Komponenten Auth-/Nexus-/Postfachdaten laden können und so externe beziehungsweise nutzerbezogene Nebeneffekte vermieden werden sollten. Keine Browser-/Geräteprüfung behauptet.
 - **Änderungen / Grenzen:** Produktcode blieb unverändert; nur dieses Roadmap-Kapitel und der eigene Arbeitsnachweis in `docs/AI-TEAM.md` wurden ergänzt. Keine Datenbank-, Schema-, Nutzerdaten-, Secret- oder Migrationsänderung. Kein Publish/Deploy, kein Live-Status bestätigt. Der PR-/CI-/Merge-Status wird nach Abschluss der normalen Repo-Prüfung separat ergänzt.
-
 
 ### Abschlussnachtrag · 07.12.2026 — Home-Abnahme, PR #478 gemergt; Post-Merge-CI erfolgreich
 
@@ -2501,7 +2407,6 @@ Der vorherige lokale Prüfstand bleibt unverändert als Verlauf erhalten. Dieser
 - **Änderungen / lokale Evidenz:** Ausschließlich `docs/AI-TEAM.md` und `docs/AI-ROADMAP.md` geändert; Produktcode unverändert. Die vier gezielten Theme-/Designstil-/Home-/Dashboard-Suiten bestanden lokal 47/47; `git diff --check` bestand. Lokale Vollsuite, Lint, Build und Typecheck wurden nicht ausgeführt; keine Abhängigkeiten installiert.
 - **Offen / Veröffentlichung:** Die echte Prüfung bei 320 px, auf Tablet/Desktop, in Light/Dark und allen sechs Designstilen sowie Screenreader-/Gerätebedienung bleibt offen. Kein lokaler Auth-Previewlauf, keine Datenbank-/Schema-/Nutzerdaten-/Secretänderung. Automatische Vercel-PR-Previewchecks sind kein Production-Deployment; kein manueller Production-Deploy oder Lovable-Publish gestartet, Live-Stand nicht bestätigt.
 
-
 ### Folgeprüfung · 08.12.2026 – Home/Mira: zusätzliche Fokus-Tests bestanden, visuelle Abnahme offen
 
 - **Aktueller Stand:** Repository `Hendrik5000/nose-pushup`, Branch `main` am 08.12.2026 über GitHub und `ls-remote` auf `bacf1c8f7e99aca04618b7e7bbb6a087b49dca4c` bestätigt. Das ist der Merge-Commit von [PR #479](https://github.com/Hendrik5000/nose-pushup/pull/479); der vorausgehende Home-Abnahme-PR [#478](https://github.com/Hendrik5000/nose-pushup/pull/478) und dessen Post-Merge-CI [47921607110](https://github.com/Hendrik5000/nose-pushup/actions/runs/47921607110) waren bereits erfolgreich dokumentiert.
@@ -2510,7 +2415,6 @@ Der vorherige lokale Prüfstand bleibt unverändert als Verlauf erhalten. Dieser
 - **Weiter offen / nicht behauptet:** Die reale Darstellung bei 320/390 px und auf Tablet/Desktop, Light/Dark in allen sechs Stilen sowie Bedienung mit echtem Screenreader und Gerät ist weiterhin nicht abgenommen. Es wurde keine Vorschau gestartet: Abhängigkeiten (`node_modules`) und laufender App-Server fehlen; zusätzlich lag der Inode-Puffer bei etwa 6.675 frei (Anzeige gerundet 100 %). Daher keine Paketinstallation, kein lokaler Build und kein echter Browser-/Gerätelauf.
 - **Änderungen und Grenzen:** Produktcode unverändert. Dieser Status wird als Dokumentation fortgeführt; der zugehörige eigene Registereintrag steht in `docs/AI-TEAM.md`. Kein Datenbank-/Schema-/Nutzerdaten-/Secretzugriff, keine neuen Fehlerberichte und kein Lovable-/Production-Publish; der öffentliche Live-Stand ist nicht bestätigt. Der Dokumentations-PR-/CI-Status für diesen Nachtrag folgt separat.
 
-
 ### Abschlussnachtrag · 08.12.2026 – PR #480 gemergt; Post-Merge-CI erfolgreich
 
 - **PR / Merge:** Der reine Dokumentations-PR [#480](https://github.com/Hendrik5000/nose-pushup/pull/480) wurde am 08.12.2026 per Squash gemergt. Repository `Hendrik5000/nose-pushup`, Basis `main` `bacf1c8f7e99aca04618b7e7bbb6a087b49dca4c`, Branch `docs/alo-home-acceptance-follow-up-20261208`, finaler PR-Head `1597125e6e232d8934572c7e62caddedcfd6c85e`; Merge-Commit und danach verifizierter `main`-Stand `898a011e97ce99862140afbeba4ce97b6ad927b8`.
@@ -2518,7 +2422,6 @@ Der vorherige lokale Prüfstand bleibt unverändert als Verlauf erhalten. Dieser
 - **Post-Merge-CI:** [Lauf 47997394317](https://github.com/Hendrik5000/nose-pushup/actions/runs/47997394317) bestand auf exakt dem Merge-Commit mit Lint, Regressionstests, Typecheck, Build, privater Spiele-Payload-Prüfung, Android-Gateway-Verhaltenstests und Debug-APK. Es gab nur einen nicht blockierenden Hinweis zur veralteten setup-java-v4-Aktion.
 - **Lokaler Prüfstand / Dateien:** Die drei dependencyfreien Home-/Mira-Fokustests bestanden 23/23; `git diff --check` bestand. Geändert wurden nur `docs/AI-TEAM.md` und `docs/AI-ROADMAP.md`; die Notion-Alo-Seite erhielt einen additiven Abschlussnachtrag. Vollsuite, lokaler Lint, Typecheck und Build wurden nicht ausgeführt, weil `node_modules` fehlten und der Inode-Puffer knapp war; keine Pakete installiert.
 - **Weiter offen / Grenzen:** Echte 320-/390-px-, Tablet-/Desktop-, Light-/Dark-/Sechs-Stil-, Screenreader- und Geräteabnahme bleibt offen. Keine Produktcode-, Datenbank-, Schema-, Nutzerdaten- oder Secretänderung; kein Lovable-/Production-Publish, öffentlicher Live-Stand nicht bestätigt.
-
 
 ### Statusnachtrag · 08.12.2026 – Marketplace-Touchflächen mobil (lokaler Fix; PR/CI offen)
 
@@ -2529,16 +2432,13 @@ Der vorherige lokale Prüfstand bleibt unverändert als Verlauf erhalten. Dieser
 - **Repository-Status:** Checkout `/workspace/alo-home-mira-work-20261207`, Branch `fix/marketplace-mobile-touch-targets-20261208`, Basis exakt `31ea7217b280b9dc4b07958255cd0e1ca5dd6104`; GitHub-`main` und Vercel-Production waren zuvor unabhängig auf diesem Commit bestätigt. Noch kein Commit, Push, PR, Merge oder Post-Merge-CI.
 - **Grenzen:** Keine Datenbankänderung und kein Lovable-/Production-Publish. Vor einer Veröffentlichung müssen weiterhin das verknüpfte Lovable-Projekt, Repository, Branch und exakte Commit-Zuordnung separat bestätigt sein. Keine echte Geräte-, Light-/Dark- oder Screenreader-Abnahme behauptet.
 
-
 ### Commitstatus · 08.12.2026 – Marketplace-Touchflächen
 
 Der Code-/Regressionstest-Commit `b389c6eb334812d29b2b3b4ed3e18040318a8382` liegt auf `fix/marketplace-mobile-touch-targets-20261208`; sein Parent ist exakt der bestätigte Basis-/`main`-Commit `31ea7217b280b9dc4b07958255cd0e1ca5dd6104`. Der Commit umfasst die Marketplace-Touchflächen, den Regressionstest und den initialen Arbeits-/Roadmap-Nachtrag. Fokustest 5/5 und `git diff --check` bestanden. Noch nicht gepusht; PR, Pflicht-CI und Merge stehen aus. Kein Datenbankzugriff, keine Datenänderung, kein Lovable-/Production-Publish.
 
-
 ### PR-Status · 08.12.2026 – Marketplace-Touchflächen, PR #482 offen
 
 [PR #482](https://github.com/Hendrik5000/nose-pushup/pull/482) wurde gegen `main` eröffnet. Beim ersten Check stand der PR-Head auf `a7b9b434548cf89135f8b8410a97f2f6a1dd27d7`, Basis `31ea7217b280b9dc4b07958255cd0e1ca5dd6104`. Die Branch-Protection-Abfrage bestätigt `Lint & Build` als erforderlichen Status; PR- und Push-Pflichtläufe waren zu diesem Zeitpunkt noch ausstehend. Der Android-Agent-Build für den Push war erfolgreich, der PR-Lauf stand noch aus. Der PR wurde noch nicht gemergt. Dieser Dokumentationsnachtrag wird den PR-Head ändern; Pflicht-CI muss anschließend auf dem dann exakten finalen Head erneut grün sein.
-
 
 ### Abschlussnachtrag · 08.12.2026 – Marketplace-Touchflächen, PR #482 gemergt; Post-Merge-CI erfolgreich
 
@@ -2842,56 +2742,52 @@ tests/theme.test.ts
 ### Nachtrag 2026-12-19 · Alo-Start und fehlende App-Dateien
 
 - [ ] Mira als ChatGPT-inspirierter Einstieg: In der Vorschau mit App-Dock zeigte
-  der erste Gaststart einen CSS-Preload-Fehler, nach Neuladen öffneten sich Mira
-  und Bibliothek. Der Wiederherstellungsfix erkennt Vites CSS-Fehler, versucht
-  online einmal neu zu laden und bietet einen ehrlichen manuellen Neustart.
-  10/10 fokussierte Tests bestanden. Kombinierte Browserabnahme des kalten
-  Gaststarts und Live-Veröffentlichung sind offen; keine Aussage zur Ursache
-  des ursprünglich fehlgeschlagenen Dateiabrufs.
-
+      der erste Gaststart einen CSS-Preload-Fehler, nach Neuladen öffneten sich Mira
+      und Bibliothek. Der Wiederherstellungsfix erkennt Vites CSS-Fehler, versucht
+      online einmal neu zu laden und bietet einen ehrlichen manuellen Neustart.
+      10/10 fokussierte Tests bestanden. Kombinierte Browserabnahme des kalten
+      Gaststarts und Live-Veröffentlichung sind offen; keine Aussage zur Ursache
+      des ursprünglich fehlgeschlagenen Dateiabrufs.
 
 ### Nachtrag 2026-12-19 · Alo-Postfach im Gastmodus
 
 - [ ] Gastmodus: In der kombinierten Vorschau bei 390 Pixeln ohne Überlauf, bei
-  320 Pixeln mit klassischer Scrollleiste 10 Pixel horizontaler Überlauf in
-  beiden Farbschemata. Das Layout hebt die globale Mindestbreite nur für
-  diese Gastansicht auf. Finale Browsermessung, Merge und Live-Abnahme offen.
-
+      320 Pixeln mit klassischer Scrollleiste 10 Pixel horizontaler Überlauf in
+      beiden Farbschemata. Das Layout hebt die globale Mindestbreite nur für
+      diese Gastansicht auf. Finale Browsermessung, Merge und Live-Abnahme offen.
 
 ### Nachtrag 2026-12-19 · Mira-Eingabe im schmalen Fenster
 
 - [ ] Mira-Eingabe: Die Gastvorschau zeigte bei 390 Pixeln eine zweizeilige
-  Eingabe mit fünf nebeneinanderliegenden Aktionssymbolen. Die schlankere
-  Fassung fasst Dateien, Werkzeuge, Modellwahl und Freisprechen unter Plus
-  zusammen. Eingabe, Diktat und Senden bleiben direkt erreichbar.
-  46 gezielte Tests, Typecheck und ESLint bestanden. Browser-Nachherprüfung
-  bei 320/390 Pixeln, Merge und Live-Abnahme offen.
-
+      Eingabe mit fünf nebeneinanderliegenden Aktionssymbolen. Die schlankere
+      Fassung fasst Dateien, Werkzeuge, Modellwahl und Freisprechen unter Plus
+      zusammen. Eingabe, Diktat und Senden bleiben direkt erreichbar.
+      46 gezielte Tests, Typecheck und ESLint bestanden. Browser-Nachherprüfung
+      bei 320/390 Pixeln, Merge und Live-Abnahme offen.
 
 ### Nachtrag 2026-12-19 · Eine App-Bibliothek
 
 - [ ] Die ersetzte Übersicht „Weitere Bereiche“ rendert nicht mehr. Bestehende
-  Links auf /areas und /areas?view=library erreichen dieselbe Bibliothek.
-  Die Systemleiste und das Dock öffnen denselben Einstieg; alte App-Ziele,
-  Suchbegriffe, gespeicherte Weckeranzeige und Dashboard-Personalisierung
-  bleiben erhalten. Keine Routendaten oder Kontoeinstellungen gelöscht.
-  Lokal 71 gezielte Tests grün. Browserabnahme, Merge und Live-Abnahme offen.
+      Links auf /areas und /areas?view=library erreichen dieselbe Bibliothek.
+      Die Systemleiste und das Dock öffnen denselben Einstieg; alte App-Ziele,
+      Suchbegriffe, gespeicherte Weckeranzeige und Dashboard-Personalisierung
+      bleiben erhalten. Keine Routendaten oder Kontoeinstellungen gelöscht.
+      Lokal 71 gezielte Tests grün. Browserabnahme, Merge und Live-Abnahme offen.
 
 ### Nachtrag 2026-12-19 · Mira Android-Bildschirmhilfe
 
 - [ ] Erster nativer, lokaler Prototyp: explizite Android-Bildauswahl, begrenzte
-  Vorschau, bearbeitbare Frage und optionales Systemdiktat nach Hinweis.
-  Kein Auto-Versand, keine Android-Fernbedienung und keine neuen Berechtigungen.
-  Android-CI, APK und echte Geräteabnahme noch offen.
+      Vorschau, bearbeitbare Frage und optionales Systemdiktat nach Hinweis.
+      Kein Auto-Versand, keine Android-Fernbedienung und keine neuen Berechtigungen.
+      Android-CI, APK und echte Geräteabnahme noch offen.
 - [ ] Folgephase: sichere Mira-Verknüpfung für ausgewähltes Bild und Entwurf
-  mit separater Vorschau und explizitem Senden; keine persistente Aufzeichnung.
-  Erst danach optionaler Live-Modus mit erneuter Android-Sitzungsfreigabe.
+      mit separater Vorschau und explizitem Senden; keine persistente Aufzeichnung.
+      Erst danach optionaler Live-Modus mit erneuter Android-Sitzungsfreigabe.
 
 ## 2026-12-19 · Phase 1, Einstellungssuche · Codex / GPT-6.1-Terra
 
 - [x] Suchbegriffe Dunkelmodus, Hellmodus, Erscheinungsbild sowie englische Varianten finden die bestehende Darstellungskategorie. Sieben Einstellungstests, zwei Startseitentests, Typecheck und gezieltes ESLint bestanden.
 - [ ] Die übrigen Punkte 001–040 bleiben offen oder benötigen eine eigene Abnahme. PR #506 ist noch offen. Physische Geräte und geschützte Vorschau sind in dieser Etappe nicht geprüft.
-
 
 ## 2026-12-28 · Alo-Browser · Claude Code
 
@@ -3019,6 +2915,7 @@ tests/theme.test.ts
 - [ ] Angemeldete Geräteprüfung und Web-/Android-Checks stehen separat aus. Kein Merge oder Live-Publish.
 
 ### 2026-12-24 · Korrektur zum Tour-Einstieg in #745
+
 - [x] Der Einstieg über / leitet nach /ai weiter. Die Haupttour folgt jetzt Mira → App-Bibliothek → Dock. af91117 schützt den Tourstart bei parallelen Anfragen, Kontowechsel und Navigationsfehlern. 68 Tests, ESLint und lokale Chromium-Prüfung mit simuliertem Backend bestanden. Web- und Android-CI separat prüfen.
 
 ### 2026-12-27 · Cineastischer Horizont auf Miras Startansicht und Login
@@ -3050,11 +2947,11 @@ tests/theme.test.ts
 - [ ] Verbleibende CSS-Überlagerungen schrittweise zusammenführen.
 
 ### 2026-12-27 · Admin-only-Dart-Duell (PR #862)
+
 - [x] Auf `origin/main` `c0bd57498fc4063e5cabbff9baff8b978791279a` rebased; lokales Dart-301-Match mit adaptiver KI, Admin-only-Kachel und fail-closed Direktaufruf in `/tools`. Die ursprüngliche +20-XP-Serverfunktion mit Migration war ungeeignet für die Prüfung von Spielleistungen; ihr Server- und Migrationspfad ist im Sicherheitsfolgeentwurf vollständig entfernt. Kein Shared-XP oder Wettbewerbspunkt durch private Matches. PR: https://github.com/Hendrik5000/nose-pushup/pull/862.
 - [x] Auf dem ursprünglichen Head nach Rebase 12/12 Dart-Tests, TypeScript, Produktionsbuild, Prettier für geänderte TS-Dateien und Diff-Check bestanden; ESLint 0 Fehler / 29 Warnungen. `npm test` bestand auf dem Feature-Stand vor Rebase mit 2.740/2.740. Auf dem vorherigen PR-Head waren 2× `Lint & Build` und 2× Android-Build erfolgreich; der aktuelle Head braucht nach dem Rebase einen neuen CI-Lauf.
 - [x] Lokaler Sicherheitsfolgeentwurf: Admin-Zugang bleibt erhalten, Bilanz und adaptive KI sind kontogebunden und auf diesem Gerät gespeichert. Keine XP-Versprechen, keine serverseitigen Claim-Aufrufe und keine aktive Darts-XP-Migration. 13/13 gezielte Tests, strenge TypeScript-Prüfung der Spielregeln, Prettier; lokale Route mit simuliertem Admin-Zugang, Fehlerfall und Accountwechsel geprüft.
 - [ ] Neue vollständige Pflichtchecks, Build und echte Browser-Abnahme nach der Korrektur ausführen. Die Vercel-Vorschauen scheiterten zuvor am Build-Rate-Limit; Supabase Preview wurde übersprungen. Kein Live-Publish.
-
 
 ### Nachtrag · 2026-12-27 – +20-XP-Dartbonus wieder aufgenommen (PR #862 offen)
 
@@ -3085,13 +2982,11 @@ tests/theme.test.ts
 - [x] Inaktiven SQL-Entwurf mit isolierten erfundenen PGlite-Konten geprüft: anonym/authentifiziert kein RPC-Zugriff, Eigentümer-Funktion verweigert Belohnung; Profil und Claim-Historie unverändert.
 - [ ] Datenbankentwurf separat freigeben, bestehende RPC-Rechte und tatsächliche Live-Version prüfen. Kein Remote-SQL, kein Live-Publish; bestehende Migration nicht geändert.
 
-
 ### 2026-12-27 · Designreferenzen und UI Skills MCP
 
 - [x] Context.dev Taste-Anleitung über curl gelesen, sicher angepasster projektspezifischer Skill erstellt und validiert. API-Abruf ohne Key 401; daher öffentliche Linear-Homepage, visuelle Desktop-Inspektion und berechnete CSS-Werte verwendet. DESIGN.md trennt beobachtete Werte von Alo-Empfehlungen und unbestätigten Mobil-/App-Werten.
 - [x] UI Skills MCP offiziell geprüft: Streamable HTTP, Tool-Katalog `list_skills`, `get_skill`; öffentliche Suche nach Context-Taste liefert einen Eintrag. Keine Zugangsdaten, nur read-only Tool-Liste. Projekt-Codex-Konfiguration in isoliertem Profil durch CLI erkannt.
 - [ ] Neue vertrauenswürdige Codex-Projektsitzung nach Merge prüfen; globale Konfiguration schreibgeschützt. Keine automatische Kontoerstellung oder Credits, kein App-Live-Publish.
-
 
 ### 2026-12-27 · Gemeinsamer Designstandard
 
@@ -3099,13 +2994,11 @@ tests/theme.test.ts
 - [x] Team-Einstiege AGENTS.md und CLAUDE.md verweisen auf eine gemeinsame Anleitung; eigener lokaler Alo-UI-Skill validiert. Bestehende DESIGN.md und AI-HANDOFF-Entscheidungen erhalten; keine neuen Runtime-Rechte, keine Daten-/App-Änderung.
 - [ ] Neue vertrauenswürdige Projekt-Sitzung nach GitHub-Merge prüfen. Keine Behauptung, dass alle externen Agenten bereits gelesen oder daraus trainiert wurden.
 
-
 ### 2026-12-27 · Leitstelle: Zuständigkeiten und mögliche Doppelarbeit
 
 - [x] Claude als weitere rein manuelle Planungsoption, bisherige IDs bleiben erhalten. Optionaler Arbeitsbereich (max. 80 Zeichen) im Formular, Import/Export und privaten Plan sichtbar. Suche umfasst Arbeitsbereich.
 - [x] Hinweise auf gleich normalisierte Titel/Arbeitsbereiche ausdrücklich aktiver Aufgaben verschiedener registrierter Planungsagenten, kein behaupteter Git-Konflikt. Aktion führt zur exakten Menge betroffener Aufgaben, ohne Duplikate; bestehende Filter zurücksetzbar. 20 lokale Tests und JS-Syntax bestanden.
 - [ ] Erst neue CI und tatsächliche UI prüfen; reale Agentenkommunikation, Freigaben und Live-Abnahme separat offen. Keine automatische Zuteilung, Nachrichten oder neuen Rollen.
-
 
 ### 2026-12-27 · Nexus Cleaner
 
@@ -3137,12 +3030,10 @@ tests/theme.test.ts
 - [ ] Prüfung auf echten Handys (Bildrate, Speicher, Seil per Daumen) und Abnahme in einer angemeldeten Alo-Sitzung offen. Merge und Veröffentlichung in Lovable macht Hendrik.
 - [ ] Mögliche nächste Schritte: weitere Geschichten auf der Insel, Seil und Höhe auch am Controller, Innenräume in den Türmen.
 
-
 ### 2026-12-27 · Mira: visuelle lokale Alo-Hilfe
 
 - [x] Lokal fünf passende Support-Checklisten für Zustellbereitschaft, Nexus-Ton, Leitstellenzugang, Dock-Ordner und Marketplace-Sichtbarkeit ergänzt. Eng begrenzte Fragen, Mischaufträge und mehrdeutige Befehle bleiben im normalen Ablauf. Keine automatische Zustellung, Installation, Rechteänderung oder Übermittlung. 7 gezielte lokale Tests und Produktantwort-Quellenprobe erfolgreich.
 - [ ] CI, tatsächliche UI- und Live-Abnahme separat nachweisen; kein neuer externer KI-Anbieter.
-
 
 ### 2026-12-27 · Alo Darts HUD und Pausenmenü
 
@@ -3172,3 +3063,9 @@ tests/theme.test.ts
 - **2026-12-28 · Codex, GPT-6 / OpenAI · #913** — Bewegungssteuerung und Tagesansichten (255db9c3), Mira-Ordner, Nexus-Hintergründe und Spielesammlungen (aac620cf), Widgets, Trainingsvergleich, Jahresexport und Vitrine (89bdb61e). #909 über 1ea961fa integriert. Lint, TypeScript, Build, fünf Chromium-Fälle und gezielte Node-Tests bestanden. [Nachweise und offene Abnahmen pro ALO-ID](roadmap/ALO-2027-CLAUDE.md). Draft, keine Veröffentlichung.
 
 - **2026-12-28 · Codex, GPT-6 / OpenAI · Fortsetzung #913** — #910 aus main, Code bis 9c3ce383. Live-Trainingsplan, Pausentimer, Tagesansichten, lokale Profile, Schnellaktionen, Sprachfeedback, geteilte Trainingswerte, freiwillige Interessen, Mini-App-Editor, Reisetagebuch, Jahresrückblick und zwei Bezirkstouren. Acht Chromium-Fälle bestanden, einschließlich eines zweiten synthetischen Kontoschlüssels und konkurrierender Änderung. Lint, TypeScript, Build und gezielte Tests grün. [Arbeitsregister mit Prüfung je ALO-ID](roadmap/ALO-2027-CLAUDE.md). #908 und #911 kollidieren beim alten Sammelobjekt-Balken. Kombinierte Prüfung separat mit der neuen Ansicht aus #911. Keine Veröffentlichung.
+
+### 2026-12-29 · Farbe, Haptik und Bewegung in ganz Alo
+
+- [x] Lichtwelle am Finger, kurzes Vibrieren und ein kleiner Sprung beim Einschalten für alle Knöpfe, Links und Schalter. Eigene Farbe je Bereich, farbige App-Bilder, Farbfunken bei Tagesziel, Battle-Sieg und gespeichertem Lauf.
+- [x] Mira-Bilderstellung mit leuchtender Fläche, gemessenen Sekunden und Bild, das aus dem Licht entsteht. Das Eingabefeld leuchtet, solange Mira arbeitet. Geprüft nur mit Testantworten, nie mit einem echten KI-Auftrag.
+- [ ] Vibrieren auf echtem Android-Handy und Ticken auf echtem iPhone prüfen; der Weg für iPhones ist im Browser nicht testbar.

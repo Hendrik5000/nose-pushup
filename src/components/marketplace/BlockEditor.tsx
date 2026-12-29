@@ -32,8 +32,8 @@ export function BlockEditor({ owner }: { owner: string }) {
     invalid = e instanceof Error ? e.message : "Bitte Eingaben prüfen.";
   }
   return (
-    <details className="my-3 rounded-xl border p-3 text-sm [&_button]:min-h-11 [&_button]:rounded-lg [&_button]:bg-muted [&_button]:px-3 [&_button:disabled]:opacity-50 [&_input]:rounded-lg [&_input]:bg-muted [&_input]:p-2">
-      <summary className="cursor-pointer py-2 font-semibold">Meine Mini-Apps gestalten</summary>
+    <details className="alo-fold text-sm [&_button]:min-h-11 [&_button]:rounded-lg [&_button]:bg-muted [&_button]:px-3 [&_button:disabled]:opacity-50 [&_input]:rounded-lg [&_input]:bg-muted [&_input]:p-2">
+      <summary>Meine Mini-Apps gestalten</summary>
       <p className="my-2">
         Nur auf diesem Gerät. Timer und Häkchen gelten für die geöffnete Sitzung.
       </p>

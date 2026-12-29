@@ -1,3 +1,4 @@
+import { lazyPart } from "@/components/alo/lazy-part";
 import { createFileRoute, getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import {
   useCallback,
@@ -53,8 +54,7 @@ import { PostfachBell } from "@/components/postfach/PostfachBell";
 import { usePostfach } from "@/components/postfach/PostfachProvider";
 import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
 import { HomeDashboard } from "@/components/home/HomeDashboard";
-import { MarketplacePublishedAppViewer } from "@/components/marketplace/MarketplacePublishedAppViewer";
-import { MiraHandoff } from "@/components/alo/MiraHandoff";
+
 import { MiraVoiceChatDialog } from "@/components/mira/MiraVoiceChatDialog";
 import { MiraSpark } from "@/components/mira/MiraSpark";
 import {
@@ -133,6 +133,14 @@ import "@/mira-home-overlay.css";
 /** The view is also mounted at /dashboard, so it reads the shared layout route. */
 const authenticatedRoute = getRouteApi("/_authenticated");
 
+const MarketplacePublishedAppViewer = lazyPart(() =>
+  import("@/components/marketplace/MarketplacePublishedAppViewer").then(
+    (m) => m.MarketplacePublishedAppViewer,
+  ),
+);
+const MiraHandoff = lazyPart(() =>
+  import("@/components/alo/MiraHandoff").then((m) => m.MiraHandoff),
+);
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [

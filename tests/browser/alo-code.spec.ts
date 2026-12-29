@@ -18,7 +18,11 @@ async function services(page: Page) {
     if (request.headers().authorization !== "Bearer omni-key")
       return route.fulfill({ status: 401, headers, json: {} });
     if (request.url().endsWith("/v1/models"))
-      return route.fulfill({ headers, json: { data: [{ id: "auto" }, { id: "test/model" }] } });
+      return route.fulfill({
+        headers,
+        json: { data: [{ id: "openrouter/free" }, { id: "auto" }, { id: "test/model" }] },
+      });
+    expect(request.postDataJSON().model).toBe("openrouter/free");
     const tool = (name: string, args: object) => ({
       content: null,
       tool_calls: [
@@ -79,6 +83,8 @@ for (const scheme of ["light", "dark"] as const)
     await expect(page.getByRole("heading", { name: "alex/app" })).toBeVisible();
 
     await page.getByLabel("Was soll Alo Code machen?").fill("Begrüße höflicher");
+    await expect(page.getByRole("button", { name: "Auftrag starten" })).toBeDisabled();
+    await page.getByRole("checkbox", { name: /Ich erlaube die Dateiübertragung/ }).check();
     await page.getByRole("button", { name: "Auftrag starten" }).click();
     await expect(page.getByText("Die Begrüßung ist geändert.")).toBeVisible();
     expect(writes).toEqual([]);

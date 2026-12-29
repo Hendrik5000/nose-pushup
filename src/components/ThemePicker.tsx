@@ -145,8 +145,70 @@ export function ThemePicker({
           </button>
         )}
       </div>
-      <div className="studio-presets mb-5">
-        <h3 className="text-sm font-semibold">Komplette Looks</h3>
+      <p className="mt-4 mb-3 text-sm text-muted-foreground">
+        {THEMES.length} Farbwelten für den appweiten Farblook. Stil, Navigation und Menü-Akzentfarbe
+        bleiben separat.
+        {accent && " Deine eigene Akzentfarbe bleibt aktiv, bis du sie zurücksetzt."}
+      </p>
+      {favorites.length > 0 && (
+        <button
+          type="button"
+          className="studio-filter"
+          ref={filterRef}
+          aria-pressed={onlyFavorites}
+          onClick={() => setOnlyFavorites(!onlyFavorites)}
+        >
+          <Star size={16} aria-hidden="true" /> Nur Favoriten ({favorites.length})
+        </button>
+      )}
+      <div
+        role="group"
+        aria-label="Design auswählen"
+        aria-busy={saving}
+        className="studio-palettes"
+      >
+        {THEMES.filter((t) => !onlyFavorites || favorites.includes(t.id)).map((t) => (
+          <div className="studio-choice" key={t.id}>
+            <button
+              type="button"
+              onClick={() => void select(t.id)}
+              aria-label={`${t.label} – ${t.description}`}
+              aria-pressed={active === t.id}
+              disabled={saving}
+              className="studio-palette"
+            >
+              <span
+                data-theme={t.id}
+                aria-hidden="true"
+                className="studio-swatch"
+                style={{ background: t.background, color: t.swatch[0] }}
+              >
+                <span style={{ background: t.card }} />
+                <span style={{ background: t.foreground }} />
+                <span />
+              </span>
+              <span className="font-semibold">
+                {t.label}
+                {active === t.id && <Check aria-hidden="true" />}
+              </span>
+            </button>
+            <button
+              type="button"
+              className="studio-star"
+              aria-label={`Favorit: ${t.label}`}
+              aria-pressed={favorites.includes(t.id)}
+              onClick={() => toggleFavorite(t.id)}
+            >
+              <Star size={18} aria-hidden="true" />
+            </button>
+          </div>
+        ))}
+      </div>
+      <p role="status" aria-live="polite" className="mt-3 text-xs text-muted-foreground">
+        {message || `Aktuell: ${current.label} – ${current.description}.`}
+      </p>
+      <details className="alo-fold studio-presets mt-5">
+        <summary>Komplette Looks</summary>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
           Wechsle Stil, Farben und Navigation zusammen. Deine Widgets und Trainingsdaten bleiben
           erhalten. Hell-/Dunkelmodus, Menüfarbe und eigener Akzent bleiben separat.
@@ -186,74 +248,7 @@ export function ThemePicker({
             </span>
           </button>
         </div>
-      </div>
-      <h3>Farbpaletten</h3>
-      <p className="mb-3 text-sm text-muted-foreground">
-        {THEMES.length} Farbwelten für den appweiten Farblook. Die Auswahl wirkt sofort. Stil,
-        Navigation und Menü-Akzentfarbe bleiben separat.
-        {accent && " Deine eigene Akzentfarbe bleibt aktiv, bis du sie zurücksetzt."}
-      </p>
-      <button
-        type="button"
-        className="studio-filter"
-        ref={filterRef}
-        disabled={!favorites.length}
-        aria-pressed={onlyFavorites}
-        onClick={() => setOnlyFavorites(!onlyFavorites)}
-      >
-        <Star size={16} aria-hidden="true" /> Nur Favoriten ({favorites.length})
-      </button>
-      <div
-        role="group"
-        aria-label="Design auswählen"
-        aria-busy={saving}
-        className="studio-palettes"
-      >
-        {THEMES.filter((t) => !onlyFavorites || favorites.includes(t.id)).map((t) => (
-          <div className="studio-choice" key={t.id}>
-            <button
-              type="button"
-              onClick={() => void select(t.id)}
-              aria-label={`${t.label} – ${t.description}`}
-              aria-pressed={active === t.id}
-              disabled={saving}
-              className="studio-palette"
-            >
-              <span
-                data-theme={t.id}
-                aria-hidden="true"
-                className="studio-swatch"
-                style={{ background: t.background, color: t.swatch[0] }}
-              >
-                <span style={{ background: t.card }} />
-                <span style={{ background: t.foreground }} />
-                <span />
-              </span>
-              <span className="mt-2 flex items-center justify-between gap-1 text-xs font-semibold">
-                {t.label}
-                {active === t.id && (
-                  <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                )}
-              </span>
-              <span className="mt-1 block text-xs leading-snug text-muted-foreground">
-                {t.description}
-              </span>
-            </button>
-            <button
-              type="button"
-              className="studio-star"
-              aria-label={`Favorit: ${t.label}`}
-              aria-pressed={favorites.includes(t.id)}
-              onClick={() => toggleFavorite(t.id)}
-            >
-              <Star size={18} aria-hidden="true" />
-            </button>
-          </div>
-        ))}
-      </div>
-      <p role="status" aria-live="polite" className="mt-3 text-xs text-muted-foreground">
-        {message || `Aktuell: ${current.label}.`}
-      </p>
+      </details>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
 import { countChanges, diffHunks } from "../src/lib/alo-code/line-diff.ts";
 import {
   complete,
+  FREE_CODE_MODEL,
   listModels,
   normalizeOmniRouteUrl,
   parseCompletion,
@@ -93,7 +94,7 @@ test("provider failures become German messages without the key", async () => {
   for (const status of [401, 429, 500]) {
     const fetcher = (async () => new Response("geheim", { status })) as unknown as typeof fetch;
     await assert.rejects(
-      complete(connection, "auto", [], [], new AbortController().signal, fetcher),
+      complete(connection, FREE_CODE_MODEL, [], [], new AbortController().signal, fetcher),
       (error: Error) => !error.message.includes("geheim") && /OmniRoute/.test(error.message),
     );
   }
@@ -198,11 +199,14 @@ test("stopping leaves a conversation that can be continued", async () => {
 test("long conversations lose old file contents, not the task", () => {
   const messages: ChatMessage[] = [
     { role: "user", content: "Auftrag" },
-    ...Array.from({ length: 20 }, (_, index): ChatMessage => ({
-      role: "tool",
-      tool_call_id: String(index),
-      content: "x".repeat(30_000),
-    })),
+    ...Array.from(
+      { length: 20 },
+      (_, index): ChatMessage => ({
+        role: "tool",
+        tool_call_id: String(index),
+        content: "x".repeat(30_000),
+      }),
+    ),
   ];
   const shorter = shortenConversation(messages);
   assert.equal(shorter.length, messages.length);
@@ -290,4 +294,44 @@ test("keys are never written to browser storage and never sent through Alo", () 
   assert.match(read("lib/sensitive-storage.ts"), /"alo-code-setup:"/);
   for (const name of ["session", "omniroute", "github", "agent", "workspace"])
     assert.doesNotMatch(read(`lib/alo-code/${name}.ts`), /createServerFn|console\./);
+});
+
+test("Alo Code rejects arbitrary and automatic models before any provider request", async () => {
+  const connection = { baseUrl: "https://ai.example.org/v1", apiKey: "fixture" };
+  const signal = new AbortController().signal;
+  let requests = 0;
+  const fetcher = (async (_url: string, init: RequestInit) => {
+    requests++;
+    assert.equal(JSON.parse(String(init.body)).model, FREE_CODE_MODEL);
+    return Response.json({ choices: [{ message: { content: "ok" }, finish_reason: "stop" }] });
+  }) as unknown as typeof fetch;
+  for (const model of ["auto", "paid/model", "", "openrouter/free "])
+    await assert.rejects(
+      complete(connection, model, [], [], signal, fetcher),
+      /nur openrouter\/free/,
+    );
+  assert.equal(requests, 0);
+  await complete(connection, FREE_CODE_MODEL, [], [], signal, fetcher);
+  assert.equal(requests, 1);
+});
+
+test("account closure aborts a pending GitHub commit before any later write", async () => {
+  const aborter = new AbortController();
+  const requests: string[] = [];
+  const fetcher = (async (_url: string, init: RequestInit) => {
+    requests.push(String(init.method));
+    if (init.method === "POST") aborter.abort();
+    return Response.json({ sha: "tree", tree: { sha: "base" } });
+  }) as unknown as typeof fetch;
+  const github = new GitHubRepository("me/app", "fixture", fetcher);
+  await assert.rejects(
+    github.commit(
+      repo,
+      [{ path: "a", mode: "100644", content: "new" }],
+      "title",
+      null,
+      aborter.signal,
+    ),
+  );
+  assert.deepEqual(requests, ["GET", "POST"]);
 });

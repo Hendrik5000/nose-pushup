@@ -15,6 +15,7 @@ type Round = {
 type Result = PromiseLike<{ data: unknown; error: unknown }>;
 type Table = {
   select(columns: string): {
+    eq(column: string, value: string): Result;
     order(column: string, opts: { ascending: boolean }): { limit(n: number): Result };
   };
   insert(values: Record<string, unknown>): { select(columns: string): Result };
@@ -56,7 +57,11 @@ function canMove(round: Round, userId: string) {
 export function FriendMinigamePanel({
   userId,
   friends,
+  invitations,
+  onInvite,
 }: {
+  invitations?: Set<string>;
+  onInvite?: (id: string) => void;
   userId: string;
   friends: FriendEntry[];
 }) {
@@ -82,7 +87,41 @@ export function FriendMinigamePanel({
     new Set(friendshipIds.split(",")).has(r.friendship_id) &&
     ((r.host_id === userId && friendIdSet.has(r.guest_id)) ||
       (r.guest_id === userId && friendIdSet.has(r.host_id)));
+  const requested = useRef("");
   const round = rounds.find((r) => r.id === selectedRound && visible(r));
+  async function openInvitation(key: string) {
+    if (!open || lock.current || !invitations?.has(key)) return;
+    const ticket = generation.current;
+    lock.current = true;
+    setBusy(true);
+    setSelectedRound("");
+    requested.current = "";
+    try {
+      const auth = await supabase.auth.getUser();
+      if (
+        ticket !== generation.current ||
+        auth.error ||
+        auth.data.user?.id !== userId ||
+        auth.data.user.is_anonymous
+      )
+        throw Error();
+      const result = await table().select(columns).eq("id", key);
+      if (ticket !== generation.current) return;
+      const row = Array.isArray(result.data) && result.data.length === 1 ? result.data[0] : null;
+      if (result.error || !isRound(row) || row.id !== key || !visible(row)) throw Error();
+      setRounds((list) => [row, ...list.filter((r) => r.id !== key)]);
+      requested.current = key;
+      setSelectedRound(key);
+      setMessage("");
+    } catch {
+      if (ticket === generation.current) setMessage("Einladung nicht mehr verfügbar.");
+    } finally {
+      if (ticket === generation.current) {
+        lock.current = false;
+        setBusy(false);
+      }
+    }
+  }
   async function sync(
     action?: { round: Round; changes: Record<string, unknown> } | { guest: string },
   ) {
@@ -132,6 +171,14 @@ export function FriendMinigamePanel({
       if (token !== generation.current) return;
       if (result.error || !Array.isArray(result.data)) throw new Error();
       const next = result.data.filter(isRound).filter(visible);
+      const key = requested.current;
+      if (key && !next.some((r) => r.id === key)) {
+        const exact = await table().select(columns).eq("id", key);
+        if (token !== generation.current) return;
+        const row = Array.isArray(exact.data) && exact.data.length === 1 ? exact.data[0] : null;
+        if (!exact.error && isRound(row) && row.id === key && visible(row)) next.unshift(row);
+        else requested.current = "";
+      }
       setRounds(next);
       setLoaded(true);
       if (!action)
@@ -141,6 +188,7 @@ export function FriendMinigamePanel({
     } catch {
       if (token !== generation.current) return;
       setMessage("Gemeinsame Spiele nicht verfügbar. Keine lokale Ersatzrunde gestartet.");
+      requested.current = "";
       setRounds([]);
       setLoaded(false);
     } finally {
@@ -153,12 +201,13 @@ export function FriendMinigamePanel({
   useEffect(() => {
     generation.current += 1;
     lock.current = false;
+    requested.current = "";
     setRounds([]);
     setLoaded(false);
     setBusy(false);
     setMessage("");
     setSelectedRound("");
-    setSelectedFriend("");
+    setSelectedFriend(onInvite && friends.length === 1 ? friends[0].id : "");
     if (open) {
       void sync();
       const interval = window.setInterval(() => {
@@ -199,6 +248,21 @@ export function FriendMinigamePanel({
           <p className="text-xs text-muted-foreground">
             Drei gewinnt. Private Runden mit bestätigten Freunden, ohne XP oder Rangliste.
           </p>
+          {invitations &&
+            [...invitations]
+              .reverse()
+              .slice(0, 20)
+              .map((key) => (
+                <button
+                  type="button"
+                  key={key}
+                  className="alo-btn"
+                  disabled={busy}
+                  onClick={() => void openInvitation(key)}
+                >
+                  Spieleabend öffnen · {key.slice(0, 8)}
+                </button>
+              ))}
           <button type="button" className="text-sm underline" onClick={() => void sync()}>
             Runden aktualisieren
           </button>
@@ -241,7 +305,10 @@ export function FriendMinigamePanel({
                     <button
                       type="button"
                       aria-pressed={selectedRound === r.id}
-                      onClick={() => setSelectedRound(r.id)}
+                      onClick={() => {
+                        requested.current = r.id;
+                        setSelectedRound(r.id);
+                      }}
                       className="w-full rounded-xl border border-border p-2 text-left text-sm"
                     >
                       {name(r.host_id === userId ? r.guest_id : r.host_id)} ·{" "}
@@ -260,6 +327,19 @@ export function FriendMinigamePanel({
               </ul>
               {round && (
                 <>
+                  {onInvite &&
+                    round.host_id === userId &&
+                    ["pending", "active"].includes(round.phase) &&
+                    !invitations?.has(round.id) && (
+                      <button
+                        type="button"
+                        className="alo-btn"
+                        disabled={busy}
+                        onClick={() => onInvite(round.id)}
+                      >
+                        Diese Runde im Chat teilen
+                      </button>
+                    )}
                   <p role="status" className="text-sm">
                     {round.phase === "finished"
                       ? round.winner === "draw"

@@ -144,17 +144,6 @@ function GamesCatalog() {
         <h1 id="alo-games-catalog-title">Spiele</h1>
       </header>
       <nav className="alo-compact-list-content" aria-label="Spiele und Hubs">
-        <section aria-labelledby="alo-games-hubs-title">
-          <h2 id="alo-games-hubs-title">Hubs</h2>
-          <Link className="alo-compact-list-row" to="/gta6">
-            <AloArtwork id="gta6" fallback={<CarFront aria-hidden="true" />} />
-            <span>
-              <strong>GTA VI Hub</strong>
-              <small>Garage, Karte und Sammlung</small>
-            </span>
-            <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
-          </Link>
-        </section>
         {latestEntry && (
           <section aria-labelledby="alo-games-last-title">
             <h2 id="alo-games-last-title">Zuletzt geöffnet</h2>
@@ -186,35 +175,27 @@ function GamesCatalog() {
               </button>
             ))}
           </div>
-          <div
-            className="flex flex-wrap gap-2 px-2 py-2"
-            role="group"
-            aria-label="Steuerung filtern"
-          >
-            {GAME_INPUT_OPTIONS.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                aria-pressed={option.id === inputFilter}
-                onClick={() => {
-                  setInputFilter(option.id);
-                  setDetailsGame(null);
-                }}
-                className={
-                  "min-h-11 rounded-full px-3 text-xs font-medium focus-visible:outline focus-visible:outline-2 " +
-                  (option.id === inputFilter
-                    ? "bg-foreground text-background"
-                    : "bg-muted text-muted-foreground")
-                }
-              >
-                {option.label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-2">
+            <p role="status" className="text-xs text-muted-foreground">
+              {ordered.length} {ordered.length === 1 ? "Spiel" : "Spiele"}
+              {!ordered.length && " · Wähle eine andere Sammlung oder Steuerung."}
+            </p>
+            <select
+              aria-label="Steuerung filtern"
+              className="min-h-11 rounded-full bg-muted px-3 text-xs"
+              value={inputFilter}
+              onChange={(event) => {
+                setInputFilter(event.target.value as GameInputFilter);
+                setDetailsGame(null);
+              }}
+            >
+              {GAME_INPUT_OPTIONS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.id === "all" ? "Jede Steuerung" : option.label}
+                </option>
+              ))}
+            </select>
           </div>
-          <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
-            {ordered.length} {ordered.length === 1 ? "Spiel" : "Spiele"}
-            {!ordered.length && " · Wähle eine andere Sammlung oder Steuerung."}
-          </p>
           {favoriteMessage && (
             <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
               {favoriteMessage}
@@ -290,6 +271,17 @@ function GamesCatalog() {
               );
             })}
           </ul>
+        </section>
+        <section aria-labelledby="alo-games-hubs-title">
+          <h2 id="alo-games-hubs-title">Hubs</h2>
+          <Link className="alo-compact-list-row" to="/gta6">
+            <AloArtwork id="gta6" fallback={<CarFront aria-hidden="true" />} />
+            <span>
+              <strong>GTA VI Hub</strong>
+              <small>Garage, Karte und Sammlung</small>
+            </span>
+            <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
+          </Link>
         </section>
         {accountId && (
           <section aria-labelledby="alo-games-challenges-title">

@@ -3,6 +3,8 @@ import { runAgent, systemPrompt, TOOLS } from "./agent";
 import { GitHubRepository, parseRepositoryName, type PublishedWork } from "./github";
 import {
   complete,
+  FREE_CODE_MODEL,
+  isFreeCodeModel,
   listModels,
   normalizeOmniRouteUrl,
   type ChatMessage,
@@ -11,7 +13,7 @@ import {
 import { Workspace, type StagedFile } from "./workspace";
 
 export const STEP_LIMITS = [10, 25, 50] as const;
-export const DEFAULT_MODEL = "auto";
+export const DEFAULT_MODEL = FREE_CODE_MODEL;
 
 export type LogEntry = {
   id: number;
@@ -67,7 +69,7 @@ export function readSetup(userId: string): AloCodeSetup {
       string,
       unknown
     > | null;
-    for (const key of ["baseUrl", "repository", "model"] as const) {
+    for (const key of ["baseUrl", "repository"] as const) {
       const value = saved?.[key];
       if (typeof value === "string" && value) setup[key] = value;
     }
@@ -146,7 +148,7 @@ class AloCodeSession {
     repository: string;
     githubToken: string;
   }): Promise<void> {
-    if (this.state.busy) return;
+    if (this.state.busy || !input.userId || getAloOwner() !== input.userId) return;
     this.end();
     const aborter = new AbortController();
     this.aborter = aborter;
@@ -162,7 +164,10 @@ class AloCodeSession {
         throw new Error("API-Key oder GitHub-Token enthält ungültige Zeichen.");
       const omniroute = { baseUrl, apiKey };
       const github = new GitHubRepository(name, token);
-      const [models, repo] = await Promise.all([listModels(omniroute), github.open()]);
+      const [models, repo] = await Promise.all([
+        listModels(omniroute, fetch, aborter.signal),
+        github.open(aborter.signal),
+      ]);
       if (aborter.signal.aborted) return;
       this.live = {
         omniroute,
@@ -188,9 +193,25 @@ class AloCodeSession {
     }
   }
 
-  async run(task: string, model: string, maxSteps: number): Promise<void> {
+  async run(task: string, model: string, maxSteps: number, confirmed = false): Promise<void> {
     const live = this.live;
     if (!live || this.state.busy || !task.trim()) return;
+    if (!this.owner || getAloOwner() !== this.owner) {
+      this.end();
+      return;
+    }
+    if (
+      !confirmed ||
+      !isFreeCodeModel(model) ||
+      !this.state.connection?.models.includes(model) ||
+      !STEP_LIMITS.some((limit) => limit === maxSteps)
+    ) {
+      this.set({
+        error:
+          "Bestätige die kostenlose Route und Dateifreigabe; wähle ein verfügbares Gratis-Modell und Anfragelimit.",
+      });
+      return;
+    }
     const aborter = new AbortController();
     this.aborter = aborter;
     const { signal } = aborter;
@@ -209,16 +230,21 @@ class AloCodeSession {
         workspace: live.workspace,
         maxSteps,
         signal,
-        ask: (messages, abort) =>
-          complete(live.omniroute, model.trim() || DEFAULT_MODEL, messages, TOOLS, abort),
+        ask: (messages, abort) => complete(live.omniroute, model, messages, TOOLS, abort),
         onStep: (label, failed) => {
+          if (this.live !== live || signal.aborted) return;
           this.log(failed ? "failed" : "step", label);
           this.refreshChanges(live);
         },
-        onText: (text) => this.log("answer", text),
-        onTokens: (tokens) => this.set({ tokens: this.state.tokens + tokens }),
+        onText: (text) => {
+          if (this.live === live && !signal.aborted) this.log("answer", text);
+        },
+        onTokens: (tokens) => {
+          if (this.live === live && !signal.aborted)
+            this.set({ tokens: this.state.tokens + tokens });
+        },
       });
-      if (end === "limit")
+      if (this.live === live && !signal.aborted && end === "limit")
         this.log(
           "note",
           `Schrittgrenze erreicht (${maxSteps}). Schreib „mach weiter“, um fortzusetzen.`,
@@ -259,18 +285,36 @@ class AloCodeSession {
   async publish(title: string, body: string): Promise<void> {
     const live = this.live;
     if (!live || this.state.busy || !title.trim()) return;
+    if (!this.owner || getAloOwner() !== this.owner) {
+      this.end();
+      return;
+    }
     const files = live.workspace.fileChanges();
     if (!files.length) return;
+    const aborter = new AbortController();
+    this.aborter = aborter;
     this.set({ busy: "publishing", error: "" });
     try {
       let work = this.state.work;
       if (!work || !this.state.published) {
-        work = await live.github.commit(live.workspace.repo, files, title.trim(), work);
+        work = await live.github.commit(
+          live.workspace.repo,
+          files,
+          title.trim(),
+          work,
+          aborter.signal,
+        );
         if (this.live !== live) return;
         this.set({ work, published: true });
       }
       if (!work.url) {
-        work = await live.github.openPullRequest(live.workspace.repo, work, title.trim(), body);
+        work = await live.github.openPullRequest(
+          live.workspace.repo,
+          work,
+          title.trim(),
+          body,
+          aborter.signal,
+        );
         if (this.live !== live) return;
         this.set({ work });
       }
