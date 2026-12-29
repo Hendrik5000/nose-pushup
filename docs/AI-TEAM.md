@@ -12,6 +12,12 @@ Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROA
 | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag vom 29.12.: TikToks und Bilder in Nexus richtig einbetten, Pop-up-Menüs neu gestalten, App-Dock übersichtlicher | Umgesetzt auf `claude/zealous-clarke-79o92w`, lokal getestet, nicht live. Einbettungen: `src/components/chat/` und `src/lib/nexus-*`. Gemeinsames Aussehen aller Pop-ups: `src/alo-popups.css`. Dock und Schnellaktionen: `AloMobileShell.tsx`, `AloQuickMenu.tsx`. TikTok selbst war nicht erreichbar, nur nachgestellt |
 
+## Arbeitsnachtrag – 2026-12-29 · Lokale Werkzeuge
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Codex | GPT-6, OpenAI | 2026-12-29 · Alo-Studios | 6ac3d694 · 19 Tests, Browserdetails siehe Roadmap · package-lock.json, package.json, src/components/alo/ContentActions.tsx, src/components/studio/Connection.tsx, src/components/studio/Daily.tsx, src/components/studio/Media.tsx, src/components/studio/Notebook.tsx, src/components/studio/Studio.tsx, src/components/studio/studio.css, src/lib/studio-media.ts, src/lib/studio-travel.ts, src/lib/studio.ts, src/routes/_authenticated/tools.tsx, tests/alo-studios.test.ts, tests/browser/local-studios.spec.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md |
+
 ## Arbeitsnachtrag – 2026-12-28 · ALO 2027, Paket Backend/Sicherheit (PR #915)
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
