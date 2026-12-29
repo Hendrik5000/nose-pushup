@@ -11,7 +11,7 @@ import {
   Search,
   Sun,
 } from "lucide-react";
-import { MiraSpark } from "@/components/mira/MiraSpark";
+import { MiraMark } from "@/components/mira/MiraMark";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -31,13 +31,13 @@ const MODES = [
 ] as const;
 
 const PLACES = [
-  [MiraSpark, "Mira", "Deine Assistentin. Frag sie etwas oder lass sie Dinge für dich erledigen."],
+  [MiraMark, "Mira", "Deine Assistentin. Frag sie etwas oder lass sie Dinge für dich erledigen."],
   [LayoutGrid, "Apps", "Alles, was Alo kann. Was du oft brauchst, heftest du unten an."],
   [Search, "Suche", "Findet alles und erledigt Kleines sofort, zum Beispiel „Wasser 250“."],
 ] as const;
 
 const STARTS = [
-  { id: "mira", label: "Mira etwas fragen", to: "/ai", Picture: MiraSpark },
+  { id: "mira", label: "Mira etwas fragen", to: "/ai", Picture: MiraMark },
   { id: "training", label: "Trainieren", to: "/training", Picture: Dumbbell },
   { id: "chat", label: "Mit Freunden schreiben", to: "/chat", Picture: MessageCircle },
   { id: "games", label: "Spielen", to: "/games", Picture: Gamepad2 },

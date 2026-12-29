@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ChevronRight, Hash, ListTodo, Archive } from "lucide-react";
 import { toast } from "sonner";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
-import { MiraSpark } from "@/components/mira/MiraSpark";
+import { MiraMark } from "@/components/mira/MiraMark";
 import { initials } from "@/components/chat/types";
 import { putAlo, removeAlo } from "@/lib/alo-store";
 import { saveAloSharedCopy } from "@/lib/alo-share-copy";
@@ -145,7 +145,7 @@ export function SharedInPage({ userId }: { userId: string }) {
         <li>
           <button type="button" onClick={toMira}>
             <span className="shared-in-icon" data-way="mira" aria-hidden="true">
-              <MiraSpark />
+              <MiraMark />
             </span>
             Mit Mira besprechen
             <ChevronRight aria-hidden="true" />

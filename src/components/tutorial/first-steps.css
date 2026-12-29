@@ -1,11 +1,15 @@
 /* The first minute in Alo. */
 html:root:root:root body .first-steps {
   gap: 16px;
-  width: min(26rem, calc(100vw - 24px));
-  max-height: calc(100dvh - 32px);
-  padding: 20px;
+  padding-inline: 20px;
   overflow-y: auto;
-  border-radius: 28px;
+
+  /* On a phone the window is the usual sheet at the bottom. */
+  @media (min-width: 640px) {
+    width: 26rem;
+    padding: 20px;
+    border-radius: 28px;
+  }
 
   & h2 {
     font-size: 1.375rem;
@@ -41,13 +45,14 @@ html:root:root:root body .first-steps {
       justify-items: center;
       gap: 6px;
       min-height: 76px;
-      padding: 12px 4px;
+      padding: 12px 0;
       border: 2px solid transparent;
       border-radius: 18px;
       background: color-mix(in oklab, var(--foreground) 7%, transparent);
       color: var(--foreground);
       font-size: 0.8125rem;
       font-weight: 600;
+      letter-spacing: -0.02em;
 
       &[aria-pressed="true"] {
         border-color: var(--primary);

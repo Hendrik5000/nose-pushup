@@ -11,7 +11,7 @@ import {
   Sun,
   Wrench,
 } from "lucide-react";
-import { MiraSpark } from "@/components/mira/MiraSpark";
+import { MiraMark } from "@/components/mira/MiraMark";
 import { TOOL_ICONS } from "@/components/tools/tool-icons";
 import { openAloTool } from "@/lib/alo-tools";
 import type { AloWorkspaceToolId } from "@/lib/home-app-menus";
@@ -33,7 +33,7 @@ const PICTURES = {
 } as const;
 
 function CommandPicture({ command }: { command: SearchCommand }) {
-  if (command.kind === "mira") return <MiraSpark />;
+  if (command.kind === "mira") return <MiraMark />;
   const Picture =
     command.kind === "tool"
       ? TOOL_ICONS[command.tool]

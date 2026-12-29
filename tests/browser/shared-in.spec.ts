@@ -14,6 +14,8 @@ test("a link from another app goes to Mira, a task or a chat", async ({ member: 
   await page.setViewportSize({ width: 320, height: 760 });
   await open(page, "/shared");
   await expect(page.getByText(/Tippe in einer anderen App auf/)).toBeVisible();
+  await expect(page.locator(".app-homebar")).toHaveCount(0);
+  await expect(page.locator(".alo-shell-dock")).toBeVisible();
   const share = async () => {
     await page.evaluate((value) => sessionStorage.setItem("alo-shared-in", value), shared);
     await open(page, "/shared");
@@ -23,6 +25,7 @@ test("a link from another app goes to Mira, a task or a chat", async ({ member: 
   await share();
   const room = page.getByRole("button", { name: /Frühsport/ });
   await expect(room).toBeVisible();
+  if (shots) await page.waitForTimeout(700);
   if (shots) await page.screenshot({ path: `${shots}shared.png` });
   expect(await fits(page)).toBeLessThanOrEqual(0);
   await room.click();

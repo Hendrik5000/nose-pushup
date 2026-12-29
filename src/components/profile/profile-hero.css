@@ -3,6 +3,9 @@
   --banner: linear-gradient(120deg, var(--alo-area-near), var(--alo-area-far));
   display: grid;
   gap: 14px;
+  inline-size: 100%;
+  max-inline-size: 46rem;
+  margin-inline: auto;
 }
 .alo-profile-banner {
   background:
