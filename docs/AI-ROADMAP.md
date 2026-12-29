@@ -41,16 +41,16 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 
 Code `8fc966e1`. Lokal geprüft, noch keine Produktionsabnahme.
 
-| ALO | Befund und Änderung | Abnahme |
-|---|---|---|
-| 021, 037 | Heute berücksichtigt datierte Kalendereinträge und den Stundenplan. Eigene Aufgaben lassen sich als Suchtreffer anheften. Nur die Kennung wird gespeichert. Erneute Anzeige erst auf Wunsch. | Lokales Datum, minutengenaue Grenze, beschädigte Pin-Liste, Kontoabgrenzung |
-| 056 | Unter „Bearbeiten“ entsteht eine lokale Kurzfassung aus bis zu drei Sätzen der aktuellen Kopie. Kein automatischer Versand. | Texttreue, Kürzung und leere Eingabe |
-| 086, 087 | Raumaufnahme, Vorschau und Wiedergabe nutzen denselben realen Pegel wie die Schnellerfassung. | Chromium mit synthetischem Mikrofon, Aufnahme, Anhören, Verwerfen, Übernehmen. Keine echte Hardware. |
-| 098, 108 | Im privaten Nexus-Chat unter „Gemeinsame Tagesziele“ eine geladene Nachricht dem Gegenüber zuweisen oder Training vereinbaren. Nur die erste bestätigte Antwort des Gegenübers zählt. Separate Übernahme in die persönlichen Daten. | Falsche Identität, Edit, fremder Chat, Zeitumstellung, verspätete Antwort |
-| 112, 115 | Club-Sammlung verlinkt geprüfte App-IDs. Korrektur eines eigenen Termins per Folgebeitrag. Das Original bleibt im Feed und kann nach Entfernen der Korrektur wieder sichtbar werden. | Beliebige URLs und Admin-ID abgewiesen. Fremde Korrektur ersetzt keinen Termin. |
-| 116 | Im Direktchat „Gemeinsam spielen“ öffnen, private Drei-gewinnt-Runde auswählen und teilen. Die Einladung öffnet ausschließlich die bestätigte Runden-ID der beiden Freunde. | Fremder Chat, ungültige ID und Duplikat. Private Runde setzt Jarvis’ Schema voraus. Öffentliche Kataloglinks bleiben reine Spielstarts. |
-| 157 | Vergleich nach Disziplin vorbereitet. Keine Auswertung fremder Tageswerte. | Version 1 sperrt den Filter. Version 2 und exakte Disziplin je Antwort notwendig. |
-| 191, 193, 194 | Marketplace-Viewer und Mira-Übergabe laden bei Bedarf. Offline-Start bietet temporäre Satzliste ohne Kontodaten. Neue Planentwürfe einschließlich Zahlen und Übungen werden kontogebunden lokal wiederhergestellt. | Offline-Antwort ohne Skript, Formularversand oder Cache. Defekte Entwürfe und ungültige Zahlen verworfen. |
+| ALO           | Befund und Änderung                                                                                                                                                                                                                 | Abnahme                                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 021, 037      | Heute berücksichtigt datierte Kalendereinträge und den Stundenplan. Eigene Aufgaben lassen sich als Suchtreffer anheften. Nur die Kennung wird gespeichert. Erneute Anzeige erst auf Wunsch.                                        | Lokales Datum, minutengenaue Grenze, beschädigte Pin-Liste, Kontoabgrenzung                                                             |
+| 056           | Unter „Bearbeiten“ entsteht eine lokale Kurzfassung aus bis zu drei Sätzen der aktuellen Kopie. Kein automatischer Versand.                                                                                                         | Texttreue, Kürzung und leere Eingabe                                                                                                    |
+| 086, 087      | Raumaufnahme, Vorschau und Wiedergabe nutzen denselben realen Pegel wie die Schnellerfassung.                                                                                                                                       | Chromium mit synthetischem Mikrofon, Aufnahme, Anhören, Verwerfen, Übernehmen. Keine echte Hardware.                                    |
+| 098, 108      | Im privaten Nexus-Chat unter „Gemeinsame Tagesziele“ eine geladene Nachricht dem Gegenüber zuweisen oder Training vereinbaren. Nur die erste bestätigte Antwort des Gegenübers zählt. Separate Übernahme in die persönlichen Daten. | Falsche Identität, Edit, fremder Chat, Zeitumstellung, verspätete Antwort                                                               |
+| 112, 115      | Club-Sammlung verlinkt geprüfte App-IDs. Korrektur eines eigenen Termins per Folgebeitrag. Das Original bleibt im Feed und kann nach Entfernen der Korrektur wieder sichtbar werden.                                                | Beliebige URLs und Admin-ID abgewiesen. Fremde Korrektur ersetzt keinen Termin.                                                         |
+| 116           | Im Direktchat „Gemeinsam spielen“ öffnen, private Drei-gewinnt-Runde auswählen und teilen. Die Einladung öffnet ausschließlich die bestätigte Runden-ID der beiden Freunde.                                                         | Fremder Chat, ungültige ID und Duplikat. Private Runde setzt Jarvis’ Schema voraus. Öffentliche Kataloglinks bleiben reine Spielstarts. |
+| 157           | Vergleich nach Disziplin vorbereitet. Keine Auswertung fremder Tageswerte.                                                                                                                                                          | Version 1 sperrt den Filter. Version 2 und exakte Disziplin je Antwort notwendig.                                                       |
+| 191, 193, 194 | Marketplace-Viewer und Mira-Übergabe laden bei Bedarf. Offline-Start bietet temporäre Satzliste ohne Kontodaten. Neue Planentwürfe einschließlich Zahlen und Übungen werden kontogebunden lokal wiederhergestellt.                  | Offline-Antwort ohne Skript, Formularversand oder Cache. Defekte Entwürfe und ungültige Zahlen verworfen.                               |
 
 ## Prüfergebnisse
 
@@ -3062,6 +3062,10 @@ tests/theme.test.ts
 - [x] Lichtwelle am Finger, kurzes Vibrieren und ein kleiner Sprung beim Einschalten für alle Knöpfe, Links und Schalter. Eigene Farbe je Bereich, farbige App-Bilder, Farbfunken bei Tagesziel, Battle-Sieg und gespeichertem Lauf.
 - [x] Mira-Bilderstellung mit leuchtender Fläche, gemessenen Sekunden und Bild, das aus dem Licht entsteht. Das Eingabefeld leuchtet, solange Mira arbeitet. Geprüft nur mit Testantworten, nie mit einem echten KI-Auftrag.
 - [ ] Vibrieren auf echtem Android-Handy und Ticken auf echtem iPhone prüfen; der Weg für iPhones ist im Browser nicht testbar.
+
+### 2026-12-29 · Prüfung je PR kürzer
+
+- [x] Die 268 Neonhain-Fahrtests bauten nacheinander je eine ganze Stadt und hielten jeden PR rund eine halbe Stunde auf. Sie laufen jetzt in sechs Dateien nebeneinander; keiner entfällt, ein Test meldet eine fehlende Datei.
 
 ### 2026-12-29 · Einstellungen, Freunde, Wecker und Geräte klarer aufgebaut
 
