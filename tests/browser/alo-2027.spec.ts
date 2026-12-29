@@ -357,6 +357,7 @@ test("a friend's profile shows what they shared, and only that", async ({ member
     if (url.pathname.endsWith("/daily_stats"))
       ownRequests.push(url.searchParams.get("user_id") ?? "");
   });
+  await page.getByRole("button", { name: "Freunde", exact: true }).click();
   await page.getByRole("button", { name: "Training nach Zeitraum" }).click();
   const panel = page.getByRole("region", { name: "Eigenes Training nach Zeitraum" });
   await expect(panel.getByText("999", { exact: true })).toBeVisible();

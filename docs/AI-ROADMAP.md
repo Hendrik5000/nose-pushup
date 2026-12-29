@@ -26,7 +26,7 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 
 ## Nachtrag 2026-12-28 – ALO 2027, PR #913
 
-- [x] Alle 69 Punkte (Design, Motion, UX, Spiele) sind im Repository umgesetzt und lokal getestet, nicht live. Nachweis und Grenzen je Punkt stehen in `docs/roadmap/ALO-2027-CLAUDE.md`.
+- [x] 67 von 69 Punkten (Design, Motion, UX, Spiele) sind im Repository umgesetzt und lokal getestet, nicht live. ALO-101 und ALO-157 sind Teilstände: Trainingswerte von Freunden bleiben aus, bis es eine ausdrückliche Freigabe gibt. Nachweis und Grenzen je Punkt stehen in `docs/roadmap/ALO-2027-CLAUDE.md`.
 - [ ] Abnahme auf echten Geräten: Vibration, Mikrofon, Bildschirmtastatur, Bildrate in Neonhain.
 - [x] PR #911 (GTA VI Hub) über main übernommen; Ansicht und Aufbau aus #911 unverändert, nur Übergangszeiten vereinheitlicht.
 
