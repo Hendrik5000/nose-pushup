@@ -1,3 +1,4 @@
+import { RecordingPlayback } from "./VoiceLevel";
 import { ALO_GAMES } from "@/lib/games-catalog";
 import { Link } from "@tanstack/react-router";
 import {
@@ -675,12 +676,11 @@ function AccountRoomTools({
                               </button>
                             )}
                             {a?.type.startsWith("audio/") && (
-                              <audio
-                                className="w-full"
-                                controls
-                                preload="none"
+                              <RecordingPlayback
+                                key={a.data}
                                 src={a.data}
-                                aria-label="Raum-Audio anhören"
+                                label="Raum-Audio anhören"
+                                preload="none"
                               />
                             )}
                             {a && (

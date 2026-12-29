@@ -2,6 +2,8 @@ import { PersonalWeeklyChallenges } from "./PersonalWeeklyChallenges";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import {
+  routineDraftKey,
+  routineDraft,
   addPersonalExercise,
   removePersonalExercise,
   readPersonalTraining,
@@ -68,6 +70,68 @@ function AccountTrainingTools({
     completed: number;
     pauseEnd: number | null;
   } | null>(null);
+  const [restoreVersion, restoreDraft] = useState(0);
+  const [hydrated, setHydrated] = useState(false);
+  const [draftError, setDraftError] = useState(false);
+  useEffect(() => {
+    if (getAloOwner() !== userId || getAloOwnerEpoch() !== epoch) return;
+    try {
+      const raw = window.localStorage.getItem(routineDraftKey(userId));
+      if (raw) {
+        const draft = routineDraft(JSON.parse(raw));
+        if (!draft) throw Error();
+        setPlanName(draft.planName);
+        setRounds(draft.rounds);
+        setTarget(draft.target);
+        setRest(draft.rest);
+        setSelected(draft.selected);
+        setMoves(draft.moves);
+        setStatus("Lokaler Planentwurf wiederhergestellt.");
+      }
+    } catch {
+      setDraftError(true);
+    }
+    setHydrated(true);
+  }, [epoch, userId, restoreVersion]);
+  useEffect(() => {
+    if (
+      !hydrated ||
+      editing ||
+      draftError ||
+      getAloOwner() !== userId ||
+      getAloOwnerEpoch() !== epoch
+    )
+      return;
+    const draft = routineDraft({ planName, rounds, rest, target, selected, moves });
+    if (!draft) return;
+    try {
+      const key = routineDraftKey(userId);
+      if (
+        !planName &&
+        !moves.length &&
+        rounds === 2 &&
+        rest === 60 &&
+        target === 5 &&
+        selected === "pushup"
+      )
+        window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, JSON.stringify(draft));
+    } catch {
+      setDraftError(true);
+    }
+  }, [
+    hydrated,
+    editing,
+    draftError,
+    epoch,
+    userId,
+    planName,
+    rounds,
+    rest,
+    target,
+    selected,
+    moves,
+  ]);
   const [clock, setClock] = useState(Date.now);
   useEffect(() => {
     const refresh = () => {
@@ -104,9 +168,16 @@ function AccountTrainingTools({
   const activeStep = run ? routineStep(run.routine, run.completed) : null;
   const pauseRemaining = run?.pauseEnd ? Math.max(0, Math.ceil((run.pauseEnd - clock) / 1000)) : 0;
   const reset = () => {
+    // Leaving the editor for an existing routine must preserve the separate new draft.
+    if (editing) {
+      setHydrated(false);
+      restoreDraft((previous) => previous + 1);
+    }
     setEditing(undefined);
     setMoves([]);
     setPlanName("");
+    setTarget(5);
+    setSelected("pushup");
     setRounds(2);
     setRest(60);
   };
@@ -327,6 +398,24 @@ function AccountTrainingTools({
         <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">
           Eigene Trainingspläne &amp; Supersätze
         </summary>
+        {draftError ? (
+          <p role="status">Lokaler Entwurf nicht verfügbar.</p>
+        ) : (
+          !editing && (
+            <p className="text-xs">
+              Neue Planentwürfe bleiben auf diesem Gerät gespeichert.{" "}
+              <button
+                type="button"
+                className={neutral}
+                onClick={() => {
+                  if (window.confirm("Neuen Planentwurf verwerfen?")) reset();
+                }}
+              >
+                Entwurf verwerfen
+              </button>
+            </p>
+          )
+        )}
         <p className="text-xs text-muted-foreground">
           Mehrere Übungen nacheinander bilden eine Serie. Du bestimmst Wiederholungen, Zeit, Runden
           und Ruhepause; kein automatischer Workout- oder XP-Eintrag.

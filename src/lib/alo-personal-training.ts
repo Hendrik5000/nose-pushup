@@ -316,3 +316,28 @@ export function saveMiraRoutine(userId: string, epoch: number, plan: unknown) {
   savePersonalRoutine(userId, epoch, draft);
   return "saved";
 }
+
+export const routineDraftKey = (owner: string) => scopedStorageKey("alo-routine-draft-v1", owner);
+export function routineDraft(x: unknown) {
+  if (
+    !record(x) ||
+    typeof x.planName !== "string" ||
+    x.planName.length > 80 ||
+    !integer(x.rounds, 1, 10) ||
+    !integer(x.rest, 0, 600) ||
+    !integer(x.target, 1, 300) ||
+    !validText(x.selected, 100) ||
+    !Array.isArray(x.moves) ||
+    x.moves.length > 6 ||
+    !x.moves.every(validMove)
+  )
+    return null;
+  return {
+    planName: x.planName,
+    rounds: x.rounds,
+    rest: x.rest,
+    target: x.target,
+    selected: x.selected as string,
+    moves: x.moves as RoutineMove[],
+  };
+}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getAloOwnerEpoch } from "@/lib/alo-store";
 import {
+  localDocumentDigest,
   canEditMiraDocument,
   readMiraDocument,
   replaceMiraDocument,
@@ -115,6 +116,15 @@ export function MiraDocumentWorkspace({ items, disabled, onChange, onPrompt, lan
           >
             {draft.original.file.name} · lokale Kopie
           </label>
+          <details>
+            <summary className="cursor-pointer">Lokal zusammenfassen</summary>
+            <p className="text-xs">Bis zu drei Auszüge aus dieser Kopie, ohne Versand.</p>
+            <ul className="list-disc pl-4 break-words">
+              {localDocumentDigest(draft.text).map((text, index) => (
+                <li key={index}>{text}</li>
+              ))}
+            </ul>
+          </details>
           <textarea
             id={`mira-document-${draft.original.id}`}
             value={draft.text}

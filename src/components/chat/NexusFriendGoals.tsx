@@ -1,3 +1,7 @@
+import { FriendMinigamePanel } from "@/components/friends/FriendMinigamePanel";
+import { invitedRounds, roundInvite } from "@/lib/nexus-private-plans";
+import type { FriendEntry } from "@/lib/friends/friends-client";
+import { NexusPrivatePlans } from "./NexusPrivatePlans";
 import { useEffect, useRef, useState } from "react";
 import { loadFriendEntries } from "@/lib/friends/supabase-friends";
 import { getAloOwnerEpoch } from "@/lib/alo-store";
@@ -26,7 +30,8 @@ export function NexusFriendGoals({
   complete: boolean;
   onSend: (content: string) => boolean;
 }) {
-  const [allowed, setAllowed] = useState(false);
+  const [friend, setFriend] = useState<FriendEntry>();
+  const allowed = friend?.id === peer;
   const [title, setTitle] = useState("");
   const [day, setDay] = useState(localGoalDay);
   const [status, setStatus] = useState("");
@@ -40,10 +45,10 @@ export function NexusFriendGoals({
       void loadFriendEntries(owner)
         .then((entries) => {
           if (mounted.current && getAloOwnerEpoch() === epoch)
-            setAllowed(entries.some((entry) => entry.id === peer));
+            setFriend(entries.find((entry) => entry.id === peer));
         })
         .catch(() => {
-          if (mounted.current) setAllowed(false);
+          if (mounted.current) setFriend(undefined);
         });
     };
     check();
@@ -64,7 +69,7 @@ export function NexusFriendGoals({
       const entries = await loadFriendEntries(owner);
       if (!mounted.current || getAloOwnerEpoch() !== epoch) return;
       if (!entries.some((entry) => entry.id === peer)) {
-        setAllowed(false);
+        setFriend(undefined);
         setStatus("Freundschaft nicht mehr bestätigt.");
         return;
       }
@@ -146,6 +151,24 @@ export function NexusFriendGoals({
           );
         })}
       </ul>
+      {friend && (
+        <FriendMinigamePanel
+          key={friend.friendshipId}
+          userId={owner}
+          friends={[friend]}
+          invitations={invitedRounds(messages, conversationId, owner, peer)}
+          onInvite={(key) => {
+            const content = roundInvite(key);
+            if (
+              content &&
+              !pending.includes(content) &&
+              window.confirm("Diese private Runde im Direktchat teilen?")
+            )
+              void submit(content);
+          }}
+        />
+      )}
+      <NexusPrivatePlans {...{ owner, peer, messages, conversationId, submit, pending, busy }} />
       {status && (
         <p role="status" className="text-xs">
           {status}

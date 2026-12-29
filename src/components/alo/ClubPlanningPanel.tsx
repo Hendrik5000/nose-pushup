@@ -7,6 +7,8 @@ import {
   CLUB_PLAN_LOAD_LIMIT,
   clubPlanEntries,
   clubGame,
+  clubApps,
+  clubApp,
   clubChallengeRoster,
   encodeClubPlan,
   type ClubPlan,
@@ -38,9 +40,10 @@ export function ClubPlanningPanel({ clubId, clubName, userId, current }: Props) 
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
   const [category, setCategory] = useState<"meeting" | "training" | "game">("meeting");
-  const [contentKind, setContentKind] = useState<"note" | "link" | "game">("note");
+  const [contentKind, setContentKind] = useState<"note" | "link" | "game" | "app">("note");
   const [value, setValue] = useState("");
   const [gameId, setGameId] = useState("");
+  const [replaces, setReplaces] = useState<string>();
   const [showPast, setShowPast] = useState(false);
   const valid = () => mounted.current && check.current();
   const load = useCallback(async () => {
@@ -121,6 +124,7 @@ export function ClubPlanningPanel({ clubId, clubName, userId, current }: Props) 
       }
       retry.current = null;
       setCreating(false);
+      setReplaces(undefined);
       setTitle("");
       setValue("");
       setDate("");
@@ -162,14 +166,24 @@ export function ClubPlanningPanel({ clubId, clubName, userId, current }: Props) 
     if (section === "calendar") {
       const plan: ClubPlan = {
         type: "calendar",
+        ...(replaces ? { replaces } : {}),
         title: title.trim(),
         at,
         category,
         ...(category === "game" ? { gameId } : {}),
       };
+      if (
+        replaces &&
+        !entries.some(
+          (e) => e.row.id === replaces && e.row.user_id === userId && e.plan.type === "calendar",
+        )
+      ) {
+        setStatus("Der Termin wurde zwischenzeitlich geändert. Bitte neu öffnen.");
+        return;
+      }
       void save(
         plan,
-        `Termin „${plan.title}“ am ${new Date(millis).toLocaleString("de-DE")} teilen?${category === "game" ? `\n${clubGame(gameId)?.title ?? ""}` : ""}`,
+        `${replaces ? "Korrektur als neuen Clubbeitrag veröffentlichen? Die vorherige Fassung bleibt im Feed. " : ""}Termin „${plan.title}“ am ${new Date(millis).toLocaleString("de-DE")} teilen?${category === "game" ? `\n${clubGame(gameId)?.title ?? ""}` : ""}`,
       );
     } else {
       const plan: ClubPlan = { type: "challenge", title: title.trim(), until: at };
@@ -245,6 +259,7 @@ export function ClubPlanningPanel({ clubId, clubName, userId, current }: Props) 
             onClick={() => {
               setSection(tab);
               setCreating(false);
+              setReplaces(undefined);
               setTitle("");
               setDate("");
               setValue("");
@@ -269,7 +284,14 @@ export function ClubPlanningPanel({ clubId, clubName, userId, current }: Props) 
         <button
           type="button"
           disabled={!ready || truncated || busy}
-          onClick={() => setCreating((v) => !v)}
+          onClick={() => {
+            setReplaces(undefined);
+            setCreating((v) => !v);
+            setTitle("");
+            setValue("");
+            setDate("");
+            setGameId("");
+          }}
         >
           {creating ? "Schließen" : "Neu"}
         </button>
@@ -320,15 +342,37 @@ export function ClubPlanningPanel({ clubId, clubName, userId, current }: Props) 
               Art
               <select
                 value={contentKind}
-                onChange={(e) => setContentKind(e.target.value as typeof contentKind)}
+                onChange={(e) => {
+                  setValue("");
+                  setContentKind(e.target.value as typeof contentKind);
+                }}
               >
                 <option value="note">Notiz</option>
                 <option value="link">Link (HTTPS)</option>
+                <option value="app">Alo-App</option>
                 <option value="game">Alo-Spiel</option>
               </select>
             </label>
           )}
-          {section === "collection" && contentKind !== "game" && (
+          {section === "collection" && contentKind === "app" && (
+            <label>
+              App ohne persönliche Inhalte
+              <select
+                required
+                className="w-full"
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+              >
+                <option value="">App wählen</option>
+                {clubApps.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {section === "collection" && contentKind !== "game" && contentKind !== "app" && (
             <label>
               Inhalt
               <input
@@ -363,6 +407,8 @@ export function ClubPlanningPanel({ clubId, clubName, userId, current }: Props) 
         ) : (
           shown.map(({ row, plan }) => {
             if (plan.type === "participation") return null;
+            const app =
+              plan.type === "collection" && plan.contentKind === "app" ? clubApp(plan.value) : null;
             const game =
               plan.type === "calendar"
                 ? clubGame(plan.gameId)
@@ -383,6 +429,37 @@ export function ClubPlanningPanel({ clubId, clubName, userId, current }: Props) 
                       : plan.category === "game"
                         ? "Spieleabend"
                         : "Termin"}
+                  </p>
+                )}
+                {app && (
+                  <Link className="alo-btn inline-block" to={app.route}>
+                    {app.title} öffnen
+                  </Link>
+                )}
+                {plan.type === "calendar" && row.user_id === userId && !creating && (
+                  <button
+                    type="button"
+                    disabled={busy || truncated}
+                    onClick={() => {
+                      const date = new Date(plan.at);
+                      setDate(
+                        new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+                          .toISOString()
+                          .slice(0, 16),
+                      );
+                      setTitle(plan.title);
+                      setCategory(plan.category);
+                      setGameId(plan.gameId ?? "");
+                      setReplaces(row.id);
+                      setCreating(true);
+                    }}
+                  >
+                    Termin korrigieren
+                  </button>
+                )}
+                {plan.type === "calendar" && plan.replaces && (
+                  <p className="text-xs">
+                    Korrektur · Beim Entfernen erscheint ggf. die vorherige Fassung wieder.
                   </p>
                 )}
                 {game && (

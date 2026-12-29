@@ -56,7 +56,11 @@ function canMove(round: Round, userId: string) {
 export function FriendMinigamePanel({
   userId,
   friends,
+  invitations,
+  onInvite,
 }: {
+  invitations?: Set<string>;
+  onInvite?: (id: string) => void;
   userId: string;
   friends: FriendEntry[];
 }) {
@@ -158,7 +162,7 @@ export function FriendMinigamePanel({
     setBusy(false);
     setMessage("");
     setSelectedRound("");
-    setSelectedFriend("");
+    setSelectedFriend(onInvite && friends.length === 1 ? friends[0].id : "");
     if (open) {
       void sync();
       const interval = window.setInterval(() => {
@@ -199,6 +203,19 @@ export function FriendMinigamePanel({
           <p className="text-xs text-muted-foreground">
             Drei gewinnt. Private Runden mit bestätigten Freunden, ohne XP oder Rangliste.
           </p>
+          {invitations &&
+            [...invitations]
+              .filter((key) => rounds.some((r) => visible(r) && r.id === key))
+              .map((key) => (
+                <button
+                  type="button"
+                  key={key}
+                  className="alo-btn"
+                  onClick={() => setSelectedRound(key)}
+                >
+                  Spieleabend öffnen · {key.slice(0, 8)}
+                </button>
+              ))}
           <button type="button" className="text-sm underline" onClick={() => void sync()}>
             Runden aktualisieren
           </button>
@@ -260,6 +277,19 @@ export function FriendMinigamePanel({
               </ul>
               {round && (
                 <>
+                  {onInvite &&
+                    round.host_id === userId &&
+                    ["pending", "active"].includes(round.phase) &&
+                    !invitations?.has(round.id) && (
+                      <button
+                        type="button"
+                        className="alo-btn"
+                        disabled={busy}
+                        onClick={() => onInvite(round.id)}
+                      >
+                        Diese Runde im Chat teilen
+                      </button>
+                    )}
                   <p role="status" className="text-sm">
                     {round.phase === "finished"
                       ? round.winner === "draw"
