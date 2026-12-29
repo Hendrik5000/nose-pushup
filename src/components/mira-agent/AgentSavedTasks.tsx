@@ -15,12 +15,10 @@ import {
 export function AgentSavedTasks({
   userId,
   draft,
-  disabled,
   onUse,
 }: {
   userId: string;
   draft: string;
-  disabled: boolean;
   onUse: (task: string) => void;
 }) {
   const [tasks, setTasks] = useState(() => readSavedTasks(userId));
@@ -70,7 +68,6 @@ export function AgentSavedTasks({
             <div className="mira-agent-buttons">
               <button
                 type="button"
-                disabled={disabled}
                 onClick={() => {
                   onUse(entry.task);
                   change(entry.id, { lastDay: day });

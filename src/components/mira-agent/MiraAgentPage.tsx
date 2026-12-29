@@ -57,6 +57,19 @@ export function MiraAgentPage({ userId }: { userId: string }) {
     setPaid(false);
   };
 
+  const model = (
+    <MiraModelField
+      id={`${id}-model`}
+      choices={choices}
+      choice={choice}
+      disabled={false}
+      className="mira-agent-select"
+      onChange={(next) => {
+        setChosen(next);
+        setPaid(false);
+      }}
+    />
+  );
   return (
     <main className="mira-agent">
       <AppPageHeader title="Mira" subtitle="Plant und erledigt, du bestätigst" />
@@ -85,109 +98,106 @@ export function MiraAgentPage({ userId }: { userId: string }) {
         </ol>
       )}
 
-      <form onSubmit={start} className="mira-agent-form">
-        <label htmlFor={`${id}-task`}>{turns.length ? "Nächster Auftrag" : "Dein Auftrag"}</label>
-        <textarea
-          id={`${id}-task`}
-          rows={2}
-          maxLength={6_000}
-          value={task}
-          onChange={(event) => setTask(event.target.value)}
-          placeholder="Zum Beispiel: Plane mir eine ruhige Woche mit drei Trainings."
-        />
-        <fieldset disabled={running}>
-          <legend>Das darf Mira ansehen</legend>
-          <div className="mira-agent-access">
-            {ACCESS.map(({ key, label, Icon }) => (
-              <label key={key} data-on={access[key] || undefined}>
+      {running ? (
+        <div className="mira-agent-buttons" data-center="">
+          <button type="button" onClick={miraAgentSession.stop}>
+            <Square aria-hidden="true" /> Anhalten
+          </button>
+        </div>
+      ) : (
+        <>
+          <form onSubmit={start} className="mira-agent-form">
+            <label htmlFor={`${id}-task`}>
+              {turns.length ? "Nächster Auftrag" : "Dein Auftrag"}
+            </label>
+            <textarea
+              id={`${id}-task`}
+              rows={2}
+              maxLength={6_000}
+              value={task}
+              onChange={(event) => setTask(event.target.value)}
+              placeholder="Zum Beispiel: Plane mir eine ruhige Woche mit drei Trainings."
+            />
+            <fieldset>
+              <legend>Das darf Mira ansehen</legend>
+              <div className="mira-agent-access">
+                {ACCESS.map(({ key, label, Icon }) => (
+                  <label key={key} data-on={access[key] || undefined}>
+                    <input
+                      type="checkbox"
+                      checked={access[key]}
+                      onChange={(event) => {
+                        const next = { ...access, [key]: event.target.checked };
+                        setAccess(next);
+                        writeAccess(userId, next);
+                      }}
+                    />
+                    <Icon aria-hidden="true" />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {choice ? (
+              <details className="mira-agent-choices">
+                <summary>
+                  {choice.name}, höchstens {steps} Anfragen
+                </summary>
+                {model}
+                <label htmlFor={`${id}-steps`}>Höchstens</label>
+                <select
+                  id={`${id}-steps`}
+                  className="mira-agent-select"
+                  value={maxSteps}
+                  onChange={(event) => {
+                    setMaxSteps(Number(event.target.value));
+                    setPaid(false);
+                  }}
+                >
+                  {AGENT_STEP_LIMITS.map((limit) => (
+                    <option key={limit} value={limit}>
+                      {limit} KI-Anfragen
+                    </option>
+                  ))}
+                </select>
+                {steps < maxSteps && <p>Mit dem gemeinsamen Zugang sind es höchstens {steps}.</p>}
+              </details>
+            ) : (
+              model
+            )}
+            <p>
+              Dein Auftrag und alles, was Mira dafür liest, geht über Alo an{" "}
+              {choice?.paid ? "Google" : "OpenRouter"}.
+              {access.data &&
+                " Dazu gehören Aufgaben, Termine und Notizen, die der Auftrag braucht."}
+            </p>
+            {choice?.paid && (
+              <label className="mira-agent-consent">
                 <input
                   type="checkbox"
-                  checked={access[key]}
-                  onChange={(event) => {
-                    const next = { ...access, [key]: event.target.checked };
-                    setAccess(next);
-                    writeAccess(userId, next);
-                  }}
+                  checked={paid}
+                  onChange={(event) => setPaid(event.target.checked)}
                 />
-                <Icon aria-hidden="true" />
-                {label}
+                <span>
+                  Mögliche Kosten für <strong>{choice.name}</strong> trage ich selbst. Es sind bis
+                  zu {steps} Anfragen mit meinem Google-Schlüssel.
+                </span>
               </label>
-            ))}
-          </div>
-        </fieldset>
-        <div className="mira-agent-choices">
-          <div>
-            <MiraModelField
-              id={`${id}-model`}
-              choices={choices}
-              choice={choice}
-              disabled={running}
-              className="mira-agent-select"
-              onChange={(next) => {
-                setChosen(next);
-                setPaid(false);
-              }}
-            />
-          </div>
-          <div>
-            <label htmlFor={`${id}-steps`}>Höchstens</label>
-            <select
-              id={`${id}-steps`}
-              className="mira-agent-select"
-              value={maxSteps}
-              disabled={running}
-              onChange={(event) => {
-                setMaxSteps(Number(event.target.value));
-                setPaid(false);
-              }}
-            >
-              {AGENT_STEP_LIMITS.map((limit) => (
-                <option key={limit} value={limit}>
-                  {limit} KI-Anfragen
-                </option>
-              ))}
-            </select>
-            {steps < maxSteps && <p>Mit dem gemeinsamen Zugang sind es höchstens {steps}.</p>}
-          </div>
-        </div>
-        <p>
-          Dein Auftrag und alles, was Mira dafür liest, geht über Alo an{" "}
-          {choice?.model === "openrouter/free" || !choice ? "OpenRouter" : "Google"}.
-          {access.data && " Dazu gehören Aufgaben, Termine und Notizen, die der Auftrag braucht."}
-        </p>
-        {choice?.paid && (
-          <label className="mira-agent-consent">
-            <input
-              type="checkbox"
-              checked={paid}
-              disabled={running}
-              onChange={(event) => setPaid(event.target.checked)}
-            />
-            <span>
-              Mögliche Kosten für <strong>{choice.name}</strong> trage ich selbst. Es sind bis zu{" "}
-              {steps} Anfragen mit meinem Google-Schlüssel.
-            </span>
-          </label>
-        )}
-        <div className="mira-agent-buttons">
-          {running ? (
-            <button type="button" onClick={miraAgentSession.stop}>
-              <Square aria-hidden="true" /> Anhalten
-            </button>
-          ) : (
-            <button type="submit" data-main="" disabled={!ready}>
-              <Play aria-hidden="true" /> Loslegen
-            </button>
-          )}
-          {turns.length > 0 && !running && (
-            <button type="button" onClick={miraAgentSession.end}>
-              <RotateCcw aria-hidden="true" /> Neu anfangen
-            </button>
-          )}
-        </div>
-      </form>
-
-      <AgentSavedTasks userId={userId} draft={task} disabled={running} onUse={setTask} />
+            )}
+            <div className="mira-agent-buttons">
+              <button type="submit" data-main="" disabled={!ready}>
+                <Play aria-hidden="true" /> Loslegen
+              </button>
+              {turns.length > 0 && (
+                <button type="button" onClick={miraAgentSession.end}>
+                  <RotateCcw aria-hidden="true" /> Neu anfangen
+                </button>
+              )}
+            </div>
+          </form>
+          <AgentSavedTasks userId={userId} draft={task} onUse={setTask} />
+        </>
+      )}
       <p className="mira-agent-note">
         Mira arbeitet weiter, während du in Alo etwas anderes ansiehst. Schließt du Alo oder lädst
         neu, endet der Auftrag, und nicht Gespeichertes ist weg.

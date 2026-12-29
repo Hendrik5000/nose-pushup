@@ -17,6 +17,15 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - [x] Sobald Text oder ein Anhang da ist, klappt der Knopf weg und die übrigen Tasten gleiten nach rechts. Geprüft in `tests/browser/alo-voice.spec.ts` bei 320, 390 und 1280 px, hell und dunkel.
 - [ ] Offen: echte Handys, Safari und echte Spracherkennung, Merge und Live-Abnahme.
 
+## Nachtrag 2026-12-29 – Mira, Agent und Code
+
+- [x] Umschalter „Mira · Agent · Code“ über den drei Seiten `/ai`, `/mira-agent` und `/alo-code`. Ein Punkt zeigt, wo gerade gearbeitet wird; die Arbeit läuft beim Wechseln weiter.
+- [x] Alo Code arbeitet mit den normalen Mira-Modellen (OpenRouter Free, gemeinsamer Zugang, eigenes Gemini). Ein eigener OmniRoute-Server bleibt als Wahl. Das GitHub-Token bleibt im Browser.
+- [x] Agent: nimmt ein Ziel, zeigt Plan und Schritte, sucht und liest im Internet, sieht nur nach Freigabe in Alo nach und bereitet Einträge vor. Gespeichert wird erst per Klick auf die vorhandenen Aktionskarten.
+- [x] Schutz: feste Modelle ohne „auto“, Zustimmung zu möglichen Kosten je Auftrag, kein automatischer Neuversuch beim Anbieter, höchstens zehn Anfragen je Auftrag über den gemeinsamen Zugang. Der Agent öffnet nur Adressen aus dem Auftrag oder aus Suchtreffern.
+- [x] Aufträge merken, täglich oder wöchentlich fällig. Sie starten nie von selbst.
+- [ ] Offen: echte Gemini- und OpenRouter-Anfragen, echte Geräte, Merge und Live-Abnahme. Arbeiten bei geschlossenem Alo bräuchte einen eigenen Hintergrunddienst.
+
 ## Nachtrag 2026-12-29 – Alo Code mit eigenem OmniRoute
 
 - [x] Programmier-Agent `/alo-code` für alle angemeldeten Konten: sucht, liest und ändert Dateien eines eigenen GitHub-Repositorys, zeigt die Änderungen und erstellt erst nach Klick einen Pull Request. Im Repository umgesetzt und mit nachgestelltem OmniRoute und GitHub getestet, nicht live.

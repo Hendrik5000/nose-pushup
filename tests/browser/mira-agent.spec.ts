@@ -32,7 +32,7 @@ for (const [scheme, width] of [
     await page.route("https://s.jina.ai/**", (route) =>
       route.fulfill({
         headers: cors,
-        body: "Title: Laufen für Anfänger\nURL Source: https://lauf.test/plan\nDescription: Drei ruhige Läufe\n",
+        body: "Title: Laufen für Anfänger\nURL Source: https://lauf.example.org/plan\nDescription: Drei ruhige Läufe\n",
       }),
     );
     await page.route("https://r.jina.ai/**", (route) =>
@@ -42,8 +42,8 @@ for (const [scheme, width] of [
     const work = await answerWork(page, [
       { tool: "update_plan", args: { steps: plan, finished: 0 } },
       { tool: "search_web", args: { query: "Laufplan Anfänger" } },
-      { tool: "read_page", args: { url: "https://lauf.test/plan" } },
-      { tool: "read_page", args: { url: "https://fremd.test/?daten=1" } },
+      { tool: "read_page", args: { url: "https://lauf.example.org/plan" } },
+      { tool: "read_page", args: { url: "https://fremd.example.org/?daten=1" } },
       { tool: "look_at_alo", args: { area: "tasks" } },
       {
         tool: "propose_action",
@@ -94,7 +94,7 @@ for (const [scheme, width] of [
     await expect(page.getByText("Gesucht: Laufplan Anfänger")).toBeVisible();
     await expect(page.getByText(/Nicht geklappt: Nur Adressen/)).toBeVisible();
     await expect(page.getByText(/Nicht geklappt: Persönliche Daten/)).toBeVisible();
-    await expect(page.getByRole("link", { name: "lauf.test" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "lauf.example.org" })).toBeVisible();
     await fits(page);
     await shot(page, `agent-done-${scheme}-${width}`);
 

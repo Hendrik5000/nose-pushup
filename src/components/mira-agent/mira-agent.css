@@ -1,5 +1,5 @@
 /* Mira's agent: a goal at the top, her plan and work below it, and one field for the next goal. */
-.mira-agent {
+html:root body main.mira-agent {
   inline-size: 100%;
   max-inline-size: 48rem;
   min-inline-size: 0;
@@ -133,7 +133,8 @@
 
 /* ---------- what she did ---------- */
 
-.mira-agent-steps {
+.mira-agent-steps,
+.mira-agent-choices {
   & > summary {
     display: flex;
     align-items: center;
@@ -156,6 +157,8 @@
   &[open] > summary::after {
     rotate: 225deg;
   }
+}
+.mira-agent-steps {
   & ul {
     display: grid;
     gap: 0.6rem;
@@ -302,14 +305,8 @@
   }
 }
 .mira-agent-choices {
-  display: grid;
-  gap: 0.75rem;
-
-  @media (min-width: 40rem) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  & > div {
-    min-inline-size: 0;
+  & > :is(select, p) {
+    margin-block-end: 0.75rem;
   }
 }
 html:root body .mira-agent-select {
@@ -327,6 +324,8 @@ html:root body .mira-agent-select {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
   gap: 0.75rem;
+  align-items: start;
+  align-content: start;
   min-block-size: 44px;
   margin-block-start: 0.75rem;
   font-size: 0.875rem;
@@ -372,6 +371,9 @@ html:root body .mira-agent-select {
     border-color: transparent;
     background: var(--primary);
     color: var(--primary-foreground);
+  }
+  &[data-center] {
+    justify-content: center;
   }
   & > button[data-icon] {
     padding: 0;

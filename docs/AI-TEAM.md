@@ -2065,3 +2065,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Assistent | Modell / Anbieter | Aufgabe | Status | Details |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: stärkere Modelle als freiwillige Auswahl, eingebaute Skills, Mira kennt die Werkzeugkiste und nutzt sie nur, wenn es weiterhilft | Mit nachgestelltem OmniRoute und GitHub getestet; echte Zugänge, echte Geräte und Live offen | Neu: `src/lib/alo-code/skills.ts`, `src/lib/alo-code/models.ts`, `src/components/alo-code/AloCodeSkills.tsx`, `src/lib/mira-toolbox.ts`, `tests/mira-toolbox.test.ts`. Geändert: `src/lib/alo-code/` (`agent.ts`, `omniroute.ts`, `session.ts`), `src/components/alo-code/AloCodePage.tsx`, `src/components/mira/SuperAiPage.tsx`, `src/components/chat/MiraNexusPanel.tsx`, `src/lib/mira-context-window.ts`, `src/lib/super-ai.functions.ts`. Keine echten KI-Aufrufe, keine Datenbankänderung. |
+
+## 2026-12-29 · Mira, Agent und Code
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: Alo Code auch mit den normalen Mira-Modellen, dazu Modi und ein Agent wie Dots oder Duet | Mit nachgestellten Anbietern getestet; echte Anfragen, echte Geräte und Live offen | Neu: `src/lib/mira-model*.ts`, `src/lib/mira-modes.ts`, `src/lib/mira-agent/`, `src/lib/alo-code/loop.ts`, `src/components/mira-agent/`, `src/components/mira/MiraModes.tsx`, `src/components/mira/MiraModelField.tsx`, `src/routes/_authenticated/mira-agent.tsx`. Eine gemeinsame Arbeitsschleife für Agent und Alo Code. Keine Datenbank- oder Abhängigkeitsänderung. |
