@@ -7,6 +7,8 @@ import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
 import { FeatureReleaseDigestPanel } from "@/components/admin/FeatureReleaseDigestPanel";
 import { AloLeitstellePanel } from "@/components/admin/AloLeitstellePanel";
 import { SharedApinexPanel } from "@/components/admin/SharedApinexPanel";
+import { ContentReports } from "@/components/social/ContentReports";
+import { SocialArea } from "@/components/social/SocialArea";
 import { markAdminAccessDeniedNotice } from "@/lib/admin-access-notice";
 import {
   getAdminAreaAccess,
@@ -164,6 +166,11 @@ function AdminOverview() {
           <AloErrorBoundary section="Feature-Digest" key={`digest-${user.id}`}>
             <FeatureReleaseDigestPanel />
           </AloErrorBoundary>
+          <SocialArea>
+            <AloErrorBoundary section="Gemeldete Inhalte" key={`reports-${user.id}`}>
+              <ContentReports />
+            </AloErrorBoundary>
+          </SocialArea>
 
           {roleLoadError && (
             <p className="text-sm text-destructive" role="alert">

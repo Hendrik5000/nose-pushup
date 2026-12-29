@@ -1278,7 +1278,7 @@ html[data-navigation-layout="top-tabs"] .app-homebar .homebar-link[aria-current=
 
 [data-design-style="performance"] {
   --design-card-radius: 1.75rem;
-  --design-heading-font: "Space Grotesk", var(--font-display);
+  --design-heading-font: var(--font-display);
   --design-body-font: var(--font-display);
   --design-gap: 1.25rem;
   --design-border-width: 1px;
@@ -1466,7 +1466,7 @@ html[data-design-style="performance"] .plan-metric > div:last-child {
 
 [data-design-style="legacy-performance"] {
   --design-card-radius: 1.75rem;
-  --design-heading-font: "Space Grotesk", var(--font-display);
+  --design-heading-font: var(--font-display);
   --design-body-font: var(--font-display);
   --design-gap: 1.25rem;
   --design-border-width: 1px;
@@ -2302,6 +2302,19 @@ html[data-alo-motion="reduced"] *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
+}
+
+/* Fewer effects (src/lib/alo-effects.ts): what was glass is solid, so text stays readable. */
+html[data-alo-effects="reduced"] *,
+html[data-alo-effects="reduced"] *::before,
+html[data-alo-effects="reduced"] *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-alo-effects="reduced"] {
+  --alo-frosted: var(--card) !important;
+  --alo-site-glass: var(--card) !important;
+  --design-hig-vibrancy: var(--card) !important;
 }
 
 /* Alo 1.240: hoher Kontrast - hebt Gedämpftes und Grenzen an (data-Attribute auf <html>). */

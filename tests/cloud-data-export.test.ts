@@ -85,8 +85,7 @@ test("AloPrivacy bietet den Cloud-Export neben dem bestehenden lokalen Export an
   assert.match(privacy, /exportCloudData/);
   assert.match(privacy, /alo-cloud-daten\.json/);
   assert.match(privacy, /CLOUD_EXPORT_SPECS/);
-  assert.match(privacy, /\.eq\("user_id" as never, userId\)/);
-  assert.match(privacy, /\.eq\("id" as never, userId\)/);
+  assert.match(privacy, /readAllOwnRows\([\s\S]*?spec\.table,\s+spec\.key,\s+userId,/);
   assert.match(privacy, /werden im Status benannt statt still weggelassen/);
   assert.match(privacy, /keine Nexus-Cloudnachrichten/);
   // Ergebnisse gehen in den ehrlichen Status-Text

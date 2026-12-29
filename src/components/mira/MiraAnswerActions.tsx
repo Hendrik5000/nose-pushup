@@ -20,6 +20,8 @@ export type MiraAnswerMeta = {
   task?: string;
   model?: string;
   routingReason?: string;
+  /** What was sent along; missing for answers from before this was recorded. */
+  sources?: string[];
 };
 export type MiraAnswerRating = "up" | "down";
 
@@ -67,6 +69,9 @@ export function MiraAnswerActions({
       </summary>
       <div className="mira-answer-diagnostics space-y-1 break-words rounded-lg bg-secondary/40 p-3">
         <p>Anbieter für diese Antwort: {providerLabel(meta.provider ?? "unbekannt")}</p>
+        {Array.isArray(meta.sources) && meta.sources.length > 0 && (
+          <p>Verwendete Quellen: {meta.sources.join(", ")}</p>
+        )}
         {meta.routingReason && (
           <>
             <p>Auswahlregel: {meta.routingReason}</p>

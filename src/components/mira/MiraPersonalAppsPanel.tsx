@@ -3,6 +3,7 @@ import { ChevronDown, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { downloadMiraAppFile } from "@/lib/mira-app-file";
+import { saveJsonFile } from "@/lib/save-json-file";
 import {
   personalAppInstalledDate,
   personalAppView,
@@ -14,6 +15,7 @@ import { MarketplaceAppSurface } from "@/components/marketplace/MarketplaceAppSu
 import { MarketplaceManifestView } from "@/components/marketplace/MarketplaceManifestView";
 import {
   clearMarketplaceEntryLogRecords,
+  exportMarketplaceEntryLogs,
   dispatchMarketplaceHostAction,
 } from "@/lib/marketplace-runtime";
 import { type MarketplaceGameTarget, type MarketplaceRouteTarget } from "@/lib/marketplace";
@@ -25,6 +27,7 @@ import {
   subscribeToMiraPersonalAppChanges,
   type MiraPersonalAppSummary,
 } from "@/lib/mira-personal-apps";
+import { scrollMotion } from "@/lib/alo-motion";
 
 /** Personal installs of the user's own Mira drafts; publication and workspace sync are separate. */
 export function MiraPersonalAppsPanel({
@@ -85,10 +88,7 @@ export function MiraPersonalAppsPanel({
 
   useEffect(() => {
     if (!initialOpenAppId || openAppId !== initialOpenAppId) return;
-    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? "auto"
-      : "smooth";
-    requestedAppRef.current?.scrollIntoView({ behavior, block: "center" });
+    requestedAppRef.current?.scrollIntoView({ behavior: scrollMotion(), block: "center" });
   }, [initialOpenAppId, openAppId]);
 
   const openApp = openAppId === null ? null : getMiraPersonalApp(userId, openAppId);
@@ -128,6 +128,29 @@ export function MiraPersonalAppsPanel({
       const app = getMiraPersonalApp(userId, appId);
       if (!app) throw new Error("App wurde nicht gefunden oder entfernt.");
       downloadMiraAppFile(app.manifest);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Download fehlgeschlagen.");
+    }
+  };
+
+  const exportEntries = (appId: string) => {
+    try {
+      const app = getMiraPersonalApp(userId, appId);
+      if (!app) throw new Error("App wurde nicht gefunden oder entfernt.");
+      const logs = exportMarketplaceEntryLogs(
+        window.localStorage,
+        `mira-personal:${userId}:${appId}`,
+        app.manifest,
+      );
+      if (!logs.length) {
+        toast.message("Diese App hat auf diesem Gerät keine Eingaben gespeichert.");
+        return;
+      }
+      saveJsonFile("alo-app-eingaben.json", {
+        app: app.manifest.name,
+        exportedAt: new Date().toISOString(),
+        logs,
+      });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Download fehlgeschlagen.");
     }
@@ -289,6 +312,13 @@ export function MiraPersonalAppsPanel({
                           {removalError}
                         </span>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => exportEntries(app.appId)}
+                        className="min-h-11 rounded-lg border border-border px-3 text-xs font-semibold transition-colors hover:bg-muted/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      >
+                        Eingaben herunterladen
+                      </button>
                       <button
                         type="button"
                         onClick={() => remove(app.appId)}

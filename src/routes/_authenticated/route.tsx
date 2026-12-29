@@ -1,9 +1,17 @@
-import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  createFileRoute,
+  Outlet,
+  redirect,
+  useRouter,
+  useRouterState,
+} from "@tanstack/react-router";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNotifications } from "@/hooks/useNotifications";
 import { getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import { isAloRouteSessionCurrent, resolveAloRouteSession } from "@/lib/alo-auth-session";
+import { useWarmParts } from "@/components/alo/lazy-part";
+import { frequentPageParts } from "@/lib/frequent-pages";
 import { recordAccountAppVisit } from "@/lib/account-app-usage";
 import { getAloStartRedirect } from "@/lib/alo-start-page";
 import { hasAloDock } from "@/lib/alo-area-dock";
@@ -59,6 +67,9 @@ function CurrentAuthenticatedLayout() {
   useNotifications(user.id);
   const isGuest = user.is_anonymous === true;
   const pathname = useDisplayedPathname();
+  const router = useRouter();
+  const [frequent] = useState(() => frequentPageParts(router, pathname));
+  useWarmParts(frequent);
   const lastUsageVisit = useRef<string | null>(null);
   useEffect(() => {
     lastUsageVisit.current = recordAccountAppVisit(lastUsageVisit.current, user.id, pathname);

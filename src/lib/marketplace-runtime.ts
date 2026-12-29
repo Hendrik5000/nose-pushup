@@ -3,6 +3,7 @@ import {
   MARKETPLACE_MAX_ENTRY_LOG_FIELDS,
   MARKETPLACE_MAX_LOCAL_STATE_BYTES,
   validateMarketplaceAuthoredManifest,
+  type MarketplaceAuthoredManifest,
   type MarketplaceEntryLogField,
   type MarketplacePublishedInstallState,
   type MarketplacePublishedVersion,
@@ -393,6 +394,20 @@ export function saveMarketplaceEntryLogRecords(
     );
   }
   storage.setItem(marketplaceEntryLogStorageKey(scope, blockIndex, fields), serialized);
+}
+
+/** What the person typed into one app on this device, with the names of its fields. */
+export function exportMarketplaceEntryLogs(
+  storage: Pick<MarketplaceEntryLogStorage, "getItem">,
+  scope: string,
+  manifest: MarketplaceAuthoredManifest,
+) {
+  return manifest.blocks.flatMap((block, index) => {
+    if (block.type !== "entry-log") return [];
+    const entries = loadMarketplaceEntryLogRecords(storage, scope, index, block.fields);
+    if (!entries.length) return [];
+    return [{ title: block.title, fields: block.fields.map((field) => field.label), entries }];
+  });
 }
 
 /** Removes only local personal-entry keys for one explicitly removed app on this device. */

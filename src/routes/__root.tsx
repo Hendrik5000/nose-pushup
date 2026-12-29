@@ -36,6 +36,7 @@ import {
   DEFAULT_A11Y_PREFS,
   normalizeA11yPrefs,
 } from "@/lib/alo-preferences";
+import { applyEffects, watchScrollPace } from "@/lib/alo-effects";
 import { readLocal } from "@/lib/local-store";
 import { applyMenuAccent, getStoredMenuAccent, MENU_ACCENT_STORAGE_KEY } from "@/lib/menu-accent";
 import { applyDesignStyle, getStoredDesignStyle } from "@/lib/design-style";
@@ -202,13 +203,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: aloVisualRefreshCss },
       { rel: "stylesheet", href: aloSitewideRedesignCss },
       { rel: "stylesheet", href: studioCss },
-
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap",
-      },
     ],
   }),
   shellComponent: RootShell,
@@ -259,6 +253,10 @@ function RootComponent() {
   useEffect(() => {
     const prefs = normalizeA11yPrefs(readLocal("a11y-prefs", DEFAULT_A11Y_PREFS));
     applyA11yPrefsToDocument(prefs, document);
+    applyEffects(prefs.effects);
+    return watchScrollPace(
+      () => normalizeA11yPrefs(readLocal("a11y-prefs", DEFAULT_A11Y_PREFS)).effects,
+    );
   }, []);
 
   const [installable, setInstallable] = useState(false);

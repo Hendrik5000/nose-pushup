@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
+import { prefersReducedMotion } from "@/lib/alo-motion";
 
 /**
  * Lets the remaining `[data-glide]` children slide to their new place when one of them
@@ -9,9 +10,7 @@ export function useGlide(container: RefObject<HTMLElement | null>, order: string
   useLayoutEffect(() => {
     const root = container.current;
     if (!root) return void places.current.clear();
-    const still =
-      document.documentElement.dataset.aloMotion === "reduced" ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = prefersReducedMotion();
     const next = new Map<string, { x: number; y: number }>();
     for (const child of root.querySelectorAll<HTMLElement>("[data-glide]")) {
       const id = child.dataset.glide ?? "";

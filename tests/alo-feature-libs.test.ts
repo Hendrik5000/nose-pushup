@@ -279,6 +279,7 @@ test("A11y: Daten-Attribute nur bei Abweichung vom Standard", () => {
     textScale: "standard",
     motion: "system",
     contrast: "standard",
+    effects: "auto",
   });
 });
 

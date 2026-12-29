@@ -39,6 +39,7 @@ import { BrowserTabsIcon } from "@/components/browser/BrowserTabsIcon";
 import { useBrowserBar } from "@/lib/browser-bar";
 import { getMountedPostfachSections, samePostfachSections } from "@/lib/postfach-navigation";
 import { useDisplayedPathname } from "@/hooks/useDisplayedPage";
+import { scrollMotion } from "@/lib/alo-motion";
 
 type ContextTab = {
   id: string;
@@ -412,9 +413,8 @@ export function AppNavigation({ docked = false }: { docked?: boolean } = {}) {
                         `${window.location.pathname}${window.location.search}#${targetHash}`,
                       );
                       setHash(targetHash);
-                      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
                       target.scrollIntoView({
-                        behavior: reduced ? "instant" : "smooth",
+                        behavior: scrollMotion(),
                         block: "start",
                       });
                       if (target.tabIndex === -1) target.focus({ preventScroll: true });
