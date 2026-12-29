@@ -176,7 +176,7 @@ test("Mira keeps the Markdown and Nexus paths separate; card changes remain loca
   assert.match(page, /messages:\s*fitMiraHistory\(nextMsgs, fileChars\)/);
   assert.match(
     page,
-    /\.\.\.\(parsed\.interaction \? \{ interaction: parsed\.interaction \} : \{\}\)/,
+    /\.\.\.\(!conversationReview && parsed\.interaction \? \{ interaction: parsed\.interaction \} : \{\}\)/,
   );
   assert.match(
     page,

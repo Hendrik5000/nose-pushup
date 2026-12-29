@@ -3,8 +3,93 @@
 // welche Regel und welcher echter Zustand dahintersteht.
 
 import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { Lightbulb } from "lucide-react";
 import { useHomeDayData } from "@/hooks/useHomeDayData";
+import {
+  frequentHomeAppSuggestions,
+  HOME_RECENT_APPS_EVENT,
+  homeRecentAppsStorageKey,
+  rememberHomeAppOpen,
+} from "@/lib/home-recent-apps";
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
+
+const HOME_SUGGESTION_APPS = [
+  { id: "mira", title: "Mira", to: "/ai" },
+  { id: "nexus", title: "Nexus Chat", to: "/chat" },
+  { id: "health", title: "Alo Health", to: "/health" },
+  { id: "training", title: "Training", to: "/training" },
+  { id: "sports", title: "Alo Sports", to: "/sports" },
+  { id: "marketplace", title: "Marketplace", to: "/marketplace" },
+  { id: "tools", title: "Alo-Werkzeuge", to: "/tools" },
+  { id: "browser", title: "Browser", to: "/browser" },
+] as const;
+type FrequentApp = { app: (typeof HOME_SUGGESTION_APPS)[number]; observedOpens: number };
+
+function FrequentApps({ userId }: { userId: string }) {
+  const [epoch] = useState(getAloOwnerEpoch);
+  const [apps, setApps] = useState<FrequentApp[]>([]);
+  useEffect(() => {
+    if (!userId.trim()) return;
+    const key = homeRecentAppsStorageKey(userId);
+    const refresh = () => {
+      if (getAloOwner() !== userId || getAloOwnerEpoch() !== epoch) return;
+      try {
+        setApps(frequentHomeAppSuggestions(window.localStorage, userId, HOME_SUGGESTION_APPS));
+      } catch {
+        setApps([]);
+      }
+    };
+    refresh();
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === key || event.key === null) refresh();
+    };
+    const onLocal = (event: Event) => {
+      if ((event as CustomEvent).detail === key) refresh();
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("focus", refresh);
+    window.addEventListener(HOME_RECENT_APPS_EVENT, onLocal);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener(HOME_RECENT_APPS_EVENT, onLocal);
+    };
+  }, [userId, epoch]);
+  if (getAloOwner() !== userId || getAloOwnerEpoch() !== epoch || !apps.length) return null;
+  return (
+    <div className="mt-3 space-y-2" aria-label="Persönliche App-Vorschläge">
+      <h3 className="text-sm font-semibold">Häufig geöffnet</h3>
+      <ul className="space-y-1">
+        {apps.map(({ app, observedOpens }) => (
+          <li key={app.id}>
+            <Link
+              to={app.to}
+              onClick={() => {
+                if (getAloOwner() !== userId || getAloOwnerEpoch() !== epoch) return;
+                try {
+                  rememberHomeAppOpen(window.localStorage, userId, app.id);
+                } catch {
+                  /* opening still works */
+                }
+              }}
+              className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-border px-3 text-sm font-medium"
+            >
+              <span>{app.title}</span>
+              <span className="text-xs text-muted-foreground">
+                {observedOpens >= 12 ? "Mind. 12" : observedOpens} Öffnungen
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-muted-foreground">
+        Aus erfassten App-Öffnungen auf diesem Gerät (letzte 30 Tage), ohne Analyse privater
+        Inhalte.
+      </p>
+    </div>
+  );
+}
 
 type Suggestion = {
   id: string;
@@ -117,6 +202,7 @@ export function DashboardSuggestionsCard({ userId }: { userId: string }) {
         </ul>
       )}
 
+      <FrequentApps key={userId + ":" + getAloOwnerEpoch()} userId={userId} />
       <p className="mt-2 text-[11px] text-muted-foreground">
         Abgeleitet aus deinen echten Kennzahlen (Tagesziel, Serie, Wochen-Workouts) — keine
         erfundenen Empfehlungen.

@@ -20,11 +20,21 @@ import {
   ChevronDown,
   Paperclip,
   NotebookPen,
+  Wrench,
   Star,
   X,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { FocusModeCard } from "@/components/alo/FocusModeCard";
+import {
+  normalizeFocusState,
+  shouldFilterFocusDistractions,
+  type FocusState,
+} from "@/lib/focus-mode";
+import { TodayOverviewCard } from "@/components/alo/TodayOverviewCard";
+import { PersonalCalendar } from "@/components/alo/PersonalCalendar";
+import { PersonalTools } from "@/components/alo/PersonalTools";
+import { KnowledgeLinks } from "@/components/alo/KnowledgeLinks";
 import {
   ALO_EVENT,
   ALO_REMOTE_EVENT,
@@ -128,7 +138,15 @@ const AREA_LABELS: Record<string, string> = {
   nexus: "Nexus",
 };
 type TaskOpenRequest = { id: string; userId: string; epoch: number };
-type Tab = "menu" | "today" | "search" | "capture" | "collections" | "shortcuts" | "privacy";
+type Tab =
+  | "menu"
+  | "today"
+  | "search"
+  | "capture"
+  | "collections"
+  | "shortcuts"
+  | "privacy"
+  | "personal-tools";
 /** Alo 1.233: zuletzt genutzter Arbeitsbereich-Reiter (Kontext-Erhalt beim App-Wechsel). */
 const WORKSPACE_LAST_TAB_KEY = "workspace-last-tab";
 const TABS = [
@@ -138,6 +156,7 @@ const TABS = [
   { id: "collections", label: "Sammlungen", icon: Layers },
   { id: "shortcuts", label: "Schnellaktionen", icon: Zap },
   { id: "privacy", label: "Daten & Datenschutz", icon: ShieldCheck },
+  { id: "personal-tools", label: "Persönliche Werkzeuge", icon: Wrench },
 ] as const;
 const MENU_LABELS: Record<(typeof TABS)[number]["id"], string> = {
   today: "Heute",
@@ -146,6 +165,7 @@ const MENU_LABELS: Record<(typeof TABS)[number]["id"], string> = {
   collections: "Sammlungen",
   shortcuts: "Aktionen",
   privacy: "Datenschutz",
+  "personal-tools": "Werkzeuge",
 };
 const toolHints = {
   today: "Aufgaben, Chats & Fokus",
@@ -154,6 +174,7 @@ const toolHints = {
   collections: "Notizen ordnen",
   shortcuts: "Eigene Abläufe starten",
   privacy: "Freigaben & Sicherung",
+  "personal-tools": "Finanzen & Lernkarten",
 };
 export function AloWorkspace({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
@@ -470,6 +491,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
                   />
                 )}
                 {tab === "privacy" && <AloPrivacy userId={userId} />}
+                {tab === "personal-tools" && <PersonalTools userId={userId} />}
               </>
             )}
           </div>
@@ -502,6 +524,13 @@ function Today({
   const [taskOwnerEpoch] = useState(getAloOwnerEpoch);
   const [status, setStatus] = useState("");
   const [chatState, setChatState] = useState<"loading" | "ready" | "error">("loading");
+  const [focusFiltered, setFocusFiltered] = useState(
+    () =>
+      getAloOwner() === userId &&
+      shouldFilterFocusDistractions(
+        normalizeFocusState(readLocal<FocusState>("focus", { endsAt: null })),
+      ),
+  );
   const [important, setImportant] = useState<
     Array<{
       room: LocalRoom;
@@ -619,12 +648,18 @@ function Today({
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
+    if (focusFiltered) {
+      setImportant([]);
+      setChatState("loading");
+      return;
+    }
     let active = true;
     void (async () => {
       const prefs = loadChatPrefs(userId);
       const rooms = (await loadRoomsForUser(userId)).filter((r) =>
         prefs.favoriteRoomIds.includes(r.id),
       );
+      if (!active || getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch) return;
       const results = await Promise.all(
         rooms.map(async (room) => {
           const { messages, available } = await loadMessages(userId, { kind: "room", id: room.id });
@@ -638,7 +673,7 @@ function Today({
           };
         }),
       );
-      if (active) {
+      if (active && getAloOwner() === userId && getAloOwnerEpoch() === taskOwnerEpoch) {
         setImportant(aggregateUnread(prefs, results, userId).targets);
         setChatState("ready");
         setStatus(
@@ -656,7 +691,7 @@ function Today({
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, focusFiltered, taskOwnerEpoch]);
   const nextTask = priorityTasks(
     rows.filter((row) => row.kind !== "task" || (!row.conflict && !isTaskWaiting(row.body, today))),
     1,
@@ -707,7 +742,33 @@ function Today({
           })}
         </p>
       </div>
-      <div className="alo-priority-cards" aria-label="Deine zwei wichtigsten Karten">
+      <TodayOverviewCard
+        userId={userId}
+        now={now}
+        openTasks={activeTasks.filter((task) => !task.body.done).length}
+        dueTasks={
+          activeTasks.filter(
+            (task) =>
+              !task.body.done &&
+              typeof task.body.due === "string" &&
+              Number.isFinite(Date.parse(task.body.due)) &&
+              Date.parse(task.body.due) <= now,
+          ).length
+        }
+        onTasks={() => {
+          if (taskDetails.current) {
+            taskDetails.current.open = true;
+            taskDetails.current.querySelector("summary")?.focus({ preventScroll: true });
+            taskDetails.current.scrollIntoView({ block: "start", behavior: "instant" });
+          }
+        }}
+        onNavigate={onNavigate}
+      />
+      <PersonalCalendar userId={userId} tasks={tasks} />
+      <div
+        className="alo-priority-cards"
+        aria-label={focusFiltered ? "Deine wichtigsten Aufgaben" : "Deine zwei wichtigsten Karten"}
+      >
         <article className="alo-card">
           <p className="text-xs text-primary">
             {upcoming.filter((t) => new Date(String(t.body.due)).getTime() <= now).length} fällig ·{" "}
@@ -749,57 +810,59 @@ function Today({
             </button>
           )}
         </article>
-        <article className="alo-card">
-          <p className="text-xs text-primary">
-            {chatState === "loading"
-              ? "Wichtige Chats werden geladen"
-              : chatState === "error"
-                ? "Chat-Status nicht verfügbar"
-                : important.length
-                  ? `${important.reduce((sum, r) => sum + r.unread, 0)} ungelesen in Favoriten (lokal geladene Nachrichten)`
-                  : "Noch keine Favoriten"}
-          </p>
-          <h3 className="font-semibold">
-            {[...important].sort((a, b) => b.unread - a.unread)[0]?.room.name ??
-              "Deine wichtigen Chats"}
-          </h3>
-          <p className="line-clamp-2 text-sm text-muted-foreground">
-            {[...important].sort((a, b) => b.unread - a.unread)[0]?.text ??
-              "Öffne Nexus und markiere einen Raum als Favoriten."}
-          </p>
-          {chatState === "ready" && important.length > 0 && (
-            <ul
-              aria-label="Ungelesene Nachrichten pro favorisiertem Nexus-Raum"
-              className="space-y-1 text-sm"
+        {!focusFiltered && (
+          <article className="alo-card">
+            <p className="text-xs text-primary">
+              {chatState === "loading"
+                ? "Wichtige Chats werden geladen"
+                : chatState === "error"
+                  ? "Chat-Status nicht verfügbar"
+                  : important.length
+                    ? `${important.reduce((sum, r) => sum + r.unread, 0)} ungelesen in Favoriten (lokal geladene Nachrichten)`
+                    : "Noch keine Favoriten"}
+            </p>
+            <h3 className="font-semibold">
+              {[...important].sort((a, b) => b.unread - a.unread)[0]?.room.name ??
+                "Deine wichtigen Chats"}
+            </h3>
+            <p className="line-clamp-2 text-sm text-muted-foreground">
+              {[...important].sort((a, b) => b.unread - a.unread)[0]?.text ??
+                "Öffne Nexus und markiere einen Raum als Favoriten."}
+            </p>
+            {chatState === "ready" && important.length > 0 && (
+              <ul
+                aria-label="Ungelesene Nachrichten pro favorisiertem Nexus-Raum"
+                className="space-y-1 text-sm"
+              >
+                {important.map(({ room, unread }) => (
+                  <li key={room.id}>
+                    {room.name}: {unread} ungelesen
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link
+              className="alo-text-action"
+              to="/chat"
+              onClick={() => {
+                const room = [...important].sort((a, b) => b.unread - a.unread)[0]?.room;
+                if (room)
+                  window.sessionStorage.setItem(
+                    "alo-open-nexus",
+                    JSON.stringify({ kind: "room", id: room.id }),
+                  );
+                onNavigate();
+              }}
             >
-              {important.map(({ room, unread }) => (
-                <li key={room.id}>
-                  {room.name}: {unread} ungelesen
-                </li>
-              ))}
-            </ul>
-          )}
-          <Link
-            className="alo-text-action"
-            to="/chat"
-            onClick={() => {
-              const room = [...important].sort((a, b) => b.unread - a.unread)[0]?.room;
-              if (room)
-                window.sessionStorage.setItem(
-                  "alo-open-nexus",
-                  JSON.stringify({ kind: "room", id: room.id }),
-                );
-              onNavigate();
-            }}
-          >
-            In Nexus öffnen →
-          </Link>
-        </article>
+              In Nexus öffnen →
+            </Link>
+          </article>
+        )}
       </div>
       <button className="alo-btn-primary w-full" onClick={onCapture}>
         Etwas festhalten
       </button>
-      <FocusModeCard />
+      <FocusModeCard onFilterChange={setFocusFiltered} onNavigate={onNavigate} />
       {taskConflicts.length > 0 && (
         <section className="space-y-2 min-w-0" aria-label="Aufgabenkonflikte">
           <h3 className="font-semibold">
@@ -1494,6 +1557,25 @@ function Collections({
   const [selected, setSelected] = useState("");
   const [status, setStatus] = useState("");
   const [statusNoteId, setStatusNoteId] = useState<string | null>(null);
+  const [knowledgeTarget, setKnowledgeTarget] = useState<string | null>(null);
+  const knowledgeEpoch = useRef(getAloOwnerEpoch());
+  useEffect(() => {
+    if (
+      !knowledgeTarget ||
+      getAloOwner() !== userId ||
+      getAloOwnerEpoch() !== knowledgeEpoch.current
+    )
+      return;
+    const target = Array.from(
+      document.querySelectorAll<HTMLDetailsElement>("[data-knowledge-id]"),
+    ).find((el) => el.dataset.knowledgeId === knowledgeTarget);
+    if (target) {
+      target.open = true;
+      target.querySelector("summary")?.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start", behavior: "instant" });
+      setKnowledgeTarget(null);
+    }
+  }, [knowledgeTarget, userId, rows]);
   const collections = rows.filter((r) => r.kind === "collection");
   const captures = rows.filter((r) => r.kind === "capture");
   const [filter, setFilter] = useState("");
@@ -1792,7 +1874,7 @@ function Collections({
           const tags = readNoteTags(r.body.tags);
           const favorite = r.body.favorite === true;
           return (
-            <details className="alo-note-row" key={r.id}>
+            <details className="alo-note-row" key={r.id} data-knowledge-id={r.id}>
               <summary>
                 <span className="alo-note-heading">
                   <span className="alo-note-title">{String(r.body.title)}</span>
@@ -1906,6 +1988,16 @@ function Collections({
                       ),
                     }))
                   }
+                />
+                <KnowledgeLinks
+                  userId={userId}
+                  source={r}
+                  rows={captures}
+                  onJump={(id) => {
+                    setSelected("");
+                    resetFilters();
+                    setKnowledgeTarget(id);
+                  }}
                 />
                 {statusNoteId === r.id && status && (
                   <p role="status" className="text-xs text-muted-foreground">

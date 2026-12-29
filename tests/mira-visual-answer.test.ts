@@ -282,7 +282,10 @@ test("both Mira chat views pass optional visuals to the fixed component only", (
     "utf8",
   );
   assert.equal((page.match(/<MiraVisualAnswerCard/g) ?? []).length, 2);
-  assert.match(page, /\.\.\.\(parsed\.visual \? \{ visual: parsed\.visual \} : \{\}\)/);
+  assert.match(
+    page,
+    /\.\.\.\(!conversationReview && parsed\.visual \? \{ visual: parsed\.visual \} : \{\}\)/,
+  );
   assert.match(
     page,
     /parseAiResponse\(res\.reply,\s*\{\s*preserveCode: isExplicitMiraCodeRequest\(text\)/,

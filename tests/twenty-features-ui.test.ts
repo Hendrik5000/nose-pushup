@@ -57,7 +57,13 @@ test("Alo 1.220 + 1.221: Marketplace zählt echte Öffnungen und führt eine Mer
   assert.match(src, /onClick=\{\(\) => openInstalled\(selected\.id\)\}/);
   assert.match(src, /onClick=\{\(\) => openInstalled\(plugin\.id\)\}/);
   assert.match(src, /aria-pressed=\{isOnWatchlist\(mpExtras, selected\.id\)\}/);
-  assert.match(src, /aria-label="Merkliste"/);
+  assert.match(src, /<summary\s+ref=\{watchlistSummary\}[\s\S]*?Merkliste[\s\S]*?<\/summary>/);
+  assert.match(src, /aria-label="Gemerkte Apps"/);
+  assert.match(
+    src,
+    /watchlistPlugins\.map\(\(plugin\) => ListRow\(\{ plugin, inWatchlist: true \}\)\)/,
+  );
+  assert.match(src, /readEngagement\("marketplace-extras", userId\)/);
   assert.match(src, /formatOpenCount\(mpExtras, selected\.id\)/);
 });
 
@@ -115,13 +121,21 @@ test("Alo 1.228: Öffnungs-Zähler läuft nur in der authentifizierten Route und
 
 test("Alo 1.229: Fokus-Modus-Karte ist im Alo-Workspace verdrahtet", () => {
   const card = read("src/components/alo/FocusModeCard.tsx");
-  assert.match(card, /startFocus\(\)/);
+  assert.match(card, /startFocus\(Date.now\(\), options\)/);
+  assert.match(
+    card,
+    /!sameAccount \|\| ownerEpoch !== getAloOwnerEpoch\(\) \|\| !writeLocal\("focus", next\)/,
+  );
+  assert.match(card, /onClick=\{start\}/);
   assert.match(card, /writeLocal\("focus", next\)/);
   assert.match(card, /role="timer"/);
   assert.match(card, /Fokus-Zeit ist um\./);
   const workspace = read("src/components/alo/AloWorkspace.tsx");
   assert.match(workspace, /import \{ FocusModeCard \} from "@\/components\/alo\/FocusModeCard";/);
-  assert.match(workspace, /<FocusModeCard \/>/);
+  assert.match(
+    workspace,
+    /<FocusModeCard onFilterChange=\{setFocusFiltered\} onNavigate=\{onNavigate\} \/>/,
+  );
 });
 
 test("Einstellungen: neue Kategorie alo-lokal ist vollständig registriert", () => {

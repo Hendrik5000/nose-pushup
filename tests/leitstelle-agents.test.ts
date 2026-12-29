@@ -258,7 +258,7 @@ test("activity controls reveal loaded entries and retain independent expansion o
   };
   const code = source.slice(
     source.indexOf("const feedExpanded="),
-    source.indexOf("function applyGitHub(data)"),
+    source.indexOf("// Product quality: exact head"),
   );
   const feed = runInNewContext(code + ";feed", {
     $: get,

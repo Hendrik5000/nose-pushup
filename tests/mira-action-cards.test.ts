@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getAloOwner, setAloOwner } from "../src/lib/alo-store.ts";
 import {
   MIRA_ACTION_INSTRUCTIONS,
   saveMiraActionEntry,
@@ -28,9 +29,12 @@ function withWindow(run: () => void) {
   };
   const original = (globalThis as { window?: unknown }).window;
   (globalThis as { window?: unknown }).window = fakeWindow;
+  const previousOwner = getAloOwner();
+  setAloOwner("user-1");
   try {
     run();
   } finally {
+    setAloOwner(previousOwner);
     (globalThis as { window?: unknown }).window = original;
   }
 }

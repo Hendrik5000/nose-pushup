@@ -1,7 +1,15 @@
 import { useQuickMenu } from "./AloQuickMenu";
 import { feedbackTap } from "@/lib/feedback";
 import { AloDay } from "./AloDay";
-import { Fragment, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import {
   Activity,
@@ -59,12 +67,21 @@ import {
   ALO_DOCK_FOLDERS_KEY,
   readAloDockReleaseState,
   migrateAloDockDefaults,
-  serializeAloDockLayout,
   sanitizeAloDockLayout,
   type AloDockFolder,
   type AloDockLayout,
 } from "@/lib/alo-dock-folders";
 import { AloDockFolderEditor } from "./AloDockFolderEditor";
+import { AloDockProfiles } from "./AloDockProfiles";
+import {
+  readDockProfiles,
+  resolveDockLayout,
+  updateDockLayout,
+  setDockSeparation,
+  serializeDockWithProfiles,
+  type DockProfiles,
+  type DockViewport,
+} from "@/lib/alo-dock-profiles";
 import { AloArtwork } from "./AloArtwork";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
 import "@/alo-mobile-shell.css";
@@ -208,7 +225,15 @@ const apps: readonly App[] = [
 const byId = new Map(apps.map((app) => [app.id, app]));
 const allowed = new Set(byId.keys());
 
-export function AloMobileShell({
+export function AloMobileShell(props: {
+  userId: string;
+  library: boolean;
+  pathname: string;
+  children: ReactNode;
+}) {
+  return <AccountAloMobileShell key={props.userId} {...props} />;
+}
+function AccountAloMobileShell({
   userId,
   library,
   pathname,
@@ -220,11 +245,31 @@ export function AloMobileShell({
   children: ReactNode;
 }) {
   const [storage] = useState(() => browserGta6Storage(userId));
-  const [layout, setLayout] = useState(() => readAloDockReleaseState(storage, allowed).layout);
+  const [baseLayout, setBaseLayout] = useState(
+    () => readAloDockReleaseState(storage, allowed).layout,
+  );
+  const [profiles, setProfiles] = useState(() => readDockProfiles(storage, baseLayout, allowed));
+  const [viewport, setViewport] = useState<DockViewport>("phone");
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(min-width: 768px)");
+    const update = () => {
+      setViewport(query.matches ? "wide" : "phone");
+      setReplacement(null);
+      setOpenFolderId(null);
+    };
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  const layout = useMemo(
+    () => resolveDockLayout(baseLayout, profiles, viewport, allowed),
+    [baseLayout, profiles, viewport],
+  );
   const { pins, folders } = layout;
   useEffect(() => {
     const migrated = migrateAloDockDefaults(storage, allowed);
-    if (migrated) setLayout(migrated);
+    if (migrated) setBaseLayout(migrated);
   }, [storage]);
   const openApp = useAloAppLink();
   const router = useRouter();
@@ -332,16 +377,31 @@ export function AloMobileShell({
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
-  function save(next: AloDockLayout, label: string) {
-    setLayout(next);
+  function persist(nextBase: AloDockLayout, nextProfiles: DockProfiles, label: string) {
+    setBaseLayout(nextBase);
+    setProfiles(nextProfiles);
     try {
-      const json = serializeAloDockLayout(next);
+      const json = serializeDockWithProfiles(nextBase, nextProfiles);
       storage?.setItem(ALO_DOCK_FOLDERS_KEY, json);
       if (storage?.getItem(ALO_DOCK_FOLDERS_KEY) !== json) throw new Error();
       setNotice(label);
     } catch {
       setNotice(label + " Nur für diese Sitzung.");
     }
+  }
+
+  function save(next: AloDockLayout, label: string) {
+    const updated = updateDockLayout(baseLayout, profiles, viewport, next, allowed);
+    persist(updated.base, updated.profiles, label);
+  }
+  function saveProfiles(next: DockProfiles, label: string) {
+    setReplacement(null);
+    setOpenFolderId(null);
+    const updated =
+      next.separate !== profiles.separate
+        ? setDockSeparation(next, baseLayout, next.separate)
+        : next;
+    persist(baseLayout, updated, label);
   }
 
   function place(id: string, index: number) {
@@ -855,6 +915,17 @@ export function AloMobileShell({
               >
                 Standard-Dock wiederherstellen
               </button>
+              <AloDockProfiles
+                profiles={profiles}
+                viewport={viewport}
+                pins={pins}
+                onProfiles={saveProfiles}
+                onApply={(profilePins) => {
+                  setReplacement(null);
+                  setOpenFolderId(null);
+                  save({ ...layout, pins: profilePins }, "Dock-Profil angewendet.");
+                }}
+              />
             </>
           )}
         </section>

@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
+import { FriendActivitySummary } from "@/components/social/FriendActivitySummary";
 import { LoadPlace, LoadProblem } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
 import { loadCloudDms } from "@/lib/nexus-cloud";
@@ -32,6 +34,13 @@ async function loadShared(friendId: string): Promise<Shared> {
 
 /** Opened on demand, so a long list of friends does not load everyone's values. */
 export function FriendProfile({ friend }: { friend: FriendEntry }) {
+  const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
+  const ownerId = getAloOwner();
+  if (!ownerId) return null;
+  return <AccountFriendProfile key={ownerId + ":" + epoch + ":" + friend.id} friend={friend} />;
+}
+
+function AccountFriendProfile({ friend }: { friend: FriendEntry }) {
   const [open, setOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [shared, setShared] = useState<Shared | "failed" | null>(null);
@@ -69,7 +78,10 @@ export function FriendProfile({ friend }: { friend: FriendEntry }) {
         <dl className="mt-2 grid gap-2">
           <div>
             <dt className="font-semibold">Aktivität</dt>
-            <dd>Die persönliche Trainingsübersicht benötigt eine ausdrückliche Freigabe.</dd>
+            <dd>
+              Die persönliche Trainingsübersicht benötigt eine ausdrückliche Freigabe.
+              {open && <FriendActivitySummary friendId={friend.id} />}
+            </dd>
           </div>
           <div>
             <dt className="font-semibold">Interessen</dt>

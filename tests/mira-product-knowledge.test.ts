@@ -87,8 +87,13 @@ test("direct product questions are handled without model access in Mira and Nexu
     page.indexOf("const localTemplate ="),
   );
   assert.match(branch, /submittedAttachments.length === 0/);
-  assert.match(branch, /visual: productAnswer.visual/);
-  assert.match(branch, /return productAnswer.reply/);
+  assert.match(
+    branch,
+    /\.\.\.\(localEntry \? \{ action: localEntry \} : \{ visual: productAnswer\?\.visual \}\)/,
+  );
+  assert.match(branch, /: productAnswer!\.reply;/);
+  assert.match(branch, /content: reply/);
+  assert.match(branch, /return reply;/);
   assert.doesNotMatch(
     branch,
     /await send\(|buildAppContext\(|getMiraGrants\(|runMiraPointerPlan\(/,

@@ -1,5 +1,7 @@
 import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useSavedText } from "@/hooks/useSavedText";
+import { parseClubPlan } from "@/lib/club-planning";
+import { ClubPlanningPanel } from "@/components/alo/ClubPlanningPanel";
 import "@/alo-clubs-compact.css";
 import { describeFailure } from "@/lib/failure-text";
 import { createFileRoute } from "@tanstack/react-router";
@@ -102,13 +104,21 @@ function ClubFold({
   title,
   summary,
   children,
+  defer = false,
 }: {
   title: string;
   summary?: string;
   children: ReactNode;
+  defer?: boolean;
 }) {
+  const [expanded, setExpanded] = useState(false);
   return (
-    <details className="alo-club-fold">
+    <details
+      className="alo-club-fold"
+      onToggle={(event) => {
+        if (defer) setExpanded(event.currentTarget.open);
+      }}
+    >
       <summary>
         <span>
           <strong>{title}</strong>
@@ -116,7 +126,7 @@ function ClubFold({
         </span>
         <ChevronDown size={16} aria-hidden="true" />
       </summary>
-      <div className="alo-club-fold-content">{children}</div>
+      <div className="alo-club-fold-content">{(!defer || expanded) && children}</div>
     </details>
   );
 }
@@ -147,11 +157,13 @@ function ClubsPage() {
   const [ownPostsOnly, setOwnPostsOnly] = useState(false);
   const [postSearch, setPostSearch] = useState("");
   const clubTarget = useRef<Club | null>(null);
+  const confirmedClubTarget = useRef<string | null>(null);
   const postAttempt = useRef<symbol | null>(null);
 
   const accountScope = useRef(createClubAccountScope()).current;
   const clearPrivateState = useCallback(() => {
     clubTarget.current = null;
+    confirmedClubTarget.current = null;
     postAttempt.current = null;
     setPostPreview(null);
     setOwnPostsOnly(false);
@@ -175,7 +187,10 @@ function ClubsPage() {
   const load = useCallback(
     async (quiet = false) => {
       let request = accountScope.beginLoad();
-      if (!quiet) setLoading(true);
+      if (!quiet) {
+        confirmedClubTarget.current = null;
+        setLoading(true);
+      }
       setLoadError(false);
       setLeagueError(false);
       try {
@@ -223,6 +238,7 @@ function ClubsPage() {
           // A saved text comes back with the first club shown; it never moves on to another one.
           if (clubTarget.current) setMessage("");
           clubTarget.current = null;
+          confirmedClubTarget.current = null;
           postAttempt.current = null;
           setPostPreview(null);
           setOwnPostsOnly(false);
@@ -234,6 +250,7 @@ function ClubsPage() {
           setConfirmLeave(false);
         }
         if (!clubId) {
+          confirmedClubTarget.current = null;
           setClub(null);
           setMembers([]);
           setPosts([]);
@@ -260,6 +277,7 @@ function ClubsPage() {
         const nextClub = clubResult.data as unknown as Club;
         if (clubTarget.current?.name !== nextClub.name) setPostPreview(null);
         clubTarget.current = nextClub;
+        confirmedClubTarget.current = nextClub.id;
         setClub(nextClub);
         const members = (stats.data ?? []) as unknown as MemberStat[];
         const posts = (feed.data ?? []) as unknown as Post[];
@@ -267,7 +285,10 @@ function ClubsPage() {
         setPosts(posts);
         rememberPage(slot, { club: nextClub, members, posts, league } satisfies ClubView);
       } catch {
-        if (accountScope.isLoadCurrent(request)) setLoadError(true);
+        if (accountScope.isLoadCurrent(request)) {
+          confirmedClubTarget.current = null;
+          setLoadError(true);
+        }
       } finally {
         if (accountScope.isLoadCurrent(request)) setLoading(false);
       }
@@ -402,6 +423,7 @@ function ClubsPage() {
     }
   };
 
+  const planningAccount = accountScope.snapshot();
   const totalReps = members.reduce((sum, m) => sum + (m.reps ?? 0), 0);
   const goalPct = club
     ? Math.min(100, Math.round((totalReps / Math.max(1, club.weekly_goal)) * 100))
@@ -453,6 +475,23 @@ function ClubsPage() {
             <progress aria-label="Anteil am Wochenziel" value={goalPct} max={100} />
             {goalPct === 100 && <p>Wochenziel erreicht!</p>}
           </section>
+
+          {confirmedClubTarget.current === club.id && (
+            <ClubFold title="Gemeinsame Planung" summary="Kalender, Challenges und Sammlung" defer>
+              <ClubPlanningPanel
+                key={`${userId}:${planningAccount.generation}:${club.id}`}
+                clubId={club.id}
+                clubName={club.name}
+                userId={userId}
+                current={() =>
+                  planningAccount.userId === userId &&
+                  accountScope.isCurrent(planningAccount) &&
+                  confirmedClubTarget.current === club.id &&
+                  clubTarget.current?.id === club.id
+                }
+              />
+            </ClubFold>
+          )}
 
           {club.is_private && club.owner_id !== userId ? null : (
             <ClubFold
@@ -599,7 +638,15 @@ function ClubsPage() {
                 {visiblePosts.map((p) => (
                   <li key={p.id}>
                     {p.user_id === userId && <small>Dein Beitrag</small>}
-                    <p>{p.body}</p>
+                    <p>
+                      {(() => {
+                        const plan = p.kind === "text" ? parseClubPlan(p.body) : null;
+                        if (!plan) return p.body;
+                        if (plan.type === "participation")
+                          return "Challenge-Teilnahme aktualisiert";
+                        return `${plan.type === "calendar" ? "Club-Termin" : plan.type === "challenge" ? "Club-Challenge" : "Club-Sammlung"}: ${plan.title}`;
+                      })()}
+                    </p>
                     <time dateTime={p.created_at}>
                       {new Date(p.created_at).toLocaleString("de-DE", {
                         dateStyle: "short",

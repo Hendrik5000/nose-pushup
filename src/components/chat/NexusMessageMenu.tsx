@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState, type CSSProperties } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Copy, Flag, Pencil, Pin, PinOff, Reply, Trash2, Undo2 } from "lucide-react";
+import { NexusFavoriteButton } from "@/components/chat/NexusMessageFavorites";
 import { ContentActions } from "@/components/alo/ContentActions";
 import type { NexusMenuAnchor } from "@/components/chat/NexusMessageRow";
 import { formatTime, QUICK_EMOJIS } from "@/components/chat/types";
@@ -15,6 +16,7 @@ type Props = Readonly<{
   userId: string;
   chatTitle: string;
   pinned: boolean;
+  favoriteReady?: boolean;
   myReactions: string[];
   canEdit: boolean;
   canDelete: boolean;
@@ -27,6 +29,7 @@ type Props = Readonly<{
   onDelete: () => void;
   onWithdraw?: () => void;
   onReport?: () => void;
+  onRoomTask?: () => void;
 }>;
 
 const MARGIN = 12;
@@ -40,6 +43,7 @@ export function NexusMessageMenu({
   userId,
   chatTitle,
   pinned,
+  favoriteReady = false,
   myReactions,
   canEdit,
   canDelete,
@@ -52,6 +56,7 @@ export function NexusMessageMenu({
   onDelete,
   onWithdraw,
   onReport,
+  onRoomTask,
 }: Props) {
   // The dialog mounts its portal one pass later, so the element is state, not a ref.
   const [panel, setPanel] = useState<HTMLDivElement | null>(null);
@@ -145,6 +150,14 @@ export function NexusMessageMenu({
               {pinned ? "Lösen" : "Anheften"}
               {pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
             </button>
+            {onRoomTask && (
+              <button type="button" onClick={act(onRoomTask)}>
+                Als Raumaufgabe vorschlagen
+              </button>
+            )}
+            {favoriteReady && (
+              <NexusFavoriteButton userId={userId} message={message} onClose={onClose} />
+            )}
             {canEdit && (
               <button type="button" onClick={act(onEdit)}>
                 Bearbeiten <Pencil aria-hidden="true" />

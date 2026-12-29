@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { MiraDocumentWorkspace } from "@/components/mira/MiraDocumentWorkspace";
 import { Camera, FilePlus2, Images, Paperclip, Plus, X } from "lucide-react";
 import {
   checkMiraFile,
@@ -219,7 +220,12 @@ export function MiraAttachmentPreview({
   items,
   onChange,
   disabled,
-}: Omit<Props, "onError" | "compact" | "allowGoogleAttachments" | "renderTools">) {
+  onPrompt,
+  language,
+}: Omit<Props, "onError" | "compact" | "allowGoogleAttachments" | "renderTools"> & {
+  onPrompt?: (prompt: string) => void;
+  language?: "de" | "en";
+}) {
   if (!items.length) return null;
   return (
     <section className="mira-attachment-preview" aria-label="Lokale Anhänge vor dem Senden">
@@ -246,6 +252,13 @@ export function MiraAttachmentPreview({
           </li>
         ))}
       </ul>
+      <MiraDocumentWorkspace
+        items={items}
+        onChange={onChange}
+        disabled={disabled}
+        onPrompt={onPrompt}
+        language={language}
+      />
     </section>
   );
 }

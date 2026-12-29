@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Dumbbell, LayoutGrid, Sparkles } from "lucide-react";
 import { AloFog } from "@/components/alo/AloFog";
 import { HomeLandscape } from "./HomeLandscape";
+import { HomeWidgetPages } from "./HomeWidgetPages";
 import { useEffect, useState } from "react";
 
 import { useHomeDayData } from "@/hooks/useHomeDayData";
@@ -171,14 +172,19 @@ export function HomeDashboard({
   return (
     <section aria-labelledby="home-dashboard-heading" className="studio-dashboard">
       <HomeDashboardHero displayName={displayName} onOpenApps={onOpenApps} />
-      <DashboardGrid
-        renderWidget={renderWidget}
-        defaultLayout={HOME_DASHBOARD_DEFAULT_LAYOUT}
-        layoutScopeId={`home:${userId}`}
-        supportedIds={HOME_DASHBOARD_WIDGET_IDS}
-        sectionNumber="01"
-        customizeTitle="Dein Dashboard"
-      />
+      <HomeWidgetPages userId={userId} defaultLayout={HOME_DASHBOARD_DEFAULT_LAYOUT}>
+        {(scope) => (
+          <DashboardGrid
+            key={scope}
+            renderWidget={renderWidget}
+            defaultLayout={HOME_DASHBOARD_DEFAULT_LAYOUT}
+            layoutScopeId={scope}
+            supportedIds={HOME_DASHBOARD_WIDGET_IDS}
+            sectionNumber="01"
+            customizeTitle="Dein Dashboard"
+          />
+        )}
+      </HomeWidgetPages>
     </section>
   );
 }

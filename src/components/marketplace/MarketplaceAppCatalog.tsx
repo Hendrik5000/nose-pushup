@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bookmark, Search, ShieldCheck, X } from "lucide-react";
+import { Bookmark, ChevronDown, Search, ShieldCheck, X } from "lucide-react";
 import {
   countAppOpen,
   formatOpenCount,
@@ -7,13 +7,32 @@ import {
   toggleWatchlist,
   type MarketplaceExtrasStore,
 } from "@/lib/extras-stores";
-import { readEngagement, writeEngagement, hasLegacyEngagement } from "@/lib/private-engagement";
+import {
+  engagementKey,
+  readEngagement,
+  writeEngagement,
+  hasLegacyEngagement,
+} from "@/lib/private-engagement";
 import {
   getMarketplaceCollectionPlugins,
   MARKETPLACE_COLLECTIONS,
   type MarketplaceCollectionId,
 } from "@/lib/marketplace-collections";
 import "./marketplace-compact.css";
+import {
+  getCatalogVersionChanges,
+  observeCatalogVersion,
+  type CatalogVersionSnapshot,
+} from "@/lib/marketplace-version-history";
+import {
+  MARKETPLACE_INTERESTS,
+  getInterestRecommendations,
+  marketplaceInterestsKey,
+  readMarketplaceInterests,
+  toggleMarketplaceInterest,
+  writeMarketplaceInterests,
+  type MarketplaceInterest,
+} from "@/lib/marketplace-interests";
 import { useAloAppLink } from "@/hooks/useAloAppLink";
 import { searchMarketplaceApps } from "@/lib/marketplace-search";
 import { marketplaceTagline } from "@/lib/marketplace-taglines";
@@ -93,6 +112,13 @@ type Props = Readonly<{
 
 /** Pages without a direct "Öffnen": this very page, and one that most accounts may not enter. */
 const DETAILS_FIRST = new Set(["alo-marketplace", "alo-admin"]);
+function interestStorage(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 function resetDetailPosition(node: HTMLElement | null) {
   const dialog = node?.closest('[role="dialog"]');
@@ -169,6 +195,49 @@ function AccountMarketplaceAppCatalog({
     readEngagement("marketplace-extras", userId),
   );
   const [mpMessage, setMpMessage] = useState<string | null>(null);
+  const [interests, setInterests] = useState<MarketplaceInterest[]>(() =>
+    readMarketplaceInterests(interestStorage(), userId),
+  );
+  const [interestError, setInterestError] = useState(false);
+  useEffect(() => {
+    if (!userId) return;
+    const key = marketplaceInterestsKey(userId);
+    const refresh = () => setInterests(readMarketplaceInterests(interestStorage(), userId));
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === key || event.key === null) refresh();
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [userId]);
+  const changeInterest = (id: MarketplaceInterest) => {
+    const storage = interestStorage();
+    const next = toggleMarketplaceInterest(readMarketplaceInterests(storage, userId), id);
+    if (!writeMarketplaceInterests(storage, userId, next)) {
+      setInterestError(true);
+      return;
+    }
+    setInterests(next);
+    setInterestError(false);
+  };
+  const watchlistSummary = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!userId) return;
+    const key = engagementKey("marketplace-extras", userId);
+    const refresh = () => setMpExtras(readEngagement("marketplace-extras", userId));
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === key || event.key === null) refresh();
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [userId]);
   useEffect(() => {
     setQuery("");
     setShowInstalled(false);
@@ -215,13 +284,16 @@ function AccountMarketplaceAppCatalog({
     ? marketplaceInstalledApps(plugins, installedIds)
     : discoveryPlugins;
   const installedPlugins = marketplaceInstalledApps(plugins, installedIds);
+  const personalRecommendations = activeCollection === "recommended" && interests.length > 0;
   const visiblePlugins = manageInstalled
     ? availablePlugins
-    : // Recommendations are apps Alo already contains. Hiding those left this view always empty.
-      getMarketplaceCollectionPlugins(
-        activeCollection === "recommended" ? plugins : availablePlugins,
-        activeCollection,
-      );
+    : personalRecommendations
+      ? getInterestRecommendations(discoveryPlugins, interests)
+      : // Preserve the existing curated suggestions until the user chooses interests.
+        getMarketplaceCollectionPlugins(
+          activeCollection === "recommended" ? plugins : availablePlugins,
+          activeCollection,
+        );
   const isGame = (plugin: MarketplacePluginManifest) => plugin.action.type === "open-game";
   const sections = (
     manageInstalled
@@ -239,7 +311,24 @@ function AccountMarketplaceAppCatalog({
           ]
   ).filter((section) => section.plugins.length > 0);
   const selected = plugins.find((plugin) => plugin.id === selectedId) ?? null;
-  const watchlistPlugins = availablePlugins.filter((plugin) => isOnWatchlist(mpExtras, plugin.id));
+  const [catalogHistory, setCatalogHistory] = useState<{
+    id: string;
+    entries: CatalogVersionSnapshot[];
+    saved: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (!selected || !userId) {
+      setCatalogHistory(null);
+      return;
+    }
+    const result = observeCatalogVersion(interestStorage(), userId, selected);
+    setCatalogHistory({ id: selected.id, ...result });
+  }, [selected, userId]);
+  // Only still-available, not-installed apps; preserve the user's own saved order.
+  const watchlistPlugins = mpExtras.watchlist.flatMap((id) => {
+    const plugin = discoveryPlugins.find((entry) => entry.id === id);
+    return plugin ? [plugin] : [];
+  });
   const similarApps = selected
     ? availablePlugins
         .filter((plugin) => plugin.category === selected.category && plugin.id !== selected.id)
@@ -273,7 +362,7 @@ function AccountMarketplaceAppCatalog({
             ? "alo-marketplace-artwork alo-marketplace-artwork-cover"
             : size === "lg"
               ? "alo-marketplace-artwork alo-marketplace-artwork-lg"
-              : "alo-marketplace-artwork"
+              : "alo-marketplace-artwork shrink-0"
         }
         fallback={<Icon aria-hidden="true" />}
       />
@@ -303,15 +392,21 @@ function AccountMarketplaceAppCatalog({
 
   // Called as a function, not as <ListRow>: a component defined in here would be built anew with
   // every change, and the keyboard focus would be lost when the details close.
-  const ListRow = ({ plugin }: { plugin: MarketplacePluginManifest }) => (
+  const ListRow = ({
+    plugin,
+    inWatchlist = false,
+  }: {
+    plugin: MarketplacePluginManifest;
+    inWatchlist?: boolean;
+  }) => (
     <div
       key={plugin.id}
-      className="alo-marketplace-list-row store-row flex items-center gap-3 rounded-2xl px-1 py-2 transition hover:bg-card/70 sm:gap-4 sm:px-2"
+      className="alo-marketplace-list-row store-row flex min-w-0 max-w-full items-center gap-3 rounded-2xl px-1 py-2 transition hover:bg-card/70 sm:gap-4 sm:px-2"
     >
       <button
         type="button"
         aria-label={`${plugin.name}. Details öffnen`}
-        aria-describedby={`alo-store-${plugin.id}`}
+        aria-describedby={`alo-store-${inWatchlist ? "wish-" : ""}${plugin.id}`}
         onClick={() => showDetails(plugin.id)}
         className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:gap-4"
       >
@@ -319,7 +414,7 @@ function AccountMarketplaceAppCatalog({
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">{plugin.name}</span>
           <span
-            id={`alo-store-${plugin.id}`}
+            id={`alo-store-${inWatchlist ? "wish-" : ""}${plugin.id}`}
             className="mt-0.5 line-clamp-2 text-xs text-muted-foreground"
           >
             {isInstalled(plugin.id) && !canStart(plugin.id) ? "Noch nicht aktiviert · " : ""}
@@ -327,9 +422,21 @@ function AccountMarketplaceAppCatalog({
           </span>
         </span>
       </button>
-      {plugin.action.type === "navigate" &&
-      isBuiltInMarketplaceApp(plugin) &&
-      !DETAILS_FIRST.has(plugin.id) ? (
+      {inWatchlist ? (
+        <button
+          type="button"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border focus-visible:outline focus-visible:outline-current"
+          aria-label={`Von Merkliste entfernen: ${plugin.name}`}
+          onClick={() => {
+            toggleMerken(plugin.id);
+            watchlistSummary.current?.focus();
+          }}
+        >
+          <Bookmark className="h-4 w-4 fill-current" aria-hidden="true" />
+        </button>
+      ) : plugin.action.type === "navigate" &&
+        isBuiltInMarketplaceApp(plugin) &&
+        !DETAILS_FIRST.has(plugin.id) ? (
         <a
           href={plugin.action.to}
           onClick={openApp}
@@ -448,6 +555,49 @@ function AccountMarketplaceAppCatalog({
         ))}
       </nav>
 
+      {userId &&
+        activeCollection === "recommended" &&
+        !manageInstalled &&
+        searchResults === null && (
+          <details className="alo-catalog-disclosure group min-w-0 max-w-full rounded-2xl border border-border px-3 py-1">
+            <summary className="flex min-h-11 min-w-0 flex-wrap cursor-pointer items-center justify-between gap-2 text-sm font-semibold focus-visible:outline focus-visible:outline-current">
+              Meine Interessen
+              <span className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                {interests.length ? `${interests.length} gewählt` : "Optional"}
+                <ChevronDown
+                  className="h-4 w-4 shrink-0 group-open:rotate-180"
+                  aria-hidden="true"
+                />
+              </span>
+            </summary>
+            <div
+              className="flex flex-wrap gap-2 pb-2"
+              role="group"
+              aria-label="Interessen für Empfehlungen"
+            >
+              {MARKETPLACE_INTERESTS.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={interests.includes(id)}
+                  onClick={() => changeInterest(id)}
+                  className={`min-h-11 rounded-full border px-3 text-xs font-medium focus-visible:outline focus-visible:outline-current ${interests.includes(id) ? "border-foreground bg-foreground text-background" : "border-border text-foreground"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="pb-2 text-xs text-muted-foreground">
+              Deine Auswahl bleibt für dein Konto auf diesem Gerät. Nur noch nicht installierte
+              passende Apps werden empfohlen.
+            </p>
+            {interestError && (
+              <p role="status" className="pb-2 text-xs text-destructive">
+                Auswahl konnte nicht gespeichert werden.
+              </p>
+            )}
+          </details>
+        )}
       {userId && hasLegacyEngagement("marketplace-extras") && (
         <p className="px-1 text-xs text-muted-foreground">
           Eine alte geräteweite Merkliste wird nicht automatisch übernommen.
@@ -458,11 +608,34 @@ function AccountMarketplaceAppCatalog({
           {mpMessage}
         </p>
       )}
-      {searchResults === null && !manageInstalled && watchlistPlugins.length > 0 && (
-        <section className="space-y-1" aria-label="Merkliste">
-          <h2 className="px-1 pb-1 text-lg font-bold">Merkliste</h2>
-          {watchlistPlugins.map((plugin) => ListRow({ plugin }))}
-        </section>
+      {userId && searchResults === null && !manageInstalled && activeCollection !== "friends" && (
+        <details className="alo-catalog-disclosure group min-w-0 max-w-full rounded-2xl border border-border px-3 py-1">
+          <summary
+            ref={watchlistSummary}
+            className="flex min-h-11 min-w-0 flex-wrap cursor-pointer items-center justify-between gap-2 text-sm font-semibold focus-visible:outline focus-visible:outline-current"
+          >
+            <span className="flex items-center gap-2">
+              <Bookmark className="h-4 w-4" aria-hidden="true" />
+              Merkliste
+            </span>
+            <span className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              {watchlistPlugins.length} gemerkt
+              <ChevronDown className="h-4 w-4 shrink-0 group-open:rotate-180" aria-hidden="true" />
+            </span>
+          </summary>
+          {watchlistPlugins.length ? (
+            <section className="space-y-1" aria-label="Gemerkte Apps">
+              {watchlistPlugins.map((plugin) => ListRow({ plugin, inWatchlist: true }))}
+            </section>
+          ) : (
+            <p className="px-1 py-3 text-xs text-muted-foreground">
+              Merke Apps in ihren Details. Installierte Apps werden hier nicht angezeigt.
+            </p>
+          )}
+          <p className="px-1 pb-2 text-xs text-muted-foreground">
+            Nur für dein Konto auf diesem Gerät.
+          </p>
+        </details>
       )}
       {searchResults ? (
         <section className="space-y-1" aria-label="Suchergebnisse" aria-live="polite">
@@ -512,6 +685,14 @@ function AccountMarketplaceAppCatalog({
                     </p>
                   </>
                 )
+              ) : personalRecommendations ? (
+                <>
+                  <p className="text-base font-semibold">Keine weiteren passenden Apps</p>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Für deine Interessen sind derzeit keine weiteren nicht installierten Apps
+                    verfügbar. Du kannst die Auswahl ändern oder andere Bereiche entdecken.
+                  </p>
+                </>
               ) : (
                 <>
                   <p className="text-base font-semibold">Alles installiert</p>
@@ -576,6 +757,62 @@ function AccountMarketplaceAppCatalog({
                       </p>
                     )}
                   </div>
+                  {userId && (
+                    <details className="mt-4 rounded-2xl border border-border px-3 py-1">
+                      <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
+                        Katalog-Versionshistorie
+                      </summary>
+                      {catalogHistory?.id === selected.id && catalogHistory.saved ? (
+                        <>
+                          {catalogHistory.entries.length > 1 ? (
+                            <>
+                              <ul className="space-y-2 pb-2 text-sm text-muted-foreground">
+                                {getCatalogVersionChanges(
+                                  catalogHistory.entries[1],
+                                  catalogHistory.entries[0],
+                                ).map((change) => (
+                                  <li key={change}>{change}</li>
+                                ))}
+                              </ul>
+                              {catalogHistory.entries[1].description !==
+                                catalogHistory.entries[0].description && (
+                                <div className="space-y-2 pb-2 text-xs text-muted-foreground">
+                                  <p>
+                                    <strong>Vorher:</strong> {catalogHistory.entries[1].description}
+                                  </p>
+                                  <p>
+                                    <strong>Jetzt:</strong> {catalogHistory.entries[0].description}
+                                  </p>
+                                </div>
+                              )}
+                              <ol className="space-y-1 pb-2 text-xs text-muted-foreground">
+                                {catalogHistory.entries.map((entry, index) => (
+                                  <li key={entry.observedAt + ":" + index}>
+                                    {entry.version} · hier gesehen am{" "}
+                                    {new Date(entry.observedAt).toLocaleDateString("de-DE")}
+                                  </li>
+                                ))}
+                              </ol>
+                            </>
+                          ) : (
+                            <p className="pb-2 text-xs text-muted-foreground">
+                              Bisher ist auf diesem Gerät nur diese Katalogfassung bekannt.
+                            </p>
+                          )}
+                        </>
+                      ) : (
+                        <p className="pb-2 text-xs text-muted-foreground">
+                          Lokale Versionshistorie ist noch nicht verfügbar oder konnte nicht
+                          gespeichert werden.
+                        </p>
+                      )}
+                      <p className="pb-2 text-xs text-muted-foreground">
+                        Verglichen werden tatsächlich auf diesem Gerät gesehene Katalogangaben,
+                        keine offiziellen Veröffentlichungstermine oder installierten
+                        Programmversionen.
+                      </p>
+                    </details>
+                  )}
                   {mpMessage && (
                     <p role="status" className="mt-3 text-center text-sm text-muted-foreground">
                       {mpMessage}

@@ -61,7 +61,9 @@ export function MiraReplyPreferences({ userId }: { userId: string }) {
   const example = miraReplyPreferenceExample(draft);
   const savedExample = miraReplyPreferenceExample(current ? snapshot.saved : null);
   const fieldLabel = (field: MiraReplyPreferenceField) =>
-    field === "length" ? "Antwortlänge" : "Antwortsprache";
+    ({ length: "Antwortlänge", language: "Antwortsprache", address: "Ansprache", tone: "Ton" })[
+      field
+    ];
   function startReset(field: MiraReplyPreferenceField) {
     if (
       !current ||
@@ -89,7 +91,7 @@ export function MiraReplyPreferences({ userId }: { userId: string }) {
     const saved = readMiraReplyPreferences(userId);
     setSnapshot({ userId, epoch, draft: saved, saved });
     setConfirmation(null);
-    setStatus(fieldLabel(field) + " zurückgesetzt. Die andere Einstellung bleibt erhalten.");
+    setStatus(fieldLabel(field) + " zurückgesetzt. Die anderen Einstellungen bleiben erhalten.");
   }
   const update = (patch: Partial<Preferences>) => {
     if (!current || getAloOwner() !== userId || getAloOwnerEpoch() !== epoch) return;
@@ -131,6 +133,46 @@ export function MiraReplyPreferences({ userId }: { userId: string }) {
           <option value="en">Englisch</option>
         </select>
       </label>
+      <label className="alo-provider-field">
+        <span>Ansprache</span>
+        <select
+          value={draft.address ?? "default"}
+          disabled={!current}
+          onChange={(event) =>
+            update({
+              address:
+                event.target.value === "default"
+                  ? undefined
+                  : (event.target.value as Preferences["address"]),
+            })
+          }
+        >
+          <option value="default">Standard</option>
+          <option value="informal">Du</option>
+          <option value="formal">Sie</option>
+          <option value="neutral">Ohne direkte Anrede</option>
+        </select>
+      </label>
+      <label className="alo-provider-field">
+        <span>Ton</span>
+        <select
+          value={draft.tone ?? "default"}
+          disabled={!current}
+          onChange={(event) =>
+            update({
+              tone:
+                event.target.value === "default"
+                  ? undefined
+                  : (event.target.value as Preferences["tone"]),
+            })
+          }
+        >
+          <option value="default">Standard</option>
+          <option value="friendly">Freundlich</option>
+          <option value="focused">Direkt</option>
+          <option value="professional">Professionell</option>
+        </select>
+      </label>
       {current && (
         <details key={userId + ":" + String(epoch)} className="alo-provider-disclosure">
           <summary>
@@ -141,12 +183,14 @@ export function MiraReplyPreferences({ userId }: { userId: string }) {
               {dirty
                 ? "Vorschau der noch nicht gespeicherten Auswahl"
                 : "Vorschau der gespeicherten Auswahl"}
-              : {example.lengthLabel} · {example.languageLabel}
+              : {example.lengthLabel} · {example.languageLabel} · {example.addressLabel} ·{" "}
+              {example.toneLabel}
             </p>
             {dirty && (
               <p className="alo-provider-save">
-                Aktuell gespeichert: {savedExample.lengthLabel} · {savedExample.languageLabel}. Erst
-                Übernehmen ändert künftige Chat-Anfragen.
+                Aktuell gespeichert: {savedExample.lengthLabel} · {savedExample.languageLabel} ·{" "}
+                {savedExample.addressLabel} · {savedExample.toneLabel}. Erst Übernehmen ändert
+                künftige Chat-Anfragen.
               </p>
             )}
             <p className="alo-provider-save">Festes Beispiel · keine echte KI-Antwort</p>
@@ -186,13 +230,27 @@ export function MiraReplyPreferences({ userId }: { userId: string }) {
           >
             Antwortsprache zurücksetzen
           </button>
+          <button
+            type="button"
+            disabled={!current || dirty || !!pending || draft.address === defaults.address}
+            onClick={() => startReset("address")}
+          >
+            Ansprache zurücksetzen
+          </button>
+          <button
+            type="button"
+            disabled={!current || dirty || !!pending || draft.tone === defaults.tone}
+            onClick={() => startReset("tone")}
+          >
+            Ton zurücksetzen
+          </button>
         </div>
         {pending && (
           <div className="alo-provider-detail">
             <p>
               Nur {fieldLabel(pending.field)} auf{" "}
-              {pending.field === "length" ? "Standard" : "Deutsch"} zurücksetzen? Die andere
-              Einstellung bleibt erhalten.
+              {pending.field === "language" ? "Deutsch" : "Standard"} zurücksetzen? Die anderen
+              Einstellungen bleiben erhalten.
             </p>
             <div className="alo-provider-actions">
               <button type="button" onClick={finishReset}>
