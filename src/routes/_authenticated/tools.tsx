@@ -1,3 +1,19 @@
+import { lazyPart } from "@/components/alo/lazy-part";
+import { studios, type Tool } from "@/lib/studio";
+import {
+  AudioLines,
+  Files,
+  Crop,
+  Inbox,
+  QrCode,
+  BookOpen,
+  MessageSquare,
+  Utensils,
+  Pencil,
+  Backpack,
+  Trophy,
+  Clipboard,
+} from "lucide-react";
 import { TravelDiary } from "@/components/alo/TravelDiary";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, Target, X } from "lucide-react";
@@ -11,6 +27,21 @@ import { ALO_TOOLS, isAloTool, openAloTool, type AloToolId } from "@/lib/alo-too
 import { TOOL_ICONS } from "@/components/tools/tool-icons";
 import { matchesWorkspaceTool } from "@/lib/workspace-tool-search";
 
+const Studio = lazyPart(() => import("@/components/studio/Studio").then((m) => m.Studio));
+const icons = {
+  check: AudioLines,
+  pdf: Files,
+  image: Crop,
+  inbox: Inbox,
+  qr: QrCode,
+  study: BookOpen,
+  prompts: MessageSquare,
+  recipes: Utensils,
+  board: Pencil,
+  travel: Backpack,
+  score: Trophy,
+  clip: Clipboard,
+};
 const DARTS_TOOL = {
   id: "darts",
   label: "Dart-Duell",
@@ -64,6 +95,7 @@ function AloToolsPage() {
   useEffect(() => {
     if (asked) openAloTool(asked);
   }, [asked]);
+  const [studio, setStudio] = useState<Tool | null>(null);
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const clearSearch = () => {
@@ -77,6 +109,10 @@ function AloToolsPage() {
   const dartsAllowed = canPlayDarts && dartsAdminAccountId === user.id;
   if (game === "darts" && dartsAllowed) return <DartsMiniGame key={user.id} userId={user.id} />;
 
+  if (studio) return <Studio owner={user.id} tool={studio} close={() => setStudio(null)} />;
+  const local = (Object.keys(studios) as Tool[]).filter((id) =>
+    matchesWorkspaceTool({ id, label: studios[id][0], description: studios[id][1] }, query),
+  );
   const filtered = orderedTools.filter((tool) => matchesWorkspaceTool(tool, query));
   const showDarts = dartsAllowed && matchesWorkspaceTool(DARTS_TOOL, query);
   const diary =
@@ -92,7 +128,8 @@ function AloToolsPage() {
       query,
     ),
   );
-  const resultCount = small.length + filtered.length + (showDarts ? 1 : 0) + (diary ? 1 : 0);
+  const resultCount =
+    local.length + small.length + filtered.length + (showDarts ? 1 : 0) + (diary ? 1 : 0);
   return (
     <main className="alo-compact-list" aria-labelledby="alo-tools-title">
       <header className="alo-compact-list-header">
@@ -206,6 +243,27 @@ function AloToolsPage() {
                   <span>
                     <strong>{name}</strong>
                     <small id={`alo-tool-${id}`}>{hint}</small>
+                  </span>
+                  <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
+          {local.map((id) => {
+            const Icon = icons[id];
+            return (
+              <li key={id}>
+                <button
+                  type="button"
+                  className="alo-compact-list-row"
+                  onClick={() => setStudio(id)}
+                >
+                  <span className="alo-compact-list-icon">
+                    <Icon aria-hidden="true" />
+                  </span>
+                  <span>
+                    <strong>{studios[id][0]}</strong>
+                    <small>{studios[id][1]}</small>
                   </span>
                   <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
                 </button>
