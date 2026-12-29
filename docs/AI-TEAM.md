@@ -12,6 +12,11 @@ Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROA
 | --- | --- | --- | --- |
 | Codex | GPT-6, OpenAI | Vector-Speicherstand | 52a331f4 · src/lib/neonhain-autosave.ts, src/lib/use-neonhain-autosave.ts, src/routes/_authenticated/games.tsx, tests/neonhain-local-saves.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md · 18 Tests, Chromium mit simuliertem Spiel, tsc, ESLint bestanden · nicht live |
 
+## Arbeitsnachtrag – 2026-12-29 · Tagesverlauf, Gesten, Teilen und Profil
+
+- Owner: Claude, Branch `claude/zealous-clarke-79o92w`. Bausteine für alle: `SwipeRow` (Zeile wischen, Knopf daneben ist Pflicht), `usePageRefresh` (Seite zum Herunterziehen anmelden; `usePageData` tut es von selbst), `offerUndo` (Löschen zurücknehmen).
+- Nicht angefasst: Datenbank, Migrationen, Rechte, bezahlte Dienste. `GlobalSearch` aus #919 nur mit einer Zeile Einbindung berührt; QR-Codes und Studios bleiben bei #927.
+
 ## Arbeitsnachtrag – 2026-12-29 · Mira-Aktionen, Werkzeuge, Kalender, Apps und Spiele
 
 - Owner: Claude, Branch `claude/zealous-clarke-79o92w`. Neue Dateien vor allem unter `src/components/tools/`, `src/components/games/`, `src/components/alo/AppIcon.tsx` und `src/lib/kupferkern-progress.ts`.

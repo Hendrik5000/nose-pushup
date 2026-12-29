@@ -64,6 +64,69 @@
   }
 }
 
+/* Pictures sent in a row lie next to each other; every one keeps its own menu and reactions. */
+.nx-album {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  width: min(20rem, 76%);
+  margin-top: 11px;
+
+  &[data-own] {
+    margin-inline-start: auto;
+  }
+  &[data-room] {
+    position: relative;
+    margin-inline-start: 35px;
+  }
+  & > .nx-row {
+    margin-top: 0;
+  }
+  /* An odd number begins with one wide picture instead of ending in a hole. */
+  & > .nx-row:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+
+    & .nx-image {
+      aspect-ratio: 16 / 10;
+    }
+  }
+  & :is(.nx-stack, .nx-bubble-wrap, .nx-bubble) {
+    width: 100%;
+    max-width: none;
+  }
+  & .nx-bubble {
+    padding: 0;
+    border-radius: 14px;
+    background: none;
+  }
+  & .nx-bubble > .nx-image {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    aspect-ratio: 1;
+    border-radius: 14px;
+  }
+  & .nx-bubble > .nx-meta {
+    right: 6px;
+    bottom: 6px;
+  }
+  & .nx-avatar {
+    position: absolute;
+    inset: auto auto 0 -35px;
+  }
+  & .nx-author {
+    position: absolute;
+    z-index: 1;
+    top: 6px;
+    left: 6px;
+    padding: 1px 8px;
+    border-radius: 9px;
+    color: #fff;
+    background: rgb(0 0 0 / 58%);
+  }
+}
+
 /* ---------- links that show their content ---------- */
 
 .nx-embeds {

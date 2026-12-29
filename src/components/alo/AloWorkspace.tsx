@@ -23,6 +23,9 @@ import {
   Wrench,
   Star,
   X,
+  Check,
+  Trash2,
+  Undo2,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { FocusModeCard } from "@/components/alo/FocusModeCard";
@@ -77,6 +80,7 @@ import {
 import { isTaskWaiting, patchTaskWait } from "@/lib/alo-task-wait";
 import { compareTaskGroups, TASK_GROUPS, taskDay, taskGroup } from "@/lib/alo-task-groups";
 import { offerUndo } from "@/lib/undo";
+import { SwipeRow } from "@/components/alo/SwipeRow";
 import { UndoBar } from "./UndoBar";
 import { AloTaskReminder } from "./AloTaskReminder";
 import { AloRoutines } from "./AloRoutines";
@@ -753,6 +757,42 @@ function Today({
       setStatus("Nicht gespeichert. Gerätespeicher prüfen.");
     }
   };
+  const complete = (t: AloRecord, done: boolean) => {
+    try {
+      if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+        throw Error("Konto gewechselt.");
+      const current = listAlo("task", userId).find((row) => row.id === t.id);
+      if (!current || current.conflict || !!current.body.done !== !!t.body.done)
+        throw Error("Aufgabe hat sich geändert.");
+      const stamp = Date.now();
+      const body = patchTaskCompletion(current.body, !!t.body.done, done, stamp);
+      if (!body) throw Error("Aufgabe hat sich geändert.");
+      putAlo("task", body, current.id, userId);
+      setNow(stamp);
+    } catch {
+      setStatus("Änderung nicht gespeichert.");
+    }
+  };
+  const remove = (t: AloRecord) => {
+    try {
+      if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+        throw Error("Konto gewechselt.");
+      const current = listAlo("task", userId).find((row) => row.id === t.id);
+      if (
+        !current ||
+        current.conflict ||
+        current.revision !== t.revision ||
+        JSON.stringify(current.body) !== JSON.stringify(t.body)
+      )
+        throw Error("Aufgabe hat sich geändert.");
+      removeAlo(t.id, userId);
+      offerUndo(`${String(t.body.title)} gelöscht`, () => {
+        putAlo("task", t.body, t.id, userId);
+      });
+    } catch {
+      setStatus("Aufgabe nicht gelöscht. Bitte aktuelle Aufgabe prüfen.");
+    }
+  };
   return (
     <div className="ws-day space-y-4">
       <div className="ws-date">
@@ -1046,284 +1086,257 @@ function Today({
                     </span>
                   </h3>
                 )}
-              <article className="alo-card space-y-2" key={t.id}>
-                <div className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    className="accent-primary"
-                    aria-label={`${String(t.body.title)} erledigt`}
-                    id={`alo-task-${t.id}`}
-                    checked={!!t.body.done}
-                    onChange={(e) => {
-                      try {
-                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
-                          throw Error("Konto gewechselt.");
-                        const current = listAlo("task", userId).find((row) => row.id === t.id);
-                        if (!current || current.conflict || !!current.body.done !== !!t.body.done)
-                          throw Error("Aufgabe hat sich geändert.");
-                        const stamp = Date.now();
-                        const body = patchTaskCompletion(
-                          current.body,
-                          !!t.body.done,
-                          e.target.checked,
-                          stamp,
-                        );
-                        if (!body) throw Error("Aufgabe hat sich geändert.");
-                        putAlo("task", body, current.id, userId);
-                        setNow(stamp);
-                      } catch {
-                        setStatus("Änderung nicht gespeichert.");
-                      }
-                    }}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className={t.body.done ? "line-through" : "font-medium"}>
-                        {String(t.body.title)}
+              <SwipeRow
+                start={{
+                  label: t.body.done ? "Wieder offen" : "Erledigt",
+                  Icon: t.body.done ? Undo2 : Check,
+                  tone: "good",
+                  run: () => complete(t, !t.body.done),
+                }}
+                end={{ label: "Löschen", Icon: Trash2, tone: "bad", run: () => remove(t) }}
+              >
+                <article className="alo-card space-y-2">
+                  <div className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      className="accent-primary"
+                      aria-label={`${String(t.body.title)} erledigt`}
+                      id={`alo-task-${t.id}`}
+                      checked={!!t.body.done}
+                      onChange={(e) => complete(t, e.target.checked)}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className={t.body.done ? "line-through" : "font-medium"}>
+                          {String(t.body.title)}
+                        </p>
+                        <AloTaskChecklistProgress body={t.body} />
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Priorität: {taskPriorityLabel(t.body)}
                       </p>
-                      <AloTaskChecklistProgress body={t.body} />
+                      {!!t.body.done && (
+                        <p className="text-xs text-muted-foreground">
+                          {taskCompletionLabel(t.body)}
+                        </p>
+                      )}
+                      {typeof t.body.roomId === "string" && (
+                        <Link
+                          className="alo-text-action block"
+                          to="/chat"
+                          onClick={() => {
+                            window.sessionStorage.setItem(
+                              "alo-open-nexus",
+                              JSON.stringify({ kind: "room", id: t.body.roomId }),
+                            );
+                            onNavigate();
+                          }}
+                        >
+                          Zum Nexus-Ursprung →
+                        </Link>
+                      )}
+                      {!!t.body.due && (
+                        <p
+                          role={
+                            new Date(String(t.body.due)).getTime() <= now && !t.body.done
+                              ? "status"
+                              : undefined
+                          }
+                          className="text-xs text-muted-foreground"
+                        >
+                          Fällig: {new Date(String(t.body.due)).toLocaleString("de-DE")}{" "}
+                          {new Date(String(t.body.due)).getTime() <= now && !t.body.done
+                            ? "· Jetzt fällig"
+                            : ""}
+                        </p>
+                      )}
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Priorität: {taskPriorityLabel(t.body)}
-                    </p>
-                    {!!t.body.done && (
-                      <p className="text-xs text-muted-foreground">{taskCompletionLabel(t.body)}</p>
-                    )}
-                    {typeof t.body.roomId === "string" && (
-                      <Link
-                        className="alo-text-action block"
-                        to="/chat"
-                        onClick={() => {
-                          window.sessionStorage.setItem(
-                            "alo-open-nexus",
-                            JSON.stringify({ kind: "room", id: t.body.roomId }),
-                          );
-                          onNavigate();
+                  </div>
+                  <AloTaskSummary
+                    body={t.body}
+                    rows={tasks}
+                    today={today}
+                    deviceState={reminderDeviceState}
+                  />
+                  <details className="min-w-0">
+                    <summary className="min-h-11 cursor-pointer content-center rounded-lg text-sm text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+                      Details & Einstellungen
+                    </summary>
+                    <div className="space-y-2 min-w-0">
+                      <AloTaskPriority
+                        body={t.body}
+                        onSave={(expected, value) => {
+                          if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                            return false;
+                          try {
+                            const current = listAlo("task", userId).find((row) => row.id === t.id);
+                            if (!current || current.conflict) return false;
+                            const updated = patchTaskPriority(current.body, expected, value);
+                            if (!updated) return false;
+                            putAlo("task", updated, current.id, userId);
+                            return true;
+                          } catch {
+                            return false;
+                          }
+                        }}
+                      />
+                      <AloTaskWaiting
+                        body={t.body}
+                        today={today}
+                        onSave={(expected, next) => {
+                          if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                            return false;
+                          try {
+                            const current = listAlo("task", userId).find((row) => row.id === t.id);
+                            if (!current || current.conflict) return false;
+                            const updated = patchTaskWait(current.body, expected, next, localDay());
+                            if (!updated) return false;
+                            putAlo("task", updated, current.id, userId);
+                            setTimeBudget(null);
+                            return true;
+                          } catch {
+                            return false;
+                          }
+                        }}
+                      />
+                      <AloTaskEstimate
+                        body={t.body}
+                        onSave={(expected, estimate) => {
+                          if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                            return false;
+                          try {
+                            const current = listAlo("task", userId).find((row) => row.id === t.id);
+                            if (!current || current.conflict) return false;
+                            const updated = patchTaskEstimate(current.body, expected, estimate);
+                            if (!updated) return false;
+                            putAlo("task", updated, current.id, userId);
+                            if (!matchesTaskTime({ ...current, body: updated }, timeBudget))
+                              setTimeBudget(null);
+                            return true;
+                          } catch {
+                            return false;
+                          }
+                        }}
+                      />
+                      <AloTaskReminder
+                        body={t.body}
+                        now={now}
+                        deviceState={reminderDeviceState}
+                        onSave={(expected, next) => {
+                          if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                            return false;
+                          try {
+                            const current = listAlo("task", userId).find((row) => row.id === t.id);
+                            if (!current || current.conflict) return false;
+                            const updated = patchTaskReminder(
+                              current.body,
+                              expected,
+                              next,
+                              Date.now(),
+                            );
+                            if (!updated) return false;
+                            putAlo("task", updated, current.id, userId);
+                            return true;
+                          } catch {
+                            return false;
+                          }
+                        }}
+                      />
+                      <AloTaskDependency
+                        task={t}
+                        rows={tasks}
+                        onOpen={(id) => {
+                          if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                            return false;
+                          try {
+                            const currentRows = listAlo("task", userId);
+                            const source = resolveTaskDependency(currentRows, t.id);
+                            if (
+                              !source ||
+                              taskDependency(source.body) !== id ||
+                              !resolveTaskDependency(currentRows, id)
+                            )
+                              return false;
+                            setTimeBudget(null);
+                            setCompletionFilter("all");
+                            setDependencyTarget(id);
+                            return true;
+                          } catch {
+                            return false;
+                          }
+                        }}
+                        onSave={(expected, next) => {
+                          if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                            return false;
+                          try {
+                            const updated = patchTaskDependency(
+                              listAlo("task", userId),
+                              t.id,
+                              expected,
+                              next,
+                            );
+                            if (!updated) return false;
+                            putAlo("task", updated, t.id, userId);
+                            return true;
+                          } catch {
+                            return false;
+                          }
+                        }}
+                      />
+                      <AloTaskChecklist
+                        body={t.body}
+                        onChange={(expected, action) => {
+                          if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                            return false;
+                          try {
+                            const current = listAlo("task", userId).find((row) => row.id === t.id);
+                            if (!current || current.conflict) return false;
+                            const updated = patchTaskChecklist(current.body, expected, action);
+                            if (!updated) return false;
+                            putAlo("task", updated, current.id, userId);
+                            return true;
+                          } catch {
+                            return false;
+                          }
+                        }}
+                      />
+                      <AloTaskLink
+                        id={t.id}
+                        canCopy={() => {
+                          if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
+                            return false;
+                          try {
+                            return Boolean(resolveTaskDependency(listAlo("task", userId), t.id));
+                          } catch {
+                            return false;
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="alo-text-action min-h-11 text-xs text-muted-foreground"
+                        onClick={() => remove(t)}
+                      >
+                        Aufgabe löschen
+                      </button>
+                      <button
+                        type="button"
+                        className="alo-text-action min-h-11 w-full text-left text-sm"
+                        onClick={(event) => {
+                          const details = event.currentTarget.closest("details");
+                          const summary = details?.querySelector("summary");
+                          if (!details || !summary) return;
+                          details.open = false;
+                          summary.focus({ preventScroll: true });
+                          summary.scrollIntoView({ block: "nearest", behavior: "instant" });
                         }}
                       >
-                        Zum Nexus-Ursprung →
-                      </Link>
-                    )}
-                    {!!t.body.due && (
-                      <p
-                        role={
-                          new Date(String(t.body.due)).getTime() <= now && !t.body.done
-                            ? "status"
-                            : undefined
-                        }
-                        className="text-xs text-muted-foreground"
-                      >
-                        Fällig: {new Date(String(t.body.due)).toLocaleString("de-DE")}{" "}
-                        {new Date(String(t.body.due)).getTime() <= now && !t.body.done
-                          ? "· Jetzt fällig"
-                          : ""}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <AloTaskSummary
-                  body={t.body}
-                  rows={tasks}
-                  today={today}
-                  deviceState={reminderDeviceState}
-                />
-                <details className="min-w-0">
-                  <summary className="min-h-11 cursor-pointer content-center rounded-lg text-sm text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
-                    Details & Einstellungen
-                  </summary>
-                  <div className="space-y-2 min-w-0">
-                    <AloTaskPriority
-                      body={t.body}
-                      onSave={(expected, value) => {
-                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
-                          return false;
-                        try {
-                          const current = listAlo("task", userId).find((row) => row.id === t.id);
-                          if (!current || current.conflict) return false;
-                          const updated = patchTaskPriority(current.body, expected, value);
-                          if (!updated) return false;
-                          putAlo("task", updated, current.id, userId);
-                          return true;
-                        } catch {
-                          return false;
-                        }
-                      }}
-                    />
-                    <AloTaskWaiting
-                      body={t.body}
-                      today={today}
-                      onSave={(expected, next) => {
-                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
-                          return false;
-                        try {
-                          const current = listAlo("task", userId).find((row) => row.id === t.id);
-                          if (!current || current.conflict) return false;
-                          const updated = patchTaskWait(current.body, expected, next, localDay());
-                          if (!updated) return false;
-                          putAlo("task", updated, current.id, userId);
-                          setTimeBudget(null);
-                          return true;
-                        } catch {
-                          return false;
-                        }
-                      }}
-                    />
-                    <AloTaskEstimate
-                      body={t.body}
-                      onSave={(expected, estimate) => {
-                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
-                          return false;
-                        try {
-                          const current = listAlo("task", userId).find((row) => row.id === t.id);
-                          if (!current || current.conflict) return false;
-                          const updated = patchTaskEstimate(current.body, expected, estimate);
-                          if (!updated) return false;
-                          putAlo("task", updated, current.id, userId);
-                          if (!matchesTaskTime({ ...current, body: updated }, timeBudget))
-                            setTimeBudget(null);
-                          return true;
-                        } catch {
-                          return false;
-                        }
-                      }}
-                    />
-                    <AloTaskReminder
-                      body={t.body}
-                      now={now}
-                      deviceState={reminderDeviceState}
-                      onSave={(expected, next) => {
-                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
-                          return false;
-                        try {
-                          const current = listAlo("task", userId).find((row) => row.id === t.id);
-                          if (!current || current.conflict) return false;
-                          const updated = patchTaskReminder(
-                            current.body,
-                            expected,
-                            next,
-                            Date.now(),
-                          );
-                          if (!updated) return false;
-                          putAlo("task", updated, current.id, userId);
-                          return true;
-                        } catch {
-                          return false;
-                        }
-                      }}
-                    />
-                    <AloTaskDependency
-                      task={t}
-                      rows={tasks}
-                      onOpen={(id) => {
-                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
-                          return false;
-                        try {
-                          const currentRows = listAlo("task", userId);
-                          const source = resolveTaskDependency(currentRows, t.id);
-                          if (
-                            !source ||
-                            taskDependency(source.body) !== id ||
-                            !resolveTaskDependency(currentRows, id)
-                          )
-                            return false;
-                          setTimeBudget(null);
-                          setCompletionFilter("all");
-                          setDependencyTarget(id);
-                          return true;
-                        } catch {
-                          return false;
-                        }
-                      }}
-                      onSave={(expected, next) => {
-                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
-                          return false;
-                        try {
-                          const updated = patchTaskDependency(
-                            listAlo("task", userId),
-                            t.id,
-                            expected,
-                            next,
-                          );
-                          if (!updated) return false;
-                          putAlo("task", updated, t.id, userId);
-                          return true;
-                        } catch {
-                          return false;
-                        }
-                      }}
-                    />
-                    <AloTaskChecklist
-                      body={t.body}
-                      onChange={(expected, action) => {
-                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
-                          return false;
-                        try {
-                          const current = listAlo("task", userId).find((row) => row.id === t.id);
-                          if (!current || current.conflict) return false;
-                          const updated = patchTaskChecklist(current.body, expected, action);
-                          if (!updated) return false;
-                          putAlo("task", updated, current.id, userId);
-                          return true;
-                        } catch {
-                          return false;
-                        }
-                      }}
-                    />
-                    <AloTaskLink
-                      id={t.id}
-                      canCopy={() => {
-                        if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
-                          return false;
-                        try {
-                          return Boolean(resolveTaskDependency(listAlo("task", userId), t.id));
-                        } catch {
-                          return false;
-                        }
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="alo-text-action min-h-11 text-xs text-muted-foreground"
-                      onClick={() => {
-                        try {
-                          if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
-                            throw Error("Konto gewechselt.");
-                          const current = listAlo("task", userId).find((row) => row.id === t.id);
-                          if (
-                            !current ||
-                            current.conflict ||
-                            current.revision !== t.revision ||
-                            JSON.stringify(current.body) !== JSON.stringify(t.body)
-                          )
-                            throw Error("Aufgabe hat sich geändert.");
-                          removeAlo(t.id, userId);
-                          offerUndo(`${String(t.body.title)} gelöscht`, () => {
-                            putAlo("task", t.body, t.id, userId);
-                          });
-                        } catch {
-                          setStatus("Aufgabe nicht gelöscht. Bitte aktuelle Aufgabe prüfen.");
-                        }
-                      }}
-                    >
-                      Aufgabe löschen
-                    </button>
-                    <button
-                      type="button"
-                      className="alo-text-action min-h-11 w-full text-left text-sm"
-                      onClick={(event) => {
-                        const details = event.currentTarget.closest("details");
-                        const summary = details?.querySelector("summary");
-                        if (!details || !summary) return;
-                        details.open = false;
-                        summary.focus({ preventScroll: true });
-                        summary.scrollIntoView({ block: "nearest", behavior: "instant" });
-                      }}
-                    >
-                      Zurück zur Aufgabenliste
-                    </button>
-                  </div>
-                </details>
-              </article>
+                        Zurück zur Aufgabenliste
+                      </button>
+                    </div>
+                  </details>
+                </article>
+              </SwipeRow>
             </div>
           ))}
         </section>
@@ -1704,18 +1717,17 @@ function Collections({
   const remove = (r: AloRecord) => {
     if (getAloOwner() !== userId) return;
     setStatusNoteId(null);
-    if (
-      !window.confirm(
-        r.kind === "collection"
-          ? "Sammlung entfernen? Enthaltene Kopien bleiben in Alle Ablagen und können dort zugeordnet oder gelöscht werden."
-          : "Diese Ablagekopie samt Anhang löschen? Originalquelle bleibt erhalten; Cloudkopie wird bei aktiver Synchronisierung gelöscht.",
-      )
-    )
-      return;
-    if (getAloOwner() !== userId) return;
     try {
       removeAlo(r.id, userId);
       if (r.id === selected) setSelected("");
+      offerUndo(
+        r.kind === "collection"
+          ? "Sammlung entfernt. Die Notizen darin bleiben unter „Alle Notizen“."
+          : `${String(r.body.title || "Notiz")} gelöscht`,
+        () => {
+          putAlo(r.kind, r.body, r.id, userId);
+        },
+      );
     } catch {
       setStatus("Löschen fehlgeschlagen.");
     }
@@ -2413,7 +2425,6 @@ function Shortcuts({
                 className="min-h-11 text-xs text-muted-foreground"
                 disabled={formOpen || !!r.conflict}
                 onClick={() => {
-                  if (!window.confirm("Diese Schnellaktion löschen?")) return;
                   if (getAloOwner() !== userId) return;
                   const current = listAlo("shortcut", userId).find((row) => row.id === r.id);
                   if (!unchangedShortcut(r, current)) {
@@ -2422,7 +2433,10 @@ function Shortcuts({
                   }
                   try {
                     removeAlo(r.id, userId);
-                    setStatus("Schnellaktion entfernt.");
+                    setStatus("");
+                    offerUndo(`${String(r.body.title)} entfernt`, () => {
+                      putAlo("shortcut", r.body, r.id, userId);
+                    });
                   } catch {
                     setStatus("Nicht entfernt.");
                   }

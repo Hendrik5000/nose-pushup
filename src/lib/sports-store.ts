@@ -1,3 +1,4 @@
+import { onPageRefresh } from "./page-refresh";
 import { useEffect, useSyncExternalStore } from "react";
 import {
   FOOTBALL_FETCH_TIMEOUT_MS,
@@ -293,7 +294,9 @@ export function useSportsMatches(ids: readonly string[]): Map<string, SportsEntr
   useSyncExternalStore(subscribe, snapshot, snapshot);
   const list = ids.join(",");
   useEffect(() => {
-    for (const id of list.split(",")) if (id) void loadSportsMatches(id);
+    const wanted = list.split(",").filter(Boolean);
+    for (const id of wanted) void loadSportsMatches(id);
+    return onPageRefresh(() => Promise.all(wanted.map((id) => loadSportsMatches(id, true))));
   }, [list]);
   return new Map(ids.map((id) => [id, readSportsMatches(id)]));
 }
@@ -301,7 +304,9 @@ export function useSportsMatches(ids: readonly string[]): Map<string, SportsEntr
 export function useSportsTable(id: string | undefined): SportsEntry<FootballTableRow[]> {
   useSyncExternalStore(subscribe, snapshot, snapshot);
   useEffect(() => {
-    if (id) void loadSportsTable(id);
+    if (!id) return;
+    void loadSportsTable(id);
+    return onPageRefresh(() => loadSportsTable(id, true));
   }, [id]);
   return id ? readSportsTable(id) : LOADING;
 }

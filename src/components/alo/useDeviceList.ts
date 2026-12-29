@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import { scopedStorageKey } from "@/integrations/supabase/backendScope";
+import { offerUndo } from "@/lib/undo";
 
 export function useDeviceList<T>(owner: string, name: string, valid: (item: unknown) => item is T) {
   const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
@@ -54,10 +55,29 @@ export function useDeviceList<T>(owner: string, name: string, valid: (item: unkn
       return false;
     }
   }
+  /** Takes one entry out at once and offers to put it back where it was. */
+  function remove(gone: T, message: string) {
+    const items = current?.items ?? [];
+    const index = items.indexOf(gone);
+    const at = current?.epoch;
+    if (index < 0 || !save(items.filter((item) => item !== gone))) return;
+    offerUndo(message, () => {
+      if (getAloOwner() !== owner || getAloOwnerEpoch() !== at) throw Error("Konto gewechselt.");
+      // The list may have changed since, so the entry goes into what is stored now.
+      const stored: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+      if (!Array.isArray(stored)) throw Error("Die Einträge sind gerade nicht lesbar.");
+      localStorage.setItem(
+        key,
+        JSON.stringify([...stored.slice(0, index), gone, ...stored.slice(index)]),
+      );
+      reload((n) => n + 1);
+    });
+  }
   return {
     items: current?.items ?? [],
     ready: !!current,
     save,
+    remove,
     error,
     reload: () => reload((n) => n + 1),
   };

@@ -188,3 +188,50 @@ test("sent pictures keep their own shape without bars", async ({ member: page })
   }
   expect(await fits(page)).toBeLessThanOrEqual(0);
 });
+
+test("pictures sent in a row lie side by side and still open one by one", async ({
+  member: page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  const tables = await fillAccount(page);
+  tables.postfach_items = [];
+  const room = String(tables.rooms.find((one) => String(one.name).startsWith("Frühsport"))!.id);
+  const row = tables.messages.filter((message) => message.room_id === room).slice(-4);
+  row.forEach((message, index) =>
+    Object.assign(message, {
+      user_id: row[0].user_id,
+      reply_to_id: null,
+      content: index < 3 ? "" : "Das war es",
+      created_at: new Date(Date.now() - (4 - index) * 60_000).toISOString(),
+      attachment_url:
+        index < 3
+          ? `${row[0].user_id}/room-${room}/00000000-0000-4000-8098-00000000020${index}.png`
+          : null,
+      attachment_type: index < 3 ? "image/png" : null,
+      attachment_name: index < 3 ? `bild-${index}.png` : null,
+    }),
+  );
+  await page.route("**/storage/v1/object/sign/**/*.png?*", (route) =>
+    route.fulfill({ ...svg, body: drawn(900, 700, "#81b29a") }),
+  );
+  await open(page, "/chat");
+  await page
+    .getByRole("complementary", { name: "Chats und Räume" })
+    .getByRole("button", { name: /Frühsport/ })
+    .click();
+  const album = page.getByRole("group", { name: "3 Bilder" });
+  const pictures = album.locator(".nx-image[data-state='ready']");
+  await expect(pictures).toHaveCount(3);
+  if (shots) await page.screenshot({ path: `${shots}album.png` });
+  const [wide, left, right] = await Promise.all(
+    [0, 1, 2].map(async (index) => (await pictures.nth(index).boundingBox())!),
+  );
+  expect(left.y).toBeCloseTo(right.y, 0);
+  expect(right.x).toBeGreaterThan(left.x + left.width);
+  expect(wide.width).toBeGreaterThan(left.width * 1.9);
+  await pictures.nth(1).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(pictures.nth(1)).toBeFocused();
+  expect(await fits(page)).toBeLessThanOrEqual(0);
+});

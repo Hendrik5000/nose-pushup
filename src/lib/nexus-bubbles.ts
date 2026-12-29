@@ -34,6 +34,30 @@ export function groupNexusDays(messages: LocalMessage[]): NexusDay[] {
   return days;
 }
 
+/** Nothing but a picture: no words, no quote, and not a file of another kind. */
+const isBarePicture = (message: LocalMessage) =>
+  !!message.attachment_url &&
+  message.attachment_type?.startsWith("image/") !== false &&
+  !message.content?.trim() &&
+  !message.reply_to_id;
+
+/** Pictures sent in a row belong together. `apart` always begins something new, like the unread mark. */
+export function groupNexusAlbums(bubbles: NexusBubble[], apart?: string | null): NexusBubble[][] {
+  const groups: NexusBubble[][] = [];
+  for (const bubble of bubbles) {
+    const group = groups.at(-1);
+    const joins =
+      !!group &&
+      !bubble.first &&
+      bubble.message.id !== apart &&
+      isBarePicture(bubble.message) &&
+      isBarePicture(group[0].message);
+    if (joins) group.push(bubble);
+    else groups.push([bubble]);
+  }
+  return groups;
+}
+
 /** A steady colour per person or room, so names stay recognisable at a glance. */
 export function nexusHue(id: string): number {
   let hash = 0;

@@ -22,6 +22,7 @@ import {
 } from "@/lib/marketplace";
 import { ContentActions } from "./ContentActions";
 import { AloEmptyState } from "./AloEmptyState";
+import { SearchCommands } from "./SearchCommands";
 import {
   taskPins,
   taskPinsKey,
@@ -552,6 +553,13 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
           </button>
         </div>
       )}
+      <SearchCommands
+        userId={userId}
+        query={query}
+        onNavigate={onNavigate}
+        onOpenAlo={onOpenAlo}
+        onDone={() => setQuery("")}
+      />
       <label className="ws-scope">
         Bereich
         <select

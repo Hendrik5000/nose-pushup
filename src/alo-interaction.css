@@ -71,21 +71,8 @@
     opacity: 0;
   }
 }
-.settings-profile-card[data-identity-frame] .settings-identity > div:first-child {
-  outline: 2px solid var(--primary);
-  outline-offset: 3px;
-}
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-alo-motion="reduced"]) {
-    & .settings-profile-card[data-identity-frame] .settings-identity > div:first-child {
-      transition: scale var(--alo-dock-time) var(--alo-response);
-    }
-    &
-      .settings-profile-card[data-identity-frame]:is(:hover, :focus-within)
-      .settings-identity
-      > div:first-child {
-      scale: 1.04;
-    }
     & .alo-level-up {
       animation: alo-award 950ms ease-out both;
     }

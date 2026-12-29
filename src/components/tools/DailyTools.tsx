@@ -13,6 +13,7 @@ import {
 import { photoCopy } from "@/lib/photo-copy";
 import { byAisle, splitShopping } from "@/lib/shopping";
 import { daysUntil } from "@/lib/countdown";
+import { SwipeRow } from "@/components/alo/SwipeRow";
 import { RemoveButton, shortDate, type ToolProps } from "./ToolKit";
 import { useAloList } from "./use-alo-list";
 
@@ -61,7 +62,22 @@ export function ShoppingTool({ userId }: ToolProps) {
           <h3>{aisle}</h3>
           <ul className="tool-checks">
             {rows.map((row) => (
-              <li key={row.id}>
+              <SwipeRow
+                as="li"
+                key={row.id}
+                start={{
+                  label: "Im Wagen",
+                  Icon: Check,
+                  tone: "good",
+                  run: () => list.change(row.id, { done: true }),
+                }}
+                end={{
+                  label: "Entfernen",
+                  Icon: X,
+                  tone: "bad",
+                  run: () => list.remove([row.id], row.name),
+                }}
+              >
                 <button
                   type="button"
                   role="checkbox"
@@ -75,7 +91,7 @@ export function ShoppingTool({ userId }: ToolProps) {
                   {row.name}
                 </button>
                 <RemoveButton label={row.name} onClick={() => list.remove([row.id], row.name)} />
-              </li>
+              </SwipeRow>
             ))}
           </ul>
         </section>
@@ -132,30 +148,32 @@ export function CountdownTool({ userId }: ToolProps) {
   });
   return (
     <>
-      <ul className="tool-countdowns">
-        {rows.map((row, index) => {
-          const days = daysUntil(row.date, today);
-          return (
-            <li key={row.id} data-turn={index % 4} data-past={days < 0 || undefined}>
-              <strong>{Math.abs(days) || "Heute"}</strong>
-              <span>
-                {days > 0
-                  ? days === 1
-                    ? "Tag"
-                    : "Tage"
-                  : days < 0
-                    ? days === -1
-                      ? "Tag her"
-                      : "Tage her"
-                    : "ist es so weit"}
-              </span>
-              <b>{row.title}</b>
-              <small>{shortDate(row.date, true)}</small>
-              <RemoveButton label={row.title} onClick={() => list.remove([row.id], row.title)} />
-            </li>
-          );
-        })}
-      </ul>
+      {rows.length > 0 && (
+        <ul className="tool-countdowns">
+          {rows.map((row, index) => {
+            const days = daysUntil(row.date, today);
+            return (
+              <li key={row.id} data-turn={index % 4} data-past={days < 0 || undefined}>
+                <strong>{Math.abs(days) || "Heute"}</strong>
+                <span>
+                  {days > 0
+                    ? days === 1
+                      ? "Tag"
+                      : "Tage"
+                    : days < 0
+                      ? days === -1
+                        ? "Tag her"
+                        : "Tage her"
+                      : "ist es so weit"}
+                </span>
+                <b>{row.title}</b>
+                <small>{shortDate(row.date, true)}</small>
+                <RemoveButton label={row.title} onClick={() => list.remove([row.id], row.title)} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <form
         className="tool-form"
         onSubmit={(event) => {
