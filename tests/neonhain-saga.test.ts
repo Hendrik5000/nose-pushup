@@ -24,7 +24,7 @@ function play() {
  sagaPaint=()=>{};
  let actions=[];
  sagaScreen=(tag,title,body,buttons)=>{actions=buttons};
- returnValue={sagaPlans,street,sagaCargo,sagaOffer,sagaRoute,get encounter(){return sagaEncounter},get progress(){return saga},get actions(){return actions},sagaTick,sagaGoal,sagaHub,sagaDrive,parseSaga,sagaScenes,sagaStop,sagaFinal,sagaForks,sagaEcho};
+ returnValue={sagaSignal,sagaPlans,street,sagaCargo,sagaOffer,sagaRoute,get encounter(){return sagaEncounter},get progress(){return saga},get actions(){return actions},sagaTick,sagaGoal,sagaHub,sagaDrive,parseSaga,sagaScenes,sagaStop,sagaFinal,sagaForks,sagaEcho};
  `,
     {
       state,
@@ -74,6 +74,14 @@ function play() {
     output.sagaTick(0.02);
     if (!target.action || target.action === "gate") return;
     output.sagaOffer()?.act();
+    if (target.action === "tune") {
+      const [wave, height, phase] = output.sagaSignal(output.progress.step);
+      for (const [index, count] of [wave - 1, height - 1, phase].entries())
+        for (let i = 0; i < count; i++) choose(index);
+      assert.equal(output.actions[0][0], "Aufnahme sichern");
+      choose();
+      return;
+    }
     if (target.action === "board") {
       for (const value of [...output.sagaPlans[output.progress.step], "Ablauf prüfen"])
         choose(output.actions.findIndex(([label]: [string]) => label === value));
@@ -368,4 +376,30 @@ test("driving rehearsal enforces speed and a continuous stop, timeout keeps the 
   assert.equal(next.output.progress.elapsed, 0);
   assert.equal(next.output.progress.beat, 5);
   assert.equal(parseNeonhainSaga({ ...saved, beat: 10 }), null);
+});
+test("radio clues require a matching phase and explicit save, leaving keeps the checkpoint", () => {
+  const { output: g, state, arrive, choose } = play();
+  g.progress.step = 64;
+  g.progress.choices = "0000000";
+  g.sagaDrive(10, false);
+  arrive();
+  arrive();
+  arrive();
+  Object.assign(state, g.sagaGoal(), { onFoot: true });
+  assert.equal(g.sagaGoal().action, "tune");
+  g.sagaOffer().act();
+  const [wave, height, phase] = g.sagaSignal(64);
+  for (let i = 1; i < wave; i++) choose(0);
+  for (let i = 1; i < height; i++) choose(1);
+  assert.ok(phase > 0);
+  assert.equal(
+    g.actions.some(([label]: [string]) => label === "Aufnahme sichern"),
+    false,
+  );
+  choose(g.actions.length - 1);
+  assert.equal(g.progress.beat, 2);
+  assert.equal(state.phase, "running");
+  assert.ok(parseNeonhainSaga(g.progress));
+  arrive();
+  assert.equal(g.sagaGoal().action, "drop");
 });

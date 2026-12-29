@@ -3236,3 +3236,12 @@ Code `1d61ae03` für PR #934. Lokal getestet, keine Veröffentlichung.
 - [x] Listen wie Werkzeuge, Marketplace und Freunde stehen in mehreren Spalten, Spiele und Übungen als große Kacheln in einer Reihe.
 - [x] Gespräche mit Coach und Agent behalten ihre lesbare Breite, das laufende Training bleibt unverändert. Handy und Tablet sind nicht betroffen.
 - [x] Alleiniger Eigentümer der Computerbreite ist `src/alo-wide.css`; geprüft bei 1280, 1920 und 2560 px sowie im Stil „Performance“.
+
+## 2026-12-29 · Neonhain Vector · Funkspuren und Einsatzbeleuchtung
+
+Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht gemergt und nicht live.
+
+- [x] Sechs weitere Hauptmissionen mit Funkempfänger, zusammen 63 mehrstufige Einsätze. In „Die letzte Nachricht“ verrät die Aufnahme den Ort des Schlüssels. Ab „Familienangelegenheiten“ kommt zur Wellenzahl und Höhe die Phase hinzu. Abbruch lässt die Etappe offen, erst „Aufnahme sichern“ schaltet sie frei.
+- [x] 3D-Funkmast mit Signalring, Schaltkästen und farbige Markierungen für Kämpfe, Rettungen und Fahrproben. Licht auf Asphalt reagiert auf Regen und Tageszeit. Garage 17 mit Kaito, Scheinwerfern und Reflexen, zusätzlich atmosphärische Beleuchtung und Regen in den Zwischenszenen.
+- [x] 65 lokale Tests außerhalb der sechs City-Drive-Gruppen und ESLint bestanden. Chromium mit simulierten Ankünften und Treffern bis Ende 1. Funkdialog und Prolog bei 320, 390 und 1280 px ohne horizontalen Überlauf. WebGL-Puffer für sieben Objekttypen erstellt, kein GL-Fehler im Test.
+- [ ] Sechs umfangreiche City-Drive-Gruppen und CI bei Übergabe noch nicht abschließend ausgewertet. Leistung und Ausleuchtung auf echten Mobilgeräten offen.
