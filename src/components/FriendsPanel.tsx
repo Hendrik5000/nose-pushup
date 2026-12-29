@@ -4,6 +4,7 @@ import { MessageCircle, Phone, Swords, UserMinus, Video } from "lucide-react";
 import { toast } from "sonner";
 import { PrivateFriendGroups } from "@/components/friends/PrivateFriendGroups";
 import { filterConfirmedFriends, type FriendGroupFilter } from "@/lib/private-friend-groups";
+import { FriendMinigamePanel } from "@/components/friends/FriendMinigamePanel";
 import { FriendStatusPanel } from "@/components/friends/FriendStatusPanel";
 import { FriendCodeCard } from "@/components/friends/FriendCodeCard";
 import { useCalls } from "@/components/calls/CallProvider";
@@ -137,6 +138,7 @@ export function FriendsPanel({ userId }: { userId: string }) {
         {tab === "friends" && !loading && !friendsError && (
           <>
             <FriendStatusPanel key={userId} userId={userId} friends={friends} />
+            <FriendMinigamePanel key={userId + "-minigames"} userId={userId} friends={friends} />
             <PrivateFriendGroups
               userId={userId}
               friends={friends}

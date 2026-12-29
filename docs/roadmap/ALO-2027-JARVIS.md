@@ -90,7 +90,7 @@ Status: Offen / In Arbeit / Blockiert / Implementiert / Getestet / PR offen / Ge
 - [ ] **ALO-177 – Wissenssammlung**: Notizen, Links, eigene Dokumente thematisch verbinden.
 - [ ] **ALO-178 – Lernkarten-App**: Lernfortschritt und Wiederholungsintervalle speichern.
 - [ ] **ALO-186 – Schachtraining**: Lokale Analyse, Stellungseditor, Trainingsaufgaben nachvollziehbar.
-- [ ] **ALO-187 – Gemeinsame Minispiele**: Private synchronisierte Runden.
+- [ ] **ALO-187 – Gemeinsame Minispiele**: Teilimplementiert: private Drei-gewinnt-Runde für bestätigte Freunde, Einladung/Annahme, serverseitig geprüfte Zugfolge und Ergebnis, Revisionsschutz, sichtbares Panel mit Aktualisierung alle fünf Sekunden; isolierte DB-Tests bestanden. Separater inaktiver Datenbankentwurf, Freigabe und echte Geräteabnahme offen.
 - [ ] **ALO-199 – Zentrale Produktqualitätsübersicht**: Geprüfte Builds, Fehler, Aufgaben und Freigaben.
 - [ ] **ALO-200 – Alo-Gesamtabnahme**: Integrations-, Datenschutz- und Gerätetests aller freigegebenen Funktionen.
 
