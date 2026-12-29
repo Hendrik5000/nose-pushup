@@ -2,6 +2,7 @@
 // Ehrlich: lokal auf diesem Gerät gespeichert (user-scoped), keine Cloud-
 // Synchronisation und keine erfundenen Aufgaben.
 
+import { LineField } from "@/components/alo/AloLineField";
 import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, ChevronDown, ListTodo, Pencil, Plus, Trash2, X } from "lucide-react";
@@ -671,7 +672,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                 </label>
                 {editingId === task.id ? (
                   <span className="min-w-0 flex-1">
-                    <input
+                    <LineField
                       value={editingTitle}
                       onChange={(event) => setEditingTitle(event.target.value)}
                       onKeyDown={(event) => {
@@ -783,7 +784,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         <p className="text-xs font-semibold">Aufgabe eintragen</p>
         <label className="mt-2 flex flex-col gap-1 text-xs text-muted-foreground">
           Titel
-          <input
+          <LineField
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             onKeyDown={(event) => {

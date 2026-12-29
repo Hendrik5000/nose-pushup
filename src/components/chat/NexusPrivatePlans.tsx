@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LineField } from "@/components/alo/AloLineField";
 import { getAloOwner, getAloOwnerEpoch, putAlo, readRecords } from "@/lib/alo-store";
 import { calendarDate, saveCalendarEntry } from "@/lib/alo-calendar";
 import { privatePlans, planTask, planTraining, planReply } from "@/lib/nexus-private-plans";
@@ -49,7 +50,7 @@ export function NexusPrivatePlans({
       </p>
       <label className="block">
         Training
-        <input
+        <LineField
           className="alo-input w-full"
           value={name}
           onChange={(e) => setName(e.target.value)}

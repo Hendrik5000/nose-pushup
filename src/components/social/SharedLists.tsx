@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { LineField } from "@/components/alo/AloLineField";
 import { callSocial, type SharedList } from "@/lib/social";
 import { BUTTON, ConfirmButton, FIELD, FriendPick, SocialState, useSocial } from "./parts";
 
@@ -87,7 +88,7 @@ export function SharedLists({ userId }: { userId: string }) {
                 );
               }}
             >
-              <input
+              <LineField
                 className={FIELD}
                 value={drafts[list.id] ?? ""}
                 maxLength={120}

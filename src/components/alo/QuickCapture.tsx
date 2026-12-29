@@ -1,3 +1,4 @@
+import { LineField } from "@/components/alo/AloLineField";
 import { RecordingPlayback, VoiceLevel } from "./VoiceLevel";
 import { useEffect, useRef, useState } from "react";
 import { fileToData, getAloOwner, listAlo, putAlo, safeLink } from "@/lib/alo-store";
@@ -220,7 +221,7 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
           </span>
           Neue Notiz
         </p>
-        <input
+        <LineField
           aria-label="Ablage Titel"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -243,7 +244,7 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
           aria-invalid={overTextLimit || undefined}
           aria-describedby={overTextLimit ? "capture-text-limit" : undefined}
           placeholder="Notiz schreiben …"
-          className="mt-2 w-full resize-y border-0 bg-transparent px-0 text-sm leading-relaxed text-foreground shadow-none outline-none placeholder:text-muted-foreground/40 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+          className="mt-2 w-full border-0 bg-transparent px-0 text-sm leading-relaxed text-foreground shadow-none outline-none placeholder:text-muted-foreground/40 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
         />
         {overTextLimit && (
           <p id="capture-text-limit" className="mt-2 text-sm text-destructive">

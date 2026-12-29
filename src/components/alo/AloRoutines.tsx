@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LineField } from "@/components/alo/AloLineField";
 import {
   MAX_ROUTINES,
   MAX_ROUTINE_STEPS,
@@ -227,7 +228,7 @@ export function AloRoutines({ userId }: { userId: string }) {
                   </option>
                 ))}
               </select>
-              <input
+              <LineField
                 aria-label={`Schritt ${index + 1}: Text`}
                 placeholder="Was soll angelegt werden?"
                 value={step.text}

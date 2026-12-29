@@ -100,7 +100,7 @@ html:root body main.alo-clubs-page.alo-clubs-compact {
 .alo-club-fold-content button:disabled {
   opacity: 0.55;
 }
-.alo-clubs-compact :is(summary, button, input, select):focus-visible {
+.alo-clubs-compact :is(summary, button, input, textarea, select):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
@@ -120,7 +120,7 @@ html:root body main.alo-clubs-page.alo-clubs-compact {
   gap: 4px;
   font-size: 0.875rem;
 }
-.alo-clubs-compact :is(input, select) {
+.alo-clubs-compact :is(input, textarea, select) {
   appearance: auto;
   min-width: 0;
   min-height: 44px;
@@ -185,4 +185,19 @@ html:root body main.alo-clubs-page.alo-clubs-compact {
 .alo-club-actions button[aria-pressed="true"] {
   background: var(--foreground);
   color: var(--background);
+}
+
+.alo-club-inline > .alo-field-left {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+@media (width < 480px) {
+  .alo-club-inline:has(> label > textarea) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: end;
+
+    & > label {
+      inline-size: 100%;
+    }
+  }
 }

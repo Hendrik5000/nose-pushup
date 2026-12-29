@@ -145,7 +145,7 @@ html[data-design-style] .app-homebar .homebar-items {
 }
 
 html[data-design-style] .app-homebar .homebar-link {
-  min-height: 2.9rem;
+  min-height: max(2.9rem, var(--field-min, 0px));
   transition:
     color var(--alo-state-time) ease,
     background-color var(--alo-state-time) ease,
@@ -925,7 +925,7 @@ html[data-design-style]
   .authenticated-shell
   main
   :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select) {
-  min-height: 2.9rem;
+  min-height: max(2.9rem, var(--field-min, 0px));
   border-radius: var(--alo-control-radius);
   border-color: color-mix(in srgb, var(--border) 82%, transparent);
   background: color-mix(in srgb, var(--background) 78%, var(--card));
@@ -1127,7 +1127,7 @@ html[data-design-style] .alo-page-sidebar .alo-page-sidebar-link[data-active="tr
   box-shadow: none;
 }
 html[data-design-style] .alo-page-sidebar .alo-page-sidebar-quick-action {
-  min-height: 2.85rem;
+  min-height: max(2.85rem, var(--field-min, 0px));
   border-color: color-mix(in srgb, var(--border) 78%, transparent);
   background: color-mix(in srgb, var(--card) 90%, var(--background));
   font-weight: 600;
@@ -1254,8 +1254,8 @@ html[data-design-style] .alo-classic-mira .alo-classic-composer {
   -webkit-backdrop-filter: blur(22px) saturate(1.4);
 }
 html[data-design-style] .alo-classic-mira .mira-classic-composer-form textarea {
-  min-height: 2.9rem;
-  max-height: 10rem;
+  min-height: max(2.9rem, var(--field-min, 0px));
+  max-height: var(--alo-composer-max);
   border-radius: 1.1rem;
   background: color-mix(in srgb, var(--background) 72%, var(--card));
   padding: 0.85rem 1rem;
@@ -1352,7 +1352,7 @@ html[data-design-style] .alo-admin-page input,
 html[data-design-style] .alo-admin-page textarea,
 html[data-design-style] .alo-profile-page input,
 html[data-design-style] .alo-profile-page textarea {
-  min-height: 2.85rem;
+  min-height: max(2.85rem, var(--field-min, 0px));
   border-radius: 0.85rem;
   border-color: color-mix(in srgb, var(--border) 82%, transparent);
   background: color-mix(in srgb, var(--background) 78%, var(--card));
@@ -1497,7 +1497,7 @@ html[data-design-style] .settings-category-screen > section {
 }
 html[data-design-style] .settings-category-group button,
 html[data-design-style] .settings-category-screen button {
-  min-height: 2.9rem;
+  min-height: max(2.9rem, var(--field-min, 0px));
 }
 html[data-design-style] .alo-training-focus {
   width: min(100%, 58rem);

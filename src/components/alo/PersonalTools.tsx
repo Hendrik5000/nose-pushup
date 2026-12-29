@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { FieldLeft, LineField } from "@/components/alo/AloLineField";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import { calendarDate } from "@/lib/alo-calendar";
 import {
@@ -428,7 +429,7 @@ function FlashcardsPanel({ userId, epoch }: { userId: string; epoch: number }) {
           </label>
           <label className="block text-xs">
             Vorderseite
-            <input
+            <LineField
               className={field}
               required
               maxLength={300}
@@ -436,9 +437,10 @@ function FlashcardsPanel({ userId, epoch }: { userId: string; epoch: number }) {
               onChange={(e) => setFront(e.target.value)}
             />
           </label>
+          <FieldLeft value={front} max={300} />
           <label className="block text-xs">
             Antwort
-            <input
+            <LineField
               className={field}
               required
               maxLength={600}
@@ -446,6 +448,7 @@ function FlashcardsPanel({ userId, epoch }: { userId: string; epoch: number }) {
               onChange={(e) => setBack(e.target.value)}
             />
           </label>
+          <FieldLeft value={back} max={600} />
           <button type="submit" className={primary}>
             Karte speichern
           </button>

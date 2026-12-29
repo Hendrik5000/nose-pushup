@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Check, ImagePlus, Plus, X } from "lucide-react";
+import { FieldLeft, LineField } from "@/components/alo/AloLineField";
 import { calendarDate } from "@/lib/alo-calendar";
 import { feedbackSuccess, feedbackTap } from "@/lib/feedback";
 import {
@@ -20,7 +21,7 @@ import { useAloList } from "./use-alo-list";
 export function ShoppingTool({ userId }: ToolProps) {
   const list = useAloList("shopping", userId);
   const [text, setText] = useState("");
-  const field = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
   const open = list.rows.filter((row) => !row.done);
   const done = list.rows.filter((row) => row.done);
   return (
@@ -40,7 +41,7 @@ export function ShoppingTool({ userId }: ToolProps) {
           field.current?.focus();
         }}
       >
-        <input
+        <LineField
           ref={field}
           value={text}
           maxLength={500}
@@ -267,6 +268,7 @@ export function DiaryTool({ userId }: ToolProps) {
           onChange={(event) => change({ text: event.target.value })}
         />
       </label>
+      <FieldLeft value={now.text} max={4000} />
       {now.photo ? (
         <div className="tool-photo">
           <img src={now.photo} alt="Dein Foto von heute" />

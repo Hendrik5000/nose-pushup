@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FieldLeft, LineField } from "@/components/alo/AloLineField";
 import { supabase } from "@/integrations/supabase/client";
 import type { FriendEntry } from "@/lib/friends/friends-client";
 
@@ -156,13 +157,14 @@ export function FriendStatusPanel({ userId, friends }: { userId: string; friends
                 ))}
               <label className="block text-xs">
                 Neuer Status
-                <input
+                <LineField
                   maxLength={120}
                   className="block w-full rounded-xl border border-border bg-background p-2 text-sm"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                 />
               </label>
+              <FieldLeft value={text} max={120} />
               <label className="block text-xs">
                 Sichtbar für
                 <select

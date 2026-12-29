@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { LineField } from "@/components/alo/AloLineField";
 import { getMood, getWaterMl, getWorkoutNotes } from "@/lib/extra-features";
 import { MIRA_HEALTH_EVENT } from "@/lib/mira-doing";
 import { readLocal, writeLocal, removeLocal, hasLegacyPrivateHealthData } from "@/lib/local-store";
@@ -563,7 +564,7 @@ export function PersonalExtrasPanel() {
             inputMode="numeric"
             className="w-36 rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
           />
-          <input
+          <LineField
             value={testNote}
             onChange={(e) => setTestNote(e.target.value)}
             placeholder="Notiz (optional)"

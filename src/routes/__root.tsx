@@ -18,6 +18,7 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { GlobalAlarmMonitor } from "@/components/AlarmMonitor";
 import { MiraPointerOverlay } from "@/components/mira/MiraPointerOverlay";
 import { setActiveMiraRouter } from "@/lib/mira-computer-use";
+import { watchTextFields } from "@/lib/grow-fields";
 import { watchViewport } from "@/lib/viewport-height";
 import appCss from "../styles.css?url";
 import sportCss from "../sport.css?url";
@@ -269,6 +270,7 @@ function RootComponent() {
   const [accountRefreshFailed, setAccountRefreshFailed] = useState(false);
 
   useEffect(watchViewport, []);
+  useEffect(watchTextFields, []);
   useEffect(installTouch, []);
   useEffect(() => {
     document.documentElement.dataset.aloArea = aloArea(pathname);

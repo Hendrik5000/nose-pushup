@@ -73,7 +73,7 @@ html:root[data-design-style] .app-chat-shell.alo-tablet-nexus {
 
 html:root[data-design-style] .alo-mira-sketch-page .alo-mira-capsule-composer {
   & textarea {
-    max-height: clamp(44px, calc(var(--app-viewport-height, 100dvh) * 0.18), 7rem);
+    max-height: var(--alo-composer-max);
   }
 
   @media (width < 768px) {

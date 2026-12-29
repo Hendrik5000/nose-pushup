@@ -158,7 +158,7 @@ export function MiraHandoff({
 /** Exactly what will stand in Mira's field; the same text is not shown a second time. */
 function HandoffText({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const field = useRef<HTMLTextAreaElement>(null);
-  useAutoGrowTextarea(field, value, 280);
+  useAutoGrowTextarea(field, value);
   return (
     <textarea
       ref={field}

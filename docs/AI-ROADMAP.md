@@ -3094,3 +3094,11 @@ tests/theme.test.ts
 - [x] Coach meldet einen Fehler einmal und bietet „Erneut senden“. Werkzeuge mit eigenen Farben.
 - [x] Dock springt beim Öffnen von Nexus nicht mehr kurz in die Bildschirmmitte.
 - [ ] Kamera- und Lagesensor-Zählung mit dem Ring auf echten Handys ansehen; hier gibt es weder Kamera noch Sensor.
+
+### 2026-12-29 · Textfelder wachsen mit
+
+- [x] Jedes mehrzeilige Textfeld wird so hoch wie sein Text. Formulare werden länger, niemand scrollt mehr im Feld. Gilt über eine gemeinsame Regel auch für neue Felder, mit Ersatz für Browser ohne `field-sizing`.
+- [x] Chat-Eingaben (Mira, Nexus, Coach, Leitstelle) wachsen bis zum sichtbaren Rand; der Senden-Knopf bleibt sichtbar. Bei Mira, Nexus und Coach bekommt der Text ab der zweiten Zeile die ganze Breite.
+- [x] Titel, Aufgaben, Notizen und andere einzeilige Felder brechen um, statt seitlich wegzulaufen. Enter sendet weiter.
+- [x] Hinweis kurz vor dem Zeichenlimit; iPhone zoomt beim Tippen in kleine Felder nicht mehr hinein.
+- [ ] Tippen mit echter Bildschirmtastatur auf iPhone und Android ansehen.
