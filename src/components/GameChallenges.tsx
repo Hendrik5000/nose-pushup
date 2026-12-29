@@ -115,10 +115,8 @@ export function GameChallenges({
         </ul>
       )}
       {challenges.length < MAX_GAME_CHALLENGES && (
-        <details>
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">
-            Neue Challenge
-          </summary>
+        <details className="alo-fold">
+          <summary>Neue Challenge</summary>
           <div className="space-y-3 pb-2">
             <label className="block text-xs">
               Spiel

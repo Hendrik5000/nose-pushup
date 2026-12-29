@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { FileText, FileUp, ImagePlus, Phone, Video, X } from "lucide-react";
+import {
+  ExternalLink,
+  FileText,
+  FileUp,
+  ImageOff,
+  ImagePlus,
+  Phone,
+  Video,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import { initials } from "@/components/chat/types";
 import { useCalls } from "@/components/calls/CallProvider";
 import { loadFriendEntries } from "@/lib/friends/supabase-friends";
@@ -251,8 +262,11 @@ export function CallButtons({
   );
 }
 
-const messageImageFrame =
-  "nx-image flex aspect-[4/3] w-64 max-w-full items-center justify-center overflow-hidden";
+/** Shapes already known, so a picture that comes back keeps its place from the start. */
+const shapes = new Map<string, number>();
+const shapeKey = (url: string) => url.split("?")[0];
+/** Very tall or very wide pictures are cropped here; the large view shows all of them. */
+const clampShape = (ratio: number) => Math.min(1.9, Math.max(0.6, ratio));
 
 export function MessageImage({
   url,
@@ -264,12 +278,30 @@ export function MessageImage({
   onOpen: (url: string, name: string, origin: HTMLButtonElement) => void;
 }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [shape, setShape] = useState(() => (url && shapes.get(shapeKey(url))) || 0);
+  const [ready, setReady] = useState(false);
   const label = name?.trim() || "Bild";
-  if (!url || failedUrl === url) {
+  const style = { "--nx-shape": clampShape(shape || 4 / 3) } as React.CSSProperties;
+  if (!url) {
     return (
-      <div className={`${messageImageFrame} text-xs opacity-70`}>
-        {failedUrl === url && url ? "Bild nicht verfügbar" : "Bild wird geladen…"}
+      <div className="nx-image" data-state="loading" style={style}>
+        <span className="sr-only">Bild wird geladen…</span>
       </div>
+    );
+  }
+  if (failedUrl === url) {
+    return (
+      <button
+        type="button"
+        className="nx-image"
+        data-state="failed"
+        style={style}
+        onClick={() => setFailedUrl(null)}
+      >
+        <ImageOff aria-hidden="true" />
+        <span>Bild nicht verfügbar</span>
+        <small>Erneut versuchen</small>
+      </button>
     );
   }
   return (
@@ -277,15 +309,24 @@ export function MessageImage({
       type="button"
       onClick={(event) => onOpen(url, label, event.currentTarget)}
       aria-label={`${label} vergrößern`}
-      className={messageImageFrame}
+      className="nx-image"
+      data-state={ready ? "ready" : "loading"}
+      style={style}
     >
       <img
         loading="lazy"
         decoding="async"
         src={url}
         alt={label}
+        onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => {
+          const ratio = naturalHeight ? naturalWidth / naturalHeight : 0;
+          if (ratio) {
+            shapes.set(shapeKey(url), ratio);
+            setShape(ratio);
+          }
+          setReady(true);
+        }}
         onError={() => setFailedUrl(url)}
-        className="h-full w-full object-contain"
       />
     </button>
   );
@@ -300,11 +341,20 @@ export function ImageLightbox({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const [large, setLarge] = useState(false);
   useEffect(() => {
     if (!image) return;
     const dialog = dialogRef.current;
     const origin = image.origin ?? document.activeElement;
     if (!dialog) return;
+    setLarge(false);
+    if (origin instanceof HTMLElement) {
+      const box = origin.getBoundingClientRect();
+      dialog.style.setProperty(
+        "--nx-origin",
+        `${box.left + box.width / 2}px ${box.top + box.height / 2}px`,
+      );
+    }
     if (!dialog.open) dialog.showModal();
     closeRef.current?.focus({ preventScroll: true });
     return () => {
@@ -319,30 +369,49 @@ export function ImageLightbox({
       ref={dialogRef}
       aria-label={image.name}
       data-no-module-swipe
-      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none bg-black/90 p-4 text-white backdrop:bg-black/90"
+      className="nx-lightbox"
       onCancel={(event) => {
         event.preventDefault();
         onClose();
       }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
     >
-      <button
-        ref={closeRef}
-        type="button"
-        onClick={onClose}
-        aria-label="Bild schließen"
-        className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white focus-visible:outline focus-visible:outline-2"
+      <div
+        className="nx-lightbox-stage"
+        data-large={large || undefined}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
       >
-        <X className="h-5 w-5" aria-hidden="true" />
-      </button>
-      <img
-        src={image.url}
-        alt={image.name}
-        decoding="async"
-        className="absolute inset-0 m-auto max-h-full max-w-full object-contain"
-      />
+        <img
+          src={image.url}
+          alt={image.name}
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onClick={() => setLarge(!large)}
+        />
+      </div>
+      <header>
+        <p>{image.name}</p>
+        <button
+          type="button"
+          aria-pressed={large}
+          aria-label={large ? "Ganzes Bild zeigen" : "Bild vergrößern"}
+          onClick={() => setLarge(!large)}
+        >
+          {large ? <ZoomOut aria-hidden="true" /> : <ZoomIn aria-hidden="true" />}
+        </button>
+        <a
+          href={image.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Bild in neuem Tab öffnen"
+        >
+          <ExternalLink aria-hidden="true" />
+        </a>
+        <button ref={closeRef} type="button" onClick={onClose} aria-label="Bild schließen">
+          <X aria-hidden="true" />
+        </button>
+      </header>
     </dialog>
   );
 }

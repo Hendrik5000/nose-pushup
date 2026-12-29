@@ -951,12 +951,13 @@ export function TrainingDashboard({ user }: { user: User }) {
 
           <section className="alo-home-intro" aria-label="Deine Alo-Bereiche">
             <button
-              className="alo-text-action"
+              type="button"
+              className="alo-fold"
               onClick={() => window.dispatchEvent(new CustomEvent("alo-open", { detail: "today" }))}
             >
-              Deinen Tag überblicken →
+              Deinen Tag überblicken
             </button>
-            <details className="alo-home-areas">
+            <details className="alo-home-areas alo-fold">
               <summary>Mira, Nexus & Training öffnen</summary>
               <div className="alo-home-portals">
                 <Link

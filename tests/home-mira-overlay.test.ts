@@ -75,7 +75,7 @@ test("Home voice handoff sends the recognized question directly to Mira after di
 test("Home voice mode opens centered and fullscreen like the Mira voice conversation", () => {
   assert.match(
     launcher,
-    /alo-mira-voice-entry-dialog !fixed !left-0 !top-0 !z-50 !m-0 !flex !h-\[100dvh\] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-y-auto !rounded-none !border-0 !p-0 !shadow-none/,
+    /alo-mira-voice-entry-dialog !fixed !left-0 !top-0 !z-\[95\] !m-0 !flex !h-\[100dvh\] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-y-auto !rounded-none !border-0 !p-0 !shadow-none/,
   );
   assert.match(
     voiceDialog,

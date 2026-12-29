@@ -103,7 +103,7 @@ function PublicProfileForm({ userId, stored }: { userId: string; stored: StoredP
           <strong className="block text-lg text-foreground">
             {enabled ? "Öffentlich" : "Privat"}
           </strong>
-          Name, Level, Streak und Bestwert teilen
+          Name, Level, Serie und Bestwert teilen
         </span>
         <Switch
           checked={enabled}

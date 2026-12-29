@@ -173,7 +173,7 @@ export function HomeDashboard({
     <section aria-labelledby="home-dashboard-heading" className="studio-dashboard">
       <HomeDashboardHero displayName={displayName} onOpenApps={onOpenApps} />
       <HomeWidgetPages userId={userId} defaultLayout={HOME_DASHBOARD_DEFAULT_LAYOUT}>
-        {(scope) => (
+        {(scope, edit) => (
           <DashboardGrid
             key={scope}
             renderWidget={renderWidget}
@@ -182,6 +182,7 @@ export function HomeDashboard({
             supportedIds={HOME_DASHBOARD_WIDGET_IDS}
             sectionNumber="01"
             customizeTitle="Dein Dashboard"
+            {...edit}
           />
         )}
       </HomeWidgetPages>
