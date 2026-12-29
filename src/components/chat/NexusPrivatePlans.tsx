@@ -41,7 +41,7 @@ export function NexusPrivatePlans({
       void submit(content);
   }
   return (
-    <details className="space-y-2 border-t border-border py-2">
+    <details className="alo-fold space-y-2">
       <summary>Training vereinbaren oder Aufgabe zuweisen</summary>
       <p className="text-xs">
         Nur in diesem Chat. Erst nach Zusage kann der Termin oder die eigene Aufgabe gespeichert

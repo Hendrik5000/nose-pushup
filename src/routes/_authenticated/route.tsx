@@ -15,7 +15,7 @@ import { frequentPageParts } from "@/lib/frequent-pages";
 import { recordAccountAppVisit } from "@/lib/account-app-usage";
 import { getAloStartRedirect } from "@/lib/alo-start-page";
 import { hasAloDock } from "@/lib/alo-area-dock";
-import { authRedirectHref } from "@/lib/safe-next";
+import { safeNext } from "@/lib/safe-next";
 import { AloWorkspace, TutorialOverlay } from "@/components/alo/background-parts";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
 import { asMiraMemorySupabase, syncMiraMemoryNotes } from "@/lib/mira-memory-sync";
@@ -38,7 +38,8 @@ export const Route = createFileRoute("/_authenticated")({
       const { data, error } = await supabase.auth.getSession();
       return error ? null : (data.session?.user ?? null);
     });
-    if (!session) throw redirect({ href: authRedirectHref(location.href) });
+    if (!session)
+      throw redirect({ to: "/auth", search: { next: safeNext(location.href) }, replace: true });
     const entry = getAloStartRedirect(location.pathname);
     if (entry) throw redirect({ href: entry, replace: true });
     return session;

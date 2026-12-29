@@ -134,3 +134,23 @@ test("194 invalid draft data does not become a routine", () => {
   for (const patch of [{ rounds: 0 }, { rest: 601 }, { target: NaN }, { moves: [{ target: 999 }] }])
     assert.equal(routineDraft({ ...draft, ...patch }), null);
 });
+
+test("193/194 restored progress retains absolute pause and offline plan has no active markup", async () => {
+  const { parseActiveRoutine, printableRoutine, activeRoutineKey } =
+    await import("../src/lib/alo-personal-training");
+  const routine = {
+    id: "routine:test",
+    name: "Plan",
+    rounds: 2,
+    restSeconds: 30,
+    moves: [{ name: "Plank", unit: "seconds" as const, exerciseId: "plank", target: 15 }],
+  };
+  const saved = { routine, completed: 1, pauseEnd: 1800000000000 };
+  assert.deepEqual(parseActiveRoutine(JSON.stringify(saved)), saved);
+  assert.throws(() => parseActiveRoutine(JSON.stringify({ ...saved, completed: 3 })));
+  assert.throws(() => parseActiveRoutine("broken"));
+  assert.notEqual(activeRoutineKey("A"), activeRoutineKey("B"));
+  const html = printableRoutine(routine);
+  assert.equal(html.match(/type="checkbox"/g)?.length, 2);
+  assert.doesNotMatch(html, /<script|<form|https?:|localStorage/i);
+});

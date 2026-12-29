@@ -2,6 +2,10 @@ import { PersonalWeeklyChallenges } from "./PersonalWeeklyChallenges";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import {
+  parseActiveRoutine,
+  activeRoutineKey,
+  storeActiveRoutine,
+  printableRoutine,
   routineDraftKey,
   routineDraft,
   addPersonalExercise,
@@ -71,6 +75,26 @@ function AccountTrainingTools({
     pauseEnd: number | null;
   } | null>(null);
   const [restoreVersion, restoreDraft] = useState(0);
+  useEffect(() => {
+    if (getAloOwner() !== userId || getAloOwnerEpoch() !== epoch) return;
+    try {
+      const prior = parseActiveRoutine(window.localStorage.getItem(activeRoutineKey(userId)));
+      if (prior) {
+        setRun(prior);
+        setClock(Date.now());
+      }
+    } catch {
+      setStatus("Trainingsstand konnte nicht geladen werden. Lokale Daten bleiben erhalten.");
+    }
+  }, [userId, epoch]);
+  function changeRun(next: typeof run) {
+    try {
+      storeActiveRoutine(userId, epoch, run, next);
+      setRun(next);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Trainingsstand nicht gespeichert.");
+    }
+  }
   const [hydrated, setHydrated] = useState(false);
   const [draftError, setDraftError] = useState(false);
   useEffect(() => {
@@ -566,11 +590,35 @@ function AccountTrainingTools({
                       className={neutral}
                       disabled={!!run}
                       onClick={() => {
-                        setRun({ routine: plan, completed: 0, pauseEnd: null });
+                        changeRun({ routine: plan, completed: 0, pauseEnd: null });
                         setClock(Date.now());
                       }}
                     >
                       Plan öffnen
+                    </button>
+                    <button
+                      className={neutral}
+                      type="button"
+                      onClick={() => {
+                        if (
+                          getAloOwner() !== userId ||
+                          getAloOwnerEpoch() !== epoch ||
+                          !confirm(
+                            "Plan als persönliche Offline-Datei speichern? Jeder mit der Datei kann die Übungen sehen.",
+                          )
+                        )
+                          return;
+                        const a = document.createElement("a");
+                        const url = URL.createObjectURL(
+                          new Blob([printableRoutine(plan)], { type: "text/html;charset=utf-8" }),
+                        );
+                        a.href = url;
+                        a.download = "Alo-Training.html";
+                        a.click();
+                        window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+                      }}
+                    >
+                      Offline-Kopie
                     </button>
                     <button
                       type="button"
@@ -654,7 +702,7 @@ function AccountTrainingTools({
                         activeStep.restAfter && run.routine.restSeconds > 0
                           ? Date.now() + run.routine.restSeconds * 1000
                           : null;
-                      setRun({ ...run, completed: run.completed + 1, pauseEnd: end });
+                      changeRun({ ...run, completed: run.completed + 1, pauseEnd: end });
                       setClock(Date.now());
                     }}
                   >
@@ -668,7 +716,17 @@ function AccountTrainingTools({
               Plan beendet. Keine automatische Aufzeichnung oder Punktevergabe.
             </p>
           )}
-          <button type="button" className={neutral} onClick={() => setRun(null)}>
+          <button
+            type="button"
+            className={neutral}
+            onClick={() => {
+              if (
+                !activeStep ||
+                window.confirm("Aktiven Plan schließen und diesen Zwischenstand verwerfen?")
+              )
+                changeRun(null);
+            }}
+          >
             Plan schließen
           </button>
         </section>

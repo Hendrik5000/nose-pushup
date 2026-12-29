@@ -87,73 +87,76 @@ export function NexusFriendGoals({
   };
   if (!allowed) return null;
   return (
-    <details className="alo-fold space-y-2">
-      <summary>
-        <Target aria-hidden="true" /> Gemeinsame Tagesziele
-      </summary>
-      <p className="text-xs text-muted-foreground">
-        Ein freiwilliger Vorschlag im privaten Chat. Erst die ausdrückliche Antwort des Freundes
-        bestätigt das Ziel. Keine XP-Vergabe.
-      </p>
-      <label className="block text-sm">
-        Tag
-        <input
-          className="block w-full rounded-lg border bg-background p-2"
-          type="date"
-          value={day}
-          onChange={(e) => setDay(e.target.value)}
-        />
-      </label>
-      <label className="block text-sm">
-        Ziel
-        <input
-          className="block w-full rounded-lg border bg-background p-2"
-          value={title}
-          maxLength={120}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="z. B. Gemeinsam spazieren"
-        />
-      </label>
-      <button
-        type="button"
-        className="rounded-full bg-foreground px-4 py-2 text-sm text-background disabled:opacity-50"
-        disabled={!proposal || busy || (proposal !== null && pending.includes(proposal))}
-        onClick={() => proposal && void submit(proposal)}
-      >
-        Im Chat vorschlagen
-      </button>
-      {!complete && (
+    <>
+      {" "}
+      <details className="alo-fold space-y-2">
+        <summary>
+          <Target aria-hidden="true" /> Gemeinsame Tagesziele
+        </summary>
         <p className="text-xs text-muted-foreground">
-          Nur geladene Nachrichten; ältere Ziele können fehlen.
+          Ein freiwilliger Vorschlag im privaten Chat. Erst die ausdrückliche Antwort des Freundes
+          bestätigt das Ziel. Keine XP-Vergabe.
         </p>
-      )}
-      <ul className="space-y-2">
-        {goals.map((goal) => {
-          const accept = friendGoalAccept(goal.id);
-          return (
-            <li key={goal.id} className="rounded-lg border p-3 text-sm">
-              <p className="break-words font-medium">{goal.title}</p>
-              <p className="text-xs text-muted-foreground">
-                {goal.accepted
-                  ? "Von euch beiden angenommen"
-                  : goal.author === owner
-                    ? "Wartet auf Zustimmung"
-                    : "Vorschlag deines Freundes"}
-              </p>
-              {!goal.accepted && goal.author === peer && accept && (
-                <button
-                  type="button"
-                  className="mt-2 rounded-full border px-3 py-1.5"
-                  disabled={busy || pending.includes(accept)}
-                  onClick={() => void submit(accept)}
-                >
-                  Ziel annehmen
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+        <label className="block text-sm">
+          Tag
+          <input
+            className="block w-full rounded-lg border bg-background p-2"
+            type="date"
+            value={day}
+            onChange={(e) => setDay(e.target.value)}
+          />
+        </label>
+        <label className="block text-sm">
+          Ziel
+          <input
+            className="block w-full rounded-lg border bg-background p-2"
+            value={title}
+            maxLength={120}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="z. B. Gemeinsam spazieren"
+          />
+        </label>
+        <button
+          type="button"
+          className="rounded-full bg-foreground px-4 py-2 text-sm text-background disabled:opacity-50"
+          disabled={!proposal || busy || (proposal !== null && pending.includes(proposal))}
+          onClick={() => proposal && void submit(proposal)}
+        >
+          Im Chat vorschlagen
+        </button>
+        {!complete && (
+          <p className="text-xs text-muted-foreground">
+            Nur geladene Nachrichten; ältere Ziele können fehlen.
+          </p>
+        )}
+        <ul className="space-y-2">
+          {goals.map((goal) => {
+            const accept = friendGoalAccept(goal.id);
+            return (
+              <li key={goal.id} className="rounded-lg border p-3 text-sm">
+                <p className="break-words font-medium">{goal.title}</p>
+                <p className="text-xs text-muted-foreground">
+                  {goal.accepted
+                    ? "Von euch beiden angenommen"
+                    : goal.author === owner
+                      ? "Wartet auf Zustimmung"
+                      : "Vorschlag deines Freundes"}
+                </p>
+                {!goal.accepted && goal.author === peer && accept && (
+                  <button
+                    type="button"
+                    className="mt-2 rounded-full border px-3 py-1.5"
+                    disabled={busy || pending.includes(accept)}
+                    onClick={() => void submit(accept)}
+                  >
+                    Ziel annehmen
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </details>{" "}
       {friend && (
         <FriendMinigamePanel
           key={friend.friendshipId}
@@ -177,6 +180,6 @@ export function NexusFriendGoals({
           {status}
         </p>
       )}
-    </details>
+    </>
   );
 }

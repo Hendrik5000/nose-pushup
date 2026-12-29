@@ -33,7 +33,7 @@ test("unauthenticated protected routes return to their safe internal destination
   assert.match(authenticatedRoute, /beforeLoad: async \(\{ location \}\) =>/);
   assert.match(
     authenticatedRoute,
-    /if \(!session\) throw redirect\(\{ href: authRedirectHref\(location\.href\) \}\);/,
+    /if \(!session\)\s+throw redirect\(\{\s*to: "\/auth",\s*search: \{ next: safeNext\(location\.href\) \},\s*replace: true,?\s*\}\);/,
   );
   assert.equal(authRedirectHref("/ai"), "/auth?next=%2Fai");
   assert.equal(

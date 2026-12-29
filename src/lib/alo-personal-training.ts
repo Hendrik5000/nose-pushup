@@ -341,3 +341,73 @@ export function routineDraft(x: unknown) {
     moves: x.moves as RoutineMove[],
   };
 }
+
+export type ActiveRoutine = {
+  routine: PersonalRoutine;
+  completed: number;
+  pauseEnd: number | null;
+};
+export const activeRoutineKey = (owner: string) => scopedStorageKey("alo-active-routine-v1", owner);
+export function parseActiveRoutine(raw: string | null): ActiveRoutine | null {
+  if (raw === null) return null;
+  const x: unknown = JSON.parse(raw);
+  if (
+    !record(x) ||
+    !validRoutine(x.routine) ||
+    !integer(x.completed, 0, x.routine.rounds * x.routine.moves.length) ||
+    (x.pauseEnd !== null &&
+      (!Number.isSafeInteger(x.pauseEnd) || typeof x.pauseEnd !== "number" || x.pauseEnd < 0))
+  )
+    throw Error("Ungültiger Trainingsstand.");
+  return { routine: x.routine, completed: x.completed, pauseEnd: x.pauseEnd };
+}
+export function storeActiveRoutine(
+  owner: string,
+  epoch: number,
+  before: ActiveRoutine | null,
+  next: ActiveRoutine | null,
+) {
+  if (!owner || getAloOwner() !== owner || getAloOwnerEpoch() !== epoch)
+    throw Error("Konto gewechselt.");
+  const key = activeRoutineKey(owner);
+  if (
+    JSON.stringify(parseActiveRoutine(window.localStorage.getItem(key))) !== JSON.stringify(before)
+  )
+    throw Error("Der Trainingsstand wurde in einem anderen Tab geändert. Bitte neu laden.");
+  if (next) {
+    const raw = JSON.stringify(next);
+    parseActiveRoutine(raw);
+    window.localStorage.setItem(key, raw);
+  } else window.localStorage.removeItem(key);
+}
+export function printableRoutine(plan: PersonalRoutine) {
+  if (!validRoutine(plan)) throw Error("Plan nicht lesbar.");
+  const escape = (s: string) =>
+    s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  const moves = plan.moves
+    .map(
+      (move) =>
+        '<label><input type="checkbox" autocomplete="off">' +
+        escape(move.name) +
+        " · " +
+        move.target +
+        (move.unit === "seconds" ? " s" : " Wiederholungen") +
+        "</label>",
+    )
+    .join("");
+  return (
+    '<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><title>Alo · Training</title><style>body{background:#000;color:white;max-width:40rem;margin:auto;padding:16px;overflow-wrap:anywhere;font:18px/1.5 system-ui}label{display:flex;align-items:center;gap:12px;min-height:48px}input{width:24px;height:24px}</style><main><h1>' +
+    escape(plan.name) +
+    "</h1><p>Lokale Kopie · Haken nur in dieser Ansicht. Keine Speicherung, keine XP.</p>" +
+    Array.from(
+      { length: plan.rounds },
+      (_, i) =>
+        "<h2>Runde " +
+        (i + 1) +
+        "</h2>" +
+        moves +
+        (i + 1 < plan.rounds ? "<p>" + plan.restSeconds + " Sekunden Pause</p>" : ""),
+    ).join("") +
+    "</main></html>"
+  );
+}

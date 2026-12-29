@@ -12,7 +12,7 @@ import {
 import { RoomVoiceRecorder } from "@/components/alo/RoomVoiceRecorder";
 import { roomPollResults, validRoomPollOptions } from "@/lib/nexus-room-poll";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
-import { FolderOpen } from "lucide-react";
+import { Mic, FolderOpen } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { readAttachment } from "@/lib/alo-attachments";
 import { useCallback, useEffect, useState, useRef, useSyncExternalStore } from "react";
@@ -48,6 +48,8 @@ function AccountRoomTools({
   epoch,
 }: RoomToolsProps & { epoch: number }) {
   const trigger = useRef<HTMLButtonElement>(null);
+  const voiceTrigger = useRef<HTMLButtonElement>(null);
+  const fromVoice = useRef(false);
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState<"chat" | Tool["kind"]>("chat");
   const [creating, setCreating] = useState(false);
@@ -311,18 +313,35 @@ function AccountRoomTools({
         className="alo-room-open"
         type="button"
         onClick={() => {
+          fromVoice.current = false;
           setOpen(true);
           void load();
         }}
       >
         <FolderOpen aria-hidden="true" /> Raumdetails öffnen
       </button>
+      <button
+        ref={voiceTrigger}
+        className="alo-room-open"
+        type="button"
+        onClick={() => {
+          fromVoice.current = true;
+          setSection("file");
+          setKind("file");
+          setCreating(true);
+          setOpen(true);
+          void load();
+        }}
+      >
+        <Mic aria-hidden="true" />
+        Sprachnachricht im Raum
+      </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           className="alo-dialog alo-room-sheet"
           onCloseAutoFocus={(e) => {
             e.preventDefault();
-            trigger.current?.focus();
+            (fromVoice.current ? voiceTrigger : trigger).current?.focus();
           }}
         >
           <DialogTitle>{roomName} · Raumdetails</DialogTitle>
@@ -465,7 +484,9 @@ function AccountRoomTools({
                             });
                             if (!attachment) throw Error("Ungültige Audioaufnahme.");
                             setFile(attachment);
-                            if (!title.trim()) setTitle("Sprachnachricht");
+                            setTitle((previous) =>
+                              previous.trim() ? previous : "Sprachnachricht",
+                            );
                           }}
                         />
                         {file && (
