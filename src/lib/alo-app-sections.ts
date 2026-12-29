@@ -1,5 +1,9 @@
 const sections = [
-  { id: "communication", label: "KI & Kommunikation", apps: ["mira", "nexus", "postfach", "mira-devices"] },
+  {
+    id: "communication",
+    label: "KI & Kommunikation",
+    apps: ["mira", "nexus", "postfach", "mira-devices"],
+  },
   {
     id: "sports",
     label: "Sport & Gesundheit",

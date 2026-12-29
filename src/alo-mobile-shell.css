@@ -406,6 +406,28 @@ html:root[data-alo-mobile-shell="true"]
     margin-top: 10px;
   }
 }
+/* The smallest phones: names stay whole beside three full-size buttons. */
+@media (max-width: 359px) {
+  .alo-shell-dock {
+    gap: 0;
+    padding-inline: 6px;
+  }
+  .alo-dock-label {
+    font-size: 0.6rem;
+    letter-spacing: -0.03em;
+  }
+  .alo-shell-edit li {
+    gap: 0;
+  }
+  .alo-shell-edit li > :is(.alo-artwork, .alo-folder-picture) {
+    inline-size: 32px;
+  }
+  .alo-shell-edit li > span:not(.alo-artwork, .alo-folder-picture) {
+    padding-inline: 6px 0;
+    font-size: 0.8rem;
+    overflow-wrap: break-word;
+  }
+}
 .alo-shell-replace {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(4.4rem, 1fr));

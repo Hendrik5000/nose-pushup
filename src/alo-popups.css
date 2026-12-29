@@ -94,6 +94,14 @@ html:root:root body [data-radix-popper-content-wrapper] [role="menu"] {
     padding-inline: 12px;
     border-radius: 14px;
     font-size: 0.93rem;
+    hyphens: auto;
+    overflow-wrap: break-word;
+
+    @media (max-width: 359px) {
+      gap: 8px;
+      padding-inline: 8px;
+      font-size: 0.86rem;
+    }
   }
   & [role^="menuitem"] > svg:not(.ml-auto) {
     flex: 0 0 auto;
