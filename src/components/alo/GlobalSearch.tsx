@@ -23,6 +23,9 @@ import {
 import { ContentActions } from "./ContentActions";
 import { AloEmptyState } from "./AloEmptyState";
 import {
+  taskPins,
+  taskPinsKey,
+  MAX_SEARCH_FAVORITES,
   pinnableCatalogue,
   readSearchFavorites,
   resolveSearchFavorites,
@@ -182,6 +185,8 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
   const [busy, setBusy] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   const [favoriteEpoch] = useState(getAloOwnerEpoch);
+  const [savedTasks, setSavedTasks] = useState<string[]>([]);
+  const [revealed, setRevealed] = useState<Hit[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [favoriteError, setFavoriteError] = useState("");
   const favoritesCurrent =
@@ -190,12 +195,18 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
     if (!userId) return;
     const refresh = () => {
       if (getAloOwner() !== userId || getAloOwnerEpoch() !== favoriteEpoch) return;
+      setRevealed([]);
+      try {
+        setSavedTasks(taskPins(window.localStorage.getItem(taskPinsKey(userId))));
+      } catch {
+        setSavedTasks([]);
+      }
       setFavorites(readSearchFavorites(favoriteStorage(), userId, PUBLIC_HITS));
     };
     refresh();
     const key = searchFavoritesStorageKey(userId);
     const onStorage = (event: StorageEvent) => {
-      if (event.key === key || event.key === null) refresh();
+      if (event.key === taskPinsKey(userId) || event.key === key || event.key === null) refresh();
     };
     window.addEventListener("storage", onStorage);
     window.addEventListener("focus", refresh);
@@ -204,6 +215,57 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
       window.removeEventListener("focus", refresh);
     };
   }, [userId, favoriteEpoch]);
+  const toggleTask = (id: string) => {
+    if (!userId || getAloOwner() !== userId || getAloOwnerEpoch() !== favoriteEpoch) return;
+    try {
+      const key = taskPinsKey(userId);
+      const currentIds = new Set(listAlo("task", userId).map((t) => t.id));
+      const old = taskPins(window.localStorage.getItem(key)).filter((key) => currentIds.has(key));
+      const next = old.includes(id) ? old.filter((x) => x !== id) : [...old, id];
+      if (
+        next.length > MAX_SEARCH_FAVORITES ||
+        taskPins(JSON.stringify(next)).length !== next.length ||
+        !currentIds.has(id)
+      )
+        throw Error();
+      window.localStorage.setItem(key, JSON.stringify(next));
+      setSavedTasks(next);
+      setRevealed((items) => items.filter((t) => t.id !== id));
+      setFavoriteError("");
+    } catch {
+      setFavoriteError("Aufgabe nicht angeheftet. Maximal zwölf aktuelle Aufgaben sind möglich.");
+    }
+  };
+  const revealTasks = () => {
+    if (!userId || getAloOwner() !== userId || getAloOwnerEpoch() !== favoriteEpoch) return;
+    if (revealed.length) {
+      setRevealed([]);
+      return;
+    }
+    try {
+      const rows = listAlo("task", userId);
+      const pins = savedTasks.flatMap((id): Hit[] => {
+        const t = rows.find((row) => row.id === id);
+        return t
+          ? [
+              {
+                id,
+                taskId: id,
+                title: String(t.body.title ?? "Aufgabe"),
+                text: "",
+                source: "Alo · Aufgabe",
+                path: "/ai",
+                aloTab: "today",
+              },
+            ]
+          : [];
+      });
+      setRevealed(pins);
+      setFavoriteError(pins.length ? "" : "Keine angeheftete Aufgabe verfügbar.");
+    } catch {
+      setFavoriteError("Aufgaben nicht verfügbar.");
+    }
+  };
   const pin = (hit: Hit) => {
     if (!favoritesCurrent || getAloOwner() !== userId || getAloOwnerEpoch() !== favoriteEpoch)
       return;
@@ -220,6 +282,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
   }, [userId]);
   const run = async (searchValue?: string) => {
     const q = (searchValue ?? query).trim();
+    setRevealed([]);
     const token = ++request.current;
     setHits([]);
     setSubmitted(Boolean(normalizeSearch(q)));
@@ -416,7 +479,9 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
       `${results.length} Treffer. ${warnings.length ? warnings.join("; ") + ". Lokale Suche bleibt verfügbar." : "Quellen geladen."}`,
     );
   };
-  const pinnedHits = favoritesCurrent ? resolveSearchFavorites(favorites, PUBLIC_HITS) : [];
+  const pinnedHits = favoritesCurrent
+    ? [...revealed, ...resolveSearchFavorites(favorites, PUBLIC_HITS)]
+    : [];
   const showingPins = !query.trim() && pinnedHits.length > 0;
   const visibleHits = (
     showingPins
@@ -522,9 +587,14 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
       {favoritesCurrent && (
         <p className="text-xs text-muted-foreground">
           {showingPins
-            ? "Angeheftete Katalogtreffer"
-            : "Katalogtreffer können persönlich angeheftet werden. Keine privaten Suchinhalte werden dabei gespeichert."}
+            ? "Angeheftete Treffer"
+            : "Katalogtreffer und Aufgaben lassen sich anheften. Gespeichert wird nur die Kennung."}
         </p>
+      )}
+      {favoritesCurrent && !query.trim() && savedTasks.length > 0 && (
+        <button type="button" className="alo-btn" onClick={revealTasks}>
+          {revealed.length ? "Aufgaben ausblenden" : "Angeheftete Aufgaben anzeigen"}
+        </button>
       )}
       {favoriteError && (
         <p role="status" className="text-xs text-destructive">
@@ -573,6 +643,16 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
                   className={favorites.includes(searchFavoriteKey(h)) ? "fill-current" : ""}
                 />
                 {favorites.includes(searchFavoriteKey(h)) ? "Angeheftet" : "Anheften"}
+              </button>
+            )}
+            {favoritesCurrent && h.taskId && (
+              <button
+                type="button"
+                className="alo-btn"
+                aria-pressed={savedTasks.includes(h.taskId)}
+                onClick={() => toggleTask(h.taskId!)}
+              >
+                {savedTasks.includes(h.taskId) ? "Von Favoriten lösen" : "Aufgabe anheften"}
               </button>
             )}
             {h.taskId ? (

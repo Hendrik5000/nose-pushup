@@ -38,20 +38,34 @@ export async function runScopedActivity<T>(
 }
 
 /** Only a deployed, authenticated capability may expose the extra controls. */
+export async function readActivityVersion(
+  api: ActivityConsentGateway,
+  scope: Omit<ActivityConsentScope, "workoutId">,
+): Promise<0 | 1 | 2> {
+  try {
+    const version = await runScopedActivity(api, scope, () =>
+      api.rpc("friend_activity_summary_ready", {}),
+    );
+    return version === 1 || version === 2 ? version : 0;
+  } catch {
+    return 0;
+  }
+}
 export async function readActivityReadiness(
   api: ActivityConsentGateway,
   scope: Omit<ActivityConsentScope, "workoutId">,
-): Promise<boolean> {
-  try {
-    return (
-      (await runScopedActivity(api, scope, () => api.rpc("friend_activity_summary_ready", {}))) ===
-      1
-    );
-  } catch {
-    return false;
-  }
+) {
+  return (await readActivityVersion(api, scope)) > 0;
 }
 
+export const disciplines = {
+  pushup: "Liegestütze",
+  squat: "Kniebeugen",
+  situp: "Sit-ups",
+  plank: "Plank",
+  burpee: "Burpees",
+} as const;
+export type Discipline = keyof typeof disciplines;
 export async function readActivityConsent(
   api: ActivityConsentGateway,
   scope: ActivityConsentScope,
@@ -135,12 +149,25 @@ export async function readActivityComparison(
   scope: Omit<ActivityConsentScope, "workoutId">,
   days: ActivitySummaryPeriod,
   knownFriends: readonly { id: string; displayName: string }[],
+  discipline?: Discipline,
 ): Promise<{ userId: string; sessions: number; displayName: string }[]> {
   await assertAccount(api, scope);
   if (![1, 7, 30].includes(days)) throw Error("Ungültiger Zeitraum.");
-  const rows = parseActivitySummary(
-    await api.rpc("friend_activity_summary", { p_days: days, p_friend: null }),
-  );
+  if (
+    discipline !== undefined &&
+    (!Object.hasOwn(disciplines, discipline) || (await readActivityVersion(api, scope)) !== 2)
+  )
+    throw Error("Disziplin nicht freigegeben.");
+  const raw =
+    discipline === undefined
+      ? await api.rpc("friend_activity_summary", { p_days: days, p_friend: null })
+      : await api.rpc("friend_activity_by_exercise", { p_days: days, p_exercise: discipline });
+  if (
+    discipline !== undefined &&
+    (!Array.isArray(raw) || raw.some((row) => row?.exercise_id !== discipline))
+  )
+    throw Error("Disziplin nicht bestätigt.");
+  const rows = parseActivitySummary(raw);
   await assertAccount(api, scope);
   const names = new Map(knownFriends.map((friend) => [friend.id, friend.displayName]));
   names.set(scope.ownerId, "Du");
