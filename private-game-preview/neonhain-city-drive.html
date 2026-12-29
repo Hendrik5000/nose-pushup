@@ -4241,6 +4241,7 @@
         "uniform vec3 uEye;",
         "uniform float uDaylight;",
         "uniform float uWet;",
+        "uniform vec4 uMissionLight;",
         // Original GLSL value-noise material layers, following the general
         // multiscale noise and material-graph workflows in FastNoise2 and Material Maker.
         "float materialHash(vec2 xy) {",
@@ -5061,6 +5062,13 @@
         "        color += vec3(1.0,0.66,0.34)*lampGleam*(0.42+0.75*puddle)*uWet*(1.0-smoothstep(0.30,0.62,uDaylight));",
         "      }",
         "    }",
+        "    if(uMissionLight.z>0.5 && abs(vWorld.y-uMissionLight.w)<1.0){",
+        "      vec2 offset=vWorld.xz-uMissionLight.xy;",
+        "      float reach=uMissionLight.z>2.5?7.0:4.5;",
+        "      float falloff=max(0.0,1.0-dot(offset,offset)/(reach*reach));",
+        "      vec3 neon=uMissionLight.z>2.5?vec3(1.0,0.54,0.09):(uMissionLight.z>1.5?vec3(1.0,0.05,0.19):vec3(0.04,0.92,0.81));",
+        "      color+=neon*falloff*falloff*(0.14+0.22*(1.0-uDaylight)+0.16*uWet);",
+        "    }",
         "  } else if (vMaterial > 1.5 && vMaterial < 2.5) {",
         "    float along = abs(n.z) > abs(n.x) ? vWorld.x : vWorld.z;",
         "    float borough = step(0.0, vWorld.x) + 2.0 * step(0.0, vWorld.z);",
@@ -5687,6 +5695,7 @@
           "uEye",
           "uDaylight",
           "uWet",
+          "uMissionLight",
           "uBake",
           "uMirror",
           "uTexel",
@@ -17011,6 +17020,45 @@
       let wheelAngle = 0;
       let carMesh = makeBuffer(carArrays); // Runde 9: let, damit die Garage das Auto neu einfärben kann
       const markerMesh = makeBuffer(markerArrays);
+      // Build once per prop type. makeBuffer retains geometry for context recovery.
+      const sagaProps=new Map();
+      function sagaProp(type){
+        if(sagaProps.has(type))return sagaProps.get(type);
+        const a=[],metal="#222f42",trim="#617989",light="#91ffee";
+        const box=(...args)=>pushBox(a,...args);
+        if(type==="tune"||type==="repair"){
+          box(0,0,0,.98,.12,.66,trim);
+          box(0,.12,0,.86,1.05,.55,metal);
+          box(0,1.17,0,.93,.075,.62,trim);
+          for(const side of [-1,1]){
+            box(0,.66,side*.28,.69,.38,.04,"#03161b");
+            for(let i=0;i<9;i++)box(-.28+i*.07,.7,side*.31,.038,.06+.19*Math.abs(Math.sin(i*1.35)),.03,light,7);
+            for(let i=0;i<3;i++)box(-.24+i*.24,.34,side*.3,.12,.1,.06,i===1?"#ffb755":trim,7);
+          }
+          if(type==="tune"){
+            cylinder(a,0,1.24,0,.06,2.1,trim,8);
+            for(let i=0;i<4;i++)box(0,2.35+i*.26,0,1.7-i*.3,.04,.05,trim);
+            cylinder(a,0,3.34,0,.09,.16,"#ff676b",8,7);
+          }else for(const x of [-.35,.35])box(x,.12,.29,.045,1,.04,"#ffb755",7);
+        }else if(type==="pulse"){
+          for(let i=0;i<48;i++){
+            const l=i*Math.PI/24,r=l+.106;
+            const p=(angle,radius)=>[Math.cos(angle)*radius,0,Math.sin(angle)*radius];
+            pushQuad(a,p(l,.966),p(r,.966),p(r,1),p(l,1),[0,1,0],hexToRgb("#66e9ff"),7);
+          }
+        }else{
+          const color=type==="fight"?"#ff506e":type==="escort"?"#6affe1":"#ffbb57";
+          for(let i=0;i<4;i++){
+            const x=i<2?-1:1,z=i%2?-1:1;
+            box(x,0,z,.12,.68,.12,metal);
+            box(x,.49,z,.14,.12,.14,color,7);
+            box(x,.68,z,.14,.04,.14,color,7);
+            box(x*.77,.023,z,.56,.02,.08,color,7);
+            box(x,.023,z*.77,.08,.02,.56,color,7);
+          }
+        }
+        const mesh=makeBuffer(a);sagaProps.set(type,mesh);return mesh;
+      }
       const dockRingMesh = makeBuffer(buildMarker(1.65, false));
       const dockBeamVertices = [];
       pushBox(dockBeamVertices, 0, 0.05, 0, 0.42, 14, 0.42, "#8ff2e6", 7);
@@ -27185,7 +27233,14 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
           function disc(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
           function shape(points,color){c.fillStyle=color;c.beginPath();for(const [x,y] of points)c.lineTo(x,y);c.closePath();c.fill()}
           c.save();c.translate(450,190);c.scale(1+t*.1,1+t*.1);c.translate(-450,-190);
-          disc(140+seed*79%620,105-t*24,47,"#ffedcd");
+          const sunX=140+seed*79%620,sunY=105-t*24;
+          const glow=c.createRadialGradient(sunX,sunY,25,sunX,sunY,220);
+          glow.addColorStop(0,night?"#89caff80":"#ffd28cc9");
+          glow.addColorStop(1,"#fea79200");
+          c.fillStyle=glow;c.fillRect(0,0,900,275);
+          for(let i=0;i<94;i++)box(i*157%900,(i*i*31)%189,1+i%2,1.5,"#dcffff99");
+          disc(sunX,sunY,night?28:47,night?"#d5eaff":"#ffedcd");
+          for(let i=0;i<17;i++)box(((i*263+40*t)%1070)-100,65+i*7,85+i*5,1.5,"#ffe7c42b");
           for(let layer=0;layer<3;layer++){
             for(let i=0;i<32;i++){
               const x=i*47-120-t*(24+layer*110),h=40+Math.abs(Math.sin(seed*31+i*81+layer*9))*165-layer*15;
@@ -27202,10 +27257,35 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
             for(let i=0;i<4;i++){const x=i*244-48;box(x,78,26,250,"#111425");box(x,78,128,6,"#121527");box(x+30,85,80,4,"#ffe7ba")}
             const x=430-t*90;
             box(x-124,132,248,172,"#191a2b");box(x-110,149,220,131,"#070c13");
-            for(let i=0;i<12;i++)box(x-110,149+i*9-t*49,220,7,"#313647");
+            // Sodium light on the wet apron, then the Kaito behind the rolling shutter.
+            for(let i=0;i<78;i++){
+              const side=i%2?1:-1,z=(i*37)%86;
+              box(x+side*(168+z*.87)+Math.sin(i*9+t*8)*14,294+z,9+i%24,1.8,"#ffcf8948");
+            }
+            box(x-135,141,270,5,"#f8bc6a");
+            for(const side of [-1,1]){
+              box(x+side*117-2,159,4,126,"#ffaf5e");
+              box(x+side*80-13,254,26,38,"#02050a");
+            }
+            shape([[x-100,275],[x-99,242],[x-78,233],[x-55,199],[x+55,199],[x+78,233],[x+99,242],[x+100,275]],"#445777");
+            shape([[x-69,232],[x-51,204],[x+51,204],[x+69,232]],"#081323");
+            shape([[x-51,204],[x+42,204],[x-28,221],[x-62,221]],"#29405b");
+            shape([[x-99,242],[x-67,232],[x+67,232],[x+99,242]],"#7287a4");
+            box(x-97,245,194,29,"#192334");box(x-96,276,192,6,"#657a94");
+            box(x-39,250,78,19,"#030a12");
+            for(let k=0;k<4;k++)box(x-35,253+k*4,70,1,"#425369");
+            box(x-17,268,34,10,"#eadbbd");
+            c.save();c.beginPath();c.rect(x-110,149,220,138);c.clip();
+            for(let i=0;i<12;i++)box(x-110,149+i*9-t*66,220,7,"#313647");
+            c.restore();
             c.fillStyle="#efb570";c.font="bold 42px monospace";c.fillText("17",x-26,137);
             for(const a of [-64,64]){
               const lit=still||t>.18&&t<.29||t>.4&&t<.52||t>.83;
+              if(lit){
+                const flare=c.createRadialGradient(x+a,252,5,x+a,252,65);
+                flare.addColorStop(0,"#ffedaec9");flare.addColorStop(1,"#ffcc6600");
+                c.fillStyle=flare;c.fillRect(x+a-65,187,130,130);
+              }
               disc(x+a,252,11,lit?"#fff7dd":"#484238");
               if(lit)shape([[x+a-10,252],[x+a+10,252],[x+a*3+100,380],[x+a*3-100,380]],"#fff2ce55");
             }
@@ -27241,7 +27321,11 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
             c.fillStyle="#a5f8ee";c.font="bold 19px monospace";c.fillText("VECTOR    /    "+String(seed).padStart(3,"0"),208,100);
             box(200,285,500*t,2,"#84eee1");
           }
-          if(seed%3===0)for(let i=0;i<140;i++)box((i*83)%900,(i*53+t*1600)%380,1,18,"#c0e8ff40");
+          const storm=seed>=56&&seed<=58;
+          const shade=c.createRadialGradient(450,185,160,450,185,505);
+          shade.addColorStop(0,"#00000000");shade.addColorStop(1,"#020311b5");
+          c.fillStyle=shade;c.fillRect(0,0,900,380);
+          if(storm||seed%3===0)for(let i=0;i<140;i++)box((i*83)%900,(i*53+t*1600)%380,1,18,"#c0e8ff40");
           c.restore();
           if(!still&&t<1&&sagaFilm.open)sagaAnim=requestAnimationFrame(draw);
         }
@@ -27261,7 +27345,7 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
           buttons.append(button);
         }
         sagaFilm.scrollTop=0;sagaEl("title").focus({preventScroll:true});
-        sagaPaint(seed,angle);
+        if(!tag.startsWith("Funkempfänger"))sagaPaint(seed,angle);
       }
       function sagaSave(){
         sagaRefresh();
@@ -27413,7 +27497,73 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         return [["pace",bend,"Probe · 12–40 km/h"],["brake",end,"Probe · Präzisionsstopp"],
           ["launch",start,"Am Start anhalten"],["gate",bend,"Zwischenzeit"],["gate",end,"Ziel"]];
       }
+      // The reference is stable across reloads. Later recordings add a phase dial.
+      function sagaSignal(step){
+        return [2+(step*7)%4,2+Math.floor(step/3)%3,step<25?0:1+step%3];
+      }
+      function sagaScope(target,values){
+        cancelAnimationFrame(sagaAnim);
+        const c=sagaEl("shot").getContext?.("2d");
+        if(!c)return;
+        const bg=c.createRadialGradient(450,185,20,450,185,525);
+        bg.addColorStop(0,"#12353f");bg.addColorStop(1,"#040914");
+        c.fillStyle=bg;c.fillRect(0,0,900,380);
+        c.save();c.translate(50,190);
+        c.fillStyle="#86ece424";
+        for(let x=0;x<=800;x+=25)c.fillRect(x,-125,1,250);
+        for(let y=-125;y<=125;y+=25)c.fillRect(0,y,800,1);
+        c.fillStyle="#abfff577";c.fillRect(0,-1,800,2);
+        for(const [parameters,color,dash] of [[target,"#ffd28d",[]],[values,"#6ffff0",[13,7]]]){
+          const [frequency,amp,phase]=parameters;
+          c.strokeStyle=color;c.shadowColor=color;c.shadowBlur=10;c.lineWidth=dash.length?4:6;
+          c.setLineDash(dash);c.beginPath();
+          for(let x=0;x<=800;x++)c.lineTo(x,-amp*25*Math.sin(2*Math.PI*frequency*x/800+phase*Math.PI/2));
+          c.stroke();
+        }
+        c.restore();
+        c.font="bold 30px monospace";c.fillStyle="#ffd28d";c.fillText("━  QUELLE",48,41);
+        c.fillStyle="#6ffff0";c.fillText("┄  EMPFANG",650,41);
+        for(let i=0;i<3;i++){
+          c.fillStyle=target[i]===values[i]?"#8fffe6":"#ffc584";
+          c.fillText(["WELLEN","HÖHE","PHASE"][i]+"  "+values[i]+(target[i]===values[i]?"  ✓":""),50+i*286,356);
+        }
+      }
+      function sagaTune(values=[1,1,0],hint=false,focus=-1){
+        const target=sagaSignal(saga.step),labels=["Wellen","Höhe","Phase"];
+        const solved=target.every((v,i)=>v===values[i]);
+        const buttons=[];
+        if(solved)buttons.push(["Aufnahme sichern",()=>{sagaClose();startGame();sagaNext()}]);
+        const count=saga.step<25?2:3;
+        for(let i=0;i<count;i++)buttons.push([labels[i]+" · "+values[i]+(values[i]===target[i]?" ✓":""),()=>{
+          const next=values.slice();
+          next[i]=i===2?(values[i]+1)%4:values[i]%(i===0?5:4)+1;
+          sagaTune(next,hint,i);
+        }]);
+        if(!solved&&!hint)buttons.push(["Tipp",()=>sagaTune(values,true)]);
+        buttons.push(["Zur Straße",()=>{sagaClose();startGame()}]);
+        const description=solved?"Klarer Empfang. "+sagaTranscripts[saga.step]:
+          "Lege die gestrichelte Kurve auf die durchgezogene. Jeder Tastendruck schaltet eine Stufe weiter. ✓ bedeutet passend."+
+          (hint?"\nZielwerte · "+target.slice(0,count).join(" / "):"");
+        sagaScreen("Funkempfänger · "+sagaTarget.name,sagaTarget.note,description,buttons,saga.step);
+        sagaScope(target,values);
+        if(focus>=0)sagaEl("choices").children?.[focus+Number(solved)]?.focus();
+      }
+      const sagaTranscripts={
+        4:"Leon flüstert „Der Schlüssel steckt im linken Rücklicht.“",
+        17:"Zwischen zwei Atemzügen hörst du die Haltestellenansage des Forschungsrings.",
+        25:"Unter der Stimme deiner Mutter zählt jemand die Namen der Kinder auf.",
+        51:"Eine Uhr schlägt. Aus dem Fenster antwortet die Glocke am Brückenkopf im selben Takt.",
+        64:"Mila spielt dir Leons Nachricht vor. Der Zeitstempel liegt sechs Jahre zurück.",
+        74:"Im Hintergrund springt der alte Kompressor an. Du kennst nur eine Werkstatt mit diesem Geräusch."
+      };
       const sagaCases = {
+        4:[["collect",1,"Taschenradio abholen"],["tune",5,"Leons Nachricht empfangen"],["search",0,"Linkes Rücklicht öffnen"]],
+        17:[["search",1,"Sternkarte abzeichnen"],["tune",9,"Die helle Markierung"],["search",11,"Wartungstür suchen"]],
+        25:[["collect",6,"Tonband abholen"],["tune",4,"Zweite Stimme trennen"],["drop",1,"Namen mit der Liste vergleichen"]],
+        51:[["repair",10,"Kamera mit Strom versorgen"],["tune",10,"Ist das Bild live?"],["search",5,"Turmuhr untersuchen"],["escort",9,"Hausmeister Ben"]],
+        64:[["search",8,"Archiv durchsuchen"],["fight",6,"VECTOR-Kuriere"],["tune",2,"Das alte Versprechen"],["drop",0,"Leon zur Rede stellen"]],
+        74:[["collect",1,"Nottelefon holen"],["tune",9,"Ruf verfolgen"],["gate",4,"Letzte Verbindung"],["gate",2,"Werkstatt erreichen"]],
+
         13:[["collect",4,"Kopfhörer besorgen"],["search",1,"Ricos Notiz suchen"],["board",9,"Einlass proben"],["collect",2,"Bühnenpass abholen"],["drop",9,"Rico am Club treffen"]],
         21:[["collect",0,"Werkzeugkoffer holen"],["search",8,"Bauplan sichten"],["board",2,"Aufbau koordinieren"],["collect",4,"Ersatzkabel laden"],["repair",8,"Halle ans Netz bringen"]],
         23:[["search",6,"Kutter absuchen"],["collect",4,"Tonköpfe holen"],["board",2,"Funkgerät zusammensetzen"],["repair",9,"Empfänger testen"],["drop",6,"Aufnahme vorspielen"]],
@@ -27635,6 +27785,9 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
           if(battle){
             if(!canHoldWeapon()){travelHint("Zuerst den anderen Einsatz beenden.");return}
             sagaDeploy();
+          }else if(t.action==="tune"){
+            togglePause();
+            sagaTune();
           }else if(t.action==="board"){
             togglePause();
             sagaBoard();
@@ -28785,6 +28938,7 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         gl.uniform3f(uniforms.uLightDir, 0.45, 0.8, 0.35);
         gl.uniform1f(uniforms.uDaylight, 1.0);
         gl.uniform1f(uniforms.uWet, 0);
+        gl.uniform4f(uniforms.uMissionLight,0,0,0,0);
         gl.uniform1f(uniforms.uAlpha, 1);
         gl.uniform3f(uniforms.uEye, ...eye);
         gl.uniformMatrix4fv(
@@ -31719,6 +31873,11 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         gl.uniform2f(uniforms.uFogRange, profile.fogNear * (1 + lift), skyReach);
         gl.uniform1f(uniforms.uDaylight, daylight);
         gl.uniform1f(uniforms.uWet, wet);
+        const beacon=sagaEncounter?.safe??sagaTarget;
+        if(sagaDriving&&beacon&&!state.cruise&&!vectorFlight&&!airFlight){
+          const mode=sagaTarget.action==="fight"?2:sagaCarStage(sagaTarget.action)?3:1;
+          gl.uniform4f(uniforms.uMissionLight,beacon.x,beacon.z,mode,groundHeight(beacon.x,beacon.z));
+        }else gl.uniform4f(uniforms.uMissionLight,0,0,0,0);
         const aspect = canvas.width / Math.max(1, canvas.height);
         // Runde 17: dynamisches FOV (höheres Tempo = weiteres Sichtfeld) + Shake
         const cameraActive=!vectorFlight&&state.phase==="running"&&state.onFoot&&!state.cruise&&!airFlight&&activityGearEnabled("camera");
@@ -32536,6 +32695,14 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
           const y=groundHeight(x,z),d=Math.hypot(state.x-x,state.z-z);
           drawMesh(dockRingMesh,mat4Transform(x,y+.05,z,0,sagaTarget.kind===1?2:1));
           if(d>6)drawMesh(dockBeamMesh,mat4Transform(x,y,z,0,.7));
+          const action=sagaTarget.action;
+          if(d<80&&["repair","tune","fight","escort","brake","launch"].includes(action)){
+            drawMesh(sagaProp(action),mat4Transform(x,y,z,0,action==="brake"||action==="launch"?3.4:1));
+            if(action==="tune"){
+              const phase=reducedMotion.matches ? .4 : (state.stats.playTime*.65)%1;
+              drawMesh(sagaProp("pulse"),mat4Transform(x,y+3.46,z,0,.25+phase*1.6));
+            }
+          }
           if(sagaTarget.action==="drugs"||sagaTarget.action==="collect"){
             drawMesh(streetPropMesh("stash"),mat4Transform(x,y,z,0,1));
             drawMesh(packMesh(),mat4Transform(x,y+.15,z,0,2.2));
