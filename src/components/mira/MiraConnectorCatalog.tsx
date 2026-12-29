@@ -109,7 +109,17 @@ function MiraConnectorList({
                   aria-label={`${item.title} Details`}
                 >
                   <p className="break-words text-xs leading-relaxed">{entry.detail}</p>
-                  {selected === "github" && <MiraGithubRepository />}
+                  {selected === "github" && (
+                    <>
+                      <Link
+                        to="/alo-code"
+                        className="inline-flex min-h-11 items-center gap-2 text-sm font-medium underline"
+                      >
+                        Eigenes Repository mit Alo Code bearbeiten
+                      </Link>
+                      <MiraGithubRepository />
+                    </>
+                  )}
                   {isContext && userId && <MiraContextControls userId={userId} />}
                   {selected === "devices" && (
                     <Link
