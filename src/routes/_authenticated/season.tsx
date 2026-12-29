@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { rowsOrThrow, usePageData } from "@/lib/page-data";
+import { VerifiedSeasonPass } from "@/components/alo/VerifiedSeasonPass";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { ShareCard } from "@/components/ShareCard";
 import { Coins, Medal, ShoppingBag, Trophy } from "lucide-react";
@@ -260,6 +261,8 @@ function SeasonPage() {
               </details>
             )}
           </section>
+
+          <VerifiedSeasonPass key={userId + ":" + season.id} owner={userId} seasonId={season.id} />
 
           {scores.length > 0 && (
             <details className="alo-season-fold">
