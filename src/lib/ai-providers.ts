@@ -51,6 +51,7 @@ export type ProviderConfig = {
   tasks: AiTask[];
   accountStored?: boolean;
   accountOwner?: string;
+  sharedRequired?: boolean;
   sharedAvailable?: boolean;
   sharedRemaining?: number;
   useSharedFree?: boolean;
@@ -68,7 +69,10 @@ export type ProviderCatalogEntry = {
 };
 
 /** What each selectable model can do in Alo, shown before it is chosen. */
-export const MODEL_FACTS: Record<string, { name: string; can: string; cost: string }> = {
+export const MODEL_FACTS: Record<
+  string,
+  { name: string; can: string; cost: string }
+> = {
   "gemini-4-hydrogen": {
     name: "Gemini 4 Hydrogen",
     can: "Text, Bilder und PDF; für Pläne, Analysen und längere Antworten",
@@ -102,7 +106,8 @@ export const SUPPORTED_PROVIDER_CATALOG: ProviderCatalogEntry[] = [
   },
   {
     id: "openrouter",
-    summary: "Kostenlose Modelle; der Router wählt ausschließlich Free-Varianten.",
+    summary:
+      "Kostenlose Modelle; der Router wählt ausschließlich Free-Varianten.",
     freeAccess:
       "Der Free-Router nutzt Free-Varianten. Alo kennt dein persönliches Restkontingent nicht. Kein Paid-Fallback.",
     models: ["openrouter/free"],
@@ -113,7 +118,9 @@ export const SUPPORTED_PROVIDER_CATALOG: ProviderCatalogEntry[] = [
   },
 ];
 
-export function isSupportedProvider(id: ProviderId): id is "google" | "openrouter" {
+export function isSupportedProvider(
+  id: ProviderId,
+): id is "google" | "openrouter" {
   return id === "google" || id === "openrouter";
 }
 
@@ -126,7 +133,11 @@ export function hasProviderCredential(provider: ProviderConfig): boolean {
 }
 
 export function isProviderReady(provider: ProviderConfig): boolean {
-  return isSupportedProvider(provider.id) && provider.enabled && hasProviderCredential(provider);
+  return (
+    isSupportedProvider(provider.id) &&
+    provider.enabled &&
+    hasProviderCredential(provider)
+  );
 }
 
 export const DEFAULT_PROVIDERS: ProviderConfig[] = [
@@ -173,7 +184,13 @@ export const DEFAULT_PROVIDERS: ProviderConfig[] = [
     enabled: false,
     apiKey: "",
     model: "claude-3-5-haiku-latest",
-    tasks: ["form_technique", "recovery", "training_plan", "creative", "science"],
+    tasks: [
+      "form_technique",
+      "recovery",
+      "training_plan",
+      "creative",
+      "science",
+    ],
   },
   {
     id: "lovable",
@@ -222,19 +239,29 @@ function normalizeProviders(list: ProviderConfig[]): ProviderConfig[] {
       label: defaults.label,
       accountStored: undefined,
       accountOwner: undefined,
+      sharedRequired: undefined,
       sharedAvailable: undefined,
       sharedRemaining: undefined,
       useSharedFree: undefined,
     };
     if (!isSupportedProvider(defaults.id)) {
-      return { ...merged, enabled: false, apiKey: "", baseUrl: undefined, accountId: undefined };
+      return {
+        ...merged,
+        enabled: false,
+        apiKey: "",
+        baseUrl: undefined,
+        accountId: undefined,
+      };
     }
     if (defaults.id === "google") {
-      const model: GeminiModelMode = isGeminiModelMode(found.model) ? found.model : "auto";
+      const model: GeminiModelMode = isGeminiModelMode(found.model)
+        ? found.model
+        : "auto";
       return {
         ...merged,
         enabled: Boolean(found.enabled),
-        apiKey: typeof found.apiKey === "string" ? found.apiKey.slice(0, 500) : "",
+        apiKey:
+          typeof found.apiKey === "string" ? found.apiKey.slice(0, 500) : "",
         model,
         baseUrl: undefined,
         accountId: undefined,
@@ -243,7 +270,8 @@ function normalizeProviders(list: ProviderConfig[]): ProviderConfig[] {
     return {
       ...merged,
       enabled: Boolean(found.enabled),
-      apiKey: typeof found.apiKey === "string" ? found.apiKey.slice(0, 500) : "",
+      apiKey:
+        typeof found.apiKey === "string" ? found.apiKey.slice(0, 500) : "",
       model: "openrouter/free",
       baseUrl: undefined,
       accountId: undefined,
@@ -256,11 +284,21 @@ export function loadProviders(userId?: string | null): ProviderConfig[] {
   if (typeof window === "undefined") return structuredClone(DEFAULT_PROVIDERS);
   clearProviderStorage();
   const saved = getProviderMemory<ProviderConfig[]>(userId);
-  const list = saved ? normalizeProviders(saved) : structuredClone(DEFAULT_PROVIDERS);
+  const list = saved
+    ? normalizeProviders(saved)
+    : structuredClone(DEFAULT_PROVIDERS);
   const status = getProviderVaultStatus(userId);
-  if (!status || !userId) return list;
+  // The target backend must fail closed even before metadata has loaded or if the
+  // shared credential/budget is unavailable. Legacy backend behavior is unchanged.
+  const sharedRequired = import.meta.env?.VITE_ALO_AUTH_BACKEND === "supabase";
+  if (!userId) return list;
   return list.map((provider) => {
     if (!isSupportedProvider(provider.id)) return provider;
+    if (!status)
+      return {
+        ...provider,
+        sharedRequired: provider.id === "openrouter" && sharedRequired,
+      };
     const metadata = status.available
       ? status.providers.find((row) => row.provider === provider.id)
       : undefined;
@@ -268,18 +306,31 @@ export function loadProviders(userId?: string | null): ProviderConfig[] {
       ...provider,
       accountStored: Boolean(metadata),
       accountOwner:
-        metadata || (provider.id === "openrouter" && status.shared.available) ? userId : undefined,
+        metadata || (provider.id === "openrouter" && status.shared.available)
+          ? userId
+          : undefined,
       // Local tab overrides keep their independent explicit activation preference.
-      enabled: provider.apiKey.trim() ? provider.enabled : (metadata?.enabled ?? false),
+      enabled: provider.apiKey.trim()
+        ? provider.enabled
+        : (metadata?.enabled ?? false),
+      sharedRequired:
+        provider.id === "openrouter" &&
+        (sharedRequired || status.shared.available),
       sharedAvailable: provider.id === "openrouter" && status.shared.available,
-      sharedRemaining: provider.id === "openrouter" ? status.shared.remaining : undefined,
+      sharedRemaining:
+        provider.id === "openrouter" ? status.shared.remaining : undefined,
     };
   });
 }
 
-export function saveProviders(list: ProviderConfig[], userId?: string | null): void {
+export function saveProviders(
+  list: ProviderConfig[],
+  userId?: string | null,
+): void {
   if (typeof window === "undefined") {
-    throw new Error("Provider-Schlüssel können nur im Browser-Arbeitsspeicher gehalten werden.");
+    throw new Error(
+      "Provider-Schlüssel können nur im Browser-Arbeitsspeicher gehalten werden.",
+    );
   }
   setProviderMemory(userId, normalizeProviders(list));
 }
@@ -291,20 +342,36 @@ export function classifyTask(
 ): AiTask {
   if (opts?.hasImage || opts?.hasVisionAttachment) return "vision";
   const t = text.toLowerCase();
-  if (/(hab|habe|gemacht|geschafft|absolviert|logg|logge)/.test(t) && /\d+/.test(t))
+  if (
+    /(hab|habe|gemacht|geschafft|absolviert|logg|logge)/.test(t) &&
+    /\d+/.test(t)
+  )
     return "quick_log";
-  if (/(plan|programm|split|wochenplan|trainingsplan)/.test(t)) return "training_plan";
+  if (/(plan|programm|split|wochenplan|trainingsplan)/.test(t))
+    return "training_plan";
   // Specialized domains before broad training "form" keywords (avoid "Formel" → form_technique)
-  if (/(bild|foto|skizze|screenshot|siehst du|was ist auf)/.test(t)) return "vision";
-  if (/(physik|chemie|biologie|mathe|theorem|wissenschaft|paper|studie|\bformel\b)/.test(t))
+  if (/(bild|foto|skizze|screenshot|siehst du|was ist auf)/.test(t))
+    return "vision";
+  if (
+    /(physik|chemie|biologie|mathe|theorem|wissenschaft|paper|studie|\bformel\b)/.test(
+      t,
+    )
+  )
     return "science";
-  if (/(gedicht|geschichte|roman|kreativ|erzähl|metapher|songtext|skript)/.test(t))
+  if (
+    /(gedicht|geschichte|roman|kreativ|erzähl|metapher|songtext|skript)/.test(t)
+  )
     return "creative";
-  if (/(code|typescript|python|bug|funktion|api|sql|regex|compili)/.test(t)) return "coding";
-  if (/(?:\bform\b|technik|haltung|nacken|rücken|schulter|winkel)/.test(t)) return "form_technique";
-  if (/(regen|recovery|schmerz|pause|müde|schlaf|überlast)/.test(t)) return "recovery";
-  if (/(statistik|fortschritt|woche|trend|analyse|wie war)/.test(t)) return "stats_analysis";
-  if (/(chat|nachricht|raum|dm|zusammenfassung|freund)/.test(t)) return "chat_summary";
+  if (/(code|typescript|python|bug|funktion|api|sql|regex|compili)/.test(t))
+    return "coding";
+  if (/(?:\bform\b|technik|haltung|nacken|rücken|schulter|winkel)/.test(t))
+    return "form_technique";
+  if (/(regen|recovery|schmerz|pause|müde|schlaf|überlast)/.test(t))
+    return "recovery";
+  if (/(statistik|fortschritt|woche|trend|analyse|wie war)/.test(t))
+    return "stats_analysis";
+  if (/(chat|nachricht|raum|dm|zusammenfassung|freund)/.test(t))
+    return "chat_summary";
   if (/(motiv|nicht lust|faul|durchhalten|streak)/.test(t)) return "motivation";
   return "general";
 }
@@ -339,7 +406,9 @@ export function selectProvider(
     (p) => p.id === "openrouter" && p.sharedAvailable && p.accountOwner,
   );
   const sharedConfig =
-    sharedConfigured && (sharedConfigured.sharedRemaining ?? 0) > 0 ? sharedConfigured : undefined;
+    sharedConfigured && (sharedConfigured.sharedRemaining ?? 0) > 0
+      ? sharedConfigured
+      : undefined;
   const shared: ProviderConfig | undefined = sharedConfig
     ? {
         ...sharedConfig,
@@ -351,25 +420,37 @@ export function selectProvider(
         model: "openrouter/free",
       }
     : undefined;
-  if (enabled.length === 0 && !shared) return { provider: null, reason: "no_provider" };
+  if (enabled.length === 0 && !shared)
+    return { provider: null, reason: "no_provider" };
   if (options?.requestedModel && options.requestedModel !== "auto") {
     if (options.requestedModel === "openrouter/free") {
-      const openrouter = enabled.find((provider) => provider.id === "openrouter") ?? shared;
+      const openrouter =
+        enabled.find((provider) => provider.id === "openrouter") ?? shared;
       return openrouter
-        ? { provider: { ...openrouter, model: "openrouter/free" }, reason: "task_preference" }
+        ? {
+            provider: { ...openrouter, model: "openrouter/free" },
+            reason: "task_preference",
+          }
         : { provider: null, reason: "no_provider" };
     }
     if (isGeminiModelMode(options.requestedModel)) {
       const google = enabled.find((provider) => provider.id === "google");
       return google
-        ? { provider: { ...google, model: options.requestedModel }, reason: "task_preference" }
+        ? {
+            provider: { ...google, model: options.requestedModel },
+            reason: "task_preference",
+          }
         : { provider: null, reason: "no_provider" };
     }
     return { provider: null, reason: "no_provider" };
   }
-  if (sharedConfigured && !shared) return { provider: null, reason: "no_provider" };
+  const sharedRequired =
+    Boolean(sharedConfigured) ||
+    providers.some((p) => p.id === "openrouter" && p.sharedRequired);
+  if (sharedRequired && !shared)
+    return { provider: null, reason: "no_provider" };
   if (options?.requiresGoogle) {
-    if (sharedConfigured) return { provider: null, reason: "no_provider" };
+    if (sharedRequired) return { provider: null, reason: "no_provider" };
     const google = enabled.find((provider) => provider.id === "google");
     return google
       ? { provider: google, reason: "task_preference" }
@@ -391,9 +472,17 @@ export function describeMissingProvider(
   const hasKey = (provider: ProviderConfig) => hasProviderCredential(provider);
   if (
     (requestedModel === "auto" || requestedModel === "openrouter/free") &&
-    providers.some((p) => p.id === "openrouter" && p.sharedAvailable && p.sharedRemaining === 0)
+    providers.some(
+      (p) =>
+        p.id === "openrouter" && p.sharedAvailable && p.sharedRemaining === 0,
+    )
   )
     return "Das gemeinsame OpenRouter-Free-Tageslimit ist erreicht. Morgen (UTC) kannst du wieder kostenlos fragen.";
+  if (
+    requestedModel === "auto" &&
+    providers.some((p) => p.id === "openrouter" && p.sharedRequired)
+  )
+    return "OpenRouter Free ist momentan nicht verfügbar. Bitte versuche es später erneut oder wähle ausdrücklich einen eigenen Anbieter.";
   if (requestedModel === "auto") {
     const configured = providers.some(
       (provider) => isSupportedProvider(provider.id) && hasKey(provider),
@@ -418,11 +507,18 @@ export function describeMissingProvider(
       ": API-Schlüssel fehlt. Hinterlege ihn unter KI-Einstellungen und aktiviere den Anbieter."
     );
   }
-  return name + ": Schlüssel hinterlegt, Anbieter inaktiv. Aktiviere ihn unter KI-Einstellungen.";
+  return (
+    name +
+    ": Schlüssel hinterlegt, Anbieter inaktiv. Aktiviere ihn unter KI-Einstellungen."
+  );
 }
 
-export function describeProviderSelection(selection: ProviderSelection, task: AiTask): string {
-  if (!selection.provider) return "Kein aktivierter Anbieter mit den nötigen Zugangsdaten.";
+export function describeProviderSelection(
+  selection: ProviderSelection,
+  task: AiTask,
+): string {
+  if (!selection.provider)
+    return "Kein aktivierter Anbieter mit den nötigen Zugangsdaten.";
   const taskLabel = TASK_LABELS[task];
   if (selection.provider.id === "google") {
     const model = resolveGeminiModelForTask(task, selection.provider.model);

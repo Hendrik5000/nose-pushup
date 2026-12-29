@@ -16,9 +16,15 @@ test("personal encrypted keyring role boundaries (synthetic Vault-shaped fixture
   const sessions: Record<string, string> = { [a]: sa, [b]: sb, [guest]: sg };
   const sid = (user: string) => sessions[user] ?? missingSession;
   const exec = (sql: string) => db.exec(sql);
-  const query = async (sql: string, params: unknown[] = []) => (await db.query<Record<string, unknown>>(sql, params)).rows;
+  const query = async (sql: string, params: unknown[] = []) =>
+    (await db.query<Record<string, unknown>>(sql, params)).rows;
   const save = (user: string, provider: string, key: string) =>
-    query("SELECT public.mira_account_key_save($1,$2,$3,$4)", [user, sid(user), provider, key]);
+    query("SELECT public.mira_account_key_save($1,$2,$3,$4)", [
+      user,
+      sid(user),
+      provider,
+      key,
+    ]);
   const use = async (user: string, provider: string) =>
     (
       await query("SELECT public.mira_account_key_use($1,$2,$3) AS value", [
@@ -35,9 +41,16 @@ test("personal encrypted keyring role boundaries (synthetic Vault-shaped fixture
       enabled,
     ]);
   const remove = (user: string, provider: string) =>
-    query("SELECT public.mira_account_key_delete($1,$2,$3)", [user, sid(user), provider]);
+    query("SELECT public.mira_account_key_delete($1,$2,$3)", [
+      user,
+      sid(user),
+      provider,
+    ]);
   const status = (user: string) =>
-    query("SELECT * FROM public.mira_account_key_status($1,$2)", [user, sid(user)]);
+    query("SELECT * FROM public.mira_account_key_status($1,$2)", [
+      user,
+      sid(user),
+    ]);
   try {
     // Shape-only stand-in for Vault. The synthetic values are NOT encrypted. Never use real keys.
     // This tests PostgreSQL grants, transactions, exact identity/provider and cleanup, not Vault crypto.
@@ -62,17 +75,31 @@ test("personal encrypted keyring role boundaries (synthetic Vault-shaped fixture
     REVOKE ALL ON ALL TABLES IN SCHEMA vault FROM PUBLIC, anon, authenticated, service_role;
     REVOKE ALL ON ALL FUNCTIONS IN SCHEMA vault FROM PUBLIC, anon, authenticated, service_role;
   `);
-    const path = new URL("../docs/security/supabase-cutover/account-keyring.sql", import.meta.url);
+    const path = new URL(
+      "../docs/security/supabase-cutover/account-keyring.sql",
+      import.meta.url,
+    );
     const original = readFileSync(path, "utf8");
-    const marker = "create extension if not exists supabase_vault with schema vault;";
-    assert.equal(original.split(marker).length, 2, "expected one extension installation statement");
+    const marker =
+      "create extension if not exists supabase_vault with schema vault;";
+    assert.equal(
+      original.split(marker).length,
+      2,
+      "expected one extension installation statement",
+    );
     // Only the extension installation line is replaced since PGlite cannot provide Vault.
     await exec(
-      original.replace(marker, "-- Vault API-shaped fixture is already installed locally."),
+      original.replace(
+        marker,
+        "-- Vault API-shaped fixture is already installed locally.",
+      ),
     );
     await exec(
       readFileSync(
-        new URL("../docs/security/supabase-cutover/account-keyring-session.sql", import.meta.url),
+        new URL(
+          "../docs/security/supabase-cutover/account-keyring-session.sql",
+          import.meta.url,
+        ),
         "utf8",
       ),
     );
@@ -80,10 +107,16 @@ test("personal encrypted keyring role boundaries (synthetic Vault-shaped fixture
     for (const role of ["anon", "authenticated"]) {
       await exec("SET ROLE " + role);
       await assert.rejects(() => status(a), /permission denied/);
-      await assert.rejects(() => save(a, "google", "fixture-a"), /permission denied/);
+      await assert.rejects(
+        () => save(a, "google", "fixture-a"),
+        /permission denied/,
+      );
       await assert.rejects(() => use(a, "google"), /permission denied/);
       await assert.rejects(() => remove(a, "google"), /permission denied/);
-      await assert.rejects(() => enable(a, "google", true), /permission denied/);
+      await assert.rejects(
+        () => enable(a, "google", true),
+        /permission denied/,
+      );
       await assert.rejects(
         () => query("SELECT * FROM alo_mira_keyring.account_keys"),
         /permission denied/,
@@ -98,13 +131,23 @@ test("personal encrypted keyring role boundaries (synthetic Vault-shaped fixture
     await exec("SET ROLE service_role");
     assert.deepEqual(await status(a), []);
     await assert.rejects(
-      () => query("SELECT public.mira_account_key_save($1,$2,$3)", [a, "google", "old-overload"]),
+      () =>
+        query("SELECT public.mira_account_key_save($1,$2,$3)", [
+          a,
+          "google",
+          "old-overload",
+        ]),
       /permission denied/,
     );
     await save(a, "google", "fixture-a");
     assert.equal(
-      (await query("SELECT public.mira_account_key_use($1,$2,$3) AS value", [a, sb, "google"]))[0]
-        .value,
+      (
+        await query("SELECT public.mira_account_key_use($1,$2,$3) AS value", [
+          a,
+          sb,
+          "google",
+        ])
+      )[0].value,
       null,
     );
     await save(b, "google", "fixture-b");
@@ -115,7 +158,10 @@ test("personal encrypted keyring role boundaries (synthetic Vault-shaped fixture
       ["google", "openrouter"],
     );
     assert.ok(
-      states.every((row) => Object.keys(row).sort().join() === "enabled,provider,updated_at"),
+      states.every(
+        (row) =>
+          Object.keys(row).sort().join() === "enabled,provider,updated_at",
+      ),
     );
     assert.equal(await use(a, "google"), null);
     assert.equal(
@@ -129,7 +175,10 @@ test("personal encrypted keyring role boundaries (synthetic Vault-shaped fixture
     assert.equal(await use(b, "google"), "fixture-b");
     assert.equal(await use(a, "openrouter"), "fixture-router");
     assert.equal(await use(b, "openrouter"), null);
-    await assert.rejects(() => save(a, "other", "fixture-x"), /Invalid provider credential/);
+    await assert.rejects(
+      () => save(a, "other", "fixture-x"),
+      /Invalid provider credential/,
+    );
     await assert.rejects(
       () => save(a, "google", "fixture\ninvalid"),
       /Invalid provider credential/,
@@ -143,7 +192,10 @@ test("personal encrypted keyring role boundaries (synthetic Vault-shaped fixture
       /Invalid provider credential/,
     );
     await exec("RESET ROLE");
-    assert.deepEqual(await query("SELECT count(*)::int AS n FROM vault.secrets"), [{ n: 3 }]);
+    assert.deepEqual(
+      await query("SELECT count(*)::int AS n FROM vault.secrets"),
+      [{ n: 3 }],
+    );
     const old = (
       await query(
         "SELECT secret_id FROM alo_mira_keyring.account_keys WHERE account_id=$1 AND provider='google'",
@@ -164,7 +216,10 @@ test("personal encrypted keyring role boundaries (synthetic Vault-shaped fixture
       ),
       [{ secret_id: old }],
     );
-    assert.deepEqual(await query("SELECT count(*)::int AS n FROM vault.secrets"), [{ n: 3 }]);
+    assert.deepEqual(
+      await query("SELECT count(*)::int AS n FROM vault.secrets"),
+      [{ n: 3 }],
+    );
     await exec("SET ROLE service_role");
     await remove(a, "google");
     await remove(a, "google");
@@ -172,15 +227,24 @@ test("personal encrypted keyring role boundaries (synthetic Vault-shaped fixture
     assert.equal(await use(a, "openrouter"), "fixture-router");
     assert.equal(await use(b, "google"), "fixture-b");
     await exec("RESET ROLE");
-    assert.deepEqual(await query("SELECT id FROM vault.secrets WHERE id=$1", [old]), []);
+    assert.deepEqual(
+      await query("SELECT id FROM vault.secrets WHERE id=$1", [old]),
+      [],
+    );
     await query("DELETE FROM auth.sessions WHERE id=$1", [sa]);
     await exec("SET ROLE service_role");
     assert.deepEqual(await status(a), []);
     assert.equal(await use(a, "openrouter"), null);
-    await assert.rejects(() => remove(a, "openrouter"), /Active Alo session required/);
+    await assert.rejects(
+      () => remove(a, "openrouter"),
+      /Active Alo session required/,
+    );
     await exec("RESET ROLE");
     await query("DELETE FROM auth.users WHERE id=$1", [b]);
-    assert.deepEqual(await query("SELECT count(*)::int AS n FROM vault.secrets"), [{ n: 1 }]);
+    assert.deepEqual(
+      await query("SELECT count(*)::int AS n FROM vault.secrets"),
+      [{ n: 1 }],
+    );
     await exec("SET ROLE service_role");
     assert.deepEqual(await status(b), []);
     assert.equal(await use(b, "google"), null);
