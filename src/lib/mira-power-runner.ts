@@ -1,5 +1,10 @@
 import type { AiTask, ProviderConfig } from "@/lib/ai-providers";
-import { toPayload } from "@/lib/ai-providers";
+import {
+  describeMissingProvider,
+  isProviderReady,
+  selectProvider,
+  toPayload,
+} from "@/lib/ai-providers";
 import type { MiraPowerAction } from "@/components/MiraPowerPanel";
 import {
   DEBATE_ROLES,
@@ -53,12 +58,11 @@ export async function runMiraPowerAction(action: MiraPowerAction, deps: PowerRun
   const generation = ++generationRef.current;
 
   try {
-    const providers = loadProviders().filter(
-      (p) => p.enabled && (p.id === "lovable" || p.apiKey.trim()),
-    );
-    const primary = providers[0];
+    const configured = loadProviders();
+    const primary = selectProvider(configured, "general").provider;
+    const providers = primary?.useSharedFree ? [primary] : configured.filter(isProviderReady);
     if (!primary) {
-      setError("Kein aktiver KI-Anbieter.");
+      setError(describeMissingProvider(configured));
       setSettingsOpen(true);
       return;
     }
