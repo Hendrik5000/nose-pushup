@@ -8,6 +8,11 @@ const shots = process.env.ALO_SHOTS;
 /** Where the options of an open list are, and how large the smallest one is. */
 const list = (select: Locator) =>
   select.evaluate((node: HTMLSelectElement) => {
+    const style = getComputedStyle(node);
+    const pen = document.createElement("canvas").getContext("2d")!;
+    pen.font = style.font;
+    const words = (node.selectedOptions[0]?.label ?? "").trim().split(/\s+/);
+    const room = node.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const boxes = [...node.options]
       .map((option) => option.getBoundingClientRect())
       .filter((box) => box.height > 0);
@@ -18,7 +23,8 @@ const list = (select: Locator) =>
       right: Math.max(...boxes.map((box) => box.right)),
       smallest: Math.min(...boxes.map((box) => box.height)),
       window: window.innerWidth,
-      wide: node.scrollWidth - node.clientWidth,
+      /** Above zero, the longest word of the chosen option would be broken in two. */
+      broken: Math.floor(Math.max(...words.map((word) => pen.measureText(word).width)) - room),
     };
   });
 
@@ -85,6 +91,7 @@ for (const [width, scheme] of [
         await expect.poll(async () => (await list(select)).open, place).toBe(true);
         const box = await list(select);
         expect(box.count, place).toBeGreaterThan(0);
+        expect(box.broken, `${place}: whole words`).toBeLessThanOrEqual(0);
         expect(box.smallest, place).toBeGreaterThanOrEqual(44);
         expect(box.left, place).toBeGreaterThanOrEqual(0);
         expect(box.right, place).toBeLessThanOrEqual(box.window);
