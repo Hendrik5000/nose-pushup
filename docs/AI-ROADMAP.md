@@ -25,6 +25,7 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - [x] Stärkere Modelle als freiwillige Auswahl (Hendriks Entscheidung vom 29.12.2026). Jeder Besuch beginnt mit der kostenlosen Route. Ein anderes Modell braucht für jeden Auftrag eine eigene Zustimmung, die Modell und Höchstzahl der Anfragen nennt; jede Änderung an Modell, Anzahl oder Gründlichkeit löscht sie. Automatische Weiterleitung bleibt gesperrt. Die Kosten entstehen beim Anbieter des Nutzers, den Preis kennt Alo nicht.
 - [x] Eingebaute Skills: Arbeitsanleitungen, die der Agent selbst passend lädt; bis zu vier lassen sich je Auftrag fest vorgeben. Skills im bearbeiteten Repository gehen vor.
 - [x] Mira und Alo Code kennen die Alo-Werkzeugkiste (Stand 29.12.2026) als Nachschlagewerk. Mira bekommt höchstens drei passende Abschnitte und nur bei Fragen zum Entwickeln; Notizen und App-Daten behalten ihren Platz.
+- [x] Merge-Schutz: Kostenpflichtige Fehlversuche werden nicht automatisch wiederholt; 429 beendet auch die Gratis-Anfrage. Prüfprotokolle werden nur nach sichtbarer Vorschau und eigener Zustimmung für diesen Reparaturauftrag übertragen, nicht in späteren Aufträgen weitergegeben. Mit simulierten Antworten lokal geprüft.
 - [ ] Offen: Terminal und Live-Vorschau in einer isolierten Umgebung.
 
 ## Nachtrag 2026-12-29 – Nexus-Medien, Pop-ups und App-Dock
@@ -3152,3 +3153,53 @@ Hendriks Auftrag: „Kannst du einmal Übungen komplett überarbeiten vom Design
 - [x] Trainingsansicht: ein Kopf mit Weg zurück zu den Übungen, Name und Ansicht; keine doppelten Titel, Eckklammern und Nummern mehr. Pausieren, Korrigieren, Speichern und Kamera sind unverändert.
 - [x] Geprüft: `tests/exercise-library.test.ts`, `tests/browser/exercises.spec.ts` (320 hell, 390 dunkel, 1280 hell) und die bestehenden Trainingsabläufe.
 - [ ] Echtes Handy, Kamera- und Sensorzählung sowie Live-Stand prüfen.
+
+## 2026-12-29 · Dart-Duell mit zwei Wurfmodi
+
+- [x] Vor dem ersten Wurf zwischen Klassisch (Standard) und Fernwurf wählen. Die Wahl bleibt während des Duells gesperrt.
+- [x] Fernwurf auf 3 m. Fadenkreuz durch Ziehen oder Regler steuern, Wurfkraft wählen und werfen. Flugzeit und Schwerkraft verändern die Trefferhöhe. Keine Trefferprognose, manuelle Punkteingabe oder Rücknahme im Fernwurf.
+- [x] Bestehende 301-Wertung, Gegner, Adminzugang und XP-Regel erhalten. Keine Migration oder neuen Abhängigkeiten.
+- [x] Code `d71eeed6` lokal geprüft. 31 Darttests einschließlich isoliertem PostgreSQL-Test, TypeScript und ESLint der geänderten Dateien bestanden. Isolierter Chromium-Komponententest mit synthetischem Spieler bei 320, 390 und 1280 px bestanden. Klassischer Start, Moduswechsel, Zielen, Kraft per Tastatur, Bullseye, zweiter Wurf und Modussperre geprüft. Reduzierte Bewegung bei 320 px.
+- [ ] GitHub-CI, echte Touchgeräte, Merge und Live-Freigabe separat prüfen.
+
+## 2026-12-29 · Neonhain Vector · Automatischer Spielstand
+
+- [x] Eigener lokaler Speicherplatz pro Alo-Konto. Die drei manuellen Plätze und der Cloud-Speicher bleiben getrennt. Beim Start lädt das Spiel den letzten automatischen Stand im Intro.
+- [x] Beim Fahren alle zehn Sekunden prüfen und Änderungen sichern. Zusätzlich bei Pause, Rückkehr zur Fahrt, Spielende, Menüöffnung und beim Ausblenden der Seite. Bei Navigation innerhalb von Alo eine frische Antwort abwarten. Bei Fehlern vor dem Verlassen nachfragen und manuelles Speichern anbieten.
+- [x] Das vorhandene Speicherformat erhält unter anderem Auto, Garage, Tuning, Budget und Punkte. Die Fahrt beginnt am normalen Startort. Keine laufenden Missionen oder exakten Koordinaten. Bei hartem Browserabbruch kann der letzte noch unbestätigte Fortschritt fehlen. Keine neue Cloud-Verbindung oder Migration.
+- [x] Code `52a331f4`. 12 Tests zu Speicherständen und Spielphasen bestanden, einschließlich Kontotrennung, Schreibfehler, Timeout und veralteter Antworten. Chromium mit echtem TanStack-Router und simuliertem Spiel im isolierten iframe prüfte 10-Sekunden-Intervall, letzten Stand beim Verlassen und erneutes Laden.
+- [x] Sechs weitere Tests mit dem Spielcode für Speicherformat und Garage, TypeScript und ESLint der geänderten Dateien bestanden.
+- [ ] GitHub-CI, Tests auf echten Geräten, Merge und Live-Freigabe separat prüfen.
+
+## 2026-12-29 · Neonhain Vector · Die Stadt, die niemals schläft
+
+Code `d4f75874` auf Basis von #932. Im Start- und Pausenmenü „Story starten · Vorgeschichte“ wählen. Freie Fahrt und Fluganzug bleiben separat erreichbar.
+
+- [x] Vier Fahrten vor der Rückkehr 2042 mit Lichtsignal, Bremsprotokoll, Kassette und Fahrkarte. Hinweise und Wiederholung ohne Fortschrittsverlust.
+- [x] Zehn Kapitel mit 80 Hauptaufträgen, elf Entscheidungen mit Folgezeilen, Vertrauen, fünf Enden und Chronik. 100 optionale Fahrten aus zehn Auftragsreihen.
+- [x] 15 mehrteilige Filmsequenzen mit 34 Einstellungen für Vorgeschichte, Kapitelanfänge und Finale sowie animierte Dialoge bei Auftrag und Ankunft. Sechs wiederverwendete Bildmotive, reduzierte Bewegung, Überspringen und Wiedergabe im Archiv.
+- [x] Das bestehende Speicherformat übernimmt Auftrag, Etappe, offene Entscheidung, Antworten, Nebenfortschritt und Ende. Alte Speicherstände ohne Kampagne bleiben gültig. Keine neuen Netzwerkdienste, XP oder Datenbankänderungen.
+- [x] 17 gezielte Tests bestanden. Simulierte Ankünfte für alle fünf Enden und die 100 Nebenrouten. Fehlerhafte Antworten im Prolog, Zeitüberschreitung, zu hohe Geschwindigkeit, Überspringen und Wiederaufnahme geprüft.
+- [x] TypeScript und ESLint bestanden. Chromium mit programmatisch geöffnetem Storymenü und simulierten Ankünften bis Ende 1. Film bei 320, 390 und 1280 px ohne horizontalen Überlauf. Der erste reguläre Playwright-Klick im Software-WebGL-Lauf überschritt das Zeitlimit. Start per Klick separat mit pausierter 3D-Schleife geprüft.
+- [ ] Die Kampagne nutzt wiederkehrende Fahr- und Fußziele in der bestehenden Stadt. Dialoge erzählen Ereignisse wie die Sturmflut. Individuelle Katastrophensimulation, neue Immobilienwirtschaft, neue Karten, Vollvertonung und dauerhaft umgebaute Stadtviertel sind nicht enthalten. Keine bestätigte Spielzeit. Vollständiges Abfahren, reale Geräte, GitHub-CI, Merge und Live-Freigabe offen.
+
+## 2026-12-29 · Neonhain Vector · Einsätze auf der Straße
+
+Code `475cdc87` in [PR #934](https://github.com/Hendrik5000/nose-pushup/pull/934). Lokal getestet, nicht gemergt, nicht live.
+
+- [x] 45 Hauptaufträge haben jeweils zwei bis fünf Etappen. Bei „Der erste große Auftrag“ aussteigen, beide Drogenpakete einzeln zu Fuß aufnehmen und abgeben. Aktion antippen oder F drücken. Die Auftragsladung bleibt getrennt vom freien Handel.
+- [x] „Projekt Echo“ erfordert einen Kampf gegen die Wache und eine Untersuchung vor Ort. In „Feuer in der Werkstatt“ muss Mila den Fluchtpunkt lebend erreichen. Gegner schießen, die Schutzperson folgt zu Fuß. Scheitern erlaubt einen erneuten Versuch ab derselben Etappe. Leihwaffen bleiben außerhalb des Spielstands.
+- [x] Sicherungen kombinieren, Spuren untersuchen, Zeitfahrten durch mehrere Tore. Nacht und abgedunkeltes Bild beim Blackout, Regen und Rettungen während der Sturmflut. Entscheidungen verändern unter anderem Begleitung und Fluchtstrecke. Keine physikalische Überflutung.
+- [x] Alte Speicherstände ohne Etappenindex bleiben lesbar. Gespeichert werden abgeschlossene Schritte und verstrichene ganze Rennsekunden. Ein laufendes Gefecht oder Rätsel beginnt beim Laden am Etappenanfang. Keine neuen Netzwerkaufrufe, Saisonpunkte oder XP.
+- [x] 22 lokale Tests für Kampagne, Spielstände und Menü, TypeScript und ESLint bestanden. Chromium erreichte mit zwei Entscheidungsfolgen Ende 1. Spielerpositionen und Treffer wurden simuliert, die Begleitfiguren liefen mit der Wegfindung des Spiels. Filmdialog bei 320, 390 und 1280 px ohne horizontalen Überlauf.
+- [ ] Vollständiger manueller Durchlauf mit Touch-Steuerung und Prüfung des Schwierigkeitsgrads stehen aus. CI und Vorschau separat im PR prüfen.
+
+## 2026-12-29 · Neonhain Vector · Vorbereitungsmissionen
+
+Code `1d61ae03` für PR #934. Lokal getestet, keine Veröffentlichung.
+
+- [x] Zwölf bisher kurze Hauptaufträge haben jeweils fünf bis zehn Etappen. In „Die Wahrheit über Mutter“ rekonstruierst du die Unfallminute anhand von Aufnahmen. In „Noch 24 Stunden“ besorgst du einen Akku, testest das Mischpult und probst die Sendung vor der Zeitfahrt.
+- [x] Zwölf Planungsrätsel mit drei bis fünf Karten, Hinweisen, Rücknahme und Fehlerkorrektur. Das Storymenü zeigt erledigte, aktuelle und kommende Schritte.
+- [x] Acht Fahrproben mit 12 bis 40 km/h am Kontrollpunkt und einer Sekunde Stillstand im Zielbereich. Nach einem Zeitfehler geht es zurück zur Startlinie. Vorbereitungen bleiben erhalten. Ein ungelöstes Kartenrätsel startet beim Laden von vorn.
+- [x] 24 lokale Tests bestanden, einschließlich falscher Reihenfolge, unterbrochenem Stopp, Tempoverstoß und Laden vor einer Zeitüberschreitung. TypeScript und ESLint bestanden. Das Planungsrätsel mit fünf Karten passte bei 320, 390 und 1280 px ins Fenster. Chromium erreichte mit simulierten Fahrten und Treffern Ende 1.
+- [ ] Fahrzeiten und Schwierigkeit auf echten Mobilgeräten bleiben zu prüfen. Keine gemessene Gesamtspielzeit, kein Merge und kein Live-Release.

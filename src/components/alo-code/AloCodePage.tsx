@@ -331,15 +331,18 @@ function Work({
           available={available}
           paidModel={paid ? model : null}
           maxSteps={maxSteps}
-          onRepair={() =>
-            void aloCodeSession.repair({
-              model,
-              maxSteps,
-              thorough,
-              confirmed: true,
-              paid,
-              skills: ["ci"],
-            })
+          onRepair={(includeLogs) =>
+            void aloCodeSession.repair(
+              {
+                model,
+                maxSteps,
+                thorough,
+                confirmed: true,
+                paid,
+                skills: ["ci"],
+              },
+              includeLogs,
+            )
           }
         />
       )}
@@ -664,11 +667,13 @@ function Checks({
   paidModel: string | null;
   maxSteps: number;
   /** Only called once the person agreed to this task. */
-  onRepair: () => void;
+  onRepair: (includeLogs: boolean) => void;
 }) {
   const [confirmed, setConfirmed] = useState(false);
   const id = useId();
   const { checks } = state;
+  const [includeLogs, setIncludeLogs] = useState(false);
+  const logs = checks?.filter((job) => job.state === "failed" && job.log) ?? [];
   const failed = checks?.some((job) => job.state === "failed");
   const running = checks?.some((job) => job.state === "running");
   return (
@@ -709,9 +714,39 @@ function Checks({
       {failed && (
         <>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-            „Fehler beheben lassen“ startet einen neuen Auftrag und sendet die Fehlermeldungen an
-            dein OmniRoute und dessen Anbieter.
+            „Fehler beheben lassen“ startet einen neuen Auftrag. Standardmäßig erhält dein Anbieter
+            nur die Namen und fehlgeschlagenen Schritte der Prüfungen.
           </p>
+          {logs.length > 0 && (
+            <div className="mt-3 space-y-2">
+              <details>
+                <summary className="cursor-pointer text-sm font-medium">
+                  Prüfprotokolle ansehen
+                </summary>
+                {logs.map((job, index) => (
+                  <div key={`${job.name}-${index}`} className="mt-2 min-w-0">
+                    <p className="text-xs font-medium">{job.name}</p>
+                    <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs">
+                      {job.log}
+                    </pre>
+                  </div>
+                ))}
+              </details>
+              <label className="flex min-h-11 items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-5 shrink-0 accent-current"
+                  checked={includeLogs}
+                  disabled={state.busy !== null || !available}
+                  onChange={(event) => setIncludeLogs(event.target.checked)}
+                />
+                <span>
+                  Ich habe die Protokolle auf Zugangsdaten und private Informationen geprüft und
+                  erlaube ihre Übermittlung für diesen Auftrag.
+                </span>
+              </label>
+            </div>
+          )}
           <Consent
             checked={confirmed}
             disabled={state.busy !== null || !available}
@@ -727,7 +762,11 @@ function Checks({
             type="button"
             className={primary}
             disabled={state.busy !== null || !confirmed || !available}
-            onClick={onRepair}
+            onClick={() => {
+              onRepair(includeLogs && logs.length > 0);
+              setConfirmed(false);
+              setIncludeLogs(false);
+            }}
           >
             <Wrench size={16} aria-hidden="true" /> Fehler beheben lassen
           </button>
@@ -736,7 +775,11 @@ function Checks({
           type="button"
           className={secondary}
           disabled={state.busy !== null}
-          onClick={() => void aloCodeSession.check()}
+          onClick={() => {
+            setConfirmed(false);
+            setIncludeLogs(false);
+            void aloCodeSession.check();
+          }}
         >
           <FlaskConical size={16} aria-hidden="true" />
           {state.busy === "checking"
