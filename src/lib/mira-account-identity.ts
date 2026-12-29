@@ -17,9 +17,7 @@ export function assertMiraAccountIdentity(
     throw new Error("Das Alo-Konto hat sich geändert. Bitte versuche es erneut.");
   }
   const verified = claims as
-    | { sub?: unknown; is_anonymous?: unknown; session_id?: unknown }
-    | null
-    | undefined;
+    { sub?: unknown; is_anonymous?: unknown; session_id?: unknown } | null | undefined;
   if (verified?.sub !== userId || verified.is_anonymous !== false) {
     throw new Error("Kontospeicherung ist nur mit einem bestätigten Alo-Konto möglich.");
   }

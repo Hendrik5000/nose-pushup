@@ -9,10 +9,7 @@ import {
   selectProvider,
   toPayload,
 } from "../src/lib/ai-providers.ts";
-import {
-  clearProviderMemory,
-  setProviderVaultStatus,
-} from "../src/lib/ai-provider-memory.ts";
+import { clearProviderMemory, setProviderVaultStatus } from "../src/lib/ai-provider-memory.ts";
 
 const a = "160070f0-bfb3-47b6-9a15-4d8a85e03fa5";
 const b = "c376e58e-d48a-43cf-b28e-2c358d604eef";
@@ -52,8 +49,7 @@ test("a confirmed shared Free status enables text chat without a personal or bro
     });
     assert.equal(selectProvider(loadProviders(b), "general").provider, null);
     assert.equal(
-      selectProvider(loadProviders(a), "vision", { requiresGoogle: true })
-        .provider,
+      selectProvider(loadProviders(a), "vision", { requiresGoogle: true }).provider,
       null,
     );
   }));
@@ -62,9 +58,7 @@ test("the shared daily limit blocks automatic switching to personally configured
   browser(() => {
     saveProviders(
       DEFAULT_PROVIDERS.map((p) =>
-        p.id === "google"
-          ? { ...p, apiKey: "synthetic-tab-credential", enabled: true }
-          : p,
+        p.id === "google" ? { ...p, apiKey: "synthetic-tab-credential", enabled: true } : p,
       ),
       a,
     );
@@ -138,17 +132,9 @@ test("stored or shared calls require the expected registered account and verifie
       session_id: session,
     }),
   );
-  assert.throws(() =>
-    assertMiraAccountIdentity(a, a, { sub: a, is_anonymous: false }),
-  );
-  const server = readFileSync(
-    new URL("../src/lib/super-ai.functions.ts", import.meta.url),
-    "utf8",
-  );
-  assert.match(
-    server,
-    /if \(provider\.id !== "openrouter" && provider\.id !== "google"\)/,
-  );
+  assert.throws(() => assertMiraAccountIdentity(a, a, { sub: a, is_anonymous: false }));
+  const server = readFileSync(new URL("../src/lib/super-ai.functions.ts", import.meta.url), "utf8");
+  assert.match(server, /if \(provider\.id !== "openrouter" && provider\.id !== "google"\)/);
   assert.match(
     server,
     /assertMiraAccountIdentity\(provider.expectedUserId, userId, context.claims\)/,
@@ -167,10 +153,7 @@ test("independent backend fails closed during shared Free status outage", () => 
         : provider,
   );
   assert.equal(selectProvider(providers, "general").provider, null);
-  assert.equal(
-    selectProvider(providers, "vision", { requiresGoogle: true }).provider,
-    null,
-  );
+  assert.equal(selectProvider(providers, "vision", { requiresGoogle: true }).provider, null);
   assert.equal(
     selectProvider(providers, "general", {
       requestedModel: "gemini-3.1-flash-lite",
