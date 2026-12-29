@@ -72,6 +72,7 @@ Statische Kandidaten sind nicht automatisch Fehler. Wiederhole die Quellenprüfu
 ### Aufklappen
 
 - Aufklappbare Bereiche sind `<details className="alo-fold">` (`src/alo-folds.css`): ruhige Zeile, Pfeil am Ende. Eine Schaltfläche in derselben Liste bekommt dieselbe Klasse. Kein eigener Rahmen, kein „+/−“ im Text.
+- Keine Karte in einer Karte in einer Karte: Einträge einer Liste sind Zeilen mit Trennlinie (`src/alo-pages.css`). Ein leerer Bereich ist eine kurze Zeile. Eine gesperrte Aktion entfällt, wenn ein Satz darüber den Grund nennt.
 
 ### Dialoge
 

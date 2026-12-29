@@ -5,7 +5,9 @@ import {
   CheckCircle2,
   Copy,
   PhoneMissed,
+  RefreshCw,
   Search,
+  Settings2,
   Swords,
   Trash2,
   UserPlus,
@@ -439,7 +441,8 @@ export function PostfachPage() {
         <section
           aria-label="Postfach-Aktualisierung"
           data-postfach-sync=""
-          className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
+          data-failed={postfach.syncStatus.failed || undefined}
+          className="mt-4 flex items-center gap-1 text-xs text-muted-foreground"
         >
           <div className="min-w-0 flex-1" role="status">
             {postfach.syncStatus.failed && (
@@ -462,14 +465,31 @@ export function PostfachPage() {
             type="button"
             disabled={postfach.syncStatus.checking || postfach.mutationPending}
             onClick={() => void postfach.refresh()}
-            className="min-h-11 shrink-0 rounded-full bg-secondary px-3 font-medium disabled:opacity-50"
+            aria-label={
+              postfach.mutationPending
+                ? "Änderung läuft…"
+                : postfach.syncStatus.checking
+                  ? "Wird aktualisiert…"
+                  : "Aktualisieren"
+            }
+            title="Aktualisieren"
+            className="alo-postfach-tool"
           >
-            {postfach.mutationPending
-              ? "Änderung läuft…"
-              : postfach.syncStatus.checking
-                ? "Wird aktualisiert…"
-                : "Aktualisieren"}
+            <RefreshCw
+              size={17}
+              aria-hidden="true"
+              className={postfach.syncStatus.checking ? "motion-safe:animate-spin" : undefined}
+            />
           </button>
+          <Link
+            to="/settings/$category"
+            params={{ category: "notifications" }}
+            aria-label="Benachrichtigungseinstellungen öffnen"
+            title="Benachrichtigungseinstellungen"
+            className="alo-postfach-tool"
+          >
+            <Settings2 size={18} aria-hidden="true" />
+          </Link>
         </section>
       )}
 
@@ -516,13 +536,6 @@ export function PostfachPage() {
               </button>
             )}
           </div>
-          <Link
-            to="/settings/$category"
-            params={{ category: "notifications" }}
-            className="mt-2 inline-block max-w-full text-xs text-muted-foreground underline wrap-anywhere hover:text-foreground"
-          >
-            Benachrichtigungseinstellungen öffnen
-          </Link>
           <div className="mt-3 space-y-2">
             {postfach.loading && <p className="text-xs text-muted-foreground">Lade…</p>}
             {postfach.available &&
@@ -587,9 +600,11 @@ export function PostfachPage() {
           <h2 id="postfach-reminders" tabIndex={-1} className="text-sm font-semibold">
             Aufgaben-Erinnerungen {reminders.length > 0 && `(${reminders.length})`}
           </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Fällig oder innerhalb der nächsten 24 Stunden. Aus deinen gespeicherten Alo-Aufgaben.
-          </p>
+          {reminders.length > 0 && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Fällig oder innerhalb der nächsten 24 Stunden. Aus deinen gespeicherten Alo-Aufgaben.
+            </p>
+          )}
           {!reminderCurrent ? (
             <LoadPlace count={2}>Aufgaben werden geladen…</LoadPlace>
           ) : reminderError ? (
@@ -597,7 +612,7 @@ export function PostfachPage() {
               Aufgaben konnten nicht geladen werden.
             </p>
           ) : !reminders.length ? (
-            <p className="mt-3 text-sm text-muted-foreground">Keine fälligen Aufgaben.</p>
+            <PostfachEmpty kind="tasks" text="Nichts fällig in den nächsten 24 Stunden." />
           ) : (
             <div data-rise className="mt-2 divide-y divide-border/40">
               {reminders.slice(0, filter === "all" ? 3 : 10).map((item) => (
@@ -642,7 +657,15 @@ export function PostfachPage() {
       )}
 
       {showInbox && (
-        <section aria-labelledby="postfach-history" className="mt-8">
+        <section
+          aria-labelledby="postfach-history"
+          data-postfach-empty={
+            postfach.available && !postfach.loading && !postfach.syncStatus?.failed && !rest.length
+              ? "true"
+              : undefined
+          }
+          className="mt-8"
+        >
           <div className="flex items-center justify-between gap-2">
             <h2
               id="postfach-history"
@@ -812,7 +835,7 @@ export function PostfachPage() {
       )}
 
       {filter === "all" && (
-        <section aria-labelledby="postfach-add" className="mt-8">
+        <section aria-labelledby="postfach-add" data-postfach-plain="" className="mt-8">
           <h2 id="postfach-add" tabIndex={-1} className="text-xs font-medium text-muted-foreground">
             Freunde hinzufügen
           </h2>

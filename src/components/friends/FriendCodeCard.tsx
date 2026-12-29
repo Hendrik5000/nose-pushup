@@ -194,7 +194,7 @@ export function FriendCodeCard({ onSent }: { onSent?: () => void }) {
             aria-label="Freundescode des Freundes"
             placeholder="XXXX-XXXX"
             maxLength={9}
-            className="min-w-0 flex-1 rounded-xl border border-border bg-background/60 px-3 py-2.5 text-center font-mono text-lg tracking-[0.2em] outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30"
+            className="min-w-0 flex-1 rounded-xl border border-border bg-background/60 px-3 py-2.5 text-center font-mono text-lg tracking-[0.08em] outline-none min-[360px]:tracking-[0.2em] transition focus:border-primary focus:ring-2 focus:ring-primary/30"
           />
           <button
             type="submit"

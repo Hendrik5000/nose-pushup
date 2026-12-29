@@ -491,10 +491,11 @@ function ProgramsPage() {
               <SportSectionLabel number={active ? "02" : "01"}>
                 {active ? "Weitere Programme" : "Programm wählen"}
               </SportSectionLabel>
-              <p className="text-xs text-muted-foreground">
-                Wochenzahl = hinterlegte Laufzeit; Einheiten = gespeicherte Tagespläne, nicht
-                automatisch auf Wochen verteilt.
-              </p>
+              {active && (
+                <p className="text-sm text-muted-foreground">
+                  Beende zuerst dein laufendes Programm, um ein neues zu starten.
+                </p>
+              )}
               {!active && actionProblem}
               <div data-rise className="grid gap-4 sm:grid-cols-2">
                 {programs
@@ -545,22 +546,23 @@ function ProgramsPage() {
                             {LEVEL_LABEL[p.level] ?? p.level}
                           </span>
                         </div>
-                        <button
-                          onClick={() => startProgram(p.id)}
-                          disabled={busy || !!active}
-                          className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3.5 text-sm font-bold text-primary-foreground disabled:opacity-40"
-                        >
-                          <Play size={16} /> Programm starten
-                        </button>
+                        {!active && (
+                          <button
+                            onClick={() => startProgram(p.id)}
+                            disabled={busy}
+                            className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3.5 text-sm font-bold text-primary-foreground disabled:opacity-40"
+                          >
+                            <Play size={16} /> Programm starten
+                          </button>
+                        )}
                       </article>
                     );
                   })}
               </div>
-              {active && (
-                <p className="text-center text-xs text-muted-foreground">
-                  Beende zuerst dein laufendes Programm, um ein neues zu starten.
-                </p>
-              )}
+              <p className="text-xs text-muted-foreground">
+                Wochenzahl = hinterlegte Laufzeit; Einheiten = gespeicherte Tagespläne, nicht
+                automatisch auf Wochen verteilt.
+              </p>
             </section>
           )}
         </main>
@@ -628,50 +630,57 @@ function ProgramsPage() {
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">{today.note}</p>
 
-                  {today.rest_s > 0 && (
+                  {today.exercise_id ? (
                     <button
-                      onClick={() => setRest(today.rest_s)}
-                      className="mt-3 w-full rounded-xl border border-border bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground"
+                      onClick={() =>
+                        navigate({
+                          to: "/workout/$exerciseId",
+                          params: { exerciseId: today.exercise_id as string },
+                        })
+                      }
+                      className="mt-4 min-h-12 w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition active:scale-[0.98]"
                     >
-                      {rest !== null ? `Pause… ${rest}s` : `Pausen-Timer (${today.rest_s}s)`}
+                      Session starten
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => completeDay(0)}
+                      disabled={busy}
+                      className="mt-4 min-h-12 w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                    >
+                      Ruhetag abhaken
                     </button>
                   )}
-
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    {today.exercise_id ? (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {today.rest_s > 0 && (
                       <button
-                        onClick={() =>
-                          navigate({
-                            to: "/workout/$exerciseId",
-                            params: { exerciseId: today.exercise_id as string },
-                          })
-                        }
-                        className="rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition active:scale-[0.98]"
+                        onClick={() => setRest(today.rest_s)}
+                        className="min-h-11 grow rounded-xl border border-border bg-secondary px-2 text-sm font-medium text-secondary-foreground"
                       >
-                        Session starten
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => completeDay(0)}
-                        disabled={busy}
-                        className="rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-                      >
-                        Ruhetag abhaken
+                        {rest !== null ? `Pause… ${rest} s` : `Pause · ${today.rest_s} s`}
                       </button>
                     )}
                     <button
                       onClick={() => completeDay(today.sets * today.reps)}
                       disabled={busy || doneDays.includes(today.day_index)}
-                      className="rounded-xl border border-border bg-secondary px-4 py-3 text-sm font-medium text-secondary-foreground disabled:opacity-50"
+                      className="min-h-11 grow rounded-xl border border-border bg-secondary px-2 text-sm font-medium text-secondary-foreground disabled:opacity-50"
                     >
                       Tag erledigt
                     </button>
                   </div>
-                  <div className="mt-2 flex justify-between text-[11px] text-muted-foreground">
-                    <button onClick={() => void skipDay()} disabled={busy} className="underline">
+                  <div className="mt-1 flex flex-wrap justify-between gap-x-4 text-xs text-muted-foreground">
+                    <button
+                      onClick={() => void skipDay()}
+                      disabled={busy}
+                      className="min-h-11 underline underline-offset-4"
+                    >
                       Tag überspringen
                     </button>
-                    <button onClick={() => setQuitting(true)} disabled={busy} className="underline">
+                    <button
+                      onClick={() => setQuitting(true)}
+                      disabled={busy}
+                      className="min-h-11 underline underline-offset-4"
+                    >
                       Programm beenden
                     </button>
                   </div>
@@ -739,10 +748,11 @@ function ProgramsPage() {
               <h2 className="mb-3 text-sm font-medium text-muted-foreground">
                 {active ? "Andere Programme" : "Programm wählen"}
               </h2>
-              <p className="mb-3 text-xs text-muted-foreground">
-                Wochenzahl = hinterlegte Laufzeit; Einheiten = gespeicherte Tagespläne, nicht
-                automatisch auf Wochen verteilt.
-              </p>
+              {active && (
+                <p className="mb-3 text-sm text-muted-foreground">
+                  Beende zuerst dein laufendes Programm, um ein neues zu starten.
+                </p>
+              )}
               {!active && actionProblem}
               <div data-rise className="space-y-3">
                 {programs
@@ -762,13 +772,15 @@ function ProgramsPage() {
                             </div>
                             <p className="mt-1 text-xs text-muted-foreground">{p.description}</p>
                           </div>
-                          <button
-                            onClick={() => startProgram(p.id)}
-                            disabled={busy || !!active}
-                            className="min-h-11 shrink-0 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-40"
-                          >
-                            Starten
-                          </button>
+                          {!active && (
+                            <button
+                              onClick={() => startProgram(p.id)}
+                              disabled={busy}
+                              className="min-h-11 shrink-0 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-40"
+                            >
+                              Starten
+                            </button>
+                          )}
                         </div>
                         <div className="mt-1 flex items-center justify-between gap-3">
                           <span className="text-xs text-muted-foreground">
@@ -797,11 +809,10 @@ function ProgramsPage() {
                     );
                   })}
               </div>
-              {active && (
-                <p className="mt-2 text-center text-[11px] text-muted-foreground">
-                  Beende zuerst dein laufendes Programm, um ein neues zu starten.
-                </p>
-              )}
+              <p className="mt-3 text-xs text-muted-foreground">
+                Wochenzahl = hinterlegte Laufzeit; Einheiten = gespeicherte Tagespläne, nicht
+                automatisch auf Wochen verteilt.
+              </p>
             </section>
           )}
         </main>

@@ -16,6 +16,7 @@
 @import "./alo-typing.css";
 @import "./alo-popups.css";
 @import "./alo-folds.css";
+@import "./alo-pages.css";
 
 :root {
   --studio-paper: light-dark(#f3f5f8, #000);

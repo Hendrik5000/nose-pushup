@@ -24,19 +24,23 @@ html:root body main.alo-marketplace-main .alo-marketplace-search:focus-within {
 }
 @media (max-width: 1023px) {
   html:root body nav.alo-marketplace-categories {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.28rem;
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 2px;
     margin-inline: 0;
-    padding: 0;
+    padding: 3px;
+    border-radius: 0.95rem;
+    background: light-dark(#f2f2f2, #181818);
     overflow: visible;
     mask-image: none;
   }
 }
 html:root body nav.alo-marketplace-categories button {
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 44px;
   padding-inline: 0.35rem;
+  font-size: 0.8rem;
   border: 0 !important;
   border-radius: 0.62rem;
   color: light-dark(#555, #b5b5b5) !important;
@@ -44,8 +48,15 @@ html:root body nav.alo-marketplace-categories button {
   box-shadow: none !important;
   white-space: normal;
 }
+@media (max-width: 359px) {
+  html:root body nav.alo-marketplace-categories button {
+    padding-inline: 0.2rem;
+    font-size: 0.72rem;
+  }
+}
 html:root body nav.alo-marketplace-categories button[aria-pressed="true"] {
-  background: light-dark(#e8e8e8, #242424) !important;
+  background: light-dark(#fff, #333) !important;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12) !important;
   color: light-dark(#181818, #f8f8f8) !important;
 }
 html:root body .alo-marketplace-title {
