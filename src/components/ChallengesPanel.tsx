@@ -98,7 +98,9 @@ export function ChallengesPanel({ userId }: { userId: string }) {
                 Challenges konnten nicht geladen werden.
               </LoadProblem>
             ) : (
-              <LoadWaiting onRetry={() => void reload()}>Challenges werden geladen …</LoadWaiting>
+              <LoadWaiting shape="cards" onRetry={() => void reload()}>
+                Challenges werden geladen …
+              </LoadWaiting>
             )}
           </li>
         )}

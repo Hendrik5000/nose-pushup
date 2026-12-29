@@ -80,7 +80,7 @@ html body main.alo-mira-preferences[data-preferences="mira"] {
   border-radius: 50%;
   background: #fff;
   content: "";
-  transition: transform 140ms ease;
+  transition: transform var(--alo-state-time) ease;
 }
 .alo-mira-preferences .alo-provider-switch input:checked + span {
   background: light-dark(#252525, #e1e1e1);

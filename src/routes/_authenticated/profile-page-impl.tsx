@@ -1,3 +1,4 @@
+import { AloIdentity } from "@/components/alo/AloIdentity";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import "@/studio-details.css";
 import "@/components/settings/alo-settings-surface.css";
@@ -683,6 +684,9 @@ function ProfileSummaryCard({
           </p>
         </div>
       </div>
+      {profile && !loading && !profileError && (
+        <AloIdentity key={profile.id} owner={profile.id} xp={lp.xp} />
+      )}
       <details className="settings-profile-progress">
         <summary>
           <span>Trainingsfortschritt</span>

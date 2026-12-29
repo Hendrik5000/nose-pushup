@@ -37,7 +37,8 @@ const DRIFT_FRAME_MS = 1000 / 15;
 const MAX_WIDTH = 210;
 
 function prefersStillness() {
-  return prefersReducedMotion() || document.documentElement.dataset.aloEffects === "reduced";
+  const { aloEffects, aloMotion } = document.documentElement.dataset;
+  return prefersReducedMotion() || aloEffects === "reduced" || aloMotion === "subtle";
 }
 
 /** Alo's themes express light and dark through `color-scheme`, not a class. */

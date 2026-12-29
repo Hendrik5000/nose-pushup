@@ -271,7 +271,7 @@ function ProgramsPage() {
     </LoadProblem>
   ) : (
     !data && (
-      <LoadWaiting onRetry={() => void reload()} className="lg:col-start-2">
+      <LoadWaiting shape="cards" onRetry={() => void reload()} className="lg:col-start-2">
         Programme werden geladen …
       </LoadWaiting>
     )

@@ -44,7 +44,7 @@ export const postfachClient = createPostfachClient(postfachGateway);
 export async function loadFriendEntries(userId: string): Promise<FriendEntry[]> {
   const { data: rows } = await loose
     .from("friendships")
-    .select("id, requester_id, addressee_id, status")
+    .select("id, requester_id, addressee_id, status, updated_at")
     .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
     .order("created_at", { ascending: false });
   const friendships = (Array.isArray(rows) ? rows : []) as FriendshipRow[];

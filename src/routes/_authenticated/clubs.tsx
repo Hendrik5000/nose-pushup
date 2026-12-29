@@ -1,3 +1,4 @@
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useSavedText } from "@/hooks/useSavedText";
 import { parseClubPlan } from "@/lib/club-planning";
 import { ClubPlanningPanel } from "@/components/alo/ClubPlanningPanel";
@@ -448,7 +449,7 @@ function ClubsPage() {
       />
 
       {loading ? (
-        <p role="status">Clubs werden geladen …</p>
+        <LoadPlace shape="cards">Clubs werden geladen …</LoadPlace>
       ) : loadError ? (
         <div className="alo-club-alert">
           <p role="alert">Club-Daten konnten nicht geladen werden.</p>

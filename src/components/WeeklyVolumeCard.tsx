@@ -3,6 +3,7 @@
 // `workouts`, exercise_id "pushup"). Keine Schätzwerte, keine erfundenen
 // Wochen: Wochen ohne Einträge bleiben ehrlich bei 0.
 
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useState } from "react";
 import { BarChart3 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -117,9 +118,9 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
       </p>
 
       {state === "loading" && (
-        <p role="status" className="mt-4 text-sm text-muted-foreground">
+        <LoadPlace shape="cards" count={1}>
           Lade Verlauf…
-        </p>
+        </LoadPlace>
       )}
       {state === "unavailable" && (
         <p role="status" className="mt-4 text-sm text-muted-foreground">

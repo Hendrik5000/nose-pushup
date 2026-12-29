@@ -167,9 +167,9 @@
   :is(.alo-admin-page, .manage-devices, .manage-providers, .alo-context[aria-label])
     :is(button, summary, label:has(input[type="checkbox"])) {
     transition:
-      scale 0.15s ease,
-      background-color 0.18s ease,
-      border-color 0.18s ease;
+      scale var(--alo-state-time) ease,
+      background-color var(--alo-state-time) ease,
+      border-color var(--alo-state-time) ease;
   }
   :is(.alo-admin-page, .manage-devices, .manage-providers, .alo-context[aria-label])
     button:enabled:active {

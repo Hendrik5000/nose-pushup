@@ -24,6 +24,12 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - [ ] Hendrik: Datenbankpaket ALO 2027 freigeben, vorher und nachher `verify.sql` vergleichen.
 - [ ] Hendrik: für ALO-150 festlegen, welche geprüften Ergebnisse Saisonpunkte bringen.
 
+## Nachtrag 2026-12-28 – ALO 2027, PR #913
+
+- [x] 67 von 69 Punkten (Design, Motion, UX, Spiele) sind im Repository umgesetzt und lokal getestet, nicht live. ALO-101 und ALO-157 sind Teilstände: Trainingswerte von Freunden bleiben aus, bis es eine ausdrückliche Freigabe gibt. Nachweis und Grenzen je Punkt stehen in `docs/roadmap/ALO-2027-CLAUDE.md`.
+- [ ] Abnahme auf echten Geräten: Vibration, Mikrofon, Bildschirmtastatur, Bildrate in Neonhain.
+- [x] PR #911 (GTA VI Hub) über main übernommen; Ansicht und Aufbau aus #911 unverändert, nur Übergangszeiten vereinheitlicht.
+
 ## Produktvertrag und Sicherheitsgrenzen
 
 **Querschnitts-Akzeptanz für alle neuen Funktionen (2026-11-24):** Light- und Dark-Mode müssen jeweils lesbar und vollständig nutzbar sein; Layouts müssen sich an relevante Bildschirmgrößen anpassen. Mobile-Web und Desktop-Web sind unterschiedliche Nutzungskontexte und brauchen jeweils passende Darstellung und Prüfung, nicht bloß eine verkleinerte Desktopansicht. Statische oder automatisierte Prüfungen ersetzen keine noch offene echte Geräte- oder Screenreader-Abnahme.
@@ -3145,3 +3151,7 @@ tests/theme.test.ts
 
 - [x] Lokal geprüft (8b3b9a45, 9ec3977d, 43981c1c) · Battle-Abrechnung, Profilprojektion, Schreibrechte und getrennte Saisonbuchungen. Synthetische PostgreSQL-Rollen einschließlich Fremdkonto, anonymer Rolle und Leitstelle in tests/reward-boundaries.test.ts. Keine echten Konten oder Datenmigration.
 - [ ] Offen vor Freigabe · alle 14 Lovable-Details zuordnen, vertrauenswürdige Quelle für Saison und Micro-Bonus anbinden, weitere XP-Quellen prüfen, vollständige CI und isolierte Integrationsabnahme. Keine Live-Freigabe.
+
+- **2026-12-28 · Codex, GPT-6 / OpenAI · #913** — Bewegungssteuerung und Tagesansichten (255db9c3), Mira-Ordner, Nexus-Hintergründe und Spielesammlungen (aac620cf), Widgets, Trainingsvergleich, Jahresexport und Vitrine (89bdb61e). #909 über 1ea961fa integriert. Lint, TypeScript, Build, fünf Chromium-Fälle und gezielte Node-Tests bestanden. [Nachweise und offene Abnahmen pro ALO-ID](roadmap/ALO-2027-CLAUDE.md). Draft, keine Veröffentlichung.
+
+- **2026-12-28 · Codex, GPT-6 / OpenAI · Fortsetzung #913** — #910 aus main, Code bis 9c3ce383. Live-Trainingsplan, Pausentimer, Tagesansichten, lokale Profile, Schnellaktionen, Sprachfeedback, geteilte Trainingswerte, freiwillige Interessen, Mini-App-Editor, Reisetagebuch, Jahresrückblick und zwei Bezirkstouren. Acht Chromium-Fälle bestanden, einschließlich eines zweiten synthetischen Kontoschlüssels und konkurrierender Änderung. Lint, TypeScript, Build und gezielte Tests grün. [Arbeitsregister mit Prüfung je ALO-ID](roadmap/ALO-2027-CLAUDE.md). #908 und #911 kollidieren beim alten Sammelobjekt-Balken. Kombinierte Prüfung separat mit der neuen Ansicht aus #911. Keine Veröffentlichung.

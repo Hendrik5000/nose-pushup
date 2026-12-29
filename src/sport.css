@@ -329,8 +329,8 @@ html[data-design-style="performance"] .training-hero > p {
   border-radius: 1rem;
   background: var(--card);
   transition:
-    border-color 160ms ease,
-    transform 160ms ease;
+    border-color var(--alo-state-time) ease,
+    transform var(--alo-state-time) ease;
 }
 .sport-shortcut:hover {
   border-color: var(--primary);
@@ -758,8 +758,8 @@ html[data-design-style="performance"] .sport-ai-secondary-card {
   background: var(--card);
   text-align: left;
   transition:
-    border-color 160ms ease,
-    transform 160ms ease;
+    border-color var(--alo-state-time) ease,
+    transform var(--alo-state-time) ease;
 }
 html[data-design-style="performance"] .sport-ai-primary-card {
   border-color: color-mix(in srgb, var(--primary) 42%, var(--sport-line));

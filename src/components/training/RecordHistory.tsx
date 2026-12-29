@@ -1,3 +1,4 @@
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -62,11 +63,7 @@ export function RecordHistory({ userId }: { userId: string }) {
         Frühere Bestwerte
       </summary>
       <div className="space-y-2 pb-3 text-xs">
-        {rows === null && (
-          <p role="status" className="text-muted-foreground">
-            Bestwerte werden geladen…
-          </p>
-        )}
+        {rows === null && <LoadPlace count={2}>Bestwerte werden geladen…</LoadPlace>}
         {rows === "failed" && (
           <div role="alert">
             <p>Bestwerte konnten nicht geladen werden.</p>

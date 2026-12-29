@@ -82,9 +82,9 @@ html[data-design-style="performance"] .sport-health-page .health-category-nav a 
   font-weight: 600;
   white-space: nowrap;
   transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    color 160ms ease;
+    border-color var(--alo-state-time) ease,
+    background-color var(--alo-state-time) ease,
+    color var(--alo-state-time) ease;
 }
 html[data-design-style="performance"] .sport-health-page .health-category-nav a:first-child {
   border-color: color-mix(in srgb, var(--primary) 38%, var(--health-line));
@@ -157,8 +157,8 @@ html[data-design-style="performance"] .sport-health-page .health-hero-action {
   font-size: 0.82rem;
   font-weight: 650;
   transition:
-    transform 160ms ease,
-    background-color 160ms ease;
+    transform var(--alo-state-time) ease,
+    background-color var(--alo-state-time) ease;
 }
 html[data-design-style="performance"] .sport-health-page .health-hero-action:hover {
   transform: translateY(-1px);
@@ -545,9 +545,9 @@ html:not([data-design-style="performance"]) .health-classic-dashboard .health-cl
   font-weight: 650;
   text-decoration: none;
   transition:
-    background-color 160ms ease,
-    color 160ms ease,
-    border-color 160ms ease;
+    background-color var(--alo-state-time) ease,
+    color var(--alo-state-time) ease,
+    border-color var(--alo-state-time) ease;
 }
 
 .health-classic-category-nav a:first-child,
@@ -636,8 +636,8 @@ html:not([data-design-style="performance"]) .health-classic-dashboard .health-cl
   font-weight: 700;
   text-decoration: none;
   transition:
-    background-color 160ms ease,
-    transform 160ms ease;
+    background-color var(--alo-state-time) ease,
+    transform var(--alo-state-time) ease;
 }
 
 .health-classic-action-secondary {

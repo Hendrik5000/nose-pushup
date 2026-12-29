@@ -277,7 +277,7 @@
   }
   .gta-chapter-bar i {
     background: var(--accent);
-    transition: width 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: width var(--alo-launch-time) cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .gta-chapter-bar b {
     position: absolute;
@@ -436,7 +436,7 @@
     height: 100%;
     border-radius: 4px;
     background: var(--accent);
-    transition: width 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: width var(--alo-launch-time) cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .gta-meter[data-full] i {
     background: var(--gta-done);
@@ -682,7 +682,7 @@
     height: 28px;
     border-radius: 999px;
     background: light-dark(#85858d, #4a4a52);
-    transition: background-color 160ms ease;
+    transition: background-color var(--alo-state-time) ease;
   }
   .gta-switch i::after {
     content: "";
@@ -693,7 +693,7 @@
     height: 22px;
     border-radius: 50%;
     background: #fff;
-    transition: translate 160ms ease;
+    transition: translate var(--alo-state-time) ease;
   }
   .gta-switch[aria-checked="true"] i {
     background: var(--accent);
@@ -1240,7 +1240,7 @@
     }
     & .gta-ring-value {
       animation: gta-ring-fill 800ms 120ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-      transition: stroke-dashoffset 480ms ease;
+      transition: stroke-dashoffset var(--alo-launch-time) ease;
     }
     & .gta-check[data-done] svg {
       animation: gta-check 240ms cubic-bezier(0.2, 1.5, 0.4, 1);

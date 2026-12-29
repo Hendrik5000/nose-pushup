@@ -36,7 +36,7 @@ import {
 } from "@/lib/alo-preferences";
 
 const TEXT_SCALES: TextScale[] = ["standard", "gross", "xxl"];
-const MOTION_OPTIONS: MotionPreference[] = ["system", "reduced"];
+const MOTION_OPTIONS: MotionPreference[] = ["system", "reduced", "subtle", "dynamic"];
 const EFFECTS_OPTIONS: EffectsPreference[] = ["auto", "full", "reduced"];
 const CONTRAST_OPTIONS: ContrastPreference[] = ["standard", "hoch"];
 
@@ -57,6 +57,7 @@ export function LocalDataPanel() {
   const [a11y, setA11y] = useState<A11yPrefs>(() =>
     normalizeA11yPrefs(readLocal("a11y-prefs", DEFAULT_A11Y_PREFS)),
   );
+  const [saveFailed, setSaveFailed] = useState(false);
   const [backupMessage, setBackupMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const importEpoch = useRef(0);
@@ -74,7 +75,7 @@ export function LocalDataPanel() {
 
   const updateA11y = (next: A11yPrefs) => {
     setA11y(next);
-    writeLocal("a11y-prefs", next);
+    setSaveFailed(!writeLocal("a11y-prefs", next));
   };
 
   const handleExport = () => {
@@ -132,8 +133,9 @@ export function LocalDataPanel() {
     <SettingsFlow>
       <Section title="Barrierefreiheit">
         <p className="text-sm text-muted-foreground">
-          Die Schriftgröße gilt sitewide auf diesem Gerät und wird lokal gespeichert.
+          Diese Einstellungen gelten für Alo auf diesem Gerät.
         </p>
+        <p className="text-sm font-semibold">Schriftgröße</p>
         <div role="group" aria-label="Schriftgröße" className="flex flex-wrap gap-2">
           {TEXT_SCALES.map((scale) => (
             <button
@@ -151,7 +153,13 @@ export function LocalDataPanel() {
             </button>
           ))}
         </div>
-        <div role="group" aria-label="Bewegung" className="flex flex-wrap gap-2">
+        <p className="pt-2 text-sm font-semibold">Bewegung</p>
+        <div
+          role="group"
+          aria-label="Bewegung"
+          aria-describedby="alo-motion-hint"
+          className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr))]"
+        >
           {MOTION_OPTIONS.map((option) => (
             <button
               key={option}
@@ -168,6 +176,14 @@ export function LocalDataPanel() {
             </button>
           ))}
         </div>
+        <p id="alo-motion-hint" className="text-sm text-muted-foreground">
+          Automatisch passt Effekte an die Geräteleistung an. Weniger Bewegung im System hat immer
+          Vorrang.
+        </p>
+        {saveFailed && (
+          <p role="status">Die Änderung gilt vorübergehend. Speichern war nicht möglich.</p>
+        )}
+        <p className="pt-2 text-sm font-semibold">Kontrast</p>
         {/* Alo 1.240: Kontrast-Präferenz (gerätelokal, data-alo-contrast auf <html>) */}
         <div role="group" aria-label="Kontrast" className="flex flex-wrap gap-2">
           {CONTRAST_OPTIONS.map((option) => (

@@ -399,7 +399,7 @@ html:root[data-alo-mobile-shell="true"] body .mira-chat-welcome .studio-greeting
 @media (prefers-reduced-motion: no-preference) {
   .alo-shell-tile,
   .alo-shell-dock a {
-    transition: background-color 140ms ease-out;
+    transition: background-color var(--alo-state-time) ease-out;
   }
 }
 

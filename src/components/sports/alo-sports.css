@@ -145,7 +145,7 @@ html[data-theme="contrast"] .alo-sports {
   border-radius: 3px 3px 0 0;
   background: var(--sp-green);
   scale: 0 1;
-  transition: scale 180ms ease;
+  transition: scale var(--alo-state-time) ease;
 }
 .alo-sports-days button[aria-current]::after,
 .alo-sports-tabs > button[data-state="active"]::after {

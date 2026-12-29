@@ -7933,3 +7933,25 @@ test("Neonhain Vector: zu Fuß gibt es eine eigene Kamera und Laufen in jede Ric
     /body\.touch \.hud\[data-on-foot="true"\] :is\(#steer-pad, #drive-pad\) \{\s*display: none;/,
   );
 });
+
+test("Neonhain: Paketdienst verlangt einen Halt, Präzision die Zielmitte", () => {
+  const g = runGameSandbox();
+  const t = g as unknown as {
+    startDistrictTour(id: string, rule: string): boolean;
+    stepDistrictTour(): boolean;
+    districtTourTarget(): { x: number; z: number };
+  };
+  Object.assign(g.state, { phase: "running", onFoot: false, speed: 5 });
+  assert.equal(t.startDistrictTour("funk", "bogus"), false);
+  assert.ok(t.startDistrictTour("funk", "courier"));
+  const start = t.districtTourTarget();
+  Object.assign(g.state, { x: start.x, z: start.z });
+  assert.equal(t.stepDistrictTour(), false);
+  Object.assign(g.state, { speed: 0 });
+  assert.ok(t.stepDistrictTour());
+  assert.ok(t.startDistrictTour("funk", "precision"));
+  Object.assign(g.state, { x: start.x + 4 });
+  assert.equal(t.stepDistrictTour(), false);
+  Object.assign(g.state, { x: start.x + 1 });
+  assert.ok(t.stepDistrictTour());
+});

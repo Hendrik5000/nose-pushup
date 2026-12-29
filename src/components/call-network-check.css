@@ -28,7 +28,7 @@
 }
 .alo-call-check-chevron {
   flex: none;
-  transition: transform 160ms ease;
+  transition: transform var(--alo-state-time) ease;
 }
 .alo-call-check[open] .alo-call-check-chevron {
   transform: rotate(180deg);

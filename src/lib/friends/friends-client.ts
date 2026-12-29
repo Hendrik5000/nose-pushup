@@ -172,6 +172,7 @@ export function createFriendsClient(gateway: RpcGateway) {
 export type FriendsClient = ReturnType<typeof createFriendsClient>;
 
 export type FriendshipRow = {
+  updated_at?: string;
   id: string;
   requester_id: string;
   addressee_id: string;
@@ -187,6 +188,7 @@ export type FriendProfileRow = {
   battle_wins?: number | null;
 };
 export type FriendEntry = {
+  acceptedOn?: string;
   friendshipId: string;
   id: string;
   displayName: string;
@@ -214,6 +216,7 @@ export function buildFriendEntries(
     seen.add(otherId);
     const p = byId.get(otherId);
     entries.push({
+      ...(f.updated_at ? { acceptedOn: f.updated_at } : {}),
       friendshipId: f.id,
       id: otherId,
       displayName: p?.display_name?.trim() || "Freund",

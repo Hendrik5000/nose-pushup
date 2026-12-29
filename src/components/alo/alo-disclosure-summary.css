@@ -10,7 +10,7 @@ details > summary.alo-disclosure-summary {
   list-style: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 140ms ease;
+  transition: background-color var(--alo-state-time) ease;
 }
 details > summary.alo-disclosure-summary::-webkit-details-marker {
   display: none;
@@ -43,7 +43,7 @@ details > summary.alo-disclosure-summary > .alo-disclosure-chevron {
   opacity: 0.78;
   margin: 0;
   transform: rotate(0);
-  transition: transform 160ms ease;
+  transition: transform var(--alo-state-time) ease;
 }
 details[open] > summary.alo-disclosure-summary > .alo-disclosure-chevron {
   transform: rotate(90deg);

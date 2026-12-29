@@ -1,3 +1,6 @@
+import { useQuickMenu } from "./AloQuickMenu";
+import { feedbackTap } from "@/lib/feedback";
+import { AloDay } from "./AloDay";
 import {
   Fragment,
   useEffect,
@@ -78,6 +81,7 @@ import { AloErrorBoundary } from "@/components/AloErrorBoundary";
 import "@/alo-mobile-shell.css";
 import "@/alo-dock-folders.css";
 import "@/alo-motion.css";
+import "@/alo-interaction.css";
 import { useAloAppLink } from "@/hooks/useAloAppLink";
 import { AloDockGlider } from "./AloDockGlider";
 import "@/alo-library-polish.css";
@@ -297,7 +301,12 @@ function AccountAloMobileShell({
 
   useEffect(() => {
     const dialog = folderDialog.current;
-    if (openFolderId && dialog && !dialog.open) dialog.showModal();
+    if (openFolderId && dialog && !dialog.open) {
+      dialog.showModal();
+      // The place in the layout: the box on screen is already being scaled by the animation.
+      const { offsetLeft, offsetTop } = dialog;
+      dialog.style.transformOrigin = `calc(var(--folder-x) - ${offsetLeft}px) calc(var(--folder-y) - ${offsetTop}px)`;
+    }
   }, [openFolderId]);
 
   useEffect(() => {
@@ -447,12 +456,14 @@ function AccountAloMobileShell({
   const showLeitstelle =
     canSeeAdmin && matchesLibraryQuery(filter, "Alo Leitstelle", "Admin Agenten Projekt Aufgaben");
 
+  const quick = useQuickMenu(userId, pathname);
   const libraryLink = (
     <Link
       to="/areas"
       className="alo-dock-library"
+      {...quick.handlers}
       aria-label="App-Bibliothek"
-      title="Apps"
+      title="Apps · Für Schnellaktionen gedrückt halten oder Umschalt+F10"
       aria-current={headingToLibrary ? "page" : undefined}
     >
       <Grid2X2 aria-hidden="true" />
@@ -476,6 +487,10 @@ function AccountAloMobileShell({
         undefined
       }
     >
+      {quick.dialog}
+      {!library && (
+        <AloDay key={userId} userId={userId} pathname={pathname} apps={apps} show={false} />
+      )}
       {library ? (
         <AloErrorBoundary section="App-Bibliothek">
           <main className="alo-shell-library" aria-labelledby="alo-shell-library-title">
@@ -494,6 +509,13 @@ function AccountAloMobileShell({
                   <Settings2 aria-hidden="true" />
                 </Link>
               </header>
+              <AloDay
+                key={userId}
+                userId={userId}
+                pathname={pathname}
+                apps={apps}
+                show={!filter && !editing}
+              />
               {showAdmin && (
                 <a
                   href="/admin"
@@ -822,7 +844,15 @@ function AccountAloMobileShell({
                     aria-haspopup="dialog"
                     aria-expanded={openFolderId === id}
                     title={getLabel(id)}
-                    onClick={() => setOpenFolderId(id)}
+                    onClick={(event) => {
+                      const box = event.currentTarget.getBoundingClientRect();
+                      const style =
+                        event.currentTarget.closest<HTMLElement>(".alo-mobile-shell")?.style;
+                      style?.setProperty("--folder-x", box.left + box.width / 2 + "px");
+                      style?.setProperty("--folder-y", box.top + box.height / 2 + "px");
+                      feedbackTap();
+                      setOpenFolderId(id);
+                    }}
                   >
                     <Folder aria-hidden="true" />
                   </button>

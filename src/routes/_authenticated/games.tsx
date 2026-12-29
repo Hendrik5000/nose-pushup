@@ -1,3 +1,4 @@
+import { gameShelf, shelves } from "@/lib/alo-day";
 import { PrivateGameSettingsBridge } from "@/components/settings/PrivateGameSettingsBridge";
 import { NeonhainSaveControls } from "@/components/NeonhainSaveControls";
 import { NeonhainPhotoExport } from "@/components/NeonhainPhotoExport";
@@ -17,6 +18,7 @@ import { toggleGameFullscreen } from "@/lib/game-fullscreen";
 import cityArtUrl from "@/assets/neonhain/city-art.bin?url";
 import { isNeonhainArtRequest } from "@/lib/neonhain-art";
 import { readNeonhainScreen, type NeonhainScreen } from "@/lib/neonhain-screen";
+import { useQuickMenu } from "@/components/alo/AloQuickMenu";
 import { AloMobileShell } from "@/components/alo/AloMobileShell";
 import { createNeonhainAudio, readNeonhainAudio } from "@/lib/neonhain-audio";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -117,11 +119,8 @@ function GamesCatalog() {
   const [detailsGame, setDetailsGame] = useState<PrivateGameId | null>(null);
   const latest = lastAvailableGame(gameExtras, available);
   const latestEntry = GAMES.find((entry) => entry.game === latest);
-  const ordered = filterGamesByInput(GAMES, inputFilter).sort(
-    (a, b) =>
-      Number((gameExtras.favorites ?? []).includes(b.game)) -
-      Number((gameExtras.favorites ?? []).includes(a.game)),
-  );
+  const [shelf, setShelf] = useState<keyof typeof shelves>("all");
+  const ordered = gameShelf(filterGamesByInput(GAMES, inputFilter), gameExtras, shelf);
   const toggleFavorite = (game: PrivateGameId) => {
     if (!accountId) {
       setFavoriteMessage("Melde dich an, um Spielfavoriten zu speichern.");
@@ -171,6 +170,22 @@ function GamesCatalog() {
         )}
         <section aria-labelledby="alo-games-library-title">
           <h2 id="alo-games-library-title">Alo-Spiele</h2>
+          <div className="flex flex-wrap gap-2 px-2" role="group" aria-label="Spielesammlung">
+            {(Object.keys(shelves) as Array<keyof typeof shelves>).map((id) => (
+              <button
+                type="button"
+                className="min-h-11 rounded-full bg-muted px-3 text-xs aria-pressed:bg-foreground aria-pressed:text-background"
+                key={id}
+                aria-pressed={shelf === id}
+                onClick={() => {
+                  setShelf(id);
+                  setDetailsGame(null);
+                }}
+              >
+                {shelves[id]}
+              </button>
+            ))}
+          </div>
           <div
             className="flex flex-wrap gap-2 px-2 py-2"
             role="group"
@@ -198,6 +213,7 @@ function GamesCatalog() {
           </div>
           <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
             {ordered.length} {ordered.length === 1 ? "Spiel" : "Spiele"}
+            {!ordered.length && " · Wähle eine andere Sammlung oder Steuerung."}
           </p>
           {favoriteMessage && (
             <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
@@ -311,6 +327,14 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
     setMenuOpen(false);
     menuTrigger.current?.focus();
   };
+  const quick = useQuickMenu(user.id, "/games");
+  /** Mira lies above the page, so a game in fullscreen or in motion steps back first. */
+  async function askMira() {
+    gameFrameRef.current?.contentWindow?.postMessage({ type: "alo:neonhain:pause" }, "*");
+    if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+    closeMenu();
+    if (menuTrigger.current) quick.show("mira", menuTrigger.current);
+  }
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenFailed, setFullscreenFailed] = useState(false);
   const currentLoad =
@@ -507,7 +531,8 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
       active = false;
     };
   }, [accessState.revision, hasAccess, loadAttempt, selectedGame, user.id]);
-  const title = GAMES.find((entry) => entry.game === selectedGame)?.title ?? "Alo-Spiel";
+  const currentEntry = GAMES.find((entry) => entry.game === selectedGame);
+  const title = currentEntry?.title ?? "Alo-Spiel";
   const navigationActions = (
     <div className="alo-game-tools-group">
       <Link
@@ -649,7 +674,7 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
             <span>Analyse</span>
           </button>
         )}
-        {!edgeToEdge && navigationActions}
+        {!edgeToEdge && !menuOpen && navigationActions}
       </div>
       {selectedGame === "chess" && showsDocument && hasAccess && analysisOpen && (
         <Suspense
@@ -698,64 +723,84 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
                 <X aria-hidden="true" />
               </button>
             </header>
-            {edgeToEdge && (
-              <div className="alo-game-menu-actions">
-                {currentDocument && hasAccess && (
-                  <NeonhainSaveControls key={user.id} userId={user.id} frame={gameFrameRef} />
-                )}
-                {currentDocument && (
+            {currentEntry && currentDocument && hasAccess && (
+              <details className="mx-3 my-2 rounded-xl border p-3 text-sm">
+                <summary className="cursor-pointer">Steuerung · {currentEntry.title}</summary>
+                <p className="my-2">{currentEntry.inputs.map(gameInputLabel).join(" · ")}</p>
+                <p>{currentEntry.instructions}</p>
+                <p className="mt-2">{currentEntry.modes}</p>
+              </details>
+            )}
+            {/* The same order in every game: the game itself, sound, Mira, then leaving. */}
+            <div className="alo-game-menu-actions">
+              {edgeToEdge && currentDocument && hasAccess && (
+                <NeonhainSaveControls key={user.id} userId={user.id} frame={gameFrameRef} />
+              )}
+              {edgeToEdge && currentDocument && (
+                <button
+                  className="alo-game-action"
+                  data-main
+                  type="button"
+                  onClick={() => {
+                    gameFrameRef.current?.contentWindow?.postMessage(
+                      { type: "alo:neonhain:pause" },
+                      "*",
+                    );
+                    closeMenu();
+                  }}
+                >
+                  Pause &amp; Garage
+                </button>
+              )}
+              {edgeToEdge && currentDocument && (
+                <div className="grid gap-2">
                   <button
                     className="alo-game-action"
-                    data-main
                     type="button"
-                    onClick={() => {
-                      gameFrameRef.current?.contentWindow?.postMessage(
-                        { type: "alo:neonhain:pause" },
-                        "*",
-                      );
-                      closeMenu();
-                    }}
+                    aria-pressed={soundOn}
+                    onClick={() => void toggleSound()}
                   >
-                    Pause &amp; Garage
+                    Spielton {soundOn ? "ausschalten" : "einschalten"}
                   </button>
-                )}
-                {currentDocument && (
-                  <div className="grid gap-2">
-                    <button
-                      className="alo-game-action"
-                      type="button"
-                      aria-pressed={soundOn}
-                      onClick={() => void toggleSound()}
-                    >
-                      Spielton {soundOn ? "ausschalten" : "einschalten"}
-                    </button>
-                    {soundOn && (
-                      <label>
-                        Lautstärke: {soundVolume} %
-                        <input
-                          type="range"
-                          min={0}
-                          max={100}
-                          value={soundVolume}
-                          onChange={(event) => {
-                            const value = Number(event.currentTarget.value);
-                            audioVolume.current = value / 100;
-                            if (!value) audio.current?.mute();
-                            setSoundVolume(value);
-                          }}
-                        />
-                      </label>
-                    )}
-                    {soundError && (
-                      <p role="status" className="alo-game-menu-note">
-                        Spielton konnte nicht gestartet werden.
-                      </p>
-                    )}
-                  </div>
-                )}
-                {navigationActions}
-              </div>
-            )}
+                  {soundOn && (
+                    <label>
+                      Lautstärke: {soundVolume} %
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={soundVolume}
+                        onChange={(event) => {
+                          const value = Number(event.currentTarget.value);
+                          audioVolume.current = value / 100;
+                          if (!value) audio.current?.mute();
+                          setSoundVolume(value);
+                        }}
+                      />
+                    </label>
+                  )}
+                  {soundError && (
+                    <p role="status" className="alo-game-menu-note">
+                      Spielton konnte nicht gestartet werden.
+                    </p>
+                  )}
+                </div>
+              )}
+              {!edgeToEdge && currentDocument && (
+                <p className="alo-game-menu-note">Ton: Dieses Spiel hat keinen Ton.</p>
+              )}
+              {currentDocument && !user.is_anonymous && (
+                <button
+                  className="alo-game-action"
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => void askMira()}
+                >
+                  Mira fragen
+                </button>
+              )}
+              {navigationActions}
+            </div>
             {gameStatsError && (
               <p role="status" className="alo-game-menu-note">
                 Spielstatistik konnte nicht gespeichert werden.
@@ -806,5 +851,10 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
     </main>
   );
   // A transformed Alo card can otherwise turn a fixed game into an inset viewport.
-  return viewportHost ? createPortal(player, viewportHost) : player;
+  return (
+    <>
+      {viewportHost ? createPortal(player, viewportHost) : player}
+      {quick.dialog}
+    </>
+  );
 }

@@ -83,9 +83,9 @@ html[data-design-style] .sport-ai-chat-mode .mira-chat-suggestion {
   color: var(--foreground);
   text-align: left !important;
   transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    transform 160ms ease;
+    border-color var(--alo-state-time) ease,
+    background-color var(--alo-state-time) ease,
+    transform var(--alo-state-time) ease;
 }
 
 html[data-design-style] .sport-ai-chat-mode .mira-chat-suggestion:hover {

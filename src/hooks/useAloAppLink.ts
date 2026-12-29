@@ -1,3 +1,4 @@
+import { rememberLaunch } from "../lib/alo-page-transition";
 import { useCallback, type MouseEvent } from "react";
 import { useRouter } from "@tanstack/react-router";
 
@@ -41,7 +42,8 @@ export function useAloAppLink() {
       const href = router && aloAppLinkTarget(event, window.location);
       if (!href) return;
       event.preventDefault();
-      void router.navigate({ href });
+      const clear = rememberLaunch(event.currentTarget);
+      void router.navigate({ href }).finally(clear);
     },
     [router],
   );

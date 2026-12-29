@@ -1,3 +1,5 @@
+import { LoadPlace } from "@/components/alo/LoadProblem";
+import { SharedRanking } from "@/components/friends/SharedRanking";
 import "@/alo-rank-compact.css";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -36,6 +38,7 @@ const METRIC_LABEL: Record<Metric, string> = {
 };
 
 function LeaderboardPage() {
+  const [shared, setShared] = useState(false);
   const [scope, setScope] = useState<Scope>("global");
   const [metric, setMetric] = useState<Metric>("xp");
   const { user } = Route.useRouteContext();
@@ -125,29 +128,8 @@ function LeaderboardPage() {
   const rows = selected?.rows ?? remembered ?? [];
   const loading = userId === undefined || (userId !== null && !selected && !remembered);
   const rank = rows.findIndex((row) => row.id === userId) + 1;
-  return (
-    <main className="alo-leaderboard-page alo-rank-compact" aria-labelledby="alo-rank-title">
-      <header className="alo-rank-header">
-        <AloHomeLink />
-        <h1 id="alo-rank-title">Rangliste</h1>
-      </header>
-      <section className="alo-rank-filters" aria-label="Rangliste filtern">
-        <div className="alo-rank-scope" role="group" aria-label="Teilnehmende">
-          <Tab active={scope === "global"} onClick={() => setScope("global")}>
-            Global
-          </Tab>
-          <Tab active={scope === "friends"} onClick={() => setScope("friends")}>
-            Freunde
-          </Tab>
-        </div>
-        <div className="alo-rank-metrics" role="group" aria-label="Wertung">
-          {(Object.keys(METRIC_LABEL) as Metric[]).map((m) => (
-            <Tab key={m} active={metric === m} onClick={() => setMetric(m)}>
-              {METRIC_LABEL[m]}
-            </Tab>
-          ))}
-        </div>
-      </section>
+  const standings = (
+    <>
       {rank > 0 && (
         <a className="alo-rank-position" href="#social-my-rank">
           Dein Platz <strong>#{rank}</strong>
@@ -178,7 +160,7 @@ function LeaderboardPage() {
         aria-label="Platzierungen"
         aria-busy={loading}
       >
-        {loading && <p role="status">Rangliste wird geladen…</p>}
+        {loading && <LoadPlace>Rangliste wird geladen…</LoadPlace>}
         {(authError || selected?.error) && (
           <p role="status">
             Rangliste nicht verfügbar.{" "}
@@ -233,6 +215,50 @@ function LeaderboardPage() {
           </ol>
         )}
       </section>
+    </>
+  );
+  return (
+    <main className="alo-leaderboard-page alo-rank-compact" aria-labelledby="alo-rank-title">
+      <header className="alo-rank-header">
+        <AloHomeLink />
+        <h1 id="alo-rank-title">Rangliste</h1>
+      </header>
+      <section className="alo-rank-filters" aria-label="Rangliste filtern">
+        <div className="alo-rank-scope" role="group" aria-label="Teilnehmende">
+          <Tab
+            active={scope === "global"}
+            onClick={() => {
+              setScope("global");
+              setShared(false);
+            }}
+          >
+            Global
+          </Tab>
+          <Tab active={scope === "friends"} onClick={() => setScope("friends")}>
+            Freunde
+          </Tab>
+        </div>
+        {scope === "friends" && (
+          <button
+            type="button"
+            className="min-h-11 rounded-xl bg-muted p-2"
+            aria-pressed={shared}
+            onClick={() => setShared(!shared)}
+          >
+            {shared ? "Gesamtwertung anzeigen" : "Training nach Zeitraum"}
+          </button>
+        )}
+        {!shared && (
+          <div className="alo-rank-metrics" role="group" aria-label="Wertung">
+            {(Object.keys(METRIC_LABEL) as Metric[]).map((m) => (
+              <Tab key={m} active={metric === m} onClick={() => setMetric(m)}>
+                {METRIC_LABEL[m]}
+              </Tab>
+            ))}
+          </div>
+        )}
+      </section>
+      {shared && userId ? <SharedRanking owner={userId} key={userId} /> : standings}
     </main>
   );
 }

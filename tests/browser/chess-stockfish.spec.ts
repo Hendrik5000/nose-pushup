@@ -50,3 +50,40 @@ test("Alo Schach analyzes an editable photo position with real local Stockfish",
     page.locator("iframe").contentFrame().getByRole("heading", { name: "Schach" }),
   ).toBeVisible();
 });
+
+test("Schachtraining accepts all valid mates and preserves the photo editor", async ({
+  member: page,
+}) => {
+  await page.route("**/_serverFn/**", (route) =>
+    (route.request().postData() ?? "").includes("chess")
+      ? route.fulfill({
+          json: { result: "<!doctype html><html><body><h1>Schach</h1></body></html>", context: {} },
+        })
+      : route.fallback(),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/games?game=chess");
+  await page.getByRole("button", { name: "Stockfish Fotoanalyse öffnen" }).click();
+  const panel = page.getByRole("dialog", { name: "Stockfish-Analyse" });
+  await panel.getByText("Schachtraining · Matt in einem Zug", { exact: true }).click();
+  const board = panel.getByRole("group", { name: "Trainingsbrett" });
+  await expect(board.getByRole("button")).toHaveCount(64);
+  await board.getByRole("button", { name: "f7 Weiß Dame" }).click();
+  await board.getByRole("button", { name: "e8 Leer" }).click();
+  await expect(panel.getByText("Schachmatt! Aufgabe gelöst.")).toBeVisible();
+  await expect(panel.getByText("1/4 gelöst")).toBeVisible();
+  await panel.getByRole("button", { name: "Nächste Aufgabe" }).click();
+  await board.getByRole("button", { name: "a1 Weiß Turm" }).click();
+  await board.getByRole("button", { name: "a2 Leer" }).click();
+  await expect(
+    panel.getByText("Der Zug ist legal, aber kein Matt. Versuche es erneut."),
+  ).toBeVisible();
+  await board.getByRole("button", { name: "a1 Weiß Turm" }).click();
+  await board.getByRole("button", { name: "a8 Leer" }).click();
+  await expect(panel.getByText("2/4 gelöst")).toBeVisible();
+  await panel.getByText("Schachtraining · Matt in einem Zug", { exact: true }).click();
+  await expect(board).toHaveCount(0);
+  await expect(
+    panel.getByRole("group", { name: "Schachbrett bearbeiten" }).getByRole("button"),
+  ).toHaveCount(64);
+});

@@ -35,6 +35,8 @@ import {
   type NavigationLayoutId,
 } from "@/lib/navigation-layout";
 
+import { MIRA_QUICK_COMMAND, MiraQuickDialog } from "@/components/alo/MiraQuickDialog";
+import { getAloOwner } from "@/lib/alo-store";
 import { BrowserTabsIcon } from "@/components/browser/BrowserTabsIcon";
 import { useBrowserBar } from "@/lib/browser-bar";
 import { getMountedPostfachSections, samePostfachSections } from "@/lib/postfach-navigation";
@@ -252,6 +254,10 @@ const GLOBAL_ITEMS = [
 ] as const;
 
 /** App-specific glass tab bar. Home and fullscreen gameplay intentionally keep their own canvas/navigation. */
+/** Apps without the dock, where Mira is not one tap away otherwise. A running workout stays free. */
+const MIRA_TAB_APPS = new Set(["sports", "tools", "admin"]);
+const MIRA_TAB = tab("mira", "Mira", Sparkles, { command: MIRA_QUICK_COMMAND });
+
 /** `docked`: only the area's own tabs, placed above the Alo dock. */
 export function AppNavigation({ docked = false }: { docked?: boolean } = {}) {
   const pathname = useDisplayedPathname();
@@ -281,13 +287,21 @@ export function AppNavigation({ docked = false }: { docked?: boolean } = {}) {
     });
     return () => observer.disconnect();
   }, [pathname]);
+  // Known only in the browser; visitors without an account have no Mira.
+  const [owner, setOwner] = useState<string | null>(null);
+  useEffect(() => setOwner(getAloOwner()), [pathname]);
+  const miraOwner = !docked && appContext && MIRA_TAB_APPS.has(appContext.id) ? owner : null;
   const context =
-    appContext?.id === "postfach"
-      ? {
-          ...appContext,
-          tabs: appContext.tabs.filter((item) => item.hash && postfachSections.includes(item.hash)),
-        }
-      : appContext;
+    appContext && miraOwner
+      ? { ...appContext, tabs: [...appContext.tabs, MIRA_TAB] }
+      : appContext?.id === "postfach"
+        ? {
+            ...appContext,
+            tabs: appContext.tabs.filter(
+              (item) => item.hash && postfachSections.includes(item.hash),
+            ),
+          }
+        : appContext;
   const [hash, setHash] = useState("");
   const [enabled, setEnabled] = useState(getNavigationVisible);
   const [layout, setLayout] = useState<NavigationLayoutId>(getStoredNavigationLayout);
@@ -365,102 +379,106 @@ export function AppNavigation({ docked = false }: { docked?: boolean } = {}) {
 
   if (contextVisible && context) {
     return (
-      <nav
-        className="app-homebar alo-context-tabbar"
-        data-docked={docked || undefined}
-        aria-label={`${context.label} – Bereiche`}
-      >
-        <ul ref={tabsRef} className="ah-segment homebar-items alo-context-tab-items">
-          {context.tabs.map((item) => {
-            const targetHash = item.hash;
-            const active = item.to
-              ? target === item.to ||
-                target.startsWith(`${item.to}/`) ||
-                (item.to === "/football" && target.startsWith("/match/"))
-              : targetHash
-                ? hash === targetHash || (!hash && item.id === "today")
-                : false;
-            const className = `homebar-link ${active ? "is-active" : ""}`;
-            const content = (
-              <>
-                <item.Icon className="homebar-icon" aria-hidden="true" />
-                <span>{item.label}</span>
-              </>
-            );
-            return (
-              <li key={item.id} className="alo-context-tab-item">
-                {targetHash ? (
-                  <a
-                    href={`#${targetHash}`}
-                    aria-current={active ? "page" : undefined}
-                    className={className}
-                    onClick={(event) => {
-                      const target = Array.from(
-                        document.querySelectorAll<HTMLElement>("[id], [data-nav-target]"),
-                      ).find((element) => {
-                        const style = window.getComputedStyle(element);
-                        return (
-                          (element.id === targetHash || element.dataset.navTarget === targetHash) &&
-                          element.getClientRects().length > 0 &&
-                          style.visibility !== "hidden"
+      <>
+        <nav
+          className="app-homebar alo-context-tabbar"
+          data-docked={docked || undefined}
+          aria-label={`${context.label} – Bereiche`}
+        >
+          <ul ref={tabsRef} className="ah-segment homebar-items alo-context-tab-items">
+            {context.tabs.map((item) => {
+              const targetHash = item.hash;
+              const active = item.to
+                ? target === item.to ||
+                  target.startsWith(`${item.to}/`) ||
+                  (item.to === "/football" && target.startsWith("/match/"))
+                : targetHash
+                  ? hash === targetHash || (!hash && item.id === "today")
+                  : false;
+              const className = `homebar-link ${active ? "is-active" : ""}`;
+              const content = (
+                <>
+                  <item.Icon className="homebar-icon" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </>
+              );
+              return (
+                <li key={item.id} className="alo-context-tab-item">
+                  {targetHash ? (
+                    <a
+                      href={`#${targetHash}`}
+                      aria-current={active ? "page" : undefined}
+                      className={className}
+                      onClick={(event) => {
+                        const target = Array.from(
+                          document.querySelectorAll<HTMLElement>("[id], [data-nav-target]"),
+                        ).find((element) => {
+                          const style = window.getComputedStyle(element);
+                          return (
+                            (element.id === targetHash ||
+                              element.dataset.navTarget === targetHash) &&
+                            element.getClientRects().length > 0 &&
+                            style.visibility !== "hidden"
+                          );
+                        });
+                        if (!target) return;
+                        event.preventDefault();
+                        window.history.replaceState(
+                          window.history.state,
+                          "",
+                          `${window.location.pathname}${window.location.search}#${targetHash}`,
                         );
-                      });
-                      if (!target) return;
-                      event.preventDefault();
-                      window.history.replaceState(
-                        window.history.state,
-                        "",
-                        `${window.location.pathname}${window.location.search}#${targetHash}`,
-                      );
-                      setHash(targetHash);
-                      target.scrollIntoView({
-                        behavior: scrollMotion(),
-                        block: "start",
-                      });
-                      if (target.tabIndex === -1) target.focus({ preventScroll: true });
-                    }}
-                  >
-                    {content}
-                  </a>
-                ) : item.command ? (
-                  <button
-                    type="button"
-                    className={className}
-                    disabled={
-                      (item.command === "browser-back" && !browserBar.canGoBack) ||
-                      (item.command === "browser-forward" && !browserBar.canGoForward)
-                    }
-                    aria-controls={
-                      item.command === "nexus-open-list" ? "nexus-mobile-chat-list" : undefined
-                    }
-                    onClick={() => {
-                      if (item.command?.startsWith("browser-")) {
-                        window.dispatchEvent(
-                          new CustomEvent("alo-browser-tab", { detail: item.command }),
-                        );
-                      } else {
-                        window.dispatchEvent(
-                          new CustomEvent("alo-page-sidebar-command", { detail: item.command }),
-                        );
+                        setHash(targetHash);
+                        target.scrollIntoView({
+                          behavior: scrollMotion(),
+                          block: "start",
+                        });
+                        if (target.tabIndex === -1) target.focus({ preventScroll: true });
+                      }}
+                    >
+                      {content}
+                    </a>
+                  ) : item.command ? (
+                    <button
+                      type="button"
+                      className={className}
+                      disabled={
+                        (item.command === "browser-back" && !browserBar.canGoBack) ||
+                        (item.command === "browser-forward" && !browserBar.canGoForward)
                       }
-                    }}
-                  >
-                    {content}
-                  </button>
-                ) : (
-                  <Link
-                    to={item.to as never}
-                    aria-current={active ? "page" : undefined}
-                    className={className}
-                  >
-                    {content}
-                  </Link>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+                      aria-controls={
+                        item.command === "nexus-open-list" ? "nexus-mobile-chat-list" : undefined
+                      }
+                      onClick={() => {
+                        if (item.command?.startsWith("browser-")) {
+                          window.dispatchEvent(
+                            new CustomEvent("alo-browser-tab", { detail: item.command }),
+                          );
+                        } else {
+                          window.dispatchEvent(
+                            new CustomEvent("alo-page-sidebar-command", { detail: item.command }),
+                          );
+                        }
+                      }}
+                    >
+                      {content}
+                    </button>
+                  ) : (
+                    <Link
+                      to={item.to as never}
+                      aria-current={active ? "page" : undefined}
+                      className={className}
+                    >
+                      {content}
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        {miraOwner && <MiraQuickDialog key={miraOwner} userId={miraOwner} pathname={pathname} />}
+      </>
     );
   }
 

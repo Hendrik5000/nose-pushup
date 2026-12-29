@@ -1,3 +1,4 @@
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FriendEntry } from "@/lib/friends/friends-client";
 import { loadFriendEntries } from "@/lib/friends/supabase-friends";
@@ -149,7 +150,7 @@ export function FriendChecks({
   return (
     <fieldset>
       <legend className="text-sm font-medium">{legend}</legend>
-      {friends === null && <p className="text-sm">Freunde werden geladen …</p>}
+      {friends === null && <LoadPlace count={2}>Freunde werden geladen …</LoadPlace>}
       {friends?.length === 0 && (
         <p className="text-sm text-muted-foreground">Füge zuerst einen Freund hinzu.</p>
       )}

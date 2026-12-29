@@ -1,3 +1,4 @@
+import { FriendProfile } from "@/components/friends/FriendProfile";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { MessageCircle, Phone, Swords, UserMinus, Video } from "lucide-react";
@@ -332,6 +333,7 @@ function FriendRow({
           )}
         </div>
       </div>
+      {!hideStats && <FriendProfile friend={friend} />}
       <div className="mt-2">{actions}</div>
     </div>
   );

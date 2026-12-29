@@ -1,3 +1,5 @@
+import { useMiraFolders } from "./MiraFolders";
+import { organize } from "@/lib/conversation-layout";
 import { Activity } from "lucide-react";
 import "@/mira-attachments.css";
 import "@/mira-chat-design.css";
@@ -921,9 +923,14 @@ export function SuperAiPage({
     return firstUser ? createMiraChatTitle(firstUser.content) : "Neuer Chat";
   }, [sessions, activeId, messages]);
 
-  const filteredSessions = useMemo(
-    () => searchMiraHistory(sessions, sessionQuery, sessionFilter),
-    [sessions, sessionQuery, sessionFilter],
+  const folders = useMiraFolders(userId, sessions);
+  const filteredSessions = organize(
+    useMemo(
+      () => searchMiraHistory(sessions, sessionQuery, sessionFilter),
+      [sessions, sessionQuery, sessionFilter],
+    ),
+    folders.labels,
+    folders.folder,
   );
   /** The short list has no filter of its own. */
   const foundSessions = useMemo(
@@ -3032,8 +3039,9 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   className="mb-2 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
                 />
               )}
+              {folders.filter}
               <ul className="studio-sessions max-h-40 space-y-1 overflow-y-auto">
-                {foundSessions.map((s) => (
+                {organize(foundSessions, folders.labels, folders.folder).map((s) => (
                   <li key={s.id}>
                     <button
                       type="button"
@@ -3060,6 +3068,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         </div>
                       )}
                     </button>
+                    {folders.controls(s.id, s.title || "Chat")}
                   </li>
                 ))}
                 {sessions.length > 0 && foundSessions.length === 0 && (
@@ -3739,33 +3748,36 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   {filteredSessions.length} Treffer in gespeicherten Chats
                 </p>
               )}
+              {folders.filter}
               <div className="sport-ai-session-list">
                 {filteredSessions.map((session) => {
                   const preview = miraHistoryPreview(session, sessionQuery);
                   return (
-                    <button
-                      key={session.id}
-                      type="button"
-                      onClick={() =>
-                        switchSession(session.id, null, miraHistoryHit(session, sessionQuery))
-                      }
-                      aria-current={session.id === activeId || undefined}
-                      className={`sport-ai-session-row ${session.id === activeId ? "is-active" : ""}`}
-                    >
-                      <span className="sport-ai-session-avatar" aria-hidden="true">
-                        {createMiraChatTitle(session.title || "Chat").slice(0, 1)}
-                      </span>
-                      <span className="sport-ai-session-copy">
-                        <strong>{createMiraChatTitle(session.title || "Neuer Chat")}</strong>
-                        <span>{preview}</span>
-                      </span>
-                      <time dateTime={session.updatedAt}>
-                        {new Date(session.updatedAt).toLocaleDateString("de-DE", {
-                          day: "2-digit",
-                          month: "2-digit",
-                        })}
-                      </time>
-                    </button>
+                    <div key={session.id}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          switchSession(session.id, null, miraHistoryHit(session, sessionQuery))
+                        }
+                        aria-current={session.id === activeId || undefined}
+                        className={`sport-ai-session-row ${session.id === activeId ? "is-active" : ""}`}
+                      >
+                        <span className="sport-ai-session-avatar" aria-hidden="true">
+                          {createMiraChatTitle(session.title || "Chat").slice(0, 1)}
+                        </span>
+                        <span className="sport-ai-session-copy">
+                          <strong>{createMiraChatTitle(session.title || "Neuer Chat")}</strong>
+                          <span>{preview}</span>
+                        </span>
+                        <time dateTime={session.updatedAt}>
+                          {new Date(session.updatedAt).toLocaleDateString("de-DE", {
+                            day: "2-digit",
+                            month: "2-digit",
+                          })}
+                        </time>
+                      </button>
+                      {folders.controls(session.id, session.title || "Chat")}
+                    </div>
                   );
                 })}
                 {sessions.length === 0 && (
