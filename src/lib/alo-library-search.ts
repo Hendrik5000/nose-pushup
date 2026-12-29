@@ -83,3 +83,26 @@ export function matchesLibraryQuery(rawQuery: string, label: string, description
     }),
   );
 }
+
+/** Exact app names win over a category shared by many apps (e.g. Gesundheit).
+ * Category and fuzzy discovery still work when no exact label matches. */
+export function filterLibraryAppsByQuery<T extends { label: string; description?: string | null }>(
+  apps: readonly T[],
+  rawQuery: string,
+  categoryLabel: (app: T) => string,
+): T[] {
+  const query = normalizeWords(rawQuery.slice(0, ALO_LIBRARY_QUERY_LIMIT));
+  if (!query) return [...apps];
+  const spellings = germanSpellings(query);
+  const exact = (app: T) =>
+    germanSpellings(normalizeWords(app.label)).some((label) => spellings.includes(label));
+  const direct = apps.filter(exact);
+  if (direct.length) return direct;
+  return apps.filter((app) =>
+    matchesLibraryQuery(
+      rawQuery,
+      app.label,
+      [app.description, categoryLabel(app)].filter(Boolean).join(" "),
+    ),
+  );
+}
