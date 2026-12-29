@@ -6,6 +6,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
+import { ALO_AUTH_CONFIG, aloOAuthRedirect } from "@/integrations/supabase/authBackend";
 import { safeNext } from "@/lib/safe-next";
 
 export const Route = createFileRoute("/auth")({
@@ -116,11 +117,21 @@ function AuthPage() {
     setError(null);
     setLoading(true);
     try {
-      const result = await lovable.auth.signInWithOAuth(provider, {
-        redirect_uri: window.location.origin + "/auth?next=" + encodeURIComponent(next),
-      });
-      if (result.error) throw result.error;
-      if (!result.redirected) window.location.href = next;
+      if (!ALO_AUTH_CONFIG.providers.includes(provider)) {
+        throw new Error("Diese Anmeldemethode ist noch nicht verfügbar.");
+      }
+      const redirectTo = aloOAuthRedirect(window.location.origin, next);
+      if (ALO_AUTH_CONFIG.mode === "supabase") {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider,
+          options: { redirectTo },
+        });
+        if (error) throw error;
+      } else if (ALO_AUTH_CONFIG.mode === "lovable") {
+        const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: redirectTo });
+        if (result.error) throw result.error;
+        if (!result.redirected) window.location.href = next;
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : "OAuth fehlgeschlagen";
       setError(translateAuthError(message));
@@ -176,7 +187,7 @@ function AuthPage() {
             </p>
           </details>
           <div className="studio-providers">
-            {(["google", "apple"] as const).map((provider) => {
+            {ALO_AUTH_CONFIG.providers.map((provider) => {
               const name = provider === "google" ? "Google" : "Apple";
               return (
                 <button
