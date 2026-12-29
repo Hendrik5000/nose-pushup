@@ -69,3 +69,21 @@ export function toggleSearchFavorite<T extends PublicSearchIdentity>(
     return { keys, error: "Suchfavorit konnte nicht gespeichert werden." };
   }
 }
+
+export const taskPinsKey = (owner: string) => scopedStorageKey("alo-task-pins-v1", owner);
+export function taskPins(raw: string | null): string[] {
+  if (!raw || raw.length > 8192) return [];
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (!Array.isArray(value)) return [];
+    return [
+      ...new Set(
+        value.filter(
+          (key): key is string => typeof key === "string" && /^[a-zA-Z0-9:_-]{1,160}$/.test(key),
+        ),
+      ),
+    ].slice(0, MAX_SEARCH_FAVORITES);
+  } catch {
+    return [];
+  }
+}

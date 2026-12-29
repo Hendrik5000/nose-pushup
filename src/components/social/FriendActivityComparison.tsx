@@ -1,20 +1,41 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import { loadFriendEntries } from "@/lib/friends/supabase-friends";
-import { readActivityComparison, type ActivitySummaryPeriod } from "@/lib/friend-activity-consent";
+import {
+  disciplines,
+  type Discipline,
+  readActivityComparison,
+  type ActivitySummaryPeriod,
+} from "@/lib/friend-activity-consent";
 import { BUTTON, FIELD } from "./parts";
 
-import { activityConsentApi, useFriendActivityReady } from "./useFriendActivityReady";
+import { activityConsentApi, useFriendActivityVersion } from "./useFriendActivityReady";
 
 export function FriendActivityComparison({ owner }: { owner: string }) {
   const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
-  const ready = useFriendActivityReady(owner, epoch);
+  const ready = useFriendActivityVersion(owner, epoch);
   if (getAloOwner() !== owner || !ready) return null;
-  return <AccountComparison key={owner + ":" + epoch} owner={owner} epoch={epoch} />;
+  return (
+    <AccountComparison
+      key={owner + ":" + epoch + ":" + ready}
+      filtered={ready === 2}
+      owner={owner}
+      epoch={epoch}
+    />
+  );
 }
 
 type Rows = Awaited<ReturnType<typeof readActivityComparison>>;
-function AccountComparison({ owner, epoch }: { owner: string; epoch: number }) {
+function AccountComparison({
+  owner,
+  epoch,
+  filtered,
+}: {
+  owner: string;
+  epoch: number;
+  filtered: boolean;
+}) {
+  const [discipline, setDiscipline] = useState<Discipline>();
   const [days, setDays] = useState<ActivitySummaryPeriod>(7);
   const [rows, setRows] = useState<Rows | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "loaded" | "failed">("idle");
@@ -56,6 +77,7 @@ function AccountComparison({ owner, epoch }: { owner: string; epoch: number }) {
         { ownerId: owner, epoch },
         days,
         friends,
+        discipline,
       );
       if (!valid()) return;
       setRows(next);
@@ -80,6 +102,26 @@ function AccountComparison({ owner, epoch }: { owner: string; epoch: number }) {
         keine XP, kein Wettbewerb. Fehlende Freigaben werden nicht als null Einheiten bewertet.
       </p>
       <div className="mt-2 flex flex-wrap items-end gap-2">
+        {filtered && (
+          <label className="flex-1 text-xs min-w-32">
+            Disziplin
+            <select
+              className={FIELD}
+              value={discipline ?? ""}
+              onChange={(event) => {
+                clear();
+                setDiscipline(event.target.value ? (event.target.value as Discipline) : undefined);
+              }}
+            >
+              <option value="">Alle Disziplinen</option>
+              {Object.entries(disciplines).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="flex-1 text-xs min-w-32">
           Vergleichszeitraum (UTC)
           <select

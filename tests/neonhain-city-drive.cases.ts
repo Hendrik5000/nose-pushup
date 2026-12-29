@@ -2,8 +2,28 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { test } from "node:test";
+import { test as nodeTest } from "node:test";
 import vm from "node:vm";
+
+/**
+ * Every test builds the whole city, one after the other that takes half an hour. The six
+ * files `neonhain-city-drive-<n>.test.ts` each run every sixth test, side by side; the first
+ * test here fails when one of the parts is missing.
+ * All of them at once: `npx tsx --test tests/neonhain-city-drive.cases.ts`
+ */
+const PARTS = 6;
+const part = Number(process.env.ALO_NEONHAIN_PART ?? 0);
+let count = 0;
+function test(name: string, run: () => void | Promise<void>) {
+  if (part === 0 || count++ % PARTS === part - 1) nodeTest(name, run);
+}
+nodeTest("Neonhain Vector: jeder Teil der Prüfungen hat seine Datei", () => {
+  assert.ok(Number.isInteger(part) && part >= 0 && part <= PARTS);
+  for (let number = 1; number <= PARTS; number++) {
+    const file = readFileSync(resolve(`tests/neonhain-city-drive-${number}.test.ts`), "utf8");
+    assert.ok(file.includes(`ALO_NEONHAIN_PART = "${number}"`), file);
+  }
+});
 
 const html = readFileSync(
   resolve(process.cwd(), "private-game-preview/neonhain-city-drive.html"),
