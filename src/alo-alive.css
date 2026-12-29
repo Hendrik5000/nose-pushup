@@ -30,14 +30,20 @@ html[data-alo-area="play"] {
 }
 
 /* Light from above, behind the title and first card. Pages set their own `background`, some of
-   them with more weight, hence the !important. */
-html:root:root[data-alo-area]:not([data-theme="contrast"], [data-alo-contrast])
+   them with more weight, hence the !important. It fades out
+   towards the very top, where the status bar of the phone continues the plain page. Settings stay
+   one calm surface. */
+html:root:root[data-alo-area]:not(
+    [data-theme="contrast"],
+    [data-alo-contrast],
+    [data-alo-area="settings"]
+  )
   body
   .alo-mobile-shell
   main:not(.alo-browser, .gta-hub, .alo-mira-sketch-page) {
   background-image:
-    radial-gradient(75% 15rem at 12% -2rem, var(--alo-area-near), transparent),
-    radial-gradient(70% 17rem at 95% -3rem, var(--alo-area-far), transparent) !important;
+    radial-gradient(75% 7rem at 12% 7rem, var(--alo-area-near), transparent),
+    radial-gradient(70% 8.5rem at 95% 8.5rem, var(--alo-area-far), transparent) !important;
   background-repeat: no-repeat !important;
 }
 

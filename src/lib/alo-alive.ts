@@ -178,6 +178,7 @@ export function celebrate(origin?: Element | null) {
 
 /** Each part of Alo has its own turn of the chosen colour (`alo-alive.css`). */
 const AREAS: [RegExp, string][] = [
+  [/^\/(settings|profile|alarm)/, "settings"],
   [/^\/(ai|mira-devices|coach)/, "mira"],
   [/^\/(chat|postfach|clubs)/, "people"],
   [/^\/(training|exercises|programs|calisthenics|workout|cali-workout|run)/, "training"],
