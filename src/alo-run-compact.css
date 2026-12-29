@@ -72,7 +72,7 @@ html:root body main.alo-run-page .alo-run-distance-number,
   letter-spacing: -0.055em;
   line-height: 1;
   text-align: center;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-run-report-distance {
   font-size: clamp(2.75rem, 14vw, 4.25rem);
@@ -111,7 +111,7 @@ html:root body main.alo-run-page .alo-run-distance-number,
   font-size: 1.25rem;
   font-weight: 650;
   letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-run-stats[data-count="4"] dd {
   font-size: clamp(1.5rem, 7.5vw, 2rem);

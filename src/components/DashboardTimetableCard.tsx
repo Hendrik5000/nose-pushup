@@ -714,7 +714,7 @@ function TimetablePreview({
           <p className="font-medium">Überschneidungen im Wochenplan</p>
           <ul className="mt-1 space-y-1 text-muted-foreground">
             {conflicts.map((item) => (
-              <li key={item.id} className="break-words [overflow-wrap:anywhere]">
+              <li key={item.id} className="break-words">
                 {item.title} · {item.overlapStart}–{item.overlapEnd}
               </li>
             ))}
@@ -786,7 +786,7 @@ function TimetableEditor({
         setError(onSave(draft, mode));
       }}
     >
-      <h3 className="break-words text-sm font-semibold [overflow-wrap:anywhere]">
+      <h3 className="break-words text-sm font-semibold">
         {mode === "copy" ? "Neuer Entwurf" : "Bearbeiten"}: {entry.title}
       </h3>
       <p className="mt-1 text-xs text-muted-foreground">
@@ -932,7 +932,7 @@ function TimetableRow({
   return (
     <div className="flex items-center justify-between gap-2">
       <span className="min-w-0 text-sm">
-        <span className="block break-words font-semibold [overflow-wrap:anywhere]">
+        <span className="block break-words font-semibold">
           {entry.title}
           {badge ? (
             <span className="ml-2 inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 align-middle text-xs font-bold text-primary">
@@ -965,12 +965,12 @@ function TimetableRow({
             </span>
           ) : null}
         </span>
-        <span className="block break-words text-xs tabular-nums text-muted-foreground [overflow-wrap:anywhere]">
+        <span className="block break-words text-xs tabular-nums text-muted-foreground">
           {TIMETABLE_DAYS[entry.day]} · {entry.start}–{entry.end}
           {entry.room ? ` · ${entry.room}` : ""}
         </span>
         {entry.teacher ? (
-          <span className="block break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">
+          <span className="block break-words text-xs text-muted-foreground">
             Lehrkraft: {entry.teacher}
           </span>
         ) : null}

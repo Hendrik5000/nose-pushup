@@ -82,7 +82,7 @@
   border-radius: 16px;
   background: var(--card);
   padding: 14px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-btn,
 .alo-btn-primary {

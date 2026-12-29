@@ -97,6 +97,16 @@ export function getDueAlarm(settings: AlarmSettings, now: Date): string | null {
     : null;
 }
 
+/** How long until then, in the words a clock app would use. Rounded up, so it never says 0. */
+export function untilAlarm(next: Date, now = new Date()): string {
+  const minutes = Math.max(1, Math.ceil((next.getTime() - now.getTime()) / 60_000));
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return ["in", hours && `${hours} Std.`, (rest || !hours) && `${rest} Min.`]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function getNextAlarmDate(time: string, now = new Date()): Date | null {
   if (!isValidAlarmTime(time)) return null;
   const [hours, minutes] = time.split(":").map(Number);

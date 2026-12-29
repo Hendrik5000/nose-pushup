@@ -316,6 +316,9 @@ export function MiraDevicesPage() {
     }
   }
 
+  // The stop is there as soon as there is anything it could stop, or while it is active.
+  const canStop = snapshot.devices.length > 0 || snapshot.emergencyStopActive;
+
   return (
     <main className="manage-devices mx-auto w-full max-w-4xl px-4 pb-24 pt-6">
       <AppPageHeader
@@ -353,8 +356,8 @@ export function MiraDevicesPage() {
         <section className="mt-5 rounded-2xl border border-border/70 bg-card/75 p-4">
           <h2 className="text-sm font-bold">Noch keine Geräteverbindung</h2>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Die Verbindung zu Geräten ist in diesem Alo noch nicht eingerichtet. Koppeln und Not-Aus
-            sind deshalb ausgeschaltet.
+            Die Verbindung zu Geräten ist in diesem Alo noch nicht eingerichtet. Danach kannst du
+            hier Android- und Windows-Geräte koppeln, steuern und mit einem Not-Aus stoppen.
           </p>
         </section>
       ) : !snapshot.reachable ? (
@@ -393,189 +396,116 @@ export function MiraDevicesPage() {
         </p>
       )}
 
-      <section className="mt-6 rounded-2xl border border-destructive/40 bg-destructive/5 p-4">
-        <h2 id="mira-stop" tabIndex={-1} className="text-sm font-bold">
-          Not-Aus
-        </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Stoppt freigegebene Aktionen auf deinen Geräten. Das Zurücksetzen des Not-Aus setzt Geräte
-          nicht automatisch fort.
-          {snapshot.emergencyStopActive && " Not-Aus ist aktiv."}
-        </p>
-        {snapshot.emergencyStopActive ? (
-          <button
-            type="button"
-            disabled={busy || !snapshot.reachable}
-            onClick={() =>
-              void perform({ action: "not-aus", active: false, reason: "Manuell zurückgesetzt" })
-            }
-            className="mt-3 min-h-11 rounded-xl border border-border px-4 text-sm font-semibold disabled:opacity-40"
-          >
-            Not-Aus zurücksetzen
-          </button>
-        ) : confirmKill ? (
-          <div className="mt-3 flex flex-wrap gap-2">
+      {canStop && (
+        <section className="mt-6 rounded-2xl border border-destructive/40 bg-destructive/5 p-4">
+          <h2 id="mira-stop" tabIndex={-1} className="text-sm font-bold">
+            Not-Aus
+          </h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Stoppt freigegebene Aktionen auf deinen Geräten. Das Zurücksetzen des Not-Aus setzt
+            Geräte nicht automatisch fort.
+            {snapshot.emergencyStopActive && " Not-Aus ist aktiv."}
+          </p>
+          {snapshot.emergencyStopActive ? (
             <button
               type="button"
               disabled={busy || !snapshot.reachable}
-              onClick={() => {
-                void perform({ action: "not-aus", active: true, reason: "Vom Nutzer ausgelöst" });
-                setConfirmKill(false);
-              }}
-              className="min-h-11 rounded-xl bg-destructive px-4 text-sm font-semibold text-destructive-foreground disabled:opacity-40"
+              onClick={() =>
+                void perform({ action: "not-aus", active: false, reason: "Manuell zurückgesetzt" })
+              }
+              className="mt-3 min-h-11 rounded-xl border border-border px-4 text-sm font-semibold disabled:opacity-40"
             >
-              Ja, alle Geräte stoppen
+              Not-Aus zurücksetzen
             </button>
+          ) : confirmKill ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busy || !snapshot.reachable}
+                onClick={() => {
+                  void perform({ action: "not-aus", active: true, reason: "Vom Nutzer ausgelöst" });
+                  setConfirmKill(false);
+                }}
+                className="min-h-11 rounded-xl bg-destructive px-4 text-sm font-semibold text-destructive-foreground disabled:opacity-40"
+              >
+                Ja, alle Geräte stoppen
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmKill(false)}
+                className="min-h-11 rounded-xl border border-border px-4 text-sm"
+              >
+                Abbrechen
+              </button>
+            </div>
+          ) : (
             <button
               type="button"
-              onClick={() => setConfirmKill(false)}
-              className="min-h-11 rounded-xl border border-border px-4 text-sm"
+              disabled={busy || !snapshot.reachable}
+              onClick={() => setConfirmKill(true)}
+              className="mt-3 min-h-11 rounded-xl bg-destructive px-4 text-sm font-semibold text-destructive-foreground disabled:opacity-40"
             >
-              Abbrechen
+              Not-Aus auslösen
             </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            disabled={busy || !snapshot.reachable}
-            onClick={() => setConfirmKill(true)}
-            className="mt-3 min-h-11 rounded-xl bg-destructive px-4 text-sm font-semibold text-destructive-foreground disabled:opacity-40"
-          >
-            Not-Aus auslösen
-          </button>
-        )}
-      </section>
+          )}
+        </section>
+      )}
 
-      <section className="mt-6 rounded-2xl border border-border/70 bg-card/75 p-4">
-        <h2 id="mira-pair" tabIndex={-1} className="text-sm font-bold">
-          Neues Gerät koppeln
-        </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Erzeuge einen einmaligen sechsstelligen Code. Er ist fünf Minuten gültig und kann nur
-          einmal verwendet werden. Wähle zuerst die Plattform des Geräts.
-        </p>
-        <form
-          className="mt-3 flex flex-wrap gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!deviceName.trim()) return;
-            void perform({ action: "pairing-code", name: deviceName.trim(), platform });
-          }}
-        >
-          <select
-            value={platform}
-            onChange={(event) => setPlatform(event.currentTarget.value as MiraDevicePlatform)}
-            disabled={!snapshot.configured}
-            aria-label="Geräteplattform"
-            className="min-h-11 rounded-xl border border-border bg-background px-3 text-sm disabled:opacity-50"
-          >
-            <option value="android">Android</option>
-            <option value="windows">Windows</option>
-          </select>
-          <input
-            value={deviceName}
-            onChange={(event) => setDeviceName(event.currentTarget.value)}
-            placeholder={
-              platform === "android"
-                ? "Gerätename (z. B. Galaxy S24 Ultra)"
-                : "Gerätename (z. B. PC)"
-            }
-            aria-label="Gerätename"
-            disabled={!snapshot.configured}
-            maxLength={80}
-            className="min-h-11 min-w-0 flex-1 basis-56 rounded-xl border border-border bg-background px-3 text-sm disabled:opacity-50"
-          />
-          <button
-            type="submit"
-            disabled={busy || !snapshot.reachable || !deviceName.trim()}
-            className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-40"
-          >
-            Einmalcode erzeugen
-          </button>
-        </form>
-        {pairing && (
-          <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-3">
-            <p className="text-xs font-semibold">Kopplungscode für {pairing.deviceName}</p>
-            <p className="mt-2 text-3xl font-bold tracking-[0.25em] tabular-nums">{pairing.code}</p>
-            <p className="mt-2 break-all text-xs text-muted-foreground">
-              Adresse: {pairing.gatewayUrl}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Gültig bis {new Date(pairing.expiresAt).toLocaleTimeString("de-DE")}.{" "}
-              {pairing.platform === "android"
-                ? "Öffne „Mira Geräte-Agent“ auf Android, trage Adresse und Code ein und tippe auf „Sicher koppeln“."
-                : "Öffne den Mira Device Agent auf Windows, wähle „Kopplung starten“ und gib als Gateway-URL diese Adresse und danach den Code ein."}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                void navigator.clipboard?.writeText(pairing.code);
-              }}
-              className="mt-2 min-h-9 rounded-lg border border-border px-3 text-xs font-semibold"
-            >
-              Code kopieren
-            </button>
+      {known && (snapshot.reachable || snapshot.devices.length > 0) && (
+        <section className="mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="mira-list" tabIndex={-1} className="min-w-0 break-words text-sm font-bold">
+              Geräteübersicht
+            </h2>
+            <span className="text-xs text-muted-foreground">
+              {known ? snapshot.devices.length : "–"} Geräte
+            </span>
           </div>
-        )}
-      </section>
-
-      <section className="mt-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2
-            id="mira-list"
-            tabIndex={-1}
-            className="min-w-0 hyphens-auto break-words text-sm font-bold"
-          >
-            Geräteübersicht
-          </h2>
-          <span className="text-xs text-muted-foreground">
-            {known ? snapshot.devices.length : "–"} Geräte
-          </span>
-        </div>
-        {snapshot.devices.length === 0 ? (
-          <p className="mt-2 rounded-2xl border border-dashed border-border p-4 text-xs text-muted-foreground">
-            {snapshot.reachable
-              ? "Noch kein Gerät gekoppelt."
-              : "Geräte erscheinen hier, sobald die Verbindung steht."}
-          </p>
-        ) : (
-          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-            {snapshot.devices.map((device) => (
-              <li key={device.deviceId}>
-                <button
-                  type="button"
-                  onClick={() => setSelectedId(device.deviceId)}
-                  aria-pressed={selectedId === device.deviceId}
-                  className={
-                    "min-h-16 w-full rounded-2xl border p-3 text-left transition " +
-                    (selectedId === device.deviceId
-                      ? "border-primary/60 bg-primary/5"
-                      : "border-border/70 bg-card/75")
-                  }
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-semibold">{device.name}</span>
-                    <span
-                      className={
-                        "shrink-0 rounded-full border px-2 py-0.5 text-[10px] " +
-                        deviceStateStyle(device)
-                      }
-                    >
-                      {deviceState(device)}
+          {snapshot.devices.length === 0 ? (
+            <p className="mt-2 rounded-2xl border border-dashed border-border p-4 text-xs text-muted-foreground">
+              {snapshot.reachable
+                ? "Noch kein Gerät gekoppelt."
+                : "Geräte erscheinen hier, sobald die Verbindung steht."}
+            </p>
+          ) : (
+            <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+              {snapshot.devices.map((device) => (
+                <li key={device.deviceId}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(device.deviceId)}
+                    aria-pressed={selectedId === device.deviceId}
+                    className={
+                      "min-h-16 w-full rounded-2xl border p-3 text-left transition " +
+                      (selectedId === device.deviceId
+                        ? "border-primary/60 bg-primary/5"
+                        : "border-border/70 bg-card/75")
+                    }
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="truncate text-sm font-semibold">{device.name}</span>
+                      <span
+                        className={
+                          "shrink-0 rounded-full border px-2 py-0.5 text-[10px] " +
+                          deviceStateStyle(device)
+                        }
+                      >
+                        {deviceState(device)}
+                      </span>
                     </span>
-                  </span>
-                  <span className="mt-1 block text-[11px] text-muted-foreground">
-                    {MIRA_PLATFORM_LABELS[device.platform]} · Agent {device.agentVersion}
-                  </span>
-                  <span className="mt-1 block font-mono text-[10px] text-muted-foreground">
-                    Fingerprint {formatFingerprint(device.fingerprint)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                    <span className="mt-1 block text-[11px] text-muted-foreground">
+                      {MIRA_PLATFORM_LABELS[device.platform]} · Agent {device.agentVersion}
+                    </span>
+                    <span className="mt-1 block font-mono text-[10px] text-muted-foreground">
+                      Fingerprint {formatFingerprint(device.fingerprint)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {selected && (
         <DeviceDetail
@@ -720,20 +650,95 @@ export function MiraDevicesPage() {
         </DeviceDetail>
       )}
 
-      <section className="mt-6 rounded-2xl border border-border/70 bg-card/75 p-4">
-        <h2 id="mira-log" tabIndex={-1} className="text-sm font-bold">
-          Aktivitätsprotokoll
-        </h2>
-        {snapshot.activity.length === 0 ? (
-          <p className="mt-2 text-xs text-muted-foreground">Noch keine Aktivitäten.</p>
-        ) : (
+      {known && snapshot.reachable && (
+        <section className="mt-6 rounded-2xl border border-border/70 bg-card/75 p-4">
+          <h2 id="mira-pair" tabIndex={-1} className="text-sm font-bold">
+            Neues Gerät koppeln
+          </h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Erzeuge einen einmaligen sechsstelligen Code. Er ist fünf Minuten gültig und kann nur
+            einmal verwendet werden. Wähle zuerst die Plattform des Geräts.
+          </p>
+          <form
+            className="mt-3 flex flex-wrap gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!deviceName.trim()) return;
+              void perform({ action: "pairing-code", name: deviceName.trim(), platform });
+            }}
+          >
+            <select
+              value={platform}
+              onChange={(event) => setPlatform(event.currentTarget.value as MiraDevicePlatform)}
+              disabled={!snapshot.configured}
+              aria-label="Geräteplattform"
+              className="min-h-11 rounded-xl border border-border bg-background px-3 text-sm disabled:opacity-50"
+            >
+              <option value="android">Android</option>
+              <option value="windows">Windows</option>
+            </select>
+            <input
+              value={deviceName}
+              onChange={(event) => setDeviceName(event.currentTarget.value)}
+              placeholder={
+                platform === "android"
+                  ? "Gerätename (z. B. Galaxy S24 Ultra)"
+                  : "Gerätename (z. B. PC)"
+              }
+              aria-label="Gerätename"
+              disabled={!snapshot.configured}
+              maxLength={80}
+              className="min-h-11 min-w-0 flex-1 basis-56 rounded-xl border border-border bg-background px-3 text-sm disabled:opacity-50"
+            />
+            <button
+              type="submit"
+              disabled={busy || !snapshot.reachable || !deviceName.trim()}
+              className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-40"
+            >
+              Einmalcode erzeugen
+            </button>
+          </form>
+          {pairing && (
+            <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-3">
+              <p className="text-xs font-semibold">Kopplungscode für {pairing.deviceName}</p>
+              <p className="mt-2 text-3xl font-bold tracking-[0.25em] tabular-nums">
+                {pairing.code}
+              </p>
+              <p className="mt-2 break-all text-xs text-muted-foreground">
+                Adresse: {pairing.gatewayUrl}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Gültig bis {new Date(pairing.expiresAt).toLocaleTimeString("de-DE")}.{" "}
+                {pairing.platform === "android"
+                  ? "Öffne „Mira Geräte-Agent“ auf Android, trage Adresse und Code ein und tippe auf „Sicher koppeln“."
+                  : "Öffne den Mira Device Agent auf Windows, wähle „Kopplung starten“ und gib als Gateway-URL diese Adresse und danach den Code ein."}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(pairing.code);
+                }}
+                className="mt-2 min-h-9 rounded-lg border border-border px-3 text-xs font-semibold"
+              >
+                Code kopieren
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {snapshot.activity.length > 0 && (
+        <section className="mt-6 rounded-2xl border border-border/70 bg-card/75 p-4">
+          <h2 id="mira-log" tabIndex={-1} className="text-sm font-bold">
+            Aktivitätsprotokoll
+          </h2>
           <ol className="mt-2 flex flex-col gap-1 text-xs">
             {snapshot.activity.slice(0, 30).map((entry) => (
               <ActivityRow key={entry.id} entry={entry} />
             ))}
           </ol>
-        )}
-      </section>
+        </section>
+      )}
     </main>
   );
 }

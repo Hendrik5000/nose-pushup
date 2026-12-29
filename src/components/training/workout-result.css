@@ -1,0 +1,195 @@
+html:root:root body .workout-result {
+  --result: light-dark(
+    oklch(from var(--primary) 0.52 min(c, 0.17) h),
+    oklch(from var(--primary) 0.8 min(c, 0.14) h)
+  );
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin-block: 16px;
+  padding: 24px 18px 18px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 30px;
+  background: linear-gradient(
+    160deg,
+    light-dark(
+      oklch(from var(--primary) 0.91 min(c, 0.08) h),
+      oklch(from var(--primary) 0.33 min(c, 0.1) h)
+    ),
+    light-dark(
+      oklch(from var(--primary) 0.97 min(c, 0.03) calc(h + 60)),
+      oklch(from var(--primary) 0.21 min(c, 0.05) calc(h + 60))
+    )
+  );
+  color: var(--foreground);
+  text-align: center;
+
+  &[data-best] {
+    --result: light-dark(oklch(0.55 0.13 70), oklch(0.85 0.14 85));
+    background: linear-gradient(
+      160deg,
+      light-dark(oklch(0.92 0.09 88), oklch(0.36 0.08 80)),
+      light-dark(oklch(0.97 0.035 60), oklch(0.22 0.04 50))
+    );
+  }
+  & > p {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 650;
+
+    & svg {
+      inline-size: 20px;
+      block-size: 20px;
+    }
+  }
+  & > h2 {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+  & > dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(5.6rem, 1fr));
+    gap: 8px;
+    inline-size: 100%;
+    margin: 0;
+
+    & > div {
+      padding: 10px 6px;
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--background) 62%, transparent);
+    }
+    & dt {
+      font-size: 0.75rem;
+      opacity: 0.8;
+    }
+    & dd {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  & > [data-studio-detail="share"] {
+    inline-size: 100%;
+  }
+  & [data-studio-detail="share"] > button,
+  & > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    inline-size: 100%;
+    min-height: 52px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--foreground);
+    color: var(--background);
+    font-size: 0.9375rem;
+    font-weight: 650;
+  }
+  & > button {
+    background: color-mix(in srgb, var(--background) 62%, transparent);
+    color: var(--foreground);
+  }
+}
+.workout-result-ring {
+  position: relative;
+  display: grid;
+  place-content: center;
+  inline-size: 190px;
+  block-size: 190px;
+
+  & svg {
+    position: absolute;
+    inset: 0;
+    rotate: -90deg;
+  }
+  & circle {
+    fill: none;
+    stroke: color-mix(in srgb, var(--result) 20%, transparent);
+    stroke-width: 9;
+
+    &:last-child {
+      stroke: var(--result);
+      stroke-dasharray: var(--share) 1;
+      stroke-linecap: round;
+    }
+  }
+  & strong {
+    font-size: 3.5rem;
+    font-weight: 760;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  & > span {
+    margin-top: 4px;
+    font-size: 0.875rem;
+  }
+}
+.workout-result-sparks {
+  position: absolute;
+  inset: 130px auto auto 50%;
+  pointer-events: none;
+
+  & i {
+    position: absolute;
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: 3px;
+    background: oklch(0.72 0.17 calc(var(--at) * 47));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .workout-result {
+    animation: result-in 620ms cubic-bezier(0.16, 1, 0.3, 1);
+
+    & circle:last-child {
+      animation: result-ring 1200ms cubic-bezier(0.3, 0, 0.15, 1);
+    }
+    & > dl > div {
+      animation: result-in 560ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+
+      &:nth-child(2) {
+        animation-delay: 90ms;
+      }
+      &:nth-child(3) {
+        animation-delay: 180ms;
+      }
+      &:nth-child(n + 4) {
+        animation-delay: 270ms;
+      }
+    }
+    & .workout-result-sparks i {
+      animation: result-spark 1500ms cubic-bezier(0.1, 0.7, 0.3, 1) 350ms;
+    }
+  }
+}
+@keyframes result-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+}
+@keyframes result-ring {
+  from {
+    stroke-dasharray: 0 1;
+  }
+}
+@keyframes result-spark {
+  from {
+    opacity: 1;
+    transform: rotate(calc(var(--at) * 25.7deg)) translateX(40px);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(calc(var(--at) * 25.7deg)) translateX(calc(130px + mod(var(--at), 3) * 24px))
+      rotate(200deg);
+  }
+}

@@ -21,7 +21,7 @@ details > summary.alo-disclosure-summary::marker {
 details > summary.alo-disclosure-summary > .alo-disclosure-label {
   min-width: 0;
   flex: 1;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   color: inherit;
   font-weight: 600;
   margin: 0;
@@ -33,7 +33,7 @@ details > summary.alo-disclosure-summary > .alo-disclosure-meta {
   margin: 0;
   font-size: 0.75rem;
   opacity: 0.72;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-align: end;
 }
 details > summary.alo-disclosure-summary > .alo-disclosure-chevron {

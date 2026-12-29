@@ -9,9 +9,11 @@ import {
 } from "react";
 import { ChevronRight, NotebookPen, Search, Sparkles } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { ASK_MIRA } from "@/components/mira/AskMiraButton";
 import { LoadPlace } from "@/components/alo/LoadProblem";
 import { feedbackTap } from "@/lib/feedback";
 import { getAloOwner } from "@/lib/alo-store";
+import { miraPageQuestions } from "@/lib/mira-start";
 const Mira = lazy(async () => {
   await import("@/components/chat/nexus-chat.css");
   return { default: (await import("@/components/chat/MiraNexusPanel")).MiraNexusPanel };
@@ -67,6 +69,21 @@ export function useQuickMenu(
     setPanel(next);
     feedbackTap();
   }
+  const ask = useRef(show);
+  useEffect(() => {
+    ask.current = show;
+  });
+  // The button in the head of each page; only the shell itself listens.
+  useEffect(() => {
+    if (!more) return;
+    const onAsk = (event: Event) => {
+      const from = (event as CustomEvent).detail;
+      if (from instanceof HTMLElement) ask.current("mira", from);
+    };
+    window.addEventListener(ASK_MIRA, onAsk);
+    return () => window.removeEventListener(ASK_MIRA, onAsk);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- whether there is a shell never changes
+  }, []);
   const open = (link: HTMLAnchorElement) => show("menu", link);
   const handlers = {
     "aria-keyshortcuts": "Shift+F10",
@@ -164,10 +181,15 @@ export function useQuickMenu(
           <Suspense fallback={<LoadPlace>Bereich wird geladen …</LoadPlace>}>
             {panel === "mira" && (
               <div
-                className="nx-sheet flex min-h-0 flex-col"
-                style={{ position: "relative", height: "55dvh", transform: "none", inset: "auto" }}
+                className="nx-sheet mira-quick flex min-h-0 flex-col"
+                style={{ position: "relative", transform: "none", inset: "auto" }}
               >
-                <Mira key={userId} userId={userId} onBack={close} />
+                <Mira
+                  key={userId}
+                  userId={userId}
+                  onBack={close}
+                  questions={miraPageQuestions(pathname).questions}
+                />
               </div>
             )}
             {panel === "capture" && <Capture userId={userId} onSaved={close} />}

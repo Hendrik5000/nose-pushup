@@ -176,8 +176,7 @@ test("a routine shows its steps first, runs once a day and can be taken back", a
   await routine.getByText("Verlauf (1)").click();
   await expect(routine.getByText(/2 angelegt/)).toBeVisible();
   const task = page.getByRole("checkbox", { name: "Wasser trinken erledigt" });
-  await page.getByText("Aufgaben & Erinnerungen verwalten").click();
-  await expect(task).toHaveCount(1);
+  await expect(task).toBeVisible();
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     expect(await problems(page)).toEqual([]);

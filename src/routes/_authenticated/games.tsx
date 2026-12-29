@@ -27,7 +27,6 @@ import { createPortal } from "react-dom";
 import {
   CarFront,
   ChevronLeft,
-  ChevronRight,
   Crown,
   Gamepad2,
   Grid2X2,
@@ -38,6 +37,7 @@ import {
   Maximize2,
   Menu,
   Minimize2,
+  Play,
   Rocket,
   Shield,
   Star,
@@ -48,6 +48,8 @@ import "@/alo-compact-list.css";
 import "@/alo-game-page.css";
 import { GameChallenges } from "@/components/GameChallenges";
 import { AloArtwork } from "@/components/alo/AloArtwork";
+import { GameCover } from "@/components/games/GameCover";
+import "@/components/games/game-covers.css";
 import {
   emptyGameExtras,
   lastAvailableGame,
@@ -57,6 +59,7 @@ import {
   startGameSession,
   type GameExtrasStore,
 } from "@/lib/extras-stores";
+import { useKupferkernProgress } from "@/lib/kupferkern-progress";
 import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 import { readEngagement, writeEngagement, hasLegacyEngagement } from "@/lib/private-engagement";
 
@@ -121,6 +124,16 @@ function GamesCatalog() {
   const latestEntry = GAMES.find((entry) => entry.game === latest);
   const [shelf, setShelf] = useState<keyof typeof shelves>("all");
   const ordered = gameShelf(filterGamesByInput(GAMES, inputFilter), gameExtras, shelf);
+  const history = (game: PrivateGameId) => {
+    // The name already stands above: only "gestern gespielt" is news here.
+    const played = formatLastPlayed(gameExtras, game)?.replace(/^.*?: /, "");
+    return [
+      played && played[0].toUpperCase() + played.slice(1),
+      formatSessionCount(gameExtras, game),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  };
   const toggleFavorite = (game: PrivateGameId) => {
     if (!accountId) {
       setFavoriteMessage("Melde dich an, um Spielfavoriten zu speichern.");
@@ -146,40 +159,43 @@ function GamesCatalog() {
       <nav className="alo-compact-list-content" aria-label="Spiele und Hubs">
         {latestEntry && (
           <section aria-labelledby="alo-games-last-title">
-            <h2 id="alo-games-last-title">Zuletzt geöffnet</h2>
-            <Link className="alo-compact-list-row" to="/games" search={{ game: latestEntry.game }}>
-              <AloArtwork id={latestEntry.game} fallback={<Gamepad2 aria-hidden="true" />} />
-              <span>
-                <strong>{latestEntry.title} öffnen</strong>
-                <small>Zum Spiel zurückkehren</small>
+            <h2 id="alo-games-last-title">Weiterspielen</h2>
+            <Link
+              className="alo-game-hero"
+              to="/games"
+              search={{ game: latestEntry.game }}
+              aria-label={`${latestEntry.title} weiterspielen`}
+            >
+              <GameCover id={latestEntry.game} fallback={<Gamepad2 aria-hidden="true" />} />
+              <span className="alo-game-name">
+                <strong>{latestEntry.title}</strong>
+                <small>{history(latestEntry.game) || latestEntry.description}</small>
               </span>
-              <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
+              <span className="alo-game-play" aria-hidden="true">
+                <Play />
+              </span>
             </Link>
           </section>
         )}
         <section aria-labelledby="alo-games-library-title">
           <h2 id="alo-games-library-title">Alo-Spiele</h2>
-          <div className="flex flex-wrap gap-2 px-2" role="group" aria-label="Spielesammlung">
-            {(Object.keys(shelves) as Array<keyof typeof shelves>).map((id) => (
-              <button
-                type="button"
-                className="min-h-11 rounded-full bg-muted px-3 text-xs aria-pressed:bg-foreground aria-pressed:text-background"
-                key={id}
-                aria-pressed={shelf === id}
-                onClick={() => {
-                  setShelf(id);
-                  setDetailsGame(null);
-                }}
-              >
-                {shelves[id]}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 px-2">
-            <p role="status" className="text-xs text-muted-foreground">
-              {ordered.length} {ordered.length === 1 ? "Spiel" : "Spiele"}
-              {!ordered.length && " · Wähle eine andere Sammlung oder Steuerung."}
-            </p>
+          <div className="alo-game-filters">
+            <div role="group" aria-label="Spielesammlung">
+              {(Object.keys(shelves) as Array<keyof typeof shelves>).map((id) => (
+                <button
+                  type="button"
+                  className="min-h-11 rounded-full bg-muted px-3 text-xs aria-pressed:bg-foreground aria-pressed:text-background"
+                  key={id}
+                  aria-pressed={shelf === id}
+                  onClick={() => {
+                    setShelf(id);
+                    setDetailsGame(null);
+                  }}
+                >
+                  {shelves[id]}
+                </button>
+              ))}
+            </div>
             <select
               aria-label="Steuerung filtern"
               className="min-h-11 rounded-full bg-muted px-3 text-xs"
@@ -196,73 +212,61 @@ function GamesCatalog() {
               ))}
             </select>
           </div>
+          <p role="status" className={ordered.length ? "sr-only" : "px-2 py-1 text-sm"}>
+            {ordered.length} {ordered.length === 1 ? "Spiel" : "Spiele"}
+            {!ordered.length && " · Wähle eine andere Sammlung oder Steuerung."}
+          </p>
           {favoriteMessage && (
             <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
               {favoriteMessage}
             </p>
           )}
-          <ul>
+          <ul className="alo-game-shelf">
             {ordered.map((entry) => {
               const Icon = catalogIcons[entry.game] ?? Gamepad2;
-              const history = [
-                formatLastPlayed(gameExtras, entry.game),
-                formatSessionCount(gameExtras, entry.game),
-              ]
-                .filter(Boolean)
-                .join(" · ");
+              const favorite = (gameExtras.favorites ?? []).includes(entry.game);
               return (
                 <li key={entry.game}>
-                  <div className="flex items-center gap-1">
-                    <Link
-                      className="alo-compact-list-row min-w-0 flex-1"
-                      to="/games"
-                      search={{ game: entry.game }}
-                    >
-                      <AloArtwork id={entry.game} fallback={<Icon aria-hidden="true" />} />
-                      <span>
+                  <div className="alo-game-card">
+                    <Link to="/games" search={{ game: entry.game }}>
+                      <GameCover id={entry.game} fallback={<Icon aria-hidden="true" />} />
+                      <span className="alo-game-name">
                         <strong>{entry.title}</strong>
-                        <small>{entry.description}</small>
-                        {history && <small>{history}</small>}
+                        <small>{history(entry.game) || entry.description}</small>
                       </span>
-                      <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
                     </Link>
                     <button
                       type="button"
-                      className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2"
+                      className="alo-game-info"
                       aria-label={`Infos zu ${entry.title}`}
                       aria-expanded={detailsGame === entry.game}
                       aria-controls={`alo-game-info-${entry.game}`}
                       onClick={() => setDetailsGame(detailsGame === entry.game ? null : entry.game)}
                     >
-                      <Info className="h-5 w-5" aria-hidden="true" />
+                      <Info aria-hidden="true" />
                     </button>
                     <button
                       type="button"
-                      className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2"
+                      className="alo-game-star"
                       aria-label={
-                        (gameExtras.favorites ?? []).includes(entry.game)
+                        favorite
                           ? `${entry.title} aus Spielfavoriten entfernen`
                           : `${entry.title} als Spielfavorit merken`
                       }
-                      aria-pressed={(gameExtras.favorites ?? []).includes(entry.game)}
+                      aria-pressed={favorite}
                       onClick={() => toggleFavorite(entry.game)}
                     >
-                      <Star
-                        className={
-                          (gameExtras.favorites ?? []).includes(entry.game)
-                            ? "h-5 w-5 fill-current text-foreground"
-                            : "h-5 w-5"
-                        }
-                        aria-hidden="true"
-                      />
+                      <Star aria-hidden="true" />
                     </button>
                   </div>
                   <section
                     id={`alo-game-info-${entry.game}`}
                     aria-label={`Steuerung und Spielmodi für ${entry.title}`}
                     hidden={detailsGame !== entry.game}
-                    className="space-y-2 px-3 pb-4 pt-1 text-sm"
+                    className="alo-game-details"
                   >
+                    <strong>{entry.title}</strong>
+                    <p>{entry.description}</p>
                     <p className="font-medium">{entry.inputs.map(gameInputLabel).join(" · ")}</p>
                     <p className="text-muted-foreground">{entry.instructions}</p>
                     <p>{entry.modes}</p>
@@ -270,18 +274,20 @@ function GamesCatalog() {
                 </li>
               );
             })}
+            {shelf === "all" && inputFilter === "all" && (
+              <li>
+                <div className="alo-game-card">
+                  <Link to="/gta6">
+                    <GameCover id="gta6" fallback={<CarFront aria-hidden="true" />} />
+                    <span className="alo-game-name">
+                      <strong>GTA VI Hub</strong>
+                      <small>Garage, Karte und Sammlung</small>
+                    </span>
+                  </Link>
+                </div>
+              </li>
+            )}
           </ul>
-        </section>
-        <section aria-labelledby="alo-games-hubs-title">
-          <h2 id="alo-games-hubs-title">Hubs</h2>
-          <Link className="alo-compact-list-row" to="/gta6">
-            <AloArtwork id="gta6" fallback={<CarFront aria-hidden="true" />} />
-            <span>
-              <strong>GTA VI Hub</strong>
-              <small>Garage, Karte und Sammlung</small>
-            </span>
-            <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
-          </Link>
         </section>
         {accountId && (
           <section aria-labelledby="alo-games-challenges-title">
@@ -336,6 +342,8 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
     isCurrentPrivateGameDocument(currentLoad, user.id, selectedGame, accessState)
       ? currentLoad.document
       : null;
+
+  useKupferkernProgress(user.id, selectedGame === "kupferkern" && !!currentDocument, gameFrameRef);
 
   // The dock belongs to menus only: during a drive a stray tap must not end it.
   const [screen, setScreen] = useState<NeonhainScreen>("intro");

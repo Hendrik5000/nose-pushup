@@ -195,7 +195,7 @@
   font-size: 0.9375rem;
   line-height: 1.45;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   scrollbar-width: thin;
 }
 

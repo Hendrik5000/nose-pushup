@@ -164,7 +164,7 @@
   padding: 14px;
   border: 1px solid var(--border, #333);
   border-radius: 12px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .chess-analysis-source a {
   text-decoration: underline;

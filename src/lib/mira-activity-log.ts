@@ -1,6 +1,7 @@
 /** Lokales Aktivitaetsprotokoll: was Mira auf diesem Gerät gemacht hat. Kein Cloud-Sync. */
 
 import { getAloOwner } from "./alo-store";
+import { isMiraStep, undoMiraSteps, type MiraStep } from "./mira-doing";
 
 export type MiraActivityKind = "chat" | "entry" | "browser" | "pointer" | "tour" | "error";
 
@@ -8,6 +9,11 @@ export type MiraActivityEntry = {
   kind: MiraActivityKind;
   label: string;
   at: string;
+  /** What this entry wrote. Without it, or once `undone`, there is nothing to take back. */
+  steps?: MiraStep[];
+  undone?: true;
+  /** The card in the chat it belongs to, so that it is not confirmed twice. */
+  card?: string;
 };
 
 export const MIRA_ACTIVITY_EVENT = "alo-mira-activity-changed";
@@ -30,6 +36,21 @@ function activityKey(userId?: string | null): string {
   return owner ? ACTIVITY_KEY + ":" + owner : ACTIVITY_KEY;
 }
 
+/** The parts beside the visible line, each only when it is complete. */
+function extras(
+  row: Pick<Partial<MiraActivityEntry>, "steps" | "undone" | "card">,
+): Partial<MiraActivityEntry> {
+  const steps =
+    Array.isArray(row.steps) && row.steps.length > 0 && row.steps.every(isMiraStep)
+      ? row.steps
+      : undefined;
+  return {
+    ...(steps ? { steps } : {}),
+    ...(row.undone === true ? { undone: true as const } : {}),
+    ...(typeof row.card === "string" && row.card.length <= 200 ? { card: row.card } : {}),
+  };
+}
+
 function sanitizeLabel(value: unknown): string {
   if (typeof value !== "string") return "";
   const text = value.trim();
@@ -43,6 +64,8 @@ export function recordMiraActivity(input: {
   kind: MiraActivityKind;
   label: unknown;
   at?: string;
+  steps?: MiraStep[];
+  card?: string;
 }): void {
   if (typeof window === "undefined") return;
   if (!KINDS.has(input.kind)) return;
@@ -79,9 +102,10 @@ export function recordMiraActivity(input: {
         kind: row.kind,
         label: privacyLabel(row.kind, sanitizeLabel(row.label)),
         at: row.at,
+        ...extras(row),
       }))
       .filter((row) => row.label),
-    { kind: input.kind, label, at },
+    { kind: input.kind, label, at, ...extras(input) },
   ]
     .sort((a, b) => a.at.localeCompare(b.at))
     .slice(-ACTIVITY_MAX_ENTRIES);
@@ -113,6 +137,7 @@ export function readMiraActivity(userId?: string | null): MiraActivityEntry[] {
         kind: row.kind,
         label: privacyLabel(row.kind, sanitizeLabel(row.label)),
         at: row.at,
+        ...extras(row),
       }))
       .filter((row) => row.label)
       .sort((a, b) => b.at.localeCompare(a.at))
@@ -120,6 +145,35 @@ export function readMiraActivity(userId?: string | null): MiraActivityEntry[] {
   } catch {
     return [];
   }
+}
+
+const sameEntry = (a: MiraActivityEntry, b: MiraActivityEntry) =>
+  a.at === b.at && a.kind === b.kind && a.label === b.label && a.card === b.card;
+
+/** The last time this card was confirmed, unless that was taken back. */
+export function confirmedMiraCard(userId: string, card: string): MiraActivityEntry | null {
+  const entry = readMiraActivity(userId).find((one) => one.card === card);
+  return entry && !entry.undone ? entry : null;
+}
+
+/** Takes back one entry. Returns how many of its parts were changed since then and stay. */
+export function undoMiraActivity(userId: string, entry: MiraActivityEntry): number {
+  const saved = readMiraActivity(userId).find((one) => sameEntry(one, entry));
+  if (!saved?.steps || saved.undone) throw new Error("Das wurde bereits zurückgenommen.");
+  const kept = undoMiraSteps(saved.steps, userId);
+  const rows = JSON.parse(window.localStorage.getItem(activityKey(userId)) ?? "[]") as unknown[];
+  window.localStorage.setItem(
+    activityKey(userId),
+    JSON.stringify(
+      rows.map((row) =>
+        row && typeof row === "object" && sameEntry(row as MiraActivityEntry, saved)
+          ? { ...row, undone: true }
+          : row,
+      ),
+    ),
+  );
+  window.dispatchEvent(new Event(MIRA_ACTIVITY_EVENT));
+  return kept;
 }
 
 /** Browser- und Bedienungsprotokolle enthalten nur Ereignistyp und Schrittzahl. */

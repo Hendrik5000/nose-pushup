@@ -759,8 +759,8 @@
         top: max(128px, calc(env(safe-area-inset-top) + 116px));
         min-height: 44px;
       }
-      /* Start, pause and end of a drive share one column. At the start the city itself is the
-         picture and the menu begins below it; a wide window puts the menu beside the city. */
+      /* Start, pause and end of a drive share one column. The start menu has a plain ground of its
+         own: a live city behind it made scrolling stutter on phones. */
       #overlay {
         --menu-ink: #08070c;
         position: fixed;
@@ -787,20 +787,9 @@
         background: none !important;
       }
       #overlay[data-mode="intro"] {
-        padding-top: max(44vh, 220px);
-        background: linear-gradient(#08070c73, #08070c00 96px);
+        background: radial-gradient(130% 340px at 50% 0, #2b1746, #08070c00), var(--menu-ink);
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
-      }
-      /* The dark ground belongs to the menu and scrolls with it, so text never meets the bright sky. */
-      #overlay[data-mode="intro"] .overlay-card::before {
-        content: "";
-        position: absolute;
-        z-index: -1;
-        inset: -150px -50vw -28px;
-        min-height: calc(56vh + 150px);
-        background: linear-gradient(#08070c00, #08070cbf 130px, var(--menu-ink) 330px);
-        pointer-events: none;
       }
       .hud[data-screen="intro"] {
         visibility: hidden;
@@ -881,20 +870,6 @@
         background: #ffffff1f;
         color: var(--text);
       }
-      @media (min-width: 640px) and (min-aspect-ratio: 1/1) {
-        #overlay[data-mode="intro"] {
-          padding: max(76px, 13vh) 24px 28px clamp(24px, 6vw, 96px);
-          background: linear-gradient(90deg, #08070cf7 32%, #08070cb8 44%, #08070c00 64%);
-        }
-        #overlay[data-mode="intro"] .overlay-card:nth-child(n) {
-          margin-inline: 0;
-          width: min(420px, 100%);
-        }
-        #overlay[data-mode="intro"] .overlay-card::before {
-          display: none;
-        }
-      }
-
       /* Main areas are one list; opening one shows the existing panels inside. */
       .city-menu-section summary {
         display: flex;
@@ -28010,12 +27985,13 @@
       }
 
       // Frame the bodywork at city speeds and ease back to the wide road view at speed.
-      /** Behind the start menu the lens drifts slowly around the car. */
-      function introCamera(now) {
-        const still = shouldReduceMotion("transition") || document.documentElement.dataset.aloMenuMotion === "reduced";
-        const [x, z] = forwardVector(state.heading + 0.5 + (still ? 0 : 0.32 * Math.sin(now / 9000)));
+      /** The start menu covers the city. A few unseen pictures prepare the first street, then it rests. */
+      let menuPictures = 8;
+      const menuRests = () => state.phase === "intro" && menuPictures <= 0 && !pictureChecks && !photoPending;
+      function introCamera() {
+        const [x, z] = forwardVector(state.heading + 0.5);
         return {
-          position: [state.x - x * 8.4, 2.5 + (still ? 0 : 0.5 * Math.sin(now / 13000)), state.z - z * 8.4],
+          position: [state.x - x * 8.4, 2.5, state.z - z * 8.4],
           look: [state.x + x * 3, 1.9, state.z + z * 3],
         };
       }
@@ -30851,13 +30827,17 @@
             updateHud(dt);
             drawMinimap();
           }
-        } else if (state.phase === "intro") {
-          drawMinimap();
         }
 
         dispatchNeonhainSound(now, mapModalOpen);
         worldView = null; // small previews and the shadow map look at the plain grid
         const benchmark = stepGraphicsTrial(now);
+        if (!benchmark && menuRests()) {
+          resize();
+          renderGarage(now, dt);
+          return;
+        }
+        if (state.phase === "intro") menuPictures -= 1;
         const savedScale = renderScale;
         if (benchmark) renderScale = benchmark.scale;
         resize();
@@ -30917,16 +30897,11 @@
           proj[0]=zoom/aspect;proj[5]=zoom;
         }
         const modeCamera = cockpit ?? airCamera ?? (["cable","bus","train","car-ferry","amphi"].includes(state.cruise?.mode)?cableCamera(boatPose):
-          state.cruise ? cruiseCameraGoal(boatPose) : walkCamera) ?? (state.phase === "intro" ? introCamera(now) : null);
+          state.cruise ? cruiseCameraGoal(boatPose) : walkCamera) ?? (state.phase === "intro" ? introCamera() : null);
         if (!benchmark && (!modeCamera || walkCamera && !vectorFlight && modeCamera === walkCamera) && aspect < 1 && document.body.classList.contains("touch")) {
           // Leave room for the minimap and pedals even on short portrait screens.
           const space = Math.max(0.1, Math.min(0.29, 0.47 - canvas.clientHeight * 0.00042));
           proj[9] = -space * Math.min(1, (1 - aspect) * 3);
-        }
-        if (state.phase === "intro" && !benchmark) {
-          // Keep the car clear of the start menu: above it on a phone, beside it in a wide window.
-          if (aspect < 1 || canvas.clientWidth < 640) proj[9] = -0.56;
-          else proj[8] = -0.34;
         }
         const framing=chaseFraming(state.speed,aspect),utility=utilityDriveShape(state.carId);
         const camDist=framing.distance+utility.cameraBack, cameraHeight=framing.height+utility.cameraLift;

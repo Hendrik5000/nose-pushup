@@ -81,7 +81,7 @@ export const MAIN_TUTORIAL: Tutorial = {
     {
       id: "pin",
       title: "Eine App anheften",
-      text: "Tippe auf das Plus an einer Kachel oder ziehe die App ins Dock. Ist das Dock voll, entferne zuerst einen Eintrag.",
+      text: "Tippe auf „Bearbeiten“ neben der Suche und dann auf das Plus an einer App. Ist das Dock voll, wählst du aus, welcher Eintrag Platz macht.",
       selector: 'nav[aria-label="Alo-Dock"]',
     },
     {
@@ -93,8 +93,9 @@ export const MAIN_TUTORIAL: Tutorial = {
     {
       id: "edit-dock",
       title: "Dock bearbeiten",
-      text: "Tippe auf „Dock“ neben der Suche. Die Tour endet und du kannst die Reihenfolge mit den Pfeilen ändern.",
-      detail: "Unter „App-Ordner“ kannst du mehrere Apps in einem Ordner zusammenfassen.",
+      text: "Tippe auf „Bearbeiten“ neben der Suche. Die Tour endet und du kannst die Reihenfolge mit den Pfeilen ändern.",
+      detail:
+        "Unter „Ordner, Profile und Standard“ kannst du mehrere Apps in einem Ordner zusammenfassen.",
       selector: 'button[aria-label="Dock bearbeiten"]',
       requireInteraction: true,
     },
@@ -176,22 +177,22 @@ export const APP_TUTORIALS: readonly Tutorial[] = [
       {
         id: "pin",
         title: "Ins Dock legen",
-        text: "Tippe auf das Plus an der Kachel oder ziehe die App ins Dock. Dort erreichst du sie mit einem Tipp.",
+        text: "Tippe auf „Bearbeiten“ neben der Suche und dann auf das Plus an der App. Im Dock erreichst du sie mit einem Tipp.",
         detail:
-          "Ist das Dock voll, entferne unter „Dock“ zuerst einen Eintrag. Die App bleibt in der Bibliothek.",
+          "Ist das Dock voll, wählst du aus, welcher Eintrag Platz macht. Er bleibt in der Bibliothek.",
         selector: 'nav[aria-label="Alo-Dock"]',
       },
       {
         id: "edit",
         title: "Reihenfolge ändern",
-        text: "Wähle „Dock“ neben der Suche. Verschiebe einen Eintrag mit den Pfeilen nach links oder rechts.",
+        text: "Wähle „Bearbeiten“ neben der Suche. Verschiebe einen Eintrag mit den Pfeilen nach links oder rechts.",
         detail: "Über die Schaltfläche zum Entfernen löst du nur die Verknüpfung.",
         selector: 'button[aria-label="Dock bearbeiten"]',
       },
       {
         id: "folder",
         title: "Einen Ordner anlegen",
-        text: "Öffne unter „Dock“ die „App-Ordner“. Wähle „Ordner erstellen“, gib einen Namen ein, markiere Apps und tippe auf „Speichern“.",
+        text: "Öffne unter „Bearbeiten“ den Punkt „Ordner, Profile und Standard“ und dort „App-Ordner“. Wähle „Ordner erstellen“, gib einen Namen ein, markiere Apps und tippe auf „Speichern“.",
         detail:
           "Bei vollem Dock bleibt der Ordner gespeichert. Schaffe Platz und füge ihn anschließend hinzu.",
       },

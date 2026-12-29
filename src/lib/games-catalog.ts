@@ -39,8 +39,8 @@ export const ALO_GAMES: readonly AloGameEntry[] = Object.freeze([
     description: "Energiepfad-Puzzle",
     inputs: ["touch", "keyboard"],
     instructions:
-      "Drehe Leitungen per Klick, Touch oder Tastatur (Tab und Enter), bis Generator und Kern verbunden sind.",
-    modes: "Solo · Leitungsrätsel.",
+      "Drehe Leitungen per Klick, Touch oder Tastatur (Tab und Enter), bis jeder Kern Strom hat.",
+    modes: "Solo · 60 Rätsel in fünf Kapiteln mit Sternen.",
   },
   {
     game: "neon-starfighter",

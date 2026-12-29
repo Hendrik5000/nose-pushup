@@ -11,6 +11,9 @@ export const MiraAppSettingsControls = lazyPart(() =>
 export const MiraConnectorCatalog = lazyPart(() =>
   import("@/components/mira/MiraConnectorCatalog").then((part) => part.MiraConnectorCatalog),
 );
+export const MiraGallery = lazyPart(() =>
+  import("@/components/mira/MiraGallery").then((part) => part.MiraGallery),
+);
 export const MiraLocal = lazyPart(() =>
   import("@/components/mira/MiraLocal").then((part) => part.MiraLocal),
 );
@@ -33,6 +36,7 @@ export const MIRA_PAGE_PARTS = [
   MiraMarketplaceDraftsPanel,
   MiraPowerPanel,
   MiraConnectorCatalog,
+  MiraGallery,
   MiraAppSettingsControls,
   MiraRunwareTools,
   MiraLocal,

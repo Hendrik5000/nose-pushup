@@ -1,0 +1,70 @@
+/* A shelf of small tools on the page they belong to. */
+.tool-shelf {
+  margin-block: 20px;
+
+  & h2 {
+    margin: 0 0 10px;
+    padding-inline: 4px;
+    font-size: 1.0625rem;
+    font-weight: 650;
+  }
+  & ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(9.75rem, 100%), 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  & li {
+    display: grid;
+  }
+  & button {
+    --turn: 0;
+    /* The sign stands above the name, so a long name has the whole width. */
+    display: grid;
+    align-content: center;
+    gap: 6px;
+    min-height: 76px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 18px;
+    background: light-dark(
+      oklch(from var(--primary) 0.95 min(c, 0.05) calc(h + var(--turn))),
+      oklch(from var(--primary) 0.29 min(c, 0.07) calc(h + var(--turn)))
+    );
+    color: var(--foreground);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: start;
+    overflow-wrap: break-word;
+  }
+  & svg {
+    flex: 0 0 auto;
+    inline-size: 22px;
+    block-size: 22px;
+  }
+  & li:nth-child(4n + 2) button {
+    --turn: 60;
+  }
+  & li:nth-child(4n + 3) button {
+    --turn: -70;
+  }
+  & li:nth-child(4n + 4) button {
+    --turn: 130;
+  }
+}
+/* Health keeps its accent grey; its tools take the colours of the day above them. */
+.alo-health-page .tool-shelf {
+  & li button {
+    background: light-dark(oklch(0.95 0.04 165), oklch(0.29 0.06 165));
+  }
+  & li:nth-child(2n) button {
+    background: light-dark(oklch(0.95 0.04 290), oklch(0.29 0.06 290));
+  }
+}
+html:root[data-theme="contrast"] body .tool-shelf button {
+  border: 1px solid var(--border);
+  background: var(--background);
+}

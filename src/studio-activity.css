@@ -27,7 +27,7 @@ html
   & :is(h1, h2, h3) {
     letter-spacing: -0.042em;
     text-wrap: balance;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   & h1 {
     font-size: clamp(1.75rem, 5.8vw, 3.25rem);
@@ -137,7 +137,7 @@ html body main.alo-training-page {
     border-radius: 0;
     box-shadow: none;
     padding: 0.2rem 0.35rem;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   & .plan-metric + .plan-metric {
     border-inline-start: 1px solid var(--studio-line);
@@ -215,7 +215,7 @@ html body main.alo-battle-page {
   & [data-format] {
     min-height: 84px;
     border-radius: 17px;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   & [data-format] > div:last-child {
     letter-spacing: 0.08em;
@@ -229,7 +229,7 @@ html body main.alo-battle-page {
 }
 .s3-duel > div {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .s3-duel .tabular-nums {
   letter-spacing: -0.06em;

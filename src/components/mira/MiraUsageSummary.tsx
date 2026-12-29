@@ -68,7 +68,7 @@ export function MiraUsageSummary({ userId }: { userId: string }) {
                       key={JSON.stringify([entry.provider, entry.model, entry.kind])}
                       className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-1"
                     >
-                      <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+                      <span className="min-w-0 break-words">
                         {entry.provider + " · " + entry.model}
                       </span>
                       <span className="shrink-0 text-muted-foreground">

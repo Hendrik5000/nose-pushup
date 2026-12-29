@@ -203,7 +203,7 @@ html:root[data-design-style] main.alo-tablet-mira {
     letter-spacing: -0.055em !important;
     line-height: 1.08 !important;
     color: var(--studio-ink) !important;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     text-wrap: balance;
     & span {
       display: block;
@@ -235,7 +235,7 @@ html:root[data-design-style] main.alo-tablet-mira {
       }
       & span {
         grid-area: 2 / 1 / 3 / -1;
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
       }
       & strong {
         font-size: 0.94rem;

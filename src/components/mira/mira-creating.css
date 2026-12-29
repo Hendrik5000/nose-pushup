@@ -77,7 +77,7 @@
       -webkit-line-clamp: 2;
       overflow: hidden;
       color: var(--muted-foreground);
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
     }
   }
 }

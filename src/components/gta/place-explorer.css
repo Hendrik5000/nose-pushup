@@ -7,7 +7,7 @@
   min-width: 0;
   gap: 0.63rem;
   color: var(--place-ink);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .place-explorer[data-mira] {
   margin-block: 0.35rem;

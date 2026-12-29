@@ -187,3 +187,44 @@ const AREAS: [RegExp, string][] = [
 ];
 export const aloArea = (pathname: string) =>
   AREAS.find(([pattern]) => pattern.test(pathname))?.[1] ?? "home";
+
+/** A saved thing goes to its app in the dock, or to all apps when it has no place there. */
+export function flyToDock(picture: Element, href?: string) {
+  if (typeof document === "undefined" || document.hidden) return;
+  const how = moving();
+  if (how === "off" || how === "calm") return;
+  const dock = document.querySelector(".alo-shell-dock");
+  const target =
+    (href && dock?.querySelector<HTMLElement>(`a[href="${href}"]`)) ||
+    dock?.querySelector<HTMLElement>(".alo-dock-library, a[href='/areas'], a[href='/tools']");
+  const from = picture.getBoundingClientRect();
+  const to = target?.getBoundingClientRect();
+  if (!target || !to?.width || !from.width) return;
+  const sky = layer("alo-flight");
+  const copy = picture.cloneNode(true) as HTMLElement;
+  copy.style.left = `${from.left}px`;
+  copy.style.top = `${from.top}px`;
+  copy.style.width = `${from.width}px`;
+  copy.style.height = `${from.height}px`;
+  sky.append(copy);
+  const dx = to.left + to.width / 2 - from.left - from.width / 2;
+  const dy = to.top + to.height / 2 - from.top - from.height / 2;
+  const flight = copy.animate(
+    [
+      { transform: "none", opacity: 1 },
+      {
+        transform: `translate(${dx * 0.35}px, ${Math.min(-36, dy * 0.2)}px) scale(1.15)`,
+        opacity: 1,
+        offset: 0.4,
+        easing: "ease-in",
+      },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.4)`, opacity: 0.3 },
+    ],
+    { duration: 620, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" },
+  );
+  flight.finished.then(
+    () => target.isConnected && jump(target),
+    () => undefined,
+  );
+  leave(sky, flight);
+}

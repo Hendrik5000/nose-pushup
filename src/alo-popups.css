@@ -43,7 +43,7 @@ html:root:root
     font-weight: 650;
     line-height: 1.25;
     letter-spacing: -0.012em;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   &:not([data-studio-confirm]) h2:first-child,
   &:not([data-studio-confirm]) > div:first-child > h2 {
@@ -94,7 +94,6 @@ html:root:root body [data-radix-popper-content-wrapper] [role="menu"] {
     padding-inline: 12px;
     border-radius: 14px;
     font-size: 0.93rem;
-    hyphens: auto;
     overflow-wrap: break-word;
 
     @media (max-width: 359px) {
@@ -194,7 +193,7 @@ html:root:root body [data-radix-popper-content-wrapper] [role="menu"] {
     border-radius: 14px;
     font-size: 0.7rem;
     text-align: center;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 
     &:hover {
       background: color-mix(in srgb, var(--studio-ink) 7%, transparent);
@@ -232,7 +231,7 @@ html:root:root body [data-radix-popper-content-wrapper] [role="menu"] {
     font-size: 0.88rem;
     line-height: 1.45;
     white-space: pre-wrap;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 }
 

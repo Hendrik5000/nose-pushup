@@ -97,7 +97,7 @@ html:root body .alo-marketplace-title h1 {
 }
 .alo-marketplace-list-row > button:first-child > span:nth-child(2) > span:first-child {
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* The catalog and its portalled detail do not inherit Alo's global accent hue. */
@@ -235,7 +235,7 @@ html:root body main.alo-marketplace-main .alo-catalog-disclosure {
   /* The generic directory .group rule is intended for app tiles, not collapsed controls. */
   min-block-size: 0;
   background: transparent;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 html:root body main.alo-marketplace-main .alo-catalog-disclosure > summary {
   flex-wrap: wrap;

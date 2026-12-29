@@ -144,7 +144,7 @@ html body .social-friends .social-contact .social-contact-button[data-tone="dang
   border-block: 1px dashed var(--studio-line);
   color: var(--accent-text);
   font-size: clamp(1.15rem, 6vw, 1.9rem);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .social-pass button {
   min-height: 44px;
@@ -283,7 +283,7 @@ html body .social-ring {
 }
 .social-ring h2,
 .social-call h2 {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 html body .social-call {
   background: radial-gradient(

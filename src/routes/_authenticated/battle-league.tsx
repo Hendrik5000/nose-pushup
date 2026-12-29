@@ -137,7 +137,7 @@ function BattleLeaguePage() {
           <ChevronLeft size={20} aria-hidden="true" />
         </Link>
         <h1 id="alo-battle-league-title">Battle-Liga</h1>
-        <AloHomeLink />
+        <AloHomeLink iconOnly />
       </header>
 
       <section

@@ -1,3 +1,4 @@
+import { untilAlarm } from "../src/lib/alarm";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -90,4 +91,13 @@ test("page owns its async preview and cancels it on account change or exit", () 
   );
   assert.match(source, /if \(!previewGuard.accept\(ticket, stop\)\) return;/);
   assert.match(source, /if \(!previewGuard.finish\(ticket\)\) return;/);
+});
+
+test("The time until the alarm reads like a clock and never says zero", () => {
+  const now = new Date(2026, 11, 29, 22, 48, 30);
+  const at = (minutes: number) => untilAlarm(new Date(now.getTime() + minutes * 60_000), now);
+  assert.equal(at(0.2), "in 1 Min.");
+  assert.equal(at(59), "in 59 Min.");
+  assert.equal(at(60), "in 1 Std.");
+  assert.equal(at(491.5), "in 8 Std. 12 Min.");
 });

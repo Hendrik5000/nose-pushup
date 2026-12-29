@@ -1,54 +1,83 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner, type AloRecord } from "@/lib/alo-store";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type PointerEvent,
+} from "react";
+import { ChevronLeft, ChevronRight, GripVertical, Plus, Trash2 } from "lucide-react";
 import {
   ALO_CALENDAR_CHANGED,
-  calendarWeekSummary,
-  type CalendarCategory,
   calendarDate,
   calendarKey,
+  calendarWeekDates,
   deleteCalendarEntry,
   readCalendar,
   saveCalendarEntry,
+  type CalendarCategory,
   type CalendarEntry,
 } from "@/lib/alo-calendar";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner, type AloRecord } from "@/lib/alo-store";
+import { taskDay } from "@/lib/alo-task-groups";
+import {
+  minutesOf,
+  monthDates,
+  placeInDay,
+  shiftDate,
+  snapMinutes,
+  timeOf,
+  type CalendarView,
+} from "@/lib/calendar-view";
+import { feedbackPick, feedbackSuccess } from "@/lib/feedback";
+import { readTimetable, timetableDayIndex, timetableEntriesForDay } from "@/lib/timetable";
+import { offerUndo } from "@/lib/undo";
+import "./personal-calendar.css";
+
+const CATEGORIES: Record<CalendarCategory, string> = {
+  appointment: "Termin",
+  training: "Training",
+  "free-time": "Freizeit",
+  task: "Aufgabenzeit",
+};
+const VIEWS: Record<CalendarView, string> = { day: "Tag", week: "Woche", month: "Monat" };
+const WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+const HOUR = 52;
+const local = (date: string) => new Date(`${date}T12:00:00`);
+const longDay = (date: string) =>
+  local(date).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+
+type Draft = { id?: string; title: string; date: string; time: string; category: CalendarCategory };
+type Lesson = { id: string; title: string; start: string; end: string };
 
 export function PersonalCalendar({ userId, tasks }: { userId: string; tasks: AloRecord[] }) {
   const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
   if (getAloOwner() !== userId) return null;
   return <AccountCalendar key={userId + ":" + epoch} userId={userId} tasks={tasks} />;
 }
+
 function AccountCalendar({ userId, tasks }: { userId: string; tasks: AloRecord[] }) {
   const [epoch] = useState(getAloOwnerEpoch);
-  const [date, setDate] = useState(calendarDate);
-  const [title, setTitle] = useState("");
-  const [time, setTime] = useState("09:00");
-  const [category, setCategory] = useState<CalendarCategory>("appointment");
-  const categoryLabels: Record<CalendarCategory, string> = {
-    appointment: "Termin",
-    training: "Training",
-    "free-time": "Freizeit",
-    task: "Aufgabenzeit",
-  };
-  const [editing, setEditing] = useState<string | undefined>();
-  const [deleting, setDeleting] = useState<string | null>(null);
-  const [entries, setEntries] = useState<CalendarEntry[]>([]);
-  const [ready, setReady] = useState(false);
+  const [today] = useState(calendarDate);
+  const [date, setDate] = useState(today);
+  const [view, setView] = useState<CalendarView>("week");
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [entries, setEntries] = useState<CalendarEntry[] | null>(null);
   const [status, setStatus] = useState("");
-  const current = () => getAloOwner() === userId && getAloOwnerEpoch() === epoch;
+  /** The day under a finger that carries an entry. */
+  const [over, setOver] = useState<string | null>(null);
   useEffect(() => {
     const refresh = () => {
       if (getAloOwner() !== userId || getAloOwnerEpoch() !== epoch) return;
       try {
         setEntries(readCalendar(userId, epoch));
-        setReady(true);
       } catch {
-        setEntries([]);
-        setReady(false);
+        setEntries(null);
         setStatus("Kalender konnte nicht geladen werden.");
       }
     };
-    const storage = (e: StorageEvent) => {
-      if (e.key === calendarKey(userId) || e.key === null) refresh();
+    const storage = (event: StorageEvent) => {
+      if (event.key === calendarKey(userId) || event.key === null) refresh();
     };
     refresh();
     window.addEventListener(ALO_CALENDAR_CHANGED, refresh);
@@ -60,237 +89,521 @@ function AccountCalendar({ userId, tasks }: { userId: string; tasks: AloRecord[]
       window.removeEventListener("focus", refresh);
     };
   }, [userId, epoch]);
-  if (!current()) return null;
+  if (getAloOwner() !== userId || getAloOwnerEpoch() !== epoch) return null;
+  if (!entries)
+    return (
+      <section className="alo-calendar" aria-label="Persönlicher Kalender">
+        <p role="status">{status || "Kalender wird geladen…"}</p>
+      </section>
+    );
+
+  const due = tasks.filter((row) => row.kind === "task" && !row.deleted && !row.body.done);
+  const dueOn = (day: string) => due.filter((row) => taskDay(row.body) === day);
   const dayEntries = entries.filter((entry) => entry.date === date);
-  const week = calendarWeekSummary(date, entries, tasks);
-  const dayTasks = tasks.filter(
-    (row) => row.kind === "task" && !row.deleted && !row.body.done && row.body.due === date,
-  );
+  const choose = (next: string) => {
+    setDate(next);
+    setDraft(null);
+    setStatus("");
+  };
+  const attempt = (action: () => void) => {
+    try {
+      action();
+      setStatus("");
+      return true;
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Nicht gespeichert.");
+      return false;
+    }
+  };
+  const move = (entry: CalendarEntry, change: Partial<Pick<Draft, "date" | "time">>) => {
+    const { id, ...before } = entry;
+    const next = { ...before, ...change };
+    if (next.date === entry.date && next.time === entry.time) return;
+    if (!attempt(() => saveCalendarEntry(userId, epoch, next, id))) return;
+    feedbackPick();
+    const place =
+      next.date === entry.date ? `${next.time} Uhr` : `${longDay(next.date)}, ${next.time} Uhr`;
+    offerUndo(`${entry.title}: ${place}`, () => saveCalendarEntry(userId, epoch, before, id));
+  };
+  const remove = (entry: CalendarEntry) => {
+    const { id, ...before } = entry;
+    if (!attempt(() => deleteCalendarEntry(userId, epoch, id))) return;
+    setDraft(null);
+    offerUndo(`${entry.title} gelöscht`, () => void saveCalendarEntry(userId, epoch, before));
+  };
+  const days = view === "month" ? monthDates(date) : calendarWeekDates(date);
+  const heading =
+    view === "day"
+      ? longDay(date)
+      : local(date).toLocaleDateString("de-DE", { month: "long", year: "numeric" });
+
   return (
-    <section className="alo-card min-w-0 space-y-3" aria-label="Persönlicher Kalender">
-      <div>
-        <h3 className="font-semibold">Persönlicher Kalender</h3>
-        <p className="text-xs text-muted-foreground">
-          Termine und fällige Aufgaben · Termine bleiben auf diesem Gerät.
-        </p>
+    <section className="alo-calendar" aria-label="Persönlicher Kalender">
+      <header>
+        <h3 aria-live="polite">{heading}</h3>
+        <div>
+          {date !== today && (
+            <button type="button" onClick={() => choose(today)}>
+              Heute
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label={`${VIEWS[view]} davor`}
+            onClick={() => choose(shiftDate(date, view, -1))}
+          >
+            <ChevronLeft aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label={`${VIEWS[view]} danach`}
+            onClick={() => choose(shiftDate(date, view, 1))}
+          >
+            <ChevronRight aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+      <div className="alo-calendar-views" role="group" aria-label="Ansicht">
+        {(Object.keys(VIEWS) as CalendarView[]).map((id) => (
+          <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
+            {VIEWS[id]}
+          </button>
+        ))}
       </div>
-      <label className="block text-xs font-medium">
-        Tag
-        <input
-          type="date"
-          className="mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
-          value={date}
-          onChange={(e) => {
-            setDate(e.target.value);
-            setEditing(undefined);
-            setDeleting(null);
-            setTitle("");
-            setCategory("appointment");
-            setStatus("");
-          }}
+      {view !== "day" && (
+        <div className="alo-calendar-days" data-view={view} key={days[0] + view}>
+          {WEEKDAYS.map((day) => (
+            <span key={day} aria-hidden="true">
+              {day}
+            </span>
+          ))}
+          {days.map((day) => {
+            const own = entries.filter((entry) => entry.date === day);
+            const tasksThen = dueOn(day).length;
+            const count = own.length + tasksThen;
+            return (
+              <button
+                key={day}
+                type="button"
+                data-date={day}
+                data-over={over === day || undefined}
+                data-outside={
+                  (view === "month" && day.slice(0, 7) !== date.slice(0, 7)) || undefined
+                }
+                aria-pressed={day === date}
+                aria-current={day === today ? "date" : undefined}
+                aria-label={`${longDay(day)}, ${count === 0 ? "nichts geplant" : count === 1 ? "1 Eintrag" : `${count} Einträge`}`}
+                onClick={() => choose(day)}
+              >
+                <strong>{Number(day.slice(8))}</strong>
+                <span aria-hidden="true">
+                  {own.slice(0, 3).map((entry) => (
+                    <i key={entry.id} data-category={entry.category ?? "appointment"} />
+                  ))}
+                  {tasksThen > 0 && own.length < 4 && <i data-category="task" />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {view === "day" ? (
+        <DayPlan
+          date={date}
+          entries={dayEntries}
+          lessons={lessonsOn(userId, date)}
+          onMove={move}
+          onEdit={(entry) => setDraft(draftOf(entry))}
+          onAdd={(time) => setDraft({ title: "", date, time, category: "appointment" })}
         />
-      </label>
-      {!ready ? (
-        <p className="text-sm text-muted-foreground">Kalender momentan nicht verfügbar.</p>
       ) : (
         <>
-          <details className="border-b border-border pb-2">
-            <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">
-              Wochenplanung
-            </summary>
-            <p className="text-xs text-muted-foreground">
-              Geplante Einträge und echte fällige Aufgaben. Nicht eingetragene Zeiten gelten nicht
-              automatisch als frei.
-            </p>
-            <ul className="mt-2 divide-y divide-border">
-              {week.map((day) => (
-                <li key={day.date}>
-                  <button
-                    type="button"
-                    className="flex min-h-11 w-full items-center justify-between gap-2 py-2 text-left"
-                    aria-pressed={day.date === date}
-                    onClick={() => {
-                      setDate(day.date);
-                      setEditing(undefined);
-                      setDeleting(null);
-                      setTitle("");
-                      setCategory("appointment");
-                      setStatus("");
-                    }}
-                  >
-                    <span className="shrink-0 text-sm font-medium">
-                      {new Date(day.date + "T12:00:00").toLocaleDateString("de-DE", {
-                        weekday: "short",
-                        day: "numeric",
-                        month: "numeric",
-                      })}
-                    </span>
-                    <span className="text-right text-xs text-muted-foreground">
-                      {day.appointments} Termine · {day.training} Training · {day.freeTime} Freizeit
-                      · {day.plannedTasks} Aufgabenzeit · {day.dueTasks} fällig
-                    </span>
-                  </button>
-                </li>
+          <h4>{longDay(date)}</h4>
+          {dayEntries.length > 0 && (
+            <ul className="alo-calendar-list">
+              {dayEntries.map((entry) => (
+                <DayRow
+                  key={entry.id}
+                  entry={entry}
+                  onOver={setOver}
+                  onDrop={(day) => move(entry, { date: day })}
+                  onEdit={() => setDraft(draftOf(entry))}
+                />
               ))}
             </ul>
-          </details>
-          {dayEntries.length === 0 && dayTasks.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              Keine Termine oder fälligen Aufgaben an diesem Tag.
-            </p>
           )}
-          <ul className="divide-y divide-border">
-            {dayEntries.map((entry) => (
-              <li className="py-2" key={entry.id}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="min-w-0 break-words text-sm">
-                    <strong>{entry.time}</strong> · {entry.title}
-                    <span className="block text-xs text-muted-foreground">
-                      {categoryLabels[entry.category ?? "appointment"]}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    className="min-h-11 shrink-0 px-2 text-xs"
-                    onClick={() => {
-                      setEditing(entry.id);
-                      setTitle(entry.title);
-                      setTime(entry.time);
-                      setCategory(entry.category ?? "appointment");
-                      setDeleting(null);
-                    }}
-                  >
-                    Bearbeiten
-                  </button>
-                </div>
-                {deleting === entry.id ? (
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      className="min-h-11 text-xs text-destructive"
-                      onClick={() => {
-                        try {
-                          deleteCalendarEntry(userId, epoch, entry.id);
-                          setDeleting(null);
-                          if (editing === entry.id) {
-                            setEditing(undefined);
-                            setTitle("");
-                          }
-                          setStatus("Termin entfernt.");
-                        } catch {
-                          setStatus("Termin konnte nicht entfernt werden.");
-                        }
-                      }}
-                    >
-                      Entfernen bestätigen
-                    </button>
-                    <button
-                      type="button"
-                      className="min-h-11 text-xs"
-                      onClick={() => setDeleting(null)}
-                    >
-                      Abbrechen
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    className="min-h-11 text-xs text-muted-foreground"
-                    onClick={() => setDeleting(entry.id)}
-                  >
-                    Entfernen
-                  </button>
-                )}
-              </li>
-            ))}
-            {dayTasks.map((task) => (
-              <li className="py-3 text-sm break-words" key={task.id}>
-                Aufgabe · {String(task.body.title ?? "Ohne Titel")}
-              </li>
-            ))}
-          </ul>
-          <form
-            className="space-y-2 border-t border-border pt-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              try {
-                saveCalendarEntry(userId, epoch, { title, date, time, category }, editing);
-                setTitle("");
-                setEditing(undefined);
-                setCategory("appointment");
-                setStatus("Termin gespeichert.");
-              } catch (error) {
-                setStatus(error instanceof Error ? error.message : "Nicht gespeichert.");
-              }
-            }}
-          >
-            <p className="text-sm font-medium">{editing ? "Termin bearbeiten" : "Neuer Termin"}</p>
-            <p className="text-xs text-muted-foreground">
-              In Mira: „Termin: Titel JJJJ-MM-TT HH:MM“, „Tagesplan“, „Morgenbericht“ oder
-              „Abendbericht“.
-            </p>
-            <label className="block text-xs">
-              Titel
-              <input
-                required
-                maxLength={100}
-                className="mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </label>
-            <label className="block text-xs">
-              Art
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value as CalendarCategory)}
-                className="mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
-              >
-                {Object.entries(categoryLabels).map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block text-xs">
-              Uhrzeit
-              <input
-                required
-                type="time"
-                className="mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-              />
-            </label>
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                className="min-h-11 rounded-xl bg-primary px-4 text-sm text-primary-foreground"
-              >
-                Speichern
-              </button>
-              {editing && (
-                <button
-                  type="button"
-                  className="min-h-11 text-sm"
-                  onClick={() => {
-                    setEditing(undefined);
-                    setTitle("");
-                  }}
-                >
-                  Abbrechen
-                </button>
-              )}
-            </div>
-          </form>
         </>
       )}
-      {status && (
-        <p role="status" className="text-xs text-muted-foreground">
-          {status}
-        </p>
+      {dueOn(date).length > 0 && (
+        <ul className="alo-calendar-due" aria-label="Fällige Aufgaben">
+          {dueOn(date).map((task) => (
+            <li key={task.id}>{String(task.body.title ?? "Ohne Titel")}</li>
+          ))}
+        </ul>
       )}
+      {view !== "day" && dayEntries.length === 0 && dueOn(date).length === 0 && (
+        <p>An diesem Tag ist nichts geplant.</p>
+      )}
+      {draft ? (
+        <EntryForm
+          key={draft.id ?? "new"}
+          first={draft}
+          onCancel={() => setDraft(null)}
+          onDelete={() => {
+            const entry = entries.find(({ id }) => id === draft.id);
+            if (entry) remove(entry);
+          }}
+          onSave={({ id, ...values }) => {
+            if (!attempt(() => void saveCalendarEntry(userId, epoch, values, id))) return;
+            feedbackSuccess();
+            setDraft(null);
+            setDate(values.date);
+          }}
+        />
+      ) : (
+        <button
+          type="button"
+          className="alo-calendar-add"
+          onClick={() => setDraft({ title: "", date, time: "09:00", category: "appointment" })}
+        >
+          <Plus aria-hidden="true" /> Neuer Termin
+        </button>
+      )}
+      {status && <p role="alert">{status}</p>}
     </section>
+  );
+}
+
+const draftOf = (entry: CalendarEntry): Draft => ({ category: "appointment", ...entry });
+function lessonsOn(userId: string, date: string): Lesson[] {
+  try {
+    return timetableEntriesForDay(
+      readTimetable(window.localStorage, userId),
+      timetableDayIndex(local(date)),
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** Follows a finger or mouse from a handle. A second touch or Escape by the browser cancels. */
+function useCarry(onMove: (x: number, y: number, dx: number, dy: number) => void) {
+  const from = useRef<{ id: number; x: number; y: number } | null>(null);
+  const [carried, setCarried] = useState<{ x: number; y: number } | null>(null);
+  const stop = () => {
+    from.current = null;
+    setCarried(null);
+  };
+  const handlers = (onDrop: (dx: number, dy: number) => void, onStop?: () => void) => ({
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      if (event.button !== 0 || from.current) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      from.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    },
+    onPointerMove: (event: PointerEvent<HTMLElement>) => {
+      const start = from.current;
+      if (!start || start.id !== event.pointerId) return;
+      const x = event.clientX - start.x;
+      const y = event.clientY - start.y;
+      if (!carried && Math.hypot(x, y) < 6) return;
+      setCarried({ x, y });
+      onMove(event.clientX, event.clientY, x, y);
+    },
+    onPointerUp: (event: PointerEvent<HTMLElement>) => {
+      const start = from.current;
+      if (!start || start.id !== event.pointerId) return;
+      const was = carried;
+      stop();
+      if (was) onDrop(event.clientX - start.x, event.clientY - start.y);
+      onStop?.();
+    },
+    onPointerCancel: () => {
+      stop();
+      onStop?.();
+    },
+  });
+  return { carried, handlers };
+}
+
+function DayRow({
+  entry,
+  onOver,
+  onDrop,
+  onEdit,
+}: {
+  entry: CalendarEntry;
+  onOver: (day: string | null) => void;
+  onDrop: (day: string) => void;
+  onEdit: () => void;
+}) {
+  const under = useRef<string | null>(null);
+  const { carried, handlers } = useCarry((x, y) => {
+    const day =
+      document
+        .elementsFromPoint(x, y)
+        .find((one) => one instanceof HTMLElement && one.dataset.date)
+        ?.getAttribute("data-date") ?? null;
+    if (day === under.current) return;
+    under.current = day;
+    onOver(day);
+    if (day) feedbackPick();
+  });
+  return (
+    <li
+      data-category={entry.category ?? "appointment"}
+      data-carried={!!carried || undefined}
+      style={carried ? { translate: `${carried.x}px ${carried.y}px` } : undefined}
+    >
+      <button
+        type="button"
+        onClick={onEdit}
+        aria-label={`${entry.title} um ${entry.time} bearbeiten`}
+      >
+        <time>{entry.time}</time>
+        <span>
+          <strong>{entry.title}</strong>
+          <small>{CATEGORIES[entry.category ?? "appointment"]}</small>
+        </span>
+      </button>
+      {/* For fingers and mice only; the form moves an entry with the keyboard. */}
+      <span
+        className="alo-calendar-grip"
+        aria-hidden="true"
+        {...handlers(
+          () => {
+            const day = under.current;
+            if (day) onDrop(day);
+          },
+          () => {
+            under.current = null;
+            onOver(null);
+          },
+        )}
+      >
+        <GripVertical />
+      </span>
+    </li>
+  );
+}
+
+function DayPlan({
+  date,
+  entries,
+  lessons,
+  onMove,
+  onEdit,
+  onAdd,
+}: {
+  date: string;
+  entries: CalendarEntry[];
+  lessons: Lesson[];
+  onMove: (entry: CalendarEntry, change: { time: string }) => void;
+  onEdit: (entry: CalendarEntry) => void;
+  onAdd: (time: string) => void;
+}) {
+  const rows = placeInDay([
+    ...lessons.map((lesson) => ({
+      entry: null as CalendarEntry | null,
+      id: lesson.id,
+      title: lesson.title,
+      start: minutesOf(lesson.start),
+      end: minutesOf(lesson.end),
+    })),
+    ...entries.map((entry) => ({
+      entry,
+      id: entry.id,
+      title: entry.title,
+      start: minutesOf(entry.time),
+      end: minutesOf(entry.time) + 60,
+    })),
+  ]);
+  const first = Math.min(7, ...rows.map(({ start }) => Math.floor(start / 60)));
+  const last = Math.max(22, ...rows.map(({ end }) => Math.min(24, Math.ceil(end / 60))));
+  const [now] = useState(() => new Date());
+  const minute = now.getHours() * 60 + now.getMinutes();
+  return (
+    <div
+      className="alo-calendar-plan"
+      style={{ "--hours": last - first, "--hour": `${HOUR}px` } as CSSProperties}
+    >
+      {Array.from({ length: last - first }, (_, index) => {
+        const time = timeOf((first + index) * 60);
+        return (
+          <button
+            key={time}
+            type="button"
+            aria-label={`Termin um ${time}`}
+            onClick={() => onAdd(time)}
+          >
+            {time}
+          </button>
+        );
+      })}
+      <div>
+        {rows.map((row) => (
+          <PlanBlock
+            key={row.id}
+            row={row}
+            first={first}
+            onMove={(time) => row.entry && onMove(row.entry, { time })}
+            onEdit={() => row.entry && onEdit(row.entry)}
+          />
+        ))}
+        {date === calendarDate(now) && minute >= first * 60 && minute <= last * 60 && (
+          <i style={{ insetBlockStart: ((minute - first * 60) / 60) * HOUR }} aria-hidden="true" />
+        )}
+      </div>
+    </div>
+  );
+}
+function PlanBlock({
+  row,
+  first,
+  onMove,
+  onEdit,
+}: {
+  row: {
+    entry: CalendarEntry | null;
+    title: string;
+    start: number;
+    end: number;
+    lane: number;
+    lanes: number;
+  };
+  first: number;
+  onMove: (time: string) => void;
+  onEdit: () => void;
+}) {
+  const [shift, setShift] = useState(0);
+  const { carried, handlers } = useCarry((_x, _y, _dx, dy) => {
+    const next = snapMinutes(row.start + (dy / HOUR) * 60) - row.start;
+    if (next === shift) return;
+    setShift(next);
+    feedbackPick();
+  });
+  const start = row.start + (carried ? shift : 0);
+  const style: CSSProperties = {
+    insetBlockStart: ((start - first * 60) / 60) * HOUR,
+    blockSize: Math.max(44, ((row.end - row.start) / 60) * HOUR - 3),
+    insetInlineStart: `${(row.lane / row.lanes) * 100}%`,
+    inlineSize: `calc(${100 / row.lanes}% - 4px)`,
+  };
+  if (!row.entry)
+    return (
+      <p style={style} data-lesson="">
+        <strong>{row.title}</strong> <small>{timeOf(row.start)}</small>
+      </p>
+    );
+  return (
+    <div
+      style={style}
+      data-narrow={row.lanes > 1 || undefined}
+      data-category={row.entry.category ?? "appointment"}
+      data-carried={!!carried || undefined}
+    >
+      <button
+        type="button"
+        onClick={onEdit}
+        aria-label={`${row.title} um ${timeOf(row.start)}`}
+        aria-description="Pfeiltasten verschieben um 15 Minuten"
+        onKeyDown={(event) => {
+          const by = event.key === "ArrowDown" ? 15 : event.key === "ArrowUp" ? -15 : 0;
+          if (!by) return;
+          event.preventDefault();
+          onMove(timeOf(snapMinutes(row.start + by)));
+        }}
+      >
+        <strong>{row.title}</strong> <small>{timeOf(start)}</small>
+      </button>
+      <span
+        className="alo-calendar-grip"
+        aria-hidden="true"
+        {...handlers(
+          () => onMove(timeOf(snapMinutes(row.start + shift))),
+          () => setShift(0),
+        )}
+      >
+        <GripVertical />
+      </span>
+    </div>
+  );
+}
+
+function EntryForm({
+  first,
+  onSave,
+  onCancel,
+  onDelete,
+}: {
+  first: Draft;
+  onSave: (draft: Draft) => void;
+  onCancel: () => void;
+  onDelete: () => void;
+}) {
+  const [draft, setDraft] = useState(first);
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => field.current?.focus(), []);
+  const change = (values: Partial<Draft>) => setDraft((before) => ({ ...before, ...values }));
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave(draft);
+      }}
+    >
+      <label data-wide="">
+        {draft.id ? "Termin bearbeiten" : "Neuer Termin"}
+        <input
+          ref={field}
+          required
+          maxLength={100}
+          value={draft.title}
+          placeholder="Zahnarzt"
+          onChange={(event) => change({ title: event.target.value })}
+        />
+      </label>
+      <label>
+        Tag
+        <input
+          required
+          type="date"
+          value={draft.date}
+          onChange={(event) => change({ date: event.target.value })}
+        />
+      </label>
+      <label>
+        Uhrzeit
+        <input
+          required
+          type="time"
+          value={draft.time}
+          onChange={(event) => change({ time: event.target.value })}
+        />
+      </label>
+      <div data-wide="" role="group" aria-label="Art" className="alo-calendar-kinds">
+        {(Object.keys(CATEGORIES) as CalendarCategory[]).map((id) => (
+          <button
+            key={id}
+            type="button"
+            data-category={id}
+            aria-pressed={draft.category === id}
+            onClick={() => change({ category: id })}
+          >
+            {CATEGORIES[id]}
+          </button>
+        ))}
+      </div>
+      <div data-wide="">
+        <button type="submit">Speichern</button>
+        <button type="button" onClick={onCancel}>
+          Abbrechen
+        </button>
+        {draft.id && (
+          <button type="button" aria-label="Termin löschen" onClick={onDelete}>
+            <Trash2 aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </form>
   );
 }
