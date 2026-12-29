@@ -8,21 +8,22 @@
   "id": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": [
-    "fullscreen",
-    "standalone",
-    "minimal-ui"
-  ],
+  "display_override": ["fullscreen", "standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#000000",
   "theme_color": "#000000",
-  "categories": [
-    "productivity",
-    "social",
-    "health",
-    "fitness"
-  ],
+  "categories": ["productivity", "social", "health", "fitness"],
   "prefer_related_applications": false,
+  "share_target": {
+    "action": "/shared",
+    "method": "POST",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
   "icons": [
     {
       "src": "/alo-icon-192.png",

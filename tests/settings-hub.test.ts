@@ -102,15 +102,13 @@ test("the hub preserves the existing main profile card and adapts to both Alo de
   assert.match(profile, /levelProgress\(profile\?\.xp \?\? 0\)/);
 });
 
-test("the settings overview keeps training data behind one accessible disclosure", () => {
+test("the overview opens with who I am and leaves loading and errors to one line", () => {
   const overview = profile.slice(
     profile.indexOf("function ProfileSummaryCard"),
     profile.indexOf("function SettingsCategoryScreen"),
   );
-  assert.match(
-    overview,
-    /<details className="settings-profile-progress">[\s\S]*?<summary>[\s\S]*?Trainingsfortschritt/,
-  );
-  assert.match(overview, /<\/summary>[\s\S]*?role="progressbar"[\s\S]*?<\/details>/);
+  assert.match(overview, /!profile \|\| loading \|\| profileError \?/);
+  // Unknown workouts are no streak of zero.
+  assert.match(overview, /streak=\{workoutsLoading \|\| workoutsError \? null : streak\}/);
   assert.match(overview, /showSubtitle=\{Boolean\(query.trim\(\)\)\}/);
 });

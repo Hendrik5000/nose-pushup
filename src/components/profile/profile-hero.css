@@ -1,0 +1,256 @@
+/* Who I am: a banner across the card, the picture on its edge and the way to the next level around it. */
+.alo-profile-hero {
+  --banner: linear-gradient(120deg, var(--alo-area-near), var(--alo-area-far));
+  display: grid;
+  gap: 14px;
+  inline-size: 100%;
+  max-inline-size: 46rem;
+  margin-inline: auto;
+}
+.alo-profile-banner {
+  background:
+    radial-gradient(60% 120% at 85% 0, rgb(255 255 255 / 0.3), transparent),
+    linear-gradient(120deg, var(--primary), oklch(from var(--primary) l c calc(h + 55)));
+
+  &[data-banner="1"] {
+    background: linear-gradient(125deg, #282550, #ad8de2);
+  }
+  &[data-banner="2"] {
+    background: linear-gradient(125deg, #085c6d, #7ed6bc);
+  }
+  &[data-banner="3"] {
+    background: linear-gradient(125deg, #9d375f, #ffc482);
+  }
+  &[data-banner="4"] {
+    background:
+      radial-gradient(70% 130% at 20% 100%, #38f2a8cc, transparent),
+      linear-gradient(115deg, #0b1f4b, #5b3fd1);
+  }
+  &[data-banner="5"] {
+    background: linear-gradient(125deg, #4a1f0c, #c2621b 55%, #ffd28a);
+  }
+}
+.alo-profile-hero > .alo-profile-banner {
+  block-size: clamp(96px, 26vw, 168px);
+  border-radius: 24px;
+}
+.alo-profile-who {
+  display: grid;
+  justify-items: center;
+  margin-block-start: -62px;
+  text-align: center;
+
+  & h2 {
+    max-inline-size: 100%;
+    margin-block-start: 8px;
+    font-size: 1.5rem;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  & > p {
+    max-inline-size: 100%;
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+    text-overflow: ellipsis;
+  }
+}
+.alo-profile-picture {
+  position: relative;
+  display: grid;
+  inline-size: 112px;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--background);
+
+  & > * {
+    grid-area: 1 / 1;
+  }
+  & > svg {
+    inline-size: 100%;
+    block-size: 100%;
+    rotate: -90deg;
+    fill: none;
+    stroke: color-mix(in srgb, var(--foreground) 14%, transparent);
+    stroke-width: 5;
+  }
+  & [data-share] {
+    stroke: var(--accent-text);
+    stroke-linecap: round;
+  }
+}
+.alo-profile-face {
+  display: grid;
+  overflow: hidden;
+  inline-size: 92px;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--secondary);
+  font-size: 2.25rem;
+  font-weight: 700;
+}
+[data-frame] > .alo-profile-who .alo-profile-picture {
+  box-shadow: 0 0 26px 2px color-mix(in srgb, var(--primary) 70%, transparent);
+}
+.alo-profile-hero .alo-level-up {
+  justify-self: center;
+  font-weight: 700;
+}
+.alo-profile-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: center;
+
+  & > div {
+    display: flex;
+    flex-direction: column-reverse;
+    padding-inline: 4px;
+  }
+  & > div + div {
+    border-inline-start: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+  }
+  & dd {
+    font-size: 1.25rem;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+  }
+  & dt {
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+  }
+}
+.alo-profile-next {
+  & > div {
+    overflow: hidden;
+    block-size: 8px;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--foreground) 12%, transparent);
+  }
+  & [data-fill] {
+    block-size: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--primary), oklch(from var(--primary) l c calc(h + 55)));
+  }
+  & p {
+    margin-block-start: 6px;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    text-align: center;
+  }
+}
+.alo-profile-ways {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+
+  & > a {
+    display: grid;
+    min-block-size: 76px;
+    align-content: center;
+    justify-items: center;
+    gap: 6px;
+    border-radius: 18px;
+    background: linear-gradient(145deg, var(--alo-area-near), var(--alo-area-far));
+    color: var(--foreground);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  & svg {
+    inline-size: 24px;
+    block-size: 24px;
+  }
+}
+.alo-profile-trophies {
+  display: flex;
+  min-block-size: 24px;
+  gap: 4px;
+}
+.alo-profile-look {
+  font-size: 0.875rem;
+
+  & summary {
+    display: flex;
+    min-block-size: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+    & svg {
+      inline-size: 16px;
+      block-size: 16px;
+    }
+  }
+  &[open] > summary svg,
+  & details[open] > summary svg {
+    rotate: 180deg;
+  }
+  & fieldset > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+    gap: 8px;
+    margin-block-start: 8px;
+  }
+  & fieldset .alo-profile-banner {
+    display: grid;
+    block-size: 48px;
+    place-items: center;
+    border-radius: 14px;
+    color: #fff;
+    cursor: pointer;
+
+    & svg {
+      inline-size: 22px;
+      block-size: 22px;
+      stroke-width: 3;
+      filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.7));
+    }
+  }
+  & input:focus-visible + .alo-profile-banner {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  & ol {
+    overflow: auto;
+    max-block-size: 11rem;
+  }
+  & li {
+    display: flex;
+    justify-content: space-between;
+    padding-block: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.alo-profile-frame {
+  display: flex;
+  min-block-size: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  & input {
+    inline-size: 22px;
+    block-size: 22px;
+    accent-color: var(--primary);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .alo-profile-picture [data-share] {
+    animation: alo-profile-fill 900ms ease-out;
+  }
+}
+@keyframes alo-profile-fill {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}

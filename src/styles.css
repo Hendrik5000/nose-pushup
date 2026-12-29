@@ -873,7 +873,7 @@ html[data-design-style="hig"] [role="switch"][aria-checked="true"] {
 }
 
 html[data-design-style="hig"] [role="checkbox"][data-state="checked"],
-html[data-design-style="hig"] [role="checkbox"][aria-checked="true"] {
+html[data-design-style="hig"] [role="checkbox"][aria-checked="true"]:not(.tool-checks > li > *) {
   background-color: var(--design-hig-tint);
   border-color: var(--design-hig-tint);
 }

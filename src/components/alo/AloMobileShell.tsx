@@ -2,6 +2,7 @@ import { useQuickMenu } from "./AloQuickMenu";
 import { MiraMark } from "@/components/mira/MiraMark";
 import { MiraSelection } from "@/components/mira/MiraSelection";
 import { AloToolHost } from "@/components/tools/AloToolHost";
+import { PullToRefresh } from "./PullToRefresh";
 import { AloDay } from "./AloDay";
 import {
   Fragment,
@@ -634,6 +635,7 @@ function AccountAloMobileShell({
       {quick.dialog}
       <MiraSelection userId={userId} />
       <AloToolHost userId={userId} />
+      <PullToRefresh />
       {!library && (
         <AloDay key={userId} userId={userId} pathname={pathname} apps={apps} show={false} />
       )}

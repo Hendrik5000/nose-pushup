@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  groupNexusAlbums,
   groupNexusDays,
   groupNexusReactions,
   isNexusEmojiOnly,
@@ -126,4 +127,34 @@ test("a tap adds the own reaction once and takes only the own one back", () => {
   assert.equal(added.length, 2);
   assert.deepEqual(toggleNexusReaction(added, "m", "me", "👍"), others);
   assert.equal(toggleNexusReaction(added, "m", "me", "❤️").length, 3);
+});
+
+test("pictures sent in a row form an album, words and quotes stand alone", () => {
+  const picture = (id: string, minute: number, extra: Partial<LocalMessage> = {}) =>
+    ({
+      ...message(id, "lea", at(20, 10, minute)),
+      content: "",
+      attachment_url: `u/${id}.png`,
+      attachment_type: "image/png",
+      ...extra,
+    }) as LocalMessage;
+  const albums = (messages: LocalMessage[], apart?: string) =>
+    groupNexusDays(messages).flatMap((day) =>
+      groupNexusAlbums(day.bubbles, apart).map((group) =>
+        group.map((bubble) => bubble.message.id).join(""),
+      ),
+    );
+  const row = [picture("a", 0), picture("b", 1), picture("c", 2)];
+  assert.deepEqual(albums(row), ["abc"]);
+  assert.deepEqual(albums(row, "b"), ["a", "bc"]);
+  assert.deepEqual(albums([...row, picture("d", 30)]), ["abc", "d"]);
+  assert.deepEqual(albums([row[0], message("x", "lea", at(20, 10, 1)), row[2]]), ["a", "x", "c"]);
+  for (const extra of [
+    { content: "Schau mal" },
+    { reply_to_id: "z" },
+    { attachment_type: "application/pdf" },
+    { attachment_url: null },
+    { user_id: "ben" },
+  ])
+    assert.deepEqual(albums([row[0], picture("b", 1, extra)]), ["a", "b"]);
 });
