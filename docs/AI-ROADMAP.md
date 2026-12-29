@@ -11,6 +11,15 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - Ein Häkchen bezieht sich nur auf den darunter benannten Umfang. Es darf nicht auf Migration, Live-Betrieb, echte Geräte oder Veröffentlichung übertragen werden.
 - Prüfe bei jedem neuen Coding-Auftrag diese Roadmap. Hake nur Arbeit ab, die in diesem Auftrag wirklich fertig wurde; aktualisiere Status, Beleg, Abhängigkeit und Changelog. Erfinde keine früheren Beiträge anderer KIs und übertrage nicht ungeprüft veraltete Pläne.
 
+## Nachtrag 2026-12-29 – Alo Code mit eigenem OmniRoute
+
+- [x] Programmier-Agent `/alo-code` für alle angemeldeten Konten: sucht, liest und ändert Dateien eines eigenen GitHub-Repositorys, zeigt die Änderungen und erstellt erst nach Klick einen Pull Request. Im Repository umgesetzt und mit nachgestelltem OmniRoute und GitHub getestet, nicht live.
+- [x] Jeder Nutzer richtet OmniRoute selbst ein. Der Browser spricht direkt mit OmniRoute und GitHub; Schlüssel bleiben nur im Arbeitsspeicher des Tabs. Keine Datenbank-, Server- oder Abhängigkeitsänderung.
+- [x] Merge-Prüfung: Alo Code fordert nur die angebotene Route `openrouter/free` an. Vor jedem Auftrag bestätigt der Nutzer die Dateiübertragung und dass sein eigener OmniRoute-Server ohne kostenpflichtigen Fallback eingerichtet ist. Keine automatische Weiterleitung auf andere Modelle; die externe Serverkonfiguration ist nicht von Alo verifizierbar.
+- [x] Der Nutzer bestätigt pro Auftrag den Empfänger und die Dateiübertragung. Empfänger und Höchstzahl der KI-Anfragen stehen vor dem Start, jede gelesene Datei im Ablauf, Anhalten ist jederzeit möglich. Kontowechsel stoppt weitere Anfragen.
+- [ ] Mit echtem OmniRoute, echtem GitHub-Token und auf echten Geräten ausprobieren.
+- [ ] Offen: Testergebnisse aus GitHub Actions lesen und selbst nachbessern; Terminal und Live-Vorschau in einer isolierten Umgebung.
+
 ## Nachtrag 2026-12-29 – Nexus-Medien, Pop-ups und App-Dock
 
 - [x] Nexus: TikTok, YouTube und Vimeo mit Titelbild, Name und festem Seitenverhältnis; Bildlinks als Bild (unbekannte Server erst nach Antippen); gesendete Bilder im eigenen Format; Großansicht mit Vergrößern. Im Repository umgesetzt und mit nachgestellten Anbietern getestet, nicht live.

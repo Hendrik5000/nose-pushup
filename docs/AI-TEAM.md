@@ -2000,3 +2000,9 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Assistent | Modell / Anbieter | Auftrag | Ergebnis und Grenzen |
 |---|---|---|---|
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag, den Rest von Codex in #913 fertigzustellen | Gemeinsame Übergangszeiten (`src/alo-motion-tokens.css`), eine Druckreaktion, Ladeplatzhalter, Meldungen unter den Kopf-Knöpfen, Zielerreichung einmal am Tag, Freundesprofil mit geteilten Werten, Mira in Apps ohne Dock, gleiches Spielmenü. Behoben: verdeckte Kopf-Knöpfe, Menüs aus der Mitte, doppelte Druckreaktion. Neu: `alo-2027.spec.ts`, `alo-voice.spec.ts`. Keine Datenbankänderung, keine Veröffentlichung. Echte Geräte nicht geprüft. |
+
+## 2026-12-29 · Alo Code mit eigenem OmniRoute
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Programmier-Agent für alle Nutzer, OmniRoute richtet jeder selbst ein | Lokal geprüft; CI, echtes OmniRoute/GitHub, echte Geräte und Live offen | Neu: `src/lib/alo-code/` (`agent.ts`, `github.ts`, `line-diff.ts`, `omniroute.ts`, `session.ts`, `workspace.ts`), `src/components/alo-code/` (`AloCodePage.tsx`, `AloCodeChanges.tsx`), `src/routes/_authenticated/alo-code.tsx`, `tests/alo-code.test.ts`, `tests/browser/alo-code.spec.ts`. Eingebunden in: `src/components/TopNav.tsx`, `src/components/alo/AloMobileShell.tsx`, `src/components/alo/AloPageSidebar.tsx`, `src/components/mira/MiraConnectorCatalog.tsx`, `src/lib/alo-app-sections.ts`, `src/lib/alo-area-dock.ts`, `src/lib/alo-dock-active.ts`, `src/lib/mira-product-knowledge.ts`, `src/lib/sensitive-storage.ts`, `src/routes/_authenticated/index.tsx`, `src/routeTree.gen.ts` (generiert), `tests/browser/accessibility.spec.ts`. Prüfungen und Ergebnisse stehen im Pull Request. Keine echten KI- oder GitHub-Schreibaufrufe, keine Datenbankänderung. |

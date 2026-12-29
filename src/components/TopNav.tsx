@@ -10,6 +10,7 @@ import {
   Bot,
   CalendarDays,
   ClipboardList,
+  CodeXml,
   Dumbbell,
   Footprints,
   Grid2X2,
@@ -138,17 +139,19 @@ function getAppTabs(pathname: string): AppTabConfig | null {
         tab("history", "Verlauf", History, { command: "mira-view-history" }),
         tab("tasks", "Aufgaben", ClipboardList, { command: "mira-view-tasks" }),
         tab("devices", "Geräte", MonitorSmartphone, { to: "/mira-devices" }),
+        tab("code", "Alo Code", CodeXml, { to: "/alo-code" }),
         tab("settings", "KI-Setup", Settings2, { command: "mira-open-settings" }),
       ],
     };
 
-  if (pathname === "/mira-devices")
+  if (pathname === "/mira-devices" || pathname === "/alo-code")
     return {
       id: "mira",
       label: "Mira",
       tabs: [
         tab("chat", "Chat", MessageCircle, { to: "/ai" }),
         tab("devices", "Geräte", MonitorSmartphone, { to: "/mira-devices" }),
+        tab("code", "Alo Code", CodeXml, { to: "/alo-code" }),
       ],
     };
 
