@@ -1,5 +1,4 @@
 import { useQuickMenu } from "./AloQuickMenu";
-import { feedbackTap } from "@/lib/feedback";
 import { AloDay } from "./AloDay";
 import {
   Fragment,
@@ -976,7 +975,6 @@ function AccountAloMobileShell({
                         event.currentTarget.closest<HTMLElement>(".alo-mobile-shell")?.style;
                       style?.setProperty("--folder-x", box.left + box.width / 2 + "px");
                       style?.setProperty("--folder-y", box.top + box.height / 2 + "px");
-                      feedbackTap();
                       setOpenFolderId(id);
                     }}
                   >

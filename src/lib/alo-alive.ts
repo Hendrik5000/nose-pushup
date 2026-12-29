@@ -86,6 +86,10 @@ function jump(target: HTMLElement) {
 }
 
 export function installTouch(): () => void {
+  let pressedAt = 0;
+  const pressed = (event: PointerEvent) => {
+    pressedAt = event.timeStamp;
+  };
   const touched = (event: MouseEvent) => {
     // Alo's own clicks on hidden inputs or links are not a finger.
     if (!event.isTrusted || !(event.target instanceof Element)) return;
@@ -99,6 +103,8 @@ export function installTouch(): () => void {
     const before = isOn(target);
     // `detail` is 0 for the keyboard: it gets the light from the middle and no tick.
     const byHand = event.detail > 0;
+    // Letting go after a long press is not a tap; its menu has already answered.
+    if (byHand && event.timeStamp - pressedAt > 500) return;
     // Before the part's own answer, so a stronger one (a counted repetition) replaces this.
     if (byHand) feedbackTap();
     const how = moving();
@@ -118,8 +124,10 @@ export function installTouch(): () => void {
       }),
     );
   };
+  document.addEventListener("pointerdown", pressed, true);
   document.addEventListener("click", touched, true);
   return () => {
+    document.removeEventListener("pointerdown", pressed, true);
     document.removeEventListener("click", touched, true);
     light?.remove();
     light = undefined;

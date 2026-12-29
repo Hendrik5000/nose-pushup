@@ -58,6 +58,19 @@ test("a touch gives light and a tick, a choice a second beat, and nothing is lef
   expect(await beats()).toHaveLength(3);
 });
 
+test("a long press ticks once, for its menu, and not again when it is let go", async ({
+  member: page,
+}) => {
+  const beats = await feel(page);
+  await open(page, "/areas");
+  await page.getByRole("link", { name: "App-Bibliothek", exact: true }).first().hover();
+  await page.mouse.down();
+  await expect(page.getByRole("dialog", { name: "Schnellaktionen" })).toBeVisible();
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  expect(await beats()).toEqual([10]);
+});
+
 test("less motion stops the light but not the tick, no vibration stops the tick", async ({
   member: page,
 }) => {
