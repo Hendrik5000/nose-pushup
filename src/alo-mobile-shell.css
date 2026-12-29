@@ -1031,6 +1031,8 @@ html:root[data-context-navigation="true"] .app-homebar.alo-context-tabbar[data-d
   box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+  /* It is opaque, so a tap beside a tab must not reach what is hidden below it. */
+  pointer-events: auto;
 }
 html:root[data-context-navigation="true"] [data-docked] .alo-context-tab-items {
   gap: 4px;

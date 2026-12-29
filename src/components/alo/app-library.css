@@ -7,7 +7,7 @@ html:root body .alo-mobile-shell[data-alo-library] {
   }
   & .alo-shell-group {
     min-inline-size: 0;
-    padding: 14px 6px 8px;
+    padding: 14px 2px 8px;
     border-radius: 26px;
     background: light-dark(rgb(112 120 140 / 0.09), rgb(255 255 255 / 0.07));
   }
@@ -29,7 +29,7 @@ html:root body .alo-mobile-shell[data-alo-library] {
     align-items: center;
     gap: 6px;
     margin: 0 0 8px;
-    padding-inline: 10px;
+    padding-inline: 14px;
     color: var(--alo-shell-ink);
     font-size: 0.9375rem;
     font-weight: 650;
@@ -41,7 +41,7 @@ html:root body .alo-mobile-shell[data-alo-library] {
   }
   & .alo-shell-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(5.1rem, 33%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(5.4rem, 33%), 1fr));
     gap: 4px 0;
   }
   & .alo-shell-tile {
@@ -59,6 +59,8 @@ html:root body .alo-mobile-shell[data-alo-library] {
       color: var(--alo-shell-ink);
       font-size: 0.75rem;
       font-weight: 550;
+      /* „Einstellungen“ fits in one piece next to three others, also in a wide font. */
+      letter-spacing: -0.02em;
       line-height: 1.25;
       text-align: center;
     }

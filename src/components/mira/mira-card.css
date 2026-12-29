@@ -102,7 +102,8 @@
       padding: 6px 0;
       cursor: pointer;
 
-      &:has(input:not(:checked)) > :not(input) {
+      /* The state is on the label: a `:has()` here would style the whole page anew. */
+      &[data-off] > :not(input) {
         opacity: 0.45;
       }
     }

@@ -76,6 +76,7 @@ test("day mode persists and recent apps can be cleared", async ({ member: page }
   await expect(page.getByRole("navigation", { name: "Alo-Dock" })).toBeVisible();
   await expect(page.locator(".alo-shell-library")).toHaveCount(0);
   await page.goBack();
+  await day.locator("summary").click();
   await expect(mode).toHaveValue("training");
   await expect(last.locator('a[href="/health"]')).toBeVisible();
   await last.getByRole("button", { name: "Verlauf leeren" }).click();
