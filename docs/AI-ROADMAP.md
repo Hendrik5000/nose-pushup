@@ -101,6 +101,27 @@ Code `18b77e32` · lokal geprüft, CI separat auf GitHub · weder gemergt noch l
 - [ ] Abnahme auf echten Geräten: Vibration, Mikrofon, Bildschirmtastatur, Bildrate in Neonhain.
 - [x] PR #911 (GTA VI Hub) über main übernommen; Ansicht und Aufbau aus #911 unverändert, nur Übergangszeiten vereinheitlicht.
 
+## 2026-12-29 · Zwölf lokale Werkzeuge für Alo
+
+Die Werkzeugsuche öffnet alle zwölf Ansichten. Speicherung im Browser ist kontogebunden und schützt vor veralteten Schreibständen. Auf demselben Gerät ist der Browserspeicher kein verschlüsselter Tresor. Exportierte Dateien liegen außerhalb von Alo.
+
+| Bedarf | Implementierter Ablauf | Prüfung |
+| --- | --- | --- |
+| Dokumentenstudio | PDF-Seiten auswählen, umsortieren, drehen und als neue Datei zusammenführen | Seitenfolge, Rotation und Originalerhalt |
+| Bildwerkstatt | Ausschnitt und Größe wählen, als PNG, JPEG oder WebP ausgeben | lokale Vorschau und Breite |
+| Sharebox | Text, Links und Dateien per Eingabe, Auswahl, Ablage oder Alo-Teilen übernehmen und zuordnen | Kopie in Reisemappe, kein automatisches OS-Teilen |
+| QR und Barcode | QR lokal erzeugen und Codes aus Bildern lesen, Inhalte bleiben Text | QR-Rundlauf ohne Navigation, weitere Barcodeformate offen |
+| Lernraum | Bestehende Lernkarten, Fokus und Aufgaben verbinden, tatsächliche Dauer speichern | Beginn und Ende eines Lernblocks |
+| Mira-Prompt-Regal | Vorlagen lokal bearbeiten und bewusst an Mira übergeben | Speichern ohne Modellaufruf |
+| Kochbuch | Zutaten nach Portionen berechnen und auf Bestätigung in Aufgaben übernehmen | Verdopplung und Einkaufscheckliste |
+| Whiteboard | Privat zeichnen, per Tastatur bedienen und lokal sichern | Skizze speichern, keine externen Einladungen |
+| Offline-Reisepaket | Ausgewählte Kopien und Packlisten als eigenständig lesbare Datei exportieren | Checkliste, sichere HTML-Ausgabe, kein Hintergrundabgleich |
+| Audio und Verbindung | Mikrofon auf Wunsch, Pegel, Testton, Browserstatus und lokale Zeitmessung | Statusanzeige, reale Hardware offen |
+| Spielabend | Runden erfassen und zurücknehmen, isolierte Summe ohne XP | Negative Werte und Gesamtstand |
+| Zwischenablage | Explizit eingefügten Text bereinigen, kopieren und leeren | Leerzeichen und Löschen ohne automatisches Auslesen |
+
+Code `6ac3d694` · lokaler Stand mit #926 zusammengeführt. 19 Werkzeug- und Integrationstests, 7 Such- und Buildtests, TypeScript und Build bestanden. ESLint ohne Fehler mit zwei Hook-Warnungen. Chromium mit synthetischem Mitglied bei 320 und 390 px vor der Übernahme von #926, 1280 px danach im separaten Wiederholungslauf bestanden. Keine echte Hardware oder Produktionsdaten. Kein kostenpflichtiger Dienst, keine Migration. GitHub-CI gesondert prüfen. Weder gemergt noch live bestätigt.
+
 ## Produktvertrag und Sicherheitsgrenzen
 
 **Querschnitts-Akzeptanz für alle neuen Funktionen (2026-11-24):** Light- und Dark-Mode müssen jeweils lesbar und vollständig nutzbar sein; Layouts müssen sich an relevante Bildschirmgrößen anpassen. Mobile-Web und Desktop-Web sind unterschiedliche Nutzungskontexte und brauchen jeweils passende Darstellung und Prüfung, nicht bloß eine verkleinerte Desktopansicht. Statische oder automatisierte Prüfungen ersetzen keine noch offene echte Geräte- oder Screenreader-Abnahme.
