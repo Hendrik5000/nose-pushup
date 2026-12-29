@@ -8,16 +8,21 @@ const film = (page: Page) => page.getByRole("dialog", { name: "Alo in einer halb
 test.use({ newcomer: true });
 
 test("the first start shows the film, by itself and only once", async ({ guest: page }) => {
+  test.setTimeout(90_000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto("/auth");
-  await expect(film(page).getByRole("img", { name: "Teil 1 von 8" })).toBeVisible();
-  await expect(film(page).getByRole("img", { name: "Teil 2 von 8" })).toBeVisible();
-
-  await film(page).getByRole("button", { name: "Anhalten" }).click();
-  await page.waitForTimeout(5_500);
-  await expect(film(page).getByRole("img", { name: "Teil 2 von 8" })).toBeVisible();
-  await film(page).getByRole("button", { name: "Weiterspielen" }).click();
+  const resume = film(page).getByRole("button", { name: "Weiterspielen" });
+  // The development server may reload the page once while it prepares its packages.
+  await expect(async () => {
+    await page.goto("/auth");
+    await expect(film(page).getByRole("img", { name: "Teil 1 von 8" })).toBeVisible();
+    await expect(film(page).getByRole("img", { name: "Teil 2 von 8" })).toBeVisible();
+    await film(page).getByRole("button", { name: "Anhalten" }).click({ timeout: 2_000 });
+    await page.waitForTimeout(5_500);
+    await expect(film(page).getByRole("img", { name: "Teil 2 von 8" })).toBeVisible();
+    await expect(resume).toBeVisible();
+  }).toPass();
+  await resume.click();
   await expect(film(page).getByRole("img", { name: "Teil 3 von 8" })).toBeVisible();
 
   await page.keyboard.press("ArrowRight");
