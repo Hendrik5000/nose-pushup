@@ -95,15 +95,15 @@ html
   @media (prefers-reduced-motion: no-preference) {
     & :is(button, a, summary) {
       transition:
-        scale 0.16s ease,
-        background-color 0.18s ease,
-        border-color 0.18s ease;
+        scale var(--alo-state-time) ease,
+        background-color var(--alo-state-time) ease,
+        border-color var(--alo-state-time) ease;
     }
     & :is(button:enabled, a, summary):active {
       scale: 0.975;
     }
     & .s3-balance > div {
-      transition: width 0.24s ease-out;
+      transition: width var(--alo-dock-time) ease-out;
     }
   }
   @media (prefers-reduced-motion: reduce) {

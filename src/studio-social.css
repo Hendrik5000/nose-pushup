@@ -344,8 +344,8 @@ html body .social-call {
     )
     button:enabled {
     transition:
-      scale 0.16s ease,
-      filter 0.16s ease;
+      scale var(--alo-state-time) ease,
+      filter var(--alo-state-time) ease;
     &:hover {
       filter: brightness(0.94);
     }

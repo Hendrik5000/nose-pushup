@@ -1,3 +1,6 @@
+import { useSyncExternalStore } from "react";
+import { getAloOwner, subscribeAloOwner } from "@/lib/alo-store";
+import { scopedStorageKey } from "@/integrations/supabase/backendScope";
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -39,10 +42,26 @@ const NO_ACHIEVEMENTS: Achievement[] = [];
 const NO_UNLOCKED: Unlocked[] = [];
 
 export function BadgeGallery() {
+  const owner = useSyncExternalStore(subscribeAloOwner, getAloOwner, () => null);
+  return owner ? <PersonalBadges key={owner} owner={owner} /> : null;
+}
+function PersonalBadges({ owner }: { owner: string }) {
+  const key = scopedStorageKey("alo-trophies", owner);
+  const [picks, setPicks] = useState<string[] | null>(() => {
+    try {
+      const raw: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+      return Array.isArray(raw) && raw.length <= 3 && raw.every((id) => typeof id === "string")
+        ? [...new Set<string>(raw)]
+        : null;
+    } catch {
+      return null;
+    }
+  });
+  const [progressFilter, setProgressFilter] = useState("all");
   const fetchAchievements = useServerFn(listAchievements);
   const backfill = useServerFn(backfillAchievements);
   const markSeen = useServerFn(markAchievementsSeen);
-  const { data, failed, reload } = usePageData("badges", async () => {
+  const { data, failed, reload } = usePageData("badges:" + owner, async () => {
     // Retroactively unlock achievements based on existing stats; the list works without it.
     await backfill({ data: undefined }).catch(() => undefined);
     return fetchAchievements();
@@ -69,14 +88,27 @@ export function BadgeGallery() {
 
   const unlockedIds = useMemo(() => new Set(unlocked.map((u) => u.achievement_id)), [unlocked]);
 
-  const filtered = useMemo(() => {
-    if (filter === "all") return achievements;
-    if (filter === "unlocked") return achievements.filter((a) => unlockedIds.has(a.id));
-    return achievements.filter((a) => a.category === filter);
-  }, [achievements, filter, unlockedIds]);
-
+  const filtered = achievements.filter(
+    (a) =>
+      (filter === "all" || a.category === filter) &&
+      (progressFilter === "all" || unlockedIds.has(a.id) === (progressFilter === "unlocked")),
+  );
+  const earned = achievements.filter((a) => unlockedIds.has(a.id));
+  const displayed = (picks ?? []).flatMap((id) => earned.filter((a) => a.id === id));
+  function toggle(id: string) {
+    if (!picks || getAloOwner() !== owner || !unlockedIds.has(id)) return;
+    const ids = displayed.map((a) => a.id);
+    const next = ids.includes(id) ? ids.filter((v) => v !== id) : [...ids, id];
+    if (next.length > 3) return;
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+      setPicks(next);
+    } catch {
+      toast.error("Vitrine konnte nicht gespeichert werden.");
+    }
+  }
   const categories = useMemo(
-    () => ["all", "unlocked", ...Array.from(new Set(achievements.map((a) => a.category)))],
+    () => ["all", ...Array.from(new Set(achievements.map((a) => a.category)))],
     [achievements],
   );
 
@@ -97,7 +129,7 @@ export function BadgeGallery() {
   }
 
   const progress =
-    achievements.length > 0 ? Math.round((unlocked.length / achievements.length) * 100) : 0;
+    achievements.length > 0 ? Math.round((earned.length / achievements.length) * 100) : 0;
 
   return (
     <div data-studio-detail="badges">
@@ -110,14 +142,66 @@ export function BadgeGallery() {
           />
         </div>
         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-          {unlocked.length}/{achievements.length}
+          {earned.length}/{achievements.length}
         </span>
       </div>
 
+      <section className="mt-4 grid gap-2" aria-label="Meine Vitrine">
+        <h3 className="font-semibold">Meine Vitrine · {displayed.length}/3</h3>
+        {!picks ? (
+          <p role="status">Lokale Vitrine nicht verfügbar.</p>
+        ) : (
+          <>
+            <p className="text-xs text-muted-foreground">
+              Wähle bis zu drei freigeschaltete Erfolge auf diesem Gerät.
+            </p>
+            {displayed.map((a) => (
+              <button
+                type="button"
+                className="min-h-11 rounded-xl bg-muted p-2 text-sm"
+                key={a.id}
+                onClick={() => toggle(a.id)}
+              >
+                {a.title} · Entfernen
+              </button>
+            ))}
+            <select
+              className="min-h-11 w-full rounded-xl bg-background p-2"
+              aria-label="Trophäe hinzufügen"
+              value=""
+              disabled={displayed.length >= 3 || earned.length === displayed.length}
+              onChange={(event) => toggle(event.target.value)}
+            >
+              <option value="">Trophäe hinzufügen</option>
+              {earned
+                .filter((a) => !picks.includes(a.id))
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.title}
+                  </option>
+                ))}
+            </select>
+          </>
+        )}
+      </section>
+      <label className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        Fortschritt
+        <select
+          className="min-h-11 rounded-xl bg-background p-2"
+          value={progressFilter}
+          onChange={(event) => setProgressFilter(event.target.value)}
+        >
+          <option value="all">Alle</option>
+          <option value="unlocked">Freigeschaltet</option>
+          <option value="locked">Noch offen</option>
+        </select>
+      </label>
       <div className="mt-4 flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
         {categories.map((cat) => (
           <button
             key={cat}
+            type="button"
+            aria-pressed={filter === cat}
             onClick={() => setFilter(cat)}
             className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
               filter === cat
@@ -125,15 +209,12 @@ export function BadgeGallery() {
                 : "border-border bg-secondary/60 text-muted-foreground hover:text-foreground"
             }`}
           >
-            {cat === "all"
-              ? "Alle"
-              : cat === "unlocked"
-                ? "Freigeschaltet"
-                : (CATEGORIES[cat]?.label ?? cat)}
+            {cat === "all" ? "Alle" : (CATEGORIES[cat]?.label ?? cat)}
           </button>
         ))}
       </div>
 
+      {!filtered.length && <p role="status">Keine Erfolge für diese Auswahl.</p>}
       <div className="mt-4 grid grid-cols-4 gap-3">
         {filtered.map((ach) => {
           const isUnlocked = unlockedIds.has(ach.id);
@@ -142,13 +223,17 @@ export function BadgeGallery() {
           return (
             <div
               key={ach.id}
-              title={`${ach.title}: ${ach.description}`}
+              title={
+                ach.hidden && !isUnlocked
+                  ? "Verborgener Erfolg"
+                  : `${ach.title}: ${ach.description}`
+              }
               className={`group relative flex aspect-square flex-col items-center justify-center rounded-2xl border p-2 text-center transition ${
                 isUnlocked ? catStyle : "border-border bg-secondary/40 text-muted-foreground"
               }`}
             >
               <span className={isUnlocked ? undefined : "opacity-60"}>
-                <EmojiIcon value={ach.icon} />
+                {(!ach.hidden || isUnlocked) && <EmojiIcon value={ach.icon} />}
               </span>
               {isUnlocked && (
                 <span className="mt-1 text-[9px] font-medium leading-tight">+{ach.xp_reward}</span>

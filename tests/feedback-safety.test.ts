@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   feedbackLevelUp,
+  feedbackTap,
   feedbackLose,
   feedbackRep,
   feedbackSuccess,
@@ -198,4 +199,18 @@ test("audio failures and rejected resume promises never escape or reject unhandl
   } finally {
     process.off("unhandledRejection", onUnhandled);
   }
+});
+
+test("folder taps respect haptics opt-out and need no audio context", async () => {
+  const events: unknown[] = [];
+  await withGlobals(
+    windowWith(new MemoryStorage()),
+    { vibrate: (v: unknown) => events.push(v) },
+    () => {
+      feedbackTap();
+      setHapticsEnabled(false);
+      feedbackTap();
+      assert.deepEqual(events, [10]);
+    },
+  );
 });

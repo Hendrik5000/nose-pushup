@@ -1,3 +1,4 @@
+import { BlockEditor } from "@/components/marketplace/BlockEditor";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { AloHomeLink } from "@/components/AloHomeLink";
@@ -311,6 +312,7 @@ function MarketplaceContent({ userId }: { userId: string }) {
 
       {isMarketplaceAdmin && <MarketplaceCustomApps userId={userId} isAdmin={isMarketplaceAdmin} />}
 
+      <BlockEditor key={userId} owner={userId} />
       <MiraPersonalAppsPanel userId={userId} initialOpenAppId={initialOpenMiraAppId} />
 
       {!ready && !storageError && (

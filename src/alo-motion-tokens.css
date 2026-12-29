@@ -1,0 +1,26 @@
+/* The one place for Alo's motion times. Every transition in the app takes its time from here,
+   so the choice under "Bewegung" reaches all areas. tests/motion-2027.test.ts watches over it. */
+:root {
+  --alo-press-time: 110ms;
+  --alo-state-time: 160ms;
+  --alo-dock-time: 220ms;
+  --alo-page-time: 260ms;
+  --alo-launch-time: 320ms;
+  --alo-response: cubic-bezier(0.25, 1.15, 0.45, 1);
+  --alo-launch-scale: 0.84;
+  --alo-slide: 2.5%;
+}
+html[data-alo-motion="dynamic"] {
+  --alo-dock-time: 260ms;
+  --alo-page-time: 300ms;
+  --alo-launch-time: 360ms;
+  --alo-response: cubic-bezier(0.25, 1.38, 0.48, 1);
+  --alo-launch-scale: 0.68;
+  --alo-slide: 5%;
+}
+html[data-alo-motion="subtle"] {
+  --alo-state-time: 120ms;
+  --alo-page-time: 140ms;
+  --alo-dock-time: 180ms;
+  --alo-response: ease-out;
+}

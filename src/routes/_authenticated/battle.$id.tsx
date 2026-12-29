@@ -271,6 +271,20 @@ function BattleArena() {
           </SportPageIntro>
         </div>
         <section className="mt-8 rounded-3xl border border-primary/40 bg-gradient-to-br from-primary/15 to-card/60 p-6 text-center backdrop-blur">
+          <p className="mb-3 text-sm" role="status">
+            {battle.is_bot ? "Alo-Bot" : opponentReady ? "Spieler beigetreten" : "Gegner gesucht"} ·{" "}
+            {battle.mode === "first_to"
+              ? "Ziel " + battle.target_reps + " Wiederholungen"
+              : (battle.mode === "sprint"
+                  ? "Sprint"
+                  : battle.mode === "endurance"
+                    ? "Ausdauer"
+                    : "Zeitduell") +
+                " · " +
+                battle.duration_s +
+                " s"}{" "}
+            · {opponentReady ? "Start möglich" : "Warten"}
+          </p>
           <div className="text-xs text-primary">Battle Code</div>
           <div className="mt-3 flex justify-center">
             <span className="inline-block pl-[0.35em] font-mono text-6xl font-bold tracking-[0.35em] tabular-nums">

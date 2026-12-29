@@ -17,11 +17,80 @@
   overflow-wrap: anywhere;
 }
 
-.alo-load-problem > button {
+:is(.alo-load-problem, .alo-load-place) > button {
   min-height: 2.75rem;
   padding-inline: 1.125rem;
   border-radius: 999px;
   background: var(--secondary);
   color: var(--foreground);
   font-weight: 600;
+}
+
+/* Content on its way: a short text and the shapes the content will have. */
+.alo-load-place {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding-block: 0.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.alo-load-place > button {
+  justify-self: start;
+}
+
+.alo-load-shapes {
+  display: grid;
+  gap: 0.5rem;
+
+  & i {
+    --shape: color-mix(in srgb, var(--foreground) 11%, transparent);
+    display: block;
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  }
+
+  &[data-shape="rows"] i {
+    height: 4rem;
+    background:
+      radial-gradient(circle 1.1rem at 2rem 50%, var(--shape) 97%, transparent),
+      linear-gradient(var(--shape) 0 0) 4rem 1.2rem / 38% 0.6rem no-repeat,
+      linear-gradient(var(--shape) 0 0) 4rem 2.3rem / 56% 0.55rem no-repeat,
+      color-mix(in srgb, var(--foreground) 5%, transparent);
+  }
+
+  &[data-shape="cards"] i {
+    height: 6.5rem;
+    background:
+      linear-gradient(var(--shape) 0 0) 1rem 1.1rem / 46% 0.75rem no-repeat,
+      linear-gradient(var(--shape) 0 0) 1rem 2.6rem / 78% 0.55rem no-repeat,
+      linear-gradient(var(--shape) 0 0) 1rem 4.6rem / 30% 0.9rem no-repeat,
+      color-mix(in srgb, var(--foreground) 5%, transparent);
+  }
+
+  &[data-shape="values"] {
+    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+
+    & i {
+      height: 4.25rem;
+      background:
+        linear-gradient(var(--shape) 0 0) 0.75rem 1rem / 45% 1.1rem no-repeat,
+        linear-gradient(var(--shape) 0 0) 0.75rem 2.8rem / 62% 0.5rem no-repeat,
+        color-mix(in srgb, var(--foreground) 5%, transparent);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .alo-load-shapes i {
+    animation: alo-load-breathe 1.4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes alo-load-breathe {
+  to {
+    opacity: 0.5;
+  }
 }

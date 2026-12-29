@@ -143,7 +143,9 @@ function CalisthenicsPage() {
       Dein Trainingsstand konnte nicht geladen werden.
     </LoadProblem>
   ) : (
-    <LoadWaiting onRetry={() => void reload()}>Training wird geladen …</LoadWaiting>
+    <LoadWaiting shape="cards" onRetry={() => void reload()}>
+      Training wird geladen …
+    </LoadWaiting>
   );
 
   return (

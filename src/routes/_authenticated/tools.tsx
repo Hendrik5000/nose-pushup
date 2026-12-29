@@ -1,3 +1,4 @@
+import { TravelDiary } from "@/components/alo/TravelDiary";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, Target, X } from "lucide-react";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
@@ -55,7 +56,10 @@ function AloToolsPage() {
 
   const filtered = orderedTools.filter((tool) => matchesWorkspaceTool(tool, query));
   const showDarts = dartsAllowed && matchesWorkspaceTool(DARTS_TOOL, query);
-  const resultCount = filtered.length + (showDarts ? 1 : 0);
+  const diary =
+    !user.is_anonymous &&
+    "reisetagebuch ort erinnerungen foto reisejahr".includes(query.trim().toLowerCase());
+  const resultCount = filtered.length + (showDarts ? 1 : 0) + (diary ? 1 : 0);
   return (
     <main className="alo-compact-list" aria-labelledby="alo-tools-title">
       <header className="alo-compact-list-header">
@@ -107,6 +111,11 @@ function AloToolsPage() {
       )}
       <nav className="alo-compact-list-content" aria-label="Alo-Werkzeuge">
         <ul>
+          {diary && (
+            <li>
+              <TravelDiary key={user.id} owner={user.id} />
+            </li>
+          )}
           {showDarts && (
             <li>
               <Link

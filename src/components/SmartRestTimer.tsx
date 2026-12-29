@@ -1,3 +1,4 @@
+import { secondsLeft } from "@/lib/alo-milestones";
 import { useEffect, useRef, useState } from "react";
 import {
   adjustRestSeconds,
@@ -30,29 +31,39 @@ export function SmartRestTimer({ rpe, formScore, exerciseId, onDone, onSkip }: P
     onDoneRef.current = onDone;
   }, [onDone]);
 
+  const deadline = useRef<number | null>(null);
   useEffect(() => {
     if (!running || left <= 0) return;
-    const id = window.setTimeout(() => {
-      if (left <= 1) {
-        setLeft(0);
+    deadline.current ??= Date.now() + left * 1000;
+    function tick() {
+      const end = deadline.current;
+      if (end === null) return;
+      const next = Math.min(left, secondsLeft(end, Date.now()));
+      if (next === 0) {
+        deadline.current = null;
         setRunning(false);
         runRestCompletionOnce(completionCalled, () => {
           feedbackRep();
           speak("Pause vorbei");
           onDoneRef.current?.();
         });
-        return;
-      }
-      if (left === 4) speak("Noch drei");
-      setLeft((current) => Math.max(0, current - 1));
-    }, 1000);
-    return () => window.clearTimeout(id);
+      } else if (left > 3 && next === 3) speak("Noch drei");
+      setLeft(next);
+    }
+    const id = window.setInterval(tick, 250);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("pageshow", tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("pageshow", tick);
+    };
   }, [running, left]);
-
   const pct = suggestedSeconds > 0 ? Math.max(0, Math.min(1, left / suggestedSeconds)) : 0;
   const extend = (seconds: number) => {
     const next = adjustRestSeconds(left, seconds);
     if (left <= 0 && next > 0) completionCalled.current = false;
+    deadline.current = running ? Date.now() + next * 1000 : null;
     setLeft(next);
   };
 
@@ -105,7 +116,10 @@ export function SmartRestTimer({ rpe, formScore, exerciseId, onDone, onSkip }: P
         <button
           type="button"
           disabled={left === 0}
-          onClick={() => setRunning((value) => !value)}
+          onClick={() => {
+            deadline.current = null;
+            setRunning((value) => !value);
+          }}
           className="min-h-11 flex-1 rounded-xl border border-border bg-secondary px-3 py-2.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
         >
           {running ? "Pause" : "Weiter"}
@@ -128,6 +142,7 @@ export function SmartRestTimer({ rpe, formScore, exerciseId, onDone, onSkip }: P
           type="button"
           onClick={() => {
             completionCalled.current = false;
+            deadline.current = Date.now() + suggestedSeconds * 1000;
             setLeft(suggestedSeconds);
             setRunning(true);
           }}

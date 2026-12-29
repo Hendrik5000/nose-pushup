@@ -251,8 +251,8 @@ html body .ws-day .alo-priority-cards article:first-child,
 @media (prefers-reduced-motion: no-preference) {
   :is(.ws-directory, .alo-workspace, .alo-browser) button {
     transition:
-      scale 0.16s,
-      background-color 0.16s;
+      scale var(--alo-state-time),
+      background-color var(--alo-state-time);
   }
   :is(.ws-directory, .alo-workspace, .alo-browser) button:enabled:active {
     scale: 0.97;

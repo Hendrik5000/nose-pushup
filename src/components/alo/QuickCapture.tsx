@@ -1,3 +1,4 @@
+import { VoiceLevel } from "./VoiceLevel";
 import { useEffect, useRef, useState } from "react";
 import { fileToData, getAloOwner, listAlo, putAlo, safeLink } from "@/lib/alo-store";
 import { serializeQuickCaptureText } from "@/lib/quick-capture-export";
@@ -308,6 +309,7 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
             onChange={(e) => void attach(e.target.files?.[0])}
           />
         </label>
+        {recording && <VoiceLevel stream={stream} />}
         <button type="button" className="alo-btn" disabled={busy} onClick={() => void voice()}>
           {recording ? "Aufnahme stoppen" : "Sprachnotiz aufnehmen"}
         </button>
@@ -324,7 +326,7 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
         <div className="alo-card">
           <p>{attachment.name}</p>
           {attachment.type.startsWith("audio/") && (
-            <audio controls src={attachment.data} className="w-full" />
+            <RecordingPlayback key={attachment.name} src={attachment.data} />
           )}
           {attachment.type.startsWith("image/") && (
             <img
@@ -365,5 +367,50 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
         </p>
       )}
     </div>
+  );
+}
+
+function RecordingPlayback({ src }: { src: string }) {
+  const [progress, setProgress] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const playback = useRef<MediaStream | null>(null);
+  function release() {
+    playback.current?.getTracks().forEach((track) => track.stop());
+    playback.current = null;
+  }
+  useEffect(() => release, [src]);
+  return (
+    <>
+      <audio
+        controls
+        src={src}
+        className="w-full"
+        onPlaying={(event) => {
+          const element = event.currentTarget as HTMLAudioElement & {
+            captureStream?: () => MediaStream;
+          };
+          if (!element.captureStream || playback.current) return;
+          try {
+            playback.current = element.captureStream();
+            setPlaying(true);
+          } catch {
+            release();
+          }
+        }}
+        onPause={() => {
+          release();
+          setPlaying(false);
+        }}
+        onTimeUpdate={({ currentTarget: audio }) =>
+          setProgress(
+            Number.isFinite(audio.duration) && audio.duration > 0
+              ? audio.currentTime / audio.duration
+              : 0,
+          )
+        }
+      />
+      {playing && <VoiceLevel stream={playback} />}
+      <progress max={1} value={progress} aria-label="Abspielposition" className="w-full" />
+    </>
   );
 }

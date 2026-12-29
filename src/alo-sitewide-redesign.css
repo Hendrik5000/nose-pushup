@@ -777,9 +777,9 @@ html[data-context-navigation="true"] .alo-context-tab-item > :is(a, button) {
   white-space: nowrap;
   cursor: pointer;
   transition:
-    color 160ms ease,
-    background-color 160ms ease,
-    border-color 160ms ease;
+    color var(--alo-state-time) ease,
+    background-color var(--alo-state-time) ease,
+    border-color var(--alo-state-time) ease;
 }
 html[data-context-navigation="true"] .alo-context-tab-item .homebar-icon {
   display: block;

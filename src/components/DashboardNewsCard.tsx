@@ -3,6 +3,7 @@
 // Battle-/Freundschafts-Aktivität, verpasste Anrufe) und mit denselben
 // Beschreibungen wie im Postfach angezeigt. Keine erfundenen Schlagzeilen.
 
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { RemoteOpenButton } from "@/components/alo/RemoteOpenButton";
@@ -89,11 +90,7 @@ export function DashboardNewsCard({ userId }: { userId: string }) {
         </div>
       </div>
 
-      {state === "loading" && (
-        <p role="status" className="mt-3 text-sm text-muted-foreground">
-          Lade Postfach…
-        </p>
-      )}
+      {state === "loading" && <LoadPlace count={2}>Lade Postfach…</LoadPlace>}
       {state === "unavailable" && (
         <p role="status" className="mt-3 text-sm text-muted-foreground">
           Postfach gerade nicht erreichbar — bitte später erneut öffnen.

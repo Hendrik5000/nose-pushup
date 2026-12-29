@@ -201,8 +201,8 @@ html
 @media (prefers-reduced-motion: no-preference) {
   :is(.store-actions, .store-library, .store-filters, .store-sharing, .store-row) :is(button, a) {
     transition:
-      scale 0.16s ease,
-      background-color 0.2s ease;
+      scale var(--alo-state-time) ease,
+      background-color var(--alo-state-time) ease;
     &:active {
       scale: 0.97;
     }

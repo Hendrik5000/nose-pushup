@@ -2,6 +2,7 @@
 // auf einen Blick. Ehrlich: lokal auf diesem Gerät gespeichert (user-scoped),
 // keine Cloud-Synchronisation und keine erfundenen Termine oder Zahlen.
 
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarRange, ChevronDown, Download, ListTodo } from "lucide-react";
 import { downloadTimetableCalendarFile } from "@/lib/timetable-calendar-file";
@@ -178,11 +179,7 @@ function AccountWeekCard({ userId }: { userId: string }) {
         </p>
       )}
 
-      {readState === "loading" && (
-        <p role="status" className="mt-3 text-sm text-muted-foreground">
-          Lade Wochenblick…
-        </p>
-      )}
+      {readState === "loading" && <LoadPlace shape="values">Lade Wochenblick…</LoadPlace>}
 
       {readState === "error" && (
         <div className="mt-3 rounded-xl bg-muted/40 p-3">

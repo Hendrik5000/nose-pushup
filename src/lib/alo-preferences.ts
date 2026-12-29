@@ -6,7 +6,7 @@
 import type { EffectsPreference } from "./alo-effects";
 
 export type TextScale = "standard" | "gross" | "xxl";
-export type MotionPreference = "system" | "reduced";
+export type MotionPreference = "system" | "reduced" | "subtle" | "dynamic";
 export type ContrastPreference = "standard" | "hoch";
 
 export type A11yPrefs = {
@@ -30,8 +30,10 @@ export const TEXT_SCALE_LABELS: Record<TextScale, string> = {
 };
 
 export const MOTION_LABELS: Record<MotionPreference, string> = {
-  system: "Systemeinstellung",
-  reduced: "Weniger Bewegung",
+  system: "Automatisch",
+  subtle: "Dezent",
+  dynamic: "Dynamisch",
+  reduced: "Aus",
 };
 
 export const CONTRAST_LABELS: Record<ContrastPreference, string> = {
@@ -52,7 +54,12 @@ export function normalizeA11yPrefs(raw: unknown): A11yPrefs {
     candidate.textScale === "gross" || candidate.textScale === "xxl"
       ? candidate.textScale
       : "standard";
-  const motion = candidate.motion === "reduced" ? "reduced" : "system";
+  const motion =
+    candidate.motion === "reduced" ||
+    candidate.motion === "subtle" ||
+    candidate.motion === "dynamic"
+      ? candidate.motion
+      : "system";
   const contrast = candidate.contrast === "hoch" ? "hoch" : "standard";
   const effects =
     candidate.effects === "full" || candidate.effects === "reduced" ? candidate.effects : "auto";
@@ -63,14 +70,33 @@ export function normalizeA11yPrefs(raw: unknown): A11yPrefs {
 export function a11yDataAttributes(prefs: A11yPrefs): Record<string, string> {
   const attrs: Record<string, string> = {};
   if (prefs.textScale !== "standard") attrs["data-alo-text-scale"] = prefs.textScale;
-  if (prefs.motion === "reduced") attrs["data-alo-motion"] = "reduced";
+  if (prefs.motion !== "system") attrs["data-alo-motion"] = prefs.motion;
   if (prefs.contrast === "hoch") attrs["data-alo-contrast"] = "hoch";
   return attrs;
+}
+
+/** Local hints only. Unsupported browsers keep their normal effects. */
+export function shouldSimplifyEffects(device: {
+  hardwareConcurrency?: number;
+  deviceMemory?: number;
+  connection?: { saveData?: boolean };
+}): boolean {
+  return (
+    device.connection?.saveData === true ||
+    (device.hardwareConcurrency ?? Infinity) <= 4 ||
+    (device.deviceMemory ?? Infinity) <= 4
+  );
 }
 
 /** Wendet die data-Attribute auf <html> an (Boot in __root + Live-Änderung im Panel). */
 export function applyA11yPrefsToDocument(prefs: A11yPrefs, doc: Document): void {
   const attrs = a11yDataAttributes(prefs);
+  if (
+    prefs.motion === "system" &&
+    doc.defaultView &&
+    shouldSimplifyEffects(doc.defaultView.navigator)
+  )
+    attrs["data-alo-motion"] = "subtle";
   for (const name of ["data-alo-text-scale", "data-alo-motion", "data-alo-contrast"]) {
     if (attrs[name]) doc.documentElement.setAttribute(name, attrs[name]);
     else doc.documentElement.removeAttribute(name);

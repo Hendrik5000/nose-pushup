@@ -188,9 +188,9 @@ html .alo-home-category-drawer button[aria-pressed="true"] {
 @media (prefers-reduced-motion: no-preference) {
   :is(.homebar-link, .alo-page-sidebar-link, .alo-home-category-drawer button[aria-pressed]) {
     transition:
-      scale 140ms ease-out,
-      background-color 160ms ease,
-      border-color 160ms ease;
+      scale var(--alo-state-time) ease-out,
+      background-color var(--alo-state-time) ease,
+      border-color var(--alo-state-time) ease;
   }
 
   :is(

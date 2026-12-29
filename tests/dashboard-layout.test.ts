@@ -460,3 +460,15 @@ test("layout edits are not persisted after a storage read failure", () => {
   assert.deepEqual(writes, []);
   assert.equal(storage.get(STORAGE_KEY), original);
 });
+
+test("stack navigation excludes placeholders even when a component element exists", () => {
+  const resolved = resolveDashboardWidgets(
+    [
+      { id: "news", size: "md" },
+      { id: "games", size: "md" },
+    ],
+    undefined,
+    (id) => ({ body: "element", hasRenderableContent: id === "games" }),
+  );
+  assert.deepEqual([...resolved.visibleIds], ["games"]);
+});

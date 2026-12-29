@@ -1,3 +1,5 @@
+import { LoadPlace } from "@/components/alo/LoadProblem";
+import { TrainingReview } from "./TrainingReview";
 /**
  * WorkoutHistory — last 35 days heatmap + weekly bar chart.
  * Derives activity charts and exercise breakdown from already-loaded workout rows.
@@ -170,6 +172,7 @@ export function WorkoutHistory({ userId }: { userId: string }) {
         <option value={35}>35 Tage</option>
         <option value={90}>90 Tage</option>
         <option value={180}>180 Tage</option>
+        <option value={366}>366 Tage</option>
       </select>
     </label>
   );
@@ -219,7 +222,7 @@ export function WorkoutHistory({ userId }: { userId: string }) {
     return (
       <div className="rounded-2xl border border-border bg-card/50 p-4 text-center text-xs text-muted-foreground backdrop-blur">
         <div className="mb-2 flex justify-center">{rangeControl}</div>
-        Lade Verlauf…
+        <LoadPlace>Lade Verlauf…</LoadPlace>
       </div>
     );
   }
@@ -483,6 +486,7 @@ export function WorkoutHistory({ userId }: { userId: string }) {
           })}
         </div>
       )}
+      <TrainingReview key={userId} rows={recentWorkouts} annual={rangeDays === 366} />
       <TrainingStudio userId={userId} rows={recentWorkouts} rangeDays={rangeDays} />
     </div>
   );

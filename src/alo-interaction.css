@@ -1,0 +1,132 @@
+/* Press, menus, dialogs and app launches. Times come from alo-motion-tokens.css. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    &
+      :is(
+        .alo-shell-tile > a,
+        [data-home-app-id]:not([draggable]) > a,
+        .alo-btn-primary,
+        [aria-label="Bewegung"] button
+      ) {
+      transition-property: scale, background-color, border-color, color;
+      transition-duration: var(--alo-dock-time);
+      transition-timing-function: var(--alo-response);
+      &:active:not(:disabled) {
+        scale: 0.965;
+        transition-duration: var(--alo-press-time);
+      }
+    }
+    &:active-view-transition-type(alo-launch)::view-transition-new(root),
+    &:active-view-transition-type(alo-close)::view-transition-old(root) {
+      transform-origin: var(--alo-launch-origin, center);
+      animation: alo-expand var(--alo-launch-time) cubic-bezier(0.18, 0.86, 0.2, 1) both;
+    }
+    &:active-view-transition-type(alo-close)::view-transition-old(root) {
+      z-index: 1;
+      animation-direction: reverse;
+      animation-timing-function: ease-in;
+    }
+    &:active-view-transition-type(alo-forward)::view-transition-new(root),
+    &:active-view-transition-type(alo-back)::view-transition-new(root) {
+      animation: alo-arrive var(--alo-page-time) ease-out both;
+    }
+    &:active-view-transition-type(alo-back)::view-transition-new(root) {
+      --alo-arrival-x: calc(-1 * var(--alo-slide));
+    }
+  }
+}
+@keyframes alo-expand {
+  from {
+    opacity: 0;
+    transform: scale(var(--alo-launch-scale));
+  }
+}
+@keyframes alo-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(var(--alo-arrival-x, var(--alo-slide)));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .alo-folder-dialog {
+    /* Closing goes back to the same icon; the dialog stays on top until it has gone. */
+    scale: 0.82;
+    opacity: 0;
+    transition:
+      scale var(--alo-state-time) ease-in,
+      opacity var(--alo-state-time) ease-in,
+      display var(--alo-state-time) allow-discrete,
+      overlay var(--alo-state-time) allow-discrete;
+
+    &[open] {
+      scale: 1;
+      opacity: 1;
+      animation: alo-folder-in var(--alo-dock-time) var(--alo-response) both;
+    }
+  }
+}
+@keyframes alo-folder-in {
+  from {
+    scale: 0.82;
+    opacity: 0;
+  }
+}
+.settings-profile-card[data-identity-frame] .settings-identity > div:first-child {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & .settings-profile-card[data-identity-frame] .settings-identity > div:first-child {
+      transition: scale var(--alo-dock-time) var(--alo-response);
+    }
+    &
+      .settings-profile-card[data-identity-frame]:is(:hover, :focus-within)
+      .settings-identity
+      > div:first-child {
+      scale: 1.04;
+    }
+    & .alo-level-up {
+      animation: alo-award 950ms ease-out both;
+    }
+    & .alo-battle-detail-page[data-studio-detail="result"] > :is(svg, div:first-of-type) {
+      animation: alo-award 680ms ease-out both;
+    }
+    & [data-sonner-toast][data-type="success"] [data-icon] {
+      animation: alo-award 480ms ease-out both;
+    }
+    & [data-slot="dropdown-menu-content"],
+    & [data-slot="context-menu-content"] {
+      transform-origin: var(--radix-popper-transform-origin);
+      animation-duration: var(--alo-dock-time);
+    }
+  }
+}
+@keyframes alo-award {
+  0% {
+    scale: 0.93;
+    opacity: 0;
+  }
+  55% {
+    scale: 1.035;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+.alo-speech-pulse {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  background: currentColor;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .alo-speech-pulse {
+    animation: alo-award 0.32s ease-out;
+  }
+  html:not([data-alo-motion="reduced"]) .alo-memory {
+    animation: alo-arrive var(--alo-page-time) ease-out;
+  }
+}

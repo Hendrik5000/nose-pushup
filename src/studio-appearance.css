@@ -392,12 +392,12 @@ html:root [data-settings-sidebar-category][aria-current="page"] {
   .studio-swatch > span,
   .studio-chip {
     transition:
-      transform 180ms ease,
-      box-shadow 180ms ease,
-      background-color 180ms ease;
+      transform var(--alo-state-time) ease,
+      box-shadow var(--alo-state-time) ease,
+      background-color var(--alo-state-time) ease;
   }
   .studio-picker button:active:not(:disabled) {
-    transform: scale(0.975);
+    scale: 0.975;
   }
   @media (hover: hover) {
     .studio-picker button:hover:not(:disabled) {

@@ -192,9 +192,9 @@
 
 .mi-turn :is(.mi-quiet, .mira-answer-actions) {
   transition:
-    opacity 180ms ease,
-    max-height 260ms var(--mi-out),
-    translate 260ms var(--mi-out);
+    opacity var(--alo-state-time) ease,
+    max-height var(--alo-dock-time) var(--mi-out),
+    translate var(--alo-dock-time) var(--mi-out);
 }
 @media (hover: hover) and (pointer: fine) {
   .mi-quiet {
@@ -225,7 +225,7 @@
     scale: 0.985;
   }
   .mi-turn > :is(.mi-question, .mi-answer) {
-    transition: scale 260ms var(--mi-spring);
+    transition: scale var(--alo-dock-time) var(--mi-spring);
   }
 }
 
@@ -382,7 +382,7 @@
     border-radius: 50%;
     color: var(--mi-soft);
     opacity: 0.55;
-    transition: opacity 160ms ease;
+    transition: opacity var(--alo-state-time) ease;
   }
   & button:is(:hover, :focus-visible) {
     opacity: 1;
@@ -505,7 +505,7 @@
       --mi-row: 4;
     }
     & .mi-turn[data-latest] > .mira-answer-actions > * {
-      transition: opacity 260ms ease;
+      transition: opacity var(--alo-dock-time) ease;
     }
     &
       .mi-turn[data-latest]:not([data-revealing])

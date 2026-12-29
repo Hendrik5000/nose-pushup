@@ -1,3 +1,4 @@
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useCallback, useEffect, useState } from "react";
 import type { FootballMatch } from "@/lib/football";
 import {
@@ -103,9 +104,7 @@ export function MatchStatistics({
           </button>
         </div>
       ) : wanted ? (
-        <p role="status" className="alo-sports-note">
-          Spielstatistiken werden geladen …
-        </p>
+        <LoadPlace shape="values">Spielstatistiken werden geladen …</LoadPlace>
       ) : (
         !loaded?.stats.length && (
           <p className="alo-sports-note">

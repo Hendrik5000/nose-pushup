@@ -1,3 +1,4 @@
+import { LoadPlace } from "@/components/alo/LoadProblem";
 import "@/alo-rank-compact.css";
 import "@/alo-battle-league-compact.css";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -186,7 +187,7 @@ function BattleLeaguePage() {
       >
         <h2 id="alo-battle-league-ranking">Rangliste</h2>
         {loading ? (
-          <p role="status">Rangliste wird geladen…</p>
+          <LoadPlace count={4}>Rangliste wird geladen…</LoadPlace>
         ) : loadError ? (
           <p role="status">
             Battle-Liga nicht verfügbar.{" "}

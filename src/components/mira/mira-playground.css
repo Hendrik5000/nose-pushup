@@ -870,7 +870,7 @@ html:root[data-design-style] :is(.mi-pg-field, #mi) textarea {
       }
     }
     & .mi-pg-switch::before {
-      transition: transform 380ms var(--mi-spring);
+      transition: transform var(--alo-launch-time) var(--mi-spring);
     }
     & .mi-pg-chips button {
       animation: mi-pg-pop 420ms var(--mi-spring) both;
@@ -887,8 +887,8 @@ html:root[data-design-style] :is(.mi-pg-field, #mi) textarea {
     }
     & .mi-playground button {
       transition:
-        scale 160ms ease-out,
-        background-color 160ms ease-out;
+        scale var(--alo-state-time) ease-out,
+        background-color var(--alo-state-time) ease-out;
 
       &:active:not(:disabled) {
         scale: 0.97;

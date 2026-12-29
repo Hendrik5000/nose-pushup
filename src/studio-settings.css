@@ -244,7 +244,7 @@ main[data-preferences] [data-preference] > :is(h2, h3) {
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-preferences] :is(.settings-category-row, .settings-app-row) > svg {
-    transition: transform 0.18s;
+    transition: transform var(--alo-state-time);
   }
   [data-preferences] :is(.settings-category-row, .settings-app-row):hover > svg {
     transform: translateX(4px);

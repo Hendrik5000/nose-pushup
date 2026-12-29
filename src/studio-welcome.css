@@ -244,8 +244,8 @@
   .studio-access button,
   .studio-tour-card button {
     transition:
-      scale 0.16s,
-      filter 0.16s;
+      scale var(--alo-state-time),
+      filter var(--alo-state-time);
   }
   .studio-access button:enabled:hover,
   .studio-tour-card button:hover {

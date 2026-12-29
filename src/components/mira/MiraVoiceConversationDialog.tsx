@@ -94,6 +94,9 @@ export function MiraVoiceConversationDialog({
           >
             <span className="mira-voice-brand-mark" aria-hidden="true">
               <MiraSpark />
+              {phase === "listening" && transcript && (
+                <span key={transcript.length} className="alo-speech-pulse" aria-hidden="true" />
+              )}
             </span>
             <div className="min-w-0 text-left">
               <p className="truncate text-sm font-semibold tracking-wide">Mira</p>

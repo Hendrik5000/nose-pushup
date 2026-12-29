@@ -332,9 +332,9 @@ html:root[data-design-style] .app-chat-shell.alo-tablet-nexus {
         button[type="submit"]
       ) {
       transition:
-        scale 140ms ease,
-        background-color 160ms ease,
-        border-color 160ms ease;
+        scale var(--alo-state-time) ease,
+        background-color var(--alo-state-time) ease,
+        border-color var(--alo-state-time) ease;
       &:enabled:active {
         scale: 0.97;
       }
