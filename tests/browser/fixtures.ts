@@ -52,13 +52,29 @@ async function isolate(page: Page) {
   });
 }
 
-export const test = base.extend<{ guest: Page; member: Page }>({
-  guest: async ({ page }, provide) => {
+/** Elsewhere the film and the introductions were seen already; they have tests of their own. */
+async function knowsAlo(page: Page) {
+  await page.addInitScript((id) => {
+    localStorage.setItem("alo-film-seen-v1", "1");
+    // One test counts by the address of the made-up project instead of without a project.
+    const scopes = ["unconfigured", "supabase%3Ahttps%3A%2F%2Falo-browser-test.invalid"];
+    for (const scope of scopes)
+      for (const owner of [id, "besuch"])
+        localStorage.setItem(`alo-intros-v1:v2:${scope}:${owner}`, '{"seen":[],"off":true}');
+  }, user.id);
+}
+
+export const test = base.extend<{ newcomer: boolean; guest: Page; member: Page }>({
+  /** Someone who opens Alo for the very first time on this device. */
+  newcomer: [false, { option: true }],
+  guest: async ({ page, newcomer }, provide) => {
     await isolate(page);
+    if (!newcomer) await knowsAlo(page);
     await provide(page);
   },
-  member: async ({ page }, provide) => {
+  member: async ({ page, newcomer }, provide) => {
     await isolate(page);
+    if (!newcomer) await knowsAlo(page);
     await page.addInitScript(
       ({ session, id }) => {
         localStorage.setItem("sb-alo-browser-test-auth-token", JSON.stringify(session));
