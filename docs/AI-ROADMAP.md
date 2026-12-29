@@ -3117,3 +3117,11 @@ tests/theme.test.ts
 - [x] Coach meldet einen Fehler einmal und bietet „Erneut senden“. Werkzeuge mit eigenen Farben.
 - [x] Dock springt beim Öffnen von Nexus nicht mehr kurz in die Bildschirmmitte.
 - [ ] Kamera- und Lagesensor-Zählung mit dem Ring auf echten Handys ansehen; hier gibt es weder Kamera noch Sensor.
+
+## 2026-12-29 · Dart-Duell mit zwei Wurfmodi
+
+- [x] Vor dem ersten Wurf zwischen Klassisch (Standard) und Fernwurf wählen. Die Wahl bleibt während des Duells gesperrt.
+- [x] Fernwurf auf 3 m. Fadenkreuz durch Ziehen oder Regler steuern, Wurfkraft wählen und werfen. Flugzeit und Schwerkraft verändern die Trefferhöhe. Keine Trefferprognose, manuelle Punkteingabe oder Rücknahme im Fernwurf.
+- [x] Bestehende 301-Wertung, Gegner, Adminzugang und XP-Regel erhalten. Keine Migration oder neuen Abhängigkeiten.
+- [x] Code `d71eeed6` lokal geprüft. 31 Darttests einschließlich isoliertem PostgreSQL-Test, TypeScript und ESLint der geänderten Dateien bestanden. Isolierter Chromium-Komponententest mit synthetischem Spieler bei 320, 390 und 1280 px bestanden. Klassischer Start, Moduswechsel, Zielen, Kraft per Tastatur, Bullseye, zweiter Wurf und Modussperre geprüft. Reduzierte Bewegung bei 320 px.
+- [ ] GitHub-CI, echte Touchgeräte, Merge und Live-Freigabe separat prüfen.

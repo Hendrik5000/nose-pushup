@@ -6,6 +6,12 @@ Dieses Register ist Repository-Dokumentation und wird nicht in die App eingebund
 
 Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROADMAP.md`](AI-ROADMAP.md). Jede KI liest sie vor der Arbeitsplanung und hakt nur nachweislich abgeschlossene Arbeit ab. Teilstände, Blocker, unbekannte Ursachen, Remote-Migrationen, echte Geräteprüfungen, Push und Live-Publish müssen getrennt und ehrlich bleiben. Roadmap-Änderungen erhalten einen datierten Changelog-Eintrag; historische Beiträge anderer KIs werden nicht nachträglich als eigene Arbeit erfasst.
 
+## 2026-12-29 · Dart-Fernwurf
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Codex | GPT-6, OpenAI | Dart-Fernwurf | d71eeed6 · 31 Darttests, tsc, ESLint und isoliertes Chromium 320/390/1280 bestanden · src/components/DartsDistanceStage.tsx, src/components/DartsMiniGame.tsx, src/components/darts-distance.css, src/lib/darts-distance.ts, tests/darts-distance.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md · nicht live |
+
 ## Arbeitsnachtrag – 2026-12-29 · Tagesverlauf, Gesten, Teilen und Profil
 
 - Owner: Claude, Branch `claude/zealous-clarke-79o92w`. Bausteine für alle: `SwipeRow` (Zeile wischen, Knopf daneben ist Pflicht), `usePageRefresh` (Seite zum Herunterziehen anmelden; `usePageData` tut es von selbst), `offerUndo` (Löschen zurücknehmen).
