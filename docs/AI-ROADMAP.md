@@ -11,6 +11,15 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - Ein Häkchen bezieht sich nur auf den darunter benannten Umfang. Es darf nicht auf Migration, Live-Betrieb, echte Geräte oder Veröffentlichung übertragen werden.
 - Prüfe bei jedem neuen Coding-Auftrag diese Roadmap. Hake nur Arbeit ab, die in diesem Auftrag wirklich fertig wurde; aktualisiere Status, Beleg, Abhängigkeit und Changelog. Erfinde keine früheren Beiträge anderer KIs und übertrage nicht ungeprüft veraltete Pläne.
 
+## Nachtrag 2026-12-29 – Alo Code mit eigenem OmniRoute
+
+- [x] Programmier-Agent `/alo-code` für alle angemeldeten Konten: sucht, liest und ändert Dateien eines eigenen GitHub-Repositorys, zeigt die Änderungen und erstellt erst nach Klick einen Pull Request. Im Repository umgesetzt und mit nachgestelltem OmniRoute und GitHub getestet, nicht live.
+- [x] Jeder Nutzer richtet OmniRoute selbst ein. Der Browser spricht direkt mit OmniRoute und GitHub; Schlüssel bleiben nur im Arbeitsspeicher des Tabs. Keine Datenbank-, Server- oder Abhängigkeitsänderung.
+- [x] Merge-Prüfung: Alo Code fordert nur die angebotene Route `openrouter/free` an. Vor jedem Auftrag bestätigt der Nutzer die Dateiübertragung und dass sein eigener OmniRoute-Server ohne kostenpflichtigen Fallback eingerichtet ist. Keine automatische Weiterleitung auf andere Modelle; die externe Serverkonfiguration ist nicht von Alo verifizierbar.
+- [x] Der Nutzer bestätigt pro Auftrag den Empfänger und die Dateiübertragung. Empfänger und Höchstzahl der KI-Anfragen stehen vor dem Start, jede gelesene Datei im Ablauf, Anhalten ist jederzeit möglich. Kontowechsel stoppt weitere Anfragen.
+- [ ] Mit echtem OmniRoute, echtem GitHub-Token und auf echten Geräten ausprobieren.
+- [ ] Offen: Testergebnisse aus GitHub Actions lesen und selbst nachbessern; Terminal und Live-Vorschau in einer isolierten Umgebung.
+
 ## Nachtrag 2026-12-29 – Nexus-Medien, Pop-ups und App-Dock
 
 - [x] Nexus: TikTok, YouTube und Vimeo mit Titelbild, Name und festem Seitenverhältnis; Bildlinks als Bild (unbekannte Server erst nach Antippen); gesendete Bilder im eigenen Format; Großansicht mit Vergrößern. Im Repository umgesetzt und mit nachgestellten Anbietern getestet, nicht live.
@@ -84,6 +93,27 @@ Code `18b77e32` · lokal geprüft, CI separat auf GitHub · weder gemergt noch l
 - [x] 67 von 69 Punkten (Design, Motion, UX, Spiele) sind im Repository umgesetzt und lokal getestet, nicht live. ALO-101 und ALO-157 sind Teilstände: Trainingswerte von Freunden bleiben aus, bis es eine ausdrückliche Freigabe gibt. Nachweis und Grenzen je Punkt stehen in `docs/roadmap/ALO-2027-CLAUDE.md`.
 - [ ] Abnahme auf echten Geräten: Vibration, Mikrofon, Bildschirmtastatur, Bildrate in Neonhain.
 - [x] PR #911 (GTA VI Hub) über main übernommen; Ansicht und Aufbau aus #911 unverändert, nur Übergangszeiten vereinheitlicht.
+
+## 2026-12-29 · Zwölf lokale Werkzeuge für Alo
+
+Die Werkzeugsuche öffnet alle zwölf Ansichten. Speicherung im Browser ist kontogebunden und schützt vor veralteten Schreibständen. Auf demselben Gerät ist der Browserspeicher kein verschlüsselter Tresor. Exportierte Dateien liegen außerhalb von Alo.
+
+| Bedarf | Implementierter Ablauf | Prüfung |
+| --- | --- | --- |
+| Dokumentenstudio | PDF-Seiten auswählen, umsortieren, drehen und als neue Datei zusammenführen | Seitenfolge, Rotation und Originalerhalt |
+| Bildwerkstatt | Ausschnitt und Größe wählen, als PNG, JPEG oder WebP ausgeben | lokale Vorschau und Breite |
+| Sharebox | Text, Links und Dateien per Eingabe, Auswahl, Ablage oder Alo-Teilen übernehmen und zuordnen | Kopie in Reisemappe, kein automatisches OS-Teilen |
+| QR und Barcode | QR lokal erzeugen und Codes aus Bildern lesen, Inhalte bleiben Text | QR-Rundlauf ohne Navigation, weitere Barcodeformate offen |
+| Lernraum | Bestehende Lernkarten, Fokus und Aufgaben verbinden, tatsächliche Dauer speichern | Beginn und Ende eines Lernblocks |
+| Mira-Prompt-Regal | Vorlagen lokal bearbeiten und bewusst an Mira übergeben | Speichern ohne Modellaufruf |
+| Kochbuch | Zutaten nach Portionen berechnen und auf Bestätigung in Aufgaben übernehmen | Verdopplung und Einkaufscheckliste |
+| Whiteboard | Privat zeichnen, per Tastatur bedienen und lokal sichern | Skizze speichern, keine externen Einladungen |
+| Offline-Reisepaket | Ausgewählte Kopien und Packlisten als eigenständig lesbare Datei exportieren | Checkliste, sichere HTML-Ausgabe, kein Hintergrundabgleich |
+| Audio und Verbindung | Mikrofon auf Wunsch, Pegel, Testton, Browserstatus und lokale Zeitmessung | Statusanzeige, reale Hardware offen |
+| Spielabend | Runden erfassen und zurücknehmen, isolierte Summe ohne XP | Negative Werte und Gesamtstand |
+| Zwischenablage | Explizit eingefügten Text bereinigen, kopieren und leeren | Leerzeichen und Löschen ohne automatisches Auslesen |
+
+Code `6ac3d694` · lokaler Stand mit #926 zusammengeführt. 19 Werkzeug- und Integrationstests, 7 Such- und Buildtests, TypeScript und Build bestanden. ESLint ohne Fehler mit zwei Hook-Warnungen. Chromium mit synthetischem Mitglied bei 320 und 390 px vor der Übernahme von #926, 1280 px danach im separaten Wiederholungslauf bestanden. Keine echte Hardware oder Produktionsdaten. Kein kostenpflichtiger Dienst, keine Migration. GitHub-CI gesondert prüfen. Weder gemergt noch live bestätigt.
 
 ## Produktvertrag und Sicherheitsgrenzen
 

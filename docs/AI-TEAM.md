@@ -28,6 +28,12 @@ Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROA
 | Codex | GPT-6, OpenAI | 2026-12-29 · Alo-P0-Fortsetzung | #919 · 18b77e32 · 39 Tests + Chromium-Mikrofon · scripts/measure-alo-start.mjs, src/components/PersonalTrainingTools.tsx, src/components/alo/RoomTools.tsx, src/components/chat/NexusFriendGoals.tsx, src/components/chat/NexusPrivatePlans.tsx, src/components/friends/FriendMinigamePanel.tsx, src/lib/alo-personal-training.ts, src/routes/_authenticated/route.tsx, tests/alo-remaining.test.ts, tests/auth-network-hygiene.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag vom 29.12.: TikToks und Bilder in Nexus richtig einbetten, Pop-up-Menüs neu gestalten, App-Dock übersichtlicher | Umgesetzt auf `claude/zealous-clarke-79o92w`, lokal getestet, nicht live. Einbettungen: `src/components/chat/` und `src/lib/nexus-*`. Gemeinsames Aussehen aller Pop-ups: `src/alo-popups.css`. Dock und Schnellaktionen: `AloMobileShell.tsx`, `AloQuickMenu.tsx`. TikTok selbst war nicht erreichbar, nur nachgestellt |
 
+## Arbeitsnachtrag – 2026-12-29 · Lokale Werkzeuge
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Codex | GPT-6, OpenAI | 2026-12-29 · Alo-Studios | 6ac3d694 · 19 Tests, Browserdetails siehe Roadmap · package-lock.json, package.json, src/components/alo/ContentActions.tsx, src/components/studio/Connection.tsx, src/components/studio/Daily.tsx, src/components/studio/Media.tsx, src/components/studio/Notebook.tsx, src/components/studio/Studio.tsx, src/components/studio/studio.css, src/lib/studio-media.ts, src/lib/studio-travel.ts, src/lib/studio.ts, src/routes/_authenticated/tools.tsx, tests/alo-studios.test.ts, tests/browser/local-studios.spec.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md |
+
 ## Arbeitsnachtrag – 2026-12-28 · ALO 2027, Paket Backend/Sicherheit (PR #915)
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
@@ -2004,3 +2010,9 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Assistent | Modell / Anbieter | Auftrag | Ergebnis und Grenzen |
 |---|---|---|---|
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag, den Rest von Codex in #913 fertigzustellen | Gemeinsame Übergangszeiten (`src/alo-motion-tokens.css`), eine Druckreaktion, Ladeplatzhalter, Meldungen unter den Kopf-Knöpfen, Zielerreichung einmal am Tag, Freundesprofil mit geteilten Werten, Mira in Apps ohne Dock, gleiches Spielmenü. Behoben: verdeckte Kopf-Knöpfe, Menüs aus der Mitte, doppelte Druckreaktion. Neu: `alo-2027.spec.ts`, `alo-voice.spec.ts`. Keine Datenbankänderung, keine Veröffentlichung. Echte Geräte nicht geprüft. |
+
+## 2026-12-29 · Alo Code mit eigenem OmniRoute
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Programmier-Agent für alle Nutzer, OmniRoute richtet jeder selbst ein | Lokal geprüft; CI, echtes OmniRoute/GitHub, echte Geräte und Live offen | Neu: `src/lib/alo-code/` (`agent.ts`, `github.ts`, `line-diff.ts`, `omniroute.ts`, `session.ts`, `workspace.ts`), `src/components/alo-code/` (`AloCodePage.tsx`, `AloCodeChanges.tsx`), `src/routes/_authenticated/alo-code.tsx`, `tests/alo-code.test.ts`, `tests/browser/alo-code.spec.ts`. Eingebunden in: `src/components/TopNav.tsx`, `src/components/alo/AloMobileShell.tsx`, `src/components/alo/AloPageSidebar.tsx`, `src/components/mira/MiraConnectorCatalog.tsx`, `src/lib/alo-app-sections.ts`, `src/lib/alo-area-dock.ts`, `src/lib/alo-dock-active.ts`, `src/lib/mira-product-knowledge.ts`, `src/lib/sensitive-storage.ts`, `src/routes/_authenticated/index.tsx`, `src/routeTree.gen.ts` (generiert), `tests/browser/accessibility.spec.ts`. Prüfungen und Ergebnisse stehen im Pull Request. Keine echten KI- oder GitHub-Schreibaufrufe, keine Datenbankänderung. |

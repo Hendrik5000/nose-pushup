@@ -14,6 +14,7 @@ const TABBED_AREAS = new Set([
   "/season",
   "/clubs",
   "/mira-devices",
+  "/alo-code",
 ]);
 
 function cleanPath(pathname: string) {
