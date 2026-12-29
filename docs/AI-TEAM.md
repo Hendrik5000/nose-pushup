@@ -2028,3 +2028,15 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Assistent | Modell / Anbieter | Aufgabe | Status | Details |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Programmier-Agent für alle Nutzer, OmniRoute richtet jeder selbst ein | Lokal geprüft; CI, echtes OmniRoute/GitHub, echte Geräte und Live offen | Neu: `src/lib/alo-code/` (`agent.ts`, `github.ts`, `line-diff.ts`, `omniroute.ts`, `session.ts`, `workspace.ts`), `src/components/alo-code/` (`AloCodePage.tsx`, `AloCodeChanges.tsx`), `src/routes/_authenticated/alo-code.tsx`, `tests/alo-code.test.ts`, `tests/browser/alo-code.spec.ts`. Eingebunden in: `src/components/TopNav.tsx`, `src/components/alo/AloMobileShell.tsx`, `src/components/alo/AloPageSidebar.tsx`, `src/components/mira/MiraConnectorCatalog.tsx`, `src/lib/alo-app-sections.ts`, `src/lib/alo-area-dock.ts`, `src/lib/alo-dock-active.ts`, `src/lib/mira-product-knowledge.ts`, `src/lib/sensitive-storage.ts`, `src/routes/_authenticated/index.tsx`, `src/routeTree.gen.ts` (generiert), `tests/browser/accessibility.spec.ts`. Prüfungen und Ergebnisse stehen im Pull Request. Keine echten KI- oder GitHub-Schreibaufrufe, keine Datenbankänderung. |
+
+## 2026-12-29 · Alo Code: stärkere KI und Anschluss an Mira
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag zu #928: Mira bekommt eine KI, die direkt an einem Repository arbeitet | Mit nachgestelltem OmniRoute und GitHub getestet; echte Zugänge, echte Geräte und Live offen | Neu: `src/lib/alo-code/handoff.ts`. Geändert: `src/lib/alo-code/` (`agent.ts`, `github.ts`, `omniroute.ts`, `session.ts`, `workspace.ts`), `src/components/alo-code/AloCodePage.tsx`, `src/components/mira/SuperAiPage.tsx` („/code“), `src/components/mira/mira-icons.ts`, `src/lib/mira-start.ts`, `src/lib/mira-product-knowledge.ts`, `src/lib/feature-intros.ts`, `tests/alo-code.test.ts`, `tests/browser/alo-code.spec.ts`. Keine echten KI- oder GitHub-Aufrufe, keine Schlüssel gespeichert, keine Datenbankänderung. |
+
+## 2026-12-29 · Alo Code: Modellwahl, Skills und Werkzeugkiste für Mira
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: stärkere Modelle als freiwillige Auswahl, eingebaute Skills, Mira kennt die Werkzeugkiste und nutzt sie nur, wenn es weiterhilft | Mit nachgestelltem OmniRoute und GitHub getestet; echte Zugänge, echte Geräte und Live offen | Neu: `src/lib/alo-code/skills.ts`, `src/lib/alo-code/models.ts`, `src/components/alo-code/AloCodeSkills.tsx`, `src/lib/mira-toolbox.ts`, `tests/mira-toolbox.test.ts`. Geändert: `src/lib/alo-code/` (`agent.ts`, `omniroute.ts`, `session.ts`), `src/components/alo-code/AloCodePage.tsx`, `src/components/mira/SuperAiPage.tsx`, `src/components/chat/MiraNexusPanel.tsx`, `src/lib/mira-context-window.ts`, `src/lib/super-ai.functions.ts`. Keine echten KI-Aufrufe, keine Datenbankänderung. |

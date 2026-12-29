@@ -86,7 +86,8 @@ export type MiraSkill = {
     | "shopping"
     | "cards"
     | "grade"
-    | "free";
+    | "free"
+    | "code";
   text?: string;
   open?: "image" | "app" | "voice" | "gallery";
   tool?: AloToolId;
@@ -219,6 +220,14 @@ export const MIRA_SKILLS: readonly MiraSkill[] = [
     words: "playground programmieren",
     icon: "app",
     open: "app",
+  },
+  {
+    id: "code",
+    name: "Code",
+    hint: "Am eigenen GitHub-Repository",
+    words: "programmieren repository github agent alo code",
+    icon: "code",
+    text: "/code |",
   },
   {
     id: "sprechen",

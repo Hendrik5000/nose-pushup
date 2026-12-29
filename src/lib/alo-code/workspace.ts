@@ -7,6 +7,12 @@ const EXAMPLE_FILE = /^\.env\.(example|sample|template)$/i;
 const SECRET_FOLDER = /^(\.git|\.ssh|\.aws|\.gnupg)$/i;
 const MAX_CONTENT = 400_000;
 const MAX_CHANGED_FILES = 60;
+const MAX_SEARCHED_FILES = 150;
+const MAX_FOUND_LINES = 120;
+const PARALLEL_READS = 8;
+/** Never worth a request when looking for text. */
+const NOT_TEXT =
+  /\.(png|jpe?g|gif|webp|avif|ico|bmp|pdf|zip|gz|tgz|7z|rar|mp[34]|m4a|wav|ogg|webm|mov|woff2?|ttf|otf|eot|glb|gltf|wasm|bin|exe|dll|so|jar|apk|aab|lockb)$/i;
 
 export function normalizePath(input: unknown): string {
   if (typeof input !== "string") throw new Error("path fehlt.");
@@ -42,6 +48,8 @@ export type StagedFile = {
   before: string | null;
   after: string | null;
 };
+
+export type FoundLines = { lines: string[]; total: number; searched: number; skipped: number };
 
 type Reader = {
   read: (file: RepoFile, signal?: AbortSignal) => Promise<string>;
@@ -132,16 +140,53 @@ export class Workspace {
     this.staged.delete(path);
   }
 
-  search(text: string, signal?: AbortSignal): Promise<string[]> {
-    return this.source.search(text, signal);
-  }
-
-  /** Files whose contents are already here, for exact line matches without another request. */
-  loaded(): Array<[string, string]> {
-    const contents = new Map(this.originals);
-    for (const file of this.staged.values())
-      if (file.after === null) contents.delete(file.path);
-      else contents.set(file.path, file.after);
-    return [...contents];
+  /**
+   * Lines with this exact text. In a folder every file is read, so the result is complete and
+   * includes the drafts. Without a folder GitHub's index names the files first.
+   */
+  async find(phrase: string, folder: string, signal?: AbortSignal): Promise<FoundLines> {
+    if (!phrase.trim()) throw new Error("phrase ist leer.");
+    const visible = this.paths();
+    let candidates: string[];
+    if (folder) candidates = visible.filter((path) => path.startsWith(`${folder}/`));
+    else {
+      // GitHub's own hits first, so files that happen to be open cannot crowd them out.
+      const named = new Set(await this.source.search(phrase, signal));
+      const known = new Set([...this.staged.keys(), ...this.originals.keys()]);
+      candidates = [
+        ...visible.filter((path) => named.has(path)),
+        ...visible.filter((path) => known.has(path) && !named.has(path)),
+      ];
+    }
+    candidates = candidates.filter((path) => !NOT_TEXT.test(path));
+    const searched = candidates.slice(0, MAX_SEARCHED_FILES);
+    const perFile = new Map<string, string[]>();
+    const unread: string[] = [];
+    const queue = [...searched];
+    await Promise.all(
+      Array.from({ length: Math.min(PARALLEL_READS, queue.length) }, async () => {
+        for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
+          signal?.throwIfAborted();
+          try {
+            const lines = (await this.read(path, signal))
+              .split("\n")
+              .flatMap((line, index) =>
+                line.includes(phrase) ? [`${path}:${index + 1}: ${line.trim().slice(0, 200)}`] : [],
+              );
+            if (lines.length) perFile.set(path, lines);
+          } catch (error) {
+            if (signal?.aborted) throw error;
+            unread.push(path);
+          }
+        }
+      }),
+    );
+    const lines = searched.flatMap((path) => perFile.get(path) ?? []);
+    return {
+      lines: lines.slice(0, MAX_FOUND_LINES),
+      total: lines.length,
+      searched: searched.length - unread.length,
+      skipped: candidates.length - searched.length + unread.length,
+    };
   }
 }
