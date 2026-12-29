@@ -399,6 +399,8 @@
   body {
     height: 100%;
     overscroll-behavior: none;
+    /* Words stay whole; only one that is wider than its whole line may break. */
+    overflow-wrap: break-word;
   }
   html {
     background: var(--color-background);

@@ -106,10 +106,10 @@ html[data-theme="contrast"] .alo-sports {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
-.alo-sports-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
+/* Running text, so a long league name can use a second line. */
+.alo-sports-title > .alo-sports-mark {
+  margin-inline-end: 0.5rem;
+  vertical-align: middle;
 }
 
 /* Tagesleiste */
