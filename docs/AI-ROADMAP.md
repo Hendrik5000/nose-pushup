@@ -3134,3 +3134,15 @@ tests/theme.test.ts
 - [x] Code `52a331f4`. 12 Tests zu Speicherständen und Spielphasen bestanden, einschließlich Kontotrennung, Schreibfehler, Timeout und veralteter Antworten. Chromium mit echtem TanStack-Router und simuliertem Spiel im isolierten iframe prüfte 10-Sekunden-Intervall, letzten Stand beim Verlassen und erneutes Laden.
 - [x] Sechs weitere Tests mit dem Spielcode für Speicherformat und Garage, TypeScript und ESLint der geänderten Dateien bestanden.
 - [ ] GitHub-CI, Tests auf echten Geräten, Merge und Live-Freigabe separat prüfen.
+
+## 2026-12-29 · Neonhain Vector · Die Stadt, die niemals schläft
+
+Code `d4f75874` auf Basis von #932. Im Start- und Pausenmenü „Story starten · Vorgeschichte“ wählen. Freie Fahrt und Fluganzug bleiben separat erreichbar.
+
+- [x] Vier Fahrten vor der Rückkehr 2042 mit Lichtsignal, Bremsprotokoll, Kassette und Fahrkarte. Hinweise und Wiederholung ohne Fortschrittsverlust.
+- [x] Zehn Kapitel mit 80 Hauptaufträgen, elf Entscheidungen mit Folgezeilen, Vertrauen, fünf Enden und Chronik. 100 optionale Fahrten aus zehn Auftragsreihen.
+- [x] 15 mehrteilige Filmsequenzen mit 34 Einstellungen für Vorgeschichte, Kapitelanfänge und Finale sowie animierte Dialoge bei Auftrag und Ankunft. Sechs wiederverwendete Bildmotive, reduzierte Bewegung, Überspringen und Wiedergabe im Archiv.
+- [x] Das bestehende Speicherformat übernimmt Auftrag, Etappe, offene Entscheidung, Antworten, Nebenfortschritt und Ende. Alte Speicherstände ohne Kampagne bleiben gültig. Keine neuen Netzwerkdienste, XP oder Datenbankänderungen.
+- [x] 17 gezielte Tests bestanden. Simulierte Ankünfte für alle fünf Enden und die 100 Nebenrouten. Fehlerhafte Antworten im Prolog, Zeitüberschreitung, zu hohe Geschwindigkeit, Überspringen und Wiederaufnahme geprüft.
+- [x] TypeScript und ESLint bestanden. Chromium mit programmatisch geöffnetem Storymenü und simulierten Ankünften bis Ende 1. Film bei 320, 390 und 1280 px ohne horizontalen Überlauf. Der erste reguläre Playwright-Klick im Software-WebGL-Lauf überschritt das Zeitlimit. Start per Klick separat mit pausierter 3D-Schleife geprüft.
+- [ ] Die Kampagne nutzt wiederkehrende Fahr- und Fußziele in der bestehenden Stadt. Dialoge erzählen Ereignisse wie die Sturmflut. Individuelle Katastrophensimulation, neue Immobilienwirtschaft, neue Karten, Vollvertonung und dauerhaft umgebaute Stadtviertel sind nicht enthalten. Keine bestätigte Spielzeit. Vollständiges Abfahren, reale Geräte, GitHub-CI, Merge und Live-Freigabe offen.
