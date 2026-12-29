@@ -47,6 +47,7 @@ import { HOME_OTHER_AREAS } from "@/lib/home-app-menus";
 import {
   ALO_LIBRARY_QUERY_LIMIT,
   libraryQueryStorage,
+  filterLibraryAppsByQuery,
   matchesLibraryQuery,
   readLibraryQuery,
   saveLibraryQuery,
@@ -492,12 +493,10 @@ function AccountAloMobileShell({
   }
   const libraryAccess = resolveLibraryAdminAccess(userId, adminAccess);
   const canSeeAdmin = library && libraryAccess === "granted";
-  const visible = filterAloAppsForAccess(apps, canSeeAdmin).filter(({ id, label, description }) =>
-    matchesLibraryQuery(
-      filter,
-      label,
-      [description, aloAppSection(id).label].filter(Boolean).join(" "),
-    ),
+  const visible = filterLibraryAppsByQuery(
+    filterAloAppsForAccess(apps, canSeeAdmin),
+    filter,
+    ({ id }) => aloAppSection(id).label,
   );
   const sections = groupAloApps(visible);
   const showAdmin =
