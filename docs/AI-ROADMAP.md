@@ -3195,3 +3195,13 @@ Code `8fc966e1`. Lokal geprüft, noch keine Produktionsabnahme.
 - **191, 193, 194** benötigen erneute Messung des Kaltstarts, Abnahme des Offlineumfangs und Prüfung weiterer Formulare. Kein Nachweis für 20 Prozent Beschleunigung. Die Offline-Liste speichert nichts. Kein vollständiger Offline-Zugang zu Kontodaten.
 - **197** Lovable bietet hier keinen Scan-Abruf. Keine aktuelle Liste der 14 Einzelfunde in den Projektunterlagen oder im Chat gefunden. Kein neuer Scan ausgelöst.
 - **100, 153, 198–200** und weitere Geräte-, Rollen- und Freigabeprüfungen stehen aus. Keine Echtdaten, Echtgeldanbieter oder Produktionstests. Jarvis übernimmt die Merge-Prüfung.
+
+## 2026-12-29 · Nexus und Wiederaufnahme · Nachtrag zu #919
+
+Code `18b77e32` · lokal geprüft, CI separat auf GitHub · weder gemergt noch live bestätigt.
+
+- Nexus-Räume bieten Sprachnachrichten direkt an. Synthetisches Mikrofon in Chromium für Aufnahme, Audiowelle bei Aufnahme und Wiedergabe, Verwerfen und explizites Anhängen geprüft. Private Audioübertragung bleibt vom zulässigen Dateityp des Backends abhängig.
+- Aufgaben, gemeinsame Termine und Spiele sind unabhängig vom Zielbereich erreichbar. Konkrete Runden werden auch außerhalb der jüngsten 50 anhand ihrer ID und der Beteiligten geladen. Datenbankabnahme der Runden und des zustimmungsgebundenen Disziplinfilters bei Jarvis offen. Keine Punkteänderung.
+- 193/194 · Laufende Pläne sichern Fortschritt und absolutes Pausenende lokal je Konto. Versionsvergleich schützt vor Überschreiben eines fremden Tab-Stands. Einzelplan als eigenständige Offline-Datei exportierbar. Kein Nachweis eines vollständigen Offline-Kaltstarts der App.
+- 191 · Interne Anmeldung behält das sichere Rücksprungziel. Messroutine `node scripts/measure-alo-start.mjs 5100` für einen lokalen synthetischen Build, fünf frische Chromium-Starts. Vorläufiger Vergleich unter Last mit separatem Messaufbau (Median 15,803 s vorher, 19,509 s nachher, lokale SSR-/Hydrationsfehler) belegt keine Beschleunigung. Ziel offen.
+- 39 gezielte Tests bestanden, ESLint ohne Fehler mit einer bestehenden Warnung in RoomTools. Keine Migration, Veröffentlichung oder produktiven Konten.

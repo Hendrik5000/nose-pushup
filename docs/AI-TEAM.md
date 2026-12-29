@@ -10,6 +10,7 @@ Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROA
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
+| Codex | GPT-6, OpenAI | 2026-12-29 · Alo-P0-Fortsetzung | #919 · 18b77e32 · 39 Tests + Chromium-Mikrofon · scripts/measure-alo-start.mjs, src/components/PersonalTrainingTools.tsx, src/components/alo/RoomTools.tsx, src/components/chat/NexusFriendGoals.tsx, src/components/chat/NexusPrivatePlans.tsx, src/components/friends/FriendMinigamePanel.tsx, src/lib/alo-personal-training.ts, src/routes/_authenticated/route.tsx, tests/alo-remaining.test.ts, tests/auth-network-hygiene.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag vom 29.12.: TikToks und Bilder in Nexus richtig einbetten, Pop-up-Menüs neu gestalten, App-Dock übersichtlicher | Umgesetzt auf `claude/zealous-clarke-79o92w`, lokal getestet, nicht live. Einbettungen: `src/components/chat/` und `src/lib/nexus-*`. Gemeinsames Aussehen aller Pop-ups: `src/alo-popups.css`. Dock und Schnellaktionen: `AloMobileShell.tsx`, `AloQuickMenu.tsx`. TikTok selbst war nicht erreichbar, nur nachgestellt |
 
 ## Arbeitsnachtrag – 2026-12-28 · ALO 2027, Paket Backend/Sicherheit (PR #915)
