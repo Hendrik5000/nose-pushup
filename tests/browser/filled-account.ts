@@ -102,6 +102,23 @@ const profile = (user: string, name: string, index: number): Row => ({
   xp: xp(index),
 });
 
+/** A round through made-up streets, a position about every twenty metres. */
+function runRoute(metres: number, turn: number) {
+  const steps = Math.round(metres / 20);
+  return Array.from({ length: steps + 1 }, (_, step) => {
+    const angle = (step / steps) * 2 * Math.PI + turn;
+    const radius = (metres / 6.6) * (1 + 0.22 * Math.sin(3 * angle) + 0.08 * Math.sin(7 * angle));
+    const e = Math.round((step / steps) * metres * 345 + 9_000 * Math.sin(angle * 2));
+    return {
+      lat: 52.51 + (radius * Math.sin(angle)) / 111_195,
+      lon: 13.37 + (radius * Math.cos(angle)) / 67_700,
+      t: Date.now() - 86_400_000 + e,
+      d: Math.round((step / steps) * metres),
+      e: Math.max(0, e),
+    };
+  });
+}
+
 /** An account that has been in use for months: training, health, friends, battles, messages. */
 export function filledAccount(): Record<string, Row[]> {
   const exercises = ["pushup", "squat", "plank", "situp", "pushup", "burpee"];
@@ -178,7 +195,8 @@ export function filledAccount(): Record<string, Row[]> {
       duration_ms: (3_200 + ((index * 830) % 7_400)) * 345,
       calories: 230 + index * 14,
       note: index === 1 ? "Gegenwind am Fluss, danach locker ausgelaufen" : null,
-      path: [],
+      // Alo has kept routes with distances only for some time; older runs have none.
+      path: index < 4 ? runRoute(3_200 + ((index * 830) % 7_400), index) : [],
       created_at: ago(index * 3 + 1),
     })),
     friendships: people.map((person, index) => ({

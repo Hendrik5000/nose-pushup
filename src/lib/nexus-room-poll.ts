@@ -9,7 +9,10 @@ export function validRoomPollOptions(value: unknown): string[] | null {
         typeof v === "string" &&
         v.trim() &&
         v.trim().length <= 200 &&
-        !/[\u0000-\u001f\u007f<>]/.test(v),
+        !(
+          [...v].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127) ||
+          /[<>]/.test(v)
+        ),
     )
   )
     return null;

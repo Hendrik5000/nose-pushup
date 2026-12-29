@@ -9,7 +9,7 @@ const validName = (x: unknown): x is string =>
   typeof x === "string" &&
   x.trim().length > 0 &&
   x.trim().length <= 48 &&
-  !/[\u0000-\u001f\u007f<>]/.test(x);
+  !([...x].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127) || /[<>]/.test(x));
 const validId = (x: unknown): x is string =>
   typeof x === "string" && x.length > 0 && x.length <= 160;
 const same = (a: string, b: string) =>

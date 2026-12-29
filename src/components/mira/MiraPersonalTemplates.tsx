@@ -45,7 +45,10 @@ export function MiraPersonalTemplates({
       personalTemplateManifest(manifest);
       eligible = true;
     }
-  } catch {}
+  } catch {
+    // Invalid manifests must not be offered as a reusable template.
+    eligible = false;
+  }
   const mutate = (action: () => MiraPersonalTemplate[], success: string) => {
     try {
       setRows(action());

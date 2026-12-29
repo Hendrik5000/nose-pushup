@@ -19,7 +19,12 @@ export function localGoalDay(now = new Date()): string {
 }
 export function friendGoalProposal(day: string, title: string): string | null {
   title = title.trim();
-  if (!validDay(day) || !title || [...title].length > 120 || /[\r\n\u0000-\u001f]/.test(title))
+  if (
+    !validDay(day) ||
+    !title ||
+    [...title].length > 120 ||
+    [...title].some((char) => char.charCodeAt(0) < 32)
+  )
     return null;
   return PREFIX + "\nVorschlag: " + day + "\n" + title;
 }

@@ -48,7 +48,7 @@ function validText(value: unknown, max: number): value is string {
     typeof value === "string" &&
     value.trim().length > 0 &&
     value.trim().length <= max &&
-    !/[\u0000-\u001f\u007f]/.test(value)
+    ![...value].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)
   );
 }
 function record(value: unknown): value is Record<string, unknown> {

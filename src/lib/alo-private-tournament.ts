@@ -22,7 +22,7 @@ const validName = (x: unknown): x is string =>
   typeof x === "string" &&
   x.trim().length > 0 &&
   x.trim().length <= 60 &&
-  !/[\u0000-\u001f\u007f<>]/.test(x);
+  !([...x].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127) || /[<>]/.test(x));
 function buildRounds(
   players: TournamentPlayer[],
   results: TournamentResult[],

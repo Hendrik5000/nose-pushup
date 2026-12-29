@@ -86,14 +86,10 @@ export function isLocalMiraEntryCommand(input: string): boolean {
   );
 }
 
-export function parseLocalMiraEntry(
-  input: string,
-):
-  | MiraEntryActionCard
-  | MiraCalendarActionCard
-  | MiraDayActionCard
-  | MiraReminderActionCard
-  | null {
+type MiraEntryOrCalendar = MiraEntryActionCard | MiraCalendarActionCard;
+type LocalMiraAction = MiraEntryOrCalendar | MiraDayActionCard | MiraReminderActionCard | null;
+
+export function parseLocalMiraEntry(input: string): LocalMiraAction {
   const source = input.trim();
   if (isMiraReminderCommand(source)) {
     const draft = parseMiraReminderCommand(source);

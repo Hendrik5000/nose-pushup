@@ -18,7 +18,10 @@ const validTitle = (value: unknown): value is string =>
   typeof value === "string" &&
   value.trim().length > 0 &&
   value.trim().length <= 100 &&
-  !/[\u0000-\u001f\u007f<>]/.test(value);
+  !(
+    [...value].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127) ||
+    /[<>]/.test(value)
+  );
 const validDate = (value: unknown): value is string => {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const d = new Date(value + "T12:00:00Z");

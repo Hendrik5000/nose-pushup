@@ -552,12 +552,9 @@ html[data-design-style] .alo-module-surface .alo-training-focus {
   gap: clamp(1rem, 2.5vw, 1.6rem);
 }
 
+/* A title and a button need no surface; without padding it looked like a cut-off band. */
 html[data-design-style] .alo-module-surface .alo-focus-toolbar {
-  border-color: var(--alo-site-border);
-  background: color-mix(in srgb, var(--card) 92%, var(--background));
-  box-shadow: var(--alo-site-shadow-soft);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  background: transparent;
 }
 
 html[data-design-style] .alo-module-surface .alo-session-strip {

@@ -214,3 +214,49 @@ html:root
   width: 62px;
   height: 62px;
 }
+
+/* Personal catalog tools must remain usable with enlarged text and narrow panes. */
+html:root body main.alo-marketplace-main .alo-catalog-disclosure {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+html:root body main.alo-marketplace-main .alo-catalog-disclosure > summary {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+html:root body main.alo-marketplace-main .alo-catalog-disclosure > summary > span {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+}
+html:root body main.alo-marketplace-main .alo-marketplace-list-row {
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+}
+html:root body main.alo-marketplace-main .alo-marketplace-list-row > button:first-child {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+}
+html:root
+  body
+  main.alo-marketplace-main
+  .alo-marketplace-list-row
+  > button:first-child
+  > .alo-artwork {
+  flex: 0 0 44px;
+  inline-size: 44px;
+  block-size: 44px;
+}
+html:root
+  body
+  main.alo-marketplace-main
+  .alo-marketplace-list-row
+  > button:first-child
+  > .alo-artwork
+  > svg {
+  min-inline-size: 20px;
+  min-block-size: 20px;
+  flex-shrink: 0;
+}

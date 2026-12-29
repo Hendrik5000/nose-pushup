@@ -4,14 +4,14 @@ import {
   type MiraVoiceOption,
 } from "@/lib/mira-voice";
 
-export type MiraVoiceConversationPhase =
+type VoiceWorkingPhase =
   | "idle"
   | "connecting"
   | "listening"
   | "thinking"
   | "preparing"
-  | "speaking"
-  | "error";
+  | "speaking";
+export type MiraVoiceConversationPhase = VoiceWorkingPhase | "error";
 
 type RecognitionAlternativeLike = { transcript?: string };
 type RecognitionResultLike = {
@@ -506,9 +506,9 @@ export class MiraVoiceConversationController {
   }
 }
 
-export function createBrowserSpeechRecognitionFactory():
-  | (() => MiraSpeechRecognitionLike | null)
-  | null {
+type BrowserRecognitionFactory = () => MiraSpeechRecognitionLike | null;
+
+export function createBrowserSpeechRecognitionFactory(): BrowserRecognitionFactory | null {
   if (typeof window === "undefined") return null;
   const browser = window as unknown as {
     SpeechRecognition?: new () => MiraSpeechRecognitionLike;

@@ -23,7 +23,8 @@ export function validateCalendarDraft(value: unknown): CalendarDraft | null {
     typeof title !== "string" ||
     !title.trim() ||
     title.trim().length > 100 ||
-    /[<>\u0000-\u001f\u007f]/.test(title) ||
+    [...title].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127) ||
+    /[<>]/.test(title) ||
     typeof date !== "string" ||
     !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
     typeof time !== "string" ||

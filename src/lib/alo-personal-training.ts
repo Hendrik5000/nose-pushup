@@ -43,7 +43,7 @@ const validText = (x: unknown, max: number): x is string =>
   typeof x === "string" &&
   x.trim().length > 0 &&
   x.trim().length <= max &&
-  !/[\u0000-\u001f\u007f<>]/.test(x);
+  !([...x].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127) || /[<>]/.test(x));
 const record = (x: unknown): x is Record<string, unknown> =>
   !!x && typeof x === "object" && !Array.isArray(x);
 const unit = (x: unknown): x is ExerciseUnit => x === "reps" || x === "seconds";
