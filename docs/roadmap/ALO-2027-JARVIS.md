@@ -59,7 +59,7 @@ Status: Offen / In Arbeit / Blockiert / Implementiert / Getestet / PR offen / Ge
 - [ ] **ALO-091 – Angeheftete Nachrichten**: Berechtigte Mitglieder können anheften.
 - [ ] **ALO-097 – Gruppenumfragen**: Abstimmen und Ergebnisse nachvollziehen.
 - [ ] **ALO-098 – Gemeinsame Chat-Aufgaben**: Nachrichten in zugewiesene Aufgaben umwandeln.
-- [ ] **ALO-104 – Persönliche Statusmeldungen**: Mit Ablaufzeit veröffentlichen.
+- [ ] **ALO-104 – Persönliche Statusmeldungen**: Teilimplementiert: freiwillig veröffentlichter Freundesstatus (1/4/24 Stunden serverseitig), Löschen und tatsächlicher Readback, nur bestätigte Freunde; anonymer, unberechtigter, abgelaufener und ehemaliger Freundzugriff isoliert abgewiesen. SQL separat inaktiv; ALO-118-Blockierregeln, DB-Freigabe, Gerätepaar und CI offen.
 - [ ] **ALO-105 – Freundesgruppen**: Kontakte privaten Gruppen zuordnen.
 - [ ] **ALO-106 – Gemeinsame Tagesziele**: Freunde nehmen gemeinsames Ziel ausdrücklich an.
 - [ ] **ALO-108 – Gemeinsame Trainingsplanung**: Zwei Nutzer stimmen Termine ab.
