@@ -3218,3 +3218,10 @@ Code `1d61ae03` für PR #934. Lokal getestet, keine Veröffentlichung.
 - [x] Acht Fahrproben mit 12 bis 40 km/h am Kontrollpunkt und einer Sekunde Stillstand im Zielbereich. Nach einem Zeitfehler geht es zurück zur Startlinie. Vorbereitungen bleiben erhalten. Ein ungelöstes Kartenrätsel startet beim Laden von vorn.
 - [x] 24 lokale Tests bestanden, einschließlich falscher Reihenfolge, unterbrochenem Stopp, Tempoverstoß und Laden vor einer Zeitüberschreitung. TypeScript und ESLint bestanden. Das Planungsrätsel mit fünf Karten passte bei 320, 390 und 1280 px ins Fenster. Chromium erreichte mit simulierten Fahrten und Treffern Ende 1.
 - [ ] Fahrzeiten und Schwierigkeit auf echten Mobilgeräten bleiben zu prüfen. Keine gemessene Gesamtspielzeit, kein Merge und kein Live-Release.
+
+## 2026-12-29 · Profil · Eigenes Bild als Banner
+
+- [x] Der Banner im Profil kann ein eigenes Foto sein. Die Kamerataste auf dem Banner öffnet die Bildauswahl, danach lässt sich der Ausschnitt verschieben, das Bild wechseln oder entfernen. Die sechs Farbverläufe bleiben.
+- [x] Das Foto wird mit dem vorhandenen `photoCopy` verkleinert und neu gezeichnet. Ortsangaben entfallen dabei. Es liegt nur im Gerätespeicher dieses Kontos, kein Upload.
+- [x] `tests/browser/profile-banner.spec.ts` bei 320, 390 und 1280 px, hell und dunkel, mit unlesbarer Datei und nach Neuladen.
+- [ ] Banner auf allen Geräten und für Freunde sichtbar braucht einen Speicherort in der Datenbank. Das wartet auf die Datenbankfreigabe.
