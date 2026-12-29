@@ -1,14 +1,33 @@
 import "@/alo-run-compact.css";
 import { DesignView } from "@/components/DesignView";
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Pause, Play, Square } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
-import { rowsOrThrow, usePageData } from "@/lib/page-data";
-import { saveOrQueue } from "@/lib/offline-queue";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
-import { Footprints, MapPin, Pause, Play, Square } from "lucide-react";
+import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
+import { lazyPart, useWarmParts } from "@/components/alo/lazy-part";
+import { RunBestList, RunList } from "@/components/run/RunHistory";
+import { RunReport } from "@/components/run/RunReport";
+import { RunRoute } from "@/components/run/RunRoute";
+import { RunWeeks } from "@/components/run/RunWeeks";
+import { useRunRecorder } from "@/hooks/useRunRecorder";
+import { feedbackSuccess } from "@/lib/feedback";
 import { formatDecimal } from "@/lib/format-number";
+import { onQueueChange, saveOrQueue } from "@/lib/offline-queue";
+import { rowsOrThrow, usePageData } from "@/lib/page-data";
+import { readUnsavedRun, writeUnsavedRun, type UnsavedRun } from "@/lib/run-draft";
+import {
+  averagePace,
+  currentPace,
+  formatPace,
+  formatRunTime,
+  kilometreSplits,
+  MIN_RUN_M,
+  thinPath,
+  type RunSummary,
+} from "@/lib/run-track";
+import { speak } from "@/lib/voice";
 
 export const Route = createFileRoute("/_authenticated/run")({
   head: () => ({
@@ -28,43 +47,14 @@ export const Route = createFileRoute("/_authenticated/run")({
   component: RunPage,
 });
 
-type Point = { lat: number; lon: number; t: number };
-type RunRow = {
-  id: string;
-  distance_m: number;
-  duration_ms: number;
-  calories: number;
-  created_at: string;
-};
+/** Opened only to look at one run again. */
+const RunDialog = lazyPart(() => import("@/components/run/RunDialog").then((m) => m.RunDialog), {
+  fallback: () => null,
+});
 
-/** Haversine distance in metres between two GPS points. */
-function haversine(a: Point, b: Point): number {
-  const R = 6371000;
-  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
-  const dLon = ((b.lon - a.lon) * Math.PI) / 180;
-  const la1 = (a.lat * Math.PI) / 180;
-  const la2 = (b.lat * Math.PI) / 180;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
-
-/** Simple exponential moving average smoother for GPS coordinates. */
-function ema(prev: number, next: number, alpha = 0.3): number {
-  return alpha * next + (1 - alpha) * prev;
-}
-
-function fmtTime(ms: number) {
-  const s = Math.floor(ms / 1000);
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const r = s % 60;
-  return (h > 0 ? `${h}:` : "") + `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
-}
-
-/** A finished run that could not be saved, neither online nor on the device. */
-type UnsavedRun = Record<string, unknown> & { id: string; distance_m: number };
-
-const NO_RUNS: RunRow[] = [];
+/** Enough for the weeks and the bests; the routes are read one by one. */
+const RUN_LIMIT = 200;
+const NO_RUNS: RunSummary[] = [];
 
 async function readRuns() {
   const rows = rowsOrThrow(
@@ -72,22 +62,23 @@ async function readRuns() {
       .from("runs")
       .select("id, distance_m, duration_ms, calories, created_at")
       .order("created_at", { ascending: false })
-      .limit(10),
+      .limit(RUN_LIMIT),
   );
-  return (rows ?? []) as RunRow[];
+  return (rows ?? []) as RunSummary[];
 }
+
+type Result = { run: UnsavedRun; state: "saving" | "saved" | "queued" | "failed" };
+
+/** Kilometres times weight: about what running costs, at any pace. */
+const energy = (metres: number, weight: number) => Math.round((metres / 1000) * weight * 1.036);
 
 function RunPage() {
   // Known without asking the server: a run mostly ends outdoors, often without a connection.
   const { user } = Route.useRouteContext();
-  const [target, setTarget] = useState(0);
-  const [active, setActive] = useState(false);
-  const [paused, setPaused] = useState(false);
-  const [distance, setDistance] = useState(0);
-  const [elapsed, setElapsed] = useState(0);
-  const [gpsError, setGpsError] = useState<string | null>(null);
-  const [accuracy, setAccuracy] = useState<number | null>(null);
-  const [gpsFix, setGpsFix] = useState(false);
+  const recorder = useRunRecorder(user.id);
+  const { phase, track, elapsed, gps, goal, start, togglePause } = recorder;
+  const active = phase !== "idle";
+  const paused = phase === "paused";
   const {
     data: knownRuns,
     failed: runsError,
@@ -96,22 +87,14 @@ function RunPage() {
   } = usePageData(user.id, readRuns, "runs");
   const runs = knownRuns ?? NO_RUNS;
   const runsLoading = runsReading && !knownRuns;
-  const [saving, setSaving] = useState(false);
-  const [unsavedRun, setUnsavedRun] = useState<UnsavedRun | null>(null);
-  const [saveNote, setSaveNote] = useState<string | null>(null);
+  const [result, setResult] = useState<Result | null>(() => {
+    const run = readUnsavedRun(user.id);
+    return run && { run, state: "failed" };
+  });
+  const [note, setNote] = useState("");
+  const [opened, setOpened] = useState<RunSummary | null>(null);
   const [weight, setWeight] = useState<number>(75);
-
-  const points = useRef<Point[]>([]);
-  const smoothed = useRef<{ lat: number; lon: number } | null>(null);
-  const watchId = useRef<number | null>(null);
-  const startTs = useRef<number>(0);
-  const accumulated = useRef<number>(0);
-  const pausedRef = useRef(false);
-  const lastPointTs = useRef<number>(0);
-
-  useEffect(() => {
-    pausedRef.current = paused;
-  }, [paused]);
+  useWarmParts([RunDialog]);
 
   // While a run is being recorded the dock is away, so a stray tap cannot end it.
   useEffect(() => {
@@ -133,437 +116,294 @@ function RunPage() {
     })();
   }, [user.id]);
 
+  // A run that waited on the device has been sent.
+  useEffect(() => onQueueChange(() => navigator.onLine && void loadRuns()), [loadRuns]);
+
+  const splits = useMemo(
+    () =>
+      kilometreSplits(track.points, {
+        distance_m: track.distance,
+        duration_ms: track.points.at(-1)?.e ?? 0,
+      }).filter((split) => split.metres === 1000),
+    [track],
+  );
+  const lastSplit = splits.at(-1);
+  const told = useRef(splits.length);
   useEffect(() => {
-    if (!active || paused) return;
-    const id = window.setInterval(() => {
-      setElapsed(accumulated.current + (Date.now() - startTs.current));
-    }, 500);
-    return () => window.clearInterval(id);
-  }, [active, paused]);
-
-  const start = () => {
-    if (!("geolocation" in navigator)) {
-      setGpsError("Dein Gerät unterstützt kein GPS.");
-      return;
-    }
-    setGpsError(null);
-    setSaveNote(null);
-    setGpsFix(false);
-    points.current = [];
-    smoothed.current = null;
-    lastPointTs.current = 0;
-    setDistance(0);
-    setElapsed(0);
-    accumulated.current = 0;
-    startTs.current = Date.now();
-    setActive(true);
-    setPaused(false);
-
-    watchId.current = navigator.geolocation.watchPosition(
-      (pos) => {
-        const acc = pos.coords.accuracy;
-        setAccuracy(acc);
-
-        // ── Quality gates ──────────────────────────────────────────────
-        // 1. Skip low-accuracy readings (>25 m is too noisy for short segments)
-        if (acc > 25) return;
-        setGpsFix(true);
-
-        if (pausedRef.current) return;
-
-        const now = Date.now();
-        // 2. Minimum 3 s between accepted points (avoids GPS oscillation noise)
-        if (now - lastPointTs.current < 3000) return;
-
-        // 3. Smooth coordinates with EMA to reduce GPS jitter
-        const rawLat = pos.coords.latitude;
-        const rawLon = pos.coords.longitude;
-        if (!smoothed.current) {
-          smoothed.current = { lat: rawLat, lon: rawLon };
-        } else {
-          smoothed.current = {
-            lat: ema(smoothed.current.lat, rawLat),
-            lon: ema(smoothed.current.lon, rawLon),
-          };
-        }
-
-        const p: Point = { lat: smoothed.current.lat, lon: smoothed.current.lon, t: now };
-        const last = points.current[points.current.length - 1];
-
-        if (last) {
-          const d = haversine(last, p);
-          const dtSec = (now - last.t) / 1000;
-
-          // 4. Implied speed sanity check: skip if > 10 m/s (~36 km/h, generous for sprinting)
-          //    and skip if < 0.5 m (pure noise / standing still)
-          const impliedSpeed = dtSec > 0 ? d / dtSec : 0;
-          if (d < 0.5) return; // standing still / noise
-          if (impliedSpeed > 10) return; // GPS jump — teleportation
-
-          // 5. Double-check with device speed if available (more accurate than calculated)
-          const deviceSpeed = pos.coords.speed; // m/s, null if unavailable
-          if (deviceSpeed !== null && deviceSpeed > 10) return;
-
-          setDistance((x) => x + d);
-        }
-
-        points.current.push(p);
-        lastPointTs.current = now;
-      },
-      (err) => setGpsError(err.message || "GPS-Zugriff verweigert."),
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 },
+    const before = told.current;
+    told.current = splits.length;
+    if (splits.length <= before || !lastSplit) return;
+    const seconds = Math.round(lastSplit.ms / 1000);
+    const reached = goal > 0 && lastSplit.km === goal ? " Ziel erreicht." : "";
+    feedbackSuccess();
+    speak(
+      `Kilometer ${lastSplit.km}. ${Math.floor(seconds / 60)} Minuten ${seconds % 60}.${reached}`,
     );
-  };
-
-  const togglePause = () => {
-    if (paused) {
-      startTs.current = Date.now();
-      setPaused(false);
-    } else {
-      accumulated.current += Date.now() - startTs.current;
-      setPaused(true);
-    }
-  };
-
-  const stopWatch = () => {
-    if (watchId.current !== null) {
-      navigator.geolocation.clearWatch(watchId.current);
-      watchId.current = null;
-    }
-  };
-
-  useEffect(() => stopWatch, []);
+  }, [splits, lastSplit, goal]);
 
   const saveRun = async (run: UnsavedRun) => {
-    setSaving(true);
-    setSaveNote(null);
+    setResult({ run, state: "saving" });
+    // Until it is saved the run stays on the device, whatever happens to the page.
+    writeUnsavedRun(user.id, run);
     const { queued, error } = await saveOrQueue("runs", run);
-    setUnsavedRun(error ? run : null);
-    if (!error)
-      setSaveNote(
-        queued
-          ? "Auf diesem Gerät gespeichert. Alo überträgt den Lauf, sobald die Verbindung wieder da ist."
-          : "Lauf gespeichert.",
-      );
-    setSaving(false);
+    if (!error) writeUnsavedRun(user.id, null);
+    setResult({ run, state: error ? "failed" : queued ? "queued" : "saved" });
     if (!error && !queued) void loadRuns();
   };
 
+  const begin = () => {
+    setNote("");
+    start();
+  };
   const finish = async () => {
-    stopWatch();
-    const total = paused
-      ? accumulated.current
-      : accumulated.current + (Date.now() - startTs.current);
-    setActive(false);
-    setPaused(false);
-    if (distance < 10) {
-      setElapsed(total);
-      setSaveNote("Unter 10 Metern speichert Alo keinen Lauf.");
+    const { distance, elapsed: total, points } = recorder.stop();
+    if (distance < MIN_RUN_M) {
+      setNote("Unter 10 Metern speichert Alo keinen Lauf.");
       return;
     }
-    const km = distance / 1000;
-    const run: UnsavedRun = {
+    await saveRun({
       // Fixed from the start, so another attempt cannot save the same run twice.
       id: crypto.randomUUID(),
       created_at: new Date().toISOString(),
       user_id: user.id,
       distance_m: Math.round(distance),
       duration_ms: Math.round(total),
-      calories: Math.round(km * weight * 1.036),
-      path: points.current.slice(-500),
-    };
-    setDistance(0);
-    setElapsed(0);
-    setGpsFix(false);
-    await saveRun(run);
+      calories: energy(distance, weight),
+      path: thinPath(points),
+    });
+  };
+  const discard = () => {
+    writeUnsavedRun(user.id, null);
+    setResult(null);
   };
 
-  /** Says what became of the last run; a run that is still open can be saved again. */
-  const saveStatus =
-    unsavedRun && !saving ? (
-      <LoadProblem onRetry={() => void saveRun(unsavedRun)}>
-        Dein Lauf über {formatDecimal(unsavedRun.distance_m / 1000, 2)} km ist noch nicht
-        gespeichert. Lass diese Seite offen und versuche es erneut.
-      </LoadProblem>
-    ) : (
-      <p role="status" className="alo-run-saved text-sm text-muted-foreground">
-        {saveNote}
-      </p>
-    );
-
-  const km = distance / 1000;
-  const paceMinPerKm = km > 0.02 ? elapsed / 60000 / km : 0;
-  const kcal = Math.round(km * weight * 1.036);
+  const km = track.distance / 1000;
+  const live = [
+    ["Zeit", formatRunTime(elapsed), ""],
+    ["Tempo jetzt", formatPace(paused ? null : currentPace(track.points, elapsed)), "/km"],
+    [
+      "Tempo im Schnitt",
+      formatPace(averagePace({ distance_m: track.distance, duration_ms: elapsed })),
+      "/km",
+    ],
+    ["Energie", String(energy(track.distance, weight)), "kcal"],
+  ];
 
   const distanceGoal = (
-    <details
-      className="alo-run-disclosure alo-run-goal"
-      open={active && target > 0 ? true : undefined}
-    >
-      <summary>
-        Distanzziel <span>{target > 0 ? target + " km" : "Frei"}</span>
-      </summary>
-      <div className="fit-goal">
-        <div role="group" aria-label="Distanzziel">
-          {[0, 3, 5, 10].map((n) => (
-            <button type="button" key={n} aria-pressed={target === n} onClick={() => setTarget(n)}>
-              {n ? n + " km" : "Frei"}
-            </button>
-          ))}
-        </div>
-        {target > 0 && (
-          <>
-            <progress aria-label="Distanzfortschritt" value={Math.min(target, km)} max={target} />
-            <p>
-              {km >= target
-                ? "Ziel erreicht"
-                : "Noch " +
-                  (target - km).toLocaleString("de-DE", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  }) +
-                  " km"}
-            </p>
-          </>
-        )}
-        {active && target === 0 && <p>Kein Distanzziel gesetzt.</p>}
+    <div className="alo-run-goal">
+      <p id="alo-run-goal-name">Distanzziel</p>
+      <div role="group" aria-labelledby="alo-run-goal-name">
+        {[0, 3, 5, 10].map((n) => (
+          <button
+            type="button"
+            key={n}
+            aria-pressed={goal === n}
+            onClick={() => recorder.setGoal(n)}
+          >
+            {n ? `${n} km` : "Frei"}
+          </button>
+        ))}
       </div>
-    </details>
+    </div>
+  );
+
+  /** What the runner needs to know at a glance, and nothing to read. */
+  const liveRun = (
+    <>
+      <p className="alo-run-distance-number font-display">
+        {formatDecimal(km, 2)} <span>km</span>
+      </p>
+      {goal > 0 && (
+        <div className="alo-run-progress">
+          <progress aria-label="Distanzfortschritt" value={Math.min(goal, km)} max={goal} />
+          <p>
+            {km >= goal
+              ? `Ziel erreicht: ${goal} km`
+              : `Noch ${formatDecimal(goal - km, 2)} von ${goal} km`}
+          </p>
+        </div>
+      )}
+      <dl className="alo-run-stats" data-count="4">
+        {live.map(([label, value, unit]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>
+              {value} {unit && <small>{unit}</small>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="alo-run-note" role="status">
+        {paused
+          ? recorder.resumed
+            ? "Dein Lauf ist pausiert, seit du die Seite verlassen hast."
+            : "Pausiert. Der Weg bis zum Fortsetzen zählt nicht mit."
+          : !gps.ready
+            ? "GPS-Signal wird gesucht. Unter freiem Himmel geht es am schnellsten."
+            : lastSplit
+              ? `Kilometer ${lastSplit.km} in ${formatPace(lastSplit.ms)}`
+              : recorder.awake
+                ? ""
+                : "Lass den Bildschirm an, sonst misst dein Handy die Strecke nicht weiter."}
+      </p>
+      <div className="alo-run-actions">
+        <button type="button" onClick={togglePause} data-primary={paused || undefined}>
+          {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+          {paused ? "Fortsetzen" : "Pause"}
+        </button>
+        <button type="button" onClick={() => void finish()}>
+          <Square aria-hidden="true" />
+          Beenden
+        </button>
+      </div>
+      <RunRoute points={track.points} live />
+      {distanceGoal}
+    </>
+  );
+
+  const finishedRun = result && (
+    <>
+      <h2>{result.state === "failed" ? "Dein Lauf wartet noch" : "Geschafft"}</h2>
+      <RunReport run={result.run} path={result.run.path} />
+      {result.state === "failed" ? (
+        <>
+          <LoadProblem onRetry={() => void saveRun(result.run)}>
+            Dein Lauf über {formatDecimal(result.run.distance_m / 1000, 2)} km ist noch nicht
+            gespeichert. Alo hebt ihn auf diesem Gerät auf.
+          </LoadProblem>
+          <button type="button" className="alo-run-more" onClick={discard}>
+            Lauf verwerfen
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="alo-run-note" role="status">
+            {result.state === "saving"
+              ? "Wird gespeichert …"
+              : result.state === "queued"
+                ? "Auf diesem Gerät gespeichert. Alo überträgt den Lauf, sobald die Verbindung wieder da ist."
+                : "Lauf gespeichert."}
+          </p>
+          <div className="alo-run-actions">
+            <button
+              type="button"
+              data-primary=""
+              disabled={result.state === "saving"}
+              onClick={() => setResult(null)}
+            >
+              Fertig
+            </button>
+          </div>
+        </>
+      )}
+    </>
+  );
+
+  const newRun = (
+    <>
+      {runs.length > 0 && <RunWeeks runs={runs} />}
+      {distanceGoal}
+      <div className="alo-run-actions">
+        <button type="button" data-primary="" onClick={begin}>
+          <Play aria-hidden="true" />
+          Lauf starten
+        </button>
+      </div>
+      {gps.problem && (
+        <p role="alert" data-studio-detail="gps" className="alo-run-note" data-problem="">
+          {gps.problem}
+        </p>
+      )}
+      <p className="alo-run-note" role="status">
+        {note}
+      </p>
+    </>
   );
 
   const runHistory = (id: string) => (
-    <details id={id} data-nav-target="run-history" className="alo-run-disclosure alo-run-history">
-      <summary>
-        Letzte Läufe{" "}
-        <span>{runsLoading ? "Lädt…" : runsError ? "Nicht verfügbar" : runs.length}</span>
-      </summary>
-      <div className="alo-run-history-body">
-        {runsLoading && (
-          <LoadWaiting onRetry={() => void loadRuns()}>Läufe werden geladen …</LoadWaiting>
-        )}
-        {runsError && (
-          <LoadProblem onRetry={() => void loadRuns()}>
-            Deine Läufe konnten nicht geladen werden.
-          </LoadProblem>
-        )}
-        {!runsLoading && !runsError && runs.length === 0 && <p>Noch kein Lauf aufgezeichnet.</p>}
-        {runs.length > 0 && (
-          <ul data-rise>
-            {runs.map((r) => (
-              <li key={r.id}>
-                <span>
-                  <strong>{formatDecimal(r.distance_m / 1000, 2)} km</strong>
-                  <small>{new Date(r.created_at).toLocaleString("de-DE")}</small>
-                </span>
-                <span>
-                  <strong>{fmtTime(r.duration_ms)}</strong>
-                  <small>{r.calories} kcal</small>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </details>
+    <section id={id} data-nav-target="run-history" aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`}>Letzte Läufe</h2>
+      {runsLoading && (
+        <LoadWaiting onRetry={() => void loadRuns()}>Läufe werden geladen …</LoadWaiting>
+      )}
+      {runsError && (
+        <LoadProblem onRetry={() => void loadRuns()}>
+          Deine Läufe konnten nicht geladen werden.
+        </LoadProblem>
+      )}
+      {!runsLoading && !runsError && runs.length === 0 && (
+        <p className="alo-run-empty">
+          Noch kein Lauf aufgezeichnet. Nach deinem ersten Lauf siehst du hier Strecke, Zeit und
+          Tempo.
+        </p>
+      )}
+      {runs.length > 0 && <RunList runs={runs} onOpen={setOpened} />}
+    </section>
   );
   const runHeader = (
     <AppPageHeader
       title="Laufen"
       actions={
-        <span className="alo-run-status" data-active={active || undefined}>
-          {active ? (gpsFix ? "GPS bereit" : "GPS sucht") : "Bereit"}
-        </span>
+        active && (
+          <span className="alo-run-status" data-gps={paused ? "off" : gps.ready ? "on" : "search"}>
+            {paused
+              ? "Pausiert"
+              : gps.ready
+                ? `GPS ±${Math.round(gps.accuracy ?? 0)} m`
+                : "GPS sucht"}
+          </span>
+        )
       }
+    />
+  );
+  const consoleView = active ? liveRun : (finishedRun ?? newRun);
+  const overview = !active && !result && <RunBestList runs={runs} onOpen={setOpened} />;
+  const dialog = opened && (
+    <RunDialog
+      run={opened}
+      onClose={() => setOpened(null)}
+      onDeleted={() => {
+        setOpened(null);
+        void loadRuns();
+      }}
     />
   );
 
   return (
     <>
       <DesignView variant="sport">
-        <main className="sport-only alo-run-page mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col gap-7 px-5 py-6 sm:px-8">
+        <main className="sport-only alo-run-page mx-auto min-h-[100dvh] w-full max-w-2xl px-5 py-6 sm:px-8">
           {runHeader}
           <section
             id="run-console"
             data-nav-target="run-console"
             aria-label="Laufkonsole"
-            className="alo-run-console sport-focus-card text-center"
+            className="alo-run-console"
+            data-phase={result ? "finished" : phase}
           >
-            <div className="alo-run-distance">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-                <Footprints size={15} /> Distanz
-              </div>
-              <div className="alo-run-distance-number font-display font-bold tabular-nums tracking-tight">
-                {formatDecimal(km, 2)}
-                <span className="ml-2 text-xl font-semibold text-muted-foreground">km</span>
-              </div>
-            </div>
-            <div className="run-stat-grid mt-3 grid grid-cols-3 gap-2">
-              <Metric label="Zeit" value={fmtTime(elapsed)} />
-              <Metric
-                label="Pace"
-                value={
-                  paceMinPerKm > 0
-                    ? `${Math.floor(paceMinPerKm)}:${String(Math.round((paceMinPerKm % 1) * 60)).padStart(2, "0")}`
-                    : "—"
-                }
-                unit="/km"
-              />
-              <Metric label="Energie" value={String(kcal)} unit="kcal" />
-            </div>
-            {gpsError && (
-              <p role="alert" data-studio-detail="gps" className="mt-4 text-sm text-destructive">
-                {gpsError}
-              </p>
-            )}
-            {active && (
-              <div className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-                <MapPin size={15} />
-                {gpsFix
-                  ? accuracy !== null
-                    ? `GPS-Genauigkeit ±${Math.round(accuracy)} m`
-                    : "GPS bereit"
-                  : "GPS-Signal wird gesucht …"}
-              </div>
-            )}
-            {!active ? (
-              <button
-                onClick={start}
-                disabled={saving}
-                className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-5 text-base font-bold text-primary-foreground disabled:opacity-60"
-              >
-                <Play size={18} />
-                {saving ? "Speichere …" : "Lauf starten"}
-              </button>
-            ) : (
-              <div className="mt-6 grid grid-cols-2 gap-3">
-                <button
-                  onClick={togglePause}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-border bg-secondary px-4 py-4 text-sm font-bold"
-                >
-                  {paused ? <Play size={17} /> : <Pause size={17} />}
-                  {paused ? "Fortsetzen" : "Pause"}
-                </button>
-                <button
-                  onClick={finish}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-accent px-4 py-4 text-sm font-bold text-accent-foreground"
-                >
-                  <Square size={16} />
-                  Beenden
-                </button>
-              </div>
-            )}
-            {saveStatus}
-            {distanceGoal}
+            {consoleView}
           </section>
-          {active && !gpsFix && !gpsError && (
-            <div className="rounded-2xl border border-yellow-500/30 bg-yellow-500/8 p-4 text-center text-sm text-yellow-400">
-              Warte auf GPS-Signal. Geh ins Freie, um die Genauigkeit zu verbessern.
-            </div>
-          )}
-          {runHistory("run-history")}
+          {overview}
+          {!active && runHistory("run-history")}
         </main>
       </DesignView>
       <DesignView variant="classic">
-        <main className="classic-only alo-run-page mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6">
+        <main className="classic-only alo-run-page mx-auto min-h-[100dvh] w-full max-w-2xl px-5 pt-6">
           {runHeader}
-
           <section
             id="run-console-classic"
             data-nav-target="run-console"
             aria-label="Laufkonsole"
-            className="alo-run-console mt-4 text-center"
+            className="alo-run-console"
+            data-phase={result ? "finished" : phase}
           >
-            <div className="text-xs text-muted-foreground">Distanz</div>
-            <div className="alo-run-distance-number font-display font-bold tabular-nums">
-              {formatDecimal(km, 2)}
-              <span className="ml-1 text-lg font-medium text-muted-foreground">km</span>
-            </div>
-
-            <div className="run-stat-grid mt-3 grid grid-cols-3 gap-2">
-              <Metric label="Zeit" value={fmtTime(elapsed)} />
-              <Metric
-                label="Pace"
-                value={
-                  paceMinPerKm > 0
-                    ? `${Math.floor(paceMinPerKm)}:${String(Math.round((paceMinPerKm % 1) * 60)).padStart(2, "0")}`
-                    : "—"
-                }
-                unit="/km"
-              />
-              <Metric label="Kcal" value={String(kcal)} />
-            </div>
-
-            {gpsError && (
-              <p role="alert" data-studio-detail="gps" className="mt-4 text-xs text-destructive">
-                {gpsError}
-              </p>
-            )}
-
-            {active && (
-              <div className="mt-3 flex items-center justify-center gap-2">
-                <div
-                  className={`h-2 w-2 rounded-full ${gpsFix ? "bg-green-500" : "bg-yellow-400 animate-pulse"}`}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {gpsFix
-                    ? accuracy !== null
-                      ? `GPS ±${Math.round(accuracy)} m`
-                      : "GPS bereit"
-                    : "GPS wird gesucht…"}
-                </p>
-              </div>
-            )}
-
-            {!active ? (
-              <button
-                onClick={start}
-                disabled={saving}
-                className="mt-5 w-full rounded-2xl bg-primary px-4 py-4 text-base font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-60"
-              >
-                {saving ? "Speichere…" : "Lauf starten"}
-              </button>
-            ) : (
-              <div className="mt-5 grid grid-cols-2 gap-3">
-                <button
-                  onClick={togglePause}
-                  className="rounded-2xl border border-border bg-secondary px-4 py-4 text-sm font-semibold transition active:scale-[0.98]"
-                >
-                  {paused ? "Fortsetzen" : "Pause"}
-                </button>
-                <button
-                  onClick={finish}
-                  className="rounded-2xl bg-accent px-4 py-4 text-sm font-semibold text-accent-foreground transition active:scale-[0.98]"
-                >
-                  Beenden
-                </button>
-              </div>
-            )}
-            {saveStatus}
-            {distanceGoal}
+            {consoleView}
           </section>
-
-          {/* GPS quality hint — shown before first fix */}
-          {active && !gpsFix && !gpsError && (
-            <div className="mt-3 rounded-2xl border border-yellow-500/30 bg-yellow-500/8 p-3 text-center text-xs text-yellow-400">
-              Warte auf GPS-Signal… Geh ins Freie für bessere Genauigkeit.
-            </div>
-          )}
-
-          {runHistory("run-history-classic")}
+          {overview}
+          {!active && runHistory("run-history-classic")}
         </main>
       </DesignView>
+      {dialog}
     </>
-  );
-}
-
-function Metric({ label, value, unit }: { label: string; value: string; unit?: string }) {
-  return (
-    <div className="run-metric rounded-2xl border border-border bg-background/40 px-2 py-3">
-      <div className="run-metric-label text-xs text-muted-foreground">{label}</div>
-      <div className="run-metric-value mt-1 text-lg font-semibold tabular-nums">
-        {value}
-        {unit && <span className="text-[10px] text-muted-foreground">{unit}</span>}
-      </div>
-    </div>
   );
 }

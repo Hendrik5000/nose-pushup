@@ -2885,6 +2885,15 @@ tests/theme.test.ts
 - [x] Geprüft: 12 neue Tests der Funktionen, 8 Abläufe in echtem Chromium mit erfundenen Webseiten, Bilder bei 320, 390, 1100 und 1280 px, helles und dunkles System, reduzierte Bewegung, Tastatur.
 - [ ] Echte Webseiten und das echte Handy. Die externen Dienste sind in der Arbeitsumgebung gesperrt; ob die Websuche (`s.jina.ai`) ohne Schlüssel noch antwortet, ist offen. Ohne sie zeigt der Browser Wikipedia-Treffer und sagt das dazu.
 
+## 2026-12-28 · Alo Laufen · Claude Code
+
+- [x] **Messen:** `src/lib/run-track.ts` glättet die Positionen (Kalman-Filter mit Mindestschritt), verwirft ungenaue Punkte und Sprünge und zählt den Weg während einer Pause nicht. In der Simulation mit verrauschtem GPS liegen 5 km meist innerhalb von 2 %, vorher fehlten 6 bis 13 %.
+- [x] **Nichts geht verloren:** `src/hooks/useRunRecorder.ts` und `src/lib/run-draft.ts` halten den offenen Lauf alle fünf Sekunden je Konto auf dem Gerät fest. Nach dem Neuladen steht er pausiert da, höchstens zwölf Stunden lang. Ein nicht gespeicherter Lauf wartet mit „Erneut versuchen“.
+- [x] **Zeigen:** `src/components/run/` zeichnet Strecke, Kilometerzeiten, acht Wochen, Bestwerte und die Liste. Die Strecke entsteht nur in Alo, kein Kartendienst erfährt sie. Neue Punkte tragen Strecke und Zeit (`d`, `e`) und Pausen (`s`); alte Läufe bleiben lesbar.
+- [x] **Kleine Fehler:** Das Duell-Ergebnis nennt den Abstand und zeigt „Revanche“ als Text samt Fehlermeldung. Der Kreis im Training hat eigenen Platz.
+- [x] `tests/run-track.test.ts` und `tests/browser/run.spec.ts` sind neu, `tests/alo-run-compact.test.ts` ist auf den neuen Aufbau umgeschrieben.
+- [ ] **Offen:** Ein echter Lauf mit einem Handy. Der Browser misst nur bei eingeschaltetem Bildschirm; für Läufe mit gesperrtem Handy braucht es die native App.
+
 ## 2026-12-20 · Neonhain · Codex GPT-6.3 Astra / OpenAI
 
 - [x] edfc6923 · Fahrzeugkonturen, Heckflügel für vier Modelle, Felgen, Diffusoren, Auspuffrohre, Geländeausrichtung, Gras, Stadtlicht, Schatten und Regenreflexionen. 80 Neonhain-Tests, Build und privater Buildtest bestanden.
