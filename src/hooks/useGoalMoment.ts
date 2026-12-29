@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { scopedStorageKey } from "@/integrations/supabase/backendScope";
 import { goalMoment } from "@/lib/alo-milestones";
 import { getAloOwner } from "@/lib/alo-store";
+import { celebrate as throwSparks } from "@/lib/alo-alive";
 import { feedbackGoal } from "@/lib/feedback";
 import { localDateKey } from "@/lib/training-dates";
 
@@ -22,6 +23,7 @@ export function useGoalMoment(name: string, reached: boolean | null, text: strin
       if (!celebrate) return;
       toast.success(text, { id: `alo-goal:${name}` });
       feedbackGoal();
+      throwSparks();
     } catch {
       // Without storage it could not stay a single moment, so it stays quiet.
     }
