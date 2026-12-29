@@ -154,21 +154,3 @@ html:root body main.alo-rank-compact :is(a, button, summary):focus-visible {
   overflow: hidden;
   clip-path: inset(50%);
 }
-
-/* The first three places stand out in the list itself. */
-html:root body main.alo-rank-compact li[data-place] .alo-rank-number {
-  display: grid;
-  place-items: center;
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-  border-radius: 50%;
-  background: light-dark(#e7c25a, #d9ad3a);
-  color: #1c1503;
-  font-weight: 700;
-}
-html:root body main.alo-rank-compact li[data-place="2"] .alo-rank-number {
-  background: #c3c9d2;
-}
-html:root body main.alo-rank-compact li[data-place="3"] .alo-rank-number {
-  background: #d99a6c;
-}

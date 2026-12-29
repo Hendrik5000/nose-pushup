@@ -710,18 +710,6 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
     margin-top: 0.6rem;
   }
 
-  html[data-design-style] .battle-join-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  html[data-design-style] .battle-join-row input {
-    width: 100%;
-    min-width: 0;
-  }
-  html[data-design-style] .battle-join-row button {
-    min-height: 44px;
-  }
-
   html[data-design-style] .run-stat-grid > .run-metric {
     min-width: 0;
     padding-inline: 0.35rem;

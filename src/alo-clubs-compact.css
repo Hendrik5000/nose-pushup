@@ -136,7 +136,7 @@ html:root body main.alo-clubs-page.alo-clubs-compact {
 }
 .alo-club-list li {
   display: grid;
-  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px;
   padding: 6px;
