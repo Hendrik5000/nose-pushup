@@ -103,6 +103,15 @@ export function vectorSession(
   }
   function receive(event: MessageEvent) {
     if (disposed) return;
+    if (
+      event.source === frame &&
+      event.origin === "null" &&
+      event.data?.type === "alo:neonhain:checkpoint:v1"
+    ) {
+      if (pending) void pending.result.then(() => capture());
+      else void capture();
+      return;
+    }
     const screen = readNeonhainScreen(event, frame);
     if (screen) {
       active = screen !== "intro";
