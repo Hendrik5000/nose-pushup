@@ -3146,3 +3146,14 @@ Code `d4f75874` auf Basis von #932. Im Start- und Pausenmenü „Story starten �
 - [x] 17 gezielte Tests bestanden. Simulierte Ankünfte für alle fünf Enden und die 100 Nebenrouten. Fehlerhafte Antworten im Prolog, Zeitüberschreitung, zu hohe Geschwindigkeit, Überspringen und Wiederaufnahme geprüft.
 - [x] TypeScript und ESLint bestanden. Chromium mit programmatisch geöffnetem Storymenü und simulierten Ankünften bis Ende 1. Film bei 320, 390 und 1280 px ohne horizontalen Überlauf. Der erste reguläre Playwright-Klick im Software-WebGL-Lauf überschritt das Zeitlimit. Start per Klick separat mit pausierter 3D-Schleife geprüft.
 - [ ] Die Kampagne nutzt wiederkehrende Fahr- und Fußziele in der bestehenden Stadt. Dialoge erzählen Ereignisse wie die Sturmflut. Individuelle Katastrophensimulation, neue Immobilienwirtschaft, neue Karten, Vollvertonung und dauerhaft umgebaute Stadtviertel sind nicht enthalten. Keine bestätigte Spielzeit. Vollständiges Abfahren, reale Geräte, GitHub-CI, Merge und Live-Freigabe offen.
+
+## 2026-12-29 · Neonhain Vector · Einsätze auf der Straße
+
+Code `475cdc87` in [PR #934](https://github.com/Hendrik5000/nose-pushup/pull/934). Lokal getestet, nicht gemergt, nicht live.
+
+- [x] 45 Hauptaufträge haben jeweils zwei bis fünf Etappen. Bei „Der erste große Auftrag“ aussteigen, beide Drogenpakete einzeln zu Fuß aufnehmen und abgeben. Aktion antippen oder F drücken. Die Auftragsladung bleibt getrennt vom freien Handel.
+- [x] „Projekt Echo“ erfordert einen Kampf gegen die Wache und eine Untersuchung vor Ort. In „Feuer in der Werkstatt“ muss Mila den Fluchtpunkt lebend erreichen. Gegner schießen, die Schutzperson folgt zu Fuß. Scheitern erlaubt einen erneuten Versuch ab derselben Etappe. Leihwaffen bleiben außerhalb des Spielstands.
+- [x] Sicherungen kombinieren, Spuren untersuchen, Zeitfahrten durch mehrere Tore. Nacht und abgedunkeltes Bild beim Blackout, Regen und Rettungen während der Sturmflut. Entscheidungen verändern unter anderem Begleitung und Fluchtstrecke. Keine physikalische Überflutung.
+- [x] Alte Speicherstände ohne Etappenindex bleiben lesbar. Gespeichert werden abgeschlossene Schritte und verstrichene ganze Rennsekunden. Ein laufendes Gefecht oder Rätsel beginnt beim Laden am Etappenanfang. Keine neuen Netzwerkaufrufe, Saisonpunkte oder XP.
+- [x] 22 lokale Tests für Kampagne, Spielstände und Menü, TypeScript und ESLint bestanden. Chromium erreichte mit zwei Entscheidungsfolgen Ende 1. Spielerpositionen und Treffer wurden simuliert, die Begleitfiguren liefen mit der Wegfindung des Spiels. Filmdialog bei 320, 390 und 1280 px ohne horizontalen Überlauf.
+- [ ] Vollständiger manueller Durchlauf mit Touch-Steuerung und Prüfung des Schwierigkeitsgrads stehen aus. CI und Vorschau separat im PR prüfen.

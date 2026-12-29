@@ -16,7 +16,7 @@ Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROA
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
-| Codex | GPT-6, OpenAI | Vector Story | d4f75874 · 17 Tests, tsc, ESLint und Chromium mit simulierten Ankünften bestanden · private-game-preview/neonhain-city-drive.html, src/lib/neonhain-autosave.ts, src/lib/neonhain-local-saves.ts, tests/neonhain-local-saves.test.ts, tests/neonhain-saga.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md · nicht live |
+| Codex | GPT-6, OpenAI | Vector Story | 45 mehrstufige Einsätze · 475cdc87 und d4f75874 · 22 Tests, tsc, ESLint und Chromium mit simulierten Ankünften bestanden · private-game-preview/neonhain-city-drive.html, src/lib/neonhain-autosave.ts, src/lib/neonhain-local-saves.ts, tests/neonhain-local-saves.test.ts, tests/neonhain-saga.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md · nicht live |
 
 ## 2026-12-29 · Dart-Fernwurf
 
