@@ -2,6 +2,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./types";
 import { brokeredPreviewStorage } from "./previewAuthStorage";
+import { ALO_AUTH_CONFIG } from "./authBackend";
 
 // Node.js 20 lacks native WebSocket; supply the 'ws' package for SSR.
 const WebSocketImpl =
@@ -61,6 +62,7 @@ function createSupabaseClient() {
       storage: brokeredPreviewStorage(),
       persistSession: true,
       autoRefreshToken: true,
+      flowType: ALO_AUTH_CONFIG.flowType,
     },
     realtime: {
       transport: WebSocketImpl,
