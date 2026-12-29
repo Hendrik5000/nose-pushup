@@ -31,12 +31,30 @@ export function sharedInTask({ title, text }: SharedIn): string {
   return title.includes(link) ? title : `${title} ${link}`;
 }
 
-export function readSharedIn(): SharedIn | null {
+/** An incoming OS share has no Alo account yet. Bind it at the first authenticated view. */
+export function readSharedIn(owner: string): SharedIn | null {
+  if (!owner) return null;
   try {
-    const value = JSON.parse(window.sessionStorage.getItem(SHARED_IN_KEY) ?? "null") as SharedIn;
-    return value && typeof value.title === "string" && typeof value.text === "string" && value.text
-      ? { title: value.title, text: value.text, cut: value.cut === true }
-      : null;
+    const value = JSON.parse(window.sessionStorage.getItem(SHARED_IN_KEY) ?? "null") as
+      | (SharedIn & { owner?: string })
+      | null;
+    if (
+      !value ||
+      typeof value.title !== "string" ||
+      value.title.length > 200 ||
+      typeof value.text !== "string" ||
+      !value.text ||
+      value.text.length > SHARED_IN_LIMIT
+    )
+      return null;
+    if (value.owner !== undefined && value.owner !== owner) {
+      clearSharedIn();
+      return null;
+    }
+    const payload = { title: value.title, text: value.text, cut: value.cut === true };
+    if (value.owner === undefined)
+      window.sessionStorage.setItem(SHARED_IN_KEY, JSON.stringify({ ...payload, owner }));
+    return payload;
   } catch {
     return null;
   }
