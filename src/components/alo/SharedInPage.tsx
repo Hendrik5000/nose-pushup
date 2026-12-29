@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { MiraMark } from "@/components/mira/MiraMark";
 import { initials } from "@/components/chat/types";
-import { putAlo, removeAlo } from "@/lib/alo-store";
+import { getAloOwner, listAlo, putAlo, removeAlo, type AloRecord } from "@/lib/alo-store";
 import { saveAloSharedCopy } from "@/lib/alo-share-copy";
 import { getDraft, saveDraft } from "@/lib/chat-extras";
 import { detectChatMode, loadChatStore, loadRoomsForUser } from "@/lib/chat-backend";
@@ -13,7 +13,13 @@ import { handoffToMira, readMiraDraft } from "@/lib/mira-handoff";
 import { handoffMiraTextToNexus } from "@/lib/mira-nexus-draft";
 import { nexusHue } from "@/lib/nexus-bubbles";
 import { loadCloudDms } from "@/lib/nexus-cloud";
-import { clearSharedIn, readSharedIn, sharedInMessage, sharedInTask } from "@/lib/shared-in";
+import {
+  clearSharedIn,
+  readSharedIn,
+  sharedInMessage,
+  sharedInTask,
+  type SharedIn,
+} from "@/lib/shared-in";
 import { offerUndo } from "@/lib/undo";
 import "./shared-in.css";
 
@@ -36,11 +42,13 @@ async function chatsOf(userId: string): Promise<Chat[]> {
 /** What another app handed over. Every way on only fills in a draft or saves privately. */
 export function SharedInPage({ userId }: { userId: string }) {
   const navigate = useNavigate();
-  const [shared, setShared] = useState(readSharedIn);
+  const [shared, setShared] = useState<SharedIn | null>(null);
   const [chats, setChats] = useState<Chat[] | null>(null);
   const [problem, setProblem] = useState("");
 
   useEffect(() => {
+    setShared(readSharedIn(userId));
+    setChats(null);
     let here = true;
     void chatsOf(userId)
       .catch(() => [])
@@ -64,8 +72,10 @@ export function SharedInPage({ userId }: { userId: string }) {
   const message = sharedInMessage(shared);
   const attempt = (step: () => void) => {
     try {
+      if (getAloOwner() !== userId) throw new Error("Konto gewechselt.");
       step();
       clearSharedIn();
+      setShared(null);
     } catch (error) {
       setProblem(error instanceof Error ? error.message : "Das hat nicht geklappt.");
     }
@@ -81,16 +91,23 @@ export function SharedInPage({ userId }: { userId: string }) {
       });
       void navigate({ to: "/ai" });
     });
-  const keep = (saved: string, id: string) => {
+  const keep = (saved: string, record: AloRecord) => {
     setShared(null);
-    offerUndo(saved, () => removeAlo(id, userId));
+    const expected = JSON.stringify(record.body);
+    offerUndo(saved, () => {
+      const current = listAlo(record.kind, userId).find((row) => row.id === record.id);
+      if (!current) return;
+      if (current.conflict || JSON.stringify(current.body) !== expected)
+        throw new Error("Dieser Eintrag wurde inzwischen geändert.");
+      removeAlo(record.id, userId);
+    });
     void navigate({ to: "/ai" });
   };
   const toTask = () =>
     attempt(() => {
       const { text } = shared;
       const task = { title: sharedInTask(shared), text, done: false, due: "", source: "Geteilt" };
-      keep("Als Aufgabe gespeichert.", putAlo("task", task, undefined, userId).id);
+      keep("Als Aufgabe gespeichert.", putAlo("task", task, undefined, userId));
     });
   const toCopy = () =>
     attempt(() => {
@@ -101,7 +118,7 @@ export function SharedInPage({ userId }: { userId: string }) {
         source: "Geteilt",
         requestId: crypto.randomUUID(),
       });
-      keep("In der Schnellablage gespeichert.", row.id);
+      keep("In der Schnellablage gespeichert.", row);
     });
   const toChat = (chat: Chat) =>
     attempt(() => {
