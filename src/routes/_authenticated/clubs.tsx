@@ -105,16 +105,19 @@ function ClubFold({
   summary,
   children,
   defer = false,
+  open = false,
 }: {
   title: string;
   summary?: string;
   children: ReactNode;
   defer?: boolean;
+  open?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   return (
     <details
       className="alo-club-fold"
+      open={open || undefined}
       onToggle={(event) => {
         if (defer) setExpanded(event.currentTarget.open);
       }}
@@ -476,6 +479,151 @@ function ClubsPage() {
             {goalPct === 100 && <p>Wochenziel erreicht!</p>}
           </section>
 
+          <ClubFold title="Mitglieder diese Woche" open>
+            {members.length ? (
+              <ol data-rise className="alo-club-list">
+                {members.map((m, i) => (
+                  <li
+                    key={m.user_id}
+                    data-self={m.user_id === userId}
+                    data-place={i < 3 ? i + 1 : undefined}
+                  >
+                    <span className="alo-rank-number">{i + 1}</span>
+                    <div>
+                      <strong title={m.display_name ?? "Athlet"}>
+                        {m.display_name ?? "Athlet"}
+                      </strong>
+                      {m.level !== null && <p>Level {m.level}</p>}
+                    </div>
+                    <strong>{m.reps.toLocaleString("de-DE")}</strong>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p>Noch keine Wochenwerte gemeldet.</p>
+            )}
+          </ClubFold>
+
+          <ClubFold title="Club-Feed" open>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                preparePost();
+              }}
+              className="alo-club-inline"
+            >
+              <label>
+                Nachricht
+                <input
+                  value={message}
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                    setPostPreview(null);
+                  }}
+                  disabled={busy !== null}
+                  maxLength={280}
+                  placeholder="Kurzer Post an den Club …"
+                />
+              </label>
+              <button type="submit" disabled={busy !== null || !message.trim()}>
+                Vorschau
+              </button>
+            </form>
+            {visiblePreview && (
+              <section className="alo-club-post-preview" aria-label="Beitragsvorschau">
+                <strong>Vorschau · {visiblePreview.clubName}</strong>
+                <p>{visiblePreview.body}</p>
+                <small>Erst nach „Veröffentlichen“ für den Club sichtbar.</small>
+                <div className="alo-club-actions">
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={() => setPostPreview(null)}
+                  >
+                    Weiter bearbeiten
+                  </button>
+                  <button type="button" disabled={busy !== null} onClick={() => void handlePost()}>
+                    {busy === "post" ? "Sendet …" : "Veröffentlichen"}
+                  </button>
+                </div>
+              </section>
+            )}
+            {posts.length > 0 && (
+              <>
+                <div
+                  className="alo-club-actions"
+                  role="group"
+                  aria-label="Geladene Beiträge filtern"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={!ownPostsOnly}
+                    onClick={() => setOwnPostsOnly(false)}
+                  >
+                    Alle ({posts.length})
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={ownPostsOnly}
+                    onClick={() => setOwnPostsOnly(true)}
+                  >
+                    Meine ({ownPostCount})
+                  </button>
+                </div>
+                <label>
+                  Geladene Beiträge durchsuchen
+                  <input
+                    type="search"
+                    value={postSearch}
+                    onChange={(e) => setPostSearch(e.target.value)}
+                    maxLength={100}
+                    placeholder="Suchbegriff …"
+                  />
+                </label>
+              </>
+            )}
+            {postSearch.trim() && (
+              <small role="status">{visiblePosts.length} Treffer in den geladenen Beiträgen</small>
+            )}
+            {visiblePosts.length ? (
+              <ul data-rise className="alo-club-posts">
+                {visiblePosts.map((p) => (
+                  <li key={p.id}>
+                    {p.user_id === userId && <small>Dein Beitrag</small>}
+                    <p>
+                      {(() => {
+                        const plan = p.kind === "text" ? parseClubPlan(p.body) : null;
+                        if (!plan) return p.body;
+                        if (plan.type === "participation")
+                          return "Challenge-Teilnahme aktualisiert";
+                        return `${plan.type === "calendar" ? "Club-Termin" : plan.type === "challenge" ? "Club-Challenge" : "Club-Sammlung"}: ${plan.title}`;
+                      })()}
+                    </p>
+                    <time dateTime={p.created_at}>
+                      {new Date(p.created_at).toLocaleString("de-DE", {
+                        dateStyle: "short",
+                        timeStyle: "short",
+                      })}
+                    </time>
+                    {p.user_id !== userId && (
+                      <SocialArea>
+                        <ReportContent kind="club_post" target={p.id} />
+                      </SocialArea>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>
+                {postSearch.trim()
+                  ? "Keine passenden Beiträge in der geladenen Liste."
+                  : ownPostsOnly
+                    ? "Keine eigenen Beiträge in der geladenen Liste."
+                    : "Noch keine Beiträge."}
+              </p>
+            )}
+          </ClubFold>
+
           {confirmedClubTarget.current === club.id && (
             <ClubFold title="Gemeinsame Planung" summary="Kalender, Challenges und Sammlung" defer>
               <ClubPlanningPanel
@@ -538,139 +686,6 @@ function ClubsPage() {
               )}
             </ClubFold>
           )}
-
-          <ClubFold title="Mitglieder diese Woche" summary={`${members.length} Mitglieder`}>
-            {members.length ? (
-              <ol data-rise className="alo-club-list">
-                {members.map((m, i) => (
-                  <li key={m.user_id}>
-                    <span>{i + 1}</span>
-                    <div>
-                      <strong title={m.display_name ?? "Athlet"}>
-                        {m.display_name ?? "Athlet"}
-                      </strong>
-                      {m.level !== null && <p>Level {m.level}</p>}
-                    </div>
-                    <strong>{m.reps.toLocaleString("de-DE")}</strong>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p>Noch keine Wochenwerte gemeldet.</p>
-            )}
-          </ClubFold>
-
-          <ClubFold title="Club-Feed" summary={`${posts.length} Beiträge geladen`}>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                preparePost();
-              }}
-              className="alo-club-inline"
-            >
-              <label>
-                Nachricht
-                <input
-                  value={message}
-                  onChange={(e) => {
-                    setMessage(e.target.value);
-                    setPostPreview(null);
-                  }}
-                  disabled={busy !== null}
-                  maxLength={280}
-                  placeholder="Kurzer Post an den Club …"
-                />
-              </label>
-              <button type="submit" disabled={busy !== null || !message.trim()}>
-                Vorschau
-              </button>
-            </form>
-            {visiblePreview && (
-              <section className="alo-club-post-preview" aria-label="Beitragsvorschau">
-                <strong>Vorschau · {visiblePreview.clubName}</strong>
-                <p>{visiblePreview.body}</p>
-                <small>Erst nach „Veröffentlichen“ für den Club sichtbar.</small>
-                <div className="alo-club-actions">
-                  <button
-                    type="button"
-                    disabled={busy !== null}
-                    onClick={() => setPostPreview(null)}
-                  >
-                    Weiter bearbeiten
-                  </button>
-                  <button type="button" disabled={busy !== null} onClick={() => void handlePost()}>
-                    {busy === "post" ? "Sendet …" : "Veröffentlichen"}
-                  </button>
-                </div>
-              </section>
-            )}
-            <div className="alo-club-actions" role="group" aria-label="Geladene Beiträge filtern">
-              <button
-                type="button"
-                aria-pressed={!ownPostsOnly}
-                onClick={() => setOwnPostsOnly(false)}
-              >
-                Alle ({posts.length})
-              </button>
-              <button
-                type="button"
-                aria-pressed={ownPostsOnly}
-                onClick={() => setOwnPostsOnly(true)}
-              >
-                Meine ({ownPostCount})
-              </button>
-            </div>
-            <label>
-              Geladene Beiträge durchsuchen
-              <input
-                type="search"
-                value={postSearch}
-                onChange={(e) => setPostSearch(e.target.value)}
-                maxLength={100}
-                placeholder="Suchbegriff …"
-              />
-            </label>
-            {postSearch.trim() && (
-              <small role="status">{visiblePosts.length} Treffer in den geladenen Beiträgen</small>
-            )}
-            {visiblePosts.length ? (
-              <ul data-rise className="alo-club-posts">
-                {visiblePosts.map((p) => (
-                  <li key={p.id}>
-                    {p.user_id === userId && <small>Dein Beitrag</small>}
-                    <p>
-                      {(() => {
-                        const plan = p.kind === "text" ? parseClubPlan(p.body) : null;
-                        if (!plan) return p.body;
-                        if (plan.type === "participation")
-                          return "Challenge-Teilnahme aktualisiert";
-                        return `${plan.type === "calendar" ? "Club-Termin" : plan.type === "challenge" ? "Club-Challenge" : "Club-Sammlung"}: ${plan.title}`;
-                      })()}
-                    </p>
-                    <time dateTime={p.created_at}>
-                      {new Date(p.created_at).toLocaleString("de-DE", {
-                        dateStyle: "short",
-                        timeStyle: "short",
-                      })}
-                    </time>
-                    {p.user_id !== userId && (
-                      <SocialArea>
-                        <ReportContent kind="club_post" target={p.id} />
-                      </SocialArea>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>
-                {postSearch.trim()
-                  ? "Keine passenden Beiträge in der geladenen Liste."
-                  : ownPostsOnly
-                    ? "Keine eigenen Beiträge in der geladenen Liste."
-                    : "Noch keine Beiträge."}
-              </p>
-            )}
-          </ClubFold>
         </>
       ) : (
         <>
@@ -755,8 +770,12 @@ function ClubsPage() {
           ) : league.length ? (
             <ol data-rise className="alo-club-list">
               {league.map((row, i) => (
-                <li key={row.club_id} data-self={club?.id === row.club_id}>
-                  <span>{i + 1}</span>
+                <li
+                  key={row.club_id}
+                  data-self={club?.id === row.club_id}
+                  data-place={i < 3 ? i + 1 : undefined}
+                >
+                  <span className="alo-rank-number">{i + 1}</span>
                   <div>
                     <strong>
                       {row.name}

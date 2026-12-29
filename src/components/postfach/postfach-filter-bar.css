@@ -102,19 +102,6 @@ html[data-design-style] main.alo-postfach-page > section[data-postfach-empty="tr
   border-radius: 16px;
   box-shadow: none;
 }
-html[data-design-style] main.alo-postfach-page > section[data-postfach-empty="true"] .alo-postfach-empty {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  padding: 4px 0;
-  text-align: left;
-}
-html[data-design-style] main.alo-postfach-page > section[data-postfach-empty="true"] .alo-postfach-empty svg {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
 @media (max-width: 640px) {
   .alo-postfach-page .alo-postfach-filter-button {
     flex-grow: 0;

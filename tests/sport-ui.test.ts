@@ -57,7 +57,8 @@ test("new page structures are shared across training, health, community, account
     );
     if (page === "_authenticated/leaderboard.tsx" || page === "_authenticated/battle-league.tsx") {
       assert.match(source, /<header className="alo-rank-header">/);
-      assert.match(source, /<details className="alo-rank-podium">/);
+      // The first three places are marked in the list instead of being repeated above it.
+      assert.match(source, /data-place=\{i < 3/);
       continue;
     }
     if (page === "_authenticated/season.tsx") {

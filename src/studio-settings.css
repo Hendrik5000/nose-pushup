@@ -182,7 +182,7 @@ main[data-preferences] [data-preference] > :is(h2, h3) {
   border-radius: 99px;
 }
 .navigation-layout-picker [role="group"] {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
 }
 .navigation-layout-picker [aria-pressed] {
   border-radius: 18px;

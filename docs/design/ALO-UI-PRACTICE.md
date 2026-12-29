@@ -72,6 +72,7 @@ Statische Kandidaten sind nicht automatisch Fehler. Wiederhole die Quellenprüfu
 ### Aufklappen
 
 - Aufklappbare Bereiche sind `<details className="alo-fold">` (`src/alo-folds.css`): ruhige Zeile, Pfeil am Ende. Eine Schaltfläche in derselben Liste bekommt dieselbe Klasse. Kein eigener Rahmen, kein „+/−“ im Text.
+- Keine Karte in einer Karte in einer Karte: Einträge einer Liste sind Zeilen mit Trennlinie (`src/alo-pages.css`). Ein leerer Bereich ist eine kurze Zeile. Eine gesperrte Aktion entfällt, wenn ein Satz darüber den Grund nennt.
 
 ### Dialoge
 
@@ -95,6 +96,10 @@ Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Ein
 | --- | --- | --- |
 | „Weniger Bewegung?“ in TypeScript | `src/lib/alo-motion.ts` (`prefersReducedMotion`) | Systemeinstellung und Alo-Schalter zählen beide. Nicht selbst `matchMedia` abfragen. |
 | Seitenwechsel | `src/lib/alo-page-transition.ts`, `src/alo-motion.css` | Nur bei echtem Seitenwechsel. Neue Seiten brauchen nichts weiter. |
+| Lichtwelle, kurzes Vibrieren und Sprung beim Einschalten | `src/lib/alo-alive.ts` (`installTouch`), `src/alo-alive.css` | Gilt für jeden Knopf, Link und Schalter von selbst. Nichts Eigenes bauen. Was ruhig bleiben muss, trägt `data-alo-still`. |
+| Farbfunken bei einem Erfolg | `src/lib/alo-alive.ts` (`celebrate`) | Nur für wirklich Erreichtes, nie für einen bloßen Klick. |
+| Farbe je Bereich | `aloArea()` und `--alo-area-*` in `src/alo-alive.css` | Aus der gewählten Farbwelt gedreht. Graue Farbwelten bleiben grau, hoher Kontrast bleibt ohne Farbglanz. |
+| Mira erstellt etwas | `src/components/mira/MiraCreating.tsx`, `mira-creating.css` | Läuft nur, solange der Auftrag läuft oder ein Bild noch lädt. Gemessene Sekunden, nie eine Prozentzahl. |
 | Links mit Adresse aus Daten | `src/hooks/useAloAppLink.ts` | `onClick={openApp}` an ein echtes `<a href>`; sonst lädt Alo komplett neu. |
 | Layout, das von der Seite abhängt | `src/hooks/useDisplayedPage.ts` | `useDisplayedPathname()` statt `location.pathname`, sonst verliert die alte Seite beim Laden der nächsten ihren Rahmen. |
 | Nexus | `src/components/chat/` | Menüs über langes Drücken, Rechtsklick oder Fokus. |
