@@ -5,6 +5,7 @@ import { PROFILE_SETTINGS_CATEGORIES, PROFILE_SETTINGS_GROUPS } from "../src/lib
 
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 const profile = read("routes/_authenticated/profile-page-impl.tsx");
+const hero = read("components/profile/ProfileHero.tsx");
 const settingsRoute = read("routes/_authenticated/settings.$category.tsx");
 const categoryRow = read("components/settings/SettingsCategoryRow.tsx");
 const profileRoute = read("routes/_authenticated/profile.tsx");
@@ -83,7 +84,8 @@ test("keeps the existing profile summary and real settings features available", 
     assert.ok(profile.includes(component), `existing settings feature is missing: ${component}`);
   }
   assert.match(profile, /aria-label="Athletenprofil"/);
-  assert.match(profile, /Fortschritt zum nächsten Level/);
+  assert.match(profile, /<ProfileHero/);
+  assert.match(hero, /role="progressbar"\s+aria-label="Fortschritt zum nächsten Level"/);
   assert.match(profile, /best_count: profile\.best_count \?\? 0/);
   assert.match(profile, /longest_streak: profile\.longest_streak \?\? 0/);
   assert.match(profileRoute, /return <ProfilePage \/>/);
