@@ -39,6 +39,8 @@ for (const width of [320, 390])
     await open(page, "/marketplace");
     const names = page.getByRole("navigation", { name: "Marketplace-Kategorien" });
     await expect(names.getByRole("button")).toHaveCount(4);
+    // The widest font a device may fall back to; the build server draws with it as well.
+    await page.addStyleTag({ content: '* { font-family: "DejaVu Sans" !important; }' });
     const tops = await names
       .getByRole("button")
       .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().top));
