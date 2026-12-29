@@ -226,7 +226,7 @@ const supplemental: readonly ProductArea[] = [
     route: "/alo-code",
     aliases: ["alo code", "omniroute", "coding agent", "programmier agent"],
     features:
-      "Programmier-Agent: liest ein eigenes GitHub-Repository, entwirft Änderungen und erstellt nach Bestätigung einen Pull Request.",
+      "Programmier-Agent: durchsucht und liest ein eigenes GitHub-Repository, entwirft Änderungen, erstellt nach Bestätigung einen Pull Request und behebt auf Wunsch fehlgeschlagene Tests. In Mira mit „/code“ und dem Auftrag erreichbar.",
     limits:
       "Braucht einen eigenen OmniRoute-Server mit API-Key und ein GitHub-Token; führt keinen Code und keine Tests aus.",
   },

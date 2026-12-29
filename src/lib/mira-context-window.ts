@@ -1,6 +1,8 @@
 /** What fits into one request to Mira. The same numbers guard the server in super-ai.functions.ts. */
 export const MIRA_INPUT_MAX_CHARS = 12_000;
 export const MIRA_SYSTEM_MAX_CHARS = 12_000;
+/** Extra room behind it for pages Mira looks up, so they never push out what belongs to the person. */
+export const MIRA_LOOKUP_MAX_CHARS = 3_500;
 const EARLIER_MAX_CHARS = 6000;
 const EARLIER_MAX_MESSAGES = 15;
 /** An earlier question stays readable next to its answer, even when the answer needs the space. */
@@ -84,6 +86,13 @@ export function fitMiraSystemBlocks(fixed: string, blocks: readonly string[]): s
     .map((block) => cutAtLine(block, limits.get(block) ?? 0))
     .filter(Boolean)
     .reduce((all, block) => `${all}\n\n${block}`, fixed);
+}
+
+/** Adds looked-up pages at the very end, where they can only take their own room. */
+export function addMiraLookup(system: string, pages: string | null): string {
+  const kept = system.slice(0, MIRA_SYSTEM_MAX_CHARS);
+  const text = pages ? cutAtLine(pages, MIRA_LOOKUP_MAX_CHARS - 2) : "";
+  return text ? `${kept}\n\n${text}` : kept;
 }
 
 function cutAtLine(block: string, limit: number): string {
