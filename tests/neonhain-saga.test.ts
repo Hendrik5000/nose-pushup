@@ -24,7 +24,7 @@ function play() {
  sagaPaint=()=>{};
  let actions=[];
  sagaScreen=(tag,title,body,buttons)=>{actions=buttons};
- returnValue={street,sagaCargo,sagaOffer,sagaRoute,get encounter(){return sagaEncounter},get progress(){return saga},get actions(){return actions},sagaTick,sagaGoal,sagaHub,sagaDrive,parseSaga,sagaScenes,sagaStop,sagaFinal,sagaForks,sagaEcho};
+ returnValue={sagaPlans,street,sagaCargo,sagaOffer,sagaRoute,get encounter(){return sagaEncounter},get progress(){return saga},get actions(){return actions},sagaTick,sagaGoal,sagaHub,sagaDrive,parseSaga,sagaScenes,sagaStop,sagaFinal,sagaForks,sagaEcho};
  `,
     {
       state,
@@ -66,9 +66,19 @@ function play() {
   function arrive() {
     const target = output.sagaGoal();
     Object.assign(state, { x: target.x, z: target.z, onFoot: target.kind === 3, speed: 0 });
+    if (target.action === "pace") state.speed = 6;
+    if (["brake", "launch"].includes(target.action)) {
+      output.sagaTick(1.1);
+      return;
+    }
     output.sagaTick(0.02);
     if (!target.action || target.action === "gate") return;
     output.sagaOffer()?.act();
+    if (target.action === "board") {
+      for (const value of [...output.sagaPlans[output.progress.step], "Ablauf prüfen"])
+        choose(output.actions.findIndex(([label]: [string]) => label === value));
+      return;
+    }
     const e = output.encounter;
     if (e) {
       for (const enemy of e.enemies) enemy.down = {};
@@ -110,7 +120,7 @@ test("4 prequel drives and 80 campaign chapters reach all five endings via actio
       arrive();
       assert.equal(g.progress.leg, 1);
       assert.ok(parseNeonhainSaga(g.progress));
-      for (let j = 0; j < 6 && g.progress.leg === 1; j++) arrive();
+      for (let j = 0; j < 11 && g.progress.leg === 1; j++) arrive();
       assert.equal(g.progress.leg, 2);
       assert.deepEqual(
         JSON.parse(JSON.stringify(g.parseSaga(g.progress))),
@@ -300,4 +310,62 @@ test("an overload leaves the fuse box unsolved and the correct pair restores pow
   choose(0);
   assert.equal(state.phase, "running");
   assert.equal(g.progress.beat, 1);
+});
+test("planning needs a valid ordering, supports undo and cannot skip a failed rehearsal", () => {
+  const { output: g, choose, arrive, state } = play();
+  g.progress.step = 13;
+  g.sagaDrive(10, false);
+  arrive();
+  arrive();
+  arrive();
+  Object.assign(state, g.sagaGoal(), { onFoot: true });
+  g.sagaOffer().act();
+  const pick = (name: string) => choose(g.actions.findIndex(([label]: [string]) => label === name));
+  const [a, b, c] = g.sagaPlans[13];
+  for (const value of [a, c, b, "Ablauf prüfen"]) pick(value);
+  assert.equal(state.phase, "paused");
+  assert.equal(g.progress.beat, 2);
+  for (const value of ["Letzte Karte zurück", "Letzte Karte zurück", b, c, "Ablauf prüfen"])
+    pick(value);
+  assert.equal(state.phase, "running");
+  assert.equal(g.progress.beat, 3);
+});
+test("driving rehearsal enforces speed and a continuous stop, timeout keeps the setup", () => {
+  const { output: g, state, arrive } = play();
+  g.progress.step = 68;
+  g.progress.choices = "00000000";
+  g.sagaDrive(10, false);
+  for (let i = 0; i < 4; i++) arrive();
+  assert.equal(g.sagaGoal().action, "pace");
+  Object.assign(state, g.sagaGoal(), { speed: 14, onFoot: false });
+  g.sagaTick(0.1);
+  assert.equal(g.progress.beat, 3);
+  state.onFoot = true;
+  state.speed = 6;
+  g.sagaTick(0.1);
+  assert.equal(g.progress.beat, 3);
+  arrive();
+  Object.assign(state, g.sagaGoal(), { speed: 0 });
+  g.sagaTick(0.8);
+  state.speed = 1;
+  g.sagaTick(0.1);
+  state.speed = 0;
+  g.sagaTick(0.4);
+  assert.equal(g.sagaGoal().action, "brake");
+  g.sagaTick(0.7);
+  assert.equal(g.sagaGoal().action, "launch");
+  arrive();
+  arrive();
+  g.sagaTick(8);
+  const saved = parseNeonhainSaga(g.progress);
+  assert.equal(saved?.elapsed, 8);
+  assert.equal(saved?.beat, 7);
+  const next = play();
+  Object.assign(next.output.progress, next.output.parseSaga(saved));
+  next.output.sagaDrive(10, true);
+  next.output.sagaTick(48);
+  assert.equal(next.output.sagaGoal().action, "launch");
+  assert.equal(next.output.progress.elapsed, 0);
+  assert.equal(next.output.progress.beat, 5);
+  assert.equal(parseNeonhainSaga({ ...saved, beat: 10 }), null);
 });

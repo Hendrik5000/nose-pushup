@@ -2260,6 +2260,8 @@
       #saga-film {padding:0;border:1px solid #293334;background:#050707;color:#f8f6ec;width:min(94vw,850px);max-height:92dvh;border-radius:16px;overflow:auto;overscroll-behavior:contain}
       #saga-film::backdrop {background:#000e}
       #saga-shot {display:block;width:100%;height:auto;max-height:42dvh;object-fit:cover}
+      #saga-film[data-board="true"] #saga-shot {display:none}
+      #saga-film[data-board="true"] #saga-choices button {min-height:44px;overflow-wrap:anywhere;max-width:100%}
       #saga-copy {padding:clamp(14px,4vw,36px);text-align:left}
       #saga-tag {color:#81e7d5;letter-spacing:.1em;text-transform:uppercase;font:600 12px/1.5 system-ui}
       #saga-title {font:700 clamp(23px,5vw,39px)/1.12 system-ui;letter-spacing:-.03em;margin:8px 0;outline:none}
@@ -27158,7 +27160,7 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
            !Number.isInteger(s.route)||s.route< -1||s.route>10||s.route===10&&s.step===84||
            s.route>=0&&s.route<10&&s.side[s.route]===10||![0,1,2].includes(s.leg)||(s.leg===2&&s.route!==10))return null;
         const beat=s.beat??0,elapsed=s.elapsed??0;
-        if(!Number.isInteger(beat)||beat<0||beat>4||!Number.isInteger(elapsed)||elapsed<0||elapsed>105)return null;
+        if(!Number.isInteger(beat)||beat<0||beat>9||!Number.isInteger(elapsed)||elapsed<0||elapsed>105)return null;
         return {step:s.step,choices:s.choices,ending:s.ending,side:s.side.slice(),route:s.route,leg:s.leg,beat,elapsed};
       }
       let saga=newSaga(),sagaTarget=null,sagaClock=0,sagaAnim=0,sagaPrior=[],sagaDriving=false;
@@ -27246,6 +27248,7 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         draw(start);
       }
       function sagaScreen(tag,title,text,actions,seed,angle=0){
+        sagaFilm.dataset.board=String(tag.startsWith("Einsatzplanung"));
         if(!sagaFilm.open)sagaFilm.showModal();
         sagaEl("tag").textContent=tag;
         sagaEl("title").textContent=title;
@@ -27322,7 +27325,9 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         actions.push(["Zurück zum Spielmenü",sagaClose]);
         sagaScreen(n===84?"Nach der letzten Fahrt":sagaLabel(n),n===84?"Deine Chronik":sagaScenes[n][0],
           "Vertrauen "+sagaTrust()+" / 11 · Erinnerungen "+saga.side[3]+" / 10\n"+
-          (saga.route>=0&&saga.route<10?"Aktiv · "+sagaJobs[saga.route]:"Fahre die markierten Ziele an. Deine Entscheidungen bestimmen, wie die Nacht endet."),actions,n);
+          (saga.route===10&&saga.leg===1&&sagaRoute()?
+            sagaRoute().map(([,place,name],i)=>(i<saga.beat?"✓ ":i===saga.beat?"▶ ":"○ ")+name+" · "+sagaPlaces[place][0]).join("\n"):
+          saga.route>=0&&saga.route<10?"Aktiv · "+sagaJobs[saga.route]:"Fahre die markierten Ziele an. Deine Entscheidungen bestimmen, wie die Nacht endet."),actions,n);
       }
       function sagaArchive(n){
         const [title,,actor,line,after]=sagaScenes[n];
@@ -27338,7 +27343,7 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         const answer=sagaEcho(n);
         const final=+sagaScenes[n][1];
         const itinerary=sagaRoute(10);
-        const verbs={escort:"Beschützen · ",fight:"Ausschalten · ",drugs:"Einsammeln · ",gate:"Zeitfahrt · "};
+        const verbs={board:"Planung · ",launch:"Ernstfall · ",escort:"Beschützen · ",fight:"Ausschalten · ",drugs:"Einsammeln · ",gate:"Zeitfahrt · "};
         const description=itinerary?itinerary.map(([type,place,text],i)=>(i+1)+". "+(verbs[type]??"")+text+" · "+sagaPlaces[place][0]).join("\n"):"";
         sagaScreen(sagaLabel(n),title,actor+"\n„"+line+"“\n"+answer+"\n"+sagaPlaces[sagaStart(final,n,itinerary)][0]+(itinerary?" · Start\n"+description:" → "+sagaPlaces[final][0]),
           [["Zur Fahrt",()=>sagaDrive(10,false)],["Zurück",sagaHub]],n);
@@ -27353,7 +27358,75 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
       }
       // Each operation has its own sequence. A completed stage is a save boundary.
       // Packages remain sealed mission props, separate from the free-roam economy.
+      // The order is the answer. Present the cards in a different, stable order.
+      const sagaPlans={
+        13:["Gästeliste holen","Bühnenpass prüfen","Rico hereinlassen"],
+        21:["Halle öffnen","Gerüst sichern","Strom zuschalten"],
+        23:["Antenne","Empfänger","Bandgerät"],
+        29:["Frühschicht","Kranführer","Fähre","Nachtwache"],
+        31:["Wintergarten","Galerie","Dachterrasse","Torhaus"],
+        35:["Mila","Lia","Rico","Voss"],
+        44:["Lindenring","Markt","Hafenstraße","Garage 17"],
+        49:["Tür fällt zu","Motor startet","Brückenglocke","Aufprall"],
+        52:["Lieferwagen","Sanitäter","Schichtbus","Kranwagen"],
+        54:["Schal","Armband","Foto","Fährticket"],
+        68:["Reserveakku","Mischpult","Mikrofon","Testsignal","Sendemast"],
+        77:["Abendprotokoll","Zeugenliste","Fehlermeldung","Rückruf","Neustart"]
+      };
+      const sagaCluesByJob={
+        13:"Der Türsteher prüft den Pass erst, wenn er die Namen hat. Rico wartet draußen, bis beide Kontrollen durch sind.",
+        21:"Die Stromleitung läuft am Gerüst entlang. Niemand schaltet sie ein, bevor das Gerüst sicher ist. Das Gerüst steht in der verschlossenen Halle.",
+        23:"Das Band braucht das Ausgangssignal des Empfängers. Der Empfänger bleibt stumm, solange ihm das Signal vom Dach fehlt.",
+        29:"Die Fähre legt direkt nach dem Kranführer ab. Die Nachtwache kommt erst, wenn das Schiff weg ist. Die Frühschicht ist schon vor dem Kranführer da.",
+        31:"Über der Galerie liegt die Dachterrasse. Der Weg führt dort direkt hinauf. Ins Torhaus kommst du nur von der Terrasse. Der Wintergarten liegt vor der Galerie.",
+        35:"Rico ruft direkt nach Lia. Voss wartet auf Ricos Bestätigung. Mila darf erst nach ihrem eigenen Funkspruch an Lia übergeben.",
+        44:"Die Garage war das Ziel. Das erste Foto zeigt den Lindenring. Am Markt war der Wagen noch trocken, an der Hafenstraße schon voller Salzwasser.",
+        49:"Der Motor sprang direkt nach dem Zuschlagen der Tür an. Beim Glockenschlag lief der Motor schon. Auf der Aufnahme verstummt die Glocke mit dem Aufprall.",
+        52:"Der Kranwagen fährt zuletzt. Die Sanitäter brauchen den Lieferwagen vor sich. Der Schichtbus fährt unmittelbar hinter den Sanitätern.",
+        54:"Das Foto entstand direkt nach der Ausgabe der Armbänder. Auf dem Bild trägt der Mann den Schal, den er schon vor dem Einlass bekam. Das Ticket ist später als das Foto gestempelt.",
+        68:"Das Mikrofon kommt genau in die Mitte. Das Mischpult braucht vorher Strom aus dem Akku. Das Testsignal läuft erst mit Mikrofon. Der Mast darf nur nach dem Test senden.",
+        77:"Zwischen Abendprotokoll und Fehlermeldung liegt genau ein Eintrag. Der Rückruf folgt direkt auf den Fehler. Die Zeugenliste wurde vor der Fehlermeldung und nach dem Protokoll angelegt. Der Neustart beendet die Aufzeichnung."
+      };
+      function sagaBoard(picks=[],message="",hint=false){
+        const cards=sagaPlans[saga.step],n=cards.length;
+        const actions=[];
+        const order=n===3?[2,0,1]:n===4?[1,3,2,0]:[3,0,4,2,1];
+        for(const i of order){
+          const index=(i+saga.step)%n;
+          if(!picks.includes(index))actions.push([cards[index],()=>sagaBoard([...picks,index])]);
+        }
+        if(picks.length===n)actions.push(["Ablauf prüfen",()=>{
+          const wrong=picks.findIndex((v,i)=>v!==i);
+          if(wrong>=0){sagaBoard(picks,"Ab Position "+(wrong+1)+" stimmt der Ablauf nicht. Nimm die letzten Karten zurück.");return}
+          sagaClose();startGame();sagaNext();
+        }]);
+        if(picks.length)actions.push(["Letzte Karte zurück",()=>sagaBoard(picks.slice(0,-1))]);
+        if(picks.length<n&&!hint)actions.push(["Tipp",()=>sagaBoard(picks,"",true)]);
+        actions.push(["Zur Straße",()=>{sagaClose();startGame()}]);
+        const path=picks.map(i=>cards[i]).join(" → ");
+        sagaScreen("Einsatzplanung · "+picks.length+"/"+n,sagaTarget.note,
+          sagaCluesByJob[saga.step]+"\n\n"+(path||"Tippe die Karten in der richtigen Reihenfolge an.")+
+          (message?"\n"+message:"")+(hint?"\nBeginne mit „"+cards[0]+"“.":""),actions,saga.step,3);
+      }
+      // A rehearsal checks speed control and braking before the timed run.
+      function sagaDrill(start,bend,end){
+        return [["pace",bend,"Probe · 12–40 km/h"],["brake",end,"Probe · Präzisionsstopp"],
+          ["launch",start,"Am Start anhalten"],["gate",bend,"Zwischenzeit"],["gate",end,"Ziel"]];
+      }
       const sagaCases = {
+        13:[["collect",4,"Kopfhörer besorgen"],["search",1,"Ricos Notiz suchen"],["board",9,"Einlass proben"],["collect",2,"Bühnenpass abholen"],["drop",9,"Rico am Club treffen"]],
+        21:[["collect",0,"Werkzeugkoffer holen"],["search",8,"Bauplan sichten"],["board",2,"Aufbau koordinieren"],["collect",4,"Ersatzkabel laden"],["repair",8,"Halle ans Netz bringen"]],
+        23:[["search",6,"Kutter absuchen"],["collect",4,"Tonköpfe holen"],["board",2,"Funkgerät zusammensetzen"],["repair",9,"Empfänger testen"],["drop",6,"Aufnahme vorspielen"]],
+        29:[["collect",6,"Schichtbuch holen"],["search",8,"Stempeluhr lesen"],["board",4,"Schichtfolge klären"],...sagaDrill(4,2,7),["escort",7,"Kranführer Tom"]],
+        31:[["collect",9,"Einladung holen"],["search",10,"Besucherplan prüfen"],["board",1,"Rundgang rekonstruieren"],...sagaDrill(1,2,10),["search",10,"Gästebuch fotografieren"]],
+        35:[["collect",2,"Funkgeräte verteilen"],["search",6,"Lias Nachricht orten"],["board",8,"Funkfolge proben"],...sagaDrill(8,9,5),["escort",5,"Rico"]],
+        44:[["search",0,"Leons Karte ausbreiten"],["collect",4,"Alte Straßenfotos holen"],["board",1,"Kindheitsroute legen"],...sagaDrill(1,4,6),["drop",0,"Leon zur Garage bringen"]],
+        49:[["collect",2,"Kassettenrekorder holen"],["search",5,"Brückenuhr prüfen"],["search",7,"Notruf abhören"],["board",1,"Unfallminute rekonstruieren"],["search",8,"Wagen identifizieren"],["drop",1,"Leon die Aufnahme bringen"]],
+        52:[["collect",7,"Warnleuchten holen"],["search",8,"Zufahrten abgehen"],["board",5,"Konvoi staffeln"],...sagaDrill(5,8,6),["fight",6,"Hafenblockade"]],
+        54:[["collect",4,"Festivalpass abholen"],["search",3,"Garderobe durchsuchen"],["board",9,"Fundstücke zuordnen"],...sagaDrill(9,5,3),["search",3,"Fährterminal überprüfen"]],
+        68:[["collect",2,"Reserveakku holen"],["repair",9,"Mischpult testen"],["board",0,"Generalprobe für Nova"],...sagaDrill(0,7,9),["repair",9,"Notsender scharf stellen"]],
+        77:[["fight",11,"Archivwache"],["collect",8,"Fehlerspeicher bergen"],["search",2,"Zeitstempel vergleichen"],["board",9,"ORACLEs letzte Minute"],...sagaDrill(9,6,8),["drop",8,"Nova das Original übergeben"]],
+
         5: [["search",0,"Handschuhfach durchsuchen"],["collect",2,"Sender an Mila übergeben"]],
         8: [["collect",4,"Kiste abholen"],["drop",6,"Kiste zur Nachtschicht bringen"]],
         9: [["search",7,"Kodas Marke suchen"],["collect",1,"Wasser holen"]],
@@ -27436,6 +27509,7 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         const route=sagaRoute();
         if(!route||!sagaTarget)return;
         sagaRelease();
+        if(sagaTarget.action==="gate"&&route[saga.beat+1]?.[0]!=="gate")saga.elapsed=0;
         if((saga.beat??0)+1>=route.length){sagaFinish();return}
         saga.beat=(saga.beat??0)+1;
         sagaTrack();
@@ -27469,7 +27543,7 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         const e=sagaEncounter={actors:[],enemies:[],ally:null,loan:null,clock:0};
         const direction=x>0?-1:1;
         if(escort){
-          const outfit={"Zeuge Tom":"hoodie","Viktor Falk":"polo","Küchenchef Ben":"denim","Techniker Jo":"hoodie",Rico:"denim",Mila:"lina",Lia:"purple"};
+          const outfit={"Kranführer Tom":"denim","Zeuge Tom":"hoodie","Viktor Falk":"polo","Küchenchef Ben":"denim","Techniker Jo":"hoodie",Rico:"denim",Mila:"lina",Lia:"purple"};
           e.ally=sagaActor(x+direction*2,z+1,outfit[note]??"coat",true);
           e.safe=streetSpot(x+direction*27,z,0.5);
           if(!e.ally||!e.safe){sagaRetry("Fluchtweg blockiert");return}
@@ -27554,13 +27628,16 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         if(!state.onFoot||state.phase!=="running"||sagaHold>0)return null;
         if(!sagaDriving||!sagaTarget?.action||sagaEncounter||flatDistance(sagaTarget,state)>3.2)return null;
         const t=sagaTarget;
-        if(t.action==="gate")return null;
+        if(sagaCarStage(t.action))return null;
         const battle=t.action==="fight"||t.action==="escort";
         return {text:battle?(t.action==="fight"?"Gegner stellen":t.note+" schützen"):t.note,act:()=>{
           if(t!==sagaTarget||!state.onFoot||sagaEncounter)return;
           if(battle){
             if(!canHoldWeapon()){travelHint("Zuerst den anderen Einsatz beenden.");return}
             sagaDeploy();
+          }else if(t.action==="board"){
+            togglePause();
+            sagaBoard();
           }else if(t.action==="repair"){
             togglePause();
             sagaRelay();
@@ -27573,15 +27650,34 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
           }
         }};
       }
+      const sagaCarStage=action=>["gate","pace","brake","launch"].includes(action);
       function sagaOperation(dt,distance){
         const t=sagaTarget;
         if(sagaEncounter){sagaCombat(dt);return}
         const info=sagaEl("track");
         const stage=((saga.beat??0)+1)+"/"+sagaRoute().length+" · ";
+        if(sagaCarStage(t.action)&&t.action!=="gate"){
+          const pace=t.action==="pace",speed=Math.abs(state.speed)*KMH_FACTOR;
+          const radius=pace?10:5;
+          const speedOK=pace?speed>=12&&speed<=40:speed<1;
+          const next=t.action==="launch"?" · Dann startet die Uhr":"";
+          info.textContent=stage+t.note+" · "+Math.ceil(distance)+" m · "+
+            (state.onFoot?"Einsteigen":pace?Math.floor(speed)+" km/h":"1 s stehen bleiben"+next);
+          if(state.onFoot||distance>radius||!speedOK){sagaHold=0;return}
+          sagaHold+=dt;
+          if(pace||sagaHold>=1)sagaNext();
+          return;
+        }
         if(t.action==="gate"){
           sagaClock+=dt;saga.elapsed=Math.floor(sagaClock);
           const limit=saga.choices[3]==="0"?55:45;
-          if(sagaClock>limit){saga.leg=0;saga.beat=0;saga.elapsed=0;sagaTrack();travelHint("Zeit abgelaufen · Noch einmal zum Start");sagaSave();return}
+          if(sagaClock>limit){
+            const launch=sagaRoute().findIndex(([type])=>type==="launch");
+            saga.leg=launch<0?0:1;saga.beat=Math.max(0,launch);saga.elapsed=0;
+            sagaTrack();
+            travelHint(launch<0?"Zeit abgelaufen · Noch einmal zum Start":"Zeit abgelaufen · Probe bestanden, zurück zur Startlinie");
+            sagaSave();return;
+          }
           info.textContent=stage+t.note+" · "+Math.ceil(distance)+" m · "+Math.ceil(limit-sagaClock)+" s";
           if(!state.onFoot&&distance<12)sagaNext();
           return;
@@ -27605,8 +27701,8 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         if(route&&saga.leg===1){
           const [action,index,note]=route[saga.beat??0]??route[0];
           const [name,x,z]=sagaPlaces[index];
-          const spot=action==="gate"?null:streetSpot(x+3.6,z,0.5);
-          return {id:"story-"+index,name,x:spot?.x??x,z:spot?.z??z,kind:action==="gate"?1:3,action,note};
+          const spot=sagaCarStage(action)?null:streetSpot(x+3.6,z,0.5);
+          return {id:"story-"+index,name,x:spot?.x??x,z:spot?.z??z,kind:sagaCarStage(action)?1:3,action,note};
         }
         const n=saga.step,j=saga.route;
         const kind=j===10?([10,14,30,33,47,79].includes(n)?1:[9,17,22,44,74].includes(n)?3:[12,19,28,55].includes(n)?2:n%2?0:4):j%5;

@@ -112,7 +112,7 @@ export function parseNeonhainSaga(value: unknown): NeonhainSaga | null {
     typeof beat !== "number" ||
     !Number.isInteger(beat) ||
     beat < 0 ||
-    beat > 4 ||
+    beat > 9 ||
     typeof elapsed !== "number" ||
     !Number.isInteger(elapsed) ||
     elapsed < 0 ||
