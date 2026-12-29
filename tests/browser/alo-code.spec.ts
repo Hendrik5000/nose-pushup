@@ -8,9 +8,12 @@ const headers = {
   "access-control-allow-methods": "*",
 };
 
+const ended = (conclusion: string) => ({ status: "completed", conclusion });
+
 /** OmniRoute and GitHub, both made up. Returns what the page asked GitHub to change. */
 async function services(page: Page) {
   const writes: string[] = [];
+  const bodies: Array<{ model: string; reasoning_effort?: string; messages: unknown[] }> = [];
   let asked = 0;
   await page.route("https://omni.test/**", (route) => {
     const request = route.request();
@@ -18,7 +21,10 @@ async function services(page: Page) {
     if (request.headers().authorization !== "Bearer omni-key")
       return route.fulfill({ status: 401, headers, json: {} });
     if (request.url().endsWith("/v1/models"))
-      return route.fulfill({ headers, json: { data: [{ id: "auto" }, { id: "test/model" }] } });
+      return route.fulfill({
+        headers,
+        json: { data: [{ id: "auto" }, { id: "test/model" }, { id: "test/claude-opus-9" }] },
+      });
     const tool = (name: string, args: object) => ({
       content: null,
       tool_calls: [
@@ -29,7 +35,10 @@ async function services(page: Page) {
       tool("read_file", { path: "src/hallo.ts" }),
       tool("edit_file", { path: "src/hallo.ts", old_text: "Hallo", new_text: "Guten Tag" }),
       { content: "Die Begrüßung ist geändert." },
+      tool("edit_file", { path: "src/hallo.ts", old_text: "Tag", new_text: "Morgen" }),
+      { content: "Der Test passt wieder." },
     ][asked++];
+    bodies.push(request.postDataJSON());
     return route.fulfill({
       headers,
       json: { choices: [{ message, finish_reason: "stop" }], usage: { total_tokens: 100 } },
@@ -49,10 +58,26 @@ async function services(page: Page) {
             ? { content: Buffer.from('export const text = "Hallo";\n').toString("base64") }
             : path === "/pulls"
               ? { html_url: "https://github.com/alex/app/pull/7" }
-              : { sha: "base", tree: { sha: "tree" } };
+              : path === "/actions/runs"
+                ? { workflow_runs: [{ id: 1, status: "completed", conclusion: "failure" }] }
+                : path === "/actions/runs/1/jobs"
+                  ? {
+                      jobs: [
+                        { id: 4, name: "Format", ...ended("success"), steps: [] },
+                        {
+                          id: 5,
+                          name: "Tests",
+                          ...ended("failure"),
+                          steps: [{ name: "npm test", conclusion: "failure" }],
+                        },
+                      ],
+                    }
+                  : { sha: "base", tree: { sha: "tree" } };
+    if (path === "/actions/jobs/5/logs")
+      return route.fulfill({ headers, body: "AssertionError: Guten Morgen erwartet" });
     return route.fulfill({ headers, json });
   });
-  return writes;
+  return { writes, bodies };
 }
 
 async function connect(page: Page, key: string) {
@@ -70,18 +95,32 @@ for (const scheme of ["light", "dark"] as const)
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     await page.addInitScript((mode) => localStorage.setItem("alo-theme-mode", mode), scheme);
     await page.setViewportSize({ width: scheme === "light" ? 320 : 390, height: 844 });
-    const writes = await services(page);
-    await open(page, "/alo-code");
+    const { writes, bodies } = await services(page);
+    // The task starts in Mira's field and waits here until everything is connected.
+    await open(page, "/ai");
+    const field = page.getByLabel("Deine Frage an Mira");
+    await field.fill("/cod");
+    await page.getByRole("option", { name: /^Code/ }).click();
+    await expect(field).toHaveValue("/code ");
+    await field.pressSequentially("Begrüße höflicher");
+    await field.press("Enter");
+    await expect(page).toHaveURL(/\/alo-code$/);
+    await expect(page.getByText("Dein Auftrag aus Mira")).toBeVisible();
 
     await connect(page, "falsch");
     await expect(page.getByRole("alert")).toContainText("API-Key abgelehnt");
     await connect(page, "omni-key");
     await expect(page.getByRole("heading", { name: "alex/app" })).toBeVisible();
 
-    await page.getByLabel("Was soll Alo Code machen?").fill("Begrüße höflicher");
+    await expect(page.getByLabel("Was soll Alo Code machen?")).toHaveValue("Begrüße höflicher");
+    const strong = page.getByRole("button", { name: "test/claude-opus-9" });
+    await strong.click();
+    await expect(strong).toHaveAttribute("aria-pressed", "true");
+    await page.getByLabel(/Gründlich nachdenken/).check();
     await page.getByRole("button", { name: "Auftrag starten" }).click();
     await expect(page.getByText("Die Begrüßung ist geändert.")).toBeVisible();
     expect(writes).toEqual([]);
+    expect(bodies[0]).toMatchObject({ model: "test/claude-opus-9", reasoning_effort: "high" });
 
     await page.getByText("src/hallo.ts +1 −1").click();
     const diff = page.getByRole("region", { name: "Änderungen in src/hallo.ts" });
@@ -114,6 +153,22 @@ for (const scheme of ["light", "dark"] as const)
       "POST /git/refs",
       "POST /pulls",
     ]);
+
+    // The tests on GitHub failed: the agent gets the message, and the fix is a draft again.
+    await page.getByRole("button", { name: "Testergebnisse ansehen" }).click();
+    await expect(page.getByText("Fehlgeschlagen: npm test")).toBeVisible();
+    expect(await problems(page)).toEqual([]);
+    if (process.env.ALO_SHOTS)
+      await page.screenshot({
+        path: `${process.env.ALO_SHOTS}/tests-${scheme}.png`,
+        fullPage: true,
+      });
+    await page.getByRole("button", { name: "Fehler beheben lassen" }).click();
+    await expect(page.getByText("Der Test passt wieder.")).toBeVisible();
+    expect(JSON.stringify(bodies.at(-2)?.messages)).toContain("Guten Morgen erwartet");
+    expect(writes).toHaveLength(4);
+    await expect(page.getByRole("button", { name: "Pull Request aktualisieren" })).toBeVisible();
+
     const stored = await page.evaluate(
       () => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }),
     );

@@ -18,7 +18,11 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - [x] Entscheidung Hendrik (2026-12-29): Alo Code darf über das eigene OmniRoute des Nutzers beliebige Modelle nutzen. Die Free-only-Regel des Mira-Chats bleibt unverändert.
 - [x] Statt jede Datei einzeln freizugeben, startet der Nutzer den Auftrag bewusst. Empfänger und Höchstzahl der KI-Anfragen stehen vor dem Start, jede gelesene Datei im Ablauf, Anhalten ist jederzeit möglich.
 - [ ] Mit echtem OmniRoute, echtem GitHub-Token und auf echten Geräten ausprobieren.
-- [ ] Offen: Testergebnisse aus GitHub Actions lesen und selbst nachbessern; Terminal und Live-Vorschau in einer isolierten Umgebung.
+- [x] Ausbau für starke Modelle: Denkschritte gehen unverändert zurück, lange Antworten, neue Versuche bei beschäftigtem Anbieter, Auswahl starker Modelle aus dem eigenen OmniRoute, „Gründlich nachdenken“. Mit nachgestelltem OmniRoute getestet.
+- [x] Suche liefert Zeilen statt nur Dateinamen und kennt in Ordnern auch die Entwürfe.
+- [x] Testergebnisse aus GitHub Actions ansehen und Fehler nach einem Klick beheben lassen. Das Ergebnis ist wieder ein Entwurf.
+- [x] Auftrag direkt aus Mira: „/code“ und der Text. Gestartet wird erst in Alo Code.
+- [ ] Offen: Terminal und Live-Vorschau in einer isolierten Umgebung.
 
 ## Nachtrag 2026-12-29 – Nexus-Medien, Pop-ups und App-Dock
 
