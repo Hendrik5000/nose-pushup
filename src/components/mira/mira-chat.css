@@ -610,5 +610,14 @@ html:root[data-design-style]
     padding: 0.62rem 0.35rem;
     box-shadow: none !important;
     scrollbar-width: thin;
+
+    /* Three buttons stand beside the empty field. Its hint stays one line in every font of a
+       phone; otherwise the field would start tall and jump back at the first letter. */
+    &::placeholder {
+      white-space: nowrap;
+    }
+    @media (max-width: 359.98px) {
+      padding-inline: 0;
+    }
   }
 }
