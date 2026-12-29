@@ -1,0 +1,169 @@
+/* Games as covers: the last one large on top, the others in a shelf below. */
+html:root body main.alo-games-catalog {
+  max-width: 64rem;
+  width: min(100%, 64rem);
+
+  & .alo-game-hero,
+  & .alo-game-card {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: 24px;
+    background: #10131c;
+    color: #fff;
+    isolation: isolate;
+  }
+  & .alo-game-hero {
+    block-size: clamp(190px, 34vw, 300px);
+    border-radius: 28px;
+  }
+  & .alo-game-cover {
+    display: grid;
+    place-items: center;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  & .alo-game-card > a {
+    display: block;
+    aspect-ratio: 4 / 5;
+  }
+  /* The name lies on the dark lower edge of the picture. */
+  & .alo-game-name {
+    position: absolute;
+    inset: auto 0 0;
+    display: grid;
+    gap: 2px;
+    padding: 52px 14px 14px;
+    background: linear-gradient(transparent, rgb(6 8 16 / 0.62) 45%, rgb(6 8 16 / 0.86));
+    font-size: 0.9375rem;
+    line-height: 1.25;
+
+    & strong {
+      font-weight: 680;
+    }
+    & small {
+      color: rgb(255 255 255 / 0.84);
+      font-size: 0.75rem;
+    }
+  }
+  & .alo-game-hero .alo-game-name {
+    padding: 70px 92px 18px 20px;
+    font-size: 1.25rem;
+
+    & small {
+      font-size: 0.8125rem;
+    }
+  }
+  /* A wide screen shows the picture beside the name instead of blowing it up. */
+  @media (min-width: 640px) {
+    & .alo-game-hero .alo-game-cover {
+      inline-size: min(60%, 460px);
+      margin-inline-start: auto;
+      mask-image: linear-gradient(to right, transparent, #000 40%);
+    }
+    & .alo-game-hero .alo-game-name {
+      background: none;
+      font-size: 1.75rem;
+
+      & small {
+        font-size: 0.9375rem;
+      }
+    }
+  }
+  & .alo-game-play {
+    position: absolute;
+    inset: auto 18px 18px auto;
+    display: grid;
+    place-items: center;
+    inline-size: 56px;
+    block-size: 56px;
+    border-radius: 50%;
+    background: #fff;
+    color: #10131c;
+
+    & svg {
+      inline-size: 24px;
+      block-size: 24px;
+      fill: currentColor;
+      translate: 2px 0;
+    }
+  }
+  & .alo-game-shelf {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(9rem, 46%), 1fr));
+    grid-auto-flow: row dense;
+    gap: 12px;
+
+    & > li {
+      display: contents;
+    }
+  }
+  & .alo-game-card > button {
+    position: absolute;
+    inset-block-start: 4px;
+    display: grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    border: 0;
+    background: none !important;
+    color: #fff;
+
+    & svg {
+      inline-size: 32px;
+      block-size: 32px;
+      padding: 7px;
+      border-radius: 50%;
+      background: rgb(6 8 16 / 0.55);
+    }
+    &[aria-pressed="true"] svg {
+      fill: #ffd75e;
+      color: #ffd75e;
+    }
+    &.alo-game-star {
+      inset-inline-end: 4px;
+    }
+    &.alo-game-info {
+      inset-inline-start: 4px;
+    }
+  }
+  & :is(.alo-game-hero, .alo-game-card > a, .alo-game-card > button):focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: -4px;
+  }
+  /* What a game needs unfolds as one full row below its cover. */
+  & .alo-game-details:not([hidden]) {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 6px;
+    padding: 16px;
+    border-radius: 20px;
+    background: var(--muted);
+    font-size: 0.875rem;
+  }
+  & .alo-game-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-block: 6px 12px;
+
+    & > div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-width: 0;
+    }
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:root:not([data-alo-motion="reduced"]) body main.alo-games-catalog {
+    & .alo-game-cover {
+      transition: scale var(--alo-state-time) ease-out;
+    }
+    & :is(.alo-game-hero, .alo-game-card):hover .alo-game-cover {
+      scale: 1.05;
+    }
+  }
+}

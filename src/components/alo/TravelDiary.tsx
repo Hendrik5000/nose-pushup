@@ -78,7 +78,7 @@ export function TravelDiary({ owner }: { owner: string }) {
   const memories = annualMemories(items, today);
   return (
     <details
-      className="alo-fold mt-3 text-sm [overflow-wrap:anywhere]"
+      className="alo-fold mt-3 text-sm break-words"
       onToggle={(event) => {
         if (!event.currentTarget.open) setReview([]);
       }}

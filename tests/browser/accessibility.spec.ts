@@ -98,6 +98,8 @@ test("Ctrl+K puts the cursor into the search and Escape gives the focus back", a
       timeout: 1_000,
     });
   }).toPass();
+  // A second press inside the open window must not forget where it came from.
+  await page.keyboard.press("Control+k");
   await page.keyboard.press("Escape");
   await expect(start).toBeFocused();
 });

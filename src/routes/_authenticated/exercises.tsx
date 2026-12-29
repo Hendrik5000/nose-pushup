@@ -323,8 +323,8 @@ function ExercisesPage() {
               to="/calisthenics"
               className="group block rounded-3xl border border-border bg-card/60 p-4 transition hover:border-primary/60"
             >
-              <div className="flex items-center gap-3">
-                <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <div className="min-w-0 flex-1 basis-40">
                   <h2 className="text-lg font-bold tracking-tight">Calisthenics</h2>
                   <p className="mt-0.5 text-sm text-muted-foreground">
                     {knownBests && activeCaliSkill ? (

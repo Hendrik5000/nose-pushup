@@ -245,7 +245,7 @@ function BattleLobby() {
                 { id: "timed", label: "Zeitduell", hint: "Mehr Wdh." },
                 { id: "first_to", label: "Zuerst 30", hint: "Tempo zählt" },
                 { id: "sprint", label: "60s Sprint", hint: "Vollgas" },
-                { id: "endurance", label: "Ausdauer 5 Min", hint: "Durchhalten" },
+                { id: "endurance", label: "Ausdauer 5 Min", hint: "Bis zum Ende" },
               ] as Array<{ id: BattleMode; label: string; hint: string }>
             ).map((m) => (
               <button
@@ -253,7 +253,7 @@ function BattleLobby() {
                 aria-pressed={mode === m.id}
                 data-format={m.id}
                 onClick={() => setMode(m.id)}
-                className={`rounded-2xl border px-3 py-3 text-left transition ${
+                className={`rounded-2xl border px-2 py-3 text-left transition min-[360px]:px-3 ${
                   mode === m.id ? "border-primary bg-primary/20" : "border-border bg-secondary/60"
                 }`}
               >

@@ -24,11 +24,13 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 
 - [x] Nexus: TikTok, YouTube und Vimeo mit Titelbild, Name und festem Seitenverhältnis; Bildlinks als Bild (unbekannte Server erst nach Antippen); gesendete Bilder im eigenen Format; Großansicht mit Vergrößern. Im Repository umgesetzt und mit nachgestellten Anbietern getestet, nicht live.
 - [x] Dialoge und Rückfragen auf dem Handy als Blatt von unten, Menüs einheitlich und immer im Bild; Schnellaktionen mit Suche, Dock und zuletzt geöffneten Apps.
-- [x] App-Dock mit Namen, Ordner mit Vorschau und Raster, übersichtlicher Dock-Editor; Coach, Browser und Geräte neu in der App-Bibliothek.
+- [x] App-Dock (Namen später auf Wunsch entfernt), Ordner mit Vorschau und Raster, übersichtlicher Dock-Editor; Coach, Browser und Geräte neu in der App-Bibliothek.
 - [x] Zweiter Durchgang: alles Aufklappbare sieht gleich aus (`src/alo-folds.css`), Dashboard mit einer statt drei Verwaltungszeilen, Freundesprofil über die Namenszeile, Wettkampf und Rangliste vollständig deutsch, Reisetagebuch und Dock-Profile eingeordnet. Lokal getestet, nicht live.
 - [x] Dritter Durchgang (`src/alo-pages.css`): Postfach ohne ineinanderliegende Karten und mit einer Zeile je leerem Bereich, Marketplace-Kategorien in einer Zeile, Programme mit der heutigen Einheit zuerst, Übungsliste ohne großen Vorspann, Gesundheitswerte als ruhige Zeile. Nachweis: `tests/browser/compact-pages.spec.ts`.
 - [x] Vierter Durchgang: „Darstellung & Menüfarbe“ deutlich kürzer (alle Farben, Stile, Looks und Layouts erhalten), Calisthenics mit der heutigen Übung zuerst und Check-in als aufklappbare Zeile, Ranglisten markieren Platz 1–3 in der Liste statt in einem zweiten Podium. Nachweis: `tests/browser/clear-order.spec.ts`.
 - [x] Fünfter Durchgang: Im Wettkampf steht eine offene Einladung ganz oben, Freunde, Bilanz und letzte Battles sind Zeilen statt Karten in Karten, und Fehler erscheinen dort, wo sie entstanden sind. Die Saison zeigt ihre Rangliste ohne Antippen, ein Club seine Mitglieder und Beiträge. Spiele haben eine Filterzeile, die Spiele stehen vor den Hubs. Nachweis: `tests/browser/compete-play.spec.ts`.
+- [x] Großes Paket nach #921: Mira-Aktionskarten (immer mit Vorschau und Ja), „/“-Menü, Text markieren, Bildergalerie und Mira-Knopf auf jeder Seite; zwölf kleine Werkzeuge; Health-Tageswerte; Kalender mit Tag, Woche und Monat; Aufgaben nach Heute, Bald und Später; Trainingsabschluss zum Teilen; aufgeräumte Apps-Seite mit eigener Admin-Gruppe; Dock ohne Schrift; Wörter werden nirgends mehr getrennt. Neue Daten liegen nur auf dem Gerät. Lokal getestet, nicht live.
+- [x] Spiele mit eigenen Covern und „Weiterspielen“; Kupferkern mit 60 Rätseln in fünf Kapiteln, Sternen, Tipps und Rätselauswahl (Nachweis: `tests/kupferkern-stages-dec27.test.ts`, `tests/browser/kupferkern.spec.ts`); Neonhain-Startmenü ohne laufende 3D-Stadt.
 - [ ] Hendrik: TikTok auf einem echten Gerät abspielen. TikTok war aus der Arbeitsumgebung nicht erreichbar.
 
 ## Nachtrag 2026-12-28 – ALO 2027, PR #915
@@ -48,16 +50,16 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 
 Code `8fc966e1`. Lokal geprüft, noch keine Produktionsabnahme.
 
-| ALO | Befund und Änderung | Abnahme |
-|---|---|---|
-| 021, 037 | Heute berücksichtigt datierte Kalendereinträge und den Stundenplan. Eigene Aufgaben lassen sich als Suchtreffer anheften. Nur die Kennung wird gespeichert. Erneute Anzeige erst auf Wunsch. | Lokales Datum, minutengenaue Grenze, beschädigte Pin-Liste, Kontoabgrenzung |
-| 056 | Unter „Bearbeiten“ entsteht eine lokale Kurzfassung aus bis zu drei Sätzen der aktuellen Kopie. Kein automatischer Versand. | Texttreue, Kürzung und leere Eingabe |
-| 086, 087 | Raumaufnahme, Vorschau und Wiedergabe nutzen denselben realen Pegel wie die Schnellerfassung. | Chromium mit synthetischem Mikrofon, Aufnahme, Anhören, Verwerfen, Übernehmen. Keine echte Hardware. |
-| 098, 108 | Im privaten Nexus-Chat unter „Gemeinsame Tagesziele“ eine geladene Nachricht dem Gegenüber zuweisen oder Training vereinbaren. Nur die erste bestätigte Antwort des Gegenübers zählt. Separate Übernahme in die persönlichen Daten. | Falsche Identität, Edit, fremder Chat, Zeitumstellung, verspätete Antwort |
-| 112, 115 | Club-Sammlung verlinkt geprüfte App-IDs. Korrektur eines eigenen Termins per Folgebeitrag. Das Original bleibt im Feed und kann nach Entfernen der Korrektur wieder sichtbar werden. | Beliebige URLs und Admin-ID abgewiesen. Fremde Korrektur ersetzt keinen Termin. |
-| 116 | Im Direktchat „Gemeinsam spielen“ öffnen, private Drei-gewinnt-Runde auswählen und teilen. Die Einladung öffnet ausschließlich die bestätigte Runden-ID der beiden Freunde. | Fremder Chat, ungültige ID und Duplikat. Private Runde setzt Jarvis’ Schema voraus. Öffentliche Kataloglinks bleiben reine Spielstarts. |
-| 157 | Vergleich nach Disziplin vorbereitet. Keine Auswertung fremder Tageswerte. | Version 1 sperrt den Filter. Version 2 und exakte Disziplin je Antwort notwendig. |
-| 191, 193, 194 | Marketplace-Viewer und Mira-Übergabe laden bei Bedarf. Offline-Start bietet temporäre Satzliste ohne Kontodaten. Neue Planentwürfe einschließlich Zahlen und Übungen werden kontogebunden lokal wiederhergestellt. | Offline-Antwort ohne Skript, Formularversand oder Cache. Defekte Entwürfe und ungültige Zahlen verworfen. |
+| ALO           | Befund und Änderung                                                                                                                                                                                                                 | Abnahme                                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 021, 037      | Heute berücksichtigt datierte Kalendereinträge und den Stundenplan. Eigene Aufgaben lassen sich als Suchtreffer anheften. Nur die Kennung wird gespeichert. Erneute Anzeige erst auf Wunsch.                                        | Lokales Datum, minutengenaue Grenze, beschädigte Pin-Liste, Kontoabgrenzung                                                             |
+| 056           | Unter „Bearbeiten“ entsteht eine lokale Kurzfassung aus bis zu drei Sätzen der aktuellen Kopie. Kein automatischer Versand.                                                                                                         | Texttreue, Kürzung und leere Eingabe                                                                                                    |
+| 086, 087      | Raumaufnahme, Vorschau und Wiedergabe nutzen denselben realen Pegel wie die Schnellerfassung.                                                                                                                                       | Chromium mit synthetischem Mikrofon, Aufnahme, Anhören, Verwerfen, Übernehmen. Keine echte Hardware.                                    |
+| 098, 108      | Im privaten Nexus-Chat unter „Gemeinsame Tagesziele“ eine geladene Nachricht dem Gegenüber zuweisen oder Training vereinbaren. Nur die erste bestätigte Antwort des Gegenübers zählt. Separate Übernahme in die persönlichen Daten. | Falsche Identität, Edit, fremder Chat, Zeitumstellung, verspätete Antwort                                                               |
+| 112, 115      | Club-Sammlung verlinkt geprüfte App-IDs. Korrektur eines eigenen Termins per Folgebeitrag. Das Original bleibt im Feed und kann nach Entfernen der Korrektur wieder sichtbar werden.                                                | Beliebige URLs und Admin-ID abgewiesen. Fremde Korrektur ersetzt keinen Termin.                                                         |
+| 116           | Im Direktchat „Gemeinsam spielen“ öffnen, private Drei-gewinnt-Runde auswählen und teilen. Die Einladung öffnet ausschließlich die bestätigte Runden-ID der beiden Freunde.                                                         | Fremder Chat, ungültige ID und Duplikat. Private Runde setzt Jarvis’ Schema voraus. Öffentliche Kataloglinks bleiben reine Spielstarts. |
+| 157           | Vergleich nach Disziplin vorbereitet. Keine Auswertung fremder Tageswerte.                                                                                                                                                          | Version 1 sperrt den Filter. Version 2 und exakte Disziplin je Antwort notwendig.                                                       |
+| 191, 193, 194 | Marketplace-Viewer und Mira-Übergabe laden bei Bedarf. Offline-Start bietet temporäre Satzliste ohne Kontodaten. Neue Planentwürfe einschließlich Zahlen und Übungen werden kontogebunden lokal wiederhergestellt.                  | Offline-Antwort ohne Skript, Formularversand oder Cache. Defekte Entwürfe und ungültige Zahlen verworfen.                               |
 
 ## Prüfergebnisse
 
@@ -3069,3 +3071,20 @@ tests/theme.test.ts
 - [x] Lichtwelle am Finger, kurzes Vibrieren und ein kleiner Sprung beim Einschalten für alle Knöpfe, Links und Schalter. Eigene Farbe je Bereich, farbige App-Bilder, Farbfunken bei Tagesziel, Battle-Sieg und gespeichertem Lauf.
 - [x] Mira-Bilderstellung mit leuchtender Fläche, gemessenen Sekunden und Bild, das aus dem Licht entsteht. Das Eingabefeld leuchtet, solange Mira arbeitet. Geprüft nur mit Testantworten, nie mit einem echten KI-Auftrag.
 - [ ] Vibrieren auf echtem Android-Handy und Ticken auf echtem iPhone prüfen; der Weg für iPhones ist im Browser nicht testbar.
+
+### 2026-12-29 · Prüfung je PR kürzer
+
+- [x] Die 268 Neonhain-Fahrtests bauten nacheinander je eine ganze Stadt und hielten jeden PR rund eine halbe Stunde auf. Sie laufen jetzt in sechs Dateien nebeneinander; keiner entfällt, ein Test meldet eine fehlende Datei.
+
+### 2026-12-29 · Einstellungen, Freunde, Wecker und Geräte klarer aufgebaut
+
+- [x] Freunde als eine Zeile je Person mit Nachricht-Knopf; Battle, Anruf, Video und Entfernen in der aufgeklappten Zeile. Sicherheitszentrum, Hilfe, Datenschutz und Meine Alo-Daten kürzer, lange Erklärungen erst auf Wunsch.
+- [x] Wecker mit großer Uhrzeit und berechneter Restzeit. Geräteseite zeigt Koppeln und Not-Aus erst, wenn sie etwas bewirken können; Gerätelogik unverändert.
+- [ ] Koppeln, Not-Aus und Aktivitäten mit einer echten Geräteverbindung ansehen; hier gibt es keine.
+
+### 2026-12-29 · Training mit Ring, Coach und Werkzeuge
+
+- [x] Ring um die Zahl: füllt sich mit jeder gezählten Wiederholung bis zum Satzziel oder Bestwert, leert sich in der Pause, Farbfunken beim erreichten Satz und Bestwert. Doppelte Angaben im Fokus entfernt. Während gezählt wird, sind die Menüs weg. Zähl- und Speicherlogik unverändert.
+- [x] Coach meldet einen Fehler einmal und bietet „Erneut senden“. Werkzeuge mit eigenen Farben.
+- [x] Dock springt beim Öffnen von Nexus nicht mehr kurz in die Bildschirmmitte.
+- [ ] Kamera- und Lagesensor-Zählung mit dem Ring auf echten Handys ansehen; hier gibt es weder Kamera noch Sensor.

@@ -51,12 +51,15 @@ test("quick actions lead to search, the dock editor and the last apps", async ({
   await expect(page.getByRole("dialog").getByRole("searchbox").first()).toBeVisible();
 });
 
-test("the dock names its apps and stays readable while it is edited", async ({ member: page }) => {
+test("the dock shows only icons, says their names and stays usable while it is edited", async ({
+  member: page,
+}) => {
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 780 });
     await open(page, "/areas");
-    const labels = dock(page).locator(".alo-dock-label");
-    await expect(labels).toHaveText(["Mira", "Nexus", "Neonhain", "Apps", "Einstellungen"]);
+    await expect(dock(page)).toHaveText("");
+    for (const name of ["Mira", "Nexus", "Neonhain", "App-Bibliothek", "Einstellungen"])
+      await expect(dock(page).getByRole("link", { name, exact: true })).toBeVisible();
     expect(await dock(page).evaluate((one) => one.scrollWidth - one.clientWidth)).toBe(0);
   }
   await page.getByRole("button", { name: "Dock bearbeiten" }).click();

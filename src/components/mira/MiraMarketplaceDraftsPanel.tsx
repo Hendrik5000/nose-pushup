@@ -206,11 +206,9 @@ export function MiraMarketplaceDraftsPanel({ userId, onOpenDraft }: Props) {
           <div className="mt-3 space-y-2 rounded-xl bg-secondary/60 p-3">
             <div className="flex items-center gap-2">
               <MarketplaceIcon icon={preview.icon} className="size-6 shrink-0" />
-              <strong className="min-w-0 break-words [overflow-wrap:anywhere]">
-                {preview.name}
-              </strong>
+              <strong className="min-w-0 break-words">{preview.name}</strong>
             </div>
-            <p className="break-words [overflow-wrap:anywhere]">{preview.description}</p>
+            <p className="break-words">{preview.description}</p>
             <p className="text-muted-foreground">
               {preview.blocks.length} Inhaltsblöcke · Formatversion {preview.schemaVersion}
             </p>

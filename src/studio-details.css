@@ -1,6 +1,6 @@
 /* Classic-Coach */
 [data-studio-coach] [data-coach-thread] {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 [data-studio-coach] .studio-prompts {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
@@ -37,7 +37,7 @@
 /* Einwilligung */
 [data-studio-consent] {
   background: radial-gradient(ellipse at top, var(--studio-wash), var(--studio-paper) 65%);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 [data-studio-consent] > div {
   background: var(--studio-panel);
@@ -96,7 +96,7 @@ main[data-preferences="training"] [role="status"] {
 main[data-preferences="notifications"] button[aria-pressed] {
   background: var(--studio-paper);
   gap: 0.75rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 main[data-preferences="notifications"] button[aria-pressed="true"],
 main[data-preferences="privacy"] [role="switch"][aria-checked="true"] {
@@ -118,7 +118,7 @@ main[data-preferences="notifications"] input[type="time"] {
 main[data-preferences="privacy"] [data-preference] :is(button, a) {
   min-height: 3.25rem;
   border-radius: 1rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 main[data-preferences="privacy"] [data-preference] a {
   background: var(--studio-paper);

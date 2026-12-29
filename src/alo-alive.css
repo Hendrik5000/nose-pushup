@@ -56,11 +56,8 @@ html:root[data-alo-area]:not([data-theme="contrast"], [data-alo-contrast])
   background-image: linear-gradient(120deg, var(--alo-area-near), var(--alo-area-far));
 }
 
-/* Every app picture in the library has a colour of its own, all from the chosen palette. */
-html:root:not([data-theme="contrast"], [data-alo-contrast])
-  body
-  .alo-mobile-shell[data-alo-library]
-  .alo-shell-tile {
+/* Every tool has a colour of its own, all from the chosen palette. */
+html:root:not([data-theme="contrast"], [data-alo-contrast]) body nav.alo-compact-list-content li {
   &:nth-child(6n + 2) {
     --alo-tile-turn: 60;
   }
@@ -76,7 +73,7 @@ html:root:not([data-theme="contrast"], [data-alo-contrast])
   &:nth-child(6n) {
     --alo-tile-turn: 180;
   }
-  & a > .alo-artwork {
+  & :is(a, button) > .alo-artwork {
     background: light-dark(
       oklch(from var(--primary) 0.87 min(c, 0.1) calc(h + var(--alo-tile-turn, 0))),
       oklch(from var(--primary) 0.38 min(c, 0.11) calc(h + var(--alo-tile-turn, 0)))
@@ -87,6 +84,7 @@ html:root:not([data-theme="contrast"], [data-alo-contrast])
 /* ---------- light under the finger ---------- */
 
 .alo-touch-light,
+.alo-flight,
 .alo-sparks {
   position: fixed;
   inset: auto;
@@ -112,13 +110,18 @@ html:root:not([data-theme="contrast"], [data-alo-contrast])
     transparent
   );
 }
+.alo-flight > * {
+  position: absolute;
+}
+.alo-flight,
 .alo-sparks {
   inset: 0;
   inline-size: 100%;
   block-size: 100%;
   max-inline-size: none;
   max-block-size: none;
-
+}
+.alo-sparks {
   & > i {
     inline-size: 9px;
     block-size: 14px;

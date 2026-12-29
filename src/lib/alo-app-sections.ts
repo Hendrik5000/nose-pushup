@@ -6,28 +6,19 @@ const sections = [
   },
   {
     id: "sports",
-    label: "Sport & Gesundheit",
-    apps: [
-      "sport",
-      "training",
-      "exercises",
-      "health",
-      "programs",
-      "coach",
-      "calisthenics",
-      "run",
-      "season",
-      "battle",
-      "battle-league",
-      "leaderboard",
-      "clubs",
-    ],
+    label: "Training & Gesundheit",
+    apps: ["training", "health", "exercises", "programs", "run", "calisthenics", "coach"],
+  },
+  {
+    id: "compete",
+    label: "Wettkampf & Sport",
+    apps: ["battle", "battle-league", "leaderboard", "season", "clubs", "sport"],
   },
   { id: "games", label: "Spiele", apps: ["games", "neonhain-city-drive", "gta6", "darts"] },
   {
     id: "tools",
     label: "Alltag & Einstellungen",
-    apps: ["dashboard", "browser", "tools", "alarm", "marketplace", "settings"],
+    apps: ["dashboard", "tools", "alarm", "browser", "marketplace", "settings"],
   },
   { id: "other", label: "Weitere Apps", apps: [] },
 ] as const;
@@ -49,10 +40,29 @@ export function filterAloAppsForAccess<T extends { id: string; adminOnly?: boole
   return apps.filter((app) => !app.adminOnly || canSeeAdmin);
 }
 
+/** How far an app's colour lies from the chosen one; `null` for administration, which has none. */
+export function aloAppTurn(id: string): number | null {
+  if (id.startsWith("admin") || id === "darts") return null;
+  const section = aloAppSection(id);
+  const place = Math.max(0, (section.apps as readonly string[]).indexOf(id));
+  return TURNS[section.id] + place * 9;
+}
+const TURNS: Record<AloAppSectionId, number> = {
+  communication: 0,
+  sports: 150,
+  compete: 95,
+  games: 55,
+  tools: -75,
+  other: 0,
+};
+
 /** Organize already visible apps; never add apps or grant access. */
 export function groupAloApps<T extends { id: string }>(apps: readonly T[]) {
   return sections.flatMap((section) => {
-    const entries = apps.filter((app) => aloAppSection(app.id).id === section.id);
+    const order = section.apps as readonly string[];
+    const entries = apps
+      .filter((app) => aloAppSection(app.id).id === section.id)
+      .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
     return entries.length ? [{ id: section.id, label: section.label, apps: entries }] : [];
   });
 }
@@ -63,7 +73,7 @@ export function suggestAloDockFolders<T extends { id: string }>(
   existing: readonly { label: string; apps: readonly string[] }[],
 ) {
   return groupAloApps(apps)
-    .filter((section) => section.id === "sports" || section.id === "games")
+    .filter(({ id }) => id === "sports" || id === "compete" || id === "games")
     .filter(
       (section) =>
         !existing.some(

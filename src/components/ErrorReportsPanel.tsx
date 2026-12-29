@@ -70,12 +70,12 @@ export function ErrorReportsPanel() {
 
   if (reports.length === 0) {
     return (
-      <div className="rounded-2xl bg-muted/40 p-4 text-sm text-muted-foreground">
+      <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
         <p>Keine gespeicherten Fehlerberichte.</p>
         <button
           type="button"
           onClick={refresh}
-          className="mt-2 min-h-11 rounded-full bg-muted px-4 text-xs font-semibold text-foreground"
+          className="min-h-11 shrink-0 rounded-full bg-muted px-4 text-xs font-semibold text-foreground"
         >
           Aktualisieren
         </button>

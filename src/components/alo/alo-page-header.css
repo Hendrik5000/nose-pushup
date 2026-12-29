@@ -37,7 +37,7 @@ html:root body .alo-page-header.alo-page-header .alo-page-header-title h1 {
   letter-spacing: -0.015em;
   text-align: center;
   text-wrap: balance;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 /* Long single words such as „Benachrichtigungen“ stay whole on the narrowest phones. */
 @media (max-width: 359.98px) {
@@ -86,5 +86,20 @@ html:root[data-theme="contrast"] body .alo-page-header .alo-page-header-button {
 @media (hover: hover) {
   html:root body .alo-page-header .alo-page-header-button:hover {
     background: light-dark(#e8e8e8, #242424);
+  }
+}
+/* Only inside the shell there is someone to answer; narrow phones have Mira in the dock. */
+html:root body .alo-page-header .alo-page-header-mira {
+  display: none;
+  background: none;
+
+  & svg {
+    inline-size: 1.375rem;
+    block-size: 1.375rem;
+  }
+}
+@media (min-width: 360px) {
+  html:root body .alo-mobile-shell .alo-page-header .alo-page-header-mira {
+    display: inline-grid;
   }
 }

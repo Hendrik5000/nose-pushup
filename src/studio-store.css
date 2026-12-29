@@ -16,7 +16,7 @@ html
     letter-spacing: -0.043em;
     font-weight: 800;
     text-wrap: balance;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   & :is(button, a):focus-visible {
     outline: 3px solid var(--studio-accent);
@@ -128,7 +128,7 @@ html
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
   }
   & .store-library button {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     background: var(--studio-paper);
   }
   & [data-marketplace-account-sync] {
@@ -151,7 +151,7 @@ html
   }
   &.store-profile,
   &.sport-public-profile {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   &.store-profile .tabular-nums,
   &.sport-public-profile .tabular-nums {

@@ -227,9 +227,9 @@ export function SmartwatchPanel({ userId }: { userId: string }) {
           type="button"
           disabled={busy}
           onClick={onQuickSync}
-          className={`min-h-11 rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-60 ${primary ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}
+          className={`min-h-11 rounded-full px-2 py-2 text-sm font-semibold disabled:opacity-60 ${primary ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}
         >
-          Synchronisieren
+          Abgleichen
         </button>
         <button
           type="button"

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getMood, getWaterMl, getWorkoutNotes } from "@/lib/extra-features";
+import { MIRA_HEALTH_EVENT } from "@/lib/mira-doing";
 import { readLocal, writeLocal, removeLocal, hasLegacyPrivateHealthData } from "@/lib/local-store";
 import {
   buildWeeklyReview,
@@ -96,6 +97,13 @@ export function PersonalExtrasPanel() {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
+  }, []);
+
+  // What Mira notes meanwhile must not be overwritten by an older copy.
+  useEffect(() => {
+    const refresh = () => setSleepLog(readLocal<LogStore>(SLEEP_KEY, {}));
+    window.addEventListener(MIRA_HEALTH_EVENT, refresh);
+    return () => window.removeEventListener(MIRA_HEALTH_EVENT, refresh);
   }, []);
 
   const persistSleep = (next: LogStore) => {

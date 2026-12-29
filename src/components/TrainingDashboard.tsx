@@ -43,6 +43,7 @@ import { FavoriteStar } from "@/components/FavoriteStar";
 import { DailyBriefingCard } from "@/components/DailyBriefingCard";
 import { QuickActionsBar } from "@/components/QuickActionsBar";
 import { MoodCheckin } from "@/components/MoodCheckin";
+import { ToolRow } from "@/components/tools/ToolRow";
 import { WaterTracker } from "@/components/WaterTracker";
 import { WorkoutNotesPanel } from "@/components/WorkoutNotesPanel";
 import { WeeklyVolumeCard } from "@/components/WeeklyVolumeCard";
@@ -1007,6 +1008,7 @@ export function TrainingDashboard({ user }: { user: User }) {
             </details>
           </section>
 
+          <ToolRow area="training" />
           <details className="mt-4">
             <AloDisclosureSummary
               title="Fortschritt und Widgets"

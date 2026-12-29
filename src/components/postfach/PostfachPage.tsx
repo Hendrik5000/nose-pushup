@@ -966,7 +966,7 @@ function ItemCard({
                   </time>
                   {(resolution || expired) && ` · ${expired ? "Abgelaufen" : resolution}`}
                 </summary>
-                <p className="[overflow-wrap:anywhere]">{when.detail}</p>
+                <p className="break-words">{when.detail}</p>
               </details>
             ) : (
               <p>

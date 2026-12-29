@@ -509,7 +509,7 @@ test("secondary-section Home actions remain available in both visual variants", 
     const homeActions = source.match(/<AloHomeLink\b|<AppPageHeader\b/g) ?? [];
     if (routeFile === "leaderboard.tsx" || routeFile === "battle-league.tsx") {
       assert.equal(homeActions.length, 1);
-      assert.match(source, /<header className="alo-rank-header">[\s\S]*?<AloHomeLink \/>/);
+      assert.match(source, /<header className="alo-rank-header">[\s\S]*?<AloHomeLink iconOnly \/>/);
       continue;
     }
     if (routeFile === "season.tsx") {
