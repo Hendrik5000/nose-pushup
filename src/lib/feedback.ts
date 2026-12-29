@@ -146,9 +146,39 @@ export function feedbackSuccess() {
   vibrate([25, 40, 25]);
 }
 
+/**
+ * iPhones have no vibration for web pages, but a switch that changes ticks. A hidden one does
+ * the same. Only works while a tap is being handled; elsewhere nothing happens.
+ */
+function tickSwitch() {
+  try {
+    if (typeof document === "undefined" || typeof navigator.vibrate === "function") return;
+    if (!navigator.maxTouchPoints || !isHapticsEnabled()) return;
+    const label = document.createElement("label");
+    label.style.display = "none";
+    label.setAttribute("aria-hidden", "true");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.setAttribute("switch", "");
+    label.append(input);
+    label.addEventListener("click", (event) => event.stopPropagation());
+    document.head.append(label);
+    label.click();
+    label.remove();
+  } catch {
+    // A tick is never worth an error.
+  }
+}
+
 /** A short tactile acknowledgement without audio or a score event. */
 export function feedbackTap() {
   vibrate(10);
+  tickSwitch();
+}
+
+/** A choice has switched on: a second, softer beat after the tap. */
+export function feedbackPick() {
+  vibrate([6, 35, 16]);
 }
 
 /** A daily goal is reached: felt, not heard, because it can happen on any page. */

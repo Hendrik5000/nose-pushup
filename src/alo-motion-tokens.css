@@ -8,7 +8,7 @@
   --alo-launch-time: 320ms;
   --alo-response: cubic-bezier(0.25, 1.15, 0.45, 1);
   --alo-launch-scale: 0.84;
-  --alo-slide: 2.5%;
+  --alo-slide: 4%;
 }
 html[data-alo-motion="dynamic"] {
   --alo-dock-time: 260ms;
@@ -16,7 +16,7 @@ html[data-alo-motion="dynamic"] {
   --alo-launch-time: 360ms;
   --alo-response: cubic-bezier(0.25, 1.38, 0.48, 1);
   --alo-launch-scale: 0.68;
-  --alo-slide: 5%;
+  --alo-slide: 7%;
 }
 html[data-alo-motion="subtle"] {
   --alo-state-time: 120ms;

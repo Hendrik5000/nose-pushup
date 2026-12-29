@@ -95,10 +95,17 @@ export function applyA11yPrefsToDocument(prefs: A11yPrefs, doc: Document): void 
     prefs.motion === "system" &&
     doc.defaultView &&
     shouldSimplifyEffects(doc.defaultView.navigator)
-  )
+  ) {
     attrs["data-alo-motion"] = "subtle";
-  for (const name of ["data-alo-text-scale", "data-alo-motion", "data-alo-contrast"]) {
-    if (attrs[name]) doc.documentElement.setAttribute(name, attrs[name]);
+    attrs["data-alo-motion-auto"] = "";
+  }
+  for (const name of [
+    "data-alo-text-scale",
+    "data-alo-motion",
+    "data-alo-motion-auto",
+    "data-alo-contrast",
+  ]) {
+    if (attrs[name] !== undefined) doc.documentElement.setAttribute(name, attrs[name]);
     else doc.documentElement.removeAttribute(name);
   }
 }

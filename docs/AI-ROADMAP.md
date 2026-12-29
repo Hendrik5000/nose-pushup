@@ -3012,3 +3012,9 @@ tests/theme.test.ts
 - **2026-12-28 · Codex, GPT-6 / OpenAI · #913** — Bewegungssteuerung und Tagesansichten (255db9c3), Mira-Ordner, Nexus-Hintergründe und Spielesammlungen (aac620cf), Widgets, Trainingsvergleich, Jahresexport und Vitrine (89bdb61e). #909 über 1ea961fa integriert. Lint, TypeScript, Build, fünf Chromium-Fälle und gezielte Node-Tests bestanden. [Nachweise und offene Abnahmen pro ALO-ID](roadmap/ALO-2027-CLAUDE.md). Draft, keine Veröffentlichung.
 
 - **2026-12-28 · Codex, GPT-6 / OpenAI · Fortsetzung #913** — #910 aus main, Code bis 9c3ce383. Live-Trainingsplan, Pausentimer, Tagesansichten, lokale Profile, Schnellaktionen, Sprachfeedback, geteilte Trainingswerte, freiwillige Interessen, Mini-App-Editor, Reisetagebuch, Jahresrückblick und zwei Bezirkstouren. Acht Chromium-Fälle bestanden, einschließlich eines zweiten synthetischen Kontoschlüssels und konkurrierender Änderung. Lint, TypeScript, Build und gezielte Tests grün. [Arbeitsregister mit Prüfung je ALO-ID](roadmap/ALO-2027-CLAUDE.md). #908 und #911 kollidieren beim alten Sammelobjekt-Balken. Kombinierte Prüfung separat mit der neuen Ansicht aus #911. Keine Veröffentlichung.
+
+### 2026-12-29 · Farbe, Haptik und Bewegung in ganz Alo
+
+- [x] Lichtwelle am Finger, kurzes Vibrieren und ein kleiner Sprung beim Einschalten für alle Knöpfe, Links und Schalter. Eigene Farbe je Bereich, farbige App-Bilder, Farbfunken bei Tagesziel, Battle-Sieg und gespeichertem Lauf.
+- [x] Mira-Bilderstellung mit leuchtender Fläche, gemessenen Sekunden und Bild, das aus dem Licht entsteht. Das Eingabefeld leuchtet, solange Mira arbeitet. Geprüft nur mit Testantworten, nie mit einem echten KI-Auftrag.
+- [ ] Vibrieren auf echtem Android-Handy und Ticken auf echtem iPhone prüfen; der Weg für iPhones ist im Browser nicht testbar.

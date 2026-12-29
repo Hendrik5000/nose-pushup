@@ -26,6 +26,7 @@ import { MiraConversationActivity } from "@/components/mira/MiraConversationActi
 import { miraHistoryHit, miraHistoryPreview, searchMiraHistory } from "@/lib/mira-history-search";
 import { MiraProgressiveAnswer } from "@/components/mira/MiraProgressiveAnswer";
 import { MiraAnswerActions } from "@/components/mira/MiraAnswerActions";
+import "@/components/mira/mira-creating.css";
 import { MiraGeneratingIndicator } from "@/components/mira/MiraGeneratingIndicator";
 import { MiraSpark } from "@/components/mira/MiraSpark";
 import { playgroundPartsOf, sketchPlaygroundParts } from "@/lib/mira-playground";
@@ -2906,6 +2907,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                 if (loading) stopAnswer();
                 else void submit();
               }}
+              data-working={loading || undefined}
               className={`mira-classic-composer-form flex items-end gap-2 ${sketchLayout ? "alo-mira-capsule-composer" : ""} ${dictationOpen ? "mira-inline-dictation-active" : ""}`}
             >
               {dictationOpen ? (
@@ -4306,6 +4308,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     if (loading) stopAnswer();
                     else void submit();
                   }}
+                  data-working={loading || undefined}
                   className={`sport-chat-composer flex items-end gap-2 rounded-[1.5rem] border border-border/70 bg-card/85 p-3 shadow-lg ${sketchLayout ? "alo-mira-capsule-composer" : ""} ${dictationOpen ? "mira-inline-dictation-active" : ""}`}
                 >
                   {dictationOpen ? (

@@ -1,7 +1,44 @@
+import { useState } from "react";
+import { MiraCanvas } from "@/components/mira/MiraCreating";
+import { celebrate } from "@/lib/alo-alive";
 import type { RunwareResult } from "@/lib/runware";
 import { runwareCostLabel, safeRunwareMediaUrl } from "@/lib/runware-client";
 
-export function MiraRunwareResult({ result }: { result: RunwareResult }) {
+/** The canvas stays until the picture is really there; a new one then develops out of the light. */
+function Picture({ url, fresh }: { url: string; fresh: boolean }) {
+  const [state, setState] = useState<"loading" | "ready" | "gone">("loading");
+  if (state === "gone")
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        Das Bild ist nicht mehr abrufbar. Medienlinks laufen nach einigen Tagen ab.
+      </p>
+    );
+  return (
+    <div className="mc-picture" data-state={state} data-fresh={fresh || undefined}>
+      {state === "loading" && <MiraCanvas />}
+      <img
+        src={url}
+        alt="Mira-Medienergebnis"
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onLoad={(event) => {
+          setState("ready");
+          if (fresh) celebrate(event.currentTarget.parentElement);
+        }}
+        onError={() => setState("gone")}
+      />
+    </div>
+  );
+}
+
+export function MiraRunwareResult({
+  result,
+  fresh = false,
+}: {
+  result: RunwareResult;
+  /** Just made, not opened again from an older conversation. */
+  fresh?: boolean;
+}) {
   const url = safeRunwareMediaUrl(result.url);
   return (
     <section
@@ -11,15 +48,7 @@ export function MiraRunwareResult({ result }: { result: RunwareResult }) {
       <p className="break-all text-xs text-muted-foreground">
         Runware · {result.model} · {runwareCostLabel(result.cost)}
       </p>
-      {url && result.kind === "image" && (
-        <img
-          src={url}
-          alt="Mira-Medienergebnis"
-          className="max-h-80 w-full rounded-lg object-contain"
-          loading="lazy"
-          referrerPolicy="no-referrer"
-        />
-      )}
+      {url && result.kind === "image" && <Picture url={url} fresh={fresh} />}
       {url && result.kind === "audio" && (
         <audio src={url} controls preload="none" className="w-full max-w-full" />
       )}
