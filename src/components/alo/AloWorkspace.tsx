@@ -8,7 +8,7 @@ import {
   sortAttachmentRecords,
   type AttachmentFilter,
 } from "@/lib/alo-attachments";
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Search,
@@ -182,13 +182,22 @@ const toolHints = {
 export function AloWorkspace({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const launcher = useRef<HTMLElement | null>(null);
+  const openNow = useRef(false);
+  useEffect(() => {
+    openNow.current = open;
+  }, [open]);
+  /** Where the focus goes back to. Pressing Ctrl+K again inside the open window keeps the first place. */
+  const rememberLauncher = useCallback(() => {
+    if (openNow.current) return;
+    const focused = document.activeElement;
+    launcher.current = focused instanceof HTMLElement ? focused : null;
+  }, []);
   const [taskTarget, setTaskTarget] = useState<TaskOpenRequest | null>(null);
   const [tab, setTab] = useState<Tab>("menu");
   useEffect(() => {
     const request = (id: string) => {
       if (getAloOwner() !== userId) return;
-      launcher.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      rememberLauncher();
       setTaskTarget({ id, userId, epoch: getAloOwnerEpoch() });
       setTab("today");
       setOpen(true);
@@ -207,8 +216,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
       const target = TABS.find((one) => one.id === detail.tab);
       if (!target) return;
       event.preventDefault();
-      launcher.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      rememberLauncher();
       setTaskTarget(null);
       setTab(target.id);
       setOpen(true);
@@ -229,8 +237,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
         }
         request(id);
       } else if (isTaskNotificationLocation(window.location.pathname, window.location.hash)) {
-        launcher.current =
-          document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        rememberLauncher();
         setTaskTarget(null);
         setTab("today");
         setOpen(true);
@@ -245,7 +252,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
       window.removeEventListener("alo-open-workspace", showTab);
       window.removeEventListener("hashchange", fromLocation);
     };
-  }, [userId]);
+  }, [userId, rememberLauncher]);
   const [, refresh] = useState(0);
   const [error, setError] = useState("");
   // Routines run while Alo is open: at the start and when it comes back to the front.
@@ -300,8 +307,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
   useEffect(() => {
     const update = () => refresh((n) => n + 1);
     const launch = (e: Event) => {
-      launcher.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      rememberLauncher();
       const next = (e as CustomEvent<Tab>).detail;
       if (next === "menu" || TABS.some((t) => t.id === next)) {
         // Alo 1.233: Generisches Öffnen stellt den zuletzt genutzten Bereich
@@ -319,8 +325,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
       }
     };
     const openLauncher = () => {
-      launcher.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      rememberLauncher();
       setTab("search");
       setOpen(true);
     };
@@ -367,7 +372,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
       window.removeEventListener("storage", storage);
       window.removeEventListener("keydown", keydown);
     };
-  }, []);
+  }, [rememberLauncher]);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const sync = () => {

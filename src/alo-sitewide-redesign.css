@@ -748,6 +748,14 @@ html[data-context-navigation="true"] .alo-context-tab-items {
   overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
+/* Six whole names fit a small phone, so the last one is not cut off at the edge. */
+@media (max-width: 359px) {
+  html:root:root[data-context-navigation="true"]
+    .app-homebar.alo-context-tabbar:not([data-docked])
+    .alo-context-tab-items {
+    gap: 1px;
+  }
+}
 html[data-context-navigation="true"] .alo-context-tab-items::-webkit-scrollbar {
   display: none;
 }
