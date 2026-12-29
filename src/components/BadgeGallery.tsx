@@ -12,6 +12,7 @@ import {
   markAchievementsSeen,
 } from "@/lib/achievements.functions";
 import { usePageData } from "@/lib/page-data";
+import { saveTrophyCards } from "@/lib/profile-trophies";
 
 type Achievement = {
   id: string;
@@ -95,6 +96,11 @@ function PersonalBadges({ owner }: { owner: string }) {
   );
   const earned = achievements.filter((a) => unlockedIds.has(a.id));
   const displayed = (picks ?? []).flatMap((id) => earned.filter((a) => a.id === id));
+  // The profile shows them without asking for the whole list again.
+  const cards = JSON.stringify(displayed.map(({ id, title, icon }) => ({ id, title, icon })));
+  useEffect(() => {
+    if (data && picks) saveTrophyCards(owner, JSON.parse(cards));
+  }, [owner, data, picks, cards]);
   function toggle(id: string) {
     if (!picks || getAloOwner() !== owner || !unlockedIds.has(id)) return;
     const ids = displayed.map((a) => a.id);
@@ -116,7 +122,7 @@ function PersonalBadges({ owner }: { owner: string }) {
     if (failed)
       return (
         <LoadProblem onRetry={() => void reload()}>
-          Deine Badges konnten nicht geladen werden.
+          Deine Trophäen konnten nicht geladen werden.
         </LoadProblem>
       );
     return (

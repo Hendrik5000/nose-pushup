@@ -1,0 +1,58 @@
+/* The search does these itself; its hits follow below. */
+html:root:root:root body .search-commands {
+  & ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  & button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    color: var(--foreground);
+    font-size: 0.9375rem;
+    font-weight: 550;
+    text-align: start;
+    overflow-wrap: break-word;
+
+    &:is(:hover, :focus-visible) {
+      background: color-mix(in oklab, var(--foreground) 7%, transparent);
+    }
+    & > span {
+      --turn: 0;
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: light-dark(
+        oklch(from var(--primary) 0.93 min(c, 0.07) calc(h + var(--turn))),
+        oklch(from var(--primary) 0.32 min(c, 0.09) calc(h + var(--turn)))
+      );
+    }
+    & svg {
+      width: 19px;
+      height: 19px;
+    }
+    &[data-kind="save"] > span {
+      --turn: 130;
+    }
+    &[data-kind="tool"] > span {
+      --turn: 60;
+    }
+    &[data-kind="mode"] > span {
+      --turn: -70;
+    }
+  }
+  & p {
+    margin: 4px 8px;
+    color: var(--danger-text);
+  }
+}

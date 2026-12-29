@@ -113,6 +113,7 @@ import {
 import { recordMiraUsage } from "@/lib/mira-usage";
 
 import {
+  groupNexusAlbums,
   groupNexusDays,
   groupNexusReactions,
   nexusHue,
@@ -2173,43 +2174,59 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                     <p className="nx-day" aria-hidden="true">
                       <span>{nexusDayName(day.at)}</span>
                     </p>
-                    {day.bubbles.map(({ message: m, first, last }) => {
-                      const reply = m.reply_to_id ? messageById.get(m.reply_to_id) : null;
-                      const outgoing = pendingById.get(m.id);
+                    {groupNexusAlbums(day.bubbles, unreadId).map((group) => {
+                      const rows = group.map(({ message: m, first, last }) => {
+                        const reply = m.reply_to_id ? messageById.get(m.reply_to_id) : null;
+                        const outgoing = pendingById.get(m.id);
+                        return (
+                          <Fragment key={m.id}>
+                            {m.id === unreadId && (
+                              <p id="nx-unread" className="nx-unread">
+                                <span>{nexusUnreadLabel(unreadMark?.count ?? 1).long}</span>
+                              </p>
+                            )}
+                            <NexusMessageRow
+                              message={m}
+                              author={authorName(m)}
+                              own={m.user_id === userId}
+                              room={manyPeople}
+                              first={first || m.id === unreadId}
+                              last={last}
+                              fresh={arrivals.current.fresh.has(m.id)}
+                              pinned={!!prefs?.pinnedMessageIds.includes(m.id)}
+                              menuOpen={menu?.message.id === m.id}
+                              reply={reply}
+                              replyAuthor={reply ? authorName(reply) : ""}
+                              imageUrl={
+                                outgoing?.image?.url ??
+                                (m.attachment_url ? imageUrls[m.attachment_url] : undefined)
+                              }
+                              reactions={reactionGroups.get(m.id) ?? NO_REACTIONS}
+                              outgoing={outgoing}
+                              onMenu={openMessageMenu}
+                              onReply={setReplyTo}
+                              onReact={react}
+                              onOpenMessage={openQuoted}
+                              onOpenImage={openImage}
+                              onRetry={deliver}
+                              onDiscard={discardOutgoing}
+                            />
+                          </Fragment>
+                        );
+                      });
+                      if (group.length === 1) return rows;
+                      const { id, user_id } = group[0].message;
                       return (
-                        <Fragment key={m.id}>
-                          {m.id === unreadId && (
-                            <p id="nx-unread" className="nx-unread">
-                              <span>{nexusUnreadLabel(unreadMark?.count ?? 1).long}</span>
-                            </p>
-                          )}
-                          <NexusMessageRow
-                            message={m}
-                            author={authorName(m)}
-                            own={m.user_id === userId}
-                            room={manyPeople}
-                            first={first || m.id === unreadId}
-                            last={last}
-                            fresh={arrivals.current.fresh.has(m.id)}
-                            pinned={!!prefs?.pinnedMessageIds.includes(m.id)}
-                            menuOpen={menu?.message.id === m.id}
-                            reply={reply}
-                            replyAuthor={reply ? authorName(reply) : ""}
-                            imageUrl={
-                              outgoing?.image?.url ??
-                              (m.attachment_url ? imageUrls[m.attachment_url] : undefined)
-                            }
-                            reactions={reactionGroups.get(m.id) ?? NO_REACTIONS}
-                            outgoing={outgoing}
-                            onMenu={openMessageMenu}
-                            onReply={setReplyTo}
-                            onReact={react}
-                            onOpenMessage={openQuoted}
-                            onOpenImage={openImage}
-                            onRetry={deliver}
-                            onDiscard={discardOutgoing}
-                          />
-                        </Fragment>
+                        <div
+                          key={`album-${id}`}
+                          className="nx-album"
+                          role="group"
+                          aria-label={`${group.length} Bilder`}
+                          data-own={user_id === userId || undefined}
+                          data-room={(manyPeople && user_id !== userId) || undefined}
+                        >
+                          {rows}
+                        </div>
                       );
                     })}
                   </section>

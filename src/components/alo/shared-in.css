@@ -1,0 +1,96 @@
+/* What another app handed over: the text itself, then the ways on as plain rows. */
+html:root:root:root body .shared-in {
+  width: min(100%, 40rem);
+  margin-inline: auto;
+  padding: 0 16px 6rem;
+
+  & h2 {
+    margin: 22px 4px 8px;
+    font-size: 1.0625rem;
+    font-weight: 650;
+  }
+  & .shared-in-hint {
+    margin: 8px 4px;
+    color: var(--muted-foreground);
+  }
+  & .shared-in-text {
+    max-height: 40dvh;
+    margin: 0;
+    padding: 14px 16px;
+    overflow-y: auto;
+    border-radius: 20px;
+    background: light-dark(
+      oklch(from var(--primary) 0.95 min(c, 0.05) h),
+      oklch(from var(--primary) 0.27 min(c, 0.07) h)
+    );
+    color: var(--foreground);
+    overflow-wrap: break-word;
+
+    & strong {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 650;
+    }
+    & p {
+      margin: 0;
+      white-space: pre-wrap;
+    }
+  }
+  & .shared-in-ways {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & li + li {
+      border-top: 1px solid var(--border);
+    }
+    & button {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 60px;
+      padding: 8px 4px;
+      border: 0;
+      background: none;
+      color: var(--foreground);
+      font-weight: 550;
+      text-align: start;
+      overflow-wrap: break-word;
+    }
+    & button > svg {
+      flex: 0 0 auto;
+      width: 18px;
+      height: 18px;
+      margin-inline-start: auto;
+      color: var(--muted-foreground);
+    }
+  }
+  & .shared-in-icon {
+    --hue: 265;
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    background: light-dark(hsl(var(--hue) 75% 90%), hsl(var(--hue) 42% 24%));
+    color: light-dark(hsl(var(--hue) 55% 26%), hsl(var(--hue) 85% 86%));
+    font-size: 0.875rem;
+    font-weight: 700;
+
+    & svg {
+      width: 21px;
+      height: 21px;
+    }
+    &[data-way="task"] {
+      --hue: 150;
+    }
+    &[data-way="copy"] {
+      --hue: 35;
+    }
+    &[data-way="chat"] {
+      border-radius: 50%;
+    }
+  }
+}

@@ -215,6 +215,12 @@ export function deleteWorkoutNote(id: string) {
   );
 }
 
+/** Puts a note back exactly as it was, for "Rückgängig". */
+export function restoreWorkoutNote(note: WorkoutNote) {
+  if (getAloOwner()) putAlo("note", note as unknown as Record<string, unknown>, `note:${note.id}`);
+  else writeJson(NOTES_KEY, [note, ...getWorkoutNotes().filter((one) => one.id !== note.id)]);
+}
+
 export function updateWorkoutNote(id: string, text: string): boolean {
   const normalized = text.trim();
   if (!normalized || normalized.length > MAX_WORKOUT_NOTE_LENGTH) return false;
