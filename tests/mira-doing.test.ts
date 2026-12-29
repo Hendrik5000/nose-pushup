@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test, { after, beforeEach } from "node:test";
 import { readAlarmSettings, saveAlarmSettings } from "../src/lib/alarm.ts";
-import { readRoutines } from "../src/lib/alo-routines.ts";
+import { readRoutines, runDueRoutines, saveRoutines } from "../src/lib/alo-routines.ts";
 import { listAlo, putAlo, setAloOwner } from "../src/lib/alo-store.ts";
 import { getMood, getWaterMl, setMood, setWaterMl } from "../src/lib/extra-features.ts";
 import { readLocal } from "../src/lib/local-store.ts";
@@ -139,4 +139,42 @@ test("the log knows confirmed cards and takes an entry back only once", () => {
   assert.equal(confirmedMiraCard("anna", "a:1"), null);
   assert.throws(() => undoMiraActivity("anna", entry));
   assert.equal(readMiraActivity("anna").length, 2);
+});
+
+test("undo preserves routines manually changed after confirmation", () => {
+  const steps = doMiraAction(
+    card({ type: "createRoutine", name: "Tasche", days: [1], tasks: ["Tasche packen"] }),
+    "anna",
+  );
+  const custom = {
+    ...readRoutines("anna")[0],
+    name: "Schule",
+    days: [1, 3],
+    steps: [{ app: "task" as const, text: "Bücher einpacken" }],
+  };
+  saveRoutines("anna", [custom]);
+  const kept = undoMiraSteps(steps, "anna");
+  assert.deepEqual(readRoutines("anna"), [custom]);
+  assert.equal(kept, 1);
+});
+
+test("undo preserves routines and entries that have already run", () => {
+  const scheduledDay = new Date(2027, 0, 4, 12);
+  const steps = doMiraAction(
+    card({
+      type: "createRoutine",
+      name: "Tasche",
+      days: [scheduledDay.getDay()],
+      tasks: ["Tasche packen"],
+    }),
+    "anna",
+  );
+  assert.deepEqual(runDueRoutines("anna", scheduledDay), ["Tasche"]);
+  const saved = readRoutines("anna");
+  const tasks = listAlo("task", "anna");
+  assert.equal(tasks.length, 1);
+  const kept = undoMiraSteps(steps, "anna");
+  assert.deepEqual(readRoutines("anna"), saved);
+  assert.deepEqual(listAlo("task", "anna"), tasks);
+  assert.equal(kept, 1);
 });
