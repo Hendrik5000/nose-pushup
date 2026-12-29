@@ -1875,6 +1875,13 @@ function WorkoutScreen() {
     );
   }
 
+  /** The name of the surface that counts, read out in front of the count. */
+  const surfaceName = (
+    <span className="sr-only">
+      {isPushup ? `Liegestütze · ${MODE_LABEL[pushMode]}` : exercise.name}{" "}
+    </span>
+  );
+
   /** Shows the movement until the first repetition. Its place stays, so the ring never jumps. */
   const demo = hasFigure(exerciseId) && (
     <span
@@ -2026,6 +2033,7 @@ function WorkoutScreen() {
                 muted
               />
             )}
+            {surfaceName}
             {demo}
             {countdown !== null && (
               <span className="mt-6 rounded-full border border-primary/30 bg-primary/10 px-5 py-2 text-sm font-bold text-primary">
@@ -2351,6 +2359,7 @@ function WorkoutScreen() {
             )}
 
             <div className="relative z-10 flex flex-col items-center gap-3 px-4 text-center">
+              {surfaceName}
               {demo}
               {countdown !== null && (
                 <div className="rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary">
