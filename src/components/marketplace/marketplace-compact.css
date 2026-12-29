@@ -283,3 +283,16 @@ html:root body main.alo-marketplace-main .alo-marketplace-list-row .alo-marketpl
     background: Canvas !important;
   }
 }
+
+/* The standalone app's painted navigation must also own its hit area.
+   Otherwise a catalog row behind the opaque bar can receive accidental taps. */
+html[data-navigation-layout="bottom"]
+  body
+  .alo-public-app-shell:has(main.alo-marketplace-main)
+  .app-homebar,
+html[data-context-navigation="true"]
+  body
+  .alo-public-app-shell:has(main.alo-marketplace-main)
+  .app-homebar.alo-context-tabbar {
+  pointer-events: auto;
+}
