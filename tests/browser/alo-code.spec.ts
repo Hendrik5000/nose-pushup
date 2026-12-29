@@ -200,6 +200,11 @@ for (const scheme of ["light", "dark"] as const)
       .getByRole("region", { name: "Tests auf GitHub" })
       .getByRole("checkbox", { name: /Ich erlaube die Dateiübertragung/ })
       .check();
+    const logs = page.getByRole("checkbox", { name: /Ich habe die Protokolle/ });
+    await expect(logs).not.toBeChecked();
+    await page.getByText("Prüfprotokolle ansehen").click();
+    await expect(page.getByText("AssertionError: Guten Morgen erwartet")).toBeVisible();
+    await logs.check();
     await repair.click();
     await expect(page.getByText("Der Test passt wieder.")).toBeVisible();
     expect(JSON.stringify(bodies.at(-2)?.messages)).toContain("Guten Morgen erwartet");
