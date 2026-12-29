@@ -3102,3 +3102,4 @@ tests/theme.test.ts
 - [x] Titel, Aufgaben, Notizen und andere einzeilige Felder brechen um, statt seitlich wegzulaufen. Enter sendet weiter.
 - [x] Hinweis kurz vor dem Zeichenlimit; iPhone zoomt beim Tippen in kleine Felder nicht mehr hinein.
 - [ ] Tippen mit echter Bildschirmtastatur auf iPhone und Android ansehen.
+- [x] Auswahllisten öffnen sich als Alo-Menü mit 44 Pixel hohen Zeilen, Häkchen und klarem Pfeil. Es bleibt ein echtes `<select>`; Safari behält sein eigenes Rad. „Escape“ schließt nur die Liste, nicht mehr das Fenster darum.

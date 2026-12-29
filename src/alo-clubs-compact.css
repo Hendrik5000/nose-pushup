@@ -120,8 +120,10 @@ html:root body main.alo-clubs-page.alo-clubs-compact {
   gap: 4px;
   font-size: 0.875rem;
 }
-.alo-clubs-compact :is(input, textarea, select) {
+.alo-clubs-compact :is(input, textarea) {
   appearance: auto;
+}
+.alo-clubs-compact :is(input, textarea, select) {
   min-width: 0;
   min-height: 44px;
   padding: 6px 9px;

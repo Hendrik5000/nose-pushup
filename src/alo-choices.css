@@ -1,0 +1,159 @@
+/* Every list to choose from opens as Alo's own menu instead of the bare one of the browser.
+   It stays a real <select>: keyboard, screen readers and forms work as before. Browsers that
+   cannot style it, such as Safari with its wheel, keep their own. */
+@supports (appearance: base-select) {
+  @layer base {
+    select:not([multiple], [size]) {
+      gap: 8px;
+      border: 1px solid var(--studio-line, var(--border));
+      border-radius: 14px;
+      padding-inline: 14px;
+      background-color: var(--studio-soft, var(--muted));
+      color: inherit;
+      text-align: start;
+    }
+  }
+
+  select:not([multiple], [size]) {
+    align-items: center;
+    max-inline-size: 100%;
+    cursor: pointer;
+    /* The arrow has a place of its own at the end, however a page arranges the field. */
+    position: relative;
+    padding-inline-end: 34px !important;
+
+    &,
+    &::picker(select) {
+      appearance: base-select;
+    }
+    &::picker-icon {
+      position: absolute;
+      inset-block-start: calc(50% - 6px);
+      inset-inline-end: 13px;
+      inline-size: 12px;
+      block-size: 12px;
+      background: currentColor;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+      content: "";
+      opacity: 0.65;
+      transition: rotate var(--alo-state-time) var(--alo-response);
+    }
+    &:open::picker-icon {
+      rotate: 180deg;
+    }
+
+    &::picker(select) {
+      box-sizing: border-box;
+      min-inline-size: max(anchor-size(self-inline), 11rem);
+      max-inline-size: min(22rem, calc(100vw - 16px));
+      max-block-size: min(24rem, calc(var(--app-viewport-height, 100dvh) - 32px));
+      margin-block: 6px;
+      padding: 6px;
+      overflow: hidden auto;
+      overscroll-behavior: contain;
+      border: 1px solid var(--studio-line, var(--border));
+      border-radius: 20px;
+      color: var(--studio-ink, var(--foreground));
+      background: var(--studio-panel, var(--popover));
+      box-shadow: 0 18px 50px rgb(3 8 22 / 26%);
+      font-size: 0.93rem;
+      font-weight: 450;
+      letter-spacing: normal;
+      line-height: 1.35;
+      text-align: start;
+      text-transform: none;
+      opacity: 0;
+      scale: 0.96;
+      translate: 0 -4px;
+      transition:
+        opacity var(--alo-state-time) ease-out,
+        scale var(--alo-state-time) var(--alo-response),
+        translate var(--alo-state-time) var(--alo-response),
+        overlay var(--alo-state-time) allow-discrete,
+        display var(--alo-state-time) allow-discrete;
+    }
+    &:open::picker(select) {
+      opacity: 1;
+      scale: 1;
+      translate: 0 0;
+
+      @starting-style {
+        opacity: 0;
+        scale: 0.96;
+        translate: 0 -4px;
+      }
+    }
+
+    & option {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-block-size: 44px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      color: inherit;
+      background: transparent;
+      cursor: pointer;
+      overflow-wrap: break-word;
+      white-space: normal;
+    }
+    & option:is(:hover, :focus-visible) {
+      background: color-mix(in srgb, var(--studio-ink, var(--foreground)) 8%, transparent);
+    }
+    & option:focus-visible {
+      outline: 2px solid var(--color-ring);
+      outline-offset: -2px;
+    }
+    & option:active {
+      scale: 0.985;
+    }
+    & option:checked {
+      color: var(--menu-accent-text, var(--accent-text));
+      background: color-mix(in srgb, var(--menu-accent, var(--primary)) 14%, transparent);
+      font-weight: 600;
+    }
+    & option:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    & option::checkmark {
+      order: 1;
+      flex: 0 0 auto;
+      inline-size: 16px;
+      block-size: 16px;
+      margin-inline-start: auto;
+      background: currentColor;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.5 3.3 3.3L13 4.8'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+      content: "";
+    }
+    & optgroup {
+      padding-block-start: 6px;
+      color: var(--muted-foreground);
+      font-size: 0.8rem;
+      font-weight: 600;
+
+      & option {
+        color: var(--studio-ink, var(--foreground));
+        font-size: 0.93rem;
+        font-weight: 450;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    select:not([multiple], [size]) {
+      &::picker(select),
+      &::picker-icon {
+        transition: none;
+      }
+    }
+  }
+  html[data-alo-motion="reduced"] select:not([multiple], [size]) {
+    &::picker(select),
+    &::picker-icon {
+      transition: none;
+    }
+  }
+}
