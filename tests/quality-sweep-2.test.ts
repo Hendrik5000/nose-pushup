@@ -13,8 +13,10 @@ test("Konto-Upgrade-Formular verrät dem Passwortmanager den richtigen Kontext",
 });
 
 test("Suchfelder schlagen dem Browser keine gespeicherten Formulareinträge vor", () => {
-  const exercises = read("routes/_authenticated/exercises.tsx");
-  assert.equal(exercises.split('autoComplete="off"').length - 1 >= 2, true);
+  assert.match(
+    read("components/training/ExerciseLibrary.tsx"),
+    /type="search"[\s\S]{0,60}?autoComplete="off"/,
+  );
   assert.match(
     read("components/WorkoutNotesPanel.tsx"),
     /type="search"[\s\S]{0,60}?autoComplete="off"/,
