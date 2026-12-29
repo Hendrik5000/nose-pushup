@@ -11,16 +11,36 @@ const logic = html.slice(
 );
 function play() {
   const state = { phase: "intro", x: 0, z: 0, speed: 0, onFoot: false };
+  const street = {
+    extras: [],
+    owned: new Map(),
+    health: 100,
+    weapon: null as string | null,
+    clock: 0,
+  };
   const output = runInNewContext(
     logic +
       `
  sagaPaint=()=>{};
  let actions=[];
  sagaScreen=(tag,title,body,buttons)=>{actions=buttons};
- returnValue={get progress(){return saga},get actions(){return actions},sagaTick,sagaGoal,sagaHub,sagaDrive,parseSaga,sagaScenes,sagaStop,sagaFinal,sagaForks,sagaEcho};
+ returnValue={street,sagaCargo,sagaOffer,sagaRoute,get encounter(){return sagaEncounter},get progress(){return saga},get actions(){return actions},sagaTick,sagaGoal,sagaHub,sagaDrive,parseSaga,sagaScenes,sagaStop,sagaFinal,sagaForks,sagaEcho};
  `,
     {
       state,
+      street,
+      flatDistance: (a: typeof state, b: typeof state) => Math.hypot(a.x - b.x, a.z - b.z),
+      streetSpot: (x: number, z: number) => ({ x, z }),
+      say() {},
+      WEAPONS: { pistol: { mag: 15 } },
+      selectWeapon(id: string) {
+        street.weapon = id;
+      },
+      weaponOut: () => !!street.weapon,
+      canHoldWeapon: () => true,
+      streetSound() {},
+      updateArmed() {},
+      steerActor() {},
       gl: true,
       graphicsLost: false,
       graphicsRefused: false,
@@ -47,6 +67,24 @@ function play() {
     const target = output.sagaGoal();
     Object.assign(state, { x: target.x, z: target.z, onFoot: target.kind === 3, speed: 0 });
     output.sagaTick(0.02);
+    if (!target.action || target.action === "gate") return;
+    output.sagaOffer()?.act();
+    const e = output.encounter;
+    if (e) {
+      for (const enemy of e.enemies) enemy.down = {};
+      if (e.ally) {
+        Object.assign(e.ally, e.safe);
+        Object.assign(state, e.safe);
+      }
+      output.sagaTick(0.02);
+    }
+    if (target.action === "search") output.sagaTick(2.6);
+    if (target.action === "repair") {
+      const sum = [5, 7, 8, 11, 12, 14][(output.progress.step + 3 * output.progress.beat) % 6];
+      const first = [2, 3, 5].find((v) => [3, 5, 9].includes(sum - v) && v < sum - v)!;
+      for (const value of [first, sum - first])
+        choose(output.actions.findIndex(([label]: [string]) => label === value + " A"));
+    }
   }
   function choose(index = 0) {
     output.actions[index][1]();
@@ -72,7 +110,7 @@ test("4 prequel drives and 80 campaign chapters reach all five endings via actio
       arrive();
       assert.equal(g.progress.leg, 1);
       assert.ok(parseNeonhainSaga(g.progress));
-      arrive();
+      for (let j = 0; j < 6 && g.progress.leg === 1; j++) arrive();
       assert.equal(g.progress.leg, 2);
       assert.deepEqual(
         JSON.parse(JSON.stringify(g.parseSaga(g.progress))),
@@ -157,4 +195,109 @@ test("skipping the prequel film does not skip gameplay or add progress", () => {
   assert.equal(g.progress.step, 0);
   choose();
   assert.equal(g.progress.leg, 0);
+});
+test("two sealed packages require individual foot pickups and survive a checkpoint", () => {
+  const { output: g, state, arrive } = play();
+  g.progress.step = 15;
+  g.sagaDrive(10, false);
+  arrive();
+  Object.assign(state, g.sagaGoal(), { onFoot: false });
+  g.sagaTick(0.1);
+  assert.equal(g.sagaOffer(), null);
+  state.onFoot = true;
+  const pickup = g.sagaOffer();
+  pickup.act();
+  pickup.act();
+  assert.equal(g.sagaCargo(), 1);
+  const save = parseNeonhainSaga(g.progress);
+  assert.ok(save);
+  assert.equal(parseNeonhainSaga({ ...save, beat: -1 }), null);
+  assert.equal(g.parseSaga({ ...save, elapsed: Infinity }), null);
+  const next = play();
+  Object.assign(next.output.progress, next.output.parseSaga(save));
+  next.output.sagaDrive(10, true);
+  assert.equal(next.output.sagaCargo(), 1);
+  next.arrive();
+  assert.equal(next.output.sagaCargo(), 2);
+  next.arrive();
+  assert.equal(next.output.sagaCargo(), 0);
+  assert.equal(next.output.progress.leg, 2);
+});
+test("escort failure removes actors and loan, retry requires both people at the light", () => {
+  const { output: g, state, arrive } = play();
+  g.progress.step = 19;
+  g.sagaDrive(10, false);
+  arrive();
+  Object.assign(state, g.sagaGoal(), { onFoot: true });
+  g.sagaOffer().act();
+  assert.ok(g.street.owned.has("pistol"));
+  g.encounter.ally.down = {};
+  g.sagaTick(0.1);
+  assert.equal(state.phase, "paused");
+  assert.equal(g.progress.beat, 0);
+  assert.equal(g.street.extras.length, 0);
+  assert.equal(g.street.owned.size, 0);
+  g.sagaDrive(10, true);
+  g.sagaOffer().act();
+  Object.assign(state, g.encounter.safe);
+  g.sagaTick(0.1);
+  assert.equal(g.progress.beat, 0);
+  Object.assign(g.encounter.ally, g.encounter.safe);
+  g.sagaTick(0.1);
+  assert.equal(g.progress.beat, 1);
+});
+test("guards must fall, and leaving a search interrupts progress", () => {
+  const { output: g, state, arrive } = play();
+  g.progress.step = 27;
+  const gun = { mag: 0, stock: 0 };
+  g.street.owned.set("pistol", gun);
+  g.sagaDrive(10, false);
+  arrive();
+  Object.assign(state, g.sagaGoal(), { onFoot: true });
+  g.sagaOffer().act();
+  g.encounter.enemies[0].down = {};
+  g.sagaTick(0.1);
+  assert.equal(g.progress.beat, 0);
+  g.encounter.enemies[1].down = {};
+  g.sagaTick(0.1);
+  assert.equal(g.street.owned.get("pistol"), gun);
+  Object.assign(state, g.sagaGoal());
+  g.sagaOffer().act();
+  g.sagaTick(1);
+  state.x += 8;
+  g.sagaTick(2);
+  assert.equal(g.progress.leg, 1);
+  arrive();
+  assert.equal(g.progress.leg, 2);
+});
+test("weather is scoped to the mission and allies change the escape", () => {
+  const { output: g, state } = play();
+  const sky = Object.assign(state, { weather: "clear", weatherClock: 7, timeOfDay: 0.4 });
+  g.progress.step = 57;
+  g.sagaDrive(10, false);
+  assert.equal(sky.weather, "rain");
+  g.sagaStop();
+  assert.equal(sky.weather, "clear");
+  assert.equal(sky.timeOfDay, 0.4);
+  g.progress.step = 79;
+  g.progress.choices = "11111111110";
+  assert.equal(g.sagaRoute(10).length, 5);
+  g.progress.choices = "00000000001";
+  assert.equal(g.sagaRoute(10).length, 2);
+});
+test("an overload leaves the fuse box unsolved and the correct pair restores power", () => {
+  const { output: g, state, arrive, choose } = play();
+  g.progress.step = 36;
+  g.sagaDrive(10, false);
+  arrive();
+  Object.assign(state, g.sagaGoal(), { onFoot: true });
+  g.sagaOffer().act();
+  choose(3);
+  choose(2);
+  assert.equal(state.phase, "paused");
+  assert.equal(g.progress.beat, 0);
+  choose(0);
+  choose(0);
+  assert.equal(state.phase, "running");
+  assert.equal(g.progress.beat, 1);
 });

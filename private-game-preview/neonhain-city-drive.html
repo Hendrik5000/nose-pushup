@@ -2254,6 +2254,9 @@
       @media(max-height:490px) and (max-width:560px){
         #vector-hud #vector-readout {top:calc(var(--v-inset) + 96px);bottom:auto;width:94%;max-width:94%;font-size:11px}
       }
+      #street-talk p[data-team="ally"] {background:#022920ef;border:1px solid #61ffd6;color:#c5fff1}
+      #street-talk p[data-team="hostile"] {background:#330a16ed;border:1px solid #ff647c;color:#ffe4e4}
+      #saga-shade {position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 63%,transparent 12%,#02091c40 45%,#000517b8 95%)}
       #saga-film {padding:0;border:1px solid #293334;background:#050707;color:#f8f6ec;width:min(94vw,850px);max-height:92dvh;border-radius:16px;overflow:auto;overscroll-behavior:contain}
       #saga-film::backdrop {background:#000e}
       #saga-shot {display:block;width:100%;height:auto;max-height:42dvh;object-fit:cover}
@@ -2275,6 +2278,7 @@
     <canvas id="scene" tabindex="-1" aria-label="3D-Ansicht von Neonhain" aria-describedby="keyboard-driving-help"></canvas>
     <p id="keyboard-driving-help" class="sr-only">Tastatur im Spiel: K für Karte, Z für Zielsuche, E für Ein- oder Aussteigen, B für Kartenebenen, O für Spiel und Anzeige, Escape für Pause.</p>
 
+    <div id="saga-shade" hidden aria-hidden="true"></div>
     <div class="hud" id="driving-hud">
       <div id="saga-track" hidden></div>
       <section id="vector-hud" hidden aria-label="Flugsystem">
@@ -27153,7 +27157,9 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
            !Array.isArray(s.side)||s.side.length!==10||!s.side.every(n=>Number.isInteger(n)&&n>=0&&n<=10)||
            !Number.isInteger(s.route)||s.route< -1||s.route>10||s.route===10&&s.step===84||
            s.route>=0&&s.route<10&&s.side[s.route]===10||![0,1,2].includes(s.leg)||(s.leg===2&&s.route!==10))return null;
-        return {step:s.step,choices:s.choices,ending:s.ending,side:s.side.slice(),route:s.route,leg:s.leg};
+        const beat=s.beat??0,elapsed=s.elapsed??0;
+        if(!Number.isInteger(beat)||beat<0||beat>4||!Number.isInteger(elapsed)||elapsed<0||elapsed>105)return null;
+        return {step:s.step,choices:s.choices,ending:s.ending,side:s.side.slice(),route:s.route,leg:s.leg,beat,elapsed};
       }
       let saga=newSaga(),sagaTarget=null,sagaClock=0,sagaAnim=0,sagaPrior=[],sagaDriving=false;
       const sagaTrust=()=>saga.choices.split("").filter(c=>c==="0").length;
@@ -27331,7 +27337,10 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         const [title,,actor,line]=sagaScenes[n];
         const answer=sagaEcho(n);
         const final=+sagaScenes[n][1];
-        sagaScreen(sagaLabel(n),title,actor+"\n„"+line+"“\n"+answer+"\n"+sagaPlaces[(final+3+n%7)%12][0]+" → "+sagaPlaces[final][0],
+        const itinerary=sagaRoute(10);
+        const verbs={escort:"Beschützen · ",fight:"Ausschalten · ",drugs:"Einsammeln · ",gate:"Zeitfahrt · "};
+        const description=itinerary?itinerary.map(([type,place,text],i)=>(i+1)+". "+(verbs[type]??"")+text+" · "+sagaPlaces[place][0]).join("\n"):"";
+        sagaScreen(sagaLabel(n),title,actor+"\n„"+line+"“\n"+answer+"\n"+sagaPlaces[sagaStart(final,n,itinerary)][0]+(itinerary?" · Start\n"+description:" → "+sagaPlaces[final][0]),
           [["Zur Fahrt",()=>sagaDrive(10,false)],["Zurück",sagaHub]],n);
       }
       function sagaSide(){
@@ -27342,24 +27351,283 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         actions.push(["Zurück",sagaHub]);
         sagaScreen("Freie Aufträge","Neonhain bei Nacht",saga.route!==-1?"Setze zuerst den aktiven Auftrag aus.":"Zehn Bezirksrouten je Reihe. Das Familienarchiv öffnet den geheimen Schluss.",actions,21);
       }
+      // Each operation has its own sequence. A completed stage is a save boundary.
+      // Packages remain sealed mission props, separate from the free-roam economy.
+      const sagaCases = {
+        5: [["search",0,"Handschuhfach durchsuchen"],["collect",2,"Sender an Mila übergeben"]],
+        8: [["collect",4,"Kiste abholen"],["drop",6,"Kiste zur Nachtschicht bringen"]],
+        9: [["search",7,"Kodas Marke suchen"],["collect",1,"Wasser holen"]],
+        11:[["search",5,"Nummernschild fotografieren"],["drop",9,"Foto an Nova senden"]],
+        12:[["search",8,"Kamera untersuchen"],["search",6,"Frachtbrief abgleichen"]],
+        14:[["gate",6,"Hafentor"],["gate",9,"Eclipse"],["gate",3,"Zielgerade"]],
+        15:[["drugs",6,"Drogenpaket am Kai"],["drugs",8,"Zweites Drogenpaket"],["drop",0,"Beide Pakete abliefern"]],
+        18:[["search",4,"Kartenleser holen"],["search",2,"Speicherkarte auslesen"]],
+        19:[["escort",2,"Mila"],["drop",7,"Notunterkunft melden"]],
+        22:[["search",7,"Lüftungsschacht öffnen"],["search",8,"Güterzug identifizieren"]],
+        24:[["drugs",5,"Drogenprobe sicherstellen"],["fight",6,"Hafenwache"],["drop",7,"Probe ins Labor bringen"]],
+        27:[["fight",8,"VECTOR-Wache"],["search",11,"Echo-Terminal auslesen"]],
+        30:[["gate",3,"Stadtautobahn"],["gate",5,"Brückenauffahrt"],["gate",10,"Höhenring"]],
+        33:[["gate",4,"Nachtmarkt"],["gate",6,"Hafenbogen"],["gate",3,"Küstenfinale"]],
+        34:[["search",0,"Kassenbuch prüfen"],["search",5,"Ricos Jacke durchsuchen"]],
+        36:[["repair",9,"Notstrom einschalten"],["repair",2,"Werkstatt ans Netz bringen"]],
+        37:[["escort",5,"Busfahrerin Ana"],["drop",7,"Evakuierung melden"]],
+        38:[["collect",2,"Sicherungen mitnehmen"],["repair",7,"Klinikgenerator starten"]],
+        40:[["repair",8,"Umspannwerk überbrücken"],["search",11,"Verteiler prüfen"]],
+        41:[["fight",11,"Leiter des Kontrollraums"],["search",8,"Notrufprotokoll kopieren"]],
+        42:[["repair",1,"Novas Speicher verbinden"],["repair",10,"Sender einschalten"]],
+        46:[["fight",8,"Wachtrupp"],["escort",8,"Lia"],["drop",1,"Lia in Sicherheit melden"]],
+        47:[["gate",0,"Garage"],["gate",6,"Hafen"],["gate",5,"Unfallstelle"]],
+        48:[["search",5,"Bremsspuren untersuchen"],["search",2,"Fahrtenschreiber prüfen"]],
+        50:[["search",11,"Fährplan sichern"],["fight",6,"Inselkommando"]],
+        53:[["escort",4,"Küchenchef Ben"],["drop",1,"Familien warnen"]],
+        55:[["collect",9,"Liste abholen"],["drop",4,"Namen am Markt verlesen"]],
+        56:[["repair",6,"Hafenpumpe starten"],["repair",5,"Fluttor schließen"]],
+        57:[["escort",7,"Sanitäterin Yasmin"],["repair",6,"Notfunk reparieren"]],
+        59:[["fight",11,"ORACLE-Schutztrupp"],["search",9,"Rote Liste bergen"]],
+        62:[["search",11,"Simulation prüfen"],["repair",1,"Testverbindung trennen"]],
+        66:[["search",0,"Sitz entriegeln"],["collect",2,"Brief des Vaters abholen"]],
+        69:[["collect",0,"Originalschalter holen"],["repair",2,"Kaito umrüsten"]],
+        70:[["drugs",6,"Beschlagnahmte Drogen sichern"],["drugs",8,"Zweites Versteck räumen"],["drop",7,"Asservate abgeben"]],
+        71:[["escort",6,"Schichtleiterin Mai"],["repair",7,"Evakuierungslicht starten"]],
+        72:[["collect",2,"Originalband holen"],["repair",9,"Sendemast aktivieren"]],
+        73:[["fight",10,"Turmwache"],["search",11,"Aufzugsprotokoll bergen"]],
+        75:[["repair",11,"Notabschaltung versuchen"],["gate",0,"Zum Kaito"]],
+        76:[["fight",9,"ORACLE-Einheit"],["escort",9,"Techniker Jo"]],
+        78:[["fight",10,"Sicherheitschef"],["search",8,"Fluchttür entriegeln"]],
+        80:[["search",0,"Hebebühne prüfen"],["repair",0,"Rechner hochfahren"]],
+        83:[["collect",1,"Kassette abholen"],["repair",0,"Letzte Aufnahme abspielen"]]
+      };
+      function sagaRoute(route=saga.route){
+        const n=saga.step,c=saga.choices;
+        if(route!==10)return null;
+        if(n===16)return c[0]==="0"?[["escort",0,"Zeuge Tom"],["drop",2,"Bei Voss aussagen"]]:[["search",0,"Unbekannten identifizieren"],["fight",2,"Falks Verfolger"]];
+        if(n===58)return c[6]==="0"?[["escort",5,"Rico"],["drop",2,"Rico zur Werkstatt bringen"]]:[["collect",2,"Verbandsmaterial holen"],["escort",7,"Ärztin Iva"]];
+        if(n===79)return [
+          ...(c[10]==="0"?[["escort",10,"Viktor Falk"]]:[]),
+          ["gate",6,"Hafenstraße"],
+          ...(c[3]==="0"?[]:[["gate",8,"Umleitung ohne Rico"]]),
+          ...(c[5]==="0"?[]:[["fight",4,"Blockade am Markt"]]),
+          ["gate",3,"Letzte Ausfahrt"]
+        ];
+        return sagaCases[n]??null;
+      }
+      let sagaEncounter=null,sagaSky=null,sagaHold=0;
+      function sagaWeather(){
+        if(saga.route!==10)return;
+        const n=saga.step;
+        if(!((n>=36&&n<=43)||(n>=56&&n<=58)||(n>=68&&n<=83)))return;
+        if(!sagaSky)sagaSky={weather:state.weather,weatherClock:state.weatherClock,timeOfDay:state.timeOfDay};
+        state.timeOfDay=n>=82 ? .24 : n>=68&&n<75 ? .86 : .01;
+        if(n>=56&&n<=58){state.weather="rain";state.weatherClock=0}
+        sagaEl("shade").hidden=!(n>=36&&n<=42);
+      }
+      function sagaRelease(){
+        if(!sagaEncounter)return;
+        const e=sagaEncounter;
+        street.extras=street.extras.filter(actor=>!e.actors.includes(actor));
+        if(e.loan&&street.owned.get("pistol")===e.loan){
+          if(street.weapon==="pistol"){street.weapon=null;street.reload=0;street.firing=false;street.zoom=false}
+          if(e.previous)street.owned.set("pistol",e.previous);
+          else street.owned.delete("pistol");
+        }
+        sagaEncounter=null;
+      }
+      function sagaNext(){
+        const route=sagaRoute();
+        if(!route||!sagaTarget)return;
+        sagaRelease();
+        if((saga.beat??0)+1>=route.length){sagaFinish();return}
+        saga.beat=(saga.beat??0)+1;
+        sagaTrack();
+        travelHint(sagaTarget.note+" · "+sagaTarget.name);
+        sagaSave();
+      }
+      function sagaRetry(reason){
+        sagaRelease();
+        sagaHold=0;
+        sagaClock=0;
+        saga.elapsed=0;
+        setPersonalDestination(sagaTarget);
+        travelHint(reason+" · Erneut am Einsatzort starten");
+        if(state.phase==="running")togglePause();
+        sagaScreen("Einsatz unterbrochen",reason,"Die abgeschlossenen Etappen bleiben erhalten. Geh zum markierten Einsatzort und starte dort zu Fuß.",
+          [["Etappe wiederholen",()=>sagaDrive(10,true)],["Chronik",sagaHub]],saga.step);
+      }
+      function sagaActor(x,z,body,ally){
+        const spot=streetSpot(x,z);
+        if(!spot)return null;
+        const actor={...spot,seed:4,role:ally?"witness":"hunter",health:ally?100:75,life:Infinity,
+          speed:0,heading:Math.atan2(state.x-spot.x,state.z-spot.z),look:{body,head:body},
+          angry:!ally,shootIn:2.6,flash:0};
+        street.extras.push(actor);
+        sagaEncounter.actors.push(actor);
+        return actor;
+      }
+      function sagaDeploy(){
+        const {x,z,action,note}=sagaTarget;
+        const escort=action==="escort";
+        const e=sagaEncounter={actors:[],enemies:[],ally:null,loan:null,clock:0};
+        const direction=x>0?-1:1;
+        if(escort){
+          const outfit={"Zeuge Tom":"hoodie","Viktor Falk":"polo","Küchenchef Ben":"denim","Techniker Jo":"hoodie",Rico:"denim",Mila:"lina",Lia:"purple"};
+          e.ally=sagaActor(x+direction*2,z+1,outfit[note]??"coat",true);
+          e.safe=streetSpot(x+direction*27,z,0.5);
+          if(!e.ally||!e.safe){sagaRetry("Fluchtweg blockiert");return}
+          say(e.ally,note+" · Bring mich zum Licht!",5);
+          e.safe={...e.safe,id:"story-safe",name:"Fluchtpunkt"};setPersonalDestination(e.safe);
+        }
+        const count=escort?(saga.choices[4]==="0"?1:2):saga.step>=59?3:2;
+        for(let i=0;i<count;i++){
+          const enemy=sagaActor(x+direction*(10+i*4),z+(i%2?4:-4),"red",false);
+          if(enemy){e.enemies.push(enemy);say(enemy,"VECTOR · Halt!",3)}
+        }
+        if(!e.enemies.length){sagaRetry("Zugang blockiert");return}
+        const pistol=street.owned.get("pistol");
+        if(!pistol||!(pistol.mag+pistol.stock)){
+          e.previous=pistol;
+          e.loan={mag:WEAPONS.pistol.mag,stock:45};
+          street.owned.set("pistol",e.loan);
+        }
+        if(!weaponOut()||street.weapon==="fist")selectWeapon("pistol");
+      }
+      function sagaCombat(dt){
+        const e=sagaEncounter;
+        if(street.fade||street.health<=0||e.ally?.down){sagaRetry(e.ally?.down?"Schutzperson verloren":"Einsatz gescheitert");return}
+        const alive=e.enemies.filter(a=>!a.down);
+        const info=sagaEl("track");
+        const ally=e.ally;
+        e.clock+=dt;
+        if(e.clock>=2){
+          for(const a of alive)if(!a.say||a.say.until<=street.clock)say(a,"Gegner · "+Math.ceil(a.health)+" LP",.25);
+          if(ally&&(!ally.say||ally.say.until<=street.clock))say(ally,"Schützen · "+sagaTarget.note,.25);
+        }
+        for(const a of alive){
+          a.flash=Math.max(0,a.flash-dt);
+          if(!ally||flatDistance(state,a)<flatDistance(ally,a)){updateArmed(a,dt,19);continue}
+          a.heading=Math.atan2(ally.x-a.x,ally.z-a.z);
+          a.aimed=true;
+          if((a.shootIn-=dt)>0)continue;
+          a.shootIn=2.6;
+          const from=[a.x,groundHeight(a.x,a.z)+1.4,a.z];
+          const dir=vecUnit(vecSub([ally.x,groundHeight(ally.x,ally.z)+1.2,ally.z],from));
+          shotEffects(traceShot(from,dir,40,a),dir,10,false,from);
+          streetSound("pistol");a.flash=.06;
+          if(ally.down){sagaRetry("Schutzperson verloren");return}
+        }
+        if(ally){
+          const gap=flatDistance(ally,state);
+          if(gap>32){sagaRetry("Schutzperson zurückgelassen");return}
+          if(state.onFoot&&gap>1.6)steerActor(ally,state.x-ally.x,state.z-ally.z,Math.min(5.2,gap*1.6),dt);
+          else ally.speed=0;
+          info.textContent=sagaTarget.note+" · "+Math.ceil(ally.health)+" LP · "+(state.onFoot?"Zum Licht "+Math.ceil(flatDistance(ally,e.safe))+" m":"Aussteigen")+" · Gegner "+alive.length;
+          if(state.onFoot&&flatDistance(ally,e.safe)<4&&flatDistance(state,e.safe)<5)sagaNext();
+        }else{
+          info.textContent=sagaTarget.note+" · "+alive.length+" Gegner · "+(state.onFoot?"Zielen und feuern":"Aussteigen");
+          if(!alive.length&&state.onFoot)sagaNext();
+          else if(flatDistance(state,sagaTarget)>70)sagaRetry("Einsatzort verlassen");
+        }
+      }
+      // Pick two distinct fuses. Every possible target has a solution.
+      function sagaRelay(first=null,error=""){
+        const {note}=sagaTarget;
+        const values=[2,3,5,9];
+        const target=[5,7,8,11,12,14][(saga.step+3*saga.beat)%6];
+        const actions=values.filter(v=>v!==first).map(v=>[v+" A",()=>{
+          if(first===null){sagaRelay(v);return}
+          const sum=first+v;
+          if(sum!==target){sagaRelay(null,sum+" A · "+(sum>target?"Überlast":"Zu schwach")+"! Noch einmal.");return}
+          sagaClose();
+          startGame();
+          sagaNext();
+        }]);
+        actions.push(["Zurück zur Straße",()=>{sagaClose();startGame()}]);
+        const status=first===null?"Wähle die erste Sicherung.":first+" A eingesetzt. Welche passt dazu?";
+        sagaScreen("Schaltkasten · Soll "+target+" A",note,
+          (error?error+"\n":"")+"Zwei Sicherungen müssen zusammen genau "+target+" A liefern.\n"+status,
+          actions,saga.step,2);
+      }
+      function sagaCargo(){
+        if(saga.leg!==1)return 0;
+        return (sagaRoute()??[]).slice(0,saga.beat??0).filter(op=>op[0]==="drugs").length;
+      }
+      function sagaOffer(){
+        if(!state.onFoot||state.phase!=="running"||sagaHold>0)return null;
+        if(!sagaDriving||!sagaTarget?.action||sagaEncounter||flatDistance(sagaTarget,state)>3.2)return null;
+        const t=sagaTarget;
+        if(t.action==="gate")return null;
+        const battle=t.action==="fight"||t.action==="escort";
+        return {text:battle?(t.action==="fight"?"Gegner stellen":t.note+" schützen"):t.note,act:()=>{
+          if(t!==sagaTarget||!state.onFoot||sagaEncounter)return;
+          if(battle){
+            if(!canHoldWeapon()){travelHint("Zuerst den anderen Einsatz beenden.");return}
+            sagaDeploy();
+          }else if(t.action==="repair"){
+            togglePause();
+            sagaRelay();
+          }else if(t.action==="search"){
+            if(!sagaHold)sagaHold=2.5;
+          }else{
+            street.crouch=street.clock+.65;
+            streetSound("reload");
+            sagaNext();
+          }
+        }};
+      }
+      function sagaOperation(dt,distance){
+        const t=sagaTarget;
+        if(sagaEncounter){sagaCombat(dt);return}
+        const info=sagaEl("track");
+        const stage=((saga.beat??0)+1)+"/"+sagaRoute().length+" · ";
+        if(t.action==="gate"){
+          sagaClock+=dt;saga.elapsed=Math.floor(sagaClock);
+          const limit=saga.choices[3]==="0"?55:45;
+          if(sagaClock>limit){saga.leg=0;saga.beat=0;saga.elapsed=0;sagaTrack();travelHint("Zeit abgelaufen · Noch einmal zum Start");sagaSave();return}
+          info.textContent=stage+t.note+" · "+Math.ceil(distance)+" m · "+Math.ceil(limit-sagaClock)+" s";
+          if(!state.onFoot&&distance<12)sagaNext();
+          return;
+        }
+        if(sagaHold>0){
+          if(distance>3.2||!state.onFoot){sagaHold=0;travelHint("Unterbrochen · Zurück zum Ziel");return}
+          sagaHold-=dt;
+          info.textContent=t.note+" · "+Math.min(100,Math.floor(100-40*sagaHold))+" %";
+          if(sagaHold<=0)sagaNext();
+          return;
+        }
+        info.textContent=stage+t.note+" · "+(distance<15&&!state.onFoot?"Aussteigen":distance<3.2?"Aktion · F":Math.ceil(distance)+" m");
+      }
+
+      function sagaStart(final,n,route){
+        const index=(final+3+n%7)%12;
+        return route?.[0][1]===index?(index+1)%12:index;
+      }
       function sagaGoal(){
+        const route=sagaRoute();
+        if(route&&saga.leg===1){
+          const [action,index,note]=route[saga.beat??0]??route[0];
+          const [name,x,z]=sagaPlaces[index];
+          const spot=action==="gate"?null:streetSpot(x+3.6,z,0.5);
+          return {id:"story-"+index,name,x:spot?.x??x,z:spot?.z??z,kind:action==="gate"?1:3,action,note};
+        }
         const n=saga.step,j=saga.route;
         const kind=j===10?([10,14,30,33,47,79].includes(n)?1:[9,17,22,44,74].includes(n)?3:[12,19,28,55].includes(n)?2:n%2?0:4):j%5;
         const final=j===10?+sagaScenes[n][1]:(saga.side[j]*5+j*7+1)%12;
-        const index=saga.leg?final:(final+3+(j===10?n:j)%7)%12;
+        const index=saga.leg?final:sagaStart(final,j===10?n:j,route);
         const [name,x,z]=sagaPlaces[index];
         return {id:"story-"+index,name,x,z,kind};
       }
       function sagaTrack(){
         sagaTarget=sagaGoal();
         setPersonalDestination(sagaTarget);
-        sagaClock=0;
+        sagaClock=saga.elapsed??0;
+        sagaHold=0;
         sagaEl("track").hidden=false;
       }
       function sagaDrive(j,resume){
         if(!gl||graphicsLost||graphicsRefused)return;
         sagaClose();
-        if(!resume){saga.route=j;saga.leg=0}
+        if(!resume){saga.route=j;saga.leg=0;saga.beat=0;saga.elapsed=0}
+        if(sagaEncounter){startGame();return}
+        sagaWeather();
         if(!sagaDriving)sagaPrior=personalStops.map(stop=>({...stop}));
         sagaDriving=true;
         startGame();
@@ -27367,10 +27635,14 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         sagaSave();
       }
       function sagaStop(){
-        if(sagaDriving&&(!personalDestination||personalDestination===sagaTarget)){
+        if(sagaSky){Object.assign(state,sagaSky);sagaSky=null}
+        sagaEl("shade").hidden=true;
+        saga.beat=0;saga.elapsed=0;sagaHold=0;
+        if(sagaDriving&&(!personalDestination||personalDestination===sagaTarget||personalDestination===sagaEncounter?.safe)){
           personalStops.splice(0,personalStops.length,...sagaPrior);
           syncActiveWaypoint();
         }
+        sagaRelease();
         sagaTarget=null;sagaDriving=false;saga.route=-1;saga.leg=0;sagaEl("track").hidden=true;
       }
       function sagaFinish(){
@@ -27422,18 +27694,22 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
       }
       function sagaEnding(i){
         const [name,epilogue]=sagaEndings[i];
-        sagaScreen("Neonhain Vector · Ende "+(i+1)+" / 5",name,epilogue,
+        const friends=[saga.choices[3]==="0"?"Rico leitet die erste legale Rennnacht.":"Rico fährt jetzt allein an der Küste.",
+          saga.choices[6]==="0"?"Die Klinik widmet der Crew eine Gedenktafel.":"Lia und Rico eröffnen eine Notunterkunft an der Brücke.",
+          saga.choices[10]==="0"?"Falk sagt vor dem Untersuchungsausschuss aus.":"Falks Büro ist seit der Nacht versiegelt."];
+        sagaScreen("Neonhain Vector · Ende "+(i+1)+" / 5",name,epilogue+"\n\n"+friends.join(" "),
           [["Freie Fahrt",()=>{sagaClose();startGame()}],["Chronik",sagaHub]],i+10,2);
       }
       function sagaTick(dt){
         if(!sagaDriving||!sagaTarget||state.phase!=="running"||state.cruise||airFlight||vectorFlight)return;
         const {x,z,kind,name}=sagaTarget;
         const distance=Math.hypot(x-state.x,z-state.z);
+        if(sagaTarget.action){sagaOperation(dt,distance);return}
         const speed=Math.abs(state.speed)*KMH_FACTOR;
         const limit=saga.choices[3]==="0"?105:90;
-        if(saga.leg&&kind===1)sagaClock+=dt;
+        if(saga.leg&&kind===1){sagaClock+=dt;saga.elapsed=Math.floor(sagaClock)}
         const fail=saga.leg&&((kind===1&&sagaClock>limit)||(kind===2&&distance<45&&speed>30));
-        if(fail){saga.leg=0;sagaTrack();travelHint(kind===1?"Zeit abgelaufen. Zurück zum Startpunkt.":"Entdeckt! Ab 45 m unter 30 km/h bleiben.");sagaSave();return}
+        if(fail){saga.leg=0;saga.elapsed=0;sagaTrack();travelHint(kind===1?"Zeit abgelaufen. Zurück zum Startpunkt.":"Entdeckt! Ab 45 m unter 30 km/h bleiben.");sagaSave();return}
         const task=!saga.leg?"Start · "+sagaGoals[kind]:kind===1?Math.ceil(limit-sagaClock)+" s":kind===2?"Max. 30 km/h ab 45 m":sagaGoals[kind];
         const line=task+" · "+name+" · "+Math.round(distance)+" m";
         const readout=sagaEl("track");
@@ -27664,8 +27940,8 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         if (!isStoryActive()) state.missionClock += dt; // Freie Aufgaben pausieren während der Story.
         state.stats.playTime += dt; // Runde 22: ehrliche Spielzeit
         // Runden 11/12: Tag/Nacht-Zyklus und Wetterwechsel nur während der Fahrt
-        advanceWorldClock(dt);
-        state.weatherClock += dt;
+        if(!sagaSky)advanceWorldClock(dt);
+        if(!sagaSky)state.weatherClock += dt;
         if (state.weatherClock >= WEATHER_INTERVAL) {
           state.weatherClock = 0;
           state.weather = state.weather === "rain" ? "clear" : "rain";
@@ -29737,7 +30013,7 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
             actor.free ??= { ...at, heading: pedestrianHeading(actor) };
             Object.assign(life, { act: null, fear: 14, plan: "run", limp: true, from: { x: at.x - dx * 4, z: at.z - dz * 4 } });
             say(actor, "Ahh! Hilfe!", 2);
-          } else actor.angry = true;
+          } else if(actor.role!=="witness") actor.angry = true;
           return false;
         }
         const heading = actor.edge !== undefined ? (actor.free?.heading ?? pedestrianHeading(actor)) : actor.heading;
@@ -29942,9 +30218,9 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         if (assist || !lens) {
           let best = null, score = 0.34;
           for (const body of streetBodies()) {
-            if (body.actor.down) continue;
+            if (body.actor.down || body.actor.role==="witness") continue;
             const dx = body.x - state.x, dz = body.z - state.z, d = Math.hypot(dx, dz);
-            const off = Math.abs(angleDiff(Math.atan2(dx, dz), state.heading)) + d / 260 - (["police", "crew"].includes(body.actor.role) ? 0.12 : 0);
+            const off = Math.abs(angleDiff(Math.atan2(dx, dz), state.heading)) + d / 260 - (["police", "crew", "hunter"].includes(body.actor.role) ? 0.12 : 0);
             if (d < 65 && off < score) { best = body; score = off; }
           }
           if (best) return [best.x, groundHeight(best.x, best.z) + 1.25, best.z];
@@ -29983,7 +30259,7 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         if (w.melee) {
           street.swing = 1;
           const [fx, fz] = forwardVector(state.heading);
-          const body = streetBodies().filter((b) => !b.actor.down && flatDistance(b, state) < w.range && ((b.x - state.x) * fx + (b.z - state.z) * fz) > 0)
+          const body = streetBodies().filter((b) => !b.actor.down && b.actor.role!=="witness" && flatDistance(b, state) < w.range && ((b.x - state.x) * fx + (b.z - state.z) * fz) > 0)
             .sort((a, b) => flatDistance(a, state) - flatDistance(b, state))[0];
           if (body) {
             streetSound("hit");
@@ -30278,6 +30554,8 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
       /** The one thing the action key does here, or null. */
       function streetOffer() {
         if (state.phase !== "running" || !state.onFoot || vectorFlight || airFlight || state.cruise || street.fade || inHotel() || inSunArcade() || activeRoof || roofLift || cableDeck) return null;
+        const operation=sagaOffer();
+        if(operation)return operation;
         const place = streetPlaces().find((p) => flatDistance(p, state) < (p.kind === "stash" ? 2.2 : 3.1) && (p.kind !== "stash" || p.left > 0));
         if (place?.kind === "stash") return { text: "Päckchen stehlen (" + place.left + ")", act: () => stealPack(place) };
         if (place) return { text: place.name + " öffnen", act: () => openStreetShop(place) };
@@ -30451,14 +30729,15 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
       function paintStreet() {
         const shown = state.phase === "running" && !vectorFlight && !airFlight && !state.cruise;
         const w = WEAPONS[street.weapon], own = street.owned.get(street.weapon), out = weaponOut(), offer = shown ? streetOffer() : null;
-        const key = [shown, Math.ceil(street.health), Math.ceil(street.armor), street.cash, street.weapon, own?.mag, own?.stock, street.contraband, out, offer?.text, street.reload > 0, state.onFoot].join("|");
+        const cargo=sagaCargo();
+        const key = [shown, cargo, Math.ceil(street.health), Math.ceil(street.armor), street.cash, street.weapon, own?.mag, own?.stock, street.contraband, out, offer?.text, street.reload > 0, state.onFoot].join("|");
         if (key === streetPainted) return;
         streetPainted = key;
         streetHud.hidden = !shown;
         document.getElementById("street-health").style.width = Math.max(0, street.health) + "%";
         document.getElementById("street-armor").style.width = street.armor + "%";
         document.getElementById("street-cash").textContent = street.cash + " €";
-        document.getElementById("street-pack").textContent = street.contraband ? street.contraband + " Päckchen" : "";
+        document.getElementById("street-pack").textContent = [street.contraband ? street.contraband + " Päckchen" : "",cargo?cargo+" × Drogen · Auftrag":""].filter(Boolean).join(" · ");
         document.getElementById("street-weapon").textContent = out ? w.name + (w.mag ? (street.reload > 0 ? " · lädt" : " · " + own.mag + " / " + own.stock) : "") : "";
         streetAim.hidden = !out || w.melee === true;
         streetFire.hidden = !out;
@@ -30879,6 +31158,8 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
           const [, a, p] = entry, v = vecSub(spot([p.x, groundHeight(p.x, p.z) + (a === street.pet ? 0.95 : 2.02), p.z]), seen.eye), depth = vecDot(v, f);
           bubble.hidden = depth < 0.6;
           if (bubble.hidden) continue;
+          const team=a.role==="hunter"?"hostile":a.role==="witness"?"ally":"";
+          if(bubble.dataset.team!==team)bubble.dataset.team=team;
           const text = (a.life?.name ? a.life.name.split(" ")[0] + ": " : "") + a.say.text;
           if (bubble.textContent !== text) bubble.textContent = text;
           bubble.style.left = 50 + (vecDot(v, r) / (depth * t * lens.aspect)) * 50 + "%";
@@ -30904,7 +31185,7 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
       }
       function captureStreet() {
         return { look: street.look, outfit: street.outfit, outfits: [...street.outfits], cash: Math.max(0, Math.round(street.cash)), armor: Math.round(street.armor), contraband: street.contraband,
-          weapons: [...street.owned].filter(([id]) => id !== "fist").map(([id, own]) => [id, own.mag, own.stock]), pets: [...street.pets], pet: street.pet?.kind ?? null };
+          weapons: [...street.owned].map(([id,own])=>[id,own===sagaEncounter?.loan?sagaEncounter.previous:own]).filter(([id,own]) => id !== "fist" && own).map(([id, own]) => [id, own.mag, own.stock]), pets: [...street.pets], pet: street.pet?.kind ?? null };
       }
       function parseStreet(s) {
         const whole = (v, hi) => Number.isInteger(v) && v >= 0 && v <= hi, all = Object.values(OUTFITS).flat().map(([id]) => id);
@@ -32154,7 +32435,16 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
           airFlight || airportDelivery === "waiting"
             ? airportDestination()
             : (storyTarget() ?? quay ?? state.marker);
-        if (isDockJobActive() && !state.cruise) {
+        if(sagaDriving&&sagaTarget&&!state.cruise&&!vectorFlight&&!airFlight){
+          const {x,z}=sagaEncounter?.safe??sagaTarget;
+          const y=groundHeight(x,z),d=Math.hypot(state.x-x,state.z-z);
+          drawMesh(dockRingMesh,mat4Transform(x,y+.05,z,0,sagaTarget.kind===1?2:1));
+          if(d>6)drawMesh(dockBeamMesh,mat4Transform(x,y,z,0,.7));
+          if(sagaTarget.action==="drugs"||sagaTarget.action==="collect"){
+            drawMesh(streetPropMesh("stash"),mat4Transform(x,y,z,0,1));
+            drawMesh(packMesh(),mat4Transform(x,y+.15,z,0,2.2));
+          }
+        } else if (isDockJobActive() && !state.cruise) {
           const { x, z } = objectiveMarker;
           const marker = mat4Transform(x, groundHeight(x, z), z, 0, 1);
           drawMesh(dockRingMesh, marker);

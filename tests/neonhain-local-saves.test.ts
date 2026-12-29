@@ -296,7 +296,7 @@ test("campaign checkpoint survives a paused decision and strips extra data", asy
   const a = simulation("alpha");
   const saga = { step: 15, route: 10, leg: 2, side: Array(10).fill(0), choices: "", ending: 0 };
   const game = normalizeNeonhainSave({ ...file(), saga: { ...saga, ignored: "x" } });
-  assert.deepEqual(game?.saga, saga);
+  assert.deepEqual(game?.saga, { ...saga, beat: 0, elapsed: 0 });
   assert.equal(normalizeNeonhainSave({ ...file(), saga: { ...saga, step: 84 } }), null);
   assert.equal(normalizeNeonhainSave({ ...file(), saga: { ...saga, side: [99] } }), null);
   a.screen("paused");
@@ -316,6 +316,6 @@ test("campaign checkpoint survives a paused decision and strips extra data", asy
   } as MessageEvent);
   const resumed = simulation("alpha", a.data);
   resumed.screen("intro");
-  assert.deepEqual(normalizeNeonhainSave(resumed.requests[0].game)?.saga, saga);
+  assert.deepEqual(normalizeNeonhainSave(resumed.requests[0].game)?.saga, game?.saga);
   resumed.reply(0);
 });

@@ -69,6 +69,8 @@ export type NeonhainSaga = {
   side: number[];
   route: number;
   leg: number;
+  beat?: number;
+  elapsed?: number;
 };
 export function parseNeonhainSaga(value: unknown): NeonhainSaga | null {
   const step = field(value, "step"),
@@ -104,7 +106,20 @@ export function parseNeonhainSaga(value: unknown): NeonhainSaga | null {
     (leg === 2 && route !== 10)
   )
     return null;
-  return { step, choices, ending, side: side.slice(), route, leg };
+  const beat = field(value, "beat") ?? 0,
+    elapsed = field(value, "elapsed") ?? 0;
+  if (
+    typeof beat !== "number" ||
+    !Number.isInteger(beat) ||
+    beat < 0 ||
+    beat > 4 ||
+    typeof elapsed !== "number" ||
+    !Number.isInteger(elapsed) ||
+    elapsed < 0 ||
+    elapsed > 105
+  )
+    return null;
+  return { step, choices, ending, side: side.slice(), route, leg, beat, elapsed };
 }
 
 export type NeonhainSave = {
