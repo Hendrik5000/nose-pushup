@@ -42,6 +42,7 @@ import { useAutoGrowTextarea } from "@/hooks/useAutoGrowTextarea";
 import { prefersReducedMotion } from "@/lib/alo-motion";
 import { copyMiraText, type MiraCopyResult } from "@/apps/mira/mira-copy";
 import { MiraInteractiveCard } from "@/components/mira/MiraInteractiveCard";
+import { MiraVoiceButton } from "@/components/mira/MiraVoiceButton";
 import { MiraVoiceConversationDialog } from "@/components/mira/MiraVoiceConversationDialog";
 import { MiraVisualAnswerCard } from "@/components/mira/MiraVisualAnswerCard";
 import {
@@ -109,7 +110,6 @@ import {
   Settings2,
   ArrowUpRight,
   House,
-  Headphones,
   Square,
   UserRound,
   Check,
@@ -2100,6 +2100,12 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
     controller.start();
   };
 
+  /** Opens the conversation and listens at once; the tap is the wish to speak. */
+  const talkToMira = () => {
+    handleVoiceConversationOpenChange(true);
+    startVoiceConversation();
+  };
+
   const interruptVoiceConversationSpeech = () =>
     voiceConversationControllerRef.current?.interruptSpeech();
 
@@ -2413,7 +2419,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
     else if (skill.open === "gallery") setPicturesOpen(true);
     else if (skill.tool) openAloTool(skill.tool);
     else if (skill.open === "app") openPlayground();
-    else handleVoiceConversationOpenChange(true);
+    else talkToMira();
   };
   const skillMenu = <MiraSkillMenu value={input} field={composerRef} onPick={takeSkill} />;
 
@@ -2556,17 +2562,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
         })}
       </details>
       {showModel && composerModelPicker}
-      <button
-        type="button"
-        disabled={loading}
-        onClick={() => {
-          close();
-          handleVoiceConversationOpenChange(true);
-        }}
-      >
-        <Headphones aria-hidden="true" />
-        Freisprechen mit Mira
-      </button>
     </div>
   );
 
@@ -2796,15 +2791,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   <House className="h-4 w-4" aria-hidden="true" />
                   Startseite
                 </Link>
-                <button
-                  type="button"
-                  onClick={() => handleVoiceConversationOpenChange(true)}
-                  aria-label="Freisprechgespräch mit Mira öffnen"
-                  className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 text-xs font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  <Mic className="h-4 w-4" aria-hidden="true" />
-                  Freisprechen
-                </button>
                 <AppSettingsGear appId="mira" className="ml-auto" />
               </>
             )}
@@ -3028,6 +3014,11 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                       ↑
                     </button>
                   )}
+                  <MiraVoiceButton
+                    away={Boolean(input.trim()) || attachments.length > 0}
+                    disabled={loading}
+                    onStart={talkToMira}
+                  />
                 </>
               )}
             </form>
@@ -4307,15 +4298,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                       <House aria-hidden="true" />
                       <span>Startseite</span>
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => handleVoiceConversationOpenChange(true)}
-                      aria-label="Freisprechgespräch mit Mira öffnen"
-                      className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 text-sm font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                    >
-                      <Mic className="h-4 w-4" aria-hidden="true" />
-                      Freisprechen
-                    </button>
                     <div className="mira-chat-live-status" aria-live="polite">
                       <strong>{activeTitle}</strong>
                       <span>Vorschau: {activeProvider?.label ?? "Kein Anbieter"}</span>
@@ -4422,6 +4404,11 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                           <ArrowUp className="h-5 w-5" aria-hidden="true" />
                         </button>
                       )}
+                      <MiraVoiceButton
+                        away={Boolean(input.trim()) || attachments.length > 0}
+                        disabled={loading}
+                        onStart={talkToMira}
+                      />
                     </>
                   )}
                 </form>

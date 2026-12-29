@@ -11,6 +11,12 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - Ein Häkchen bezieht sich nur auf den darunter benannten Umfang. Es darf nicht auf Migration, Live-Betrieb, echte Geräte oder Veröffentlichung übertragen werden.
 - Prüfe bei jedem neuen Coding-Auftrag diese Roadmap. Hake nur Arbeit ab, die in diesem Auftrag wirklich fertig wurde; aktualisiere Status, Beleg, Abhängigkeit und Changelog. Erfinde keine früheren Beiträge anderer KIs und übertrage nicht ungeprüft veraltete Pläne.
 
+## Nachtrag 2026-12-29 – Sprachgespräch in Miras Textleiste
+
+- [x] Der Sprachknopf ist die letzte Taste der Textleiste, rechts neben „Senden“. Ein Tipp öffnet das Gespräch und Mira hört sofort zu. Die Einträge im Plus-Menü und im Kopf sind dadurch entfallen.
+- [x] Sobald Text oder ein Anhang da ist, klappt der Knopf weg und die übrigen Tasten gleiten nach rechts. Geprüft in `tests/browser/alo-voice.spec.ts` bei 320, 390 und 1280 px, hell und dunkel.
+- [ ] Offen: echte Handys, Safari und echte Spracherkennung, Merge und Live-Abnahme.
+
 ## Nachtrag 2026-12-29 – Alo Code mit eigenem OmniRoute
 
 - [x] Programmier-Agent `/alo-code` für alle angemeldeten Konten: sucht, liest und ändert Dateien eines eigenen GitHub-Repositorys, zeigt die Änderungen und erstellt erst nach Klick einen Pull Request. Im Repository umgesetzt und mit nachgestelltem OmniRoute und GitHub getestet, nicht live.
