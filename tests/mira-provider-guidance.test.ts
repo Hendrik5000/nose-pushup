@@ -56,7 +56,7 @@ test("Mira send failure opens settings using the same snapshot and renders curre
   );
   assert.match(
     page,
-    /const sendProviders = loadProviders\(userId\);\s*const selection = selectProvider\(sendProviders, task, \{ requestedModel \}\);[\s\S]*?setError\(describeMissingProvider\(sendProviders, requestedModel\)\);\s*setSettingsOpen\(true\);\s*return null;/,
+    /const sendProviders = loadProviders\(userId\);\s*const selection = selectProvider\(sendProviders, task, \{\s*requestedModel,\s*requiresGoogle: submittedAttachments\.some\([\s\S]*?\}\);[\s\S]*?setError\(describeMissingProvider\(sendProviders, requestedModel\)\);\s*setSettingsOpen\(true\);\s*return null;/,
   );
   assert.match(
     page,

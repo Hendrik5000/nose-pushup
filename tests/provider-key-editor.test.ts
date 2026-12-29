@@ -10,7 +10,7 @@ test("configured secret never prefills the editor and typing does not activate a
   assert.doesNotMatch(ui, /value=\{provider\.apiKey\}/);
   assert.match(ui, /onChange=\{\(event\) => updateDraft/);
   assert.match(ui, /updated\.enabled = false/);
-  assert.match(ui, /disabled=\{!scopeReady \|\| !hasKey\}/);
+  assert.match(ui, /disabled=\{!scopeReady \|\| !hasKey \|\| pending\}/);
   assert.match(ui, /Entfernen bestätigen/);
 });
 
