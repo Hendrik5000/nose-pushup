@@ -115,7 +115,7 @@ html body .studio-web .grid button {
   border-radius: 22px;
   background: var(--studio-panel);
   box-shadow: var(--studio-lift);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 html body .studio-web .grid button > span {
   display: inline-grid;
@@ -131,6 +131,10 @@ html body .alo-workspace.alo-dialog {
   border: 1px solid var(--studio-line);
   border-radius: 28px;
   box-shadow: 0 18px 80px #07112835;
+}
+/* Solid: the page behind it must not shine through the text. */
+html:root:root:root body .alo-workspace.alo-dialog {
+  background: var(--studio-paper);
 }
 html body .alo-workspace .alo-command-list button,
 html body .alo-workspace .alo-card,

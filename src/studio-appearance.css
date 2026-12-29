@@ -5,7 +5,7 @@
   --pick-paper: var(--studio-paper, var(--background));
   min-width: 0;
   color: var(--studio-ink, var(--foreground));
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .studio-picker h3 {

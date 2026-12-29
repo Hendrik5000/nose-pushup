@@ -8,7 +8,7 @@ import {
   suggestAloDockFolders,
 } from "../src/lib/alo-app-sections.ts";
 
-test("groups actual visible apps by clear categories without adding, removing or reordering within a section", () => {
+test("groups actual visible apps by clear categories in a fixed order, without adding or removing any", () => {
   const apps = [
     "mira",
     "nexus",
@@ -37,13 +37,20 @@ test("groups actual visible apps by clear categories without adding, removing or
   const groups = groupAloApps(apps);
   assert.deepEqual(
     groups.map((g) => g.label),
-    ["KI & Kommunikation", "Sport & Gesundheit", "Spiele", "Alltag & Einstellungen"],
+    [
+      "KI & Kommunikation",
+      "Training & Gesundheit",
+      "Wettkampf & Sport",
+      "Spiele",
+      "Alltag & Einstellungen",
+    ],
   );
   assert.deepEqual(
-    groups[2].apps.map((a) => a.id),
-    ["neonhain-city-drive", "gta6", "games", "darts"],
+    groups[3].apps.map((a) => a.id),
+    ["games", "neonhain-city-drive", "gta6", "darts"],
   );
-  assert.equal(groups[1].apps.length, 12);
+  assert.equal(groups[1].apps.length, 6);
+  assert.equal(groups[2].apps.length, 6);
   assert.deepEqual(
     groups.flatMap((g) => g.apps.map((a) => a.id)).sort(),
     apps.map((a) => a.id).sort(),
@@ -56,7 +63,7 @@ test("filtered results never invent entries, empty sections disappear and unknow
   const groups = groupAloApps([{ id: "sport" }, { id: "future-app" }]);
   assert.deepEqual(
     groups.map((g) => g.id),
-    ["sports", "other"],
+    ["compete", "other"],
   );
   assert.equal(aloAppSection("health").id, "sports");
   assert.equal(aloAppSection("games").id, "games");
@@ -79,7 +86,8 @@ test("admin-only apps stay hidden until the authenticated role check grants libr
 test("grouped app library and dock folder chooser preserve original access guards and pin/save actions", () => {
   const shell = readFileSync("src/components/alo/AloMobileShell.tsx", "utf8");
   const editor = readFileSync("src/components/alo/AloDockFolderEditor.tsx", "utf8");
-  assert.match(shell, /groupAloApps\(visible\)/);
+  assert.match(shell, /groupAloApps\(visible\.filter\(\(app\) => !app\.adminOnly\)\)/);
+  assert.match(shell, /\{adminApps\.map\(\(app\) => libraryTile\(app\)\)\}/);
   assert.match(shell, /filterAloAppsForAccess\(apps, canSeeAdmin\)/);
   assert.match(shell, /href: "\/tools\?game=darts"/);
   assert.match(shell, /adminOnly: true/);
@@ -98,14 +106,14 @@ test("sport and game folder suggestions are editable drafts, not automatic chang
   const apps = [{ id: "sport" }, { id: "games" }, { id: "mira" }, { id: "neonhain-city-drive" }];
   const existing = [{ label: "Mein Spieleordner", apps: ["neonhain-city-drive", "games"] }];
   const suggestions = suggestAloDockFolders(apps, existing);
-  assert.deepEqual(suggestions, [{ label: "Sport & Gesundheit", apps: ["sport"] }]);
+  assert.deepEqual(suggestions, [{ label: "Wettkampf & Sport", apps: ["sport"] }]);
   suggestions[0].apps.push("test");
   assert.deepEqual(existing, [
     { label: "Mein Spieleordner", apps: ["neonhain-city-drive", "games"] },
   ]);
   assert.equal(apps.length, 4);
   assert.deepEqual(
-    suggestAloDockFolders(apps, [...existing, { label: "Sport & Gesundheit", apps: ["mira"] }]),
+    suggestAloDockFolders(apps, [...existing, { label: "Wettkampf & Sport", apps: ["mira"] }]),
     [],
   );
   const editor = readFileSync("src/components/alo/AloDockFolderEditor.tsx", "utf8");
@@ -113,17 +121,14 @@ test("sport and game folder suggestions are editable drafts, not automatic chang
   assert.match(editor, /onSave\(draft\)/);
 });
 
-test("Mira uses an original theme-colored ribbon mark only in Dock and its library", () => {
+test("Mira uses one original theme-colored mark in the dock, its library and page heads", () => {
   const shell = readFileSync("src/components/alo/AloMobileShell.tsx", "utf8");
-  const mark = shell.slice(
-    shell.indexOf("function MiraDockMark"),
-    shell.indexOf("function DockAppIcon"),
-  );
+  const mark = readFileSync("src/components/mira/MiraMark.tsx", "utf8");
   assert.match(mark, /viewBox="0 0 24 24"/);
-  assert.match(mark, /stroke="currentColor"/);
+  assert.match(readFileSync("src/components/mira/mira-mark.css", "utf8"), /from var\(--primary\)/);
   assert.match(mark, /aria-hidden="true"/);
   assert.doesNotMatch(mark, /https?:|<image|<script/);
-  assert.match(shell, /app.id === "mira" \? <MiraDockMark/);
+  assert.match(shell, /app.id === "mira" \? <MiraMark/);
   assert.equal((shell.match(/<DockAppIcon app=\{app\}/g) ?? []).length, 2);
-  assert.match(shell, /<AloArtwork id=\{app.id\} fallback=/);
+  assert.match(shell, /<AppIcon id=\{app.id\} Icon=/);
 });

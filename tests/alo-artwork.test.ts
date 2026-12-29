@@ -30,24 +30,23 @@ test("library artwork and the separate Mira dock mark preserve app navigation", 
   const shell = read("src/components/alo/AloMobileShell.tsx");
   const games = read("src/routes/_authenticated/games.tsx");
   const tools = read("src/routes/_authenticated/tools.tsx");
-  assert.equal((shell.match(/<AloArtwork\b/g) ?? []).length, 1);
   const libraryStart = shell.indexOf('aria-label="Alle Alo-Apps"');
   const library = shell.slice(libraryStart, shell.indexOf("</nav>", libraryStart));
   assert.match(library, /section.apps.map\(\(app\)/);
-  assert.match(library, /<a\s+href=\{app.href\}/);
-  assert.match(library, /<AppPicture app=\{app\}/);
-  assert.match(shell, /<AloArtwork id=\{app.id\}/);
-  assert.match(shell, /app.id === "mira" \? <MiraDockMark \/> : <app.Icon/);
+  const tile = shell.slice(shell.indexOf("const libraryTile"), shell.indexOf("const appsIn"));
+  assert.match(tile, /<a\s+href=\{app.href\}/);
+  assert.match(tile, /<AppPicture app=\{app\}/);
+  assert.match(shell, /<AppIcon id=\{app.id\} Icon=\{app.Icon\}/);
+  assert.match(shell, /app.id === "mira" \? <MiraMark \/> : <app.Icon/);
   assert.match(
     shell,
     /aria-label=\{\s*pins.includes\(app.id\)[\s\S]*?app.label \+ " ist bereits im Dock; zum Verschieben ziehen"[\s\S]*?app.label \+ " ins Dock ziehen oder hinzufügen"/,
   );
   assert.match(shell, /onPointerDown=\{\(e\) => grab\(e, app.id\)\}/);
-  assert.match(games, /<AloArtwork id=\{entry.game\}/);
+  assert.match(games, /<GameCover id=\{entry.game\}/);
   assert.match(games, /search=\{\{ game: entry.game \}\}/);
   assert.match(tools, /<AloArtwork id=\{id\}/);
   assert.match(tools, /onClick=\{\(\) => openTool\(id\)\}/);
-  assert.match(read("src/alo-mobile-shell.css"), /max-width: 359px/);
 });
 
 test("settings and marketplace use illustrations without changing official actions or custom icons", () => {

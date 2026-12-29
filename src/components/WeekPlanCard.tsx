@@ -170,9 +170,7 @@ export function WeekPlanCard({ compact = false }: { compact?: boolean }) {
                   >
                     <div className="font-semibold">{DAY_LABEL[i]}</div>
                     {isToday && <div className="mt-0.5 font-semibold">Heute</div>}
-                    <div className="mt-0.5 break-words hyphens-auto">
-                      {FOCUS_LABEL[d.focus] ?? d.focus}
-                    </div>
+                    <div className="mt-0.5 break-words">{FOCUS_LABEL[d.focus] ?? d.focus}</div>
                     {d.sets > 0 && (
                       <div className="mt-0.5 tabular-nums">
                         {d.sets}×{d.reps}

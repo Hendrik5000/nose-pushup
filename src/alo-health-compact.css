@@ -118,7 +118,7 @@ html:root body main.alo-health-page .alo-health-vitals .alo-health-vital-row:hov
 .alo-health-vital-row strong,
 .alo-health-vital-row small {
   display: block;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-health-vital-row strong {
   font-size: 0.875rem;

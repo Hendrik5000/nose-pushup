@@ -284,7 +284,7 @@
   color: #fafafa;
   border-color: #333;
   box-shadow: 0 12px 48px rgb(0 0 0 / 35%);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .studio-tour-card :is(p, .text-muted-foreground) {
   color: #bdbdbd;

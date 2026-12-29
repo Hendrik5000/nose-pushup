@@ -752,8 +752,14 @@ html[data-context-navigation="true"] .alo-context-tab-items::-webkit-scrollbar {
   display: none;
 }
 html[data-context-navigation="true"] .alo-context-tab-item {
-  flex: 1 0 4.35rem;
-  min-width: 0;
+  /* The strip slides, so a name is never cut short. */
+  flex: 1 0 auto;
+  min-width: max-content;
+
+  & span {
+    overflow: visible;
+    text-overflow: clip;
+  }
 }
 html[data-context-navigation="true"] .alo-context-tab-item > :is(a, button) {
   display: flex;
@@ -815,20 +821,11 @@ html[data-context-navigation="true"] .alo-page-sidebar-trigger {
     border-radius: 1rem;
     padding: 0.25rem;
   }
-  html[data-context-navigation="true"] .alo-context-tab-item {
-    flex: 1 1 0;
-    min-width: 0;
-  }
   html[data-context-navigation="true"] .alo-context-tab-item > :is(a, button) {
     width: 100%;
-    min-width: 0;
+    min-width: 2.75rem;
     min-height: 2.9rem;
-    padding: 0.25rem 0.125rem;
-  }
-  html[data-context-navigation="true"] .alo-context-tab-item > :is(a, button) > span {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    padding: 0.25rem 0.25rem;
   }
   html[data-context-navigation="true"] .alo-context-tab-item .homebar-icon {
     width: 1.2rem;

@@ -1,7 +1,11 @@
 /** Versionierte, streng validierte Aktionskarten, die Mira im Chat vorschlagen darf. */
 
 import { getAloOwner, getAloOwnerEpoch, putAlo, type AloRecord } from "./alo-store";
+import { isAloTool, type AloToolId } from "./alo-tools";
+import { parseMiraCommand, MAX_BUNDLE } from "./mira-command";
 import { ALL_TUTORIALS } from "./tutorials";
+import { isValidAlarmTime } from "./alarm";
+import { MAX_ROUTINE_STEPS } from "./alo-routines";
 import {
   isMiraReminderCommand,
   parseMiraReminderCommand,
@@ -62,7 +66,106 @@ export type MiraReminderActionCard = MiraReminderDraft & {
   type: "saveReminder";
   schemaVersion: typeof MIRA_ACTION_SCHEMA_VERSION;
 };
+/** Values for today; only what was said is there. */
+export type MiraHealthActionCard = {
+  type: "logHealth";
+  schemaVersion: typeof MIRA_ACTION_SCHEMA_VERSION;
+  waterMl?: number;
+  sleepHours?: number;
+  sleepQuality?: Rating;
+  mood?: Rating;
+};
+type Rating = 1 | 2 | 3 | 4 | 5;
+export const MIRA_WORKOUTS = {
+  pushup: "Liegestütze",
+  situp: "Sit-ups",
+  squat: "Kniebeugen",
+  plank: "Plank",
+  burpee: "Burpees",
+} as const;
+export type MiraWorkoutActionCard = {
+  type: "startWorkout";
+  schemaVersion: typeof MIRA_ACTION_SCHEMA_VERSION;
+  exerciseId: keyof typeof MIRA_WORKOUTS;
+  sets: number;
+  /** Seconds for the plank. */
+  reps: number;
+  restSeconds?: number;
+};
+export type MiraAlarmActionCard = {
+  type: "setAlarm";
+  schemaVersion: typeof MIRA_ACTION_SCHEMA_VERSION;
+  enabled: boolean;
+  time?: string;
+};
+export type MiraRoutineActionCard = {
+  type: "createRoutine";
+  schemaVersion: typeof MIRA_ACTION_SCHEMA_VERSION;
+  name: string;
+  /** 0 is Sunday. */
+  days: number[];
+  tasks: string[];
+};
+export type MiraShoppingActionCard = {
+  type: "addShopping";
+  schemaVersion: typeof MIRA_ACTION_SCHEMA_VERSION;
+  items: string[];
+};
+export type MiraCountdownActionCard = {
+  type: "addCountdown";
+  schemaVersion: typeof MIRA_ACTION_SCHEMA_VERSION;
+  title: string;
+  date: string;
+};
+export type MiraGradeActionCard = {
+  type: "addGrade";
+  schemaVersion: typeof MIRA_ACTION_SCHEMA_VERSION;
+  subject: string;
+  /** 1 is best, 6 is worst; "2+" is 1.75. */
+  grade: number;
+};
+export type MiraCardsActionCard = {
+  type: "createCards";
+  schemaVersion: typeof MIRA_ACTION_SCHEMA_VERSION;
+  deck: string;
+  cards: { front: string; back: string }[];
+};
+/** Opens one of Alo's small tools; nothing is saved. */
+export type MiraToolActionCard = {
+  type: "openTool";
+  schemaVersion: typeof MIRA_ACTION_SCHEMA_VERSION;
+  tool: AloToolId;
+  start?: string;
+};
+/** What one confirmation can write down on this device. */
+export type MiraSavableCard =
+  | MiraEntryActionCard
+  | MiraDocumentActionCard
+  | MiraCalendarActionCard
+  | MiraReminderActionCard
+  | MiraHealthActionCard
+  | MiraAlarmActionCard
+  | MiraRoutineActionCard
+  | MiraShoppingActionCard
+  | MiraCountdownActionCard
+  | MiraGradeActionCard
+  | MiraCardsActionCard;
+export type MiraBundleActionCard = {
+  type: "bundle";
+  schemaVersion: typeof MIRA_ACTION_SCHEMA_VERSION;
+  actions: MiraSavableCard[];
+};
 export type MiraActionCard =
+  | MiraShoppingActionCard
+  | MiraCountdownActionCard
+  | MiraGradeActionCard
+  | MiraCardsActionCard
+  | MiraToolActionCard
+  | MiraHealthActionCard
+  | MiraWorkoutActionCard
+  | MiraAlarmActionCard
+  | MiraRoutineActionCard
+  | MiraBundleActionCard
   | MiraEntryActionCard
   | MiraDocumentActionCard
   | MiraTourActionCard
@@ -77,6 +180,10 @@ const LOCAL_NOTE_PREFIX =
 
 export function isLocalMiraEntryCommand(input: string): boolean {
   const text = input.trim();
+  return isExplicitCommand(text) || parseLocalMiraEntry(text) !== null;
+}
+
+function isExplicitCommand(text: string): boolean {
   return (
     LOCAL_TASK_PREFIX.test(text) ||
     LOCAL_NOTE_PREFIX.test(text) ||
@@ -86,10 +193,17 @@ export function isLocalMiraEntryCommand(input: string): boolean {
   );
 }
 
-type MiraEntryOrCalendar = MiraEntryActionCard | MiraCalendarActionCard;
-type LocalMiraAction = MiraEntryOrCalendar | MiraDayActionCard | MiraReminderActionCard | null;
+export function parseLocalMiraEntry(input: string): MiraActionCard | null {
+  const source = input.trim();
+  // What follows "Notiz:" is the person's own text, whatever it says.
+  const own =
+    LOCAL_TASK_PREFIX.test(source) || LOCAL_NOTE_PREFIX.test(source)
+      ? parseExplicitEntry(source)
+      : null;
+  return own ?? parseMiraCommand(source, validateMiraActionCard, parseExplicitEntry);
+}
 
-export function parseLocalMiraEntry(input: string): LocalMiraAction {
+function parseExplicitEntry(input: string): MiraActionCard | null {
   const source = input.trim();
   if (isMiraReminderCommand(source)) {
     const draft = parseMiraReminderCommand(source);
@@ -178,7 +292,156 @@ export function validateMiraActionCard(value: unknown): MiraActionCard | null {
   if (value.type === "createAloEntry") return validateEntryCard(value);
   if (value.type === "saveDocument") return validateDocumentCard(value);
   if (value.type === "startTour") return validateTourCard(value);
+  if (value.type === "logHealth") return validateHealthCard(value);
+  if (value.type === "startWorkout") return validateWorkoutCard(value);
+  if (value.type === "setAlarm") return validateAlarmCard(value);
+  if (value.type === "createRoutine") return validateRoutineCard(value);
+  if (value.type === "addShopping") return validateShoppingCard(value);
+  if (value.type === "addCountdown") {
+    if (!hasExactKeys(value, ["type", "schemaVersion", "title", "date"])) return null;
+    const title = safeText(value.title, 80);
+    const date = safeDueDate(value.date);
+    return title && date
+      ? { type: "addCountdown", schemaVersion: MIRA_ACTION_SCHEMA_VERSION, title, date }
+      : null;
+  }
+  if (value.type === "addGrade") {
+    if (!hasExactKeys(value, ["type", "schemaVersion", "subject", "grade"])) return null;
+    const subject = safeText(value.subject, 60);
+    const { grade } = value;
+    if (!subject || typeof grade !== "number" || !isWhole(grade * 100, 75, 600)) return null;
+    return { type: "addGrade", schemaVersion: MIRA_ACTION_SCHEMA_VERSION, subject, grade };
+  }
+  if (value.type === "createCards") return validateCardsCard(value);
+  if (value.type === "openTool") {
+    if (!hasExactKeys(value, ["type", "schemaVersion", "tool"], ["start"])) return null;
+    const start = value.start === undefined ? undefined : safeText(value.start, 40);
+    if (!isAloTool(value.tool) || start === null) return null;
+    return {
+      type: "openTool",
+      schemaVersion: MIRA_ACTION_SCHEMA_VERSION,
+      tool: value.tool,
+      ...(start ? { start } : {}),
+    };
+  }
+  if (value.type === "bundle") return validateBundleCard(value);
   return null;
+}
+
+const isWhole = (value: unknown, min: number, max: number): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
+
+function validateHealthCard(value: Record<string, unknown>): MiraHealthActionCard | null {
+  const names = ["waterMl", "sleepHours", "sleepQuality", "mood"];
+  if (!hasExactKeys(value, ["type", "schemaVersion"], names)) return null;
+  const { waterMl, sleepHours, sleepQuality, mood } = value;
+  if (!names.some((name) => value[name] !== undefined)) return null;
+  if (waterMl !== undefined && !isWhole(waterMl, 10, 5000)) return null;
+  if (sleepHours !== undefined) {
+    if (typeof sleepHours !== "number" || !isWhole(sleepHours * 4, 1, 96)) return null;
+  }
+  if (sleepQuality !== undefined && !isWhole(sleepQuality, 1, 5)) return null;
+  if (mood !== undefined && !isWhole(mood, 1, 5)) return null;
+  return {
+    type: "logHealth",
+    schemaVersion: MIRA_ACTION_SCHEMA_VERSION,
+    ...(waterMl === undefined ? {} : { waterMl }),
+    ...(sleepHours === undefined ? {} : { sleepHours }),
+    ...(sleepQuality === undefined ? {} : { sleepQuality: sleepQuality as Rating }),
+    ...(mood === undefined ? {} : { mood: mood as Rating }),
+  };
+}
+
+function validateWorkoutCard(value: Record<string, unknown>): MiraWorkoutActionCard | null {
+  if (
+    !hasExactKeys(value, ["type", "schemaVersion", "exerciseId", "sets", "reps"], ["restSeconds"])
+  )
+    return null;
+  const { exerciseId, sets, reps, restSeconds } = value;
+  if (typeof exerciseId !== "string" || !Object.hasOwn(MIRA_WORKOUTS, exerciseId)) return null;
+  // The same limits as the training screen, which would otherwise drop the plan.
+  if (!isWhole(sets, 1, 20) || !isWhole(reps, 1, 100) || sets * reps > 1000) return null;
+  if (restSeconds !== undefined && !isWhole(restSeconds, 0, 600)) return null;
+  return {
+    type: "startWorkout",
+    schemaVersion: MIRA_ACTION_SCHEMA_VERSION,
+    exerciseId: exerciseId as MiraWorkoutActionCard["exerciseId"],
+    sets,
+    reps,
+    ...(restSeconds === undefined ? {} : { restSeconds }),
+  };
+}
+
+function validateAlarmCard(value: Record<string, unknown>): MiraAlarmActionCard | null {
+  if (!hasExactKeys(value, ["type", "schemaVersion", "enabled"], ["time"])) return null;
+  const { enabled, time } = value;
+  if (typeof enabled !== "boolean" || (time !== undefined && !isValidAlarmTime(time))) return null;
+  if (enabled && time === undefined) return null;
+  return {
+    type: "setAlarm",
+    schemaVersion: MIRA_ACTION_SCHEMA_VERSION,
+    enabled,
+    ...(time === undefined ? {} : { time }),
+  };
+}
+
+function validateRoutineCard(value: Record<string, unknown>): MiraRoutineActionCard | null {
+  if (!hasExactKeys(value, ["type", "schemaVersion", "name", "days", "tasks"])) return null;
+  const name = safeText(value.name, 60);
+  const { days, tasks } = value;
+  if (!name || !Array.isArray(days) || !Array.isArray(tasks)) return null;
+  if (!days.length || new Set(days).size !== days.length) return null;
+  if (!days.every((day) => isWhole(day, 0, 6))) return null;
+  if (!tasks.length || tasks.length > MAX_ROUTINE_STEPS) return null;
+  const texts = tasks.map((task) => safeText(task, 200));
+  if (!texts.every((text) => text !== null)) return null;
+  return {
+    type: "createRoutine",
+    schemaVersion: MIRA_ACTION_SCHEMA_VERSION,
+    name,
+    days,
+    tasks: texts,
+  };
+}
+
+function validateShoppingCard(value: Record<string, unknown>): MiraShoppingActionCard | null {
+  if (!hasExactKeys(value, ["type", "schemaVersion", "items"])) return null;
+  if (!Array.isArray(value.items) || !value.items.length || value.items.length > 30) return null;
+  const items = value.items.map((item) => safeText(item, 80));
+  if (!items.every((item) => item !== null)) return null;
+  return { type: "addShopping", schemaVersion: MIRA_ACTION_SCHEMA_VERSION, items };
+}
+function validateCardsCard(value: Record<string, unknown>): MiraCardsActionCard | null {
+  if (!hasExactKeys(value, ["type", "schemaVersion", "deck", "cards"])) return null;
+  const deck = safeText(value.deck, 80);
+  if (!deck || !Array.isArray(value.cards)) return null;
+  if (!value.cards.length || value.cards.length > 30) return null;
+  const cards: { front: string; back: string }[] = [];
+  for (const card of value.cards) {
+    if (!isRecord(card) || !hasExactKeys(card, ["front", "back"])) return null;
+    const front = safeText(card.front, 300);
+    const back = safeText(card.back, 600);
+    if (!front || !back) return null;
+    cards.push({ front, back });
+  }
+  return { type: "createCards", schemaVersion: MIRA_ACTION_SCHEMA_VERSION, deck, cards };
+}
+function isSavable(card: MiraActionCard | null): card is MiraSavableCard {
+  return (
+    !!card &&
+    !["startTour", "showDayReport", "startWorkout", "openTool", "bundle"].includes(card.type) &&
+    // Changing a reminder needs a choice between tasks first.
+    !(card.type === "saveReminder" && card.mode === "change")
+  );
+}
+
+function validateBundleCard(value: Record<string, unknown>): MiraBundleActionCard | null {
+  if (!hasExactKeys(value, ["type", "schemaVersion", "actions"])) return null;
+  if (!Array.isArray(value.actions)) return null;
+  if (value.actions.length < 2 || value.actions.length > MAX_BUNDLE) return null;
+  const actions = value.actions.map((action) => validateMiraActionCard(action));
+  if (!actions.every(isSavable)) return null;
+  return { type: "bundle", schemaVersion: MIRA_ACTION_SCHEMA_VERSION, actions };
 }
 
 function validateEntryCard(value: Record<string, unknown>): MiraEntryActionCard | null {
@@ -296,6 +559,8 @@ export function saveMiraActionEntry(
   if (action.type === "startTour") {
     throw new Error("Touren werden nicht gespeichert; sie starten nur per Klick im Chat.");
   }
+  if (action.type !== "createAloEntry" && action.type !== "saveDocument")
+    throw new Error("Dieser Vorschlag ist kein Eintrag.");
   if (action.kind === "document") {
     return putAlo(
       "capture",
@@ -355,9 +620,17 @@ export const MIRA_ACTION_INSTRUCTIONS = [
   'Dokumente und Belege (nur wenn der Chat einen PDF-Anhang enthaelt): Bei Erfassungswunsch nutze {"type":"saveDocument","schemaVersion":1,"kind":"document","title":"...","text":"...","documentName":"..."} plus optional "documentDate" (YYYY-MM-DD), "amount" (Zahl mit hoechstens zwei Nachkommastellen) und "currency" (drei Grossbuchstaben, z. B. EUR).',
   "Alle saveDocument-Werte stammen ausschliesslich aus dem PDF-Inhalt; fehlt ein Wert oder ist er unklar, lasse ihn weg und sage das im reply. Ohne PDF-Anhang keine saveDocument-Karte; amount nur zusammen mit currency.",
   'Touren ("Zeig mir wie"): Wenn die Nutzereingabe fragt, wie etwas in Alo funktioniert oder eine Anleitung moechte, nutze {"type":"startTour","schemaVersion":1,"tutorialId":"<id>"} mit genau einer echten Tour-Id (main, mira, nexus, health, sports, football, games, marketplace, browser, settings). Passt keine Tour oder bist du unsicher, sende keine startTour-Karte und erklaere es im reply.',
+  'Weitere action-Formen, jeweils mit "schemaVersion":1 und nur auf ausdruecklichen Wunsch: Werte von heute eintragen {"type":"logHealth","waterMl":500,"sleepHours":7.5,"sleepQuality":4,"mood":4} (nur genannte Felder; sleepHours in Viertelstunden, sleepQuality und mood 1 bis 5).',
+  'Training vorbereiten {"type":"startWorkout","exerciseId":"pushup|situp|squat|plank|burpee","sets":3,"reps":15,"restSeconds":60} (bei plank sind reps Sekunden).',
+  'Taeglichen Wecker stellen {"type":"setAlarm","enabled":true,"time":"HH:MM"} oder ausschalten {"type":"setAlarm","enabled":false}.',
+  'Erinnerung zu einem genannten Zeitpunkt {"type":"saveReminder","mode":"create","title":"...","date":"YYYY-MM-DD","time":"HH:MM"}; Termin {"type":"createCalendarEntry","title":"...","date":"YYYY-MM-DD","time":"HH:MM"}.',
+  'Wiederkehrende Aufgaben {"type":"createRoutine","name":"...","days":[1,4],"tasks":["..."]} (0 = Sonntag bis 6 = Samstag; keine Uhrzeit moeglich).',
+  'Einkauf {"type":"addShopping","items":["Milch","Eier"]} (hoechstens 30); Countdown {"type":"addCountdown","title":"...","date":"YYYY-MM-DD"}; Schulnote {"type":"addGrade","subject":"Mathe","grade":1.75} (1 bis 6; 2+ ist 1.75, 2- ist 2.25).',
+  'Lernkarten, auch aus einem Foto oder Text im Chat {"type":"createCards","deck":"...","cards":[{"front":"...","back":"..."}]} (hoechstens 30, kurze Frage und kurze Antwort, nur aus dem Material des Nutzers).',
+  'Mehrere Wuensche in einer Nachricht: {"type":"bundle","schemaVersion":1,"actions":[...]} mit 2 bis 6 dieser Objekte, jedes mit eigenem "schemaVersion":1, ohne startTour und startWorkout.',
   "Keine URLs, HTML, JavaScript oder ausfuehrbaren Inhalte. action und visual schliessen sich gegenseitig aus.",
   "Das Speichern passiert nur nach ausdruecklichem Klick des Nutzers auf der festen Alo-Karte; erwaehne im reply knapp, dass die Bestaetigungskarte bereitsteht.",
-  "Ohne ausdruecklichen Speicher-, Erinnerungs-, Notiz- oder Anleitungswunsch der Nutzereingabe kein action-Feld.",
+  "Ohne ausdruecklichen Speicher-, Eintrags-, Trainings-, Wecker-, Erinnerungs-, Einkaufs-, Noten-, Lernkarten-, Notiz- oder Anleitungswunsch der Nutzereingabe kein action-Feld.",
 ].join(" ");
 
 function safeDueDate(value: unknown): string | null {

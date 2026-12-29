@@ -6,7 +6,7 @@ main[data-preferences] {
     var(--menu-accent, var(--studio-accent)) 10%,
     var(--studio-panel)
   );
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 main[data-preferences] [data-profile-summary-card] {
   background:

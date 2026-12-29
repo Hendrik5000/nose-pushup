@@ -9,7 +9,8 @@ const NOTES_KEY = "np-workout-notes";
 const STEPS_GOAL_KEY = "np-steps-goal";
 const SEEN_PR_KEY = "np-seen-prs";
 
-const today = () => new Date().toISOString().slice(0, 10);
+/** The day under which water and mood are kept. */
+export const today = () => new Date().toISOString().slice(0, 10);
 
 function canUseStorage(): boolean {
   try {

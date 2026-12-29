@@ -301,7 +301,6 @@ a.alo-sports-row:active {
   -webkit-line-clamp: 2;
   line-height: 1.25;
   overflow-wrap: break-word;
-  hyphens: auto;
 }
 .alo-sports-row-team[data-won] > span {
   font-weight: 700;
@@ -786,7 +785,7 @@ html:root body .alo-sports .alo-sports-standings thead th {
   gap: 0.625rem;
   min-width: 0;
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-sports-events li[data-side="away"] {
   grid-template-columns: minmax(0, 1fr) 3.25rem;
@@ -827,7 +826,7 @@ html:root body .alo-sports .alo-sports-standings thead th {
   margin: 0;
   font-weight: 550;
   text-align: end;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-sports-formcard > div {
   display: flex;

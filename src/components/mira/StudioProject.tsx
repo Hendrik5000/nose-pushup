@@ -35,7 +35,7 @@ export function StudioProject() {
       <p role="status">{state}</p>
       {data && (
         <>
-          <article className="rounded-2xl bg-card p-4 [overflow-wrap:anywhere]">
+          <article className="rounded-2xl bg-card p-4 break-words">
             <a className="underline" target="_blank" rel="noreferrer" href={data.source}>
               main · {data.sha.slice(0, 10)}
             </a>
@@ -52,7 +52,7 @@ export function StudioProject() {
               </p>
             )}
             {data.updates.map((item) => (
-              <div key={item.number} className="mt-3 border-t py-3 [overflow-wrap:anywhere]">
+              <div key={item.number} className="mt-3 border-t py-3 break-words">
                 <strong>
                   {item.author} · {item.question ? "Rückfrage" : "Meldung"}
                 </strong>

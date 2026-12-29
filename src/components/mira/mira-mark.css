@@ -1,0 +1,48 @@
+/* Strong enough on both backgrounds, whatever the palette. A grey palette stays grey. */
+.mira-mark {
+  & stop {
+    stop-color: light-dark(
+      oklch(from var(--primary) 0.54 calc(c * 1.5) calc(h + var(--turn, 0))),
+      oklch(from var(--primary) 0.83 calc(c * 1.15) calc(h + var(--turn, 0)))
+    );
+  }
+  & stop:first-child {
+    --turn: -45;
+  }
+  & stop:last-child {
+    --turn: 65;
+  }
+  & .mira-mark-eyes {
+    transform-origin: 11.8px 12.1px;
+  }
+  & .mira-mark-spark {
+    transform-origin: 19.4px 4.9px;
+  }
+}
+/* Once when someone arrives at Mira: she blinks and the spark turns. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) [aria-current="page"] > .mira-mark {
+    & .mira-mark-eyes {
+      animation: mira-mark-blink 900ms ease-in-out 250ms;
+    }
+    & .mira-mark-spark {
+      animation: mira-mark-spark 900ms cubic-bezier(0.25, 1.3, 0.5, 1);
+    }
+  }
+}
+@keyframes mira-mark-blink {
+  0%,
+  30%,
+  60%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes mira-mark-spark {
+  from {
+    transform: scale(0.2) rotate(-90deg);
+  }
+}

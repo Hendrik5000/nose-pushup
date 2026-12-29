@@ -202,7 +202,7 @@ function LeaderboardPage() {
   return (
     <main className="alo-leaderboard-page alo-rank-compact" aria-labelledby="alo-rank-title">
       <header className="alo-rank-header">
-        <AloHomeLink />
+        <AloHomeLink iconOnly />
         <h1 id="alo-rank-title">Rangliste</h1>
       </header>
       <section className="alo-rank-filters" aria-label="Rangliste filtern">

@@ -1141,9 +1141,8 @@ html {
   justify-content: center;
   gap: 0.2rem;
 }
+/* A name may touch its neighbour's space, but it is never cut short. */
 .homebar-link span {
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .homebar-icon {
@@ -1435,8 +1434,7 @@ html[data-design-style="performance"] .homebar-icon {
 }
 
 html[data-design-style="performance"] .plan-metric > div:last-child {
-  hyphens: auto;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 @media (min-width: 960px) {
@@ -1623,8 +1621,7 @@ html[data-design-style="legacy-performance"] .homebar-icon {
 }
 
 html[data-design-style="legacy-performance"] .plan-metric > div:last-child {
-  hyphens: auto;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 @media (min-width: 960px) {
@@ -2306,7 +2303,6 @@ html[data-alo-text-scale="xxl"] {
 }
 /* Long German words get a hyphen instead of an arbitrary cut when the text is large. */
 html[data-alo-text-scale] :is(h1, h2, h3) {
-  hyphens: auto;
 }
 html[data-alo-motion="reduced"] *,
 html[data-alo-motion="reduced"] *::before,

@@ -1,0 +1,434 @@
+/* Personal calendar: day, week and month share the same colours for the same kind of entry. */
+html:root:root:root body .alo-calendar {
+  --line: color-mix(in srgb, var(--foreground) 12%, transparent);
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 28px;
+  background: light-dark(
+    color-mix(in srgb, var(--primary) 7%, #fff),
+    color-mix(in srgb, var(--primary) 8%, #141416)
+  );
+  color: var(--foreground);
+
+  & :is(p, h3, h4, ul) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  & h3 {
+    font-size: 1.1875rem;
+    font-weight: 650;
+    line-height: 1.25;
+  }
+  & h4 {
+    font-size: 0.9375rem;
+    font-weight: 650;
+  }
+  & > p {
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+
+    &[role="alert"] {
+      color: var(--danger-text);
+    }
+  }
+  & button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    color: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  & svg {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+  & > header {
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    & > div {
+      display: flex;
+      flex: 0 0 auto;
+    }
+  }
+
+  /* One colour for each kind, everywhere. */
+  & [data-category] {
+    --kind: oklch(0.62 0.17 255);
+  }
+  & [data-category="training"] {
+    --kind: oklch(0.65 0.17 45);
+  }
+  & [data-category="free-time"] {
+    --kind: oklch(0.63 0.14 160);
+  }
+  & [data-category="task"] {
+    --kind: oklch(0.6 0.2 320);
+  }
+
+  & .alo-calendar-views {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 4px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--foreground) 6%, transparent);
+
+    & > button[aria-pressed="true"] {
+      background: var(--background);
+      box-shadow: 0 1px 6px rgb(0 0 0 / 0.12);
+    }
+  }
+  & .alo-calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+
+    & > span {
+      font-size: 0.75rem;
+      text-align: center;
+      opacity: 0.75;
+    }
+    & > button {
+      flex-direction: column;
+      gap: 4px;
+      min-inline-size: 0;
+      min-block-size: 50px;
+
+      & strong {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      & > span {
+        display: flex;
+        gap: 3px;
+        min-block-size: 6px;
+      }
+      & i {
+        inline-size: 6px;
+        block-size: 6px;
+        border-radius: 50%;
+        background: var(--kind);
+      }
+      &[data-outside] {
+        color: var(--muted-foreground);
+      }
+      &[aria-current] strong {
+        text-decoration: underline;
+        text-decoration-thickness: 2px;
+        text-underline-offset: 4px;
+      }
+      &[aria-pressed="true"] {
+        background: var(--foreground);
+        color: var(--background);
+      }
+      &[data-over] {
+        background: color-mix(in srgb, var(--primary) 45%, var(--background));
+        color: var(--foreground);
+        scale: 1.08;
+      }
+    }
+    &[data-view="week"] > button {
+      min-block-size: 64px;
+      border-radius: 18px;
+      font-size: 1.0625rem;
+    }
+  }
+
+  & .alo-calendar-list {
+    display: grid;
+    gap: 6px;
+
+    & > li {
+      display: flex;
+      align-items: center;
+      border-radius: 18px;
+      background: color-mix(in srgb, var(--kind) 18%, light-dark(#fff, #24262b));
+
+      & > button {
+        flex: 1;
+        justify-content: start;
+        gap: 14px;
+        min-width: 0;
+        min-block-size: 58px;
+        padding: 8px 4px 8px 16px;
+        text-align: start;
+
+        & > span {
+          min-width: 0;
+        }
+      }
+    }
+    & time {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    & strong {
+      display: block;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      overflow-wrap: break-word;
+    }
+    & small {
+      font-size: 0.8125rem;
+      font-weight: 400;
+      opacity: 0.8;
+    }
+  }
+  & [data-carried] {
+    position: relative;
+    z-index: 4;
+    box-shadow: 0 16px 34px -14px rgb(0 0 0 / 0.5);
+    opacity: 0.92;
+  }
+  & .alo-calendar-grip {
+    display: grid;
+    flex: 0 0 44px;
+    place-items: center;
+    align-self: stretch;
+    min-block-size: 44px;
+    cursor: grab;
+    touch-action: none;
+    opacity: 0.55;
+  }
+  & .alo-calendar-due > li {
+    position: relative;
+    padding: 8px 0 8px 26px;
+    font-size: 0.9375rem;
+    overflow-wrap: break-word;
+
+    &::before {
+      position: absolute;
+      inset: 11px auto auto 2px;
+      inline-size: 12px;
+      block-size: 12px;
+      border: 2px solid oklch(0.6 0.2 320);
+      border-radius: 5px;
+      content: "";
+    }
+  }
+
+  /* ---------- one day by the hour ---------- */
+
+  & .alo-calendar-plan {
+    position: relative;
+    display: grid;
+    grid-template-rows: repeat(var(--hours), var(--hour));
+
+    & > button {
+      align-items: start;
+      justify-content: start;
+      min-block-size: 0;
+      padding: 2px 0 0;
+      border-block-start: 1px solid var(--line);
+      border-radius: 0;
+      color: var(--muted-foreground);
+      font-size: 0.75rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+    & > div {
+      position: absolute;
+      inset: 0 0 0 52px;
+      pointer-events: none;
+
+      & > :is(div, p) {
+        position: absolute;
+        display: flex;
+        overflow: hidden;
+        border-radius: 14px;
+        font-size: 0.875rem;
+        pointer-events: auto;
+      }
+      & > div {
+        background: color-mix(in srgb, var(--kind) 28%, light-dark(#fff, #1c1e22));
+
+        &[data-narrow] small {
+          display: none;
+        }
+        & > .alo-calendar-grip {
+          flex-basis: 30px;
+
+          & svg {
+            inline-size: 16px;
+          }
+        }
+        & > button {
+          flex: 1;
+          line-height: 1.2;
+          flex-wrap: wrap;
+          align-content: center;
+          justify-content: start;
+          gap: 0 8px;
+          min-inline-size: 0;
+          padding: 2px 0 2px 12px;
+          text-align: start;
+          overflow-wrap: break-word;
+        }
+      }
+      & > p {
+        flex-wrap: wrap;
+        align-content: center;
+        gap: 0 8px;
+        padding: 2px 12px;
+        background: color-mix(in srgb, var(--foreground) 8%, var(--background));
+      }
+      & small {
+        font-size: 0.8125rem;
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+      }
+      & > i {
+        position: absolute;
+        inset-inline: -6px 0;
+        block-size: 2px;
+        border-radius: 1px;
+        background: oklch(0.62 0.22 25);
+
+        &::before {
+          position: absolute;
+          inset: -3px auto auto 0;
+          inline-size: 8px;
+          block-size: 8px;
+          border-radius: 50%;
+          background: inherit;
+          content: "";
+        }
+      }
+    }
+  }
+
+  /* ---------- writing ---------- */
+
+  & .alo-calendar-add {
+    min-block-size: 50px;
+    border-radius: 18px;
+    background: var(--foreground);
+    color: var(--background);
+  }
+  & form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding-block-start: 4px;
+
+    & > [data-wide] {
+      grid-column: 1 / -1;
+    }
+    & label {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+    & input {
+      inline-size: 100%;
+      min-inline-size: 0;
+      min-block-size: 48px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--background);
+      color: var(--foreground);
+      font-size: 1rem;
+      font-weight: 450;
+    }
+    & > div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    & > div:last-child > button {
+      min-block-size: 50px;
+      padding-inline: 18px;
+      border-radius: 18px;
+      background: color-mix(in srgb, var(--foreground) 8%, transparent);
+
+      &[type="submit"] {
+        flex: 1;
+        background: var(--foreground);
+        color: var(--background);
+      }
+    }
+    & .alo-calendar-kinds > button {
+      padding-inline: 14px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--kind) 18%, light-dark(#fff, #24262b));
+
+      &[aria-pressed="true"] {
+        box-shadow: inset 0 0 0 2px var(--foreground);
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .alo-calendar {
+    & .alo-calendar-days {
+      animation: alo-calendar-in 340ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    & .alo-calendar-list > li:not([data-carried]) {
+      animation: alo-calendar-in 420ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    & .alo-calendar-days > button {
+      transition: scale var(--alo-state-time) var(--alo-response);
+    }
+  }
+}
+@keyframes alo-calendar-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---------- tasks below the calendar ---------- */
+
+html:root:root body .alo-task-group {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-block: 18px 8px;
+  font-size: 1.0625rem;
+  font-weight: 650;
+
+  & span {
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+html:root:root body .alo-task-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  & > button {
+    min-block-size: 44px;
+    padding-inline: 14px;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--foreground) 7%, transparent);
+    color: var(--foreground);
+    font-size: 0.875rem;
+    font-weight: 600;
+
+    &[aria-pressed="true"] {
+      background: var(--foreground);
+      color: var(--background);
+    }
+  }
+}

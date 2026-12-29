@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import {
   subscribeProviderMemory,
   getProviderMemoryRevision,
@@ -100,7 +101,9 @@ import { miraAnswerSources } from "@/lib/mira-answer-sources";
 import {
   Lightbulb,
   PenLine,
+  Blocks,
   BookOpen,
+  GalleryHorizontalEnd,
   Mic,
   ArrowUp,
   Settings2,
@@ -123,6 +126,7 @@ import {
   removeAlo,
   signalAlo,
 } from "@/lib/alo-store";
+import { openAloTool } from "@/lib/alo-tools";
 import { MiraContextControls } from "@/components/alo/MiraContextControls";
 import { ContentActions } from "@/components/alo/ContentActions";
 import { AppSettingsGear } from "@/components/settings/AppSettingsGear";
@@ -135,6 +139,7 @@ import {
   MiraAiSettingsScreen,
   MiraAppSettingsControls,
   MiraConnectorCatalog,
+  MiraGallery,
   MiraLocal,
   MiraMarketplaceDraftsPanel,
   MiraPowerPanel,
@@ -229,6 +234,9 @@ import { getMiraAloKnowledgeContext } from "@/lib/mira-alo-knowledge";
 import { answerMiraProductQuestion } from "@/lib/mira-product-knowledge";
 import { recordMiraUsage } from "@/lib/mira-usage";
 import { MiraUsageSummary } from "@/components/mira/MiraUsageSummary";
+import { miraActionReply } from "@/lib/mira-action-view";
+import { openMiraText, type MiraSkill } from "@/lib/mira-start";
+import { MiraSkillMenu } from "./MiraSkillMenu";
 import { MiraActivityLog } from "@/components/mira/MiraActivityLog";
 import {
   formatMiraPointerActivityLabel,
@@ -320,33 +328,7 @@ function MiraGreeting({ name }: { name?: string | null }) {
   );
 }
 
-function MiraPlaygroundEntry({ onOpen, pill = false }: { onOpen: () => void; pill?: boolean }) {
-  return (
-    <button
-      type="button"
-      className="mi-open-playground"
-      data-pill={pill || undefined}
-      onClick={onOpen}
-    >
-      <span aria-hidden="true">
-        <MiraSpark />
-      </span>
-      <span>
-        <strong>Playground</strong>
-        <small>App oder Spiel entwickeln</small>
-      </span>
-      <ArrowUpRight aria-hidden="true" />
-    </button>
-  );
-}
-
-function MiraStarterSuggestions({
-  setInput,
-  onPlayground,
-}: {
-  setInput: (value: string) => void;
-  onPlayground: () => void;
-}) {
+function MiraStarterSuggestions({ setInput }: { setInput: (value: string) => void }) {
   return (
     <div className="mira-chat-suggestions" role="group" aria-label="Mit einer Aufgabe starten">
       {[
@@ -372,7 +354,6 @@ function MiraStarterSuggestions({
           </button>
         );
       })}
-      <MiraPlaygroundEntry onOpen={onPlayground} />
     </div>
   );
 }
@@ -648,6 +629,7 @@ export function SuperAiPage({
   });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [runwareOpen, setRunwareOpen] = useState(false);
+  const [picturesOpen, setPicturesOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(!sketchLayout);
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [sessionsOpen, setSessionsOpen] = useState(false);
@@ -1353,17 +1335,7 @@ export function SuperAiPage({
         : null;
     if (localEntry || productAnswer) {
       // Local product answers and explicit task proposals never execute an action automatically.
-      const reply = localEntry
-        ? localEntry.type === "showDayReport"
-          ? "Wähle die lokalen Daten für deine Übersicht aus. Nichts wird an einen KI-Anbieter gesendet."
-          : (localEntry.type === "saveReminder"
-              ? "Deine Erinnerung"
-              : localEntry.type === "createCalendarEntry"
-                ? "Dein Termin"
-                : localEntry.kind === "task"
-                  ? "Deine Aufgabe"
-                  : "Deine Notiz") + " ist vorbereitet. Bestätige unten, um sie zu speichern."
-        : productAnswer!.reply;
+      const reply = localEntry ? miraActionReply(localEntry) : productAnswer!.reply;
       setLocal(null);
       setError(null);
       setLastTask("general");
@@ -2409,6 +2381,23 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
 
   const insertComposerTool = (prompt: string) =>
     setInput((draft) => (draft.trim() ? `${draft}\n${prompt}` : prompt));
+  /** An idea or skill: its text, with the cursor where writing goes on. */
+  const startWith = (text: string) => {
+    const { value, caret } = openMiraText(text);
+    flushSync(() => setInput(value));
+    composerRef.current?.focus();
+    composerRef.current?.setSelectionRange(caret, caret);
+  };
+  const takeSkill = (skill: MiraSkill) => {
+    if (skill.text) return startWith(skill.text);
+    setInput("");
+    if (skill.open === "image") setRunwareOpen(true);
+    else if (skill.open === "gallery") setPicturesOpen(true);
+    else if (skill.tool) openAloTool(skill.tool);
+    else if (skill.open === "app") openPlayground();
+    else handleVoiceConversationOpenChange(true);
+  };
+  const skillMenu = <MiraSkillMenu value={input} field={composerRef} onPick={takeSkill} />;
 
   const renderFollowups = () => {
     const last = messages.at(-1);
@@ -2512,18 +2501,32 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
 
   const renderComposerTools = (close: () => void, showModel = false) => (
     <div className="alo-mira-picker-tools">
+      <button
+        type="button"
+        onClick={() => {
+          close();
+          openPlayground();
+        }}
+      >
+        <Blocks aria-hidden="true" />
+        Playground
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          close();
+          setPicturesOpen(true);
+        }}
+      >
+        <GalleryHorizontalEnd aria-hidden="true" />
+        Deine Bilder
+      </button>
       <MiraComposerTools
         inPanel
         onLocal={openLocal}
         disabled={loading}
         onChoose={insertComposerTool}
         onComplete={close}
-      />
-      <MiraPlaygroundEntry
-        onOpen={() => {
-          close();
-          openPlayground();
-        }}
       />
       <details className="w-full min-w-0 rounded-2xl bg-card px-3 py-2">
         <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">
@@ -2916,7 +2919,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
             className={`alo-classic-composer mt-2 rounded-2xl border border-border bg-card/70 p-2 shadow-sm backdrop-blur ${sketchLayout ? "alo-mira-sketch-composer-wrap" : ""}`}
           >
             {!sketchLayout && userId && <MiraSources userId={userId} />}
-            {showStartHorizon && <MiraPlaygroundEntry pill onOpen={openPlayground} />}
             {!dictationOpen && (
               <MiraAttachmentPreview
                 items={attachments}
@@ -2938,7 +2940,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                 else void submit();
               }}
               data-working={loading || undefined}
-              className={`mira-classic-composer-form flex items-end gap-2 ${sketchLayout ? "alo-mira-capsule-composer" : ""} ${dictationOpen ? "mira-inline-dictation-active" : ""}`}
+              className={`mira-classic-composer-form relative flex items-end gap-2 ${sketchLayout ? "alo-mira-capsule-composer" : ""} ${dictationOpen ? "mira-inline-dictation-active" : ""}`}
             >
               {dictationOpen ? (
                 <MiraInlineDictationControls
@@ -2949,6 +2951,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                 />
               ) : (
                 <>
+                  {skillMenu}
                   {!sketchLayout && (
                     <MiraComposerTools
                       onLocal={openLocal}
@@ -3220,13 +3223,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     Fragen klären, Texte schreiben oder Ideen entwickeln. Du entscheidest, was du
                     teilst.
                   </p>
-                  <button
-                    type="button"
-                    className="alo-btn"
-                    onClick={() => setInput("Erkläre mir ein Thema in einfachen Worten: ")}
-                  >
-                    Eine Frage vorbereiten
-                  </button>
                 </div>
               ))}
 
@@ -3262,7 +3258,11 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                       <MiraVisualAnswerCard visual={m.visual} />
                     )}
                     {m.role === "assistant" && m.action && (
-                      <MiraActionCard action={m.action} userId={userId} />
+                      <MiraActionCard
+                        action={m.action}
+                        userId={userId}
+                        place={`${activeId}:${i}`}
+                      />
                     )}
                     {m.media && <MiraRunwareResult result={m.media} />}
                     {m.role === "assistant" && m.plan && (
@@ -3853,7 +3853,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     {sketchLayout && (
                       <section aria-label="Ideen und Vorlagen">
                         <h3>Ideen & Vorlagen</h3>
-                        <MiraStarterSuggestions setInput={setInput} onPlayground={openPlayground} />
+                        <MiraStarterSuggestions setInput={setInput} />
                         <p className="mira-chat-suggestion-hint">
                           Ein Vorschlag füllt deinen Entwurf – gesendet wird erst auf Wunsch.
                         </p>
@@ -4080,13 +4080,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                           <p className="mira-chat-welcome-copy">
                             Was möchtest du heute besprechen?
                           </p>
-                          <MiraStarterSuggestions
-                            setInput={setInput}
-                            onPlayground={openPlayground}
-                          />
-                          <span className="mira-chat-suggestion-hint">
-                            Ein Vorschlag füllt deinen Entwurf – gesendet wird erst auf Wunsch.
-                          </span>
                         </>
                       )}
                     </div>
@@ -4123,7 +4116,11 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                             <MiraVisualAnswerCard visual={m.visual} />
                           )}
                           {m.role === "assistant" && m.action && (
-                            <MiraActionCard action={m.action} userId={userId} />
+                            <MiraActionCard
+                              action={m.action}
+                              userId={userId}
+                              place={`${activeId}:${i}`}
+                            />
                           )}
                           {m.media && <MiraRunwareResult result={m.media} />}
                           {m.role === "assistant" && m.plan && (
@@ -4317,7 +4314,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   </div>
                 )}
                 {!sketchLayout && userId && <MiraSources userId={userId} />}
-                {showStartHorizon && <MiraPlaygroundEntry pill onOpen={openPlayground} />}
                 {!dictationOpen && (
                   <MiraAttachmentPreview
                     items={attachments}
@@ -4339,7 +4335,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     else void submit();
                   }}
                   data-working={loading || undefined}
-                  className={`sport-chat-composer flex items-end gap-2 rounded-[1.5rem] border border-border/70 bg-card/85 p-3 shadow-lg ${sketchLayout ? "alo-mira-capsule-composer" : ""} ${dictationOpen ? "mira-inline-dictation-active" : ""}`}
+                  className={`sport-chat-composer relative flex items-end gap-2 rounded-[1.5rem] border border-border/70 bg-card/85 p-3 shadow-lg ${sketchLayout ? "alo-mira-capsule-composer" : ""} ${dictationOpen ? "mira-inline-dictation-active" : ""}`}
                 >
                   {dictationOpen ? (
                     <MiraInlineDictationControls
@@ -4350,6 +4346,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     />
                   ) : (
                     <>
+                      {skillMenu}
                       {!sketchLayout && composerModelPicker}
                       {!sketchLayout && (
                         <MiraComposerTools
@@ -4588,6 +4585,18 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
         onStop={stopVoiceConversation}
         onInterruptSpeech={interruptVoiceConversationSpeech}
       />
+      {picturesOpen && (
+        <Suspense fallback={null}>
+          <MiraGallery
+            onClose={() => setPicturesOpen(false)}
+            onChat={(chatId) => {
+              setPicturesOpen(false);
+              window.sessionStorage.setItem("alo-open-mira", chatId);
+              window.dispatchEvent(new Event(ALO_REMOTE_EVENT));
+            }}
+          />
+        </Suspense>
+      )}
       <MiraRunwareTools
         open={runwareOpen}
         onOpenChange={setRunwareOpen}

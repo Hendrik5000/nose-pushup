@@ -75,6 +75,9 @@ import {
   taskDependency,
 } from "@/lib/alo-task-dependency";
 import { isTaskWaiting, patchTaskWait } from "@/lib/alo-task-wait";
+import { compareTaskGroups, TASK_GROUPS, taskDay, taskGroup } from "@/lib/alo-task-groups";
+import { offerUndo } from "@/lib/undo";
+import { UndoBar } from "./UndoBar";
 import { AloTaskReminder } from "./AloTaskReminder";
 import { AloRoutines } from "./AloRoutines";
 import { lazyPart } from "./lazy-part";
@@ -197,6 +200,19 @@ export function AloWorkspace({ userId }: { userId: string }) {
       event.preventDefault();
       request(detail.id);
     };
+    // Mira shows where something she saved is kept.
+    const showTab = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (detail?.userId !== userId || getAloOwner() !== userId) return;
+      const target = TABS.find((one) => one.id === detail.tab);
+      if (!target) return;
+      event.preventDefault();
+      launcher.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setTaskTarget(null);
+      setTab(target.id);
+      setOpen(true);
+    };
     const fromLocation = () => {
       const id = parsePrivateTaskHash(window.location.pathname, window.location.hash);
       if (id) {
@@ -222,9 +238,11 @@ export function AloWorkspace({ userId }: { userId: string }) {
     };
     fromLocation();
     window.addEventListener("alo-open-task", showTask);
+    window.addEventListener("alo-open-workspace", showTab);
     window.addEventListener("hashchange", fromLocation);
     return () => {
       window.removeEventListener("alo-open-task", showTask);
+      window.removeEventListener("alo-open-workspace", showTab);
       window.removeEventListener("hashchange", fromLocation);
     };
   }, [userId]);
@@ -495,6 +513,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
               </>
             )}
           </div>
+          <UndoBar />
         </DialogContent>
       </Dialog>
     </>
@@ -605,10 +624,13 @@ function Today({
   const visibleTasks = activeTasks.filter((task) => matchesTaskTime(task, timeBudget));
   const baseDisplayTasks = [
     ...visibleTasks.sort(
-      (a, b) => Number(!!a.body.done) - Number(!!b.body.done) || compareTaskPriorities(a, b),
+      (a, b) =>
+        compareTaskGroups(a.body, b.body, today) ||
+        compareTaskPriorities(a, b) ||
+        (taskDay(a.body) ?? "9").localeCompare(taskDay(b.body) ?? "9"),
     ),
     ...(timeBudget === null ? waitingTasks : []),
-  ];
+  ].sort((a, b) => compareTaskGroups(a.body, b.body, today));
   const displayTasks =
     completionFilter === "all"
       ? baseDisplayTasks
@@ -907,7 +929,7 @@ function Today({
           <SharedLists key={userId} userId={userId} />
         </details>
       </SocialArea>
-      <details ref={taskDetails} className="alo-secondary-details">
+      <details ref={taskDetails} className="alo-secondary-details" open>
         <summary>Aufgaben & Erinnerungen verwalten</summary>
         <section className="alo-card space-y-3">
           <h3 className="font-semibold">Aufgabe oder Erinnerung</h3>
@@ -927,6 +949,29 @@ function Today({
               onChange={(e) => setDue(e.target.value)}
             />
           </label>
+          <div className="alo-task-days" role="group" aria-label="Schnell fällig">
+            {(
+              [
+                ["Heute", 0],
+                ["Morgen", 1],
+                ["In einer Woche", 7],
+              ] as const
+            ).map(([name, days]) => {
+              const day = new Date();
+              day.setDate(day.getDate() + days);
+              const value = `${localDay(day)}T18:00`;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={due === value}
+                  onClick={() => setDue(due === value ? "" : value)}
+                >
+                  {name}
+                </button>
+              );
+            })}
+          </div>
           <button type="button" className="alo-btn-primary" disabled={!title.trim()} onClick={add}>
             Aufgabe speichern
           </button>
@@ -936,13 +981,6 @@ function Today({
           </p>
         </section>
         <section className="space-y-2">
-          <h3 className="font-semibold">Aufgaben</h3>
-          {tasks.length > 0 && completionFilter === "all" && (
-            <p className="text-xs text-muted-foreground">
-              Hohe Priorität zuerst, Normal vor Niedrig. Wartende und erledigte Aufgaben bleiben
-              davon getrennt.
-            </p>
-          )}
           {tasks.length > 0 && (
             <AloTaskHistoryFilter
               filter={completionFilter}
@@ -987,11 +1025,22 @@ function Today({
                 Keine aktiven Aufgaben. Wartende Aufgaben findest du unten.
               </p>
             )}
-          {displayTasks.map((t) => (
+          {displayTasks.map((t, index) => (
             <div key={t.id} className="space-y-2">
-              {t.id === waitingTasks[0]?.id && (
-                <h3 className="font-semibold">Wartend · {waitingTasks.length}</h3>
-              )}
+              {completionFilter === "all" &&
+                (index === 0 ||
+                  taskGroup(displayTasks[index - 1].body, today) !== taskGroup(t.body, today)) && (
+                  <h3 className="alo-task-group" data-group={taskGroup(t.body, today)}>
+                    {TASK_GROUPS[taskGroup(t.body, today)]}{" "}
+                    <span>
+                      {
+                        displayTasks.filter(
+                          (one) => taskGroup(one.body, today) === taskGroup(t.body, today),
+                        ).length
+                      }
+                    </span>
+                  </h3>
+                )}
               <article className="alo-card space-y-2" key={t.id}>
                 <div className="flex items-start gap-3">
                   <input
@@ -1231,12 +1280,6 @@ function Today({
                       type="button"
                       className="alo-text-action min-h-11 text-xs text-muted-foreground"
                       onClick={() => {
-                        if (
-                          !window.confirm(
-                            "Diese Aufgabe löschen? Cloudkopie wird bei aktivem Abgleich ebenfalls gelöscht.",
-                          )
-                        )
-                          return;
                         try {
                           if (getAloOwner() !== userId || getAloOwnerEpoch() !== taskOwnerEpoch)
                             throw Error("Konto gewechselt.");
@@ -1249,6 +1292,9 @@ function Today({
                           )
                             throw Error("Aufgabe hat sich geändert.");
                           removeAlo(t.id, userId);
+                          offerUndo(`${String(t.body.title)} gelöscht`, () => {
+                            putAlo("task", t.body, t.id, userId);
+                          });
                         } catch {
                           setStatus("Aufgabe nicht gelöscht. Bitte aktuelle Aufgabe prüfen.");
                         }

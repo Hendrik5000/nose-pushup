@@ -86,6 +86,53 @@
       .controls .hint { font-size:13px; text-align:center; text-wrap:balance; }
       .controls button { flex:1; }
       .status { justify-content:center; background:none; font-size:14px; }
+
+      /* Sixty puzzles in five chapters: the board takes the shape of the puzzle and always keeps large fields. */
+      body { background:radial-gradient(120% 420px at 50% 0,#4a2410,#4a241000),var(--alo-canvas); }
+      main { --board:min(100%,calc((100dvh - 330px) * var(--cols,5) / var(--rows,5)),560px); }
+      .board { grid-template-columns:repeat(var(--cols,5),minmax(0,1fr)); gap:3px; padding:4px; min-width:min(100%,calc(var(--cols,5) * 48px + 16px)); background:linear-gradient(160deg,#2a1509,#120a06); }
+      .cell { border-radius:10px; background:#ffd9b30a; border-color:#ffd9b312; }
+      .cell.empty::after { background:#fdba7433; }
+      .cell.core { border-color:#fdba7466; background:#fdba741f; color:#fdba74; }
+      .cell.core.powered { border-color:#fde68a; background:#fbbf2447; color:#fff7d6; box-shadow:0 0 22px #fbbf2466; }
+      .piece { padding:0; border-radius:10px; transition:background var(--turn),border-color var(--turn); --turn:.2s; }
+      .piece.powered { color:#fde047; background:#ca8a0433; border-color:#fde04788; }
+      .piece.powered .mark { filter:drop-shadow(0 0 4px #fde047aa); }
+      .piece:disabled { opacity:1; }
+      .piece.fixed { border-style:dashed; border-color:#a8a29e88; background:#78716c2e; }
+      .piece.fixed::before { content:""; position:absolute; inset:5px auto auto 5px; width:8px; height:8px; border-radius:50%; background:linear-gradient(45deg,#d6d3d1 42%,#44403c 42% 58%,#d6d3d1 58%); }
+      .cell { position:relative; }
+      .piece.turned .mark { animation:turn .22s ease-out; }
+      .board.powered .cell.core { animation:glow .7s ease-out; }
+      @keyframes turn { from { transform:rotate(-90deg); } }
+      @keyframes glow { 40% { transform:scale(1.16); box-shadow:0 0 44px #fbbf24; } }
+      #stage { background:#fdba7426; color:#ffd9b3; }
+      #stage::after { content:" ▾"; }
+      .head { flex-wrap:nowrap; align-items:flex-start; }
+      .head > div:first-child { flex:1 1 auto; }
+      .game-hud { justify-content:flex-end; }
+      .stars { color:#fbbf24; font-size:22px; letter-spacing:2px; }
+      .status.powered { background:none; color:#fde68a; }
+      #next { background:linear-gradient(135deg,#fde047,#fb923c); color:#2a1509; }
+      #next:not([hidden]) { flex-basis:100%; order:-1; }
+      #hint[hidden] { display:none; }
+      .levels-dialog { width:min(560px,100%); max-width:100%; max-height:100dvh; margin:auto; padding:0 16px 24px; border:0; border-radius:24px; background:#17100b; color:var(--text); }
+      .levels-dialog::backdrop { background:#000c; }
+      .levels-dialog header { position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 0 10px; background:#17100b; }
+      .levels-dialog h2 { margin:0; font-size:22px; }
+      .levels-dialog h3 { display:flex; justify-content:space-between; gap:12px; margin:18px 0 8px; font-size:15px; }
+      .levels-dialog h3 small { color:var(--muted); font-size:13px; font-weight:500; }
+      #levels-close { min-height:44px; padding:0 16px; border:0; border-radius:999px; background:var(--alo-control); color:var(--text); font:inherit; font-size:14px; font-weight:650; cursor:pointer; }
+      .level-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(52px,1fr)); gap:8px; }
+      .level { display:grid; align-content:center; justify-items:center; min-height:56px; padding:0; border:0; border-radius:14px; background:#ffd9b31a; color:var(--text); font:inherit; cursor:pointer; }
+      .level b { font-size:17px; font-variant-numeric:tabular-nums; }
+      .level span { height:12px; color:#fbbf24; font-size:10px; line-height:12px; }
+      .level.done { background:linear-gradient(160deg,#92400e,#5b2a0c); }
+      .level.here { outline:2px solid #fdba74; outline-offset:-2px; }
+      .level:disabled { background:#ffffff0a; color:#8a8580; cursor:default; }
+      @media(max-width:480px){ .head { flex-wrap:wrap; } .game-hud { justify-content:flex-start; } }
+      @media(prefers-reduced-motion:reduce){ .piece.turned .mark,.board.powered .cell.core { animation:none; } .piece { --turn:0s; } }
+      html[data-alo-menu-motion="reduced"] .board * { animation:none !important; }
 </style>
   </head>
   <body>
@@ -93,113 +140,289 @@
       <header class="head">
         <div>
           <h1>Kupferkern</h1>
-          <p class="intro">Drehe die Leitungen, bis der Strom den Kern erreicht.</p>
+          <p id="note" class="intro">Drehe die Leitungen, bis der Strom den Kern erreicht.</p>
         </div>
-        <div class="game-hud"><div id="stage" class="moves">Rätsel 1 / 3</div><div id="moves" class="moves" aria-live="polite">0 Züge</div><button id="pause" type="button" aria-pressed="false">Pause</button></div>
+        <div class="game-hud"><button id="stage" type="button" aria-haspopup="dialog">Rätsel 1 / 60</button><div id="moves" class="moves" aria-live="polite">0 Züge</div><button id="pause" type="button" aria-pressed="false">Pause</button></div>
       </header>
-      <div id="board" class="board" role="group" aria-label="Kupferkern-Energiepfad, fünf mal fünf Felder"></div>
+      <div id="board" class="board" role="group" aria-label="Kupferkern-Energiepfad"></div>
       <div class="controls">
-        <p class="hint">Tippe auf ein Teil, um es zu drehen. Blau heißt: Hier fließt Strom.</p>
+        <p class="hint">Tippe auf ein Teil, um es zu drehen. Wo es gelb leuchtet, fließt Strom.</p>
         <button id="undo" type="button" disabled>Rückgängig</button>
-        <button id="reset" type="button">Rätsel neu starten</button>
+        <button id="hint" type="button" aria-label="Tipp: dreht ein Teil richtig, kostet 3 Züge">Tipp</button>
+        <button id="reset" type="button">Von vorn</button>
         <button id="next" type="button" hidden>Weiter</button>
       </div>
-      <div id="status" class="status" role="status" aria-live="polite"><span class="zap" aria-hidden="true">ϟ</span><span id="status-text">Noch keine Verbindung. Richte die Leitungsstücke auf dem Weg zum Kern aus.</span></div>
+      <div id="status" class="status" role="status" aria-live="polite"><span id="stars" class="stars" role="img" hidden></span><span id="status-text">Noch keine Verbindung. Richte die Leitungsstücke auf dem Weg zum Kern aus.</span></div>
       <dialog id="pause-dialog" class="pause-dialog" aria-labelledby="pause-title" aria-describedby="pause-description">
         <h2 id="pause-title">Rätsel pausiert</h2>
         <p id="pause-description">Dein bisheriger Energiepfad und deine Züge bleiben erhalten.</p>
         <button id="resume" type="button">Weiterspielen</button>
       </dialog>
+      <dialog id="levels-dialog" class="levels-dialog" aria-labelledby="levels-title">
+        <header><h2 id="levels-title">Alle Rätsel</h2><button id="levels-close" type="button">Schließen</button></header>
+        <div id="levels"></div>
+      </dialog>
     </main>
     <script>
-      const GRID_SIZE = 5;
-      const SOURCE = { x: 0, y: 2 };
-      const CORE = { x: 4, y: 2 };
-      const INITIAL_PIECES = [
-        { id: "western-elbow", x: 1, y: 2, kind: "elbow", rotation: 0 },
-        { id: "northwest-elbow", x: 1, y: 1, kind: "elbow", rotation: 3 },
-        { id: "north-straight", x: 2, y: 1, kind: "straight", rotation: 0 },
-        { id: "northeast-elbow", x: 3, y: 1, kind: "elbow", rotation: 0 },
-        { id: "eastern-elbow", x: 3, y: 2, kind: "elbow", rotation: 2 },
-      ];
       const DELTAS = { N: { x: 0, y: -1 }, E: { x: 1, y: 0 }, S: { x: 0, y: 1 }, W: { x: -1, y: 0 } };
       const OPPOSITE = { N: "S", E: "W", S: "N", W: "E" };
       const PORT_COORDINATES = { N: [24, 4], E: [44, 24], S: [24, 44], W: [4, 24] };
+      const PORTS = {
+        straight: [["N", "S"], ["E", "W"], ["N", "S"], ["E", "W"]],
+        elbow: [["N", "E"], ["E", "S"], ["S", "W"], ["W", "N"]],
+        tee: [["N", "E", "S"], ["E", "S", "W"], ["S", "W", "N"], ["W", "N", "E"]],
+        cross: [["N", "E", "S", "W"], ["N", "E", "S", "W"], ["N", "E", "S", "W"], ["N", "E", "S", "W"]],
+      };
+      const KIND_NAMES = { straight: "Gerade Leitung", elbow: "Eckleitung", tee: "Abzweig", cross: "Kreuzung" };
+
+      // Every chapter brings one new idea. The puzzles are drawn from fixed numbers, so level 27 is
+      // the same puzzle for everybody and on every visit.
+      const CHAPTERS = [
+        { name: "Erste Funken", note: "Drehe die Leitungen, bis der Strom den Kern erreicht.", cols: 5, rows: 5, path: [5, 13], decoys: [0, 4], cores: [1, 1], fixed: [0, 0] },
+        { name: "Falsche Fährten", note: "Nicht jedes Teil gehört zum Weg.", cols: 6, rows: 6, path: [9, 18], decoys: [6, 14], cores: [1, 1], fixed: [0, 0] },
+        { name: "Abzweige", note: "Jetzt brauchen mehrere Kerne Strom.", cols: 6, rows: 6, path: [8, 14], decoys: [4, 9], cores: [2, 3], fixed: [0, 0] },
+        { name: "Festgeschraubt", note: "Teile mit Schraube lassen sich nicht drehen.", cols: 6, rows: 7, path: [12, 18], decoys: [5, 12], cores: [2, 3], fixed: [2, 5] },
+        { name: "Kupferstadt", note: "Das ganze Feld ist voll. Finde das Netz.", cols: 6, rows: 7, path: [14, 20], decoys: [42, 42], cores: [3, 4], fixed: [1, 4] },
+      ];
+      const CHAPTER_SIZE = 12;
+      const STAGE_COUNT = CHAPTERS.length * CHAPTER_SIZE;
+      /** This many unsolved puzzles stay open, so one hard puzzle never blocks the way. */
+      const OPEN_AHEAD = 3;
+      const HINT_COST = 3;
+      const FIRST_PATHS = [
+        [[1, 2], [1, 1], [2, 1], [3, 1], [3, 2]],
+        [[1, 2], [1, 3], [1, 4], [2, 4], [3, 4], [3, 3], [3, 2]],
+        [[1, 2], [1, 1], [1, 0], [2, 0], [3, 0], [3, 1], [2, 1], [2, 2], [2, 3], [3, 3], [3, 2]],
+      ];
+
       const boardElement = document.getElementById("board");
       const movesElement = document.getElementById("moves");
       const statusElement = document.getElementById("status");
       const statusTextElement = document.getElementById("status-text");
-      const stages = [
-        INITIAL_PIECES,
-        buildStage([[1, 2], [1, 3], [1, 4], [2, 4], [3, 4], [3, 3], [3, 2]]),
-        buildStage([[1, 2], [1, 1], [1, 0], [2, 0], [3, 0], [3, 1], [2, 1], [2, 2], [2, 3], [3, 3], [3, 2]]),
-      ];
+      const starsElement = document.getElementById("stars");
+      const noteElement = document.getElementById("note");
       const undoButton = document.getElementById("undo");
       const nextButton = document.getElementById("next");
-      const stageElement = document.getElementById("stage");
+      const hintButton = document.getElementById("hint");
+      const stageButton = document.getElementById("stage");
       const pauseButton = document.getElementById("pause");
       const pauseDialog = document.getElementById("pause-dialog");
+      const levelsDialog = document.getElementById("levels-dialog");
+      const levelsList = document.getElementById("levels");
       const resetButton = document.getElementById("reset");
+
+      const stageCache = [];
       let paused = false;
       let stageIndex = 0;
       let moveHistory = [];
+      /** Best stars per solved puzzle: { "0": 3, "1": 2 }. Alo keeps them on this device. */
+      let solved = {};
+      let stage = getStage(0);
       let pieces = createInitialBoard();
       let moves = 0;
 
-      function buildStage(path) {
-        const route = [[SOURCE.x, SOURCE.y], ...path, [CORE.x, CORE.y]];
-        function port(from, to) {
-          return Object.keys(DELTAS).find((key) => DELTAS[key].x === to[0] - from[0] && DELTAS[key].y === to[1] - from[1]);
+      function getPiecePorts(piece) {
+        return PORTS[piece.kind][((piece.rotation % 4) + 4) % 4];
+      }
+
+      function samePorts(piece, rotation) {
+        return [...getPiecePorts(piece)].sort().join() === [...getPiecePorts({ ...piece, rotation })].sort().join();
+      }
+
+      /** Quarter turns until the piece lies as in the drawn solution. */
+      function turnsLeft(piece) {
+        let turns = 0;
+        while (!samePorts({ ...piece, rotation: piece.rotation + turns }, piece.solution)) turns += 1;
+        return turns;
+      }
+
+      function direction(from, to) {
+        return Object.keys(DELTAS).find((key) => DELTAS[key].x === to[0] - from[0] && DELTAS[key].y === to[1] - from[1]);
+      }
+
+      function pieceFor(ports) {
+        const wanted = [...ports].sort().join();
+        for (const kind of Object.keys(PORTS))
+          for (let rotation = 0; rotation < 4; rotation += 1)
+            if ([...PORTS[kind][rotation]].sort().join() === wanted) return { kind, solution: rotation };
+        throw new Error("Ungültiger Rätselpfad");
+      }
+
+      /** Small fixed sequence of numbers (mulberry32). */
+      function numbers(seed) {
+        let state = seed >>> 0;
+        const next = () => {
+          state = (state + 0x6d2b79f5) >>> 0;
+          let t = Math.imul(state ^ (state >>> 15), 1 | state);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+        const below = (count) => Math.floor(next() * count);
+        const shuffle = (list) => {
+          for (let i = list.length - 1; i > 0; i -= 1) {
+            const j = below(i + 1);
+            [list[i], list[j]] = [list[j], list[i]];
+          }
+          return list;
+        };
+        return { below, shuffle };
+      }
+
+      function neighbors([x, y], cols, rows, taken) {
+        return Object.values(DELTAS)
+          .map((delta) => [x + delta.x, y + delta.y])
+          .filter(([a, b]) => a >= 0 && b >= 0 && a < cols && b < rows && !taken.has(`${a},${b}`));
+      }
+
+      /** A way of the wanted length that never crosses itself; the search gives up early and starts anew. */
+      function findPath(start, end, length, cols, rows, blocked, random) {
+        for (let attempt = 0; attempt < 400; attempt += 1) {
+          const taken = new Set([...blocked, start.join()]);
+          const path = [start];
+          while (path.length < length) {
+            const [x, y] = path[path.length - 1];
+            if (x === end[0] && y === end[1]) break;
+            const left = length - path.length;
+            const options = random.shuffle(neighbors([x, y], cols, rows, taken)).filter(
+              ([a, b]) => Math.abs(a - end[0]) + Math.abs(b - end[1]) <= left - 1 && (left === 1 || a !== end[0] || b !== end[1]),
+            );
+            if (!options.length) break;
+            path.push(options[0]);
+            taken.add(options[0].join());
+          }
+          const last = path[path.length - 1];
+          if (path.length === length && last[0] === end[0] && last[1] === end[1]) return path;
         }
-        return path.map(([x, y], i) => {
-          const neighbors = [port(route[i + 1], route[i]), port(route[i + 1], route[i + 2])];
-          for (const kind of ["straight", "elbow"]) {
-            for (let rotation = 0; rotation < 4; rotation++) {
-              const ports = getPiecePorts({ kind, rotation });
-              if (neighbors.every((key) => ports.includes(key))) {
-                return { id: `stage-piece-${i}`, x, y, kind, rotation: (rotation + (i % 3) + 1) % 4 };
-              }
+        return null;
+      }
+
+      function assemble({ cols, rows, source, cores, links, decoys, fixedCount, random }) {
+        const pieces = [];
+        for (const [key, ports] of links) {
+          const [x, y] = key.split(",").map(Number);
+          const { kind, solution } = pieceFor(ports);
+          pieces.push({ id: `p${key}`, x, y, kind, solution, wired: true, fixed: false, rotation: solution });
+        }
+        const loose = pieces.filter((piece) => piece.kind !== "cross");
+        random.shuffle(loose).forEach((piece, index) => {
+          if (index < fixedCount) piece.fixed = true;
+          else piece.rotation = (piece.solution + 1 + (piece.kind === "straight" ? 2 * random.below(2) : random.below(3))) % 4;
+        });
+        for (const [x, y, kind] of decoys)
+          pieces.push({ id: `p${x},${y}`, x, y, kind, solution: 0, wired: false, fixed: false, rotation: random.below(4) });
+        return { cols, rows, source, cores, pieces, par: pieces.reduce((sum, piece) => sum + (piece.wired ? turnsLeft(piece) : 0), 0) };
+      }
+
+      function linkPath(links, route) {
+        for (let i = 1; i < route.length - 1; i += 1) {
+          const key = route[i].join();
+          const ports = links.get(key) ?? new Set();
+          ports.add(direction(route[i], route[i - 1]));
+          ports.add(direction(route[i], route[i + 1]));
+          links.set(key, ports);
+        }
+      }
+
+      function tryStage(index, seed) {
+        const random = numbers(seed);
+        const chapter = CHAPTERS[Math.floor(index / CHAPTER_SIZE)];
+        const share = (index % CHAPTER_SIZE) / (CHAPTER_SIZE - 1);
+        const between = ([from, to]) => Math.round(from + (to - from) * share);
+        const { cols, rows } = chapter;
+        const source = { x: 0, y: index < FIRST_PATHS.length ? 2 : random.below(rows), port: "E" };
+        const main = { x: cols - 1, y: index < FIRST_PATHS.length ? 2 : random.below(rows), port: "W" };
+        const links = new Map();
+        const start = [1, source.y], end = [cols - 2, main.y];
+        const blocked = new Set([`${source.x},${source.y}`, `${main.x},${main.y}`]);
+        let path = FIRST_PATHS[index];
+        if (!path) {
+          // On a chessboard every way between two fields has the same parity.
+          let length = between(chapter.path);
+          if ((length - 1 - Math.abs(start[0] - end[0]) - Math.abs(start[1] - end[1])) % 2) length += 1;
+          path = findPath(start, end, length, cols, rows, blocked, random);
+          if (!path) return null;
+        }
+        linkPath(links, [[source.x, source.y], ...path, [main.x, main.y]]);
+        for (const key of links.keys()) blocked.add(key);
+        const cores = [main];
+        while (cores.length < between(chapter.cores)) {
+          const from = random.shuffle([...links.keys()].filter((key) => links.get(key).size < 4)).map((key) => key.split(",").map(Number));
+          let branch = null;
+          for (const spot of from) {
+            const way = [spot];
+            const taken = new Set(blocked);
+            const wanted = 3 + random.below(3);
+            while (way.length < wanted) {
+              const options = random.shuffle(neighbors(way[way.length - 1], cols, rows, taken));
+              if (!options.length) break;
+              way.push(options[0]);
+              taken.add(options[0].join());
+            }
+            if (way.length >= 3) {
+              branch = way;
+              break;
             }
           }
-          throw new Error("Ungültiger Rätselpfad");
-        });
+          if (!branch) return null;
+          const core = branch[branch.length - 1];
+          links.get(branch[0].join()).add(direction(branch[0], branch[1]));
+          linkPath(links, branch);
+          for (const spot of branch) blocked.add(spot.join());
+          cores.push({ x: core[0], y: core[1], port: direction(core, branch[branch.length - 2]) });
+        }
+        const free = [];
+        for (let y = 0; y < rows; y += 1) for (let x = 0; x < cols; x += 1) if (!blocked.has(`${x},${y}`)) free.push([x, y]);
+        const kinds = cores.length > 1 ? ["elbow", "straight", "tee"] : ["elbow", "straight"];
+        const decoys = index < FIRST_PATHS.length ? [] : random.shuffle(free).slice(0, between(chapter.decoys)).map(([x, y]) => [x, y, kinds[random.below(kinds.length)]]);
+        const result = assemble({ cols, rows, source, cores, links, decoys, fixedCount: between(chapter.fixed), random });
+        return tracePower(result, result.pieces).powered ? null : result;
+      }
+
+      function getStage(index) {
+        if (stageCache[index]) return stageCache[index];
+        for (let attempt = 0; attempt < 500; attempt += 1) {
+          const found = tryStage(index, 7919 * (index + 1) + 104729 * attempt);
+          if (found) return (stageCache[index] = found);
+        }
+        throw new Error("Rätsel ließ sich nicht aufbauen");
       }
 
       function createInitialBoard() {
-        return stages[stageIndex].map((piece) => ({ ...piece }));
+        return stage.pieces.map((piece) => ({ ...piece }));
       }
 
-      function getPiecePorts(piece) {
-        const rotation = ((piece.rotation % 4) + 4) % 4;
-        if (piece.kind === "straight") return rotation % 2 === 0 ? ["N", "S"] : ["E", "W"];
-        return [["N", "E"], ["E", "S"], ["S", "W"], ["W", "N"]][rotation];
-      }
-
-      function tracePower() {
-        const byPosition = new Map(pieces.map((piece) => [`${piece.x},${piece.y}`, piece]));
-        const queue = [{ ...SOURCE }];
-        const visited = new Set([`${SOURCE.x},${SOURCE.y}`]);
+      function tracePower(board = stage, current = pieces) {
+        const byPosition = new Map(current.map((piece) => [`${piece.x},${piece.y}`, piece]));
+        const cores = new Map(board.cores.map((core) => [`${core.x},${core.y}`, core]));
+        const visited = new Set([`${board.source.x},${board.source.y}`]);
+        const queue = [{ x: board.source.x, y: board.source.y, ports: [board.source.port] }];
         while (queue.length) {
-          const current = queue.shift();
-          const key = `${current.x},${current.y}`;
-          const currentPiece = byPosition.get(key);
-          const ports = key === `${SOURCE.x},${SOURCE.y}` ? ["E"] : currentPiece ? getPiecePorts(currentPiece) : [];
-          for (const direction of ports) {
-            const delta = DELTAS[direction];
-            const next = { x: current.x + delta.x, y: current.y + delta.y };
-            const nextKey = `${next.x},${next.y}`;
-            if (next.x < 0 || next.y < 0 || next.x >= GRID_SIZE || next.y >= GRID_SIZE) continue;
-            if (next.x === CORE.x && next.y === CORE.y) {
-              if (direction === "E") visited.add(nextKey);
+          const spot = queue.shift();
+          for (const port of spot.ports) {
+            const x = spot.x + DELTAS[port].x, y = spot.y + DELTAS[port].y, key = `${x},${y}`;
+            if (visited.has(key)) continue;
+            if (cores.has(key)) {
+              if (cores.get(key).port === OPPOSITE[port]) visited.add(key);
               continue;
             }
-            const neighbor = byPosition.get(nextKey);
-            if (!neighbor || !getPiecePorts(neighbor).includes(OPPOSITE[direction]) || visited.has(nextKey)) continue;
-            visited.add(nextKey);
-            queue.push(next);
+            const neighbor = byPosition.get(key);
+            if (!neighbor || !getPiecePorts(neighbor).includes(OPPOSITE[port])) continue;
+            visited.add(key);
+            queue.push({ x, y, ports: getPiecePorts(neighbor) });
           }
         }
-        return { visited, powered: visited.has(`${CORE.x},${CORE.y}`) };
+        const lit = board.cores.filter((core) => visited.has(`${core.x},${core.y}`)).length;
+        return { visited, lit, powered: lit === board.cores.length };
+      }
+
+      function starsFor(count) {
+        return count <= stage.par ? 3 : count <= Math.ceil(stage.par * 1.6) ? 2 : 1;
+      }
+
+      function isOpen(index) {
+        let ahead = 0;
+        for (let i = 0; i < index; i += 1) if (!solved[i]) ahead += 1;
+        return ahead < OPEN_AHEAD;
       }
 
       function createMark(ports, endpoint = false) {
@@ -220,35 +443,44 @@
         }
         const center = document.createElementNS(ns, "circle");
         center.setAttribute("cx", "24"); center.setAttribute("cy", "24");
-        center.setAttribute("r", endpoint ? "7" : "6"); center.setAttribute("fill", "currentColor");
+        center.setAttribute("r", endpoint ? "9" : "6"); center.setAttribute("fill", "currentColor");
         svg.append(center);
         if (endpoint) {
           const inner = document.createElementNS(ns, "circle");
           inner.setAttribute("cx", "24"); inner.setAttribute("cy", "24");
-          inner.setAttribute("r", "2.25"); inner.setAttribute("fill", "#0f172a");
+          inner.setAttribute("r", "4"); inner.setAttribute("fill", "#0f172a");
           svg.append(inner);
         }
         return svg;
       }
 
-      function render(focusId) {
-        const { powered, visited } = tracePower();
+      const WORDS = { N: "Norden", E: "Osten", S: "Süden", W: "Westen" };
+
+      function render(focusId, turnedId) {
+        const { powered, visited, lit } = tracePower();
         let focusButton = null;
         boardElement.replaceChildren();
-        for (let y = 0; y < GRID_SIZE; y += 1) {
-          for (let x = 0; x < GRID_SIZE; x += 1) {
-            const piece = pieces.find((candidate) => candidate.x === x && candidate.y === y);
+        boardElement.style.setProperty("--cols", String(stage.cols));
+        boardElement.style.setProperty("--rows", String(stage.rows));
+        boardElement.classList.toggle("powered", powered);
+        const byPosition = new Map(pieces.map((piece) => [`${piece.x},${piece.y}`, piece]));
+        for (let y = 0; y < stage.rows; y += 1) {
+          for (let x = 0; x < stage.cols; x += 1) {
+            const key = `${x},${y}`;
+            const piece = byPosition.get(key);
+            const core = stage.cores.find((one) => one.x === x && one.y === y);
             const cell = document.createElement("div");
-            if (x === SOURCE.x && y === SOURCE.y) {
+            const energized = visited.has(key);
+            if (x === stage.source.x && y === stage.source.y) {
               cell.className = "cell endpoint";
               cell.setAttribute("role", "img");
-              cell.setAttribute("aria-label", "Generator, Ausgang nach Osten");
-              cell.append(createMark(["E"], true));
-            } else if (x === CORE.x && y === CORE.y) {
-              cell.className = `cell core${powered ? " powered" : ""}`;
+              cell.setAttribute("aria-label", `Generator, Ausgang nach ${WORDS[stage.source.port]}`);
+              cell.append(createMark([stage.source.port], true));
+            } else if (core) {
+              cell.className = `cell core${energized ? " powered" : ""}`;
               cell.setAttribute("role", "img");
-              cell.setAttribute("aria-label", "Kupferkern, Eingang nach Westen");
-              cell.append(createMark(["W"], true));
+              cell.setAttribute("aria-label", `Kupferkern, Eingang nach ${WORDS[core.port]}${energized ? "; versorgt" : ""}`);
+              cell.append(createMark([core.port], true));
             } else if (!piece) {
               cell.className = "cell empty";
               cell.setAttribute("aria-hidden", "true");
@@ -256,38 +488,71 @@
               cell.className = "cell";
               const button = document.createElement("button");
               button.type = "button";
-              button.disabled = paused;
-              const energized = visited.has(`${x},${y}`);
-              button.className = `piece${energized ? " powered" : ""}`;
+              button.disabled = paused || powered || piece.fixed;
+              button.className = `piece${energized ? " powered" : ""}${piece.fixed ? " fixed" : ""}${piece.id === turnedId ? " turned" : ""}`;
               if (piece.id === focusId) focusButton = button;
-              const ports = getPiecePorts(piece);
-              const kind = piece.kind === "elbow" ? "Eckleitung" : "Gerade Leitung";
-              button.setAttribute("aria-label", `${kind} in Zeile ${y + 1}, Spalte ${x + 1} drehen; Ausgänge ${ports.join(" und ")}${energized ? "; versorgt" : ""}`);
-              button.title = "Zum Drehen antippen";
-              button.append(createMark(ports));
-              button.addEventListener("click", () => {
-                if (paused) return;
-                moveHistory.push({ id: piece.id, rotation: piece.rotation });
-                pieces = pieces.map((item) => item.id === piece.id ? { ...item, rotation: (item.rotation + 1) % 4 } : item);
-                moves += 1;
-                render(piece.id);
-              });
+              const state = energized ? "; versorgt" : "";
+              const ports = getPiecePorts(piece).join(" und ");
+              button.setAttribute("aria-label", `${KIND_NAMES[piece.kind]} in Zeile ${y + 1}, Spalte ${x + 1} ${piece.fixed ? "ist festgeschraubt" : "drehen"}; Ausgänge ${ports}${state}`);
+              button.append(createMark(getPiecePorts(piece)));
+              button.addEventListener("click", () => turn(piece.id, 1, 1));
               cell.append(button);
             }
             boardElement.append(cell);
           }
         }
-        stageElement.textContent = `Rätsel ${stageIndex + 1} / ${stages.length}`;
-        undoButton.disabled = paused || moveHistory.length === 0;
+        stageButton.textContent = `Rätsel ${stageIndex + 1} / ${STAGE_COUNT}`;
+        stageButton.disabled = paused;
+        undoButton.disabled = paused || powered || moveHistory.length === 0;
+        hintButton.disabled = paused || powered;
+        hintButton.hidden = powered;
         resetButton.disabled = paused;
         nextButton.disabled = paused;
-        nextButton.hidden = !powered || stageIndex >= stages.length - 1;
+        nextButton.hidden = !powered || stageIndex >= STAGE_COUNT - 1;
+        noteElement.textContent = CHAPTERS[Math.floor(stageIndex / CHAPTER_SIZE)].note;
         if (focusButton) focusButton.focus();
         movesElement.textContent = `${moves} ${moves === 1 ? "Zug" : "Züge"}`;
         statusElement.classList.toggle("powered", powered);
-        statusTextElement.textContent = paused ? "Rätsel pausiert. Dein Fortschritt bleibt erhalten." : powered
-          ? `Energiepfad geschlossen — der Kupferkern ist versorgt. ${moves} ${moves === 1 ? "Zug" : "Züge"}.${stageIndex === stages.length - 1 ? " Letztes Rätsel gelöst!" : ""}`
-          : `${Math.max(0, visited.size - 1)} von ${pieces.length} Teilen versorgt. Richte den Weg zum Kern aus.`;
+        starsElement.hidden = !powered;
+        if (powered) {
+          const stars = starsFor(moves);
+          starsElement.textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+          starsElement.setAttribute("aria-label", `${stars} von 3 Sternen`);
+        }
+        statusTextElement.textContent = paused
+          ? "Rätsel pausiert. Dein Fortschritt bleibt erhalten."
+          : powered
+            ? `${stage.cores.length > 1 ? "Alle Kerne leuchten" : "Der Kern leuchtet"}: ${moves} ${moves === 1 ? "Zug" : "Züge"}.${stageIndex === STAGE_COUNT - 1 ? " Letztes Rätsel gelöst!" : ""}`
+            : stage.cores.length > 1
+              ? `${lit} von ${stage.cores.length} Kernen versorgt`
+              : `Strom in ${visited.size - 1} ${visited.size === 2 ? "Teil" : "Teilen"}`;
+      }
+
+      function turn(id, quarter, cost) {
+        const piece = pieces.find((one) => one.id === id);
+        if (paused || !piece || piece.fixed || tracePower().powered) return;
+        moveHistory.push({ id, rotation: piece.rotation, cost });
+        pieces = pieces.map((one) => (one.id === id ? { ...one, rotation: (one.rotation + quarter) % 4 } : one));
+        moves += cost;
+        if (tracePower().powered) {
+          const stars = starsFor(moves);
+          if (stars > (solved[stageIndex] ?? 0)) {
+            solved = { ...solved, [stageIndex]: stars };
+            tellAlo({ type: "alo:kupferkern:solved:v1", level: stageIndex, stars });
+          }
+        }
+        render(id, id);
+        if (tracePower().powered) (nextButton.hidden ? resetButton : nextButton).focus();
+      }
+
+      /** Turns the first wrong piece on the way, seen from the generator. */
+      function giveHint() {
+        if (paused || tracePower().powered) return;
+        const { visited } = tracePower();
+        const wrong = pieces.filter((piece) => piece.wired && !piece.fixed && turnsLeft(piece));
+        const near = (piece) => Object.values(DELTAS).some((delta) => visited.has(`${piece.x + delta.x},${piece.y + delta.y}`));
+        const next = wrong.find((piece) => visited.has(`${piece.x},${piece.y}`)) ?? wrong.find(near) ?? wrong[0];
+        if (next) turn(next.id, turnsLeft(next), HINT_COST);
       }
 
       function resetStage() {
@@ -297,21 +562,95 @@
         moveHistory = [];
         render();
       }
-      document.getElementById("reset").addEventListener("click", resetStage);
+
+      function openStage(index) {
+        if (paused || index < 0 || index >= STAGE_COUNT || !isOpen(index)) return;
+        stageIndex = index;
+        stage = getStage(index);
+        resetStage();
+      }
+
+      function renderLevels() {
+        levelsList.replaceChildren();
+        CHAPTERS.forEach((chapter, number) => {
+          const section = document.createElement("section");
+          const title = document.createElement("h3");
+          title.textContent = chapter.name;
+          const count = document.createElement("small");
+          const own = Array.from({ length: CHAPTER_SIZE }, (_, i) => number * CHAPTER_SIZE + i);
+          count.textContent = `${own.filter((index) => solved[index]).length} von ${CHAPTER_SIZE}`;
+          title.append(count);
+          const grid = document.createElement("div");
+          grid.className = "level-grid";
+          for (const index of own) {
+            const button = document.createElement("button");
+            const stars = solved[index] ?? 0;
+            button.type = "button";
+            button.className = `level${stars ? " done" : ""}${index === stageIndex ? " here" : ""}`;
+            button.disabled = !isOpen(index);
+            button.setAttribute("aria-label", `Rätsel ${index + 1}${stars ? `, ${stars} von 3 Sternen` : button.disabled ? ", noch gesperrt" : ""}`);
+            if (index === stageIndex) button.setAttribute("aria-current", "true");
+            const name = document.createElement("b");
+            name.textContent = String(index + 1);
+            const mark = document.createElement("span");
+            mark.textContent = stars ? "★".repeat(stars) : "";
+            button.append(name, mark);
+            button.addEventListener("click", () => {
+              levelsDialog.close();
+              openStage(index);
+            });
+            grid.append(button);
+          }
+          section.append(title, grid);
+          levelsList.append(section);
+        });
+      }
+
+      // The sandboxed frame has no storage of its own: Alo keeps the stars and hands them back.
+      function tellAlo(message) {
+        if (typeof window !== "undefined" && window.parent !== window) window.parent.postMessage(message, "*");
+      }
+      function takeProgress(value) {
+        if (!value || typeof value !== "object") return;
+        const known = {};
+        for (let index = 0; index < STAGE_COUNT; index += 1) {
+          const stars = Math.max(Number(value[index]) || 0, solved[index] ?? 0);
+          if ([1, 2, 3].includes(stars)) known[index] = stars;
+        }
+        solved = known;
+        // Go on where the person left off, but never pull a started puzzle away.
+        if (moves || stageIndex) return;
+        let index = 0;
+        while (index < STAGE_COUNT - 1 && solved[index]) index += 1;
+        if (index) openStage(index);
+      }
+      if (typeof window !== "undefined") {
+        window.addEventListener("message", (event) => {
+          if (event.source === window.parent && event.data?.type === "alo:kupferkern:progress:v1") takeProgress(event.data.solved);
+        });
+      }
+
+      resetButton.addEventListener("click", resetStage);
+      hintButton.addEventListener("click", giveHint);
       undoButton.addEventListener("click", () => {
-        if (paused) return;
+        if (paused || tracePower().powered) return;
         const last = moveHistory.pop();
         if (!last) return;
-        pieces = pieces.map((piece) => piece.id === last.id ? { ...piece, rotation: last.rotation } : piece);
-        moves -= 1;
+        pieces = pieces.map((piece) => (piece.id === last.id ? { ...piece, rotation: last.rotation } : piece));
+        moves -= last.cost;
         render(last.id);
       });
       nextButton.addEventListener("click", () => {
-        if (paused || !tracePower().powered || stageIndex >= stages.length - 1) return;
-        stageIndex += 1;
-        resetStage();
-        document.getElementById("reset").focus();
+        if (paused || !tracePower().powered) return;
+        openStage(stageIndex + 1);
+        resetButton.focus();
       });
+      stageButton.addEventListener("click", () => {
+        if (paused) return;
+        renderLevels();
+        levelsDialog.showModal();
+      });
+      document.getElementById("levels-close").addEventListener("click", () => levelsDialog.close());
       pauseButton.addEventListener("click", () => {
         if (paused) return;
         paused = true;
@@ -328,6 +667,7 @@
         pauseButton.focus();
       });
       render();
+      tellAlo({ type: "alo:kupferkern:ready:v1" });
     </script>
   </body>
 </html>

@@ -67,6 +67,8 @@ test("day mode persists and recent apps can be cleared", async ({ member: page }
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/areas");
   const day = page.getByRole("region", { name: "Mein Tag" });
+  const last = page.getByRole("region", { name: "Zuletzt geöffnet" });
+  await day.locator("summary").click();
   const mode = day.getByRole("combobox", { name: "Tagesansicht" });
   await mode.selectOption("training");
   await page.locator('.alo-shell-tile a[href="/health"]').first().click();
@@ -75,9 +77,9 @@ test("day mode persists and recent apps can be cleared", async ({ member: page }
   await expect(page.locator(".alo-shell-library")).toHaveCount(0);
   await page.goBack();
   await expect(mode).toHaveValue("training");
-  await expect(day.locator('a[href="/health"]')).toBeVisible();
-  await day.getByRole("button", { name: "Verlauf leeren" }).click();
-  await expect(day.locator('a[href="/health"]')).toHaveCount(0);
+  await expect(last.locator('a[href="/health"]')).toBeVisible();
+  await last.getByRole("button", { name: "Verlauf leeren" }).click();
+  await expect(last).toHaveCount(0);
   await expect
     .poll(() => day.evaluate((el) => el.scrollWidth - el.clientWidth))
     .toBeLessThanOrEqual(1);

@@ -1,3 +1,4 @@
+import { WorkoutResult, type WorkoutResultValues } from "@/components/training/WorkoutResult";
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { TrainingPathArt } from "@/components/TrainingPathArt";
 import {
@@ -20,9 +21,11 @@ import {
   workoutContextKey,
   workoutContextToken,
 } from "@/lib/workout-save";
+import { WorkoutRing } from "@/components/training/WorkoutRing";
+import { celebrate } from "@/lib/alo-alive";
 import { DesignView } from "@/components/DesignView";
 import { createFileRoute, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
@@ -142,19 +145,7 @@ function WorkoutScreen() {
     setManualInput(value);
   }, []);
   const [countdown, setCountdown] = useState<number | null>(null);
-  const [summary, setSummary] = useState<{
-    count: number;
-    durationMs: number;
-    isBest: boolean;
-    formScore?: number | null;
-    cleanReps?: number | null;
-    rpe?: number | null;
-    plannedSets?: number;
-    actualSets?: number;
-    plannedReps?: number | null;
-    actualReps?: number;
-    partial?: boolean;
-  } | null>(null);
+  const [summary, setSummary] = useState<WorkoutResultValues | null>(null);
   const [repGrades, setRepGrades] = useState<{ grade: number; full: boolean }[]>([]);
   // RPE-Abfrage (1–10) vor dem endgültigen Speichern
   const [awaitingRpe, setAwaitingRpe] = useState(false);
@@ -216,10 +207,46 @@ function WorkoutScreen() {
     [search.sets, search.reps, search.rest_s, search.title],
   );
 
+  const planResult = {
+    wins: session?.setReps.filter((reps) => plan.reps !== null && reps >= plan.reps).length ?? 0,
+    total:
+      isPlanned && session?.phase === "completed"
+        ? session.setReps.reduce((sum, reps) => sum + reps, 0)
+        : null,
+  };
+
+  const planHint =
+    planResult.total !== null
+      ? "Speichere jetzt dein Training."
+      : restRemaining !== null
+        ? "Atme durch. Weiter geht es, wenn du bereit bist."
+        : null;
+
+  /** Outside of these the ring says everything, and the plan needs no button. */
+  const needsHand =
+    !!session &&
+    (session.phase === "rest" ||
+      session.phase === "paused" ||
+      (performanceLayout && session.phase === "preparation"));
+
+  // While repetitions are counted the menus are away: a tap beside the surface would leave the page.
+  useEffect(() => {
+    if (!active) return;
+    document.documentElement.dataset.aloRunning = "true";
+    return () => {
+      delete document.documentElement.dataset.aloRunning;
+    };
+  }, [active]);
+
   const focusControls = (
     <>
       <div className="alo-focus-toolbar">
-        <span>Dein Training</span>
+        {performanceLayout && focused ? (
+          // The large heading of this look is away in the focus view; the page still has a name.
+          <h1 className="alo-focus-name">Dein Training</h1>
+        ) : (
+          <span>Dein Training</span>
+        )}
         <button
           type="button"
           className="alo-btn"
@@ -246,8 +273,9 @@ function WorkoutScreen() {
                     : "Aktiv"}
           </span>
           <span>
-            {session.currentReps}
-            {plan.reps ? `/${plan.reps}` : ""} {workoutCountUnit(exercise?.unit ?? "reps")}
+            {planResult.total ?? session.currentReps}
+            {plan.reps && planResult.total === null ? `/${plan.reps}` : ""}{" "}
+            {workoutCountUnit(exercise?.unit ?? "reps")}
           </span>
         </div>
       )}
@@ -737,6 +765,7 @@ function WorkoutScreen() {
         // Optional success feedback must not turn a completed save into a retry prompt.
       }
       const newBest = !sessionSummary?.partial && savedCount > (best ?? -1);
+      if (newBest && !queued) celebrate();
       setSummary({
         count: savedCount,
         durationMs: duration_ms,
@@ -1616,34 +1645,12 @@ function WorkoutScreen() {
               )
             )}
             {summary && (
-              <section className="rounded-3xl border border-primary/30 bg-primary/10 p-6">
-                <SportSectionLabel number="04">Session abgeschlossen</SportSectionLabel>
-                <div className="mt-3 text-2xl font-bold">{summary.count} Wiederholungen</div>
-                <div className="mt-1 text-sm text-muted-foreground">
-                  {summary.isBest
-                    ? "Neuer Bestwert"
-                    : summary.partial
-                      ? "Teiltraining gespeichert"
-                      : "Gut gemacht"}
-                </div>
-                {summary.plannedSets !== undefined && (
-                  <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                    Plan: {summary.plannedSets} {summary.plannedSets === 1 ? "Satz" : "Sätze"}
-                    {summary.plannedReps ? ` · ${summary.plannedReps} Wdh. geplant` : ""} ·
-                    Tatsächlich: {summary.actualSets ?? 0} Sätze /{" "}
-                    {summary.actualReps ?? summary.count} Wdh. · Dauer{" "}
-                    {formatTime(summary.durationMs)}
-                  </p>
-                )}
-              </section>
-            )}
-            {summary && (
-              <button
-                onClick={resetAll}
-                className="alo-training-discard w-full rounded-2xl border border-border bg-secondary px-4 py-3 text-sm font-semibold"
-              >
-                Neues Training
-              </button>
+              <WorkoutResult
+                result={summary}
+                exercise={isPushup ? "Liegestütze" : exercise.name}
+                seconds={exercise.unit === "seconds"}
+                onAgain={resetAll}
+              />
             )}
             {isPlanned && (
               <p className="text-center text-xs text-muted-foreground">
@@ -1675,7 +1682,7 @@ function WorkoutScreen() {
               </div>
             </header>
 
-            <section className="mt-6 grid grid-cols-2 gap-3">
+            <section className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(9.5rem,100%),1fr))] gap-3">
               <Stat
                 label="Bestwert"
                 value={bestStatValue}
@@ -1856,40 +1863,12 @@ function WorkoutScreen() {
               </>
             )}
             {summary && (
-              <div className="mt-4 w-full rounded-2xl border border-primary/20 bg-primary/10 p-4 text-left">
-                <div className="text-xs text-muted-foreground">
-                  {summary.partial ? "Teiltraining gespeichert" : "Training abgeschlossen"}
-                </div>
-                <div className="mt-2 text-lg font-semibold text-foreground">
-                  {summary.count} Wiederholungen
-                </div>
-                <div className="mt-1 text-sm text-muted-foreground">
-                  {summary.isBest
-                    ? "Neuer Bestwert"
-                    : summary.partial
-                      ? "Teiltraining gespeichert"
-                      : "Gut gemacht"}
-                </div>
-                {summary.plannedSets !== undefined && (
-                  <div className="mt-2 text-xs text-muted-foreground">
-                    Plan: {summary.plannedSets} {summary.plannedSets === 1 ? "Satz" : "Sätze"}
-                    {summary.plannedReps ? ` · ${summary.plannedReps} Wdh. geplant` : ""} ·
-                    Tatsächlich: {summary.actualSets ?? 0}{" "}
-                    {summary.actualSets === 1 ? "Satz" : "Sätze"} /{" "}
-                    {summary.actualReps ?? summary.count} Wdh. · Tatsächliche Dauer:{" "}
-                    {formatTime(summary.durationMs)} · Plandauer nicht vorgegeben
-                  </div>
-                )}
-              </div>
-            )}
-
-            {summary && (
-              <button
-                onClick={resetAll}
-                className="alo-training-discard mt-3 w-full rounded-xl border border-border bg-secondary px-4 py-3 text-sm font-medium"
-              >
-                Neues Training
-              </button>
+              <WorkoutResult
+                result={summary}
+                exercise={isPushup ? "Liegestütze" : exercise.name}
+                seconds={exercise.unit === "seconds"}
+                onAgain={resetAll}
+              />
             )}
 
             {isPlanned && (
@@ -1954,7 +1933,7 @@ function WorkoutScreen() {
               }
             />
           </section>
-          {isPlanned && session && (
+          {isPlanned && session && (!focused || needsHand) && (
             <section
               className="alo-session-controls rounded-3xl border border-primary/25 bg-primary/5 p-5"
               aria-live="polite"
@@ -1982,11 +1961,6 @@ function WorkoutScreen() {
                   </span>
                 )}
               </div>
-              {restRemaining !== null && (
-                <div className="mt-3 font-display text-4xl font-bold tabular-nums text-primary">
-                  {Math.floor(restRemaining / 60)}:{String(restRemaining % 60).padStart(2, "0")}
-                </div>
-              )}
               {session.phase === "preparation" && (
                 <button
                   onClick={() => {
@@ -2083,14 +2057,25 @@ function WorkoutScreen() {
                 Los in {countdown} …
               </span>
             )}
-            <span
-              key={pop}
-              className="s3-count relative mt-4 font-display text-[8rem] font-bold leading-none tabular-nums text-foreground sm:text-[10rem]"
-            >
-              {count}
-            </span>
+            <WorkoutRing
+              active={active}
+              beat={pop}
+              count={count}
+              goal={isPlanned ? plan.reps : null}
+              best={bestStatus === "loaded" ? best : null}
+              rest={restRemaining}
+              restSeconds={plan.restSeconds}
+              {...planResult}
+            />
+            {focused && active && (
+              <span className="alo-workout-live tabular-nums">
+                {formatTime(elapsed)}
+                {exercise.unit !== "seconds" && pace ? ` · ${pace.toFixed(0)} /min` : ""}
+              </span>
+            )}
             <span className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
-              {motivation ??
+              {planHint ??
+                motivation ??
                 (useCamera
                   ? "Seitlich aufstellen: Der ganze Körper muss gut beleuchtet sichtbar sein."
                   : !active && count === 0
@@ -2199,7 +2184,7 @@ function WorkoutScreen() {
               <div className="alo-workout-actions grid grid-cols-2 gap-3">
                 <button
                   onClick={resetAll}
-                  className="alo-training-discard rounded-2xl border border-border bg-secondary px-4 py-4 text-sm font-semibold"
+                  className={`${isPlanned || count > 0 ? "alo-training-discard " : ""}rounded-2xl border border-border bg-secondary px-4 py-4 text-sm font-semibold`}
                 >
                   <RotateCcw className="mr-2 inline" size={15} />
                   Verwerfen
@@ -2231,39 +2216,11 @@ function WorkoutScreen() {
             </p>
           )}
           {summary && !active && (
-            <section className="rounded-3xl border border-primary/30 bg-primary/10 p-5">
-              <SportSectionLabel number="03">Trainingsergebnis</SportSectionLabel>
-              <div className="mt-3 text-2xl font-bold">
-                {summary.count} {exercise.unit === "seconds" ? "Sekunden" : "Wiederholungen"}
-              </div>
-              <div className="mt-1 text-sm text-muted-foreground">
-                {summary.isBest
-                  ? "Neuer Bestwert"
-                  : summary.partial
-                    ? "Teiltraining gespeichert"
-                    : "Gut gemacht"}
-              </div>
-              {summary.plannedSets !== undefined && (
-                <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                  Plan: {summary.plannedSets} Sätze
-                  {summary.plannedReps
-                    ? ` · ${summary.plannedReps} ${workoutCountUnit(exercise.unit)} geplant`
-                    : ""}{" "}
-                  · Tatsächlich {summary.actualSets ?? 0} Sätze /{" "}
-                  {summary.actualReps ?? summary.count} {workoutCountUnit(exercise.unit)} · Dauer{" "}
-                  {formatTime(summary.durationMs)}
-                  {summary.partial ? " · Teiltraining" : ""}
-                </p>
-              )}
-              {summary.formScore != null && (
-                <div className="mt-3 flex justify-between rounded-xl bg-background/50 p-3 text-sm">
-                  <span>Technik-Note</span>
-                  <span className="font-bold">
-                    {formatDecimal(summary.formScore)} / 5 · {summary.cleanReps} sauber
-                  </span>
-                </div>
-              )}
-            </section>
+            <WorkoutResult
+              result={summary}
+              exercise={isPushup ? "Liegestütze" : exercise.name}
+              seconds={exercise.unit === "seconds"}
+            />
           )}
           {isPlanned && (
             <p className="text-center text-xs text-muted-foreground">
@@ -2313,7 +2270,7 @@ function WorkoutScreen() {
             </div>
           </header>
 
-          <section className="mt-6 grid grid-cols-3 gap-3">
+          <section className="alo-training-secondary mt-6 grid grid-cols-3 gap-3">
             <Stat label="Zeit" value={formatTime(elapsed)} />
             <Stat
               label={exercise.unit === "seconds" ? "Status" : "Tempo"}
@@ -2335,33 +2292,34 @@ function WorkoutScreen() {
             />
           </section>
 
-          {isPlanned && session && (
+          {isPlanned && session && (!focused || needsHand) && (
             <section
               className="mt-3 rounded-2xl border border-border bg-card/50 p-3 text-center"
               aria-live="polite"
             >
-              {plan.title && (
-                <div className="mb-1 text-sm font-semibold text-foreground">{plan.title}</div>
-              )}
-              <div className="text-xs font-medium text-muted-foreground">
-                {session.phase === "preparation"
-                  ? "Vorbereitung"
-                  : session.phase === "rest"
-                    ? "Pause"
-                    : session.phase === "paused"
-                      ? "Pausiert"
-                      : session.phase === "completed"
-                        ? "Abgeschlossen"
-                        : "Aktiver Satz"}
-              </div>
-              <div className="mt-1 text-lg font-semibold tabular-nums text-foreground">
-                Satz {Math.min(session.currentSet, plan.sets)} / {plan.sets}
-                {plan.reps ? ` · ${count} / ${plan.reps} ${workoutCountUnit(exercise.unit)}` : ""}
-              </div>
-              {restRemaining !== null && (
-                <div className="mt-1 text-2xl font-bold tabular-nums text-primary">
-                  {Math.floor(restRemaining / 60)}:{String(restRemaining % 60).padStart(2, "0")}
-                </div>
+              {!focused && (
+                <>
+                  {plan.title && (
+                    <div className="mb-1 text-sm font-semibold text-foreground">{plan.title}</div>
+                  )}
+                  <div className="text-xs font-medium text-muted-foreground">
+                    {session.phase === "preparation"
+                      ? "Vorbereitung"
+                      : session.phase === "rest"
+                        ? "Pause"
+                        : session.phase === "paused"
+                          ? "Pausiert"
+                          : session.phase === "completed"
+                            ? "Abgeschlossen"
+                            : "Aktiver Satz"}
+                  </div>
+                  <div className="mt-1 text-lg font-semibold tabular-nums text-foreground">
+                    Satz {Math.min(session.currentSet, plan.sets)} / {plan.sets}
+                    {plan.reps
+                      ? ` · ${count} / ${plan.reps} ${workoutCountUnit(exercise.unit)}`
+                      : ""}
+                  </div>
+                </>
               )}
               {session.phase === "rest" && (
                 <div className="mt-2 flex gap-2">
@@ -2425,7 +2383,7 @@ function WorkoutScreen() {
           <button
             type="button"
             {...surfaceEvents}
-            className="group relative mt-6 flex flex-1 select-none items-center justify-center overflow-hidden rounded-[2rem] border border-border bg-card/60 backdrop-blur active:bg-card transition-colors"
+            className="group relative mt-6 flex flex-1 py-4 select-none items-center justify-center overflow-hidden rounded-[2rem] border border-border bg-card/60 backdrop-blur active:bg-card transition-colors"
           >
             {useCamera && (
               <video
@@ -2445,23 +2403,25 @@ function WorkoutScreen() {
                   Los in {countdown}…
                 </div>
               )}
-              {/* The rings belong to the number. Around the whole block they lay behind the hint. */}
-              <span className="relative grid min-h-36 min-w-36 place-items-center">
-                {count === 0 && !active && !useCamera && (
-                  <>
-                    <span className="pointer-events-none absolute h-36 w-36 rounded-full bg-primary/20 animate-pulse-ring" />
-                    <span className="pointer-events-none absolute h-36 w-36 rounded-full bg-primary/10 animate-pulse-ring [animation-delay:0.7s]" />
-                  </>
-                )}
-                <span
-                  key={pop}
-                  className="s3-count relative font-display text-[9rem] leading-none font-bold tabular-nums text-foreground animate-count-pop"
-                >
-                  {count}
+              <WorkoutRing
+                active={active}
+                beat={pop}
+                count={count}
+                goal={isPlanned ? plan.reps : null}
+                best={bestStatus === "loaded" ? best : null}
+                rest={restRemaining}
+                restSeconds={plan.restSeconds}
+                {...planResult}
+              />
+              {focused && active && (
+                <span className="alo-workout-live tabular-nums">
+                  {formatTime(elapsed)}
+                  {exercise.unit !== "seconds" && pace ? ` · ${pace.toFixed(0)} /min` : ""}
                 </span>
-              </span>
+              )}
               <span className="max-w-[16rem] text-sm text-muted-foreground">
-                {motivation ??
+                {planHint ??
+                  motivation ??
                   (useCamera
                     ? "Handy seitlich aufstellen: Der ganze Körper muss gut beleuchtet sichtbar sein. Die Erkennung kann Wiederholungen übersehen."
                     : !active && count === 0
@@ -2609,7 +2569,7 @@ function WorkoutScreen() {
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <button
                   onClick={resetAll}
-                  className="alo-training-discard rounded-xl border border-border bg-secondary px-4 py-3 text-sm font-medium text-secondary-foreground transition hover:bg-secondary/80 active:scale-[0.98]"
+                  className={`${isPlanned || count > 0 ? "alo-training-discard " : ""}rounded-xl border border-border bg-secondary px-4 py-3 text-sm font-medium text-secondary-foreground transition hover:bg-secondary/80 active:scale-[0.98]`}
                 >
                   Verwerfen
                 </button>
@@ -2632,38 +2592,11 @@ function WorkoutScreen() {
             )}
 
           {summary && !active && (
-            <div className="mt-3 rounded-2xl border border-primary/20 bg-primary/10 p-4 text-left">
-              <div className="text-xs text-muted-foreground">
-                {summary.partial ? "Teiltraining gespeichert" : "Training abgeschlossen"}
-              </div>
-              <div className="mt-2 text-lg font-semibold text-foreground">
-                {summary.count} {exercise.unit === "seconds" ? "Sekunden" : "Wiederholungen"}
-              </div>
-              <div className="mt-1 text-sm text-muted-foreground">
-                {summary.isBest ? "Neuer Bestwert" : "Gut gemacht"}
-              </div>
-              {summary.plannedSets !== undefined && (
-                <div className="mt-2 text-xs text-muted-foreground">
-                  Plan: {summary.plannedSets} {summary.plannedSets === 1 ? "Satz" : "Sätze"}
-                  {summary.plannedReps
-                    ? ` · ${summary.plannedReps} ${workoutCountUnit(exercise.unit)} geplant`
-                    : ""}{" "}
-                  · Tatsächlich: {summary.actualSets ?? 0}{" "}
-                  {(summary.actualSets ?? 0) === 1 ? "Satz" : "Sätze"} /{" "}
-                  {summary.actualReps ?? summary.count} {workoutCountUnit(exercise.unit)} ·
-                  Tatsächliche Dauer: {formatTime(summary.durationMs)} · Plandauer nicht vorgegeben
-                  {summary.partial ? " · Teiltraining" : ""}
-                </div>
-              )}
-              {summary.formScore != null && (
-                <div className="mt-2 flex items-center justify-between rounded-xl bg-background/50 px-3 py-2 text-xs">
-                  <span className="text-muted-foreground">Technik-Note</span>
-                  <span className="font-semibold tabular-nums text-foreground">
-                    {formatDecimal(summary.formScore)} / 5 · {summary.cleanReps} sauber
-                  </span>
-                </div>
-              )}
-            </div>
+            <WorkoutResult
+              result={summary}
+              exercise={isPushup ? "Liegestütze" : exercise.name}
+              seconds={exercise.unit === "seconds"}
+            />
           )}
 
           {isPlanned && (
@@ -2735,15 +2668,8 @@ function RpePicker({ saving, onPick }: { saving: boolean; onPick: (rpe: number |
             disabled={saving}
             aria-label={`${v} von 10 · ${v <= 3 ? "leicht" : v <= 6 ? "mittel" : v <= 8 ? "schwer" : "sehr schwer"}`}
             onClick={() => onPick(v)}
-            className={`rounded-xl border py-2.5 text-sm font-semibold tabular-nums transition active:scale-95 disabled:opacity-50 ${
-              v <= 3
-                ? "border-green-500/30 bg-green-500/10 text-green-400"
-                : v <= 6
-                  ? "border-yellow-500/30 bg-yellow-500/10 text-yellow-400"
-                  : v <= 8
-                    ? "border-orange-500/30 bg-orange-500/10 text-orange-400"
-                    : "border-red-500/30 bg-red-500/10 text-red-400"
-            }`}
+            className="alo-effort min-h-11 rounded-xl text-sm font-semibold tabular-nums disabled:opacity-50"
+            style={{ "--effort": v } as CSSProperties}
           >
             {v}
           </button>

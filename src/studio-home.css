@@ -115,7 +115,7 @@ html:is([data-theme="contrast"], [data-alo-contrast]) .studio-hero .alo-fog {
   line-height: 1.08;
   font-weight: 780;
   letter-spacing: -0.05em;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .studio-actions {
   display: flex;
@@ -213,7 +213,7 @@ html:is([data-theme="contrast"], [data-alo-contrast]) .studio-hero .alo-fog {
   border: none;
   border-radius: 0;
   background: transparent;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .studio-dashboard [data-widget-id="dayStats"] dd {
   font-size: clamp(1rem, 2.2cqw, 1.75rem);
