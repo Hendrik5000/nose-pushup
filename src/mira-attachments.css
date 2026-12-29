@@ -220,8 +220,8 @@ html:root[data-design-style]
   left: 0;
   bottom: calc(100% + 6px);
   width: min(20rem, calc(100vw - 32px));
-  max-height: min(54dvh, 23rem);
-  padding: 4px;
+  max-height: min(66dvh, 31rem);
+  padding: 8px;
   border: 0;
   border-radius: 1.35rem;
   background: light-dark(#f5f5f5, #1a1a1a);

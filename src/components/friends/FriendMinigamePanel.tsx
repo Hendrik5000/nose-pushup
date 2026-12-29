@@ -185,14 +185,14 @@ export function FriendMinigamePanel({
     if (round && !busy) void sync({ round, changes });
   };
   return (
-    <section className="space-y-3 rounded-2xl border border-border p-3">
+    <section className="alo-fold space-y-3" data-open={open || undefined}>
       <button
         type="button"
-        className="w-full text-left text-sm font-semibold"
+        className="alo-fold-head"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        Gemeinsam spielen {open ? "−" : "+"}
+        Gemeinsam spielen
       </button>
       {open && (
         <>

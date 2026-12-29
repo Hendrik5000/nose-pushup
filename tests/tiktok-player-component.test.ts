@@ -87,7 +87,8 @@ function fixture(short = false) {
     "@/lib/link-embeds": links,
     "@/lib/nexus-video-embeds": {},
     "@/lib/tiktok-player-state": helpers,
-    "@/lib/tiktok-preview.functions": {},
+    "@/lib/nexus-video-preview.functions": {},
+    "@/hooks/useNexusVideoPreview": { useNexusVideoPreview: () => null },
   };
   runInNewContext(script, {
     exports: module.exports,
@@ -111,6 +112,7 @@ function fixture(short = false) {
       clearTimeout: (id: number) => timers.delete(id),
     },
   });
+  const sent: unknown[] = [];
   const component = (module.exports as { TikTokEmbed: (props: { link: typeof link }) => Element })
     .TikTokEmbed;
   const all = (node: unknown): Element[] =>
@@ -118,7 +120,9 @@ function fixture(short = false) {
       ? []
       : Array.isArray(node)
         ? node.flatMap(all)
-        : [node as Element, ...all((node as Element).props?.children)];
+        : typeof (node as Element).type === "function"
+          ? all(((node as Element).type as (props: unknown) => unknown)((node as Element).props))
+          : [node as Element, ...all((node as Element).props?.children)];
   const find = (type: string, predicate = (_: Element) => true) =>
     all(tree).find((node) => node.type === type && predicate(node));
   const render = () => {
@@ -127,7 +131,11 @@ function fixture(short = false) {
     tree = component({ link });
     const iframe = find("iframe");
     if (iframe) {
-      if (!frame || frame.key !== iframe.key) frame = { key: iframe.key, contentWindow: {} };
+      if (!frame || frame.key !== iframe.key)
+        frame = {
+          key: iframe.key,
+          contentWindow: { postMessage: (data: unknown, to: string) => sent.push([data, to]) },
+        };
       iframe.props.ref!.current = frame;
     } else {
       if (frame) {
@@ -157,6 +165,8 @@ function fixture(short = false) {
       render();
     },
     frame: () => frame?.contentWindow,
+    loaded: () => (find("iframe")!.props.onLoad as () => void)(),
+    sent: () => sent.splice(0),
     timeout: () => {
       for (const fn of [...timers.values()]) fn();
       render();
@@ -167,7 +177,7 @@ function fixture(short = false) {
   };
 }
 
-test("blocked frame never expands: timeout restores compact retry; valid player can open", () => {
+test("a frame that never loads gives way to retry; a ready player starts by itself", () => {
   const f = fixture();
   assert.equal(f.find("iframe"), undefined);
   f.click();
@@ -185,10 +195,28 @@ test("blocked frame never expands: timeout restores compact retry; valid player 
   assert.equal(f.find("iframe")!.props["aria-hidden"], true);
   f.send("onPlayerReady");
   assert.equal(f.find("iframe")!.props["aria-hidden"], false);
+  assert.equal(
+    JSON.stringify(f.sent()),
+    JSON.stringify([[{ type: "play", "x-tiktok-player": true }, "https://www.tiktok.com"]]),
+  );
   assert.equal(f.timers.size, 0);
   f.send("onPlayerError");
   assert.equal(f.find("iframe"), undefined);
   assert.ok(f.find("a"));
+});
+
+test("a loaded player that never reports back is shown instead of being thrown away", () => {
+  const f = fixture();
+  f.click();
+  f.loaded();
+  f.timeout();
+  assert.equal(f.find("iframe")!.props["aria-hidden"], false);
+  assert.equal(f.timers.size, 0);
+  assert.equal(f.sent().length, 0);
+  f.send("onPlayerReady");
+  assert.equal(f.sent().length, 1);
+  f.send("onError");
+  assert.equal(f.find("button")!.props["aria-label"], "TikTok erneut laden");
 });
 
 test("cancelled short-link response cannot open a player later", async () => {

@@ -486,7 +486,7 @@ export function MarketplaceCustomApps({ userId, isAdmin }: { userId: string; isA
           if (!open) setSelectedAppId(null);
         }}
       >
-        <DialogContent className="store-detail store-admin !fixed !left-0 !top-0 !z-50 !m-0 !flex !h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-y-auto !rounded-none !border-0 !p-0 !shadow-none">
+        <DialogContent className="store-detail store-admin !fixed !left-0 !top-0 !z-[95] !m-0 !flex !h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-y-auto !rounded-none !border-0 !p-0 !shadow-none">
           {selectedApp &&
             (() => {
               const installed = installState.installs.find(

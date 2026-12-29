@@ -910,21 +910,6 @@ button.nx-head-title:enabled:is(:hover, :active) {
   display: none;
 }
 
-/* A picture sets the width; its caption wraps below it. */
-.nx-bubble:has(> .nx-image) {
-  width: 17.5rem;
-  max-width: 100%;
-}
-.nx-bubble > .nx-image {
-  width: calc(100% + 16px);
-  max-width: none;
-}
-.nx-image {
-  margin: -3px -8px 5px;
-  border-radius: 14px;
-  background: color-mix(in oklab, var(--nx-paper) 40%, transparent);
-}
-
 .nx-quote {
   display: block;
   width: 100%;

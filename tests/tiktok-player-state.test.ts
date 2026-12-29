@@ -42,19 +42,20 @@ test("invalid resolver output never becomes an iframe URL", () => {
     assert.equal(isTikTokPostId(value), false);
 });
 
-test("player stays out of layout and inaccessible until ready; timeout, retry and close are bounded", () => {
+test("player waits behind its cover until ready; timeout, retry and close are bounded", () => {
   const source = readFileSync("src/components/chat/MessageLinkEmbeds.tsx", "utf8").split(
     "function ExternalVideoEmbed",
   )[0];
-  assert.equal(TIKTOK_PLAYER_TIMEOUT_MS, 12_000);
-  assert.match(source, /phase === "loading" \|\| ready/);
-  assert.match(source, /ready \? "relative" : "relative h-0 overflow-hidden"/);
-  assert.match(source, /aria-hidden=\{!ready\}/);
-  assert.match(source, /tabIndex=\{ready \? 0 : -1\}/);
+  assert.equal(TIKTOK_PLAYER_TIMEOUT_MS, 9_000);
+  assert.match(source, /phase === "loading" \|\| shown/);
+  // A player without size is slowed down by the browser and never gets ready.
+  assert.doesNotMatch(source, /\bh-0\b|"invisible|display: "none"/);
+  assert.match(source, /aria-hidden=\{!shown\}/);
+  assert.match(source, /tabIndex=\{shown \? 0 : -1\}/);
   assert.match(source, /generation.current !== current/);
   assert.match(source, /window.clearTimeout\(timeout\)/);
   assert.match(source, /generation.current\+\+;\s*transition\("idle"\)/);
-  assert.match(source, /Wiedergabe nicht verfügbar/);
+  assert.match(source, /Hier nicht abspielbar/);
   assert.match(source, /Auf TikTok öffnen/);
-  assert.doesNotMatch(source, /onLoad=|loading="lazy"|new IntersectionObserver/);
+  assert.doesNotMatch(source, /loading="lazy"|new IntersectionObserver/);
 });
