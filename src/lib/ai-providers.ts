@@ -1,7 +1,11 @@
 /** Client-side BYOK multi-provider config for Super-AI. */
 
 import { clearProviderStorage } from "@/lib/sensitive-storage";
-import { getProviderMemory, setProviderMemory } from "@/lib/ai-provider-memory";
+import {
+  getProviderMemory,
+  setProviderMemory,
+  getProviderVaultStatus,
+} from "@/lib/ai-provider-memory";
 import {
   GEMINI_MODEL_LABELS,
   isGeminiModelMode,
@@ -45,6 +49,11 @@ export type ProviderConfig = {
   accountId?: string;
   model: string;
   tasks: AiTask[];
+  accountStored?: boolean;
+  accountOwner?: string;
+  sharedAvailable?: boolean;
+  sharedRemaining?: number;
+  useSharedFree?: boolean;
 };
 
 export type ProviderCatalogEntry = {
@@ -104,17 +113,20 @@ export const SUPPORTED_PROVIDER_CATALOG: ProviderCatalogEntry[] = [
   },
 ];
 
-export function isSupportedProvider(id: ProviderId): boolean {
+export function isSupportedProvider(id: ProviderId): id is "google" | "openrouter" {
   return id === "google" || id === "openrouter";
 }
 
-export function isProviderReady(provider: ProviderConfig): boolean {
-  return (
-    isSupportedProvider(provider.id) &&
-    provider.enabled &&
-    typeof provider.apiKey === "string" &&
-    provider.apiKey.trim().length > 0
+export function hasProviderCredential(provider: ProviderConfig): boolean {
+  return Boolean(
+    provider.apiKey?.trim() ||
+    (provider.accountStored && provider.accountOwner) ||
+    provider.useSharedFree,
   );
+}
+
+export function isProviderReady(provider: ProviderConfig): boolean {
+  return isSupportedProvider(provider.id) && provider.enabled && hasProviderCredential(provider);
 }
 
 export const DEFAULT_PROVIDERS: ProviderConfig[] = [
@@ -203,7 +215,17 @@ function normalizeProviders(list: ProviderConfig[]): ProviderConfig[] {
   return DEFAULT_PROVIDERS.map((defaults) => {
     const found = list.find((provider) => provider.id === defaults.id);
     if (!found) return { ...defaults };
-    const merged = { ...defaults, ...found, id: defaults.id, label: defaults.label };
+    const merged = {
+      ...defaults,
+      ...found,
+      id: defaults.id,
+      label: defaults.label,
+      accountStored: undefined,
+      accountOwner: undefined,
+      sharedAvailable: undefined,
+      sharedRemaining: undefined,
+      useSharedFree: undefined,
+    };
     if (!isSupportedProvider(defaults.id)) {
       return { ...merged, enabled: false, apiKey: "", baseUrl: undefined, accountId: undefined };
     }
@@ -234,7 +256,25 @@ export function loadProviders(userId?: string | null): ProviderConfig[] {
   if (typeof window === "undefined") return structuredClone(DEFAULT_PROVIDERS);
   clearProviderStorage();
   const saved = getProviderMemory<ProviderConfig[]>(userId);
-  return saved ? normalizeProviders(saved) : structuredClone(DEFAULT_PROVIDERS);
+  const list = saved ? normalizeProviders(saved) : structuredClone(DEFAULT_PROVIDERS);
+  const status = getProviderVaultStatus(userId);
+  if (!status || !userId) return list;
+  return list.map((provider) => {
+    if (!isSupportedProvider(provider.id)) return provider;
+    const metadata = status.available
+      ? status.providers.find((row) => row.provider === provider.id)
+      : undefined;
+    return {
+      ...provider,
+      accountStored: Boolean(metadata),
+      accountOwner:
+        metadata || (provider.id === "openrouter" && status.shared.available) ? userId : undefined,
+      // Local tab overrides keep their independent explicit activation preference.
+      enabled: provider.apiKey.trim() ? provider.enabled : (metadata?.enabled ?? false),
+      sharedAvailable: provider.id === "openrouter" && status.shared.available,
+      sharedRemaining: provider.id === "openrouter" ? status.shared.remaining : undefined,
+    };
+  });
 }
 
 export function saveProviders(list: ProviderConfig[], userId?: string | null): void {
@@ -295,10 +335,26 @@ export function selectProvider(
   options?: { requiresGoogle?: boolean; requestedModel?: string },
 ): ProviderSelection {
   const enabled = providers.filter(isProviderReady);
-  if (enabled.length === 0) return { provider: null, reason: "no_provider" };
+  const sharedConfigured = providers.find(
+    (p) => p.id === "openrouter" && p.sharedAvailable && p.accountOwner,
+  );
+  const sharedConfig =
+    sharedConfigured && (sharedConfigured.sharedRemaining ?? 0) > 0 ? sharedConfigured : undefined;
+  const shared: ProviderConfig | undefined = sharedConfig
+    ? {
+        ...sharedConfig,
+        label: "OpenRouter Free (Alo)",
+        apiKey: "",
+        enabled: true,
+        accountStored: false,
+        useSharedFree: true,
+        model: "openrouter/free",
+      }
+    : undefined;
+  if (enabled.length === 0 && !shared) return { provider: null, reason: "no_provider" };
   if (options?.requestedModel && options.requestedModel !== "auto") {
     if (options.requestedModel === "openrouter/free") {
-      const openrouter = enabled.find((provider) => provider.id === "openrouter");
+      const openrouter = enabled.find((provider) => provider.id === "openrouter") ?? shared;
       return openrouter
         ? { provider: { ...openrouter, model: "openrouter/free" }, reason: "task_preference" }
         : { provider: null, reason: "no_provider" };
@@ -311,12 +367,16 @@ export function selectProvider(
     }
     return { provider: null, reason: "no_provider" };
   }
+  if (sharedConfigured && !shared) return { provider: null, reason: "no_provider" };
   if (options?.requiresGoogle) {
+    if (sharedConfigured) return { provider: null, reason: "no_provider" };
     const google = enabled.find((provider) => provider.id === "google");
     return google
       ? { provider: google, reason: "task_preference" }
       : { provider: null, reason: "no_provider" };
   }
+  // Shared text-only Free is the default when users have not picked a specific model.
+  if (shared) return { provider: shared, reason: "task_preference" };
   const preferred = enabled.find((provider) => provider.tasks.includes(task));
   return preferred
     ? { provider: preferred, reason: "task_preference" }
@@ -328,8 +388,12 @@ export function describeMissingProvider(
   providers: readonly ProviderConfig[],
   requestedModel: string = "auto",
 ): string {
-  const hasKey = (provider: ProviderConfig) =>
-    typeof provider.apiKey === "string" && provider.apiKey.trim().length > 0;
+  const hasKey = (provider: ProviderConfig) => hasProviderCredential(provider);
+  if (
+    (requestedModel === "auto" || requestedModel === "openrouter/free") &&
+    providers.some((p) => p.id === "openrouter" && p.sharedAvailable && p.sharedRemaining === 0)
+  )
+    return "Das gemeinsame OpenRouter-Free-Tageslimit ist erreicht. Morgen (UTC) kannst du wieder kostenlos fragen.";
   if (requestedModel === "auto") {
     const configured = providers.some(
       (provider) => isSupportedProvider(provider.id) && hasKey(provider),
@@ -390,5 +454,14 @@ export function toPayload(provider: ProviderConfig) {
     baseUrl: provider.baseUrl,
     accountId: provider.id === "cloudflare" ? provider.accountId : undefined,
     model: provider.model,
+    ...(provider.useSharedFree && provider.accountOwner
+      ? { useSharedKey: true, expectedUserId: provider.accountOwner }
+      : {}),
+    ...(!provider.apiKey.trim() &&
+    provider.accountStored &&
+    provider.accountOwner &&
+    !provider.useSharedFree
+      ? { useSavedKey: true, expectedUserId: provider.accountOwner }
+      : {}),
   };
 }

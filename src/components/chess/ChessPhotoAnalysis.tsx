@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, ImagePlus, X } from "lucide-react";
-import { loadProviders, toPayload } from "@/lib/ai-providers";
+import { isProviderReady, loadProviders, toPayload } from "@/lib/ai-providers";
 import { superAiChat } from "@/lib/super-ai.functions";
 import { getAloOwnerEpoch } from "@/lib/alo-store";
 import { analyzeStockfish } from "@/lib/stockfish-local";
@@ -146,9 +146,7 @@ export function ChessPhotoAnalysis({ userId, onClose }: { userId: string; onClos
   }
   async function recognize() {
     if (!photo || recognizing || preparing) return;
-    const provider = loadProviders(userId).find(
-      (p) => p.id === "google" && p.enabled && p.apiKey.trim(),
-    );
+    const provider = loadProviders(userId).find((p) => p.id === "google" && isProviderReady(p));
     if (!provider) {
       setError(
         "Automatische Bilderkennung braucht einen eigenen aktivierten Gemini-Schlüssel in Mira. Die manuelle Fotoanalyse ist kostenlos ohne Schlüssel verfügbar.",
