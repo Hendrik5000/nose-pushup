@@ -9,6 +9,7 @@ const parentApp = new Map([
   ["calisthenics", "training"],
   ["coach", "training"],
   ["mira-devices", "mira"],
+  ["alo-code", "mira"],
   ["match", "sport"],
   ["football", "sport"],
 ]);

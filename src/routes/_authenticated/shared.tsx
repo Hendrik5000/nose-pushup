@@ -16,5 +16,5 @@ export const Route = createFileRoute("/_authenticated/shared")({
 
 function SharedRoute() {
   const { user } = Route.useRouteContext();
-  return <SharedInPage userId={user.id} />;
+  return <SharedInPage key={user.id} userId={user.id} />;
 }
