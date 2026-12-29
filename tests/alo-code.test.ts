@@ -10,7 +10,9 @@ import {
 import { countChanges, diffHunks } from "../src/lib/alo-code/line-diff.ts";
 import {
   complete,
+  findFreeCodeModel,
   FREE_CODE_MODEL,
+  isFreeCodeModel,
   listModels,
   normalizeOmniRouteUrl,
   parseCompletion,
@@ -199,14 +201,11 @@ test("stopping leaves a conversation that can be continued", async () => {
 test("long conversations lose old file contents, not the task", () => {
   const messages: ChatMessage[] = [
     { role: "user", content: "Auftrag" },
-    ...Array.from(
-      { length: 20 },
-      (_, index): ChatMessage => ({
-        role: "tool",
-        tool_call_id: String(index),
-        content: "x".repeat(30_000),
-      }),
-    ),
+    ...Array.from({ length: 20 }, (_, index): ChatMessage => ({
+      role: "tool",
+      tool_call_id: String(index),
+      content: "x".repeat(30_000),
+    })),
   ];
   const shorter = shortenConversation(messages);
   assert.equal(shorter.length, messages.length);
@@ -334,4 +333,13 @@ test("account closure aborts a pending GitHub commit before any later write", as
     ),
   );
   assert.deepEqual(requests, ["GET", "POST"]);
+});
+
+test("the free model is found under OmniRoute's own name for it, and nothing else is", () => {
+  const listed = "openrouter/openrouter/free";
+  assert.equal(findFreeCodeModel(["auto", "openrouter/auto", listed]), listed);
+  assert.equal(findFreeCodeModel([FREE_CODE_MODEL]), FREE_CODE_MODEL);
+  assert.equal(findFreeCodeModel(["auto", "openrouter/auto", "cline/openrouter/free"]), undefined);
+  for (const model of ["openrouter/auto", "openrouter/openrouter/auto", "free", undefined])
+    assert.equal(isFreeCodeModel(model), false);
 });

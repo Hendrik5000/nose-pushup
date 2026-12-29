@@ -20,9 +20,11 @@ async function services(page: Page) {
     if (request.url().endsWith("/v1/models"))
       return route.fulfill({
         headers,
-        json: { data: [{ id: "openrouter/free" }, { id: "auto" }, { id: "test/model" }] },
+        json: {
+          data: [{ id: "openrouter/openrouter/free" }, { id: "auto" }, { id: "test/model" }],
+        },
       });
-    expect(request.postDataJSON().model).toBe("openrouter/free");
+    expect(request.postDataJSON().model).toBe("openrouter/openrouter/free");
     const tool = (name: string, args: object) => ({
       content: null,
       tool_calls: [

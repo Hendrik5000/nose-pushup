@@ -24,8 +24,16 @@ export type OmniRouteConnection = { baseUrl: string; apiKey: string };
 
 /** Alo never requests automatic routing or a model that is not explicitly free. */
 export const FREE_CODE_MODEL = "openrouter/free";
-export const isFreeCodeModel = (model: unknown): model is typeof FREE_CODE_MODEL =>
-  model === FREE_CODE_MODEL;
+/**
+ * OmniRoute puts the provider's name in front of the model's own name, so a connected
+ * OpenRouter account lists its free model with the prefix twice.
+ */
+const FREE_CODE_MODELS: readonly unknown[] = [`openrouter/${FREE_CODE_MODEL}`, FREE_CODE_MODEL];
+export const isFreeCodeModel = (model: unknown): model is string =>
+  FREE_CODE_MODELS.includes(model);
+/** The name under which this server offers the free model, if it does. */
+export const findFreeCodeModel = (offered: readonly string[]): string | undefined =>
+  FREE_CODE_MODELS.filter(isFreeCodeModel).find((model) => offered.includes(model));
 
 const MAX_OUTPUT_TOKENS = 8_000;
 const ANSWER_TIMEOUT_MS = 5 * 60_000;

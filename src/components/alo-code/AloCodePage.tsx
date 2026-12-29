@@ -8,7 +8,7 @@ import {
   STEP_LIMITS,
   type AloCodeState,
 } from "@/lib/alo-code/session";
-import { FREE_CODE_MODEL } from "@/lib/alo-code/omniroute";
+import { findFreeCodeModel, FREE_CODE_MODEL } from "@/lib/alo-code/omniroute";
 import { AloCodeChanges } from "./AloCodeChanges";
 
 const card = "mt-4 min-w-0 rounded-2xl border border-border/70 bg-card/75 p-4";
@@ -223,9 +223,10 @@ function Work({
 }) {
   const [saved] = useState(() => readSetup(userId));
   const [task, setTask] = useState("");
-  const model = FREE_CODE_MODEL;
+  const offered = findFreeCodeModel(connection.models);
+  const model = offered ?? FREE_CODE_MODEL;
   const [confirmed, setConfirmed] = useState(false);
-  const freeAvailable = connection.models.includes(model);
+  const freeAvailable = offered !== undefined;
   const [maxSteps, setMaxSteps] = useState(saved.maxSteps);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const id = useId();
