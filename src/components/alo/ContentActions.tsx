@@ -130,6 +130,35 @@ export function ContentActions({
       setStatus("Speichern fehlgeschlagen. Gerätespeicher prüfen.");
     }
   };
+  const saveToInbox = async () => {
+    const generation = epoch.current;
+    if (!current(generation) || operation.current !== null) return;
+    operation.current = generation;
+    setDraftBusy(true);
+    try {
+      const { newItem, entries } = await import("@/lib/studio");
+      if (!current(generation)) return;
+      let file: File | undefined;
+      if (includeAttachment && attachment) {
+        const bytes = Uint8Array.from(
+          atob(attachment.data.slice(attachment.data.indexOf(",") + 1)),
+          (c) => c.charCodeAt(0),
+        );
+        file = new File([bytes], attachment.name, { type: attachment.type });
+      }
+      const row = newItem(title.trim().slice(0, 160) || "Aus Alo", text, file);
+      await entries({ owner: userId, epoch: accountEpoch.current }, "inbox", row);
+      if (current(generation)) setStatus("In der lokalen Sharebox gespeichert.");
+    } catch {
+      if (current(generation))
+        setStatus("Sharebox nicht gespeichert. Bitte Gerätespeicher prüfen.");
+    } finally {
+      if (current(generation)) {
+        operation.current = null;
+        setDraftBusy(false);
+      }
+    }
+  };
   const savePrivateCopy = (collectionId = "") => {
     try {
       const key = JSON.stringify([collectionId, includeAttachment, title, text]);
@@ -318,6 +347,14 @@ export function ContentActions({
             </section>
             <section>
               <h3>Für dich speichern</h3>
+              <button
+                type="button"
+                className="alo-btn min-h-11"
+                disabled={draftBusy || (!text.trim() && !includeAttachment)}
+                onClick={() => void saveToInbox()}
+              >
+                In lokale Sharebox legen
+              </button>
               <button
                 type="button"
                 className="alo-btn-primary min-h-11"

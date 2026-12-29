@@ -127,6 +127,7 @@ import {
   signalAlo,
 } from "@/lib/alo-store";
 import { openAloTool } from "@/lib/alo-tools";
+import { handTaskToAloCode, readCodeCommand } from "@/lib/alo-code/handoff";
 import { MiraContextControls } from "@/components/alo/MiraContextControls";
 import { ContentActions } from "@/components/alo/ContentActions";
 import { AppSettingsGear } from "@/components/settings/AppSettingsGear";
@@ -169,6 +170,7 @@ import { buildAppContext, contextToSystemBlock } from "@/lib/ai-context";
 import { readMiraDraft, rememberMiraSession, saveMiraDraft } from "@/lib/mira-handoff";
 import {
   fitMiraHistory,
+  addMiraLookup,
   fitMiraSystemBlocks,
   miraQuestionProblem,
 } from "@/lib/mira-context-window";
@@ -232,6 +234,7 @@ import { superAiChat } from "@/lib/super-ai.functions";
 import { readMiraReplyPreferences } from "@/lib/mira-reply-preference-storage";
 import { getMiraAloKnowledgeContext } from "@/lib/mira-alo-knowledge";
 import { answerMiraProductQuestion } from "@/lib/mira-product-knowledge";
+import { getMiraToolbox } from "@/lib/mira-toolbox";
 import { recordMiraUsage } from "@/lib/mira-usage";
 import { MiraUsageSummary } from "@/components/mira/MiraUsageSummary";
 import { miraActionReply } from "@/lib/mira-action-view";
@@ -1302,6 +1305,18 @@ export function SuperAiPage({
       return null;
     }
     if ((!text && !submittedAttachments.length) || loading || sendingRef.current) return null;
+    const codeTask = readCodeCommand(text);
+    if (codeTask !== null && userId) {
+      if (submittedAttachments.length) {
+        setError("Alo Code nimmt nur Text an. Entferne die Anhänge.");
+        return null;
+      }
+      // The task goes along in memory. It starts only after a click over there.
+      handTaskToAloCode(userId, codeTask);
+      setInput("");
+      void navigate({ to: "/alo-code" });
+      return null;
+    }
     const tooLong = miraQuestionProblem(text);
     if (tooLong) {
       setError(`${tooLong} Es wurde nichts gesendet.`);
@@ -1859,7 +1874,10 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
       // Notes, app data and web results share what is left; the server would cut them off unseen.
       systemExtra = conversationReview
         ? MIRA_REVIEW_SYSTEM
-        : fitMiraSystemBlocks(systemExtra, [memoryBlock, appDataBlock, webContextBlock]);
+        : addMiraLookup(
+            fitMiraSystemBlocks(systemExtra, [memoryBlock, appDataBlock, webContextBlock]),
+            getMiraToolbox(text),
+          );
       const sentData = !!appDataBlock && systemExtra.includes(appDataBlock.slice(0, 80));
       if (!wanted()) return null;
       const res = await withMiraResponseDeadline(

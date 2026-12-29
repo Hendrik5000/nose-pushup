@@ -149,30 +149,32 @@ export function CountdownTool({ userId }: ToolProps) {
   });
   return (
     <>
-      <ul className="tool-countdowns">
-        {rows.map((row, index) => {
-          const days = daysUntil(row.date, today);
-          return (
-            <li key={row.id} data-turn={index % 4} data-past={days < 0 || undefined}>
-              <strong>{Math.abs(days) || "Heute"}</strong>
-              <span>
-                {days > 0
-                  ? days === 1
-                    ? "Tag"
-                    : "Tage"
-                  : days < 0
-                    ? days === -1
-                      ? "Tag her"
-                      : "Tage her"
-                    : "ist es so weit"}
-              </span>
-              <b>{row.title}</b>
-              <small>{shortDate(row.date, true)}</small>
-              <RemoveButton label={row.title} onClick={() => list.remove([row.id], row.title)} />
-            </li>
-          );
-        })}
-      </ul>
+      {rows.length > 0 && (
+        <ul className="tool-countdowns">
+          {rows.map((row, index) => {
+            const days = daysUntil(row.date, today);
+            return (
+              <li key={row.id} data-turn={index % 4} data-past={days < 0 || undefined}>
+                <strong>{Math.abs(days) || "Heute"}</strong>
+                <span>
+                  {days > 0
+                    ? days === 1
+                      ? "Tag"
+                      : "Tage"
+                    : days < 0
+                      ? days === -1
+                        ? "Tag her"
+                        : "Tage her"
+                      : "ist es so weit"}
+                </span>
+                <b>{row.title}</b>
+                <small>{shortDate(row.date, true)}</small>
+                <RemoveButton label={row.title} onClick={() => list.remove([row.id], row.title)} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <form
         className="tool-form"
         onSubmit={(event) => {

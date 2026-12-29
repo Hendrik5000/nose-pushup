@@ -28,6 +28,12 @@ Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROA
 | Codex | GPT-6, OpenAI | 2026-12-29 · Alo-P0-Fortsetzung | #919 · 18b77e32 · 39 Tests + Chromium-Mikrofon · scripts/measure-alo-start.mjs, src/components/PersonalTrainingTools.tsx, src/components/alo/RoomTools.tsx, src/components/chat/NexusFriendGoals.tsx, src/components/chat/NexusPrivatePlans.tsx, src/components/friends/FriendMinigamePanel.tsx, src/lib/alo-personal-training.ts, src/routes/_authenticated/route.tsx, tests/alo-remaining.test.ts, tests/auth-network-hygiene.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag vom 29.12.: TikToks und Bilder in Nexus richtig einbetten, Pop-up-Menüs neu gestalten, App-Dock übersichtlicher | Umgesetzt auf `claude/zealous-clarke-79o92w`, lokal getestet, nicht live. Einbettungen: `src/components/chat/` und `src/lib/nexus-*`. Gemeinsames Aussehen aller Pop-ups: `src/alo-popups.css`. Dock und Schnellaktionen: `AloMobileShell.tsx`, `AloQuickMenu.tsx`. TikTok selbst war nicht erreichbar, nur nachgestellt |
 
+## Arbeitsnachtrag – 2026-12-29 · Lokale Werkzeuge
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Codex | GPT-6, OpenAI | 2026-12-29 · Alo-Studios | 6ac3d694 · 19 Tests, Browserdetails siehe Roadmap · package-lock.json, package.json, src/components/alo/ContentActions.tsx, src/components/studio/Connection.tsx, src/components/studio/Daily.tsx, src/components/studio/Media.tsx, src/components/studio/Notebook.tsx, src/components/studio/Studio.tsx, src/components/studio/studio.css, src/lib/studio-media.ts, src/lib/studio-travel.ts, src/lib/studio.ts, src/routes/_authenticated/tools.tsx, tests/alo-studios.test.ts, tests/browser/local-studios.spec.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md |
+
 ## Arbeitsnachtrag – 2026-12-28 · ALO 2027, Paket Backend/Sicherheit (PR #915)
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
@@ -2018,3 +2024,21 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Assistent | Modell / Anbieter | Aufgabe | Status | Details |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: Übungen vom Design her komplett überarbeiten | Lokal geprüft; CI, echte Handys und Live offen | Neu: `src/lib/exercise-library.ts`, `src/components/training/ExerciseLibrary.tsx`, `ExerciseFigure.tsx`, `exercise-library.css`, `exercise-figure.css`, `tests/exercise-library.test.ts`, `tests/browser/exercises.spec.ts`. Geändert: `exercises.tsx`, `calisthenics.tsx` (Pfad aus der Adresse), `workout.$exerciseId.tsx` (nur Kopf und Darstellung), `workout-ring.css`, `SportPageIntro.tsx`. Die Seite liest zusätzlich die letzten 60 eigenen Trainings; keine Datenbank-, Rechte- oder Speicheränderung. |
+
+## 2026-12-29 · Alo Code mit eigenem OmniRoute
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Programmier-Agent für alle Nutzer, OmniRoute richtet jeder selbst ein | Lokal geprüft; CI, echtes OmniRoute/GitHub, echte Geräte und Live offen | Neu: `src/lib/alo-code/` (`agent.ts`, `github.ts`, `line-diff.ts`, `omniroute.ts`, `session.ts`, `workspace.ts`), `src/components/alo-code/` (`AloCodePage.tsx`, `AloCodeChanges.tsx`), `src/routes/_authenticated/alo-code.tsx`, `tests/alo-code.test.ts`, `tests/browser/alo-code.spec.ts`. Eingebunden in: `src/components/TopNav.tsx`, `src/components/alo/AloMobileShell.tsx`, `src/components/alo/AloPageSidebar.tsx`, `src/components/mira/MiraConnectorCatalog.tsx`, `src/lib/alo-app-sections.ts`, `src/lib/alo-area-dock.ts`, `src/lib/alo-dock-active.ts`, `src/lib/mira-product-knowledge.ts`, `src/lib/sensitive-storage.ts`, `src/routes/_authenticated/index.tsx`, `src/routeTree.gen.ts` (generiert), `tests/browser/accessibility.spec.ts`. Prüfungen und Ergebnisse stehen im Pull Request. Keine echten KI- oder GitHub-Schreibaufrufe, keine Datenbankänderung. |
+
+## 2026-12-29 · Alo Code: stärkere KI und Anschluss an Mira
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag zu #928: Mira bekommt eine KI, die direkt an einem Repository arbeitet | Mit nachgestelltem OmniRoute und GitHub getestet; echte Zugänge, echte Geräte und Live offen | Neu: `src/lib/alo-code/handoff.ts`. Geändert: `src/lib/alo-code/` (`agent.ts`, `github.ts`, `omniroute.ts`, `session.ts`, `workspace.ts`), `src/components/alo-code/AloCodePage.tsx`, `src/components/mira/SuperAiPage.tsx` („/code“), `src/components/mira/mira-icons.ts`, `src/lib/mira-start.ts`, `src/lib/mira-product-knowledge.ts`, `src/lib/feature-intros.ts`, `tests/alo-code.test.ts`, `tests/browser/alo-code.spec.ts`. Keine echten KI- oder GitHub-Aufrufe, keine Schlüssel gespeichert, keine Datenbankänderung. |
+
+## 2026-12-29 · Alo Code: Modellwahl, Skills und Werkzeugkiste für Mira
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: stärkere Modelle als freiwillige Auswahl, eingebaute Skills, Mira kennt die Werkzeugkiste und nutzt sie nur, wenn es weiterhilft | Mit nachgestelltem OmniRoute und GitHub getestet; echte Zugänge, echte Geräte und Live offen | Neu: `src/lib/alo-code/skills.ts`, `src/lib/alo-code/models.ts`, `src/components/alo-code/AloCodeSkills.tsx`, `src/lib/mira-toolbox.ts`, `tests/mira-toolbox.test.ts`. Geändert: `src/lib/alo-code/` (`agent.ts`, `omniroute.ts`, `session.ts`), `src/components/alo-code/AloCodePage.tsx`, `src/components/mira/SuperAiPage.tsx`, `src/components/chat/MiraNexusPanel.tsx`, `src/lib/mira-context-window.ts`, `src/lib/super-ai.functions.ts`. Keine echten KI-Aufrufe, keine Datenbankänderung. |
