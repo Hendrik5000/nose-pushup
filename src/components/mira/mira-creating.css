@@ -60,7 +60,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 2px 12px;
-    padding: 12px 4px 0;
+    padding: 12px 4px 10px;
     font-size: 0.875rem;
 
     & strong {

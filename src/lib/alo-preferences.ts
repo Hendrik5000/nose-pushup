@@ -91,21 +91,16 @@ export function shouldSimplifyEffects(device: {
 /** Wendet die data-Attribute auf <html> an (Boot in __root + Live-Änderung im Panel). */
 export function applyA11yPrefsToDocument(prefs: A11yPrefs, doc: Document): void {
   const attrs = a11yDataAttributes(prefs);
-  if (
+  const auto =
     prefs.motion === "system" &&
-    doc.defaultView &&
-    shouldSimplifyEffects(doc.defaultView.navigator)
-  ) {
-    attrs["data-alo-motion"] = "subtle";
-    attrs["data-alo-motion-auto"] = "";
-  }
-  for (const name of [
-    "data-alo-text-scale",
-    "data-alo-motion",
-    "data-alo-motion-auto",
-    "data-alo-contrast",
-  ]) {
-    if (attrs[name] !== undefined) doc.documentElement.setAttribute(name, attrs[name]);
+    !!doc.defaultView &&
+    shouldSimplifyEffects(doc.defaultView.navigator);
+  if (auto) attrs["data-alo-motion"] = "subtle";
+  // Alo's own choice for a modest device, not the person's wish for calm (`alo-alive.ts`).
+  if (auto) doc.documentElement.setAttribute("data-alo-motion-auto", "");
+  else doc.documentElement.removeAttribute("data-alo-motion-auto");
+  for (const name of ["data-alo-text-scale", "data-alo-motion", "data-alo-contrast"]) {
+    if (attrs[name]) doc.documentElement.setAttribute(name, attrs[name]);
     else doc.documentElement.removeAttribute(name);
   }
 }
