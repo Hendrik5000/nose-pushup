@@ -4,14 +4,9 @@ import {
   type MiraVoiceOption,
 } from "@/lib/mira-voice";
 
-type VoiceWorkingPhase =
-  | "idle"
-  | "connecting"
-  | "listening"
-  | "thinking"
-  | "preparing"
-  | "speaking";
-export type MiraVoiceConversationPhase = VoiceWorkingPhase | "error";
+type VoiceInputPhase = "idle" | "connecting" | "listening";
+type VoiceOutputPhase = "thinking" | "preparing" | "speaking";
+export type MiraVoiceConversationPhase = VoiceInputPhase | VoiceOutputPhase | "error";
 
 type RecognitionAlternativeLike = { transcript?: string };
 type RecognitionResultLike = {
