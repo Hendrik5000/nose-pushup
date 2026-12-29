@@ -221,6 +221,16 @@ const supplemental: readonly ProductArea[] = [
     limits: "Kein Zugriff ohne gekoppelte, erreichbare Geräte und zugelassene Aktion.",
   },
   {
+    id: "alo-code",
+    title: "Alo Code",
+    route: "/alo-code",
+    aliases: ["alo code", "omniroute", "coding agent", "programmier agent"],
+    features:
+      "Programmier-Agent: liest ein eigenes GitHub-Repository, entwirft Änderungen und erstellt nach Bestätigung einen Pull Request.",
+    limits:
+      "Braucht einen eigenen OmniRoute-Server mit API-Key und ein GitHub-Token; führt keinen Code und keine Tests aus.",
+  },
+  {
     id: "account",
     title: "Anmeldung und öffentliche Profile",
     route: "/auth",
@@ -340,7 +350,7 @@ export function answerMiraProductQuestion(userMessage: string): MiraLocalProduct
         schemaVersion: 1,
         title: "Deine Alo-Bereiche",
         items: [
-          { label: "Mira & Geräte", detail: namesFor(["mira", "devices"]) },
+          { label: "Mira & Geräte", detail: namesFor(["mira", "devices", "alo-code"]) },
           { label: "Kommunikation", detail: namesFor(["nexus", "postfach", "clubs"]) },
           {
             label: "Training & Health",
