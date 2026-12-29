@@ -1,24 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
-import { callSocial } from "@/lib/social";
+import { activityConsentApi } from "./useFriendActivityReady";
 import {
   readActivityConsent,
   writeActivityConsent,
-  type ActivityConsentGateway,
   type ActivityConsentScope,
 } from "@/lib/friend-activity-consent";
 import { BUTTON } from "./parts";
-
-export const activityConsentApi: ActivityConsentGateway = {
-  currentOwner: () => ({ id: getAloOwner(), epoch: getAloOwnerEpoch() }),
-  authenticatedUser: async () => {
-    const { data, error } = await supabase.auth.getUser();
-    if (error) throw Error("Konto nicht bestätigt.");
-    return data.user;
-  },
-  rpc: (name, args) => callSocial<unknown>(name, args),
-};
 
 /** Mounted only on the owner's existing friend-shared training. No implicit grant. */
 export function FriendActivityConsent({ scope }: { scope: ActivityConsentScope }) {

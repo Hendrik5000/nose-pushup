@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
-import { FriendActivityConsent, activityConsentApi } from "./FriendActivityConsent";
+import { FriendActivityConsent } from "./FriendActivityConsent";
+import { activityConsentApi, useFriendActivityReady } from "./useFriendActivityReady";
 import { runScopedActivity } from "@/lib/friend-activity-consent";
 import { supabase } from "@/integrations/supabase/client";
 import { callSocial, type FeedEntry } from "@/lib/social";
@@ -50,6 +51,7 @@ function AccountActivityFeed({ userId, epoch }: { userId: string; epoch: number 
     [userId, epoch],
   );
   const { data, failed, status, busy, reload, act } = useSocial<Loaded>(load);
+  const ready = useFriendActivityReady(userId, epoch);
   const [older, setOlder] = useState<FeedEntry[]>([]);
   const [end, setEnd] = useState(false);
   const [paging, setPaging] = useState(false);
@@ -143,7 +145,7 @@ function AccountActivityFeed({ userId, epoch }: { userId: string; epoch: number 
                 </span>
                 {entry.own && audienceSelect(entry.workout_id, title, entry.audience)}
               </div>
-              {entry.own && entry.audience === "friends" && !busy && !paging && (
+              {ready && entry.own && entry.audience === "friends" && !busy && !paging && (
                 <FriendActivityConsent
                   key={entry.workout_id}
                   scope={{ ownerId: userId, epoch, workoutId: entry.workout_id }}

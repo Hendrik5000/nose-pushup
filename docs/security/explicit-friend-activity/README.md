@@ -17,7 +17,8 @@ activity; results over 200 accounts must be shown as incomplete rather than rank
 training history is a distinct private view. Values are self-recorded training, not verified
 competition points; no XP, prize, historical activity or reward writes.
 
-UI activation is intentionally not included: develop explicit per-activity controls with
-confirmed readback, revocation and account switch protection, then integrate separately with
-the friend profile and period selector after database approval. Isolated PostgreSQL tests only;
+UI controls require the separate authenticated friend_activity_summary_ready() capability.
+Until this inactive draft is approved and deployed, extra controls stay hidden; the ordinary
+activity feed and own training views are unchanged. Explicit per-activity controls require
+confirmed readback, revocation and account-switch protection. Isolated PostgreSQL tests only;
 actual device pairing and production security review remain open.

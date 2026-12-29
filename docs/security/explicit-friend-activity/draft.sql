@@ -80,7 +80,20 @@ BEGIN
     LIMIT 201; -- caller must display a limit warning instead of incomplete rankings
 END $$;
 
+-- Only authenticated, registered accounts can discover this separately deployed feature.
+CREATE FUNCTION alo_2027_private.summary_ready() RETURNS integer
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  PERFORM public.alo_member();
+  RETURN 1;
+END $$;
+
 -- Invoker API entry points: private functions still enforce the caller's identity.
+CREATE FUNCTION public.friend_activity_summary_ready()
+RETURNS integer LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $$
+  SELECT alo_2027_private.summary_ready()
+$$;
+
 CREATE FUNCTION public.set_activity_summary_share(p_workout uuid, p_include boolean)
 RETURNS boolean LANGUAGE sql SECURITY INVOKER SET search_path = '' AS $$
   SELECT alo_2027_private.set_summary_share(p_workout, p_include)
@@ -94,13 +107,17 @@ RETURNS TABLE (user_id uuid, sessions bigint)
 LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $$
   SELECT * FROM alo_2027_private.friend_summary(p_days, p_friend)
 $$;
-REVOKE ALL ON FUNCTION alo_2027_private.set_summary_share(uuid, boolean),
+REVOKE ALL ON FUNCTION alo_2027_private.summary_ready(),
+  public.friend_activity_summary_ready(),
+  alo_2027_private.set_summary_share(uuid, boolean),
   alo_2027_private.friend_summary(integer, uuid),
   alo_2027_private.summary_choice(uuid),
   public.get_activity_summary_choice(uuid),
   public.set_activity_summary_share(uuid, boolean),
   public.friend_activity_summary(integer, uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION alo_2027_private.set_summary_share(uuid, boolean),
+GRANT EXECUTE ON FUNCTION alo_2027_private.summary_ready(),
+  public.friend_activity_summary_ready(),
+  alo_2027_private.set_summary_share(uuid, boolean),
   alo_2027_private.friend_summary(integer, uuid),
   alo_2027_private.summary_choice(uuid),
   public.get_activity_summary_choice(uuid),

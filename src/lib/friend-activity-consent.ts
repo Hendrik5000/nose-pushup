@@ -37,6 +37,21 @@ export async function runScopedActivity<T>(
   return result;
 }
 
+/** Only a deployed, authenticated capability may expose the extra controls. */
+export async function readActivityReadiness(
+  api: ActivityConsentGateway,
+  scope: Omit<ActivityConsentScope, "workoutId">,
+): Promise<boolean> {
+  try {
+    return (
+      (await runScopedActivity(api, scope, () => api.rpc("friend_activity_summary_ready", {}))) ===
+      1
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function readActivityConsent(
   api: ActivityConsentGateway,
   scope: ActivityConsentScope,

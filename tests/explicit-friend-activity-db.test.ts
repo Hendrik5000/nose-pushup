@@ -67,6 +67,8 @@ test("friend summary requires a separate workout choice, live friendship, and no
       fragment("CREATE TABLE public.activity_shares", "CREATE FUNCTION public.activity_feed"),
     );
     await db.exec(`
+      -- The actual social draft revokes internal functions from API roles.
+      REVOKE ALL ON FUNCTION public.alo_member(), public.alo_blocked(uuid,uuid) FROM PUBLIC, anon, authenticated;
       ALTER TABLE public.activity_shares ENABLE ROW LEVEL SECURITY;
       REVOKE ALL ON public.activity_shares FROM PUBLIC, anon, authenticated;
       REVOKE ALL ON public.user_blocks FROM PUBLIC, anon, authenticated;
@@ -97,7 +99,11 @@ test("friend summary requires a separate workout choice, live friendship, and no
           [workout],
         )
       ).rows[0].choice;
+    const readiness = () =>
+      db.query<{ ready: number }>("SELECT public.friend_activity_summary_ready() AS ready");
     await login(owner);
+    assert.equal((await readiness()).rows[0].ready, 1);
+    await assert.rejects(db.query("SELECT public.alo_member()"));
     assert.equal(await choice(one), null);
     assert.equal(await choice(own), false);
     assert.deepEqual(await report(), []); // legacy profile true + feed share are not summary consent
@@ -161,9 +167,11 @@ test("friend summary requires a separate workout choice, live friendship, and no
     await db.query("SELECT public.share_activity($1,'friends')", [one]);
     assert.equal(await choice(one), false);
     await login(guest, true);
+    await assert.rejects(readiness());
     await assert.rejects(report());
     await assert.rejects(choose(own));
     await login("", false, "anon");
+    await assert.rejects(readiness());
     await assert.rejects(report());
     await db.exec("RESET ROLE");
     assert.equal(

@@ -142,3 +142,22 @@ test("feed operations never start for an incorrect identity; late account-switch
   );
   assert.equal(called, 1);
 });
+
+test("extra controls are enabled only by a current authenticated capability, not a local flag", async () => {
+  const { readActivityReadiness } = await import("../src/lib/friend-activity-consent.ts");
+  const f = fixture();
+  f.api.rpc = async () => {
+    throw Error("missing");
+  };
+  assert.equal(await readActivityReadiness(f.api, scope), false);
+  f.api.rpc = async () => "1";
+  assert.equal(await readActivityReadiness(f.api, scope), false);
+  f.api.rpc = async (name, args) => {
+    assert.equal(name, "friend_activity_summary_ready");
+    assert.deepEqual(args, {});
+    return 1;
+  };
+  assert.equal(await readActivityReadiness(f.api, scope), true);
+  f.guest();
+  assert.equal(await readActivityReadiness(f.api, scope), false);
+});
