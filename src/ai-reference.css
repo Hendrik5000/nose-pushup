@@ -259,7 +259,7 @@ html[data-design-style="performance"] .mira-option-favorites {
 html[data-design-style="performance"] .mira-option-favorites > button {
   max-width: 100%;
   min-height: 44px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   border: 1px solid var(--border);
   border-radius: 0.85rem;
   padding: 0.5rem 0.75rem;

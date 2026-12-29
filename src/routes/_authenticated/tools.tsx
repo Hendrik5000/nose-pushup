@@ -1,5 +1,5 @@
 import { TravelDiary } from "@/components/alo/TravelDiary";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, Target, X } from "lucide-react";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import "@/alo-compact-list.css";
@@ -7,6 +7,8 @@ import { AloArtwork } from "@/components/alo/AloArtwork";
 import { DartsMiniGame } from "@/components/DartsMiniGame";
 import { ALO_WORKSPACE_MENU_ORDER, ALO_WORKSPACE_TOOLS } from "@/lib/home-app-menus";
 import { getAdminAreaAccess } from "@/lib/admin.functions";
+import { ALO_TOOLS, isAloTool, openAloTool, type AloToolId } from "@/lib/alo-tools";
+import { TOOL_ICONS } from "@/components/tools/tool-icons";
 import { matchesWorkspaceTool } from "@/lib/workspace-tool-search";
 
 const DARTS_TOOL = {
@@ -16,8 +18,10 @@ const DARTS_TOOL = {
 };
 
 export const Route = createFileRoute("/_authenticated/tools")({
-  validateSearch: (search: Record<string, unknown>): { game?: "darts" } =>
-    search.game === "darts" ? { game: "darts" } : {},
+  validateSearch: (search: Record<string, unknown>): { game?: "darts"; tool?: AloToolId } => ({
+    ...(search.game === "darts" ? { game: "darts" } : {}),
+    ...(isAloTool(search.tool) ? { tool: search.tool } : {}),
+  }),
   beforeLoad: async ({ search, context }) => {
     const canPlayDarts = await getAdminAreaAccess().catch(() => false);
     if (search.game === "darts" && !canPlayDarts) {
@@ -38,9 +42,28 @@ const orderedTools = ALO_WORKSPACE_MENU_ORDER.map((id) =>
   ALO_WORKSPACE_TOOLS.find((tool) => tool.id === id)!,
 );
 
+/** What someone comes back to every day stands first. */
+const SMALL_TOOLS: readonly AloToolId[] = [
+  "shopping",
+  "countdown",
+  "diary",
+  "grades",
+  "cards",
+  "freetime",
+  "max",
+  "plates",
+  "warmup",
+  "metronome",
+  "body",
+  "sleepfit",
+];
+
 function AloToolsPage() {
   const { user, canPlayDarts, dartsAdminAccountId } = Route.useRouteContext();
-  const { game } = Route.useSearch();
+  const { game, tool: asked } = Route.useSearch();
+  useEffect(() => {
+    if (asked) openAloTool(asked);
+  }, [asked]);
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const clearSearch = () => {
@@ -59,7 +82,17 @@ function AloToolsPage() {
   const diary =
     !user.is_anonymous &&
     "reisetagebuch ort erinnerungen foto reisejahr".includes(query.trim().toLowerCase());
-  const resultCount = filtered.length + (showDarts ? 1 : 0) + (diary ? 1 : 0);
+  const small = SMALL_TOOLS.filter((id) =>
+    matchesWorkspaceTool(
+      {
+        id,
+        label: ALO_TOOLS[id].name,
+        description: `${ALO_TOOLS[id].hint} ${ALO_TOOLS[id].words}`,
+      },
+      query,
+    ),
+  );
+  const resultCount = small.length + filtered.length + (showDarts ? 1 : 0) + (diary ? 1 : 0);
   return (
     <main className="alo-compact-list" aria-labelledby="alo-tools-title">
       <header className="alo-compact-list-header">
@@ -147,6 +180,32 @@ function AloToolsPage() {
                   <span>
                     <strong>{label}</strong>
                     <small id={`alo-tool-${id}`}>{description}</small>
+                  </span>
+                  <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
+          {small.map((id) => {
+            const Icon = TOOL_ICONS[id];
+            const { name, hint, area } = ALO_TOOLS[id];
+            return (
+              <li key={id}>
+                <button
+                  data-tool={id}
+                  type="button"
+                  onClick={() => openAloTool(id)}
+                  className="alo-compact-list-row"
+                  aria-haspopup="dialog"
+                  aria-label={`${name} öffnen`}
+                  aria-describedby={`alo-tool-${id}`}
+                >
+                  <span className="alo-compact-tool" data-area={area} aria-hidden="true">
+                    <Icon />
+                  </span>
+                  <span>
+                    <strong>{name}</strong>
+                    <small id={`alo-tool-${id}`}>{hint}</small>
                   </span>
                   <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
                 </button>

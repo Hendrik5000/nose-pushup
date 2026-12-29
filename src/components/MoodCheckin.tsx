@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { MIRA_HEALTH_EVENT } from "@/lib/mira-doing";
 import {
   clearMood,
   MOOD_EMOJI,
@@ -14,6 +15,11 @@ const LEVELS: MoodLevel[] = [1, 2, 3, 4, 5];
 export function MoodCheckin() {
   const [mood, setMoodState] = useState<MoodLevel | null>(() => getMood());
   const [status, setStatus] = useState("");
+  useEffect(() => {
+    const refresh = () => setMoodState(getMood());
+    window.addEventListener(MIRA_HEALTH_EVENT, refresh);
+    return () => window.removeEventListener(MIRA_HEALTH_EVENT, refresh);
+  }, []);
 
   return (
     <section className="mt-4 rounded-3xl border border-border bg-card/60 p-4 backdrop-blur">

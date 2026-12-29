@@ -119,7 +119,7 @@
   color: var(--provider-muted);
   font-size: 0.78rem;
   line-height: 1.55;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-provider-detail p {
   margin: 0;

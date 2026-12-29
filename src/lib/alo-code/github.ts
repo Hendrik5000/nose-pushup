@@ -12,10 +12,19 @@ export type Repository = {
   incomplete: boolean;
 };
 export type FileChange = { path: string; mode: string; content: string | null };
+export type CheckedJob = {
+  name: string;
+  state: "running" | "passed" | "failed";
+  /** Failed steps and the end of the log, only for failed jobs. */
+  steps: string[];
+  log: string;
+};
 export type PublishedWork = { branch: string; commit: string; url: string | null };
 
 const API = "https://api.github.com";
 const MAX_FILE_BYTES = 400_000;
+const MAX_LOG = 6_000;
+const MAX_FAILED_LOGS = 4;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
@@ -58,12 +67,19 @@ export class GitHubRepository {
 
   private async call(
     path: string,
+    options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
+  ): Promise<unknown> {
+    return (await this.send(path, options)).json();
+  }
+
+  private async send(
+    path: string,
     {
       method = "GET",
       body,
       signal,
     }: { method?: string; body?: unknown; signal?: AbortSignal } = {},
-  ): Promise<unknown> {
+  ): Promise<Response> {
     const timeout = AbortSignal.timeout(30_000);
     let response: Response;
     try {
@@ -101,7 +117,7 @@ export class GitHubRepository {
                 : `GitHub meldet Fehler ${response.status}.`;
       throw new GitHubStatusError(message, response.status);
     }
-    return (await response.json()) as unknown;
+    return response;
   }
 
   async open(): Promise<Repository> {
@@ -230,6 +246,63 @@ export class GitHubRepository {
     return { branch, commit, url: null };
   }
 
+  /** What GitHub Actions says about this commit. Needs the "Actions" permission to read. */
+  async checks(commit: string, signal?: AbortSignal): Promise<CheckedJob[]> {
+    const list = async (path: string, key: string) => {
+      const body = await this.call(path, { signal });
+      return isRecord(body) && Array.isArray(body[key]) ? body[key].filter(isRecord) : [];
+    };
+    const runs = await list(
+      `/repos/${this.name}/actions/runs?per_page=30&head_sha=${encodeURIComponent(commit)}`,
+      "workflow_runs",
+    );
+    const jobs = (
+      await Promise.all(
+        runs.map((run) =>
+          list(`/repos/${this.name}/actions/runs/${Number(run.id)}/jobs?per_page=100`, "jobs").then(
+            (rows) => (rows.length ? rows : [run]),
+          ),
+        ),
+      )
+    ).flat();
+    const order = { failed: 0, running: 1, passed: 2 };
+    const found = jobs
+      .map((job) => {
+        const steps = Array.isArray(job.steps) ? job.steps.filter(isRecord) : [];
+        const state: CheckedJob["state"] =
+          job.status !== "completed"
+            ? "running"
+            : ["success", "skipped", "neutral"].includes(String(job.conclusion))
+              ? "passed"
+              : "failed";
+        return {
+          id: Array.isArray(job.steps) ? Number(job.id) : 0,
+          name: String(job.name ?? "Prüfung").slice(0, 120),
+          state,
+          steps: steps
+            .filter((step) => step.conclusion === "failure")
+            .map((step) => String(step.name).slice(0, 120)),
+          log: "",
+        };
+      })
+      .sort((a, b) => order[a.state] - order[b.state] || a.name.localeCompare(b.name));
+    const failed = found.filter(({ state, id }) => state === "failed" && id);
+    await Promise.all(
+      failed.slice(0, MAX_FAILED_LOGS).map(async (job) => {
+        try {
+          const log = await this.send(`/repos/${this.name}/actions/jobs/${job.id}/logs`, {
+            signal,
+          });
+          job.log = usefulLog(await log.text());
+        } catch (error) {
+          if (signal?.aborted) throw error;
+          // Some browsers may not follow GitHub to its log storage. The failed step remains.
+        }
+      }),
+    );
+    return found.map(({ id: _id, ...job }) => job);
+  }
+
   async openPullRequest(
     repo: Repository,
     work: PublishedWork,
@@ -245,6 +318,26 @@ export class GitHubRepository {
       throw new Error("Die Antwort von GitHub war unlesbar.");
     return { ...work, url };
   }
+}
+
+/** The part of a long log that explains the failure: around the first errors, else the end. */
+export function usefulLog(log: string): string {
+  const lines = log
+    // eslint-disable-next-line no-control-regex -- colour codes of the terminal
+    .replace(/\u001b\[[\d;]*m/g, "")
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\uFEFF?\d{4}-\d\d-\d\dT[\d:.]+Z ?/, "").slice(0, 400));
+  const first = lines.findIndex((line) =>
+    /##\[error\]|^\s*not ok |\berror TS\d+|\b(AssertionError|TypeError|SyntaxError|ReferenceError)\b|✘|✖/.test(
+      line,
+    ),
+  );
+  const text = lines.join("\n");
+  if (first < 0) return text.slice(-MAX_LOG);
+  return lines
+    .slice(Math.max(0, first - 8))
+    .join("\n")
+    .slice(0, MAX_LOG);
 }
 
 function slug(title: string): string {

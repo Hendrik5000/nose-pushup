@@ -307,7 +307,7 @@ function FriendRow({
   const initial = (friend.displayName || "?").slice(0, 1).toUpperCase();
   return (
     <div className="social-contact rounded-2xl border border-border bg-card/40 px-3 py-2.5">
-      <div className={`flex items-center gap-3 ${hideStats ? "" : "pr-7"}`}>
+      <div className={`flex items-center gap-3 ${hideStats ? "" : "pr-20"}`}>
         <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-sm font-semibold">
           {friend.avatarUrl ? (
             <img
@@ -334,7 +334,7 @@ function FriendRow({
         </div>
       </div>
       {!hideStats && <FriendProfile friend={friend} />}
-      <div className="mt-2">{actions}</div>
+      <div className="social-contact-row mt-2">{actions}</div>
     </div>
   );
 }

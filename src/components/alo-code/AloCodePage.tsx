@@ -1,6 +1,27 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { ExternalLink, GitPullRequest, LogOut, Play, Square } from "lucide-react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
+import {
+  CircleCheck,
+  CircleX,
+  ExternalLink,
+  FlaskConical,
+  GitPullRequest,
+  LoaderCircle,
+  LogOut,
+  Play,
+  Square,
+  Wrench,
+} from "lucide-react";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
+import { clearTaskForAloCode, taskForAloCode } from "@/lib/alo-code/handoff";
+import { strongModels } from "@/lib/alo-code/models";
 import {
   aloCodeSession,
   readSetup,
@@ -8,6 +29,7 @@ import {
   STEP_LIMITS,
   type AloCodeState,
 } from "@/lib/alo-code/session";
+import { cn } from "@/lib/utils";
 import { AloCodeChanges } from "./AloCodeChanges";
 
 const card = "mt-4 min-w-0 rounded-2xl border border-border/70 bg-card/75 p-4";
@@ -18,7 +40,7 @@ const primary =
 const secondary =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold disabled:opacity-40";
 const TOKEN_LINK =
-  "https://github.com/settings/personal-access-tokens/new?name=Alo+Code&contents=write&pull_requests=write";
+  "https://github.com/settings/personal-access-tokens/new?name=Alo+Code&contents=write&pull_requests=write&actions=read";
 
 export function AloCodePage({ userId }: { userId: string }) {
   const state = useSyncExternalStore(
@@ -70,6 +92,7 @@ function Setup({ state, userId }: { state: AloCodeState; userId: string }) {
   const [githubToken, setGithubToken] = useState("");
   const id = useId();
   const busy = state.busy !== null;
+  const [task] = useState(() => taskForAloCode(userId));
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -78,6 +101,12 @@ function Setup({ state, userId }: { state: AloCodeState; userId: string }) {
 
   return (
     <form onSubmit={submit} autoComplete="off">
+      {task && (
+        <p className={`${card} whitespace-pre-wrap break-words text-sm`} role="status">
+          <strong className="block text-xs text-muted-foreground">Dein Auftrag aus Mira</strong>
+          {task}
+        </p>
+      )}
       <section className={card} aria-labelledby={`${id}-omni`}>
         <h2 id={`${id}-omni`} className="text-sm font-bold">
           1. Dein OmniRoute
@@ -181,7 +210,8 @@ function Setup({ state, userId }: { state: AloCodeState; userId: string }) {
         />
         <p id={`${id}-token-help`} className="mt-2 text-xs leading-relaxed text-muted-foreground">
           Erstelle ein Token nur für dieses eine Repository, mit den Rechten „Contents“ und „Pull
-          requests“ (Lesen und Schreiben) und kurzer Laufzeit.
+          requests“ (Lesen und Schreiben), „Actions“ (Lesen, für die Testergebnisse) und kurzer
+          Laufzeit.
         </p>
         <a
           className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-medium underline"
@@ -217,9 +247,12 @@ function Work({
   unsaved: boolean;
 }) {
   const [saved] = useState(() => readSetup(userId));
-  const [task, setTask] = useState("");
+  const [task, setTask] = useState(() => taskForAloCode(userId));
+  useEffect(clearTaskForAloCode, []);
   const [model, setModel] = useState(saved.model);
   const [maxSteps, setMaxSteps] = useState(saved.maxSteps);
+  const [thorough, setThorough] = useState(saved.thorough);
+  const strong = useMemo(() => strongModels(connection.models), [connection.models]);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const id = useId();
   const running = state.busy === "running";
@@ -227,8 +260,8 @@ function Work({
   const start = (event: FormEvent) => {
     event.preventDefault();
     if (!task.trim() || state.busy) return;
-    saveSetup(userId, { model, maxSteps });
-    void aloCodeSession.run(task, model, maxSteps);
+    saveSetup(userId, { model, maxSteps, thorough });
+    void aloCodeSession.run(task, { model, maxSteps, thorough });
     setTask("");
   };
 
@@ -276,6 +309,12 @@ function Work({
       {state.changes.length > 0 && <AloCodeChanges state={state} />}
       {state.changes.length > 0 && !running && (
         <Publish state={state} baseBranch={connection.baseBranch} />
+      )}
+      {state.work?.url && state.published && !running && (
+        <Checks
+          state={state}
+          onRepair={() => void aloCodeSession.repair({ model, maxSteps, thorough })}
+        />
       )}
 
       <form onSubmit={start} className={card}>
@@ -332,6 +371,43 @@ function Work({
             </select>
           </div>
         </div>
+        {strong.length > 0 && (
+          <fieldset className="mt-3 min-w-0">
+            <legend className="text-sm">Starke Modelle zum Programmieren</legend>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {strong.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={model === name}
+                  disabled={running}
+                  onClick={() => setModel(name)}
+                  className={cn(
+                    "min-h-11 min-w-0 max-w-full break-words rounded-xl border px-3 text-left text-sm disabled:opacity-40",
+                    model === name
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border",
+                  )}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+              Starke Modelle schaffen größere Aufträge, kosten bei deinem Anbieter aber oft mehr.
+            </p>
+          </fieldset>
+        )}
+        <label className="mt-3 flex min-h-11 items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="size-5 shrink-0 accent-current"
+            checked={thorough}
+            disabled={running}
+            onChange={(event) => setThorough(event.target.checked)}
+          />
+          Gründlich nachdenken (langsamer, braucht mehr Tokens)
+        </label>
         <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
           Nach dem Start liest der Agent selbst passende Dateien und sendet sie an dein OmniRoute
           und den dort gewählten KI-Anbieter. Typische Schlüsseldateien wie .env sind gesperrt.
@@ -485,6 +561,86 @@ function Publish({ state, baseBranch }: { state: AloCodeState; baseBranch: strin
                 : "Pull Request erstellen"}
           </button>
         </form>
+      )}
+    </section>
+  );
+}
+
+const CHECK_STATES = {
+  failed: { icon: CircleX, label: "Fehlgeschlagen" },
+  running: { icon: LoaderCircle, label: "Läuft noch" },
+  passed: { icon: CircleCheck, label: "Bestanden" },
+} as const;
+
+function Checks({ state, onRepair }: { state: AloCodeState; onRepair: () => void }) {
+  const id = useId();
+  const { checks } = state;
+  const failed = checks?.some((job) => job.state === "failed");
+  const running = checks?.some((job) => job.state === "running");
+  return (
+    <section className={card} aria-labelledby={`${id}-heading`}>
+      <h2 id={`${id}-heading`} className="text-sm font-bold">
+        Tests auf GitHub
+      </h2>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground" role="status">
+        {!checks
+          ? "Hat dein Repository Tests in GitHub Actions, siehst du hier, ob die Änderung sie besteht."
+          : !checks.length
+            ? "Für diese Änderung läuft bei GitHub noch keine Prüfung. Vielleicht startet sie gleich."
+            : failed
+              ? "Mindestens eine Prüfung ist fehlgeschlagen."
+              : running
+                ? "Einige Prüfungen laufen noch."
+                : "Alle Prüfungen sind bestanden."}
+      </p>
+      {!!checks?.length && (
+        <ul className="mt-2 divide-y divide-border">
+          {checks.map((job, index) => {
+            const { icon: Icon, label } = CHECK_STATES[job.state];
+            return (
+              <li key={`${job.name}-${index}`} className="flex min-w-0 gap-3 py-3 text-sm">
+                <Icon size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 break-words">
+                  {job.name}
+                  <span className="block text-xs text-muted-foreground">
+                    {label}
+                    {job.steps.length > 0 && `: ${job.steps.join(", ")}`}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {failed && (
+          <button
+            type="button"
+            className={primary}
+            disabled={state.busy !== null}
+            onClick={onRepair}
+          >
+            <Wrench size={16} aria-hidden="true" /> Fehler beheben lassen
+          </button>
+        )}
+        <button
+          type="button"
+          className={secondary}
+          disabled={state.busy !== null}
+          onClick={() => void aloCodeSession.check()}
+        >
+          <FlaskConical size={16} aria-hidden="true" />
+          {state.busy === "checking"
+            ? "Frage GitHub …"
+            : checks
+              ? "Neu abfragen"
+              : "Testergebnisse ansehen"}
+        </button>
+      </div>
+      {failed && (
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+          Das startet einen neuen Auftrag und sendet die Fehlermeldungen an deinen KI-Anbieter.
+        </p>
       )}
     </section>
   );

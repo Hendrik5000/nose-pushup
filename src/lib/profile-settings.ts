@@ -34,7 +34,8 @@ export const PROFILE_SETTINGS_CATEGORIES = [
   {
     id: "community",
     title: "Freunde & Community",
-    subtitle: "Freunde, Badges und öffentliches Profil",
+    subtitle: "Freunde, Trophäen und öffentliches Profil",
+    keywords: ["Badges", "Erfolge", "Vitrine"],
   },
   {
     id: "notifications",

@@ -233,7 +233,7 @@ html[data-design-style="performance"] .sport-health-page .health-energy-values >
   gap: 0.25rem;
 }
 html[data-design-style="performance"] .sport-health-page .health-energy-values strong {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-size: clamp(1.12rem, 4.4vw, 1.6rem);
   font-variant-numeric: tabular-nums;
   font-weight: 750;
@@ -694,7 +694,7 @@ html:not([data-design-style="performance"]) .health-classic-dashboard .health-cl
 }
 
 .health-classic-today-measurements dd {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   color: var(--foreground);
   font-size: clamp(1rem, 3.8vw, 1.55rem);
   font-weight: 750;

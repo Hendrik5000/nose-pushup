@@ -3,9 +3,13 @@ import { connectMira, fillMira } from "./filled-mira";
 import { expect, test } from "./fixtures";
 
 const dock = (page: Page) => page.getByRole("navigation", { name: "Alo-Dock" });
+const plus = async (page: Page) => {
+  await page.getByLabel("Anhänge und Werkzeuge öffnen").click();
+  await page.getByRole("button", { name: "Playground", exact: true }).click();
+};
 const openPlayground = async (page: Page) => {
   await page.goto("/ai");
-  await page.getByRole("button", { name: "Playground", exact: true }).click();
+  await plus(page);
   const playground = page.getByRole("dialog", { name: "Playground" });
   await expect(playground).toBeVisible();
   return playground;
@@ -94,9 +98,8 @@ test("an own idea becomes a playable game, and a failed try says what happened",
     throw new Error("Das Google-Gemini-Anfragelimit oder Kontingent ist erreicht.");
   });
   await page.goto("/ai");
-  await expect(page.getByRole("button", { name: "Playground", exact: true })).toBeVisible();
   await connectMira(page);
-  await page.getByRole("button", { name: "Playground", exact: true }).click();
+  await plus(page);
   const playground = page.getByRole("dialog", { name: "Playground" });
   await playground.getByRole("button", { name: "Spiel", exact: true }).click();
   const idea = playground.getByRole("textbox", { name: "Deine Idee" });

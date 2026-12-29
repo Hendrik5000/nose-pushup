@@ -11,6 +11,7 @@ import {
   readAlarmSettings,
   readSavedAlarmSettings,
   saveAlarmSettings,
+  untilAlarm,
   type AlarmSettings,
 } from "@/lib/alarm";
 import { previewAlarmSound, primeAlarmAudio } from "@/lib/alarm-sound";
@@ -135,7 +136,14 @@ function AlarmPage() {
   };
 
   const draft = getAlarmDraftFeedback(settings, { time, enabled }, hasSavedAlarm);
-  const nextAlarm = enabled ? getNextAlarmDate(time) : null;
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (!enabled) return;
+    setNow(new Date());
+    const timer = window.setInterval(() => setNow(new Date()), 15_000);
+    return () => window.clearInterval(timer);
+  }, [enabled, time]);
+  const nextAlarm = enabled ? getNextAlarmDate(time, now) : null;
   const nextAlarmLabel = nextAlarm
     ? nextAlarm.toLocaleString("de-DE", {
         weekday: "long",
@@ -179,8 +187,14 @@ function AlarmPage() {
                 setTime(event.target.value);
                 setMessage("");
               }}
-              className="min-h-14 w-full rounded-2xl border border-border bg-background px-4 text-2xl font-semibold tabular-nums text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              className="w-full px-4 font-semibold tabular-nums text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
             />
+            {nextAlarm && (
+              <span className="alo-alarm-until">
+                {draft.pending ? "Nach dem Speichern klingelt er" : "Klingelt"}{" "}
+                {untilAlarm(nextAlarm, now)}
+              </span>
+            )}
           </label>
 
           <div className="alo-alarm-toggle">
@@ -230,13 +244,11 @@ function AlarmPage() {
                 ? `Gespeichert: täglich ${settings.time} Uhr · ${settings.enabled ? "Ein" : "Aus"}`
                 : "Noch kein Wecker gespeichert."}
             </p>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              {draft.changed
-                ? "Deine Änderungen sind noch nicht gespeichert. Tippe auf „Wecker speichern“."
-                : hasSavedAlarm
-                  ? "Bleibt auf diesem Gerät und in der App-Bibliothek gespeichert, auch nach dem Neuladen."
-                  : "Wähle die Uhrzeit und tippe auf „Wecker speichern“."}
-            </p>
+            {draft.changed && (
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                Deine Änderungen sind noch nicht gespeichert.
+              </p>
+            )}
             {draft.changed && (
               <button type="button" className="alo-alarm-discard" onClick={discardChanges}>
                 Änderungen verwerfen

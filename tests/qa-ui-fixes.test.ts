@@ -96,11 +96,13 @@ test("Spielzeilen: Teams und Spielstand in einer Zeile, Namen brechen um statt a
 test("Marketplace: categories fit without swiping and discovery is split into games and tools", () => {
   const compact = read("components/marketplace/marketplace-compact.css");
   assert.match(catalog, /alo-marketplace-card/); // Similar apps inside the details dialog.
-  assert.match(catalog, /alo-marketplace-categories grid grid-cols-2/);
   assert.match(catalog, /title: "Spiele"/);
   assert.match(catalog, /title: "Werkzeuge"/);
   assert.doesNotMatch(catalog, /Kategorien: seitlich wischen/);
-  assert.match(compact, /nav\.alo-marketplace-categories \{[\s\S]*?mask-image: none/);
+  assert.match(
+    compact,
+    /nav\.alo-marketplace-categories \{[^}]*flex-wrap: wrap;[^}]*overflow: visible;[^}]*mask-image: none/,
+  );
 });
 
 test("Anmeldung bleibt kompakt: kurzer Gast-Hinweis, klarer Konto-sichern-Hinweis", () => {

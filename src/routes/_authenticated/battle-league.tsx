@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { rowsOrThrow, usePageData } from "@/lib/page-data";
 import { AloHomeLink } from "@/components/AloHomeLink";
-import { ChevronLeft, Swords, Trophy } from "lucide-react";
+import { ChevronLeft, Swords } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/battle-league")({
   head: () => ({
@@ -137,7 +137,7 @@ function BattleLeaguePage() {
           <ChevronLeft size={20} aria-hidden="true" />
         </Link>
         <h1 id="alo-battle-league-title">Battle-Liga</h1>
-        <AloHomeLink />
+        <AloHomeLink iconOnly />
       </header>
 
       <section
@@ -160,25 +160,6 @@ function BattleLeaguePage() {
         <strong>{me?.battle_rating != null ? `${me.battle_rating} Elo` : "—"}</strong>
       </section>
 
-      {leaders.length > 0 && !loading && (
-        <details className="alo-rank-podium">
-          <summary>
-            Podium <span>Elo</span>
-          </summary>
-          <ol data-rise>
-            {leaders.slice(0, 3).map((p, i) => (
-              <li key={p.id} title={p.display_name || "Ohne Namen"}>
-                <Trophy size={16} aria-hidden="true" />
-                <span>
-                  {i + 1}. {p.display_name || "Ohne Namen"}
-                  {p.id === userId && " · Du"}
-                </span>
-                <strong>{p.battle_rating ?? "—"}</strong>
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
       <section
         id="battle-leaderboard"
         className="alo-rank-results"
@@ -202,7 +183,11 @@ function BattleLeaguePage() {
             {leaders.slice(0, 20).map((p, i) => {
               const isMe = p.id === userId;
               return (
-                <li key={p.id} data-own-row={isMe || undefined}>
+                <li
+                  key={p.id}
+                  data-own-row={isMe || undefined}
+                  data-place={i < 3 ? i + 1 : undefined}
+                >
                   <span className="alo-rank-number">{i + 1}</span>
                   <span className="alo-rank-avatar" aria-hidden="true">
                     {p.avatar_url ? (
@@ -232,18 +217,15 @@ function BattleLeaguePage() {
       </section>
 
       {!loading && !loadError && rivals.length > 0 && (
-        <details id="social-rivals" className="alo-rank-podium alo-battle-league-extras">
+        <details id="social-rivals" className="alo-fold alo-battle-league-extras">
           <summary>
             Deine Rivalen <span>{rivals.length}</span>
           </summary>
-          <ul data-rise className="space-y-2">
+          <ul data-rise>
             {rivals.map((r) => {
               const nemesis = r.wins >= 5;
               return (
-                <li
-                  key={r.id}
-                  className="flex items-center gap-3 rounded-2xl border border-border bg-card/40 px-3 py-2.5 backdrop-blur"
-                >
+                <li key={r.id} className="flex items-center gap-3">
                   <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-xs font-semibold">
                     {r.avatar_url ? (
                       <img
@@ -267,14 +249,10 @@ function BattleLeaguePage() {
                   </div>
                   <Link
                     to="/battle"
-                    className="rounded-xl border border-primary/40 bg-primary/10 px-3 py-1.5 text-[11px] font-semibold text-primary transition active:scale-[0.98]"
+                    aria-label={`Revanche gegen ${r.name}`}
+                    className="grid size-11 place-items-center rounded-full border border-border"
                   >
-                    <>
-                      <span className="classic-only">Revanche ⚔️</span>
-                      <span className="sport-only flex items-center gap-1">
-                        Revanche <Swords className="h-3.5 w-3.5" />
-                      </span>
-                    </>
+                    <Swords className="size-4" aria-hidden="true" />
                   </Link>
                 </li>
               );
@@ -284,7 +262,7 @@ function BattleLeaguePage() {
       )}
 
       {!loading && !loadError && last10.length > 0 && (
-        <details id="social-rounds" className="alo-rank-podium alo-battle-league-extras">
+        <details id="social-rounds" className="alo-fold alo-battle-league-extras">
           <summary>
             Letzte {last10.length} Kämpfe{" "}
             <span>{last10.filter((b) => b.winner_id === userId).length} gewonnen</span>
@@ -296,8 +274,8 @@ function BattleLeaguePage() {
                 <div
                   key={b.id}
                   title={new Date(b.created_at).toLocaleDateString("de-DE")}
-                  className={`flex h-9 flex-1 items-center justify-center rounded-lg text-xs font-bold ${
-                    won ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
+                  className={`flex h-9 flex-1 items-center justify-center rounded-lg text-xs font-bold text-foreground ${
+                    won ? "bg-green-500/20" : "bg-red-500/20"
                   }`}
                 >
                   {won ? "S" : "N"}

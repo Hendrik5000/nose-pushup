@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { Share2 } from "lucide-react";
 
 export type ShareStats = {
   title: string;
@@ -39,10 +40,19 @@ export function ShareCard({
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      ctx.fillStyle = "rgba(255,255,255,0.06)";
+      // The colour the person chose for Alo glows in the corner.
+      const accent = getComputedStyle(document.documentElement)
+        .getPropertyValue("--primary")
+        .trim();
+      ctx.fillStyle = "#8ab4ff";
+      if (accent) ctx.fillStyle = accent;
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.filter = "blur(90px)";
       ctx.beginPath();
-      ctx.arc(w * 0.85, h * 0.12, 260, 0, Math.PI * 2);
+      ctx.arc(w * 0.85, h * 0.12, 300, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
       ctx.fillStyle = "#8ab4ff";
       ctx.font = "600 34px system-ui, sans-serif";
@@ -50,11 +60,11 @@ export function ShareCard({
 
       ctx.fillStyle = "#ffffff";
       ctx.font = "800 130px system-ui, sans-serif";
-      ctx.fillText(stats.headline, 90, 330);
+      ctx.fillText(stats.headline, 90, 330, w - 180);
 
       ctx.fillStyle = "rgba(255,255,255,0.7)";
       ctx.font = "400 40px system-ui, sans-serif";
-      ctx.fillText(stats.subline, 90, 400);
+      ctx.fillText(stats.subline, 90, 400, w - 180);
 
       let y = 540;
       for (const row of stats.rows) {
@@ -104,13 +114,19 @@ export function ShareCard({
   return (
     <div data-studio-detail="share">
       <button
+        type="button"
         onClick={share}
         disabled={busy}
-        className="w-full rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-semibold text-primary transition active:scale-[0.98] disabled:opacity-50"
+        className="w-full rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50"
       >
-        {busy ? "Erstelle Bild…" : `📤 ${label}`}
+        <Share2 aria-hidden="true" className="mr-2 inline size-4" />
+        {busy ? "Erstelle Bild…" : label}
       </button>
-      {hint && <p className="mt-1 text-center text-[11px] text-muted-foreground">{hint}</p>}
+      {hint && (
+        <p role="status" className="mt-1 text-center text-xs">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

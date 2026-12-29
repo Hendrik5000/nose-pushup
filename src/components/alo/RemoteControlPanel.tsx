@@ -134,9 +134,8 @@ export function RemoteControlPanel() {
   return (
     <div data-studio-detail="remote" className="flex flex-col gap-4 text-sm">
       <p className="text-muted-foreground">
-        Öffne einen Alo-Bereich auf einem anderen angemeldeten Gerät. Alo muss dort im Vordergrund
-        laufen. Eine Push-Mitteilung kann zusätzlich auf weiteren Geräten deines Kontos erscheinen.
-        Das Betriebssystem selbst wird nicht gesteuert.
+        Öffne einen Alo-Bereich auf einem anderen Gerät. Alo muss dort geöffnet sein; das Gerät
+        selbst wird nicht gesteuert.
       </p>
 
       <div className="rounded-xl border border-border/70 bg-background/50 p-3">
@@ -147,7 +146,7 @@ export function RemoteControlPanel() {
         <p className="mt-1 text-xs text-muted-foreground">
           Kennung: {deviceId ? shortRemoteDeviceId(deviceId) : "…"}
         </p>
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <div className="mt-3 flex flex-wrap gap-2">
           <label className="sr-only" htmlFor="alo-remote-label">
             Geräte-Name
           </label>
@@ -157,14 +156,15 @@ export function RemoteControlPanel() {
             onChange={(event) => setLabelDraft(event.target.value)}
             maxLength={40}
             placeholder="z. B. Handels-Handy"
-            className="min-h-11 min-w-0 flex-1 rounded-2xl border border-border/70 bg-card/70 px-3"
+            className="min-h-11 min-w-0 flex-[1_1_9rem] rounded-2xl border border-border/70 bg-card/70 px-3"
           />
           <button
             type="button"
             onClick={() => void saveLabel()}
+            aria-label="Namen speichern"
             className="min-h-11 rounded-full border border-border/70 bg-card/70 px-4 font-medium hover:bg-accent"
           >
-            Namen speichern
+            Speichern
           </button>
         </div>
       </div>
@@ -176,9 +176,10 @@ export function RemoteControlPanel() {
             type="button"
             onClick={() => void refresh()}
             disabled={loading || sending || !deviceId}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border/70 px-3 text-xs font-medium disabled:opacity-50"
+            aria-label="Geräteliste aktualisieren"
+            className="grid size-11 place-items-center rounded-full border border-border/70 disabled:opacity-50"
           >
-            <RefreshCw className="size-4" aria-hidden="true" /> Aktualisieren
+            <RefreshCw className="size-4" aria-hidden="true" />
           </button>
         </div>
         {loading ? (

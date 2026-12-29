@@ -12,7 +12,7 @@
 
 .alo-illustrated-empty p {
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .alo-illustrated-empty-illustration {

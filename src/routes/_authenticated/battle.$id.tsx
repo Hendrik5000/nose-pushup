@@ -9,6 +9,7 @@ import { Bot, RotateCcw, Swords, Trophy } from "lucide-react";
 import { createBattle, finishBattle, startBattle } from "@/lib/battle.functions";
 import { battleCountdown, clockOffset } from "@/lib/battle-clock";
 import { readServerTime } from "@/lib/battle-clock.functions";
+import { celebrate } from "@/lib/alo-alive";
 import { feedbackRep, feedbackWin, feedbackLose, feedbackSuccess } from "@/lib/feedback";
 
 export const Route = createFileRoute("/_authenticated/battle/$id")({
@@ -192,8 +193,10 @@ function BattleArena() {
   useEffect(() => {
     if (!battle || battle.status !== "finished" || resultPlayed.current === battle.id) return;
     resultPlayed.current = battle.id;
-    if (battle.winner_id && battle.winner_id === userId) feedbackWin();
-    else if (battle.winner_id) feedbackLose();
+    if (battle.winner_id && battle.winner_id === userId) {
+      feedbackWin();
+      celebrate();
+    } else if (battle.winner_id) feedbackLose();
     else feedbackSuccess();
   }, [battle, userId]);
 

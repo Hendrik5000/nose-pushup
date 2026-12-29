@@ -9,7 +9,6 @@ html:root body main.alo-season-page.alo-season-compact {
   gap: 8px;
 }
 .alo-season-progress,
-.alo-season-fold,
 .alo-season-status {
   min-width: 0;
   border-radius: 14px;
@@ -30,32 +29,27 @@ html:root body main.alo-season-page.alo-season-compact {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.alo-season-fold {
-  padding-block: 0;
-}
-.alo-season-fold summary {
-  min-height: 44px;
+.alo-season-ranking li {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  cursor: pointer;
-  font-size: 0.875rem;
-  font-weight: 650;
-  list-style: none;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  overflow-wrap: break-word;
 }
-.alo-season-fold summary::-webkit-details-marker {
-  display: none;
+.alo-season-ranking li[data-self="true"] {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
 }
-.alo-season-fold summary::after {
-  content: "⌄";
+.alo-season-ranking .alo-rank-number {
+  flex: none;
+  inline-size: 1.75rem;
+  text-align: center;
   color: var(--muted-foreground);
 }
-.alo-season-fold[open] summary::after {
-  transform: rotate(180deg);
-}
-.alo-season-fold[open] {
-  padding-bottom: 8px;
+.alo-season-ranking strong {
+  font-variant-numeric: tabular-nums;
 }
 .alo-season-compact :is(summary, button, a):focus-visible {
   outline: 2px solid var(--ring);

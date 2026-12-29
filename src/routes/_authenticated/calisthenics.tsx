@@ -13,6 +13,8 @@ import { CaliCheckin } from "@/components/CaliCheckin";
 import { CaliLoadManager } from "@/components/CaliLoadManager";
 import {
   CALI_PATHS,
+  getFatigueAdvice,
+  getFatigueLevel,
   getSkillStatus,
   analyzeSkillTrends,
   getDailyFocus,
@@ -127,6 +129,7 @@ function CalisthenicsPage() {
       return best > 0 && best < s.mastery_threshold && !recentIds.has(s.id);
     }),
   );
+  const load = getFatigueAdvice(getFatigueLevel(caliWorkoutsLast7, avgSoreness));
   const plateaus = trends.filter((t) => t.plateau);
   const dailyFocus = getDailyFocus(bests, checkin);
   const masteredCount = (path: (typeof CALI_PATHS)[number]) =>
@@ -167,18 +170,8 @@ function CalisthenicsPage() {
             loadState
           ) : (
             <div className="flex-1 space-y-6">
-              <section className="sport-focus-card rounded-3xl border border-border bg-card/55 p-4 sm:p-6">
-                <SportSectionLabel number="01">Check-in & Belastung</SportSectionLabel>
-                <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                  <CaliCheckin existing={checkin} onSave={(d) => setCheckin(d)} />
-                  <CaliLoadManager
-                    workoutsLast7Days={caliWorkoutsLast7}
-                    avgSoreness={avgSoreness}
-                  />
-                </div>
-              </section>
               <section className="rounded-3xl border border-primary/25 bg-primary/5 p-5 sm:p-6">
-                <SportSectionLabel number="02">Dein Fokus heute</SportSectionLabel>
+                <SportSectionLabel number="01">Dein Fokus heute</SportSectionLabel>
                 <div className="mt-4 flex items-start gap-4">
                   <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary/15 text-primary">
                     {dailyFocus.kind === "peak" ? (
@@ -205,6 +198,16 @@ function CalisthenicsPage() {
                       </Link>
                     )}
                   </div>
+                </div>
+              </section>
+              <section className="sport-focus-card rounded-3xl border border-border bg-card/55 p-4 sm:p-6">
+                <SportSectionLabel number="02">Check-in & Belastung</SportSectionLabel>
+                <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                  <CaliCheckin existing={checkin} onSave={(d) => setCheckin(d)} />
+                  <CaliLoadManager
+                    workoutsLast7Days={caliWorkoutsLast7}
+                    avgSoreness={avgSoreness}
+                  />
                 </div>
               </section>
               {plateaus.length > 0 && (
@@ -308,12 +311,6 @@ function CalisthenicsPage() {
             loadState
           ) : (
             <div className="mt-5 flex-1 space-y-4">
-              {/* Daily Check-in */}
-              <CaliCheckin existing={checkin} onSave={(d) => setCheckin(d)} />
-
-              {/* Load Manager */}
-              <CaliLoadManager workoutsLast7Days={caliWorkoutsLast7} avgSoreness={avgSoreness} />
-
               {/* Dynamischer Tagesfokus aus dem Check-in */}
               <div className="rounded-2xl border border-primary/25 bg-primary/5 p-4">
                 <div className="flex items-start gap-3">
@@ -334,7 +331,7 @@ function CalisthenicsPage() {
                       <Link
                         to="/workout/$exerciseId"
                         params={{ exerciseId: dailyFocus.skill.id }}
-                        className="mt-2 inline-flex items-center rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition active:scale-[0.98]"
+                        className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
                       >
                         {dailyFocus.skill.name} trainieren →
                       </Link>
@@ -342,6 +339,25 @@ function CalisthenicsPage() {
                   </div>
                 </div>
               </div>
+
+              {/* Check-in and load: one line until it is needed */}
+              <details className="alo-fold" open={load.level === "red" || load.level === "yellow"}>
+                <summary>
+                  <span>
+                    Check-in & Belastung
+                    <small className="block text-xs font-normal text-muted-foreground">
+                      {checkin ? load.title : "Heute noch nicht eingecheckt"}
+                    </small>
+                  </span>
+                </summary>
+                <div className="space-y-3">
+                  <CaliCheckin existing={checkin} onSave={(d) => setCheckin(d)} />
+                  <CaliLoadManager
+                    workoutsLast7Days={caliWorkoutsLast7}
+                    avgSoreness={avgSoreness}
+                  />
+                </div>
+              </details>
 
               {/* Plateau-Karten mit Coach-Tipp */}
               {plateaus.map((t) => (

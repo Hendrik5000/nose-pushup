@@ -162,13 +162,18 @@ test("mobile review fixes preserve skill routing and constrain narrow controls w
   assert.match(c, /to="\/cali-workout\/\$skillId"/);
   assert.match(c, /params=\{\{ skillId: dailyFocus\.skill\.id \}\}/);
   const css = read("alo-mobile.css");
-  assert.match(css, /battle-join-row[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/);
-  assert.match(css, /run-metric-value[\s\S]*?overflow-wrap: anywhere/);
+  // Code and button share a line and wrap only where both do not fit.
+  assert.match(
+    read("routes/_authenticated/battle.index.tsx"),
+    /battle-join-row[^"]*flex-wrap[\s\S]*?min-w-0/,
+  );
+  assert.match(css, /run-metric-value[\s\S]*?overflow-wrap: break-word/);
   assert.match(css, /cali-skill-card[\s\S]*?flex-wrap: wrap/);
   assert.match(css, /min-width: 44px[\s\S]*?min-height: 44px/);
+  // Two styles share a line where both fit; otherwise each takes the whole width.
   assert.match(
-    css,
-    /design-style-picker \[role="group"\][\s\S]*?grid-template-columns: minmax\(0, 1fr\)/,
+    readFileSync(new URL("../src/studio-appearance.css", import.meta.url), "utf8"),
+    /\.studio-pair,\s*\.studio-palettes \{[^}]*minmax\(min\(100%, max\(9rem, 45%\)\), 1fr\)/,
   );
   const settings = read("routes/_authenticated/profile-page-impl.tsx");
   assert.match(settings, /SettingsCategoryGroups/);

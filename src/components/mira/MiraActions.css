@@ -10,7 +10,7 @@
 .mira-actions p {
   margin: 0.4rem 0 0.75rem;
   color: var(--studio-muted);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .mira-actions > div {
   display: flex;

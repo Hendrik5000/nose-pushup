@@ -1,7 +1,7 @@
 /* Each view keeps its own content hierarchy and semantic controls. */
 html:root [data-studio-detail] {
   --detail-edge: color-mix(in srgb, var(--studio-accent) 24%, var(--studio-panel));
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   min-width: 0;
 }
 [data-studio-detail="field-error"] {
@@ -61,7 +61,7 @@ html:root [data-studio-detail] {
 }
 [data-studio-detail="reports"] pre {
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-size: 0.81rem;
 }
 [data-studio-detail="badges"] .grid {
@@ -92,7 +92,7 @@ html:root [data-studio-detail] {
   padding: 0.9rem;
   border-radius: 1rem;
   background: var(--studio-wash);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 [aria-labelledby="gym-partner-title"] {
   background: linear-gradient(135deg, var(--studio-wash), var(--studio-panel) 65%);
@@ -308,10 +308,6 @@ html:root .mira-voice-dialog .mira-voice-header {
   color: var(--studio-muted);
   font-size: 0.875rem;
 }
-.alo-season-page [data-studio-detail="share"] button {
-  background: var(--studio-ink);
-  color: var(--studio-panel);
-}
 .alo-context label {
   padding: 0.75rem;
   border-radius: 0.9rem;
@@ -375,7 +371,7 @@ html:root body main[data-studio-detail="missing-skill"] button {
   position: relative;
   flex-wrap: wrap;
   padding: 0.55rem 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 [aria-label="Was Mira gemacht hat"] li::before {
   content: "";

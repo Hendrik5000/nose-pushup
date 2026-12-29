@@ -13,7 +13,7 @@
   --mg-soft: color-mix(in srgb, var(--mg-accent) 10%, var(--mg-panel));
   --mg-paper: var(--studio-paper, var(--background));
   color: var(--studio-ink, var(--foreground));
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 :is(.alo-admin-page, .manage-devices) > header,
 .alo-admin-page :is(aside, section[aria-labelledby]),

@@ -13,7 +13,11 @@ import { reorder } from "@/lib/alo-milestones";
 import { MarketplaceManifestView } from "./lazy-manifest-view";
 import { MarketplaceIcon } from "./MarketplaceIcon";
 export function BlockEditor({ owner }: { owner: string }) {
-  const { items, save, ready, error, reload } = useDeviceList(owner, "alo-block-apps", validApp);
+  const { items, save, remove, ready, error, reload } = useDeviceList(
+    owner,
+    "alo-block-apps",
+    validApp,
+  );
   const [draft, setDraft] = useState<LocalApp | null>(null);
   const [opened, setOpened] = useState("");
   const app = items.find((a) => a.id === opened);
@@ -32,8 +36,8 @@ export function BlockEditor({ owner }: { owner: string }) {
     invalid = e instanceof Error ? e.message : "Bitte Eingaben prüfen.";
   }
   return (
-    <details className="my-3 rounded-xl border p-3 text-sm [&_button]:min-h-11 [&_button]:rounded-lg [&_button]:bg-muted [&_button]:px-3 [&_button:disabled]:opacity-50 [&_input]:rounded-lg [&_input]:bg-muted [&_input]:p-2">
-      <summary className="cursor-pointer py-2 font-semibold">Meine Mini-Apps gestalten</summary>
+    <details className="alo-fold text-sm [&_button]:min-h-11 [&_button]:rounded-lg [&_button]:bg-muted [&_button]:px-3 [&_button:disabled]:opacity-50 [&_input]:rounded-lg [&_input]:bg-muted [&_input]:p-2">
+      <summary>Meine Mini-Apps gestalten</summary>
       <p className="my-2">
         Nur auf diesem Gerät. Timer und Häkchen gelten für die geöffnete Sitzung.
       </p>
@@ -212,13 +216,7 @@ export function BlockEditor({ owner }: { owner: string }) {
               <button type="button" onClick={() => setDraft(item)}>
                 Bearbeiten
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (window.confirm("Mini-App löschen?"))
-                    save(items.filter((a) => a.id !== item.id));
-                }}
-              >
+              <button type="button" onClick={() => remove(item, `${item.name} gelöscht`)}>
                 Löschen
               </button>
             </div>

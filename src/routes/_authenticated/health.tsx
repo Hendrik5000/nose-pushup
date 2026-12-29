@@ -39,6 +39,8 @@ import { ReadinessCard } from "@/components/ReadinessCard";
 import { RecoveryCalendar } from "@/components/RecoveryCalendar";
 import { WaterTracker } from "@/components/WaterTracker";
 import { MoodCheckin } from "@/components/MoodCheckin";
+import { HealthToday } from "@/components/health/HealthToday";
+import { ToolRow } from "@/components/tools/ToolRow";
 import { HealthDayRings } from "@/components/health/HealthDayRings";
 import { PersonalExtrasPanel } from "@/components/health/PersonalExtrasPanel";
 import { GymVisitCalendar } from "@/components/GymVisitCalendar";
@@ -162,7 +164,7 @@ function HealthOverviewCards({
     },
   ];
   return (
-    <details className="alo-health-overview">
+    <details className="alo-health-overview alo-fold">
       <summary>Gesundheit im Überblick</summary>
       <nav className="alo-health-vitals" aria-label="Übersicht deiner Gesundheitsbereiche">
         {cards.map((card) => (
@@ -672,7 +674,9 @@ function HealthPage() {
                 </div>
               </section>
 
+              <HealthToday measuredSleep={sleepToday} />
               {entryPanel}
+              <ToolRow area="health" />
 
               <section className="health-classic-history">
                 <h2 className="mb-3 text-sm font-medium text-muted-foreground">Verlauf</h2>
@@ -1037,7 +1041,9 @@ function HealthPage() {
                 </div>
               </section>
 
+              <HealthToday measuredSleep={sleepToday} />
               {entryPanel}
+              <ToolRow area="health" />
 
               <SportSectionLabel number="02">Verlauf · letzte 14 Tage</SportSectionLabel>
               {historyLoading || historyError || entries.length === 0 ? (

@@ -1,0 +1,48 @@
+/* App pictures: white signs on a colour that belongs to the group of the app. */
+.alo-app-icon.alo-app-icon {
+  --app-hue: calc(h + var(--app-turn));
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  inline-size: var(--app-size, 34px);
+  block-size: var(--app-size, 34px);
+  border-radius: 30%;
+  background: linear-gradient(
+    155deg,
+    oklch(from var(--primary) 0.68 0.15 var(--app-hue)),
+    oklch(from var(--primary) 0.51 0.17 calc(h + var(--app-turn) + 14))
+  );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28);
+  color: #fff;
+
+  & > svg {
+    inline-size: 50%;
+    block-size: 50%;
+    color: inherit;
+    stroke-width: 1.9;
+  }
+  /* Mira keeps the face it has in the dock. */
+  &[data-app="mira"] {
+    background: linear-gradient(
+      155deg,
+      light-dark(oklch(from var(--primary) 0.97 0.03 h), oklch(from var(--primary) 0.36 0.06 h)),
+      light-dark(
+        oklch(from var(--primary) 0.87 0.08 calc(h + 40)),
+        oklch(from var(--primary) 0.24 0.07 calc(h + 40))
+      )
+    );
+
+    & > svg {
+      inline-size: 66%;
+      block-size: 66%;
+    }
+  }
+  /* Administration has no colour, so it is never taken for an app of everyone. */
+  &[data-plain] {
+    background: linear-gradient(155deg, #575c66, #30343b);
+  }
+}
+html:root[data-theme="contrast"] .alo-app-icon.alo-app-icon {
+  background: var(--foreground);
+  color: var(--background);
+}

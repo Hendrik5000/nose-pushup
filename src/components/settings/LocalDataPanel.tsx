@@ -202,6 +202,7 @@ export function LocalDataPanel() {
             </button>
           ))}
         </div>
+        <p className="pt-2 text-sm font-semibold">Effekte</p>
         <div role="group" aria-label="Effekte" className="flex flex-wrap gap-2">
           {EFFECTS_OPTIONS.map((option) => (
             <button
@@ -227,10 +228,7 @@ export function LocalDataPanel() {
 
       <Section title="Backup (gerätelokal)">
         <p className="text-sm text-muted-foreground">
-          Export und Import betreffen lokale Alo-Daten. Persönliche Gesundheitsprotokolle und
-          gespeicherte Browserseiten, Fokus-Timer sowie Nutzungszahlen sind auf dieses Konto und
-          seine Umgebung begrenzt; alte nicht zugeordnete und fremde Einträge bleiben unverändert.
-          Andere Einstellungen bleiben gerätebezogen. Cloud-Daten sind nicht enthalten.
+          Sichert, was Alo nur auf diesem Gerät speichert. Cloud-Daten sind nicht enthalten.
         </p>
         <div className="flex flex-wrap gap-2">
           <button
@@ -255,6 +253,14 @@ export function LocalDataPanel() {
             />
           </label>
         </div>
+        <details className="alo-fold">
+          <summary>Was dabei gilt</summary>
+          <p className="text-sm text-muted-foreground">
+            Gesundheitsprotokolle, gespeicherte Browserseiten, Fokus-Timer und Nutzungszahlen gelten
+            nur für dieses Konto. Einträge anderer Konten und alte Einträge ohne Konto bleiben
+            unverändert. Andere Einstellungen gelten für das ganze Gerät.
+          </p>
+        </details>
         {backupMessage && (
           <p role="status" className="text-sm text-muted-foreground">
             {backupMessage}

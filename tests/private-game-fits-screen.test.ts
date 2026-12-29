@@ -8,7 +8,10 @@ const game = (name: string) =>
 test("the boards follow the height of the window, so they never run out of it", () => {
   assert.match(game("chess"), /grid-template-columns:minmax\(300px,min\(calc\(100dvh - 300px\)/);
   assert.match(game("grid-defense"), /--board:clamp\(420px,calc\(\(100dvh - 326px\) \* 1\.4444\)/);
-  assert.match(game("kupferkern"), /--board:min\(100%,calc\(100dvh - 330px\),560px\)/);
+  assert.match(
+    game("kupferkern"),
+    /--board:min\(100%,calc\(\(100dvh - 330px\) \* var\(--cols,5\) \/ var\(--rows,5\)\),560px\)/,
+  );
 });
 
 test("the chess settings come after the board, not between the player and the game", () => {

@@ -1,0 +1,74 @@
+import { useState } from "react";
+import { Download, MessageCircle, ChevronLeft } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { miraPictures, type MiraPicture } from "@/lib/mira-pictures";
+import "./mira-start.css";
+
+/** Every picture Mira made in the saved chats. */
+export function MiraGallery({
+  onClose,
+  onChat,
+}: {
+  onClose: () => void;
+  onChat: (chatId: string) => void;
+}) {
+  const [pictures] = useState(() => miraPictures());
+  const [expired, setExpired] = useState<ReadonlySet<string>>(new Set());
+  const [shown, setShown] = useState<MiraPicture | null>(null);
+  const kept = pictures.filter(({ url }) => !expired.has(url));
+  const gone = (url: string) => setExpired((before) => new Set(before).add(url));
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="mira-gallery">
+        <DialogTitle>Deine Bilder</DialogTitle>
+        <DialogDescription>
+          Bilder aus deinen Mira-Chats. Der Anbieter löscht sie nach einigen Tagen; lade herunter,
+          was bleiben soll.
+        </DialogDescription>
+        {shown && !expired.has(shown.url) ? (
+          <figure>
+            <img src={shown.url} alt={shown.prompt} onError={() => gone(shown.url)} />
+            <figcaption>{shown.prompt}</figcaption>
+            <div>
+              <button type="button" onClick={() => setShown(null)}>
+                <ChevronLeft aria-hidden="true" /> Alle Bilder
+              </button>
+              <button type="button" onClick={() => onChat(shown.chatId)}>
+                <MessageCircle aria-hidden="true" /> Zum Chat
+              </button>
+              <a href={shown.url} target="_blank" rel="noopener noreferrer">
+                <Download aria-hidden="true" /> Speichern
+              </a>
+            </div>
+          </figure>
+        ) : kept.length ? (
+          <ul>
+            {kept.map((picture) => (
+              <li key={picture.url}>
+                <button
+                  type="button"
+                  aria-label={`Bild öffnen: ${picture.prompt.slice(0, 120)}`}
+                  onClick={() => setShown(picture)}
+                >
+                  <img
+                    src={picture.url}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    onError={() => gone(picture.url)}
+                  />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mira-gallery-empty">
+            {pictures.length
+              ? "Die Bilder aus deinen Chats sind beim Anbieter abgelaufen."
+              : "Noch kein Bild. Tippe in Mira auf „/“ und wähle „Bild erstellen“."}
+          </p>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -179,7 +179,7 @@ export function MiraPersonalAppsPanel({
   return (
     <>
       <section
-        className="mt-6 rounded-3xl border border-border bg-background p-4 sm:p-6"
+        className="rounded-3xl border border-border bg-background p-4 sm:p-6"
         aria-label="Meine Mira-Apps"
       >
         <header className="flex flex-wrap items-center gap-3">

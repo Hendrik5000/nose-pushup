@@ -59,7 +59,12 @@ test("Abgekürzte Namen bleiben in Podesten und Tabellen voll lesbar (title-Tool
   assert.match(clubs, /title=\{m\.display_name \?\? "Athlet"\}/);
   assert.match(battleLeague, /title=\{p\.display_name \|\| "Ohne Namen"\}/);
   assert.match(battleLeague, /title=\{r\.name\}/);
-  assert.match(season, /title=\{names\[s\.user_id\] \?\? "Athlet"\}/);
+  // The season list breaks a long name into a second line instead of cutting it off.
+  assert.doesNotMatch(season, /truncate[^>]*>\s*\{names\[/);
+  assert.match(
+    readFileSync(new URL("../src/alo-season-compact.css", import.meta.url), "utf8"),
+    /\.alo-season-ranking li \{[^}]*overflow-wrap: break-word/,
+  );
   assert.match(standings, /title=\{row\.name\}/);
 });
 
@@ -67,7 +72,7 @@ test("Spieldetail-Überschrift bricht lange Teamnamen um statt sie abzuschneiden
   const match = read("routes/match.$matchId.tsx");
   assert.match(match, /<AppPageHeader/);
   const header = read("components/alo/alo-page-header.css");
-  assert.match(header, /-title h1 \{[^}]*overflow-wrap: anywhere/);
+  assert.match(header, /-title h1 \{[^}]*overflow-wrap: break-word/);
   assert.doesNotMatch(match, /truncate text-2xl font-bold/);
 });
 

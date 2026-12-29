@@ -22,8 +22,7 @@ html:root:root body .alo-fold {
     font-size: 0.9rem;
     font-weight: 600;
     /* Long words break before they push the page wider, for example with large text. */
-    overflow-wrap: anywhere;
-    hyphens: auto;
+    overflow-wrap: break-word;
     list-style: none;
     cursor: pointer;
   }
@@ -133,6 +132,27 @@ html:root:root body .friend-profile {
   }
 }
 
+/* A closed line keeps only the message, as a round button beside the arrow. Battle, calls and
+   removing appear below the opened profile. */
+html:root:root body .friend-profile:not([open]) + .social-contact-row {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 34px;
+  margin: 0;
+
+  & .social-contact-button[data-icon] {
+    display: none;
+  }
+  & .social-contact-button[data-tone="primary"] {
+    flex: none;
+    inline-size: 44px;
+    padding: 0;
+
+    & > span {
+      display: none;
+    }
+  }
+}
 /* The dashboard heading and its two buttons share one line, also on a phone. */
 html:root:root body .dashboard-customize-bar {
   & > .sport-section-label {
@@ -146,7 +166,4 @@ html:root:root body .dashboard-customize-bar {
     padding: 0;
     place-items: center;
   }
-}
-html:root:root body .battle-history li {
-  padding: 12px 16px;
 }

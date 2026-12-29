@@ -4,6 +4,7 @@ import {
   formatMiraActivityTitle,
   MIRA_ACTIVITY_EVENT,
   readMiraActivity,
+  undoMiraActivity,
   type MiraActivityEntry,
 } from "@/lib/mira-activity-log";
 
@@ -21,6 +22,18 @@ export function MiraActivityLog({ userId }: { userId: string }) {
     snapshot.epoch === epoch &&
     getAloOwner() === userId;
   const entries = current ? snapshot.entries : [];
+  const [message, setMessage] = useState("");
+  const undo = (entry: MiraActivityEntry) => {
+    try {
+      setMessage(
+        undoMiraActivity(userId, entry)
+          ? "Zurückgenommen. Was du seitdem geändert hast, bleibt."
+          : "Zurückgenommen.",
+      );
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Das ging nicht.");
+    }
+  };
   useEffect(() => {
     const refresh = () => {
       if (getAloOwner() !== userId || getAloOwnerEpoch() !== epoch) {
@@ -54,22 +67,36 @@ export function MiraActivityLog({ userId }: { userId: string }) {
           Keine lokal verfügbaren Mira-Aktivitäten für dieses Konto.
         </p>
       ) : (
-        <ul className="grid gap-1 text-xs">
+        <ul className="divide-y divide-border">
           {entries.map((entry, index) => (
-            <li
-              key={entry.at + ":" + index}
-              className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-1"
-            >
-              <span className="min-w-0 break-words [overflow-wrap:anywhere]">
-                {formatMiraActivityTitle(entry)}
+            <li key={entry.at + ":" + index} className="flex min-w-0 items-center gap-3 py-2">
+              <span className="min-w-0 flex-1 break-words">
+                <span className="block text-sm">{formatMiraActivityTitle(entry)}</span>
+                <span className="text-xs text-muted-foreground">
+                  {new Date(entry.at).toLocaleString("de-DE", {
+                    dateStyle: "short",
+                    timeStyle: "short",
+                  })}
+                  {entry.undone && ", zurückgenommen"}
+                </span>
               </span>
-              <span className="shrink-0 text-muted-foreground">
-                {new Date(entry.at).toLocaleString("de-DE")}
-              </span>
+              {entry.steps && !entry.undone && (
+                <button
+                  type="button"
+                  className="min-h-11 shrink-0 rounded-xl bg-secondary px-3 text-xs font-semibold"
+                  aria-label={"Rückgängig: " + formatMiraActivityTitle(entry)}
+                  onClick={() => undo(entry)}
+                >
+                  Rückgängig
+                </button>
+              )}
             </li>
           ))}
         </ul>
       )}
+      <p role="status" className="text-xs text-muted-foreground">
+        {message}
+      </p>
       <p className="mt-1 text-[10px] text-muted-foreground">
         Nur dieses Gerät; Anzeige der letzten 7 Tage. Browser- und Bedienungsereignisse ohne Ziele
         oder Texte. Ältere Labels werden beim nächsten Eintrag bereinigt.

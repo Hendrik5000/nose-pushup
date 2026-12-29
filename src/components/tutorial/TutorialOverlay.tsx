@@ -1,5 +1,9 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AloFilm } from "@/components/film/AloFilm";
+import { FeatureIntro } from "@/components/film/FeatureIntro";
+import { FirstSteps } from "@/components/tutorial/FirstSteps";
+import { ALO_FILM_EVENT, filmSeen, markFilmSeen } from "@/lib/alo-film";
 import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
 import {
   advanceTutorial,
@@ -53,6 +57,8 @@ function AccountTour({ userId, autoStart = false }: { userId: string; autoStart?
   const [run, setRun] = useState<TutorialActiveRun | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [welcome, setWelcome] = useState(false);
+  const [film, setFilm] = useState(false);
   const runRef = useRef<TutorialActiveRun | null>(null);
   useLayoutEffect(() => {
     runRef.current = run;
@@ -98,10 +104,16 @@ function AccountTour({ userId, autoStart = false }: { userId: string; autoStart?
     if (!autoStart) return;
     if (window.location.pathname !== MAIN_TUTORIAL.route) return;
     if (!shouldAutoStartMainTour(state, window.localStorage, userId)) return;
-    const next = startTutorial(state, MAIN_TUTORIAL_ID);
-    persistState(userId, next);
-    if (next.active) setRun(next.active);
+    setWelcome(true);
+    // Whoever saw the film before signing in goes on with the first steps right away.
+    if (!filmSeen(window.localStorage)) setFilm(true);
   }, [userId, autoStart]);
+
+  useEffect(() => {
+    const show = () => !runRef.current && setFilm(true);
+    window.addEventListener(ALO_FILM_EVENT, show);
+    return () => window.removeEventListener(ALO_FILM_EVENT, show);
+  }, []);
 
   // Profil und Mira teilen eine Startsperre pro Konto und Mount.
   useLayoutEffect(() => {
@@ -222,7 +234,34 @@ function AccountTour({ userId, autoStart = false }: { userId: string; autoStart?
     return () => window.removeEventListener("keydown", keydown);
   }, [hasRun, skip]);
 
-  if (!run || !tutorial || !step || !userId) return null;
+  if (film)
+    return (
+      <AloFilm
+        doneLabel={welcome ? "Los geht’s" : "Fertig"}
+        onDone={() => {
+          markFilmSeen(window.localStorage);
+          setFilm(false);
+        }}
+      />
+    );
+  if (welcome && !run && userId)
+    return (
+      <FirstSteps
+        userId={userId}
+        onDone={() => {
+          persistState(userId, completeTutorial(readState(userId), MAIN_TUTORIAL_ID));
+          setWelcome(false);
+        }}
+        onTour={() => {
+          const next = startTutorial(readState(userId), MAIN_TUTORIAL_ID);
+          persistState(userId, next);
+          setWelcome(false);
+          setRun(next.active);
+        }}
+      />
+    );
+  if (!userId) return null;
+  if (!run || !tutorial || !step) return <FeatureIntro userId={userId} pathname={pathname} />;
 
   const total = tutorial.steps.length;
   const spotlighted = rect !== null;

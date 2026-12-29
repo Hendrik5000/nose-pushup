@@ -9,7 +9,8 @@ const NOTES_KEY = "np-workout-notes";
 const STEPS_GOAL_KEY = "np-steps-goal";
 const SEEN_PR_KEY = "np-seen-prs";
 
-const today = () => new Date().toISOString().slice(0, 10);
+/** The day under which water and mood are kept. */
+export const today = () => new Date().toISOString().slice(0, 10);
 
 function canUseStorage(): boolean {
   try {
@@ -212,6 +213,12 @@ export function deleteWorkoutNote(id: string) {
     NOTES_KEY,
     getWorkoutNotes().filter((n) => n.id !== id),
   );
+}
+
+/** Puts a note back exactly as it was, for "Rückgängig". */
+export function restoreWorkoutNote(note: WorkoutNote) {
+  if (getAloOwner()) putAlo("note", note as unknown as Record<string, unknown>, `note:${note.id}`);
+  else writeJson(NOTES_KEY, [note, ...getWorkoutNotes().filter((one) => one.id !== note.id)]);
 }
 
 export function updateWorkoutNote(id: string, text: string): boolean {

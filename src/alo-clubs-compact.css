@@ -11,7 +11,7 @@ html:root body main.alo-clubs-page.alo-clubs-compact {
 .alo-clubs-compact :is(p, small, time) {
   color: var(--muted-foreground);
   font-size: 0.875rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-club-goal,
 .alo-club-fold {
@@ -132,16 +132,16 @@ html:root body main.alo-clubs-page.alo-clubs-compact {
 }
 .alo-club-code {
   letter-spacing: 0.12em;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-club-list li {
   display: grid;
-  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px;
   padding: 6px;
   border-radius: 8px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-club-list li[data-self="true"] {
   background: var(--secondary);
@@ -151,7 +151,7 @@ html:root body main.alo-clubs-page.alo-clubs-compact {
 }
 .alo-club-posts li {
   padding: 6px 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-club-posts p {
   white-space: pre-wrap;
@@ -176,7 +176,7 @@ html:root body main.alo-clubs-page.alo-clubs-compact {
   border-radius: 12px;
   background: var(--background);
   color: var(--foreground);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-club-post-preview p {
   white-space: pre-wrap;

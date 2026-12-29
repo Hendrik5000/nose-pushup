@@ -8,7 +8,7 @@
   margin: 0;
   font-size: 1.35rem;
   font-weight: 650;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-notes-header p {
   margin: 2px 0 0;
@@ -158,7 +158,7 @@
 .alo-notes-tags button {
   max-width: 100%;
   min-height: 44px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-notes-tags button[aria-pressed="true"] {
   outline: 1px solid currentColor;

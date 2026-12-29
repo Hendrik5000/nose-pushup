@@ -44,8 +44,35 @@ html:root:not([data-theme="contrast"]) body main.alo-alarm-page.alo-alarm-compac
   min-width: 0;
   gap: 4px;
 }
-.alo-alarm-time input {
-  min-height: 48px;
+/* The time is what this page is about: large, in the colour of the area. */
+html:root:root body .alo-alarm-page.alo-alarm-compact .alo-alarm-time input[type="time"] {
+  min-height: 6.5rem;
+  border: 0;
+  border-radius: 28px;
+  background: linear-gradient(
+    120deg,
+    var(--alo-area-near, var(--secondary)),
+    var(--alo-area-far, var(--secondary))
+  );
+  font-size: clamp(2.5rem, 14vw, 3.75rem);
+  letter-spacing: -0.04em;
+}
+html:root:root:is([data-theme="contrast"], [data-alo-contrast])
+  body
+  .alo-alarm-page.alo-alarm-compact
+  .alo-alarm-time
+  input[type="time"] {
+  border: 1px solid var(--foreground);
+  background: var(--background);
+}
+.alo-alarm-time input::-webkit-calendar-picker-indicator {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+.alo-alarm-until {
+  font-size: 1rem;
+  font-weight: 650;
+  text-align: center;
 }
 .alo-alarm-toggle {
   display: flex;

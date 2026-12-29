@@ -34,7 +34,7 @@ import {
   type AloSecuritySummary,
 } from "@/lib/alo-security-summary";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Download, ShieldCheck } from "lucide-react";
+import { Download, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   accountDataFileName,
@@ -62,6 +62,16 @@ function Devices() {
       Eine Liste deiner angemeldeten Geräte gibt es noch nicht. Du kannst aber alle anderen Geräte
       auf einmal abmelden.
     </p>
+  );
+}
+
+/** A row that leads somewhere, with one line on what is there. */
+function Place({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <span className="min-w-0 py-2">
+      <span className="block">{title}</span>
+      <span className="block text-xs font-normal text-muted-foreground">{children}</span>
+    </span>
   );
 }
 
@@ -194,8 +204,7 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
           </p>
         )}
         <p className="text-xs text-muted-foreground">
-          Diese Angaben zeigen die wirksamen lokalen Einstellungen. Sie sind keine Liste aller
-          Sitzungen oder bereits an KI-Anbieter übertragenen Inhalte.
+          Zeigt nur die Einstellungen dieses Geräts, nicht was früher schon an KI-Anbieter ging.
         </p>
         {summary &&
           (summary.training || summary.nexusRoomCount > 0) &&
@@ -237,67 +246,37 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
           </p>
         )}
       </Section>
-      <Section title="Konto & sensible Aktionen">
-        <p className="text-sm text-muted-foreground">
-          Löschen, Abmelden, Zurücksetzen, Bezahlen und das Entziehen von Freigaben brauchen immer
-          deine Bestätigung. Mira darf solche Schritte nicht allein ausführen.
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Abmelden kannst du dich unter „Profil &amp; Konto“.
-        </p>
+      <Section title="Geräte & Sitzungen">
+        <Devices />
+        {userId && <SignOutOtherDevices key={userId} />}
       </Section>
 
-      <Section title="Berechtigungen & Freigaben">
-        <p className="text-sm text-muted-foreground">
-          Zentrale Übersicht der App-Berechtigungen und Datenfreigaben, widerrufbar:
-        </p>
-        <div className="flex flex-col gap-2">
+      <Section title="Freigaben & Protokoll">
+        <div className="grid gap-2">
           <Link
             to="/settings/apps/$appId"
             params={{ appId: "mira" }}
             search={{ from: "/ai" }}
-            className="inline-flex min-h-11 items-center justify-between gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+            className="alo-fold"
           >
-            Mira-Datenfreigaben öffnen
-            <ArrowUpRight size={16} className="shrink-0" aria-hidden="true" />
+            Mira-Datenfreigaben
           </Link>
-          <Link
-            to="/settings/$category"
-            params={{ category: "privacy" }}
-            className="inline-flex min-h-11 items-center justify-between gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            Datenschutz &amp; Freigaben öffnen
-            <ArrowUpRight size={16} className="shrink-0" aria-hidden="true" />
+          <Link to="/settings/$category" params={{ category: "privacy" }} className="alo-fold">
+            Datenschutz &amp; Freigaben
+          </Link>
+          <Link to="/ai" className="alo-fold">
+            <Place title="KI-Anbieter & Protokoll">In Mira unter „KI-Einstellungen“</Place>
+          </Link>
+          <Link to="/settings/$category" params={{ category: "alo-lokal" }} className="alo-fold">
+            <Place title="Meine Alo-Daten">Backup dieses Geräts sichern und wiederherstellen</Place>
           </Link>
         </div>
       </Section>
 
-      <Section title="KI-Zugriffe & Protokoll">
+      <Section title="Konto-Daten exportieren">
         <p className="text-sm text-muted-foreground">
-          Anbieter, Modell, Datenzugriffe und Aktionsstatus der KI sind transparent einsehbar;
-          KI-Aktionen und Datenzugriffe werden protokolliert. Öffne in Mira die KI-Einstellungen für
-          Anbieter und Protokoll.
-        </p>
-        <Link
-          to="/ai"
-          className="inline-flex min-h-11 items-center justify-between gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          Mira öffnen
-          <ArrowUpRight size={16} className="shrink-0" aria-hidden="true" />
-        </Link>
-      </Section>
-
-      <Section title="Datenhoheit: Konto-Daten exportieren">
-        <p className="text-sm text-muted-foreground">
-          Erstellt eine JSON-Datei mit den gelesenen Daten aus Profil, Training, Gesundheit,
-          Tagesstatistiken, Läufen, Erfolgen, Plänen, Saison, Battles, Freundschaften, Club,
-          Postfach und deinen eigenen Nachrichten. Das ist keine vollständige Kontosicherung:
-          Hochgeladene Dateien, Gym-Partner-Sätze, Geräteschlüssel und Nachrichten anderer fehlen.
-          Die Datei enthält persönliche Daten. Bewahre sie sicher auf.
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Daten in ein anderes Konto übertragen oder das Konto endgültig löschen geht hier noch
-          nicht.
+          Lädt deine Konto-Daten als Datei herunter. Sie enthält persönliche Daten, bewahre sie
+          sicher auf.
         </p>
         <button
           type="button"
@@ -331,21 +310,23 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
             Konto-Daten können erst nach dem Laden deines Profils exportiert werden.
           </p>
         ) : null}
-      </Section>
-
-      <Section title="Gerätelokale Daten & Wiederherstellung">
-        <p className="text-sm text-muted-foreground">
-          Backup-Export und -Import deiner gerätelokalen Alo-Daten sowie Nutzungszähler findest du
-          unter „Meine Alo-Daten“.
-        </p>
-        <Link
-          to="/settings/$category"
-          params={{ category: "alo-lokal" }}
-          className="inline-flex min-h-11 items-center justify-between gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          Meine Alo-Daten öffnen
-          <ArrowUpRight size={16} className="shrink-0" aria-hidden="true" />
-        </Link>
+        <details className="alo-fold">
+          <summary>Was die Datei enthält</summary>
+          <div className="space-y-2 text-sm text-muted-foreground">
+            <p>
+              Profil, Training, Gesundheit, Tagesstatistiken, Läufe, Erfolge, Pläne, Saison,
+              Battles, Freundschaften, Club, Postfach und deine eigenen Nachrichten.
+            </p>
+            <p>
+              Nicht enthalten sind hochgeladene Dateien, Gym-Partner-Sätze, Geräteschlüssel und
+              Nachrichten anderer. Es ist also keine vollständige Kontosicherung.
+            </p>
+            <p>
+              Daten in ein anderes Konto übertragen oder das Konto endgültig löschen geht hier noch
+              nicht.
+            </p>
+          </div>
+        </details>
       </Section>
 
       {userId && (
@@ -356,9 +337,11 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
         </SocialArea>
       )}
 
-      <Section title="Geräte & Sitzungen">
-        <Devices />
-        {userId && <SignOutOtherDevices key={userId} />}
+      <Section title="Sensible Aktionen">
+        <p className="text-sm text-muted-foreground">
+          Löschen, Abmelden, Zurücksetzen, Bezahlen und das Entziehen von Freigaben brauchen immer
+          deine Bestätigung. Mira führt so etwas nie allein aus.
+        </p>
       </Section>
     </SettingsFlow>
   );

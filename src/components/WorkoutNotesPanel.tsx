@@ -1,9 +1,11 @@
+import { offerUndo } from "@/lib/undo";
 import { getAloOwner } from "@/lib/alo-store";
 import { useSavedText } from "@/hooks/useSavedText";
 import { useEffect, useState } from "react";
 import {
   addWorkoutNote,
   deleteWorkoutNote,
+  restoreWorkoutNote,
   filterWorkoutNotes,
   getWorkoutNotes,
   MAX_WORKOUT_NOTE_LENGTH,
@@ -153,15 +155,15 @@ export function WorkoutNotesPanel() {
                     aria-label="Trainingsnotiz löschen"
                     className="min-h-11 min-w-11 rounded-lg text-muted-foreground"
                     onClick={() => {
-                      if (
-                        !window.confirm(
-                          "Trainingsnotiz löschen? Bei aktivierter Synchronisierung wird auch die Cloudkopie gelöscht.",
-                        )
-                      )
-                        return;
+                      const owner = getAloOwner();
                       deleteWorkoutNote(n.id);
                       setNotes(getWorkoutNotes());
-                      setStatus("Trainingsnotiz gelöscht.");
+                      setStatus("");
+                      offerUndo("Trainingsnotiz gelöscht", () => {
+                        if (getAloOwner() !== owner) throw Error("Konto gewechselt.");
+                        restoreWorkoutNote(n);
+                        setNotes(getWorkoutNotes());
+                      });
                     }}
                   >
                     ×

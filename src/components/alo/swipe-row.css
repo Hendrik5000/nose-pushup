@@ -1,0 +1,55 @@
+/* A row that can be pulled aside; what happens then stands in the space it leaves. */
+.swipe-row {
+  position: relative;
+  min-width: 0;
+  touch-action: pan-y;
+}
+.swipe-row-body {
+  position: relative;
+  min-width: 0;
+  transform: translate3d(var(--pull, 0), 0, 0);
+  transition: transform var(--alo-launch-time) var(--alo-response);
+
+  [data-pulling] > & {
+    transition: none;
+  }
+}
+.swipe-row-cue {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding-inline: 14px;
+  border-radius: 18px;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+  visibility: hidden;
+
+  &[data-for="start"] {
+    inset-inline: 0 30%;
+  }
+  &[data-for="end"] {
+    inset-inline: 30% 0;
+    flex-direction: row-reverse;
+  }
+  & svg {
+    width: 20px;
+    height: 20px;
+  }
+  [data-pulling][data-side="start"] > &[data-for="start"],
+  [data-pulling][data-side="end"] > &[data-for="end"] {
+    visibility: visible;
+  }
+  [data-armed] > &[data-tone="good"] {
+    color: light-dark(#0c4a2a, #c9f7dc);
+    background: light-dark(#b9f0cf, #14532d);
+  }
+  [data-armed] > &[data-tone="bad"] {
+    color: light-dark(#7a1420, #ffd9dc);
+    background: light-dark(#ffd3d6, #6b1620);
+  }
+}

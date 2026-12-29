@@ -482,7 +482,7 @@ html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-link {
 }
 html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-link > span {
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-link svg {
   width: 1.04rem;

@@ -39,8 +39,8 @@ test("Link-Feld der Schnellablage nutzt das url-Autocomplete", () => {
 test("Abgeschnittene dynamische Überschriften und Namen bleiben per Tooltip voll lesbar", () => {
   const standings = read("components/sports/StandingsTable.tsx");
   assert.match(standings, /title=\{row\.name\}/);
-  const profile = read("routes/_authenticated/profile-page-impl.tsx");
-  assert.match(profile, /title=\{profile\?\.display_name \|\| undefined\}/);
+  // The profile shows the whole name, on two lines if need be.
+  assert.match(read("components/profile/ProfileHero.tsx"), /<h2>\{name\}<\/h2>/);
   const superAi = read("components/mira/SuperAiPage.tsx");
   assert.match(superAi, /title=\{activeTitle\}/);
   const friends = read("components/FriendsPanel.tsx");

@@ -5,3 +5,7 @@ export function formatDecimal(value: number, decimals = 1): string {
     maximumFractionDigits: decimals,
   });
 }
+
+/** Only as many decimals as the number has: 60 or 62,5. */
+export const formatPlain = (value: number, decimals = 2) =>
+  value.toLocaleString("de-DE", { maximumFractionDigits: decimals });

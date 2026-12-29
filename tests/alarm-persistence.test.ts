@@ -146,6 +146,5 @@ test("stable root owns the monitor; saved summary and explicit save remain on al
     /saveAlarmSettings\(userId,\s*\{\s*\.\.\.settings,\s*enabled:\s*false,\s*snoozeUntil:\s*undefined/,
   );
   assert.match(areas, /readSavedAlarmSettings\(userId\)/);
-  assert.match(areas, /Täglich \{savedAlarm\.time\}/);
-  assert.match(areas, /savedAlarm\.enabled \? "Ein" : "Aus"/);
+  assert.match(areas, /savedAlarm\?\.enabled && <small>\{savedAlarm\.time\} Uhr/);
 });

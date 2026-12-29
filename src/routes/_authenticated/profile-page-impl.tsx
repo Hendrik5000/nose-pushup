@@ -1,4 +1,4 @@
-import { AloIdentity } from "@/components/alo/AloIdentity";
+import { ProfileHero } from "@/components/profile/ProfileHero";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import "@/studio-details.css";
 import "@/components/settings/alo-settings-surface.css";
@@ -45,6 +45,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { LocalDataPanel } from "@/components/settings/LocalDataPanel";
 import { SecurityCenterPanel } from "@/components/settings/SecurityCenterPanel";
+import { IntroSettings } from "@/components/film/IntroSettings";
 import { ALL_TUTORIALS } from "@/lib/tutorials";
 import { searchTutorials } from "@/lib/tutorial-search";
 import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
@@ -518,7 +519,6 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
             ) : (
               <>
                 <ProfileSummaryCard
-                  variant="classic"
                   profile={profile}
                   email={email}
                   isAnonymous={isAnonymous}
@@ -561,7 +561,6 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
             ) : (
               <>
                 <ProfileSummaryCard
-                  variant="sport"
                   profile={profile}
                   email={email}
                   isAnonymous={isAnonymous}
@@ -634,7 +633,6 @@ function ProfileAvatar({ profile }: { profile: Profile | null }) {
 }
 
 function ProfileSummaryCard({
-  variant,
   profile,
   email,
   isAnonymous,
@@ -645,7 +643,6 @@ function ProfileSummaryCard({
   lp,
   streak,
 }: {
-  variant: "classic" | "sport";
   profile: Profile | null;
   email: string;
   isAnonymous: boolean;
@@ -656,84 +653,27 @@ function ProfileSummaryCard({
   lp: ReturnType<typeof levelProgress>;
   streak: number;
 }) {
-  const sport = variant === "sport";
   return (
     <section
-      className={sport ? "settings-profile-card sport-identity-card" : "settings-profile-card"}
+      className="settings-profile-card"
       aria-label="Athletenprofil"
       data-profile-summary-card="true"
     >
-      <div className="settings-identity relative flex items-center gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-lg font-semibold">
-          <ProfileAvatar profile={profile} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h2
-            title={profile?.display_name || undefined}
-            className="truncate text-base font-semibold tracking-tight"
-          >
-            {profile?.display_name ||
-              (loading
-                ? "Profil wird geladen…"
-                : profileError
-                  ? "Profil nicht geladen"
-                  : "Ohne Namen")}
-          </h2>
-          <p className="mt-1 break-words text-sm text-muted-foreground">
-            {isAnonymous ? "Gastzugang · Kein Konto verknüpft" : email}
-          </p>
-        </div>
-      </div>
-      {profile && !loading && !profileError && (
-        <AloIdentity key={profile.id} owner={profile.id} xp={lp.xp} />
+      {!profile || loading || profileError ? (
+        <h2 className="text-base font-semibold">
+          {loading ? "Profil wird geladen…" : "Profil nicht geladen"}
+        </h2>
+      ) : (
+        <ProfileHero
+          key={profile.id}
+          owner={profile.id}
+          name={profile.display_name || "Ohne Namen"}
+          contact={isAnonymous ? "Gastzugang · Kein Konto verknüpft" : email}
+          avatar={<ProfileAvatar profile={profile} />}
+          xp={lp.xp}
+          streak={workoutsLoading || workoutsError ? null : streak}
+        />
       )}
-      <details className="settings-profile-progress">
-        <summary>
-          <span>Trainingsfortschritt</span>
-          <span className="settings-progress-status">
-            {loading ? "Lädt…" : profileError ? "Nicht verfügbar" : `Level ${lp.level}`}
-          </span>
-          <ChevronDown size={16} aria-hidden="true" />
-        </summary>
-        <div className="settings-progress-content">
-          {loading || profileError ? (
-            <p>{loading ? "Profil wird geladen…" : "Profil nicht verfügbar"}</p>
-          ) : (
-            <>
-              <p>
-                {lp.title} · {lp.xp.toLocaleString("de-DE")} XP
-              </p>
-              <p>
-                {workoutsLoading
-                  ? "Trainings werden geladen…"
-                  : workoutsError
-                    ? "Serie nicht verfügbar"
-                    : streak > 0
-                      ? `${streak} ${streak === 1 ? "Tag" : "Tage"} Serie`
-                      : "Gerade keine Trainingsserie"}
-              </p>
-              <div className="mt-3 flex justify-between gap-3">
-                <span>Zum nächsten Level</span>
-                <span>{Math.round(lp.progress * 100)} %</span>
-              </div>
-              <div
-                className="mt-1 h-2 w-full overflow-hidden rounded-full bg-secondary"
-                role="progressbar"
-                aria-label="Fortschritt zum nächsten Level"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(lp.progress * 100)}
-              >
-                <div
-                  data-fill
-                  className="h-full rounded-full bg-primary"
-                  style={{ width: `${lp.progress * 100}%` }}
-                />
-              </div>
-            </>
-          )}
-        </div>
-      </details>
     </section>
   );
 }
@@ -833,9 +773,17 @@ function SettingsCategoryScreen({ children }: { children: ReactNode }) {
   );
 }
 
-function SettingsBlock({ title, children }: { title: string; children: ReactNode }) {
+function SettingsBlock({
+  title,
+  id,
+  children,
+}: {
+  title: string;
+  id?: string;
+  children: ReactNode;
+}) {
   return (
-    <section tabIndex={-1} data-preference={title}>
+    <section id={id} tabIndex={-1} data-preference={title}>
       <h2 className="text-sm font-bold">{title}</h2>
       <div className="mt-3 space-y-3">{children}</div>
     </section>
@@ -1099,7 +1047,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               <FriendsPanel userId={profile.id} />
             </SettingsBlock>
           )}
-          <SettingsBlock title="Badges">
+          <SettingsBlock title="Trophäen" id="trophaeen">
             <BadgeGallery />
           </SettingsBlock>
           {profile && (
@@ -1154,27 +1102,28 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
             <SettingProblem text={props.settingProblem} />
           </SettingsBlock>
           <SettingsBlock title="Daten & Datenschutz">
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Öffne die geräteübergreifenden Datenschutzoptionen oder verwalte Mira-Datenfreigaben
-              getrennt in den Einstellungen der Mira-App.
-            </p>
-            <button
-              type="button"
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent("alo-open", { detail: "privacy" }))
-              }
-              className="min-h-11 w-full rounded-xl border border-border px-4 py-3 text-left text-sm font-semibold transition hover:border-[var(--menu-accent)]"
-            >
-              Daten & Datenschutz · Auf allen Geräten
-            </button>
-            <Link
-              to="/settings/apps/$appId"
-              params={{ appId: "mira" }}
-              search={{ from: "/ai" }}
-              className="inline-flex min-h-11 w-full items-center rounded-xl border border-border px-4 py-3 text-sm font-semibold transition hover:border-[var(--menu-accent)]"
-            >
-              Mira-Datenfreigaben öffnen
-            </Link>
+            <div className="grid gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  window.dispatchEvent(new CustomEvent("alo-open", { detail: "privacy" }))
+                }
+                className="alo-fold"
+              >
+                Daten & Datenschutz auf allen Geräten
+              </button>
+              <Link
+                to="/settings/apps/$appId"
+                params={{ appId: "mira" }}
+                search={{ from: "/ai" }}
+                className="alo-fold"
+              >
+                Mira-Datenfreigaben
+              </Link>
+              <Link to="/settings/$category" params={{ category: "security" }} className="alo-fold">
+                Sicherheitszentrum
+              </Link>
+            </div>
           </SettingsBlock>
         </SettingsFlow>
       );
@@ -1315,6 +1264,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
       return (
         <SettingsFlow>
           <SettingsBlock title="Tutorials">
+            {profile && <IntroSettings userId={profile.id} />}
             <TutorialDirectory onStartTutorial={props.onStartTutorial} />
           </SettingsBlock>
           <SettingsBlock title="Kurzanleitung">
@@ -1336,14 +1286,19 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
   }
 }
 
+/** The tour and the three apps most people start with; a search always looks at all of them. */
+const SHORT_TUTORIALS = 4;
+
 function TutorialDirectory({ onStartTutorial }: { onStartTutorial: (id: string) => void }) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const matches = useMemo(() => searchTutorials(ALL_TUTORIALS, query), [query]);
+  const [all, setAll] = useState(false);
+  const short = !all && !query.trim() && matches.length > SHORT_TUTORIALS + 1;
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
-        Wähle ein Thema. Du kannst jeden Schritt nachlesen oder die Tour jederzeit beenden.
+        Kurze Touren, die du jederzeit beenden kannst.
       </p>
       <div
         className="flex min-h-11 items-center gap-2 rounded-full border border-border px-3"
@@ -1385,8 +1340,8 @@ function TutorialDirectory({ onStartTutorial }: { onStartTutorial: (id: string) 
         </p>
       )}
       <ul className="preferences-tours flex flex-col gap-2">
-        {matches.map(({ tutorial, stepTitle }) => (
-          <li key={tutorial.id}>
+        {matches.map(({ tutorial, stepTitle }, index) => (
+          <li hidden={short && index >= SHORT_TUTORIALS} key={tutorial.id}>
             <button
               type="button"
               onClick={() => onStartTutorial(tutorial.id)}
@@ -1410,6 +1365,15 @@ function TutorialDirectory({ onStartTutorial }: { onStartTutorial: (id: string) 
           </li>
         ))}
       </ul>
+      {short && (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="min-h-11 w-full rounded-full border border-border px-3 text-sm font-medium"
+        >
+          Alle {matches.length} Tutorials anzeigen
+        </button>
+      )}
     </div>
   );
 }

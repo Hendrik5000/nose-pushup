@@ -120,7 +120,7 @@ html[data-design-style] .alo-workspace[data-view="search"] {
   font-size: 12px;
   color: var(--muted-foreground);
   background: var(--card);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-align: left;
 }
 .alo-source-trigger[data-active="true"] {
@@ -170,7 +170,7 @@ html[data-design-style] .alo-home-portals > a {
   gap: 8px 12px;
   padding: 12px 14px;
   min-height: 56px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-home-portals a h2 {
   min-width: 0;
@@ -710,29 +710,17 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
     margin-top: 0.6rem;
   }
 
-  html[data-design-style] .battle-join-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  html[data-design-style] .battle-join-row input {
-    width: 100%;
-    min-width: 0;
-  }
-  html[data-design-style] .battle-join-row button {
-    min-height: 44px;
-  }
-
   html[data-design-style] .run-stat-grid > .run-metric {
     min-width: 0;
     padding-inline: 0.35rem;
   }
   html[data-design-style] .run-metric-label {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   html[data-design-style] .run-metric-value {
     min-width: 0;
     font-size: clamp(0.9rem, 4.5vw, 1.1rem);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   html[data-design-style] .cali-skill-card {
@@ -752,7 +740,7 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
   }
   html[data-design-style] .cali-skill-card p,
   html[data-design-style] .cali-skill-card span {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   html[data-design-style] .alo-dialog > button.absolute,
@@ -789,10 +777,6 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
 }
 
 @media (max-width: 420px) {
-  html[data-design-style] .design-style-picker [role="group"],
-  html[data-design-style] .navigation-layout-picker [role="group"] {
-    grid-template-columns: minmax(0, 1fr);
-  }
   html[data-design-style] .settings-section-content {
     padding-inline: 12px;
   }
@@ -803,11 +787,11 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
   html[data-design-style] .design-style-picker button,
   html[data-design-style] .navigation-layout-picker button {
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   html[data-design-style] .design-style-picker button > span:last-of-type,
   html[data-design-style] .navigation-layout-picker button > span:last-of-type {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     white-space: normal;
   }
   html[data-design-style] .settings-section[data-profile-appearance] {
@@ -927,7 +911,7 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
   html[data-design-style] .alo-tablet-home-apps > :is(a, button) > span:last-child {
     max-width: 7rem;
     overflow: visible;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     text-overflow: clip;
     white-space: normal;
   }

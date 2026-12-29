@@ -69,7 +69,7 @@
 }
 .gta-poster-background span {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .gta-poster-reveal {
   display: grid;

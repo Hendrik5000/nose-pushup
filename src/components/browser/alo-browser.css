@@ -804,6 +804,10 @@ html .alo-browser.alo-browser-shell {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
 
+    @media (max-width: 374px) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
     & button {
       display: flex;
       flex-direction: column;

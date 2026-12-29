@@ -5,9 +5,17 @@ import { runAgent, shortenConversation } from "../src/lib/alo-code/agent.ts";
 import {
   GitHubRepository,
   parseRepositoryName,
+  usefulLog,
   type Repository,
 } from "../src/lib/alo-code/github.ts";
+import {
+  clearTaskForAloCode,
+  handTaskToAloCode,
+  readCodeCommand,
+  taskForAloCode,
+} from "../src/lib/alo-code/handoff.ts";
 import { countChanges, diffHunks } from "../src/lib/alo-code/line-diff.ts";
+import { strongModels } from "../src/lib/alo-code/models.ts";
 import {
   complete,
   listModels,
@@ -93,7 +101,10 @@ test("provider failures become German messages without the key", async () => {
   for (const status of [401, 429, 500]) {
     const fetcher = (async () => new Response("geheim", { status })) as unknown as typeof fetch;
     await assert.rejects(
-      complete(connection, "auto", [], [], new AbortController().signal, fetcher),
+      complete(connection, "auto", [], [], new AbortController().signal, {
+        fetcher,
+        wait: async () => {},
+      }),
       (error: Error) => !error.message.includes("geheim") && /OmniRoute/.test(error.message),
     );
   }
@@ -288,6 +299,228 @@ test("keys are never written to browser storage and never sent through Alo", () 
     assert.doesNotMatch(saved, /apiKey|token/i);
   assert.match(session, /subscribeAloOwner/);
   assert.match(read("lib/sensitive-storage.ts"), /"alo-code-setup:"/);
-  for (const name of ["session", "omniroute", "github", "agent", "workspace"])
+  for (const name of ["session", "omniroute", "github", "agent", "workspace", "handoff", "models"])
     assert.doesNotMatch(read(`lib/alo-code/${name}.ts`), /createServerFn|console\./);
+});
+
+const live = new AbortController().signal;
+const replies = (...rows: Array<Response | object>) => {
+  const bodies: Array<Record<string, unknown>> = [];
+  const fetcher = (async (_url: string, init: RequestInit) => {
+    bodies.push(JSON.parse(String(init.body)));
+    const next = rows.shift();
+    assert.ok(next, "more requests than expected");
+    return next instanceof Response
+      ? next
+      : Response.json({ choices: [{ message: next, finish_reason: "stop" }] });
+  }) as unknown as typeof fetch;
+  return { bodies, fetcher };
+};
+const busy = (status = 429, wait?: string) =>
+  new Response("", { status, headers: wait ? { "retry-after": wait } : {} });
+
+test("a busy provider gets another try, an empty account does not", async () => {
+  const connection = { baseUrl: "https://ai.example.org/v1", apiKey: "k" };
+  const waits: number[] = [];
+  const wait = async (ms: number) => void waits.push(ms);
+  const first = replies(busy(503), busy(429, "7"), { content: "da" });
+  const told: number[] = [];
+  const done = await complete(connection, "m", [], [], live, {
+    fetcher: first.fetcher,
+    wait,
+    onWait: (seconds) => told.push(seconds),
+  });
+  assert.equal(done.message.content, "da");
+  assert.deepEqual(waits, [2_000, 7_000]);
+  assert.deepEqual(told, [2, 7]);
+  for (const rows of [
+    [busy(402)],
+    [busy(401)],
+    [busy(429, "3600")],
+    [1, 2, 3, 4].map(() => busy()),
+  ])
+    await assert.rejects(
+      complete(connection, "m", [], [], live, { fetcher: replies(...rows).fetcher, wait }),
+      /OmniRoute/,
+    );
+});
+
+test("models without extra thinking are asked again without it, but only once", async () => {
+  const connection = { baseUrl: "https://ai.example.org/v1", apiKey: "k" };
+  const { bodies, fetcher } = replies(
+    busy(400),
+    { content: "a" },
+    { content: "b" },
+    { content: "c" },
+  );
+  const options = { fetcher, thorough: true };
+  await complete(connection, "klein", [], [], live, options);
+  await complete(connection, "klein", [], [], live, options);
+  await complete(connection, "stark", [], [], live, options);
+  assert.deepEqual(
+    bodies.map(({ model, reasoning_effort, max_tokens }) => [model, reasoning_effort, max_tokens]),
+    [
+      ["klein", "high", 32_000],
+      ["klein", undefined, 8_000],
+      ["klein", undefined, 8_000],
+      ["stark", "high", 32_000],
+    ],
+  );
+});
+
+test("the thoughts of strong models go back unchanged until the conversation is shortened", () => {
+  const details = [{ type: "reasoning.text", text: "Plan", signature: "s" }];
+  const { message } = parseCompletion({
+    choices: [
+      {
+        message: {
+          content: null,
+          reasoning: "Plan",
+          reasoning_details: details,
+          tool_calls: [{ ...call("read_file", {}), extra_content: { google: "sig" } }],
+        },
+      },
+    ],
+  });
+  assert.deepEqual(message.reasoning_details, details);
+  assert.equal("reasoning" in message, false);
+  assert.deepEqual(message.tool_calls?.[0].extra_content, { google: "sig" });
+  const plain = parseCompletion({
+    choices: [{ message: { content: "x", reasoning_content: "Plan", reasoning: "Plan" } }],
+  }).message;
+  assert.equal(plain.reasoning_content, "Plan");
+  assert.equal("reasoning" in plain, false);
+
+  const output = (id: string, size: number): ChatMessage => ({
+    role: "tool",
+    tool_call_id: id,
+    content: "x".repeat(size),
+  });
+  const short: ChatMessage[] = [{ role: "user", content: "A" }, message, output("1", 10)];
+  assert.equal(shortenConversation(short)[1], message);
+  const long = [...short, ...Array.from({ length: 12 }, (_, n) => output(`n${n}`, 30_000)), plain];
+  const kept = shortenConversation(long);
+  assert.equal("reasoning_details" in kept[1], false);
+  assert.deepEqual((kept[1] as typeof message).tool_calls, message.tool_calls);
+  assert.equal((kept.at(-1) as typeof plain).reasoning_content, "Plan");
+});
+
+test("the search shows lines, knows drafts and says what it left out", async () => {
+  const files = Array.from({ length: 170 }, (_, n) =>
+    file(`lib/f${String(n).padStart(3, "0")}.ts`),
+  );
+  let reads = 0;
+  const asked: string[] = [];
+  const space = new Workspace(
+    { ...repo, files: [...files, file("lib/bild.png"), file("lib/.env"), file("src/a.ts")] },
+    {
+      read: async ({ path }) => {
+        reads++;
+        if (path === "lib/f001.ts") throw new Error("binär");
+        return path === "src/a.ts" ? "one\ntwo\n" : `const a = 1;\nuse(two);\n`;
+      },
+      search: async (phrase) => {
+        asked.push(phrase);
+        return ["src/a.ts", "lib/.env", "weg.ts"];
+      },
+    },
+  );
+  await space.write("lib/f000.ts", "neu\n\ntwo\n");
+  const inFolder = await space.find("two", "lib");
+  assert.deepEqual(asked, [], "a folder needs no GitHub search");
+  assert.equal(inFolder.lines[0], "lib/f000.ts:3: two");
+  assert.equal(inFolder.lines[1], "lib/f002.ts:2: use(two);");
+  assert.deepEqual([inFolder.searched, inFolder.skipped, inFolder.total], [149, 21, 149]);
+  assert.equal(inFolder.lines.length, 120);
+  const before = reads;
+  const everywhere = await space.find("two", "");
+  assert.ok(everywhere.lines.includes("src/a.ts:2: two"));
+  assert.ok(!everywhere.lines.some((line) => line.includes(".env")));
+  assert.ok(reads - before <= 2, "known files are not fetched again");
+  await assert.rejects(space.find("  ", "lib"));
+});
+
+test("strong models: the newest of each family, nothing small and no pictures", () => {
+  assert.deepEqual(
+    strongModels([
+      "auto",
+      "anthropic/claude-opus-4-20250514",
+      "anthropic/claude-opus-5-5",
+      "anthropic/claude-opus-5-6",
+      "anthropic/claude-haiku-5-5",
+      "openai/gpt-5.6",
+      "openai/gpt-5.6-mini",
+      "openai/gpt-image-2",
+      "google/gemini-3.5-pro",
+      "google/gemini-3.5-flash",
+      "deepseek/deepseek-v4",
+    ]),
+    [
+      "anthropic/claude-opus-5-6",
+      "openai/gpt-5.6",
+      "google/gemini-3.5-pro",
+      "deepseek/deepseek-v4",
+    ],
+  );
+  assert.deepEqual(strongModels(["auto", "test/model"]), []);
+});
+
+test("GitHub's test results: failures first, with the part of the log that explains them", async () => {
+  const asked: string[] = [];
+  const fetcher = (async (url: string) => {
+    const path = url.slice("https://api.github.com/repos/me/app".length);
+    asked.push(path);
+    if (path.startsWith("/actions/runs?"))
+      return Response.json({
+        workflow_runs: [
+          { id: 1, name: "CI", status: "completed", conclusion: "failure" },
+          { id: 2, name: "Warteschlange", status: "queued", conclusion: null },
+        ],
+      });
+    if (path.startsWith("/actions/runs/1/"))
+      return Response.json({
+        jobs: [
+          { id: 10, name: "Format", status: "completed", conclusion: "success", steps: [] },
+          {
+            id: 11,
+            name: "Test",
+            status: "completed",
+            conclusion: "failure",
+            steps: [
+              { name: "Install", conclusion: "success" },
+              { name: "Run tests", conclusion: "failure" },
+            ],
+          },
+          { id: 12, name: "Zu", status: "completed", conclusion: "failure", steps: [] },
+        ],
+      });
+    if (path.startsWith("/actions/runs/2/")) return Response.json({ jobs: [] });
+    if (path === "/actions/jobs/12/logs") throw new TypeError("blocked");
+    return new Response(
+      "2026-12-29T10:00:00.1Z ok 1\n2026-12-29T10:00:01.1Z \u001b[31m##[error]kaputt\u001b[0m\n",
+    );
+  }) as unknown as typeof fetch;
+  const checks = await new GitHubRepository("me/app", "t", fetcher).checks("abc");
+  assert.match(asked[0], /head_sha=abc/);
+  assert.deepEqual(checks, [
+    { name: "Test", state: "failed", steps: ["Run tests"], log: "ok 1\n##[error]kaputt\n" },
+    { name: "Zu", state: "failed", steps: [], log: "" },
+    { name: "Warteschlange", state: "running", steps: [], log: "" },
+    { name: "Format", state: "passed", steps: [], log: "" },
+  ]);
+  const long = `${"a\n".repeat(9_000)}AssertionError: zwei\n${"b\n".repeat(9_000)}`;
+  assert.ok(usefulLog(long).includes("AssertionError: zwei") && usefulLog(long).length <= 6_000);
+  assert.equal(usefulLog("x".repeat(300)).length, 300);
+});
+
+test("a task from Mira waits for its own account only", () => {
+  assert.equal(readCodeCommand("/code Baue einen Schalter"), "Baue einen Schalter");
+  assert.equal(readCodeCommand(" /Code "), "");
+  for (const other of ["/codex x", "code x", "Bitte /code x"])
+    assert.equal(readCodeCommand(other), null, other);
+  handTaskToAloCode("a", " Baue ");
+  assert.equal(taskForAloCode("b"), "");
+  assert.equal(taskForAloCode("a"), "Baue");
+  clearTaskForAloCode();
+  assert.equal(taskForAloCode("a"), "");
 });

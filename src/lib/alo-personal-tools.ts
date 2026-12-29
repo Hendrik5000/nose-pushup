@@ -204,6 +204,28 @@ export function addFlashcard(
   if (!isFlashcard(card)) throw Error("Lernkarte prüfen.");
   writeList("flashcards", userId, epoch, [...rows, card]);
 }
+/** All of them or none; returns the new cards. */
+export function addFlashcards(
+  userId: string,
+  epoch: number,
+  deck: string,
+  drafts: readonly { front: string; back: string }[],
+  today = calendarDate(),
+): Flashcard[] {
+  const cards = drafts.map(({ front, back }) => ({
+    id: crypto.randomUUID(),
+    front: front.trim(),
+    back: back.trim(),
+    deck: deck.trim(),
+    due: today,
+    intervalDays: 0,
+    reviews: 0,
+    lastReview: null,
+  }));
+  if (!cards.length || !cards.every(isFlashcard)) throw Error("Lernkarten prüfen.");
+  writeList("flashcards", userId, epoch, [...readFlashcards(userId, epoch), ...cards]);
+  return cards;
+}
 export function deleteFlashcard(userId: string, epoch: number, id: string) {
   writeList(
     "flashcards",

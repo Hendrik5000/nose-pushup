@@ -57,6 +57,7 @@ for (const path of ["/workout/push-up"]) {
 test("the dashboard is optional and can be added to the dock", async ({ member: page }) => {
   await page.goto("/areas");
   await expect(dock(page).getByRole("link", { name: "Dashboard" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Dock bearbeiten" }).click();
   await page.getByRole("button", { name: "Dock-Platz für Dashboard auswählen" }).press("Enter");
   await page.getByRole("button", { name: "Neonhain ersetzen" }).click();
   await page.reload();
