@@ -13,7 +13,10 @@ export function libraryQueryStorage(): QueryStorage | null {
   }
 }
 
-export function readLibraryQuery(storage: QueryStorage | null, userId: string): string {
+export function readLibraryQuery(
+  storage: QueryStorage | null,
+  userId: string,
+): string {
   const key = queryKey(userId);
   if (!key || !storage) return "";
   try {
@@ -23,11 +26,16 @@ export function readLibraryQuery(storage: QueryStorage | null, userId: string): 
   }
 }
 
-export function saveLibraryQuery(storage: QueryStorage | null, userId: string, value: string) {
+export function saveLibraryQuery(
+  storage: QueryStorage | null,
+  userId: string,
+  value: string,
+) {
   const key = queryKey(userId);
   if (!key || !storage) return;
   try {
-    if (value.trim()) storage.setItem(key, value.slice(0, ALO_LIBRARY_QUERY_LIMIT));
+    if (value.trim())
+      storage.setItem(key, value.slice(0, ALO_LIBRARY_QUERY_LIMIT));
     else storage.removeItem(key);
   } catch {
     // The search continues in component state when browser storage is disabled.
@@ -45,17 +53,28 @@ function normalizeWords(text: string): string {
 }
 
 function germanSpellings(text: string): string[] {
-  return [...new Set([text, text.replace(/ae/g, "a").replace(/oe/g, "o").replace(/ue/g, "u")])];
+  return [
+    ...new Set([
+      text,
+      text.replace(/ae/g, "a").replace(/oe/g, "o").replace(/ue/g, "u"),
+    ]),
+  ];
 }
 
 function withinOneEdit(word: string, candidate: string): boolean {
-  if (word.length < 4 || candidate.length < 4 || Math.abs(word.length - candidate.length) > 1)
+  if (
+    word.length < 4 ||
+    candidate.length < 4 ||
+    Math.abs(word.length - candidate.length) > 1
+  )
     return false;
-  const [short, long] = word.length <= candidate.length ? [word, candidate] : [candidate, word];
+  const [short, long] =
+    word.length <= candidate.length ? [word, candidate] : [candidate, word];
   let i = 0;
   while (i < short.length && short[i] === long[i]) i++;
   if (short.length !== long.length) return short.slice(i) === long.slice(i + 1);
-  if (i === short.length || short.slice(i + 1) === long.slice(i + 1)) return true;
+  if (i === short.length || short.slice(i + 1) === long.slice(i + 1))
+    return true;
   return (
     i + 1 < short.length &&
     short[i] === long[i + 1] &&
@@ -65,7 +84,11 @@ function withinOneEdit(word: string, candidate: string): boolean {
 }
 
 /** Match labels and descriptive words without sending searches outside the app. */
-export function matchesLibraryQuery(rawQuery: string, label: string, description = ""): boolean {
+export function matchesLibraryQuery(
+  rawQuery: string,
+  label: string,
+  description = "",
+): boolean {
   const query = normalizeWords(rawQuery.slice(0, ALO_LIBRARY_QUERY_LIMIT));
   if (!query) return true;
   const values = germanSpellings(normalizeWords(label + " " + description));
@@ -77,9 +100,37 @@ export function matchesLibraryQuery(rawQuery: string, label: string, description
         .split(" ")
         .every((word) =>
           candidates.some(
-            (candidate) => candidate.startsWith(word) || withinOneEdit(word, candidate),
+            (candidate) =>
+              candidate.startsWith(word) || withinOneEdit(word, candidate),
           ),
         );
     }),
+  );
+}
+
+/** Exact app names win over a category shared by many apps (e.g. Gesundheit).
+ * Category and fuzzy discovery still work when no exact label matches. */
+export function filterLibraryAppsByQuery<
+  T extends { label: string; description?: string | null },
+>(
+  apps: readonly T[],
+  rawQuery: string,
+  categoryLabel: (app: T) => string,
+): T[] {
+  const query = normalizeWords(rawQuery.slice(0, ALO_LIBRARY_QUERY_LIMIT));
+  if (!query) return [...apps];
+  const spellings = germanSpellings(query);
+  const exact = (app: T) =>
+    germanSpellings(normalizeWords(app.label)).some((label) =>
+      spellings.includes(label),
+    );
+  const direct = apps.filter(exact);
+  if (direct.length) return direct;
+  return apps.filter((app) =>
+    matchesLibraryQuery(
+      rawQuery,
+      app.label,
+      [app.description, categoryLabel(app)].filter(Boolean).join(" "),
+    ),
   );
 }
