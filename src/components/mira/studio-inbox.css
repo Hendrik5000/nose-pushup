@@ -2,7 +2,7 @@
   border-block: 1px solid var(--studio-line);
   padding-block: 1rem;
   color: var(--studio-ink);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   & header {
     display: flex;
     align-items: center;

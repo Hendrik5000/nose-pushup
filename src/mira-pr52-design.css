@@ -22,7 +22,7 @@ html:root[data-design-style] .alo-mira-sketch-page {
   html:root[data-design-style]
     .alo-mira-sketch-page
     :is(.sport-chat-stage, .alo-classic-mira-messages) article {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   html:root[data-design-style]

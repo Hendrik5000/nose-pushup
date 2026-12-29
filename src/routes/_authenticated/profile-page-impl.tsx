@@ -1154,27 +1154,28 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
             <SettingProblem text={props.settingProblem} />
           </SettingsBlock>
           <SettingsBlock title="Daten & Datenschutz">
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Öffne die geräteübergreifenden Datenschutzoptionen oder verwalte Mira-Datenfreigaben
-              getrennt in den Einstellungen der Mira-App.
-            </p>
-            <button
-              type="button"
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent("alo-open", { detail: "privacy" }))
-              }
-              className="min-h-11 w-full rounded-xl border border-border px-4 py-3 text-left text-sm font-semibold transition hover:border-[var(--menu-accent)]"
-            >
-              Daten & Datenschutz · Auf allen Geräten
-            </button>
-            <Link
-              to="/settings/apps/$appId"
-              params={{ appId: "mira" }}
-              search={{ from: "/ai" }}
-              className="inline-flex min-h-11 w-full items-center rounded-xl border border-border px-4 py-3 text-sm font-semibold transition hover:border-[var(--menu-accent)]"
-            >
-              Mira-Datenfreigaben öffnen
-            </Link>
+            <div className="grid gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  window.dispatchEvent(new CustomEvent("alo-open", { detail: "privacy" }))
+                }
+                className="alo-fold"
+              >
+                Daten & Datenschutz auf allen Geräten
+              </button>
+              <Link
+                to="/settings/apps/$appId"
+                params={{ appId: "mira" }}
+                search={{ from: "/ai" }}
+                className="alo-fold"
+              >
+                Mira-Datenfreigaben
+              </Link>
+              <Link to="/settings/$category" params={{ category: "security" }} className="alo-fold">
+                Sicherheitszentrum
+              </Link>
+            </div>
           </SettingsBlock>
         </SettingsFlow>
       );
@@ -1336,14 +1337,19 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
   }
 }
 
+/** The tour and the three apps most people start with; a search always looks at all of them. */
+const SHORT_TUTORIALS = 4;
+
 function TutorialDirectory({ onStartTutorial }: { onStartTutorial: (id: string) => void }) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const matches = useMemo(() => searchTutorials(ALL_TUTORIALS, query), [query]);
+  const [all, setAll] = useState(false);
+  const short = !all && !query.trim() && matches.length > SHORT_TUTORIALS + 1;
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
-        Wähle ein Thema. Du kannst jeden Schritt nachlesen oder die Tour jederzeit beenden.
+        Kurze Touren, die du jederzeit beenden kannst.
       </p>
       <div
         className="flex min-h-11 items-center gap-2 rounded-full border border-border px-3"
@@ -1385,8 +1391,8 @@ function TutorialDirectory({ onStartTutorial }: { onStartTutorial: (id: string) 
         </p>
       )}
       <ul className="preferences-tours flex flex-col gap-2">
-        {matches.map(({ tutorial, stepTitle }) => (
-          <li key={tutorial.id}>
+        {matches.map(({ tutorial, stepTitle }, index) => (
+          <li hidden={short && index >= SHORT_TUTORIALS} key={tutorial.id}>
             <button
               type="button"
               onClick={() => onStartTutorial(tutorial.id)}
@@ -1410,6 +1416,15 @@ function TutorialDirectory({ onStartTutorial }: { onStartTutorial: (id: string) 
           </li>
         ))}
       </ul>
+      {short && (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="min-h-11 w-full rounded-full border border-border px-3 text-sm font-medium"
+        >
+          Alle {matches.length} Tutorials anzeigen
+        </button>
+      )}
     </div>
   );
 }

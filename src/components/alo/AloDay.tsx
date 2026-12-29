@@ -1,5 +1,5 @@
 import { DaySummary } from "./DaySummary";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { dayModes, dayView, recentApps, visibleShortcuts, type DayMode } from "@/lib/alo-day";
 import { scopedStorageKey } from "@/integrations/supabase/backendScope";
 import { useAloAppLink } from "@/hooks/useAloAppLink";
@@ -10,11 +10,15 @@ export function AloDay({
   apps,
   pathname,
   show,
+  picture,
+  children,
 }: {
   userId: string;
   apps: readonly App[];
   pathname: string;
   show: boolean;
+  picture?: (id: string) => ReactNode;
+  children?: ReactNode;
 }) {
   const open = useAloAppLink();
   const [mode, setMode] = useState<DayMode>("auto");
@@ -45,7 +49,7 @@ export function AloDay({
     const interval = setInterval(refresh, 60000);
     return () => clearInterval(interval);
   }, [show]);
-  if (!show || hour === undefined || !userId) return null;
+  if (!show || hour === undefined || !userId) return children;
   const view = dayView(mode, hour);
   const available = apps.filter((a) => !a.external && !a.adminOnly);
   const group = (title: string, ids: readonly string[]) => {
@@ -66,55 +70,82 @@ export function AloDay({
       </div>
     ) : null;
   };
+  const last = visibleShortcuts(available, recent).slice(0, 4);
   return (
-    <section aria-label="Mein Tag" className="mb-4 grid gap-2 px-2 text-sm">
-      <label className="flex flex-wrap items-center justify-between gap-2">
-        {view.greeting || "Tagesansicht"}
-        <select
-          aria-label="Tagesansicht"
-          className="rounded-xl bg-muted p-2"
-          value={mode}
-          onChange={(event) => {
-            const next = event.target.value as DayMode;
-            setMode(next);
-            try {
-              localStorage.setItem(key, next);
-              setFailed(false);
-            } catch {
-              setFailed(true);
-            }
-          }}
-        >
-          {Object.entries(dayModes).map(([id, item]) => (
-            <option key={id} value={id}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      {group(
-        mode === "training" ? "Training" : mode === "evening" ? "Tagesabschluss" : "Für jetzt",
-        view.ids,
+    <>
+      {last.length > 0 && picture && (
+        <section className="alo-shell-group alo-shell-last" aria-labelledby="alo-library-last">
+          <h2 id="alo-library-last" className="alo-shell-group-heading">
+            Zuletzt geöffnet
+          </h2>
+          <button
+            type="button"
+            aria-label="Verlauf leeren"
+            onClick={() => {
+              try {
+                localStorage.removeItem(historyKey);
+                setRecent([]);
+              } catch {
+                setFailed(true);
+              }
+            }}
+          >
+            Leeren
+          </button>
+          <div className="alo-shell-grid">
+            {last.map((app) => (
+              <article key={app.id} className="alo-shell-tile">
+                <a href={app.href} onClick={open}>
+                  {picture(app.id)}
+                  <span>{app.label}</span>
+                </a>
+              </article>
+            ))}
+          </div>
+        </section>
       )}
-      {(mode === "morning" || mode === "evening") && <DaySummary owner={userId} />}
-      {group("Zuletzt geöffnet", recent)}
-      {recent.length > 0 && (
-        <button
-          type="button"
-          className="justify-self-start py-2 text-xs text-muted-foreground"
-          onClick={() => {
-            try {
-              localStorage.removeItem(historyKey);
-              setRecent([]);
-            } catch {
-              setFailed(true);
-            }
-          }}
-        >
-          Verlauf leeren
-        </button>
-      )}
-      {failed && <p role="status">Lokaler Speicher nicht verfügbar.</p>}
-    </section>
+      {children}
+      <section aria-label="Mein Tag">
+        <details className="alo-day-fold">
+          <summary>{view.greeting || "Tagesansicht"}</summary>
+          <div className="grid gap-3 text-sm">
+            <label className="flex flex-wrap items-center justify-between gap-2">
+              Tagesansicht
+              <select
+                aria-label="Tagesansicht"
+                className="rounded-xl bg-muted p-2"
+                value={mode}
+                onChange={(event) => {
+                  const next = event.target.value as DayMode;
+                  setMode(next);
+                  try {
+                    localStorage.setItem(key, next);
+                    setFailed(false);
+                  } catch {
+                    setFailed(true);
+                  }
+                }}
+              >
+                {Object.entries(dayModes).map(([id, item]) => (
+                  <option key={id} value={id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {group(
+              mode === "training"
+                ? "Training"
+                : mode === "evening"
+                  ? "Tagesabschluss"
+                  : "Für jetzt",
+              view.ids,
+            )}
+            {(mode === "morning" || mode === "evening") && <DaySummary owner={userId} />}
+            {failed && <p role="status">Lokaler Speicher nicht verfügbar.</p>}
+          </div>
+        </details>
+      </section>
+    </>
   );
 }

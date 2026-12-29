@@ -52,7 +52,7 @@
   margin: 0;
   text-align: right;
   font-weight: 500;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-call-check-hint {
   font-size: 12px;

@@ -507,7 +507,9 @@ function AccountBattleFriendInvitationPanel({
         )}
         {!!dashboard?.sent.length && (
           <details className="alo-fold mt-4" open={dashboard.sent.some(isOpen)}>
-            <summary>Gesendete Einladungen · {dashboard.sent.length}</summary>
+            <summary>
+              <span className="min-w-0">Gesendete Einladungen · {dashboard.sent.length}</span>
+            </summary>
             <ul className="divide-y divide-border">
               {dashboard.sent.map((invitation) => {
                 const friend = dashboard.friends.find((item) => item.id === invitation.recipientId);

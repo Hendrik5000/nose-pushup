@@ -72,7 +72,7 @@ function GroupBody({ userId, friends, onFilter, epoch }: Props & { epoch: number
   return (
     <details className="alo-fold">
       <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">
-        Meine Freundesgruppen · {rows.length}
+        <span className="min-w-0">Meine Freundesgruppen · {rows.length}</span>
       </summary>
       <div className="space-y-2">
         <p className="text-xs text-muted-foreground">

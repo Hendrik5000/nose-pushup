@@ -202,10 +202,8 @@ function ComparisonTable({ visual }: { visual: MiraVisualComparison }) {
                   key={cellIndex}
                   className="grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2 text-xs"
                 >
-                  <dt className="break-words text-muted-foreground [overflow-wrap:anywhere]">
-                    {visual.columns[cellIndex]}
-                  </dt>
-                  <dd className="break-words font-medium [overflow-wrap:anywhere]">{cell}</dd>
+                  <dt className="break-words text-muted-foreground">{visual.columns[cellIndex]}</dt>
+                  <dd className="break-words font-medium">{cell}</dd>
                 </div>
               ))}
             </dl>
@@ -223,11 +221,7 @@ function ComparisonTable({ visual }: { visual: MiraVisualComparison }) {
                 Merkmal
               </th>
               {visual.columns.map((column, index) => (
-                <th
-                  key={index}
-                  scope="col"
-                  className="break-words p-1 font-semibold [overflow-wrap:anywhere]"
-                >
+                <th key={index} scope="col" className="break-words p-1 font-semibold">
                   {column}
                 </th>
               ))}
@@ -238,14 +232,14 @@ function ComparisonTable({ visual }: { visual: MiraVisualComparison }) {
               <tr key={index} className="align-top">
                 <th
                   scope="row"
-                  className="break-words rounded-l-lg bg-background p-1.5 font-medium [overflow-wrap:anywhere]"
+                  className="break-words rounded-l-lg bg-background p-1.5 font-medium"
                 >
                   {row.label}
                 </th>
                 {row.values.map((cell, cellIndex) => (
                   <td
                     key={cellIndex}
-                    className="break-words bg-background p-1.5 text-muted-foreground last:rounded-r-lg [overflow-wrap:anywhere]"
+                    className="break-words bg-background p-1.5 text-muted-foreground last:rounded-r-lg"
                   >
                     {cell}
                   </td>

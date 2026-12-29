@@ -70,13 +70,9 @@ function CoachChatPage() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: scrollMotion() });
   }, [messages, loading]);
 
-  const submit = async (textOverride?: string) => {
-    const text = (textOverride ?? input).trim();
-    if (!text || loading) return;
+  const ask = async (nextMsgs: Msg[]) => {
     setError(null);
-    const nextMsgs: Msg[] = [...messages, { role: "user", content: text }];
     setMessages(nextMsgs);
-    setInput("");
     setLoading(true);
     try {
       const res = await send({
@@ -84,12 +80,17 @@ function CoachChatPage() {
       });
       setMessages((m) => [...m, { role: "assistant", content: res.reply, actions: res.actions }]);
     } catch (e) {
-      const msg = describeFailure(e, "Der Coach ist gerade nicht erreichbar.");
-      setError(msg);
-      setMessages((m) => [...m, { role: "assistant", content: `⚠️ ${msg}` }]);
+      setError(describeFailure(e, "Der Coach ist gerade nicht erreichbar."));
     } finally {
       setLoading(false);
     }
+  };
+
+  const submit = async (textOverride?: string) => {
+    const text = (textOverride ?? input).trim();
+    if (!text || loading) return;
+    setInput("");
+    await ask([...messages, { role: "user", content: text }]);
   };
 
   const clearChat = () => {
@@ -145,14 +146,13 @@ function CoachChatPage() {
         >
           {messages.length === 0 && (
             <div className="flex flex-col items-center gap-3 py-4 text-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-muted">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-(--alo-area-near)">
                 <EmojiIcon value="🧠" />
               </span>
               <div>
                 <p className="text-sm font-semibold text-foreground">Dein Fitness-Coach</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Ich kenne deine Werte. Frag nach Tipps, log dein Training per Text oder frag nach
-                  Progress.
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Frag nach Tipps, trag dein Training per Text ein oder lass dir deine Woche zeigen.
                 </p>
               </div>
               <div className="studio-prompts mt-2 grid w-full gap-2">
@@ -218,8 +218,20 @@ function CoachChatPage() {
         </div>
 
         {error && (
-          <div className="mt-2 rounded-xl border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">
-            {error}
+          <div
+            role="alert"
+            className="mt-2 flex flex-wrap items-center justify-between gap-x-3 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-1 text-sm text-foreground"
+          >
+            <span className="min-w-0 py-2">{error}</span>
+            {messages.at(-1)?.role === "user" && (
+              <button
+                type="button"
+                onClick={() => void ask(messages)}
+                className="min-h-11 font-semibold underline underline-offset-4"
+              >
+                Erneut senden
+              </button>
+            )}
           </div>
         )}
 

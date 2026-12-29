@@ -1,11 +1,12 @@
 import type { ReactNode, Ref } from "react";
 import { AloHomeLink } from "@/components/AloHomeLink";
+import { AskMiraButton } from "@/components/mira/AskMiraButton";
 import { cn } from "@/lib/utils";
 import "./alo-page-header.css";
 
 /**
  * Eine Kopfzeile für alle Alo-Seiten: links der Weg zurück, in der Mitte der Name,
- * rechts höchstens eine Aktion. Ohne `back` führt der Knopf zur Startseite.
+ * rechts Mira und höchstens eine Aktion. Ohne `back` führt der Knopf zur Startseite.
  */
 export function AppPageHeader({
   title,
@@ -35,6 +36,7 @@ export function AppPageHeader({
         {subtitle && <p>{subtitle}</p>}
       </div>
       <div className="alo-page-header-side" data-end="">
+        <AskMiraButton />
         {actions}
       </div>
     </header>

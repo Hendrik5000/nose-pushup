@@ -29,3 +29,14 @@ test("the game reports every change between menu and drive", () => {
   assert.deepEqual(suits.sort(), ["0", "1", "2", "3"]);
   assert.equal(game.match(/name="vector-suit" value="\d" checked/g)?.length, 1);
 });
+
+test("the start menu has a plain ground and draws no city behind it", () => {
+  const game = readFileSync("private-game-preview/neonhain-city-drive.html", "utf8");
+  // A few unseen pictures warm the first street up, then the menu costs no 3D work at all.
+  assert.match(game, /let menuPictures = \d;/);
+  assert.match(
+    game,
+    /if \(!benchmark && menuRests\(\)\) \{\s*resize\(\);\s*renderGarage\(now, dt\);\s*return;/,
+  );
+  assert.match(game, /#overlay\[data-mode="intro"\] \{\s*background: [^;]*var\(--menu-ink\);/);
+});

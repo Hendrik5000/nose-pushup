@@ -6,6 +6,11 @@ Dieses Register ist Repository-Dokumentation und wird nicht in die App eingebund
 
 Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROADMAP.md`](AI-ROADMAP.md). Jede KI liest sie vor der Arbeitsplanung und hakt nur nachweislich abgeschlossene Arbeit ab. Teilstände, Blocker, unbekannte Ursachen, Remote-Migrationen, echte Geräteprüfungen, Push und Live-Publish müssen getrennt und ehrlich bleiben. Roadmap-Änderungen erhalten einen datierten Changelog-Eintrag; historische Beiträge anderer KIs werden nicht nachträglich als eigene Arbeit erfasst.
 
+## Arbeitsnachtrag – 2026-12-29 · Mira-Aktionen, Werkzeuge, Kalender, Apps und Spiele
+
+- Owner: Claude, Branch `claude/zealous-clarke-79o92w`. Neue Dateien vor allem unter `src/components/tools/`, `src/components/games/`, `src/components/alo/AppIcon.tsx` und `src/lib/kupferkern-progress.ts`.
+- Nicht angefasst: Datenbank, Migrationen, Rechte, bezahlte Dienste. QR-Codes und Studios bleiben bei #927, die Dateien aus #919 nur in kleinen Teilen berührt.
+
 ## Arbeitsnachtrag – 2026-12-29 · Einbettungen in Nexus, Pop-ups und App-Dock
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |

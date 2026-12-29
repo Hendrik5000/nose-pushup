@@ -180,7 +180,7 @@ html[data-context-app="training"] body .fit-layout > :not(aside) {
   justify-content: center;
   gap: 4px;
   min-height: 62px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-calisthenics-page button[data-path] small {
   font-variant-numeric: tabular-nums;

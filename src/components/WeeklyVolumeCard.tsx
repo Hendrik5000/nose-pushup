@@ -157,7 +157,7 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
               {
                 label: "Beste Woche",
                 value: bestCompletedReps,
-                detail: "abgeschlossen",
+                detail: "beendet",
                 surface: "border-secondary/50 bg-secondary/30",
                 valueColor: "text-foreground",
               },
@@ -174,8 +174,8 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
                     metric.valueColor
                   }`}
                 >
-                  {metric.value.toLocaleString("de-DE")}
-                  <span className="ml-1 text-[10px] font-semibold text-muted-foreground">Wdh.</span>
+                  {metric.value.toLocaleString("de-DE")}{" "}
+                  <span className="text-[10px] font-semibold text-muted-foreground">Wdh.</span>
                   <span className="mt-1 block truncate text-[9px] text-muted-foreground sm:text-[10px]">
                     {metric.detail}
                   </span>

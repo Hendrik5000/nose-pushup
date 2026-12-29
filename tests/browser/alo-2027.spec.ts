@@ -93,6 +93,30 @@ test("the dock reacts softly and keeps its layout", async ({ member: page }) => 
   expect(await dock.boundingBox()).toEqual(outer);
 });
 
+test("the dock stays at its place while Nexus is still loading", async ({ member: page }) => {
+  await page.route(/routes\/_authenticated\/chat\.tsx/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.fallback();
+  });
+  await open(page, "/health");
+  const dock = page.getByRole("navigation", { name: "Alo-Dock" });
+  await dock.evaluate((element) => {
+    const seen = ((window as unknown as { tops: number[] }).tops = [] as number[]);
+    const look = () => {
+      const top = Math.round(
+        (element.isConnected ? element : dockNow()).getBoundingClientRect().top,
+      );
+      if (seen.at(-1) !== top) seen.push(top);
+      requestAnimationFrame(look);
+    };
+    const dockNow = () => document.querySelector(".alo-shell-dock") ?? element;
+    look();
+  });
+  await dock.getByRole("link", { name: "Nexus", exact: true }).click();
+  await expect(page.locator(".app-chat-shell")).toBeVisible({ timeout: 20_000 });
+  expect(await page.evaluate(() => (window as unknown as { tops: number[] }).tops)).toHaveLength(1);
+});
+
 test("a dock folder opens from its icon and closes without a flash", async ({ member: page }) => {
   await moving(page);
   await feel(page);

@@ -14,7 +14,7 @@
 
 .alo-load-problem > p {
   max-width: 24rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 :is(.alo-load-problem, .alo-load-place) > button {

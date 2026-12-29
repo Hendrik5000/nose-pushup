@@ -34,7 +34,7 @@ test("content cannot impose fixed minimum widths or overflow its responsive pare
     css,
     /#root, \.authenticated-shell, \.authenticated-shell > \*\s*\{[^}]*min-width: 0/s,
   );
-  assert.match(css, /overflow-wrap: anywhere/);
+  assert.match(css, /overflow-wrap: break-word/);
   assert.match(css, /max-width: 100%/);
   assert.match(css, /grid-template-columns: repeat\(auto-fit/);
 });
