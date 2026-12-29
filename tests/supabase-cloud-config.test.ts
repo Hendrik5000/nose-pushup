@@ -41,8 +41,11 @@ test("Supabase CLI is bound to the old project and migrations/seeds stay disable
   assert.match(config, /\[db\.seed\][\s\S]*?enabled\s*=\s*false/);
 });
 
-test("server admin client uses only the platform-managed service-role key", () => {
+test("server admin client selects the managed legacy or separate external server-only key", () => {
   assert.match(serverClient, /process\.env\.SUPABASE_SERVICE_ROLE_KEY/);
   assert.doesNotMatch(serverClient, /ALO_(?:REBUILD|SUPABASE)_SERVICE_ROLE_KEY/);
   assert.doesNotMatch(serverClient, /process\.env\.SUPABASE_SERVICE_ROLE_KEY\s*\|\|/);
+  assert.match(serverClient, /process\.env\.ALO_EXTERNAL_SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(serverClient, /resolveAloAdminBackend/);
+  assert.doesNotMatch(serverClient, /VITE_[A-Z_]*SERVICE_ROLE_KEY/);
 });
