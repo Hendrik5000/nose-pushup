@@ -6,6 +6,11 @@ Dieses Register ist Repository-Dokumentation und wird nicht in die App eingebund
 
 Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROADMAP.md`](AI-ROADMAP.md). Jede KI liest sie vor der Arbeitsplanung und hakt nur nachweislich abgeschlossene Arbeit ab. Teilstände, Blocker, unbekannte Ursachen, Remote-Migrationen, echte Geräteprüfungen, Push und Live-Publish müssen getrennt und ehrlich bleiben. Roadmap-Änderungen erhalten einen datierten Changelog-Eintrag; historische Beiträge anderer KIs werden nicht nachträglich als eigene Arbeit erfasst.
 
+## Arbeitsnachtrag – 2026-12-29 · Film zum Start und Einführungen
+
+- **Owner:** `components/film/` (Szenen, Film, Einführung, Schalter), `lib/alo-film.ts` (Teile und Reihenfolge), `lib/feature-intros.ts` (Texte je Seite und Werkzeug). Eine neue App braucht dort einen Eintrag; `tests/feature-intros.test.ts` meldet sie sonst.
+- **Regel:** Die Szenen sind gezeichnetes CSS/SVG, spielen einmal und enden. Eine Einführung verspricht nur, was die Funktion heute kann. Browser-Tests laufen ohne Film und Einführungen, außer mit `test.use({ newcomer: true })`.
+
 ## 2026-12-29 · Neonhain Vector
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |

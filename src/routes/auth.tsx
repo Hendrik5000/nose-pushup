@@ -1,4 +1,5 @@
 import { AloFog } from "@/components/alo/AloFog";
+import { lazyPart } from "@/components/alo/lazy-part";
 import { Dawn } from "@/components/tutorial/Dawn";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -7,7 +8,14 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { ALO_AUTH_CONFIG, aloOAuthRedirect } from "@/integrations/supabase/authBackend";
+import { filmSeen, markFilmSeen } from "@/lib/alo-film";
 import { safeNext } from "@/lib/safe-next";
+
+const AloFilm = lazyPart(
+  () => import("@/components/film/AloFilm").then((part) => part.AloFilm),
+  // Signing in must never wait for the film.
+  { fallback: () => null },
+);
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -55,6 +63,8 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
 
   const [showPassword, setShowPassword] = useState(false);
+  // The very first start of Alo on this device begins with the film.
+  const [film, setFilm] = useState(() => !filmSeen(window.localStorage));
 
   const translateAuthError = (raw: string): string => {
     const m = raw.toLowerCase();
@@ -271,8 +281,24 @@ function AuthPage() {
               ? "Noch kein Konto? Jetzt registrieren"
               : "Bereits registriert? Anmelden"}
           </button>
+          <button
+            type="button"
+            onClick={() => setFilm(true)}
+            className="studio-switch w-full text-center text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
+            Was ist Alo? Film ansehen
+          </button>
         </section>
       </div>
+      {film && (
+        <AloFilm
+          doneLabel="Los geht’s"
+          onDone={() => {
+            markFilmSeen(window.localStorage);
+            setFilm(false);
+          }}
+        />
+      )}
     </main>
   );
 }

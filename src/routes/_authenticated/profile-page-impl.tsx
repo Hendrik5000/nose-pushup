@@ -45,6 +45,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { LocalDataPanel } from "@/components/settings/LocalDataPanel";
 import { SecurityCenterPanel } from "@/components/settings/SecurityCenterPanel";
+import { IntroSettings } from "@/components/film/IntroSettings";
 import { ALL_TUTORIALS } from "@/lib/tutorials";
 import { searchTutorials } from "@/lib/tutorial-search";
 import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
@@ -1263,6 +1264,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
       return (
         <SettingsFlow>
           <SettingsBlock title="Tutorials">
+            {profile && <IntroSettings userId={profile.id} />}
             <TutorialDirectory onStartTutorial={props.onStartTutorial} />
           </SettingsBlock>
           <SettingsBlock title="Kurzanleitung">

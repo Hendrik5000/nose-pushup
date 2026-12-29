@@ -1,0 +1,321 @@
+/* The first film: the whole screen in one strong colour per part. */
+html:root:root:root body .alo-film {
+  --edge: max(16px, env(safe-area-inset-left, 0px));
+  color-scheme: light;
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: oklch(0.36 0.15 262);
+  color: #fff;
+  translate: none;
+  transform: none;
+}
+html:root:root:root body .alo-film-part {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: calc(76px + env(safe-area-inset-top, 0px)) 24px
+    calc(96px + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(90% 60% at 85% 100%, oklch(0.62 0.17 calc(var(--hue) + 45)), transparent),
+    linear-gradient(160deg, oklch(0.36 0.15 var(--hue)), oklch(0.47 0.18 var(--hue)));
+
+  & h2 {
+    font-size: clamp(2.1rem, 10vw, 3.6rem);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.04;
+    text-wrap: balance;
+
+    & span {
+      display: inline-block;
+      white-space: pre;
+    }
+  }
+  & .alo-film-words p {
+    margin-top: 12px;
+    font-size: clamp(1.0625rem, 4.4vw, 1.375rem);
+    font-weight: 550;
+    text-wrap: balance;
+  }
+  & .film-scene {
+    min-height: 0;
+  }
+}
+.alo-film > header {
+  position: absolute;
+  inset: calc(12px + env(safe-area-inset-top, 0px)) var(--edge) auto;
+
+  & .alo-film-skip {
+    float: right;
+    min-height: 44px;
+    margin-top: 4px;
+    padding: 0 6px;
+    font-weight: 650;
+  }
+}
+.alo-film-way {
+  display: flex;
+  gap: 5px;
+
+  & > span {
+    flex: 1;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.32);
+
+    &[data-done] {
+      background: #fff;
+    }
+  }
+  & i {
+    display: block;
+    height: 100%;
+    background: #fff;
+    transform-origin: 0 50%;
+  }
+}
+.alo-film > footer {
+  position: absolute;
+  inset: auto var(--edge) calc(20px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+
+  & button {
+    display: grid;
+    place-items: center;
+    min-width: 54px;
+    height: 54px;
+    border-radius: 27px;
+    background: rgb(255 255 255 / 0.2);
+    color: #fff;
+
+    &:disabled {
+      opacity: 0.45;
+    }
+  }
+  & .alo-film-start {
+    min-width: min(240px, 60vw);
+    padding: 0 28px;
+    background: #fff;
+    color: #17181d;
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+}
+.alo-film :is(button, h2):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+/* Beside each other as soon as there is room: words left, stage right. */
+@media (min-width: 800px), (orientation: landscape) and (max-height: 520px) {
+  html:root:root:root body .alo-film-part {
+    grid-template: minmax(0, 1fr) / 1fr 1fr;
+    align-items: center;
+    gap: 5vw;
+    padding-inline: max(6vw, env(safe-area-inset-left, 0px));
+
+    & h2 {
+      font-size: clamp(2rem, 5vw, 4.6rem);
+    }
+    & .film-scene {
+      height: 100%;
+    }
+  }
+}
+/* The drawings grow with the screen instead of getting lost on it. */
+@media (min-width: 380px) and (min-height: 700px) {
+  .alo-film-part .film-scene > * {
+    zoom: 1.14;
+  }
+}
+@media (min-width: 800px) and (min-height: 640px) {
+  .alo-film-part .film-scene > * {
+    zoom: 1.45;
+  }
+}
+
+@media (max-height: 520px) {
+  .alo-film-part .film-scene > * {
+    zoom: 0.78;
+  }
+}
+
+/* The introduction of one feature. */
+html:root:root:root body .feature-intro {
+  gap: 14px;
+  padding-inline: 20px;
+  overflow-y: auto;
+
+  @media (min-width: 640px) {
+    width: 26rem;
+    padding: 20px;
+    border-radius: 28px;
+  }
+  & h2 {
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.2;
+    outline: none;
+  }
+  & .feature-intro-name {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-block: -6px;
+  }
+  & .feature-intro-points {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 1rem;
+    line-height: 1.4;
+
+    & li + li {
+      color: var(--muted-foreground);
+    }
+  }
+  & .feature-intro-actions {
+    white-space: nowrap;
+    display: flex;
+    gap: 10px;
+
+    & button {
+      flex: 1;
+      min-height: 48px;
+      padding: 6px 12px;
+      border-radius: 16px;
+      background: color-mix(in oklab, var(--foreground) 9%, transparent);
+      font-weight: 650;
+
+      &[data-main] {
+        flex: 1.4;
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+    }
+  }
+  & .feature-intro-off {
+    min-height: 44px;
+    margin-block: -6px;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+  }
+}
+.intro-stage {
+  position: relative;
+  height: clamp(232px, 38dvh, 270px);
+  margin-top: 26px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: linear-gradient(
+    150deg,
+    light-dark(oklch(0.94 0.05 var(--hue)), oklch(0.31 0.06 var(--hue))),
+    light-dark(oklch(0.86 0.09 calc(var(--hue) + 40)), oklch(0.24 0.08 calc(var(--hue) + 40)))
+  );
+
+  & > .film-scene {
+    height: 100%;
+    padding: 10px 0;
+
+    & > * {
+      zoom: 0.88;
+    }
+  }
+}
+.intro-again {
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--muted-foreground);
+
+  & svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+.tool-intro {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+
+  & .intro-stage {
+    height: 200px;
+    margin-top: 0;
+  }
+  & > div:last-child {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    & p {
+      flex: 1;
+    }
+    & button:last-child {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 14px;
+      background: color-mix(in oklab, var(--foreground) 9%, transparent);
+      font-weight: 650;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & .alo-film-way i {
+      animation: film-bar var(--seconds) linear both;
+    }
+    & .alo-film-part + .alo-film-part {
+      animation: film-open 0.85s cubic-bezier(0.6, 0, 0.2, 1) both;
+    }
+    & .alo-film-part h2 span {
+      animation: film-word 0.7s cubic-bezier(0.2, 1.2, 0.4, 1) calc(0.12s + var(--word) * 0.09s)
+        both;
+    }
+    & .alo-film-words p {
+      animation: film-word 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) 0.6s both;
+    }
+    & .alo-film[data-paused] * {
+      animation-play-state: paused !important;
+    }
+  }
+}
+@keyframes film-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes film-open {
+  from {
+    clip-path: circle(0% at 50% 72%);
+  }
+  to {
+    clip-path: circle(125% at 50% 72%);
+  }
+}
+@keyframes film-word {
+  from {
+    opacity: 0;
+    translate: 0 46px;
+    rotate: 4deg;
+  }
+}
