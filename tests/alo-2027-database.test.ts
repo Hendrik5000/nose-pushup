@@ -385,7 +385,9 @@ test("shared lists merge simultaneous changes and survive repeated requests", as
   const list = await one<string>(ada, "shared_list_create('Einkauf')");
   const item = (user: string, id: string, action: string, text?: string) =>
     one(user, "shared_list_item($1,$2,$3,$4)", [list, id, action, text ?? null]);
-  const [milk, bread] = [crypto.randomUUID(), crypto.randomUUID()];
+  // Deliberate reverse UUID order: timestamps can tie even with clock_timestamp().
+  const milk = "00000000-0000-4000-8000-000000000052";
+  const bread = "00000000-0000-4000-8000-000000000051";
   await denied(item(ben, milk, "add", "Milch"));
   await denied(one(ada, "shared_list_share($1,$2,true)", [list, dia]));
   await one(ada, "shared_list_share($1,$2,true)", [list, ben]);
@@ -394,14 +396,39 @@ test("shared lists merge simultaneous changes and survive repeated requests", as
   await item(ben, bread, "add", "Brot");
   await item(ada, bread, "done");
   await item(ben, milk, "done");
-  type Lists = { items: { text: string; done: boolean }[] }[];
+  type Item = { id: string; text: string; done: boolean };
+  type Lists = { id: string; items: Item[] }[];
+  const items = async (user: string) =>
+    (await one<Lists>(user, "my_shared_lists()")).find((entry) => entry.id === list)!.items;
+  const expected = [
+    { id: bread, text: "Brot", done: true },
+    { id: milk, text: "Milch", done: true },
+  ];
+  const actual = await items(ada);
+  // Both independent changes survive, and retrying an ID does not duplicate it.
   assert.deepEqual(
-    (await one<Lists>(ada, "my_shared_lists()"))[0].items.map((i) => [i.text, i.done]),
-    [
-      ["Milch", true],
-      ["Brot", true],
-    ],
+    [...actual].sort((a, b) => a.id.localeCompare(b.id)),
+    expected,
   );
+  // The documented query order is completion, creation time, then ID—not the
+  // scheduling order of two requests whose clock timestamps happen to be equal.
+  assert.deepEqual(
+    actual,
+    (
+      await db.query<Item>(
+        "select id, text, done from public.shared_list_items where list_id = $1 order by done, created_at, id",
+        [list],
+      )
+    ).rows,
+  );
+  // Force a timestamp tie in the throwaway fixture and verify both participants
+  // get the same stable order, independent of the physical insertion order.
+  await db.query(
+    "update public.shared_list_items set created_at = '2026-01-01T00:00:00Z' where list_id = $1",
+    [list],
+  );
+  assert.deepEqual(await items(ada), expected);
+  assert.deepEqual(await items(ben), expected);
   await denied(one(ben, "shared_list_share($1,$2,false)", [list, ada]));
   await one(ben, "shared_list_share($1,$2,false)", [list, ben]);
   assert.deepEqual(await one<Lists>(ben, "my_shared_lists()"), []);
