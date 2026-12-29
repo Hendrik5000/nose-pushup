@@ -22,6 +22,7 @@ import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAiRouteImport } from './routes/_authenticated/ai'
 import { Route as AuthenticatedAlarmRouteImport } from './routes/_authenticated/alarm'
+import { Route as AuthenticatedAloCodeRouteImport } from './routes/_authenticated/alo-code'
 import { Route as AuthenticatedAreasRouteImport } from './routes/_authenticated/areas'
 import { Route as AuthenticatedBattleLeagueRouteImport } from './routes/_authenticated/battle-league'
 import { Route as AuthenticatedBrowserRouteImport } from './routes/_authenticated/browser'
@@ -120,6 +121,11 @@ const AuthenticatedAiRoute = AuthenticatedAiRouteImport.update({
 const AuthenticatedAlarmRoute = AuthenticatedAlarmRouteImport.update({
   id: '/alarm',
   path: '/alarm',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAloCodeRoute = AuthenticatedAloCodeRouteImport.update({
+  id: '/alo-code',
+  path: '/alo-code',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAreasRoute = AuthenticatedAreasRouteImport.update({
@@ -306,6 +312,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/ai': typeof AuthenticatedAiRoute
   '/alarm': typeof AuthenticatedAlarmRoute
+  '/alo-code': typeof AuthenticatedAloCodeRoute
   '/areas': typeof AuthenticatedAreasRoute
   '/battle-league': typeof AuthenticatedBattleLeagueRoute
   '/browser': typeof AuthenticatedBrowserRoute
@@ -351,6 +358,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/ai': typeof AuthenticatedAiRoute
   '/alarm': typeof AuthenticatedAlarmRoute
+  '/alo-code': typeof AuthenticatedAloCodeRoute
   '/areas': typeof AuthenticatedAreasRoute
   '/battle-league': typeof AuthenticatedBattleLeagueRoute
   '/browser': typeof AuthenticatedBrowserRoute
@@ -399,6 +407,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/ai': typeof AuthenticatedAiRoute
   '/_authenticated/alarm': typeof AuthenticatedAlarmRoute
+  '/_authenticated/alo-code': typeof AuthenticatedAloCodeRoute
   '/_authenticated/areas': typeof AuthenticatedAreasRoute
   '/_authenticated/battle-league': typeof AuthenticatedBattleLeagueRoute
   '/_authenticated/browser': typeof AuthenticatedBrowserRoute
@@ -448,6 +457,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/ai'
     | '/alarm'
+    | '/alo-code'
     | '/areas'
     | '/battle-league'
     | '/browser'
@@ -493,6 +503,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/ai'
     | '/alarm'
+    | '/alo-code'
     | '/areas'
     | '/battle-league'
     | '/browser'
@@ -540,6 +551,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/ai'
     | '/_authenticated/alarm'
+    | '/_authenticated/alo-code'
     | '/_authenticated/areas'
     | '/_authenticated/battle-league'
     | '/_authenticated/browser'
@@ -682,6 +694,13 @@ declare module '@tanstack/react-router' {
       path: '/alarm'
       fullPath: '/alarm'
       preLoaderRoute: typeof AuthenticatedAlarmRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/alo-code': {
+      id: '/_authenticated/alo-code'
+      path: '/alo-code'
+      fullPath: '/alo-code'
+      preLoaderRoute: typeof AuthenticatedAloCodeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/areas': {
@@ -915,6 +934,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedAiRoute: typeof AuthenticatedAiRoute
   AuthenticatedAlarmRoute: typeof AuthenticatedAlarmRoute
+  AuthenticatedAloCodeRoute: typeof AuthenticatedAloCodeRoute
   AuthenticatedAreasRoute: typeof AuthenticatedAreasRoute
   AuthenticatedBattleLeagueRoute: typeof AuthenticatedBattleLeagueRoute
   AuthenticatedBrowserRoute: typeof AuthenticatedBrowserRoute
@@ -950,6 +970,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedAiRoute: AuthenticatedAiRoute,
   AuthenticatedAlarmRoute: AuthenticatedAlarmRoute,
+  AuthenticatedAloCodeRoute: AuthenticatedAloCodeRoute,
   AuthenticatedAreasRoute: AuthenticatedAreasRoute,
   AuthenticatedBattleLeagueRoute: AuthenticatedBattleLeagueRoute,
   AuthenticatedBrowserRoute: AuthenticatedBrowserRoute,
