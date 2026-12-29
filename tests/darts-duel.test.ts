@@ -290,3 +290,43 @@ test("isolated PostgreSQL: Dart duel is admin-only, atomic, and server-authorita
     await db.close();
   }
 });
+
+test("isolated PostgreSQL: deleting either participant does not block account deletion", async () => {
+  const db = new PGlite();
+  const host = crypto.randomUUID();
+  const guest = crypto.randomUUID();
+  const otherHost = crypto.randomUUID();
+  const otherGuest = crypto.randomUUID();
+  try {
+    await db.exec(`
+      create role authenticated; create role anon; create role service_role;
+      create schema auth;
+      create table auth.users(id uuid primary key);
+      create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
+      create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::jsonb $$;
+      create function public.has_global_role(text) returns bool language sql stable as $$ select true $$;
+    `);
+    await db.exec(migration("20261229210000_darts_duel_lobbies"));
+    await db.exec(`
+      insert into auth.users(id) values ('${host}'), ('${guest}'), ('${otherHost}'), ('${otherGuest}');
+      insert into public.darts_duel_rooms(host_id, guest_id, turn_user_id, status, winner_id)
+      values ('${host}', '${guest}', '${guest}', 'active', null),
+        ('${host}', '${guest}', '${host}', 'finished', '${guest}'),
+        ('${otherHost}', '${otherGuest}', '${otherHost}', 'active', null);
+    `);
+    await db.query("delete from auth.users where id=$1", [guest]);
+    assert.equal((await db.query("select id from auth.users where id=$1", [guest])).rows.length, 0);
+    const remaining = await db.query<{ host_id: string; guest_id: string }>(
+      "select host_id, guest_id from public.darts_duel_rooms",
+    );
+    assert.deepEqual(remaining.rows, [{ host_id: otherHost, guest_id: otherGuest }]);
+    await db.query("delete from auth.users where id=$1", [otherHost]);
+    assert.equal((await db.query("select id from public.darts_duel_rooms")).rows.length, 0);
+    assert.equal(
+      (await db.query("select id from auth.users where id=$1", [otherGuest])).rows.length,
+      1,
+    );
+  } finally {
+    await db.close();
+  }
+});

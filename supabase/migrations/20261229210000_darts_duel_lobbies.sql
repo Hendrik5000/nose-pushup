@@ -4,7 +4,8 @@ CREATE TABLE public.darts_duel_rooms (
   id uuid PRIMARY KEY DEFAULT pg_catalog.gen_random_uuid(),
   join_code_hash text UNIQUE,
   host_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  guest_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  -- Either participant deleting their account removes only their private duel room.
+  guest_id uuid REFERENCES auth.users(id) ON DELETE CASCADE,
   status text NOT NULL DEFAULT 'waiting'
     CHECK (status IN ('waiting', 'active', 'finished', 'cancelled', 'expired')),
   host_remaining integer NOT NULL DEFAULT 301 CHECK (host_remaining BETWEEN 0 AND 301),
