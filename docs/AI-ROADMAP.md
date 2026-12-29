@@ -3158,3 +3158,11 @@ Hendriks Auftrag: „Kannst du einmal Übungen komplett überarbeiten vom Design
 - [x] Trainingsansicht: ein Kopf mit Weg zurück zu den Übungen, Name und Ansicht; keine doppelten Titel, Eckklammern und Nummern mehr. Pausieren, Korrigieren, Speichern und Kamera sind unverändert.
 - [x] Geprüft: `tests/exercise-library.test.ts`, `tests/browser/exercises.spec.ts` (320 hell, 390 dunkel, 1280 hell) und die bestehenden Trainingsabläufe.
 - [ ] Echtes Handy, Kamera- und Sensorzählung sowie Live-Stand prüfen.
+
+## 2026-12-29 · Dart-Duell mit zwei Wurfmodi
+
+- [x] Vor dem ersten Wurf zwischen Klassisch (Standard) und Fernwurf wählen. Die Wahl bleibt während des Duells gesperrt.
+- [x] Fernwurf auf 3 m. Fadenkreuz durch Ziehen oder Regler steuern, Wurfkraft wählen und werfen. Flugzeit und Schwerkraft verändern die Trefferhöhe. Keine Trefferprognose, manuelle Punkteingabe oder Rücknahme im Fernwurf.
+- [x] Bestehende 301-Wertung, Gegner, Adminzugang und XP-Regel erhalten. Keine Migration oder neuen Abhängigkeiten.
+- [x] Code `d71eeed6` lokal geprüft. 31 Darttests einschließlich isoliertem PostgreSQL-Test, TypeScript und ESLint der geänderten Dateien bestanden. Isolierter Chromium-Komponententest mit synthetischem Spieler bei 320, 390 und 1280 px bestanden. Klassischer Start, Moduswechsel, Zielen, Kraft per Tastatur, Bullseye, zweiter Wurf und Modussperre geprüft. Reduzierte Bewegung bei 320 px.
+- [ ] GitHub-CI, echte Touchgeräte, Merge und Live-Freigabe separat prüfen.
