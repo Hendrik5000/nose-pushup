@@ -119,7 +119,7 @@ Status: Offen / In Arbeit / Blockiert / Implementiert / Getestet / PR offen / Ge
 - [ ] **ALO-150 – Verifizierte Saisonquelle**: Autorisierte Wertung höchstens einmal Punkte je Ereignis.
   - **Wartet auf Entscheidung.** Punkte je Ereignis sind vorbereitet (`20261228121000_verified_season.sql`), aber noch keine Stelle schreibt sie. Hendrik muss festlegen, welche geprüften Ergebnisse zählen.
 - [ ] **ALO-151 – Micro-Challenge-Boni**: Server prüft Zielerreichung und einmalige Vergabe.
-  - **Code fertig, wartet auf Datenbankfreigabe.** 10 XP, höchstens einmal je Tag (UTC); die Datenbank prüft die gespeicherten Trainings. `docs/security/alo-2027/`, `tests/alo-2027-database.test.ts`.
+  - **Blockiert: unabhängige Nachweisquelle fehlt.** Der inaktive Entwurf zeigt persönlichen Fortschritt, erteilt aber keine neuen Bonus-XP aus selbst gemeldeten Trainings. Historische XP bleiben unverändert. `docs/security/alo-2027/`, `tests/alo-2027-database.test.ts`.
 - [ ] **ALO-153 – Synchronisierter Countdown**: Beide Geräte gleicher serverseitiger Startzeitpunkt.
   - **Teilweise.** Beide Geräte zählen vom Startzeitpunkt des Servers und gleichen ihre Uhr ab. `src/lib/battle-clock.ts`, `tests/alo-2027-routines.test.ts` mit falsch gehenden Uhren. Offen: zwei echte Geräte.
 - [ ] **ALO-158 – XP-Verlauf**: Grund, Zeitpunkt und Betrag dokumentiert.

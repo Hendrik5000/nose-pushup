@@ -12,7 +12,7 @@ Der App-Code für die neuen Bereiche ist fertig. Solange dieses Paket nicht eing
 | 113      | Private Clubs mit persönlichen Einladungen                               |
 | 118–120  | Blockieren, Melden, „Sichtbarkeit & Kontakte“ im Sicherheitszentrum      |
 | 138      | Herkunft je Gesundheitswert                                              |
-| 147, 151 | Gemeinsame Challenges, 10 XP Bonus für die Micro-Challenge einmal am Tag |
+| 147, 151 | Gemeinsame Challenges; Micro-Challenge-Fortschritt ohne neue XP bis unabhängig bestätigte Nachweisquelle vorhanden ist |
 | 158      | XP-Verlauf ab dem Einspielen; Früheres erscheint nur als Anfangsstand    |
 | 165, 174 | App-Bewertungen, geteilte Listen                                         |
 | 182, 195 | Spielstände im Konto, Liste angemeldeter Geräte mit einzelnem Abmelden   |

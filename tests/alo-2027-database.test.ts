@@ -123,7 +123,7 @@ test("XP history names amount, balance and reason; the stored total stays the st
   assert.ok((await as(ben, "select * from my_xp_history()")).length < rows.length);
 });
 
-test("a micro challenge bonus needs the reached goal and is given once a day", async () => {
+test("self-reported micro challenge completion cannot award additional XP", async () => {
   type State = { done: number; target: number; awarded: boolean };
   const xp = async () => Number((await own(`select xp from profiles where id = '${ben}'`))[0].xp);
   const start = await one<State>(ben, "micro_challenge_sync('reps', 20)");
@@ -132,13 +132,21 @@ test("a micro challenge bonus needs the reached goal and is given once a day", a
   assert.equal((await one<State>(ben, "micro_challenge_sync('reps', 5)")).target, 20);
   await workout(ben, 10);
   const before = await xp();
-  assert.equal((await one<State>(ben, "micro_challenge_sync('reps', 20)")).awarded, true);
-  assert.equal(await xp(), before + 10);
+  const completed = await one<State & { verified: boolean; bonus_available: boolean }>(
+    ben,
+    "micro_challenge_sync('reps', 20)",
+  );
+  assert.equal(completed.done, 22);
+  assert.equal(completed.awarded, false);
+  assert.equal(completed.verified, false);
+  assert.equal(completed.bonus_available, false);
+  assert.equal(await xp(), before);
   await one(ben, "micro_challenge_sync('reps', 20)");
-  assert.equal(await xp(), before + 10);
-  assert.equal(
-    (await as<{ reason: string }>(ben, "select * from my_xp_history()"))[0].reason,
-    "micro_challenge_sync",
+  assert.equal(await xp(), before);
+  assert.ok(
+    !(await as<{ reason: string }>(ben, "select * from my_xp_history()")).some(
+      (r) => r.reason === "micro_challenge_sync",
+    ),
   );
 });
 
