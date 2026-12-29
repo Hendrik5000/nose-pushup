@@ -2,6 +2,12 @@ import { PersonalWeeklyChallenges } from "./PersonalWeeklyChallenges";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import {
+  parseActiveRoutine,
+  activeRoutineKey,
+  storeActiveRoutine,
+  printableRoutine,
+  routineDraftKey,
+  routineDraft,
   addPersonalExercise,
   removePersonalExercise,
   readPersonalTraining,
@@ -68,6 +74,88 @@ function AccountTrainingTools({
     completed: number;
     pauseEnd: number | null;
   } | null>(null);
+  const [restoreVersion, restoreDraft] = useState(0);
+  useEffect(() => {
+    if (getAloOwner() !== userId || getAloOwnerEpoch() !== epoch) return;
+    try {
+      const prior = parseActiveRoutine(window.localStorage.getItem(activeRoutineKey(userId)));
+      if (prior) {
+        setRun(prior);
+        setClock(Date.now());
+      }
+    } catch {
+      setStatus("Trainingsstand konnte nicht geladen werden. Lokale Daten bleiben erhalten.");
+    }
+  }, [userId, epoch]);
+  function changeRun(next: typeof run) {
+    try {
+      storeActiveRoutine(userId, epoch, run, next);
+      setRun(next);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Trainingsstand nicht gespeichert.");
+    }
+  }
+  const [hydrated, setHydrated] = useState(false);
+  const [draftError, setDraftError] = useState(false);
+  useEffect(() => {
+    if (getAloOwner() !== userId || getAloOwnerEpoch() !== epoch) return;
+    try {
+      const raw = window.localStorage.getItem(routineDraftKey(userId));
+      if (raw) {
+        const draft = routineDraft(JSON.parse(raw));
+        if (!draft) throw Error();
+        setPlanName(draft.planName);
+        setRounds(draft.rounds);
+        setTarget(draft.target);
+        setRest(draft.rest);
+        setSelected(draft.selected);
+        setMoves(draft.moves);
+        setStatus("Lokaler Planentwurf wiederhergestellt.");
+      }
+    } catch {
+      setDraftError(true);
+    }
+    setHydrated(true);
+  }, [epoch, userId, restoreVersion]);
+  useEffect(() => {
+    if (
+      !hydrated ||
+      editing ||
+      draftError ||
+      getAloOwner() !== userId ||
+      getAloOwnerEpoch() !== epoch
+    )
+      return;
+    const draft = routineDraft({ planName, rounds, rest, target, selected, moves });
+    if (!draft) return;
+    try {
+      const key = routineDraftKey(userId);
+      if (
+        !planName &&
+        !moves.length &&
+        rounds === 2 &&
+        rest === 60 &&
+        target === 5 &&
+        selected === "pushup"
+      )
+        window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, JSON.stringify(draft));
+    } catch {
+      setDraftError(true);
+    }
+  }, [
+    hydrated,
+    editing,
+    draftError,
+    epoch,
+    userId,
+    planName,
+    rounds,
+    rest,
+    target,
+    selected,
+    moves,
+  ]);
   const [clock, setClock] = useState(Date.now);
   useEffect(() => {
     const refresh = () => {
@@ -104,9 +192,16 @@ function AccountTrainingTools({
   const activeStep = run ? routineStep(run.routine, run.completed) : null;
   const pauseRemaining = run?.pauseEnd ? Math.max(0, Math.ceil((run.pauseEnd - clock) / 1000)) : 0;
   const reset = () => {
+    // Leaving the editor for an existing routine must preserve the separate new draft.
+    if (editing) {
+      setHydrated(false);
+      restoreDraft((previous) => previous + 1);
+    }
     setEditing(undefined);
     setMoves([]);
     setPlanName("");
+    setTarget(5);
+    setSelected("pushup");
     setRounds(2);
     setRest(60);
   };
@@ -327,6 +422,24 @@ function AccountTrainingTools({
         <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">
           Eigene Trainingspläne &amp; Supersätze
         </summary>
+        {draftError ? (
+          <p role="status">Lokaler Entwurf nicht verfügbar.</p>
+        ) : (
+          !editing && (
+            <p className="text-xs">
+              Neue Planentwürfe bleiben auf diesem Gerät gespeichert.{" "}
+              <button
+                type="button"
+                className={neutral}
+                onClick={() => {
+                  if (window.confirm("Neuen Planentwurf verwerfen?")) reset();
+                }}
+              >
+                Entwurf verwerfen
+              </button>
+            </p>
+          )
+        )}
         <p className="text-xs text-muted-foreground">
           Mehrere Übungen nacheinander bilden eine Serie. Du bestimmst Wiederholungen, Zeit, Runden
           und Ruhepause; kein automatischer Workout- oder XP-Eintrag.
@@ -477,11 +590,35 @@ function AccountTrainingTools({
                       className={neutral}
                       disabled={!!run}
                       onClick={() => {
-                        setRun({ routine: plan, completed: 0, pauseEnd: null });
+                        changeRun({ routine: plan, completed: 0, pauseEnd: null });
                         setClock(Date.now());
                       }}
                     >
                       Plan öffnen
+                    </button>
+                    <button
+                      className={neutral}
+                      type="button"
+                      onClick={() => {
+                        if (
+                          getAloOwner() !== userId ||
+                          getAloOwnerEpoch() !== epoch ||
+                          !confirm(
+                            "Plan als persönliche Offline-Datei speichern? Jeder mit der Datei kann die Übungen sehen.",
+                          )
+                        )
+                          return;
+                        const a = document.createElement("a");
+                        const url = URL.createObjectURL(
+                          new Blob([printableRoutine(plan)], { type: "text/html;charset=utf-8" }),
+                        );
+                        a.href = url;
+                        a.download = "Alo-Training.html";
+                        a.click();
+                        window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+                      }}
+                    >
+                      Offline-Kopie
                     </button>
                     <button
                       type="button"
@@ -565,7 +702,7 @@ function AccountTrainingTools({
                         activeStep.restAfter && run.routine.restSeconds > 0
                           ? Date.now() + run.routine.restSeconds * 1000
                           : null;
-                      setRun({ ...run, completed: run.completed + 1, pauseEnd: end });
+                      changeRun({ ...run, completed: run.completed + 1, pauseEnd: end });
                       setClock(Date.now());
                     }}
                   >
@@ -579,7 +716,17 @@ function AccountTrainingTools({
               Plan beendet. Keine automatische Aufzeichnung oder Punktevergabe.
             </p>
           )}
-          <button type="button" className={neutral} onClick={() => setRun(null)}>
+          <button
+            type="button"
+            className={neutral}
+            onClick={() => {
+              if (
+                !activeStep ||
+                window.confirm("Aktiven Plan schließen und diesen Zwischenstand verwerfen?")
+              )
+                changeRun(null);
+            }}
+          >
             Plan schließen
           </button>
         </section>

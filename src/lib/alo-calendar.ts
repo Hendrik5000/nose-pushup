@@ -145,3 +145,10 @@ export function calendarWeekSummary(
     ).length,
   }));
 }
+
+export function upcomingCalendarEntries(entries: CalendarEntry[], now: Date) {
+  const day = calendarDate(now);
+  const time =
+    String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+  return entries.filter((entry) => entry.date === day && entry.time >= time);
+}

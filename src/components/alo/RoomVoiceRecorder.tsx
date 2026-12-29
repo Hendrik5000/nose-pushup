@@ -1,3 +1,4 @@
+import { RecordingPlayback, VoiceLevel } from "./VoiceLevel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   chooseNexusVoiceMime,
@@ -142,6 +143,7 @@ export function RoomVoiceRecorder({ disabled, current, onSelect }: Props) {
         </button>
       )}
       {phase === "permission" && <p role="status">Mikrofonfreigabe wird angefragt …</p>}
+      {phase === "recording" && <VoiceLevel stream={stream} />}
       {phase === "recording" && (
         <button
           className="alo-btn-primary"
@@ -158,12 +160,11 @@ export function RoomVoiceRecorder({ disabled, current, onSelect }: Props) {
       )}
       {phase === "stopping" && <p role="status">Aufnahme wird vorbereitet …</p>}
       {draft && (
-        <audio
-          className="w-full"
-          controls
-          preload="metadata"
+        <RecordingPlayback
+          key={draft.url}
           src={draft.url}
-          aria-label="Eigene Aufnahme anhören"
+          label="Eigene Aufnahme anhören"
+          preload="metadata"
         />
       )}
       {phase === "preview" && (
