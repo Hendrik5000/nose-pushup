@@ -162,7 +162,7 @@ function HealthOverviewCards({
     },
   ];
   return (
-    <details className="alo-health-overview">
+    <details className="alo-health-overview alo-fold">
       <summary>Gesundheit im Überblick</summary>
       <nav className="alo-health-vitals" aria-label="Übersicht deiner Gesundheitsbereiche">
         {cards.map((card) => (

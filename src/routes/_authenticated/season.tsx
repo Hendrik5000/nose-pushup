@@ -125,34 +125,29 @@ async function readSeason(userId: string): Promise<SeasonData> {
 }
 
 function SeasonHistory({ seasons }: { seasons: PastSeason[] }) {
+  if (!seasons.length) return null;
   return (
-    <details className="alo-season-fold">
+    <details className="alo-fold">
       <summary>Frühere Saisons ({seasons.length})</summary>
-      {seasons.length === 0 ? (
-        <p className="p-4 text-sm text-muted-foreground">
-          Noch keine abgeschlossene Saison mit deinen Punkten.
-        </p>
-      ) : (
-        <ol className="space-y-2">
-          {seasons.map((past) => (
-            <li
-              key={past.id}
-              className="flex items-center gap-3 rounded-2xl border border-border bg-card/50 p-3"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block break-words text-sm font-medium">{past.name}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {LEAGUES.find((league) => league.id === past.league)?.label ?? past.league} · bis{" "}
-                  {new Date(`${past.ends_on}T12:00:00`).toLocaleDateString("de-DE")}
-                </span>
+      <ol className="space-y-2">
+        {seasons.map((past) => (
+          <li
+            key={past.id}
+            className="flex items-center gap-3 rounded-2xl border border-border bg-card/50 p-3"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block break-words text-sm font-medium">{past.name}</span>
+              <span className="block text-xs text-muted-foreground">
+                {LEAGUES.find((league) => league.id === past.league)?.label ?? past.league} · bis{" "}
+                {new Date(`${past.ends_on}T12:00:00`).toLocaleDateString("de-DE")}
               </span>
-              <span className="text-sm font-semibold tabular-nums">
-                {past.points.toLocaleString("de-DE")} Punkte
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
+            </span>
+            <span className="text-sm font-semibold tabular-nums">
+              {past.points.toLocaleString("de-DE")} Punkte
+            </span>
+          </li>
+        ))}
+      </ol>
     </details>
   );
 }
@@ -292,7 +287,7 @@ function SeasonPage() {
             )}
 
             {myScore && (
-              <details className="alo-season-fold alo-season-share">
+              <details className="alo-fold alo-season-share mt-3">
                 <summary>Saisonstand teilen</summary>
                 <ShareCard
                   label="Saison-Stand teilen"
@@ -311,81 +306,37 @@ function SeasonPage() {
             )}
           </section>
 
-          <VerifiedSeasonPass key={userId + ":" + season.id} owner={userId} seasonId={season.id} />
-
-          {scores.length > 0 && (
-            <details className="alo-season-fold">
-              <summary>Saison-Podium</summary>
-              <ol data-rise className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                {scores.slice(0, 3).map((s, i) => (
+          {/* Rangliste */}
+          <details className="alo-fold" open>
+            <summary>Saison-Rangliste ({scores.length})</summary>
+            {scores.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Noch keine bestätigten Saisonpunkte.</p>
+            ) : (
+              <ol data-rise className="alo-season-ranking">
+                {scores.map((s, i) => (
                   <li
                     key={s.user_id}
-                    className={`rounded-2xl border p-4 ${s.user_id === userId ? "border-primary/50 bg-primary/10" : "border-border bg-card/60"}`}
+                    data-self={s.user_id === userId}
+                    data-place={i < 3 ? i + 1 : undefined}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-muted-foreground">Platz {i + 1}</span>
-                      <Trophy className="h-5 w-5 text-primary" />
-                    </div>
-                    <div
-                      className="mt-4 truncate text-base font-bold"
-                      title={names[s.user_id] ?? "Athlet"}
-                    >
+                    <span className="alo-rank-number">{i + 1}</span>
+                    <span className="min-w-0 flex-1">
                       {names[s.user_id] ?? "Athlet"}
-                      {s.user_id === userId ? " · Du" : ""}
-                    </div>
-                    <div className="mt-1 text-sm font-semibold tabular-nums text-primary">
-                      {s.points.toLocaleString("de-DE")} Punkte
-                    </div>
+                      {s.user_id === userId && " · Du"}
+                    </span>
+                    <strong>{s.points.toLocaleString("de-DE")}</strong>
                   </li>
                 ))}
               </ol>
-            </details>
-          )}
-          {/* Rangliste */}
-          <details className="alo-season-fold">
-            <summary>Saison-Rangliste ({scores.length})</summary>
-            <div className="space-y-2">
-              {scores.length === 0 && (
-                <div className="rounded-2xl border border-border bg-card/40 p-4 text-center text-sm text-muted-foreground">
-                  Noch keine bestätigten Saisonpunkte.
-                </div>
-              )}
-              {scores.map((s, i) => (
-                <div
-                  key={s.user_id}
-                  data-self={s.user_id === userId}
-                  className={`flex items-center gap-3 rounded-2xl border p-3 ${
-                    s.user_id === userId
-                      ? "border-primary/40 bg-primary/10"
-                      : "border-border bg-card/50"
-                  }`}
-                >
-                  <span className="w-6 text-sm font-bold tabular-nums text-muted-foreground">
-                    {i + 1}
-                  </span>
-                  <EmojiIcon
-                    value={LEAGUES.find((l) => l.id === s.league)?.icon ?? "🥉"}
-                    className="classic-only h-5 w-5"
-                  />
-                  <Medal className="sport-only h-4 w-4 text-primary" />
-                  <span
-                    className="min-w-0 flex-1 truncate text-sm font-medium"
-                    title={names[s.user_id] ?? "Athlet"}
-                  >
-                    {names[s.user_id] ?? "Athlet"}
-                  </span>
-                  <span className="text-sm font-semibold tabular-nums">
-                    {s.points.toLocaleString("de-DE")}
-                  </span>
-                </div>
-              ))}
-            </div>
+            )}
           </details>
+
+          <VerifiedSeasonPass key={userId + ":" + season.id} owner={userId} seasonId={season.id} />
 
           {/* Shop */}
           <details
             id="social-rewards"
-            className="alo-season-fold"
+            className="alo-fold"
             open={rewardsOpen}
             onToggle={(event) => setRewardsOpen(event.currentTarget.open)}
           >

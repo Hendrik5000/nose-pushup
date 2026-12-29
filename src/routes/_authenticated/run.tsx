@@ -12,6 +12,7 @@ import { RunReport } from "@/components/run/RunReport";
 import { RunRoute } from "@/components/run/RunRoute";
 import { RunWeeks } from "@/components/run/RunWeeks";
 import { useRunRecorder } from "@/hooks/useRunRecorder";
+import { celebrate } from "@/lib/alo-alive";
 import { feedbackSuccess } from "@/lib/feedback";
 import { formatDecimal } from "@/lib/format-number";
 import { onQueueChange, saveOrQueue } from "@/lib/offline-queue";
@@ -136,6 +137,7 @@ function RunPage() {
     const seconds = Math.round(lastSplit.ms / 1000);
     const reached = goal > 0 && lastSplit.km === goal ? " Ziel erreicht." : "";
     feedbackSuccess();
+    celebrate();
     speak(
       `Kilometer ${lastSplit.km}. ${Math.floor(seconds / 60)} Minuten ${seconds % 60}.${reached}`,
     );

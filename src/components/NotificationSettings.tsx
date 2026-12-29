@@ -411,22 +411,19 @@ export function NotificationSettings() {
   const pushDeliveryHint = activeNotificationHint(permission, pushEnabled, "push");
   return (
     <div className="space-y-3">
-      <div className="space-y-2 rounded-2xl bg-muted/40 px-3 py-3">
-        <div role="status" className="space-y-1">
-          <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-medium">
-            <span>Browser-Berechtigung</span>
-            <span>{devicePermission.label}</span>
-          </p>
+      <div className="flex items-start gap-3 rounded-2xl bg-muted/40 px-3 py-3">
+        <div role="status" className="min-w-0 flex-1 space-y-1">
+          <p className="text-sm font-medium">Browser-Berechtigung: {devicePermission.label}</p>
           <p className="text-xs leading-relaxed text-muted-foreground">{devicePermission.hint}</p>
         </div>
         <button
           type="button"
-          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-3 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground disabled:opacity-50"
+          aria-label="Status erneut prüfen"
+          className="grid size-11 shrink-0 place-items-center rounded-full border border-border text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground disabled:opacity-50"
           disabled={loading || pushStatus === "checking"}
           onClick={() => refreshStatus.current?.()}
         >
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
-          Status erneut prüfen
         </button>
       </div>
       <button
