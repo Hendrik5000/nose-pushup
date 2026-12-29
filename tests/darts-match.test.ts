@@ -335,15 +335,16 @@ test("straight-out finish suggestions use one to three real nonzero scores and e
   }
 });
 
-test("darts pause guards AI and input and requests confirmation before discarding a round", () => {
+test("darts pause and online mode guard AI and input before discarding a round", () => {
   const component = readFileSync(
     new URL("../src/components/DartsMiniGame.tsx", import.meta.url),
     "utf8",
   );
   assert.match(
     component,
-    /if \(paused \|\| match\.status !== "playing" \|\| match\.turn !== "ai"\) return/,
+    /if \(onlineMode \|\| paused \|\| match\.status !== "playing" \|\| match\.turn !== "ai"\) return/,
   );
+  assert.match(component, /if \(onlineMode \|\| pausedRef\.current \|\| match\.status/);
   assert.match(component, /if \(pausedRef\.current \|\| epoch !== roundEpoch\.current\) return/);
   assert.match(
     component,
