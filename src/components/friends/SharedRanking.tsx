@@ -1,3 +1,4 @@
+import { FriendActivityComparison } from "@/components/social/FriendActivityComparison";
 import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -93,6 +94,7 @@ export function SharedRanking({ owner }: { owner: string }) {
       ) : (
         <p>Keine eigenen Werte in diesem Zeitraum.</p>
       )}
+      <FriendActivityComparison owner={owner} />
     </section>
   );
 }

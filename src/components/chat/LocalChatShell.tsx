@@ -2,9 +2,11 @@ import { sharedInterests } from "@/lib/shared-interests";
 import { SharedInterests } from "./SharedInterests";
 import { background, backgrounds } from "@/lib/conversation-layout";
 import { scopedStorageKey } from "@/integrations/supabase/backendScope";
+import { roomTaskProposalId, taskProposalBody } from "@/lib/nexus-room-planning";
 import { chatRowSummary } from "@/lib/alo-ui";
 import { RoomTools } from "@/components/alo/RoomTools";
-import { ALO_REMOTE_EVENT, cloudEnabled } from "@/lib/alo-store";
+import { ALO_REMOTE_EVENT, cloudEnabled, getAloOwnerEpoch } from "@/lib/alo-store";
+import { applyNexusReactionIntent } from "@/lib/nexus-reaction-intent";
 import { getSyncState } from "@/lib/alo-sync";
 import { scrollMotion } from "@/lib/alo-motion";
 import { recallPage, rememberPage } from "@/lib/page-memory";
@@ -31,6 +33,9 @@ import {
   X,
 } from "lucide-react";
 import "@/components/chat/nexus-chat.css";
+import { NexusFavoritesPanel } from "@/components/chat/NexusMessageFavorites";
+import { NexusSharedPins } from "@/components/chat/NexusSharedPins";
+import { NexusFriendGoals } from "@/components/chat/NexusFriendGoals";
 import { NexusChatInfo } from "@/components/chat/NexusChatInfo";
 import { NexusComposer } from "@/components/chat/NexusComposer";
 import { NexusInboxRow } from "@/components/chat/NexusInboxRow";
@@ -110,7 +115,6 @@ import {
   groupNexusDays,
   groupNexusReactions,
   nexusHue,
-  toggleNexusReaction,
   trackNexusArrivals,
   type NexusArrivals,
   type NexusReactionGroup,
@@ -1083,30 +1087,48 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     },
     [dismissPressHint, scrollScope],
   );
+  const reactionInFlight = useRef(new Set<string>());
   const react = useCallback(
     (message: LocalMessage, emoji: string) => {
-      if (!userId || !active) return;
+      if (!userId || !active || !conversationReady || !messages.some((m) => m.id === message.id))
+        return;
       const target = active;
-      changeConversation(target, (batch) => ({
-        ...batch,
-        reactions: toggleNexusReaction(batch.reactions, message.id, userId, emoji),
-      }));
-      void reactToMessage(userId, message.id, emoji)
-        .catch(() => flash("Reaktion nicht gespeichert."))
-        .then(() => loadMessageReactions(userId, message.id))
-        .then((confirmed) => {
+      const epoch = getAloOwnerEpoch();
+      const ticket = JSON.stringify([userId, epoch, target.kind, target.id, message.id]);
+      if (reactionInFlight.current.has(ticket)) return;
+      reactionInFlight.current.add(ticket);
+      const current = () =>
+        ownerRef.current === userId &&
+        getAloOwnerEpoch() === epoch &&
+        sameNexusConversation(activeRef.current, target);
+      void applyNexusReactionIntent(
+        {
+          read: () => loadMessageReactions(userId, message.id),
+          toggle: (value) => reactToMessage(userId, message.id, value),
+          current,
+        },
+        message.id,
+        userId,
+        emoji,
+      )
+        .then(({ reactions: confirmed, complete }) => {
+          if (!current()) return;
           if (confirmed)
-            changeConversation(target, (batch) => ({
-              ...batch,
-              reactions: [
-                ...batch.reactions.filter((reaction) => reaction.message_id !== message.id),
-                ...confirmed,
-              ],
-            }));
+            changeConversation(target, (batch) => {
+              if (!current() || !batch.messages.some((m) => m.id === message.id)) return batch;
+              return {
+                ...batch,
+                reactions: [
+                  ...batch.reactions.filter((reaction) => reaction.message_id !== message.id),
+                  ...confirmed,
+                ],
+              };
+            });
+          if (!complete) flash("Reaktion nicht vollständig gespeichert. Bitte erneut prüfen.");
         })
-        .catch(() => undefined);
+        .finally(() => reactionInFlight.current.delete(ticket));
     },
-    [active, changeConversation, flash, userId],
+    [active, changeConversation, conversationReady, flash, messages, userId],
   );
   const openImage = useCallback(
     (message: LocalMessage, url: string, name: string, origin: HTMLButtonElement) => {
@@ -1131,6 +1153,88 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       flash("Kopiert");
     } catch {
       flash("Kopieren fehlgeschlagen");
+    }
+  };
+
+  const roomTaskBusy = useRef(false);
+  const proposeRoomTask = async (message: LocalMessage) => {
+    if (
+      !active ||
+      active.kind !== "room" ||
+      mode !== "supabase" ||
+      !userId ||
+      message.room_id !== active.id ||
+      message.conversation_id ||
+      !conversationReady ||
+      roomTaskBusy.current
+    )
+      return;
+    const target = active;
+    const epoch = getAloOwnerEpoch();
+    const current = () => {
+      const batch = batchRef.current;
+      return (
+        ownerRef.current === userId &&
+        getAloOwnerEpoch() === epoch &&
+        sameNexusConversation(activeRef.current, target) &&
+        !!batch &&
+        batch.owner === userId &&
+        sameNexusConversation(batch.target, target) &&
+        batch.messages.some(
+          (m) =>
+            m.id === message.id &&
+            m.room_id === target.id &&
+            !m.conversation_id &&
+            m.content === message.content,
+        )
+      );
+    };
+    const body = taskProposalBody(message.content, message.id);
+    if (!body || !current()) return;
+    if (
+      !window.confirm(
+        `Als Aufgabe im öffentlichen Nexus-Raum „${headerTitle}“ vorschlagen? Alle angemeldeten Nexus-Nutzer können die Kopie sehen und selbst übernehmen. Keine automatische Zuteilung. Die Kopie bleibt unabhängig vom Original bestehen.\n\n${message.content}`,
+      )
+    )
+      return;
+    if (!current()) return;
+    roomTaskBusy.current = true;
+    try {
+      const id = await roomTaskProposalId(target.id, userId, message.id);
+      if (!current()) return;
+      const { error } = await supabase.from("alo_room_tools" as never).insert({
+        id,
+        room_id: target.id,
+        user_id: userId,
+        kind: "info",
+        body,
+        created_at: new Date().toISOString(),
+      } as never);
+      if (!current()) return;
+      if (error) {
+        const { data: saved, error: readError } = await supabase
+          .from("alo_room_tools" as never)
+          .select("id,room_id,user_id,kind,body")
+          .eq("id", id)
+          .eq("room_id", target.id)
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (!current()) return;
+        const row = saved as unknown as { body?: Record<string, unknown> } | null;
+        if (
+          readError ||
+          row?.body?.taskProposal !== true ||
+          row?.body?.sourceMessageId !== message.id
+        )
+          throw Error("Aufgabe nicht gespeichert.");
+        flash("Dieser Aufgabenvorschlag ist schon in den Raumdetails vorhanden.");
+      } else {
+        flash("Aufgabe in Raumdetails vorgeschlagen.");
+      }
+    } catch {
+      if (current()) flash("Aufgabenvorschlag nicht bestätigt.");
+    } finally {
+      roomTaskBusy.current = false;
     }
   };
 
@@ -2224,6 +2328,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           userId={userId}
           chatTitle={headerTitle}
           pinned={!!prefs?.pinnedMessageIds.includes(menu.message.id)}
+          favoriteReady={conversationReady && messages.some((m) => m.id === menu.message.id)}
           myReactions={(reactionGroups.get(menu.message.id) ?? NO_REACTIONS)
             .filter((group) => group.mine)
             .map((group) => group.emoji)}
@@ -2233,6 +2338,15 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           onReact={(emoji) => react(menu.message, emoji)}
           onReply={() => setReplyTo(menu.message)}
           onCopy={() => void copyMessage(menu.message)}
+          onRoomTask={
+            mode === "supabase" &&
+            active?.kind === "room" &&
+            menu.message.room_id === active.id &&
+            !menu.message.conversation_id &&
+            !!menu.message.content.trim()
+              ? () => void proposeRoomTask(menu.message)
+              : undefined
+          }
           onPin={() => setPrefs(togglePinMessage(userId, menu.message.id))}
           onEdit={() => {
             if (active) setEditing({ message: menu.message, owner: userId, target: active });
@@ -2321,6 +2435,72 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           {wall.key === wallpaperKey && wall.failed && (
             <p role="status">Hintergrund konnte nicht gelesen oder gespeichert werden.</p>
           )}
+          {conversationReady && (
+            <NexusFavoritesPanel
+              userId={userId}
+              target={active}
+              messages={messages}
+              complete={conversationBatch?.complete === true}
+              loadingOlder={loadingOlder === "busy"}
+              canLoadOlder={messages.length > 0}
+              onLoadOlder={() => void loadOlder()}
+              onJump={(id) => {
+                if (
+                  ownerRef.current !== userId ||
+                  !sameNexusConversation(activeRef.current, active) ||
+                  !messages.some((m) => m.id === id)
+                )
+                  return;
+                setInfoOpen(false);
+                setMediaScope("");
+                setSearchOpen(false);
+                requestAnimationFrame(() => {
+                  if (
+                    ownerRef.current === userId &&
+                    sameNexusConversation(activeRef.current, active)
+                  )
+                    scrollToMessage(id);
+                });
+              }}
+            />
+          )}
+          {infoOpen && conversationReady && mode === "supabase" && (
+            <NexusSharedPins
+              key={userId + ":" + active.kind + ":" + active.id}
+              owner={userId}
+              target={active}
+              messages={messages}
+            />
+          )}
+          {infoOpen &&
+            conversationReady &&
+            mode === "supabase" &&
+            active.kind === "dm" &&
+            dmPeer && (
+              <NexusFriendGoals
+                key={userId + ":" + active.id}
+                owner={userId}
+                peer={dmPeer.id}
+                conversationId={active.id}
+                messages={messages}
+                pending={outbox
+                  .filter(
+                    (entry) =>
+                      entry.owner === userId && sameNexusConversation(entry.target, active),
+                  )
+                  .map((entry) => entry.message.content)}
+                complete={conversationBatch?.complete === true}
+                onSend={(content) => {
+                  if (
+                    ownerRef.current !== userId ||
+                    !sameNexusConversation(activeRef.current, active) ||
+                    !dmsRef.current.some((dm) => dm.id === active.id && dm.other_id === dmPeer.id)
+                  )
+                    return false;
+                  return send(content);
+                }}
+              />
+            )}
           {active.kind === "room" && (
             <RoomTools
               key={active.id}

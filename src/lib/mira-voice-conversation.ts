@@ -4,8 +4,9 @@ import {
   type MiraVoiceOption,
 } from "@/lib/mira-voice";
 
-export type MiraVoiceConversationPhase =
-  "idle" | "connecting" | "listening" | "thinking" | "preparing" | "speaking" | "error";
+type VoiceInputPhase = "idle" | "connecting" | "listening";
+type VoiceOutputPhase = "thinking" | "preparing" | "speaking";
+export type MiraVoiceConversationPhase = VoiceInputPhase | VoiceOutputPhase | "error";
 
 type RecognitionAlternativeLike = { transcript?: string };
 type RecognitionResultLike = {
@@ -50,6 +51,7 @@ export type MiraSpeechSynthesisLike = {
 };
 
 export type MiraVoiceConversationControllerOptions = {
+  language?: "de" | "en";
   createRecognition: () => MiraSpeechRecognitionLike | null;
   speechSynthesis: MiraSpeechSynthesisLike | null;
   createUtterance: (text: string) => MiraSpeechUtteranceLike;
@@ -194,7 +196,7 @@ export class MiraVoiceConversationController {
       return;
     }
 
-    recognition.lang = "de-DE";
+    recognition.lang = this.options.language === "en" ? "en-US" : "de-DE";
     recognition.continuous = true;
     recognition.interimResults = true;
     const processedFinals = new Set<number>();
@@ -393,7 +395,7 @@ export class MiraVoiceConversationController {
     let utterance: MiraSpeechUtteranceLike;
     try {
       utterance = this.options.createUtterance(text);
-      const settings = getMiraSpeechSettings(synthesis.getVoices());
+      const settings = getMiraSpeechSettings(synthesis.getVoices(), this.options.language);
       utterance.lang = settings.lang;
       utterance.rate = settings.rate;
       utterance.pitch = settings.pitch;
@@ -499,8 +501,9 @@ export class MiraVoiceConversationController {
   }
 }
 
-export function createBrowserSpeechRecognitionFactory():
-  (() => MiraSpeechRecognitionLike | null) | null {
+type BrowserRecognitionFactory = () => MiraSpeechRecognitionLike | null;
+
+export function createBrowserSpeechRecognitionFactory(): BrowserRecognitionFactory | null {
   if (typeof window === "undefined") return null;
   const browser = window as unknown as {
     SpeechRecognition?: new () => MiraSpeechRecognitionLike;

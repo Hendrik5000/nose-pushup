@@ -59,7 +59,11 @@ type Harness = {
   cancellations: number;
 };
 
-function createHarness(responses: string[] = ["Hallo! Ich höre dich."], autoStart = true): Harness {
+function createHarness(
+  responses: string[] = ["Hallo! Ich höre dich."],
+  autoStart = true,
+  language: "de" | "en" = "de",
+): Harness {
   const harness = {
     controller: null as unknown as MiraVoiceConversationController,
     recognitions: [] as FakeRecognition[],
@@ -83,6 +87,7 @@ function createHarness(responses: string[] = ["Hallo! Ich höre dich."], autoSta
     resume: () => undefined,
   };
   harness.controller = new MiraVoiceConversationController({
+    language,
     createRecognition: () => {
       const recognition = new FakeRecognition();
       recognition.autoStart = autoStart;
@@ -334,4 +339,17 @@ test("permission denial and stale startup callback do not activate or send", () 
   lateStart?.();
   assert.equal(harness.phases.at(-1), "error");
   assert.deepEqual(harness.sent, []);
+});
+
+test("English profile applies to recognition and spoken response", async () => {
+  const harness = createHarness(["Hello"], true, "en");
+  harness.controller.start();
+  try {
+    assert.equal(harness.recognitions[0].lang, "en-US");
+    await sendOneTurn(harness, "Hello Mira");
+    assert.equal(harness.utterances[0].lang, "en-US");
+    assert.equal(harness.recognitions[1].lang, "en-US");
+  } finally {
+    harness.controller.stop();
+  }
 });

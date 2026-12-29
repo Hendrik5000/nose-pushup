@@ -214,3 +214,85 @@ html:root
   width: 62px;
   height: 62px;
 }
+
+/* Personal catalog tools must remain usable with enlarged text and narrow panes. */
+html:root body main.alo-marketplace-main .alo-catalog-disclosure {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  /* The generic directory .group rule is intended for app tiles, not collapsed controls. */
+  min-block-size: 0;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+html:root body main.alo-marketplace-main .alo-catalog-disclosure > summary {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+html:root body main.alo-marketplace-main .alo-catalog-disclosure > summary > span {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+}
+html:root body main.alo-marketplace-main .alo-marketplace-list-row {
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+}
+html:root body main.alo-marketplace-main .alo-marketplace-list-row > button:first-child {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+}
+html:root
+  body
+  main.alo-marketplace-main
+  .alo-marketplace-list-row
+  > button:first-child
+  > .alo-artwork {
+  flex: 0 0 44px;
+  inline-size: 44px;
+  block-size: 44px;
+}
+html:root
+  body
+  main.alo-marketplace-main
+  .alo-marketplace-list-row
+  > button:first-child
+  > .alo-artwork
+  > svg {
+  min-inline-size: 20px;
+  min-block-size: 20px;
+  flex-shrink: 0;
+}
+
+/* Keep the editorial marks legible independently of the row's inherited tint.
+   A solid stroke and a stable, opaque surface also survive tablet resizing. */
+html:root body main.alo-marketplace-main .alo-marketplace-list-row .alo-marketplace-artwork {
+  color: light-dark(#242424, #eeeeee) !important;
+  background: light-dark(#f2f2f2, #181818) !important;
+  opacity: 1;
+}
+html:root body main.alo-marketplace-main .alo-marketplace-list-row .alo-marketplace-artwork > svg {
+  color: inherit !important;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  opacity: 1;
+}
+@media (forced-colors: active) {
+  html:root body main.alo-marketplace-main .alo-marketplace-list-row .alo-marketplace-artwork {
+    color: CanvasText !important;
+    background: Canvas !important;
+  }
+}
+
+/* The standalone app's painted navigation must also own its hit area.
+   Otherwise a catalog row behind the opaque bar can receive accidental taps. */
+html[data-navigation-layout="bottom"]
+  body
+  .alo-public-app-shell:has(main.alo-marketplace-main)
+  .app-homebar,
+html[data-context-navigation="true"]
+  body
+  .alo-public-app-shell:has(main.alo-marketplace-main)
+  .app-homebar.alo-context-tabbar {
+  pointer-events: auto;
+}

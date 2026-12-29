@@ -4,7 +4,7 @@ import { forgetRecentSearches, loadRecentSearches, rememberSearch } from "@/lib/
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { detectChatMode, loadRoomsForUser } from "@/lib/chat-backend";
-import { getAloOwner, listAlo } from "@/lib/alo-store";
+import { getAloOwner, getAloOwnerEpoch, listAlo } from "@/lib/alo-store";
 import { readChatStoreForSearch } from "@/lib/local-chat";
 import type { AiSession } from "@/lib/super-ai-tools";
 import { normalizeSearch, rankAloSearch, searchExcerptParts } from "@/lib/alo-search-ranking";
@@ -22,6 +22,15 @@ import {
 } from "@/lib/marketplace";
 import { ContentActions } from "./ContentActions";
 import { AloEmptyState } from "./AloEmptyState";
+import {
+  pinnableCatalogue,
+  readSearchFavorites,
+  resolveSearchFavorites,
+  searchFavoriteKey,
+  searchFavoritesStorageKey,
+  toggleSearchFavorite,
+} from "@/lib/alo-search-favorites";
+import { Bookmark } from "lucide-react";
 type Hit = {
   id: string;
   title: string;
@@ -146,6 +155,13 @@ const PUBLIC_HITS: Hit[] = [
   ...SPORT_AREA_HITS,
   ...EXERCISE_HITS,
 ];
+function favoriteStorage() {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
 type GlobalSearchProps = {
   userId: string;
   onNavigate: () => void;
@@ -153,7 +169,7 @@ type GlobalSearchProps = {
   onOpenAlo: (tab: AloWorkspaceToolId) => void;
 };
 export function GlobalSearch(props: GlobalSearchProps) {
-  return <AccountGlobalSearch key={props.userId} {...props} />;
+  return <AccountGlobalSearch key={props.userId + ":" + getAloOwnerEpoch()} {...props} />;
 }
 function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProps) {
   const [area, setArea] = useState<SearchArea>("all");
@@ -165,6 +181,36 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
   );
   const [busy, setBusy] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
+  const [favoriteEpoch] = useState(getAloOwnerEpoch);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [favoriteError, setFavoriteError] = useState("");
+  const favoritesCurrent =
+    Boolean(userId) && getAloOwner() === userId && getAloOwnerEpoch() === favoriteEpoch;
+  useEffect(() => {
+    if (!userId) return;
+    const refresh = () => {
+      if (getAloOwner() !== userId || getAloOwnerEpoch() !== favoriteEpoch) return;
+      setFavorites(readSearchFavorites(favoriteStorage(), userId, PUBLIC_HITS));
+    };
+    refresh();
+    const key = searchFavoritesStorageKey(userId);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === key || event.key === null) refresh();
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [userId, favoriteEpoch]);
+  const pin = (hit: Hit) => {
+    if (!favoritesCurrent || getAloOwner() !== userId || getAloOwnerEpoch() !== favoriteEpoch)
+      return;
+    const result = toggleSearchFavorite(favoriteStorage(), userId, hit, PUBLIC_HITS);
+    setFavorites(result.keys);
+    setFavoriteError(result.error ?? "");
+  };
   const request = useRef(0);
   useEffect(() => {
     if (userId) setRecent(loadRecentSearches(window.localStorage, userId));
@@ -370,11 +416,17 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
       `${results.length} Treffer. ${warnings.length ? warnings.join("; ") + ". Lokale Suche bleibt verfügbar." : "Quellen geladen."}`,
     );
   };
+  const pinnedHits = favoritesCurrent ? resolveSearchFavorites(favorites, PUBLIC_HITS) : [];
+  const showingPins = !query.trim() && pinnedHits.length > 0;
   const visibleHits = (
-    submitted && getAloOwner() === userId ? hits : rankAloSearch(PUBLIC_HITS, query)
+    showingPins
+      ? pinnedHits
+      : submitted && getAloOwner() === userId
+        ? hits
+        : rankAloSearch(PUBLIC_HITS, query)
   )
     .filter((h) => area === "all" || searchArea(h.source) === area)
-    .slice(0, submitted ? 100 : 6);
+    .slice(0, showingPins ? pinnedHits.length : submitted ? 100 : 6);
   return (
     <div className="space-y-3">
       <h2 className="sr-only">Überall suchen</h2>
@@ -467,6 +519,21 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
           Anhang-OCR.
         </p>
       </details>
+      {favoritesCurrent && (
+        <p className="text-xs text-muted-foreground">
+          {showingPins
+            ? "Angeheftete Katalogtreffer"
+            : "Katalogtreffer können persönlich angeheftet werden. Keine privaten Suchinhalte werden dabei gespeichert."}
+        </p>
+      )}
+      {favoriteError && (
+        <p role="status" className="text-xs text-destructive">
+          {favoriteError}
+        </p>
+      )}
+      {showingPins && visibleHits.length === 0 && (
+        <p className="text-xs text-muted-foreground">Keine Suchfavoriten in diesem Bereich.</p>
+      )}
       {!submitted && query.trim() && visibleHits.length > 0 && (
         <p className="ws-count">Soforttreffer aus dem Alo-Katalog</p>
       )}
@@ -492,6 +559,22 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
             )}
           </p>
           <div className="mt-2 flex flex-wrap gap-3">
+            {favoritesCurrent && pinnableCatalogue(PUBLIC_HITS).includes(h) && (
+              <button
+                type="button"
+                className="alo-btn min-h-11"
+                aria-pressed={favorites.includes(searchFavoriteKey(h))}
+                aria-label={`${h.title} ${favorites.includes(searchFavoriteKey(h)) ? "von Suchfavoriten lösen" : "als Suchfavorit anheften"}`}
+                onClick={() => pin(h)}
+              >
+                <Bookmark
+                  aria-hidden="true"
+                  size={14}
+                  className={favorites.includes(searchFavoriteKey(h)) ? "fill-current" : ""}
+                />
+                {favorites.includes(searchFavoriteKey(h)) ? "Angeheftet" : "Anheften"}
+              </button>
+            )}
             {h.taskId ? (
               <button
                 className="alo-btn"

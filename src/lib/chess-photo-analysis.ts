@@ -32,7 +32,7 @@ export function parsePhotoReply(reply: string): ChessPiece[] {
   // Only an exact placement is accepted; never execute or trust model-provided commands.
   return parsePlacement(raw);
 }
-function attacked(board: readonly ChessPiece[], square: number, by: Side): boolean {
+export function isSquareAttacked(board: readonly ChessPiece[], square: number, by: Side): boolean {
   const row = Math.floor(square / 8),
     col = square % 8;
   const at = (r: number, c: number) => (r >= 0 && r < 8 && c >= 0 && c < 8 ? board[r * 8 + c] : "");
@@ -90,7 +90,7 @@ export function buildPhotoFen(board: readonly ChessPiece[], side: Side): string 
   if ([...board.slice(0, 8), ...board.slice(56)].some((p) => p === "P" || p === "p"))
     throw new Error("Bauern dürfen nicht auf der ersten oder achten Reihe stehen.");
   const waitingKing = board.indexOf(side === "w" ? "k" : "K");
-  if (attacked(board, waitingKing, side))
+  if (isSquareAttacked(board, waitingKing, side))
     throw new Error(
       "Der König der Seite, die nicht am Zug ist, steht im Schach. Prüfe Stellung und Zugrecht.",
     );

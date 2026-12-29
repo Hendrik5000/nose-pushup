@@ -27,11 +27,15 @@ export function prepareMiraSpeechText(text: string): string {
     .trim();
 }
 
-/** Prefer a German system voice and speak a little more slowly; the actual voice is device-dependent. */
-export function getMiraSpeechSettings(voices: readonly MiraVoiceOption[]): MiraSpeechSettings {
+/** Match the selected reply language, falling back to the device default for that language. */
+export function getMiraSpeechSettings(
+  voices: readonly MiraVoiceOption[],
+  language: "de" | "en" = "de",
+): MiraSpeechSettings {
+  const lang = language === "en" ? "en-US" : "de-DE";
   const voice =
-    voices.find((candidate) => candidate.lang.toLowerCase() === "de-de") ??
-    voices.find((candidate) => candidate.lang.toLowerCase().startsWith("de-")) ??
+    voices.find((candidate) => candidate.lang.toLowerCase() === lang.toLowerCase()) ??
+    voices.find((candidate) => candidate.lang.toLowerCase().split("-")[0] === language) ??
     null;
-  return { lang: "de-DE", rate: 0.9, pitch: 0.98, volume: 0.92, voice };
+  return { lang, rate: 0.9, pitch: 0.98, volume: 0.92, voice };
 }

@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { readAttachment } from "@/lib/alo-attachments";
 import { saveAloSharedCopy } from "@/lib/alo-share-copy";
 import { LayoutGrid } from "lucide-react";
@@ -8,7 +8,7 @@ import { listAlo, type AloBody } from "@/lib/alo-store";
 import { loadRoomsForUser, detectChatMode, postMessage, type LocalRoom } from "@/lib/chat-backend";
 import { addWorkoutNote } from "@/lib/extra-features";
 import { useNavigate } from "@tanstack/react-router";
-import { getAloOwner } from "@/lib/alo-store";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import { getDraft } from "@/lib/chat-extras";
 import {
   handoffMiraTextToNexus,
@@ -53,11 +53,17 @@ export function ContentActions({
   const [busy, setBusy] = useState(false);
   const [roomDraftSnapshot, setRoomDraftSnapshot] = useState("");
   const [draftChoice, setDraftChoice] = useState<MiraNexusDraftChoice | null>(null);
+  const [draftText, setDraftText] = useState(text);
+  const accountEpoch = useRef(getAloOwnerEpoch());
+  const ownerEpoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
   const [draftBusy, setDraftBusy] = useState(false);
   // A closed dialog or changed preview must never revive an older async share.
   const epoch = useRef(0);
   const operation = useRef<number | null>(null);
-  const current = (generation: number) => epoch.current === generation && getAloOwner() === userId;
+  const current = (generation: number) =>
+    epoch.current === generation &&
+    getAloOwner() === userId &&
+    getAloOwnerEpoch() === accountEpoch.current;
   const invalidate = useCallback(() => {
     epoch.current += 1;
     operation.current = null;
@@ -70,11 +76,13 @@ export function ContentActions({
     setRooms([]);
     setCollections([]);
     return invalidate;
-  }, [invalidate, userId, title, text, source, attachment?.data]);
+  }, [invalidate, userId, ownerEpoch, title, text, source, attachment?.data]);
   const begin = async () => {
     if (getAloOwner() !== userId) return;
     invalidate();
     const generation = epoch.current;
+    accountEpoch.current = getAloOwnerEpoch();
+    setDraftText(text);
     setOpen(true);
     setBusy(false);
     setDraftBusy(false);
@@ -195,9 +203,12 @@ export function ContentActions({
   const openNexusDraft = async () => {
     const selectedRoom = room;
     const expectedDraft = roomDraftSnapshot;
+    const selectedText = draftText;
     if (
       !enableNexusDraft ||
       !selectedRoom ||
+      !selectedText.trim() ||
+      getAloOwnerEpoch() !== accountEpoch.current ||
       operation.current !== null ||
       getAloOwner() !== userId
     )
@@ -232,9 +243,10 @@ export function ContentActions({
         userId,
         roomId: selectedRoom,
         availableRoomIds: currentRooms.map((candidate) => candidate.id),
-        text,
+        text: selectedText,
         expectedDraft,
         choice: draftChoice,
+        expectedOwnerEpoch: accountEpoch.current,
       });
       setOpen(false);
       await navigate({ to: "/chat" });
@@ -253,7 +265,7 @@ export function ContentActions({
     }
   };
   const hasExistingDraft = Boolean(roomDraftSnapshot.trim());
-  const draftPreview = previewMiraNexusDraft(roomDraftSnapshot, text, draftChoice);
+  const draftPreview = previewMiraNexusDraft(roomDraftSnapshot, draftText, draftChoice);
   return (
     <>
       <MiraHandoff
@@ -426,6 +438,30 @@ export function ContentActions({
                       Für diesen Raum ist noch kein Nexus-Entwurf gespeichert.
                     </p>
                   )}
+                  <label className="block text-xs font-medium">
+                    Text nur für diesen Entwurf bearbeiten
+                    <textarea
+                      aria-label="Mira-Nexus-Entwurf bearbeiten"
+                      disabled={draftBusy || busy}
+                      rows={4}
+                      className="mt-1 w-full min-w-0 rounded-xl border border-border bg-background p-2 text-sm"
+                      value={draftText}
+                      onChange={(e) => {
+                        setDraftText(e.target.value);
+                        setStatus("");
+                      }}
+                    />
+                  </label>
+                  {draftText !== text && (
+                    <button
+                      type="button"
+                      disabled={draftBusy || busy}
+                      className="alo-btn text-xs"
+                      onClick={() => setDraftText(text)}
+                    >
+                      Originaltext wiederherstellen
+                    </button>
+                  )}
                   <div>
                     <p className="text-xs font-semibold">Vorschau des Composer-Entwurfs</p>
                     <pre className="max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-background/70 p-2 text-xs">
@@ -435,7 +471,9 @@ export function ContentActions({
                   <button
                     type="button"
                     className="alo-btn-primary"
-                    disabled={busy || draftBusy || (hasExistingDraft && !draftChoice)}
+                    disabled={
+                      busy || draftBusy || !draftText.trim() || (hasExistingDraft && !draftChoice)
+                    }
                     onClick={() => void openNexusDraft()}
                   >
                     {draftBusy ? "Entwurf wird geprüft …" : "Entwurf im Nexus-Composer öffnen"}

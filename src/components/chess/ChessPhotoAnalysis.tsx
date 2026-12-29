@@ -14,6 +14,7 @@ import {
   type EngineResult,
   type Side,
 } from "@/lib/chess-photo-analysis";
+import { ChessPractice } from "./ChessPractice";
 import "./chess-photo-analysis.css";
 
 const pieces: ChessPiece[] = ["K", "Q", "R", "B", "N", "P", "k", "q", "r", "b", "n", "p", ""];
@@ -246,6 +247,7 @@ export function ChessPhotoAnalysis({ userId, onClose }: { userId: string; onClos
         </button>
       </header>
       <div className="chess-analysis-content">
+        <ChessPractice />
         <section aria-label="Foto einlesen">
           <h3>Schachbrett fotografieren</h3>
           <div className="chess-analysis-actions">

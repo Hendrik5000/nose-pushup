@@ -1,4 +1,4 @@
-import { getAloOwner, signalAlo } from "@/lib/alo-store";
+import { getAloOwner, getAloOwnerEpoch, signalAlo } from "@/lib/alo-store";
 import { getDraft, saveDraft } from "@/lib/chat-extras";
 
 export type MiraNexusDraftChoice = "append" | "replace";
@@ -22,9 +22,14 @@ export function handoffMiraTextToNexus(options: {
   text: string;
   expectedDraft: string;
   choice: MiraNexusDraftChoice | null;
+  expectedOwnerEpoch?: number;
 }): string {
   const { userId, roomId, availableRoomIds, text, expectedDraft, choice } = options;
-  if (!userId || getAloOwner() !== userId)
+  if (
+    !userId ||
+    getAloOwner() !== userId ||
+    (options.expectedOwnerEpoch !== undefined && getAloOwnerEpoch() !== options.expectedOwnerEpoch)
+  )
     throw new Error("Konto geändert. Bitte die Aktion erneut öffnen.");
   if (!roomId || !availableRoomIds.includes(roomId))
     throw new Error(

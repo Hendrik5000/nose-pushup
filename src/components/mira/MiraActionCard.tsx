@@ -1,5 +1,11 @@
 import { useRef, useState } from "react";
-import { saveMiraActionEntry, validateMiraActionCard } from "@/lib/mira-action-cards";
+import { getAloOwnerEpoch } from "@/lib/alo-store";
+import { saveCalendarEntry } from "@/lib/alo-calendar";
+import {
+  saveMiraActionEntry,
+  validateMiraActionCard,
+  type MiraCalendarActionCard,
+} from "@/lib/mira-action-cards";
 import {
   formatMiraActionAmount,
   formatMiraActionDate,
@@ -10,6 +16,8 @@ import { confirmMiraAction, miraActionCardKey } from "@/lib/mira-action-confirma
 import { recordMiraActivity } from "@/lib/mira-activity-log";
 import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
 import { getTutorial } from "@/lib/tutorials";
+import { MiraDayReportCard } from "./MiraDayReportCard";
+import { MiraReminderCard } from "./MiraReminderCard";
 
 type MiraActionCardProps = { action: unknown; userId: string };
 
@@ -24,6 +32,12 @@ export function MiraActionCard({ action, userId }: MiraActionCardProps) {
   const parsed = validateMiraActionCard(action);
   if (!parsed) return null;
   const key = miraActionCardKey(userId, parsed);
+  if (parsed.type === "saveReminder")
+    return <MiraReminderCard key={key} action={parsed} userId={userId} />;
+  if (parsed.type === "showDayReport")
+    return <MiraDayReportCard key={key} action={parsed} userId={userId} />;
+  if (parsed.type === "createCalendarEntry")
+    return <MiraCalendarCard key={key} parsed={parsed} userId={userId} />;
   if (parsed.type === "startTour") {
     return <MiraTourCard key={key} tutorialId={parsed.tutorialId} userId={userId} />;
   }
@@ -32,12 +46,59 @@ export function MiraActionCard({ action, userId }: MiraActionCardProps) {
 
 type MiraEntry = Exclude<
   NonNullable<ReturnType<typeof validateMiraActionCard>>,
-  { type: "startTour" }
+  { type: "startTour" | "createCalendarEntry" | "showDayReport" | "saveReminder" }
 >;
+
+function MiraCalendarCard({ parsed, userId }: { parsed: MiraCalendarActionCard; userId: string }) {
+  const epoch = useRef(getAloOwnerEpoch());
+  const gate = useRef<"ready" | "saving" | "saved">("ready");
+  const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
+  return (
+    <section
+      className="mt-3 min-w-0 space-y-2 rounded-2xl border border-border bg-card/80 p-3"
+      aria-label="Mira-Vorschlag: Termin erstellen"
+    >
+      <h3 className="break-words text-sm font-semibold">Termin: {parsed.title}</h3>
+      <p className="text-sm">
+        {formatMiraActionDate(parsed.date)} · {parsed.time} Uhr
+      </p>
+      <p className="text-xs text-muted-foreground">
+        Persönlicher Kalender auf diesem Gerät. Nur nach deiner Bestätigung.
+      </p>
+      {status !== "saved" && (
+        <button
+          type="button"
+          className="min-h-11 rounded-xl bg-primary px-4 text-sm text-primary-foreground"
+          onClick={() => {
+            const result = confirmMiraAction(
+              gate,
+              () => saveCalendarEntry(userId, epoch.current, parsed),
+              () => recordMiraActivity({ userId, kind: "entry", label: "Termin erstellt" }),
+            );
+            if (result !== "ignored") setStatus(result);
+          }}
+        >
+          Termin speichern
+        </button>
+      )}
+      {status === "saved" && (
+        <p role="status" className="text-xs">
+          Termin gespeichert.
+        </p>
+      )}
+      {status === "error" && (
+        <p role="alert" className="text-xs text-destructive">
+          Nicht gespeichert. Anmeldung und Gerätespeicher prüfen.
+        </p>
+      )}
+    </section>
+  );
+}
 
 function MiraEntryCard({ parsed, userId }: { parsed: MiraEntry; userId: string }) {
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
   const [message, setMessage] = useState("");
+  const ownerEpoch = useRef(getAloOwnerEpoch());
   const writeGate = useRef<"ready" | "saving" | "saved">("ready");
 
   const kindLabel = KIND_LABELS[parsed.kind] ?? "Eintrag";
@@ -46,7 +107,7 @@ function MiraEntryCard({ parsed, userId }: { parsed: MiraEntry; userId: string }
   const save = () => {
     const result = confirmMiraAction(
       writeGate,
-      () => saveMiraActionEntry(parsed, userId),
+      () => saveMiraActionEntry(parsed, userId, ownerEpoch.current),
       () => recordMiraActivity({ userId, kind: "entry", label: activityLabel }),
     );
     if (result === "ignored") return;

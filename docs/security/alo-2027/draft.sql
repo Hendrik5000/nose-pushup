@@ -573,7 +573,9 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 $$;
 
 -- ALO-151 Micro-Challenge-Bonus ------------------------------------------------------------------
--- Fester Bonus von 10 XP, höchstens einmal je UTC-Tag. Das Ziel wird beim ersten Aufruf festgeschrieben.
+-- Persönlicher Fortschritt; Selbstauskunft ist kein unabhängiger Leistungsnachweis.
+-- Keine neue XP-Vergabe, bis eine autorisierte, wiederholsichere Nachweisquelle vorhanden ist.
+-- Das Ziel wird beim ersten Aufruf festgeschrieben. Frühere Vergaben bleiben unverändert.
 CREATE TABLE public.micro_challenge_days (
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   day date NOT NULL,
@@ -598,13 +600,8 @@ BEGIN
       WHEN 'seconds' THEN COALESCE(max(w.duration_ms) FILTER (WHERE w.exercise_id::text = 'plank'), 0) / 1000
       ELSE count(*) END INTO done
     FROM public.workouts w WHERE w.user_id = me AND w.created_at >= begins AND w.created_at <= now();
-  IF c.awarded_at IS NULL AND done >= c.target THEN
-    UPDATE public.micro_challenge_days SET awarded_at = now() WHERE user_id = me AND day = today;
-    UPDATE public.profiles SET xp = COALESCE(xp, 0) + 10, level = public.calc_level(COALESCE(xp, 0) + 10),
-      updated_at = now() WHERE id = me;
-    c.awarded_at := now();
-  END IF;
-  RETURN jsonb_build_object('unit', c.unit, 'target', c.target, 'done', done, 'awarded', c.awarded_at IS NOT NULL);
+  RETURN jsonb_build_object('unit', c.unit, 'target', c.target, 'done', done,
+    'awarded', c.awarded_at IS NOT NULL, 'verified', false, 'bonus_available', false);
 END $$;
 
 -- ALO-165 App-Bewertungen ----------------------------------------------------------------------

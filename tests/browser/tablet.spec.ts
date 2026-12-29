@@ -30,7 +30,39 @@ for (const [width, height] of [
       ]) {
         await open(page, path);
         expect([path, await fits(page)]).toEqual([path, true]);
-        expect([path, await problems(page)]).toEqual([path, []]);
+        const issues = await problems(page);
+        if (path === "/marketplace" && issues.length) {
+          const diagnostics = await page.evaluate((names) => {
+            const row = [...document.querySelectorAll("button[aria-label]")].find((button) =>
+              names.some((name) => name.endsWith(button.getAttribute("aria-label") ?? "")),
+            );
+            const icon = row?.querySelector("svg");
+            if (!icon) return null;
+            const rect = icon.getBoundingClientRect();
+            const style = getComputedStyle(icon);
+            const stack = document
+              .elementsFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+              .slice(0, 10)
+              .map((element) => element.tagName + "." + (element.getAttribute("class") ?? ""));
+            return {
+              name: row?.getAttribute("aria-label"),
+              rect: rect.toJSON(),
+              color: style.color,
+              opacity: style.opacity,
+              stroke: style.stroke,
+              visibility: style.visibility,
+              stack,
+              bars: [...document.querySelectorAll(".app-homebar, .alo-shell-dock")].map((bar) => ({
+                className: bar.className,
+                rect: bar.getBoundingClientRect().toJSON(),
+                background: getComputedStyle(bar).backgroundColor,
+                pointerEvents: getComputedStyle(bar).pointerEvents,
+              })),
+            };
+          }, issues);
+          console.info("Marketplace icon layout diagnostics", JSON.stringify(diagnostics));
+        }
+        expect([path, issues]).toEqual([path, []]);
       }
     });
 

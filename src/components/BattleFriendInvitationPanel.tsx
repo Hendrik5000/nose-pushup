@@ -1,4 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { canConfirmBattleInvite } from "@/lib/battle-invite-preview";
+import { PrivateFriendGroups } from "@/components/friends/PrivateFriendGroups";
+import { filterConfirmedFriends, type FriendGroupFilter } from "@/lib/private-friend-groups";
+import { PrivateTournamentPanel } from "./PrivateTournamentPanel";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
+import { useCallback, useEffect, useState, useRef, useSyncExternalStore } from "react";
 import type { BattleMode } from "@/lib/battle.functions";
 import { modeDefaults } from "@/lib/battle.functions";
 import {
@@ -39,18 +44,45 @@ function statusLabel(status: SentBattleInvitation["status"]) {
   }
 }
 
-export function BattleFriendInvitationPanel({
+export function BattleFriendInvitationPanel(props: BattleFriendInvitationPanelProps) {
+  const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
+  const owner = getAloOwner();
+  if (!owner) return null;
+  return (
+    <AccountBattleFriendInvitationPanel
+      key={owner + ":" + epoch}
+      {...props}
+      owner={owner}
+      epoch={epoch}
+    />
+  );
+}
+function AccountBattleFriendInvitationPanel({
   mode,
   durationS,
   targetReps,
   onOpenBattle,
-}: BattleFriendInvitationPanelProps) {
+  owner,
+  epoch,
+}: BattleFriendInvitationPanelProps & { owner: string; epoch: number }) {
   const [dashboard, setDashboard] = useState<BattleInvitationDashboard | null>(null);
+  const [friendGroupFilter, setFriendGroupFilter] = useState<FriendGroupFilter>(null);
   const [notReady, setNotReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
+  const mutationLock = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [invitePreview, setInvitePreview] = useState<{
+    id: string;
+    name: string;
+    mode: BattleMode;
+    durationS: number;
+    targetReps: number;
+  } | null>(null);
+  const isCurrentOwner = () => getAloOwner() === owner && getAloOwnerEpoch() === epoch;
+  const pendingFor = (id: string) =>
+    dashboard?.sent.some((item) => item.recipientId === id && item.status === "pending") ?? false;
 
   const refresh = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -111,7 +143,22 @@ export function BattleFriendInvitationPanel({
   }, []);
 
   const sendInvitation = async (friend: { id: string; displayName: string | null }) => {
-    if (busy) return;
+    if (busy || mutationLock.current || !isCurrentOwner()) return;
+    if (
+      !dashboard ||
+      !canConfirmBattleInvite(
+        invitePreview,
+        { id: friend.id, mode, durationS, targetReps },
+        dashboard.friends,
+        dashboard.sent,
+      )
+    ) {
+      setInvitePreview(null);
+      setError("Battle-Einstellungen wurden geändert. Bitte Einladung erneut prüfen.");
+      return;
+    }
+    setInvitePreview(null);
+    mutationLock.current = true;
     setBusy(`send-${friend.id}`);
     setError(null);
     setNotice(null);
@@ -122,6 +169,7 @@ export function BattleFriendInvitationPanel({
         durationS: mode === "timed" ? durationS : modeDefaults(mode).duration_s,
         targetReps: mode === "first_to" ? targetReps : modeDefaults(mode).target_reps,
       });
+      if (!isCurrentOwner()) return;
       setNotice(
         `Die Einladung wurde an ${friend.displayName?.trim() || "deinen Freund"} gesendet. Bei deinem Freund erscheint sofort ein Pop-up, und sie läuft nach 24 Stunden ab.`,
       );
@@ -133,12 +181,14 @@ export function BattleFriendInvitationPanel({
           "Die Einladung konnte nicht gesendet werden. Prüfe, ob die Freundschaft noch bestätigt ist, und versuche es erneut.",
         );
     } finally {
+      mutationLock.current = false;
       setBusy(null);
     }
   };
 
   const answerInvitation = async (invitation: IncomingBattleInvitation, accept: boolean) => {
-    if (busy) return;
+    if (busy || mutationLock.current || !isCurrentOwner()) return;
+    mutationLock.current = true;
     setBusy(invitation.id);
     setError(null);
     setNotice(null);
@@ -148,11 +198,13 @@ export function BattleFriendInvitationPanel({
         invitation.senderId,
         accept,
       );
+      if (!isCurrentOwner()) return;
       if (response.result === "accepted" && response.battleId) {
         const waitingBattle = await battleInvitationClient.lookupWaitingBattle(
           response.battleId,
           invitation.senderId,
         );
+        if (!isCurrentOwner()) return;
         if (waitingBattle) {
           onOpenBattle(waitingBattle.id);
           return;
@@ -174,12 +226,14 @@ export function BattleFriendInvitationPanel({
       );
       await refresh(true);
     } finally {
+      mutationLock.current = false;
       setBusy(null);
     }
   };
 
   const cancelInvitation = async (invitation: SentBattleInvitation) => {
-    if (busy) return;
+    if (busy || mutationLock.current || !isCurrentOwner()) return;
+    mutationLock.current = true;
     setBusy(invitation.id);
     setError(null);
     setNotice(null);
@@ -196,12 +250,14 @@ export function BattleFriendInvitationPanel({
         "Die Einladung konnte nicht zurückgezogen werden. Aktualisiere den Status und versuche es erneut.",
       );
     } finally {
+      mutationLock.current = false;
       setBusy(null);
     }
   };
 
   const openWaitingBattle = async (invitation: SentBattleInvitation) => {
-    if (busy || !invitation.battleId) return;
+    if (busy || mutationLock.current || !invitation.battleId || !isCurrentOwner()) return;
+    mutationLock.current = true;
     setBusy(invitation.id);
     setError(null);
     try {
@@ -209,6 +265,7 @@ export function BattleFriendInvitationPanel({
         invitation.battleId,
         invitation.recipientId,
       );
+      if (!isCurrentOwner()) return;
       if (battle) onOpenBattle(battle.id);
       else
         setNotice(
@@ -217,6 +274,7 @@ export function BattleFriendInvitationPanel({
     } catch {
       setError("Der private Battle-Warteraum konnte nicht geprüft werden.");
     } finally {
+      mutationLock.current = false;
       setBusy(null);
     }
   };
@@ -282,17 +340,39 @@ export function BattleFriendInvitationPanel({
         <p id="battle-friend-picker-title" className="text-xs font-medium text-muted-foreground">
           Freund anklicken, um ihn einzuladen
         </p>
+        {dashboard && !loading && (
+          <PrivateFriendGroups
+            userId={owner}
+            friends={dashboard.friends}
+            onFilter={setFriendGroupFilter}
+          />
+        )}
+        {dashboard &&
+          dashboard.friends.length > 0 &&
+          filterConfirmedFriends(dashboard.friends, owner, friendGroupFilter).length === 0 && (
+            <p className="text-xs text-muted-foreground">
+              Keine bestätigten Freunde in dieser Gruppe.
+            </p>
+          )}
         {dashboard && dashboard.friends.length > 0 ? (
           <ul
             aria-labelledby="battle-friend-picker-title"
             className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2"
           >
-            {dashboard.friends.map((friend) => (
+            {filterConfirmedFriends(dashboard.friends, owner, friendGroupFilter).map((friend) => (
               <li key={friend.id}>
                 <button
                   type="button"
-                  onClick={() => void sendInvitation(friend)}
-                  disabled={busy !== null || loading}
+                  onClick={() =>
+                    setInvitePreview({
+                      id: friend.id,
+                      name: friend.displayName?.trim() || "Freund",
+                      mode,
+                      durationS,
+                      targetReps,
+                    })
+                  }
+                  disabled={busy !== null || loading || pendingFor(friend.id)}
                   aria-label={`${friend.displayName?.trim() || "Freund"} zum Battle einladen`}
                   className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 text-left text-sm font-medium hover:border-primary/50 disabled:opacity-50"
                 >
@@ -301,7 +381,11 @@ export function BattleFriendInvitationPanel({
                   </span>{" "}
                   <span className="truncate">{friend.displayName?.trim() || "Freund"}</span>
                   <span className="shrink-0 text-xs font-semibold text-primary">
-                    {busy === `send-${friend.id}` ? "Sende…" : "Einladen"}
+                    {busy === `send-${friend.id}`
+                      ? "Sende…"
+                      : pendingFor(friend.id)
+                        ? "Ausstehend"
+                        : "Einladen"}
                   </span>
                 </button>
               </li>
@@ -319,6 +403,44 @@ export function BattleFriendInvitationPanel({
           </p>
         )}
       </div>
+      {invitePreview && (
+        <section
+          role="group"
+          aria-label="Battle-Einladung bestätigen"
+          className="mt-3 space-y-2 rounded-xl border border-border p-3"
+        >
+          <p className="text-sm font-medium">
+            {invitePreview.name} zum {MODE_LABELS[invitePreview.mode]} einladen?
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {invitePreview.mode === "timed"
+              ? `${invitePreview.durationS} Sekunden`
+              : invitePreview.mode === "first_to"
+                ? `Ziel ${invitePreview.targetReps} Wiederholungen`
+                : "Modus-Standardwerte"}
+            . Der Warteraum startet nicht automatisch.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="min-h-11 rounded-xl bg-primary px-3 text-xs text-primary-foreground"
+              disabled={busy !== null || loading || pendingFor(invitePreview.id)}
+              onClick={() =>
+                void sendInvitation({ id: invitePreview.id, displayName: invitePreview.name })
+              }
+            >
+              Einladung senden
+            </button>
+            <button
+              type="button"
+              className="min-h-11 rounded-xl border px-3 text-xs"
+              onClick={() => setInvitePreview(null)}
+            >
+              Abbrechen
+            </button>
+          </div>
+        </section>
+      )}
       <p className="mt-2 text-xs text-muted-foreground">
         Modus: {MODE_LABELS[mode]} ·{" "}
         {mode === "timed" ? `${durationS}s` : `Ziel ${targetReps} Wdh.`}
@@ -434,6 +556,7 @@ export function BattleFriendInvitationPanel({
           </p>
         )}
       </div>
+      <PrivateTournamentPanel />
       <p className="mt-3 text-xs text-muted-foreground">
         Einladungen erscheinen bei deinem Freund als Pop-up, solange die App geöffnet ist, und immer
         im Postfach. Push-Mitteilungen bei geschlossener App sind nicht aktiviert.

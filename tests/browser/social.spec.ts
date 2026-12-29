@@ -264,3 +264,106 @@ test("messages can be withdrawn or reported and a file is sent as a file", async
   });
   await expect(thread.getByText("Trainingsplan.pdf")).toBeVisible();
 });
+
+test("an activity needs a separate confirmed grant and can be revoked", async ({
+  member: page,
+}) => {
+  const workout = "00000000-0000-4000-8000-000000000311";
+  let choice = false;
+  let confirmReadback = true;
+  const entry = {
+    workout_id: workout,
+    name: "Alex",
+    own: true,
+    audience: "friends",
+    exercise_id: "pushup",
+    count: 25,
+    duration_ms: 60_000,
+    done_at: now(),
+  };
+  const calls = await release(page, {
+    activity_feed: () => [
+      entry,
+      { ...entry, workout_id: "00000000-0000-4000-8000-000000000312", own: false, name: "Mia" },
+      { ...entry, workout_id: "00000000-0000-4000-8000-000000000313", audience: "club" },
+    ],
+    friend_activity_summary_ready: () => 1,
+    get_activity_summary_choice: ({ p_workout }) => {
+      expect(p_workout).toBe(workout);
+      return choice;
+    },
+    set_activity_summary_share: ({ p_workout, p_include }) => {
+      expect(p_workout).toBe(workout);
+      if (confirmReadback) choice = p_include === true;
+      return p_include;
+    },
+  });
+  await open(page, "/training");
+  await page.getByText("Fortschritt und Widgets").filter({ visible: true }).click();
+  await page.getByRole("button", { name: "Übersicht anpassen" }).click();
+  await page.getByRole("button", { name: "+ Widget" }).click();
+  await page.getByRole("button", { name: /^Freunde/ }).click();
+  await page.getByRole("button", { name: "Fertig" }).click();
+
+  const feed = page.getByRole("region", { name: "Aktivitäten" });
+  await expect(feed.getByText(/Mia: Liegestütze/)).toBeVisible();
+  const consent = feed.getByLabel("Zusätzliche Trainingsfreigabe");
+  await expect(consent).toHaveCount(1);
+  expect(called(calls, "get_activity_summary_choice")).toEqual([]);
+  expect(called(calls, "set_activity_summary_share")).toEqual([]);
+  await consent.getByRole("button", { name: "Trainingsübersicht prüfen" }).click();
+  await expect(consent.getByText("Nicht freigegeben", { exact: true })).toBeVisible();
+  await consent.getByRole("button", { name: "Zusätzlich freigeben", exact: true }).click();
+  await consent.getByRole("button", { name: "Abbrechen" }).click();
+  expect(called(calls, "set_activity_summary_share")).toEqual([]);
+  await consent.getByRole("button", { name: "Zusätzlich freigeben", exact: true }).click();
+  await consent.getByRole("button", { name: "Ja, zusätzlich freigeben" }).click();
+  await expect(consent.getByText("Freigabe bestätigt.")).toBeVisible();
+  await expect(consent.getByText("Freigegeben", { exact: true })).toBeVisible();
+  await consent.getByRole("button", { name: "Freigabe widerrufen" }).click();
+  await expect(consent.getByText("Freigabe widerrufen.")).toBeVisible();
+  await expect(consent.getByText("Nicht freigegeben", { exact: true })).toBeVisible();
+  expect(called(calls, "set_activity_summary_share")).toEqual([
+    { p_workout: workout, p_include: true },
+    { p_workout: workout, p_include: false },
+  ]);
+
+  confirmReadback = false;
+  await consent.getByRole("button", { name: "Zusätzlich freigeben", exact: true }).click();
+  await consent.getByRole("button", { name: "Ja, zusätzlich freigeben" }).click();
+  await expect(consent.getByText("Freigabe nicht bestätigt. Bitte erneut prüfen.")).toBeVisible();
+  await expect(consent.getByText("Freigegeben", { exact: true })).toHaveCount(0);
+  expect(await problems(page)).toEqual([]);
+});
+
+test("the normal feed works with the older schema and hides additional consent controls", async ({
+  member: page,
+}) => {
+  const calls = await release(page, {
+    activity_feed: () => [
+      {
+        workout_id: "00000000-0000-4000-8000-000000000311",
+        name: "Alex",
+        own: true,
+        audience: "friends",
+        exercise_id: "pushup",
+        count: 25,
+        duration_ms: 60_000,
+        done_at: now(),
+      },
+    ],
+    friend_activity_summary_ready: () => 0,
+  });
+  await open(page, "/training");
+  await page.getByText("Fortschritt und Widgets").filter({ visible: true }).click();
+  await page.getByRole("button", { name: "Übersicht anpassen" }).click();
+  await page.getByRole("button", { name: "+ Widget" }).click();
+  await page.getByRole("button", { name: /^Freunde/ }).click();
+  await page.getByRole("button", { name: "Fertig" }).click();
+  const feed = page.getByRole("region", { name: "Aktivitäten" });
+  await expect(feed.getByText(/Du: Liegestütze, 25 Wiederholungen/)).toBeVisible();
+  await expect.poll(() => called(calls, "friend_activity_summary_ready").length).toBeGreaterThan(0);
+  await expect(feed.getByLabel("Zusätzliche Trainingsfreigabe")).toHaveCount(0);
+  expect(called(calls, "get_activity_summary_choice")).toEqual([]);
+  expect(called(calls, "set_activity_summary_share")).toEqual([]);
+});

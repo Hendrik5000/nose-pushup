@@ -175,3 +175,37 @@
     gap: 16px;
   }
 }
+
+.chess-practice {
+  grid-column: 1 / -1;
+  border: 1px solid var(--border, #333);
+  border-radius: 14px;
+  min-width: 0;
+  padding: 0 12px;
+}
+.chess-practice summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+  font-weight: 650;
+}
+.chess-practice-content {
+  display: grid;
+  gap: 8px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 8px 0 16px;
+}
+.chess-practice-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.alo-chess-analysis .chess-practice .chess-analysis-board button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px #18794e;
+}
+.alo-chess-analysis .chess-practice .chess-analysis-board button:disabled {
+  opacity: 1;
+}

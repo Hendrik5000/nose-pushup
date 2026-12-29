@@ -6,10 +6,24 @@
 
 import { dateKeyOffset } from "./sleep-log";
 
+export const HABIT_WEEKDAYS = [
+  { id: 1, label: "Mo", full: "Montag" },
+  { id: 2, label: "Di", full: "Dienstag" },
+  { id: 3, label: "Mi", full: "Mittwoch" },
+  { id: 4, label: "Do", full: "Donnerstag" },
+  { id: 5, label: "Fr", full: "Freitag" },
+  { id: 6, label: "Sa", full: "Samstag" },
+  { id: 0, label: "So", full: "Sonntag" },
+] as const;
+export type HabitWeekday = (typeof HABIT_WEEKDAYS)[number]["id"];
+export const EVERY_HABIT_DAY: readonly HabitWeekday[] = HABIT_WEEKDAYS.map((day) => day.id);
+type HabitSchedule = { from: string; weekdays: HabitWeekday[] };
+
 export type Habit = {
   id: string;
   name: string; // max. 60 Zeichen
   createdAt: string; // ISO
+  schedules?: HabitSchedule[]; // effective local dates; previous schedules remain intact
 };
 
 export type HabitStore = {
@@ -28,6 +42,68 @@ function isDateKey(v: unknown): v is string {
   return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 }
 
+function validCalendarDate(key: unknown): key is string {
+  if (!isDateKey(key)) return false;
+  const date = new Date(key + "T12:00:00");
+  return Number.isFinite(date.getTime()) && dateKeyOffset(0, date) === key;
+}
+
+function normalizeWeekdays(value: unknown): HabitWeekday[] {
+  return Array.isArray(value) ? EVERY_HABIT_DAY.filter((day) => value.includes(day)) : [];
+}
+
+function normalizeHabitSchedules(value: unknown): HabitSchedule[] {
+  if (!Array.isArray(value)) return [];
+  const found = new Map<string, HabitSchedule>();
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object" || !validCalendarDate(entry.from)) continue;
+    const weekdays = normalizeWeekdays(entry.weekdays);
+    if (weekdays.length) found.set(entry.from, { from: entry.from, weekdays });
+  }
+  return [...found.values()].sort((a, b) => a.from.localeCompare(b.from));
+}
+
+export function habitWeekdaysOn(habit: Habit, key: string): readonly HabitWeekday[] {
+  let days = EVERY_HABIT_DAY;
+  for (const schedule of habit.schedules ?? []) {
+    if (schedule.from > key) break;
+    days = schedule.weekdays;
+  }
+  return days;
+}
+
+export function habitIsPlannedOn(habit: Habit, key: string): boolean {
+  if (!validCalendarDate(key)) return false;
+  const day = new Date(key + "T12:00:00").getDay();
+  return habitWeekdaysOn(habit, key).some((entry) => entry === day);
+}
+
+/** Changes are prospective: day already in progress and its past remain unchanged. */
+export function setHabitWeekdays(
+  store: HabitStore,
+  id: string,
+  weekdays: readonly HabitWeekday[],
+  now = new Date(),
+): HabitStore | string {
+  const habit = store.habits.find((entry) => entry.id === id);
+  const days = normalizeWeekdays(weekdays);
+  if (!habit) return "Gewohnheit nicht gefunden";
+  if (!days.length || days.length !== new Set(weekdays).size)
+    return "Wähle mindestens einen gültigen Wochentag";
+  if (!Number.isFinite(now.getTime())) return "Ungültiges Datum";
+  const from = dateKeyOffset(-1, now);
+  const schedules = (habit.schedules ?? []).filter((entry) => entry.from !== from);
+  if (schedules.length >= 1000)
+    return "Zu viele Planänderungen; bisherige Historie bleibt erhalten";
+  const changed = normalizeHabitSchedules([...schedules, { from, weekdays: days }]);
+  return {
+    ...store,
+    habits: store.habits.map((entry) =>
+      entry.id === id ? { ...entry, schedules: changed } : entry,
+    ),
+  };
+}
+
 export function normalizeHabitStore(raw: unknown): HabitStore {
   const store = emptyHabitStore();
   if (typeof raw !== "object" || raw === null) return store;
@@ -41,10 +117,12 @@ export function normalizeHabitStore(raw: unknown): HabitStore {
         typeof (h as Habit).name === "string" &&
         (h as Habit).name.trim().length > 0
       ) {
+        const schedules = normalizeHabitSchedules((h as Habit).schedules);
         store.habits.push({
           id: (h as Habit).id,
           name: (h as Habit).name.slice(0, MAX_HABIT_NAME),
           createdAt: typeof (h as Habit).createdAt === "string" ? (h as Habit).createdAt : "",
+          ...(schedules.length ? { schedules } : {}),
         });
       }
     }
@@ -63,7 +141,12 @@ export function addHabit(
   store: HabitStore,
   name: string,
   now: Date = new Date(),
+  weekdays?: readonly HabitWeekday[],
 ): HabitStore | string {
+  const days = weekdays === undefined ? undefined : normalizeWeekdays(weekdays);
+  if (days && (!days.length || days.length !== new Set(weekdays).size))
+    return "Wähle mindestens einen gültigen Wochentag";
+  if (!Number.isFinite(now.getTime())) return "Ungültiges Datum";
   const trimmed = name.trim().slice(0, MAX_HABIT_NAME);
   if (trimmed.length === 0) return "Name fehlt";
   if (store.habits.length >= MAX_HABITS) return `Maximal ${MAX_HABITS} Gewohnheiten`;
@@ -74,7 +157,12 @@ export function addHabit(
     ...store,
     habits: [
       ...store.habits,
-      { id: `h${now.getTime().toString(36)}`, name: trimmed, createdAt: now.toISOString() },
+      {
+        id: `h${now.getTime().toString(36)}`,
+        name: trimmed,
+        createdAt: now.toISOString(),
+        ...(days ? { schedules: [{ from: dateKeyOffset(0, now), weekdays: days }] } : {}),
+      },
     ],
     checks: { ...store.checks },
   };
@@ -92,9 +180,13 @@ export function toggleHabitDay(
   dateKey: string,
   now: Date = new Date(),
 ): HabitStore {
+  const habit = store.habits.find((entry) => entry.id === id);
+  if (!habit) return store;
   const dates = new Set(store.checks[id] ?? []);
-  if (dates.has(dateKey)) dates.delete(dateKey);
-  else dates.add(isDateKey(dateKey) ? dateKey : dateKeyOffset(0, now));
+  const key = isDateKey(dateKey) ? dateKey : dateKeyOffset(0, now);
+  if (dates.has(key)) dates.delete(key);
+  else if (!habit.schedules?.length || habitIsPlannedOn(habit, key)) dates.add(key);
+  else return store;
   return {
     ...store,
     checks: { ...store.checks, [id]: Array.from(dates).sort() },
@@ -111,11 +203,41 @@ export function habitStreak(dates: readonly string[], now: Date = new Date()): n
   return streak;
 }
 
+/** Planned days only count toward the streak; days off never fabricate a completion. */
+export function scheduledHabitStreak(
+  habit: Habit,
+  dates: readonly string[],
+  now = new Date(),
+): number {
+  if (!habit.schedules?.length) return habitStreak(dates, now);
+  const today = dateKeyOffset(0, now);
+  const valid = dates.filter((key) => validCalendarDate(key) && key <= today).sort();
+  if (!valid.length) return 0;
+  const set = new Set(valid);
+  let streak = 0;
+  for (let offset = 0; offset < 36600; offset++) {
+    const key = dateKeyOffset(offset, now);
+    if (key < valid[0]) break;
+    if (!habitIsPlannedOn(habit, key)) continue;
+    if (!set.has(key)) {
+      if (offset === 0) continue;
+      break;
+    }
+    streak++;
+  }
+  return streak;
+}
 export function formatHabitLine(habit: Habit, store: HabitStore, now: Date = new Date()): string {
   const dates = store.checks[habit.id] ?? [];
-  const streak = habitStreak(dates, now);
-  const doneToday = dates.includes(dateKeyOffset(0, now));
-  return `${habit.name}: ${doneToday ? "heute erledigt" : "heute offen"} · Streak ${streak}`;
+  const streak = scheduledHabitStreak(habit, dates, now);
+  const today = dateKeyOffset(0, now);
+  const doneToday = dates.includes(today);
+  const todayLabel = doneToday
+    ? "heute erledigt"
+    : habitIsPlannedOn(habit, today)
+      ? "heute offen"
+      : "heute frei";
+  return `${habit.name}: ${todayLabel} · Streak ${streak}`;
 }
 
 /** Letzte n Wochen als Hitze-Map: count pro Tag (0/1). */
