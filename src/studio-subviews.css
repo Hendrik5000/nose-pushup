@@ -195,17 +195,6 @@ html:root [data-studio-detail] {
   background: var(--studio-wash);
   box-shadow: inset 0 0 0 1px var(--detail-edge);
 }
-.studio-hub main[data-section] :is(input:not([type="checkbox"], [type="range"]), select, textarea) {
-  min-height: 44px;
-  min-width: 0;
-  max-width: 100%;
-  border-radius: 0.9rem;
-  font-size: 1rem;
-}
-.studio-hub main[data-section="map"] section:has(#gta6-marker-label) {
-  background: var(--studio-wash);
-  border-radius: 1.4rem;
-}
 html:root .mira-attachment-menu {
   max-height: min(25rem, 60dvh);
   overflow-y: auto;
@@ -375,15 +364,6 @@ html:root body main[data-studio-detail="missing-skill"] button {
   background: var(--studio-ink) !important;
   color: var(--studio-panel) !important;
 }
-html:root[data-theme="glass"] .studio-hub main[data-section] button.bg-fuchsia-600 {
-  background: var(--studio-ink) !important;
-  color: var(--studio-panel) !important;
-}
-html:root[data-theme="glass"] .studio-hub main[data-section] button.bg-fuchsia-600:disabled {
-  background: var(--studio-paper) !important;
-  color: var(--studio-muted) !important;
-  opacity: 1;
-}
 @media (prefers-reduced-motion: no-preference) {
   .studio-path-art path[stroke-dasharray] {
     animation: studio-trail 1.4s ease-out;
@@ -520,12 +500,4 @@ html:root[data-theme="glass"] .studio-hub main[data-section] button.bg-fuchsia-6
 .alo-disclosure[open] > .alo-disclosure-summary > :last-child svg,
 .alo-disclosure[open] > .alo-disclosure-summary > svg {
   rotate: 180deg;
-}
-
-@media (max-width: 640px) {
-  html:root body .alo-gta-garage-width main[data-section="garage"] {
-    width: 100%;
-    max-width: none;
-    padding-inline: 0 !important;
-  }
 }

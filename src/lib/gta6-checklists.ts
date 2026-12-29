@@ -1,48 +1,19 @@
+import { gta6StoryWarnings } from "./gta6-guide";
 import type { Gta6Progress } from "./gta6-progress";
+import { GTA6_MISSABLES } from "./gta6-story";
 
-/** Planungshilfen von Alo. Die Schwellen steuern nur die Anzeige im Hub. */
-export type Gta6MissableWarning = {
-  id: string;
-  title: string;
-  detail: string;
-  /** Ab welchem Story-Fortschritt in Prozent der Hinweis aktiv erscheint (null = immer). */
-  threshold: number | null;
-};
+export type Gta6MissableWarning = { id: string; title: string; detail: string };
 
-export const GTA6_MISSABLE_WARNINGS: readonly Gta6MissableWarning[] = Object.freeze([
-  {
-    id: "unique-vehicles",
-    title: "Einzigartige Fahrzeuge gesucht?",
-    detail:
-      "Im Hub sind keine dauerhaft verpassbaren Inhalte belegt. Notiere dir Fahrzeuge, die du noch finden möchtest.",
-    threshold: null,
-  },
-  {
-    id: "timed-events",
-    title: "Aktivitäten planen",
-    detail:
-      "Halte eigene Beobachtungen zu Orten und Zeiten fest. Der Hub kennt keine bestätigten Zeitfenster.",
-    threshold: null,
-  },
-  {
-    id: "story-decisions",
-    title: "Alo-Erinnerung ab 50 %",
-    detail: "Welche Ziele sind dir noch wichtig? Ergänze deine Missionsliste.",
-    threshold: 50,
-  },
-  {
-    id: "endgame",
-    title: "Alo-Erinnerung ab 85 %",
-    detail:
-      "Prüfe deine offenen Sammelobjekte und Nebenaktivitäten. Der Prozentwert sagt nichts über ihre Verfügbarkeit aus.",
-    threshold: 85,
-  },
-]);
-
+/** Hinweise für die jetzige Stelle in der Story, dazu die Entwarnung für alles Übrige. */
 export function activeGta6MissableWarnings(progress: Gta6Progress): Gta6MissableWarning[] {
-  return GTA6_MISSABLE_WARNINGS.filter(
-    (warning) => warning.threshold === null || progress.storyPercent >= warning.threshold,
-  );
+  return [
+    ...gta6StoryWarnings(progress).map((warning, index) => ({ id: `story-${index}`, ...warning })),
+    {
+      id: "completion",
+      title: "100 % und Trophäen gehen immer",
+      detail: `Dafür kannst du nichts verpassen, alles geht auch nach der Story. Nur ${GTA6_MISSABLES.length} kleine Zusatzaufträge verschwinden unterwegs.`,
+    },
+  ];
 }
 
 export type Gta6MissionGroup = {
@@ -51,6 +22,7 @@ export type Gta6MissionGroup = {
   open: number;
 };
 
+/** Eigene Ziele nach ihrem selbst gewählten Abschnitt. */
 export function groupGta6MissionsByChapter(progress: Gta6Progress): Gta6MissionGroup[] {
   const groups = new Map<string, Gta6Progress["missions"]>();
   for (const mission of progress.missions) {

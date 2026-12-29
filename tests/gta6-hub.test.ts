@@ -6,7 +6,6 @@ import { test } from "node:test";
 import { GTA6_GAME_FACTS, GTA6_VEHICLE_CLASSES, formatGta6Money } from "../src/lib/gta6-catalog";
 import {
   GTA6_DEFAULT_HOME_STORAGE_KEY,
-  GTA6_MISSION_STARTERS,
   GTA6_PROGRESS_STORAGE_KEY,
   addGta6Collectible,
   addGta6Marker,
@@ -20,13 +19,14 @@ import {
   removeGta6Marker,
   saveGta6Progress,
   scopeGta6Storage,
-  setGta6StoryPercent,
   toggleGta6Collectible,
   toggleGta6Mission,
   toggleGta6Tuning,
 } from "../src/lib/gta6-progress";
 import { activeGta6MissableWarnings, groupGta6MissionsByChapter } from "../src/lib/gta6-checklists";
 import { answerGta6Question, buildGta6Snapshot } from "../src/lib/gta6-assistant";
+import { setGta6StoryPosition, toggleGta6StoryMission } from "../src/lib/gta6-guide";
+import { GTA6_MISSABLES, GTA6_STORY } from "../src/lib/gta6-story";
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
 
@@ -51,9 +51,10 @@ test("money and vehicle classes are available", () => {
   assert.match(formatGta6Money(150000), /\$/);
 });
 
-test("progress store starts with mission starters and logs money", () => {
+test("progress store starts empty and logs money", () => {
   const progress = createGta6Progress("2026-12-18T10:00:00.000Z");
-  assert.equal(progress.missions.length, GTA6_MISSION_STARTERS.length);
+  assert.deepEqual(progress.missions, []);
+  assert.deepEqual(progress.guide.missions, []);
   addGta6Money(progress, 5000, "Mission abgeschlossen", "2026-12-18T11:00:00.000Z");
   addGta6Money(progress, -1200, "Waffenhändler", "2026-12-18T12:00:00.000Z");
   assert.equal(progress.money, 3800);
@@ -71,9 +72,9 @@ test("progress persists to storage and survives corrupt JSON", () => {
   assert.equal(loaded.money, 250);
 
   const broken = fakeStorage({ [GTA6_PROGRESS_STORAGE_KEY]: "{kein json" });
-  assert.equal(loadGta6Progress(broken).missions.length, GTA6_MISSION_STARTERS.length);
+  assert.equal(loadGta6Progress(broken).money, 0);
   const empty = fakeStorage({ [GTA6_PROGRESS_STORAGE_KEY]: "[]" });
-  assert.equal(loadGta6Progress(empty).missions.length, GTA6_MISSION_STARTERS.length);
+  assert.deepEqual(loadGta6Progress(empty).guide, progress.guide);
 });
 
 test("GTA progress and start preference are isolated between Alo accounts", () => {
@@ -142,8 +143,8 @@ test("garage tracks purchase, tuning and history", () => {
 
 test("missions, collectibles and markers can be managed", () => {
   const progress = createGta6Progress();
-  const first = progress.missions[0];
-  toggleGta6Mission(progress, first.id);
+  addGta6Mission(progress, "Boot kaufen", "Keys");
+  toggleGta6Mission(progress, progress.missions[0].id);
   assert.equal(progress.missions[0].done, true);
   addGta6Mission(progress, "Bugatti-Trade sichern", "Vice City");
   assert.equal(progress.missions[progress.missions.length - 1].title, "Bugatti-Trade sichern");
@@ -152,53 +153,42 @@ test("missions, collectibles and markers can be managed", () => {
   toggleGta6Collectible(progress, progress.collectibles[0].id);
   assert.equal(progress.collectibles[0].found, true);
 
-  addGta6Marker(progress, "Hafenkran", "Treffpunkt", "abends");
+  addGta6Marker(progress, "Hafenkran", "Treffpunkt", "abends", "vice-city");
   assert.equal(progress.markers[0].label, "Hafenkran");
+  assert.equal(normalizeGta6Progress(progress).markers[0].region, "vice-city");
   removeGta6Marker(progress, progress.markers[0].id);
   assert.equal(progress.markers.length, 0);
-
-  setGta6StoryPercent(progress, 150);
-  assert.equal(progress.storyPercent, 100);
 });
 
-test("Alo reminders use inclusive display thresholds and disclose the evidence gap", () => {
+test("hints fit the point in the story and end once something is done", () => {
   const progress = createGta6Progress();
-  for (const percent of [0, 49, 50, 84, 85, 100, 49]) {
-    setGta6StoryPercent(progress, percent);
-    const warnings = activeGta6MissableWarnings(progress);
-    assert.deepEqual(
-      warnings.map((w) => w.threshold),
-      [null, null, ...(percent >= 50 ? [50] : []), ...(percent >= 85 ? [85] : [])],
-    );
-    const answer = answerGta6Question(progress, "Was kann ich verpassen?").answer;
-    assert.match(answer, /keine dauerhaft verpassbaren Inhalte belegt/);
-    for (const threshold of [50, 85]) {
-      assert.equal(answer.includes(`Alo-Erinnerung ab ${threshold} %`), percent >= threshold);
-    }
+  const ids = () => activeGta6MissableWarnings(progress).map(({ id }) => id);
+  const missable = GTA6_MISSABLES[0];
+  const chapter = GTA6_STORY.filter((mission) => mission.chapter === missable.chapter);
+  setGta6StoryPosition(progress, chapter[0].id);
+  const answer = () => answerGta6Question(progress, "Was kann ich verpassen?").answer;
+  assert.match(answer(), new RegExp(missable.title.replace(/\W/g, ".")));
+  toggleGta6StoryMission(progress, missable.id);
+  assert.doesNotMatch(answer(), new RegExp(missable.title.replace(/\W/g, ".")));
+  // Nothing that counts for 100 % or a trophy can be missed, and that is always said.
+  for (const mission of GTA6_STORY) {
+    setGta6StoryPosition(progress, mission.id);
+    assert.equal(ids().at(-1), "completion");
   }
+  assert.match(answer(), /100 % und Trophäen gehen immer/);
 });
 
-test("mission groups and missable warnings follow story progress", () => {
+test("own goals are grouped by the section someone gave them", () => {
   const progress = createGta6Progress();
+  addGta6Mission(progress, "Boot kaufen", "Keys");
+  addGta6Mission(progress, "Garage füllen", "Allgemein");
   toggleGta6Mission(progress, progress.missions[0].id);
-  const groups = groupGta6MissionsByChapter(progress);
-  assert.equal(groups.length >= 2, true);
-  assert.equal(groups[0].open >= 0, true);
-
-  const early = activeGta6MissableWarnings({ ...progress, storyPercent: 0 });
-  assert.equal(
-    early.some((warning) => warning.id === "unique-vehicles"),
-    true,
-  );
-  assert.equal(
-    early.some((warning) => warning.id === "endgame"),
-    false,
-  );
-
-  const late = activeGta6MissableWarnings({ ...progress, storyPercent: 90 });
-  assert.equal(
-    late.some((warning) => warning.id === "endgame"),
-    true,
+  assert.deepEqual(
+    groupGta6MissionsByChapter(progress).map(({ chapter, open }) => [chapter, open]),
+    [
+      ["Allgemein", 1],
+      ["Keys", 0],
+    ],
   );
 });
 
@@ -209,14 +199,16 @@ test("assistant answers from the saved progress", () => {
     answerGta6Question(progress, "wie viel geld habe ich").answer,
     /40\.000|\$40,000|40/,
   );
-  assert.match(answerGta6Question(progress, "welche missionen sind offen").answer, /Prolog/);
+  assert.ok(
+    answerGta6Question(progress, "welche missionen sind offen").answer.includes(
+      GTA6_STORY[0].title,
+    ),
+  );
+  assert.equal(answerGta6Question(progress, "welche trophäen fehlen").topic, "trophaeen");
+  assert.equal(answerGta6Question(progress, "was fehlt für 100 %").topic, "hundert-prozent");
   assert.match(
     answerGta6Question(progress, "garage leer?").answer,
     /Garage ist leer|garage ist leer/i,
-  );
-  assert.match(
-    answerGta6Question(progress, "was kann ich verpassen").answer,
-    /Einzigartige Fahrzeuge/,
   );
   assert.match(answerGta6Question(progress, "hilfe").answer, /Geld/);
   assert.match(buildGta6Snapshot(progress), /Story: 0 %/);
@@ -253,6 +245,7 @@ test("the sidebar lists all hub sections and existing Alo apps", () => {
   assert.match(sidebar, /href: "\/gta6#missions"/);
   assert.match(sidebar, /href: "\/gta6#map"/);
   assert.match(sidebar, /href: "\/gta6#collections"/);
+  assert.match(sidebar, /href: "\/gta6#trophies"/);
   assert.match(sidebar, /href: "\/gta6#news"/);
   assert.match(sidebar, /href: "\/ai#gta"/);
   assert.match(sidebar, /href: "\/ai"/);
@@ -269,6 +262,11 @@ test("the hub embeds no external or Rockstar assets", () => {
     "src/components/gta/Gta6MapPanel.tsx",
     "src/components/gta/Gta6Collections.tsx",
     "src/components/gta/Gta6News.tsx",
+    "src/components/gta/Gta6Trophies.tsx",
+    "src/components/gta/Gta6VehicleList.tsx",
+    "src/components/gta/LeonidaMap.tsx",
+    "src/components/gta/LeonidaScene.tsx",
+    "src/components/gta/VehicleArt.tsx",
     "src/components/mira/MiraLocal.tsx",
   ];
   for (const file of files) {
@@ -297,21 +295,22 @@ test("Leonida search presents compact disclosure rows and shares the GTA-context
   assert.match(explorer, /<summary className="place-row">/);
   assert.match(explorer, /aria-label=\{place.name \+ " bei Rockstar Games/);
   assert.match(explorer, /inMira[\s\S]*?href=\{"\/gta6#map\?place="/);
-  assert.match(map, /<details className="alo-gta-marker-fold">/);
+  assert.match(map, /<AloDisclosureSummary\s+title="Eigene Markierungen"/);
+  assert.match(map, /<PlaceExplorer initialQuery=\{place\}/);
 });
 
-test("GTA home shows actual ratios without fabricating a zero for missing totals", () => {
+test("GTA home shows actual ratios and moves only when it arrives", () => {
   const view = read("src/components/gta/Gta6Home.tsx");
-  const styles = read("src/components/gta/gta-overview.css");
-  assert.match(view, /progress\.storyPercent \/ 100/);
-  assert.match(
-    view,
-    /progress\.collectibles\.length \? found \/ progress\.collectibles\.length : null/,
-  );
-  assert.match(view, /data-ratio=\{progress \?\? "unavailable"\}/);
+  assert.match(view, /ratio=\{progress\.storyPercent \/ 100\}/);
+  assert.match(view, /ratio=\{goals \/ GTA6_GOAL_COUNT\}/);
+  assert.match(view, /ratio=\{trophies \/ GTA6_TROPHIES\.length\}/);
   assert.match(view, /<details[^>]*>\s*<AloDisclosureSummary title="Geld buchen"\s*\/>/);
-  const disclosure = read("src/components/alo/AloDisclosureSummary.tsx");
-  assert.match(disclosure, /<summary\b/);
-  assert.match(disclosure, /\{title\}/);
-  assert.match(styles, /prefers-reduced-motion: no-preference[\s\S]*?gta-overview-fill/);
+  assert.match(read("src/components/alo/AloDisclosureSummary.tsx"), /<summary\b/);
+  for (const file of ["hub.css", "leonida-scene.css"]) {
+    const styles = read(`src/components/gta/${file}`);
+    assert.match(styles, /prefers-reduced-motion: no-preference/);
+    assert.match(styles, /html:not\(\[data-alo-motion="reduced"\]\)/);
+    // Decoration may arrive, but it must not keep moving.
+    assert.doesNotMatch(styles, /infinite/);
+  }
 });

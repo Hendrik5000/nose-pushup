@@ -154,6 +154,6 @@ Die letzten 24 offenen Punkte hat Claude Code am 28.12.2026 auf Hendriks Wunsch 
 
 ### Übergabe an Jarvis
 
-#908, #909, #910 und #912 sind über main enthalten, #915 über den Branch. Offen ist #911: Dort entfällt in src/components/gta/Gta6Collections.tsx der Fortschrittsbalken, den #908 mit data-fill markiert. Beim Zusammenführen gilt die Ansicht aus #911. Keine fremden Branches geändert.
+#908 bis #912 und #915 sind über main enthalten. Für den GTA VI Hub gilt der Stand aus #911; geändert sind dort nur feste Übergangszeiten. Keine fremden Branches geändert.
 
 Keine produktive Änderung, keine Änderung der Ausnahme #902 und keine Freigabe für #897. Der aktuelle Lovable-Detailbericht liegt nicht verifiziert vor.

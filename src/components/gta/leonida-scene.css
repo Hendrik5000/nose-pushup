@@ -1,0 +1,399 @@
+.leonida-scene {
+  --sky-1: #2c1f5e;
+  --sky-2: #8a3a87;
+  --sky-3: #f05a7c;
+  --sky-4: #ffb670;
+  --sea-1: #c15a86;
+  --sea-2: #1d1747;
+  --sun-1: #ffe08a;
+  --sun-2: #ff5f7e;
+  --glow: #ffb27c;
+  --far: #7b3f86;
+  --mid: #452a68;
+  --wall-a: #d9688c;
+  --wall-b: #5f8fae;
+  --wall-c: #d79a6c;
+  --sand: #8f5a74;
+  --road: #34204f;
+  --front: #140d2b;
+  --window: #ffd98a;
+  --lights: 0.85;
+  --neon: 1;
+  --stars: 0.25;
+  --cloud: #ffb0a0;
+  --cloud-alpha: 0.5;
+  --beam: 0.4;
+  --sun-y: 24px;
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--front);
+}
+.leonida-scene[data-phase="dawn"] {
+  --sky-1: #33467f;
+  --sky-2: #8b82ba;
+  --sky-3: #f4aca8;
+  --sky-4: #ffdcae;
+  --sea-1: #d59fae;
+  --sea-2: #2d4470;
+  --sun-1: #fff3c9;
+  --sun-2: #ffc08a;
+  --glow: #ffd9a8;
+  --far: #a48fb8;
+  --mid: #6d6795;
+  --wall-a: #eda6ae;
+  --wall-b: #8fb9c4;
+  --wall-c: #f0c99d;
+  --sand: #cfa79c;
+  --road: #56557c;
+  --front: #1b2342;
+  --window: #ffe6b0;
+  --lights: 0.3;
+  --neon: 0.55;
+  --stars: 0.1;
+  --cloud: #ffe0d4;
+  --cloud-alpha: 0.7;
+  --beam: 0.15;
+  --sun-y: 40px;
+}
+.leonida-scene[data-phase="day"] {
+  --sky-1: #1f7fcb;
+  --sky-2: #58b2e6;
+  --sky-3: #a9ddf0;
+  --sky-4: #fdeccd;
+  --sea-1: #38c0c4;
+  --sea-2: #0b5a7d;
+  --sun-1: #fffdf0;
+  --sun-2: #fff0b8;
+  --glow: #fff5d6;
+  --far: #93bfd3;
+  --mid: #5d8fae;
+  --wall-a: #f6a9b8;
+  --wall-b: #9fdcd2;
+  --wall-c: #fbdc9c;
+  --sand: #f1d9ab;
+  --road: #6b7487;
+  --front: #0e3340;
+  --window: #3d6f8f;
+  --lights: 0;
+  --neon: 0.35;
+  --stars: 0;
+  --cloud: #fff;
+  --cloud-alpha: 0.88;
+  --beam: 0;
+  --sun-y: -150px;
+}
+.leonida-scene[data-phase="night"] {
+  --sky-1: #060818;
+  --sky-2: #12173e;
+  --sky-3: #2f2963;
+  --sky-4: #6b3f7d;
+  --sea-1: #37306c;
+  --sea-2: #070918;
+  --sun-1: #fbfaf2;
+  --sun-2: #cfd6ee;
+  --glow: #7f8cd8;
+  --far: #2b2759;
+  --mid: #17173a;
+  --wall-a: #6b3a63;
+  --wall-b: #2f4a6d;
+  --wall-c: #6a4a5b;
+  --sand: #4a3a5c;
+  --road: #15132c;
+  --front: #05060f;
+  --window: #ffdc8f;
+  --lights: 1;
+  --neon: 1;
+  --stars: 0.9;
+  --cloud: #4a4386;
+  --cloud-alpha: 0.4;
+  --beam: 0.6;
+  --sun-y: -120px;
+}
+.leonida-scene :is(stop, path, circle) {
+  transition:
+    stop-color 700ms ease,
+    fill 700ms ease,
+    opacity 700ms ease;
+}
+.scene-sky-1 {
+  stop-color: var(--sky-1);
+}
+.scene-sky-2 {
+  stop-color: var(--sky-2);
+}
+.scene-sky-3 {
+  stop-color: var(--sky-3);
+}
+.scene-sky-4 {
+  stop-color: var(--sky-4);
+}
+.scene-sea-1 {
+  stop-color: var(--sea-1);
+}
+.scene-sea-2 {
+  stop-color: var(--sea-2);
+}
+.scene-sun-1 {
+  stop-color: var(--sun-1);
+}
+.scene-sun-2 {
+  stop-color: var(--sun-2);
+}
+.scene-glow-1 {
+  stop-color: var(--glow);
+  stop-opacity: 0.62;
+}
+.scene-glow-2 {
+  stop-color: var(--glow);
+  stop-opacity: 0;
+}
+.scene-sun {
+  translate: 0 var(--sun-y);
+  transition: translate 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.leonida-scene[data-phase="night"] .scene-disc {
+  scale: 0.55;
+  transform-origin: 792px 286px;
+}
+.scene-stars {
+  fill: #fff;
+  opacity: var(--stars);
+}
+.scene-clouds {
+  fill: var(--cloud);
+  opacity: var(--cloud-alpha);
+}
+.scene-plane {
+  fill: var(--front);
+  opacity: 0;
+}
+.scene-glitter {
+  fill: var(--sun-1);
+  opacity: 0.6;
+}
+.leonida-scene[data-phase="day"] .scene-glitter {
+  opacity: 0.3;
+}
+.scene-far {
+  fill: var(--far);
+}
+.scene-mid {
+  fill: var(--mid);
+}
+.scene-lights {
+  opacity: var(--lights);
+}
+.scene-wall-a {
+  fill: var(--wall-a);
+}
+.scene-wall-b {
+  fill: var(--wall-b);
+}
+.scene-wall-c {
+  fill: var(--wall-c);
+}
+.scene-shade {
+  fill: var(--front);
+  opacity: 0.14;
+}
+.scene-eyebrow {
+  fill: #fff;
+  opacity: 0.5;
+}
+.leonida-scene[data-phase="night"] .scene-eyebrow {
+  opacity: 0.14;
+}
+.scene-window {
+  fill: var(--window);
+}
+.scene-door {
+  fill: var(--front);
+  opacity: 0.55;
+}
+.scene-neon {
+  opacity: var(--neon);
+}
+.scene-road {
+  fill: var(--road);
+}
+.scene-sand {
+  fill: var(--sand);
+}
+.scene-bush {
+  fill: color-mix(in srgb, var(--front) 78%, #2f8f6d);
+}
+.scene-roof {
+  fill: color-mix(in srgb, var(--mid) 70%, var(--front));
+}
+.scene-hull,
+.scene-sign {
+  fill: var(--front);
+}
+.scene-stilt {
+  fill: none;
+  stroke: color-mix(in srgb, var(--front) 78%, var(--sand));
+  stroke-width: 4;
+}
+.scene-wire {
+  fill: none;
+  stroke: var(--mid);
+  stroke-width: 1.4;
+}
+.scene-tower {
+  color: var(--front);
+  fill: var(--wall-c);
+}
+.scene-tower-roof {
+  fill: #ff5fa2;
+}
+.scene-front {
+  fill: var(--front);
+}
+.scene-car {
+  fill: #0c0a18;
+  translate: 470px 0;
+}
+.leonida-scene[data-region="port-gellhorn"] .scene-car {
+  translate: 700px 0;
+}
+.scene-paint {
+  fill: #ff4f8b;
+}
+.scene-glass {
+  fill: #cdeff2;
+  opacity: 0.8;
+}
+.scene-lamp {
+  fill: #fff1bd;
+}
+.scene-beam {
+  fill: #fff1bd;
+  opacity: var(--beam);
+}
+.scene-rim {
+  fill: #d8d5e6;
+}
+
+/* Alles spielt einmal beim Ankommen und steht danach still. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .leonida-scene:not([data-still]) {
+    & [data-layer="far"] {
+      animation: scene-rise 1100ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+    & [data-layer="mid"] {
+      animation: scene-rise 1000ms 90ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+    & [data-layer="near"] {
+      animation: scene-rise 900ms 180ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+    & [data-layer="front"] {
+      animation: scene-front 1100ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+    & .scene-disc {
+      animation: scene-sunrise 1500ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+    & .scene-clouds {
+      animation: scene-drift 16s ease-out backwards;
+    }
+    & .scene-glitter {
+      transform-origin: 792px 400px;
+      animation: scene-glitter 2.4s ease-in-out 4 alternate;
+    }
+    & .scene-palm {
+      animation: scene-sway 2.6s ease-in-out 4 alternate;
+    }
+    & .scene-neon {
+      animation: scene-neon 1500ms 700ms linear backwards;
+    }
+    & [data-move="car"] {
+      animation: scene-car 5s 500ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    }
+    & [data-move="boat"] {
+      animation: scene-boat 7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    }
+    & [data-move="plane"] {
+      animation: scene-plane 13s 1200ms linear backwards;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .leonida-scene :is(stop, path, circle, g) {
+    transition: none;
+  }
+}
+@keyframes scene-rise {
+  from {
+    opacity: 0;
+    translate: 0 36px;
+  }
+}
+@keyframes scene-front {
+  from {
+    translate: 0 70px;
+  }
+}
+@keyframes scene-sunrise {
+  from {
+    opacity: 0;
+    translate: 0 90px;
+  }
+}
+@keyframes scene-drift {
+  from {
+    translate: -70px 0;
+  }
+}
+@keyframes scene-glitter {
+  to {
+    opacity: 0.35;
+    scale: 1.12 1;
+  }
+}
+@keyframes scene-sway {
+  from {
+    rotate: -1.6deg;
+  }
+  to {
+    rotate: 1.8deg;
+  }
+}
+@keyframes scene-neon {
+  0%,
+  12%,
+  20%,
+  34% {
+    opacity: 0.08;
+  }
+  14%,
+  24%,
+  40% {
+    opacity: 1;
+  }
+  46% {
+    opacity: 0.5;
+  }
+}
+@keyframes scene-car {
+  from {
+    translate: -140px 0;
+  }
+}
+@keyframes scene-boat {
+  from {
+    translate: 420px 0;
+  }
+}
+@keyframes scene-plane {
+  from {
+    opacity: 0.8;
+    translate: -80px 96px;
+  }
+  92% {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+    translate: 1240px 40px;
+  }
+}
