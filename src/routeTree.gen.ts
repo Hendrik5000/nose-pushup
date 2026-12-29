@@ -41,6 +41,7 @@ import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedProgramsRouteImport } from './routes/_authenticated/programs'
 import { Route as AuthenticatedRunRouteImport } from './routes/_authenticated/run'
 import { Route as AuthenticatedSeasonRouteImport } from './routes/_authenticated/season'
+import { Route as AuthenticatedSharedRouteImport } from './routes/_authenticated/shared'
 import { Route as AuthenticatedToolsRouteImport } from './routes/_authenticated/tools'
 import { Route as AuthenticatedTrainingRouteImport } from './routes/_authenticated/training'
 import { Route as MatchMatchIdRouteImport } from './routes/match.$matchId'
@@ -220,6 +221,11 @@ const AuthenticatedSeasonRoute = AuthenticatedSeasonRouteImport.update({
   path: '/season',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSharedRoute = AuthenticatedSharedRouteImport.update({
+  id: '/shared',
+  path: '/shared',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedToolsRoute = AuthenticatedToolsRouteImport.update({
   id: '/tools',
   path: '/tools',
@@ -319,6 +325,7 @@ export interface FileRoutesByFullPath {
   '/programs': typeof AuthenticatedProgramsRoute
   '/run': typeof AuthenticatedRunRoute
   '/season': typeof AuthenticatedSeasonRoute
+  '/shared': typeof AuthenticatedSharedRoute
   '/tools': typeof AuthenticatedToolsRoute
   '/training': typeof AuthenticatedTrainingRoute
   '/match/$matchId': typeof MatchMatchIdRoute
@@ -363,6 +370,7 @@ export interface FileRoutesByTo {
   '/programs': typeof AuthenticatedProgramsRoute
   '/run': typeof AuthenticatedRunRoute
   '/season': typeof AuthenticatedSeasonRoute
+  '/shared': typeof AuthenticatedSharedRoute
   '/tools': typeof AuthenticatedToolsRoute
   '/training': typeof AuthenticatedTrainingRoute
   '/match/$matchId': typeof MatchMatchIdRoute
@@ -410,6 +418,7 @@ export interface FileRoutesById {
   '/_authenticated/programs': typeof AuthenticatedProgramsRoute
   '/_authenticated/run': typeof AuthenticatedRunRoute
   '/_authenticated/season': typeof AuthenticatedSeasonRoute
+  '/_authenticated/shared': typeof AuthenticatedSharedRoute
   '/_authenticated/tools': typeof AuthenticatedToolsRoute
   '/_authenticated/training': typeof AuthenticatedTrainingRoute
   '/match/$matchId': typeof MatchMatchIdRoute
@@ -458,6 +467,7 @@ export interface FileRouteTypes {
     | '/programs'
     | '/run'
     | '/season'
+    | '/shared'
     | '/tools'
     | '/training'
     | '/match/$matchId'
@@ -502,6 +512,7 @@ export interface FileRouteTypes {
     | '/programs'
     | '/run'
     | '/season'
+    | '/shared'
     | '/tools'
     | '/training'
     | '/match/$matchId'
@@ -548,6 +559,7 @@ export interface FileRouteTypes {
     | '/_authenticated/programs'
     | '/_authenticated/run'
     | '/_authenticated/season'
+    | '/_authenticated/shared'
     | '/_authenticated/tools'
     | '/_authenticated/training'
     | '/match/$matchId'
@@ -805,6 +817,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSeasonRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/shared': {
+      id: '/_authenticated/shared'
+      path: '/shared'
+      fullPath: '/shared'
+      preLoaderRoute: typeof AuthenticatedSharedRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/tools': {
       id: '/_authenticated/tools'
       path: '/tools'
@@ -915,6 +934,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedProgramsRoute: typeof AuthenticatedProgramsRoute
   AuthenticatedRunRoute: typeof AuthenticatedRunRoute
   AuthenticatedSeasonRoute: typeof AuthenticatedSeasonRoute
+  AuthenticatedSharedRoute: typeof AuthenticatedSharedRoute
   AuthenticatedToolsRoute: typeof AuthenticatedToolsRoute
   AuthenticatedTrainingRoute: typeof AuthenticatedTrainingRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
@@ -949,6 +969,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProgramsRoute: AuthenticatedProgramsRoute,
   AuthenticatedRunRoute: AuthenticatedRunRoute,
   AuthenticatedSeasonRoute: AuthenticatedSeasonRoute,
+  AuthenticatedSharedRoute: AuthenticatedSharedRoute,
   AuthenticatedToolsRoute: AuthenticatedToolsRoute,
   AuthenticatedTrainingRoute: AuthenticatedTrainingRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,

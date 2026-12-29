@@ -48,6 +48,10 @@ export default {
         const { renderAloManifest } = await import("./lib/alo-launcher-shortcuts");
         return renderAloManifest(request);
       }
+      if (new URL(request.url).pathname === "/shared" && request.method === "POST") {
+        const { receiveSharedIn } = await import("./lib/shared-in-page");
+        return await receiveSharedIn(request);
+      }
       if (new URL(request.url).pathname === "/api/leitstelle/chat") {
         const { handleLeitstelleAgentWith, leitstelleChatRunner } =
           await import("./lib/leitstelle-chat-transport.server");

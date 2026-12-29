@@ -1,5 +1,6 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { FirstSteps } from "@/components/tutorial/FirstSteps";
 import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
 import {
   advanceTutorial,
@@ -53,6 +54,7 @@ function AccountTour({ userId, autoStart = false }: { userId: string; autoStart?
   const [run, setRun] = useState<TutorialActiveRun | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [welcome, setWelcome] = useState(false);
   const runRef = useRef<TutorialActiveRun | null>(null);
   useLayoutEffect(() => {
     runRef.current = run;
@@ -98,9 +100,7 @@ function AccountTour({ userId, autoStart = false }: { userId: string; autoStart?
     if (!autoStart) return;
     if (window.location.pathname !== MAIN_TUTORIAL.route) return;
     if (!shouldAutoStartMainTour(state, window.localStorage, userId)) return;
-    const next = startTutorial(state, MAIN_TUTORIAL_ID);
-    persistState(userId, next);
-    if (next.active) setRun(next.active);
+    setWelcome(true);
   }, [userId, autoStart]);
 
   // Profil und Mira teilen eine Startsperre pro Konto und Mount.
@@ -222,6 +222,22 @@ function AccountTour({ userId, autoStart = false }: { userId: string; autoStart?
     return () => window.removeEventListener("keydown", keydown);
   }, [hasRun, skip]);
 
+  if (welcome && !run && userId)
+    return (
+      <FirstSteps
+        userId={userId}
+        onDone={() => {
+          persistState(userId, completeTutorial(readState(userId), MAIN_TUTORIAL_ID));
+          setWelcome(false);
+        }}
+        onTour={() => {
+          const next = startTutorial(readState(userId), MAIN_TUTORIAL_ID);
+          persistState(userId, next);
+          setWelcome(false);
+          setRun(next.active);
+        }}
+      />
+    );
   if (!run || !tutorial || !step || !userId) return null;
 
   const total = tutorial.steps.length;

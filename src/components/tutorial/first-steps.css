@@ -1,0 +1,192 @@
+/* The first minute in Alo. */
+html:root:root:root body .first-steps {
+  gap: 16px;
+  width: min(26rem, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 20px;
+  overflow-y: auto;
+  border-radius: 28px;
+
+  & h2 {
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-wrap: balance;
+    outline: none;
+  }
+  & .first-steps-way {
+    display: flex;
+    gap: 6px;
+    margin-inline-end: 48px;
+
+    & span {
+      flex: 1;
+      height: 6px;
+      border-radius: 3px;
+      background: color-mix(in oklab, var(--foreground) 14%, transparent);
+      transition: background-color var(--alo-launch-time) ease;
+
+      &[data-done] {
+        background: var(--primary);
+      }
+    }
+  }
+  & .first-steps-modes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+
+    & button {
+      display: grid;
+      justify-items: center;
+      gap: 6px;
+      min-height: 76px;
+      padding: 12px 4px;
+      border: 2px solid transparent;
+      border-radius: 18px;
+      background: color-mix(in oklab, var(--foreground) 7%, transparent);
+      color: var(--foreground);
+      font-size: 0.8125rem;
+      font-weight: 600;
+
+      &[aria-pressed="true"] {
+        border-color: var(--primary);
+        background: color-mix(in oklab, var(--primary) 16%, transparent);
+      }
+    }
+    & svg {
+      width: 22px;
+      height: 22px;
+    }
+  }
+  & .first-steps-colours {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    gap: 4px;
+    margin-top: 14px;
+
+    & button {
+      display: grid;
+      place-items: center;
+      min-height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: none;
+    }
+    & span {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 22%, transparent);
+    }
+    & [aria-pressed="true"] span {
+      outline: 2px solid var(--foreground);
+      outline-offset: 2px;
+    }
+    & svg {
+      width: 18px;
+      height: 18px;
+      color: #fff;
+      filter: drop-shadow(0 0 2px rgb(0 0 0 / 80%));
+    }
+  }
+  & .first-steps-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & li {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 0;
+      color: var(--muted-foreground);
+      font-size: 0.9375rem;
+      line-height: 1.35;
+    }
+    & li:has(> button) {
+      padding: 0;
+    }
+    & li + li {
+      border-top: 1px solid var(--border);
+    }
+    & strong {
+      display: block;
+      color: var(--foreground);
+      font-size: 1rem;
+      font-weight: 650;
+    }
+    & button {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      min-height: 62px;
+      padding: 8px 0;
+      border: 0;
+      background: none;
+      text-align: start;
+    }
+    & li:nth-child(2) {
+      --turn: 60;
+    }
+    & li:nth-child(3) {
+      --turn: 130;
+    }
+    & li:nth-child(4) {
+      --turn: -70;
+    }
+  }
+  & .first-steps-icon {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 16px;
+    background: light-dark(
+      oklch(from var(--primary) 0.93 min(c, 0.07) calc(h + var(--turn, 0))),
+      oklch(from var(--primary) 0.32 min(c, 0.09) calc(h + var(--turn, 0)))
+    );
+    color: var(--foreground);
+
+    & svg {
+      width: 23px;
+      height: 23px;
+    }
+  }
+  & .first-steps-actions {
+    display: flex;
+    gap: 10px;
+
+    & button {
+      flex: 1;
+      min-height: 48px;
+      border: 0;
+      border-radius: 16px;
+      background: color-mix(in oklab, var(--foreground) 9%, transparent);
+      color: var(--foreground);
+      font-weight: 650;
+
+      &[data-main] {
+        flex: 2;
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .first-steps-page {
+    animation: first-steps-in var(--alo-launch-time) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+}
+@keyframes first-steps-in {
+  from {
+    opacity: 0;
+    translate: 28px 0;
+  }
+}
