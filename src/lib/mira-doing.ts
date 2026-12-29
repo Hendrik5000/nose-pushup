@@ -15,7 +15,7 @@ import {
 } from "./alo-lists";
 import { addFlashcards, deleteFlashcard, readFlashcards } from "./alo-personal-tools";
 import { calendarDate, deleteCalendarEntry, readCalendar, saveCalendarEntry } from "./alo-calendar";
-import { readRoutines, saveRoutines, undoLastRun } from "./alo-routines";
+import { readRoutines, saveRoutines, type Routine } from "./alo-routines";
 import { getAloOwner, getAloOwnerEpoch, listAlo, removeAlo, type AloRecord } from "./alo-store";
 import {
   clearMood,
@@ -46,7 +46,7 @@ export type MiraStep =
   | { kind: "sleep"; day: string; before: SleepLogEntry | null; after: SleepLogEntry }
   | { kind: "mood"; day: string; before: MoodLevel | null; after: MoodLevel }
   | { kind: "alarm"; before: Alarm | null; after: Alarm }
-  | { kind: "routine"; id: string }
+  | { kind: "routine"; id: string; mark: string }
   | { kind: "rows"; list: AloListName; marks: [id: string, mark: string][] }
   | { kind: "cards"; ids: string[] };
 
@@ -194,12 +194,16 @@ function save(card: MiraSavableCard, userId: string, epoch: number, done: MiraSt
     (one) => one.name === card.name && same(one.days, card.days) && same(one.steps, steps),
   );
   if (twin) throw new Error("Diese Routine gibt es schon.");
-  const id = crypto.randomUUID();
-  saveRoutines(userId, [
-    ...routines,
-    { id, name: card.name, days: card.days, steps, enabled: true, runs: [] },
-  ]);
-  done.push({ kind: "routine", id });
+  const routine: Routine = {
+    id: crypto.randomUUID(),
+    name: card.name,
+    days: card.days,
+    steps,
+    enabled: true,
+    runs: [],
+  };
+  saveRoutines(userId, [...routines, routine]);
+  done.push({ kind: "routine", id: routine.id, mark: mark(routine) });
 }
 
 /** All or nothing: if one part fails, the parts before it are taken back. */
@@ -294,13 +298,16 @@ function undoStep(step: MiraStep, userId: string): boolean {
     saveAlarmSettings(userId, fresh(step.before ?? { enabled: false, time: step.after.time }));
     return true;
   }
-  if (!readRoutines(userId).some((one) => one.id === step.id)) return true;
-  const kept = undoLastRun(userId, step.id);
+  const routines = readRoutines(userId);
+  const routine = routines.find((one) => one.id === step.id);
+  if (!routine) return true;
+  // An edited or already executed routine now belongs to the user. Preserve its history.
+  if (!step.mark || routine.runs.length > 0 || mark(routine) !== step.mark) return false;
   saveRoutines(
     userId,
-    readRoutines(userId).filter((one) => one.id !== step.id),
+    routines.filter((one) => one.id !== step.id),
   );
-  return kept === 0;
+  return true;
 }
 
 const isText = (value: unknown): value is string =>
@@ -317,7 +324,7 @@ export function isMiraStep(value: unknown): value is MiraStep {
   const mood = (one: unknown) => [1, 2, 3, 4, 5].includes(one as number);
   if (step.kind === "record" || step.kind === "calendar")
     return isText(step.id) && isText(step.mark);
-  if (step.kind === "routine") return isText(step.id);
+  if (step.kind === "routine") return isText(step.id) && isText(step.mark);
   if (step.kind === "cards") return Array.isArray(step.ids) && step.ids.every(isText);
   if (step.kind === "rows")
     return (
