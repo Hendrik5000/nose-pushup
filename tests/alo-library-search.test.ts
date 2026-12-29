@@ -26,10 +26,7 @@ test("the app search returns to the previous query in the same tab, not another 
   assert.equal(readLibraryQuery(storage, "hendrik"), "");
   assert.equal(readLibraryQuery(storage, "guest"), "Wecker");
   saveLibraryQuery(storage, "guest", "a".repeat(ALO_LIBRARY_QUERY_LIMIT + 10));
-  assert.equal(
-    readLibraryQuery(storage, "guest").length,
-    ALO_LIBRARY_QUERY_LIMIT,
-  );
+  assert.equal(readLibraryQuery(storage, "guest").length, ALO_LIBRARY_QUERY_LIMIT);
 });
 
 test("disabled storage does not prevent app search from running", () => {
@@ -54,13 +51,7 @@ test("app queries handle German umlauts, missing and swapped letters, and descri
   assert.ok(matchesLibraryQuery("  ubungen ", "Übungen"));
   assert.ok(matchesLibraryQuery("Mria", "Mira"));
   assert.ok(matchesLibraryQuery("Weckr", "Wecker"));
-  assert.ok(
-    matchesLibraryQuery(
-      "private git",
-      "Alo Leitstelle",
-      "Private GitHub-Übersicht",
-    ),
-  );
+  assert.ok(matchesLibraryQuery("private git", "Alo Leitstelle", "Private GitHub-Übersicht"));
   assert.equal(matchesLibraryQuery("Mi", "Sport"), false);
   assert.equal(matchesLibraryQuery("Saison", "Wecker"), false);
   assert.equal(matchesLibraryQuery("training kfz", "Training"), false);
@@ -105,9 +96,7 @@ const candidates = [
   },
 ];
 const findIds = (query: string) =>
-  filterLibraryAppsByQuery(candidates, query, (app) => app.section).map(
-    (app) => app.id,
-  );
+  filterLibraryAppsByQuery(candidates, query, (app) => app.section).map((app) => app.id);
 
 test("exact app search prioritizes Gesundheit rather than unrelated category or description matches", () => {
   assert.deepEqual(findIds("Gesundheit"), ["health"]);
@@ -116,12 +105,7 @@ test("exact app search prioritizes Gesundheit rather than unrelated category or 
 });
 
 test("category and typo discovery remain available without an exact app label", () => {
-  assert.deepEqual(findIds("Sport"), [
-    "training",
-    "health",
-    "sports",
-    "exercise",
-  ]);
+  assert.deepEqual(findIds("Sport"), ["training", "health", "sports", "exercise"]);
   assert.deepEqual(findIds("Mria"), ["mira"]);
   assert.deepEqual(
     findIds(""),

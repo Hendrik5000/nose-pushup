@@ -38,19 +38,12 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import {
-  ALARM_SETTINGS_EVENT,
-  readSavedAlarmSettings,
-  type AlarmSettings,
-} from "@/lib/alarm";
+import { ALARM_SETTINGS_EVENT, readSavedAlarmSettings, type AlarmSettings } from "@/lib/alarm";
 import { scopedStorageKey } from "@/integrations/supabase/backendScope";
 import { recentApps, visibleShortcuts } from "@/lib/alo-day";
 import { browserGta6Storage } from "@/lib/gta6-progress";
 import { getAdminAreaAccessStatus } from "@/lib/admin.functions";
-import {
-  resolveLibraryAdminAccess,
-  type AdminAccessStatus,
-} from "@/lib/admin-access-status";
+import { resolveLibraryAdminAccess, type AdminAccessStatus } from "@/lib/admin-access-status";
 import { HOME_OTHER_AREAS } from "@/lib/home-app-menus";
 import {
   ALO_LIBRARY_QUERY_LIMIT,
@@ -60,11 +53,7 @@ import {
   readLibraryQuery,
   saveLibraryQuery,
 } from "@/lib/alo-library-search";
-import {
-  aloAppSection,
-  filterAloAppsForAccess,
-  groupAloApps,
-} from "@/lib/alo-app-sections";
+import { aloAppSection, filterAloAppsForAccess, groupAloApps } from "@/lib/alo-app-sections";
 import { activeAloDockPin } from "@/lib/alo-dock-active";
 import { hasAloAreaDock, hasAloAreaTabs } from "@/lib/alo-area-dock";
 import { AppNavigation } from "@/components/TopNav";
@@ -192,12 +181,7 @@ const apps: readonly App[] = [
     Icon: LayoutDashboard,
     description: "Widgets, Tageswerte und Aufgaben",
   },
-  {
-    id: "marketplace",
-    label: "Marketplace",
-    href: "/marketplace",
-    Icon: Store,
-  },
+  { id: "marketplace", label: "Marketplace", href: "/marketplace", Icon: Store },
   { id: "games", label: "Spiele", href: "/games", Icon: Gamepad2 },
   {
     id: "darts",
@@ -265,9 +249,7 @@ function AccountAloMobileShell({
   const [baseLayout, setBaseLayout] = useState(
     () => readAloDockReleaseState(storage, allowed).layout,
   );
-  const [profiles, setProfiles] = useState(() =>
-    readDockProfiles(storage, baseLayout, allowed),
-  );
+  const [profiles, setProfiles] = useState(() => readDockProfiles(storage, baseLayout, allowed));
   const [viewport, setViewport] = useState<DockViewport>("phone");
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
@@ -295,23 +277,14 @@ function AccountAloMobileShell({
   /** Where a tap is leading: the marker moves at once, while the page is still loading. */
   const target = useRouterState({ select: (state) => state.location.pathname });
   const headingToLibrary = target === "/areas";
-  const activePin = headingToLibrary
-    ? null
-    : activeAloDockPin(target, apps, pins, folders);
+  const activePin = headingToLibrary ? null : activeAloDockPin(target, apps, pins, folders);
   const [openFolderId, setOpenFolderId] = useState<string | null>(null);
   const folderDialog = useRef<HTMLDialogElement>(null);
   const openFolder = folders.find((folder) => folder.id === openFolderId);
-  const pinAllowed = new Set([
-    ...allowed,
-    ...folders.map((folder) => folder.id),
-  ]);
+  const pinAllowed = new Set([...allowed, ...folders.map((folder) => folder.id)]);
   const getLabel = (id: string) =>
-    byId.get(id)?.label ??
-    folders.find((folder) => folder.id === id)?.label ??
-    "";
-  const [filter, setFilter] = useState(() =>
-    readLibraryQuery(libraryQueryStorage(), userId),
-  );
+    byId.get(id)?.label ?? folders.find((folder) => folder.id === id)?.label ?? "";
+  const [filter, setFilter] = useState(() => readLibraryQuery(libraryQueryStorage(), userId));
   function updateFilter(value: string) {
     const next = value.slice(0, ALO_LIBRARY_QUERY_LIMIT);
     setFilter(next);
@@ -405,11 +378,7 @@ function AccountAloMobileShell({
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
-  function persist(
-    nextBase: AloDockLayout,
-    nextProfiles: DockProfiles,
-    label: string,
-  ) {
+  function persist(nextBase: AloDockLayout, nextProfiles: DockProfiles, label: string) {
     setBaseLayout(nextBase);
     setProfiles(nextProfiles);
     try {
@@ -423,13 +392,7 @@ function AccountAloMobileShell({
   }
 
   function save(next: AloDockLayout, label: string) {
-    const updated = updateDockLayout(
-      baseLayout,
-      profiles,
-      viewport,
-      next,
-      allowed,
-    );
+    const updated = updateDockLayout(baseLayout, profiles, viewport, next, allowed);
     persist(updated.base, updated.profiles, label);
   }
   function saveProfiles(next: DockProfiles, label: string) {
@@ -449,9 +412,7 @@ function AccountAloMobileShell({
         setReplacement({ userId, incoming: id, pins: [...pins] });
         setEditing(true);
       } else {
-        setNotice(
-          "Dock ist voll. Entferne zuerst einen Eintrag unter Dock bearbeiten.",
-        );
+        setNotice("Dock ist voll. Entferne zuerst einen Eintrag unter Dock bearbeiten.");
       }
       return;
     }
@@ -474,10 +435,7 @@ function AccountAloMobileShell({
       setNotice("Das Dock hat sich geändert. Wähle die App erneut.");
       return;
     }
-    save(
-      { ...layout, pins: next },
-      getLabel(currentReplacement.incoming) + " ist im Dock.",
-    );
+    save({ ...layout, pins: next }, getLabel(currentReplacement.incoming) + " ist im Dock.");
   }
 
   function saveFolder(draft: Omit<AloDockFolder, "id"> & { id?: string }) {
@@ -490,10 +448,7 @@ function AccountAloMobileShell({
       : [...folders, folder];
     const canPin = !draft.id && pins.length < ALO_DOCK_LIMIT;
     save(
-      sanitizeAloDockLayout(
-        { folders: nextFolders, pins: canPin ? [...pins, id] : pins },
-        allowed,
-      ),
+      sanitizeAloDockLayout({ folders: nextFolders, pins: canPin ? [...pins, id] : pins }, allowed),
       canPin
         ? "Ordner im Dock gespeichert."
         : draft.id
@@ -507,13 +462,7 @@ function AccountAloMobileShell({
     // In the normal library a swipe starting on Plus still scrolls. Explicit
     // touch drag-and-drop is available when Dock editing is open.
     if (library && !editing && e.pointerType === "touch") return;
-    drag.current = {
-      id,
-      pointer: e.pointerId,
-      x: e.clientX,
-      y: e.clientY,
-      active: false,
-    };
+    drag.current = { id, pointer: e.pointerId, x: e.clientX, y: e.clientY, active: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   }
   function move(e: PointerEvent<HTMLButtonElement>) {
@@ -531,8 +480,7 @@ function AccountAloMobileShell({
         .elementFromPoint(e.clientX, e.clientY)
         ?.closest("[data-alo-dock-drop]");
       const value = target?.getAttribute("data-alo-dock-drop");
-      if (value != null)
-        place(state.id, value === "" ? pins.length : Number(value));
+      if (value != null) place(state.id, value === "" ? pins.length : Number(value));
       else setNotice("Ziehe die App bis in das Dock.");
     } else if (library && !pins.includes(state.id)) {
       place(state.id, pins.length);
@@ -553,15 +501,9 @@ function AccountAloMobileShell({
   );
   const sections = groupAloApps(visible);
   const showAdmin =
-    canSeeAdmin &&
-    matchesLibraryQuery(filter, "Admin", "Alo Verwaltung Adminzugriffe");
+    canSeeAdmin && matchesLibraryQuery(filter, "Admin", "Alo Verwaltung Adminzugriffe");
   const showLeitstelle =
-    canSeeAdmin &&
-    matchesLibraryQuery(
-      filter,
-      "Alo Leitstelle",
-      "Admin Agenten Projekt Aufgaben",
-    );
+    canSeeAdmin && matchesLibraryQuery(filter, "Alo Leitstelle", "Admin Agenten Projekt Aufgaben");
 
   const appsIn = (id: string) => {
     const app = byId.get(id);
@@ -570,11 +512,7 @@ function AccountAloMobileShell({
     return inside.flatMap((one) => byId.get(one) ?? []);
   };
   const pinPicture = (id: string) =>
-    byId.has(id) ? (
-      <AppPicture app={byId.get(id)!} />
-    ) : (
-      <FolderPicture apps={appsIn(id)} />
-    );
+    byId.has(id) ? <AppPicture app={byId.get(id)!} /> : <FolderPicture apps={appsIn(id)} />;
 
   const quick = useQuickMenu(userId, pathname, (close) => {
     let saved: string | null = null;
@@ -584,8 +522,7 @@ function AccountAloMobileShell({
       // Without storage there is simply no list of the last apps.
     }
     const recent = visibleShortcuts(apps, recentApps(saved)).filter(
-      ({ href, external, adminOnly }) =>
-        href !== pathname && !external && !adminOnly,
+      ({ href, external, adminOnly }) => href !== pathname && !external && !adminOnly,
     );
     return (
       <>
@@ -668,20 +605,11 @@ function AccountAloMobileShell({
     >
       {quick.dialog}
       {!library && (
-        <AloDay
-          key={userId}
-          userId={userId}
-          pathname={pathname}
-          apps={apps}
-          show={false}
-        />
+        <AloDay key={userId} userId={userId} pathname={pathname} apps={apps} show={false} />
       )}
       {library ? (
         <AloErrorBoundary section="App-Bibliothek">
-          <main
-            className="alo-shell-library"
-            aria-labelledby="alo-shell-library-title"
-          >
+          <main className="alo-shell-library" aria-labelledby="alo-shell-library-title">
             <div
               className="alo-shell-library-scroll"
               role="region"
@@ -710,20 +638,12 @@ function AccountAloMobileShell({
                   onClick={openApp}
                   className="mb-2 flex min-h-14 items-center gap-3 rounded-2xl bg-card px-4 py-2 text-foreground"
                 >
-                  <ShieldCheck
-                    className="h-5 w-5 shrink-0"
-                    aria-hidden="true"
-                  />
+                  <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold">Admin</span>
-                    <span className="block text-xs text-muted-foreground">
-                      Verwaltung
-                    </span>
+                    <span className="block text-xs text-muted-foreground">Verwaltung</span>
                   </span>
-                  <ChevronRight
-                    className="h-4 w-4 shrink-0"
-                    aria-hidden="true"
-                  />
+                  <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </a>
               )}
               {showLeitstelle && (
@@ -732,29 +652,19 @@ function AccountAloMobileShell({
                   onClick={openApp}
                   className="mb-3 flex min-h-14 items-center gap-3 rounded-2xl bg-card px-4 py-2 text-foreground"
                 >
-                  <ShieldCheck
-                    className="h-5 w-5 shrink-0"
-                    aria-hidden="true"
-                  />
+                  <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold">
-                      Alo Leitstelle
-                    </span>
+                    <span className="block text-sm font-semibold">Alo Leitstelle</span>
                     <span className="block text-xs text-muted-foreground">
                       Admin · Projekt und Aufgaben
                     </span>
                   </span>
-                  <ChevronRight
-                    className="h-4 w-4 shrink-0"
-                    aria-hidden="true"
-                  />
+                  <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </a>
               )}
               {libraryAccess === "unavailable" && (
                 <div className="alo-shell-hint">
-                  <p role="status">
-                    Weitere Apps konnten nicht geprüft werden.
-                  </p>
+                  <p role="status">Weitere Apps konnten nicht geprüft werden.</p>
                   <button type="button" onClick={retryAdminAccess}>
                     Erneut prüfen
                   </button>
@@ -789,14 +699,11 @@ function AccountAloMobileShell({
                             <span>
                               {app.label}
                               {app.external && (
-                                <small className="alo-shell-app-detail">
-                                  {app.description}
-                                </small>
+                                <small className="alo-shell-app-detail">{app.description}</small>
                               )}
                               {app.id === "alarm" && savedAlarm && (
                                 <small className="alo-shell-app-detail">
-                                  Täglich {savedAlarm.time} ·{" "}
-                                  {savedAlarm.enabled ? "Ein" : "Aus"}
+                                  Täglich {savedAlarm.time} · {savedAlarm.enabled ? "Ein" : "Aus"}
                                 </small>
                               )}
                             </span>
@@ -806,12 +713,10 @@ function AccountAloMobileShell({
                             type="button"
                             aria-label={
                               pins.includes(app.id)
-                                ? app.label +
-                                  " ist bereits im Dock; zum Verschieben ziehen"
+                                ? app.label + " ist bereits im Dock; zum Verschieben ziehen"
                                 : pins.length >= ALO_DOCK_LIMIT
                                   ? "Dock-Platz für " + app.label + " auswählen"
-                                  : app.label +
-                                    " ins Dock ziehen oder hinzufügen"
+                                  : app.label + " ins Dock ziehen oder hinzufügen"
                             }
                             title={
                               pins.includes(app.id)
@@ -827,13 +732,10 @@ function AccountAloMobileShell({
                             onLostPointerCapture={cancelDrag}
                             onClick={(e) => {
                               const touchTap =
-                                (e.nativeEvent as globalThis.PointerEvent)
-                                  .pointerType === "touch";
+                                (e.nativeEvent as globalThis.PointerEvent).pointerType === "touch";
                               if (pins.includes(app.id)) {
                                 if (e.detail === 0 || touchTap)
-                                  setNotice(
-                                    app.label + " ist bereits im Dock.",
-                                  );
+                                  setNotice(app.label + " ist bereits im Dock.");
                                 return;
                               }
                               if (e.detail === 0 || (touchTap && !editing))
@@ -945,9 +847,7 @@ function AccountAloMobileShell({
             </div>
           ) : (
             <>
-              {pins.length === 0 && (
-                <p>Das Dock ist leer. Wähle eine App aus der Bibliothek.</p>
-              )}
+              {pins.length === 0 && <p>Das Dock ist leer. Wähle eine App aus der Bibliothek.</p>}
               {pins.length > 0 && (
                 <ol>
                   {pins.map((id, i) => (
@@ -1010,10 +910,7 @@ function AccountAloMobileShell({
                 onApply={(profilePins) => {
                   setReplacement(null);
                   setOpenFolderId(null);
-                  save(
-                    { ...layout, pins: profilePins },
-                    "Dock-Profil angewendet.",
-                  );
+                  save({ ...layout, pins: profilePins }, "Dock-Profil angewendet.");
                 }}
               />
               <button
@@ -1021,10 +918,7 @@ function AccountAloMobileShell({
                 className="alo-shell-edit-text"
                 onClick={() =>
                   save(
-                    sanitizeAloDockLayout(
-                      { ...layout, pins: [...ALO_DOCK_DEFAULTS] },
-                      allowed,
-                    ),
+                    sanitizeAloDockLayout({ ...layout, pins: [...ALO_DOCK_DEFAULTS] }, allowed),
                     "Standard-Dock wiederhergestellt. Deine Ordner bleiben erhalten.",
                   )
                 }
@@ -1042,15 +936,8 @@ function AccountAloMobileShell({
         data-alo-dock-drop=""
         data-dragging={dragged ? true : undefined}
       >
-        <AloDockGlider
-          current={headingToLibrary ? "library" : activePin}
-          pins={pins}
-        />
-        {dragged && (
-          <span className="alo-shell-drop-label">
-            {getLabel(dragged)} hier ablegen
-          </span>
-        )}
+        <AloDockGlider current={headingToLibrary ? "library" : activePin} pins={pins} />
+        {dragged && <span className="alo-shell-drop-label">{getLabel(dragged)} hier ablegen</span>}
         {pins.length === 0 && libraryLink}
         {pins.map((id, i) => {
           const app = byId.get(id);
@@ -1085,17 +972,9 @@ function AccountAloMobileShell({
                     onClick={(event) => {
                       const box = event.currentTarget.getBoundingClientRect();
                       const style =
-                        event.currentTarget.closest<HTMLElement>(
-                          ".alo-mobile-shell",
-                        )?.style;
-                      style?.setProperty(
-                        "--folder-x",
-                        box.left + box.width / 2 + "px",
-                      );
-                      style?.setProperty(
-                        "--folder-y",
-                        box.top + box.height / 2 + "px",
-                      );
+                        event.currentTarget.closest<HTMLElement>(".alo-mobile-shell")?.style;
+                      style?.setProperty("--folder-x", box.left + box.width / 2 + "px");
+                      style?.setProperty("--folder-y", box.top + box.height / 2 + "px");
                       feedbackTap();
                       setOpenFolderId(id);
                     }}
