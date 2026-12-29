@@ -132,6 +132,18 @@ for (const [path, name, action] of CHATS)
     }
   });
 
+test("Mira's empty field is one line, also with a wider font", async ({ member: page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await open(page, "/ai");
+  const field = page.getByRole("textbox", { name: "Deine Frage an Mira" });
+  await expect(field).toBeVisible();
+  const low = await height(field);
+  await page.addStyleTag({ content: "textarea { letter-spacing: 1.5px !important }" });
+  expect(await height(field)).toBeCloseTo(low, 0);
+  await field.fill("Hallo");
+  await expect.poll(() => height(field)).toBeCloseTo(low, 0);
+});
+
 test("a browser that cannot size fields itself gets the same", async ({ member: page }) => {
   await page.addInitScript(() => {
     const supports = CSS.supports.bind(CSS);
