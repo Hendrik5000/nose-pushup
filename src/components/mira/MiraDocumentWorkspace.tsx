@@ -40,7 +40,7 @@ export function MiraDocumentWorkspace({ items, disabled, onChange, onPrompt, lan
     setReading(true);
     setEdit(null);
     try {
-      const text = await readMiraDocument(item);
+      const text = await readMiraDocument(item.file);
       if (
         request.current === generation &&
         getAloOwnerEpoch() === epoch &&

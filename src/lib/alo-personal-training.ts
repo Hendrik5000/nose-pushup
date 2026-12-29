@@ -245,7 +245,7 @@ export function compareCompletedTrainingWeeks(
   return {
     current: summarize(currentStart, currentEnd),
     previous: summarize(priorStart, currentStart),
-    unit: measure ?? "sessions",
+    unit: measure ?? ("sessions" as const),
   };
 }
 export function personalTrainingSuggestion(
