@@ -2029,6 +2029,14 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 |---|---|---|---|
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag, den Rest von Codex in #913 fertigzustellen | Gemeinsame Übergangszeiten (`src/alo-motion-tokens.css`), eine Druckreaktion, Ladeplatzhalter, Meldungen unter den Kopf-Knöpfen, Zielerreichung einmal am Tag, Freundesprofil mit geteilten Werten, Mira in Apps ohne Dock, gleiches Spielmenü. Behoben: verdeckte Kopf-Knöpfe, Menüs aus der Mitte, doppelte Druckreaktion. Neu: `alo-2027.spec.ts`, `alo-voice.spec.ts`. Keine Datenbankänderung, keine Veröffentlichung. Echte Geräte nicht geprüft. |
 
+## 2026-12-29 · Textfelder wachsen mit ihrem Text
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: Textfelder erweitern sich, statt innen zu scrollen, und sind allgemein besser | Lokal geprüft; CI, echte Handys und Live offen | Neu: `src/alo-fields.css`, `src/lib/grow-fields.ts`, `src/components/alo/AloLineField.tsx`, `tests/grow-fields.test.ts`, `tests/browser/text-fields.spec.ts`. Geändert: `src/hooks/useAutoGrowTextarea.ts` und die Formulare in Aufgaben, Notizen, Kalender, Routinen, Listen, Clubs, Freunden, Nexus, Mira, Coach, Browser, Werkzeugen, GTA 6 und Leitstelle. Keine Datenbank-, Rollen- oder KI-Änderung. |
+
+Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-choices.ts`, `tests/browser/choices.spec.ts`), geprüft bei 320/1280 px hell und 320 px dunkel samt Tastatur. Offen: echtes Safari und echte Handys.
+
 ## 2026-12-29 · Alo Code mit eigenem OmniRoute
 
 | Assistent | Modell / Anbieter | Aufgabe | Status | Details |

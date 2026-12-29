@@ -532,7 +532,7 @@
     display: grid;
     gap: 0.5rem;
   }
-  :is(.gta-form, .gta-garage-tools) :is(input, select),
+  :is(.gta-form, .gta-garage-tools) :is(input, textarea, select),
   .gta-search {
     width: 100%;
     min-width: 0;

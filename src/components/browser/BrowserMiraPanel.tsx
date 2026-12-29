@@ -1,3 +1,4 @@
+import { LineField } from "@/components/alo/AloLineField";
 import { useEffect, useRef } from "react";
 import { ArrowUp, Sparkles, Square, X } from "lucide-react";
 
@@ -100,8 +101,7 @@ export function BrowserMiraPanel({
           onAsk();
         }}
       >
-        <input
-          type="text"
+        <LineField
           value={input}
           onChange={(event) => onInput(event.target.value)}
           aria-label="Mira-Befehl oder Frage"

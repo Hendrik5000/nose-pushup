@@ -1,3 +1,4 @@
+import { LineField } from "@/components/alo/AloLineField";
 import { FriendMinigamePanel } from "@/components/friends/FriendMinigamePanel";
 import { invitedRounds, roundInvite } from "@/lib/nexus-private-plans";
 import type { FriendEntry } from "@/lib/friends/friends-client";
@@ -108,7 +109,7 @@ export function NexusFriendGoals({
         </label>
         <label className="block text-sm">
           Ziel
-          <input
+          <LineField
             className="block w-full rounded-lg border bg-background p-2"
             value={title}
             maxLength={120}

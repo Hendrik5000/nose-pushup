@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronDown, Copy, Plus, Trash2 } from "lucide-react";
+import { LineField } from "@/components/alo/AloLineField";
 import {
   MAX_TASK_STEPS,
   MAX_TASK_STEP_TITLE,
@@ -180,7 +181,7 @@ export function AloTaskChecklist({
             append();
           }}
         >
-          <input
+          <LineField
             className="min-w-0 flex-1"
             aria-label="Neuer Teilschritt"
             placeholder="Nächster kleiner Schritt"

@@ -14,6 +14,8 @@
 @import "./studio-store.css";
 @import "./studio-manage.css";
 @import "./alo-typing.css";
+@import "./alo-fields.css";
+@import "./alo-choices.css";
 @import "./alo-popups.css";
 @import "./alo-folds.css";
 @import "./alo-pages.css";

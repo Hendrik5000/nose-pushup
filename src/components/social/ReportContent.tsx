@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { FieldLeft } from "@/components/alo/AloLineField";
 import { callSocial, REPORT_REASONS } from "@/lib/social";
 import { BUTTON, FIELD, STRONG_BUTTON } from "./parts";
 
@@ -73,6 +74,7 @@ export function ReportContent({
         value={note}
         onChange={(event) => setNote(event.target.value)}
       />
+      <FieldLeft value={note} max={500} />
       <p className="text-xs text-muted-foreground">
         Gesendet werden Grund, Hinweis und ein kurzer Ausschnitt des Inhalts.
       </p>

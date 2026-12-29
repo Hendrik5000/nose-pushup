@@ -164,7 +164,7 @@ html body .ws-day .alo-priority-cards article:first-child,
   line-height: 1.6;
   font-size: 16px;
 }
-.alo-workspace .ws-sheet input:not([type]) {
+.alo-workspace .ws-sheet :is(input:not([type]), textarea[data-line]) {
   font-size: 26px;
   letter-spacing: -0.04em;
 }

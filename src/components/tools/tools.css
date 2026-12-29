@@ -155,7 +155,7 @@ html:root:root body .alo-tool.alo-tool.alo-tool {
   font-size: 0.875rem;
   font-weight: 600;
 }
-html:root:root body .alo-tool :is(.tool-field :is(input, textarea), .tool-add input) {
+html:root:root body .alo-tool :is(:is(.tool-field, .tool-add) :is(input, textarea)) {
   inline-size: 100%;
   min-block-size: 48px;
   padding: 10px 14px;
@@ -166,9 +166,6 @@ html:root:root body .alo-tool :is(.tool-field :is(input, textarea), .tool-add in
   font-size: 1rem;
   font-weight: 450;
   line-height: 1.5;
-}
-.tool-field textarea {
-  resize: vertical;
 }
 .tool-field input[aria-invalid="true"] {
   border-color: var(--danger-text);

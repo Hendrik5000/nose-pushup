@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from "react";
+import { LineField } from "@/components/alo/AloLineField";
 import { supabase } from "@/integrations/supabase/client";
 import {
   asMiraMemorySupabase,
@@ -72,7 +73,7 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
               Neue Gedächtnisnotiz
             </label>
             <div className="flex gap-2">
-              <input
+              <LineField
                 id={noteInputId}
                 value={draft}
                 onChange={(e) => {

@@ -808,7 +808,7 @@ export function SuperAiPage({
   dictationStartActionRef.current = startInlineDictation;
   dictationStopActionRef.current = () => confirmInlineDictation();
   dictationCancelActionRef.current = () => cancelInlineDictation();
-  useAutoGrowTextarea(composerRef, input, 148, dictationOpen);
+  useAutoGrowTextarea(composerRef, input, dictationOpen);
   // A physical keyboard sends with Enter; on a touch keyboard Enter stays a new line.
   // Files only ever leave with a deliberate press on the send button.
   const sendWithEnter = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
@@ -2998,7 +2998,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     aria-label="Deine Frage an Mira"
                     rows={1}
                     className="min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm outline-none"
-                    style={{ maxHeight: 148 }}
                     onPointerDown={handleComposerPointerDown}
                   />
                   <button
@@ -4393,7 +4392,6 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         aria-label="Deine Frage an Mira"
                         rows={1}
                         className="min-h-12 min-w-0 flex-1 resize-none bg-transparent px-3 py-3 text-sm outline-none"
-                        style={{ maxHeight: 148 }}
                         onPointerDown={handleComposerPointerDown}
                       />
                       <button

@@ -234,7 +234,7 @@ export function MiraPowerPanel({
                     <span>Exakter Prompt an {providerLabel || "keinen Anbieter"}</span>
                     <textarea
                       aria-label="Exakten Mira-Werkbank-Prompt prüfen und bearbeiten"
-                      className="min-h-40 min-w-0 resize-y rounded-xl border border-border bg-background p-3 text-base leading-relaxed"
+                      className="min-h-40 min-w-0 rounded-xl border border-border bg-background p-3 text-base leading-relaxed"
                       value={preparedWorkbench.prompt}
                       maxLength={10000}
                       disabled={loading}

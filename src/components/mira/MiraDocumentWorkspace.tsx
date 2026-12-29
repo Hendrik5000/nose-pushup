@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FieldLeft } from "@/components/alo/AloLineField";
 import { getAloOwnerEpoch } from "@/lib/alo-store";
 import {
   localDocumentDigest,
@@ -132,8 +133,9 @@ export function MiraDocumentWorkspace({ items, disabled, onChange, onPrompt, lan
             onChange={(e) => setEdit({ ...draft, text: e.target.value })}
             maxLength={10000}
             rows={6}
-            className="w-full resize-y rounded-xl border bg-background p-3 font-mono text-sm"
+            className="w-full rounded-xl border bg-background p-3 font-mono text-sm"
           />
+          <FieldLeft value={draft.text} max={10000} />
           <p className="text-xs text-muted-foreground">
             Das Original bleibt unverändert. Nur der übernommene Anhang wird beim ausdrücklichen
             Senden übertragen.

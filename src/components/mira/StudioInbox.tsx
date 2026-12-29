@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { FieldLeft } from "@/components/alo/AloLineField";
 import { studioMail } from "@/lib/studio-project.functions";
 import "./studio-inbox.css";
 
@@ -110,6 +111,7 @@ export function StudioInbox() {
                         onChange={(e) => setDraft({ ...draft, reply: e.target.value })}
                       />
                     </label>
+                    <FieldLeft value={draft.reply} max={400} />
                     <button
                       type="button"
                       disabled={!draft.reply.trim()}

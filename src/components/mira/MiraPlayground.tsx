@@ -115,8 +115,8 @@ function PlaygroundBody({
     // Every view starts at the stage, where the change happens.
     body.current?.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, [view]);
-  useAutoGrowTextarea(goalField, goal, 220, `${kind}-${app === null}-${building}`);
-  useAutoGrowTextarea(changeField, change, 120, `${app === null}-${building}`);
+  useAutoGrowTextarea(goalField, goal, `${kind}-${app === null}-${building}`);
+  useAutoGrowTextarea(changeField, change, `${app === null}-${building}`);
 
   const parts =
     app && building ? playgroundPartsOf(app.manifest) : sketchPlaygroundParts(goal, kind);
