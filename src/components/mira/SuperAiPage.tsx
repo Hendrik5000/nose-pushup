@@ -1,3 +1,9 @@
+import {
+  subscribeProviderMemory,
+  getProviderMemoryRevision,
+  getProviderVaultStatus,
+  setProviderVaultStatus,
+} from "@/lib/ai-provider-memory";
 import { useMiraFolders } from "./MiraFolders";
 import { organize } from "@/lib/conversation-layout";
 import { Activity } from "lucide-react";
@@ -143,6 +149,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
@@ -691,6 +698,11 @@ export function SuperAiPage({
     }
   }, [requestedModel, userId]);
   const [, refreshProviderStatus] = useState(0);
+  useSyncExternalStore(
+    subscribeProviderMemory,
+    getProviderMemoryRevision,
+    getProviderMemoryRevision,
+  );
   const hasVisionAttachment = attachments.some(({ file }) => {
     const mime = checkMiraFile(file);
     return mime.startsWith("image/") || mime === "application/pdf";
@@ -703,6 +715,7 @@ export function SuperAiPage({
   const configuredProviders = loadProviders(userId);
   const providerPreview = selectProvider(configuredProviders, previewTask, {
     requestedModel,
+    requiresGoogle: hasVisionAttachment,
   });
   const activeProvider = providerPreview.provider;
   const missingProviderNotice = activeProvider
@@ -710,10 +723,7 @@ export function SuperAiPage({
     : describeMissingProvider(configuredProviders, requestedModel);
   const providerPreviewReason =
     missingProviderNotice ?? describeProviderSelection(providerPreview, previewTask);
-  const workbenchProviderLabel =
-    loadProviders(userId).find(
-      (provider) => provider.enabled && (provider.id === "lovable" || provider.apiKey.trim()),
-    )?.label ?? null;
+  const workbenchProviderLabel = activeProvider?.label ?? null;
   const profileName =
     typeof appContext?.profile?.display_name === "string"
       ? appContext.profile.display_name.trim()
@@ -1695,7 +1705,13 @@ export function SuperAiPage({
     });
     setLastTask(task);
     const sendProviders = loadProviders(userId);
-    const selection = selectProvider(sendProviders, task, { requestedModel });
+    const selection = selectProvider(sendProviders, task, {
+      requestedModel,
+      requiresGoogle: submittedAttachments.some(({ file }) => {
+        const mime = checkMiraFile(file);
+        return mime.startsWith("image/") || mime === "application/pdf";
+      }),
+    });
     const provider = selection.provider;
     if (!provider) {
       setError(describeMissingProvider(sendProviders, requestedModel));
@@ -1892,6 +1908,18 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
         run.signal,
       );
       if (!wanted()) return null;
+      if (provider.useSharedFree && typeof res.sharedRemaining === "number") {
+        const status = getProviderVaultStatus(userId);
+        if (status?.shared.available) {
+          setProviderVaultStatus(userId, {
+            ...status,
+            shared: {
+              ...status.shared,
+              remaining: Math.min(status.shared.remaining, res.sharedRemaining),
+            },
+          });
+        }
+      }
       recordMiraUsage({ userId, provider: res.provider, model: res.model, ok: true });
       const watching = watched();
       if (watching && !options.preserveComposer) setAttachments([]);
@@ -2346,7 +2374,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           value="gemini-4-hydrogen"
           disabled={
             !configuredProviders.some(
-              (provider) => provider.id === "google" && provider.enabled && provider.apiKey.trim(),
+              (provider) => provider.id === "google" && isProviderReady(provider),
             )
           }
         >
@@ -2356,7 +2384,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           value="gemini-3.1-flash-lite"
           disabled={
             !configuredProviders.some(
-              (provider) => provider.id === "google" && provider.enabled && provider.apiKey.trim(),
+              (provider) => provider.id === "google" && isProviderReady(provider),
             )
           }
         >
@@ -2367,7 +2395,9 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           disabled={
             !configuredProviders.some(
               (provider) =>
-                provider.id === "openrouter" && provider.enabled && provider.apiKey.trim(),
+                provider.id === "openrouter" &&
+                (isProviderReady(provider) ||
+                  (provider.sharedAvailable && (provider.sharedRemaining ?? 0) > 0)),
             )
           }
         >
