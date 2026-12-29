@@ -903,6 +903,17 @@ function AccountAloMobileShell({
                   )
                 }
               />
+              <AloDockProfiles
+                profiles={profiles}
+                viewport={viewport}
+                pins={pins}
+                onProfiles={saveProfiles}
+                onApply={(profilePins) => {
+                  setReplacement(null);
+                  setOpenFolderId(null);
+                  save({ ...layout, pins: profilePins }, "Dock-Profil angewendet.");
+                }}
+              />
               <button
                 type="button"
                 className="alo-shell-edit-text"
@@ -915,17 +926,6 @@ function AccountAloMobileShell({
               >
                 Standard-Dock wiederherstellen
               </button>
-              <AloDockProfiles
-                profiles={profiles}
-                viewport={viewport}
-                pins={pins}
-                onProfiles={saveProfiles}
-                onApply={(profilePins) => {
-                  setReplacement(null);
-                  setOpenFolderId(null);
-                  save({ ...layout, pins: profilePins }, "Dock-Profil angewendet.");
-                }}
-              />
             </>
           )}
         </section>

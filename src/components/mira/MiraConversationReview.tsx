@@ -25,7 +25,7 @@ export function MiraConversationReview({
   if (!messages.length) return null;
   const overview = overviewOpen ? localConversationOverview(messages) : null;
   return (
-    <details className="mt-2 rounded-2xl border border-border bg-card/60 px-3 py-1">
+    <details className="alo-fold">
       <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">
         Gespräch auswerten &amp; Antwort vergleichen
       </summary>

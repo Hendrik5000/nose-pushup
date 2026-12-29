@@ -108,14 +108,14 @@ export function FriendStatusPanel({ userId, friends }: { userId: string; friends
   }
 
   return (
-    <section className="space-y-2 rounded-2xl border border-border p-3">
+    <section className="alo-fold space-y-2" data-open={open || undefined}>
       <button
         type="button"
-        className="w-full text-left text-sm font-semibold"
+        className="alo-fold-head"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        Freundesstatus {open ? "−" : "+"}
+        Freundesstatus
       </button>
       {open && (
         <>

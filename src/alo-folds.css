@@ -1,0 +1,153 @@
+/* One look for everything that opens in place: a calm row with its chevron at the end.
+   Use it on <details class="alo-fold">, and on a button or link that belongs in the same list. */
+html:root:root body .alo-fold {
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-card);
+  color: var(--color-foreground);
+  text-align: start;
+
+  &:is([open], [data-open]) {
+    padding-block-end: 16px;
+  }
+  &:is(button, a),
+  & > :is(summary, .alo-fold-head) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    inline-size: 100%;
+    min-block-size: 52px;
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+  }
+  & > :is(summary, .alo-fold-head) {
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 10px;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+  &:is(button, a)::after,
+  & > :is(summary, .alo-fold-head)::after {
+    content: "";
+    flex: none;
+    inline-size: 8px;
+    block-size: 8px;
+    margin-inline: auto 4px;
+    border: solid var(--color-muted-foreground);
+    border-width: 1.7px 1.7px 0 0;
+    rotate: 45deg;
+    transition: rotate var(--alo-state-time) var(--alo-response);
+  }
+  &:is([open], [data-open]) > :is(summary, .alo-fold-head)::after {
+    rotate: 135deg;
+  }
+  /* Inside another card the row needs no frame of its own. */
+  & .alo-fold {
+    background: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .alo-fold[open] > :not(summary) {
+    animation: alo-fold-in var(--alo-dock-time) ease-out;
+  }
+}
+@keyframes alo-fold-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+/* Folds in the chat info are rows of its list. */
+html:root:root body .nx-sheet-list > .alo-fold {
+  border: 0;
+  border-block-end: 1px solid var(--color-border);
+  border-radius: 0;
+  background: none;
+
+  & > summary {
+    gap: 14px;
+    font-size: 0.97rem;
+    font-weight: 450;
+  }
+  & > summary > svg {
+    flex: none;
+    inline-size: 19px;
+    block-size: 19px;
+  }
+}
+
+/* A friend's own line opens the profile, so the list needs no extra row for it. */
+html:root:root body .social-contact {
+  position: relative;
+
+  &:has(> .friend-profile) > :first-child {
+    padding-inline-end: 28px;
+  }
+}
+html:root:root body .friend-profile {
+  margin: 0;
+
+  &[open] {
+    margin-block: 10px;
+  }
+  & > summary {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    block-size: 60px;
+    padding-inline-end: 14px;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &::after {
+      content: "";
+      inline-size: 8px;
+      block-size: 8px;
+      border: solid var(--color-muted-foreground);
+      border-width: 1.7px 1.7px 0 0;
+      rotate: 45deg;
+      transition: rotate var(--alo-state-time) var(--alo-response);
+    }
+    /* The name for screen readers fills the line, so every tap on it counts. */
+    & > span {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+    }
+  }
+  &[open] > summary::after {
+    rotate: 135deg;
+  }
+}
+
+/* The dashboard heading and its two buttons share one line, also on a phone. */
+html:root:root body .dashboard-customize-bar {
+  & > .sport-section-label {
+    flex: 1 1 auto;
+    margin: 0;
+  }
+  & > .dashboard-stack-button {
+    display: grid;
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 0;
+    place-items: center;
+  }
+}
+html:root:root body .battle-history li {
+  padding: 12px 16px;
+}

@@ -16,6 +16,7 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - [x] Nexus: TikTok, YouTube und Vimeo mit Titelbild, Name und festem Seitenverhältnis; Bildlinks als Bild (unbekannte Server erst nach Antippen); gesendete Bilder im eigenen Format; Großansicht mit Vergrößern. Im Repository umgesetzt und mit nachgestellten Anbietern getestet, nicht live.
 - [x] Dialoge und Rückfragen auf dem Handy als Blatt von unten, Menüs einheitlich und immer im Bild; Schnellaktionen mit Suche, Dock und zuletzt geöffneten Apps.
 - [x] App-Dock mit Namen, Ordner mit Vorschau und Raster, übersichtlicher Dock-Editor; Coach, Browser und Geräte neu in der App-Bibliothek.
+- [x] Zweiter Durchgang: alles Aufklappbare sieht gleich aus (`src/alo-folds.css`), Dashboard mit einer statt drei Verwaltungszeilen, Freundesprofil über die Namenszeile, Wettkampf und Rangliste vollständig deutsch, Reisetagebuch und Dock-Profile eingeordnet. Lokal getestet, nicht live.
 - [ ] Hendrik: TikTok auf einem echten Gerät abspielen. TikTok war aus der Arbeitsumgebung nicht erreichbar.
 
 ## Nachtrag 2026-12-28 – ALO 2027, PR #915

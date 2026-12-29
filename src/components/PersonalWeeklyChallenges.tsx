@@ -145,7 +145,7 @@ export function PersonalWeeklyChallenges({ userId, epoch }: { userId: string; ep
     );
   };
   return (
-    <details className="rounded-xl border border-border p-3">
+    <details className="alo-fold">
       <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">
         Meine Wochenziele · {active.length}
       </summary>

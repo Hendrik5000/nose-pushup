@@ -390,11 +390,9 @@ html[data-design-style] .alo-training-focus[data-training-focus="true"] .sport-w
   min-height: 220px;
   padding: 16px;
 }
-.alo-home-areas > summary {
-  cursor: pointer;
-  font-size: 12px;
-  color: var(--muted-foreground);
-  padding: 8px 0;
+.alo-home-intro {
+  display: grid;
+  gap: 8px;
 }
 .alo-home-areas[open] > div {
   margin-top: 8px;

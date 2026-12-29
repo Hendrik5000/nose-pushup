@@ -1,6 +1,7 @@
 import { LoadPlace } from "@/components/alo/LoadProblem";
 import { LayoutBackup } from "./LayoutBackup";
 import { SportSectionLabel } from "@/components/SportPageIntro";
+import { Layers, LayoutList } from "lucide-react";
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
   dashboardWidgetPositionAnnouncement,
@@ -35,6 +36,9 @@ export function DashboardGrid({
   layoutScopeId,
   sectionNumber = "04",
   customizeTitle = "Dein Cockpit",
+  initialEditing = false,
+  onEditingChange,
+  editPanel,
 }: {
   renderWidget: (id: WidgetId, size: WidgetSize) => DashboardWidgetRender<ReactNode>;
   /** Optional: nur diese Widgets anbieten/rendern (z. B. Home-Dashboard). */
@@ -44,12 +48,16 @@ export function DashboardGrid({
   layoutScopeId: string;
   sectionNumber?: string;
   customizeTitle?: string;
+  initialEditing?: boolean;
+  onEditingChange?: (editing: boolean) => void;
+  /** Further settings of this overview, shown only while it is being arranged. */
+  editPanel?: ReactNode;
 }) {
   const isSupported = (id: WidgetId) => !supportedIds || supportedIds.includes(id);
   const widgetPickerId = useId();
   const [loadedLayout, setLayout] = useState<LayoutItem[] | null>(null);
   const layout = loadedLayout ?? [];
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(initialEditing);
   const [addOpen, setAddOpen] = useState(false);
   const isWidgetPickerOpen = editing && addOpen;
   const [dragId, setDragId] = useState<WidgetId | null>(null);
@@ -205,7 +213,8 @@ export function DashboardGrid({
           type="button"
           aria-pressed={editing}
           onClick={() => {
-            setEditing((e) => !e);
+            setEditing(!editing);
+            onEditingChange?.(!editing);
             setAddOpen(false);
           }}
           className={`inline-flex min-h-11 items-center justify-center rounded-full px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
@@ -219,11 +228,17 @@ export function DashboardGrid({
         {!editing && stackItems.length > 1 && (
           <button
             type="button"
-            className="min-h-11 rounded-full border border-border px-3 text-xs"
+            className="dashboard-stack-button rounded-full border border-border bg-secondary/50 text-muted-foreground"
+            aria-label={stacking ? "Alle Widgets anzeigen" : "Als Stapel anzeigen"}
+            title={stacking ? "Alle Widgets anzeigen" : "Als Stapel anzeigen"}
             aria-pressed={stacking}
             onClick={() => (stacking ? setStack(null) : showCard(0))}
           >
-            {stacking ? "Alle Widgets anzeigen" : "Als Stapel anzeigen"}
+            {stacking ? (
+              <LayoutList size={18} aria-hidden="true" />
+            ) : (
+              <Layers size={18} aria-hidden="true" />
+            )}
           </button>
         )}
         {editing && (
@@ -257,6 +272,8 @@ export function DashboardGrid({
           </>
         )}
       </div>
+
+      {editing && editPanel}
 
       {storageStatus && (
         <p

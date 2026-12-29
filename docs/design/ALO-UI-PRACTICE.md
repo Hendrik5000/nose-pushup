@@ -69,6 +69,10 @@ Statische Kandidaten sind nicht automatisch Fehler. Wiederhole die Quellenprüfu
 - Besser: Klasse oder `data-`Attribut an das Element, das den Zustand kennt, z. B. `main.alo-marketplace-main` statt `main:has(.alo-marketplace-search)` oder `html[data-context-app="training"]` statt `body:has(…)`.
 - **Prüfen:** `npm run test:browser -- style-cost.spec.ts`.
 
+### Aufklappen
+
+- Aufklappbare Bereiche sind `<details className="alo-fold">` (`src/alo-folds.css`): ruhige Zeile, Pfeil am Ende. Eine Schaltfläche in derselben Liste bekommt dieselbe Klasse. Kein eigener Rahmen, kein „+/−“ im Text.
+
 ### Dialoge
 
 - Das Aussehen aller Dialoge, Rückfragen und Menüs steht in `src/alo-popups.css`: auf dem Handy ein Blatt von unten, sonst mittig oder am Auslöser. Neue Dialoge nutzen `src/components/ui/` ohne eigene Farben und Rundungen; Listen von Aktionen nutzen `.alo-actions`, längere Formulare `.alo-steps`.

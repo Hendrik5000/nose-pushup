@@ -29,7 +29,7 @@ export function AloDockFolderEditor({
   const suggestions = folders.length < ALO_FOLDER_LIMIT ? suggestAloDockFolders(apps, folders) : [];
 
   return (
-    <details className="alo-folder-editor">
+    <details className="alo-folder-editor alo-fold">
       <summary>App-Ordner</summary>
       {!draft ? (
         <div className="alo-folder-actions">
