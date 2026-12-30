@@ -88,7 +88,7 @@ test("the solo plan is first; Gym partners are accessible below it only on deman
   );
   assert.doesNotMatch(home, /<GymPartnerPanel/);
   assert.equal((training.match(/<GymPartnerPanel \/>/g) ?? []).length, 1);
-  assert.ok(training.indexOf('id="today-plan-title"') < training.indexOf("Zu zweit trainieren"));
+  assert.ok(training.indexOf("<TodayPlan") < training.indexOf("Zu zweit trainieren"));
   assert.match(training, /event\.currentTarget\.open && user\.is_anonymous !== true/);
   assert.match(training, /gymOpenedFor === user\.id && <GymPartnerPanel/);
   assert.match(training, /Solo geht auch\s+als Gast/);

@@ -24,6 +24,9 @@
 .health-rings [data-ring="sleep"] {
   --ring: var(--ring-sleep);
 }
+.health-rings [data-ring="energy"] {
+  --ring: light-dark(#b8480a, #f29a58);
+}
 .health-ring-track {
   stroke: color-mix(in srgb, var(--ring) 20%, transparent);
 }
@@ -42,34 +45,35 @@
 }
 .health-rings li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: 1.25rem auto minmax(0, 1fr);
   column-gap: 0.5rem;
   align-items: baseline;
   font-variant-numeric: tabular-nums;
 }
-.health-rings li > span {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--muted-foreground);
-  font-size: 0.8rem;
+.health-rings li > svg {
+  align-self: center;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  color: var(--ring);
 }
-.health-rings li > span::before {
-  content: "";
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 50%;
-  background: var(--ring);
+.health-rings li > :is(span, small) {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.health-rings li > span {
+  grid-column: 2 / -1;
 }
 .health-rings li > strong {
-  font-size: 1.25rem;
-  font-weight: 700;
+  grid-column: 2;
+  font-size: 1.375rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
   line-height: 1.25;
 }
-.health-rings li > small {
-  color: var(--muted-foreground);
-  font-size: 0.8rem;
+@media (max-width: 22.5rem) {
+  .health-rings li > small {
+    grid-column: 2 / -1;
+  }
 }
 
 /* The card around these widgets is the only card; its content brings no second frame. */
@@ -125,12 +129,6 @@ html:root[data-context-app="health"] body .alo-module-surface {
   .health-classic-metrics-grid > :last-child:nth-child(odd) {
     grid-column: auto;
   }
-}
-
-.health-classic-day {
-  display: grid;
-  gap: 1.1rem;
-  min-width: 0;
 }
 
 .health-glass {

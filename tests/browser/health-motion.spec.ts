@@ -11,12 +11,12 @@ async function fill(page: Page) {
 test("Health shows the day as rings and the week as nights", async ({ member: page }) => {
   await fill(page);
   await page.goto("/health");
-  const rings = page.getByRole("list", { name: "Heute im Vergleich zum Tagesziel" });
-  await expect(rings.getByRole("listitem")).toHaveCount(2);
-  await expect(rings).toContainText(/Schritte\d+ %von 8\.000/);
+  const rings = page.getByRole("list", { name: "Erfasste Tageswerte" });
+  await expect(rings.getByRole("listitem")).toHaveCount(3);
+  await expect(rings).toContainText(/Schritte\d\.\d{3}\d+ % von 8\.000/);
 
   // The number counts up, but ends at exactly what was recorded.
-  const steps = page.locator(".health-classic-today-measurements dd").first();
+  const steps = rings.locator("strong").first();
   await expect(steps).toHaveText(/^\d\.\d{3}$/);
   const recorded = await steps.textContent();
   await expect(page.locator("#health-panel-aktivitaet")).toContainText(`${recorded} / 8.000`);
@@ -52,4 +52,41 @@ test("with less motion, Health stands still from the start", async ({ member: pa
         .filter((a) => /^(health|alo)-/.test((a as CSSAnimation).animationName ?? "")).length,
   );
   expect(moving).toBe(0);
+});
+
+test("past days are bars one can touch, week by week, and a list", async ({ member: page }) => {
+  await fill(page);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/health");
+  const past = page.getByRole("region", { name: "Verlauf" });
+  const bars = past.getByRole("list").getByRole("button");
+  await expect(bars).toHaveCount(7);
+  await expect(bars.last()).toHaveAttribute("aria-pressed", "true");
+
+  await bars.nth(2).click();
+  await expect(bars.nth(2)).toHaveAttribute("aria-pressed", "true");
+  const [day, steps] = (await bars.nth(2).getAttribute("aria-label"))!.split(": ");
+  await expect(past).toContainText(`${day}${steps}`);
+
+  await past.getByRole("button", { name: "Schlaf", exact: true }).click();
+  await expect(bars.nth(2)).toHaveAttribute("aria-label", new RegExp(`^${day}: \\d,\\d h Schlaf$`));
+
+  await expect(past.getByRole("button", { name: "Eine Woche später" })).toBeDisabled();
+  await past.getByRole("button", { name: "Eine Woche früher" }).click();
+  await expect(past).not.toContainText("Letzte 7 Tage");
+  await past.getByRole("button", { name: "Eine Woche später" }).click();
+  await expect(past).toContainText("Letzte 7 Tage");
+
+  await past.getByText(/^Alle \d+ Tage als Liste$/).click();
+  await expect(
+    past.getByRole("list", { name: "Gesundheitsverlauf nach Tagen" }).getByRole("listitem"),
+  ).toHaveCount(60);
+});
+
+test("without any value Health says so and leads to writing one down", async ({ member: page }) => {
+  await page.goto("/health");
+  await expect(page.getByRole("heading", { name: "Wie geht es dir heute?" })).toBeVisible();
+  await expect(page.getByText(/Für heute ist noch nichts erfasst/)).toBeVisible();
+  await page.getByRole("button", { name: "Werte erfassen" }).click();
+  await expect(page.getByLabel("Schritte", { exact: true })).toBeVisible();
 });

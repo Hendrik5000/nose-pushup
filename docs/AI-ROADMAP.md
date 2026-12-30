@@ -11,6 +11,16 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - Ein Häkchen bezieht sich nur auf den darunter benannten Umfang. Es darf nicht auf Migration, Live-Betrieb, echte Geräte oder Veröffentlichung übertragen werden.
 - Prüfe bei jedem neuen Coding-Auftrag diese Roadmap. Hake nur Arbeit ab, die in diesem Auftrag wirklich fertig wurde; aktualisiere Status, Beleg, Abhängigkeit und Changelog. Erfinde keine früheren Beiträge anderer KIs und übertrage nicht ungeprüft veraltete Pläne.
 
+## Nachtrag 2026-12-30 – Trainings-Übersicht und Gesundheit neu
+
+- [x] Training: eine farbige Karte für heute mit Figur, Tagesfortschritt, Plan, Zählmethode und Startknopf. Sie gilt für alle Designstile; vorher gab es zwei getrennte Fassungen.
+- [x] „Mira, Nexus & Training öffnen“ ist entfallen: Mira und Nexus stehen im Dock, das Training startet in der Karte.
+- [x] Gesundheit: Schritte, Schlaf und Energie stehen heute genau einmal da, mit Ring, wo es ein Ziel gibt. Fehlendes heißt „Nicht erfasst“, nie 0.
+- [x] Verlauf als sieben antippbare Balken je Woche für Schritte, Schlaf oder Energie, wochenweise zurück; alle Tage weiter als Liste. „Gesundheit im Überblick“ steht jetzt darunter.
+- [x] Rund 950 Zeilen Gestaltung der alten Fassungen entfernt.
+- [x] Nachweis im Repository: `tests/health-days.test.ts`, `tests/health-motion.test.ts`, `tests/browser/health-motion.spec.ts`, `tests/sport-ui.test.ts`. Abfragen, Speicherung und Datenbank sind unverändert.
+- [ ] Offen: echte Handys, Safari, Live-Abnahme.
+
 ## Nachtrag 2026-12-30 – Laufen und Wecker neu
 
 - [x] Laufen: oben eine farbige Startkarte mit laufender Figur und Distanzziel. Mit Ziel steht dort die ungefähre Dauer im eigenen Tempo der letzten fünf Läufe ab einem Kilometer, sonst nichts Erfundenes. Bestwerte in Farbe, jeder Lauf mit einem Strich für seine Länge.

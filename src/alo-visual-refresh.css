@@ -212,23 +212,6 @@ html[data-design-style] .community-conversation {
   background: color-mix(in srgb, var(--background) 96%, var(--card));
 }
 
-html[data-design-style] .health-classic-dashboard .health-classic-hero {
-  border: 1px solid var(--alo-ui-hairline, var(--border));
-  border-radius: calc(var(--design-card-radius, 1rem) + 0.45rem);
-  background:
-    radial-gradient(
-      ellipse at 92% 0%,
-      color-mix(in srgb, var(--primary) 12%, transparent),
-      transparent 58%
-    ),
-    linear-gradient(
-      145deg,
-      var(--alo-ui-surface-raised, var(--card)),
-      var(--alo-ui-surface, var(--card))
-    );
-  box-shadow: 0 14px 38px color-mix(in srgb, var(--foreground) 5%, transparent);
-}
-
 html[data-design-style] .health-classic-dashboard .health-classic-widget-card {
   border-color: var(--alo-ui-hairline, var(--border));
   border-radius: var(--design-card-radius, 1rem);
@@ -256,17 +239,9 @@ html[data-design-style] .health-classic-dashboard .health-classic-category-nav a
   color: var(--foreground);
 }
 
-html[data-design-style] .sport-health-page .health-daily-hero {
-  box-shadow: 0 14px 38px color-mix(in srgb, var(--foreground) 5%, transparent);
-}
-
 @media (max-width: 640px) {
   html[data-design-style] .sport-ai-chat-mode .mira-chat-suggestions {
     grid-template-columns: minmax(0, 1fr) !important;
-  }
-
-  html[data-design-style] .health-classic-dashboard .health-classic-hero {
-    border-radius: calc(var(--design-card-radius, 1rem) + 0.2rem);
   }
 }
 
@@ -541,7 +516,7 @@ html[data-design-style] .authenticated-shell main.health-classic-dashboard {
 html[data-design-style]
   .authenticated-shell
   main
-  :is(.sport-focus-card, .sport-feature-card, .training-hero) {
+  :is(.sport-focus-card, .sport-feature-card) {
   border-radius: calc(var(--design-card-radius, 1rem) + 0.45rem);
   background: var(
     --alo-chrome-panel,
@@ -1130,7 +1105,7 @@ html[data-design-style] .alo-page-sidebar-footer a:hover {
 html[data-design-style] .alo-health-page {
   gap: clamp(1.25rem, 2.4vw, 2rem);
 }
-html[data-design-style] .alo-health-page :is(.health-classic-header, .health-daily-hero) {
+html[data-design-style] .alo-health-page .health-classic-header {
   border-color: color-mix(in srgb, var(--border) 76%, transparent);
   border-radius: 1.5rem;
   box-shadow: none;
@@ -1267,37 +1242,12 @@ html[data-design-style] .alo-training-page {
   gap: clamp(1rem, 2.2vw, 1.6rem);
   padding-inline: clamp(1rem, 3vw, 2.25rem);
 }
-html[data-design-style] .alo-training-page .training-hero {
-  border-color: color-mix(in srgb, var(--border) 76%, transparent);
-  border-radius: 1.55rem;
-  background: linear-gradient(
-    120deg,
-    color-mix(in srgb, var(--primary) 7%, var(--card)),
-    var(--card) 62%
-  );
-  box-shadow: none;
-  padding: clamp(1.15rem, 2.5vw, 1.8rem);
-}
-html[data-design-style] .alo-training-page .training-plan-metrics {
-  gap: 0.6rem;
-  margin-top: 1rem;
-}
-html[data-design-style] .alo-training-page .training-plan-metrics > * {
-  min-width: 0;
-  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--background) 66%, var(--card));
-  padding: 0.85rem 0.55rem;
-}
 html[data-design-style] .alo-training-page .training-progress {
   box-shadow: none;
 }
 @media (max-width: 640px) {
   html[data-design-style] .alo-training-page {
     padding-inline: max(0.9rem, env(safe-area-inset-left));
-  }
-  html[data-design-style] .alo-training-page .training-plan-metrics > * {
-    padding: 0.7rem 0.35rem;
   }
 }
 

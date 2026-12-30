@@ -91,7 +91,7 @@ test("Ctrl+K puts the cursor into the search and Escape gives the focus back", a
   member: page,
 }) => {
   await open(page, "/training");
-  const start = page.getByRole("link", { name: "Training nach Plan starten" });
+  const start = page.getByRole("link", { name: "Training starten" });
   await start.focus();
   await expect(async () => {
     await page.keyboard.press("Control+k");

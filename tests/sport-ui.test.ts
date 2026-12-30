@@ -127,7 +127,7 @@ test("new and old markup are mutually exclusive without rewriting saved appearan
 test("performance training app puts today's workout before status metrics and keeps widget sizing responsive", () => {
   const home = read("components/TrainingDashboard.tsx");
   assert.match(home, /sport-dashboard-title">Heute trainieren/);
-  assert.equal((home.match(/<PlanGoalNote/g) ?? []).length, 2);
+  assert.equal((home.match(/<PlanGoalNote/g) ?? []).length, 1);
   assert.match(
     home,
     /Dieser Startplan:[\s\S]*?ein Schritt zum Tagesziel[\s\S]*?nicht für eine einzelne Einheit/,
@@ -140,22 +140,18 @@ test("performance training app puts today's workout before status metrics and ke
     /todayProgress.measured \? `\$\{todayReps\} \/ \$\{goal\}` : todayProgress.label/,
   );
   assert.ok(
-    home.indexOf('className="alo-home-intro"') >
-      home.indexOf('className="classic-only training-hero'),
-    "Alo area cards should follow the classic and performance start plans",
+    home.indexOf('className="alo-home-intro"') > home.indexOf("<TodayPlan"),
+    "the look at the day follows the plan",
   );
-  assert.ok(
-    home.indexOf('className="sport-only training-hero') <
-      home.indexOf('className="sport-only sport-shortcuts'),
-  );
+  assert.ok(home.indexOf("<TodayPlan") < home.indexOf('className="sport-only sport-shortcuts'));
   const statsWidget = home.slice(home.indexOf('case "statsRing"'), home.indexOf('case "reminder"'));
   assert.match(statsWidget, /Bestwert, Schritte & Level/);
   assert.doesNotMatch(statsWidget, /Wdh\. heute|Trainingsserie|Tagesziel/);
-  const hub = home.slice(home.indexOf('aria-label="Deine Alo-Bereiche"'));
-  assert.match(hub, /<h2 className="mt-1 text-lg font-bold">Liegestütztraining<\/h2>/);
-  assert.match(hub, /Deine Gespräche bleiben lokal auf diesem Gerät/);
-  assert.doesNotMatch(hub, /Verbinde dich mit Menschen|Chat-Räumen/);
-  assert.match(home, /className="sport-counting-group" role="group" aria-label="Zählmethode"/);
+  // Both styles share one plan, so there is one place to start and to choose how to count.
+  assert.equal((home.match(/<TodayPlan/g) ?? []).length, 1);
+  const plan = read("components/training/TodayPlan.tsx");
+  assert.match(plan, /role="group" aria-label="Zählmethode"/);
+  assert.match(plan, /aria-pressed=\{mode === id\}/);
 
   const dashboard = read("components/dashboard/DashboardGrid.tsx");
   assert.match(dashboard, /data-widget-size=\{item\.size\}/);

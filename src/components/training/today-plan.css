@@ -1,0 +1,181 @@
+/* Today's plan: one card in the colour of the area, nothing framed inside it. */
+.alo-today-plan {
+  --plan-ink: light-dark(
+    oklch(from var(--primary) 0.3 min(c, 0.09) calc(h + var(--alo-area-turn))),
+    oklch(from var(--primary) 0.95 min(c, 0.045) calc(h + var(--alo-area-turn)))
+  );
+  --plan-on-ink: light-dark(#fff, #111);
+  --plan-quiet: color-mix(in srgb, var(--plan-ink) 12%, transparent);
+  min-width: 0;
+  container-type: inline-size;
+}
+html:root:root body .alo-today-plan-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  overflow: hidden;
+  padding: 1.25rem;
+  border-radius: 28px;
+  background: linear-gradient(150deg, var(--alo-area-near), var(--alo-area-far));
+  color: var(--plan-ink);
+  font-variant-numeric: tabular-nums;
+
+  & > .alo-figure {
+    justify-self: center;
+    inline-size: 11rem;
+    max-inline-size: 100%;
+    block-size: 6.5rem;
+  }
+  & > h2 {
+    margin: 0;
+    color: inherit;
+    font-size: clamp(1.5rem, 7vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.12;
+    text-align: center;
+    text-wrap: balance;
+  }
+  /* The goal and its form come from the editor; here they wear the colour of the card. */
+  & > .alo-today-plan-goal + div,
+  & > h2 + div:not(.alo-today-plan-goal) {
+    margin: -0.625rem 0 0;
+
+    & > div {
+      justify-content: center;
+    }
+    & :is(.text-muted-foreground, strong, button.underline-offset-4) {
+      color: inherit;
+    }
+    & button.underline-offset-4 {
+      padding-inline: 0.25rem;
+      color: inherit !important; /* The page gives every such link its accent the same way. */
+      text-decoration: underline;
+    }
+  }
+}
+.alo-today-plan-goal {
+  display: grid;
+  gap: 0.5rem;
+
+  & progress {
+    appearance: none;
+    display: block;
+    inline-size: 100%;
+    block-size: 0.75rem;
+    overflow: hidden;
+    border: 0;
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--plan-ink) 18%, transparent);
+  }
+  & progress::-webkit-progress-bar {
+    background: transparent;
+  }
+  & progress::-webkit-progress-value {
+    border-radius: 1rem;
+    background: var(--plan-ink);
+  }
+  & progress::-moz-progress-bar {
+    border-radius: 1rem;
+    background: var(--plan-ink);
+  }
+  & p {
+    margin: 0;
+    font-size: 0.9375rem;
+    text-align: center;
+  }
+}
+.alo-today-plan dl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: 0.5rem 0.75rem;
+  margin: 0;
+  text-align: center;
+
+  & > div {
+    display: grid;
+    align-content: start;
+    min-width: 0;
+  }
+  & dt {
+    order: 1;
+    font-size: 0.75rem;
+  }
+  & dd {
+    margin: 0;
+    font-size: 1.625rem;
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+  }
+}
+html:root:root body .alo-today-plan-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 1.125rem;
+  background: var(--plan-quiet);
+
+  & > button {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-inline-size: 0;
+    min-block-size: 2.75rem;
+    padding: 0.25rem;
+    border: 0;
+    border-radius: 0.875rem;
+    background: transparent;
+    color: inherit;
+    font-size: 0.875rem;
+    font-weight: 650;
+    box-shadow: none;
+
+    @container (max-width: 19rem) {
+      flex-direction: column;
+      gap: 0.125rem;
+      font-size: 0.8125rem;
+    }
+    & > svg {
+      flex: none;
+      inline-size: 1.125rem;
+      block-size: 1.125rem;
+    }
+    &[aria-pressed="true"] {
+      background: var(--plan-ink);
+      color: var(--plan-on-ink);
+    }
+  }
+}
+html:root:root body .alo-today-plan-start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-block-size: 3.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: var(--plan-ink);
+  color: var(--plan-on-ink);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-align: center;
+
+  & > svg {
+    flex: none;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    fill: currentColor;
+  }
+}
+html:root:root[data-theme="contrast"] body .alo-today-plan-card {
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  --plan-ink: var(--foreground);
+  --plan-on-ink: var(--background);
+}
