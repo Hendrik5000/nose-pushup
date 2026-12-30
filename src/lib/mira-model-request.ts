@@ -101,7 +101,9 @@ export function readMiraWorkRequest(input: unknown): MiraWorkRequest {
   const shared = provider.useSharedKey === true;
   const saved = provider.useSavedKey === true;
   if (Number(Boolean(value)) + Number(shared) + Number(saved) !== 1)
-    throw new Error("Für dieses Modell fehlt ein eindeutiger Zugang. Prüfe die KI-Einstellungen.");
+    throw new Error(
+      "Für dieses Modell fehlt ein eindeutiger Zugang. Prüfe die Mira-Einstellungen.",
+    );
   if (shared && model !== "openrouter/free")
     throw new Error("Nur OpenRouter Free ist gemeinsam verfügbar.");
   return {

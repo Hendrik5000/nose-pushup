@@ -50,6 +50,10 @@ test("Mira send failure opens settings using the same snapshot and renders curre
     new URL("../src/components/mira/SuperAiPage.tsx", import.meta.url),
     "utf8",
   );
+  const controls = readFileSync(
+    new URL("../src/components/mira/MiraAppSettingsControls.tsx", import.meta.url),
+    "utf8",
+  );
   const screen = readFileSync(
     new URL("../src/components/mira/MiraAiSettingsScreen.tsx", import.meta.url),
     "utf8",
@@ -63,5 +67,6 @@ test("Mira send failure opens settings using the same snapshot and renders curre
     /const missingProviderNotice = activeProvider\s*\? null\s*: describeMissingProvider\(configuredProviders, requestedModel\)/,
   );
   assert.match(page, /providerNotice=\{missingProviderNotice\}/);
-  assert.match(screen, /role="status">\s*\{providerNotice\}/);
+  assert.match(screen, /providerNotice=\{providerNotice\}/);
+  assert.match(controls, /role="status">\s*\{providerNotice\}/);
 });

@@ -2107,3 +2107,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Assistent | Modell / Anbieter | Aufgabe | Status | Details |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Sprachgespräch mit Bewegung und mitlaufendem Transkript | Lokal geprüft; CI, echtes Mikrofon, echte Stimme und Live offen | Dateien: `src/components/mira/MiraVoiceConversationDialog.tsx`, `MiraVoiceOrb.tsx`, `MiraVoiceTranscript.tsx`, `src/lib/mira-voice-transcript.ts`, `mira-voice-conversation.ts` (meldet zusätzlich Sätze und Wortstellen), `src/mira-voice.css`. Neue Tests: `tests/mira-voice-transcript.test.ts`, `tests/browser/mira-conversation.spec.ts`. |
+
+## 2026-12-30 · Miras Agent, Alo Code, Miras Stimme und ihre Einstellungen
+
+| Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Aufträge: Agent und Alo Code neu aufbereiten, Miras Stimme verbessern, Mira-Einstellungen ordnen | Lokal geprüft; CI, echte Stimmen, echte Zugänge und Live offen | Neu: `src/components/work/`, `src/lib/work-steps.ts`, `src/lib/alo-code/turns.ts`, `src/components/alo-code/AloCodeSetup.tsx`, `AloCodePublish.tsx`, `src/components/mira/MiraVoiceSettings.tsx`, `src/lib/mira-settings-state.ts`. Geändert: `src/lib/mira-voice.ts` (einziger Ort für Stimme, Tempo und Sprechtext), `src/components/mira/MiraAppSettingsControls.tsx` (die Einstellungen an allen drei Stellen). Entfallen: `mira-settings-route.css`. |

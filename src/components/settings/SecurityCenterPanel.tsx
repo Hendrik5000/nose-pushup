@@ -281,7 +281,7 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
           </Link>
           <Link to="/ai" className="settings-place">
             <SettingsPlace icon={Bot} turn={40} title="KI-Anbieter & Protokoll">
-              In Mira unter „KI-Einstellungen“
+              In Mira unter „Mira-Einstellungen“
             </SettingsPlace>
           </Link>
           <Link

@@ -177,7 +177,7 @@ for (const colorScheme of ["light", "dark"] as const)
     await open(page, "/ai");
     await page.getByRole("button", { name: /KI-Zugang einrichten/ }).click();
     await page
-      .getByRole("button", { name: /Runware · Text & Medien/ })
+      .getByRole("button", { name: /Text und Medien/ })
       .first()
       .click();
     const dialog = page.getByRole("dialog", { name: /Runware/ });

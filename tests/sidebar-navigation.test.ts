@@ -18,7 +18,7 @@ test("Mira, Nexus and Health expose tailored menu items and quick actions", () =
     "Neuer Chat",
     "Gesprächsverlauf",
     "Aufgaben & Beispiele",
-    "KI-Einstellungen",
+    "Mira-Einstellungen",
     "Neuer Raum",
     "Neue Direktnachricht",
     "Chats & Räume",

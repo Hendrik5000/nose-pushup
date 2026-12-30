@@ -61,7 +61,7 @@ main[data-preferences] .preferences-sidebar {
   color: var(--menu-accent-text);
 }
 .settings-flow,
-main:is([data-preferences="mira"], [data-preferences="health"]) > div {
+main[data-preferences="health"] > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;

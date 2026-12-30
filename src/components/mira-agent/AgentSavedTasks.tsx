@@ -1,4 +1,4 @@
-import { BookmarkPlus, Trash2 } from "lucide-react";
+import { BookmarkPlus, CornerUpLeft, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { localDay } from "@/lib/alo-store";
 import {
@@ -44,7 +44,7 @@ export function AgentSavedTasks({
     <section className="mira-agent-saved" aria-labelledby="mira-agent-saved">
       <h2 id="mira-agent-saved">Gemerkte Aufträge</h2>
       {canKeep && (
-        <div className="mira-agent-buttons">
+        <div className="work-buttons">
           <button
             type="button"
             onClick={() =>
@@ -60,12 +60,12 @@ export function AgentSavedTasks({
       )}
       <ul>
         {sorted.map((entry) => (
-          <li key={entry.id}>
+          <li key={entry.id} data-due={isDue(entry, day) || undefined}>
             <p>
               {isDue(entry, day) && <strong>Heute dran</strong>}
               {entry.task}
             </p>
-            <div className="mira-agent-buttons">
+            <div className="work-buttons">
               <button
                 type="button"
                 onClick={() => {
@@ -73,10 +73,10 @@ export function AgentSavedTasks({
                   change(entry.id, { lastDay: day });
                 }}
               >
-                Übernehmen
+                <CornerUpLeft aria-hidden="true" /> Übernehmen
               </button>
               <select
-                className="mira-agent-select"
+                className="work-select"
                 aria-label={`Wie oft: ${entry.task}`}
                 value={entry.rhythm}
                 onChange={(event) => change(entry.id, { rhythm: event.target.value as Rhythm })}

@@ -157,9 +157,9 @@ html:root[data-design-style] .alo-mira-sketch-page.alo-mira-settings-screen {
   gap: 0.45rem;
   padding: 0.18rem 0 0.55rem;
 }
-.alo-mira-settings-head h1 {
+html:root body main.alo-mira-settings-screen .alo-mira-settings-head h1 {
   margin: 0;
-  font-size: clamp(1.12rem, 3.8vw, 1.42rem);
+  font-size: clamp(1.12rem, 5vw, 1.42rem);
   font-weight: 700;
 }
 .alo-mira-settings-close {

@@ -426,8 +426,8 @@ export function describeMissingProvider(
       (provider) => isSupportedProvider(provider.id) && hasKey(provider),
     );
     return configured
-      ? "Ein KI-Schlüssel ist hinterlegt, aber kein Anbieter ist aktiv. Aktiviere einen Anbieter unter KI-Einstellungen."
-      : "Kein aktiver KI-Anbieter. Hinterlege einen API-Schlüssel unter KI-Einstellungen und aktiviere den Anbieter.";
+      ? "Ein KI-Schlüssel ist hinterlegt, aber kein Anbieter ist aktiv. Aktiviere einen Anbieter unter Mira-Einstellungen."
+      : "Kein aktiver KI-Anbieter. Hinterlege einen API-Schlüssel unter Mira-Einstellungen und aktiviere den Anbieter.";
   }
   const providerId =
     requestedModel === "openrouter/free"
@@ -442,10 +442,10 @@ export function describeMissingProvider(
   if (!provider || !hasKey(provider)) {
     return (
       name +
-      ": API-Schlüssel fehlt. Hinterlege ihn unter KI-Einstellungen und aktiviere den Anbieter."
+      ": API-Schlüssel fehlt. Hinterlege ihn unter Mira-Einstellungen und aktiviere den Anbieter."
     );
   }
-  return name + ": Schlüssel hinterlegt, Anbieter inaktiv. Aktiviere ihn unter KI-Einstellungen.";
+  return name + ": Schlüssel hinterlegt, Anbieter inaktiv. Aktiviere ihn unter Mira-Einstellungen.";
 }
 
 export function describeProviderSelection(selection: ProviderSelection, task: AiTask): string {

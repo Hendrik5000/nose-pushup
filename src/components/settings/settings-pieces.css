@@ -133,7 +133,8 @@ html:root body .settings-list {
 html:root:root body .settings-place {
   display: flex;
   align-items: center;
-  gap: 0.875rem;
+  /* With text at twice the size the room belongs to the words. */
+  gap: min(0.875rem, 4vw);
   inline-size: 100%;
   min-block-size: 3.75rem;
   padding: 0.5rem 0;

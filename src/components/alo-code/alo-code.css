@@ -1,0 +1,438 @@
+/* What only Alo Code has: connecting, the way to GitHub, changed files and tests.
+   Everything else comes from `src/components/work/work.css`. */
+.alo-code-page {
+  & .code-hint {
+    margin: 0.5rem 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  & code {
+    color: var(--foreground);
+    overflow-wrap: break-word;
+  }
+}
+
+/* ---------- connecting ---------- */
+
+.code-setup {
+  display: grid;
+  gap: 1rem;
+  inline-size: 100%;
+  max-inline-size: 46rem;
+  margin-inline: auto;
+
+  & > .work-task > small {
+    margin-block-end: 0.15rem;
+  }
+  & .work-label {
+    margin-block: 1rem 0.35rem;
+  }
+}
+.code-step {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+
+  &::before {
+    content: attr(data-step);
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 30px;
+    block-size: 30px;
+    border-radius: 50%;
+    background: linear-gradient(140deg, var(--work-near), var(--work-far));
+    font-size: 0.9375rem;
+  }
+}
+.code-options {
+  display: grid;
+  gap: 0.6rem;
+  margin-block-start: 0.9rem;
+}
+.work-option {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 1.1rem;
+  cursor: pointer;
+  transition:
+    border-color var(--alo-state-time),
+    background-color var(--alo-state-time),
+    scale var(--alo-press-time);
+
+  &:active {
+    scale: 0.985;
+  }
+  & > span:first-child {
+    display: grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: 0.85rem;
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+
+    & svg {
+      inline-size: 24px;
+      block-size: 24px;
+    }
+  }
+  & strong {
+    font-weight: 600;
+  }
+  &[data-on] {
+    border-color: color-mix(in srgb, var(--primary) 70%, transparent);
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+  }
+}
+.code-ready {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.9rem 0 0;
+  font-size: 0.9375rem;
+
+  & svg {
+    color: var(--work-good);
+  }
+}
+.code-howto {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 0.75rem;
+  padding-inline-start: 1.25rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  list-style: decimal;
+}
+.code-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 44px;
+  color: var(--accent-text);
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.code-token {
+  margin-block-start: 1rem;
+  padding: 0.9rem;
+  border-radius: 1.1rem;
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  font-size: 0.875rem;
+  line-height: 1.5;
+
+  & p {
+    margin: 0;
+  }
+  & dl {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+  }
+  & dl > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+  }
+  & dt {
+    flex: 0 0 7rem;
+    font-weight: 600;
+  }
+  /* Beside its name where there is room for the longest word, else below it. */
+  & dd {
+    flex: 1 1 10rem;
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+  & .work-buttons > a {
+    flex: 1 1 auto;
+  }
+}
+.code-connect {
+  display: grid;
+  gap: 0.75rem;
+
+  & .work-buttons {
+    margin: 0;
+  }
+}
+.code-safe {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 0.6rem;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+/* ---------- connected ---------- */
+
+.code-place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+
+  & > span {
+    display: grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--card) 75%, transparent);
+
+    & svg {
+      inline-size: 22px;
+      block-size: 22px;
+    }
+  }
+  & > div:not(.work-buttons) {
+    flex: 1 1 9rem;
+    min-inline-size: 0;
+  }
+  & p {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+  }
+  & > .work-buttons {
+    margin: 0;
+  }
+  & > .code-hint {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 379px) {
+  /* The word stays for everyone who listens; the picture is enough to see. */
+  .code-place > .work-buttons button > svg + span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .code-place > .work-buttons button {
+    position: relative;
+  }
+  .code-place > .work-buttons button:has(> svg) {
+    padding: 0;
+  }
+}
+.code-stages {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 1.75rem;
+  padding: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  text-align: center;
+  list-style: none;
+
+  & li {
+    position: relative;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 0.35rem;
+
+    & > span[aria-hidden] {
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      inline-size: 30px;
+      block-size: 30px;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      background: var(--card);
+      font-weight: 600;
+      transition:
+        background-color var(--alo-state-time),
+        border-color var(--alo-state-time);
+    }
+    & svg {
+      inline-size: 16px;
+      block-size: 16px;
+      stroke-width: 3;
+    }
+    & + li::before {
+      content: "";
+      position: absolute;
+      inset-block-start: 14px;
+      inset-inline: calc(-50% + 19px) calc(50% + 19px);
+      block-size: 2px;
+      border-radius: 1px;
+      background: var(--border);
+    }
+    &[data-state="done"]::before,
+    &[data-state="done"] + li::before {
+      background: var(--primary);
+    }
+    &[data-state="done"] > span[aria-hidden] {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+    &[aria-current] {
+      color: var(--foreground);
+      font-weight: 600;
+
+      & > span[aria-hidden] {
+        border-color: var(--accent-text);
+      }
+    }
+  }
+}
+.code-work {
+  display: grid;
+  gap: 1rem;
+
+  & > * {
+    min-inline-size: 0;
+  }
+}
+
+/* ---------- changed files ---------- */
+
+.code-files {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  & > li {
+    min-inline-size: 0;
+  }
+  & > li + li {
+    border-block-start: 1px solid var(--border);
+  }
+  & summary > svg {
+    color: var(--accent-text);
+  }
+  & .work-buttons {
+    margin-block: 0.6rem 0.75rem;
+  }
+  & em {
+    margin-inline-start: 0.4rem;
+    color: var(--accent-text);
+    font-style: normal;
+  }
+}
+.code-count {
+  display: flex;
+  flex: none;
+  gap: 0.4rem;
+  margin-inline-start: auto;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+
+  & b {
+    color: var(--work-good);
+    font-weight: 600;
+  }
+  & b[data-gone] {
+    color: var(--danger-text);
+  }
+}
+.code-files .work-fold > summary::after {
+  margin-inline-start: 0.25rem;
+}
+
+/* ---------- tests ---------- */
+
+.code-checks {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.9rem 0;
+  padding: 0;
+  list-style: none;
+
+  & li {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 0.65rem;
+  }
+  & svg {
+    inline-size: 22px;
+    block-size: 22px;
+    color: var(--muted-foreground);
+  }
+  & [data-state="passed"] svg {
+    color: var(--work-good);
+  }
+  & [data-state="failed"] svg {
+    color: var(--danger-text);
+  }
+}
+.code-log {
+  margin-block-end: 0.75rem;
+  font-size: 0.8125rem;
+
+  & p {
+    margin: 0 0 0.25rem;
+    font-weight: 600;
+  }
+  & pre {
+    max-block-size: 14rem;
+    margin: 0;
+    padding: 0.75rem;
+    overflow: auto;
+    border-radius: 0.9rem;
+    background: var(--background);
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+}
+
+/* ---------- what is chosen for a task ---------- */
+
+.work-choices + .work-choices {
+  margin-block-start: 0.5rem;
+}
+.work-page .work-check {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 48px;
+  padding-block: 0.35rem;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  cursor: pointer;
+
+  &[data-on] {
+    font-weight: 600;
+  }
+}
+.code-skills {
+  & > .work-fold {
+    border-block-start: 1px solid var(--border);
+  }
+  & fieldset {
+    padding-block-end: 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & .code-turning {
+      animation: code-turn 0.9s linear infinite;
+    }
+    & .code-stages [data-state="done"] > span[aria-hidden] {
+      animation: work-pop var(--alo-launch-time) var(--alo-response);
+    }
+  }
+}
+@keyframes code-turn {
+  to {
+    rotate: 360deg;
+  }
+}

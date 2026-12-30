@@ -33,6 +33,8 @@ export type LogEntry = {
   id: number;
   kind: "task" | "answer" | "step" | "failed" | "note";
   text: string;
+  /** When it happened. */
+  at: number;
 };
 export type AloCodeState = {
   connection: null | {
@@ -54,6 +56,9 @@ export type AloCodeState = {
   /** What GitHub Actions said about the published commit, after a click. */
   checks: CheckedJob[] | null;
   tokens: number;
+  /** Requests of the current or last task, and the most it may use. */
+  requests: number;
+  limit: number;
   error: string;
 };
 export type AloCodeSetup = {
@@ -75,6 +80,8 @@ const EMPTY: AloCodeState = {
   work: null,
   checks: null,
   tokens: 0,
+  requests: 0,
+  limit: 0,
   error: "",
 };
 const setupKey = (userId: string) => `alo-code-setup:${userId}`;
@@ -168,7 +175,7 @@ class AloCodeSession {
   }
 
   private log(kind: LogEntry["kind"], text: string) {
-    this.set({ log: [...this.state.log, { id: this.nextId++, kind, text }] });
+    this.set({ log: [...this.state.log, { id: this.nextId++, kind, text, at: Date.now() }] });
   }
 
   /** Forgets keys, repository contents and unpublished changes. */
@@ -274,12 +281,13 @@ class AloCodeSession {
         : wanted,
     });
     this.log("task", shown.trim());
-    this.set({ busy: "running", error: "" });
+    this.set({ busy: "running", requests: 0, limit: steps, error: "" });
     const onWait = (seconds: number) => {
       if (this.live === live && !signal.aborted)
         this.log("note", `Der KI-Anbieter ist beschäftigt. Neuer Versuch in ${seconds} s.`);
     };
     const ask = (messages: ChatMessage[], abort: AbortSignal): Promise<Completion> => {
+      if (this.live === live && !abort.aborted) this.set({ requests: this.state.requests + 1 });
       if (choice)
         return askMiraModel({ userId, purpose: "code", choice, messages, signal: abort, onWait });
       if (!omniroute) throw new Error("Es ist kein Modell verbunden.");

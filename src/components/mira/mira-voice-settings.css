@@ -1,0 +1,136 @@
+/* Which voice Mira has. The sample is read out by the device; the mark follows the words it reports. */
+.mira-voice-settings {
+  display: grid;
+  gap: 0.9rem;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+
+  & > p {
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+  & > .mira-voice-sample {
+    padding-inline-start: 0.9rem;
+    border-inline-start: 3px solid var(--primary);
+    color: var(--foreground);
+    font-size: 1.0625rem;
+  }
+  & .mira-voice-sample > span {
+    color: var(--muted-foreground);
+  }
+  & mark {
+    border-radius: 0.35rem;
+    background: color-mix(in srgb, var(--primary) 28%, transparent);
+    color: inherit;
+  }
+  & [role="alert"] {
+    color: var(--danger-text);
+  }
+  & > label {
+    display: grid;
+    gap: 0.35rem;
+    font-weight: 600;
+  }
+  & fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  & legend {
+    padding: 0;
+    margin-block-end: 0.35rem;
+    font-weight: 600;
+  }
+  & fieldset > div {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    max-inline-size: 26rem;
+    padding: 0.25rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+  & fieldset label {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-block-size: 44px;
+    cursor: pointer;
+  }
+  & fieldset input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    z-index: 1;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  & fieldset span {
+    display: grid;
+    place-items: center;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: 999px;
+    transition:
+      background-color var(--alo-state-time),
+      color var(--alo-state-time),
+      scale var(--alo-press-time);
+  }
+  & fieldset input:checked + span {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 650;
+  }
+  & fieldset input:focus-visible + span {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  & fieldset input:active + span {
+    scale: 0.96;
+  }
+}
+html:root body .mira-voice-settings select {
+  inline-size: 100%;
+  max-inline-size: 26rem;
+  min-inline-size: 0;
+  min-block-size: 48px;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-size: 1rem;
+}
+.mira-voice-settings .mira-voice-listen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  gap: 0.5rem;
+  min-block-size: 48px;
+  padding-inline: 1.2rem 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 650;
+  transition: scale var(--alo-press-time);
+
+  &:active {
+    scale: 0.96;
+  }
+  & svg {
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mira-voice-settings :is(button, fieldset span) {
+    transition: none;
+  }
+}
+html[data-alo-motion="reduced"] .mira-voice-settings :is(button, fieldset span) {
+  transition: none;
+}
