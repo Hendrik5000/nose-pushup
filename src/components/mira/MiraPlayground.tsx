@@ -1,3 +1,4 @@
+import { downloadSite } from "@/lib/mira-site";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowUp, KeyRound, Plus, Sparkles, Square, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
@@ -217,6 +218,13 @@ function PlaygroundBody({
         ) : app ? (
           <section className="mi-pg-panel" key="result" aria-label="Deine App">
             <h2>{app.manifest.name}</h2>
+            <button
+              type="button"
+              className="mi-pg-secondary min-h-11"
+              onClick={() => downloadSite(app.manifest)}
+            >
+              Mira Studio · Webseite speichern (Text, Listen und Zahlen)
+            </button>
             <p className="mi-pg-lead">{app.manifest.description}</p>
             <ul className="mi-pg-parts" aria-label="Das steckt drin">
               {playgroundHighlightsOf(app.manifest).map((part) => (

@@ -9,6 +9,7 @@ import {
 } from "@/lib/mira-memory-sync";
 import {
   addMiraMemoryNote,
+  editMiraMemoryNote,
   clearMiraMemory,
   isMiraMemoryEnabled,
   loadMiraMemoryNotes,
@@ -23,12 +24,14 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
   const [enabled, setEnabled] = useState(() => isMiraMemoryEnabled(userId));
   const [notes, setNotes] = useState<MiraMemoryNote[]>(() => loadMiraMemoryNotes(userId));
   const [draft, setDraft] = useState("");
+  const [editing, setEditing] = useState<MiraMemoryNote | null>(null);
   const [message, setMessage] = useState("");
   const currentUserReady = stateUserId === userId;
   const visibleEnabled = currentUserReady && enabled;
   const visibleNotes = currentUserReady ? notes : [];
 
   useEffect(() => {
+    setEditing(null);
     setStateUserId(userId);
     setEnabled(isMiraMemoryEnabled(userId));
     setNotes(loadMiraMemoryNotes(userId));
@@ -72,9 +75,23 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
             <label htmlFor={noteInputId} className="sr-only">
               Neue Gedächtnisnotiz
             </label>
+            {editing && (
+              <button
+                type="button"
+                className="min-h-11"
+                onClick={() => {
+                  setEditing(null);
+                  setDraft("");
+                  setMessage("");
+                }}
+              >
+                Bearbeiten abbrechen
+              </button>
+            )}
             <div className="flex gap-2">
               <LineField
                 id={noteInputId}
+                maxLength={280}
                 value={draft}
                 onChange={(e) => {
                   setDraft(e.target.value);
@@ -86,6 +103,25 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
               <button
                 type="button"
                 onClick={() => {
+                  if (editing) {
+                    try {
+                      const updated = editMiraMemoryNote(editing, draft, userId);
+                      if (!updated) {
+                        setMessage(
+                          "Prüfe, ob die Notiz leer, doppelt oder inzwischen geändert ist.",
+                        );
+                        return;
+                      }
+                      setEditing(null);
+                      setDraft("");
+                      refresh();
+                      setMessage("Lokal aktualisiert.");
+                      void pushMiraMemoryNote(updated, userId, asMiraMemorySupabase(supabase));
+                    } catch {
+                      setMessage("Änderung konnte nicht gespeichert werden.");
+                    }
+                    return;
+                  }
                   const added = addMiraMemoryNote(draft, userId);
                   if (added) {
                     setDraft("");
@@ -98,7 +134,7 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
                 }}
                 className="min-h-11 min-w-11 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
-                Merken
+                {editing ? "Speichern" : "Merken"}
               </button>
             </div>
           </div>
@@ -114,12 +150,29 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
                 key={n.id}
                 className="flex items-start justify-between gap-2 rounded-lg border border-border/80 px-2 py-1.5 text-xs"
               >
-                <span className="min-w-0 break-words">{n.text}</span>
+                <button
+                  type="button"
+                  className="min-h-11 min-w-11 flex-1 text-left"
+                  aria-label={`Notiz bearbeiten: ${n.text}`}
+                  disabled={!!draft || !!editing}
+                  onClick={() => {
+                    setEditing(n);
+                    setDraft(n.text);
+                    setMessage("");
+                    document.getElementById(noteInputId)?.focus();
+                  }}
+                >
+                  {n.text} · Bearbeiten
+                </button>
                 <button
                   type="button"
                   className="min-h-11 min-w-11 shrink-0 rounded-lg text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   aria-label={`Notiz löschen: ${n.text}`}
                   onClick={() => {
+                    if (editing?.id === n.id) {
+                      setEditing(null);
+                      setDraft("");
+                    }
                     removeMiraMemoryNote(n.id, userId);
                     refresh();
                     void deleteMiraMemoryNoteRemote(n.id, userId, asMiraMemorySupabase(supabase));
@@ -135,6 +188,8 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
               type="button"
               className="min-h-11 rounded-lg px-2 text-xs text-muted-foreground underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               onClick={() => {
+                setEditing(null);
+                setDraft("");
                 clearMiraMemory(userId);
                 void deleteAllMiraMemoryRemote(userId, asMiraMemorySupabase(supabase));
                 setEnabled(false);

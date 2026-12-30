@@ -1,0 +1,51 @@
+.alo-activities {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  & :is(button, input, select, textarea, summary) {
+    min-height: 44px;
+    min-width: 44px;
+    max-width: 100%;
+    white-space: normal;
+    font: inherit;
+  }
+  & :is(input, select, textarea, button) {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.5rem;
+    color: inherit;
+    background: var(--background);
+  }
+  & :is(input, select, textarea) {
+    width: 100%;
+    display: block;
+  }
+  & button:disabled {
+    opacity: 0.55;
+  }
+  & summary {
+    cursor: pointer;
+  }
+  & :is(label, section, div, p, details) {
+    min-width: 0;
+  }
+}
+.alo-activities > .alo-fold {
+  margin-block: 0.6rem;
+  padding-bottom: 0.5rem;
+}
+.alo-activities > .alo-fold:not([open]) {
+  padding-bottom: 0;
+}
+.alo-activities > .alo-fold > :is(label, p) {
+  display: block;
+  margin-block: 0.6rem;
+}
+.alo-activities > .alo-fold > button + button {
+  margin-inline-start: 0.25rem;
+}
+.alo-activities > .alo-fold > button.w-full {
+  margin-inline-start: 0;
+}

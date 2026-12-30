@@ -7,6 +7,7 @@ export type PrivateTournament = {
   name: string;
   players: TournamentPlayer[];
   results: TournamentResult[];
+  challenge?: string;
 };
 export type TournamentMatch = {
   id: string;
@@ -57,6 +58,7 @@ function isTournament(value: unknown): value is PrivateTournament {
     typeof t.id !== "string" ||
     !t.id ||
     !validName(t.name) ||
+    (t.challenge !== undefined && (typeof t.challenge !== "string" || t.challenge.length > 120)) ||
     !Array.isArray(t.players) ||
     ![4, 8].includes(t.players.length) ||
     !Array.isArray(t.results) ||
@@ -121,12 +123,14 @@ export function createPrivateTournament(
   epoch: number,
   name: string,
   playerNames: string[],
+  challenge = "",
 ) {
   const rows = readPrivateTournaments(userId, epoch);
   if (rows.length >= 20)
     throw Error("20 Turniere gespeichert. Bei Bedarf ein altes Turnier ausdrücklich entfernen.");
   if (!validName(name) || ![4, 8].includes(playerNames.length) || !playerNames.every(validName))
     throw Error("Turniername und 4 oder 8 Teilnehmer eingeben.");
+  if (challenge.length > 120) throw Error("Aufgabe zu lang.");
   const players = playerNames.map((name, i) => ({ name: name.trim(), id: "p" + i }));
   if (new Set(players.map((p) => p.name.toLocaleLowerCase("de-DE"))).size !== players.length)
     throw Error("Bitte eindeutige Teilnehmernamen verwenden.");
@@ -139,7 +143,13 @@ export function createPrivateTournament(
   )
     throw Error("Ein offenes Turnier mit diesem Namen existiert bereits.");
   return save(userId, epoch, [
-    { id: crypto.randomUUID(), name: name.trim(), players, results: [] },
+    {
+      id: crypto.randomUUID(),
+      name: name.trim(),
+      players,
+      results: [],
+      ...(challenge.trim() ? { challenge: challenge.trim() } : {}),
+    },
     ...rows,
   ]);
 }
