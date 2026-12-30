@@ -3397,3 +3397,11 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Mira-Einstellungen: ein Aufbau statt drei verschiedener. Oben Miras Pet mit dem Stand, darunter „So ist Mira“, „Zugang zur KI“ und „Deine Daten“. Jede Zeile sagt, was eingestellt ist, und klappt an ihrer Stelle auf.
 - [x] Unverändert: Bestätigungen vor Kosten, Datenübertragung und Pull Request, Schlüssel nur auf ausdrücklichen Wunsch gespeichert, Freigaben standardmäßig aus.
 - [ ] Echte Gerätestimmen, Safari, echte KI- und GitHub-Zugänge und Live-Veröffentlichung offen.
+
+## 2026-12-30 · Alle Einstellungen, Farbauswahl und Startbildschirm-Symbole
+
+- [x] Alle Einstellungen folgen dem Aufbau der Mira-Einstellungen: Kopfkarte mit dem Stand, benannte Gruppen, Zeilen, die sagen, was eingestellt ist, und an ihrer Stelle aufklappen.
+- [x] Farbauswahl: Eine gewählte Farbwelt gilt sofort und bleibt, auch wenn eine ältere Antwort vom Konto später ankommt oder die Verbindung fehlt. Sie wird dann nachgetragen.
+- [x] Startbildschirm: Mira, Nexus, Training, Spiele, Gesundheit und Kalender haben Symbole aus einer Familie, für runde und quadratische Formen, je 192 und 384 Pixel.
+- [x] Unverändert: 4 Navigationslayouts, 6 Designstile, alle Farbwelten, Sicherheitsabfragen und gespeicherte Werte.
+- [ ] Echte Geräte, Safari und Live-Veröffentlichung offen. Android tauscht bereits abgelegte Verknüpfungen oft erst aus, wenn man sie neu anlegt.

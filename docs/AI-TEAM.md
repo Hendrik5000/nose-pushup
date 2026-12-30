@@ -2113,3 +2113,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Aufträge: Agent und Alo Code neu aufbereiten, Miras Stimme verbessern, Mira-Einstellungen ordnen | Lokal geprüft; CI, echte Stimmen, echte Zugänge und Live offen | Neu: `src/components/work/`, `src/lib/work-steps.ts`, `src/lib/alo-code/turns.ts`, `src/components/alo-code/AloCodeSetup.tsx`, `AloCodePublish.tsx`, `src/components/mira/MiraVoiceSettings.tsx`, `src/lib/mira-settings-state.ts`. Geändert: `src/lib/mira-voice.ts` (einziger Ort für Stimme, Tempo und Sprechtext), `src/components/mira/MiraAppSettingsControls.tsx` (die Einstellungen an allen drei Stellen). Entfallen: `mira-settings-route.css`. |
+
+## 2026-12-30 · Alle Einstellungen, Farbauswahl und Startbildschirm-Symbole
+
+| Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Aufträge: normale Einstellungen wie die von Mira aufbauen, Farbauswahl reparieren, Symbole der Schnellzugriffe verbessern | Lokal geprüft; CI, echte Geräte und Live offen | Neu: `src/components/settings/SettingsFold.tsx`, `src/lib/theme-choice.ts` (einziger Ort, der eine Farbwelt wählt und ins Konto bringt), `src/lib/use-device-look.ts`, `src/lib/profile-settings.ts`, `scripts/shortcut-icons.mjs` (zeichnet `public/shortcut-icons/`). Geändert: alle Seiten unter `/profile` und `/settings`. |

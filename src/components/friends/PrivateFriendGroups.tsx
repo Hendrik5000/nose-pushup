@@ -74,7 +74,7 @@ function GroupBody({ userId, friends, onFilter, epoch }: Props & { epoch: number
   return (
     <details className="settings-fold">
       <summary className="settings-place">
-        <SettingsPlace icon={UsersRound} turn={-70} title="Meine Freundesgruppen">
+        <SettingsPlace icon={UsersRound} turn={-70} title="Meine Gruppen">
           {rows.length || "Noch keine"}
         </SettingsPlace>
       </summary>
