@@ -8,6 +8,7 @@ import {
 } from "@/lib/dashboard-layout";
 import {
   createWidgetPage,
+  createWidgetSpace,
   archiveWidgetPage,
   readWidgetPages,
   updateWidgetPages,
@@ -16,6 +17,7 @@ import {
   HOME_WIDGET_DEFAULT_PAGE,
   type HomeWidgetPages as Pages,
 } from "@/lib/home-widget-pages";
+import { HOME_SPACE_TEMPLATES, type HomeSpaceId } from "@/lib/home-spaces";
 
 /** The grid starts over for every page; whether it is being arranged is remembered here. */
 export type WidgetPageEditing = {
@@ -57,6 +59,7 @@ function AccountWidgetPages({
   defaultLayout: readonly LayoutItem[];
   children: (scope: string, edit: WidgetPageEditing) => ReactNode;
 }) {
+  const supportedIds = defaultLayout.map((widget) => widget.id);
   const [pages, setPages] = useState<Pages>(defaultWidgetPages);
   const [ready, setReady] = useState(false);
   const [name, setName] = useState("");
@@ -113,6 +116,14 @@ function AccountWidgetPages({
       setStatus(error instanceof Error ? error.message : "Geräteanordnung nicht gespeichert.");
     }
   };
+  const addSpace = (id: HomeSpaceId) => {
+    try {
+      setPages(createWidgetSpace(userId, epoch, id, "p:" + crypto.randomUUID(), supportedIds));
+      setStatus("Space erstellt. Du kannst seine Widgets jederzeit anpassen.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Space nicht gespeichert.");
+    }
+  };
   const active = pages.pages.filter((page) => !page.archived);
   const archived = pages.pages.filter((page) => page.archived);
   const editPanel = (
@@ -147,6 +158,35 @@ function AccountWidgetPages({
           gemeinsame Anordnung bleibt erhalten.
         </p>
       )}
+      <div className="mt-3 border-t border-border pt-3">
+        <h4 className="text-sm font-semibold">Alo Spaces</h4>
+        <p className="text-xs text-muted-foreground">
+          Erstelle eine eigene Übersicht für eine Situation. Deine anderen Seiten bleiben erhalten.
+        </p>
+        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {HOME_SPACE_TEMPLATES.filter((template) =>
+            template.layout.every((widget) => supportedIds.includes(widget.id)),
+          ).map((template) => {
+            const exists = pages.pages.some(
+              (page) => page.name.toLowerCase() === template.name.toLowerCase(),
+            );
+            return (
+              <button
+                key={template.id}
+                type="button"
+                disabled={!ready || exists || active.length >= 4 || pages.pages.length >= 10}
+                onClick={() => addSpace(template.id)}
+                className="min-h-11 rounded-xl border border-border px-3 py-2 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              >
+                <span className="block text-xs font-semibold">{template.name}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {exists ? "Bereits angelegt" : template.description}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <form
         className="mt-2 flex flex-wrap gap-2"
         onSubmit={(e) => {

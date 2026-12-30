@@ -2155,3 +2155,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
 | --- | --- | --- | --- | --- |
 | Jarvis | OpenAI, Modell unbekannt | Aktiviertes eigenes Gemini als primären automatischen Anbieter nutzen; OpenRouter Free nur Alternative | Lokal geprüft; CI und Live offen | `src/lib/ai-providers.ts`, `tests/mira-account-vault-and-free-router.test.ts`: aktiviertes Gemini zuerst, persönliche/Shared OpenRouter Free nur wenn kein eigenes Gemini aktiv, keine zusätzliche Modellanfrage, explizite Auswahl bleibt. 30 gezielte Routing-, Sicherheits-, Power-Workflow- und Hinweistests grün. `src/lib/mira-power-runner.ts` behält seine eigenständige Free-only-Auswahl; Tests für bisherige Aufgabenpräferenz gezielt an neue Gemini-Primärentscheidung angepasst (`tests/mira-memory-and-routing.test.ts`). Separater Kontotresor. |
+
+## 2026-12-31 · Alo Spaces – Widget-Vorlagen
+
+| Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
+| --- | --- | --- | --- | --- |
+| Jarvis | OpenAI, Modell unbekannt | Bestehende persönliche Widget-Seiten um Schul-, Trainings-, Gaming- und Abend-Vorlagen erweitern | Lokal geprüft; CI und Live offen | `src/lib/home-spaces.ts`, `src/lib/home-widget-pages.ts`, `src/components/home/HomeWidgetPages.tsx`, `tests/home-spaces.test.ts`, `tests/browser/widget-pages.spec.ts`. 6 lokale Verhaltenstests bestanden, strikte Helper-Typprüfung und TSX-Syntax bestanden. Browser-Nachweis in CI ausstehend; keine neue Datenbank, keine automatischen Schalter. |
