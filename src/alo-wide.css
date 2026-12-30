@@ -186,6 +186,7 @@
     /* The season: where I stand on the left, everyone on the right. */
     & main.alo-season-page:has(> .alo-season-progress) {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+      grid-template-rows: auto auto auto auto 1fr;
       column-gap: var(--alo-wide-gap);
       align-items: start;
 
@@ -197,7 +198,7 @@
       }
       & > details:has(.standings) {
         grid-column: 2;
-        grid-row: 2 / span 12;
+        grid-row: 2 / span 4;
       }
     }
 

@@ -5,6 +5,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
+import { showFrame } from "@/lib/rewards";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { getMiraAccountKeyStatus } from "@/lib/mira-account-keys.functions";
@@ -76,6 +77,10 @@ function CurrentAuthenticatedLayout() {
   const [frequent] = useState(() => frequentPageParts(router, pathname));
   useWarmParts(frequent);
   const lastUsageVisit = useRef<string | null>(null);
+  useEffect(() => {
+    showFrame(user.id);
+    return () => showFrame(null);
+  }, [user.id]);
   useEffect(() => {
     lastUsageVisit.current = recordAccountAppVisit(lastUsageVisit.current, user.id, pathname);
   }, [user.id, pathname]);

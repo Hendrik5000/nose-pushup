@@ -10,6 +10,7 @@ import {
   type Unit,
 } from "@/lib/standings";
 import { PersonAvatar } from "./PersonAvatar";
+import "@/alo-frames.css";
 import "./standings.css";
 
 const german = (value: number) => value.toLocaleString("de-DE");

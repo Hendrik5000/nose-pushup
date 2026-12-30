@@ -1,0 +1,36 @@
+/* Rings from the shop, drawn around the own picture only. */
+[data-frame-look="gold"],
+html[data-alo-frame="gold"] :is([data-own-row] .person-avatar, .alo-profile-picture) {
+  --frame: light-dark(#b98a0c, #f2c94c);
+  --frame-glow: light-dark(#e9b93580, #f2c94c66);
+}
+[data-frame-look="flame"],
+html[data-alo-frame="flame"] :is([data-own-row] .person-avatar, .alo-profile-picture) {
+  --frame: light-dark(#d9480f, #ff7a3c);
+  --frame-glow: light-dark(#ff922b99, #ff5a1f8c);
+}
+[data-frame-look],
+html[data-alo-frame] :is([data-own-row] .person-avatar, .alo-profile-picture) {
+  outline: 3px solid var(--frame);
+  outline-offset: 2px;
+  filter: drop-shadow(0 0 7px var(--frame-glow));
+}
+/* On the podium the medal has its own ring inside. */
+html[data-alo-frame] .standings [data-podium] > [data-own-row][data-place] .person-avatar {
+  outline-offset: 7px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"])
+    :is(
+      [data-frame-look="flame"],
+      :root[data-alo-frame="flame"] :is([data-own-row] .person-avatar, .alo-profile-picture)
+    ) {
+    animation: alo-flame var(--alo-launch-time) ease-out 2;
+  }
+}
+@keyframes alo-flame {
+  40% {
+    outline-offset: 5px;
+    filter: drop-shadow(0 -4px 14px var(--frame-glow));
+  }
+}

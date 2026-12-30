@@ -43,6 +43,7 @@ export function StreakFreezeCard({ streak }: { streak: LiveStreak }) {
       </p>
       <Link
         to="/season"
+        hash="social-rewards"
         className="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-primary underline-offset-4 hover:underline"
       >
         Schutz im Belohnungs-Shop holen
