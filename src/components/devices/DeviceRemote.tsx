@@ -54,6 +54,7 @@ function useRun(run: RunOnDevice) {
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<DeviceAnswer | null>(null);
   const here = useRef(true);
+  const pending = useRef(0);
   useEffect(() => {
     here.current = true;
     return () => {
@@ -61,16 +62,19 @@ function useRun(run: RunOnDevice) {
     };
   }, []);
   const ask: RunOnDevice = async (...request) => {
+    pending.current++;
     setBusy(true);
     setAnswer(null);
-    const result = await run(...request);
-    if (here.current) {
-      setBusy(false);
-      setAnswer(result);
+    try {
+      const result = await run(...request);
+      if (here.current) setAnswer(result);
+      return result;
+    } finally {
+      pending.current--;
+      if (here.current) setBusy(pending.current > 0);
     }
-    return result;
   };
-  return { busy, answer, ask, quiet: () => setAnswer(null) };
+  return { busy, answer, ask, isBusy: () => pending.current > 0, quiet: () => setAnswer(null) };
 }
 
 function Answer({ busy, answer }: { busy: boolean; answer: DeviceAnswer | null }) {
@@ -481,16 +485,24 @@ type FileTask =
 function FolderChoice({
   label,
   value,
+  disabled = false,
   onChange,
 }: {
   label: string;
   value: DeviceFolder | null;
+  disabled?: boolean;
   onChange: (root: DeviceFolder) => void;
 }) {
   return (
     <Chips label={label}>
       {DEVICE_FOLDERS.map(([id, name]) => (
-        <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>
+        <button
+          key={id}
+          type="button"
+          aria-pressed={value === id}
+          disabled={disabled}
+          onClick={() => onChange(id)}
+        >
           {name}
         </button>
       ))}
@@ -499,7 +511,7 @@ function FolderChoice({
 }
 
 function Files({ device, run }: { device: MiraGatewayDevice; run: RunOnDevice }) {
-  const { busy, answer, ask, quiet } = useRun(run);
+  const { busy, answer, ask, isBusy, quiet } = useRun(run);
   const can = (tool: DeviceTool) => deviceAllows(device.permissions, tool);
   const [root, setRoot] = useState<DeviceFolder | null>(null);
   const [path, setPath] = useState("");
@@ -509,21 +521,23 @@ function Files({ device, run }: { device: MiraGatewayDevice; run: RunOnDevice })
   const [sure, setSure] = useState(false);
   const [typed, setTyped] = useState("");
 
+  // A file list or confirmed change must stay bound to the folder that requested it.
   const browse = async (nextRoot: DeviceFolder, nextPath: string) => {
+    if (isBusy()) return;
     setTask(null);
     setText(null);
     setRoot(nextRoot);
     setPath(nextPath);
     setEntries(null);
     if (!can("dateien.auflisten")) return;
-    const list = readRows(
-      (await ask("dateien.auflisten", { root: nextRoot, path: nextPath })).detail,
-    );
+    const result = await ask("dateien.auflisten", { root: nextRoot, path: nextPath });
+    const list = result.ok ? readRows(result.detail) : null;
     if (!list) return;
     setEntries({ rows: list.rows.filter(isEntry), cut: list.cut });
     quiet();
   };
   const read = async (file: string) => {
+    if (isBusy() || !root) return;
     setTask(null);
     setText(null);
     const result = await ask("dateien.lesen", { root, path: file });
@@ -532,7 +546,7 @@ function Files({ device, run }: { device: MiraGatewayDevice; run: RunOnDevice })
     quiet();
   };
   const finish = async () => {
-    if (!task || !root) return;
+    if (!task || !root || isBusy() || !sure) return;
     const result =
       task.kind === "rename"
         ? await ask(
@@ -573,7 +587,12 @@ function Files({ device, run }: { device: MiraGatewayDevice; run: RunOnDevice })
       device={device}
       tools={["dateien.auflisten", "dateien.schreiben"]}
     >
-      <FolderChoice label="Ordner" value={root} onChange={(next) => void browse(next, "")} />
+      <FolderChoice
+        label="Ordner"
+        value={root}
+        disabled={busy}
+        onChange={(next) => void browse(next, "")}
+      />
       {root && path && (
         <p className="device-path">
           <button type="button" disabled={busy} onClick={() => void browse(root, parentPath(path))}>
@@ -707,6 +726,7 @@ function Files({ device, run }: { device: MiraGatewayDevice; run: RunOnDevice })
             <FolderChoice
               label="Wohin"
               value={task.root}
+              disabled={busy}
               onChange={(next) => begin({ ...task, root: next })}
             />
           )}
@@ -714,6 +734,7 @@ function Files({ device, run }: { device: MiraGatewayDevice; run: RunOnDevice })
             {task.kind === "move" ? "Ort und Name im neuen Ordner" : "Name"}
             <LineField
               value={task.name}
+              disabled={busy}
               required
               maxLength={task.kind === "rename" ? 120 : 300}
               onChange={(event) => begin({ ...task, name: event.target.value })}
@@ -724,6 +745,7 @@ function Files({ device, run }: { device: MiraGatewayDevice; run: RunOnDevice })
               Inhalt
               <textarea
                 value={task.content}
+                disabled={busy}
                 required
                 maxLength={16_384}
                 onChange={(event) => begin({ ...task, content: event.target.value })}
@@ -748,7 +770,7 @@ function Files({ device, run }: { device: MiraGatewayDevice; run: RunOnDevice })
               <button type="submit" data-main disabled={busy || !task.name.trim()}>
                 Weiter
               </button>
-              <button type="button" onClick={() => begin(null)}>
+              <button type="button" disabled={busy} onClick={() => begin(null)}>
                 Abbrechen
               </button>
             </Chips>

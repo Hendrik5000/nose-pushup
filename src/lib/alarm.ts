@@ -163,12 +163,23 @@ export function getNextAlarmDate(
   now = new Date(),
   days: readonly number[] = ALL_ALARM_DAYS,
 ): Date | null {
-  if (!isValidAlarmTime(time) || !days.length) return null;
+  if (!isValidAlarmTime(time) || !days.length || !Number.isFinite(now.getTime())) return null;
   const [hours, minutes] = time.split(":").map(Number);
-  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes, 0, 0);
-  if (next.getTime() <= now.getTime()) next.setDate(next.getDate() + 1);
-  while (!days.includes(next.getDay())) next.setDate(next.getDate() + 1);
-  return next;
+  // Recreate the requested wall-clock time each day: a skipped DST hour must not
+  // shift later alarms. No malformed weekday list can make this search endless.
+  for (let offset = 0; offset <= 7; offset++) {
+    const next = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + offset,
+      hours,
+      minutes,
+      0,
+      0,
+    );
+    if (days.includes(next.getDay()) && next.getTime() > now.getTime()) return next;
+  }
+  return null;
 }
 
 export type AlarmSky = {

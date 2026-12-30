@@ -77,6 +77,41 @@ test("a file is only changed after a second yes", async ({ member: page }) => {
     });
 });
 
+test("a slow file listing cannot be relabeled as another folder", async ({ member: page }) => {
+  let release!: () => void;
+  const slow = new Promise<void>((resolve) => (release = resolve));
+  const { asked } = await fillDevices(page, [PC], async ({ toolId, args }) => {
+    if (toolId !== "dateien.auflisten") return { status: "ok", detail: "Dateiinhalt" };
+    const root = (args as { root: string }).root;
+    if (root === "Documents") {
+      await slow;
+      return { status: "ok", detail: '[{"name":"Dokument.txt","type":"file"}]' };
+    }
+    return { status: "error", detail: '[{"name":"FalscheListe.txt","type":"file"}]' };
+  });
+  await open(page, "/mira-devices");
+  await page.getByText("Desktop, Dokumente und Downloads").first().click();
+  const documents = page.getByRole("button", { name: "Dokumente", exact: true });
+  const downloads = page.getByRole("button", { name: "Downloads", exact: true });
+  await documents.click();
+  try {
+    await expect(downloads).toBeDisabled();
+    await expect
+      .poll(() => asked.filter(({ toolId }) => toolId === "dateien.auflisten").length)
+      .toBe(1);
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("button", { name: "Dokument.txt", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Dokument.txt", exact: true }).click();
+  await expect(page.getByText("Dateiinhalt")).toBeVisible();
+  expect(asked.at(-1)).toMatchObject({ args: { root: "Documents", path: "Dokument.txt" } });
+  await downloads.click();
+  await expect(page.locator('.device-answer[data-ok="false"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: "FalscheListe.txt", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Dokument.txt", exact: true })).toHaveCount(0);
+});
+
 test("a phone gets a slider, and only what it can do is listed", async ({ member: page }) => {
   const { asked } = await fillDevices(page, [PHONE], () => ({ status: "ok", detail: "Gesetzt." }));
   await open(page, "/mira-devices");

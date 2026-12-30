@@ -55,7 +55,12 @@ type Request = { action: string; toolId?: string } & Record<string, unknown>;
 export async function fillDevices(
   page: Page,
   devices: MiraGatewayDevice[],
-  answer: (request: Request) => Record<string, unknown> = () => ({ status: "ok", detail: "ok" }),
+  answer: (
+    request: Request,
+  ) => Record<string, unknown> | Promise<Record<string, unknown>> = () => ({
+    status: "ok",
+    detail: "ok",
+  }),
 ) {
   const asked: Request[] = [];
   const activity: MiraGatewayActivity[] = [
@@ -120,7 +125,7 @@ export async function fillDevices(
       dispatched: data.action === "dispatch" ? true : null,
       sessionId: screen,
       status: null,
-      ...(data.action === "dispatch" ? answer(data) : {}),
+      ...(data.action === "dispatch" ? await answer(data) : {}),
     });
   });
   return { asked, state };

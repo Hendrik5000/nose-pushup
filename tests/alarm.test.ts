@@ -126,3 +126,17 @@ test("bedtime counts back across midnight", () => {
   assert.equal(bedtimeFor("07:05"), "23:05");
   assert.equal(bedtimeFor("10:00"), "02:00");
 });
+
+test("the next weekday keeps the wall-clock time across the spring clock change", () => {
+  const sunday = new Date(2027, 2, 28, 0, 0);
+  const monday = getNextAlarmDate("02:30", sunday, [1]);
+  assert.ok(monday);
+  assert.equal(monday.getDate(), 29);
+  assert.equal(monday.getHours(), 2);
+  assert.equal(monday.getMinutes(), 30);
+});
+
+test("an invalid next-alarm date or weekday list terminates safely", () => {
+  assert.equal(getNextAlarmDate("07:00", new Date(NaN)), null);
+  assert.equal(getNextAlarmDate("07:00", new Date(2026, 0, 12), [8, -1, NaN]), null);
+});
