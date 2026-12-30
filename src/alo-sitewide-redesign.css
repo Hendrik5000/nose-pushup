@@ -187,7 +187,6 @@ html[data-design-style] .dashboard-customize-bar {
 html[data-design-style]
   :is(
     .alo-home-dashboard-stat,
-    .training-plan-metrics > *,
     .run-stat-grid > *,
     .health-classic-dashboard .health-classic-widget-card,
     .health-classic-dashboard .health-classic-source-card,
@@ -224,7 +223,7 @@ html[data-design-style] .alo-browser [data-browser-viewport] {
 }
 
 /* Sports and football: live-data panels, match rows and competition surfaces. */
-html[data-design-style] :is(.sport-feature-card, .sport-focus-card, .health-classic-hero) {
+html[data-design-style] :is(.sport-feature-card, .sport-focus-card) {
   border-color: var(--alo-site-border);
   box-shadow: var(--alo-site-shadow);
 }

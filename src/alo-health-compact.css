@@ -1,15 +1,6 @@
 html:root body main.alo-health-page.alo-tablet-health {
   --health-detail-surface: var(--alo-chrome-panel, var(--card));
 }
-html:root
-  body
-  main.alo-health-page.alo-tablet-health
-  :is(.health-classic-hero, .health-daily-hero) {
-  background-image: var(--alo-ambient-image, none);
-  background-color: var(--health-detail-surface);
-  border-color: var(--border);
-  box-shadow: var(--alo-site-shadow-soft);
-}
 html:root body main.alo-health-page.alo-tablet-health .alo-health-disclosure {
   min-width: 0;
   scroll-margin-block: 1rem;
@@ -257,14 +248,6 @@ html:root body .authenticated-shell:has(main.alo-health-compact) {
 }
 html:root body main.alo-health-compact.alo-tablet-health {
   --health-detail-surface: var(--health-panel);
-}
-html:root
-  body
-  main.alo-health-compact.alo-tablet-health
-  :is(.health-classic-hero, .health-daily-hero) {
-  background-image: none !important;
-  background-color: var(--health-panel) !important;
-  box-shadow: none !important;
 }
 
 html:root body main.alo-health-compact .alo-health-vitals .alo-health-vital-row {

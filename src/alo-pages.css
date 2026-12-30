@@ -4,23 +4,6 @@ html:root:root body main.alo-health-compact .alo-health-overview {
   background: var(--health-panel);
 }
 /* Health: today's figures are one line of values, not three framed boxes. */
-html:root:root body .health-classic-today-measurements {
-  gap: 0;
-
-  & > div {
-    min-block-size: 0;
-    padding: 2px 12px;
-    border: 0;
-    border-inline-start: 1px solid var(--color-border);
-    border-radius: 0;
-    background: none;
-
-    &:first-child {
-      padding-inline-start: 0;
-      border: 0;
-    }
-  }
-}
 
 /* Calisthenics: check-in and load share the frame of the line that opens them. */
 html:root:root body .alo-calisthenics-page .alo-fold > div > div {

@@ -7,12 +7,14 @@ import {
   currentPace,
   drawRoute,
   emptyTrack,
+  expectedTime,
   formatPace,
   formatRunTime,
   kilometreSplits,
   metresBetween,
   pathPieces,
   readPath,
+  roughTime,
   runBests,
   runWeeks,
   scaleBar,
@@ -330,4 +332,26 @@ test("a finished run waits on the device until it is saved", () => {
   assert.equal(readUnsavedRun("two", store), null);
   writeUnsavedRun("one", { ...run, user_id: "two" }, store);
   assert.equal(readUnsavedRun("one", store), null);
+});
+
+test("the time for a goal comes from one's own longer runs, or there is none", () => {
+  const run = (distance_m: number, minutes: number): RunSummary => ({
+    id: `${distance_m}`,
+    distance_m,
+    duration_ms: minutes * 60_000,
+    calories: 0,
+    created_at: "2026-12-01T10:00:00Z",
+  });
+  assert.equal(expectedTime([], 5), null);
+  // A few metres across the street say nothing about five kilometres.
+  assert.equal(expectedTime([run(200, 1)], 5), null);
+  assert.equal(expectedTime([run(5000, 30)], 0), null);
+  assert.equal(expectedTime([run(5000, 30), run(3000, 18), run(300, 9)], 10), 3_600_000);
+  // Only the last five count.
+  const recent = Array.from({ length: 5 }, () => run(2000, 10));
+  assert.equal(expectedTime([...recent, run(9000, 900)], 2), 600_000);
+  assert.equal(roughTime(28.8 * 60_000), "29 Minuten");
+  assert.equal(roughTime(20_000), "1 Minute");
+  assert.equal(roughTime(3_600_000), "1 Std.");
+  assert.equal(roughTime(3_720_000), "1 Std. 2 Min.");
 });

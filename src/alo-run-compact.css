@@ -2,9 +2,17 @@
 .alo-run-page,
 .alo-run-dialog {
   --run-panel: var(--alo-chrome-panel, var(--card));
-  /* The accent as strong as text needs it: lines and thin bars vanish in a pale one. */
-  --run-line: var(--accent-text, var(--primary));
+  /* The colour of the area, strong enough for lines and thin bars. */
+  --run-line: light-dark(
+    oklch(from var(--primary) 0.5 min(c, 0.14) calc(h + var(--alo-area-turn))),
+    oklch(from var(--primary) 0.8 min(c, 0.12) calc(h + var(--alo-area-turn)))
+  );
   --run-quiet: color-mix(in srgb, var(--run-line) 42%, var(--run-panel));
+  --run-ink: light-dark(
+    oklch(from var(--primary) 0.3 min(c, 0.09) calc(h + var(--alo-area-turn))),
+    oklch(from var(--primary) 0.95 min(c, 0.045) calc(h + var(--alo-area-turn)))
+  );
+  --run-on-ink: light-dark(#fff, #111);
   --run-hair: color-mix(in srgb, var(--foreground) 10%, transparent);
   font-variant-numeric: tabular-nums;
 }
@@ -63,6 +71,75 @@ html:root body main.alo-run-page .alo-run-console > h2 {
   background: var(--muted-foreground);
 }
 
+/* What happens now, in the colour of the area: before the start the goal, then the distance. */
+.alo-run-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  overflow: hidden;
+  padding: 1.25rem;
+  border-radius: 28px;
+  background: linear-gradient(150deg, var(--alo-area-near), var(--alo-area-far));
+  color: var(--run-ink);
+
+  & > .alo-figure {
+    justify-self: center;
+    inline-size: 10rem;
+    max-inline-size: 100%;
+    block-size: 6.5rem;
+  }
+  &[data-live] > .alo-figure {
+    block-size: 4.5rem;
+  }
+  & .alo-run-goal > p,
+  & .alo-run-progress p,
+  & .alo-run-distance-number > span {
+    color: inherit;
+  }
+  & .alo-run-goal > div {
+    background: color-mix(in srgb, var(--run-ink) 12%, transparent);
+  }
+  & progress {
+    block-size: 0.75rem;
+    background: color-mix(in srgb, var(--run-ink) 18%, transparent);
+  }
+  & progress::-webkit-progress-value {
+    background: var(--run-ink);
+  }
+  & progress::-moz-progress-bar {
+    background: var(--run-ink);
+  }
+}
+html:root body main.alo-run-page .alo-run-plan {
+  text-align: center;
+
+  & > h2 {
+    margin: 0 0 0.125rem;
+    font-size: clamp(1.75rem, 9vw, 2.5rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+  }
+  & > p {
+    margin: 0;
+    font-size: 0.9375rem;
+    text-wrap: balance;
+  }
+}
+html:root body main.alo-run-page .alo-run-hero .alo-run-actions > button[data-primary] {
+  background: var(--run-ink);
+  color: var(--run-on-ink);
+  border-radius: 999px;
+}
+html:root:is([data-theme="contrast"], [data-alo-contrast])
+  body
+  :is(.alo-run-hero, .alo-run-report-distance) {
+  --run-ink: var(--foreground);
+  --run-on-ink: var(--background);
+  border: 1px solid var(--foreground);
+  background: var(--background);
+}
+
 /* The run itself: readable at arm's length and while moving. */
 html:root body main.alo-run-page .alo-run-distance-number,
 .alo-run-report-distance {
@@ -75,7 +152,15 @@ html:root body main.alo-run-page .alo-run-distance-number,
   overflow-wrap: break-word;
 }
 .alo-run-report-distance {
+  padding: 1.5rem 1rem;
+  border-radius: 28px;
+  background: linear-gradient(150deg, var(--alo-area-near), var(--alo-area-far));
+  color: var(--run-ink);
   font-size: clamp(2.75rem, 14vw, 4.25rem);
+
+  & > span {
+    color: inherit;
+  }
 }
 :is(.alo-run-distance-number, .alo-run-report-distance) > span {
   color: var(--muted-foreground);
@@ -216,7 +301,7 @@ html:root body main.alo-run-page .alo-run-actions > button[data-primary] {
 }
 .alo-run-goal > div {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(3.1rem, 1fr));
   gap: 0.25rem;
   padding: 0.25rem;
   border-radius: 1rem;
@@ -229,7 +314,7 @@ html:root
   :is(.alo-run-goal, .alo-run-week-bars)
   button {
   min-height: 2.75rem;
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem;
   border: 0;
   border-radius: 0.75rem;
   background: transparent;
@@ -244,8 +329,17 @@ html:root
   :is(#run-console, #run-console-classic)
   .alo-run-goal
   button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--foreground) 12%, var(--run-panel));
-  color: var(--foreground);
+  background: var(--run-ink);
+  color: var(--run-on-ink);
+}
+html:root
+  body
+  main.alo-run-page
+  :is(#run-console, #run-console-classic)
+  .alo-run-hero
+  .alo-run-goal
+  button[aria-pressed="false"] {
+  color: var(--run-ink);
 }
 
 /* The route. */
@@ -432,7 +526,7 @@ html:root body main.alo-run-page :is(#run-console, #run-console-classic) .alo-ru
 
 .alo-run-bests {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
   gap: 0.625rem;
 }
 html:root body main.alo-run-page .alo-run-bests button {
@@ -440,14 +534,30 @@ html:root body main.alo-run-page .alo-run-bests button {
   padding: 0.875rem 1rem;
   border: 0;
   border-radius: 1.25rem;
-  background: var(--run-panel);
-  color: var(--foreground);
+  background: linear-gradient(140deg, var(--alo-area-near), var(--alo-area-far));
+  color: var(--run-ink);
   text-align: start;
   box-shadow: none;
+
+  &:nth-child(2) {
+    background: linear-gradient(320deg, var(--alo-area-near), var(--alo-area-far));
+  }
+}
+html:root:is([data-theme="contrast"], [data-alo-contrast])
+  body
+  main.alo-run-page
+  .alo-run-bests
+  button {
+  border: 1px solid var(--foreground);
+  background: var(--background);
+}
+.alo-run-bests svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-block-end: 0.5rem;
 }
 .alo-run-bests span {
   display: block;
-  color: var(--muted-foreground);
   font-size: 0.8125rem;
 }
 .alo-run-bests strong {
@@ -458,7 +568,6 @@ html:root body main.alo-run-page .alo-run-bests button {
   letter-spacing: -0.035em;
 }
 .alo-run-bests small {
-  color: var(--muted-foreground);
   font-size: 0.8125rem;
   font-weight: 500;
   letter-spacing: 0;
@@ -476,6 +585,7 @@ html:root body main.alo-run-page .alo-run-bests button {
   border-top: 1px solid var(--run-hair);
 }
 html:root body main.alo-run-page .alo-run-list button {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -488,6 +598,17 @@ html:root body main.alo-run-page .alo-run-list button {
   color: var(--foreground);
   text-align: start;
   box-shadow: none;
+}
+/* How far this run was beside the longest one. */
+.alo-run-list button > i {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  block-size: 3px;
+  border-start-end-radius: 3px;
+  border-end-end-radius: 3px;
+  background: var(--run-line);
+  opacity: 0.75;
 }
 .alo-run-list button > span {
   min-width: 0;
@@ -512,7 +633,7 @@ html:root body main.alo-run-page .alo-run-list button {
   color: var(--muted-foreground);
 }
 @media (hover: hover) {
-  html:root body main.alo-run-page :is(.alo-run-list, .alo-run-bests) button:hover {
+  html:root body main.alo-run-page .alo-run-list button:hover {
     background: color-mix(in srgb, var(--foreground) 6%, var(--run-panel));
   }
 }
@@ -607,7 +728,7 @@ html:root[data-alo-running] .alo-mobile-shell > .alo-shell-dock {
     .alo-run-report :is(.alo-run-route-mark, .alo-run-route-end) {
       animation: alo-run-appear 0.35s 1.2s ease-out both;
     }
-    .alo-run-split-bar i {
+    :is(.alo-run-split-bar, .alo-run-list button) > i {
       transform-origin: left;
       animation: alo-run-grow-x 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     }

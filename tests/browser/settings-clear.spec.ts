@@ -66,7 +66,13 @@ test("the security centre leads everywhere and explains the export on request", 
 test("the alarm says how long until it rings", async ({ member: page }) => {
   await open(page, "/alarm");
   await page.clock.setFixedTime(new Date(2026, 11, 29, 22, 48));
-  await page.getByLabel("Uhrzeit").fill("07:00");
+  const time = page.getByRole("group", { name: "Uhrzeit" });
+  await time.getByRole("spinbutton", { name: "Stunde" }).press("8");
+  await time.getByRole("spinbutton", { name: "Stunde" }).press("ArrowDown");
+  await expect(time.getByRole("spinbutton", { name: "Stunde" })).toHaveAttribute(
+    "aria-valuetext",
+    "7 Uhr",
+  );
   await expect(page.getByText(/^Klingelt/)).toHaveCount(0);
   await page.getByRole("switch", { name: "Wecker einschalten" }).click();
   await expect(page.getByText("Nach dem Speichern klingelt er in 8 Std. 12 Min.")).toBeVisible();

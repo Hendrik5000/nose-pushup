@@ -2,6 +2,8 @@ import "@/alo-alarm-compact.css";
 import { createFileRoute } from "@tanstack/react-router";
 import { Check, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AlarmSky } from "@/components/alarm/AlarmSky";
+import { TimeWheel } from "@/components/alarm/TimeWheel";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -152,6 +154,19 @@ function AlarmPage() {
       })
     : null;
 
+  const [hour, minute] = time.split(":").map(Number);
+  const pick = (next: number, at: 0 | 1) => {
+    // From the state before: both wheels may still be turning.
+    setTime((before) => {
+      const parts = before.split(":");
+      parts[at] = String(next).padStart(2, "0");
+      return parts.join(":");
+    });
+    setMessage("");
+  };
+  const pickHour = (next: number) => pick(next, 0);
+  const pickMinute = (next: number) => pick(next, 1);
+
   const discardChanges = () => {
     setTime(settings.time);
     setEnabled(settings.enabled);
@@ -169,33 +184,34 @@ function AlarmPage() {
         title="Wecker"
         subtitle="Täglich · nur auf diesem Gerät"
       />
-
       <section
         id="alarm-settings"
         className="alo-alarm-control"
         aria-labelledby="alarm-settings-title"
       >
-        <h2 id="alarm-settings-title">Dein täglicher Wecker</h2>
+        <h2 id="alarm-settings-title" className="sr-only">
+          Dein täglicher Wecker
+        </h2>
         <form onSubmit={save} className="alo-alarm-form">
-          <label className="alo-alarm-time">
-            <span className="text-sm font-semibold">Uhrzeit</span>
-            <input
-              type="time"
-              required
-              value={time}
-              onChange={(event) => {
-                setTime(event.target.value);
-                setMessage("");
-              }}
-              className="w-full px-4 font-semibold tabular-nums text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-            />
-            {nextAlarm && (
-              <span className="alo-alarm-until">
-                {draft.pending ? "Nach dem Speichern klingelt er" : "Klingelt"}{" "}
-                {untilAlarm(nextAlarm, now)}
-              </span>
-            )}
-          </label>
+          <div className="alo-alarm-clock">
+            <AlarmSky time={time} on={enabled} />
+            <div className="alo-alarm-wheels" role="group" aria-label="Uhrzeit">
+              <TimeWheel label="Stunde" unit="Uhr" count={24} value={hour} onChange={pickHour} />
+              <span aria-hidden="true">:</span>
+              <TimeWheel
+                label="Minute"
+                unit={minute === 1 ? "Minute" : "Minuten"}
+                count={60}
+                value={minute}
+                onChange={pickMinute}
+              />
+            </div>
+            <p className="alo-alarm-until">
+              {nextAlarm
+                ? `${draft.pending ? "Nach dem Speichern klingelt er" : "Klingelt"} ${untilAlarm(nextAlarm, now)}`
+                : "Wecker ist aus"}
+            </p>
+          </div>
 
           <div className="alo-alarm-toggle">
             <span className="min-w-0 flex-1">
@@ -223,62 +239,58 @@ function AlarmPage() {
             />
           </div>
 
-          <div className="alo-alarm-actions">
-            <button type="submit" className="alo-alarm-save">
-              <Check className="h-4 w-4" aria-hidden="true" /> Wecker speichern
-            </button>
-            <button
-              type="button"
-              aria-pressed={previewing}
-              data-studio-detail="sound"
-              onClick={() => void togglePreview()}
-              className="alo-alarm-sound"
-            >
-              <Volume2 className="h-4 w-4" aria-hidden="true" />{" "}
-              {previewing ? "Tonprobe stoppen" : "Ton testen (9 Sek.)"}
-            </button>
-          </div>
+          {draft.pending && (
+            <div className="alo-alarm-actions">
+              <button type="submit" className="alo-alarm-save">
+                <Check aria-hidden="true" /> Wecker speichern
+              </button>
+              {draft.changed && (
+                <button type="button" className="alo-alarm-discard" onClick={discardChanges}>
+                  Änderungen verwerfen
+                </button>
+              )}
+            </div>
+          )}
           <div id="alarm-saved" aria-label="Gespeicherter Wecker" className="alo-alarm-saved">
-            <p className="font-semibold">
+            <p>
               {hasSavedAlarm
                 ? `Gespeichert: täglich ${settings.time} Uhr · ${settings.enabled ? "Ein" : "Aus"}`
                 : "Noch kein Wecker gespeichert."}
             </p>
-            {draft.changed && (
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                Deine Änderungen sind noch nicht gespeichert.
-              </p>
-            )}
-            {draft.changed && (
-              <button type="button" className="alo-alarm-discard" onClick={discardChanges}>
-                Änderungen verwerfen
-              </button>
-            )}
+            {draft.changed && <p>Deine Änderungen sind noch nicht gespeichert.</p>}
           </div>
-          <p aria-live="polite" className="text-sm text-muted-foreground">
+          <p aria-live="polite" className="alo-alarm-message">
             {message}
           </p>
         </form>
       </section>
-
-      <p className="alo-alarm-caution">
-        Alo muss geöffnet bleiben. Der Browser kann den Wecker sonst anhalten.
-      </p>
+      <div className="alo-alarm-side">
+        {" "}
+        <button
+          type="button"
+          aria-pressed={previewing}
+          data-studio-detail="sound"
+          onClick={() => void togglePreview()}
+          className="alo-alarm-sound"
+        >
+          <Volume2 aria-hidden="true" />
+          <span>
+            {previewing ? "Tonprobe stoppen" : "Weckton anhören"}
+            <small>{previewing ? "Er wird langsam lauter." : "9 Sekunden lang"}</small>
+          </span>
+          <i aria-hidden="true" data-playing={previewing || undefined}>
+            <b />
+            <b />
+            <b />
+            <b />
+          </i>
+        </button>
+        <p className="alo-alarm-caution">
+          Alo muss geöffnet bleiben. Der Browser kann den Wecker sonst anhalten.
+        </p>
+      </div>{" "}
       <details id="alarm-note" className="alo-alarm-info">
         <summary>Ton und Einschränkungen</summary>
-        <svg
-          className="alo-alarm-art"
-          width="100%"
-          height="64"
-          viewBox="0 0 220 64"
-          preserveAspectRatio="xMidYMax slice"
-          aria-hidden="true"
-        >
-          <circle cx="158" cy="27" r="15" fill="currentColor" opacity=".8" />
-          <path d="M0 56Q48 25 90 44T169 50T220 34V64H0Z" fill="currentColor" opacity=".24" />
-          <path d="M0 49Q38 56 70 40T119 50T220 49V64H0Z" fill="currentColor" opacity=".32" />
-        </svg>
-
         <p>
           Der Weckton beginnt ruhig und wird innerhalb von 45 Sekunden langsam lauter. Teste ihn vor
           dem ersten Einsatz am entsperrten Gerät.

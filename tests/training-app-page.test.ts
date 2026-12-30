@@ -80,7 +80,5 @@ test("the training front page shows starting controls and folds longer material 
     training,
     /<details className="mt-4">[\s\S]*Fortschritt und Widgets[\s\S]*<DashboardGrid/,
   );
-  assert.ok(
-    training.indexOf("Training nach Plan starten") < training.indexOf("Zu zweit trainieren"),
-  );
+  assert.ok(training.indexOf("<TodayPlan") < training.indexOf("Zu zweit trainieren"));
 });

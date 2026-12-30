@@ -1338,44 +1338,10 @@ html[data-design-style="performance"] main :is(button, a).bg-primary {
 html[data-design-style="performance"] main :is(button, a).bg-primary:hover {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 14%, transparent);
 }
-html[data-design-style="performance"] main .training-hero {
-  margin-top: 2rem;
-  background: linear-gradient(
-    125deg,
-    color-mix(in srgb, var(--card) 90%, var(--primary)),
-    var(--card) 70%
-  ) !important;
-  border-color: color-mix(in srgb, var(--primary) 35%, var(--border)) !important;
-}
-html[data-design-style="performance"] .training-hero h2 {
-  max-width: 30ch;
-  font-size: clamp(1.6rem, 4vw, 2.5rem);
-}
-html[data-design-style="performance"] .training-plan-metrics {
-  gap: clamp(0.5rem, 2vw, 1rem);
-  margin-block: 1.5rem;
-}
-html[data-design-style="performance"] .plan-metric {
-  padding: 1.25rem 0.5rem;
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--background) 45%, transparent);
-  border-color: color-mix(in srgb, var(--primary) 15%, var(--border));
-}
-html[data-design-style="performance"] .plan-metric-value {
-  font-family: var(--design-heading-font);
-  font-size: clamp(1.65rem, 5vw, 2.5rem);
-  line-height: 1.1;
-  color: var(--accent-text);
-  font-variant-numeric: tabular-nums;
-}
 html[data-design-style="performance"] .counting-mode {
   justify-content: center;
   border-radius: 1rem;
   padding-block: 0.75rem;
-}
-html[data-design-style="performance"] .training-hero > a {
-  margin-top: 1.25rem;
-  min-height: 3.75rem;
 }
 html[data-design-style="performance"] .training-progress dd {
   font-family: var(--design-heading-font);
@@ -1420,11 +1386,6 @@ html[data-design-style="performance"][data-navigation-layout="floating"] .homeba
 html[data-design-style="performance"] .homebar-icon {
   stroke-width: 1.8;
 }
-@media (min-width: 768px) {
-  html[data-design-style="performance"] .training-hero {
-    padding: 2.5rem !important;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   html[data-design-style="performance"] *,
   html[data-design-style="performance"] *::before,
@@ -1432,45 +1393,6 @@ html[data-design-style="performance"] .homebar-icon {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
-  }
-}
-
-html[data-design-style="performance"] .plan-metric > div:last-child {
-  overflow-wrap: break-word;
-}
-
-@media (min-width: 960px) {
-  html[data-design-style="performance"] main .training-hero {
-    display: grid;
-    grid-template-columns: 1.1fr 1fr;
-    column-gap: 2rem;
-  }
-  html[data-design-style="performance"] .training-hero > div:first-child {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  html[data-design-style="performance"] .training-hero > h2 {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  html[data-design-style="performance"] .training-hero > .training-plan-metrics {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: center;
-    margin: 0;
-  }
-  html[data-design-style="performance"] .training-hero > [aria-label="Zählmethode"] {
-    grid-column: 1;
-    grid-row: 3;
-    margin-top: 1.5rem;
-  }
-  html[data-design-style="performance"] .training-hero > a {
-    grid-column: 2;
-    grid-row: 3;
-    margin-top: 1.5rem;
-  }
-  html[data-design-style="performance"] .training-hero > :is(p, details) {
-    grid-column: 1 / -1;
   }
 }
 
@@ -1525,44 +1447,10 @@ html[data-design-style="legacy-performance"] main :is(button, a).bg-primary {
 html[data-design-style="legacy-performance"] main :is(button, a).bg-primary:hover {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 14%, transparent);
 }
-html[data-design-style="legacy-performance"] main .training-hero {
-  margin-top: 2rem;
-  background: linear-gradient(
-    125deg,
-    color-mix(in srgb, var(--card) 90%, var(--primary)),
-    var(--card) 70%
-  ) !important;
-  border-color: color-mix(in srgb, var(--primary) 35%, var(--border)) !important;
-}
-html[data-design-style="legacy-performance"] .training-hero h2 {
-  max-width: 30ch;
-  font-size: clamp(1.6rem, 4vw, 2.5rem);
-}
-html[data-design-style="legacy-performance"] .training-plan-metrics {
-  gap: clamp(0.5rem, 2vw, 1rem);
-  margin-block: 1.5rem;
-}
-html[data-design-style="legacy-performance"] .plan-metric {
-  padding: 1.25rem 0.5rem;
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--background) 45%, transparent);
-  border-color: color-mix(in srgb, var(--primary) 15%, var(--border));
-}
-html[data-design-style="legacy-performance"] .plan-metric-value {
-  font-family: var(--design-heading-font);
-  font-size: clamp(1.65rem, 5vw, 2.5rem);
-  line-height: 1.1;
-  color: var(--accent-text);
-  font-variant-numeric: tabular-nums;
-}
 html[data-design-style="legacy-performance"] .counting-mode {
   justify-content: center;
   border-radius: 1rem;
   padding-block: 0.75rem;
-}
-html[data-design-style="legacy-performance"] .training-hero > a {
-  margin-top: 1.25rem;
-  min-height: 3.75rem;
 }
 html[data-design-style="legacy-performance"] .training-progress dd {
   font-family: var(--design-heading-font);
@@ -1607,11 +1495,6 @@ html[data-design-style="legacy-performance"][data-navigation-layout="floating"] 
 html[data-design-style="legacy-performance"] .homebar-icon {
   stroke-width: 1.8;
 }
-@media (min-width: 768px) {
-  html[data-design-style="legacy-performance"] .training-hero {
-    padding: 2.5rem !important;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   html[data-design-style="legacy-performance"] *,
   html[data-design-style="legacy-performance"] *::before,
@@ -1619,45 +1502,6 @@ html[data-design-style="legacy-performance"] .homebar-icon {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
-  }
-}
-
-html[data-design-style="legacy-performance"] .plan-metric > div:last-child {
-  overflow-wrap: break-word;
-}
-
-@media (min-width: 960px) {
-  html[data-design-style="legacy-performance"] main .training-hero {
-    display: grid;
-    grid-template-columns: 1.1fr 1fr;
-    column-gap: 2rem;
-  }
-  html[data-design-style="legacy-performance"] .training-hero > div:first-child {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  html[data-design-style="legacy-performance"] .training-hero > h2 {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  html[data-design-style="legacy-performance"] .training-hero > .training-plan-metrics {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: center;
-    margin: 0;
-  }
-  html[data-design-style="legacy-performance"] .training-hero > [aria-label="Zählmethode"] {
-    grid-column: 1;
-    grid-row: 3;
-    margin-top: 1.5rem;
-  }
-  html[data-design-style="legacy-performance"] .training-hero > a {
-    grid-column: 2;
-    grid-row: 3;
-    margin-top: 1.5rem;
-  }
-  html[data-design-style="legacy-performance"] .training-hero > :is(p, details) {
-    grid-column: 1 / -1;
   }
 }
 

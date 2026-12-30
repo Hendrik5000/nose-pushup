@@ -281,6 +281,24 @@ export function formatRunTime(ms: number): string {
   return `${hours ? `${hours}:` : ""}${minutes}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+/**
+ * How long this distance takes at the pace of the last five longer runs, in milliseconds. Null
+ * without such a run: a guess about someone who has never run here would be made up.
+ */
+export function expectedTime(runs: RunSummary[], km: number): number | null {
+  const known = runs.filter((run) => run.distance_m >= 1000 && run.duration_ms > 0).slice(0, 5);
+  const metres = known.reduce((sum, run) => sum + run.distance_m, 0);
+  const ms = known.reduce((sum, run) => sum + run.duration_ms, 0);
+  return metres && km > 0 ? (ms / metres) * km * 1000 : null;
+}
+/** "29 Minuten", "1 Std. 2 Min.": rounded, because it is an estimate. */
+export function roughTime(ms: number): string {
+  const minutes = Math.max(1, Math.round(ms / 60_000));
+  if (minutes < 60) return minutes === 1 ? "1 Minute" : `${minutes} Minuten`;
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)} Std.${rest ? ` ${rest} Min.` : ""}`;
+}
+
 export type RunWeek = { start: Date; metres: number; ms: number; runs: number };
 
 /** The last `count` weeks from Monday to Sunday, the current one last. */

@@ -28,8 +28,13 @@ test("health overview keeps real daily values and both source and entry actions 
     new URL("../src/routes/_authenticated/health.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(source, /aria-label="Erfasste Tageswerte"/);
-  assert.match(source, /href="#health-sources"[\s\S]{0,400}?className="health-source-action"/);
+  const day = readFileSync(
+    new URL("../src/components/health/HealthDay.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(source, /steps=\{glanceSteps\}\s+sleepMinutes=\{sleepToday\}\s+kcal=\{glanceKcal\}/);
+  assert.match(day, /onOpen\("health-entry"\)/);
+  assert.match(day, /onOpen\("health-sources"\)/);
   assert.match(source, /entry.day >= weekStart.toISOString\(\).slice\(0, 10\)/);
   assert.doesNotMatch(source, /const week = entries.slice/);
 });
