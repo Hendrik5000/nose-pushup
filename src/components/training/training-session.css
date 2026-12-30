@@ -259,14 +259,13 @@ html:root:root:root:root body .training-session-count > input {
 
 .training-session-stage:has(> .training-session-camera) {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
-
-  & > :not(.training-session-camera) {
-    z-index: 1;
-  }
 }
 .training-session-camera {
   position: absolute;
+  /* Behind the words, in front of the colour. */
+  z-index: -1;
   inset: 0;
   inline-size: 100%;
   block-size: 100%;
@@ -508,7 +507,7 @@ html:root:root body .training-session-sets li[data-edit] {
     display: none;
   }
 }
-.training-session-more:not(:has(> *)) {
+.training-session-more:empty {
   display: none;
 }
 
