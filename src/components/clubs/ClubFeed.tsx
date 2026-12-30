@@ -148,7 +148,7 @@ function Post({
               </DropdownMenuItem>
             )}
             {/* What belongs to the shared planning is removed there, with everything attached to it. */}
-            {own && !plan && (
+            {own && post.kind === "text" && !plan && (
               <DropdownMenuItem
                 className="min-h-11 text-[var(--danger-text)]"
                 disabled={busy}
