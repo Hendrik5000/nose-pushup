@@ -11,7 +11,8 @@ const job = (id: string) =>
 const needed = (files: string[], event = "pull_request") =>
   execFileSync("bash", ["scripts/ci-changes.sh", "-"], {
     env: { ...process.env, EVENT: event },
-    input: files.join("\n"),
+    // Non-PR events deliberately exit without consuming input. Avoid writing to a closed pipe.
+    input: event === "pull_request" ? files.join("\n") : undefined,
     encoding: "utf8",
   })
     .split("\n")
