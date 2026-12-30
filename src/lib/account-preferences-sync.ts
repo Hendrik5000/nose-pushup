@@ -1,0 +1,342 @@
+import { ALO_PUBLIC_BACKEND } from "../integrations/supabase/publicBackendConfig";
+import { scopedStorageKey } from "../integrations/supabase/backendScope";
+import { getAloOwner, getAloOwnerEpoch } from "./alo-store";
+import {
+  ACCOUNT_PREFERENCE_KEYS,
+  choosePreferenceSync,
+  isPreferenceKey,
+  normalizeProfileLook,
+  normalizeReplyForSync,
+  samePreference,
+  validAccountPreference,
+  validRevision,
+  type CloudPreference,
+  type PendingPreference,
+  type PreferenceKey,
+  type PreferenceValue,
+} from "./account-preferences";
+
+type Result<T> = { data: T | null; error: unknown };
+type PreferenceClient = {
+  from(table: "alo_account_preferences"): {
+    select(columns: "key,value,revision"): {
+      eq(column: "user_id", owner: string): PromiseLike<Result<unknown>>;
+    };
+  };
+  rpc(
+    name: "alo_save_account_preference",
+    args: {
+      p_expected_user: string;
+      p_key: PreferenceKey;
+      p_value: PreferenceValue;
+      p_expected_revision: number;
+    },
+  ): PromiseLike<Result<unknown>>;
+};
+async function api() {
+  const { supabase } = await import("../integrations/supabase/client");
+  return supabase as unknown as PreferenceClient;
+}
+const dirtyEvent = "alo-account-preference-dirty";
+const changedEvent = "alo-account-preference-changed";
+const changedStatusEvent = "alo-account-preference-status";
+type SyncStatus = "local" | "pending" | "synced" | "conflict";
+const status = new Map<string, SyncStatus>();
+const identity = (owner: string, key: PreferenceKey) =>
+  scopedStorageKey("alo-account-preference", owner) + ":" + key;
+const meta = (owner: string, key: PreferenceKey) => identity(owner, key) + ":revision";
+const dirty = (owner: string, key: PreferenceKey) => identity(owner, key) + ":pending";
+const profileKey = (owner: string) => scopedStorageKey("alo-identity", owner);
+const replyKey = (owner: string) => scopedStorageKey("alo-mira-reply-preferences", owner);
+const modelKey = (owner: string) => scopedStorageKey("alo-mira-model", owner);
+const geminiKey = (owner: string) => scopedStorageKey("alo-mira-gemini-mode", owner);
+const mascotKey = (owner: string) => scopedStorageKey("alo-mira-mascot", owner);
+// Only the reviewed Lovable-to-Supabase transition keeps the same regular account UUIDs.
+// Read no old backend unless current authenticated owner is the known target.
+const previous = (prefix: string, owner: string) =>
+  cloudEnabled(owner) && ALO_PUBLIC_BACKEND.projectId === "brbysefwzeokuelybkro"
+    ? window.localStorage.getItem(scopedStorageKey(prefix, owner, "supabase:dbnlybjlswuvxrccgqah"))
+    : null;
+const previousBanner = (owner: string) =>
+  cloudEnabled(owner) && ALO_PUBLIC_BACKEND.projectId === "brbysefwzeokuelybkro"
+    ? window.localStorage.getItem(
+        scopedStorageKey("alo-identity", owner, "supabase:dbnlybjlswuvxrccgqah") + ":banner",
+      )
+    : null;
+function cloudEnabled(owner: string) {
+  return (
+    typeof window !== "undefined" &&
+    !!owner &&
+    getAloOwner() === owner &&
+    ALO_PUBLIC_BACKEND.backend === "supabase"
+  );
+}
+const parse = (raw: string | null): unknown => {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+};
+function readStored(owner: string, key: PreferenceKey): PreferenceValue | null {
+  try {
+    let v: unknown;
+    if (key === "profile-look") {
+      const localRaw = window.localStorage.getItem(profileKey(owner));
+      const localPicture = window.localStorage.getItem(profileKey(owner) + ":banner");
+      const raw = localRaw ?? (localPicture === null ? previous("alo-identity", owner) : null);
+      const picture =
+        localRaw === null && localPicture === null ? previousBanner(owner) : localPicture;
+      if (raw === null && picture === null) return null;
+      v = normalizeProfileLook({ ...((parse(raw) as object) ?? {}), picture: picture ?? "" });
+    } else if (key === "mira-model") {
+      // The former key was already scoped to this exact account ID.
+      v =
+        window.localStorage.getItem(modelKey(owner)) ??
+        window.localStorage.getItem("alo-mira-model:" + owner);
+    } else if (key === "mira-gemini-mode") {
+      v = window.localStorage.getItem(geminiKey(owner));
+    } else if (key === "mira-reply") {
+      const raw =
+        window.localStorage.getItem(replyKey(owner)) ??
+        previous("alo-mira-reply-preferences", owner);
+      if (raw === null) return null;
+      v = normalizeReplyForSync(parse(raw));
+    } else v = window.localStorage.getItem(mascotKey(owner)) ?? previous("alo-mira-mascot", owner);
+    return validAccountPreference(key, v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+export function readAccountPreference(owner: string, key: PreferenceKey): PreferenceValue | null {
+  if (typeof window === "undefined" || getAloOwner() !== owner) return null;
+  return readStored(owner, key);
+}
+function writeStored(owner: string, key: PreferenceKey, value: PreferenceValue) {
+  if (key === "profile-look") {
+    const { picture, ...look } = normalizeProfileLook(value);
+    if (picture) window.localStorage.setItem(profileKey(owner) + ":banner", picture);
+    else window.localStorage.removeItem(profileKey(owner) + ":banner");
+    window.localStorage.setItem(profileKey(owner), JSON.stringify(look));
+  } else if (key === "mira-model") window.localStorage.setItem(modelKey(owner), String(value));
+  else if (key === "mira-gemini-mode") window.localStorage.setItem(geminiKey(owner), String(value));
+  else if (key === "mira-reply")
+    window.localStorage.setItem(replyKey(owner), JSON.stringify(value));
+  else window.localStorage.setItem(mascotKey(owner), String(value));
+}
+function notify(owner: string, key: PreferenceKey) {
+  try {
+    window.dispatchEvent(new CustomEvent(changedEvent, { detail: identity(owner, key) }));
+  } catch {
+    /* optional UI notification */
+  }
+}
+function setStatus(owner: string, key: PreferenceKey, next: SyncStatus) {
+  if (status.get(identity(owner, key)) === next) return;
+  status.set(identity(owner, key), next);
+  try {
+    window.dispatchEvent(new CustomEvent(changedStatusEvent, { detail: identity(owner, key) }));
+  } catch {
+    /* optional UI notification */
+  }
+}
+export function getAccountPreferenceStatus(owner: string, key: PreferenceKey): SyncStatus {
+  if (!cloudEnabled(owner)) return "local";
+  return status.get(identity(owner, key)) ?? "local";
+}
+export function subscribeAccountPreference(
+  owner: string,
+  key: PreferenceKey,
+  callback: () => void,
+  includeStatus = false,
+) {
+  if (typeof window === "undefined") return () => {};
+  const listener = (ev: Event) => {
+    if ((ev as CustomEvent<string>).detail === identity(owner, key) && getAloOwner() === owner)
+      callback();
+  };
+  window.addEventListener(changedEvent, listener);
+  if (includeStatus) window.addEventListener(changedStatusEvent, listener);
+  return () => {
+    window.removeEventListener(changedEvent, listener);
+    if (includeStatus) window.removeEventListener(changedStatusEvent, listener);
+  };
+}
+function readPending(owner: string, key: PreferenceKey): PendingPreference | null {
+  const x = parse(
+    window.localStorage.getItem(dirty(owner, key)),
+  ) as Partial<PendingPreference> | null;
+  return x &&
+    validAccountPreference(key, x.value) &&
+    (x.baseRevision === null || validRevision(x.baseRevision))
+    ? { value: x.value, baseRevision: x.baseRevision }
+    : null;
+}
+function readRevision(owner: string, key: PreferenceKey): number | null {
+  const x = parse(window.localStorage.getItem(meta(owner, key)));
+  return validRevision(x) ? x : null;
+}
+export function saveAccountPreference(owner: string, key: PreferenceKey, value: unknown): boolean {
+  if (
+    typeof window === "undefined" ||
+    getAloOwner() !== owner ||
+    !validAccountPreference(key, value)
+  )
+    return false;
+  try {
+    // Only the explicit typed preference, never an arbitrary storage dump or provider config.
+    writeStored(owner, key, value);
+    if (cloudEnabled(owner)) {
+      const baseRevision = readRevision(owner, key);
+      window.localStorage.setItem(dirty(owner, key), JSON.stringify({ value, baseRevision }));
+      setStatus(owner, key, "pending");
+      try {
+        window.dispatchEvent(new Event(dirtyEvent));
+      } catch {
+        /* polling still retries */
+      }
+    }
+    notify(owner, key);
+    return true;
+  } catch {
+    // The local change may be visible, but do not claim a cloud save.
+    setStatus(owner, key, "local");
+    return false;
+  }
+}
+function parseRows(value: unknown): CloudPreference[] | null {
+  if (!Array.isArray(value)) return null;
+  const rows: CloudPreference[] = [];
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object") return null;
+    const r = raw as Record<string, unknown>;
+    if (
+      !isPreferenceKey(r.key) ||
+      !validAccountPreference(r.key, r.value) ||
+      !validRevision(r.revision) ||
+      r.revision === 0
+    )
+      return null;
+    rows.push({ key: r.key, value: r.value, revision: r.revision });
+  }
+  return rows;
+}
+/** Called once by the authenticated layout. No network activity for guests, other backends or a departed owner. */
+export function startAccountPreferenceSync(owner: string): () => void {
+  if (!cloudEnabled(owner)) return () => {};
+  const epoch = getAloOwnerEpoch();
+  let stopped = false,
+    running = false,
+    repeat = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const current = () => !stopped && cloudEnabled(owner) && getAloOwnerEpoch() === epoch;
+  const sync = async () => {
+    if (!current() || !navigator.onLine || document.visibilityState === "hidden") return;
+    if (running) {
+      repeat = true;
+      return;
+    }
+    running = true;
+    try {
+      const client = await api();
+      if (!current()) return;
+      const response = await client
+        .from("alo_account_preferences")
+        .select("key,value,revision")
+        .eq("user_id", owner);
+      if (!current() || response.error) return;
+      const rows = parseRows(response.data);
+      if (!rows) return;
+      for (const key of ACCOUNT_PREFERENCE_KEYS) {
+        if (!current()) return;
+        const remote = rows.find((row) => row.key === key) ?? null;
+        const pending = readPending(owner, key);
+        const local = readStored(owner, key);
+        const action = choosePreferenceSync(remote, pending, local !== null);
+        // Keep remote revision as the next explicit edit's base; do not silently overwrite it after conflict.
+        window.localStorage.setItem(meta(owner, key), JSON.stringify(remote?.revision ?? 0));
+        if (action === "conflict") {
+          setStatus(owner, key, "conflict");
+          continue;
+        }
+        if (action === "unchanged") continue;
+        if (action === "download" && remote) {
+          if (!local || !samePreference(local, remote.value)) {
+            writeStored(owner, key, remote.value);
+            notify(owner, key);
+          }
+          window.localStorage.removeItem(dirty(owner, key));
+          setStatus(owner, key, "synced");
+          continue;
+        }
+        const value = pending?.value ?? local;
+        if (value === null || !validAccountPreference(key, value)) continue;
+        const sent = JSON.stringify(pending);
+        const result = await client.rpc("alo_save_account_preference", {
+          p_expected_user: owner,
+          p_key: key,
+          p_value: value,
+          p_expected_revision: remote?.revision ?? 0,
+        });
+        if (!current()) return;
+        if (result.error || !validRevision(result.data) || result.data === 0) {
+          setStatus(owner, key, "pending");
+          continue;
+        }
+        window.localStorage.setItem(meta(owner, key), JSON.stringify(result.data));
+        // A newer edit while saving must remain queued, against this confirmed revision.
+        const latest = readPending(owner, key);
+        if (JSON.stringify(latest) === sent) {
+          // Bootstrap copies historical preferences into the current account cache only after success.
+          if (!pending) {
+            writeStored(owner, key, value);
+            notify(owner, key);
+          }
+          window.localStorage.removeItem(dirty(owner, key));
+          setStatus(owner, key, "synced");
+        } else if (latest) {
+          window.localStorage.setItem(
+            dirty(owner, key),
+            JSON.stringify({ ...latest, baseRevision: result.data }),
+          );
+          repeat = true;
+        }
+      }
+    } catch {
+      /* Local choices and pending edits survive unavailable storage/network. */
+    } finally {
+      running = false;
+      if (repeat && current()) {
+        repeat = false;
+        schedule();
+      }
+    }
+  };
+  function schedule() {
+    if (!current()) return;
+    if (timer !== null) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      void sync();
+    }, 350);
+  }
+  window.addEventListener(dirtyEvent, schedule);
+  window.addEventListener("online", schedule);
+  window.addEventListener("focus", schedule);
+  window.addEventListener("storage", schedule);
+  document.addEventListener("visibilitychange", schedule);
+  const poll = setInterval(schedule, 60_000);
+  schedule();
+  return () => {
+    stopped = true;
+    if (timer !== null) clearTimeout(timer);
+    clearInterval(poll);
+    window.removeEventListener(dirtyEvent, schedule);
+    window.removeEventListener("online", schedule);
+    window.removeEventListener("focus", schedule);
+    window.removeEventListener("storage", schedule);
+    document.removeEventListener("visibilitychange", schedule);
+    for (const key of ACCOUNT_PREFERENCE_KEYS) status.delete(identity(owner, key));
+  };
+}

@@ -107,7 +107,8 @@ export function MiraReplyPreferences({ userId }: { userId: string }) {
       <div>
         <h3>Antwortstil</h3>
         <p className="alo-provider-save">
-          Für normale Mira-Chats auf diesem Gerät. Nicht für Nexus oder App-Entwürfe.
+          Für normale Mira-Chats. Die Auswahl wird im Konto synchronisiert, sobald die Verbindung
+          verfügbar ist. Nicht für Nexus oder App-Entwürfe.
         </p>
       </div>
       <label className="alo-provider-field">

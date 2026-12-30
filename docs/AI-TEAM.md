@@ -2143,3 +2143,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: PRs sollen deutlich schneller durchlaufen | CI-Nachweis im PR | `ci.yml`: kein doppelter Lauf mehr, Regressionstests in 3 und Browser-Tests in 6 Teilen. Neonhain-Fahrten, Browser und Android laufen im PR nur, wenn `scripts/ci-changes.sh` passende Änderungen findet, auf `main` immer. Die Namen „Lint & Build“ und „Browser Tests“ bleiben. `tests/ci-workflow.test.ts` wacht darüber. |
+
+## 2026-12-30 · Persönliche Kontoeinstellungen
+
+| Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
+| --- | --- | --- | --- | --- |
+| Jarvis | OpenAI, Modell unbekannt | Kontogebundener Abgleich ausgewählter persönlicher Einstellungen (Banner, Mira-Modell, Antwortstil) | Lokal geprüft; CI, Migration und Live offen | Fünf erlaubte Präferenzen, RLS + CAS; 4 gezielte Tests inkl. isoliertem PGlite (15 Assertions) bestanden, strikte Helper-Typprüfung und TS/TSX-Parsing bestanden. Keine API-Schlüssel in Standardpräferenzen; produktive Keyring-Abnahme separat. Dateien: `src/lib/account-preferences.ts`, `account-preferences-sync.ts`, `ai-providers.ts`, `mira-reply-preference-storage.ts`, `src/routes/_authenticated/route.tsx`, `src/components/profile/ProfileHero.tsx`, `src/components/mira/SuperAiPage.tsx`, `MiraReplyPreferences.tsx`, `MiraCompanion.tsx`, `supabase/migrations/20261230215300_account_preferences_sync.sql`, `tests/account-preferences-sync.test.ts`, `tests/account-preferences-db.test.ts`. |
