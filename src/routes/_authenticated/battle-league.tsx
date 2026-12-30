@@ -64,7 +64,7 @@ async function readLeague(userId: string): Promise<LeagueData> {
     supabase
       .from("public_profiles" as never)
       .select("id, display_name, avatar_url, battle_rating, battle_wins, battle_losses")
-      .order("battle_rating", { ascending: false })
+      .order("battle_rating", { ascending: false, nullsFirst: false })
       .limit(50)
       .then(rowsOrThrow),
     supabase

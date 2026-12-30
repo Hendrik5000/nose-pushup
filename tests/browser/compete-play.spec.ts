@@ -172,3 +172,23 @@ test("the podium is built up, and stands at once with less motion", async ({ mem
     expect(names).toBe(reducedMotion === "reduce" ? "none" : "standings-step");
   }
 });
+
+test("unknown ranking values do not become podium places or distances", async ({
+  member: page,
+}) => {
+  const tables = await fillAccount(page);
+  tables.postfach_items = [];
+  for (const profile of tables.public_profiles) {
+    profile.xp = null;
+    profile.battle_rating = null;
+  }
+  for (const path of ["/leaderboard", "/battle-league"]) {
+    await open(page, path);
+    const list = page.locator(".standings > ol").first();
+    await expect(list.locator("li").first()).toBeVisible();
+    await expect(list).not.toHaveAttribute("data-podium", "true");
+    await expect(list.locator("[data-place]")).toHaveCount(0);
+    await expect(list.locator(".standings-number").first()).toHaveText("–");
+    await expect(page.locator(".my-place")).toHaveCount(0);
+  }
+});
