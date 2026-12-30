@@ -8,7 +8,10 @@ test("Gemini access check performs one metadata-only GET to the approved model w
   let calls = 0;
   const fetcher: typeof fetch = async (input, init) => {
     calls++;
-    assert.equal(input, "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen");
+    assert.equal(
+      input,
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen",
+    );
     assert.equal(init?.method, "GET");
     assert.equal(init?.body, undefined);
     assert.equal(init?.redirect, "manual");
@@ -29,10 +32,17 @@ test("Gemini access check performs one metadata-only GET to the approved model w
 test("Gemini metadata rejects errors, malformed models and redirects without returning raw values", async () => {
   const secret = "SYNTHETIC_PRIVATE_ERROR";
   const responses = [
-    Response.json({ error: {
-      code: 400, status: "INVALID_ARGUMENT", message: secret,
-      details: [{ reason: "API_KEY_INVALID", metadata: { secret } }],
-    } }, { status: 400 }),
+    Response.json(
+      {
+        error: {
+          code: 400,
+          status: "INVALID_ARGUMENT",
+          message: secret,
+          details: [{ reason: "API_KEY_INVALID", metadata: { secret } }],
+        },
+      },
+      { status: 400 },
+    ),
     Response.json({ name: "models/other", supportedGenerationMethods: ["generateContent"] }),
     new Response(secret, { status: 302, headers: { location: "https://wrong.example" } }),
     Response.json({ name: "models/gemini-3.1-flash-lite", supportedGenerationMethods: [] }),
@@ -41,7 +51,10 @@ test("Gemini metadata rejects errors, malformed models and redirects without ret
     let calls = 0;
     const fetcher: typeof fetch = async (input, init) => {
       calls++;
-      assert.equal(input, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite");
+      assert.equal(
+        input,
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite",
+      );
       assert.equal(init?.method, "GET");
       return response;
     };
@@ -51,16 +64,22 @@ test("Gemini metadata rejects errors, malformed models and redirects without ret
     assert.doesNotMatch(result.message, /SYNTHETIC_PRIVATE_ERROR|wrong\.example/);
     assert.equal(calls, 1);
   }
-  await assert.rejects(inspectGeminiModelAccess(secret, "../../other", async () => {
-    throw new Error("must not fetch");
-  }), /nicht freigegeben/);
+  await assert.rejects(
+    inspectGeminiModelAccess(secret, "../../other", async () => {
+      throw new Error("must not fetch");
+    }),
+    /nicht freigegeben/,
+  );
 });
 
 test("metadata check is opt-in, account-bound and does not send a key in the browser payload", () => {
   const server = readFileSync("src/lib/mira-account-keys.functions.ts", "utf8");
   const check = server.slice(server.indexOf("export const checkMyGeminiAccountAccess"));
   assert.match(check, /middleware\(\[requireSupabaseAuth\]\)/);
-  assert.match(check, /assertMiraAccountIdentity\(data.expectedUserId, context.userId, context.claims\)/);
+  assert.match(
+    check,
+    /assertMiraAccountIdentity\(\s*data\.expectedUserId,\s*context\.userId,\s*context\.claims,?\s*\)/,
+  );
   assert.match(check, /readMiraAccountKeyForRequest\(context.userId, sessionId, "google"\)/);
   assert.match(check, /inspectGeminiModelAccess\(key, data.model\)/);
   const ui = readFileSync("src/components/AiProviderSettings.tsx", "utf8");

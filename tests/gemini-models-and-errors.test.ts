@@ -129,7 +129,13 @@ test("Google 400 ErrorInfo differentiates invalid keys and project restrictions 
         code: 400,
         status: "INVALID_ARGUMENT",
         message: marker,
-        details: [{ "@type": "type.googleapis.com/google.rpc.ErrorInfo", reason, metadata: { key: marker } }],
+        details: [
+          {
+            "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+            reason,
+            metadata: { key: marker },
+          },
+        ],
       },
     }),
   });
@@ -137,7 +143,16 @@ test("Google 400 ErrorInfo differentiates invalid keys and project restrictions 
   assert.match(invalid.message, /ungültig oder abgelaufen/);
   assert.doesNotMatch(invalid.message, new RegExp(marker));
   assert.doesNotMatch(invalid.stack ?? "", new RegExp(marker));
-  assert.match(safeGeminiError(makeError("API_KEY_SERVICE_BLOCKED")).message, /Schlüsselbeschränkungen/);
-  assert.match(safeGeminiError({ status: 400, body: { error: { status: "FAILED_PRECONDITION", message: marker } } }).message, /Kontovoraussetzung/);
+  assert.match(
+    safeGeminiError(makeError("API_KEY_SERVICE_BLOCKED")).message,
+    /Schlüsselbeschränkungen/,
+  );
+  assert.match(
+    safeGeminiError({
+      status: 400,
+      body: { error: { status: "FAILED_PRECONDITION", message: marker } },
+    }).message,
+    /Kontovoraussetzung/,
+  );
   assert.match(safeGeminiError(makeError("UNKNOWN_REASON")).message, /Anfrage abgelehnt/);
 });

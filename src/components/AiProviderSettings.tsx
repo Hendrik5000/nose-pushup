@@ -442,21 +442,26 @@ export function AiProviderSettings({
                   <input value={provider.model} readOnly aria-label="Modell-Name" />
                 </label>
               ) : null}
-              {isGemini && vaultAvailable && storedInAccount && vault?.providers.some((p) => p.provider === "google" && p.enabled) && (
-                <div className="alo-provider-detail">
-                  <div className="alo-provider-actions">
-                    <button
-                      type="button"
-                      disabled={!scopeReady || pending}
-                      onClick={() => void inspectStoredGeminiAccess(provider.model)}
-                    >
-                      Gemini-API-Zugriff prüfen
-                    </button>
+              {isGemini &&
+                vaultAvailable &&
+                storedInAccount &&
+                vault?.providers.some((p) => p.provider === "google" && p.enabled) && (
+                  <div className="alo-provider-detail">
+                    <div className="alo-provider-actions">
+                      <button
+                        type="button"
+                        disabled={!scopeReady || pending}
+                        onClick={() => void inspectStoredGeminiAccess(provider.model)}
+                      >
+                        Gemini-API-Zugriff prüfen
+                      </button>
+                    </div>
+                    <p className="alo-provider-save">
+                      Prüft nur die Modellmetadaten bei Google, ohne KI-Antwort.
+                    </p>
+                    {geminiAccessMessage && <p role="status">{geminiAccessMessage}</p>}
                   </div>
-                  <p className="alo-provider-save">Prüft nur die Modellmetadaten bei Google, ohne KI-Antwort.</p>
-                  {geminiAccessMessage && <p role="status">{geminiAccessMessage}</p>}
-                </div>
-              )}
+                )}
               {compactRoute && (
                 <details className="alo-provider-disclosure alo-provider-secret">
                   <summary>

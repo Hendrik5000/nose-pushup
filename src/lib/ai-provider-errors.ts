@@ -137,13 +137,19 @@ export function safeGeminiError(error: unknown): Error {
     // Untrusted error objects must not leak via property access or coercion.
   }
   if (category === "key") {
-    return new Error("Google Gemini hat den API-Key als ungültig oder abgelaufen erkannt. Prüfe deinen Gemini-Key in Google AI Studio.");
+    return new Error(
+      "Google Gemini hat den API-Key als ungültig oder abgelaufen erkannt. Prüfe deinen Gemini-Key in Google AI Studio.",
+    );
   }
   if (category === "access") {
-    return new Error("Google Gemini hat den API-Zugriff blockiert. Prüfe die Schlüsselbeschränkungen und die Gemini-API-Freigabe deines Google-Projekts.");
+    return new Error(
+      "Google Gemini hat den API-Zugriff blockiert. Prüfe die Schlüsselbeschränkungen und die Gemini-API-Freigabe deines Google-Projekts.",
+    );
   }
   if (category === "precondition") {
-    return new Error("Google Gemini meldet eine fehlende Kontovoraussetzung. Prüfe in Google AI Studio die Verfügbarkeit des Free-Tarifs und der Region. Alo stellt nicht automatisch auf einen bezahlten Tarif um.");
+    return new Error(
+      "Google Gemini meldet eine fehlende Kontovoraussetzung. Prüfe in Google AI Studio die Verfügbarkeit des Free-Tarifs und der Region. Alo stellt nicht automatisch auf einen bezahlten Tarif um.",
+    );
   }
   if (status === 401 || status === 403) {
     return new Error("Google Gemini hat den API-Key abgelehnt oder der Key ist nicht berechtigt.");

@@ -105,7 +105,11 @@ export const checkMyGeminiAccountAccess = createServerFn({ method: "POST" })
     return { expectedUserId: expectedMiraAccount(data.expectedUserId), model: data.model };
   })
   .handler(async ({ context, data }) => {
-    const sessionId = assertMiraAccountIdentity(data.expectedUserId, context.userId, context.claims);
+    const sessionId = assertMiraAccountIdentity(
+      data.expectedUserId,
+      context.userId,
+      context.claims,
+    );
     const { readMiraAccountKeyForRequest } = await import("@/lib/mira-account-keys.server");
     const { inspectGeminiModelAccess } = await import("@/lib/gemini-access.server");
     const key = await readMiraAccountKeyForRequest(context.userId, sessionId, "google");
