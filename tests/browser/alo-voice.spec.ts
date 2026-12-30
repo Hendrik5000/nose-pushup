@@ -88,12 +88,12 @@ test("Mira's voice view reacts to recognised speech and rests in silence", async
   const view = page.getByRole("dialog", { name: "Sprachgespräch mit Mira" });
   await expect(view).toContainText("Ich höre zu");
   await page.waitForFunction(() => "say" in window);
-  await expect(view.locator(".alo-speech-pulse")).toHaveCount(0);
+  await expect(view.locator(".mira-voice-beat")).toHaveCount(0);
   const say = (text: string) =>
     page.evaluate((text) => (window as unknown as { say(text: string): void }).say(text), text);
   await say("Wie");
-  await expect(view.locator(".alo-speech-pulse")).toHaveCount(1);
-  const first = await view.locator(".alo-speech-pulse").elementHandle();
+  await expect(view.locator(".mira-voice-beat")).toHaveCount(1);
+  const first = await view.locator(".mira-voice-beat").elementHandle();
   await say("Wie wird das Wetter");
   // A new pulse for new words, not one that runs on by itself.
   await expect.poll(() => first!.evaluate((one) => one.isConnected)).toBe(false);

@@ -213,6 +213,7 @@ import {
   type MiraVoiceConversationPhase,
   type MiraSpeechUtteranceLike,
 } from "@/lib/mira-voice-conversation";
+import { createMiraVoiceTranscript } from "@/lib/mira-voice-transcript";
 import {
   MiraComposerPressAndHold,
   MiraInlineDictationController,
@@ -665,7 +666,7 @@ export function SuperAiPage({
   const [voiceConversationOpen, setVoiceConversationOpen] = useState(false);
   const [voiceConversationPhase, setVoiceConversationPhase] =
     useState<MiraVoiceConversationPhase>("idle");
-  const [voiceConversationTranscript, setVoiceConversationTranscript] = useState("");
+  const [voiceTranscript] = useState(createMiraVoiceTranscript);
   const [voiceConversationError, setVoiceConversationError] = useState<string | null>(null);
   const [speakingMessage, setSpeakingMessage] = useState<number | null>(null);
   const [lastTask, setLastTask] = useState<AiTask | null>(null);
@@ -2064,7 +2065,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
       voiceConversationControllerRef.current?.stop();
       voiceConversationControllerRef.current = null;
       cancelInlineDictation(false);
-      setVoiceConversationTranscript("");
+      voiceTranscript.clear();
       setVoiceConversationError(null);
       stopMiraSpeech();
     } else {
@@ -2097,7 +2098,9 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           preserveComposer: true,
         }),
       onPhaseChange: setVoiceConversationPhase,
-      onTranscriptChange: setVoiceConversationTranscript,
+      onTranscriptChange: voiceTranscript.hear,
+      onLine: voiceTranscript.add,
+      onSpokenTo: voiceTranscript.say,
       onErrorChange: setVoiceConversationError,
     });
     voiceConversationControllerRef.current = controller;
@@ -4558,7 +4561,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
       <MiraVoiceConversationDialog
         open={voiceConversationOpen}
         phase={voiceConversationPhase}
-        transcript={voiceConversationTranscript}
+        transcript={voiceTranscript}
         error={voiceConversationError}
         onOpenChange={handleVoiceConversationOpenChange}
         onStart={startVoiceConversation}

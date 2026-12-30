@@ -168,10 +168,6 @@ html:root .mira-attachment-menu {
   max-height: 28dvh;
   overflow: auto;
 }
-html:root .mira-voice-dialog .mira-voice-header {
-  background: linear-gradient(#0006, transparent);
-  color: white;
-}
 .alo-source-trigger:focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 3px;
