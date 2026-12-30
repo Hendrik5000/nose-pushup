@@ -2,7 +2,8 @@
 .space-switch.space-switch.space-switch {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  /* Each word takes the room it needs, what is left is shared. */
+  grid-auto-columns: auto;
   gap: 4px;
 
   & > button {

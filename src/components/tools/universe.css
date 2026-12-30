@@ -107,6 +107,11 @@ html:root:root body .alo-tool.alo-tool.alo-tool:has(> .alo-tool-body > .universe
   &[data-back] > span {
     --far: 0.62;
   }
+  /* Mira's own colours need a dark ground. */
+  &[data-planet="mira"] > span {
+    background: radial-gradient(circle at 34% 28%, #2b3170, #0d1030 60%, #05061a);
+    box-shadow: 0 0 0 1.5px #8fa2ff;
+  }
   &[data-friend] > span {
     outline: 2px solid #ffffffa6;
     outline-offset: 2px;

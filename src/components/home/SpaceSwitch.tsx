@@ -17,6 +17,8 @@ export function SpaceSwitch({ userId, onTimes }: { userId: string; onTimes?: () 
             key={id ?? "own"}
             type="button"
             data-space={id ?? "own"}
+            // An own widget page can have the same name.
+            aria-label={`Space ${id ? SPACES[id].name : "Alltag"}`}
             aria-pressed={space === id}
             onClick={() => save({ chosen: id, auto: false })}
           >

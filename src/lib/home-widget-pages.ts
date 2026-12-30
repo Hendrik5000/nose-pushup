@@ -1,5 +1,7 @@
 import { getAloOwner, getAloOwnerEpoch } from "./alo-store";
 import { scopedStorageKey } from "../integrations/supabase/backendScope";
+import { dashboardLayoutStorageKey, saveLayout, type WidgetId } from "./dashboard-layout";
+import { HOME_SPACE_TEMPLATES, homeSpaceLayout, type HomeSpaceId } from "./home-spaces";
 export type HomeWidgetPage = { id: string; name: string; archived: boolean };
 export type HomeWidgetPages = {
   selected: string;
@@ -106,4 +108,50 @@ export function archiveWidgetPage(
     selected: archived && current.selected === id ? HOME_WIDGET_DEFAULT_PAGE : current.selected,
     pages: current.pages.map((p) => (p.id === id ? { ...p, archived } : p)),
   };
+}
+
+/** Create a new personal page without touching any existing page or its layout.
+ * The layout is written first so the page is never selected without its template. */
+export function createWidgetSpace(
+  userId: string,
+  epoch: number,
+  templateId: HomeSpaceId,
+  pageId: string,
+  supportedIds: readonly WidgetId[],
+): HomeWidgetPages {
+  const current = readWidgetPages(userId, epoch);
+  const template = HOME_SPACE_TEMPLATES.find((space) => space.id === templateId);
+  if (!template) throw Error("Space-Vorlage nicht verfügbar.");
+  const layout = homeSpaceLayout(templateId, supportedIds);
+  const next = validateWidgetPages(createWidgetPage(current, template.name, pageId));
+  if (!next) throw Error("Widget-Seite ungültig.");
+  const scopes = [homeWidgetScope(userId, pageId)];
+  if (current.deviceLayouts) {
+    scopes.push(homeWidgetScope(userId, pageId, "phone"), homeWidgetScope(userId, pageId, "wide"));
+  }
+  const storage = window.localStorage;
+  // Even an orphaned arrangement from an earlier failed operation must not be overwritten.
+  if (scopes.some((scope) => storage.getItem(dashboardLayoutStorageKey(scope)) !== null))
+    throw Error("Diese Anordnung ist bereits vorhanden.");
+  const created: string[] = [];
+  try {
+    for (const scope of scopes) {
+      assertOwner(userId, epoch);
+      if (!saveLayout(layout, scope)) throw Error("Space-Anordnung nicht gespeichert.");
+      created.push(dashboardLayoutStorageKey(scope));
+    }
+    assertOwner(userId, epoch);
+    storage.setItem(homeWidgetPagesKey(userId), JSON.stringify(next));
+    return next;
+  } catch (error) {
+    // Roll back only the brand-new keys, never existing layouts or another account.
+    for (const key of created) {
+      try {
+        storage.removeItem(key);
+      } catch {
+        // Storage can be unavailable; an orphaned layout stays isolated by its unique ID.
+      }
+    }
+    throw error;
+  }
 }

@@ -179,6 +179,7 @@ export function UniverseTool({ userId, close }: ToolProps) {
               className="planet"
               data-friend={"friend" in body || undefined}
               data-looks={looks}
+              data-planet={body.id}
               data-back={near < -0.12 || undefined}
               aria-pressed={chosen === body.id}
               style={

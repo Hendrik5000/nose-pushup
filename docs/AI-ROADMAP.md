@@ -3446,7 +3446,12 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Spiel des Tages und Tagesduell: jeden Tag dieselben Aufgaben für alle, Ergebnis geht als Textcode an Freunde.
 - [x] „Deine Welt“: eine Insel, die mit den eigenen Fähigkeiten wächst.
 - [x] Alo Insel: zeigt oben laufende Timer, Workouts und Aufträge an Mira Agent und Alo Code in einer eigenen Zeile, ohne Titel zu verdecken. Halten, Umschalt+F10 oder der Eintrag in den Schnellaktionen öffnet das Kontrollzentrum.
-- [x] Spaces: vier Fassungen des Dashboards mit eigenen Widgets, auf Wunsch nach Uhrzeit. Die eigene Übersicht bleibt unverändert.
+- [x] Spaces: vier Fassungen des Dashboards mit eigenen Widgets, auf Wunsch nach Uhrzeit. Die eigene Übersicht bleibt unverändert. Neben den Seitenvorlagen aus #969 (`home-spaces.ts`, zusätzliche Seiten in der eigenen Übersicht) und getrennt davon gespeichert.
 - [x] Alo Universum: Apps und Freunde als Planeten, mit Regler und Tastatur bedienbar. Ring, Mond und Leuchten kommen mit den Fähigkeiten.
 - [ ] Schachpartien, Sprachgespräche und Freundesräume erscheinen noch nicht auf der Insel: Schach meldet seinen Stand nicht, Gespräche enden mit der Seite, Räume gehören zu Codex' Hälfte.
 - [ ] Echte Handys, Safari und Live-Veröffentlichung offen.
+
+## 2026-12-31 · Alo Spaces – erster nutzbarer Schritt
+
+- [x] School-, Gym-, Gaming- und Night-Vorlagen im vorhandenen Dashboard-Seiteneditor; erstellen eine zusätzliche kontogebundene lokale Seite mit echten vorhandenen Widgets. Bestehende Seiten/Layouts bleiben unverändert. Kleine und breite Anordnungen werden bei bereits aktivierter Gerätetrennung separat eingerichtet. Schreibfehler, Duplikate, Limits, Kontowechsel und ungültige Daten abgesichert; sechs Verhaltenstests lokal grün, strikte Helper-Typprüfung und TSX-Syntax bestanden.
+- [ ] Browser-/CI-Abnahme, Veröffentlichung, geräteübergreifende Cloud-Synchronisierung der Seiten samt Layouts, bewusste zeitgesteuerte Umschaltung. Keine vollständige Alo-Spaces-Abnahme behauptet; bestehende ALO-025/039- und 28-Super-App-Ideen-Planung weiterführen.
