@@ -21,8 +21,8 @@
   overflow-wrap: break-word;
 }
 .alo-postfach-filter-button[aria-pressed="true"] {
-  background: var(--foreground);
-  color: var(--background);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 .alo-postfach-filter-button:focus-visible {
   outline: 2px solid currentColor;
@@ -35,10 +35,11 @@
   min-width: 18px;
   padding: 1px 3px;
   border-radius: 10px;
-  font-size: 10px;
-  line-height: 16px;
-  color: var(--background);
-  background: var(--foreground);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  color: var(--primary-foreground);
+  background: var(--primary);
 }
 .alo-postfach-filter-button[aria-pressed="true"] .alo-postfach-unread-badge {
   color: var(--foreground);
@@ -80,26 +81,15 @@
   padding: 8px 12px;
   border-radius: 999px;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 14px;
+  font-weight: 600;
 }
 .alo-postfach-page .alo-postfach-filter-button .alo-postfach-unread-badge {
   position: static;
 }
-html[data-design-style] main.alo-postfach-page [data-postfach-compact-search] {
-  border-radius: 999px;
-  box-shadow: none;
-}
 html[data-design-style] main.alo-postfach-page [data-postfach-compact-search] input {
   border: 0;
   background: transparent;
-  box-shadow: none;
-}
-html[data-design-style] main.alo-postfach-page > section[data-postfach-sync],
-html[data-design-style] main.alo-postfach-page > section[data-postfach-empty="true"] {
-  margin-top: 12px;
-  min-height: 0;
-  padding: 12px 14px;
-  border-radius: 16px;
   box-shadow: none;
 }
 @media (max-width: 640px) {

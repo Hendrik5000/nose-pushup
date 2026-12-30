@@ -10,7 +10,7 @@ test("the marketplace detail page shows one explicitly stylized artwork preview"
     "utf8",
   );
   assert.match(catalog, /Stilisierte Vorschau von \$\{selected\.name\}/);
-  assert.match(catalog, /Vorschau</);
+  assert.match(catalog, /aria-label=\{`Stilisierte Vorschau von[^`]*keine echten Screenshots`\}/);
   assert.match(catalog, /<AppIcon plugin=\{selected\} size="cover" \/>/);
   const preview = catalog.slice(
     catalog.indexOf('className="alo-marketplace-preview'),
@@ -52,8 +52,8 @@ test("the marketplace detail page suggests similar apps of the same category", (
   assert.match(catalog, /similarApps/);
   assert.match(catalog, /plugin\.category === selected\.category && plugin\.id !== selected\.id/);
   assert.match(catalog, /Ähnliche Apps/);
-  assert.match(catalog, /similarApps\.map\(\(plugin\) => \(/);
-  assert.match(catalog, /<CarouselCard key=\{plugin\.id\} plugin=\{plugin\} \/>/);
+  assert.match(catalog, /similarApps\.map\(DiscoverCard\)/);
+  assert.match(catalog, /const DiscoverCard = \(plugin: MarketplacePluginManifest, index: number\)/);
 });
 
 test("the list opens details without installing and shows permissions before confirmation", () => {
@@ -77,10 +77,14 @@ test("the list opens details without installing and shows permissions before con
     /onClick=\{\(\) => showDetails\(plugin\.id\)\}/,
   );
   const permissions = catalog.indexOf("describeMarketplacePermissions(selected)");
-  const action = catalog.indexOf("onClick={() => onInstall(selected.id, selected.name)}");
+  const action = catalog.indexOf("onInstall(selected.id, selected.name)");
   assert.ok(permissions >= 0 && action > permissions, "permissions precede install confirmation");
   assert.match(marketplaceRoute, /onInstall=\{\(\) => false\}/);
-  assert.match(marketplaceRoute, /return persist\(installMarketplacePlugin\(state, pluginId\)/);
+  // One tap after the permissions: the app is stored as installed and switched on together.
+  assert.match(
+    marketplaceRoute,
+    /return persist\(\s*enableMarketplacePlugin\(installMarketplacePlugin\(state, pluginId\), pluginId\)/,
+  );
 });
 
 test("the marketplace catalog displays correctly encoded German copy", () => {
@@ -100,7 +104,7 @@ test("the marketplace catalog displays correctly encoded German copy", () => {
     "ausführbarer Plugin-Code",
   ];
   for (const copy of expectedCopy) {
-    assert.ok(catalog.includes(copy), `missing expected German copy: ${copy}`);
+    assert.ok(catalog.replace(/\s+/g, " ").includes(copy), `missing expected German copy: ${copy}`);
   }
   assert.doesNotMatch(catalog, /Ã|Â|\u00e2[\u0080-\u009f]/u);
 });
@@ -113,7 +117,7 @@ test("catalog version is not a stored installed app version and preview precedes
   assert.doesNotMatch(route, /Versions-Pins/);
   assert.ok(
     catalog.indexOf('className="alo-marketplace-preview') <
-      catalog.indexOf("onClick={() => onInstall(selected.id, selected.name)}"),
+      catalog.indexOf("onInstall(selected.id, selected.name)"),
   );
 });
 

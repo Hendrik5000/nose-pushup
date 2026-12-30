@@ -123,26 +123,38 @@
     }
 
     /* The inbox: what is open beside what has been. */
-    & main.alo-postfach-page:has(> [aria-labelledby="postfach-open"]) {
-      display: grid;
+    & main.alo-postfach-page .alo-postfach-parts:has(> [aria-labelledby="postfach-open"]) {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      grid-template-rows: repeat(6, auto) 1fr;
+      grid-template-rows: auto auto 1fr;
       column-gap: var(--alo-wide-gap);
       align-items: start;
 
       & > * {
-        grid-column: 1 / -1;
-      }
-      & > :is([aria-labelledby="postfach-open"], [aria-labelledby="postfach-reminders"]),
-      & > [aria-labelledby="postfach-add"] {
         grid-column: 1;
-        margin-block-start: var(--alo-wide-gap);
       }
       & > [aria-labelledby="postfach-history"] {
         grid-column: 2;
-        grid-row: 5 / span 4;
-        margin-block-start: var(--alo-wide-gap);
+        grid-row: 1 / span 3;
+        margin-block-start: 0;
       }
+      /* With nothing behind, the friend code stands beside what is open. */
+      &:has(> [aria-labelledby="postfach-history"][data-postfach-empty]) {
+        & > [aria-labelledby="postfach-history"] {
+          grid-row: 1;
+        }
+        & > [aria-labelledby="postfach-add"] {
+          grid-column: 2;
+          grid-row: 2 / span 2;
+        }
+      }
+    }
+    & main.alo-postfach-page .alo-postfach-search {
+      max-inline-size: 38rem;
+    }
+    & main.alo-postfach-page .alo-postfach-stand {
+      flex: 1 0 auto;
+      padding-block: 0;
+      text-align: end;
     }
 
     /* Clubs: members, posts and the rest. */

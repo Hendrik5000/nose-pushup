@@ -11,6 +11,15 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - Ein Häkchen bezieht sich nur auf den darunter benannten Umfang. Es darf nicht auf Migration, Live-Betrieb, echte Geräte oder Veröffentlichung übertragen werden.
 - Prüfe bei jedem neuen Coding-Auftrag diese Roadmap. Hake nur Arbeit ab, die in diesem Auftrag wirklich fertig wurde; aktualisiere Status, Beleg, Abhängigkeit und Changelog. Erfinde keine früheren Beiträge anderer KIs und übertrage nicht ungeprüft veraltete Pläne.
 
+## Nachtrag 2026-12-30 – Marketplace und Postfach neu
+
+- [x] Marketplace: Spiele als große Titelbilder, Werkzeuge als Kacheln in eigener Farbe, eine App-Seite mit fester Knopfleiste. Nach den gezeigten Berechtigungen genügt ein Tipp: Die App ist danach installiert und eingeschaltet. „Meine Mira-Apps“ ist ein eigener Bereich.
+- [x] Fehler behoben: Für Abgemeldete stand „Zur Anmeldung“ weiß auf weiß.
+- [x] Postfach: Offene Anfragen sind Karten in der Farbe der Person, der Verlauf ist eine Liste mit einem „Mehr“-Menü je Meldung (genaue Zeit, kopieren, löschen). Löschen geht auch mit einem Wisch nach links. Suche, Aktualisieren und Einstellungen stehen in einer Zeile.
+- [x] Der Freundescode ist ein farbiger Ausweis, im Postfach und in den Einstellungen.
+- [x] Nachweis im Repository: `tests/browser/postfach.spec.ts`, `tests/browser/marketplace.spec.ts`, `tests/postfach*.test.ts`. Kontobindung, Sperren, Schreibwege und Server sind unverändert.
+- [ ] Offen: echte Handys, Safari, Live-Abnahme.
+
 ## Nachtrag 2026-12-30 – Wettkampf neu
 
 - [x] Alle Ranglisten (Rangliste, Battle-Liga, Saison, Club-Mitglieder, Club-Liga) nutzen dieselbe Liste mit Siegertreppchen, Farbe je Person und vollständigen Namen. Darüber steht, was bis zum nächsten Platz fehlt; gerechnet wird nur mit den angezeigten Werten.

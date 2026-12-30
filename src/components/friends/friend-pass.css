@@ -1,0 +1,120 @@
+/* The friend code as a pass one shows, and below it the field for the code of someone else. */
+html body .social-pass {
+  display: grid;
+  gap: 0.75rem;
+  color: var(--foreground);
+
+  & > section {
+    min-inline-size: 0;
+    padding: 1.1rem;
+    border-radius: 26px;
+    background: var(--card);
+  }
+  & h3 {
+    font-size: 1rem;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+  & > .friend-pass {
+    background: linear-gradient(
+      135deg,
+      light-dark(
+        oklch(from var(--primary) 0.89 min(c, 0.09) h),
+        oklch(from var(--primary) 0.36 min(c, 0.1) h)
+      ),
+      light-dark(
+        oklch(from var(--primary) 0.93 min(c, 0.07) calc(h + 80)),
+        oklch(from var(--primary) 0.27 min(c, 0.1) calc(h + 80))
+      )
+    );
+  }
+  & header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+  }
+  & .friend-pass-code {
+    padding-block: 0.9rem 1rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: clamp(1.35rem, 9cqi, 2.6rem);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    line-height: 1.1;
+    text-align: center;
+    white-space: nowrap;
+    user-select: all;
+  }
+  & > .friend-pass,
+  & > .friend-enter {
+    container-type: inline-size;
+  }
+  & .friend-pass-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  & :is(.friend-pass-row, form) > button {
+    display: inline-flex;
+    flex: 1 1 8rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-block-size: 48px;
+    padding-inline: 1rem;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--foreground) 11%, transparent);
+    font-size: 0.95rem;
+    font-weight: 650;
+
+    &[data-primary] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+    &:disabled {
+      opacity: 0.55;
+    }
+  }
+  & .friend-pass-renew {
+    min-block-size: 44px;
+    padding-inline: 0.5rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+
+    &[data-sure] {
+      padding-inline: 1rem;
+      background: #b3263a;
+      color: #fff;
+    }
+  }
+  & .friend-pass-hint {
+    margin-block-start: 0.8rem;
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+  & form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-block-start: 0.7rem;
+
+    & > input {
+      flex: 2 1 10rem;
+      min-inline-size: 0;
+      min-block-size: 48px;
+      padding-inline: 1rem;
+      border-radius: 999px;
+      background: var(--secondary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.1rem;
+      letter-spacing: 0.12em;
+      text-align: center;
+    }
+  }
+  & :is(button, input):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}

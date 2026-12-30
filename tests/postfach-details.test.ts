@@ -10,6 +10,7 @@ test("long notification text is collapsible without replacing the list or changi
   assert.match(component, /aria-expanded=\{expanded\}/);
   assert.match(component, /\{body\}/);
   assert.doesNotMatch(component, /dangerouslySetInnerHTML|markRead|\.remove\(/);
-  assert.ok(page.includes("<PostfachItemBody key={body} body={body} />"));
+  const card = readFileSync("src/components/postfach/PostfachItemCard.tsx", "utf8");
+  assert.ok(card.includes("<PostfachItemBody key={body} body={body} />"));
   assert.equal(page.split("key={`${ownerEpoch}:${item.id}`}").length - 1, 2);
 });

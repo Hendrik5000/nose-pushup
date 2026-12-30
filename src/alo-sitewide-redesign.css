@@ -644,8 +644,6 @@ html[data-design-style] .settings-category-group,
 html[data-design-style] .settings-category-screen > section,
 html[data-design-style] .settings-profile-card,
 html[data-design-style] [data-profile-summary-card="true"],
-html[data-design-style] .alo-postfach-page > section,
-html[data-design-style] .alo-postfach-page article,
 html[data-design-style] .alo-marketplace-search {
   border-color: var(--alo-site-border);
   background: var(--alo-site-data-surface);

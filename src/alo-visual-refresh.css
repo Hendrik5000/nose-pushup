@@ -326,17 +326,6 @@ html[data-design-style] .alo-postfach-page > header {
   border-bottom: 1px solid var(--alo-ui-hairline, var(--border));
 }
 
-html[data-design-style] .alo-postfach-page article {
-  border-color: var(--alo-ui-hairline, var(--border));
-  border-radius: calc(var(--design-card-radius, 1rem) + 0.1rem);
-  background: var(--alo-ui-surface, var(--card));
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--foreground) 3.5%, transparent);
-  transition:
-    border-color var(--alo-state-time) ease,
-    background-color var(--alo-state-time) ease,
-    transform var(--alo-state-time) ease;
-}
-
 html[data-design-style] .alo-training-page .training-progress,
 html[data-design-style] .alo-training-page :is(.rounded-3xl.border, .rounded-2xl.border) {
   border-color: var(--alo-ui-hairline, var(--border));
@@ -365,14 +354,6 @@ html[data-design-style] .alo-marketplace-search {
 html[data-design-style] .alo-marketplace-categories button {
   min-height: 2.6rem;
   border-radius: 999px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  html[data-design-style] .alo-postfach-page article:hover {
-    transform: translateY(-1px);
-    border-color: color-mix(in srgb, var(--primary) 25%, var(--border));
-    background: var(--alo-ui-surface-raised, var(--card));
-  }
 }
 
 /* Whole-site pass: every route inherits a coherent hierarchy, not just the launcher. */
@@ -627,7 +608,6 @@ html[data-design-style] .authenticated-shell main :is([data-game-card], .game-ca
 
 /* Admin, Postfach and public profile. */
 html[data-design-style] .alo-admin-page > section,
-html[data-design-style] .alo-postfach-page > section,
 html[data-design-style] .sport-public-profile > section {
   border-color: var(--alo-ui-hairline, var(--border));
   background: var(--alo-ui-surface, var(--card));

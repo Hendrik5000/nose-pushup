@@ -22,15 +22,7 @@ html
     outline: 3px solid var(--studio-accent);
     outline-offset: 2px;
   }
-  &
-    :is(
-      .alo-marketplace-search,
-      .alo-marketplace-card,
-      .store-identity,
-      .store-manager,
-      .store-library button,
-      .store-row
-    ),
+  & :is(.alo-marketplace-search, .store-identity, .store-manager, .store-library button),
   &.store-detail > section > :is(header, section.border),
   &.store-profile > div,
   &.sport-public-profile > section.border,
@@ -43,9 +35,7 @@ html
   & .alo-marketplace-search input {
     font-size: 1rem;
   }
-  &
-    :is(.store-collections, .alo-marketplace-categories, .store-filters)
-    button[aria-pressed="true"],
+  & :is(.store-collections, .store-filters) button[aria-pressed="true"],
   & .store-actions button[aria-pressed="true"]:has(svg) {
     background: var(--store-tint);
     color: var(--studio-ink);
@@ -78,26 +68,6 @@ html
   }
   & .overflow-x-auto > * {
     scroll-snap-align: start;
-  }
-  & .alo-marketplace-card {
-    padding: 1rem;
-    width: 11rem;
-  }
-  & .store-row {
-    padding: 0.75rem;
-    margin-block: 0.6rem;
-    border-radius: 20px;
-  }
-  & .store-row > button:last-child {
-    background: var(--store-tint);
-    color: var(--studio-ink);
-  }
-  & .alo-marketplace-preview .overflow-x-auto > div {
-    width: clamp(9rem, 40vw, 12rem);
-    height: 14rem;
-    padding: 1rem;
-    border-radius: 22px;
-    background: linear-gradient(145deg, var(--studio-panel), var(--store-tint));
   }
   & .store-actions {
     padding-block: 1rem;
@@ -135,7 +105,7 @@ html
     padding: 0.6rem 0.8rem;
     line-height: 1.6;
   }
-  & :is(.store-library button, .store-row, .alo-marketplace-card):hover {
+  & .store-library button:hover {
     border-color: var(--studio-accent);
   }
   &.store-sharing {
@@ -188,18 +158,8 @@ html
     display: none !important;
   }
 }
-@media (max-width: 390px) {
-  html body main.alo-marketplace-main .store-row {
-    gap: 0.4rem;
-    padding: 0.5rem;
-  }
-  .store-row > button:last-child {
-    padding-inline: 0.65rem;
-    font-size: 0.78rem;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
-  :is(.store-actions, .store-library, .store-filters, .store-sharing, .store-row) :is(button, a) {
+  :is(.store-actions, .store-library, .store-filters, .store-sharing) :is(button, a) {
     transition:
       scale var(--alo-state-time) ease,
       background-color var(--alo-state-time) ease;

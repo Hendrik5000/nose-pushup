@@ -353,7 +353,7 @@ const functions: Record<string, (tables: Record<string, Row[]>, input: Row) => u
   has_global_role: () => false,
   get_friend_public_profiles: ({ profiles }, { p_user_ids }) =>
     profiles.filter((entry) => (p_user_ids as string[]).includes(String(entry.id))),
-  get_my_friend_code: () => "ALEX42KM",
+  get_my_friend_code: () => "ANNA42KM",
   get_my_incoming_calls: () => [],
   get_my_pending_battle_invitations: () => [
     {

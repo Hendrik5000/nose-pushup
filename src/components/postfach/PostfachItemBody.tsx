@@ -29,7 +29,7 @@ export function PostfachItemBody({ body }: { body: string }) {
       )}
       <p
         ref={bodyRef}
-        className="whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]"
+        className="whitespace-pre-wrap text-sm text-muted-foreground break-words"
         style={
           expanded
             ? undefined

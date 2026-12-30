@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AloDisclosureSummary } from "@/components/alo/AloDisclosureSummary";
 import { useDeviceList } from "@/components/alo/useDeviceList";
 import {
   buildApp,
@@ -36,8 +37,8 @@ export function BlockEditor({ owner }: { owner: string }) {
     invalid = e instanceof Error ? e.message : "Bitte Eingaben prüfen.";
   }
   return (
-    <details className="alo-fold text-sm [&_button]:min-h-11 [&_button]:rounded-lg [&_button]:bg-muted [&_button]:px-3 [&_button:disabled]:opacity-50 [&_input]:rounded-lg [&_input]:bg-muted [&_input]:p-2">
-      <summary>Meine Mini-Apps gestalten</summary>
+    <details className="alo-catalog-disclosure text-sm [&_button]:min-h-11 [&_button]:rounded-lg [&_button]:bg-muted [&_button]:px-3 [&_button:disabled]:opacity-50 [&_input]:rounded-lg [&_input]:bg-muted [&_input]:p-2">
+      <AloDisclosureSummary title="Meine Mini-Apps gestalten" />
       <p className="my-2">
         Nur auf diesem Gerät. Timer und Häkchen gelten für die geöffnete Sitzung.
       </p>

@@ -10,7 +10,6 @@ test("list avatars and previews lazy-load; overlays stay instant", () => {
     "src/components/compete/PersonAvatar.tsx",
     "src/routes/_authenticated/profile-page-impl.tsx",
     "src/routes/u.$slug.tsx",
-    "src/components/postfach/PostfachPage.tsx",
     "src/components/FriendsPanel.tsx",
     "src/components/chat/NexusFriendFeatures.tsx",
     "src/components/alo/AloWorkspace.tsx",
