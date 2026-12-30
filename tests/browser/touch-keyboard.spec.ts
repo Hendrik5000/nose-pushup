@@ -61,6 +61,36 @@ for (const [path, find] of pages.slice(0, 3)) {
   });
 }
 
+for (const [path, find] of pages.slice(0, 2)) {
+  test(`${path} ignores a stale viewport measurement during programmatic focus`, async ({
+    member: page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    const field = find(page).last();
+    await expect(bars(page).first()).toBeVisible();
+    await expect(page.locator("html")).not.toHaveAttribute("data-alo-keyboard");
+    await field.focus();
+    // Read the actual shell layout synchronously before the viewport watcher settles the value.
+    const measured = await page.evaluate(() => {
+      const root = document.documentElement;
+      const shell = document.querySelector<HTMLElement>(
+        ".alo-mobile-shell[data-alo-mira], .alo-mobile-shell[data-alo-nexus]",
+      );
+      if (!shell) throw new Error("Chat shell missing");
+      const baseline = shell.getBoundingClientRect().height;
+      const original = root.style.getPropertyValue("--app-viewport-height");
+      root.style.setProperty("--app-viewport-height", "524px");
+      const stale = shell.getBoundingClientRect().height;
+      root.style.setProperty("--app-viewport-height", original);
+      return { baseline, stale };
+    });
+    expect(measured.baseline).toBeGreaterThan(800);
+    expect(measured.stale).toBe(measured.baseline);
+    await expect(bars(page).first()).toBeVisible();
+  });
+}
+
 test("a small window without a field in use keeps its dock", async ({ member: page }) => {
   await page.goto("/ai");
   await expect(bars(page).first()).toBeVisible();
