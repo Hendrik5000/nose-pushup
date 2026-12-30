@@ -135,7 +135,7 @@
   & > span {
     display: block;
     scroll-snap-align: start;
-    opacity: 0.45;
+    opacity: 0.6;
     scale: 0.8;
     transition:
       opacity var(--alo-state-time) ease,
@@ -243,6 +243,9 @@ html:root:is([data-theme="contrast"], [data-alo-contrast])
 
   & > .alo-sky {
     display: none;
+  }
+  & .alo-wheel > span:not([data-now]) {
+    opacity: 0.75;
   }
   & * {
     text-shadow: none;
