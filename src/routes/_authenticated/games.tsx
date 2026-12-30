@@ -50,6 +50,7 @@ import "@/alo-game-page.css";
 import { GameChallenges } from "@/components/GameChallenges";
 import { AloArtwork } from "@/components/alo/AloArtwork";
 import { GameCover } from "@/components/games/GameCover";
+import { AxoBakeryLinks } from "@/components/games/AxoBakeryLinks";
 import "@/components/games/game-covers.css";
 import {
   emptyGameExtras,
@@ -290,6 +291,7 @@ function GamesCatalog() {
             )}
           </ul>
         </section>
+        <AxoBakeryLinks />
         {accountId && (
           <section aria-labelledby="alo-games-challenges-title">
             <h2 id="alo-games-challenges-title">Eigene Challenges</h2>
