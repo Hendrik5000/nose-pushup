@@ -62,6 +62,7 @@ export function Notebook(p: Panel) {
     prompts = p.tool === "prompts";
   const words = WORDS[p.tool]!;
   const canvas = useRef<HTMLCanvasElement>(null),
+    resetSketch = useRef<(() => void) | null>(null),
     first = useRef<HTMLTextAreaElement>(null),
     jump = useRef(false),
     draftRevision = useRef(0);
@@ -74,8 +75,10 @@ export function Notebook(p: Panel) {
     jump.current = false;
     first.current?.focus();
   }, [p.busy]);
-  const clear = () =>
+  const clear = () => {
     canvas.current?.getContext("2d")?.clearRect(0, 0, SKETCH.width, SKETCH.height);
+    resetSketch.current?.();
+  };
   const collections = inbox ? listAlo("collection", p.owner) : [];
   const draft = !!(title || text || file || tag || (board && drawn));
   const reset = () => {
@@ -194,6 +197,7 @@ export function Notebook(p: Panel) {
           {board && (
             <Sketch
               canvas={canvas}
+              resetHistory={resetSketch}
               onDrawn={(value) => {
                 changed();
                 setDrawn(value);

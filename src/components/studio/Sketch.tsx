@@ -1,4 +1,11 @@
-import { useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from "react";
+import {
+  useImperativeHandle,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type RefObject,
+} from "react";
 import { Eraser, Trash2, Undo2 } from "lucide-react";
 import { SKETCH } from "@/lib/studio";
 
@@ -15,9 +22,11 @@ const { width: W, height: H } = SKETCH;
 /** A drawing in pen, with a way back for every stroke. `onDrawn` tells whether anything is on it. */
 export function Sketch({
   canvas,
+  resetHistory,
   onDrawn,
 }: {
   canvas: RefObject<HTMLCanvasElement | null>;
+  resetHistory: RefObject<(() => void) | null>;
   onDrawn: (drawn: boolean) => void;
 }) {
   const last = useRef<[number, number] | null>(null),
@@ -27,6 +36,18 @@ export function Sketch({
     [steps, count] = useState(0),
     [color, pick] = useState<string>(PENS[0][1]),
     [erasing, erase] = useState(false);
+  // A new or loaded entry must never restore pixels from another drawing.
+  useImperativeHandle(
+    resetHistory,
+    () => () => {
+      before.current = [];
+      last.current = null;
+      cursor.current = [W / 2, H / 2];
+      count(0);
+      setDown(false);
+    },
+    [],
+  );
   const context = () => canvas.current!.getContext("2d")!;
   const keep = () => {
     before.current = [...before.current, context().getImageData(0, 0, W, H)].slice(-STEPS);
