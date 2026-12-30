@@ -43,6 +43,9 @@ test("the waiting room shows the code and hands it on", async ({ member: page })
   await page.getByRole("button", { name: "Code kopieren" }).click();
   await expect(page.getByText("Code kopiert.")).toBeVisible();
   await expect(page).toHaveTitle("K7PXQ2");
+  await page.getByRole("button", { name: "Code teilen" }).click();
+  await expect(page.getByText("Link kopiert.")).toBeVisible();
+  await expect(page).toHaveTitle(new URL("/battle?code=K7PXQ2", page.url()).href);
   expect(await problems(page)).toEqual([]);
 });
 
@@ -146,6 +149,13 @@ test("a shared link brings the code along and nobody joins by accident", async (
   await open(page, "/battle?code=%3Cb%3E");
   await expect(page.getByRole("heading", { name: "Battle beitreten" })).toBeVisible();
   await expect(page.getByLabel("Beitritts-Code")).toHaveValue("");
+
+  const malformed = encodeURIComponent(JSON.stringify({ toString: null, valueOf: null }));
+  await open(page, `/battle?code=${malformed}`);
+  await expect(page.getByRole("heading", { name: "Battle beitreten" })).toBeVisible();
+  await expect(page.getByLabel("Beitritts-Code")).toHaveValue("");
+  await open(page, "/battle?code=123456");
+  await expect(page.getByLabel("Beitritts-Code")).toHaveValue("123456");
 });
 
 test("a past battle names the opponent and opens its result", async ({ member: page }) => {

@@ -78,18 +78,19 @@ export function WaitingRoom({
   onStart: () => void;
 }) {
   const [note, setNote] = useState("");
-  const copy = async () => {
+  const inviteUrl = () => `${window.location.origin}/battle?code=${encodeURIComponent(code)}`;
+  const copy = async (link = false) => {
     try {
-      await navigator.clipboard.writeText(code);
-      setNote("Code kopiert.");
+      await navigator.clipboard.writeText(link ? inviteUrl() : code);
+      setNote(link ? "Link kopiert." : "Code kopiert.");
     } catch {
       setNote("Kopieren nicht möglich. Tippe den Code bitte ab.");
     }
   };
   const share = async () => {
     const text = `Fordere mich in Alo heraus! Battle-Code: ${code}`;
-    const url = `${window.location.origin}/battle?code=${code}`;
-    if (typeof navigator.share !== "function") return copy();
+    const url = inviteUrl();
+    if (typeof navigator.share !== "function") return copy(true);
     try {
       await navigator.share({ text, url });
     } catch {

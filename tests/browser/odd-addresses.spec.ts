@@ -9,6 +9,10 @@ for (const [path, title] of [
   ["/calisthenics?path=nothing", "Calisthenics"],
   ["/settings/apps/games?game=nothing", "Spiele"],
   ["/games?game=nothing", "Spiele"],
+  [
+    `/match/not-real?season=${encodeURIComponent(JSON.stringify({ toString: null, valueOf: null }))}`,
+    "Spieldetails",
+  ],
 ])
   test(`${path} opens as if nothing had been added`, async ({ member: page }) => {
     (await fillAccount(page)).postfach_items = [];

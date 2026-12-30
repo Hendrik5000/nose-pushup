@@ -35,7 +35,13 @@ export const Route = createFileRoute("/_authenticated/battle/")({
   }),
   // A shared link brings the code of a battle along.
   validateSearch: (search: Record<string, unknown>): { code?: string } => {
-    const code = String(search.code ?? "").toUpperCase();
+    const raw = search.code;
+    const code =
+      typeof raw === "string"
+        ? raw.toUpperCase()
+        : typeof raw === "number" && Number.isSafeInteger(raw)
+          ? String(raw)
+          : "";
     // Named even when it is none, or the router would hand on what stands in the address.
     return { code: /^[A-Z0-9]{4,8}$/.test(code) ? code : undefined };
   },
@@ -104,7 +110,7 @@ function BattleLobby() {
   const { code: invited } = Route.useSearch();
   const [code, setCode] = useState(invited ?? "");
   useEffect(() => {
-    if (invited) setCode(invited);
+    setCode(invited ?? "");
   }, [invited]);
   const [duration, setDuration] = useState(60);
   const [busy, setBusy] = useState<null | "create" | "bot" | "join" | "match">(null);

@@ -45,7 +45,10 @@ import {
 export const Route = createFileRoute("/match/$matchId")({
   ssr: false,
   validateSearch: (search: Record<string, unknown>): { comp?: string; season?: number } => {
-    const season = Number(search.season);
+    const season =
+      typeof search.season === "number" || typeof search.season === "string"
+        ? Number(search.season)
+        : NaN;
     return {
       // Named even when they are nothing, or the router would hand on what stands in the address.
       comp: typeof search.comp === "string" ? search.comp : undefined,
