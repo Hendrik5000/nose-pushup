@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogClose } from "@/components/ui/dialog";
-export function MiraVision({ close, attach }: { close: () => void; attach: (file: File) => void }) {
+export function MiraVision({
+  close,
+  attach,
+  canAttach,
+}: {
+  close: () => void;
+  attach: (file: File) => void;
+  canAttach: boolean;
+}) {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const request = useRef(0);
@@ -65,7 +73,7 @@ export function MiraVision({ close, attach }: { close: () => void; attach: (file
     const v = video.current;
     const feed = stream.current;
     const token = request.current;
-    if (!v?.videoWidth || !feed?.active) return;
+    if (!canAttach || !v?.videoWidth || !feed?.active) return;
     const canvas = document.createElement("canvas");
     const scale = Math.min(1, 1440 / Math.max(v.videoWidth, v.videoHeight));
     canvas.width = v.videoWidth * scale;
@@ -112,12 +120,18 @@ export function MiraVision({ close, attach }: { close: () => void; attach: (file
       >
         <DialogTitle>Mira Vision</DialogTitle>
         <p>
-          Livebild nur auf diesem Gerät. Hänge ein Foto an, stelle deine Frage und sende beides
-          bewusst mit dem gewählten verfügbaren Modell.
+          Livebild nur auf diesem Gerät.{" "}
+          {canAttach
+            ? "Hänge ein Foto an und sende es mit deiner Frage an Gemini."
+            : "Für Fotoanhänge wähle zuerst Google Gemini im Chat."}
         </p>
         <video ref={video} playsInline muted className="w-full max-h-[40dvh] rounded-xl bg-black" />
         <p role="status">{status}</p>
-        <button type="button" disabled={busy} onClick={running ? capture : start}>
+        <button
+          type="button"
+          disabled={busy || (running && !canAttach)}
+          onClick={running ? capture : start}
+        >
           {running ? "Foto anhängen" : "Kamera starten"}
         </button>
         <DialogClose>Schließen</DialogClose>

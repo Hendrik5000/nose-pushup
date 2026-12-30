@@ -128,8 +128,12 @@ export function MiraAttachmentPicker({
   return (
     <>
       {inputs}
-      {vision && allowGoogleAttachments && !disabled && (
-        <MiraVision close={() => setVision(false)} attach={(file) => chosen.current([file])} />
+      {vision && !disabled && (
+        <MiraVision
+          canAttach={allowGoogleAttachments}
+          close={() => setVision(false)}
+          attach={(file) => chosen.current([file])}
+        />
       )}
       <details
         ref={menu}
@@ -163,7 +167,7 @@ export function MiraAttachmentPicker({
         >
           <button
             type="button"
-            disabled={disabled || !allowGoogleAttachments}
+            disabled={disabled}
             onClick={() => {
               closeMenu();
               setVision(true);

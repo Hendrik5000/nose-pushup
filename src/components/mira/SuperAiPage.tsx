@@ -3003,6 +3003,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   <MiraAttachmentPicker
                     items={attachments}
                     compact={sketchLayout}
+                    allowGoogleAttachments={activeProvider?.id === "google"}
                     onChange={setAttachments}
                     onError={setError}
                     disabled={loading}
