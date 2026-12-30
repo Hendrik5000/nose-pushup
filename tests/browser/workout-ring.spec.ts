@@ -61,6 +61,17 @@ test("in the sport look the ring stands above its buttons", async ({ member: pag
   expect(ring!.y + ring!.height).toBeLessThanOrEqual(pause!.y);
   expect(pause!.y + pause!.height).toBeLessThanOrEqual(844);
   expect(await problems(page)).toEqual([]);
+
+  // Wider words, as before the own font has arrived, and a phone whose browser takes its share.
+  await page.addStyleTag({ content: ".training-session { word-spacing: 0.75em }" });
+  const bottom = () =>
+    page
+      .getByRole("button", { name: "Pausieren" })
+      .evaluate((button) => button.getBoundingClientRect().bottom);
+  expect(await bottom()).toBeLessThanOrEqual(844);
+  await page.addStyleTag({ content: ".training-session { word-spacing: normal !important }" });
+  await page.setViewportSize({ width: 390, height: 700 });
+  expect(await bottom()).toBeLessThanOrEqual(700);
 });
 
 test("a hold follows the clock and stands still while the effort is asked", async ({

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import {
+  addMissedNexusMessages,
   canApplyNexusConversation,
   dropNexusMessage,
   firstUnreadNexusMessage,
@@ -155,4 +156,16 @@ test("the unread mark starts at the first message of somebody else after the rea
   assert.equal(firstUnreadNexusMessage(messages, messages[4].created_at, "a"), null);
   // Without a mark nobody knows what is new.
   assert.equal(firstUnreadNexusMessage(messages, undefined, "a"), null);
+});
+
+test("what arrives while a conversation is loading is not lost with the older answer", () => {
+  const { messages } = page(1, 3);
+  const [late] = page(5, 5).messages;
+  const names = (list: LocalMessage[]) => list.map(({ id }) => id).join(" ");
+  assert.equal(names(addMissedNexusMessages(messages, [late], room)), "m1 m2 m3 m5");
+  assert.equal(names(addMissedNexusMessages([], [late], room)), "m5");
+  // Already part of the answer, or said somewhere else.
+  assert.equal(addMissedNexusMessages(messages, [messages[1]], room), messages);
+  assert.equal(addMissedNexusMessages(messages, [late], other), messages);
+  assert.equal(addMissedNexusMessages(messages, [late], dm), messages);
 });

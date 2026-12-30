@@ -54,6 +54,21 @@ export function canApplyNexusConversation(
 const inOrder = (a: LocalMessage, b: LocalMessage) =>
   Date.parse(a.created_at) - Date.parse(b.created_at);
 
+/** Adds what was sent or received while the page was loading and is not part of it yet. */
+export function addMissedNexusMessages(
+  page: LocalMessage[],
+  meanwhile: LocalMessage[],
+  target: NexusConversation,
+): LocalMessage[] {
+  const known = new Set(page.map((message) => message.id));
+  const missed = meanwhile.filter(
+    (message) =>
+      !known.has(message.id) &&
+      (target.kind === "room" ? message.room_id : message.conversation_id) === target.id,
+  );
+  return missed.length ? [...page, ...missed].sort(inOrder) : page;
+}
+
 /**
  * A reload brings the newest page. Older pages that were already read stay, unless messages in
  * between are missing: then the gap would be invisible, so reading starts again from the page.
