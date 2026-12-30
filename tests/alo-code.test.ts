@@ -11,6 +11,8 @@ import {
   type Repository,
 } from "../src/lib/alo-code/github.ts";
 import { handTaskToAloCode, readCodeCommand, taskForAloCode } from "../src/lib/alo-code/handoff.ts";
+import { setAloOwner } from "../src/lib/alo-store.ts";
+import { keepWork, workMemory } from "../src/lib/work-memory.ts";
 import { countChanges, diffHunks } from "../src/lib/alo-code/line-diff.ts";
 import {
   complete,
@@ -215,11 +217,14 @@ test("stopping leaves a conversation that can be continued", async () => {
 test("long conversations lose old file contents, not the task", () => {
   const messages: ChatMessage[] = [
     { role: "user", content: "Auftrag" },
-    ...Array.from({ length: 20 }, (_, index): ChatMessage => ({
-      role: "tool",
-      tool_call_id: String(index),
-      content: "x".repeat(30_000),
-    })),
+    ...Array.from(
+      { length: 20 },
+      (_, index): ChatMessage => ({
+        role: "tool",
+        tool_call_id: String(index),
+        content: "x".repeat(30_000),
+      }),
+    ),
   ];
   const shorter = shortenConversation(messages);
   assert.equal(shorter.length, messages.length);
@@ -543,12 +548,39 @@ test("a task from Mira waits for its own account only", () => {
   assert.equal(readCodeCommand(" /Code "), "");
   for (const other of ["/codex x", "code x", "Bitte /code x"])
     assert.equal(readCodeCommand(other), null, other);
-  handTaskToAloCode("a", " Baue ");
-  assert.equal(taskForAloCode("b"), "");
-  assert.equal(taskForAloCode("a"), "Baue");
-  // Another account starts with nothing, and what the first one wrote is gone for good.
-  handTaskToAloCode("b", "Anderes");
-  assert.equal(taskForAloCode("a"), "");
+  try {
+    setAloOwner("a");
+    handTaskToAloCode("a", " Baue ");
+    assert.equal(taskForAloCode("b"), "");
+    assert.equal(taskForAloCode("a"), "Baue");
+    // Another account starts with nothing, and what the first one wrote is gone for good.
+    setAloOwner("b");
+    handTaskToAloCode("b", "Anderes");
+    assert.equal(taskForAloCode("a"), "");
+    assert.equal(taskForAloCode("b"), "Anderes");
+  } finally {
+    setAloOwner(null);
+  }
+});
+
+test("work drafts end with their auth session and stale callbacks cannot erase the next draft", () => {
+  try {
+    setAloOwner("a");
+    keepWork("a", "agent", { draft: "first session" });
+    setAloOwner(null);
+    setAloOwner("a");
+    assert.equal(workMemory("a", "agent").draft, "");
+    keepWork("a", "agent", { draft: "new session" });
+    setAloOwner("a", true);
+    assert.equal(workMemory("a", "agent").draft, "");
+    setAloOwner("b");
+    keepWork("b", "code", { draft: "keep me" });
+    keepWork("a", "code", { place: "" });
+    assert.equal(workMemory("b", "code").draft, "keep me");
+    assert.equal(workMemory("a", "code").draft, "");
+  } finally {
+    setAloOwner(null);
+  }
 });
 
 test("Alo Code rejects arbitrary and automatic models before any provider request", async () => {
