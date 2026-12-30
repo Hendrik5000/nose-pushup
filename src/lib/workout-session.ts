@@ -354,3 +354,21 @@ export function writeWorkoutSession(
     return false;
   }
 }
+
+const nowKey = (userId: string) => `np-workout-now:${userId}`;
+/** Which workout was touched last in this tab. A draft itself does not say how old it is. */
+export function markWorkoutNow(userId: string, exerciseId: string, now = Date.now()) {
+  try {
+    window.sessionStorage.setItem(nowKey(userId), JSON.stringify([exerciseId, now]));
+  } catch {
+    /* Without it the workout is still kept on its own page. */
+  }
+}
+export function isWorkoutNow(userId: string, exerciseId: string, now = Date.now()): boolean {
+  try {
+    const [id, at] = JSON.parse(window.sessionStorage.getItem(nowKey(userId)) ?? "[]");
+    return id === exerciseId && typeof at === "number" && now - at < 3 * 60 * 60_000;
+  } catch {
+    return false;
+  }
+}

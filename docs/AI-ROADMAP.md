@@ -3441,6 +3441,16 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 
 - [ ] Neueste Nutzerentscheidung: eigener ausdrücklich aktivierter Gemini-Zugang ist der Hauptanbieter für Automatisch (auch wenn gemeinsames OpenRouter Free fehlt oder erschöpft ist). Explizite Modellwahl bleibt; Shared Free ist nur eine kostenlose Alternative ohne aktives eigenes Gemini. Keine automatische zweite Anfrage oder kostenpflichtige Ersatzmodelle. 10 gezielte Tests grün; CI/Live offen. Kontotresor-Verfügbarkeit separat prüfen.
 
+## 2026-12-30 · Super-App-Ideen, Paket 2
+
+- [x] Spiel des Tages und Tagesduell: jeden Tag dieselben Aufgaben für alle, Ergebnis geht als Textcode an Freunde.
+- [x] „Deine Welt“: eine Insel, die mit den eigenen Fähigkeiten wächst.
+- [x] Alo Insel: zeigt oben laufende Timer, Workouts und Aufträge an Mira Agent und Alo Code in einer eigenen Zeile, ohne Titel zu verdecken. Halten, Umschalt+F10 oder der Eintrag in den Schnellaktionen öffnet das Kontrollzentrum.
+- [x] Spaces: vier Fassungen des Dashboards mit eigenen Widgets, auf Wunsch nach Uhrzeit. Die eigene Übersicht bleibt unverändert. Mit den Seitenvorlagen aus #969 verknüpft: Schnellwahl und vorhandene benannte Vorlage nutzen dieselbe gerätepassende Widget-Anordnung, keine zweite Kopie.
+- [x] Alo Universum: Apps und Freunde als Planeten, mit Regler und Tastatur bedienbar. Ring, Mond und Leuchten kommen mit den Fähigkeiten.
+- [ ] Schachpartien, Sprachgespräche und Freundesräume erscheinen noch nicht auf der Insel: Schach meldet seinen Stand nicht, Gespräche enden mit der Seite, Räume gehören zu Codex' Hälfte.
+- [ ] Echte Handys, Safari und Live-Veröffentlichung offen.
+
 ## 2026-12-31 · Alo Spaces – erster nutzbarer Schritt
 
 - [x] School-, Gym-, Gaming- und Night-Vorlagen im vorhandenen Dashboard-Seiteneditor; erstellen eine zusätzliche kontogebundene lokale Seite mit echten vorhandenen Widgets. Bestehende Seiten/Layouts bleiben unverändert. Kleine und breite Anordnungen werden bei bereits aktivierter Gerätetrennung separat eingerichtet. Schreibfehler, Duplikate, Limits, Kontowechsel und ungültige Daten abgesichert; sechs Verhaltenstests lokal grün, strikte Helper-Typprüfung und TSX-Syntax bestanden.
@@ -3451,6 +3461,11 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Lokal geprüft in f12b6c88 und e938025d. Playground mit statischem HTML-Export, Connect mit privatem Turnierplan, Debate und zwei Kriminalfälle als Entwürfe, Vision mit lokalem Livebild, Memory-Bearbeitung. Sprachdialog, Stimmen und Unterbrechen waren vorhanden. Nexus bietet Filmzeit, zwei Partyspiele, Replay und bestätigte Chatbeiträge für Serien und Duo. Sechs Browserfälle mit simulierten Konten, 30 isolierte Layoutprüfungen, TypeScript und Build erfolgreich. Beim Nexus-Test einmal ResizeObserver-Meldung.
 - [ ] Teilumfang. Secret Drop und Blind Vote nur am selben Gerät. Sichere zeit- oder ortsgebundene Zustellung und anonyme Online-Abstimmung fehlen. Hangout nutzt Textchat, bestehende Einzelanrufe und lokale Filmdateien. Raumcodes gelten nur im Chat. Replay, Duo und Serien beziehen sich auf geladene Nachrichten. Keine echten Konten, KI-Anfragen, Geräte oder Datenbank geprüft. Kein Lovable-Publish.
 - [x] Nachtrag zu PR #968 · e5b005d7 trennt die lokale Vorschau von der Gemini-Prüfung beim Anhängen. Der zusätzliche Browsertest mit simulierter später Kamerafreigabe nach Ausblenden besteht. Keine echte Hardware verwendet.
+
+## 2026-12-31 · Spaces-Integration #970
+
+- [x] Vorlagen aus #969 und Schnellwahl aus #970 verwenden einen gemeinsamen Satz vorhandener Widgets und identische kontospezifische Layout-IDs. Bereits angelegte zufällige Seiten-IDs werden anhand des exakten Vorlagennamens respektiert; keine vorhandenen Anordnungen überschrieben. Bei getrennten Bildschirmgrößen bleibt die jeweilige Anordnung getrennt. Acht lokale Verhaltenstests sowie strikte Helper-TS und TSX-Syntax grün.
+- [ ] Vollständige kombinierte Browser-CI sowie echte Geräteabnahme und Cloud-Synchronisierung der Spaces offen.
 
 ## 2026-12-31 · Private Life RPG-Auswahl im Konto
 

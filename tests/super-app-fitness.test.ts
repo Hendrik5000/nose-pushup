@@ -114,6 +114,8 @@ const nothing = {
   workouts: 0,
   bosses: 0,
   cardReviews: 0,
+  quizzes: 0,
+  arcadeGames: 0,
   grades: 0,
   chessRounds: 0,
   puzzleStars: 0,

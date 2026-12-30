@@ -4,6 +4,8 @@ import { MiraSelection } from "@/components/mira/MiraSelection";
 import { AloToolHost } from "@/components/tools/AloToolHost";
 import { PullToRefresh } from "./PullToRefresh";
 import { AloDay } from "./AloDay";
+import { AloIsland } from "./AloIsland";
+import { openControlCenter } from "@/lib/island-events";
 import {
   Fragment,
   useEffect,
@@ -39,6 +41,7 @@ import {
   Radar,
   Search,
   Settings2,
+  SlidersHorizontal,
   ShieldCheck,
   Sparkles,
   Store,
@@ -571,6 +574,23 @@ function AccountAloMobileShell({
         <div className="alo-actions">
           <button
             type="button"
+            aria-label="Kontrollzentrum"
+            onClick={() => {
+              close();
+              openControlCenter();
+            }}
+          >
+            <span aria-hidden="true">
+              <SlidersHorizontal />
+            </span>
+            <span>
+              <strong>Kontrollzentrum</strong>
+              <small>Was gerade läuft, Spaces und Darstellung</small>
+            </span>
+            <ChevronRight aria-hidden="true" />
+          </button>
+          <button
+            type="button"
             aria-label="Dock anpassen"
             onClick={() => {
               setReplacement(null);
@@ -643,6 +663,7 @@ function AccountAloMobileShell({
       }
     >
       {quick.dialog}
+      <AloIsland userId={userId} pathname={pathname} />
       <MiraSelection userId={userId} />
       <AloToolHost userId={userId} />
       <PullToRefresh />

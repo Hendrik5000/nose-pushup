@@ -730,6 +730,48 @@ const SCENES: Record<SceneId | "start" | "end", ComponentType> = {
       ]}
     />
   ),
+  arcade: () => (
+    <Bars
+      bars={[
+        ["Du", 84, true],
+        ["Mia", 71],
+        ["Tom", 58],
+        ["Lea", 40],
+      ]}
+    />
+  ),
+  universe: () => (
+    <Links
+      nodes={[
+        [160, 122, "☀️"],
+        [62, 72, "🪐"],
+        [254, 58, "🌍"],
+        [76, 190, "🌕"],
+        [246, 184, "🪐"],
+      ]}
+    />
+  ),
+  spaces: () => (
+    <Rows
+      tick={false}
+      rows={[
+        [Dumbbell, "Gym", "ab 15:00"],
+        [Trophy, "Gaming", "ab 18:00"],
+        [Heart, "Nacht", "ab 21:00"],
+      ]}
+    />
+  ),
+  world: () => (
+    <Links
+      nodes={[
+        [160, 126, "🏝️"],
+        [70, 66, "🌲"],
+        [250, 62, "🏔️"],
+        [84, 188, "🏡"],
+        [240, 186, "🏰"],
+      ]}
+    />
+  ),
   life: () => (
     <Bars
       bars={[

@@ -89,7 +89,7 @@ test("Der Home-Hero aktualisiert Gruß, Datum und Bild isoliert von den Widgets"
   assert.doesNotMatch(hero, /DashboardGrid/);
   assert.match(
     dashboard,
-    /<HomeDashboardHero displayName=\{displayName\} onOpenApps=\{onOpenApps\} \/>/,
+    /<HomeDashboardHero displayName=\{displayName\} onOpenApps=\{onOpenApps\} space=\{space\} \/>/,
   );
   assert.doesNotMatch(dashboard, /useState|setInterval/);
 });

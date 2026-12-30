@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import { LoadProblem } from "@/components/alo/LoadProblem";
+import { useTurn } from "@/hooks/useTurn";
 import { useWorkoutRows } from "@/hooks/useWorkoutRows";
-import { prefersReducedMotion } from "@/lib/alo-motion";
 import { BEST_VIEW, bodyFrom } from "@/lib/body-model";
 import {
   agoText,
@@ -16,34 +16,9 @@ import { historyExercise } from "@/lib/workout-history";
 import type { ToolProps } from "./ToolKit";
 import "./muscles.css";
 
-/** Turns by hand, with the slider or to the side on which a chosen muscle lies. */
-function useTurn() {
-  const [angle, setAngle] = useState(24);
-  const frame = useRef(0);
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
-  const set = (next: number) => {
-    cancelAnimationFrame(frame.current);
-    setAngle(((next % 360) + 360) % 360);
-  };
-  const turnTo = (goal: number) => {
-    if (prefersReducedMotion()) return set(goal);
-    cancelAnimationFrame(frame.current);
-    const way = ((goal - angle + 540) % 360) - 180;
-    let start = 0;
-    const step = (time: number) => {
-      start ||= time;
-      const share = Math.min(1, (time - start) / 520);
-      setAngle((((angle + way * (1 - (1 - share) ** 3)) % 360) + 360) % 360);
-      if (share < 1) frame.current = requestAnimationFrame(step);
-    };
-    frame.current = requestAnimationFrame(step);
-  };
-  return { angle, set, turnTo };
-}
-
 export function MuscleTool({ userId, close }: ToolProps) {
   const { rows, retry } = useWorkoutRows(userId, 35);
-  const { angle, set, turnTo } = useTurn();
+  const { angle, set, turnTo } = useTurn(24);
   const [chosen, setChosen] = useState<MuscleId | null>(null);
   const drag = useRef<{ x: number; angle: number; moved: boolean } | null>(null);
   if (rows === "failed")
