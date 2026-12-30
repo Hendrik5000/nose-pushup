@@ -43,6 +43,30 @@ test("the history filters by exercise, by day and by search", async ({ member: p
   await expect(entries(page)).toHaveCount(0);
 });
 
+test("the week controls follow the visible week after filtering", async ({ member: page }) => {
+  const account = await fillAccount(page);
+  const old = account.workouts.find((row) => row.exercise_id === "pushup")!;
+  const recent = account.workouts.find((row) => row.exercise_id === "plank")!;
+  const now = new Date();
+  const earlier = new Date(now);
+  earlier.setDate(earlier.getDate() - 21);
+  account.workouts = [
+    { ...old, created_at: earlier.toISOString() },
+    { ...recent, created_at: now.toISOString() },
+  ];
+  await open(page, "/settings/history");
+  const older = page.getByRole("button", { name: "Eine Woche früher" });
+  const newer = page.getByRole("button", { name: "Eine Woche später" });
+  await older.click();
+  await expect(newer).toBeEnabled();
+
+  await page.getByRole("button", { name: /^Plank 1$/ }).click();
+  await expect(older).toBeDisabled();
+  await expect(newer).toBeDisabled();
+  await expect(page.getByText(/^in den letzten 7 Tagen/)).toBeVisible();
+  await expect(week(page).getByRole("button").last()).toHaveAccessibleName(/Sek\./);
+});
+
 test("a workout is deleted only after the question in its row", async ({ member: page }) => {
   const deleted: string[] = [];
   await page.route("**/rest/v1/workouts?*", async (route) => {
