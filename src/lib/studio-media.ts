@@ -2,7 +2,11 @@ export type Sheet = { file: File; page: number; turns: number; key: string };
 export async function inspectPdf(file: File) {
   if (file.size > 25000000) throw Error("PDF größer als 25 MB.");
   const { PDFDocument } = await import("pdf-lib");
-  const doc = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false });
+  const doc = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false }).catch(
+    () => {
+      throw Error(`„${file.name}“ ist kein lesbares PDF oder mit einem Passwort geschützt.`);
+    },
+  );
   if (!doc.getPageCount() || doc.getPageCount() > 300)
     throw Error("Bitte 1 bis 300 Seiten wählen.");
   return doc.getPageIndices().map((page) => ({ file, page, turns: 0, key: crypto.randomUUID() }));

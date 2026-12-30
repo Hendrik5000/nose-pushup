@@ -2,8 +2,8 @@ import { getAloOwner, getAloOwnerEpoch } from "./alo-store";
 import { scopedStorageKey } from "../integrations/supabase/backendScope";
 
 export const studios = {
-  check: ["Verbindungscheck", "Nexus und Mira · Mikrofon, Ton und Netz"],
-  pdf: ["Dokumentenstudio", "PDF verbinden, drehen und sortieren"],
+  check: ["Verbindungs-Check", "Nexus und Mira · Mikrofon, Ton und Netz"],
+  pdf: ["PDF-Studio", "PDF verbinden, drehen und sortieren"],
   image: ["Bildwerkstatt", "Zuschneiden, skalieren und exportieren"],
   inbox: ["Sharebox", "Text, Links und Dateien zuordnen"],
   qr: ["QR und Barcode", "Code erstellen oder aus Bild lesen"],
@@ -16,6 +16,10 @@ export const studios = {
   clip: ["Zwischenablage", "Eingefügten Text formatieren"],
 } as const;
 export type Tool = keyof typeof studios;
+export const isStudio = (id: unknown): id is Tool =>
+  typeof id === "string" && Object.hasOwn(studios, id);
+/** Size and paper of a drawing. */
+export const SKETCH = { width: 900, height: 600, paper: "#121212" };
 export type Entry = {
   id: string;
   title: string;
@@ -119,6 +123,13 @@ export function download(blob: Blob, name: string) {
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+/** The largest part in the middle of a picture with this shape; 0 keeps the whole picture. */
+export function cropTo(ratio: number, width: number, height: number) {
+  if (!ratio) return [0, 0, width, height];
+  const w = Math.max(1, Math.min(width, Math.round(height * ratio)));
+  const h = Math.max(1, Math.min(height, Math.round(width / ratio)));
+  return [Math.floor((width - w) / 2), Math.floor((height - h) / 2), w, h];
 }
 export function ingredients(raw: string, from: number, to: number) {
   if (

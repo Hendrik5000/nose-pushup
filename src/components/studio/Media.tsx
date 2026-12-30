@@ -1,6 +1,17 @@
-import { useEffect, useRef, useState } from "react";
-import type { Panel } from "./Studio";
-import { download, checkScope } from "@/lib/studio";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Copy,
+  Download,
+  ImagePlus,
+  QrCode,
+  RotateCw,
+  ScanLine,
+  X,
+} from "lucide-react";
+import { Choice } from "@/components/tools/ToolKit";
+import { checkScope, cropTo, download } from "@/lib/studio";
 import {
   bitmap,
   canvasBlob,
@@ -11,6 +22,10 @@ import {
   type Sheet,
 } from "@/lib/studio-media";
 import { Connection } from "./Connection";
+import type { Panel } from "./Studio";
+import { FilePick } from "./StudioParts";
+
+const PICTURES = "image/png,image/jpeg,image/webp";
 export function Media(p: Panel) {
   switch (p.tool) {
     case "check":
@@ -19,8 +34,10 @@ export function Media(p: Panel) {
       return <Pdf {...p} />;
     case "image":
       return <ImageEditor {...p} />;
+    case "qr":
+      return <Codes {...p} />;
     default:
-      return <TextTools {...p} />;
+      return <CleanText {...p} />;
   }
 }
 function Pdf(p: Panel) {
@@ -30,85 +47,119 @@ function Pdf(p: Panel) {
     next.splice(i + d, 0, ...next.splice(i, 1));
     set(next);
   }
+  function add(files: File[]) {
+    void p.run(async () => {
+      const next = pages.slice();
+      const all = new Set([...pages.map((x) => x.file), ...files]);
+      if ([...all].reduce((n, f) => n + f.size, 0) > 50000000)
+        throw Error("Maximal 50 MB insgesamt.");
+      for (const file of files) {
+        next.push(...(await inspectPdf(file)));
+        if (next.length > 300) throw Error("Maximal 300 Seiten.");
+      }
+      set(next);
+    });
+  }
   return (
     <>
-      <p>
-        Lokale Kopie aus bis zu 300 Seiten. Interaktive Formulare und Signaturen bleiben beim
-        Zusammenführen möglicherweise nicht erhalten.
-      </p>
-      <label>
-        PDFs hinzufügen
-        <input
-          type="file"
-          multiple
-          accept="application/pdf"
+      <FilePick
+        label={pages.length ? "Weitere PDFs" : "PDFs auswählen"}
+        hint="Mehrere auf einmal, bis 300 Seiten"
+        accept="application/pdf"
+        multiple
+        disabled={p.busy}
+        onFiles={add}
+      />
+      {pages.length > 0 && (
+        <div className="studio-pages">
+          {pages.map(({ file, page, turns, key }, i) => (
+            <article key={key} aria-label={"Seite " + (i + 1)}>
+              <span
+                className="studio-sheet"
+                style={{ "--turns": turns } as CSSProperties}
+                aria-hidden="true"
+              >
+                <i>{i + 1}</i>
+              </span>
+              <div>
+                <h2>{file.name}</h2>
+                <p>
+                  Seite {page + 1}
+                  {turns % 4 > 0 && ` · ${(turns % 4) * 90}° gedreht`}
+                </p>
+              </div>
+              <div className="studio-buttons">
+                <button
+                  type="button"
+                  aria-label="Nach oben"
+                  disabled={p.busy || !i}
+                  onClick={() => move(i, -1)}
+                >
+                  <ArrowUp aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Nach unten"
+                  disabled={p.busy || i === pages.length - 1}
+                  onClick={() => move(i, 1)}
+                >
+                  <ArrowDown aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="90° drehen"
+                  disabled={p.busy}
+                  onClick={() =>
+                    set(pages.map((s, j) => (i === j ? { ...s, turns: s.turns + 1 } : s)))
+                  }
+                >
+                  <RotateCw aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Entfernen"
+                  disabled={p.busy}
+                  onClick={() => set(pages.filter((s) => s.key !== key))}
+                >
+                  <X aria-hidden="true" />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+      {pages.length > 0 && (
+        <button
+          type="button"
+          className="tool-main"
           disabled={p.busy}
-          onChange={(e) => {
-            const files = Array.from(e.target.files ?? []);
-            e.target.value = "";
+          onClick={() =>
             void p.run(async () => {
-              const next = pages.slice();
-              if (
-                [...new Set([...pages.map((x) => x.file), ...files])].reduce(
-                  (n, f) => n + f.size,
-                  0,
-                ) > 50000000
-              )
-                throw Error("Maximal 50 MB insgesamt.");
-              for (const file of files) {
-                next.push(...(await inspectPdf(file)));
-                if (next.length > 300) throw Error("Maximal 300 Seiten.");
-              }
-              set(next);
-            });
-          }}
-        />
-      </label>
-      {pages.map(({ file, page, turns, key }, i) => (
-        <article key={key} aria-label={"Seite " + (i + 1)}>
-          <h2>
-            {i + 1}. {file.name} · Seite {page + 1} · +{turns * 90}°
-          </h2>
-          <div className="actions">
-            <button disabled={p.busy || !i} onClick={() => move(i, -1)}>
-              Nach oben
-            </button>
-            <button disabled={p.busy || i === pages.length - 1} onClick={() => move(i, 1)}>
-              Nach unten
-            </button>
-            <button
-              disabled={p.busy}
-              onClick={() =>
-                set(pages.map((s, j) => (i === j ? { ...s, turns: (s.turns + 1) % 4 } : s)))
-              }
-            >
-              90° drehen
-            </button>
-            <button disabled={p.busy} onClick={() => set(pages.filter((s) => s.key !== key))}>
-              Entfernen
-            </button>
-          </div>
-        </article>
-      ))}
-      <button
-        className="primary"
-        disabled={!pages.length || p.busy}
-        onClick={() =>
-          void p.run(async () => {
-            const blob = await composePdf(pages);
-            checkScope(p);
-            download(blob, "Alo-Dokument.pdf");
-          })
-        }
-      >
-        PDF herunterladen ({pages.length})
-      </button>
+              const blob = await composePdf(pages);
+              checkScope(p);
+              download(blob, "Alo-Dokument.pdf");
+            }, "PDF ist fertig.")
+          }
+        >
+          <Download aria-hidden="true" /> PDF herunterladen ({pages.length})
+        </button>
+      )}
+      <p className="tool-note">
+        Bleibt auf deinem Gerät. Ausfüllbare Felder und Unterschriften können beim Zusammenfügen
+        verloren gehen.
+      </p>
     </>
   );
 }
+const SHAPES = [
+  ["Ganzes Bild", 0],
+  ["Quadrat", 1],
+  ["Breit 16:9", 16 / 9],
+  ["Hoch 9:16", 9 / 16],
+] as const;
 function ImageEditor(p: Panel) {
   const [img, set] = useState<ImageBitmap>(),
-    [format, choose] = useState("png");
+    [format, choose] = useState<"png" | "jpeg" | "webp">("png");
   const [box, change] = useState([0, 0, 1, 1, 1]);
   const preview = useRef<HTMLCanvasElement>(null);
   const [x, y, w, h, size] = box;
@@ -137,93 +188,122 @@ function ImageEditor(p: Panel) {
     }
     ctx.drawImage(img, x, y, w, h, 0, 0, size, canvas.height);
   }, [img, x, y, w, h, size, format, valid]);
+  const crop = (ratio: number, picture: ImageBitmap) => {
+    const [left, top, width, height] = cropTo(ratio, picture.width, picture.height);
+    change([left, top, width, height, Math.min(width, 4096)]);
+  };
+  const field = (label: string, i: number) => (
+    <label className="tool-field" key={label}>
+      {label} (px)
+      <input
+        type="number"
+        min={i < 2 ? 0 : 1}
+        value={Number.isFinite(box[i]) ? box[i] : ""}
+        onChange={(e) => {
+          const b = box.slice();
+          b[i] = e.target.valueAsNumber;
+          if (i === 2 && b[i] > 0) b[4] = Math.min(b[i], b[4]);
+          change(b);
+        }}
+      />
+    </label>
+  );
   return (
     <>
-      <label>
-        Bild auswählen
-        <input
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          disabled={p.busy}
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f)
-              void p.run(async () => {
-                const image = await bitmap(f);
-                set(image);
-                change([0, 0, image.width, image.height, Math.min(image.width, 4096)]);
-              });
-          }}
-        />
-      </label>
+      <FilePick
+        label={img ? "Anderes Bild" : "Bild auswählen"}
+        hint="PNG, JPEG oder WebP bis 20 MB"
+        icon={ImagePlus}
+        accept={PICTURES}
+        disabled={p.busy}
+        onFiles={([file]) =>
+          void p.run(async () => {
+            const image = await bitmap(file);
+            set(image);
+            crop(0, image);
+          })
+        }
+      />
       {img && (
         <>
-          <p>
-            Original {img.width} × {img.height} px. Der Ausschnitt beginnt links oben.
-          </p>
-          <div className="grid-fields">
-            {["Links", "Oben", "Breite", "Höhe", "Ausgabebreite"].map((label, i) => (
-              <label key={label}>
-                {label} (px)
-                <input
-                  type="number"
-                  min={i < 2 ? 0 : 1}
-                  value={Number.isFinite(box[i]) ? box[i] : ""}
-                  onChange={(e) => {
-                    const b = box.slice();
-                    b[i] = e.target.valueAsNumber;
-                    if (i === 2 && b[i] > 0) b[4] = Math.min(b[i], b[4]);
-                    change(b);
-                  }}
-                />
-              </label>
-            ))}
-          </div>
-          <label>
-            Format
-            <select value={format} onChange={(e) => choose(e.target.value)}>
-              {["png", "jpeg", "webp"].map((f) => (
-                <option key={f} value={f}>
-                  {f.toUpperCase()}
-                </option>
-              ))}
-            </select>
-          </label>
+          <canvas
+            className="studio-picture"
+            hidden={!valid}
+            ref={preview}
+            aria-label="Vorschau des Ausschnitts"
+          />
           {!valid && (
             <p role="alert">
               Ausschnitt innerhalb des Originals wählen. Ausgabe höchstens 8192 px je Seite.
             </p>
           )}
-          <canvas hidden={!valid} ref={preview} aria-label="Vorschau des Ausschnitts" />
+          <div className="tool-choice" role="group" aria-label="Zuschneiden">
+            {SHAPES.map(([label, ratio]) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={cropTo(ratio, img.width, img.height).every((n, i) => n === box[i])}
+                onClick={() => crop(ratio, img)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="tool-pair">
+            {field("Ausgabebreite", 4)}
+            <div className="tool-field">
+              Format
+              <Choice
+                label="Format"
+                value={format}
+                options={[
+                  ["png", "PNG"],
+                  ["jpeg", "JPEG"],
+                  ["webp", "WebP"],
+                ]}
+                onChange={choose}
+              />
+            </div>
+          </div>
+          <details className="studio-more">
+            <summary>Ausschnitt genau einstellen</summary>
+            <div className="studio-fields">{["Links", "Oben", "Breite", "Höhe"].map(field)}</div>
+            <p className="tool-note">
+              Original {img.width} × {img.height} px, gezählt von links oben.
+            </p>
+          </details>
           <button
-            className="primary"
+            type="button"
+            className="tool-main"
             disabled={!valid || p.busy}
             onClick={() =>
               void p.run(async () => {
                 const blob = await canvasBlob(preview.current!, "image/" + format);
                 checkScope(p);
                 download(blob, "Alo-Bild." + format);
-              })
+              }, "Bild ist fertig.")
             }
           >
-            Bild herunterladen
+            <Download aria-hidden="true" /> Bild herunterladen
           </button>
         </>
       )}
     </>
   );
 }
-function TextTools(p: Panel) {
+function Codes(p: Panel) {
   const [text, set] = useState(""),
     [made, show] = useState(false),
     [result, read] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
-  return p.tool === "qr" ? (
+  return (
     <>
-      <label>
+      <label className="tool-field">
         Text oder Link
         <textarea
+          rows={2}
           value={text}
+          placeholder="https://…"
           disabled={p.busy}
           onChange={(e) => {
             set(e.target.value);
@@ -231,20 +311,11 @@ function TextTools(p: Panel) {
           }}
         />
       </label>
-      <button
-        disabled={p.busy || !text.trim()}
-        onClick={() =>
-          void p.run(async () => {
-            await makeQr(text, canvas.current!);
-            show(true);
-          })
-        }
-      >
-        QR-Code erzeugen
-      </button>
-      <canvas ref={canvas} hidden={!made} aria-label="Erzeugter QR-Code" />
-      {made && (
+      <canvas className="studio-code" ref={canvas} hidden={!made} aria-label="Erzeugter QR-Code" />
+      {made ? (
         <button
+          type="button"
+          className="tool-main"
           onClick={() =>
             void p.run(async () => {
               const b = await canvasBlob(canvas.current!);
@@ -253,52 +324,97 @@ function TextTools(p: Panel) {
             })
           }
         >
-          PNG speichern
+          <Download aria-hidden="true" /> Als Bild speichern
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="tool-main"
+          disabled={p.busy || !text.trim()}
+          onClick={() =>
+            void p.run(async () => {
+              await makeQr(text, canvas.current!);
+              show(true);
+            })
+          }
+        >
+          <QrCode aria-hidden="true" /> QR-Code erzeugen
         </button>
       )}
-      <label>
-        QR- oder Barcode aus Bild lesen
-        <input
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          disabled={p.busy}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            read("");
-            if (file) void p.run(async () => read(await decodeImage(file)));
-          }}
-        />
-      </label>
-      {result && <output>Erkannter Inhalt · ungeprüft, wird nicht geöffnet: {result}</output>}
+      <FilePick
+        label="Code aus einem Bild lesen"
+        hint="QR-Code oder Barcode"
+        icon={ScanLine}
+        accept={PICTURES}
+        disabled={p.busy}
+        onFiles={([file]) => {
+          read("");
+          void p.run(async () => read(await decodeImage(file)));
+        }}
+      />
+      {result && (
+        <article>
+          <h2>Das steht im Code</h2>
+          <output>{result}</output>
+          <button
+            type="button"
+            onClick={() =>
+              void p.run(async () => navigator.clipboard.writeText(result), "Kopiert.")
+            }
+          >
+            <Copy aria-hidden="true" /> Kopieren
+          </button>
+          <p className="tool-note">Ungeprüft. Alo öffnet Links aus Codes nicht von selbst.</p>
+        </article>
+      )}
     </>
-  ) : (
+  );
+}
+function CleanText(p: Panel) {
+  const [text, set] = useState("");
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  return (
     <>
-      <p>Nur selbst eingefügter Text. Beim Schließen wird der Inhalt verworfen.</p>
-      <label>
+      <label className="tool-field">
         Text einfügen
         <textarea
+          rows={6}
           spellCheck={false}
           autoComplete="off"
           value={text}
           onChange={(e) => set(e.target.value)}
         />
       </label>
-      <div className="actions">
-        <button onClick={() => set(text.trim().replace(/[ \t]+/g, " "))}>
-          Leerzeichen bereinigen
-        </button>
-        <button onClick={() => set(text.toUpperCase())}>Großbuchstaben</button>
-        <button onClick={() => set(text.toLowerCase())}>Kleinbuchstaben</button>
-        <button onClick={() => set([...new Set(text.split("\n"))].join("\n"))}>
-          Doppelte Zeilen entfernen
-        </button>
+      <p className="tool-note">
+        {words.toLocaleString("de-DE")} {words === 1 ? "Wort" : "Wörter"} ·{" "}
+        {text.length.toLocaleString("de-DE")} Zeichen
+      </p>
+      <div className="tool-choice" role="group" aria-label="Text ändern">
+        {(
+          [
+            ["Leerzeichen bereinigen", () => text.trim().replace(/[ \t]+/g, " ")],
+            ["Doppelte Zeilen entfernen", () => [...new Set(text.split("\n"))].join("\n")],
+            ["Großbuchstaben", () => text.toUpperCase()],
+            ["Kleinbuchstaben", () => text.toLowerCase()],
+          ] as const
+        ).map(([label, change]) => (
+          <button key={label} type="button" disabled={!text} onClick={() => set(change())}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="tool-actions">
         <button
+          type="button"
+          className="tool-main"
           disabled={!text}
           onClick={() => void p.run(async () => navigator.clipboard.writeText(text), "Kopiert.")}
         >
-          Kopieren
+          <Copy aria-hidden="true" /> Kopieren
         </button>
         <button
+          type="button"
+          disabled={!text}
           onClick={() => {
             set("");
             p.notice("");
@@ -307,6 +423,7 @@ function TextTools(p: Panel) {
           Sofort löschen
         </button>
       </div>
+      <p className="tool-note">Beim Schließen wird der Text verworfen.</p>
     </>
   );
 }

@@ -9,7 +9,7 @@ for (const width of [320, 390, 1280]) {
     const app = page.locator(".alo-studio");
     const button = (name: string) => app.getByRole("button", { name, exact: true });
     const open = async (tool: Tool) => {
-      await page.getByText(studios[tool][0], { exact: true }).first().click({ timeout: 60000 });
+      await page.locator(`[data-tool="${tool}"]`).click({ timeout: 60000 });
       await expect(app.getByRole("heading", { level: 1 })).toHaveText(studios[tool][0]);
       await expect
         .poll(() => app.evaluate((e) => e.scrollWidth - e.clientWidth))
@@ -19,7 +19,8 @@ for (const width of [320, 390, 1280]) {
       await expect
         .poll(() => app.evaluate((e) => e.scrollWidth - e.clientWidth))
         .toBeLessThanOrEqual(1);
-      await button("‹ Werkzeuge").click();
+      await button("Zurück zu den Werkzeugen").click();
+      await expect(page.getByRole("heading", { level: 1, name: "Werkzeuge" })).toBeVisible();
     };
     await open("check");
     await expect(app.getByText(/Browser meldet/)).toBeVisible();
@@ -33,22 +34,28 @@ for (const width of [320, 390, 1280]) {
     await back();
     await open("score");
     await app.locator("textarea").fill("Ada\nBea");
-    await button("Neue Partie").click();
+    await button("Partie starten").click();
     const numbers = app.getByRole("spinbutton");
     await numbers.nth(0).fill("-3");
     await numbers.nth(1).fill("7");
     await button("Runde werten").click();
-    await expect(app.getByText("Bea · 7 Punkte")).toBeVisible();
+    await expect(app.locator("article")).toContainText(/Bea\s*7\s*Punkte/);
+    await button("Letzte Runde zurücknehmen").click();
+    await expect(app.getByText("Runde 1", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Rückgängig" }).click();
+    await expect(app.getByText("Runde 2", { exact: true })).toBeVisible();
     await back();
     await open("recipes");
     await app.getByLabel("Rezept", { exact: true }).fill("Reis");
     await app.getByPlaceholder(/200 g Reis/).fill("200 g Reis");
     await button("Rezept speichern").click();
-    await app.getByLabel("Gewünschte Portionen").fill("4");
+    await app.getByLabel("Gewünschte Portionen", { exact: true }).fill("4");
     await expect(app.getByText("400 g Reis", { exact: true })).toBeVisible();
     page.once("dialog", (dialog) => dialog.accept());
-    await button("Als Einkaufsliste übernehmen").click();
-    await expect(app.getByText("Einkaufsliste in Aufgaben gespeichert.")).toBeVisible();
+    await button("Als Aufgabe übernehmen").click();
+    await expect(app.getByText("Einkauf in Aufgaben gespeichert.")).toBeVisible();
+    await button("Auf die Einkaufsliste").click();
+    await expect(button("Steht auf der Einkaufsliste")).toBeDisabled();
     await back();
     await open("study");
     await button("Lernblock starten").click();
@@ -58,20 +65,45 @@ for (const width of [320, 390, 1280]) {
     await open("board");
     await app.getByLabel("Titel", { exact: true }).fill("Gedanken");
     await app.locator("canvas").tap();
-    await button("Lokal speichern").click();
+    await expect(button("Letzten Strich zurücknehmen")).toBeEnabled();
+    await button("Speichern").click();
     await expect(app.getByText("Gedanken", { exact: true })).toBeVisible();
+    await app.getByText("Neue Skizze", { exact: true }).click();
+    await expect(button("Letzten Strich zurücknehmen")).toBeDisabled();
+    await app.locator("canvas").tap();
+    await expect(button("Letzten Strich zurücknehmen")).toBeEnabled();
+    page.once("dialog", (dialog) => dialog.accept());
+    await button("Bearbeiten").click();
+    await expect(button("Letzten Strich zurücknehmen")).toBeDisabled();
     await back();
     await open("prompts");
-    await app.getByLabel("Titel", { exact: true }).fill("Mein Prompt");
-    await app.locator("textarea").fill("Bitte kurz.");
-    await button("Lokal speichern").click();
+    // By role: the text inside a filled field counts as part of its label for `getByLabel`.
+    const promptTitle = app.getByRole("textbox", { name: "Titel", exact: true });
+    const promptText = app.getByRole("textbox", { name: "Prompt", exact: true });
+    await promptTitle.fill("Alter Entwurf");
+    await promptText.fill("Alte Eingabe");
+    await button("Verwerfen").click();
+    await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
+    await expect(promptTitle).toHaveValue("Alter Entwurf");
+    await expect(promptText).toHaveValue("Alte Eingabe");
+    // The notice just used is still fading out; only the one for the next draft may be left.
+    await expect(page.getByRole("button", { name: "Rückgängig", exact: true })).toHaveCount(0);
+    await button("Verwerfen").click();
+    await promptTitle.fill("Neuer Entwurf");
+    await promptText.fill("Neue Eingabe");
+    await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
+    await expect(promptTitle).toHaveValue("Neuer Entwurf");
+    await expect(promptText).toHaveValue("Neue Eingabe");
+    await promptTitle.fill("Mein Prompt");
+    await promptText.fill("Bitte kurz.");
+    await button("Speichern").click();
     await expect(app.getByText("Mein Prompt")).toBeVisible();
     await back();
     await open("inbox");
     await app.getByLabel("Titel", { exact: true }).fill("Reise");
-    await app.locator("textarea").fill("[ ] Schuhe");
-    await button("Lokal speichern").click();
-    await button("In Reisemappe kopieren").click();
+    await app.getByLabel("Text oder Link", { exact: true }).fill("[ ] Schuhe");
+    await button("Speichern").click();
+    await button("In die Reisemappe").click();
     await expect(app.getByText("Zur Reisemappe kopiert.")).toBeVisible();
     await back();
     await open("travel");

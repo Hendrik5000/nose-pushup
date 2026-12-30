@@ -45,8 +45,8 @@ test("library artwork and the separate Mira dock mark preserve app navigation", 
   assert.match(shell, /onPointerDown=\{\(e\) => grab\(e, app.id\)\}/);
   assert.match(games, /<GameCover id=\{entry.game\}/);
   assert.match(games, /search=\{\{ game: entry.game \}\}/);
-  assert.match(tools, /<AloArtwork id=\{id\}/);
-  assert.match(tools, /onClick=\{\(\) => openTool\(id\)\}/);
+  assert.match(tools, /<AppIcon id=\{id\} Icon=\{Icon\}/);
+  assert.match(tools, /onClick=\{\(\) => open\(id\)\}/);
 });
 
 test("settings and marketplace use illustrations without changing official actions or custom icons", () => {

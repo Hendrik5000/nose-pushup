@@ -153,19 +153,6 @@ html:root body main.alo-compact-list .alo-compact-list-search input {
   text-decoration: underline;
 }
 
-/* Only illustrated rows get a larger first column; existing list layouts stay compact. */
-html:root body main.alo-compact-list .alo-compact-list-row:has(> :is(.alo-artwork, .alo-compact-tool)) {
-  grid-template-columns: 44px minmax(0, 1fr) 18px;
-}
-html:root body main.alo-compact-list .alo-compact-list-row > .alo-artwork {
-  inline-size: 42px;
-  block-size: 36px;
-}
-html:root body main.alo-compact-list .alo-compact-list-row > .alo-artwork > svg {
-  width: 90%;
-  height: 90%;
-}
-
 /* The list is short: the page still reaches the dock, in one colour. */
 html:root body main.alo-compact-list {
   min-height: calc(100dvh - var(--alo-shell-dock-height, 60px) - 12px);
@@ -199,27 +186,5 @@ html:root
   }
   html:root body main.alo-compact-list .alo-compact-list-row:not(:only-child) {
     grid-template-columns: auto minmax(0, 1fr);
-  }
-}
-.alo-compact-tool {
-  --turn: 0;
-  display: grid;
-  place-items: center;
-  inline-size: 42px;
-  block-size: 36px;
-  border-radius: 10px;
-  background: light-dark(
-    oklch(from var(--primary) 0.85 min(c, 0.1) calc(h + var(--turn))),
-    oklch(from var(--primary) 0.4 min(c, 0.1) calc(h + var(--turn)))
-  );
-
-  &[data-area="health"] {
-    --turn: -70;
-  }
-  &[data-area="school"] {
-    --turn: 60;
-  }
-  &[data-area="daily"] {
-    --turn: 130;
   }
 }
