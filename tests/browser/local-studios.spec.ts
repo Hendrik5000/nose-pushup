@@ -65,8 +65,16 @@ for (const width of [320, 390, 1280]) {
     await open("board");
     await app.getByLabel("Titel", { exact: true }).fill("Gedanken");
     await app.locator("canvas").tap();
+    await expect(button("Letzten Strich zurücknehmen")).toBeEnabled();
     await button("Speichern").click();
     await expect(app.getByText("Gedanken", { exact: true })).toBeVisible();
+    await app.getByText("Neue Skizze", { exact: true }).click();
+    await expect(button("Letzten Strich zurücknehmen")).toBeDisabled();
+    await app.locator("canvas").tap();
+    await expect(button("Letzten Strich zurücknehmen")).toBeEnabled();
+    page.once("dialog", (dialog) => dialog.accept());
+    await button("Bearbeiten").click();
+    await expect(button("Letzten Strich zurücknehmen")).toBeDisabled();
     await back();
     await open("prompts");
     // By role: the text inside a filled field counts as part of its label for `getByLabel`.
