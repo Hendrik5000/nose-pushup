@@ -119,3 +119,6 @@ Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Ein
 | Apps im Marketplace | `src/components/marketplace/MarketplaceAppCatalog.tsx`, `marketplace-compact.css` | Spiele zeigen ihr Titelbild, alles andere ein Zeichen in der Farbe der App (`--app-turn`). Berechtigungen stehen immer vor „Installieren“. |
 | Meldungen im Postfach | `src/components/postfach/PostfachItemCard.tsx`, `postfach.css` | Nur was eine Antwort braucht, ist eine Karte. Seltene Aktionen gehören in das „Mehr“-Menü, nicht als eigene Knöpfe in jede Zeile. |
 | Freundescode | `src/components/friends/FriendCodeCard.tsx` | Eine Karte für alle Orte. |
+| Programme | `src/components/programs/`, `src/lib/programs.ts` | Der heutige Tag zuerst. Seltenes (überspringen, beenden) steht im Menü. Was ein Tag verlangt, schreibt überall `dayPlan`. |
+| Calisthenics-Wege | `src/components/calisthenics/` | Farbe je Weg über `data-cali`, dieselbe wie unter „Übungen“. Groß ist nur, was jetzt trainiert werden kann. |
+| Namen mit Bindestrich | `src/lib/whole-words.ts` (`wholeWords`) | „Push-Up“ bleibt in einer Zeile. |

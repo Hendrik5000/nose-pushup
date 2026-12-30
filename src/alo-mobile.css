@@ -720,26 +720,6 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
     overflow-wrap: break-word;
   }
 
-  html[data-design-style] .cali-skill-card {
-    min-width: 0;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    padding: 0.8rem;
-  }
-  html[data-design-style] .cali-skill-card > div:nth-of-type(2) {
-    min-width: 0;
-    flex: 1 1 calc(100% - 60px);
-  }
-  html[data-design-style] .cali-skill-card > a {
-    min-height: 44px;
-    margin-left: 3.75rem;
-    padding: 0.65rem 0.8rem;
-  }
-  html[data-design-style] .cali-skill-card p,
-  html[data-design-style] .cali-skill-card span {
-    overflow-wrap: break-word;
-  }
-
   html[data-design-style] .alo-dialog > button.absolute,
   html[data-design-style] [data-slot="dialog-content"] > button.absolute {
     box-sizing: border-box;

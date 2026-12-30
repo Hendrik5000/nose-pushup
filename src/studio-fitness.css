@@ -13,15 +13,7 @@ html[data-context-app="training"] body .fit-layout > :not(aside) {
   background: var(--studio-wash);
 }
 
-:is(
-  .fit-history,
-  .fit-notes,
-  .fit-insights,
-  .fit-checkin,
-  .alo-programs-page article,
-  .cali-skill-card[data-fit-status],
-  .fit-day
-) {
+:is(.fit-history, .fit-notes, .fit-insights, .fit-checkin, .fit-day) {
   border-radius: 24px;
   border-color: var(--studio-line, var(--border));
   background: var(--studio-panel, var(--card));
@@ -65,11 +57,6 @@ html[data-context-app="training"] body .fit-layout > :not(aside) {
   margin-top: 12px;
   font-size: 0.85rem;
   line-height: 1.6;
-}
-.alo-programs-page [data-fit-day] {
-  height: 44px;
-  min-width: 0;
-  font-variant-numeric: tabular-nums;
 }
 [data-fit-day][aria-pressed="true"],
 .fit-mode[aria-pressed="true"],
@@ -168,30 +155,6 @@ html[data-context-app="training"] body .fit-layout > :not(aside) {
 }
 .fit-insights details[open] {
   background: var(--studio-paper, var(--background));
-}
-.alo-calisthenics-page div:has(> button[data-path]) {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.alo-calisthenics-page button[data-path] {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 62px;
-  overflow-wrap: break-word;
-}
-.alo-calisthenics-page button[data-path] small {
-  font-variant-numeric: tabular-nums;
-}
-.cali-skill-card[data-fit-status="active"] {
-  border-color: var(--studio-accent, var(--primary));
-}
-.cali-skill-card[data-fit-status] a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
 }
 .fit-rest {
   max-width: 100%;

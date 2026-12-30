@@ -54,9 +54,9 @@ test("a running program puts today's workout first and offers no dead start butt
   tables.postfach_items = [];
   await open(page, "/programs");
   const main = page.locator("main:visible");
-  const start = main.getByRole("button", { name: "Session starten" });
+  const start = main.getByRole("link", { name: "Session starten" });
   const done = main.getByRole("button", { name: "Tag erledigt" });
   expect((await start.boundingBox())!.y).toBeLessThan((await done.boundingBox())!.y);
   await expect(main.getByText(/Beende zuerst dein laufendes Programm/)).toBeVisible();
-  await expect(main.getByRole("button", { name: "Starten", exact: true })).toHaveCount(0);
+  await expect(main.getByRole("button", { name: /starten$/i })).toHaveCount(0);
 });

@@ -1,0 +1,343 @@
+/* Calisthenics: today's step, then one of three paths. Each path has its own colour, the same
+   one as under "Übungen". */
+[data-cali],
+.cali-focus {
+  --cali-turn: -160;
+  --cali-soft: light-dark(
+    oklch(from var(--primary) 0.92 min(c, 0.07) calc(h + var(--cali-turn))),
+    oklch(from var(--primary) 0.28 min(c, 0.075) calc(h + var(--cali-turn)))
+  );
+  --cali-deep: light-dark(
+    oklch(from var(--primary) 0.84 min(c, 0.115) calc(h + var(--cali-turn) + 40)),
+    oklch(from var(--primary) 0.39 min(c, 0.115) calc(h + var(--cali-turn) + 40))
+  );
+  --cali-ink: light-dark(
+    oklch(from var(--primary) 0.34 min(c, 0.1) calc(h + var(--cali-turn))),
+    oklch(from var(--primary) 0.94 min(c, 0.05) calc(h + var(--cali-turn)))
+  );
+}
+[data-cali="planche"] {
+  --cali-turn: 40;
+}
+[data-cali="front_lever"] {
+  --cali-turn: -110;
+}
+[data-cali="handstand"] {
+  --cali-turn: 110;
+}
+.cali-stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  color: var(--cali-ink);
+
+  & > svg:not(.alo-figure) {
+    inline-size: 3rem;
+    block-size: 3rem;
+  }
+}
+.cali-board {
+  display: grid;
+  gap: 1.25rem;
+  min-inline-size: 0;
+
+  & > * {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    min-inline-size: 0;
+  }
+  & h2,
+  & h3 {
+    margin: 0;
+    letter-spacing: -0.03em;
+  }
+}
+
+/* ---------- today ---------- */
+
+.cali-focus {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: break-word;
+  gap: 0.75rem;
+  overflow: hidden;
+  padding: 1.25rem;
+  border-radius: 28px;
+  background: linear-gradient(150deg, var(--cali-soft), var(--cali-deep));
+  color: var(--cali-ink);
+
+  & > .cali-stage {
+    block-size: 6.5rem;
+  }
+  & h2 {
+    font-size: 1.5rem;
+    font-weight: 750;
+    line-height: 1.2;
+  }
+  & p {
+    margin: 0.25rem 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+}
+.cali-focus > a,
+.cali-tree a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 50px;
+  padding-inline: 1.125rem;
+  border-radius: 999px;
+  background: var(--cali-ink);
+  color: var(--cali-soft);
+  font-weight: 650;
+  text-align: center;
+
+  & > svg {
+    flex: none;
+    inline-size: 18px;
+  }
+  &:focus-visible {
+    outline: 3px solid var(--cali-ink);
+    outline-offset: 2px;
+  }
+}
+.cali-note {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 22px;
+  background: light-dark(#fff, #161616);
+  font-size: 0.9375rem;
+
+  & > svg {
+    flex: none;
+    inline-size: 22px;
+    color: var(--accent-text);
+  }
+  & h3 {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  & p {
+    margin: 0.125rem 0 0;
+    color: var(--muted-foreground);
+  }
+  & ul {
+    margin: 0.5rem 0 0;
+    padding-inline-start: 1.1rem;
+    list-style: disc;
+
+    & > li {
+      padding-block: 0.125rem;
+    }
+  }
+}
+
+/* ---------- the three paths ---------- */
+
+.cali-paths {
+  display: grid;
+  /* Three in a row on every phone, fewer with very large type. */
+  grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr));
+  gap: 0.5rem;
+
+  & > button {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 0.125rem;
+    min-inline-size: 0;
+    padding: 0.5rem 0.25rem 0.75rem;
+    border: 0;
+    border-radius: 22px;
+    background: light-dark(#fff, #161616);
+    color: var(--foreground);
+    font-size: 0.875rem;
+    font-weight: 650;
+    line-height: 1.2;
+    opacity: 1;
+
+    & > .cali-stage {
+      inline-size: 100%;
+      block-size: 3.75rem;
+    }
+    & > small {
+      color: var(--muted-foreground);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+    &[aria-pressed="true"] {
+      background: linear-gradient(150deg, var(--cali-soft), var(--cali-deep));
+      color: var(--cali-ink);
+      box-shadow: inset 0 0 0 2px var(--cali-ink);
+
+      & > small {
+        color: inherit;
+      }
+    }
+  }
+}
+
+/* ---------- one path ---------- */
+
+.cali-tree > ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cali-skill-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 0.75rem;
+  padding-block-end: 0.75rem;
+
+  /* The thread down to the next step is coloured as far as you have come. */
+  &:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    inset-block: 40px 0;
+    inset-inline-start: 18px;
+    inline-size: 4px;
+    background: light-dark(#dcdcdc, #2a2a2a);
+  }
+  &[data-fit-status="mastered"]::before {
+    background: var(--cali-deep);
+  }
+  & h3 {
+    font-size: 1rem;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+  & p {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+}
+.cali-node {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 50%;
+  background: light-dark(#e6e6e6, #222);
+  color: var(--muted-foreground);
+  font-weight: 700;
+
+  & > svg {
+    inline-size: 18px;
+  }
+  [data-fit-status="mastered"] > & {
+    background: var(--cali-deep);
+    color: var(--cali-ink);
+  }
+  [data-fit-status="active"] > & {
+    background: var(--cali-ink);
+    color: var(--cali-soft);
+    box-shadow: 0 0 0 4px var(--cali-deep);
+  }
+}
+.cali-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  min-block-size: 40px;
+
+  & > div {
+    flex: 1 1 8rem;
+    min-inline-size: 0;
+  }
+  & p {
+    color: var(--muted-foreground);
+  }
+  & > a {
+    min-block-size: 44px;
+    background: var(--cali-soft);
+    color: var(--cali-ink);
+    font-size: 0.875rem;
+  }
+}
+.cali-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: break-word;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: 24px;
+  background: linear-gradient(150deg, var(--cali-soft), var(--cali-deep));
+  color: var(--cali-ink);
+
+  & > h3 {
+    font-size: 1.25rem;
+    font-weight: 750;
+  }
+  & > .cali-hint {
+    font-size: 0.8125rem;
+    font-weight: 650;
+  }
+  & > a {
+    inline-size: 100%;
+    max-inline-size: 20rem;
+    margin-block-start: 0.25rem;
+  }
+}
+.cali-progress {
+  & > p {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+  & > div {
+    overflow: hidden;
+    block-size: 10px;
+    margin-block-start: 0.375rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 18%, transparent);
+
+    & > i {
+      display: block;
+      block-size: 100%;
+      border-radius: inherit;
+      background: var(--cali-ink);
+    }
+  }
+}
+
+/* ---------- motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & .cali-focus,
+    & .cali-skill-card {
+      animation: cali-rise var(--alo-launch-time) var(--alo-response) both;
+      animation-delay: calc(var(--i, 0) * 45ms);
+    }
+    & .cali-paths > button {
+      transition: background-color var(--alo-state-time) ease;
+    }
+    & .cali-paths > [aria-pressed="true"] > .cali-stage {
+      animation: cali-pick var(--alo-launch-time) var(--alo-response);
+    }
+  }
+}
+@keyframes cali-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@keyframes cali-pick {
+  from {
+    scale: 0.8;
+  }
+}
