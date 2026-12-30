@@ -28,3 +28,32 @@ test("widget pages are arranged where the overview is arranged", async ({ member
   await stack.click();
   await expect(page.getByRole("button", { name: "Alle Widgets anzeigen" })).toBeVisible();
 });
+
+test("Alo Spaces create a tailored page without resetting the existing overview", async ({
+  member: page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/dashboard");
+  await page.getByRole("button", { name: "Übersicht anpassen" }).click();
+  const panel = page.getByRole("region", { name: "Widget-Seiten" });
+  await expect(panel.getByRole("heading", { name: "Alo Spaces" })).toBeVisible();
+  await panel.getByRole("button", { name: /School Space/ }).click();
+  const school = page.getByRole("button", { name: "School Space", exact: true });
+  await expect(school).toHaveAttribute("aria-pressed", "true");
+  await expect(panel.getByRole("button", { name: /School Space/ })).toBeDisabled();
+
+  await page.getByRole("button", { name: "Fertig", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Stundenplan", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Aufgaben", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Wochenblick", exact: true })).toBeVisible();
+  await page.reload();
+  await expect(school).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Stundenplan", exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Meine Übersicht", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Meine Übersicht", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(school).toHaveAttribute("aria-pressed", "false");
+});

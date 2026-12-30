@@ -3440,3 +3440,8 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 ## 2026-12-30 · Gemini zuerst
 
 - [ ] Neueste Nutzerentscheidung: eigener ausdrücklich aktivierter Gemini-Zugang ist der Hauptanbieter für Automatisch (auch wenn gemeinsames OpenRouter Free fehlt oder erschöpft ist). Explizite Modellwahl bleibt; Shared Free ist nur eine kostenlose Alternative ohne aktives eigenes Gemini. Keine automatische zweite Anfrage oder kostenpflichtige Ersatzmodelle. 10 gezielte Tests grün; CI/Live offen. Kontotresor-Verfügbarkeit separat prüfen.
+
+## 2026-12-31 · Alo Spaces – erster nutzbarer Schritt
+
+- [x] School-, Gym-, Gaming- und Night-Vorlagen im vorhandenen Dashboard-Seiteneditor; erstellen eine zusätzliche kontogebundene lokale Seite mit echten vorhandenen Widgets. Bestehende Seiten/Layouts bleiben unverändert. Kleine und breite Anordnungen werden bei bereits aktivierter Gerätetrennung separat eingerichtet. Schreibfehler, Duplikate, Limits, Kontowechsel und ungültige Daten abgesichert; sechs Verhaltenstests lokal grün, strikte Helper-Typprüfung und TSX-Syntax bestanden.
+- [ ] Browser-/CI-Abnahme, Veröffentlichung, geräteübergreifende Cloud-Synchronisierung der Seiten samt Layouts, bewusste zeitgesteuerte Umschaltung. Keine vollständige Alo-Spaces-Abnahme behauptet; bestehende ALO-025/039- und 28-Super-App-Ideen-Planung weiterführen.

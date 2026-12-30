@@ -2162,3 +2162,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag, erste Hälfte: Life RPG, Ghost Mode, Boss-Kampf, Glücksrad, Muskelkarte, Skill Tree, Form Check, Zeitkapsel, Arcade, Daily Duel, Alo Worlds, Alo Island, Spaces, Universe | Paket 1 lokal geprüft (Life RPG, Ghost, Boss, Glücksrad, Muskelkarte, Zeitkapsel); Rest offen; CI und Live offen | Neu: `src/lib/{boss,workout-wheel,ghost,muscles,body-model,life-rpg,life-facts,life-look,capsule}.ts`, passende Teile in `src/components/tools/`. Alles liegt auf dem Gerät, keine Datenbankänderung. |
 | Codex | OpenAI, von Hendrik beauftragt | Zweite Hälfte: Mira Vision, Live, Memory, Studio, Debate, Mysteries; Nexus Hangout, Secret Drop, Friend Streaks, Replay, Blind Vote, Duo Space; Alo Party, Alo Connect | Reserviert | Gemeinsame Dateien (`alo-tools.ts`, `tool-groups.ts`, `alo-lists.ts`, `AloToolHost.tsx`) nur mit eigenen Zeilen ergänzen. |
+
+## 2026-12-31 · Alo Spaces – Widget-Vorlagen
+
+| Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
+| --- | --- | --- | --- | --- |
+| Jarvis | OpenAI, Modell unbekannt | Bestehende persönliche Widget-Seiten um Schul-, Trainings-, Gaming- und Abend-Vorlagen erweitern | Lokal geprüft; CI und Live offen | `src/lib/home-spaces.ts`, `src/lib/home-widget-pages.ts`, `src/components/home/HomeWidgetPages.tsx`, `tests/home-spaces.test.ts`, `tests/browser/widget-pages.spec.ts`. 6 lokale Verhaltenstests bestanden, strikte Helper-Typprüfung und TSX-Syntax bestanden. Browser-Nachweis in CI ausstehend; keine neue Datenbank, keine automatischen Schalter. |
