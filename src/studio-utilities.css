@@ -10,12 +10,6 @@ html body .alo-programs-page .grid-cols-7 > div {
   height: auto;
   max-width: 46px;
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  html body .alo-marketplace-card:hover {
-    transform: translateY(-4px);
-  }
-}
-
 .studio-alarm-scene {
   isolation: isolate;
   position: relative;
@@ -63,15 +57,6 @@ html body .studio-alarm-scene :is(p, h1) {
 html:root:has(main.alo-postfach-page [data-postfach-guest]),
 html:root:has(main.alo-postfach-page [data-postfach-guest]) body {
   min-width: 0;
-}
-.alo-postfach-page section {
-  padding: 18px;
-  border-radius: 24px;
-  background: var(--studio-panel);
-  box-shadow: var(--studio-lift);
-}
-.alo-postfach-page h2 {
-  scroll-margin-top: 100px;
 }
 html body .alo-postfach-page h1,
 html body .studio-web h1,

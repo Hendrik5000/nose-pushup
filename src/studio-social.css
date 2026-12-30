@@ -5,11 +5,9 @@ html
     .alo-season-page,
     .alo-leaderboard-page,
     .alo-battle-league-page,
-    .alo-postfach-page,
     .social-invites,
     .social-activity,
     .social-popup,
-    .social-pass,
     .social-friends,
     .social-ring,
     .social-gym
@@ -135,19 +133,6 @@ html body .social-friends .social-contact .social-contact-button[data-tone="dang
   border: 1px solid var(--studio-line);
   font-size: 1rem;
 }
-.social-pass [data-testid="my-friend-code"] {
-  background: var(--studio-paper);
-  padding: 1rem 0.25rem;
-  border-block: 1px dashed var(--studio-line);
-  color: var(--accent-text);
-  font-size: clamp(1.15rem, 6vw, 1.9rem);
-  overflow-wrap: break-word;
-}
-.social-pass button {
-  min-height: 44px;
-  letter-spacing: 0;
-  text-transform: none;
-}
 .social-activity li {
   padding-block: 0.45rem;
 }
@@ -195,12 +180,6 @@ html body .social-friends .social-contact .social-contact-button[data-tone="dang
   font-size: clamp(2.3rem, 7vw, 3.8rem);
   letter-spacing: -0.065em;
   font-weight: 800;
-}
-.alo-postfach-page article[data-kind="missed_call"] > div > div:first-child {
-  color: var(--danger-text);
-}
-.alo-postfach-page article button {
-  min-height: 42px;
 }
 .social-invites ul button,
 .social-popup button:not([aria-label]) {

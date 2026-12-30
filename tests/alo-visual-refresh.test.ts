@@ -62,7 +62,7 @@ test("Marketplace, Browser, Settings, Profile, Postfach and Training retain app-
     ".settings-category-screen",
     ".settings-category-group",
     ".settings-profile-card",
-    ".alo-postfach-page article",
+    ".alo-postfach-page > header",
     ".alo-training-page .training-progress",
   ]) {
     assert.ok(css.includes(selector), `missing app-area selector: ${selector}`);

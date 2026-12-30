@@ -22,7 +22,7 @@ test("a message in the inbox is a row, not a card inside a card", async ({ membe
   await open(page, "/postfach");
   const later = page.getByRole("button", { name: "Später im Postfach ansehen" });
   await later.click();
-  const message = page.locator("main article").first();
+  const message = page.locator("section[aria-labelledby=postfach-history] article").last();
   await expect(message).toBeVisible();
   expect(
     await message.evaluate((element) => {

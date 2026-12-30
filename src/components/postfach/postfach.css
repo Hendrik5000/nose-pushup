@@ -1,0 +1,522 @@
+/* The inbox. Requests are cards in the colour of the person who asks; what has been is a list. */
+html:root:root body main.alo-postfach-page {
+  --face: 46px;
+
+  & :is(section, article):where(:not(.social-pass *)) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    transform: none;
+  }
+  & h2 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    scroll-margin-top: 100px;
+  }
+  & .alo-postfach-tool {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: 50%;
+    color: var(--muted-foreground);
+
+    &:disabled {
+      opacity: 0.5;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+  }
+  & .alo-postfach-quiet {
+    min-block-size: 44px;
+    padding-inline: 0.5rem;
+    border-radius: 999px;
+    color: var(--accent-text);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: start;
+
+    &[data-danger] {
+      color: var(--danger-text);
+    }
+    &:disabled {
+      opacity: 0.55;
+    }
+  }
+
+  /* ---------- search and state ---------- */
+  & .alo-postfach-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.25rem;
+    margin-block-start: 0.6rem;
+  }
+  & .alo-postfach-search {
+    display: flex;
+    flex: 1 1 10rem;
+    align-items: center;
+    gap: 0.6rem;
+    min-inline-size: 0;
+    min-block-size: 48px;
+    padding-inline: 1rem 0.25rem;
+    border-radius: 999px;
+    background: var(--secondary);
+  }
+  & [data-postfach-sync] {
+    display: contents;
+  }
+  & .alo-postfach-stand {
+    flex: 1 0 100%;
+    min-inline-size: 0;
+    padding: 0.35rem 1rem 0;
+    color: var(--muted-foreground);
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+  & [data-failed] > .alo-postfach-stand {
+    margin-block-start: 0.6rem;
+    padding: 0.7rem 1rem;
+    border-radius: 18px;
+    background: color-mix(in oklab, var(--danger-text) 14%, transparent);
+    color: var(--foreground);
+    font-size: 0.85rem;
+  }
+  & .alo-postfach-found {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    min-inline-size: 0;
+    padding-inline-start: 1rem;
+  }
+  & .alo-postfach-note {
+    margin-block-start: 1rem;
+    padding: 1rem 1.1rem;
+    border-radius: 20px;
+    background: var(--card);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  /* ---------- the parts ---------- */
+  & .alo-postfach-parts {
+    display: grid;
+    gap: 1.75rem;
+    margin-block-start: 1.25rem;
+
+    & > * {
+      min-inline-size: 0;
+    }
+  }
+  & .alo-postfach-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+  }
+  & .alo-postfach-count {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 1.6rem;
+    margin-inline-start: 0.3rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 0.85rem;
+  }
+  & [data-postfach-plain] > div {
+    margin-block-start: 0.6rem;
+  }
+  & .alo-postfach-hint {
+    color: var(--muted-foreground);
+    font-size: 0.85rem;
+  }
+  & [data-postfach-empty] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.2rem 1rem;
+    min-block-size: 56px;
+    padding: 0.7rem 1.1rem;
+    border-radius: 20px;
+    background: var(--card);
+
+    & h2 {
+      font-size: 1rem;
+    }
+    & .alo-postfach-empty {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0;
+      font-size: 0.85rem;
+      text-align: start;
+
+      & > svg {
+        flex: none;
+        inline-size: 18px;
+        block-size: 18px;
+        color: var(--accent-text);
+      }
+    }
+  }
+  & [data-postfach-empty] + [data-postfach-empty] {
+    margin-block-start: -1.15rem;
+  }
+
+  /* ---------- one message ---------- */
+  & .alo-postfach-item {
+    --kind-turn: 0;
+    display: grid;
+    grid-template-columns: var(--face) minmax(0, 1fr) auto;
+    gap: 0.5rem 0.85rem;
+    padding: 0.85rem 0.35rem 0.85rem 0.85rem;
+
+    &[data-kind="battle_invitation"],
+    &[data-kind="battle_accepted"] {
+      --kind-turn: 120;
+    }
+    &[data-kind="friend_request"],
+    &[data-kind="friend_accepted"] {
+      --kind-turn: 45;
+    }
+    &[data-kind="feature_release"] {
+      --kind-turn: -60;
+    }
+  }
+  & .alo-postfach-face {
+    --person-size: var(--face);
+    position: relative;
+    align-self: start;
+    inline-size: var(--face);
+  }
+  & .alo-postfach-sign {
+    position: absolute;
+    inset-block-end: -4px;
+    inset-inline-end: -5px;
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    border-radius: 50%;
+    background: oklch(from var(--primary) 0.5 min(c, 0.14) calc(h + var(--kind-turn)));
+    color: #fff;
+    box-shadow: 0 0 0 2px var(--card);
+
+    & svg {
+      inline-size: 14px;
+      block-size: 14px;
+    }
+  }
+  & [data-kind="missed_call"] .alo-postfach-sign {
+    background: #b3263a;
+  }
+  & .alo-postfach-text {
+    min-inline-size: 0;
+
+    & h3 {
+      font-size: 1rem;
+      line-height: 1.35;
+    }
+    & p {
+      line-height: 1.45;
+    }
+  }
+  & .alo-postfach-new {
+    flex: none;
+    inline-size: 10px;
+    block-size: 10px;
+    margin-block-start: 0.4rem;
+    border-radius: 50%;
+    background: var(--primary);
+  }
+  & .alo-postfach-meta {
+    display: flex;
+    flex-wrap: wrap;
+    margin-block-start: 0.25rem;
+    color: var(--muted-foreground);
+    font-size: 0.78rem;
+
+    & > :not(:last-child)::after {
+      content: "·";
+      margin-inline: 0.35rem;
+    }
+  }
+  & .alo-postfach-acts {
+    display: flex;
+    grid-column: 2 / -1;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    &:empty {
+      display: none;
+    }
+  }
+  & .alo-postfach-answer {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-block-start: 1rem;
+
+    & > button {
+      flex: 1 1 8rem;
+      min-block-size: 48px;
+      padding-inline: 1rem;
+      border-radius: 999px;
+      background: color-mix(in oklab, var(--foreground) 11%, transparent);
+      font-size: 0.95rem;
+      font-weight: 650;
+
+      &[data-primary] {
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+      &[data-danger] {
+        background: #b3263a;
+        color: #fff;
+      }
+      &:disabled {
+        opacity: 0.55;
+      }
+      &:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  /* An open request: big face, one clear answer. */
+  & .alo-postfach-asks {
+    display: grid;
+    gap: 0.75rem;
+    margin-block-start: 0.6rem;
+  }
+  & [data-postfach-empty] .alo-postfach-asks {
+    margin: 0;
+  }
+  & .alo-postfach-item[data-ask] {
+    --face: 60px;
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    overflow: clip;
+    padding: 1.1rem;
+    border-radius: 26px;
+    background: linear-gradient(
+      140deg,
+      light-dark(
+        oklch(from var(--primary) 0.9 min(c, 0.085) calc(h + var(--person-turn))),
+        oklch(from var(--primary) 0.35 min(c, 0.1) calc(h + var(--person-turn)))
+      ),
+      light-dark(
+        oklch(from var(--primary) 0.95 min(c, 0.045) calc(h + var(--person-turn) + 50)),
+        oklch(from var(--primary) 0.24 min(c, 0.07) calc(h + var(--person-turn) + 50))
+      )
+    );
+
+    /* A long word moves below the face instead of being torn apart. */
+    & .alo-postfach-text {
+      flex: 1 1 9rem;
+      min-inline-size: min-content;
+    }
+    & .alo-postfach-answer {
+      flex: 1 0 100%;
+      margin-block-start: 0.6rem;
+    }
+    & .alo-postfach-new {
+      position: absolute;
+      inset-block-start: 1.1rem;
+      inset-inline-start: 1.1rem;
+      inline-size: 14px;
+      block-size: 14px;
+      margin: 0;
+    }
+    & h3 {
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+    & :is(.alo-postfach-text p, .alo-postfach-meta, .alo-postfach-text button) {
+      color: color-mix(in oklab, var(--foreground) 86%, transparent);
+    }
+    & .alo-postfach-sign {
+      inline-size: 28px;
+      block-size: 28px;
+      box-shadow: none;
+    }
+  }
+
+  /* ---------- reminders ---------- */
+  & .alo-postfach-tasks {
+    margin-block-start: 0.6rem;
+    overflow: clip;
+    border-radius: 24px;
+    background: var(--card);
+
+    & > .alo-postfach-quiet {
+      padding: 0 1rem;
+    }
+  }
+  & .alo-postfach-task {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    inline-size: 100%;
+    min-block-size: 64px;
+    padding: 0.7rem 1rem 0.7rem 0.85rem;
+    text-align: start;
+  }
+  & .alo-postfach-clock {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 42px;
+    block-size: 42px;
+    border-radius: 14px;
+    background: color-mix(in oklab, var(--primary) 20%, transparent);
+    color: var(--accent-text);
+  }
+  & .alo-postfach-due {
+    flex: none;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--foreground) 9%, transparent);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  & [data-overdue] {
+    & .alo-postfach-clock,
+    & .alo-postfach-due {
+      background: color-mix(in oklab, var(--danger-text) 18%, transparent);
+      color: var(--danger-text);
+    }
+  }
+
+  /* ---------- what has been ---------- */
+  & .alo-postfach-list {
+    display: grid;
+    gap: 1rem;
+    margin-block-start: 0.35rem;
+
+    & > section > h3 {
+      padding: 0.25rem 0 0.5rem;
+      color: var(--muted-foreground);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    & > section > .swipe-row {
+      overflow: clip;
+
+      &:nth-child(2) {
+        border-start-start-radius: 24px;
+        border-start-end-radius: 24px;
+      }
+      &:last-child {
+        border-end-start-radius: 24px;
+        border-end-end-radius: 24px;
+      }
+      & + .swipe-row .alo-postfach-text::before {
+        content: "";
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: calc(var(--face) + 1.7rem) 0;
+        block-size: 1px;
+        background: var(--border);
+      }
+      & > .swipe-row-body {
+        background: var(--card);
+      }
+    }
+    & [data-unread="true"] {
+      background: linear-gradient(
+        90deg,
+        color-mix(in oklab, var(--primary) 13%, transparent),
+        transparent 75%
+      );
+    }
+  }
+  & [data-postfach-empty] .alo-postfach-list {
+    margin: 0;
+  }
+  & .alo-postfach-confirm {
+    margin-block-start: 0.5rem;
+    padding: 1.1rem;
+    border-radius: 24px;
+    background: var(--card);
+    font-size: 0.9rem;
+  }
+
+  /* ---------- without an account ---------- */
+  & [data-postfach-guest] > div {
+    padding: 1.2rem;
+    border: 0;
+    border-radius: 26px;
+    background: linear-gradient(
+      140deg,
+      color-mix(in oklab, var(--primary) 26%, var(--card)),
+      color-mix(in oklab, var(--primary) 8%, var(--card))
+    );
+  }
+}
+
+/* ---------- movement: one time each, and never without need ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) main.alo-postfach-page {
+    & .alo-postfach-item[data-ask] {
+      animation: alo-postfach-in var(--alo-launch-time) var(--alo-response) backwards;
+
+      & .alo-postfach-sign {
+        animation: alo-postfach-pop var(--alo-launch-time) var(--alo-response) 160ms backwards;
+      }
+      &:nth-of-type(2) {
+        animation-delay: 60ms;
+      }
+      &:nth-of-type(n + 3) {
+        animation-delay: 120ms;
+      }
+    }
+    /* The answer is on its way to the server. */
+    & [data-busy] .alo-postfach-face {
+      animation: alo-postfach-wait 900ms ease-in-out infinite alternate;
+    }
+    & .alo-postfach-new {
+      animation: alo-postfach-pop var(--alo-launch-time) var(--alo-response) 200ms backwards;
+    }
+  }
+}
+@keyframes alo-postfach-in {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+    scale: 0.96;
+  }
+}
+@keyframes alo-postfach-pop {
+  from {
+    scale: 0;
+  }
+}
+@keyframes alo-postfach-wait {
+  to {
+    scale: 1.08;
+  }
+}
+@media (forced-colors: active) {
+  html:root:root body main.alo-postfach-page .alo-postfach-item[data-ask] {
+    border: 1px solid;
+  }
+}

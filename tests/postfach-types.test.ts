@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const page = readFileSync("src/components/postfach/PostfachPage.tsx", "utf8");
+const card = readFileSync("src/components/postfach/PostfachItemCard.tsx", "utf8");
 
 test("notification categories retain readable labels and neutral icons", () => {
   for (const [kind, icon, label] of [
@@ -13,16 +14,16 @@ test("notification categories retain readable labels and neutral icons", () => {
     ["missed_call", "PhoneMissed", "Anruf"],
     ["feature_release", "Bell", "Alo-Update"],
   ]) {
-    assert.ok(page.includes(`${kind}: { Icon: ${icon}, label: "${label}" }`));
+    assert.ok(card.includes(`${kind}: { Icon: ${icon}, label: "${label}" }`));
   }
-  assert.ok(page.includes('<Icon size={15} aria-hidden="true"'));
-  assert.ok(page.includes("<span>{label}</span>"));
+  assert.ok(card.includes('<Icon size={15} aria-hidden="true"'));
+  assert.ok(card.includes('<span className="sr-only">{label}</span>'));
 });
 test("unread indicators and pending state use the existing notification rules", () => {
-  assert.ok(page.includes("const unread = isUnread(item);"));
-  assert.ok(page.includes("const pending = isActionable(item);"));
-  assert.ok(page.includes("{pending && <span>· Antwort ausstehend</span>}"));
-  assert.ok(page.includes('expired ? "Abgelaufen" : resolution'));
+  assert.ok(card.includes("const unread = isUnread(item);"));
+  assert.ok(card.includes("const pending = isActionable(item);"));
+  assert.ok(card.includes("{pending && <span>Antwort ausstehend</span>}"));
+  assert.ok(card.includes('expired ? "Abgelaufen" : resolution'));
 });
 test("an invitation action is locked synchronously and a late toast is account-bound", () => {
   const start = page.indexOf("const run = async");

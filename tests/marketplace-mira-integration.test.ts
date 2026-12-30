@@ -231,12 +231,12 @@ test("Mira app drafts use independent IDs for open, install, rename and discard 
   assert.match(draftsPanel, /removeMiraMarketplaceDraft\(userId, draftId\)/);
 });
 
-test("curated Marketplace catalog uses a Play-Store-style search, rows and full-screen detail page", () => {
+test("curated Marketplace catalog uses a Play-Store-style search, rows and a detail sheet", () => {
   assert.match(marketplaceRoute, /<MarketplaceAppCatalog/);
   assert.match(appCatalog, /Apps und Spiele suchen/);
   assert.match(appCatalog, /MARKETPLACE_ICON_COMPONENTS\[plugin\.icon\]/);
   assert.match(appCatalog, /onClick=\{\(\) => showDetails\(plugin\.id\)\}/);
-  assert.match(appCatalog, /!h-\[100dvh\] !w-screen !max-w-none/);
+  assert.match(appCatalog, /className="alo-market-sheet"/);
   assert.match(appCatalog, /describeMarketplacePermissions\(selected\)/);
   assert.match(appCatalog, /Installieren/);
   assert.match(appCatalog, /onToggle\(selected\.id, selected\.name, enabled\)/);

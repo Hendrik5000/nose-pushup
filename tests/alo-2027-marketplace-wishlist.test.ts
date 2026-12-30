@@ -37,15 +37,12 @@ test("wishlist is collapsed, uses a dedicated label namespace, and hides install
     new URL("../src/components/marketplace/MarketplaceAppCatalog.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(
-    source,
-    /<details className="alo-catalog-disclosure group[^"]*rounded-2xl[^"]*">\s*<summary\s+ref=\{watchlistSummary\}/,
-  );
+  assert.match(source, /<details ref=\{watchlistSummary\} className="alo-catalog-disclosure">/);
   assert.match(source, /mpExtras\.watchlist\.flatMap/);
   assert.match(source, /discoveryPlugins\.find\(\(entry\) => entry\.id === id\)/);
   assert.match(source, /inWatchlist \? "wish-" : ""/);
   assert.match(source, /Von Merkliste entfernen/);
-  assert.match(source, /watchlistSummary\.current\?\.focus/);
+  assert.match(source, /watchlistSummary\.current\?\.querySelector\("summary"\)/);
   assert.match(source, /event\.key === key \|\| event\.key === null/);
   assert.match(source, /window\.removeEventListener\("storage", onStorage\)/);
 });

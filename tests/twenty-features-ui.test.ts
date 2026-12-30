@@ -62,7 +62,10 @@ test("Alo 1.220 + 1.221: Marketplace zählt echte Öffnungen und führt eine Mer
   assert.match(src, /onClick=\{\(\) => openInstalled\(selected\.id\)\}/);
   assert.match(src, /onClick=\{\(\) => openInstalled\(plugin\.id\)\}/);
   assert.match(src, /aria-pressed=\{isOnWatchlist\(mpExtras, selected\.id\)\}/);
-  assert.match(src, /<summary\s+ref=\{watchlistSummary\}[\s\S]*?Merkliste[\s\S]*?<\/summary>/);
+  assert.match(
+    src,
+    /<details ref=\{watchlistSummary\}[^>]*>\s*<AloDisclosureSummary title="Merkliste"/,
+  );
   assert.match(src, /aria-label="Gemerkte Apps"/);
   assert.match(
     src,

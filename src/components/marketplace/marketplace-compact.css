@@ -1,3 +1,4 @@
+/* The marketplace: search, collections, games as covers, tools as coloured tiles. */
 html:root body .alo-marketplace-search[data-alo-marketplace-compact] {
   background: light-dark(#f2f2f2, #181818) !important;
   border: 0 !important;
@@ -7,7 +8,7 @@ html:root body .alo-marketplace-search[data-alo-marketplace-compact] input {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 /* The form has its own clear button and shows the focus for the whole field. */
 .alo-marketplace-search input::-webkit-search-cancel-button {
@@ -19,7 +20,7 @@ html:root body main.alo-marketplace-main .alo-marketplace-search input:focus-vis
   outline: none !important;
 }
 html:root body main.alo-marketplace-main .alo-marketplace-search:focus-within {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
 @media (max-width: 1023px) {
@@ -57,243 +58,677 @@ html:root body nav.alo-marketplace-categories button {
   }
 }
 html:root body nav.alo-marketplace-categories button[aria-pressed="true"] {
-  background: light-dark(#fff, #333) !important;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12) !important;
-  color: light-dark(#181818, #f8f8f8) !important;
+  background: var(--primary) !important;
+  color: var(--primary-foreground) !important;
 }
+
 html:root body .alo-marketplace-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   padding-inline: 0.25rem;
-}
-html:root body .alo-marketplace-title h1 {
-  margin: 0;
-  font-size: clamp(1.5rem, 6vw, 1.9rem);
-  font-weight: 700;
-  line-height: 1.15;
-  overflow-wrap: normal;
-}
-.alo-marketplace-title p {
-  margin: 0.15rem 0 0;
-  color: light-dark(#595959, #b1b1b1);
-  font-size: 0.85rem;
-}
-.alo-marketplace-list-row {
-  min-width: 0;
-}
-.alo-marketplace-list-row > button:first-child > span:first-child {
-  width: 2.45rem;
-  height: 2.45rem;
-  border-radius: 0.65rem;
-  background: light-dark(#f2f2f2, #181818);
-  color: light-dark(#4e4e4e, #c0c0c0);
-  box-shadow: none;
-}
-.alo-marketplace-list-row > button:first-child > span:first-child > svg {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-.alo-marketplace-list-row > button:first-child > span:nth-child(2) > span:first-child {
-  white-space: normal;
-  overflow-wrap: break-word;
-}
 
-/* The catalog and its portalled detail do not inherit Alo's global accent hue. */
-html:root body :is(main.alo-marketplace-main, .store-detail.store-app-detail) {
-  --primary: light-dark(#242424, #e8e8e8);
-  --primary-foreground: light-dark(#fff, #151515);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --ring: var(--primary);
-  --studio-accent: var(--primary);
-  --accent-text: var(--primary);
-  --studio-paper: light-dark(#fff, #000);
-  --studio-ink: light-dark(#161616, #f3f3f3);
-  --studio-panel: light-dark(#f4f4f4, #171717);
-  --studio-line: light-dark(#ddd, #303030);
-  color: var(--studio-ink);
-  background: var(--studio-paper) !important;
+  & h1 {
+    margin: 0;
+    font-size: clamp(1.5rem, 6vw, 1.9rem);
+    font-weight: 700;
+    line-height: 1.15;
+    overflow-wrap: normal;
+  }
+  & p {
+    margin: 0.15rem 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.85rem;
+  }
 }
-html:root body main.alo-marketplace-main .alo-marketplace-list-row {
-  margin-block: 0.1rem;
-  padding: 0.28rem 0.2rem;
-  border: 0;
-  border-radius: 0.75rem;
-  background: transparent;
-  box-shadow: none;
-}
-html:root body main.alo-marketplace-main .alo-marketplace-list-row:hover {
-  background: light-dark(#f7f7f7, #111);
-}
-html:root body main.alo-marketplace-main .alo-marketplace-list-row > :last-child {
-  min-height: 44px;
-  min-width: 44px;
-  padding-inline: 0.78rem;
-  border: 0;
-  background: light-dark(#ededed, #242424) !important;
-  color: light-dark(#191919, #f5f5f5) !important;
-  box-shadow: none;
-  font-size: 0.82rem;
-}
-html:root body main.alo-marketplace-main .alo-marketplace-list-row > :last-child:hover {
-  background: light-dark(#dfdfdf, #323232) !important;
-}
-html:root body .store-detail.store-app-detail .store-actions .bg-primary {
-  background: var(--primary) !important;
-  color: var(--primary-foreground) !important;
-}
-html:root
-  body
-  :is(main.alo-marketplace-main, .store-detail.store-app-detail)
-  :is(a, button, summary, input):focus-visible {
-  outline: 2px solid currentColor !important;
-  outline-offset: 2px;
-  box-shadow: none !important;
-}
-
 html:root body main.alo-marketplace-main .alo-marketplace-install-filter {
   flex-shrink: 0;
   width: min-content;
   min-height: 44px;
   padding: 0.4rem 0.8rem;
   border-radius: 0.8rem;
-  color: light-dark(#191919, #f5f5f5);
+  color: var(--foreground);
   background: light-dark(#f2f2f2, #181818);
   font-size: 0.82rem;
   font-weight: 600;
   line-height: 1.2;
-}
-html:root body main.alo-marketplace-main .alo-marketplace-install-filter[aria-pressed="true"] {
-  color: var(--primary-foreground);
-  background: var(--primary);
-}
 
-@media (min-width: 480px) {
-  html:root body main.alo-marketplace-main .alo-marketplace-install-filter {
+  &[aria-pressed="true"] {
+    color: var(--primary-foreground);
+    background: var(--primary);
+  }
+  @media (min-width: 480px) {
     width: max-content;
   }
 }
 
-/* One artwork surface, without the previous gradient/ring layered on the icon. */
-.alo-marketplace-artwork {
-  inline-size: 48px;
-  block-size: 44px;
-  border-radius: 12px;
-  color: light-dark(#353535, #d0d0d0);
-  background: light-dark(#f2f2f2, #181818);
-}
-.alo-marketplace-artwork-lg {
-  inline-size: 76px;
-  block-size: 66px;
-  border-radius: 18px;
-}
-html:root body .alo-marketplace-list-row > button:first-child > .alo-artwork > svg {
-  width: 90%;
-  height: 90%;
-}
-html:root
-  body
-  .alo-marketplace-list-row
-  > button:first-child
-  > .alo-artwork[data-artwork="icon"]
-  > svg {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-.alo-marketplace-artwork-lg[data-artwork="icon"] > svg {
-  width: 36px;
-  height: 36px;
-}
+/* ---------- pictures ---------- */
 
-.alo-marketplace-cover {
+/* White line art on a colour of its own, as in the app library. */
+.alo-market-icon,
+.alo-market-cover {
   display: grid;
+  flex: 0 0 auto;
   place-items: center;
-  margin-top: 12px;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(
+    155deg,
+    oklch(from var(--primary) 0.6 0.15 calc(h + var(--app-turn, 0))),
+    oklch(from var(--primary) 0.42 0.16 calc(h + var(--app-turn, 0) + 22))
+  );
+
+  & .alo-marketplace-artwork.alo-marketplace-artwork {
+    inline-size: 100%;
+    block-size: 100%;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+  }
+  & svg {
+    display: block;
+    stroke-width: 2;
+  }
 }
-.alo-marketplace-artwork-cover {
+.alo-market-icon {
+  inline-size: 46px;
+  block-size: 46px;
+  border-radius: 30%;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28);
+
+  & svg {
+    inline-size: 76%;
+    block-size: 76%;
+  }
+}
+.alo-market-cover {
+  inline-size: 100%;
+  block-size: 100%;
+
+  & .alo-game-cover {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  /* The name lies on the lower part, so the picture sits above the middle. */
+  & .alo-marketplace-artwork > svg {
+    inline-size: auto;
+    block-size: 48%;
+    margin-block-end: 22%;
+  }
+}
+html:root[data-theme="contrast"] :is(.alo-market-icon, .alo-market-cover) {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+/* ---------- games and tools ---------- */
+
+:is(main.alo-marketplace-main, .alo-market-sheet) {
+  & .alo-market-shelf,
+  & .alo-market-tiles {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & > li {
+      display: grid;
+      min-inline-size: 0;
+    }
+  }
+  /* An odd number of games starts with a wide one, so no hole stays at the end. */
+  & .alo-market-shelf {
+    grid-template-columns: repeat(2, minmax(min-content, 1fr));
+
+    & > li:first-child:nth-last-child(odd) {
+      grid-column: 1 / -1;
+
+      & .alo-market-game {
+        aspect-ratio: 16 / 10;
+      }
+    }
+  }
+  & .alo-market-tiles {
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  }
+  & .alo-marketplace-card {
+    position: relative;
+    display: grid;
+    min-inline-size: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 24px;
+    text-align: start;
+    isolation: isolate;
+
+    &:focus-visible {
+      outline: 3px solid var(--accent-text);
+      outline-offset: 2px;
+    }
+  }
+  & .alo-market-game {
+    aspect-ratio: 4 / 5;
+    background: #10131c;
+    color: #fff;
+
+    & .alo-market-cover {
+      position: absolute;
+      inset: 0;
+    }
+    /* The name lies on the dark lower edge of the picture. */
+    & .alo-market-name {
+      align-self: end;
+      padding: 52px 14px 14px;
+      background: linear-gradient(transparent, rgb(6 8 16 / 0.62) 45%, rgb(6 8 16 / 0.86));
+      z-index: 1;
+    }
+    & .alo-market-name.alo-market-name small {
+      color: rgb(255 255 255 / 0.86);
+    }
+  }
+  & .alo-market-tile {
+    align-content: start;
+    gap: 12px;
+    padding: 14px;
+    background: linear-gradient(
+      160deg,
+      color-mix(
+        in oklab,
+        oklch(from var(--primary) 0.62 min(c, 0.16) calc(h + var(--app-turn, 0))) 26%,
+        light-dark(#fff, #171717)
+      ),
+      light-dark(#fff, #171717) 85%
+    );
+    color: var(--foreground);
+
+    /* One column on the narrowest screens: a row there, not a tall empty box. */
+    @media (max-width: 339px) {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+    }
+  }
+  & .alo-market-name {
+    display: grid;
+    gap: 2px;
+    min-inline-size: 0;
+    font-size: 0.9375rem;
+    line-height: 1.3;
+
+    & strong {
+      font-weight: 650;
+    }
+    & small {
+      color: var(--muted-foreground);
+      font-size: 0.78rem;
+    }
+  }
+}
+main.alo-marketplace-main {
+  & section > h2 {
+    margin: 0 0 0.75rem;
+    padding-inline: 0.25rem;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+
+  /* ---------- rows ---------- */
+
+  & .alo-market-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+    gap: 0.35rem 1rem;
+
+    & > :is(h2, p) {
+      grid-column: 1 / -1;
+    }
+  }
+  & .alo-marketplace-list-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    padding: 0.4rem;
+    border-radius: 18px;
+
+    & > :is(a, button):last-child:not(.alo-market-row-main) {
+      background: color-mix(in oklab, var(--primary) 16%, transparent);
+      color: var(--accent-text);
+    }
+  }
+  & .alo-market-row-main {
+    display: flex;
+    flex: 1 1 9rem;
+    align-items: center;
+    gap: 0.85rem;
+    min-inline-size: 0;
+    min-block-size: 48px;
+    text-align: start;
+
+    & .alo-market-name {
+      flex: 1;
+    }
+    & .alo-market-more {
+      flex: 0 0 auto;
+      inline-size: 1.1rem;
+      block-size: 1.1rem;
+      opacity: 0.6;
+    }
+  }
+  & .alo-market-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 6px 2px 10px;
+
+    & button {
+      min-block-size: 44px;
+      padding-inline: 0.9rem;
+      border-radius: 999px;
+      background: light-dark(#f2f2f2, #1d1d1d);
+      font-size: 0.82rem;
+      font-weight: 600;
+
+      &[aria-pressed="true"] {
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+    }
+  }
+  & .alo-market-empty {
+    display: grid;
+    justify-items: center;
+    gap: 0.4rem;
+    padding: 2rem 1rem;
+    color: var(--muted-foreground);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    text-align: center;
+
+    & > p {
+      max-inline-size: 26rem;
+    }
+    & .alo-market-empty-title {
+      color: var(--foreground);
+      font-size: 1rem;
+      font-weight: 650;
+    }
+  }
+}
+.alo-market-note {
+  padding-inline: 0.25rem;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.alo-market-facts {
   display: grid;
-  place-items: center;
-  width: min(100%, 300px);
-  height: 148px;
-  border-radius: 20px;
+  gap: 0.6rem;
+  max-inline-size: 44rem;
+  padding: 0.35rem 0.65rem 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.82rem;
+  line-height: 1.55;
+
+  & h3 {
+    margin-block-start: 0.4rem;
+    color: var(--foreground);
+    font-weight: 650;
+  }
 }
-.alo-marketplace-artwork-cover > svg {
-  width: 108px;
-  height: 100px;
-}
-.alo-marketplace-artwork-cover[data-artwork="icon"] > svg {
-  width: 62px;
-  height: 62px;
+main.alo-marketplace-main,
+.alo-market-sheet {
+  & .alo-catalog-disclosure {
+    min-inline-size: 0;
+    border-radius: 18px;
+    background: light-dark(#fff, #151515);
+
+    & > summary {
+      min-block-size: 52px;
+      font-size: 1rem;
+      padding-inline: 1rem;
+      border-radius: 18px;
+    }
+    & > :not(summary) {
+      margin-inline: 0.5rem;
+    }
+    & > .alo-market-note {
+      padding-block-end: 0.75rem;
+    }
+  }
 }
 
-/* Personal catalog tools must remain usable with enlarged text and narrow panes. */
-html:root body main.alo-marketplace-main .alo-catalog-disclosure {
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  /* The generic directory .group rule is intended for app tiles, not collapsed controls. */
-  min-block-size: 0;
-  background: transparent;
-  overflow-wrap: break-word;
-}
-html:root body main.alo-marketplace-main .alo-catalog-disclosure > summary {
-  flex-wrap: wrap;
-  min-inline-size: 0;
-  max-inline-size: 100%;
-}
-html:root body main.alo-marketplace-main .alo-catalog-disclosure > summary > span {
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  flex-wrap: wrap;
-}
-html:root body main.alo-marketplace-main .alo-marketplace-list-row {
-  flex-wrap: wrap;
-  max-inline-size: 100%;
-}
-html:root body main.alo-marketplace-main .alo-marketplace-list-row > button:first-child {
-  flex: 1 1 8rem;
-  min-inline-size: 0;
-}
-html:root
-  body
-  main.alo-marketplace-main
-  .alo-marketplace-list-row
-  > button:first-child
-  > .alo-artwork {
-  flex: 0 0 44px;
-  inline-size: 44px;
-  block-size: 44px;
-}
-html:root
-  body
-  main.alo-marketplace-main
-  .alo-marketplace-list-row
-  > button:first-child
-  > .alo-artwork
-  > svg {
-  min-inline-size: 20px;
-  min-block-size: 20px;
-  flex-shrink: 0;
+/* ---------- apps of one's own ---------- */
+
+.alo-own-apps {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.1rem;
+  border-radius: 24px;
+  background: linear-gradient(
+    150deg,
+    color-mix(in oklab, oklch(from var(--primary) l c calc(h + 45)) 30%, light-dark(#fff, #101010)),
+    color-mix(in oklab, var(--primary) 12%, light-dark(#fff, #101010))
+  );
+
+  & > * {
+    min-inline-size: 0;
+  }
+  & > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem;
+
+    & > div {
+      flex: 1 1 11rem;
+      min-inline-size: 0;
+    }
+    & h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    & p {
+      margin-block-start: 0.15rem;
+      font-size: 0.875rem;
+      line-height: 1.45;
+    }
+  }
+  & .alo-own-apps-sign {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    inline-size: 52px;
+    block-size: 52px;
+    border-radius: 30%;
+    background: light-dark(rgb(255 255 255 / 0.75), rgb(0 0 0 / 0.35));
+
+    & svg {
+      inline-size: 34px;
+      block-size: 34px;
+    }
+  }
+  & a.alo-own-apps-build {
+    display: inline-flex;
+    flex: 1 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 48px;
+    max-inline-size: 22rem;
+    padding-inline: 1.4rem;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 650;
+  }
+  & > .alo-own-apps-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: 1.25rem;
+    padding-block-start: 0.4rem;
+  }
+  & > details > p {
+    max-inline-size: 44rem;
+    padding: 0.2rem 0.65rem 0.5rem;
+    font-size: 0.82rem;
+    line-height: 1.55;
+  }
 }
 
-/* Keep the editorial marks legible independently of the row's inherited tint.
-   A solid stroke and a stable, opaque surface also survive tablet resizing. */
-html:root body main.alo-marketplace-main .alo-marketplace-list-row .alo-marketplace-artwork {
-  color: light-dark(#242424, #eeeeee) !important;
-  background: light-dark(#f2f2f2, #181818) !important;
-  opacity: 1;
+/* ---------- without an account ---------- */
+
+.alo-market-join {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.25rem;
+  padding: 1.1rem;
+  border-radius: 24px;
+  background: linear-gradient(
+    150deg,
+    color-mix(in oklab, var(--primary) 26%, light-dark(#fff, #101010)),
+    color-mix(in oklab, var(--primary) 8%, light-dark(#fff, #101010))
+  );
+
+  & p {
+    display: grid;
+    flex: 1 1 14rem;
+    gap: 0.2rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  & strong {
+    font-size: 1.05rem;
+  }
+  & a.alo-market-join-link {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    min-block-size: 48px;
+    padding-inline: 1.4rem;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 650;
+  }
 }
-html:root body main.alo-marketplace-main .alo-marketplace-list-row .alo-marketplace-artwork > svg {
-  color: inherit !important;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  opacity: 1;
+
+/* ---------- the page of one app ---------- */
+
+html:root:root:root body .alo-market-sheet[data-slot="dialog-content"] {
+  display: block;
+  padding: 0;
+  max-inline-size: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  @media (min-width: 640px) {
+    inline-size: min(40rem, 94vw);
+    max-block-size: min(52rem, calc(100dvh - 48px));
+  }
+  /* The close button stays readable on every picture. */
+  & > button.absolute {
+    z-index: 3;
+    background: rgb(6 8 16 / 0.6);
+    color: #fff;
+    opacity: 1;
+  }
+}
+.alo-market-detail {
+  display: grid;
+  gap: 1.1rem;
+  padding: 0 1.1rem;
+
+  & > * {
+    min-inline-size: 0;
+  }
+  & .alo-market-hero {
+    position: relative;
+    display: grid;
+    margin-inline: -1.1rem;
+    overflow: hidden;
+    color: #fff;
+
+    & > * {
+      grid-area: 1 / 1;
+    }
+    & .alo-marketplace-preview.alo-marketplace-preview {
+      min-inline-size: 0;
+      block-size: clamp(210px, 34dvh, 320px);
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+    }
+    & header {
+      z-index: 1;
+      align-self: end;
+      display: grid;
+      gap: 0.25rem;
+      padding: 4.5rem 1.1rem 1.1rem;
+      background: linear-gradient(transparent, rgb(6 8 16 / 0.6) 45%, rgb(6 8 16 / 0.88));
+    }
+    & h2.font-semibold {
+      font-size: clamp(1.5rem, 7vw, 2rem);
+      font-weight: 750;
+      line-height: 1.15;
+      color: #fff;
+      outline: none;
+    }
+    & p {
+      color: rgb(255 255 255 / 0.9);
+      font-size: 0.95rem;
+    }
+  }
+  & > p.text-sm {
+    color: var(--foreground);
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  & .alo-market-permissions {
+    display: grid;
+    gap: 0.6rem;
+    padding: 1rem;
+    border-radius: 20px;
+    background: color-mix(in oklab, var(--primary) 9%, transparent);
+    font-size: 0.875rem;
+    line-height: 1.5;
+
+    & h3 {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.95rem;
+      font-weight: 650;
+
+      & svg {
+        inline-size: 1.15rem;
+        block-size: 1.15rem;
+        color: var(--accent-text);
+      }
+    }
+    & ul {
+      display: grid;
+      gap: 0.35rem;
+      padding-inline-start: 1.15rem;
+      list-style: disc;
+    }
+  }
+  & .alo-market-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+
+    & > :is(a, button) {
+      display: inline-flex;
+      flex: 1 1 auto;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-block-size: 50px;
+      padding-inline: 1.1rem;
+      border-radius: 999px;
+      background: light-dark(#e9e9e9, #2a2a2a);
+      color: var(--foreground);
+      font-size: 0.95rem;
+      font-weight: 650;
+
+      &[data-primary] {
+        flex-grow: 3;
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+      &:disabled {
+        opacity: 0.5;
+      }
+      & svg {
+        inline-size: 1.15rem;
+        block-size: 1.15rem;
+      }
+      &[aria-pressed="true"]:not([data-primary]) svg {
+        fill: currentColor;
+      }
+    }
+  }
+  /* The buttons stay in reach while the page scrolls below them. */
+  & .alo-market-actions:has(> :nth-child(3)) > [data-primary] {
+    flex-basis: 100%;
+  }
+  & .alo-market-actions {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 2;
+    order: 1;
+    margin-inline: -1.1rem;
+    padding: 0.8rem 1.1rem max(0.9rem, env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(transparent, var(--studio-panel) 24%);
+  }
+  & > section > h3 {
+    margin-block-end: 0.7rem;
+    font-size: 1rem;
+    font-weight: 650;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:root:not([data-alo-motion="reduced"]) {
+    /* Covers and tiles rise one after another, once per visit of a collection. */
+    & main.alo-marketplace-main :is(.alo-market-shelf, .alo-market-tiles) > li {
+      animation: alo-market-rise var(--alo-launch-time) var(--alo-response) both;
+      animation-delay: calc(min(var(--i, 0), 8) * 35ms);
+    }
+    & .alo-market-hero .alo-market-cover > * {
+      animation: alo-market-arrive calc(var(--alo-launch-time) * 2) ease-out both;
+    }
+    /* Installed: the button that opens the app jumps in and its tick draws itself. */
+    & .alo-market-actions [data-new] {
+      animation: alo-market-ready var(--alo-launch-time) var(--alo-response);
+
+      & svg path {
+        stroke-dasharray: 24;
+        animation: alo-market-tick calc(var(--alo-launch-time) * 1.5) ease-out both;
+      }
+    }
+    & .alo-market-cover > * {
+      transition: scale var(--alo-page-time) ease-out;
+    }
+    @media (hover: hover) {
+      & .alo-marketplace-card:hover .alo-market-cover > * {
+        scale: 1.05;
+      }
+    }
+  }
+}
+@keyframes alo-market-rise {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+@keyframes alo-market-arrive {
+  from {
+    scale: 1.14;
+  }
+}
+@keyframes alo-market-ready {
+  from {
+    scale: 0.86;
+  }
+}
+@keyframes alo-market-tick {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 @media (forced-colors: active) {
-  html:root body main.alo-marketplace-main .alo-marketplace-list-row .alo-marketplace-artwork {
-    color: CanvasText !important;
-    background: Canvas !important;
+  .alo-market-icon {
+    border: 1px solid CanvasText;
   }
 }
 
@@ -308,4 +743,20 @@ html[data-context-navigation="true"]
   .alo-public-app-shell:has(main.alo-marketplace-main)
   .app-homebar.alo-context-tabbar {
   pointer-events: auto;
+}
+@media (min-width: 640px) {
+  :is(main.alo-marketplace-main) .alo-market-shelf {
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+
+    & > li:first-child:nth-last-child(odd) {
+      grid-column: auto;
+
+      & .alo-market-game {
+        aspect-ratio: 4 / 5;
+      }
+    }
+  }
+  main.alo-marketplace-main .alo-market-tiles {
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  }
 }
