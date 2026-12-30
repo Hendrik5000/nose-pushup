@@ -63,7 +63,11 @@ export function Notebook(p: Panel) {
   const words = WORDS[p.tool]!;
   const canvas = useRef<HTMLCanvasElement>(null),
     first = useRef<HTMLTextAreaElement>(null),
-    jump = useRef(false);
+    jump = useRef(false),
+    draftRevision = useRef(0);
+  const changed = () => {
+    draftRevision.current += 1;
+  };
   // The fields are locked while something runs, so the cursor waits for the end of it.
   useEffect(() => {
     if (p.busy || !jump.current) return;
@@ -75,6 +79,7 @@ export function Notebook(p: Panel) {
   const collections = inbox ? listAlo("collection", p.owner) : [];
   const draft = !!(title || text || file || tag || (board && drawn));
   const reset = () => {
+    changed();
     select(undefined);
     name("");
     write("");
@@ -88,7 +93,11 @@ export function Notebook(p: Panel) {
       ? canvas.current?.getContext("2d")?.getImageData(0, 0, SKETCH.width, SKETCH.height)
       : undefined;
     reset();
+    const revision = draftRevision.current;
     offerUndo("Entwurf verworfen", () => {
+      if (draftRevision.current !== revision)
+        throw Error("Ein neuer Entwurf wurde inzwischen begonnen. Er bleibt erhalten.");
+      changed();
       select(edit);
       name(title);
       write(text);
@@ -126,6 +135,7 @@ export function Notebook(p: Panel) {
   }
   function load(row: Entry) {
     if (draft && !confirm("Der angefangene Eintrag wird ersetzt. Fortfahren?")) return;
+    changed();
     void p.run(async () => {
       if (board) clear();
       if (board && row.file) {
@@ -150,6 +160,9 @@ export function Notebook(p: Panel) {
         <fieldset
           className="tool-form"
           disabled={p.busy}
+          onInputCapture={changed}
+          onChangeCapture={changed}
+          onDropCapture={changed}
           onDragOver={(e) => {
             if (inbox) e.preventDefault();
           }}
@@ -178,7 +191,15 @@ export function Notebook(p: Panel) {
               onChange={(e) => name(e.target.value)}
             />
           </label>
-          {board && <Sketch canvas={canvas} onDrawn={setDrawn} />}
+          {board && (
+            <Sketch
+              canvas={canvas}
+              onDrawn={(value) => {
+                changed();
+                setDrawn(value);
+              }}
+            />
+          )}
           <label className="tool-field">
             {words.text}
             <textarea
@@ -190,7 +211,13 @@ export function Notebook(p: Panel) {
             />
           </label>
           {travel && (
-            <button type="button" onClick={() => write(text + (text ? "\n" : "") + "[ ] ")}>
+            <button
+              type="button"
+              onClick={() => {
+                changed();
+                write(text + (text ? "\n" : "") + "[ ] ");
+              }}
+            >
               <ListPlus aria-hidden="true" /> Zeile zum Abhaken
             </button>
           )}
@@ -200,7 +227,10 @@ export function Notebook(p: Panel) {
                 type="button"
                 className="studio-file"
                 aria-label={file.name + " entfernen"}
-                onClick={() => choose(undefined)}
+                onClick={() => {
+                  changed();
+                  choose(undefined);
+                }}
               >
                 <span>{file.name}</span> <X aria-hidden="true" />
               </button>
@@ -209,7 +239,10 @@ export function Notebook(p: Panel) {
                 label="Datei dazu"
                 hint="Eine Datei bis 10 MB"
                 disabled={p.busy}
-                onFiles={([one]) => choose(one)}
+                onFiles={([one]) => {
+                  changed();
+                  choose(one);
+                }}
               />
             ))}
           {inbox && (
