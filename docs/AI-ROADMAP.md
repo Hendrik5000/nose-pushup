@@ -11,6 +11,16 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - Ein Häkchen bezieht sich nur auf den darunter benannten Umfang. Es darf nicht auf Migration, Live-Betrieb, echte Geräte oder Veröffentlichung übertragen werden.
 - Prüfe bei jedem neuen Coding-Auftrag diese Roadmap. Hake nur Arbeit ab, die in diesem Auftrag wirklich fertig wurde; aktualisiere Status, Beleg, Abhängigkeit und Changelog. Erfinde keine früheren Beiträge anderer KIs und übertrage nicht ungeprüft veraltete Pläne.
 
+## Nachtrag 2026-12-30 – Belohnungen wirken, Saison und Teams neu
+
+- [x] Belohnungs-Shop offen auf der Saison-Seite: jede Belohnung zeigt vorher, wie sie aussieht, und wie viele Münzen noch fehlen. Ausgegeben wird erst nach einem zweiten Tippen.
+- [x] Rahmen und Farben hatten nach dem Kauf keine Wirkung. Jetzt lassen sie sich anlegen und ablegen: Rahmen um das eigene Bild (Profil, Ranglisten, Club-Feed), Farben als eigene Akzentfarbe.
+- [x] Der Shop bleibt auch zwischen zwei Saisons erreichbar.
+- [x] Teams: Wochenziel als farbige Karte, Beiträge mit Bild und Namen, Planung, Einladung und Club-Liga als Kacheln.
+- [x] Nachweis im Repository: `tests/rewards.test.ts`, `tests/browser/rewards.spec.ts`. Abfragen, Kauf-Funktion und Datenbank sind unverändert.
+- [ ] Offen: Andere sehen den Rahmen nicht; dafür müsste die Datenbank die Auswahl kennen. Der Saisonpass wartet weiter auf seine Datenbankfunktion.
+- [ ] Offen: echte Handys, Safari, Live-Abnahme.
+
 ## Nachtrag 2026-12-30 – Trainings-Übersicht und Gesundheit neu
 
 - [x] Training: eine farbige Karte für heute mit Figur, Tagesfortschritt, Plan, Zählmethode und Startknopf. Sie gilt für alle Designstile; vorher gab es zwei getrennte Fassungen.

@@ -21,13 +21,54 @@ html:root body main.alo-clubs-page.alo-clubs-compact {
 }
 .alo-club-goal {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(min-content, 1fr) auto;
   align-items: end;
   gap: 8px;
   padding: 12px;
 }
+html:root:root body .alo-club-goal {
+  --goal-ink: light-dark(
+    oklch(from var(--primary) 0.28 min(c, 0.08) calc(h + var(--alo-area-turn))),
+    oklch(from var(--primary) 0.96 min(c, 0.03) calc(h + var(--alo-area-turn)))
+  );
+  padding: 1.25rem;
+  border: 0;
+  border-radius: 28px;
+  background: linear-gradient(150deg, var(--alo-area-near), var(--alo-area-far));
+  color: var(--goal-ink);
+
+  & :is(p, strong span) {
+    color: inherit;
+  }
+  & > p {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+  & > strong {
+    font-size: 1.5rem;
+    line-height: 1.1;
+  }
+  & > strong span {
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  & progress {
+    block-size: 12px;
+    background: color-mix(in srgb, currentColor 18%, transparent);
+  }
+  & progress::-webkit-progress-bar {
+    background: transparent;
+  }
+  & progress::-webkit-progress-value {
+    background: currentColor;
+  }
+  & progress::-moz-progress-bar {
+    background: currentColor;
+  }
+}
 .alo-club-goal h2 {
-  font-weight: 650;
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 .alo-club-goal strong {
   font-variant-numeric: tabular-nums;
@@ -150,12 +191,30 @@ html:root body main.alo-clubs-page.alo-clubs-compact {
   overflow-wrap: break-word;
 }
 .alo-club-posts li {
-  padding: 6px 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 10px 0;
   overflow-wrap: break-word;
+
+  & > .person-avatar {
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+  & > :not(.person-avatar, strong, time) {
+    grid-column: 2 / -1;
+  }
+  & > time {
+    grid-column: 3;
+    grid-row: 1;
+    font-size: 0.75rem;
+  }
 }
 .alo-club-posts p {
   white-space: pre-wrap;
   color: var(--foreground);
+  font-size: 0.9375rem;
 }
 .alo-club-actions {
   display: flex;
@@ -199,5 +258,62 @@ html:root body main.alo-clubs-page.alo-clubs-compact {
     & > label {
       inline-size: 100%;
     }
+  }
+}
+
+/* What else a club has: coloured tiles, each with its own --hue; the open one takes the whole width below its own name. */
+.alo-club-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+  gap: 8px;
+
+  & .alo-club-fold {
+    border-radius: 22px;
+    background: light-dark(oklch(0.94 0.05 var(--hue)), oklch(0.29 0.065 var(--hue)));
+  }
+  & .alo-club-fold > summary {
+    position: relative;
+    display: grid;
+    min-height: 104px;
+    align-content: space-between;
+    justify-items: start;
+    gap: 10px;
+    padding: 14px;
+
+    & > svg:last-child {
+      position: absolute;
+      inset-block-start: 18px;
+      inset-inline-end: 14px;
+    }
+    & small {
+      color: inherit;
+      line-height: 1.3;
+    }
+  }
+  & .alo-club-fold[open] {
+    grid-column: 1 / -1;
+
+    & > summary {
+      min-height: 60px;
+      grid-template-columns: auto minmax(0, 1fr) 24px;
+      align-items: center;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .alo-club-tiles .alo-club-fold[open] > div {
+    animation: alo-club-open var(--alo-state-time) ease-out;
+  }
+}
+@keyframes alo-club-open {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+/* Two in a row on a phone: a single last one takes the whole row. */
+@media (width < 27rem) {
+  .alo-club-tiles > .alo-club-fold:last-child:nth-child(odd):not([open] ~ .alo-club-fold) {
+    grid-column: 1 / -1;
   }
 }

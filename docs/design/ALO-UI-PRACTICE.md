@@ -127,3 +127,5 @@ Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Ein
 | Figur in Bewegung | `ExerciseFigure` mit `moving` | Nur solange wirklich etwas läuft. Sonst zeigt sie die Bewegung kurz und ruht. |
 | Trainingsplan heute | `src/components/training/TodayPlan.tsx` | Eine Karte für alle Designstile. Darin nichts Gerahmtes, Farbe über `--plan-ink`. |
 | Gesundheit heute und Verlauf | `HealthDay`, `HealthDays`, `src/lib/health-days.ts` | Jeder Wert steht einmal. Null heißt „nicht erfasst“; ein Ring nur mit Ziel. |
+| Belohnungen aus dem Shop | `RewardShop`, `src/lib/rewards.ts`, `src/alo-frames.css` | Nichts verkaufen, was nichts bewirkt. Rahmen über `html[data-alo-frame]`, Farben über `applyCustomAccent`. |
+| Club-Bereiche | `ClubFold` mit `icon` in `.alo-club-tiles` | Kachel, die sich über die ganze Breite öffnet. |

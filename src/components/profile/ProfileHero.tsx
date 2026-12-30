@@ -8,6 +8,7 @@ import { milestone } from "@/lib/alo-milestones";
 import { levelProgress, levelToXp, MAX_LEVEL } from "@/lib/level";
 import { photoCopy } from "@/lib/photo-copy";
 import { readTrophyCards } from "@/lib/profile-trophies";
+import "@/alo-frames.css";
 import "./profile-hero.css";
 
 /** The number of a banner is what the device stores: only ever add new ones at the end. */

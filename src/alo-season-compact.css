@@ -15,6 +15,25 @@ html:root body main.alo-season-page.alo-season-compact {
   padding: 8px 10px;
   background: var(--alo-chrome-panel, var(--card));
 }
+html:root:root body .alo-season-progress {
+  --season-ink: light-dark(
+    oklch(from var(--primary) 0.28 min(c, 0.08) calc(h + var(--alo-area-turn))),
+    oklch(from var(--primary) 0.96 min(c, 0.03) calc(h + var(--alo-area-turn)))
+  );
+  padding: 1.125rem;
+  border: 0;
+  border-radius: 28px;
+  background: linear-gradient(150deg, var(--alo-area-near), var(--alo-area-far));
+  color: var(--season-ink);
+
+  & :is(small, .text-muted-foreground, .alo-season-next) {
+    color: inherit;
+  }
+  & .alo-season-open-shop {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    color: inherit;
+  }
+}
 .alo-season-open-shop,
 .alo-season-status button {
   display: inline-flex;
@@ -29,6 +48,22 @@ html:root body main.alo-season-page.alo-season-compact {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.alo-season-compact [data-league] {
+  --league: light-dark(#a5642f, #e0a072);
+
+  &[data-league="silver"] {
+    --league: light-dark(#5f6b7a, #c8d0db);
+  }
+  &[data-league="gold"] {
+    --league: light-dark(#8f6a00, #f0c653);
+  }
+  &[data-league="elite"] {
+    --league: light-dark(#6a4bc4, #c0aaff);
+  }
+}
+.alo-season-compact svg[data-league] {
+  color: var(--league);
+}
 .alo-season-leagues {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -36,20 +71,10 @@ html:root body main.alo-season-page.alo-season-compact {
   margin-block-start: 16px;
 
   & > li {
-    --league: light-dark(#a5642f, #e0a072);
     position: relative;
     display: grid;
     justify-items: center;
     text-align: center;
-  }
-  & > [data-league="silver"] {
-    --league: light-dark(#5f6b7a, #c8d0db);
-  }
-  & > [data-league="gold"] {
-    --league: light-dark(#8f6a00, #f0c653);
-  }
-  & > [data-league="elite"] {
-    --league: light-dark(#6a4bc4, #c0aaff);
   }
   & svg {
     z-index: 1;

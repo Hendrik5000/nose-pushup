@@ -266,6 +266,18 @@ export function filledAccount(): Record<string, Row[]> {
       role: index ? "member" : "owner",
       created_at: ago(60 - index),
     })),
+    club_posts: [
+      [me, "Wer ist morgen um sechs am Elbstrand dabei?"],
+      [people[0].id, "Ich! Und danach Frühstück für alle, die durchhalten."],
+      [people[1].id, "Neuer Bestwert: 42 Liegestütze am Stück."],
+    ].map(([user, body], index) => ({
+      id: id(24, index + 1),
+      club_id: club,
+      user_id: user,
+      kind: "text",
+      body,
+      created_at: ago(index),
+    })),
     user_programs: [
       {
         id: program,
