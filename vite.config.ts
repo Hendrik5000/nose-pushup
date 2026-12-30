@@ -16,6 +16,19 @@ export default defineConfig({
   },
   vite: {
     plugins: [mcpPlugin(), clientChunks()],
+    optimizeDeps: {
+      // The development server finds these late, then reloads every open page. Prepared at the
+      // start, nobody loses what they were typing, and no browser test loses its page.
+      include: [
+        "@tanstack/history",
+        "@tanstack/router-core",
+        "@tanstack/router-core/isServer",
+        "@tanstack/router-core/ssr/client",
+        "@tanstack/router-core/ssr/server",
+        "h3-v2",
+        "seroval",
+      ],
+    },
     server: {
       port: 5000,
       host: "0.0.0.0",
