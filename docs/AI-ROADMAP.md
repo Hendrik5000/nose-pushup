@@ -3359,3 +3359,12 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Fehler behoben: Kurze Hinweise hatten zu wenig Kontrast, waren im dunklen Modus hell und das Schließen-Zeichen war verzerrt.
 - [x] Fehler behoben: Kam man auf einem langsamen Gerät aus einer anderen App zu Mira zurück, fehlte die Frage, die gerade beantwortet wurde. Nachgestellt mit sechsfach gebremstem Prozessor: vorher 6 von 6 Durchläufen falsch, danach keiner.
 - [ ] Echte Push-Zustellung, echte Antworten des Coachs, echte Geräte und Live-Veröffentlichung offen.
+
+## 2026-12-30 · Training und Clubs · Ein Training, eine Ansicht; Beiträge neu
+
+- [x] Zählen, Eintragen, Plan mit Pausen, Kamera und offener Entwurf sind auf der Trainingsseite jetzt eine Ansicht für alle Designstile statt mehrerer getrennter. Calisthenics-Skills nutzen dieselben Teile.
+- [x] Fehler behoben: Halteübungen wie Plank blieben auf 0 stehen, weil der Zähler bei jedem Neuzeichnen neu begann. Er folgt jetzt der Uhr, auch nach einem gesperrten Bildschirm, und steht still, solange nach der Anstrengung gefragt wird. Nachgestellt: alter Stand nach zwölf Sekunden 0, neuer Stand 10 (ohne den Vorlauf).
+- [x] Die Zahl lässt sich vor dem Speichern korrigieren, ein fertiger Satz ändern, der Vorlauf abbrechen. Skills: fünf Sekunden Vorlauf, Sätze entfernen mit Rückgängig, „Neu geöffnet“ am Ende. Der Bildschirm bleibt während des Trainings an.
+- [x] Club-Beiträge: ein Feld mit Senden-Knopf, die Vorschau steht an derselben Stelle, Farbe je Person, Termine und Challenges als Karte, Suche hinter einem Symbol. Neu: eigene Beiträge löschen mit „Rückgängig“ über die vorhandenen Rechte (`club_posts_delete_own`), keine Änderung an der Datenbank.
+- [x] Nicht mehr benutzte Regeln der alten Trainingsansichten aus sechs Stylesheets entfernt.
+- [ ] Kameraerkennung, Bildschirm-wachhalten, echte Geräte, echte Clubs und Live-Veröffentlichung offen.
