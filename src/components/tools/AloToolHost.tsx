@@ -37,6 +37,9 @@ const PARTS: Record<AloToolId, ComponentType<ToolProps>> = {
   shopping: lazyPart(() => daily().then((part) => part.ShoppingTool)),
   countdown: lazyPart(() => daily().then((part) => part.CountdownTool)),
   diary: lazyPart(() => daily().then((part) => part.DiaryTool)),
+  arcade: lazyPart(() => import("./ArcadeTool").then((part) => part.ArcadeTool)),
+  duel: lazyPart(() => import("./ArcadeTool").then((part) => part.DuelTool)),
+  world: lazyPart(() => import("./WorldTool").then((part) => part.WorldTool)),
   life: lazyPart(() => import("./LifeTool").then((part) => part.LifeTool)),
   capsule: lazyPart(() => import("./CapsuleTool").then((part) => part.CapsuleTool)),
 };

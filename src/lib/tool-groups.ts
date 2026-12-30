@@ -10,7 +10,7 @@ export const TOOL_GROUPS = [
     id: "play",
     label: "Spielen und wachsen",
     turn: 90,
-    tools: ["life", "capsule"],
+    tools: ["arcade", "duel", "world", "life", "capsule"],
   },
   {
     id: "daily",

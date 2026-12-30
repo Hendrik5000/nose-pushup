@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getAloOwner, getAloOwnerEpoch, listAlo } from "./alo-store";
 import { readAloList, type AloListName } from "./alo-lists";
+import { gameOfDay, type ArcadeRow } from "./arcade";
 import { readFlashcards } from "./alo-personal-tools";
 import { loadFriendEntries } from "./friends/supabase-friends";
 import { emptyHabitStore } from "./habits";
@@ -25,12 +26,16 @@ const sum = (values: readonly number[]) => values.reduce((all, value) => all + v
 export async function loadLifeFacts(userId: string): Promise<LifeFacts> {
   if (getAloOwner() !== userId) throw new Error("Konto gewechselt. Bitte neu öffnen.");
   const count = (name: AloListName) => local(() => readAloList(name, userId).length);
+  const played = (fits: (row: ArcadeRow) => boolean) =>
+    local(() => readAloList("arcade", userId).filter((row) => !row.who && fits(row)).length);
   const rounds = readEngagement("game-extras", userId).sessionCounts;
   const here = {
     bosses: local(() => readAloList("boss", userId).filter((row) => row.beaten).length),
     cardReviews: local(() =>
       sum(readFlashcards(userId, getAloOwnerEpoch()).map((card) => card.reviews)),
     ),
+    quizzes: played((row) => row.kind === "duel" || gameOfDay(row.day) === "quiz"),
+    arcadeGames: played(() => true),
     grades: count("grade"),
     chessRounds: rounds.chess ?? 0,
     puzzleStars: local(() => sum(Object.values(readKupferkernProgress(userId)))),

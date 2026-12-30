@@ -730,6 +730,27 @@ const SCENES: Record<SceneId | "start" | "end", ComponentType> = {
       ]}
     />
   ),
+  arcade: () => (
+    <Bars
+      bars={[
+        ["Du", 84, true],
+        ["Mia", 71],
+        ["Tom", 58],
+        ["Lea", 40],
+      ]}
+    />
+  ),
+  world: () => (
+    <Links
+      nodes={[
+        [160, 126, "🏝️"],
+        [70, 66, "🌲"],
+        [250, 62, "🏔️"],
+        [84, 188, "🏡"],
+        [240, 186, "🏰"],
+      ]}
+    />
+  ),
   life: () => (
     <Bars
       bars={[

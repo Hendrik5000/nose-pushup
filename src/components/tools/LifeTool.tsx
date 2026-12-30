@@ -1,15 +1,14 @@
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { ChevronDown, LockKeyhole } from "lucide-react";
 import { LoadPlace, LoadProblem } from "@/components/alo/LoadProblem";
 import { CountUp } from "@/components/alo/CountUp";
 import { LifeBadge } from "@/components/profile/LifeBadge";
 import { SKILL_ICONS, skillTone } from "@/components/profile/life-skills";
-import { loadLifeFacts } from "@/lib/life-facts";
+import { useLife } from "@/hooks/useLife";
 import { saveLifeLook, useLifeLook } from "@/lib/life-look";
 import {
   lifeLevel,
   lifeRewards,
-  lifeSkills,
   MAX_SKILL,
   SKILLS,
   type LifeReward,
@@ -59,23 +58,11 @@ function Web({ skills }: { skills: readonly LifeSkill[] }) {
 }
 
 export function LifeTool({ userId }: ToolProps) {
-  const [skills, setSkills] = useState<LifeSkill[] | "failed" | null>(null);
+  const { skills, retry } = useLife(userId);
   const look = useLifeLook(userId);
   const [problem, setProblem] = useState("");
-  const load = useCallback(() => {
-    let active = true;
-    setSkills(null);
-    loadLifeFacts(userId).then(
-      (facts) => active && setSkills(lifeSkills(facts)),
-      () => active && setSkills("failed"),
-    );
-    return () => {
-      active = false;
-    };
-  }, [userId]);
-  useEffect(load, [load]);
   if (skills === "failed")
-    return <LoadProblem onRetry={load}>Dein Charakter ist gerade nicht lesbar.</LoadProblem>;
+    return <LoadProblem onRetry={retry}>Dein Charakter ist gerade nicht lesbar.</LoadProblem>;
   if (!skills) return <LoadPlace shape="rows">Dein Charakter wird geladen …</LoadPlace>;
   const { level, title } = lifeLevel(skills);
   const rewards = lifeRewards(skills);

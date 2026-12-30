@@ -1,3 +1,4 @@
+import { isScores, type ArcadeRow } from "./arcade";
 /** Small personal lists that stay on this device, one set for each account. */
 import { scopedStorageKey } from "../integrations/supabase/backendScope";
 import { validateCalendarDraft } from "./alo-calendar";
@@ -44,6 +45,7 @@ export type AloLists = {
   diary: DiaryRow;
   capsule: CapsuleRow;
   boss: BossRow;
+  arcade: ArcadeRow;
 };
 export type AloListName = keyof AloLists;
 export const ALO_LISTS_EVENT = "alo-lists-changed";
@@ -101,6 +103,12 @@ const CHECKS: { [K in AloListName]: (row: Partial<AloLists[K]>) => boolean } = {
     moment(row.since) &&
     between(row.seen, 0, 100_000) &&
     (row.beaten === "" || moment(row.beaten)),
+  arcade: (row) =>
+    (row.kind === "game" || row.kind === "duel") &&
+    day(row.day) &&
+    isScores(row.kind, row.scores) &&
+    typeof row.who === "string" &&
+    row.who.length <= 60,
 };
 export function isAloRow<K extends AloListName>(name: K, row: unknown): row is AloLists[K] {
   return (
