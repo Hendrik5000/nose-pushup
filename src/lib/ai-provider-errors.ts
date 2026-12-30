@@ -33,6 +33,7 @@ function statusFrom(error: unknown): number | null {
     UNAUTHENTICATED: 401,
     PERMISSION_DENIED: 403,
     INVALID_ARGUMENT: 400,
+    FAILED_PRECONDITION: 400,
     NOT_FOUND: 404,
     RESOURCE_EXHAUSTED: 429,
     UNAVAILABLE: 503,
@@ -81,14 +82,74 @@ function transportKind(error: unknown): "timeout" | "network" | null {
   return null;
 }
 
+/** Extract only known machine-readable Google error categories, never upstream text.
+ * The SDK may wrap the REST error object in a JSON-encoded message.
+ */
+function googleErrorCategory(error: unknown): "key" | "access" | "precondition" | null {
+  const knownKeyReasons = new Set(["API_KEY_INVALID", "API_KEY_EXPIRED"]);
+  const knownAccessReasons = new Set([
+    "API_KEY_SERVICE_BLOCKED",
+    "API_KEY_HTTP_REFERRER_BLOCKED",
+    "API_KEY_IP_ADDRESS_BLOCKED",
+    "API_KEY_ANDROID_APP_BLOCKED",
+    "API_KEY_IOS_APP_BLOCKED",
+    "SERVICE_DISABLED",
+    "CONSUMER_INVALID",
+  ]);
+  const knownPreconditions = new Set(["BILLING_DISABLED", "LOCATION_POLICY_VIOLATED"]);
+  const queue: unknown[] = [error];
+  const seen = new Set<unknown>();
+  for (let i = 0; i < queue.length && i < 32; i++) {
+    const value = queue[i];
+    if (typeof value === "string" && value.length <= 16_384 && value.trimStart().startsWith("{")) {
+      try {
+        queue.push(JSON.parse(value) as unknown);
+      } catch {
+        // Non-JSON upstream messages are never returned.
+      }
+      continue;
+    }
+    if (!value || typeof value !== "object" || seen.has(value)) continue;
+    seen.add(value);
+    const item = value as Record<string, unknown>;
+    if (typeof item.reason === "string") {
+      if (knownKeyReasons.has(item.reason)) return "key";
+      if (knownAccessReasons.has(item.reason)) return "access";
+      if (knownPreconditions.has(item.reason)) return "precondition";
+    }
+    if (item.status === "FAILED_PRECONDITION" || item.code === "FAILED_PRECONDITION")
+      return "precondition";
+    queue.push(item.error, item.body, item.message, item.cause);
+    if (Array.isArray(item.details)) queue.push(...item.details.slice(0, 8));
+  }
+  return null;
+}
+
 export function safeGeminiError(error: unknown): Error {
   let status: number | null = null;
   let transport: ReturnType<typeof transportKind> = null;
+  let category: ReturnType<typeof googleErrorCategory> = null;
   try {
     status = statusFrom(error);
     transport = transportKind(error);
+    category = googleErrorCategory(error);
   } catch {
     // Untrusted error objects must not leak via property access or coercion.
+  }
+  if (category === "key") {
+    return new Error(
+      "Google Gemini hat den API-Key als ungültig oder abgelaufen erkannt. Prüfe deinen Gemini-Key in Google AI Studio.",
+    );
+  }
+  if (category === "access") {
+    return new Error(
+      "Google Gemini hat den API-Zugriff blockiert. Prüfe die Schlüsselbeschränkungen und die Gemini-API-Freigabe deines Google-Projekts.",
+    );
+  }
+  if (category === "precondition") {
+    return new Error(
+      "Google Gemini meldet eine fehlende Kontovoraussetzung. Prüfe in Google AI Studio die Verfügbarkeit des Free-Tarifs und der Region. Alo stellt nicht automatisch auf einen bezahlten Tarif um.",
+    );
   }
   if (status === 401 || status === 403) {
     return new Error("Google Gemini hat den API-Key abgelehnt oder der Key ist nicht berechtigt.");
@@ -100,7 +161,7 @@ export function safeGeminiError(error: unknown): Error {
   }
   if (status === 400) {
     return new Error(
-      "Google Gemini hat die Anfrage abgelehnt. Prüfe das ausgewählte Modell und die Anhänge.",
+      "Google Gemini hat die Anfrage abgelehnt. Prüfe den API-Zugriff und das Modell in den Mira-Einstellungen sowie mögliche Anhänge.",
     );
   }
   if (status === 404) {

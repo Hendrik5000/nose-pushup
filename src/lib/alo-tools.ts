@@ -30,6 +30,24 @@ export const ALO_TOOLS = {
     words: "wettkampf hybrid zirkel stationen ausdauer zwischenzeit stoppuhr",
     area: "training",
   },
+  boss: {
+    name: "Boss-Kampf",
+    hint: "Jede Wiederholung ist ein Treffer",
+    words: "gegner monster besiegen schaden motivation spiel",
+    area: "training",
+  },
+  wheel: {
+    name: "Glücksrad",
+    hint: "Dreh dir dein nächstes Training",
+    words: "zufall roulette workout überraschung training vorschlag",
+    area: "training",
+  },
+  muscles: {
+    name: "Muskelkarte",
+    hint: "Welche Muskeln zuletzt dran waren",
+    words: "körper 3d modell muskelgruppen brust rücken beine",
+    area: "training",
+  },
   food: {
     name: "Essen",
     hint: "Aufschreiben, was es gab",
@@ -84,9 +102,26 @@ export const ALO_TOOLS = {
     words: "journal tag erinnerung gefühl",
     area: "daily",
   },
+  life: {
+    name: "Dein Charakter",
+    hint: "Sechs Fähigkeiten, die mit dir wachsen",
+    words: "rpg level fähigkeiten stärke intelligenz strategie rahmen abzeichen fortschritt",
+    area: "play",
+  },
+  capsule: {
+    name: "Zeitkapsel",
+    hint: "Eine Nachricht an dein späteres Ich",
+    words: "brief zukunft jahr nachricht erinnerung öffnen",
+    area: "play",
+  },
 } as const satisfies Record<
   string,
-  { name: string; hint: string; words: string; area: "training" | "health" | "school" | "daily" }
+  {
+    name: string;
+    hint: string;
+    words: string;
+    area: "training" | "health" | "school" | "daily" | "play";
+  }
 >;
 export type AloToolId = keyof typeof ALO_TOOLS;
 export type AloToolArea = (typeof ALO_TOOLS)[AloToolId]["area"];

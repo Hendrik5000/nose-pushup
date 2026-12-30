@@ -41,7 +41,12 @@ export type SceneId =
   | "coast"
   | "diary"
   | "food"
-  | "race";
+  | "race"
+  | "life"
+  | "boss"
+  | "wheel"
+  | "muscles"
+  | "capsule";
 
 export type FeatureIntro = Readonly<{
   id: string;
@@ -311,6 +316,9 @@ const TOOL_SCENES: Readonly<Record<AloToolId, { scene: SceneId; hue: number; poi
   warmup: { scene: "warmup", hue: 45, point: "Alo führt dich durch jede Bewegung." },
   metronome: { scene: "beat", hue: 320, point: "Stell das Tempo ein und bleib im Takt." },
   race: { scene: "race", hue: 30, point: "Lauf, Station, Lauf: Ein Tipp stoppt jeden Abschnitt." },
+  boss: { scene: "boss", hue: 10, point: "Deine gespeicherten Trainings treffen den Boss." },
+  wheel: { scene: "wheel", hue: 60, point: "Einmal drehen, dann loslegen." },
+  muscles: { scene: "muscles", hue: 0, point: "Dreh den Körper und tippe einen Muskel an." },
   food: { scene: "food", hue: 140, point: "Schreib „2 Brötchen mit Käse“, den Rest rechnet Alo." },
   body: { scene: "body", hue: 170, point: "Trag Umfänge ein und sieh, was sich ändert." },
   sleepfit: { scene: "sleep", hue: 265, point: "Schlaf und Training liegen übereinander." },
@@ -320,6 +328,8 @@ const TOOL_SCENES: Readonly<Record<AloToolId, { scene: SceneId; hue: number; poi
   shopping: { scene: "shopping", hue: 350, point: "Schreib alles auf einmal, wische zum Abhaken." },
   countdown: { scene: "countdown", hue: 80, point: "Sieh, wie viele Tage es noch sind." },
   diary: { scene: "diary", hue: 330, point: "Halte fest, wie dein Tag war." },
+  life: { scene: "life", hue: 285, point: "Training, Lernen und Spiele machen dich stärker." },
+  capsule: { scene: "capsule", hue: 300, point: "Schreib dir etwas, das erst später aufgeht." },
 };
 
 /** The intro of a page, or nothing for pages in the middle of something, such as a workout. */

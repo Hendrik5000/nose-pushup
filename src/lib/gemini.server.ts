@@ -68,6 +68,7 @@ export async function runGeminiChat({
     binaryParts.length > 0 ? [...binaryParts, { text: lastMessage.content }] : lastMessage.content;
   const config = {
     systemInstruction,
+    automaticContinuation: false,
     maxOutputTokens: authoring ? MAX_AUTHORING_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS,
     ...(authoring ? { responseMimeType: "application/json" } : {}),
     ...(model === "gemini-4-hydrogen"
@@ -83,7 +84,16 @@ export async function runGeminiChat({
 
   let cutOff = false;
   try {
-    const ai = new GoogleGenAI({ apiKey: normalizedApiKey });
+    // Do not let hosting environment defaults select Vertex AI or another API endpoint.
+    const ai = new GoogleGenAI({
+      apiKey: normalizedApiKey,
+      vertexai: false,
+      apiVersion: "v1beta",
+      httpOptions: {
+        baseUrl: "https://generativelanguage.googleapis.com",
+        retryOptions: { attempts: 1 },
+      },
+    });
     const chat = ai.chats.create({ model, history, config });
     const response = await withMiraResponseDeadline(
       (abortSignal) =>

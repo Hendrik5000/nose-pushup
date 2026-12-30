@@ -2,6 +2,7 @@
 import { scopedStorageKey } from "../integrations/supabase/backendScope";
 import { validateCalendarDraft } from "./alo-calendar";
 import { getAloOwner } from "./alo-store";
+import { isBossId, type BossRow } from "./boss";
 import type { MoodLevel } from "./extra-features";
 import { isRaceKind, isRaceMarks, RACE_PARTS, type RaceKind } from "./race";
 
@@ -25,6 +26,14 @@ export type DiaryRow = {
   text: string;
   photo: string;
 };
+/** A letter to oneself. `opened` stays empty until its day has come and it was opened. */
+export type CapsuleRow = {
+  id: string;
+  text: string;
+  written: string;
+  opens: string;
+  opened: string;
+};
 export type AloLists = {
   shopping: ShoppingRow;
   countdown: CountdownRow;
@@ -33,6 +42,8 @@ export type AloLists = {
   body: BodyRow;
   race: RaceRow;
   diary: DiaryRow;
+  capsule: CapsuleRow;
+  boss: BossRow;
 };
 export type AloListName = keyof AloLists;
 export const ALO_LISTS_EVENT = "alo-lists-changed";
@@ -46,6 +57,9 @@ const day = (value: unknown): value is string =>
   !!validateCalendarDraft({ title: "Tag", date: value, time: "00:00" });
 const between = (value: unknown, min: number, max: number): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+
+const moment = (value: unknown): value is string =>
+  typeof value === "string" && value.length <= 30 && Number.isFinite(Date.parse(value));
 
 const CHECKS: { [K in AloListName]: (row: Partial<AloLists[K]>) => boolean } = {
   shopping: (row) => text(row.name, 80) && typeof row.done === "boolean",
@@ -76,6 +90,17 @@ const CHECKS: { [K in AloListName]: (row: Partial<AloLists[K]>) => boolean } = {
     (!row.photo ||
       (row.photo.length <= 400_000 && /^data:image\/jpeg;base64,[\w+/=]+$/.test(row.photo))) &&
     !!(row.text.trim() || row.photo || row.mood),
+  capsule: (row) =>
+    text(row.text, 4000) &&
+    day(row.written) &&
+    day(row.opens) &&
+    row.opens > row.written &&
+    (row.opened === "" || day(row.opened)),
+  boss: (row) =>
+    isBossId(row.boss) &&
+    moment(row.since) &&
+    between(row.seen, 0, 100_000) &&
+    (row.beaten === "" || moment(row.beaten)),
 };
 export function isAloRow<K extends AloListName>(name: K, row: unknown): row is AloLists[K] {
   return (
