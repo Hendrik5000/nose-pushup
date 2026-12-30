@@ -37,12 +37,12 @@ main[data-preferences] .preferences-sidebar {
   box-shadow: none;
   background: var(--studio-panel);
 }
-main[data-preferences] :is(.settings-category-row, .settings-app-row) {
+main[data-preferences] .settings-category-row {
   padding: 17px;
   gap: 14px;
 }
 main[data-preferences]
-  :is(.settings-category-row, .settings-app-row)
+  .settings-category-row
   > span:nth-child(2)
   > span:first-child {
   font-size: 1rem;
@@ -64,7 +64,7 @@ main[data-preferences] .preferences-sidebar {
 main[data-preferences="health"] > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: 0;
 }
 .settings-flow > nav {
   display: flex;
@@ -205,10 +205,10 @@ main[data-preferences] [data-preference] > :is(h2, h3) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-preferences] :is(.settings-category-row, .settings-app-row) > svg {
+  [data-preferences] .settings-category-row > svg {
     transition: transform var(--alo-state-time);
   }
-  [data-preferences] :is(.settings-category-row, .settings-app-row):hover > svg {
+  [data-preferences] .settings-category-row:hover > svg {
     transform: translateX(4px);
   }
   [data-preferences] :is(.settings-flow > nav button, .preferences-tours button):hover {
@@ -259,7 +259,7 @@ html body main.alo-profile-page[data-preferences="overview"] .settings-category-
 
 /* On a wide screen the groups stand beside each other instead of stretching. */
 .settings-compact-groups {
-  columns: 22rem;
+  columns: 20rem;
   column-gap: 2.5rem;
 
   & > section {
@@ -268,11 +268,12 @@ html body main.alo-profile-page[data-preferences="overview"] .settings-category-
   }
 }
 
-html body main.alo-profile-page[data-preferences="overview"] .settings-compact-group-title {
-  color: var(--studio-muted);
-  font-size: 0.8125rem;
-  font-weight: 580;
-  margin-bottom: 0.125rem;
+html:root:root body main.alo-profile-page[data-preferences="overview"] .settings-compact-group-title {
+  color: var(--foreground);
+  font-size: 1.28rem;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  margin-bottom: 0.35rem;
   padding-inline: 0.5rem;
 }
 

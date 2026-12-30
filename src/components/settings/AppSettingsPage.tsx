@@ -1,4 +1,6 @@
-import { ArrowLeft, HeartPulse, Watch } from "lucide-react";
+import { ArrowLeft, HeartPulse, Watch, type LucideIcon } from "lucide-react";
+import { SettingsFlow } from "./SettingsFlow";
+import { SettingsIcon } from "./SettingsPieces";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { AloHomeLink } from "@/components/AloHomeLink";
@@ -33,14 +35,16 @@ export function AppSettingsPage({
       <SettingsBlock
         title="Health Connect"
         description="Zugriff, manuelle Werte und automatische Aktualisierung"
-        icon={<HeartPulse className="h-5 w-5" aria-hidden="true" />}
+        icon={HeartPulse}
+        turn={-40}
       >
         <HealthConnectPanel />
       </SettingsBlock>
       <SettingsBlock
         title="Smartwatch"
         description="Gerät koppeln, Daten importieren und synchronisieren"
-        icon={<Watch className="h-5 w-5" aria-hidden="true" />}
+        icon={Watch}
+        turn={0}
       >
         <SmartwatchPanel userId={userId} />
       </SettingsBlock>
@@ -59,7 +63,7 @@ export function AppSettingsPage({
             description={app.description}
             returnTo={returnTo}
           />
-          <div className="space-y-3">{sections}</div>
+          <SettingsFlow>{sections}</SettingsFlow>
         </main>
       </DesignView>
       <DesignView variant="sport">
@@ -72,7 +76,7 @@ export function AppSettingsPage({
             description={app.description}
             returnTo={returnTo}
           />
-          <div className="space-y-3">{sections}</div>
+          <SettingsFlow>{sections}</SettingsFlow>
         </main>
       </DesignView>
     </>
@@ -131,27 +135,25 @@ function SettingsBlock({
   title,
   description,
   icon,
+  turn,
   children,
 }: {
   title: string;
   description: string;
-  icon?: ReactNode;
+  icon: LucideIcon;
+  turn: number;
   children: ReactNode;
 }) {
   return (
     <section data-preference={title}>
-      <div className="flex items-start gap-3">
-        {icon && (
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--menu-accent-soft)] text-[var(--menu-accent-text)]">
-            {icon}
-          </span>
-        )}
-        <div className="min-w-0">
-          <h2 className="text-sm font-bold">{title}</h2>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
+      <div className="settings-place">
+        <SettingsIcon icon={icon} turn={turn} />
+        <div className="settings-words">
+          <h2>{title}</h2>
+          <span>{description}</span>
         </div>
       </div>
-      <div className={`${icon ? "mt-4" : "mt-3"} space-y-3`}>{children}</div>
+      <div className="mt-3 space-y-3">{children}</div>
     </section>
   );
 }

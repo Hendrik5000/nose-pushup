@@ -1,37 +1,5 @@
 .alo-call-check {
   min-width: 0;
-  padding: 12px;
-  border-radius: 16px;
-  background: color-mix(in srgb, currentColor 5%, transparent);
-}
-.alo-call-check-summary {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  gap: 10px;
-  cursor: pointer;
-  list-style: none;
-}
-.alo-call-check-summary::-webkit-details-marker {
-  display: none;
-}
-.alo-call-check-summary:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
-  border-radius: 8px;
-}
-.alo-call-check-title {
-  min-width: 0;
-  flex: 1;
-  font-size: 14px;
-  font-weight: 600;
-}
-.alo-call-check-chevron {
-  flex: none;
-  transition: transform var(--alo-state-time) ease;
-}
-.alo-call-check[open] .alo-call-check-chevron {
-  transform: rotate(180deg);
 }
 .alo-call-check-rows {
   display: grid;
@@ -76,9 +44,4 @@
 .alo-call-check-results {
   margin-top: 14px;
   font-size: 13px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .alo-call-check-chevron {
-    transition: none;
-  }
 }

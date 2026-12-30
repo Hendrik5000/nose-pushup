@@ -91,5 +91,5 @@ test("AloWorkspace empfängt Befehle im Vordergrund und räumt seine Listener au
     profile,
     /import \{ RemoteControlPanel \} from "@\/components\/alo\/RemoteControlPanel"/,
   );
-  assert.match(profile, /SettingsBlock title="Alo-Fernbedienung"/);
+  assert.match(profile, /title="Alo-Fernbedienung"[\s\S]{0,200}<RemoteControlPanel/);
 });

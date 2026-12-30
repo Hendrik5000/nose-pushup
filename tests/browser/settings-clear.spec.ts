@@ -56,6 +56,7 @@ test("the security centre leads everywhere and explains the export on request", 
     [/Meine Alo-Daten/, /\/settings\/alo-lokal/],
   ] as const)
     await expect(page.locator("main").getByRole("link", { name })).toHaveAttribute("href", href);
+  await page.locator("summary").filter({ hasText: "Konto-Daten exportieren" }).click();
   const limits = page.getByText(/keine vollständige Kontosicherung/);
   await expect(limits).toBeHidden();
   await page.getByText("Was die Datei enthält").click();

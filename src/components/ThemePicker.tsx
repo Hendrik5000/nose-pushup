@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Star } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { applyAccountTheme, chooseTheme } from "@/lib/theme-choice";
 import { applyDesignStyle, type DesignStyleId } from "@/lib/design-style";
 import { applyNavigationLayout, type NavigationLayoutId } from "@/lib/navigation-layout";
 import {
@@ -60,10 +60,9 @@ export function ThemePicker({
   }
 
   useEffect(() => {
-    const next = isThemeId(initialTheme) ? initialTheme : getStoredTheme();
-    setActive(next);
-    applyTheme(next);
-  }, [initialTheme]);
+    if (profileId) applyAccountTheme(profileId, initialTheme);
+    setActive(getStoredTheme());
+  }, [profileId, initialTheme]);
 
   useEffect(() => {
     const sync = () => {
@@ -76,28 +75,33 @@ export function ThemePicker({
     return () => window.removeEventListener("np-theme-change", sync);
   }, []);
 
+  /** One world, one colour: an own accent would keep the new world from showing. */
+  const selectWorld = (id: ThemeId) => {
+    if (savingRef.current) return;
+    applyCustomAccent(null);
+    void select(id);
+  };
+
   const select = async (id: ThemeId) => {
     // Do not let slower requests overwrite a later choice in the account.
     if (savingRef.current) return;
     setActive(id);
-    applyTheme(id);
-    setMessage("Design übernommen.");
-    if (!profileId) return;
+    if (!profileId) {
+      applyTheme(id);
+      setMessage("Design übernommen.");
+      return;
+    }
     savingRef.current = true;
     setSaving(true);
     setMessage("Design wird im Profil gespeichert …");
-    try {
-      const { error } = await supabase.from("profiles").update({ theme: id }).eq("id", profileId);
-      if (error) throw error;
-      setMessage("Design im Profil gespeichert.");
-    } catch {
-      setMessage(
-        "Design übernommen, aber nicht im Profil gespeichert. Prüfe deine Verbindung und wähle das Design erneut.",
-      );
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
+    const saved = await chooseTheme(profileId, id);
+    setMessage(
+      saved
+        ? "Design im Profil gespeichert."
+        : "Design übernommen. Im Profil wird es gespeichert, sobald du Alo mit Verbindung wieder öffnest.",
+    );
+    savingRef.current = false;
+    setSaving(false);
   };
 
   const selectPreset = (style: DesignStyleId, theme: ThemeId, layout: NavigationLayoutId) => {
@@ -135,7 +139,7 @@ export function ThemePicker({
             onChange={(event) => applyCustomAccent(event.target.value)}
           />
           <span>
-            Akzentfarbe
+            {accent ? "Deine Akzentfarbe" : "Eigene Akzentfarbe"}
             <code>{(accent ?? current.swatch[0]).toUpperCase()}</code>
           </span>
         </label>
@@ -148,7 +152,7 @@ export function ThemePicker({
       <p className="mt-4 mb-3 text-sm text-muted-foreground">
         {THEMES.length} Farbwelten für den appweiten Farblook. Stil, Navigation und Menü-Akzentfarbe
         bleiben separat.
-        {accent && " Deine eigene Akzentfarbe bleibt aktiv, bis du sie zurücksetzt."}
+        {accent && " Wählst du eine Farbwelt, ersetzt sie deine eigene Akzentfarbe."}
       </p>
       {favorites.length > 0 && (
         <button
@@ -171,7 +175,7 @@ export function ThemePicker({
           <div className="studio-choice" key={t.id}>
             <button
               type="button"
-              onClick={() => void select(t.id)}
+              onClick={() => selectWorld(t.id)}
               aria-label={`${t.label} – ${t.description}`}
               aria-pressed={active === t.id}
               disabled={saving}

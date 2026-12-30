@@ -142,12 +142,14 @@ test("all other devices are signed out only after a clear yes", async ({ member:
     return route.fulfill({ status: 204 });
   });
   await open(page, "/settings/security");
+  await page.getByText("Geräte & Sitzungen").click();
   await page.getByRole("button", { name: "Andere Geräte abmelden" }).click();
   expect(calls).toEqual([]);
   await page.getByRole("button", { name: "Ja, andere abmelden" }).click();
   await expect(page.getByText(/Andere Geräte sind abgemeldet/)).toBeVisible();
   expect(calls).toEqual(["?scope=others"]);
   await page.reload();
+  await page.getByText("Geräte & Sitzungen").click();
   await expect(page.getByRole("button", { name: "Andere Geräte abmelden" })).toBeVisible();
 });
 

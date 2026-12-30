@@ -8,6 +8,10 @@ for (const width of [320, 390, 1024]) {
       colorScheme: width === 320 ? "dark" : "light",
     });
     await page.goto("/settings/alo-lokal");
+    await page
+      .locator(".settings-fold > summary")
+      .filter({ hasText: "Bewegung" })
+      .click({ timeout: 60_000 });
     const group = page.getByRole("group", { name: "Bewegung", exact: true });
     await expect(group).toBeVisible({ timeout: 60_000 });
     for (const [name, value] of [

@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { MiraMark } from "@/components/mira/MiraMark";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { supabase } from "@/integrations/supabase/client";
+import { chooseTheme } from "@/lib/theme-choice";
 import {
   applyTheme,
   applyThemeMode,
@@ -67,12 +67,7 @@ export function FirstSteps({
 
   const finish = (next: () => void) => {
     // The account remembers the colour, exactly like the choice in the settings.
-    if (theme !== before)
-      void supabase
-        .from("profiles")
-        .update({ theme })
-        .eq("id", userId)
-        .then(undefined, () => undefined);
+    if (theme !== before) void chooseTheme(userId, theme);
     next();
   };
   const pick = (id: ThemeId) => {

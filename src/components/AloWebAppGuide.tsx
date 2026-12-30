@@ -29,15 +29,9 @@ const GUIDE_TOPICS = [
 
 export function AloWebAppGuide() {
   return (
-    <section aria-label="Kurzanleitung für die Alo-Web-App" className="space-y-2">
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        Die wichtigsten Wege kurz erklärt. Öffne nur den Abschnitt, den du gerade brauchst.
-      </p>
+    <section aria-label="Kurzanleitung für die Alo-Web-App">
       {GUIDE_TOPICS.map((topic) => (
-        <details
-          key={topic.title}
-          className="rounded-2xl border border-border bg-background/40 px-3"
-        >
+        <details key={topic.title}>
           <AloDisclosureSummary title={topic.title} />
           <p className="pb-3 text-sm leading-relaxed text-muted-foreground">{topic.body}</p>
         </details>

@@ -36,7 +36,7 @@ for (const [width, height, scheme] of [
       "Deine Daten",
     ]);
     const row = (name: string) =>
-      settings.locator(".mira-setting").filter({ has: page.getByText(name, { exact: true }) });
+      settings.locator(".settings-fold").filter({ has: page.getByText(name, { exact: true }) });
     await expect(row("Miras Stimme").locator("summary")).toContainText("Anna, Tempo normal");
     if (process.env.ALO_SHOTS)
       await page.screenshot({
@@ -46,7 +46,7 @@ for (const [width, height, scheme] of [
 
     for (const name of ROWS) {
       await row(name).first().locator("summary").first().click();
-      await expect(row(name).first().locator(".mira-setting-body")).toBeVisible();
+      await expect(row(name).first().locator(".settings-fold-body")).toBeVisible();
       expect(await problems(page), name).toEqual([]);
     }
     if (process.env.ALO_SHOTS)

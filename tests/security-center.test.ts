@@ -18,9 +18,11 @@ test("Alo 1.233: Sicherheitszentrum ist registrierte Einstellungs-Kategorie", ()
   assert.ok(category, "Kategorie security fehlt");
   assert.equal(category.title, "Sicherheitszentrum");
   assert.ok(isProfileSettingsCategory("security"));
-  const group = PROFILE_SETTINGS_GROUPS.find((entry) => entry.title === "Sicherheit");
-  assert.ok(group, "Gruppe Sicherheit fehlt");
-  assert.deepEqual([...group.categories], ["security"]);
+  const group = PROFILE_SETTINGS_GROUPS.find((entry) =>
+    (entry.categories as readonly string[]).includes("security"),
+  );
+  assert.ok(group, "keine Gruppe führt zum Sicherheitszentrum");
+  assert.equal(group.title, "Deine Daten und Hilfe");
 });
 
 test("Alo 1.233: Sicherheitszentrum verweist nur auf echte, vorhandene Funktionen", () => {

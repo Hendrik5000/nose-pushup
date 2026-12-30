@@ -1561,10 +1561,6 @@ html[data-navigation-visible]:not([data-navigation-expanded="true"])[data-naviga
   background: var(--menu-accent-soft);
   color: var(--menu-accent-text);
 }
-.settings-app-row:hover {
-  border-color: var(--menu-accent-border);
-  background: var(--menu-accent-soft);
-}
 .app-homebar .homebar-link[aria-current="page"] {
   color: var(--foreground);
   background: var(--menu-accent-soft);

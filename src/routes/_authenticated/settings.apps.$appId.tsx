@@ -1,3 +1,4 @@
+import { SettingsPlace, settingsTone } from "@/components/settings/SettingsPieces";
 import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import { ArrowLeft, ChevronRight, Gamepad2, Target } from "lucide-react";
 import { AloArtwork } from "@/components/alo/AloArtwork";
@@ -65,18 +66,21 @@ function AppSettingsRoute() {
             </Link>
           }
         />
-        <div>
-          {ALO_GAMES.map((entry) => (
+        <div className="settings-list">
+          {ALO_GAMES.map((entry, index) => (
             <Link
               key={entry.game}
               to="/settings/apps/$appId"
               params={{ appId: "games" }}
               search={{ from: "/settings/apps", game: entry.game }}
-              className="alo-game-settings-row"
+              className="settings-place"
+              {...settingsTone(170 + index * 65)}
             >
               <AloArtwork id={entry.game} fallback={<Gamepad2 size={20} aria-hidden="true" />} />
-              <strong className="min-w-0 flex-1">{entry.title}</strong>
-              <ChevronRight size={18} aria-hidden="true" />
+              <span className="settings-words">
+                <strong>{entry.title}</strong>
+              </span>
+              <ChevronRight className="settings-place-way" aria-hidden="true" />
             </Link>
           ))}
           {dartsAllowed && (
@@ -84,16 +88,11 @@ function AppSettingsRoute() {
               to="/settings/apps/$appId"
               params={{ appId: "games" }}
               search={{ from: "/settings/apps", game: "darts" }}
-              className="alo-game-settings-row"
+              className="settings-place"
             >
-              <Target size={20} aria-hidden="true" />
-              <span className="min-w-0 flex-1">
-                <strong>Alo Darts</strong>
-                <small className="block text-muted-foreground">
-                  Darstellung und Finish-Hinweise
-                </small>
-              </span>
-              <ChevronRight size={18} aria-hidden="true" />
+              <SettingsPlace icon={Target} turn={20} title="Alo Darts">
+                Darstellung und Finish-Hinweise
+              </SettingsPlace>
             </Link>
           )}
         </div>

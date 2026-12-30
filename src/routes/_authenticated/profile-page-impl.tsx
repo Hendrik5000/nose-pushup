@@ -3,16 +3,34 @@ import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import "@/studio-details.css";
 import "@/components/settings/alo-settings-surface.css";
 import { SettingsFlow } from "@/components/settings/SettingsFlow";
+import { SettingsFold } from "@/components/settings/SettingsFold";
+import { AndroidLauncherShortcuts } from "@/components/settings/AndroidLauncherShortcuts";
+import { useDeviceLook } from "@/lib/use-device-look";
 import {
   Accessibility,
   ArrowLeft,
+  BookOpen,
+  Bug,
+  ChartNoAxesColumn,
   ChevronDown,
   ChevronRight,
   Copy,
   Database,
+  Globe,
+  GraduationCap,
+  Info,
+  KeyRound,
   Lock,
+  MonitorSmartphone,
+  PaintBucket,
+  Palette,
+  PanelBottom,
   Search,
+  Shapes,
+  ShieldCheck,
   Sparkles,
+  Trophy,
+  UserRound,
   Users,
   Vibrate,
   Volume2,
@@ -57,7 +75,7 @@ import {
   SettingsPlace,
   settingsTone,
 } from "@/components/settings/SettingsPieces";
-import { settingsState, type SettingsFacts } from "@/lib/settings-state";
+import { settingsState, type DeviceLook, type SettingsFacts } from "@/lib/settings-state";
 import { notificationPermission } from "@/lib/notifications";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -405,6 +423,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   const streak = liveStreak(profile).days;
   const category = sectionId ? getProfileSettingsCategory(sectionId) : null;
   const [permission] = useState(notificationPermission);
+  const device = useDeviceLook();
   const facts: SettingsFacts = {
     profile: profile && {
       name: profile.display_name,
@@ -415,6 +434,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
     },
     guest: isAnonymous,
     permission,
+    device,
   };
 
   const profileProblem = profileError && !profileLoading && (
@@ -424,6 +444,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
     <SettingsCategoryContent
       categoryId={sectionId}
       accountId={accountId}
+      device={device}
       profile={profile}
       profileLoading={profileLoading}
       profileError={profileError}
@@ -770,6 +791,7 @@ function SettingsBlock({
 type SettingsCategoryContentProps = {
   categoryId: ProfileSettingsCategoryId;
   accountId: string | null;
+  device: DeviceLook | null;
   profile: Profile | null;
   profileLoading: boolean;
   profileError: boolean;
@@ -806,6 +828,7 @@ type SettingsCategoryContentProps = {
 function SettingsCategoryContent(props: SettingsCategoryContentProps) {
   const {
     categoryId,
+    device,
     profile,
     profileLoading,
     profileError,
@@ -823,141 +846,193 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
       );
       return (
         <SettingsFlow>
-          <SettingsBlock title="Profil bearbeiten">
-            <Field
-              label="Anzeigename"
-              value={props.displayName}
-              onChange={props.setDisplayName}
-              maxLength={60}
-              disabled={props.saving || !profile}
-            />
-            <Field
-              label="Avatar-URL"
-              value={props.avatarUrl}
-              onChange={props.setAvatarUrl}
-              placeholder="https://…"
-              maxLength={500}
-              disabled={props.saving || !profile}
-            />
-            {props.message && (
-              <p role="status" className="text-sm text-muted-foreground">
-                {props.message}
-              </p>
-            )}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground" aria-live="polite">
-                {!profile
-                  ? "Profil nicht verfügbar"
-                  : changed
-                    ? "Ungespeicherte Änderungen"
-                    : "Keine Änderungen"}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {changed && (
+          <SettingsBlock title="Dein Profil">
+            <SettingsFold
+              icon={UserRound}
+              turn={0}
+              title="Profil bearbeiten"
+              state={profile ? profile.display_name?.trim() || "Noch kein Name" : "Name und Bild"}
+              startOpen
+            >
+              <Field
+                label="Anzeigename"
+                value={props.displayName}
+                onChange={props.setDisplayName}
+                maxLength={60}
+                disabled={props.saving || !profile}
+              />
+              <Field
+                label="Avatar-URL"
+                value={props.avatarUrl}
+                onChange={props.setAvatarUrl}
+                placeholder="https://…"
+                maxLength={500}
+                disabled={props.saving || !profile}
+              />
+              {props.message && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  {props.message}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground" aria-live="polite">
+                  {!profile
+                    ? "Profil nicht verfügbar"
+                    : changed
+                      ? "Ungespeicherte Änderungen"
+                      : "Keine Änderungen"}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {changed && (
+                    <button
+                      type="button"
+                      disabled={props.saving || !profile}
+                      onClick={() => {
+                        if (!profile) return;
+                        props.setDisplayName(profile.display_name ?? "");
+                        props.setAvatarUrl(profile.avatar_url ?? "");
+                      }}
+                      className="min-h-11 rounded-full border border-border px-4 text-sm font-medium disabled:opacity-60"
+                    >
+                      Verwerfen
+                    </button>
+                  )}
                   <button
                     type="button"
-                    disabled={props.saving || !profile}
-                    onClick={() => {
-                      if (!profile) return;
-                      props.setDisplayName(profile.display_name ?? "");
-                      props.setAvatarUrl(profile.avatar_url ?? "");
-                    }}
-                    className="min-h-11 rounded-full border border-border px-4 text-sm font-medium disabled:opacity-60"
+                    onClick={props.onSave}
+                    disabled={props.saving || !profile || !changed}
+                    className="min-h-11 rounded-full bg-foreground px-5 text-sm font-semibold text-background disabled:opacity-40"
                   >
-                    Verwerfen
+                    {props.saving ? "Speichere…" : "Profil speichern"}
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={props.onSave}
-                  disabled={props.saving || !profile || !changed}
-                  className="min-h-11 rounded-full bg-foreground px-5 text-sm font-semibold text-background disabled:opacity-40"
-                >
-                  {props.saving ? "Speichere…" : "Profil speichern"}
-                </button>
+                </div>
               </div>
-            </div>
+            </SettingsFold>
           </SettingsBlock>
-          {props.isAnonymous && (
-            <SettingsBlock title="Fortschritt sichern">
-              <p className="text-sm text-muted-foreground">
-                Erstelle ein Konto, um XP, Trainingsserien und Bestwerte zu behalten.
-              </p>
-              <form onSubmit={props.onUpgrade} className="space-y-3">
-                <Field
-                  label="E-Mail"
-                  value={props.upgradeEmail}
-                  onChange={props.setUpgradeEmail}
-                  placeholder="name@example.com"
-                  autoComplete="email"
-                />
-                <label className="block">
-                  <span className="mb-1 block text-xs font-medium text-muted-foreground">
-                    Passwort
-                  </span>
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    value={props.upgradePassword}
-                    onChange={(event) => props.setUpgradePassword(event.target.value)}
-                    placeholder="Mindestens 6 Zeichen"
-                    className="w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-base outline-none focus:border-primary"
+          <SettingsBlock title="Dein Konto">
+            {props.isAnonymous && (
+              <SettingsFold
+                icon={ShieldCheck}
+                turn={-60}
+                title="Fortschritt sichern"
+                state="Noch kein Konto"
+                startOpen
+              >
+                <p className="text-sm text-muted-foreground">
+                  Erstelle ein Konto, um XP, Trainingsserien und Bestwerte zu behalten.
+                </p>
+                <form onSubmit={props.onUpgrade} className="space-y-3">
+                  <Field
+                    label="E-Mail"
+                    value={props.upgradeEmail}
+                    onChange={props.setUpgradeEmail}
+                    placeholder="name@example.com"
+                    autoComplete="email"
                   />
-                </label>
-                {props.upgradeMessage && (
-                  <p role="status" className="text-sm text-muted-foreground">
-                    {props.upgradeMessage}
-                  </p>
-                )}
-                <button
-                  type="submit"
-                  disabled={props.upgrading}
-                  className="min-h-11 w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-60"
-                >
-                  {props.upgrading ? "Erstelle…" : "Konto erstellen"}
-                </button>
-              </form>
-            </SettingsBlock>
-          )}
-          <SettingsBlock title="Konto">
-            <p className="text-sm text-muted-foreground">
-              {props.isAnonymous ? "Gastzugang" : "Angemeldet"} ·{" "}
-              {props.isAnonymous
-                ? "Kein Konto verknüpft"
-                : "Dein Fortschritt bleibt deinem Konto zugeordnet."}
-            </p>
-            <button
-              type="button"
-              data-studio-detail="leave"
-              onClick={props.onSignOut}
-              className="min-h-11 w-full rounded-xl border border-border px-4 py-3 text-left text-sm font-semibold text-muted-foreground transition hover:text-destructive"
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-medium text-muted-foreground">
+                      Passwort
+                    </span>
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      value={props.upgradePassword}
+                      onChange={(event) => props.setUpgradePassword(event.target.value)}
+                      placeholder="Mindestens 6 Zeichen"
+                      className="w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-base outline-none focus:border-primary"
+                    />
+                  </label>
+                  {props.upgradeMessage && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      {props.upgradeMessage}
+                    </p>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={props.upgrading}
+                    className="min-h-11 w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+                  >
+                    {props.upgrading ? "Erstelle…" : "Konto erstellen"}
+                  </button>
+                </form>
+              </SettingsFold>
+            )}
+            <SettingsFold
+              icon={KeyRound}
+              turn={70}
+              title="Konto"
+              state={props.isAnonymous ? "Gastzugang" : "Angemeldet"}
             >
-              Abmelden
-            </button>
+              <p className="text-sm text-muted-foreground">
+                {props.isAnonymous ? "Gastzugang" : "Angemeldet"} ·{" "}
+                {props.isAnonymous
+                  ? "Kein Konto verknüpft"
+                  : "Dein Fortschritt bleibt deinem Konto zugeordnet."}
+              </p>
+              <button
+                type="button"
+                data-studio-detail="leave"
+                onClick={props.onSignOut}
+                className="min-h-11 w-full rounded-xl border border-border px-4 py-3 text-left text-sm font-semibold text-muted-foreground transition hover:text-destructive"
+              >
+                Abmelden
+              </button>
+            </SettingsFold>
           </SettingsBlock>
         </SettingsFlow>
       );
     }
     case "apps":
       return (
-        <SettingsBlock title="Apps mit eigenen Einstellungen">
-          <AppsSettingsList />
-        </SettingsBlock>
+        <SettingsFlow>
+          <SettingsBlock title="Apps mit eigenen Einstellungen">
+            <AppsSettingsList />
+          </SettingsBlock>
+          <SettingsBlock title="Auf dem Startbildschirm">
+            <AndroidLauncherShortcuts />
+          </SettingsBlock>
+        </SettingsFlow>
       );
     case "appearance":
       return (
         <SettingsFlow>
-          <SettingsBlock title="Menüfarbe">
-            <MenuAccentPicker />
+          <SettingsBlock title="Farben">
+            <SettingsFold
+              icon={Palette}
+              turn={115}
+              title="Farbwelt"
+              state={device?.theme ?? "Die Farben von ganz Alo"}
+            >
+              <ThemePicker profileId={profile?.id} initialTheme={profile?.theme ?? null} />
+            </SettingsFold>
+            <SettingsFold
+              icon={PaintBucket}
+              turn={40}
+              title="Menüfarbe"
+              state={device?.accent ?? "Für Navigation und Menüs"}
+            >
+              <MenuAccentPicker />
+            </SettingsFold>
           </SettingsBlock>
-          <SettingsBlock title="Farbwelt">
-            <ThemePicker profileId={profile?.id} initialTheme={profile?.theme ?? null} />
-          </SettingsBlock>
-          <SettingsBlock title="Designstil">
-            <DesignStylePicker />
-          </SettingsBlock>
-          <SettingsBlock title="Homebar & Navigation">
-            <NavigationLayoutPicker />
+          <SettingsBlock title="Aufbau">
+            <SettingsFold
+              icon={Shapes}
+              turn={-160}
+              title="Designstil"
+              state={device?.style ?? "Formen und Abstände"}
+            >
+              <DesignStylePicker />
+            </SettingsFold>
+            <SettingsFold
+              icon={PanelBottom}
+              turn={-60}
+              title="Homebar & Navigation"
+              state={
+                device ? (device.navigation ?? "Ausgeblendet") : "Wo du zwischen Apps wechselst"
+              }
+            >
+              <NavigationLayoutPicker />
+            </SettingsFold>
           </SettingsBlock>
         </SettingsFlow>
       );
@@ -988,8 +1063,15 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
           </SettingsBlock>
           {profile && (
             <SocialArea>
-              <SettingsBlock title="XP-Verlauf">
-                <XpHistory key={profile.id} />
+              <SettingsBlock title="Fortschritt">
+                <SettingsFold
+                  icon={ChartNoAxesColumn}
+                  turn={20}
+                  title="XP-Verlauf"
+                  state="Wofür du Punkte bekommen hast"
+                >
+                  <XpHistory key={profile.id} />
+                </SettingsFold>
               </SettingsBlock>
             </SocialArea>
           )}
@@ -1003,14 +1085,27 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               <FriendsPanel userId={profile.id} />
             </SettingsBlock>
           )}
-          <SettingsBlock title="Trophäen" id="trophaeen">
-            <BadgeGallery />
+          <SettingsBlock title="Was andere sehen">
+            <SettingsFold
+              id="trophaeen"
+              icon={Trophy}
+              turn={-160}
+              title="Trophäen"
+              state="Deine Erfolge und deine Vitrine"
+            >
+              <BadgeGallery />
+            </SettingsFold>
+            {profile && (
+              <SettingsFold
+                icon={Globe}
+                turn={0}
+                title="Öffentliches Profil"
+                state="Eine Seite über dich zum Teilen"
+              >
+                <PublicProfileSettings />
+              </SettingsFold>
+            )}
           </SettingsBlock>
-          {profile && (
-            <SettingsBlock title="Öffentliches Profil">
-              <PublicProfileSettings />
-            </SettingsBlock>
-          )}
         </SettingsFlow>
       );
     case "notifications":
@@ -1019,40 +1114,53 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
           <SettingsBlock title="Erinnerungen">
             <NotificationSettings />
           </SettingsBlock>
-          <SettingsBlock title="Alo-Fernbedienung">
-            <RemoteControlPanel />
+          <SettingsBlock title="Andere Geräte">
+            <SettingsFold
+              icon={MonitorSmartphone}
+              turn={0}
+              title="Alo-Fernbedienung"
+              state="Alo auf einem anderen Gerät öffnen"
+            >
+              <RemoteControlPanel />
+            </SettingsFold>
           </SettingsBlock>
         </SettingsFlow>
       );
     case "controls":
       return (
-        <SettingsBlock title="Feedback">
-          <ToggleRow
-            label="Sound"
-            description="Kurze Signaltöne, zum Beispiel bei Wiederholungen und Erfolgen."
-            on={props.soundOn}
-            onToggle={props.onToggleSound}
-            disabled={!profile}
-          />
-          <ToggleRow
-            label="Vibration"
-            description="Haptische Rückmeldung auf unterstützten Geräten."
-            on={props.hapticsOn}
-            onToggle={props.onToggleHaptics}
-            disabled={!profile}
-          />
-          <SettingProblem text={props.settingProblem} />
-          <FeedbackPreview enabled={props.soundOn || props.hapticsOn} />
-          <Link
-            to="/settings/$category"
-            params={{ category: "alo-lokal" }}
-            className="settings-place"
-          >
-            <SettingsPlace icon={Accessibility} turn={95} title="Bewegung, Schrift und Kontrast">
-              Wie ruhig und wie groß Alo auf diesem Gerät ist
-            </SettingsPlace>
-          </Link>
-        </SettingsBlock>
+        <SettingsFlow>
+          <SettingsBlock title="Feedback">
+            <ToggleRow
+              label="Sound"
+              description="Kurze Signaltöne, zum Beispiel bei Wiederholungen und Erfolgen."
+              on={props.soundOn}
+              onToggle={props.onToggleSound}
+              disabled={!profile}
+            />
+            <ToggleRow
+              label="Vibration"
+              description="Haptische Rückmeldung auf unterstützten Geräten."
+              on={props.hapticsOn}
+              onToggle={props.onToggleHaptics}
+              disabled={!profile}
+            />
+            <SettingProblem text={props.settingProblem} />
+            <FeedbackPreview enabled={props.soundOn || props.hapticsOn} />
+          </SettingsBlock>
+          <SettingsBlock title="Lesen und Bewegen">
+            <Link
+              to="/settings/$category"
+              params={{ category: "alo-lokal" }}
+              className="settings-place"
+            >
+              <SettingsPlace icon={Accessibility} turn={95} title="Bewegung, Schrift und Kontrast">
+                {device
+                  ? `Schrift ${device.text}, Bewegung ${device.motion}`
+                  : "Wie ruhig und wie groß Alo auf diesem Gerät ist"}
+              </SettingsPlace>
+            </Link>
+          </SettingsBlock>
+        </SettingsFlow>
       );
     case "privacy":
       return (
@@ -1067,7 +1175,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
             />
             <SettingProblem text={props.settingProblem} />
           </SettingsBlock>
-          <SettingsBlock title="Daten & Datenschutz">
+          <SettingsBlock title="Deine Daten">
             <div className="settings-list">
               <button
                 type="button"
@@ -1124,24 +1232,41 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
     case "support":
       return (
         <SettingsFlow>
-          <SettingsBlock title="Tutorials">
-            {profile && <IntroSettings userId={profile.id} />}
-            <TutorialDirectory onStartTutorial={props.onStartTutorial} />
+          <SettingsBlock title="Alo kennenlernen">
+            <SettingsFold
+              icon={GraduationCap}
+              turn={0}
+              title="Tutorials"
+              state={`${ALL_TUTORIALS.length} kurze Touren`}
+              startOpen
+            >
+              {profile && <IntroSettings userId={profile.id} />}
+              <TutorialDirectory onStartTutorial={props.onStartTutorial} />
+            </SettingsFold>
+            <SettingsFold
+              icon={BookOpen}
+              turn={-60}
+              title="Kurzanleitung"
+              state="Die wichtigsten Wege kurz erklärt"
+            >
+              <AloWebAppGuide />
+            </SettingsFold>
           </SettingsBlock>
-          <SettingsBlock title="Kurzanleitung">
-            <AloWebAppGuide />
-          </SettingsBlock>
-          <SettingsBlock title="Fehlerberichte">
-            <ErrorReportsPanel />
-          </SettingsBlock>
-          <SettingsBlock title="Alo-Version">
-            <p className="text-sm text-muted-foreground" data-alo-version-support="true">
-              {formatAloVersionLabel()}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Bitte gib diese Version an, wenn du einen Fehler meldest.
-            </p>
-            <CopyVersion />
+          <SettingsBlock title="Wenn etwas nicht klappt">
+            <SettingsFold
+              icon={Bug}
+              turn={140}
+              title="Fehlerberichte"
+              state="Was auf diesem Gerät schiefging"
+            >
+              <ErrorReportsPanel />
+            </SettingsFold>
+            <SettingsFold icon={Info} turn={95} title="Alo-Version" state={formatAloVersionLabel()}>
+              <p className="text-sm text-muted-foreground">
+                Bitte gib diese Version an, wenn du einen Fehler meldest.
+              </p>
+              <CopyVersion />
+            </SettingsFold>
           </SettingsBlock>
         </SettingsFlow>
       );

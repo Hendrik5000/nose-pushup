@@ -1,3 +1,5 @@
+import { Medal } from "lucide-react";
+import { SettingsPlace } from "@/components/settings/SettingsPieces";
 import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -55,12 +57,16 @@ export function RecordHistory({ userId }: { userId: string }) {
 
   return (
     <details
-      className="alo-fold"
+      className="settings-fold"
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary>Frühere Bestwerte</summary>
-      <div className="space-y-2 pb-3 text-sm">
+      <summary className="settings-place">
+        <SettingsPlace icon={Medal} turn={-160} title="Frühere Bestwerte">
+          Wann du dich gesteigert hast
+        </SettingsPlace>
+      </summary>
+      <div className="settings-fold-body">
         {rows === null && <LoadPlace count={2}>Bestwerte werden geladen…</LoadPlace>}
         {rows === "failed" && (
           <div role="alert">
