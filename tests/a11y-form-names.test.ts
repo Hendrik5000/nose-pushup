@@ -34,7 +34,9 @@ test("Formularfelder ohne sichtbares Label haben einen aria-label", () => {
 
 test("Die Club-Formulare benennen Eingaben sichtbar", () => {
   const source = readFileSync(resolve(repoRoot, "src/routes/_authenticated/clubs.tsx"), "utf8");
-  for (const label of ["Nachricht", "Einladungscode", "Clubname", "Motto \\(optional\\)"]) {
+  const feed = readFileSync(resolve(repoRoot, "src/components/clubs/ClubFeed.tsx"), "utf8");
+  assert.match(feed, /<label>\s*Nachricht an \{clubName\}\s*<LineField\b/);
+  for (const label of ["Einladungscode", "Clubname", "Motto \\(optional\\)"]) {
     assert.match(source, new RegExp(`<label>\\s*${label}\\s*<(input|LineField)\\b`));
   }
 });

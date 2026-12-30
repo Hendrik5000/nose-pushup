@@ -83,11 +83,11 @@ test("a club opens with its members and posts, rarely used parts stay folded", a
     "data-place",
     "1",
   );
-  await expect(part("Club-Feed").getByLabel("Nachricht")).toBeVisible();
+  await expect(part("Beiträge").getByLabel("Nachricht")).toBeVisible();
   await expect(part("Mitgliedschaft")).not.toHaveAttribute("open");
   // What was folded by hand stays folded while the page goes on working.
   await part("Mitglieder diese Woche").locator("summary").click();
-  await part("Club-Feed").getByLabel("Nachricht").fill("Guten Morgen");
+  await part("Beiträge").getByLabel("Nachricht").fill("Guten Morgen");
   await expect(part("Mitglieder diese Woche")).not.toHaveAttribute("open");
 });
 

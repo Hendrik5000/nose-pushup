@@ -8,6 +8,7 @@ import {
   CLUB_PLAN_LOAD_LIMIT,
   clubPlanEntries,
   clubGame,
+  clubWhen,
   clubApps,
   clubApp,
   clubChallengeRoster,
@@ -184,14 +185,11 @@ export function ClubPlanningPanel({ clubId, clubName, userId, current }: Props) 
       }
       void save(
         plan,
-        `${replaces ? "Korrektur als neuen Clubbeitrag veröffentlichen? Die vorherige Fassung bleibt im Feed. " : ""}Termin „${plan.title}“ am ${new Date(millis).toLocaleString("de-DE")} teilen?${category === "game" ? `\n${clubGame(gameId)?.title ?? ""}` : ""}`,
+        `${replaces ? "Korrektur als neuen Clubbeitrag veröffentlichen? Die vorherige Fassung bleibt im Feed. " : ""}Termin „${plan.title}“ am ${clubWhen(millis)} teilen?${category === "game" ? `\n${clubGame(gameId)?.title ?? ""}` : ""}`,
       );
     } else {
       const plan: ClubPlan = { type: "challenge", title: title.trim(), until: at };
-      void save(
-        plan,
-        `Freiwilliges Club-Ziel „${plan.title}“ bis ${new Date(millis).toLocaleString("de-DE")} erstellen?`,
-      );
+      void save(plan, `Freiwilliges Club-Ziel „${plan.title}“ bis ${clubWhen(millis)} erstellen?`);
     }
   };
   const remove = async (row: ClubPlanRow) => {
@@ -424,7 +422,7 @@ export function ClubPlanningPanel({ clubId, clubName, userId, current }: Props) 
                 <strong>{plan.title}</strong>
                 {plan.type === "calendar" && (
                   <p>
-                    {new Date(plan.at).toLocaleString("de-DE")} ·{" "}
+                    {clubWhen(plan.at)} ·{" "}
                     {plan.category === "training"
                       ? "Training"
                       : plan.category === "game"
@@ -483,7 +481,7 @@ export function ClubPlanningPanel({ clubId, clubName, userId, current }: Props) 
                 )}
                 {plan.type === "challenge" && states && (
                   <>
-                    <p>Bis {new Date(plan.until).toLocaleString("de-DE")}</p>
+                    <p>Bis {clubWhen(plan.until)}</p>
                     <p>
                       {states.size} gemeldete Teilnahmen ·{" "}
                       {[...states.values()].filter((s) => s === "done").length} selbst bestätigt

@@ -123,27 +123,31 @@ test("changing the chat leaves the answer running and the next chat free to use"
   await expect(page.getByText("Sofort beantwortet.")).toHaveCount(0);
 });
 
-test("another app in between: Mira shows the running question again, then its answer", async ({
-  member: page,
-}) => {
-  const waiting = later("Ungefähr zwanzig Minuten.");
-  await fillMira(page, waiting.answer);
-  await openChat(page, "chat-3");
-  await ask(page, "Wie lange dauert das?");
-  await expect(stop(page)).toBeVisible();
+// On a slow phone the page needs several steps to come back, and none may lose the question.
+for (const slower of [1, 6])
+  test(`another app in between: Mira shows the running question again, then its answer (${slower}x slower)`, async ({
+    member: page,
+  }) => {
+    const waiting = later("Ungefähr zwanzig Minuten.");
+    await fillMira(page, waiting.answer);
+    await openChat(page, "chat-3");
+    await ask(page, "Wie lange dauert das?");
+    await expect(stop(page)).toBeVisible();
+    const phone = await page.context().newCDPSession(page);
+    await phone.send("Emulation.setCPUThrottlingRate", { rate: slower });
 
-  const dock = page.getByRole("navigation", { name: "Alo-Dock" });
-  await dock.getByRole("link", { name: "Einstellungen", exact: true }).click();
-  await expect(page).toHaveURL(/\/profile$/);
-  await dock.getByRole("link", { name: "Mira", exact: true }).click();
-  await expect(own(page, "Wie lange dauert das?")).toHaveCount(1);
-  await expect(stop(page)).toBeVisible();
+    const dock = page.getByRole("navigation", { name: "Alo-Dock" });
+    await dock.getByRole("link", { name: "Einstellungen", exact: true }).click();
+    await expect(page).toHaveURL(/\/profile$/);
+    await dock.getByRole("link", { name: "Mira", exact: true }).click();
+    await expect(own(page, "Wie lange dauert das?")).toHaveCount(1);
+    await expect(stop(page)).toBeVisible();
 
-  waiting.release();
-  await expect(page.getByText("Ungefähr zwanzig Minuten.").first()).toBeVisible();
-  await expect(own(page, "Wie lange dauert das?")).toHaveCount(1);
-  expect((await savedChat(page, "chat-3"))?.messages).toHaveLength(4);
-});
+    waiting.release();
+    await expect(page.getByText("Ungefähr zwanzig Minuten.").first()).toBeVisible();
+    await expect(own(page, "Wie lange dauert das?")).toHaveCount(1);
+    expect((await savedChat(page, "chat-3"))?.messages).toHaveLength(4);
+  });
 
 test("a reload in the middle of an answer keeps the question", async ({ member: page }) => {
   await fillMira(page, later("Nie").answer);

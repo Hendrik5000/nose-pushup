@@ -56,10 +56,15 @@ test("form opens preview only; explicit publish sends captured target and retain
   const page = readFileSync("src/routes/_authenticated/clubs.tsx", "utf8");
   const postBlock = page.slice(
     page.indexOf("const handlePost ="),
-    page.indexOf("const handleLeave ="),
+    page.indexOf("const removePost ="),
   );
-  assert.match(page, /e.preventDefault\(\);\s*preparePost\(\)/);
-  assert.match(page, /onClick=\{\(\) => void handlePost\(\)\}/);
+  const feed = readFileSync("src/components/clubs/ClubFeed.tsx", "utf8");
+  // The form only leads to the preview; the one button that sends stands in that preview.
+  assert.match(feed, /event.preventDefault\(\);\s*onPrepare\(\)/);
+  assert.equal((feed.match(/onClick=\{onPublish\}/g) ?? []).length, 1);
+  assert.match(feed, /aria-label="Beitragsvorschau"[\s\S]*onClick=\{onPublish\}[\s\S]*<form/);
+  assert.match(page, /onPrepare=\{preparePost\}/);
+  assert.match(page, /onPublish=\{\(\) => void handlePost\(\)\}/);
   assert.match(postBlock, /matchesClubPostPreview/);
   assert.match(postBlock, /postAttempt.current/);
   assert.match(postBlock, /club_id: postPreview.clubId/);

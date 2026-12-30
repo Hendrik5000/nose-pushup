@@ -116,7 +116,7 @@ html:root:root body .alo-club-goal {
 .alo-club-fold summary small {
   font-size: 0.8125rem;
 }
-.alo-club-fold[open] summary svg {
+.alo-club-fold[open] summary > svg:last-child {
   transform: rotate(180deg);
 }
 .alo-club-fold-content {
@@ -190,32 +190,6 @@ html:root:root body .alo-club-goal {
   letter-spacing: 0.12em;
   overflow-wrap: break-word;
 }
-.alo-club-posts li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: 10px;
-  align-items: center;
-  padding: 10px 0;
-  overflow-wrap: break-word;
-
-  & > .person-avatar {
-    grid-row: 1 / span 2;
-    align-self: start;
-  }
-  & > :not(.person-avatar, strong, time) {
-    grid-column: 2 / -1;
-  }
-  & > time {
-    grid-column: 3;
-    grid-row: 1;
-    font-size: 0.75rem;
-  }
-}
-.alo-club-posts p {
-  white-space: pre-wrap;
-  color: var(--foreground);
-  font-size: 0.9375rem;
-}
 .alo-club-actions {
   display: flex;
   flex-wrap: wrap;
@@ -227,38 +201,9 @@ html:root:root body .alo-club-goal {
   background: var(--secondary);
 }
 
-.alo-club-post-preview {
-  display: grid;
-  min-width: 0;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--background);
-  color: var(--foreground);
-  overflow-wrap: break-word;
-}
-.alo-club-post-preview p {
-  white-space: pre-wrap;
-  color: var(--foreground);
-}
 .alo-club-actions button[aria-pressed="true"] {
   background: var(--foreground);
   color: var(--background);
-}
-
-.alo-club-inline > .alo-field-left {
-  grid-column: 1 / -1;
-  margin: 0;
-}
-@media (width < 480px) {
-  .alo-club-inline:has(> label > textarea) {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: end;
-
-    & > label {
-      inline-size: 100%;
-    }
-  }
 }
 
 /* What else a club has: coloured tiles, each with its own --hue; the open one takes the whole width below its own name. */
