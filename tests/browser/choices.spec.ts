@@ -71,14 +71,15 @@ for (const [width, scheme] of [
     for (const [path, prepare, inside = "main"] of PLACES) {
       await open(page, path);
       await prepare?.(page);
-      await page.waitForTimeout(800);
       const selects = page
         .locator(inside)
         .last()
         .locator("select:enabled")
         .filter({ visible: true });
+      // The part inside a window is loaded only when it opens; how long that takes is not judged.
+      await expect(selects.first(), `${path} has a list`).toBeVisible({ timeout: 20_000 });
+      await page.waitForTimeout(800);
       const count = await selects.count();
-      expect(count, `${path} has a list`).toBeGreaterThan(0);
       for (let index = 0; index < count; index++) {
         const select = selects.nth(index);
         const name = await select.evaluate(
