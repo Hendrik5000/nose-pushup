@@ -7,6 +7,12 @@ export type AnyToolId = AloToolId | AloWorkspaceToolId | Tool;
 /** Every tool stands in exactly one group. `turn` is the colour, in degrees from the chosen one. */
 export const TOOL_GROUPS = [
   {
+    id: "play",
+    label: "Spielen und wachsen",
+    turn: 90,
+    tools: ["life", "capsule"],
+  },
+  {
     id: "daily",
     label: "Alltag",
     turn: 130,
@@ -28,7 +34,19 @@ export const TOOL_GROUPS = [
     id: "training",
     label: "Training und Körper",
     turn: 0,
-    tools: ["warmup", "max", "plates", "metronome", "race", "food", "body", "sleepfit"],
+    tools: [
+      "warmup",
+      "max",
+      "plates",
+      "metronome",
+      "race",
+      "boss",
+      "wheel",
+      "muscles",
+      "food",
+      "body",
+      "sleepfit",
+    ],
   },
   {
     id: "files",

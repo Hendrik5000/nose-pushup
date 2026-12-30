@@ -1,0 +1,75 @@
+/* The body of the muscle map: grey where nothing happened, warm where one has just trained. */
+.muscle-stage {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  border-radius: 24px;
+  background: radial-gradient(60% 55% at 50% 45%, var(--tool-soft), transparent);
+
+  & > svg {
+    inline-size: min(100%, 15rem);
+    block-size: auto;
+    max-block-size: 46dvh;
+    touch-action: pan-y;
+    cursor: grab;
+    user-select: none;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+  & > label {
+    inline-size: min(100%, 16rem);
+  }
+}
+.muscle-ground {
+  fill: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+.muscle-skin {
+  fill: light-dark(oklch(0.86 0.012 60), oklch(0.44 0.012 60));
+}
+.muscle,
+.muscle-list i {
+  --warm: light-dark(oklch(0.62 0.22 27), oklch(0.68 0.21 30));
+  --cold: light-dark(oklch(0.78 0.02 250), oklch(0.52 0.02 250));
+}
+.muscle {
+  fill: color-mix(in oklab, var(--warm) calc(var(--heat) * 100%), var(--cold));
+  cursor: pointer;
+  transition: fill var(--alo-page-time);
+}
+[data-chosen] > .muscle {
+  stroke: var(--foreground);
+  stroke-width: 1.1;
+}
+.muscle-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  & button {
+    padding-inline: 14px;
+    border-radius: 999px;
+    font-size: 0.875rem;
+
+    &[aria-pressed="true"] {
+      background: var(--tool);
+      color: var(--background);
+    }
+  }
+  & i {
+    inline-size: 12px;
+    block-size: 12px;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--warm) calc(var(--heat) * 100%), var(--cold));
+    box-shadow: 0 0 0 2px var(--background);
+  }
+}
+.muscle-now {
+  display: grid;
+  gap: 8px;
+
+  & :is(h3, p) {
+    margin: 0;
+  }
+}

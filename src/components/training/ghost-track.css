@@ -1,0 +1,58 @@
+/* The own best set as a ghost on the same track. It moves only while a set is running. */
+.ghost-track {
+  display: grid;
+  gap: 8px;
+  inline-size: min(100%, 20rem);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  text-align: center;
+
+  & > span:first-child {
+    position: relative;
+    display: block;
+    block-size: 30px;
+    margin-inline: 15px;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 13px -15px;
+      border-radius: 2px;
+      background: color-mix(in srgb, var(--foreground) 18%, transparent);
+    }
+  }
+  & i {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: calc(var(--at) * 100% - 15px);
+    display: grid;
+    place-items: center;
+    inline-size: 30px;
+    block-size: 30px;
+    border-radius: 50%;
+    transition: inset-inline-start var(--alo-dock-time) linear;
+
+    & > svg {
+      inline-size: 24px;
+      block-size: 24px;
+      fill: var(--background);
+      opacity: 0.75;
+    }
+    &[data-own]::after {
+      content: "";
+      inline-size: 20px;
+      block-size: 20px;
+      border: 3px solid var(--background);
+      border-radius: 50%;
+      background: var(--accent-text);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ghost-track i {
+    transition: none;
+  }
+}
+html[data-alo-motion="reduced"] .ghost-track i {
+  transition: none;
+}

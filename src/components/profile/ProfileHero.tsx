@@ -1,5 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { Camera, Check, ChevronDown, History, ImagePlus, Trophy, Users } from "lucide-react";
+import {
+  Camera,
+  Check,
+  ChevronDown,
+  History,
+  ImagePlus,
+  Sparkles,
+  Trophy,
+  Users,
+} from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CountUp } from "@/components/alo/CountUp";
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
@@ -12,6 +21,11 @@ import {
   saveAccountPreference,
   subscribeAccountPreference,
 } from "@/lib/account-preferences-sync";
+import { openAloTool } from "@/lib/alo-tools";
+import { useLifeLook } from "@/lib/life-look";
+import { SKILLS, type SkillId } from "@/lib/life-rpg";
+import { LifeBadge } from "./LifeBadge";
+import { skillTone } from "./life-skills";
 import { milestone } from "@/lib/alo-milestones";
 import { levelProgress, levelToXp, MAX_LEVEL } from "@/lib/level";
 import { photoCopy } from "@/lib/photo-copy";
@@ -115,6 +129,8 @@ export function ProfileHero({
     backgroundImage: `url("${picture}")`,
     backgroundPosition: `50% ${look.place}%`,
   } satisfies CSSProperties;
+  const life = useLifeLook(owner);
+  const frameSkill = life.frame.replace("frame-", "");
   const level = levelProgress(xp);
   const reached = useNewLevel(owner, level.level);
   const [trophies] = useState(() => readTrophyCards(owner));
@@ -157,7 +173,11 @@ export function ProfileHero({
         />
       </div>
       <div className="alo-profile-who">
-        <div className="alo-profile-picture">
+        <div
+          className="alo-profile-picture"
+          data-life-frame={life.frame || undefined}
+          style={Object.hasOwn(SKILLS, frameSkill) ? skillTone(frameSkill as SkillId) : undefined}
+        >
           <svg viewBox="0 0 100 100" aria-hidden="true">
             <circle cx="50" cy="50" r="47" pathLength="100" />
             {share > 0 && (
@@ -175,6 +195,7 @@ export function ProfileHero({
         </div>
         <h2>{name}</h2>
         <p>{contact}</p>
+        {life.badge && <LifeBadge id={life.badge} named />}
       </div>
       {reached > 0 && (
         <p className="alo-level-up" role="status">
@@ -229,6 +250,10 @@ export function ProfileHero({
           <History aria-hidden="true" />
           Verlauf
         </Link>
+        <button type="button" aria-haspopup="dialog" onClick={() => openAloTool("life")}>
+          <Sparkles aria-hidden="true" />
+          Charakter
+        </button>
         <Link to="/settings/$category" params={{ category: "community" }}>
           <Users aria-hidden="true" />
           Freunde
