@@ -34,9 +34,6 @@ html
     border-radius: 24px !important;
     box-shadow: 0 4px 16px #00102a08;
   }
-  & :is([data-self="true"], #social-my-rank) {
-    background: color-mix(in srgb, var(--studio-accent) 9%, var(--studio-panel)) !important;
-  }
   & :is(section, h2, div)[id] {
     scroll-margin-top: 7rem;
   }
@@ -157,32 +154,12 @@ html body .social-friends .social-contact .social-contact-button[data-tone="dang
 .social-activity li > div:last-child {
   height: 0.55rem;
 }
-#battle-ranking .text-4xl {
-  display: block;
-  font-size: clamp(2.7rem, 9vw, 4rem);
-  line-height: 1;
-  letter-spacing: -0.07em;
-  font-weight: 800;
-  margin-bottom: 0.65rem;
-  font-variant-numeric: tabular-nums;
-}
 .social-budget {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.65rem;
   flex-wrap: wrap;
-}
-html body :is(.alo-leaderboard-page, .alo-season-page, .alo-battle-league-page) ol.grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: 0.5rem;
-}
-html body #battle-ranking {
-  background: linear-gradient(
-    125deg,
-    var(--studio-panel) 35%,
-    color-mix(in srgb, var(--studio-accent) 15%, var(--studio-panel))
-  ) !important;
 }
 #social-rounds > div {
   flex-wrap: wrap;
@@ -236,16 +213,6 @@ html body #battle-ranking {
 }
 .social-popup > p {
   padding: 1rem;
-}
-.social-initial {
-  display: grid;
-  place-items: center;
-  background: var(--studio-panel);
-  color: var(--accent-text);
-  border-radius: 50%;
-  width: 2rem;
-  height: 2rem;
-  flex-shrink: 0;
 }
 .social-invites ul[aria-labelledby] button {
   padding-block: 0.5rem;

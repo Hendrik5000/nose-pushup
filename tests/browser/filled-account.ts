@@ -214,7 +214,8 @@ export function filledAccount(): Record<string, Row[]> {
       guest_id: person.id,
       host_count: 31 + index,
       guest_count: 29 + index * 2,
-      winner_id: index < 2 ? me : person.id,
+      // The third one ends level, 33 to 33.
+      winner_id: index < 2 ? me : index === 2 ? null : person.id,
       status: "finished",
       mode: ["timed", "first_to", "sprint", "endurance"][index % 4],
       duration_s: 60,

@@ -5,6 +5,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { rowsOrThrow, usePageData } from "@/lib/page-data";
+import { BattleMark } from "@/components/compete/BattleParts";
+import { battleResult } from "@/lib/battle-result";
+import { PersonAvatar } from "@/components/compete/PersonAvatar";
+import { MyPlace, Standings } from "@/components/compete/Standings";
+import { unitFor, type Unit } from "@/lib/standings";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { ChevronLeft, Swords } from "lucide-react";
 
@@ -51,6 +56,7 @@ type LeagueData = {
   names: Map<string, { name: string; avatar: string | null }>;
 };
 
+const ELO: Unit = ["Elo", "Elo"];
 const NO_LEAGUE: LeagueData = { leaders: [], battles: [], names: new Map() };
 
 async function readLeague(userId: string): Promise<LeagueData> {
@@ -102,8 +108,14 @@ function BattleLeaguePage() {
   const { leaders, battles, names } = data ?? NO_LEAGUE;
   const loading = reading && !data;
 
-  const myRank = useMemo(() => leaders.findIndex((l) => l.id === userId) + 1, [leaders, userId]);
-  const me = leaders.find((l) => l.id === userId);
+  const people = leaders.map((one) => ({
+    id: one.id,
+    name: one.display_name || "Ohne Namen",
+    avatar: one.avatar_url,
+    detail: `${one.battle_wins ?? 0}\u00a0Siege · ${one.battle_losses ?? 0}\u00a0Niederlagen`,
+    value: one.battle_rating,
+  }));
+  const listed = leaders.some((one) => one.id === userId);
 
   const rivals = useMemo<Rival[]>(() => {
     const map = new Map<string, { wins: number; losses: number }>();
@@ -140,24 +152,11 @@ function BattleLeaguePage() {
         <AloHomeLink iconOnly />
       </header>
 
-      <section
-        id="battle-ranking"
-        className="alo-battle-league-position"
-        aria-label="Deine Platzierung"
-      >
-        <span>
-          <strong>Dein Platz {myRank > 0 ? `#${myRank}` : "—"}</strong>
-          <small>
-            {loading
-              ? "Wertung wird geladen…"
-              : me
-                ? `${me.battle_wins ?? 0} Siege · ${me.battle_losses ?? 0} Niederlagen`
-                : loadError
-                  ? "Gerade nicht verfügbar"
-                  : "Nicht unter den ersten 50"}
-          </small>
-        </span>
-        <strong>{me?.battle_rating != null ? `${me.battle_rating} Elo` : "—"}</strong>
+      <section id="battle-ranking" aria-label="Deine Platzierung">
+        <MyPlace people={people} me={userId} unit={ELO} />
+        {!loading && !loadError && !listed && (
+          <p className="alo-battle-league-unlisted">Du bist noch nicht unter den ersten 50.</p>
+        )}
       </section>
 
       <section
@@ -179,40 +178,7 @@ function BattleLeaguePage() {
         ) : leaders.length === 0 ? (
           <p>Noch keine Einträge.</p>
         ) : (
-          <ol data-rise>
-            {leaders.slice(0, 20).map((p, i) => {
-              const isMe = p.id === userId;
-              return (
-                <li
-                  key={p.id}
-                  data-own-row={isMe || undefined}
-                  data-place={i < 3 ? i + 1 : undefined}
-                >
-                  <span className="alo-rank-number">{i + 1}</span>
-                  <span className="alo-rank-avatar" aria-hidden="true">
-                    {p.avatar_url ? (
-                      <img loading="lazy" decoding="async" src={p.avatar_url} alt="" />
-                    ) : (
-                      (p.display_name || "?").slice(0, 1).toUpperCase()
-                    )}
-                  </span>
-                  <span className="alo-rank-name" title={p.display_name || "Ohne Namen"}>
-                    <strong>
-                      {p.display_name || "Ohne Namen"}
-                      {isMe && " · Du"}
-                    </strong>
-                    <small>
-                      {p.battle_wins ?? 0} Siege · {p.battle_losses ?? 0} Niederlagen
-                    </small>
-                  </span>
-                  <span className="alo-rank-value">
-                    <strong>{p.battle_rating ?? "—"}</strong>
-                    <small>Elo</small>
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
+          <Standings people={people.slice(0, 20)} me={userId} unit={ELO} />
         )}
       </section>
 
@@ -226,25 +192,14 @@ function BattleLeaguePage() {
               const nemesis = r.wins >= 5;
               return (
                 <li key={r.id} className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-xs font-semibold">
-                    {r.avatar_url ? (
-                      <img
-                        loading="lazy"
-                        decoding="async"
-                        src={r.avatar_url}
-                        alt=""
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      r.name.slice(0, 1).toUpperCase()
-                    )}
-                  </div>
+                  <PersonAvatar id={r.id} name={r.name} picture={r.avatar_url} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold" title={r.name}>
+                    <div className="break-words text-sm font-semibold">
                       {r.name} {nemesis && <span title="Nemesis">😈</span>}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {r.wins} Siege · {r.losses} Niederlagen
+                      {r.wins} {unitFor(r.wins, ["Sieg", "Siege"])} · {r.losses}{" "}
+                      {unitFor(r.losses, ["Niederlage", "Niederlagen"])}
                     </div>
                   </div>
                   <Link
@@ -267,22 +222,15 @@ function BattleLeaguePage() {
             Letzte {last10.length} Kämpfe{" "}
             <span>{last10.filter((b) => b.winner_id === userId).length} gewonnen</span>
           </summary>
-          <div data-rise className="flex gap-1.5">
-            {last10.map((b) => {
-              const won = b.winner_id === userId;
-              return (
-                <div
-                  key={b.id}
-                  title={new Date(b.created_at).toLocaleDateString("de-DE")}
-                  className={`flex h-9 flex-1 items-center justify-center rounded-lg text-xs font-bold text-foreground ${
-                    won ? "bg-green-500/20" : "bg-red-500/20"
-                  }`}
-                >
-                  {won ? "S" : "N"}
-                </div>
-              );
-            })}
-          </div>
+          <ul data-rise className="battle-marks">
+            {last10.map((b) => (
+              <BattleMark
+                key={b.id}
+                result={battleResult(b, userId)}
+                day={new Date(b.created_at).toLocaleDateString("de-DE")}
+              />
+            ))}
+          </ul>
         </details>
       )}
     </main>

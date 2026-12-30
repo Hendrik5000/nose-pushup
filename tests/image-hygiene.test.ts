@@ -7,8 +7,7 @@ const repoRoot = resolve(import.meta.dirname, "..");
 
 test("list avatars and previews lazy-load; overlays stay instant", () => {
   const lazyFiles = [
-    "src/routes/_authenticated/battle-league.tsx",
-    "src/routes/_authenticated/leaderboard.tsx",
+    "src/components/compete/PersonAvatar.tsx",
     "src/routes/_authenticated/profile-page-impl.tsx",
     "src/routes/u.$slug.tsx",
     "src/components/postfach/PostfachPage.tsx",

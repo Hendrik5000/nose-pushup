@@ -1,3 +1,4 @@
+import { Standings } from "@/components/compete/Standings";
 import { FieldLeft, LineField } from "@/components/alo/AloLineField";
 import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useSavedText } from "@/hooks/useSavedText";
@@ -482,24 +483,16 @@ function ClubsPage() {
 
           <ClubFold title="Mitglieder diese Woche" open>
             {members.length ? (
-              <ol data-rise className="alo-club-list">
-                {members.map((m, i) => (
-                  <li
-                    key={m.user_id}
-                    data-self={m.user_id === userId}
-                    data-place={i < 3 ? i + 1 : undefined}
-                  >
-                    <span className="alo-rank-number">{i + 1}</span>
-                    <div>
-                      <strong title={m.display_name ?? "Athlet"}>
-                        {m.display_name ?? "Athlet"}
-                      </strong>
-                      {m.level !== null && <p>Level {m.level}</p>}
-                    </div>
-                    <strong>{m.reps.toLocaleString("de-DE")}</strong>
-                  </li>
-                ))}
-              </ol>
+              <Standings
+                people={members.map((member) => ({
+                  id: member.user_id,
+                  name: member.display_name ?? "Athlet",
+                  detail: member.level === null ? undefined : `Level ${member.level}`,
+                  value: member.reps,
+                }))}
+                me={userId}
+                unit={["Wiederholung", "Wdh."]}
+              />
             ) : (
               <p>Noch keine Wochenwerte gemeldet.</p>
             )}
@@ -774,27 +767,17 @@ function ClubsPage() {
               </button>
             </div>
           ) : league.length ? (
-            <ol data-rise className="alo-club-list">
-              {league.map((row, i) => (
-                <li
-                  key={row.club_id}
-                  data-self={club?.id === row.club_id}
-                  data-place={i < 3 ? i + 1 : undefined}
-                >
-                  <span className="alo-rank-number">{i + 1}</span>
-                  <div>
-                    <strong>
-                      {row.name}
-                      {club?.id === row.club_id ? " · Dein Club" : ""}
-                    </strong>
-                    <p>
-                      {row.members} Mitglieder · {tierFor(row.week_reps).label}
-                    </p>
-                  </div>
-                  <strong>{row.week_reps.toLocaleString("de-DE")}</strong>
-                </li>
-              ))}
-            </ol>
+            <Standings
+              people={league.map((row) => ({
+                id: row.club_id,
+                name: row.name,
+                detail: `${row.members} ${row.members === 1 ? "Mitglied" : "Mitglieder"} · ${tierFor(row.week_reps).label}`,
+                value: row.week_reps,
+              }))}
+              me={club?.id}
+              own="Dein Club"
+              unit={["Wiederholung", "Wdh."]}
+            />
           ) : (
             <p>Für diese Woche sind keine Clubs gelistet.</p>
           )}
