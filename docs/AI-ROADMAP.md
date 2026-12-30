@@ -3436,3 +3436,7 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] #960 live veröffentlicht; tatsächlicher Google-Login mit unveränderter Konto-ID, 7 reguläre Konten und 215/215 abgeglichene Zeilen im neuen Supabase.
 - [ ] Kontosynchronisierung für Profilbanner (inklusive komprimiertem privatem Foto, Rahmen, Ausschnitt), Mira-Modell-Auswahl, Gemini-Modus, Antwortstil und Alo-Pet-Auswahl vorbereitet. Validierte getrennte JSON-Werte, RLS pro Konto und Revisionsvergleich; keine Zugangsdaten, Berechtigungen oder beliebigen lokalen Speicherinhalte. Lokale wahlbezogene Änderungen bleiben bei Konflikt erhalten; bestehender Cloudwert wird nicht still überschrieben. 4 gezielte Tests einschließlich PGlite bestanden; CI, geprüfte Produktivmigration und echte geräteübergreifende Prüfung noch offen.
 - [ ] Weitere kontobezogene Einstellungen schrittweise auditieren. Geräteabhängige Berechtigungen, sensible Daten und API-Schlüssel getrennt behandeln. API-Keyring-Live-Diagnose separat in #962.
+
+## 2026-12-30 · Gemini zuerst
+
+- [ ] Neueste Nutzerentscheidung: eigener ausdrücklich aktivierter Gemini-Zugang ist der Hauptanbieter für Automatisch (auch wenn gemeinsames OpenRouter Free fehlt oder erschöpft ist). Explizite Modellwahl bleibt; Shared Free ist nur eine kostenlose Alternative ohne aktives eigenes Gemini. Keine automatische zweite Anfrage oder kostenpflichtige Ersatzmodelle. 10 gezielte Tests grün; CI/Live offen. Kontotresor-Verfügbarkeit separat prüfen.

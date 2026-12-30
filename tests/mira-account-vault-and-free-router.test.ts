@@ -54,7 +54,7 @@ test("a confirmed shared Free status enables text chat without a personal or bro
     );
   }));
 
-test("the shared daily limit blocks automatic switching to personally configured models", () =>
+test("an explicitly enabled personal Gemini is primary regardless of shared Free quota", () =>
   browser(() => {
     saveProviders(
       DEFAULT_PROVIDERS.map((p) =>
@@ -66,7 +66,22 @@ test("the shared daily limit blocks automatic switching to personally configured
       ...empty,
       shared: { ...freeStatus, remaining: 0 },
     });
-    assert.equal(selectProvider(loadProviders(a), "general").provider, null);
+    assert.equal(selectProvider(loadProviders(a), "general").provider?.id, "google");
+    assert.equal(
+      selectProvider(loadProviders(a), "general", { requestedModel: "openrouter/free" }).provider,
+      null,
+    );
+    assert.equal(
+      selectProvider(loadProviders(a), "vision", { requiresGoogle: true }).provider?.id,
+      "google",
+    );
+    setProviderVaultStatus(a, empty);
+    assert.equal(selectProvider(loadProviders(a), "general").provider?.id, "google");
+    assert.equal(
+      selectProvider(loadProviders(a), "general", { requestedModel: "openrouter/free" }).provider
+        ?.id,
+      "openrouter",
+    );
     assert.equal(
       selectProvider(loadProviders(a), "general", {
         requestedModel: "gemini-3.1-flash-lite",
@@ -144,7 +159,7 @@ test("stored or shared calls require the expected registered account and verifie
   assert.doesNotMatch(server, /ALO_SHARED_OPENROUTER_KEY/);
 });
 
-test("independent backend fails closed during shared Free status outage", () => {
+test("shared Free status outage does not block the explicitly activated personal Gemini", () => {
   const providers = DEFAULT_PROVIDERS.map((provider) =>
     provider.id === "google"
       ? { ...provider, apiKey: "synthetic-tab-credential", enabled: true }
@@ -152,8 +167,17 @@ test("independent backend fails closed during shared Free status outage", () => 
         ? { ...provider, sharedRequired: true, sharedAvailable: false }
         : provider,
   );
-  assert.equal(selectProvider(providers, "general").provider, null);
-  assert.equal(selectProvider(providers, "vision", { requiresGoogle: true }).provider, null);
+  assert.equal(selectProvider(providers, "general").provider?.id, "google");
+  assert.equal(
+    selectProvider(providers, "vision", { requiresGoogle: true }).provider?.id,
+    "google",
+  );
+  assert.equal(
+    selectProvider(providers, "general", { requestedModel: "openrouter/free" }).provider,
+    null,
+  );
+  const noPersonal = providers.map((provider) => ({ ...provider, enabled: false }));
+  assert.equal(selectProvider(noPersonal, "general").provider, null);
   assert.equal(
     selectProvider(providers, "general", {
       requestedModel: "gemini-3.1-flash-lite",

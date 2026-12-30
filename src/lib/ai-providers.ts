@@ -363,7 +363,7 @@ const TASK_LABELS: Record<AiTask, string> = {
 export function selectProvider(
   providers: ProviderConfig[],
   task: AiTask,
-  options?: { requiresGoogle?: boolean; requestedModel?: string },
+  options?: { requiresGoogle?: boolean; requestedModel?: string; preferSharedFree?: boolean },
 ): ProviderSelection {
   const enabled = providers.filter(isProviderReady);
   const sharedConfigured = providers.find(
@@ -404,22 +404,36 @@ export function selectProvider(
     }
     return { provider: null, reason: "no_provider" };
   }
-  const sharedRequired =
-    Boolean(sharedConfigured) || providers.some((p) => p.id === "openrouter" && p.sharedRequired);
-  if (sharedRequired && !shared) return { provider: null, reason: "no_provider" };
+  // Multi-step/power workflows retain their separately approved shared-Free policy.
+  // Exhaustion must never silently switch such an action to a personal credential.
+  if (options?.preferSharedFree) {
+    if (shared) return { provider: shared, reason: "task_preference" };
+    if (sharedConfigured || providers.some((p) => p.id === "openrouter" && p.sharedRequired))
+      return { provider: null, reason: "no_provider" };
+  }
+  // A deliberately enabled personal Gemini credential is the primary automatic route.
+  // Shared Free is only a fallback when no own provider is active, never a second paid request.
+  const google = enabled.find((provider) => provider.id === "google");
   if (options?.requiresGoogle) {
-    if (sharedRequired) return { provider: null, reason: "no_provider" };
-    const google = enabled.find((provider) => provider.id === "google");
     return google
       ? { provider: google, reason: "task_preference" }
       : { provider: null, reason: "no_provider" };
   }
-  // Shared text-only Free is the default when users have not picked a specific model.
+  if (google) {
+    return {
+      provider: google,
+      reason: google.tasks.includes(task) ? "task_preference" : "first_enabled_fallback",
+    };
+  }
+  const ownFree = enabled.find((provider) => provider.id === "openrouter");
+  if (ownFree) {
+    return {
+      provider: ownFree,
+      reason: ownFree.tasks.includes(task) ? "task_preference" : "first_enabled_fallback",
+    };
+  }
   if (shared) return { provider: shared, reason: "task_preference" };
-  const preferred = enabled.find((provider) => provider.tasks.includes(task));
-  return preferred
-    ? { provider: preferred, reason: "task_preference" }
-    : { provider: enabled[0], reason: "first_enabled_fallback" };
+  return { provider: null, reason: "no_provider" };
 }
 
 /** Explain the local configuration without exposing credentials or claiming API access. */
@@ -428,21 +442,27 @@ export function describeMissingProvider(
   requestedModel: string = "auto",
 ): string {
   const hasKey = (provider: ProviderConfig) => hasProviderCredential(provider);
-  if (
-    (requestedModel === "auto" || requestedModel === "openrouter/free") &&
-    providers.some((p) => p.id === "openrouter" && p.sharedAvailable && p.sharedRemaining === 0)
-  )
-    return "Das gemeinsame OpenRouter-Free-Tageslimit ist erreicht. Morgen (UTC) kannst du wieder kostenlos fragen.";
-  if (requestedModel === "auto" && providers.some((p) => p.id === "openrouter" && p.sharedRequired))
-    return "OpenRouter Free ist momentan nicht verfügbar. Bitte versuche es später erneut oder wähle ausdrücklich einen eigenen Anbieter.";
+  const sharedExhausted = providers.some(
+    (p) => p.id === "openrouter" && p.sharedAvailable && p.sharedRemaining === 0,
+  );
   if (requestedModel === "auto") {
     const configured = providers.some(
       (provider) => isSupportedProvider(provider.id) && hasKey(provider),
     );
-    return configured
-      ? "Ein KI-Schlüssel ist hinterlegt, aber kein Anbieter ist aktiv. Aktiviere einen Anbieter unter Mira-Einstellungen."
-      : "Kein aktiver KI-Anbieter. Hinterlege einen API-Schlüssel unter Mira-Einstellungen und aktiviere den Anbieter.";
+    if (configured)
+      return "Ein KI-Schlüssel ist hinterlegt, aber kein Anbieter ist aktiv. Aktiviere einen Anbieter unter Mira-Einstellungen.";
+    if (sharedExhausted)
+      return "Kein aktiver Gemini-Zugang. Das gemeinsame OpenRouter-Free-Tageslimit ist erreicht. Morgen (UTC) kannst du wieder kostenlos fragen.";
+    if (providers.some((p) => p.id === "openrouter" && p.sharedRequired))
+      return "Kein aktiver Gemini-Zugang. OpenRouter Free ist momentan nicht verfügbar. Richte deinen eigenen Gemini-Schlüssel ein oder versuche es später erneut.";
+    return "Kein aktiver KI-Anbieter. Hinterlege einen API-Schlüssel unter Mira-Einstellungen und aktiviere den Anbieter.";
   }
+  if (
+    requestedModel === "openrouter/free" &&
+    sharedExhausted &&
+    !providers.some((p) => p.id === "openrouter" && isProviderReady(p))
+  )
+    return "Das gemeinsame OpenRouter-Free-Tageslimit ist erreicht. Morgen (UTC) kannst du wieder kostenlos fragen.";
   const providerId =
     requestedModel === "openrouter/free"
       ? "openrouter"
