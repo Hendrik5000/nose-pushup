@@ -2154,4 +2154,4 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 
 | Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
 | --- | --- | --- | --- | --- |
-| Jarvis | OpenAI, Modell unbekannt | Aktiviertes eigenes Gemini als primären automatischen Anbieter nutzen; OpenRouter Free nur Alternative | In Arbeit | Keine automatische zusätzliche Anfrage; explizite Modellauswahl erhalten. Separater Kontotresor. |
+| Jarvis | OpenAI, Modell unbekannt | Aktiviertes eigenes Gemini als primären automatischen Anbieter nutzen; OpenRouter Free nur Alternative | Lokal geprüft; CI und Live offen | `src/lib/ai-providers.ts`, `tests/mira-account-vault-and-free-router.test.ts`: aktiviertes Gemini zuerst, persönliche/Shared OpenRouter Free nur wenn kein eigenes Gemini aktiv, keine zusätzliche Modellanfrage, explizite Auswahl bleibt. 10 gezielte Routing-, Sicherheits- und Hinweistests grün. Separater Kontotresor. |
