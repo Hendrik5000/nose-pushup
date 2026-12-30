@@ -76,10 +76,10 @@ export const PLANETS = [
 export type Planet = (typeof PLANETS)[number];
 
 /** How far each orbit lies from the middle; friends fly on the last one. */
-export const ORBITS = [0.42, 0.68, 0.94, 1.18] as const;
+export const ORBITS = [0.46, 0.74, 1, 1.2] as const;
 export const FRIEND_ORBIT = 3;
 export const MAX_FRIENDS = 8;
-export const TILT = { min: 12, max: 78, first: 40 };
+export const TILT = { min: 12, max: 78, first: 56 };
 const REACH = 1.2;
 
 /** Where something stands on the screen, from -1 to 1, and how near it is. */

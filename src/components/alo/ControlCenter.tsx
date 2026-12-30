@@ -13,7 +13,8 @@ import {
 } from "@/lib/feedback";
 import { readWaiting, type IslandItem } from "@/lib/island";
 import { applyThemeMode, getStoredThemeMode, type ThemeMode } from "@/lib/theme";
-import { IslandClock, ISLAND_ICONS } from "./IslandParts";
+import { ISLAND_ICONS } from "./island-icons";
+import { IslandClock } from "./IslandParts";
 
 const MODES: [ThemeMode, string][] = [
   ["light", "Hell"],

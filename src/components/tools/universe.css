@@ -4,7 +4,7 @@ html:root:root body .alo-tool.alo-tool.alo-tool:has(> .alo-tool-body > .universe
 }
 .universe {
   position: relative;
-  aspect-ratio: 1;
+  aspect-ratio: 5 / 6;
   max-block-size: 58dvh;
   inline-size: 100%;
   overflow: hidden;
@@ -14,6 +14,7 @@ html:root:root body .alo-tool.alo-tool.alo-tool:has(> .alo-tool-body > .universe
     radial-gradient(circle at 70% 60%, #ffffffb0 0 1px, #0000 1.6px) 0 0 / 61px 71px,
     radial-gradient(circle at 50% 50%, #2a2466, #0c0b26 55%, #05050f);
   color: #fff;
+  color-scheme: dark;
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -51,11 +52,11 @@ html:root:root body .alo-tool.alo-tool.alo-tool:has(> .alo-tool-body > .universe
 .universe-sun {
   position: absolute;
   z-index: 50;
-  inset: calc(50% - 26px) auto auto calc(50% - 26px);
+  inset: calc(50% - 21px) auto auto calc(50% - 21px);
   display: grid;
   place-items: center;
-  inline-size: 52px;
-  block-size: 52px;
+  inline-size: 42px;
+  block-size: 42px;
   border-radius: 50%;
   background: radial-gradient(circle at 38% 32%, #fff6cf, #ffc93d 45%, #ff8a1f);
   box-shadow: 0 0 44px #ffb52e99;
@@ -64,7 +65,7 @@ html:root:root body .alo-tool.alo-tool.alo-tool:has(> .alo-tool-body > .universe
   font-weight: 800;
 }
 .alo-tool-body .universe .planet {
-  --hue: calc(h + var(--planet-turn));
+  --planet-hue: calc(h + var(--planet-turn));
   position: absolute;
   display: grid;
   place-items: center;
@@ -83,27 +84,28 @@ html:root:root body .alo-tool.alo-tool.alo-tool:has(> .alo-tool-body > .universe
     position: relative;
     display: grid;
     place-items: center;
-    inline-size: 40px;
-    block-size: 40px;
+    inline-size: 33px;
+    block-size: 33px;
     border-radius: 50%;
     background: radial-gradient(
       circle at 34% 28%,
-      oklch(from var(--primary) 0.7 0.15 var(--hue)),
-      oklch(from var(--primary) 0.5 0.17 var(--hue)) 52%,
-      oklch(from var(--primary) 0.27 0.12 var(--hue))
+      oklch(from var(--primary) calc(0.6 * var(--far, 1)) 0.16 var(--planet-hue)),
+      oklch(from var(--primary) calc(0.5 * var(--far, 1)) 0.17 var(--planet-hue)) 52%,
+      oklch(from var(--primary) calc(0.27 * var(--far, 1)) 0.12 var(--planet-hue))
     );
     scale: var(--size);
     font-weight: 800;
     transition: box-shadow var(--alo-state-time);
 
     & > svg {
-      inline-size: 19px;
-      block-size: 19px;
+      inline-size: 17px;
+      block-size: 17px;
       color: #fff;
     }
   }
-  &[data-back] {
-    opacity: 0.62;
+  /* Further away is darker, not see-through: what lies behind stays behind. */
+  &[data-back] > span {
+    --far: 0.62;
   }
   &[data-friend] > span {
     outline: 2px solid #ffffffa6;
@@ -112,8 +114,8 @@ html:root:root body .alo-tool.alo-tool.alo-tool:has(> .alo-tool-body > .universe
   /* A ring, then a moon, then a glow. */
   &:not([data-looks="0"]) > span::before {
     position: absolute;
-    inset: 11px -9px;
-    border: 2.5px solid oklch(from var(--primary) 0.86 0.09 calc(var(--hue) + 40));
+    inset: 29% -20%;
+    border: 2.5px solid oklch(from var(--primary) 0.86 0.09 calc(var(--planet-hue) + 40));
     border-radius: 50%;
     content: "";
     rotate: -18deg;
@@ -129,11 +131,11 @@ html:root:root body .alo-tool.alo-tool.alo-tool:has(> .alo-tool-body > .universe
     content: "";
   }
   &[data-looks="3"] > span {
-    box-shadow: 0 0 22px oklch(from var(--primary) 0.75 0.17 var(--hue));
+    box-shadow: 0 0 22px oklch(from var(--primary) 0.75 0.17 var(--planet-hue));
   }
   & > em {
     position: absolute;
-    inset-block-start: calc(24px + 21px * var(--size) + 3px);
+    inset-block-start: calc(24px + 17px * var(--size) + 3px);
     color: #fff;
     font-size: 0.75rem;
     font-style: normal;
@@ -145,8 +147,6 @@ html:root:root body .alo-tool.alo-tool.alo-tool:has(> .alo-tool-body > .universe
     pointer-events: none;
   }
   &[aria-pressed="true"] {
-    opacity: 1;
-
     & > span {
       box-shadow:
         0 0 0 3px #0c0b26,

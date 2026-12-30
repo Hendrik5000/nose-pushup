@@ -3440,3 +3440,13 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 ## 2026-12-30 · Gemini zuerst
 
 - [ ] Neueste Nutzerentscheidung: eigener ausdrücklich aktivierter Gemini-Zugang ist der Hauptanbieter für Automatisch (auch wenn gemeinsames OpenRouter Free fehlt oder erschöpft ist). Explizite Modellwahl bleibt; Shared Free ist nur eine kostenlose Alternative ohne aktives eigenes Gemini. Keine automatische zweite Anfrage oder kostenpflichtige Ersatzmodelle. 10 gezielte Tests grün; CI/Live offen. Kontotresor-Verfügbarkeit separat prüfen.
+
+## 2026-12-30 · Super-App-Ideen, Paket 2
+
+- [x] Spiel des Tages und Tagesduell: jeden Tag dieselben Aufgaben für alle, Ergebnis geht als Textcode an Freunde.
+- [x] „Deine Welt“: eine Insel, die mit den eigenen Fähigkeiten wächst.
+- [x] Alo Insel: zeigt oben laufende Timer, Workouts und Aufträge an Mira Agent und Alo Code in einer eigenen Zeile, ohne Titel zu verdecken. Halten, Umschalt+F10 oder der Eintrag in den Schnellaktionen öffnet das Kontrollzentrum.
+- [x] Spaces: vier Fassungen des Dashboards mit eigenen Widgets, auf Wunsch nach Uhrzeit. Die eigene Übersicht bleibt unverändert.
+- [x] Alo Universum: Apps und Freunde als Planeten, mit Regler und Tastatur bedienbar. Ring, Mond und Leuchten kommen mit den Fähigkeiten.
+- [ ] Schachpartien, Sprachgespräche und Freundesräume erscheinen noch nicht auf der Insel: Schach meldet seinen Stand nicht, Gespräche enden mit der Seite, Räume gehören zu Codex' Hälfte.
+- [ ] Echte Handys, Safari und Live-Veröffentlichung offen.

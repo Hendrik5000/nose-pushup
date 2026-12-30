@@ -19,7 +19,7 @@ import {
   type ArcadeRow,
 } from "@/lib/arcade";
 import { feedbackSuccess, feedbackWin } from "@/lib/feedback";
-import { GAME_PARTS } from "./ArcadeGames";
+import { GAME_PARTS } from "./arcade-parts";
 import { RemoveButton, shortDate, type ToolProps } from "./ToolKit";
 import { useAloList } from "./use-alo-list";
 import "./arcade.css";

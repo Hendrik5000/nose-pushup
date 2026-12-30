@@ -6,7 +6,8 @@ import { feedbackTap } from "@/lib/feedback";
 import { readRunning, type IslandItem } from "@/lib/island";
 import { CONTROL_CENTER } from "@/lib/island-events";
 import { getWorkingModes, subscribeWorkingModes } from "@/lib/mira-modes";
-import { IslandClock, ISLAND_ICONS } from "./IslandParts";
+import { ISLAND_ICONS } from "./island-icons";
+import { IslandClock } from "./IslandParts";
 import { lazyPart } from "./lazy-part";
 import "./island.css";
 

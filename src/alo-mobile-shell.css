@@ -999,9 +999,12 @@ html[data-alo-mobile-shell="true"]
   body
   .alo-mobile-shell[data-alo-dashboard]
   main.alo-oneui9-fullscreen-home {
+  top: var(--alo-island-space, 0px) !important;
   bottom: auto !important;
   max-width: none !important;
-  height: calc(100dvh - var(--alo-shell-dock-height)) !important;
+  height: calc(
+    100dvh - var(--alo-shell-dock-height) - var(--alo-island-space, 0px)
+  ) !important;
   min-height: 0 !important;
 }
 html[data-alo-mobile-shell="true"]

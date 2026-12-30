@@ -40,7 +40,10 @@ test("Das Home-Dashboard rendert genau die vier eigenständigen Zentrale-Widgets
 test("Der Home-Hero verbindet Landschaft, responsive Aktionen und Tastaturfokus", () => {
   const hero = read("src/components/home/HomeDashboard.tsx");
   const styles = read("src/studio-home.css");
-  assert.match(hero, /<HomeLandscape sky=\{heroImageForToday\(now\)\}/);
+  assert.match(
+    hero,
+    /<HomeLandscape sky=\{space \? SPACES\[space\]\.sky : heroImageForToday\(now\)\}/,
+  );
   assert.match(hero, /focus-visible:ring-2 focus-visible:ring-ring/);
   assert.match(
     styles,

@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentType,
-  type CSSProperties,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   chance,
   logicRows,
@@ -16,15 +9,14 @@ import {
   sumOf,
   sumPoints,
   timingPoints,
-  type ArcadeGameId,
   type Question,
 } from "@/lib/arcade";
 import { feedbackLose, feedbackPick, feedbackSuccess, feedbackTap } from "@/lib/feedback";
 
-type GameProps = { seed: string; done: (score: number) => void };
+export type GameProps = { seed: string; done: (score: number) => void };
 
 /** Three times: wait for the light, then tap. Too early counts as slow. */
-function React3({ seed, done }: GameProps) {
+export function React3({ seed, done }: GameProps) {
   const waits = useMemo(() => {
     const next = chance(`react ${seed}`);
     return [0, 1, 2].map(() => 1200 + next() * 2600);
@@ -91,7 +83,7 @@ function React3({ seed, done }: GameProps) {
 }
 
 /** A pointer swings; the closer to the middle it is stopped, the better. */
-function Timing({ seed, done }: GameProps) {
+export function Timing({ seed, done }: GameProps) {
   const speeds = useMemo(() => {
     const next = chance(`timing ${seed}`);
     return [0, 1, 2].map((round) => 1500 - round * 260 - next() * 250);
@@ -152,7 +144,7 @@ function Timing({ seed, done }: GameProps) {
 }
 
 const PAD_NAMES = ["Oben links", "Oben rechts", "Unten links", "Unten rechts"];
-function Memory({ seed, done }: GameProps) {
+export function Memory({ seed, done }: GameProps) {
   const row = useMemo(() => {
     const next = chance(`memory ${seed}`);
     return Array.from({ length: 10 }, () => Math.floor(next() * 4));
@@ -242,7 +234,7 @@ function Clock({ left, found }: { left: number; found: string }) {
   );
 }
 
-function Sums({ seed, done }: GameProps) {
+export function Sums({ seed, done }: GameProps) {
   const next = useMemo(() => chance(`sums ${seed}`), [seed]);
   const [right, setRight] = useState(0);
   const [task, setTask] = useState(() => sumOf(chance(`sums start ${seed}`), 0));
@@ -283,7 +275,7 @@ function Sums({ seed, done }: GameProps) {
   );
 }
 
-function Odd({ seed, done }: GameProps) {
+export function Odd({ seed, done }: GameProps) {
   const next = useMemo(() => chance(`odd ${seed}`), [seed]);
   const make = (found: number) => {
     const wide = Math.min(6, 2 + Math.floor(found / 3));
@@ -380,21 +372,11 @@ function Questions({ questions, done }: { questions: Question[]; done: (score: n
     </>
   );
 }
-function Quiz({ seed, done }: GameProps) {
+export function Quiz({ seed, done }: GameProps) {
   const questions = useMemo(() => quizOf(seed), [seed]);
   return <Questions questions={questions} done={done} />;
 }
-function Logic({ seed, done }: GameProps) {
+export function Logic({ seed, done }: GameProps) {
   const questions = useMemo(() => logicRows(seed), [seed]);
   return <Questions questions={questions} done={done} />;
 }
-
-export const GAME_PARTS: Record<ArcadeGameId, ComponentType<GameProps>> = {
-  react: React3,
-  timing: Timing,
-  memory: Memory,
-  sums: Sums,
-  logic: Logic,
-  odd: Odd,
-  quiz: Quiz,
-};
