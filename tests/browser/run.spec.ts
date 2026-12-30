@@ -101,6 +101,22 @@ test("a finished run that cannot be saved waits on the device", async ({ member:
   expect(tables.runs).toHaveLength(before + 1);
 });
 
+test("a goal says how long it takes at one's own pace", async ({ member: page }) => {
+  await fill(page);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await open(page, "/run", () => expect(button(page, "Lauf starten")).toBeVisible());
+  const goals = page.getByRole("group", { name: "Distanzziel" }).filter({ visible: true });
+  const tops = await goals
+    .getByRole("button")
+    .evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+  await goals.getByRole("button", { name: "5 km" }).click();
+  await expect(page.getByRole("heading", { name: "5 Kilometer" })).toBeVisible();
+  await expect(page.getByText("Etwa 29 Minuten in deinem üblichen Tempo")).toBeVisible();
+  await goals.getByRole("button", { name: "Frei" }).click();
+  await expect(page.getByText(/in deinem üblichen Tempo/)).toHaveCount(0);
+});
+
 test("a run without permission for the location does not start", async ({ member: page }) => {
   await fill(page);
   await page.addInitScript(() => {

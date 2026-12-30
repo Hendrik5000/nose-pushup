@@ -238,6 +238,22 @@
       }
     }
 
+    /* While running and afterwards: the numbers on the left, the way on the right. */
+    & main.alo-run-page :is(.alo-run-console, .alo-run-report):has(> .alo-run-route) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: calc(var(--alo-wide-gap) * 1.5);
+      align-items: start;
+
+      & > * {
+        grid-column: 1;
+      }
+      & > .alo-run-route {
+        grid-column: 2;
+        grid-row: 1 / span 6;
+      }
+    }
+
     /* The duel: start one on the left, friends and results on the right. */
     & main.alo-battle-page {
       display: grid;

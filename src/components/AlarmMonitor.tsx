@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlarmClock, Bell, BellOff, Moon } from "lucide-react";
+import { AlarmClock } from "lucide-react";
 import { useRouterState } from "@tanstack/react-router";
+import { AlarmSky } from "@/components/alarm/AlarmSky";
 import {
   ALARM_SETTINGS_EVENT,
   getDueAlarm,
@@ -104,44 +105,32 @@ export function AlarmMonitor({ userId }: { userId: string }) {
       role="alert"
       aria-live="assertive"
       aria-labelledby="alo-alarm-alert-title"
-      className="fixed inset-x-3 bottom-4 z-[120] mx-auto max-w-lg rounded-3xl border border-primary/40 bg-card p-5 text-card-foreground shadow-2xl sm:bottom-6 sm:p-6"
+      className="alo-alarm-ringing fixed inset-x-3 bottom-4 isolate z-[120] mx-auto max-w-lg p-5 shadow-2xl sm:bottom-6 sm:p-6"
     >
+      <AlarmSky time={ringingSince} on />
       <div className="flex items-start gap-3">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-          <AlarmClock className="h-6 w-6" aria-hidden="true" />
+        <span className="alo-alarm-bell">
+          <AlarmClock className="h-7 w-7" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-primary">Alo-Wecker · {ringingSince}</p>
-          <h2 id="alo-alarm-alert-title" className="mt-1 text-lg font-bold">
+          <p className="text-sm font-semibold">Alo-Wecker · {ringingSince}</p>
+          <h2 id="alo-alarm-alert-title" className="mt-0.5 text-xl font-bold">
             Guten Morgen — Zeit aufzustehen.
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Der sanft ansteigende Weckton läuft. Stummschalten beendet nur diesen Alarm; der
-            tägliche Wecker bleibt aktiv.
+          <p className="mt-1 text-sm">
+            „Aufgestanden“ beendet nur diesen Alarm. Morgen klingelt der Wecker wieder.
           </p>
         </div>
       </div>
       <div className="mt-4 grid gap-2 sm:grid-cols-3">
-        <button
-          type="button"
-          onClick={snooze}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-3 py-2 text-sm font-semibold text-foreground"
-        >
-          <Moon className="h-4 w-4" aria-hidden="true" /> 5 Min. schlummern
+        <button type="button" onClick={silence} data-primary="">
+          Aufgestanden
         </button>
-        <button
-          type="button"
-          onClick={silence}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-3 py-2 text-sm font-semibold text-foreground"
-        >
-          <BellOff className="h-4 w-4" aria-hidden="true" /> Ton stummschalten
+        <button type="button" onClick={snooze}>
+          5 Min. schlummern
         </button>
-        <button
-          type="button"
-          onClick={disable}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground"
-        >
-          <Bell className="h-4 w-4" aria-hidden="true" /> Wecker deaktivieren
+        <button type="button" onClick={disable}>
+          Wecker ausschalten
         </button>
       </div>
     </section>

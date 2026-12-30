@@ -122,3 +122,6 @@ Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Ein
 | Programme | `src/components/programs/`, `src/lib/programs.ts` | Der heutige Tag zuerst. Seltenes (überspringen, beenden) steht im Menü. Was ein Tag verlangt, schreibt überall `dayPlan`. |
 | Calisthenics-Wege | `src/components/calisthenics/` | Farbe je Weg über `data-cali`, dieselbe wie unter „Übungen“. Groß ist nur, was jetzt trainiert werden kann. |
 | Namen mit Bindestrich | `src/lib/whole-words.ts` (`wholeWords`) | „Push-Up“ bleibt in einer Zeile. |
+| Uhrzeit wählen | `src/components/alarm/TimeWheel.tsx` | Kein `input type="time"`: Es zeigt je nach Sprache des Geräts „AM“. Himmel nur über `AlarmSky`. |
+| Laufen | `src/components/run/`, `src/alo-run-compact.css` | Farbe über `--run-ink` und `--run-line`. Dauer für ein Ziel nur über `expectedTime`; ohne eigene Läufe keine Schätzung. |
+| Figur in Bewegung | `ExerciseFigure` mit `moving` | Nur solange wirklich etwas läuft. Sonst zeigt sie die Bewegung kurz und ruht. |

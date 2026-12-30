@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  alarmSky,
   DEFAULT_ALARM_SETTINGS,
   getDueAlarm,
   getNextAlarmDate,
@@ -73,4 +74,18 @@ test("next alarm uses today when still ahead, otherwise tomorrow", () => {
   assert.ok(tomorrow);
   assert.equal(tomorrow.getDate(), 13);
   assert.equal(getNextAlarmDate("bad", now), null);
+});
+
+test("the sky follows the clock and stays inside the picture", () => {
+  assert.equal(alarmSky("03:00").light, "night");
+  assert.equal(alarmSky("07:00").light, "dawn");
+  assert.equal(alarmSky("12:00").light, "day");
+  assert.equal(alarmSky("19:30").light, "dusk");
+  assert.equal(alarmSky("05:59").sun, false);
+  assert.equal(alarmSky("06:00").sun, true);
+  assert.deepEqual(alarmSky("bad"), alarmSky("07:00"));
+  for (let hour = 0; hour < 24; hour += 1) {
+    const { x, y } = alarmSky(`${String(hour).padStart(2, "0")}:30`);
+    assert.ok(x >= 5 && x <= 95 && y >= 10 && y <= 60, `${hour}: ${x}/${y}`);
+  }
 });

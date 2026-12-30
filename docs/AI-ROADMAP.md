@@ -11,6 +11,15 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - Ein Häkchen bezieht sich nur auf den darunter benannten Umfang. Es darf nicht auf Migration, Live-Betrieb, echte Geräte oder Veröffentlichung übertragen werden.
 - Prüfe bei jedem neuen Coding-Auftrag diese Roadmap. Hake nur Arbeit ab, die in diesem Auftrag wirklich fertig wurde; aktualisiere Status, Beleg, Abhängigkeit und Changelog. Erfinde keine früheren Beiträge anderer KIs und übertrage nicht ungeprüft veraltete Pläne.
 
+## Nachtrag 2026-12-30 – Laufen und Wecker neu
+
+- [x] Laufen: oben eine farbige Startkarte mit laufender Figur und Distanzziel. Mit Ziel steht dort die ungefähre Dauer im eigenen Tempo der letzten fünf Läufe ab einem Kilometer, sonst nichts Erfundenes. Bestwerte in Farbe, jeder Lauf mit einem Strich für seine Länge.
+- [x] Während des Laufs läuft die Figur, solange wirklich gemessen wird. Am PC stehen Zahlen und Strecke nebeneinander.
+- [x] Wecker: ein Himmel für die Uhrzeit und zwei Räder für Stunde und Minute (Finger, Mausrad, Pfeiltasten, Zahlen tippen). Immer 24 Stunden; bisher stand je nach Gerät „07:00 AM“ da. „Speichern“ steht nur da, wenn etwas offen ist.
+- [x] Klingelt er, heißen die Knöpfe „Aufgestanden“, „5 Min. schlummern“ und „Wecker ausschalten“. Was sie tun, ist unverändert.
+- [x] Nachweis im Repository: `tests/alarm.test.ts`, `tests/run-track.test.ts`, `tests/browser/alarm.spec.ts`, `tests/browser/run.spec.ts`. GPS, Speicherung und Weckzeiten sind unverändert.
+- [ ] Offen: echte Handys (Räder, Vibration, GPS), Safari, Live-Abnahme.
+
 ## Nachtrag 2026-12-30 – Programme und Calisthenics neu
 
 - [x] Programme: Der heutige Tag steht als farbige Karte mit Übungsfigur oben. Sätze lassen sich antippen, danach läuft die Pause von selbst; sie endet auch dann pünktlich, wenn das Gerät zwischendurch schlief. Der Weg zeigt alle Tage, jeder Plan ist vor dem Start lesbar.

@@ -16,6 +16,9 @@
   & > .alo-figure-arm {
     stroke-width: 5.5;
   }
+  & > .alo-figure-far {
+    opacity: 0.6;
+  }
   & > .alo-figure-ground {
     stroke-width: 2;
     opacity: 0.35;
