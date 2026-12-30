@@ -164,3 +164,18 @@ test("a past battle names the opponent and opens its result", async ({ member: p
   await page.getByRole("link", { name: /^Sieg gegen Mia Sommerfeld-Rautenberg/ }).click();
   await expect(page.getByText("Du hast 2 Wiederholungen mehr geschafft.")).toBeVisible();
 });
+
+test("a past battle keeps its score in the card with wide letters", async ({ member: page }) => {
+  await battle(page, {});
+  await page.setViewportSize({ width: 320, height: 780 });
+  await open(page, "/battle");
+  const draw = page.getByRole("link", { name: /^Unentschieden gegen/ });
+  await expect(draw).toBeVisible();
+  // As wide as with the phone's own font, before the one of Alo has arrived.
+  await page.evaluate(() => (document.documentElement.style.fontSize = "19px"));
+  const over = await draw.evaluate(
+    (row) =>
+      row.lastElementChild!.getBoundingClientRect().right - row.getBoundingClientRect().right,
+  );
+  expect(over).toBeLessThanOrEqual(1);
+});

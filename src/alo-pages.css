@@ -44,10 +44,15 @@ html:root:root body .alo-battle-page {
 
     & > a {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
+      gap: 4px 10px;
       min-block-size: 44px;
       padding: 10px 0;
+    }
+    /* A long word next to the score moves the score to its own line, not out of the card. */
+    & > a > :nth-child(2) {
+      flex: 1 1 0;
     }
     & > a > :last-child {
       flex: none;
