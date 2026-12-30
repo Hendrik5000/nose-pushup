@@ -3253,3 +3253,10 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] 3D-Funkmast mit Signalring, Schaltkästen und farbige Markierungen für Kämpfe, Rettungen und Fahrproben. Licht auf Asphalt reagiert auf Regen und Tageszeit. Garage 17 mit Kaito, Scheinwerfern und Reflexen, zusätzlich atmosphärische Beleuchtung und Regen in den Zwischenszenen.
 - [x] 65 lokale Tests außerhalb der sechs City-Drive-Gruppen und ESLint bestanden. Chromium mit simulierten Ankünften und Treffern bis Ende 1. Funkdialog und Prolog bei 320, 390 und 1280 px ohne horizontalen Überlauf. WebGL-Puffer für sieben Objekttypen erstellt, kein GL-Fehler im Test.
 - [ ] Sechs umfangreiche City-Drive-Gruppen und CI bei Übergabe noch nicht abschließend ausgewertet. Leistung und Ausleuchtung auf echten Mobilgeräten offen.
+
+## 2026-12-30 · Dashboard · Kennzahlenkarten aus der V35-Referenz
+
+- [x] Wiederverwendbare Alo-Kennzahlenkarten mit klarer Hierarchie, echten Tages-/Wochenwerten und kompaktem Verlauf aus acht vorhandenen Wochen-Buckets. Fehlende Messwerte werden nicht erfunden.
+- [x] Adaptives Raster, bestehende Theme-Tokens und kurze Bewegung nur am Desktop mit aktiver Bewegungseinstellung. Bestehende Datenabrufe, Kontogrenzen, Wochenvergleich und Diagramm bleiben unverändert.
+- [x] 17 gezielte lokale Tests bestanden; sieben TS/TSX-Dateien ohne Syntaxfehler, Formatter geprüft. Browser-Test für reale synthetische Tages-/Wochenwerte und Sparkline ergänzt.
+- [ ] Vollständige GitHub-CI, tatsächliche Browserdarstellung, echte Mobil-/PC-Geräte und Live-Veröffentlichung noch offen.

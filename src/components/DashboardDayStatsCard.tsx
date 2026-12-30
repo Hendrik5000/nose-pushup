@@ -6,6 +6,7 @@ import { Link } from "@tanstack/react-router";
 import { Activity, Flame, Target } from "lucide-react";
 import { useGoalMoment } from "@/hooks/useGoalMoment";
 import { useHomeDayData } from "@/hooks/useHomeDayData";
+import { AloStatsCard } from "@/components/alo/AloStatsCard";
 
 export function DashboardDayStatsCard({ userId }: { userId: string }) {
   const { dailyReps, dailyGoal, streak, weeklyWorkouts } = useHomeDayData(userId);
@@ -42,36 +43,35 @@ export function DashboardDayStatsCard({ userId }: { userId: string }) {
         </Link>
       </div>
 
-      <dl className="mt-3 grid grid-cols-3 gap-2">
-        <div className="rounded-xl border border-primary/20 bg-primary/5 p-3">
-          <dt className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-            <Target aria-hidden="true" className="size-3 text-primary" />
-            Heute
-          </dt>
-          <dd className="mt-1 text-sm font-semibold tabular-nums">
-            {reps === null ? "—" : goal !== null ? `${reps} / ${goal}` : `${reps}`}
-            {goalReached && <span className="sr-only"> (Tagesziel erreicht)</span>}
-          </dd>
-        </div>
-        <div className="rounded-xl border border-accent/30 bg-accent/20 p-3">
-          <dt className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-            <Flame aria-hidden="true" className="size-3 text-accent-foreground" />
-            Serie
-          </dt>
-          <dd className="mt-1 text-sm font-semibold tabular-nums">
-            {streak > 0 ? `${streak} ${streak === 1 ? "Tag" : "Tage"}` : "—"}
-          </dd>
-        </div>
-        <div className="rounded-xl border border-secondary/50 bg-secondary/40 p-3">
-          <dt className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-            <Activity aria-hidden="true" className="size-3 text-secondary-foreground" />
-            Woche
-          </dt>
-          <dd className="mt-1 text-sm font-semibold tabular-nums">
-            {weeklyWorkouts === null ? "—" : `${weeklyWorkouts}×`}
-            {weeklyWorkouts !== null && <span className="sr-only"> trainiert</span>}
-          </dd>
-        </div>
+      <dl className="alo-stat-grid mt-3">
+        <AloStatsCard
+          title="Heute"
+          icon={Target}
+          value={
+            <>
+              {reps === null ? "—" : goal !== null ? `${reps} / ${goal}` : `${reps}`}
+              {goalReached && <span className="sr-only"> (Tagesziel erreicht)</span>}
+            </>
+          }
+          detail="Liegestütze"
+        />
+        <AloStatsCard
+          title="Serie"
+          icon={Flame}
+          value={streak > 0 ? `${streak} ${streak === 1 ? "Tag" : "Tage"}` : "—"}
+          detail="In Folge"
+        />
+        <AloStatsCard
+          title="Woche"
+          icon={Activity}
+          value={
+            <>
+              {weeklyWorkouts === null ? "—" : `${weeklyWorkouts}×`}
+              {weeklyWorkouts !== null && <span className="sr-only"> trainiert</span>}
+            </>
+          }
+          detail="Trainiert seit Montag"
+        />
       </dl>
 
       {goalProgress !== null && goal !== null && reps !== null && (
