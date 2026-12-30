@@ -129,3 +129,5 @@ Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Ein
 | Gesundheit heute und Verlauf | `HealthDay`, `HealthDays`, `src/lib/health-days.ts` | Jeder Wert steht einmal. Null heißt „nicht erfasst“; ein Ring nur mit Ziel. |
 | Belohnungen aus dem Shop | `RewardShop`, `src/lib/rewards.ts`, `src/alo-frames.css` | Nichts verkaufen, was nichts bewirkt. Rahmen über `html[data-alo-frame]`, Farben über `applyCustomAccent`. |
 | Club-Bereiche | `ClubFold` mit `icon` in `.alo-club-tiles` | Kachel, die sich über die ganze Breite öffnet. |
+| Werkzeuge | `src/lib/tool-groups.ts`, `src/alo-tool-shelves.css` | Jedes Werkzeug steht in genau einer Gruppe; die Gruppe gibt die Farbe. Neue Werkzeuge dort eintragen, sonst fehlen sie. |
+| Werkzeug-Seiten | `src/components/studio/StudioParts.tsx`, `studio.css` | Dateien nur über `FilePick`, Neues über `NewEntry`. Bearbeiten und Löschen stehen neben dem Titel; Löschen mit „Rückgängig“ statt Rückfrage. |

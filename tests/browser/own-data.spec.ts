@@ -156,7 +156,7 @@ test("a routine shows its steps first, runs once a day and can be taken back", a
 }) => {
   const openRoutines = async () => {
     await page.goto("/tools");
-    await page.getByRole("button", { name: /Tagesübersicht/ }).click();
+    await page.getByRole("button", { name: "Tagesübersicht öffnen", exact: true }).click();
     await page.getByText("Automationen", { exact: true }).click();
   };
   await openRoutines();

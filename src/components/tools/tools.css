@@ -217,7 +217,7 @@ html:root:root body .alo-tool :is(:is(.tool-field, .tool-add) :is(input, textare
     gap: 4px;
   }
 }
-html:root:root body .alo-tool .tool-number input {
+html:root:root body :is(.alo-tool, .alo-studio) .tool-number input {
   inline-size: auto;
   min-block-size: 44px;
   padding: 0;

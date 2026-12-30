@@ -60,7 +60,7 @@ test("a rejected workout stays on screen and says so", async ({ member: page }) 
 test("a task survives a reload and can be completed", async ({ member: page }) => {
   const openTasks = async () => {
     await page.goto("/tools");
-    await page.getByRole("button", { name: /Tagesübersicht/ }).click();
+    await page.getByRole("button", { name: "Tagesübersicht öffnen", exact: true }).click();
   };
   await openTasks();
   const save = page.getByRole("button", { name: "Aufgabe speichern" });

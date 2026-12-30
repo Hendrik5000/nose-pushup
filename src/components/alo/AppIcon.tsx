@@ -4,9 +4,16 @@ import { MiraMark } from "@/components/mira/MiraMark";
 import { aloAppTurn } from "@/lib/alo-app-sections";
 import "./app-icon.css";
 
-/** The one picture of an app in the library, in folders and in the dock editor. */
-export function AppIcon({ id, Icon }: { id: string; Icon: LucideIcon }) {
-  const turn = aloAppTurn(id);
+/** The one picture of an app or a tool: in the library, in folders and in the dock editor. */
+export function AppIcon({
+  id,
+  Icon,
+  turn = aloAppTurn(id),
+}: {
+  id: string;
+  Icon: LucideIcon;
+  turn?: number | null;
+}) {
   return (
     <span
       className="alo-app-icon"

@@ -1,6 +1,6 @@
 type WorkspaceTool = { id: string; label: string; description: string };
 
-// Only aliases for the six existing local directory entries; no dynamic search or data access.
+// Only further words for tools in the directory; no dynamic search or data access.
 const aliases: Record<string, string> = {
   today: "heute tagesplan aufgaben",
   search: "suche finden überall",
@@ -8,6 +8,18 @@ const aliases: Record<string, string> = {
   collections: "sammlung ordner ablage ordnen",
   shortcuts: "kurzbefehl shortcut schnellzugriff",
   privacy: "datenfreigabe privatsphäre synchronisieren berechtigungen datenschutz",
+  check: "mikrofon testen internet verbindung lautsprecher audio",
+  pdf: "dokument seiten zusammenfügen",
+  image: "foto bild größe format png jpeg webp ausschnitt",
+  inbox: "ablage anhang sammeln teilen",
+  qr: "qr-code scannen strichcode link",
+  study: "lernen timer schule hausaufgaben",
+  prompts: "vorlage frage ki textbaustein",
+  recipes: "rezept kochen backen zutaten essen",
+  board: "zeichnen malen skizze tafel",
+  travel: "urlaub reise packliste koffer ticket",
+  score: "punkte zählen brettspiel kartenspiel spiel",
+  clip: "text bereinigen wörter zählen zeichen kopieren großschreibung",
 };
 
 function normalize(value: string, transliterate = false) {

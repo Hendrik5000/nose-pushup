@@ -3320,3 +3320,11 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Nachprüfung von #941: Nur bekannte, endliche Zahlen werden als Platz, Krone und Podest gewertet. Ein unbekannter oder widersprüchlicher Nachbarwert zeigt keinen erfundenen Abstand und nicht „Noch niemand sonst“. Ranglistenabfragen sortieren unbekannte Werte ausdrücklich zuletzt; bestehende Punkte und Wertungsquellen unverändert.
 - [x] Fehlerfall reproduziert: unbekannter Nachbar ergab zuvor „alone“; jetzt „unknown“. Sechs gezielte Tests grün. Browser-Test für vollständig unbekannte XP-/Elo-Werte mit synthetischen Konten ergänzt; CI und echte Geräte offen.
 - [ ] Keine Live-Veröffentlichung oder produktive Datenänderung.
+
+## 2026-12-30 · Werkzeuge · Übersicht in Gruppen und zwölf neue Studio-Seiten
+
+- [x] `/tools` zeigt alle 30 Werkzeuge in fünf farbigen Gruppen statt in einer langen Liste, davor die vier zuletzt benutzten (nur auf dem Gerät, je Konto). Beim Suchen und am Computer steht die Erklärung dabei; „Rezept“ findet jetzt das Kochbuch.
+- [x] Die zwölf Studio-Seiten folgen dem gewählten Hell-/Dunkel-Modus und teilen das Aussehen der kleinen Werkzeuge. Jede hat eine eigene Adresse, die Zurück-Taste des Telefons führt zur Übersicht.
+- [x] Löschen und Verwerfen lassen sich zurücknehmen statt vorher abzufragen. Zustimmungen vor dem Speichern in synchronisierte Aufgaben und vor der Offline-Kopie einer Reise bleiben.
+- [x] Neu: Schnell-Zuschnitte in der Bildwerkstatt, Stiftfarben, Radierer und Rückgängig im Whiteboard, Fortschritt bei Packlisten, Zutaten auf die Einkaufsliste, Podest beim Spielabend, verständliche Meldung bei gesperrten PDFs. Gespeicherte Einträge und ihr Format sind unverändert.
+- [ ] Echte Geräte (Mikrofon, Ton, Datei-Auswahl, Zeichnen mit dem Finger) und Live-Veröffentlichung offen.

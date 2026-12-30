@@ -103,7 +103,7 @@ test("Home restores Areas, Training/Gym, Tools, and the curated Marketplace as a
   assert.match(menus, /ALO_WORKSPACE_MENU_ORDER/);
   const toolsPage = readFileSync(resolve(root, "src/routes/_authenticated/tools.tsx"), "utf8");
   assert.match(toolsPage, /window\.dispatchEvent\(new CustomEvent\("alo-open"/);
-  assert.match(toolsPage, /orderedTools\.map/);
+  assert.match(toolsPage, /TOOL_GROUPS\.map/);
 
   const areasPage = readFileSync(resolve(root, "src/components/alo/AloMobileShell.tsx"), "utf8");
   assert.match(areasPage, /HOME_OTHER_AREAS\.map/);

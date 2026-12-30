@@ -1,0 +1,152 @@
+/* The tools of Alo in groups. On a phone three tiles stand side by side; with more room, and while
+   searching, every tool is a row that also says what it does. */
+html:root:root body main.alo-compact-list .alo-tool-shelves {
+  gap: 22px;
+  margin-block-start: 6px;
+
+  & h2 {
+    margin: 0 0 8px;
+    padding-inline: 4px;
+    color: var(--foreground);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  & ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  & li {
+    display: grid;
+    min-inline-size: 0;
+  }
+  & .alo-compact-list-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 10px;
+    inline-size: 100%;
+    min-block-size: 96px;
+    padding: 12px;
+    border-radius: 22px;
+    background: light-dark(
+      oklch(from var(--primary) 0.95 min(c, 0.045) calc(h + var(--shelf-turn))),
+      oklch(from var(--primary) 0.25 min(c, 0.06) calc(h + var(--shelf-turn)))
+    );
+    text-align: start;
+
+    &:hover {
+      background: light-dark(
+        oklch(from var(--primary) 0.92 min(c, 0.065) calc(h + var(--shelf-turn))),
+        oklch(from var(--primary) 0.3 min(c, 0.075) calc(h + var(--shelf-turn)))
+      );
+    }
+    & strong {
+      font-size: 0.875rem;
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+    }
+    & small {
+      font-size: 0.8125rem;
+      line-height: 1.35;
+    }
+  }
+  & .alo-app-icon {
+    --app-size: 38px;
+
+    & svg {
+      inline-size: 54%;
+      block-size: 54%;
+    }
+  }
+}
+@media (max-width: 699.98px) {
+  html:root:root body main.alo-compact-list .alo-tool-shelves:not([data-searching]) {
+    & ul {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    & .alo-compact-list-arrow {
+      display: none;
+    }
+    /* Still read out, and shown as soon as someone searches. */
+    & small {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    & .alo-compact-list-row {
+      position: relative;
+      justify-items: center;
+      gap: 8px;
+      padding: 12px 4px 10px;
+      text-align: center;
+    }
+    & strong {
+      font-size: 0.75rem;
+    }
+    & .alo-app-icon {
+      --app-size: 44px;
+    }
+    /* What was used last is one short line of signs. */
+    & [data-shelf="recent"] {
+      & ul {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      & .alo-compact-list-row {
+        justify-items: center;
+        min-block-size: 64px;
+        padding: 8px 0;
+        background: none;
+
+        & > span:not(.alo-app-icon) {
+          display: none;
+        }
+      }
+      & .alo-app-icon {
+        --app-size: 52px;
+      }
+    }
+  }
+}
+@media (max-width: 359.98px) {
+  html:root:root body main.alo-compact-list .alo-tool-shelves:not([data-searching]) {
+    & section:not([data-shelf="recent"]) ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+@media (min-width: 700px) {
+  html:root:root body main.alo-compact-list .alo-tool-shelves {
+    & ul {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    }
+    & .alo-compact-list-row {
+      grid-template-columns: 44px minmax(0, 1fr) 18px;
+      align-content: center;
+      min-block-size: 72px;
+    }
+    & .alo-app-icon {
+      --app-size: 44px;
+    }
+  }
+}
+html:root:root body main.alo-compact-list .alo-tool-shelves[data-searching] {
+  & ul {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  }
+  & .alo-compact-list-row {
+    grid-template-columns: 38px minmax(0, 1fr) 18px;
+    align-content: center;
+    min-block-size: 64px;
+  }
+}
+html:root[data-theme="contrast"] body main.alo-compact-list .alo-tool-shelves.alo-tool-shelves {
+  & .alo-compact-list-row {
+    border: 1px solid currentColor;
+    background: none;
+  }
+}

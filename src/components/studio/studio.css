@@ -1,122 +1,578 @@
-.alo-studio {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  min-height: 100dvh;
-  background: #000;
-  color: #f5f5f5;
-  padding: calc(env(safe-area-inset-top) + 1rem) clamp(12px, 4vw, 36px)
-    calc(7rem + env(safe-area-inset-bottom));
-  overflow-wrap: anywhere;
-  color-scheme: dark;
-}
-.alo-studio > * {
-  max-width: 66rem;
-  margin-inline: auto;
-}
-.alo-studio :is(section, article, form, fieldset) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  min-width: 0;
-  padding: 16px 0;
-}
-.alo-studio article {
-  border-top: 1px solid #333;
-}
-.alo-studio header,
-.alo-studio .actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.alo-studio h1 {
-  font-size: clamp(1.35rem, 5vw, 2rem);
-  font-weight: 680;
-  line-height: 1.2;
-}
-.alo-studio :is(h2, h3) {
-  font-weight: 650;
-  font-size: 1.08rem;
-}
-.alo-studio p {
-  color: #c3c6cd;
-  white-space: pre-wrap;
-}
-.alo-studio :is(label, output) {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-.alo-studio :is(input, textarea, select, button) {
-  min-width: 0;
-  min-height: 46px;
-  max-width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #494949;
-  border-radius: 14px;
-  background: #141414;
-  font-size: 1rem;
-  color: inherit;
-}
-.alo-studio :is(input, select, textarea) {
-  width: 100%;
-}
-.alo-studio textarea {
-  min-height: 8rem;
-}
-.alo-studio button {
-  font-weight: 550;
-  white-space: normal;
-  cursor: pointer;
-}
-.alo-studio button.primary {
-  background: #f4f4f5;
-  color: #111;
-}
-.alo-studio button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-.alo-studio :focus-visible {
-  outline: 3px solid #83bcff;
-  outline-offset: 3px;
-}
-.alo-studio :is(img, canvas, video) {
-  max-width: 100%;
-  height: auto;
-  border-radius: 12px;
-}
-.alo-studio [role="status"]:not(:empty) {
-  border-left: 3px solid #83bcff;
-  padding: 8px 12px;
-  margin-block: 8px;
-}
-.alo-studio .grid-fields {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
-}
-.alo-studio input[type="checkbox"] {
-  width: 24px;
-  min-height: 24px;
-  margin: 6px;
-}
-.alo-studio summary {
-  min-height: 44px;
-  cursor: pointer;
-}
-.alo-studio .tick {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .alo-studio button:active {
-    transform: scale(0.98);
+/* The tools that fill a page. They share the look of the small tools (tools.css): one colour of
+   their group, one main button, fields in one style. */
+html:root:root body main.alo-studio {
+  --tool: light-dark(
+    oklch(from var(--primary) 0.5 min(c, 0.17) calc(h + var(--tool-turn))),
+    oklch(from var(--primary) 0.8 min(c, 0.13) calc(h + var(--tool-turn)))
+  );
+  --tool-soft: light-dark(
+    oklch(from var(--primary) 0.94 min(c, 0.06) calc(h + var(--tool-turn))),
+    oklch(from var(--primary) 0.3 min(c, 0.08) calc(h + var(--tool-turn)))
+  );
+  --tool-line: color-mix(in srgb, var(--foreground) 16%, transparent);
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 100dvh;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) max(16px, env(safe-area-inset-right, 0px)) 7rem
+    max(16px, env(safe-area-inset-left, 0px));
+  color: var(--foreground);
+  overflow-wrap: break-word;
+
+  & > * {
+    max-inline-size: 44rem;
+    margin-inline: auto;
+  }
+  & > header {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 52px;
+
+    & > button {
+      display: grid;
+      place-items: center;
+      block-size: 44px;
+      border-radius: 999px;
+    }
+    & > .alo-app-icon {
+      --app-size: 40px;
+    }
+  }
+  & h1 {
+    margin: 0;
+    padding: 0;
+    outline: none;
+    font-size: var(--alo-page-title);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-align: center;
+  }
+  & .studio-status:empty {
+    display: none;
+  }
+  & .studio-status {
+    margin: 8px auto 0;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: var(--card);
+    font-size: 0.875rem;
+    font-weight: 550;
+  }
+  & .alo-tool-body {
+    overflow: visible;
+    gap: 16px;
+    padding: 12px 0 0;
+  }
+  & h2 {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 680;
+    line-height: 1.3;
+  }
+  & h3 {
+    margin-block: 0;
+  }
+  & p {
+    margin: 0;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+  & .studio-about {
+    color: var(--muted-foreground);
+    font-size: 0.9375rem;
+  }
+  & article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    min-inline-size: 0;
+    padding: 16px;
+    border-radius: 24px;
+    background: var(--card);
+  }
+  & article > header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    & > h2 {
+      flex: 1;
+      min-inline-size: 0;
+    }
+    & > button {
+      flex: 0 0 44px;
+      padding: 0;
+      background: none;
+    }
+  }
+  & fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  & .tool-field > :is(input, textarea, select),
+  & .tool-number input {
+    color: var(--foreground);
+  }
+  & .tool-field > :is(input, textarea, select) {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 48px;
+    padding: 10px 14px;
+    border: 1px solid var(--tool-line);
+    border-radius: 14px;
+    background: var(--background);
+    font-size: 1rem;
+    font-weight: 450;
+    line-height: 1.5;
+  }
+  & .tool-main {
+    background: var(--foreground);
+    color: var(--background);
+  }
+  & .tool-actions > :is(button, [role="button"]) {
+    line-height: 1.25;
+  }
+  & :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  & [hidden] {
+    display: none !important;
   }
 }
-.alo-studio [hidden] {
-  display: none !important;
+
+/* ---------- parts ---------- */
+
+.studio-drop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 22px 16px;
+  border: 1.5px dashed color-mix(in oklab, var(--tool) 55%, transparent);
+  border-radius: 24px;
+  background: color-mix(in oklab, var(--tool-soft) 55%, transparent);
+  cursor: pointer;
+  text-align: center;
+  transition:
+    background var(--alo-state-time) ease,
+    scale var(--alo-press-time) ease;
+
+  & svg {
+    inline-size: 28px !important;
+    block-size: 28px !important;
+    margin-block-end: 6px;
+    color: var(--tool);
+  }
+  & strong {
+    font-size: 1rem;
+    font-weight: 650;
+  }
+  & small {
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+  }
+  & input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  &[data-over] {
+    background: var(--tool-soft);
+    scale: 1.01;
+  }
+  &[data-off] {
+    opacity: 0.5;
+  }
+  &:has(> input:focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+.studio-new {
+  border-radius: 24px;
+  background: var(--card);
+
+  & > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-block-size: 56px;
+    padding-inline: 16px;
+    border-radius: 24px;
+    font-weight: 650;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+    & > svg {
+      padding: 3px;
+      inline-size: 26px !important;
+      block-size: 26px !important;
+      border-radius: 50%;
+      background: var(--tool-soft);
+      color: var(--tool);
+      transition: rotate var(--alo-state-time) var(--alo-response);
+    }
+  }
+  &[open] > summary > svg {
+    rotate: 45deg;
+  }
+  & > div {
+    padding: 0 16px 16px;
+  }
+}
+.studio-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr));
+  gap: 12px;
+}
+.studio-more > summary {
+  align-content: center;
+  min-block-size: 44px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.studio-more[open] {
+  display: grid;
+  gap: 12px;
+}
+.studio-tag {
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--tool-soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.studio-picture {
+  justify-self: center;
+  max-inline-size: 100%;
+  max-block-size: 24rem;
+  border-radius: 18px;
+  object-fit: contain;
+}
+main.alo-studio .studio-file {
+  justify-content: space-between;
+  min-inline-size: 0;
+  padding: 10px 14px;
+  text-align: start;
+
+  & > span {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: break-word;
+  }
+}
+
+/* ---------- pages of a PDF ---------- */
+
+.studio-pages {
+  display: grid;
+  gap: 8px;
+}
+html:root:root body main.alo-studio .studio-pages > article {
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  padding: 12px;
+
+  & h2 {
+    font-size: 0.9375rem;
+  }
+  & p {
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+  }
+}
+.studio-sheet {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  inline-size: 34px;
+  block-size: 46px;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  rotate: calc(var(--turns) * 90deg);
+  transition: rotate var(--alo-page-time) var(--alo-response);
+
+  & > i {
+    color: #1c1c1e;
+    font-size: 0.875rem;
+    font-style: normal;
+    font-weight: 700;
+  }
+}
+.studio-buttons {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(4, minmax(44px, 1fr));
+  gap: 6px;
+}
+
+/* ---------- a code ---------- */
+
+.studio-code {
+  justify-self: center;
+  inline-size: min(100%, 17rem);
+  border: 12px solid #fff;
+  border-radius: 24px;
+  background: #fff;
+}
+
+/* ---------- learning ---------- */
+
+.studio-timer {
+  display: grid;
+  gap: 14px;
+  padding: 22px 16px 16px;
+  border-radius: 26px;
+  background: linear-gradient(
+    140deg,
+    var(--tool-soft),
+    light-dark(
+      oklch(from var(--primary) 0.96 min(c, 0.04) calc(h + var(--tool-turn) + 55)),
+      oklch(from var(--primary) 0.24 min(c, 0.06) calc(h + var(--tool-turn) + 55))
+    )
+  );
+  text-align: center;
+
+  & > strong {
+    font-size: clamp(2.75rem, 16vw, 4rem);
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    opacity: 0.55;
+  }
+  &[data-running] > strong {
+    opacity: 1;
+  }
+}
+html:root:root body main.alo-studio :is(.studio-card, .studio-empty) {
+  justify-items: center;
+  padding-block: 20px;
+  text-align: center;
+
+  & .studio-tag {
+    justify-self: center;
+  }
+  & h2 {
+    font-size: 1.25rem;
+  }
+  & .tool-actions,
+  & > .tool-main {
+    inline-size: 100%;
+  }
+}
+html:root:root body main.alo-studio .studio-empty > svg {
+  inline-size: 32px;
+  block-size: 32px;
+  color: var(--tool);
+}
+html:root:root body main.alo-studio .studio-empty > button {
+  padding-inline: 18px;
+}
+
+/* ---------- recipes and lists ---------- */
+
+.studio-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+
+  & > li {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--tool-soft);
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.studio-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+
+  & > progress {
+    flex: 1;
+    block-size: 8px;
+    border: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--tool-soft);
+    accent-color: var(--tool);
+
+    &::-webkit-progress-bar {
+      background: var(--tool-soft);
+    }
+    &::-webkit-progress-value {
+      border-radius: 999px;
+      background: var(--tool);
+      transition: inline-size var(--alo-page-time) var(--alo-response);
+    }
+    &::-moz-progress-bar {
+      background: var(--tool);
+    }
+  }
+}
+.studio-lines {
+  display: grid;
+
+  & > label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-block-size: 44px;
+    cursor: pointer;
+
+    & > input {
+      flex: 0 0 22px;
+      inline-size: 22px;
+      block-size: 22px;
+      accent-color: var(--tool);
+    }
+    & > span {
+      min-inline-size: 0;
+    }
+    &:has(> :checked) > span {
+      opacity: 0.6;
+      text-decoration: line-through;
+    }
+  }
+}
+
+/* ---------- drawing ---------- */
+
+.studio-sketch {
+  display: grid;
+  gap: 10px;
+
+  & > canvas {
+    inline-size: 100%;
+    block-size: auto;
+    border-radius: 18px;
+    cursor: crosshair;
+    touch-action: none;
+  }
+}
+.studio-pens {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(44px, 1fr));
+  justify-items: center;
+  gap: 4px;
+
+  & > button[style] {
+    inline-size: 44px;
+    background: none;
+
+    &::before {
+      content: "";
+      inline-size: 28px;
+      block-size: 28px;
+      border: 2px solid light-dark(rgb(0 0 0 / 0.35), transparent);
+      border-radius: 50%;
+      background: var(--pen);
+      transition: scale var(--alo-state-time) var(--alo-response);
+    }
+    &[aria-pressed="true"]::before {
+      outline: 2px solid var(--foreground);
+      outline-offset: 3px;
+      scale: 0.86;
+    }
+  }
+  & > button:not([style])[aria-pressed="true"] {
+    background: var(--foreground);
+    color: var(--background);
+  }
+}
+
+/* ---------- checks ---------- */
+
+html:root:root body main.alo-studio .studio-check {
+  --check: var(--muted-foreground);
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: start;
+
+  &[data-good="true"] {
+    --check: light-dark(#15803d, #4ade80);
+  }
+  &[data-good="false"] {
+    --check: var(--danger-text);
+  }
+  & > span {
+    display: grid;
+    place-items: center;
+    inline-size: 46px;
+    block-size: 46px;
+    border-radius: 16px;
+    background: color-mix(in oklab, var(--check) 18%, transparent);
+    color: var(--check);
+    transition:
+      color var(--alo-state-time) ease,
+      background var(--alo-state-time) ease;
+  }
+  & > div {
+    display: grid;
+    gap: 8px;
+    min-inline-size: 0;
+  }
+  & output {
+    font-size: 0.9375rem;
+  }
+  & p {
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+  }
+  & button {
+    padding-inline: 14px;
+  }
+  & meter {
+    inline-size: 100%;
+    block-size: 14px;
+  }
+}
+
+@media (min-width: 480px) {
+  .studio-pens {
+    grid-template-columns: repeat(8, minmax(44px, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  html:root:root body main.alo-studio {
+    padding-inline: var(--alo-wide-edge, 32px);
+
+    & > * {
+      max-inline-size: 64rem;
+    }
+  }
+}
+html:root[data-theme="contrast"] body main.alo-studio :is(article, .studio-new, .studio-timer) {
+  border: 1px solid currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .alo-studio {
+    & :is(.studio-code:not([hidden]), .studio-pages > article, .studio-card, .studio-picture) {
+      animation: studio-in var(--alo-page-time) var(--alo-response);
+    }
+  }
+}
+@keyframes studio-in {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
 }

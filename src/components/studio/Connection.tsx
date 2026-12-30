@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Mic, Volume2, Wifi, WifiOff, type LucideIcon } from "lucide-react";
 import type { Panel } from "./Studio";
 import { checkScope } from "@/lib/studio";
 export function Connection(p: Panel) {
@@ -132,35 +133,80 @@ export function Connection(p: Panel) {
     PerformanceNavigationTiming | undefined;
   return (
     <>
-      <p>Nur auf diesem Gerät. Kein Anruf, keine Aufnahme und keine Übertragung.</p>
-      <article>
-        <h2>Netzwerk</h2>
+      <Check title="Netz" Icon={online ? Wifi : WifiOff} good={online}>
         <output>{online ? "Browser meldet online" : "Offline"} · Server nicht geprüft</output>
         {nav && nav.domContentLoadedEventEnd > 0 && (
-          <p>Letzter Seitenstart bis DOM bereit: {Math.round(nav.domContentLoadedEventEnd)} ms</p>
+          <p>
+            Letzter Start der Seite:{" "}
+            {(nav.domContentLoadedEventEnd / 1000).toLocaleString("de-DE", {
+              minimumFractionDigits: 1,
+              maximumFractionDigits: 1,
+            })}{" "}
+            Sekunden
+          </p>
         )}
-      </article>
-      <article>
-        <h2>Mikrofon</h2>
+      </Check>
+      <Check
+        title="Mikrofon"
+        Icon={Mic}
+        good={mic.startsWith("Erlaubt") || (/blockiert/i.test(mic) ? false : undefined)}
+      >
         <output>{mic}</output>
-        {listening && (
-          <meter aria-label="Eingangspegel" ref={meter} min="0" max="1" className="w-full" />
-        )}
-        <button onClick={() => (listening ? stop() : void test())}>
+        {listening && <meter aria-label="Eingangspegel" ref={meter} min="0" max="1" />}
+        <button type="button" onClick={() => (listening ? stop() : void test())}>
           {listening ? "Pegeltest stoppen" : "Mikrofon testen"}
         </button>
-      </article>
-      <article>
-        <h2>Ton</h2>
+      </Check>
+      <Check
+        title="Ton"
+        Icon={Volume2}
+        good={tone.startsWith("Als") || (/^(Keine|Laut)/.test(tone) ? false : undefined)}
+      >
         <output>{tone}</output>
-        <button onClick={beep}>Leisen Testton abspielen</button>
-        <div className="actions">
-          <button onClick={() => setTone("Als hörbar bestätigt")}>Gehört</button>
-          <button onClick={() => setTone("Lautstärke und gewählten Audioausgang prüfen.")}>
-            Nicht gehört
-          </button>
-        </div>
-      </article>
+        <button type="button" onClick={beep}>
+          Leisen Testton abspielen
+        </button>
+        {/^(Testton|Als|Laut)/.test(tone) && (
+          <div className="tool-actions">
+            <button type="button" onClick={() => setTone("Als hörbar bestätigt")}>
+              Gehört
+            </button>
+            <button
+              type="button"
+              onClick={() => setTone("Lautstärke und gewählten Audioausgang prüfen.")}
+            >
+              Nicht gehört
+            </button>
+          </div>
+        )}
+      </Check>
+      <p className="tool-note">
+        Nur auf diesem Gerät. Kein Anruf, keine Aufnahme und keine Übertragung.
+      </p>
     </>
+  );
+}
+function Check({
+  title,
+  Icon,
+  good,
+  children,
+}: {
+  title: string;
+  Icon: LucideIcon;
+  /** Unknown until something was tested. */
+  good?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <article className="studio-check" data-good={good}>
+      <span aria-hidden="true">
+        <Icon />
+      </span>
+      <div>
+        <h2>{title}</h2>
+        {children}
+      </div>
+    </article>
   );
 }
