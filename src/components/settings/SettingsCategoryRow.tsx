@@ -18,6 +18,8 @@ import { Link } from "@tanstack/react-router";
 import { AloArtwork } from "@/components/alo/AloArtwork";
 import type { ProfileSettingsCategoryId } from "@/lib/profile-settings";
 import { getProfileSettingsCategory } from "@/lib/profile-settings";
+import { SETTINGS_TURNS } from "@/lib/settings-state";
+import { settingsTone } from "./SettingsPieces";
 
 const CATEGORY_ICONS: Record<ProfileSettingsCategoryId, LucideIcon> = {
   profile: UserRound,
@@ -42,9 +44,12 @@ export function CategoryIcon({ id }: { id: ProfileSettingsCategoryId }) {
 export function SettingsCategoryRow({
   categoryId,
   showSubtitle = true,
+  state = null,
 }: {
   categoryId: ProfileSettingsCategoryId;
+  /** While searching, what the part is about; otherwise what is set right now. */
   showSubtitle?: boolean;
+  state?: string | null;
 }) {
   const category = getProfileSettingsCategory(categoryId)!;
   const Icon = CATEGORY_ICONS[categoryId];
@@ -56,6 +61,7 @@ export function SettingsCategoryRow({
       className="settings-category-row flex min-h-16 w-full items-center gap-3 p-3 text-left transition hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--menu-accent)]"
       aria-label={`${category.title} öffnen`}
       data-settings-category={categoryId}
+      {...settingsTone(SETTINGS_TURNS[categoryId])}
     >
       <AloArtwork
         id={categoryId}
@@ -66,11 +72,9 @@ export function SettingsCategoryRow({
         <span className="block break-words text-sm font-semibold text-foreground">
           {category.title}
         </span>
-        {showSubtitle && (
-          <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-            {category.subtitle}
-          </span>
-        )}
+        <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+          {showSubtitle || !state ? category.subtitle : state}
+        </span>
       </span>
       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
     </Link>

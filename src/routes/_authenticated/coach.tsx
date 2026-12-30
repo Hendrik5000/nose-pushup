@@ -1,18 +1,34 @@
-import { getAloOwner } from "@/lib/alo-store";
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 import { useAutoGrowTextarea } from "@/hooks/useAutoGrowTextarea";
 import { useSavedText } from "@/hooks/useSavedText";
-import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { describeFailure } from "@/lib/failure-text";
 import "@/studio-details.css";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
 import { TrainingActionsSidebar } from "@/components/training/TrainingActionsSidebar";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { SquarePen } from "lucide-react";
+import {
+  ArrowUp,
+  BarChart3,
+  BicepsFlexed,
+  CalendarCheck,
+  Check,
+  ChevronRight,
+  SquarePen,
+} from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { coachChat } from "@/lib/coach-chat.functions";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { scrollMotion } from "@/lib/alo-motion";
+import { celebrate } from "@/lib/alo-alive";
+import { coachExerciseName, readLogged, reportDraft } from "@/lib/coach-log";
+import { offerUndo } from "@/lib/undo";
+import { scopedStorageKey } from "@/integrations/supabase/backendScope";
+import { MiraAnswerText } from "@/components/mira/MiraAnswerText";
+import { SettingsIcon } from "@/components/settings/SettingsPieces";
+import { ExerciseFigure } from "@/components/training/ExerciseFigure";
+import { ExerciseStage, exerciseTone } from "@/components/training/ExerciseStage";
+import "@/components/training/coach-chat.css";
 
 export const Route = createFileRoute("/_authenticated/coach")({
   head: () => ({
@@ -25,7 +41,7 @@ export const Route = createFileRoute("/_authenticated/coach")({
       },
     ],
   }),
-  component: CoachChatPage,
+  component: CoachRoute,
 });
 
 type Msg = {
@@ -34,26 +50,50 @@ type Msg = {
   actions?: string[];
 };
 
+/** Only explicitly account-scoped chats are readable; unowned legacy data stays untouched. */
 const STORAGE_KEY = "coach-chat-v1";
+const chatKey = (owner: string | null) => (owner ? scopedStorageKey(STORAGE_KEY, owner) : null);
 
-const SUGGESTIONS = [
-  "Ich habe gerade 15 Push-Ups gemacht",
-  "Wie kann ich meine Brust wachsen lassen?",
-  "Wie war meine Woche?",
-  "Gib mir einen Trainingsplan für morgen",
+function readChat(key: string | null): Msg[] {
+  try {
+    const stored = JSON.parse((key && localStorage.getItem(key)) || "[]");
+    return Array.isArray(stored) ? stored : [];
+  } catch {
+    return [];
+  }
+}
+
+const QUESTIONS = [
+  { icon: BarChart3, turn: 0, text: "Wie war meine Woche?" },
+  { icon: CalendarCheck, turn: 115, text: "Gib mir einen Trainingsplan für morgen" },
+  { icon: BicepsFlexed, turn: -160, text: "Wie kann ich meine Brust wachsen lassen?" },
 ];
+const REPORTS = ["pushup", "squat", "situp", "plank"];
 
-function CoachChatPage() {
+/** What was really entered, with the person who shows the exercise. */
+function Logged({ action }: { action: string }) {
+  const logged = readLogged(action);
+  if (!logged) return <p className="coach-logged">{action}</p>;
+  return (
+    <p className="coach-logged" data-figure-card="" {...exerciseTone(logged.id)}>
+      <ExerciseStage id={logged.id} />
+      <strong>{logged.text}</strong>
+      <Check aria-hidden="true" />
+    </p>
+  );
+}
+
+function CoachRoute() {
+  const { user } = Route.useRouteContext();
+  return <CoachChatPage key={user.id} userId={user.id} />;
+}
+
+function CoachChatPage({ userId }: { userId: string }) {
   const send = useServerFn(coachChat);
-  const [messages, setMessages] = useState<Msg[]>(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
-      return Array.isArray(stored) ? stored : [];
-    } catch {
-      return [];
-    }
-  });
-  const [input, setInput] = useSavedText("coach", getAloOwner());
+  const [key] = useState(() => chatKey(userId));
+  const [messages, setMessages] = useState<Msg[]>(() => readChat(key));
+  const [input, setInput] = useSavedText("coach", userId);
+  const revision = useRef(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -61,18 +101,25 @@ function CoachChatPage() {
   useAutoGrowTextarea(inputRef, input);
 
   useEffect(() => {
+    if (!key) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-40)));
+      if (messages.length) localStorage.setItem(key, JSON.stringify(messages.slice(-40)));
+      else localStorage.removeItem(key);
     } catch {
-      /* noop */
+      /* Without storage the chat lives as long as the page. */
     }
-  }, [messages]);
+  }, [key, messages]);
 
   useEffect(() => {
+    if (!messages.length) return;
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: scrollMotion() });
   }, [messages, loading]);
 
   const ask = async (nextMsgs: Msg[]) => {
+    if (getAloOwner() !== userId) return;
+    const epoch = getAloOwnerEpoch();
+    const current = () => getAloOwner() === userId && getAloOwnerEpoch() === epoch;
+    revision.current++;
     setError(null);
     setMessages(nextMsgs);
     setLoading(true);
@@ -80,29 +127,44 @@ function CoachChatPage() {
       const res = await send({
         data: { messages: nextMsgs.map(({ role, content }) => ({ role, content })) },
       });
+      if (!current()) return;
       setMessages((m) => [...m, { role: "assistant", content: res.reply, actions: res.actions }]);
+      if (res.actions.some(readLogged)) celebrate();
     } catch (e) {
-      setError(describeFailure(e, "Der Coach ist gerade nicht erreichbar."));
+      if (current()) setError(describeFailure(e, "Der Coach ist gerade nicht erreichbar."));
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
   };
 
   const submit = async (textOverride?: string) => {
     const text = (textOverride ?? input).trim();
-    if (!text || loading) return;
+    if (!text || loading || getAloOwner() !== userId) return;
     setInput("");
     await ask([...messages, { role: "user", content: text }]);
   };
 
   const clearChat = () => {
+    if (loading || getAloOwner() !== userId) return;
+    const before = messages;
+    const cleared = ++revision.current;
     setMessages([]);
     setError(null);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      /* noop */
-    }
+    offerUndo("Chat geleert", () => {
+      if (revision.current !== cleared) throw new Error("Der Chat wurde inzwischen fortgesetzt.");
+      revision.current++;
+      setMessages(before);
+    });
+  };
+
+  /** Only the person knows how many it were, so the sentence waits with the number marked. */
+  const report = (id: string) => {
+    const draft = reportDraft(id);
+    setInput(draft.text);
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(draft.from, draft.to);
+    });
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -122,15 +184,18 @@ function CoachChatPage() {
         subtitle="Fragen und Training mit Mira"
         className="lg:col-span-2"
         actions={
-          <button
-            type="button"
-            onClick={clearChat}
-            className="alo-page-header-button"
-            aria-label="Chat leeren"
-            title="Chat leeren"
-          >
-            <SquarePen size={18} aria-hidden="true" />
-          </button>
+          messages.length > 0 && (
+            <button
+              type="button"
+              onClick={clearChat}
+              disabled={loading}
+              className="alo-page-header-button"
+              aria-label="Chat leeren"
+              title="Chat leeren"
+            >
+              <SquarePen size={18} aria-hidden="true" />
+            </button>
+          )
         }
       />
 
@@ -141,96 +206,78 @@ function CoachChatPage() {
         <TrainingActionsSidebar activePage="coach" />
       </HomeAppMenuSidebar>
       <section className="flex min-h-0 min-w-0 flex-col lg:col-start-2 lg:row-start-2">
-        <div
-          ref={scrollRef}
-          data-coach-thread=""
-          className="min-h-0 flex-1 space-y-4 overflow-y-auto"
-        >
+        <div ref={scrollRef} data-coach-thread="" className="min-h-0 flex-1 overflow-y-auto">
           {messages.length === 0 && (
-            <div className="flex flex-col items-center gap-3 py-4 text-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-(--alo-area-near)">
-                <EmojiIcon value="🧠" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-foreground">Dein Fitness-Coach</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Frag nach Tipps, trag dein Training per Text ein oder lass dir deine Woche zeigen.
-                </p>
+            <div className="coach-start">
+              <div className="coach-hello" data-figure-card="" {...exerciseTone("pushup")}>
+                <ExerciseStage id="pushup" />
+                <div>
+                  <h2>Dein Fitness-Coach</h2>
+                  <p>Er kennt dein Training, deine Läufe und deine Serie.</p>
+                </div>
               </div>
-              <div className="studio-prompts mt-2 grid w-full gap-2">
-                {SUGGESTIONS.map((s) => (
+              <h3>Training eintragen</h3>
+              <div className="coach-reports">
+                {REPORTS.map((id) => (
                   <button
-                    key={s}
-                    onClick={() => submit(s)}
-                    className="rounded-xl border border-border bg-background/60 px-3 py-2 text-left text-xs text-foreground transition hover:border-primary/40"
+                    key={id}
+                    type="button"
+                    data-figure-card=""
+                    onClick={() => report(id)}
+                    {...exerciseTone(id)}
                   >
-                    {s}
+                    <ExerciseStage id={id} />
+                    {coachExerciseName(id)}
                   </button>
                 ))}
               </div>
-              <Link
-                to="/ai"
-                className="inline-flex min-h-11 items-center px-3 text-sm font-medium text-muted-foreground underline underline-offset-4"
-              >
+              <h3>Fragen</h3>
+              <div className="settings-list">
+                {QUESTIONS.map(({ icon, turn, text }) => (
+                  <button
+                    key={text}
+                    type="button"
+                    className="settings-place"
+                    onClick={() => void submit(text)}
+                  >
+                    <SettingsIcon icon={icon} turn={turn} />
+                    <span className="settings-words">
+                      <strong>{text}</strong>
+                    </span>
+                    <ChevronRight className="settings-place-way" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+              <Link to="/ai" className="coach-quiet">
                 Health Coach direkt in Mira öffnen
               </Link>
             </div>
           )}
 
           {messages.map((m, i) => (
-            <div
-              key={i}
-              data-speaker={m.role}
-              className={m.role === "user" ? "flex justify-end" : "flex justify-start"}
-            >
-              <div
-                className={
-                  m.role === "user"
-                    ? "max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm text-primary-foreground"
-                    : "max-w-[92%] space-y-2 text-sm leading-relaxed text-foreground"
-                }
-              >
-                <p className="whitespace-pre-wrap">{m.content}</p>
-                {m.actions && m.actions.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {m.actions.map((a, j) => (
-                      <span
-                        key={j}
-                        className="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary"
-                      >
-                        ✓ {a}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
+            <div key={i} data-speaker={m.role}>
+              {m.role === "user" ? <p>{m.content}</p> : <MiraAnswerText text={m.content} />}
+              {m.actions?.map((action, j) => (
+                <Logged key={j} action={action} />
+              ))}
             </div>
           ))}
 
           {loading && (
-            <div className="flex justify-start">
-              <div className="flex items-center gap-1.5 rounded-2xl bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
-                <span className="inline-block h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.3s]" />
-                <span className="inline-block h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.15s]" />
-                <span className="inline-block h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground" />
-                <span className="ml-1.5">Coach denkt…</span>
-              </div>
+            <div role="status" className="coach-thinking" {...exerciseTone("pushup")}>
+              <span className="alo-exercise-stage" aria-hidden="true">
+                <ExerciseFigure id="pushup" moving />
+              </span>
+              Coach denkt nach
             </div>
           )}
         </div>
 
         {error && (
-          <div
-            role="alert"
-            className="mt-2 flex flex-wrap items-center justify-between gap-x-3 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-1 text-sm text-foreground"
-          >
-            <span className="min-w-0 py-2">{error}</span>
+          <div role="alert" className="coach-problem">
+            <span>{error}</span>
             {messages.at(-1)?.role === "user" && (
-              <button
-                type="button"
-                onClick={() => void ask(messages)}
-                className="min-h-11 font-semibold underline underline-offset-4"
-              >
+              <button type="button" onClick={() => void ask(messages)}>
                 Erneut senden
               </button>
             )}
@@ -242,7 +289,7 @@ function CoachChatPage() {
             e.preventDefault();
             submit();
           }}
-          className="alo-coach-composer mt-3 flex items-end gap-2 rounded-2xl border border-border bg-card/60 p-2 backdrop-blur"
+          className="alo-coach-composer"
           data-alo-field
         >
           <textarea
@@ -251,30 +298,13 @@ function CoachChatPage() {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKeyDown}
             aria-label="Nachricht an den Coach"
-            placeholder="Nachricht an den Coach…"
+            placeholder="Frag den Coach…"
             rows={1}
-            className="min-w-0 flex-1 resize-none max-h-(--alo-composer-max) bg-transparent px-2 py-2 text-sm text-foreground outline-none placeholder:truncate placeholder:text-muted-foreground/60"
+            className="max-h-(--alo-composer-max)"
             disabled={loading}
           />
-          <button
-            type="submit"
-            disabled={loading || !input.trim()}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition active:scale-[0.95] disabled:opacity-40"
-            aria-label="Senden"
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <line x1="22" y1="2" x2="11" y2="13" />
-              <polygon points="22 2 15 22 11 13 2 9 22 2" />
-            </svg>
+          <button type="submit" disabled={loading || !input.trim()} aria-label="Senden">
+            <ArrowUp aria-hidden="true" />
           </button>
         </form>
       </section>

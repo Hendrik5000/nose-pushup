@@ -34,7 +34,17 @@ import {
   type AloSecuritySummary,
 } from "@/lib/alo-security-summary";
 import { Link } from "@tanstack/react-router";
-import { Download, ShieldCheck } from "lucide-react";
+import {
+  Bot,
+  Database,
+  Download,
+  HeartPulse,
+  MessagesSquare,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import { SettingsIcon, SettingsPlace, settingsTone } from "./SettingsPieces";
 import { supabase } from "@/integrations/supabase/client";
 import {
   accountDataFileName,
@@ -62,16 +72,6 @@ function Devices() {
       Eine Liste deiner angemeldeten Geräte gibt es noch nicht. Du kannst aber alle anderen Geräte
       auf einmal abmelden.
     </p>
-  );
-}
-
-/** A row that leads somewhere, with one line on what is there. */
-function Place({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <span className="min-w-0 py-2">
-      <span className="block">{title}</span>
-      <span className="block text-xs font-normal text-muted-foreground">{children}</span>
-    </span>
   );
 }
 
@@ -184,18 +184,25 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
     <SettingsFlow>
       <Section title="Sicherheitsstatus auf diesem Gerät">
         {summary && summary.userId === userId ? (
-          <dl className="divide-y divide-border/40 text-sm">
-            <div className="flex items-center justify-between gap-3 py-3">
-              <dt>Mira · Training und Gesundheit</dt>
-              <dd className="font-medium">{summary.training ? "Freigegeben" : "Aus"}</dd>
+          <dl className="settings-facts" {...settingsTone(-40)}>
+            <div>
+              <SettingsIcon icon={HeartPulse} turn={-40} />
+              <dt>Mira sieht Training und Gesundheit</dt>
+              <dd data-on={summary.training || undefined}>{summary.training ? "Ja" : "Nein"}</dd>
             </div>
-            <div className="flex items-center justify-between gap-3 py-3">
-              <dt>Mira · Nexus-Räume</dt>
-              <dd className="font-medium">{summary.nexusRoomCount} ausgewählt</dd>
+            <div>
+              <SettingsIcon icon={MessagesSquare} turn={140} />
+              <dt>Mira sieht Nexus-Räume</dt>
+              <dd data-on={summary.nexusRoomCount > 0 || undefined}>
+                {summary.nexusRoomCount || "Keine"}
+              </dd>
             </div>
-            <div className="flex items-center justify-between gap-3 py-3">
-              <dt>Workspace-Synchronisierung</dt>
-              <dd className="font-medium">{summary.workspaceSync ? "Aktiviert" : "Aus"}</dd>
+            <div>
+              <SettingsIcon icon={RefreshCw} turn={0} />
+              <dt>Abgleich mit anderen Geräten</dt>
+              <dd data-on={summary.workspaceSync || undefined}>
+                {summary.workspaceSync ? "An" : "Aus"}
+              </dd>
             </div>
           </dl>
         ) : (
@@ -252,23 +259,39 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
       </Section>
 
       <Section title="Freigaben & Protokoll">
-        <div className="grid gap-2">
+        <div className="settings-list">
           <Link
             to="/settings/apps/$appId"
             params={{ appId: "mira" }}
             search={{ from: "/ai" }}
-            className="alo-fold"
+            className="settings-place"
           >
-            Mira-Datenfreigaben
+            <SettingsPlace icon={Sparkles} turn={115} title="Mira-Datenfreigaben">
+              Was Mira beim Antworten sehen darf
+            </SettingsPlace>
           </Link>
-          <Link to="/settings/$category" params={{ category: "privacy" }} className="alo-fold">
-            Datenschutz &amp; Freigaben
+          <Link
+            to="/settings/$category"
+            params={{ category: "privacy" }}
+            className="settings-place"
+          >
+            <SettingsPlace icon={ShieldCheck} turn={-60} title="Datenschutz & Freigaben">
+              Was Freunde von dir sehen
+            </SettingsPlace>
           </Link>
-          <Link to="/ai" className="alo-fold">
-            <Place title="KI-Anbieter & Protokoll">In Mira unter „KI-Einstellungen“</Place>
+          <Link to="/ai" className="settings-place">
+            <SettingsPlace icon={Bot} turn={40} title="KI-Anbieter & Protokoll">
+              In Mira unter „KI-Einstellungen“
+            </SettingsPlace>
           </Link>
-          <Link to="/settings/$category" params={{ category: "alo-lokal" }} className="alo-fold">
-            <Place title="Meine Alo-Daten">Backup dieses Geräts sichern und wiederherstellen</Place>
+          <Link
+            to="/settings/$category"
+            params={{ category: "alo-lokal" }}
+            className="settings-place"
+          >
+            <SettingsPlace icon={Database} turn={95} title="Meine Alo-Daten">
+              Backup dieses Geräts sichern und wiederherstellen
+            </SettingsPlace>
           </Link>
         </div>
       </Section>

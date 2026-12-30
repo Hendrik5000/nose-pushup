@@ -1,0 +1,59 @@
+/* Short messages wear the surface of a card. The kind shows in the ground and in the sign, the
+   words stay in the colour of text, so they read well in every colour world. */
+html body [data-sonner-toaster][data-sonner-theme] {
+  --success-ink: light-dark(#0a6b35, #7ee2a8);
+  --error-ink: light-dark(#a8162b, #ff9aa6);
+  --warning-ink: light-dark(#7d4a00, #ffcf7a);
+  --info-ink: light-dark(#0b559f, #93c9ff);
+  --success-bg: color-mix(in oklab, var(--success-ink) 11%, var(--card));
+  --error-bg: color-mix(in oklab, var(--error-ink) 11%, var(--card));
+  --warning-bg: color-mix(in oklab, var(--warning-ink) 11%, var(--card));
+  --info-bg: color-mix(in oklab, var(--info-ink) 11%, var(--card));
+  --success-text: var(--foreground);
+  --error-text: var(--foreground);
+  --warning-text: var(--foreground);
+  --info-text: var(--foreground);
+  --success-border: color-mix(in oklab, var(--success-ink) 24%, var(--card));
+  --error-border: color-mix(in oklab, var(--error-ink) 24%, var(--card));
+  --warning-border: color-mix(in oklab, var(--warning-ink) 24%, var(--card));
+  --info-border: color-mix(in oklab, var(--info-ink) 24%, var(--card));
+  --normal-bg: var(--card);
+  --normal-text: var(--foreground);
+  --normal-border: var(--border);
+  --border-radius: 1.25rem;
+
+  & [data-sonner-toast] {
+    font-size: 0.875rem;
+    line-height: 1.4;
+    box-shadow: 0 10px 30px -12px #0006;
+
+    & [data-close-button] {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+      min-inline-size: 0;
+      min-block-size: 0;
+      background: var(--card);
+      color: var(--foreground);
+      border-color: var(--border);
+
+      /* The small cross can be hit as easily as any other button. */
+      &::after {
+        content: "";
+        position: absolute;
+        inset: -10px;
+      }
+    }
+  }
+  & [data-type="success"] > [data-icon] {
+    color: var(--success-ink);
+  }
+  & [data-type="error"] > [data-icon] {
+    color: var(--error-ink);
+  }
+  & [data-type="warning"] > [data-icon] {
+    color: var(--warning-ink);
+  }
+  & [data-type="info"] > [data-icon] {
+    color: var(--info-ink);
+  }
+}

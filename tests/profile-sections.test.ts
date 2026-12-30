@@ -62,7 +62,7 @@ test("keeps the existing profile summary and real settings features available", 
   assert.equal(
     (
       profile.match(
-        /<SettingsCategoryGroups query=\{settingsSearch\} onQueryChange=\{setSettingsSearch\} \/>/g,
+        /<SettingsCategoryGroups\s+query=\{settingsSearch\}\s+onQueryChange=\{setSettingsSearch\}\s+facts=\{facts\}\s+\/>/g,
       ) ?? []
     ).length,
     2,

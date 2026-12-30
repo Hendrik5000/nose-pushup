@@ -26,12 +26,3 @@
     color: CanvasText;
   }
 }
-
-html:root body .settings-category-row > .alo-artwork.settings-category-icon {
-  inline-size: 40px;
-  block-size: 36px;
-  border: 0;
-  border-radius: 9px;
-  color: var(--foreground);
-  background: color-mix(in srgb, currentColor 8%, transparent);
-}

@@ -3,7 +3,22 @@ import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import "@/studio-details.css";
 import "@/components/settings/alo-settings-surface.css";
 import { SettingsFlow } from "@/components/settings/SettingsFlow";
-import { ArrowLeft, ChevronDown, Search, Volume2, Vibrate, Users } from "lucide-react";
+import {
+  Accessibility,
+  ArrowLeft,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Database,
+  Lock,
+  Search,
+  Sparkles,
+  Users,
+  Vibrate,
+  Volume2,
+} from "lucide-react";
+import { toast } from "sonner";
+import { AloArtwork } from "@/components/alo/AloArtwork";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   useCallback,
@@ -36,6 +51,14 @@ import { PublicProfileSettings } from "@/components/PublicProfileSettings";
 import { AppsSettingsList } from "@/components/settings/AppsSettingsList";
 import { MenuAccentPicker } from "@/components/settings/MenuAccentPicker";
 import { SettingsCategoryRow } from "@/components/settings/SettingsCategoryRow";
+import {
+  SettingsCover,
+  SettingsIcon,
+  SettingsPlace,
+  settingsTone,
+} from "@/components/settings/SettingsPieces";
+import { settingsState, type SettingsFacts } from "@/lib/settings-state";
+import { notificationPermission } from "@/lib/notifications";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { LocalDataPanel } from "@/components/settings/LocalDataPanel";
@@ -381,6 +404,18 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   const lp = levelProgress(profile?.xp ?? 0);
   const streak = liveStreak(profile).days;
   const category = sectionId ? getProfileSettingsCategory(sectionId) : null;
+  const [permission] = useState(notificationPermission);
+  const facts: SettingsFacts = {
+    profile: profile && {
+      name: profile.display_name,
+      sound: soundOn,
+      haptics: hapticsOn,
+      share: shareActivity,
+      streak,
+    },
+    guest: isAnonymous,
+    permission,
+  };
 
   const profileProblem = profileError && !profileLoading && (
     <LoadProblem onRetry={reload}>Dein Profil konnte nicht geladen werden.</LoadProblem>
@@ -433,11 +468,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
           data-preferences={sectionId ?? "overview"}
           className="classic-only mx-auto flex min-h-[100dvh] w-full flex-col gap-4 px-4 pt-5 pb-28 sm:px-8 alo-profile-page"
         >
-          <SettingsPageHeader
-            sectionId={sectionId}
-            title={category?.title ?? "Einstellungen"}
-            subtitle={category?.subtitle}
-          />
+          <SettingsPageHeader sectionId={sectionId} title={category?.title ?? "Einstellungen"} />
           <div
             className={
               sectionId && category
@@ -447,6 +478,10 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
           >
             {sectionId && category ? (
               <SettingsCategoryScreen>
+                {/* The notifications open with their own state, which can change while one looks. */}
+                {category.id !== "notifications" && (
+                  <SettingsCover id={category.id} state={settingsState(category.id, facts)} />
+                )}
                 {NEEDS_PROFILE.has(category.id) && profileProblem}
                 {categoryContent}
               </SettingsCategoryScreen>
@@ -464,7 +499,11 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
                   streak={streak}
                 />
                 {profileProblem}
-                <SettingsCategoryGroups query={settingsSearch} onQueryChange={setSettingsSearch} />
+                <SettingsCategoryGroups
+                  query={settingsSearch}
+                  onQueryChange={setSettingsSearch}
+                  facts={facts}
+                />
               </>
             )}
           </div>
@@ -475,11 +514,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
           data-preferences={sectionId ?? "overview"}
           className="sport-only mx-auto flex min-h-[100dvh] w-full flex-col gap-5 px-5 py-6 pb-28 sm:px-8 alo-profile-page"
         >
-          <SettingsPageHeader
-            sectionId={sectionId}
-            title={category?.title ?? "Einstellungen"}
-            subtitle={category?.subtitle}
-          />
+          <SettingsPageHeader sectionId={sectionId} title={category?.title ?? "Einstellungen"} />
           <div
             className={
               sectionId && category
@@ -489,6 +524,10 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
           >
             {sectionId && category ? (
               <SettingsCategoryScreen>
+                {/* The notifications open with their own state, which can change while one looks. */}
+                {category.id !== "notifications" && (
+                  <SettingsCover id={category.id} state={settingsState(category.id, facts)} />
+                )}
                 {NEEDS_PROFILE.has(category.id) && profileProblem}
                 {categoryContent}
               </SettingsCategoryScreen>
@@ -506,7 +545,11 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
                   streak={streak}
                 />
                 {profileProblem}
-                <SettingsCategoryGroups query={settingsSearch} onQueryChange={setSettingsSearch} />
+                <SettingsCategoryGroups
+                  query={settingsSearch}
+                  onQueryChange={setSettingsSearch}
+                  facts={facts}
+                />
               </>
             )}
           </div>
@@ -519,11 +562,9 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
 function SettingsPageHeader({
   sectionId,
   title,
-  subtitle,
 }: {
   sectionId?: ProfileSettingsCategoryId;
   title: string;
-  subtitle?: string;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -534,7 +575,6 @@ function SettingsPageHeader({
     <AppPageHeader
       title={title}
       titleRef={sectionId ? titleRef : undefined}
-      subtitle={subtitle}
       back={
         sectionId ? (
           <Link
@@ -615,9 +655,11 @@ function ProfileSummaryCard({
 function SettingsCategoryGroups({
   query,
   onQueryChange,
+  facts,
 }: {
   query: string;
   onQueryChange: (query: string) => void;
+  facts: SettingsFacts;
 }) {
   const searchId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -673,6 +715,7 @@ function SettingsCategoryGroups({
                       key={categoryId}
                       categoryId={categoryId}
                       showSubtitle={Boolean(query.trim())}
+                      state={settingsState(categoryId, facts)}
                     />
                   ))}
                 </div>
@@ -1000,6 +1043,15 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
           />
           <SettingProblem text={props.settingProblem} />
           <FeedbackPreview enabled={props.soundOn || props.hapticsOn} />
+          <Link
+            to="/settings/$category"
+            params={{ category: "alo-lokal" }}
+            className="settings-place"
+          >
+            <SettingsPlace icon={Accessibility} turn={95} title="Bewegung, Schrift und Kontrast">
+              Wie ruhig und wie groß Alo auf diesem Gerät ist
+            </SettingsPlace>
+          </Link>
         </SettingsBlock>
       );
     case "privacy":
@@ -1007,7 +1059,8 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
         <SettingsFlow>
           <SettingsBlock title="Aktivität teilen">
             <ToggleRow
-              label="Aktivität mit anderen teilen"
+              label="Aktivität mit Freunden teilen"
+              description="Angenommene Freunde sehen, wie viel du an einem Tag trainiert hast."
               on={props.shareActivity}
               onToggle={props.onToggleShare}
               disabled={!profile}
@@ -1015,26 +1068,36 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
             <SettingProblem text={props.settingProblem} />
           </SettingsBlock>
           <SettingsBlock title="Daten & Datenschutz">
-            <div className="grid gap-2">
+            <div className="settings-list">
               <button
                 type="button"
                 onClick={() =>
                   window.dispatchEvent(new CustomEvent("alo-open", { detail: "privacy" }))
                 }
-                className="alo-fold"
+                className="settings-place"
               >
-                Daten & Datenschutz auf allen Geräten
+                <SettingsPlace icon={Database} turn={95} title="Daten & Datenschutz">
+                  Was Alo auf allen Geräten speichert
+                </SettingsPlace>
               </button>
               <Link
                 to="/settings/apps/$appId"
                 params={{ appId: "mira" }}
                 search={{ from: "/ai" }}
-                className="alo-fold"
+                className="settings-place"
               >
-                Mira-Datenfreigaben
+                <SettingsPlace icon={Sparkles} turn={115} title="Mira-Datenfreigaben">
+                  Was Mira beim Antworten sehen darf
+                </SettingsPlace>
               </Link>
-              <Link to="/settings/$category" params={{ category: "security" }} className="alo-fold">
-                Sicherheitszentrum
+              <Link
+                to="/settings/$category"
+                params={{ category: "security" }}
+                className="settings-place"
+              >
+                <SettingsPlace icon={Lock} turn={-40} title="Sicherheitszentrum">
+                  Geräte abmelden und Konto-Daten herunterladen
+                </SettingsPlace>
               </Link>
             </div>
           </SettingsBlock>
@@ -1078,6 +1141,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
             <p className="text-xs text-muted-foreground">
               Bitte gib diese Version an, wenn du einen Fehler meldest.
             </p>
+            <CopyVersion />
           </SettingsBlock>
         </SettingsFlow>
       );
@@ -1086,6 +1150,22 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
 
 /** The tour and the three apps most people start with; a search always looks at all of them. */
 const SHORT_TUTORIALS = 4;
+
+/** The picture and the turn of the colour of each tour. */
+const TUTORIAL_LOOKS: Record<string, { picture: string; turn: number }> = {
+  main: { picture: "support", turn: 0 },
+  mira: { picture: "mira", turn: 115 },
+  library: { picture: "apps", turn: 70 },
+  tasks: { picture: "today", turn: -125 },
+  nexus: { picture: "nexus", turn: 140 },
+  health: { picture: "health", turn: -40 },
+  sports: { picture: "sport", turn: -70 },
+  football: { picture: "sport", turn: -100 },
+  games: { picture: "games", turn: 170 },
+  marketplace: { picture: "marketplace", turn: -160 },
+  browser: { picture: "search", turn: 40 },
+  settings: { picture: "settings", turn: 95 },
+};
 
 function TutorialDirectory({ onStartTutorial }: { onStartTutorial: (id: string) => void }) {
   const [query, setQuery] = useState("");
@@ -1143,22 +1223,17 @@ function TutorialDirectory({ onStartTutorial }: { onStartTutorial: (id: string) 
             <button
               type="button"
               onClick={() => onStartTutorial(tutorial.id)}
-              className="min-h-11 w-full rounded-xl border border-border px-4 py-3 text-left hover:border-[var(--menu-accent)]"
+              className="settings-place"
+              {...settingsTone(TUTORIAL_LOOKS[tutorial.id]?.turn ?? 0)}
             >
-              <span className="flex flex-wrap items-baseline justify-between gap-x-2">
-                <span className="text-sm font-semibold">{tutorial.title}</span>
-                <span className="text-xs text-muted-foreground">
-                  {tutorial.steps.length} Schritte →
-                </span>
+              <AloArtwork id={TUTORIAL_LOOKS[tutorial.id]?.picture ?? "support"} fallback={null} />
+              <span className="settings-words">
+                <strong>{tutorial.title}</strong>
+                <span>{tutorial.description}</span>
+                {stepTitle && <span>Passender Schritt: {stepTitle}</span>}
+                <span>{tutorial.steps.length} Schritte</span>
               </span>
-              <span className="mt-1 block text-sm leading-5 text-muted-foreground">
-                {tutorial.description}
-              </span>
-              {stepTitle && (
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  Passender Schritt: {stepTitle}
-                </span>
-              )}
+              <ChevronRight className="settings-place-way" aria-hidden="true" />
             </button>
           </li>
         ))}
@@ -1236,6 +1311,24 @@ function FeedbackPreview({ enabled }: { enabled: boolean }) {
   );
 }
 
+function CopyVersion() {
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        void navigator.clipboard.writeText(formatAloVersionLabel()).then(
+          () => toast.success("Version kopiert"),
+          () => toast.error("Kopieren war nicht möglich"),
+        )
+      }
+      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium"
+    >
+      <Copy size={16} aria-hidden="true" />
+      Version kopieren
+    </button>
+  );
+}
+
 function SettingProblem({ text }: { text: string | null }) {
   return (
     <p role="alert" className="text-sm text-[color:var(--danger-text)] empty:hidden">
@@ -1264,16 +1357,13 @@ function ToggleRow({
     <label
       htmlFor={switchId}
       data-feedback-switch=""
-      className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-1 text-left text-sm"
+      className="flex min-h-15 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-1 text-left text-sm"
     >
       <span className="flex min-w-0 flex-1 items-center gap-3 font-semibold">
-        {label === "Sound" ? (
-          <Volume2 aria-hidden="true" size={20} />
-        ) : label === "Vibration" ? (
-          <Vibrate aria-hidden="true" size={20} />
-        ) : (
-          <Users aria-hidden="true" size={20} />
-        )}
+        <SettingsIcon
+          icon={label === "Sound" ? Volume2 : label === "Vibration" ? Vibrate : Users}
+          turn={label === "Sound" ? 40 : label === "Vibration" ? 70 : -60}
+        />
         <span className="min-w-0 space-y-0.5 break-words">
           <span className="block">{label}</span>
           {description && (

@@ -77,7 +77,7 @@ test("settings have a single category hub and no repeated sidebar on detail page
   assert.doesNotMatch(flow, /<nav|scrollIntoView/);
   assert.match(page, /to="\/profile"[\s\S]*?aria-label="Zurück zu Einstellungen"/);
   assert.equal((page.match(/<SettingsCategoryScreen>/g) ?? []).length, 2);
-  assert.equal((page.match(/subtitle=\{category\?\.subtitle\}/g) ?? []).length, 2);
+  assert.equal((page.match(/<SettingsCover\b/g) ?? []).length, 2);
   assert.match(page, /const groups = filterProfileSettingsGroups\(query\)/);
   assert.equal((page.match(/groups\.map\(\(group, index\) =>/g) ?? []).length, 1);
   assert.match(page, /data-settings-category-list="true"/);

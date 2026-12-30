@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import { feedbackTap } from "@/lib/feedback";
 import { scrollMotion } from "@/lib/alo-motion";
+import "./time-wheel.css";
 
 const two = (value: number) => String(value).padStart(2, "0");
 /** Height of one number. Measured across all of them: single ones are drawn smaller. */

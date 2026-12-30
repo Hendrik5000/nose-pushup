@@ -567,9 +567,13 @@ export function SuperAiPage({
   const playgroundRequestRef = useRef<string | null>(null);
   useEffect(() => {
     setAttachments([]);
-    setPendingUserMessage(null);
     setReplyAnimation(null);
-    sendingRef.current = false;
+    // A chat opened while its answer is on the way has just got its question back; it stays.
+    const answering = findMiraRun(activeId) !== null;
+    setPendingUserMessage((pending) =>
+      answering && pending?.sessionId === activeId ? pending : null,
+    );
+    sendingRef.current = answering;
   }, [activeId, userId]);
   useEffect(() => {
     const refreshDraft = () => {

@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
-import { Play } from "lucide-react";
+import { GraduationCap, Play } from "lucide-react";
+import { SettingsIcon, SettingsPlace } from "@/components/settings/SettingsPieces";
 import { Switch } from "@/components/ui/switch";
 import { ALO_FILM_EVENT } from "@/lib/alo-film";
 import { readIntros, setIntros } from "@/lib/feature-intros";
@@ -9,22 +10,21 @@ export function IntroSettings({ userId }: { userId: string }) {
   const id = useId();
   const [on, setOn] = useState(() => !readIntros(window.localStorage, userId).off);
   return (
-    <div className="mb-3 space-y-2">
+    <div className="mb-3">
       <button
         type="button"
         onClick={() => window.dispatchEvent(new CustomEvent(ALO_FILM_EVENT))}
-        className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border px-4 py-3 text-left text-sm font-semibold hover:border-[var(--menu-accent)]"
+        className="settings-place"
       >
-        <Play size={20} aria-hidden="true" />
-        Alo-Film ansehen
+        <SettingsPlace icon={Play} turn={170} title="Alo-Film ansehen">
+          Kurz gezeigt, was Alo kann
+        </SettingsPlace>
       </button>
-      <label
-        htmlFor={id}
-        className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 px-4 py-1 text-sm"
-      >
-        <span>
-          <span className="block font-semibold">Einführung beim ersten Öffnen</span>
-          <span id={`${id}-text`} className="block text-xs text-muted-foreground">
+      <label htmlFor={id} className="settings-place cursor-pointer">
+        <SettingsIcon icon={GraduationCap} turn={20} />
+        <span className="settings-words">
+          <strong>Einführung beim ersten Öffnen</strong>
+          <span id={`${id}-text`}>
             Schaltest du sie wieder ein, stellt sich jede Funktion noch einmal vor.
           </span>
         </span>
