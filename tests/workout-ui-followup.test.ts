@@ -54,7 +54,7 @@ test("no-history coach names the lack of evidence and labels any entry plan as n
   assert.match(coach, /if \(workouts.length === 0\)/);
   assert.match(coach, /Unverbindlicher Startvorschlag/);
   assert.match(coach, /keine persönliche Empfehlung aus deinem Verlauf/);
-  assert.match(coach, /keine persönliche Auswertung/);
+  assert.match(coach, /keine persönliche\s+Auswertung/);
   assert.doesNotMatch(coach, /label="Freezes"/);
 });
 

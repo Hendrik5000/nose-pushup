@@ -29,66 +29,6 @@ html:root:root body main .alo-exercises h2 {
   text-transform: none;
 }
 
-/* ---------- colours ---------- */
-
-.alo-exercise-next,
-.alo-exercise-card,
-.alo-exercise-paths > li {
-  --exercise-soft: light-dark(
-    oklch(from var(--primary) 0.91 min(c, 0.075) calc(h + var(--exercise-turn, 0))),
-    oklch(from var(--primary) 0.3 min(c, 0.075) calc(h + var(--exercise-turn, 0)))
-  );
-  --exercise-deep: light-dark(
-    oklch(from var(--primary) 0.83 min(c, 0.115) calc(h + var(--exercise-turn, 0) + 40)),
-    oklch(from var(--primary) 0.4 min(c, 0.115) calc(h + var(--exercise-turn, 0) + 40))
-  );
-  --exercise-ink: light-dark(
-    oklch(from var(--primary) 0.36 min(c, 0.1) calc(h + var(--exercise-turn, 0))),
-    oklch(from var(--primary) 0.93 min(c, 0.05) calc(h + var(--exercise-turn, 0)))
-  );
-}
-.alo-exercise-next {
-  --exercise-turn: -160;
-}
-.alo-exercise-grid > :nth-child(5n + 1) {
-  --exercise-turn: -160;
-}
-.alo-exercise-grid > :nth-child(5n + 2) {
-  --exercise-turn: -20;
-}
-.alo-exercise-grid > :nth-child(5n + 3) {
-  --exercise-turn: -85;
-}
-.alo-exercise-grid > :nth-child(5n + 4) {
-  --exercise-turn: 70;
-}
-.alo-exercise-grid > :nth-child(5n + 5) {
-  --exercise-turn: 140;
-}
-.alo-exercise-paths > :nth-child(1) {
-  --exercise-turn: 40;
-}
-.alo-exercise-paths > :nth-child(2) {
-  --exercise-turn: -110;
-}
-.alo-exercise-paths > :nth-child(3) {
-  --exercise-turn: 110;
-}
-
-.alo-exercise-stage {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr);
-  place-items: center;
-  overflow: hidden;
-  border-radius: 18px;
-  color: var(--exercise-ink);
-  background: linear-gradient(145deg, var(--exercise-soft), var(--exercise-deep));
-
-  & > svg:not(.alo-figure) {
-    inline-size: 2.25rem;
-    block-size: 2.25rem;
-  }
-}
 /* ---------- search ---------- */
 
 .alo-exercise-tools {

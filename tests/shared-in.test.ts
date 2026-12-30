@@ -7,6 +7,8 @@ import {
   SHARED_IN_LIMIT,
   readSharedIn,
   joinSharedIn,
+  keepSharedIn,
+  sharedInHost,
   sharedInMessage,
   sharedInTask,
 } from "../src/lib/shared-in.ts";
@@ -60,6 +62,17 @@ test("the share form keeps its text out of the address and cannot break out of t
     text: text.trim(),
     cut: false,
   });
+});
+
+test("the page says where a link leads and takes over pasted text like shared text", () => {
+  assert.equal(sharedInHost(joinSharedIn("", `Schau: ${link}?a=1`, "")), "example.org");
+  assert.equal(sharedInHost(joinSharedIn("", "https://www.example.org", "")), "example.org");
+  assert.equal(sharedInHost(joinSharedIn("", "Nur Text", "")), "");
+  assert.equal(sharedInHost(joinSharedIn("", "https://%", "")), "");
+  assert.equal(keepSharedIn("", "Text"), null);
+  assert.equal(keepSharedIn("owner-a", "  "), null);
+  // Without a window to store it in, the text still reaches the page.
+  assert.equal(keepSharedIn("owner-a", "Milch\nBrot")?.title, "Milch");
 });
 
 test("Alo stands in the share sheet and posts to its own page", () => {

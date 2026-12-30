@@ -15,15 +15,17 @@ export function TrainingReview({ rows, annual }: { rows: HistoryWorkout[]; annua
   const [first, setFirst] = useState("");
   const [second, setSecond] = useState("");
   if (!rows.length) return null;
-  const a = rows.find((row) => row.id === first) ?? rows[1] ?? rows[0];
+  // Two workouts of the same exercise can be compared, so that is what stands there at first.
+  const before = rows.slice(1).find((row) => row.exercise_id === rows[0].exercise_id);
+  const a = rows.find((row) => row.id === first) ?? before ?? rows[1] ?? rows[0];
   const b =
     rows.find((row) => row.id === second && row.id !== a.id) ?? rows.find((row) => row.id !== a.id);
   const muscles = muscleSessions(rows);
   const year = annual ? yearSummary(rows, new Date()) : null;
   const delta = b ? difference(a, b) : null;
   return (
-    <details className="min-w-0 rounded-2xl bg-secondary/40 p-3 text-sm">
-      <summary className="cursor-pointer py-2">Einheiten vergleichen und Muskelgruppen</summary>
+    <details className="alo-fold min-w-0 text-sm">
+      <summary>Einheiten vergleichen und Muskelgruppen</summary>
       {b ? (
         <div className="grid min-w-0 gap-2">
           {[a, b].map((row, i) => (

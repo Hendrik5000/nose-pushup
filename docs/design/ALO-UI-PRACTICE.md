@@ -128,6 +128,8 @@ Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Ein
 | Laufen | `src/components/run/`, `src/alo-run-compact.css` | Farbe über `--run-ink` und `--run-line`. Dauer für ein Ziel nur über `expectedTime`; ohne eigene Läufe keine Schätzung. |
 | Figur in Bewegung | `ExerciseFigure` mit `moving` | Nur solange wirklich etwas läuft. Sonst zeigt sie die Bewegung kurz und ruht. |
 | Trainingsplan heute | `src/components/training/TodayPlan.tsx` | Eine Karte für alle Designstile. Darin nichts Gerahmtes, Farbe über `--plan-ink`. |
+| Trainingsverlauf | `src/components/WorkoutHistory.tsx`, `src/components/training/WorkoutLog.tsx`, `src/lib/workout-log.ts` | Nur dieser eine, auch im Widget. Löschen fragt in der Zeile nach, denn es ist endgültig. |
+| Farbe und Figur je Übung | `src/components/training/ExerciseStage.tsx`, `src/lib/exercise-tone.ts` | `exerciseTone(id)` an das Element, darin `--exercise-soft/-deep/-ink/-bar`. Skills tragen die Farbe ihres Weges. |
 | Gesundheit heute und Verlauf | `HealthDay`, `HealthDays`, `src/lib/health-days.ts` | Jeder Wert steht einmal. Null heißt „nicht erfasst“; ein Ring nur mit Ziel. |
 | Belohnungen aus dem Shop | `RewardShop`, `src/lib/rewards.ts`, `src/alo-frames.css` | Nichts verkaufen, was nichts bewirkt. Rahmen über `html[data-alo-frame]`, Farben über `applyCustomAccent`. |
 | Club-Bereiche | `ClubFold` mit `icon` in `.alo-club-tiles` | Kachel, die sich über die ganze Breite öffnet. |

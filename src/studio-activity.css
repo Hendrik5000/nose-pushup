@@ -50,7 +50,6 @@ html
   &
     :is(
       .training-progress,
-      .s3-analysis,
       .sport-focus-card,
       .alo-manual-entry,
       .alo-session-controls,
@@ -108,19 +107,6 @@ html
 /* A single three-part prescription keeps the labels aligned. */
 html body main.alo-training-page {
 }
-.s3-analysis summary::after {
-  content: "";
-  width: 0.55rem;
-  height: 0.55rem;
-  margin-inline: auto 0.5rem;
-  border: solid var(--studio-accent);
-  border-width: 0 2px 2px 0;
-  rotate: 45deg;
-}
-:is(.s3-analysis, .s3-analysis details)[open] > summary::after {
-  rotate: 225deg;
-}
-
 /* Each value and its unit stay together at narrow container widths. */
 html body main.alo-health-page {
   & .health-category-nav {

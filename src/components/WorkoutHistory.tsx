@@ -1,13 +1,8 @@
-import { LoadPlace } from "@/components/alo/LoadProblem";
-import { TrainingReview } from "./TrainingReview";
-/**
- * WorkoutHistory — last 35 days heatmap + weekly bar chart.
- * Derives activity charts and exercise breakdown from already-loaded workout rows.
- */
 import { useEffect, useState } from "react";
+import { Download, Search } from "lucide-react";
+import { LoadPlace, LoadProblem } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
-import { getTrainingWeekBounds, localDateKey } from "@/lib/training-dates";
-import { formatAloCalendarDayLabel } from "@/lib/alo-calendar-day";
+import { localDateKey } from "@/lib/training-dates";
 import { readWorkoutMetadata } from "@/lib/workout-session";
 import {
   filterWorkoutHistory,
@@ -20,59 +15,27 @@ import {
   workoutActivityUnit,
   workoutHistoryStartDay,
   type HistoryWorkout,
-  type WorkoutActivityUnit,
   type WorkoutHistoryRange,
 } from "@/lib/workout-history";
-import { RecordHistory } from "./training/RecordHistory";
+import { searchWorkouts } from "@/lib/workout-log";
+import { TrainingReview } from "./TrainingReview";
 import { TrainingStudio } from "./TrainingStudio";
+import { RecordHistory } from "./training/RecordHistory";
+import { ActivityCalendar } from "./training/ActivityCalendar";
+import { useWorkoutRemoval } from "./training/use-workout-removal";
+import { ExerciseChips, WorkoutDays, WorkoutWeek } from "./training/WorkoutLog";
+import "./training/workout-log.css";
 
-const DAYS = 35; // 5 weeks
+/** Without a search a short list is read faster than it is searched. */
+const SEARCH_FROM = 8;
 
-function dateStr(offsetDays: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - offsetDays);
-  return localDateKey(d);
-}
-
-function dayOfWeek(dateStr: string): number {
-  // 0 = Mon … 6 = Sun
-  const d = new Date(dateStr + "T12:00:00");
-  return (d.getDay() + 6) % 7;
-}
-
-function intensity(value: number, maxValue: number): 0 | 1 | 2 | 3 | 4 {
-  if (value === 0 || maxValue === 0) return 0;
-  const pct = value / maxValue;
-  if (pct < 0.25) return 1;
-  if (pct < 0.5) return 2;
-  if (pct < 0.75) return 3;
-  return 4;
-}
-
-function formatActivityUnit(unit: WorkoutActivityUnit, value: number): string {
-  if (unit === "seconds") return value === 1 ? "Sekunde" : "Sekunden";
-  if (unit === "reps") return value === 1 ? "Wiederholung" : "Wiederholungen";
-  return value === 1 ? "Trainingseinheit" : "Trainingseinheiten";
-}
-
-function formatActivityValue(day: string, value: number, unit: WorkoutActivityUnit): string {
-  return `${day}: ${value.toLocaleString("de-DE")} ${formatActivityUnit(unit, value)}`;
-}
-
-const CELL_COLORS: Record<number, string> = {
-  0: "bg-muted/40",
-  1: "bg-primary/20",
-  2: "bg-primary/40",
-  3: "bg-primary/70",
-  4: "bg-primary",
-};
-
-const DAY_LABELS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
-
+/** The one training history of Alo: the same in Training and in the settings. */
 export function WorkoutHistory({ userId }: { userId: string }) {
   const [attempt, setAttempt] = useState(0);
   const [rangeDays, setRangeDays] = useState<WorkoutHistoryRange>(35);
   const [exerciseFilter, setExerciseFilter] = useState("all");
+  const [picked, setPicked] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
   const [history, setHistory] = useState<{
     ownerId: string;
@@ -116,58 +79,41 @@ export function WorkoutHistory({ userId }: { userId: string }) {
   const loadError = history.ownerId === userId && history.status === "error";
   const recentWorkouts =
     history.ownerId === userId && history.status === "ready" ? history.rows : [];
-  const filteredSessions = filterWorkoutHistory(recentWorkouts, exerciseFilter);
-  const daySummaries = summarizeWorkoutDays(filteredSessions);
-  const activityUnit = workoutActivityUnit(exerciseFilter);
-  const activityUnitLabel =
-    activityUnit === "seconds"
-      ? "Sekunden"
-      : activityUnit === "reps"
-        ? "Wiederholungen"
-        : "Trainingseinheiten";
-  const activityExerciseLabel =
-    exerciseFilter === "all" ? "Alle Übungen" : historyExercise(exerciseFilter).name;
-  const stats = new Map(
-    Array.from(summarizeWorkoutActivityByDay(filteredSessions, exerciseFilter)).filter(
-      ([day]) => day >= dateStr(DAYS - 1),
-    ),
+  const { removing, message, removeWorkout } = useWorkoutRemoval({
+    userId,
+    rows: recentWorkouts,
+    onRemoved: (id) =>
+      setHistory((current) => ({ ...current, rows: current.rows.filter((row) => row.id !== id) })),
+  });
+
+  const today = localDateKey(new Date());
+  const counts = new Map<string, number>();
+  for (const { exercise_id } of recentWorkouts)
+    counts.set(exercise_id, (counts.get(exercise_id) ?? 0) + 1);
+  const exercises = [...counts]
+    .map(([id, sessions]) => ({ id, sessions }))
+    .sort(
+      (a, b) =>
+        b.sessions - a.sessions ||
+        historyExercise(a.id).name.localeCompare(historyExercise(b.id).name, "de"),
+    );
+  // The last workout of an exercise can be gone while its filter is still on.
+  const exercise = counts.has(exerciseFilter) ? exerciseFilter : "all";
+  const filteredSessions = filterWorkoutHistory(recentWorkouts, exercise);
+  const listed = searchWorkouts(filteredSessions, query).filter(
+    (row) => !picked || localDateKey(new Date(row.created_at)) === picked,
   );
-  const exerciseOptions = [...new Set(recentWorkouts.map((row) => row.exercise_id))].sort((a, b) =>
-    historyExercise(a).name.localeCompare(historyExercise(b).name, "de"),
-  );
 
-  // Build 5-week grid (35 cells, oldest first)
-  const days: string[] = [];
-  for (let i = DAYS - 1; i >= 0; i--) days.push(dateStr(i));
-
-  const maxActivity = Math.max(1, ...Array.from(stats.values()));
-
-  // Pad so the grid starts on Monday
-  const firstDow = dayOfWeek(days[0]);
-  const padBefore = firstDow; // how many empty cells before first day
-
-  // Weekly totals (last 7 days grouped by weekday) for mini bar chart
-  const weeklyTotals = Array(7).fill(0) as number[];
-  for (let i = 0; i < 7; i++) {
-    const d = dateStr(6 - i);
-    weeklyTotals[i] = stats.get(d) ?? 0;
-  }
-  const weekMax = Math.max(1, ...weeklyTotals);
-
-  const week = getTrainingWeekBounds();
-  const totalThisWeek = Array.from(stats.entries()).reduce(
-    (sum, [day, count]) => (day >= week.startDay && day < week.endDayExclusive ? sum + count : sum),
-    0,
-  );
-  const trainedDays = days.filter((d) => (stats.get(d) ?? 0) > 0).length;
   const rangeControl = (
-    <label className="flex min-h-11 items-center gap-2 text-xs text-muted-foreground">
-      Zeitraum
+    <label className="workout-range">
+      <span className="sr-only">Zeitraum</span>
       <select
         aria-label="Zeitraum für Trainingsverlauf"
         value={rangeDays}
-        onChange={(event) => setRangeDays(Number(event.target.value) as WorkoutHistoryRange)}
-        className="min-h-11 rounded-lg border border-border bg-background px-2 text-foreground"
+        onChange={(event) => {
+          setPicked(null);
+          setRangeDays(Number(event.target.value) as WorkoutHistoryRange);
+        }}
       >
         <option value={35}>35 Tage</option>
         <option value={90}>90 Tage</option>
@@ -176,33 +122,24 @@ export function WorkoutHistory({ userId }: { userId: string }) {
       </select>
     </label>
   );
-  const exerciseControl = (
-    <label className="flex min-h-11 items-center gap-2 text-xs text-muted-foreground">
-      Übung
-      <select
-        id="alo-history-exercise-filter"
-        aria-label="Trainings nach Übung filtern"
-        value={exerciseFilter}
-        onChange={(event) => setExerciseFilter(event.target.value)}
-        className="min-h-11 rounded-lg border border-border bg-background px-2 text-xs text-foreground"
-      >
-        <option value="all">Alle Übungen</option>
-        {exerciseOptions.map((id) => (
-          <option key={id} value={id}>
-            {historyExercise(id).name}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-  const copySummary = async (summary: (typeof daySummaries)[number]) => {
+  const copyDay = async (day: string) => {
+    const summaries = summarizeWorkoutDays(filteredSessions).filter((one) => one.day === day);
     try {
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
-      await navigator.clipboard.writeText(formatWorkoutDaySummary(summary));
+      await navigator.clipboard.writeText(summaries.map(formatWorkoutDaySummary).join("\n"));
       setCopyStatus("Tageszusammenfassung kopiert.");
     } catch {
       setCopyStatus("Kopieren ist in diesem Browser nicht verfügbar.");
     }
+  };
+  const noteOf = (id: string) => {
+    try {
+      const saved = readWorkoutMetadata(window.localStorage, userId, id);
+      if (saved) return saved.partial ? "Teiltraining" : "Plan abgeschlossen";
+    } catch {
+      // Browsers may deny access to localStorage entirely; history still works.
+    }
+    return "";
   };
   const downloadCsv = () => {
     const blob = new Blob(["\uFEFF", serializeWorkoutHistoryCsv(filteredSessions)], {
@@ -218,276 +155,134 @@ export function WorkoutHistory({ userId }: { userId: string }) {
     window.setTimeout(() => URL.revokeObjectURL(url), 0);
   };
 
-  if (loading) {
+  if (loading)
     return (
-      <div className="rounded-2xl border border-border bg-card/50 p-4 text-center text-xs text-muted-foreground backdrop-blur">
-        <div className="mb-2 flex justify-center">{rangeControl}</div>
-        <LoadPlace>Lade Verlauf…</LoadPlace>
+      <div className="workout-history">
+        <div className="workout-top">{rangeControl}</div>
+        <LoadPlace>Trainings werden geladen …</LoadPlace>
       </div>
     );
-  }
-
   if (loadError)
     return (
-      <div role="alert" className="rounded-2xl border border-border p-4 text-sm">
-        <p>Verlauf konnte nicht vollständig geladen werden.</p>
-        <div className="mt-2">{rangeControl}</div>
-        <button
-          type="button"
-          className="mt-2 min-h-11 font-medium text-primary"
-          onClick={() => setAttempt((value) => value + 1)}
-        >
-          Erneut versuchen
-        </button>
+      <div className="workout-history">
+        <div className="workout-top">{rangeControl}</div>
+        <LoadProblem onRetry={() => setAttempt((value) => value + 1)}>
+          Trainingsverlauf konnte nicht vollständig geladen werden.
+        </LoadProblem>
       </div>
     );
   if (!recentWorkouts.length)
     return (
-      <section className="rounded-2xl border border-border bg-card p-4">
-        <div className="mb-2">{rangeControl}</div>
-        <h3 className="font-semibold">Noch keine Daten</h3>
-        <p className="mt-2 text-sm text-muted-foreground">
+      <section className="workout-history">
+        <div className="workout-top">
+          <h3>Noch keine Daten</h3>
+          {rangeControl}
+        </div>
+        <p>
           In den letzten {rangeDays} Tagen wurden keine Einheiten gefunden. Hier erscheinen deine
           letzten Trainings und dein Fortschritt.
         </p>
-        <div className="mt-3">
-          <TrainingStudio userId={userId} rows={recentWorkouts} rangeDays={rangeDays} />
-        </div>
+        <TrainingStudio userId={userId} rows={recentWorkouts} rangeDays={rangeDays} />
       </section>
     );
+
   return (
-    <div className="fit-history rounded-2xl border border-border bg-card/50 p-4 backdrop-blur space-y-4">
-      {/* Header */}
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <h3 className="text-xs font-semibold text-muted-foreground">Verlauf</h3>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {rangeControl}
-            {exerciseControl}
-          </div>
-          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
-            <span>
-              <span className="font-semibold text-foreground">{trainedDays}</span> aktive Tage
-            </span>
-            <span>
-              <span className="font-semibold text-foreground">
-                {totalThisWeek.toLocaleString("de-DE")}
-              </span>{" "}
-              {formatActivityUnit(activityUnit, totalThisWeek)} diese Woche
-            </span>
-          </div>
-        </div>
+    <div className="workout-history">
+      <div className="workout-top" data-filters="">
+        {exercises.length > 1 && (
+          <ExerciseChips
+            exercises={exercises}
+            total={recentWorkouts.length}
+            chosen={exercise}
+            onChoose={(id) => {
+              setPicked(null);
+              setExerciseFilter(id);
+            }}
+          />
+        )}
+        {rangeControl}
       </div>
-      {copyStatus && (
-        <p role="status" className="text-xs text-muted-foreground">
-          {copyStatus}
-        </p>
-      )}
-
-      <div className="rounded-2xl border border-primary/20 bg-primary/10 px-3 py-2 text-xs text-foreground">
-        <span className="font-semibold">Momentum:</span>{" "}
-        {trainedDays >= 5
-          ? "Du bist im Flow und bleibst konsistent."
-          : "Ein paar kleine Sessions reichen schon, um den Rhythmus zu halten."}
+      <div className="workout-charts">
+        <WorkoutWeek
+          rows={filteredSessions}
+          exercise={exercise}
+          today={today}
+          picked={picked}
+          onPick={setPicked}
+        />
+        <ActivityCalendar
+          activity={summarizeWorkoutActivityByDay(filteredSessions, exercise)}
+          exercise={exercise}
+          unit={workoutActivityUnit(exercise)}
+          today={today}
+        />
       </div>
 
-      <p className="flex flex-wrap items-center gap-x-2 text-[10px] text-muted-foreground">
-        <span>{activityExerciseLabel}</span>
-        <span aria-hidden="true">·</span>
-        <span>{activityUnitLabel}</span>
-      </p>
-
-      {/* 7-day bar chart */}
-      <div
-        className="fit-week flex h-16 items-end gap-1"
-        role="group"
-        aria-label={`Letzte sieben Tage: ${activityExerciseLabel}, ${activityUnitLabel}`}
-      >
-        {weeklyTotals.map((value, i) => {
-          const dayKey = dateStr(6 - i);
-          const { dayOfMonth, weekday } = formatAloCalendarDayLabel(new Date(`${dayKey}T12:00:00`));
-          const pct = value / weekMax;
-          const isToday = i === 6;
-          return (
-            <div
-              key={i}
-              role="img"
-              title={formatActivityValue(dayKey, value, activityUnit)}
-              aria-label={formatActivityValue(dayKey, value, activityUnit)}
-              className="flex flex-1 flex-col items-center gap-1"
+      <section className="workout-list" aria-label="Einzelne Trainings">
+        <div className="workout-top">
+          <h3>{picked ? "Gewählter Tag" : "Alle Trainings"}</h3>
+          {(picked || query) && (
+            <button
+              type="button"
+              className="workout-quiet"
+              onClick={() => {
+                setPicked(null);
+                setQuery("");
+              }}
             >
-              <span aria-hidden="true" className="fit-value">
-                {value.toLocaleString("de-DE", { notation: "compact", maximumFractionDigits: 1 })}
-              </span>
-              <div className="w-full flex-1 flex items-end">
-                <div
-                  data-grow
-                  className={`w-full rounded-sm transition-all duration-500 ${
-                    isToday ? "bg-primary" : "bg-primary/40"
-                  }`}
-                  style={{ height: `${Math.max(4, Math.round(pct * 100))}%` }}
-                />
-              </div>
-              <span
-                aria-hidden="true"
-                className="text-[9px] font-semibold tabular-nums text-foreground/80"
-              >
-                {dayOfMonth}
-              </span>
-              <span
-                className={`text-[9px] ${isToday ? "text-primary font-bold" : "text-muted-foreground"}`}
-              >
-                {weekday}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* 5-week heatmap */}
-      <div>
-        <div className="grid grid-cols-7 gap-[3px] text-[10px] text-muted-foreground mb-1">
-          {DAY_LABELS.map((l) => (
-            <div key={l} className="text-center">
-              {l}
-            </div>
-          ))}
-        </div>
-        <div
-          className="grid grid-cols-7 gap-[3px]"
-          role="group"
-          aria-label={`Trainingsaktivität nach Tag der letzten fünf Wochen: ${activityExerciseLabel}, ${activityUnitLabel}`}
-        >
-          {/* padding before first day */}
-          {Array(padBefore)
-            .fill(null)
-            .map((_, i) => (
-              <div key={`pad-${i}`} className="aspect-square" aria-hidden="true" />
-            ))}
-          {days.map((d) => {
-            const value = stats.get(d) ?? 0;
-            const level = intensity(value, maxActivity);
-            const isToday = d === dateStr(0);
-            return (
-              <div
-                key={d}
-                title={formatActivityValue(d, value, activityUnit)}
-                role="img"
-                aria-label={formatActivityValue(d, value, activityUnit)}
-                className={`aspect-square rounded-[3px] ${CELL_COLORS[level]} ${
-                  isToday ? "ring-1 ring-primary ring-offset-1 ring-offset-background" : ""
-                }`}
-              />
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Daily summaries complement, but never replace, individual sessions. */}
-      {daySummaries.length > 0 && (
-        <section aria-label="Tageszusammenfassungen" className="space-y-2">
-          <h4 className="text-xs font-medium text-muted-foreground">Tageszusammenfassungen</h4>
-          {daySummaries.map((summary) => (
-            <div
-              key={`${summary.day}-${summary.exerciseId}`}
-              className="flex items-center justify-between rounded-xl border border-border/60 bg-card/60 px-3 py-2"
-            >
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-foreground">{summary.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {new Date(`${summary.day}T12:00:00`).toLocaleDateString("de-DE", {
-                    weekday: "short",
-                    day: "numeric",
-                    month: "short",
-                  })}{" "}
-                  · {summary.sessions} {summary.sessions === 1 ? "Session" : "Sessions"}
-                </p>
-              </div>
-              <div className="ml-3 flex shrink-0 items-center gap-2">
-                <p className="text-xs font-semibold tabular-nums text-foreground">
-                  {summary.total.toLocaleString("de-DE")}
-                  <span className="ml-1 text-xs font-normal text-muted-foreground">
-                    {summary.unit === "seconds" ? "Sek." : summary.unit === "reps" ? "Wdh." : ""}
-                  </span>
-                </p>
-                <button
-                  type="button"
-                  aria-label={`Tageszusammenfassung kopieren: ${summary.name}`}
-                  className="min-h-11 rounded-lg px-2 text-xs text-primary"
-                  onClick={() => void copySummary(summary)}
-                >
-                  Kopieren
-                </button>
-              </div>
-            </div>
-          ))}
-        </section>
-      )}
-      <RecordHistory userId={userId} />
-
-      {/* Recent sessions */}
-      {recentWorkouts.length > 0 && (
-        <div className="space-y-1.5 pt-1">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-medium text-muted-foreground">Letzte Trainings</div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={filteredSessions.length === 0}
-                onClick={downloadCsv}
-                className="min-h-11 rounded-lg border border-border px-3 text-xs font-medium disabled:opacity-50"
-              >
-                CSV herunterladen
-              </button>
-            </div>
-          </div>
-          {filteredSessions.length === 0 && (
-            <p className="rounded-xl border border-border/60 px-3 py-2 text-xs text-muted-foreground">
-              Für diese Übung wurden im Zeitraum keine Einheiten gefunden.
-            </p>
+              Filter zurücksetzen
+            </button>
           )}
-          {filteredSessions.slice(0, 6).map((w) => {
-            let meta = null;
-            try {
-              meta = readWorkoutMetadata(window.localStorage, userId, w.id);
-            } catch {
-              // Browsers may deny access to localStorage entirely; history still works.
-            }
-            const date = new Date(w.created_at).toLocaleDateString("de-DE", {
-              weekday: "short",
-              day: "numeric",
-              month: "short",
-            });
-            const exercise = historyExercise(w.exercise_id);
-            return (
-              <div
-                key={w.id}
-                className="flex items-center justify-between rounded-xl bg-secondary/40 px-3 py-2"
-              >
-                <div className="flex flex-col">
-                  <span className="text-xs font-medium text-foreground">{exercise.name}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {meta
-                      ? meta.partial
-                        ? "Teiltraining"
-                        : "Plan abgeschlossen"
-                      : "Training gespeichert"}
-                  </span>
-                  <span className="text-[10px] text-muted-foreground">{date}</span>
-                </div>
-                <div className="text-sm font-semibold tabular-nums text-foreground">
-                  {w.count}
-                  <span className="ml-1 text-[10px] font-normal text-muted-foreground">
-                    {exercise.unit === "seconds" ? "Sek." : exercise.unit === "reps" ? "Wdh." : ""}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
         </div>
-      )}
-      <TrainingReview key={userId} rows={recentWorkouts} annual={rangeDays === 366} />
-      <TrainingStudio userId={userId} rows={recentWorkouts} rangeDays={rangeDays} />
+        {(recentWorkouts.length > SEARCH_FROM || query) && (
+          <label className="workout-search">
+            <Search aria-hidden="true" />
+            <input
+              type="search"
+              autoComplete="off"
+              aria-label="Geladene Trainings durchsuchen"
+              value={query}
+              maxLength={80}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Übung oder Datum"
+            />
+          </label>
+        )}
+        <p role="status" className="workout-status">
+          {message || copyStatus}
+        </p>
+        {listed.length === 0 && (
+          <p className="workout-none">
+            {picked
+              ? "An diesem Tag ist kein Training gespeichert."
+              : "Keine passenden Einheiten in den geladenen Trainings."}
+          </p>
+        )}
+        <WorkoutDays
+          key={`${exercise}:${rangeDays}`}
+          rows={listed}
+          today={today}
+          noteOf={noteOf}
+          removing={removing}
+          onRemove={removeWorkout}
+          onCopy={(day) => void copyDay(day)}
+        />
+        <button
+          type="button"
+          className="workout-quiet"
+          disabled={filteredSessions.length === 0}
+          onClick={downloadCsv}
+        >
+          <Download aria-hidden="true" />
+          CSV herunterladen
+        </button>
+      </section>
+
+      <div className="workout-more-about">
+        <RecordHistory userId={userId} />
+        <TrainingReview key={userId} rows={recentWorkouts} annual={rangeDays === 366} />
+        <TrainingStudio userId={userId} rows={recentWorkouts} rangeDays={rangeDays} />
+      </div>
     </div>
   );
 }

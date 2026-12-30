@@ -225,7 +225,11 @@ test("the Studio is progressive disclosure, reuses loaded history, and adds no d
     new URL("../src/components/WorkoutHistory.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(source, /<details className=/);
+  const historyStyles = readFileSync(
+    new URL("../src/components/training/workout-log.css", import.meta.url),
+    "utf8",
+  );
+  assert.match(source, /<details className="alo-fold/);
   assert.match(source, /rows:\s*readonly HistoryWorkout\[\]/);
   assert.match(source, /loadedUserId/);
   assert.match(source, /disabled=\{!goalsReady\}/);
@@ -239,7 +243,8 @@ test("the Studio is progressive disclosure, reuses loaded history, and adds no d
     /<TrainingStudio userId=\{userId\} rows=\{recentWorkouts\} rangeDays=\{rangeDays\} \/>/,
   );
   assert.match(history, /<option value=\{180\}>180 Tage<\/option>/);
-  assert.match(history, /flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between/);
-  assert.match(history, /flex flex-wrap gap-x-3 gap-y-1/);
+  // Its rows wrap on a phone, so nothing is pushed out of the page.
+  assert.match(historyStyles, /\.workout-top \{[^}]*flex-wrap: wrap/);
+  assert.match(historyStyles, /\.workout-charts \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
   assert.doesNotMatch(history, /\.insert\(|\.update\(|\.upsert\(/);
 });

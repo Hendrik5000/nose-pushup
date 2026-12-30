@@ -3337,3 +3337,13 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Die Zahl kommt weiterhin nur vom Server (`battle_action`); keine Änderung an Datenbank, Regeln oder Wertung.
 - [x] Nebenbei gefunden: Verworfene Werte aus der Adresse kamen trotz Prüfung auf der Seite an, `/tools` und `/sports` stürzten damit ab. `validateSearch` nennt deshalb jeden Wert ausdrücklich, auch wenn er `undefined` ist.
 - [ ] Battle mit zwei echten Konten, echte Geräte und Live-Veröffentlichung offen.
+
+## 2026-12-30 · Training · Ein Verlauf für alles, Coach, Freunde und „Geteilt“
+
+- [x] Es gab zwei Trainingsverläufe mit verschiedenen Möglichkeiten. Jetzt zeigen „Trainingsverlauf“ und das Trainings-Widget dieselbe Komponente; die Trainingsseite verlinkt sie direkt.
+- [x] Wochenbalken zum Antippen und Blättern, fünf Wochen als Kalender, darunter jedes Training unter seinem Tag mit Figur. Jede Übung hat überall dieselbe Farbe. Suche, Zeitraum, CSV, Kopieren, Bestwerte, Vergleich und Trainingsstudio sind erhalten.
+- [x] Löschen fragt in der Zeile nach, weil sich ein gelöschtes Training nicht zurückholen lässt. Alle bisherigen Kontoprüfungen vor und nach dem Löschen sind erhalten.
+- [x] Der Coach zeigt das nächste Training als Karte und den Fortschritt im Level. Fehler behoben: Er behauptete „keine Trainingsgrundlage“, solange die Trainings noch luden oder nicht geladen werden konnten.
+- [x] Freundesliste mit der Farbe je Person, Namen werden nicht mehr gekürzt. Keine zusätzlichen Werte von Freunden.
+- [x] „Geteilt“ erklärt sich leer in drei Schritten und nimmt auch eingefügten Text an.
+- [ ] Echte Geräte, Löschen gegen die echte Datenbank und Live-Veröffentlichung offen.

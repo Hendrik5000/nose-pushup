@@ -818,6 +818,9 @@ export function TrainingDashboard({ user }: { user: User }) {
             >
               Deinen Tag überblicken
             </button>
+            <Link to="/settings/$category" params={{ category: "history" }} className="alo-fold">
+              Trainingsverlauf
+            </Link>
           </section>
 
           <ToolRow area="training" />

@@ -59,6 +59,25 @@ export function readSharedIn(owner: string): SharedIn | null {
   }
 }
 
+/** Text the user put in by hand takes the same way as text from another app. */
+export function keepSharedIn(owner: string, text: string): SharedIn | null {
+  const shared = joinSharedIn("", text, "");
+  if (!owner || !shared.text) return null;
+  try {
+    window.sessionStorage.setItem(SHARED_IN_KEY, JSON.stringify({ ...shared, owner }));
+  } catch {
+    /* Then it lasts as long as the page is open. */
+  }
+  return shared;
+}
+
+/** Where the first link leads, without the parts nobody reads. */
+export function sharedInHost({ text }: SharedIn): string {
+  const link = /https?:\/\/\S+/.exec(text)?.[0];
+  if (!link || !URL.canParse(link)) return "";
+  return new URL(link).hostname.replace(/^www\./, "");
+}
+
 export function clearSharedIn() {
   try {
     window.sessionStorage.removeItem(SHARED_IN_KEY);

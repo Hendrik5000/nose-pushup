@@ -1,8 +1,11 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { Flame, Play, Repeat, Shield } from "lucide-react";
 import { levelProgress, XP_PER_REP } from "@/lib/level";
 import { historyExercise } from "@/lib/workout-history";
 import { liveStreak, type StreakColumns } from "@/lib/training-streak";
+import { ExerciseStage, exerciseTone } from "@/components/training/ExerciseStage";
+import "./coach-panel.css";
 
 type Workout = {
   id: string;
@@ -19,14 +22,6 @@ type ProfileLike = StreakColumns & {
 };
 
 type Props = { profile: ProfileLike; workouts: Workout[] };
-
-const EX_LABEL: Record<string, string> = {
-  pushup: "Push-Ups",
-  situp: "Sit-Ups",
-  squat: "Squats",
-  plank: "Plank",
-  burpee: "Burpees",
-};
 
 function daysBetween(a: string, b: string) {
   return Math.round((+new Date(a) - +new Date(b)) / 86400000);
@@ -69,20 +64,20 @@ export function CoachPanel({ profile, workouts }: Props) {
       return {
         tone: "start" as const,
         title: "Los geht’s!",
-        text: "Starte dein erstes Training und beginne deine Streak.",
+        text: "Starte dein erstes Training und beginne deine Serie.",
       };
     }
     if (workedOutToday) {
       return {
         tone: "good" as const,
         title: "Heute erledigt",
-        text: `Streak +1. Noch ${lp.xpToNext} XP bis Level ${lp.level + 1}.`,
+        text: `Deine Serie steht bei ${streak} ${streak === 1 ? "Tag" : "Tagen"}.`,
       };
     }
     if (streakActive) {
       return {
         tone: "warn" as const,
-        title: "Streak in Gefahr",
+        title: "Deine Serie ist in Gefahr",
         text: bridged
           ? `Gestern fehlt. Trainierst du heute, hält ein Schutz deine Serie von ${streak}.`
           : `Trainiere heute, sonst reißt deine Serie von ${streak}.`,
@@ -98,99 +93,116 @@ export function CoachPanel({ profile, workouts }: Props) {
 
   if (workouts.length === 0) {
     return (
-      <div className="mt-3 space-y-4">
-        <div className="rounded-2xl bg-secondary/60 p-4">
-          <h3 className="text-sm font-semibold">Noch keine Trainingsgrundlage</h3>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Ohne erfasste Einheiten kann Alo keine persönliche Empfehlung aus deinem Verlauf
-            ableiten.
-          </p>
-        </div>
-        <div className="rounded-2xl border border-primary/25 bg-primary/5 p-4">
-          <h3 className="text-sm font-semibold">Unverbindlicher Startvorschlag</h3>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Wenn du dich fit fühlst: Probiere einen lockeren Satz mit bis zu 3 Liegestützen. Passe
-            die Anzahl an dich an und höre bei Schmerzen auf. Das ist keine persönliche Auswertung.
-          </p>
+      <div className="coach-panel">
+        <section className="coach-next" data-figure-card="" {...exerciseTone("pushup")}>
+          <ExerciseStage id="pushup" />
+          <div>
+            <h3>Unverbindlicher Startvorschlag</h3>
+            <p>
+              Wenn du dich fit fühlst: Probiere einen lockeren Satz mit bis zu 3 Liegestützen. Passe
+              die Anzahl an dich an und höre bei Schmerzen auf. Das ist keine persönliche
+              Auswertung.
+            </p>
+          </div>
           <Link
             to="/workout/$exerciseId"
             params={{ exerciseId: "pushup" }}
             search={{ mode: "manual" }}
-            className="mt-4 flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"
           >
+            <Play aria-hidden="true" />
             Manuelle Erfassung öffnen
           </Link>
+        </section>
+        <div className="coach-status" data-tone="reset">
+          <strong>Noch keine Trainingsgrundlage</strong>
+          <span>
+            Ohne erfasste Einheiten kann Alo keine persönliche Empfehlung aus deinem Verlauf
+            ableiten.
+          </span>
         </div>
       </div>
     );
   }
 
-  const toneClass =
-    status.tone === "good"
-      ? "border-primary/40 bg-primary/10 text-primary"
-      : status.tone === "warn"
-        ? "border-destructive/40 bg-destructive/10 text-destructive"
-        : status.tone === "reset"
-          ? "border-border bg-secondary text-muted-foreground"
-          : "border-primary/30 bg-primary/5 text-primary";
-
   return (
-    <div>
-      <div className={`mt-3 rounded-2xl border px-4 py-3 ${toneClass}`}>
-        <div className="text-sm font-semibold">{status.title}</div>
-        <div className="mt-0.5 text-xs opacity-90">{status.text}</div>
-      </div>
-
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        <MiniStat label="Streak" value={`${streak}`} />
-        <MiniStat label="Wdh. in 7 Tagen" value={String(weekWiederholungen)} />
-        <MiniStat label="Serien-Schutz" value={String(freezes)} />
-      </div>
-
-      <div className="mt-5">
-        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <span className="text-xs text-muted-foreground">Nächstes Training</span>
-          <span className="text-xs text-muted-foreground">
-            Ziel {targetToday} Wiederholungen · +{targetToday * XP_PER_REP} XP
-          </span>
-        </div>
-        <div className="rounded-2xl bg-secondary/60 p-4">
-          <div className="text-base font-semibold">
-            {EX_LABEL[suggestNext] ?? "Push-Ups"}{" "}
-            <span className="text-xs font-normal text-muted-foreground">
-              · Wechsel zu {EX_LABEL[suggestNext]} für Balance
-            </span>
-          </div>
-          <p className="mt-1 text-sm tabular-nums text-muted-foreground">
-            3 Sätze mit je {repsPerSet} Wiederholungen
+    <div className="coach-panel">
+      <section className="coach-next" data-figure-card="" {...exerciseTone(suggestNext)}>
+        <ExerciseStage id={suggestNext} />
+        <div>
+          <p>Nächstes Training</p>
+          <h3>{historyExercise(suggestNext).name}</h3>
+          <p>3 Sätze mit je {repsPerSet} Wiederholungen</p>
+          <p>
+            Zusammen {targetToday}, das sind +{targetToday * XP_PER_REP} XP.
+            {dominant !== suggestNext &&
+              ` Zuletzt war es oft ${historyExercise(dominant).name}, das hier gleicht aus.`}
           </p>
-          <Link
-            to="/workout/$exerciseId"
-            params={{ exerciseId: suggestNext }}
-            search={{ sets: 3, reps: repsPerSet, rest_s: 90, title: "Techniktraining" }}
-            className="mt-4 flex w-full items-center justify-center rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition active:scale-[0.98]"
-          >
-            Jetzt starten
-          </Link>
         </div>
+        <Link
+          to="/workout/$exerciseId"
+          params={{ exerciseId: suggestNext }}
+          search={{ sets: 3, reps: repsPerSet, rest_s: 90, title: "Techniktraining" }}
+        >
+          <Play aria-hidden="true" />
+          Jetzt starten
+        </Link>
+      </section>
+
+      <div className="coach-status" data-tone={status.tone}>
+        <strong>{status.title}</strong>
+        <span>{status.text}</span>
       </div>
 
-      <ul className="mt-4 space-y-1 text-xs text-muted-foreground">
-        <li>• Kurze Pausen (60–90s) zwischen den Sätzen.</li>
-        <li>• Saubere Form zählt mehr als Tempo.</li>
-        {!workedOutToday && streakActive && (
-          <li className="text-destructive">• Heute noch trainieren, um die Streak zu retten.</li>
-        )}
+      <div className="coach-level">
+        <p>
+          <strong>Level {lp.level}</strong>
+          <span>
+            {lp.isMax
+              ? "Höchstes Level"
+              : `Noch ${lp.xpToNext.toLocaleString("de-DE")} XP bis Level ${lp.level + 1}`}
+          </span>
+        </p>
+        <progress value={lp.progress} max={1} aria-label={`Fortschritt in Level ${lp.level}`} />
+      </div>
+
+      <dl className="coach-values">
+        <Value icon={<Flame aria-hidden="true" />} tone="streak" label="Serie">
+          {streak} {streak === 1 ? "Tag" : "Tage"}
+        </Value>
+        <Value icon={<Repeat aria-hidden="true" />} tone="week" label="In 7 Tagen">
+          {weekWiederholungen.toLocaleString("de-DE")} Wdh.
+        </Value>
+        <Value icon={<Shield aria-hidden="true" />} tone="shield" label="Schutz">
+          {freezes}
+        </Value>
+      </dl>
+
+      <ul className="coach-tips">
+        <li>Kurze Pausen von 60 bis 90 Sekunden zwischen den Sätzen.</li>
+        <li>Saubere Form zählt mehr als Tempo.</li>
       </ul>
     </div>
   );
 }
 
-function MiniStat({ label, value }: { label: string; value: string }) {
+function Value({
+  icon,
+  tone,
+  label,
+  children,
+}: {
+  icon: ReactNode;
+  tone: string;
+  label: string;
+  children: ReactNode;
+}) {
   return (
-    <div>
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-0.5 text-lg font-semibold tabular-nums">{value}</div>
+    <div data-tone={tone}>
+      <dt>
+        {icon}
+        {label}
+      </dt>
+      <dd>{children}</dd>
     </div>
   );
 }

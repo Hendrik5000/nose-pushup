@@ -149,6 +149,14 @@ html:root:root
     grid-column: 2;
     margin-top: 0;
   }
+  /* The training history needs the whole width for its week and its calendar. */
+  html:root:root body main.alo-profile-page[data-preferences] [data-preference="Letzte Trainings"] {
+    display: block;
+
+    & > :not(:first-child) {
+      margin-top: 1rem;
+    }
+  }
 }
 
 /* Friends on a wide screen: the message button keeps the size of a button. */

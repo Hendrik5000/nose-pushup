@@ -142,7 +142,6 @@ main[data-preferences] [data-preference] > :is(h2, h3) {
   outline-offset: 2px;
 }
 [data-preferences] [data-feedback-switch],
-[data-preferences] .preferences-history li,
 [data-preferences] .preferences-tours button,
 [data-preferences] nav[aria-label="Apps mit eigenen Einstellungen"] {
   background: none;
@@ -151,7 +150,6 @@ main[data-preferences] [data-preference] > :is(h2, h3) {
   border-radius: 0;
 }
 [data-preferences] [data-feedback-switch] + button,
-[data-preferences] .preferences-history li + li,
 [data-preferences] .preferences-tours li + li {
   border-top: 1px solid var(--studio-line);
 }
@@ -170,12 +168,6 @@ main[data-preferences] [data-preference] > :is(h2, h3) {
 .preferences-tours {
   list-style: none;
   padding-left: 0;
-}
-.preferences-history li {
-  font-variant-numeric: tabular-nums;
-}
-.preferences-history li button {
-  white-space: nowrap;
 }
 [data-preferences="alo-lokal"] [role="group"] button {
   min-height: 44px;
