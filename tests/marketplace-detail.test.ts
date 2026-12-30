@@ -53,7 +53,10 @@ test("the marketplace detail page suggests similar apps of the same category", (
   assert.match(catalog, /plugin\.category === selected\.category && plugin\.id !== selected\.id/);
   assert.match(catalog, /Ähnliche Apps/);
   assert.match(catalog, /similarApps\.map\(DiscoverCard\)/);
-  assert.match(catalog, /const DiscoverCard = \(plugin: MarketplacePluginManifest, index: number\)/);
+  assert.match(
+    catalog,
+    /const DiscoverCard = \(plugin: MarketplacePluginManifest, index: number\)/,
+  );
 });
 
 test("the list opens details without installing and shows permissions before confirmation", () => {
