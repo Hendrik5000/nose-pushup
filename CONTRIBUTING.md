@@ -11,19 +11,21 @@ Amend oder Squash von bereits gepushten Commits. Sonst geht die Lovable-History 
 
 ## Wer macht was
 
-| Umgebung | Aufgabe | Hinweise |
-| --- | --- | --- |
-| **Lovable** | Feature-Entwicklung, DB-Migrationen, Cloud/Supabase-Konfiguration | Einziger Ort für `supabase/migrations/*` |
-| **GitHub Copilot** | Reviews, kleine Fixes, Tests, Refactorings per PR | Regeln in `.github/copilot-instructions.md` |
-| **Replit** | Lokales Ausprobieren / Debugging | Start: `npm run dev` (Port 5000, siehe `.replit`) |
-| **Manus** | Recherche, Doku, Batch-Änderungen | Immer Branch + PR, nie direkt auf den Lovable-Branch |
-| **Vercel** | Optionales Zusatz-Deployment (Preview) | Produktion läuft weiter über Lovable Publish |
+| Umgebung           | Aufgabe                                                           | Hinweise                                             |
+| ------------------ | ----------------------------------------------------------------- | ---------------------------------------------------- |
+| **Lovable**        | Feature-Entwicklung, DB-Migrationen, Cloud/Supabase-Konfiguration | Einziger Ort für `supabase/migrations/*`             |
+| **GitHub Copilot** | Reviews, kleine Fixes, Tests, Refactorings per PR                 | Regeln in `.github/copilot-instructions.md`          |
+| **Replit**         | Lokales Ausprobieren / Debugging                                  | Start: `npm run dev` (Port 5000, siehe `.replit`)    |
+| **Manus**          | Recherche, Doku, Batch-Änderungen                                 | Immer Branch + PR, nie direkt auf den Lovable-Branch |
+| **Vercel**         | Optionales Zusatz-Deployment (Preview)                            | Produktion läuft weiter über Lovable Publish         |
 
 ## Branch- und PR-Ablauf
 
 1. Externe Agenten arbeiten auf `feat/…`, `fix/…` oder `chore/…`.
 2. PR gegen den mit Lovable verbundenen Branch (`main`).
-3. CI (`.github/workflows/ci.yml`) muss grün sein: Lint, Typecheck, Build.
+3. CI (`.github/workflows/ci.yml`) muss grün sein: Lint, Typecheck, Build. Sie läuft
+   für jeden PR einmal, auch als Entwurf. Ein Branch ohne PR wird nicht automatisch
+   geprüft; dafür unter „Actions“ den Lauf von Hand starten.
 4. Merge-Commit oder normaler Merge – **kein** Squash-Rebase auf gepushte Commits.
 5. Nach dem Merge zieht Lovable die Änderungen automatisch.
 

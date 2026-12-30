@@ -165,7 +165,7 @@ test("Postfach digest content wraps long words and nearby controls meet mobile t
 
 test("tracked GitHub CI and Supabase project config do not apply migrations", () => {
   assert.match(ciWorkflow, /npm run lint/);
-  assert.match(ciWorkflow, /npm test/);
+  assert.match(ciWorkflow, /npx tsx --test --test-shard=/);
   assert.match(ciWorkflow, /npm run build/);
   assert.doesNotMatch(ciWorkflow, /supabase\s+(?:db\s+push|migration\s+up|migrations\s+apply)/i);
   assert.match(supabaseConfig, /\[db\.migrations\][\s\S]*?enabled = false/);

@@ -6,12 +6,12 @@ import { test as nodeTest } from "node:test";
 import vm from "node:vm";
 
 /**
- * Every test builds the whole city, one after the other that takes half an hour. The six
- * files `neonhain-city-drive-<n>.test.ts` each run every sixth test, side by side; the first
+ * Every test builds the whole city, one after the other that takes half an hour. The twelve
+ * files `neonhain-city-drive-<n>.test.ts` each run every twelfth test, side by side; the first
  * test here fails when one of the parts is missing.
  * All of them at once: `npx tsx --test tests/neonhain-city-drive.cases.ts`
  */
-const PARTS = 6;
+const PARTS = 12;
 const part = Number(process.env.ALO_NEONHAIN_PART ?? 0);
 let count = 0;
 function test(name: string, run: () => void | Promise<void>) {
