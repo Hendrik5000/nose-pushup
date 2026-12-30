@@ -90,7 +90,8 @@ test.describe("Alo's own switch, while the system allows movement", () => {
     ]) {
       await dock.getByRole("link", { name }).click();
       await expect(page).toHaveURL(new RegExp(`${path}$`));
-      await expect(page.locator("main").first()).toBeVisible();
+      // By role: Nexus is no `main` element, so the element would be that of the page before.
+      await expect(page.getByRole("main").first()).toBeVisible();
       const moving = await page.evaluate(() =>
         document
           .getAnimations()

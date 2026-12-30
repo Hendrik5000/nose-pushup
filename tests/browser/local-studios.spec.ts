@@ -69,14 +69,17 @@ for (const width of [320, 390, 1280]) {
     await expect(app.getByText("Gedanken", { exact: true })).toBeVisible();
     await back();
     await open("prompts");
-    const promptTitle = app.getByLabel("Titel", { exact: true });
-    const promptText = app.getByLabel("Prompt", { exact: true });
+    // By role: the text inside a filled field counts as part of its label for `getByLabel`.
+    const promptTitle = app.getByRole("textbox", { name: "Titel", exact: true });
+    const promptText = app.getByRole("textbox", { name: "Prompt", exact: true });
     await promptTitle.fill("Alter Entwurf");
     await promptText.fill("Alte Eingabe");
     await button("Verwerfen").click();
     await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
     await expect(promptTitle).toHaveValue("Alter Entwurf");
     await expect(promptText).toHaveValue("Alte Eingabe");
+    // The notice just used is still fading out; only the one for the next draft may be left.
+    await expect(page.getByRole("button", { name: "Rückgängig", exact: true })).toHaveCount(0);
     await button("Verwerfen").click();
     await promptTitle.fill("Neuer Entwurf");
     await promptText.fill("Neue Eingabe");
@@ -84,7 +87,7 @@ for (const width of [320, 390, 1280]) {
     await expect(promptTitle).toHaveValue("Neuer Entwurf");
     await expect(promptText).toHaveValue("Neue Eingabe");
     await promptTitle.fill("Mein Prompt");
-    await app.getByLabel("Prompt", { exact: true }).fill("Bitte kurz.");
+    await promptText.fill("Bitte kurz.");
     await button("Speichern").click();
     await expect(app.getByText("Mein Prompt")).toBeVisible();
     await back();
