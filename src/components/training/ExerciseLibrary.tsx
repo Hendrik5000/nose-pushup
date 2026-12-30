@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Dumbbell, Hand, Play, Search, Smartphone, Star, Timer, X, Zap } from "lucide-react";
+import { Hand, Play, Search, Smartphone, Star, Timer, X, Zap } from "lucide-react";
 import { getFavoriteExercises, toggleFavoriteExercise } from "@/lib/extra-features";
 import { searchExerciseCatalog } from "@/lib/exercise-catalog";
 import {
@@ -12,7 +12,7 @@ import {
   type LoggedSet,
 } from "@/lib/exercise-library";
 import type { DetectionType, ExerciseMeta } from "@/lib/exercises";
-import { ExerciseFigure, hasFigure } from "./ExerciseFigure";
+import { ExerciseStage, exerciseTone } from "./ExerciseStage";
 import "./exercise-library.css";
 
 const COUNTED_BY: Record<DetectionType, { label: string; Icon: typeof Hand }> = {
@@ -21,12 +21,6 @@ const COUNTED_BY: Record<DetectionType, { label: string; Icon: typeof Hand }> = 
   timer: { label: "Stoppuhr", Icon: Timer },
   combo: { label: "Nase und Sprung", Icon: Zap },
 };
-
-const Figure = ({ id }: { id: string }) => (
-  <span className="alo-exercise-stage">
-    {hasFigure(id) ? <ExerciseFigure id={id} /> : <Dumbbell aria-hidden="true" />}
-  </span>
-);
 
 /** The best of an exercise, or why there is none to show. */
 function Best({ best, unit }: { best: number | null; unit: ExerciseMeta["unit"] }) {
@@ -56,8 +50,9 @@ function Next({
       params={{ exerciseId: exercise.id }}
       className="alo-exercise-next"
       data-figure-card=""
+      {...exerciseTone(exercise.id)}
     >
-      <Figure id={exercise.id} />
+      <ExerciseStage id={exercise.id} />
       <span className="alo-exercise-next-text">
         <span>{last ? "Weiter mit" : "Dein Start"}</span>
         <strong>{exercise.name}</strong>
@@ -92,9 +87,9 @@ function ExerciseCard({
 }) {
   const { label, Icon } = COUNTED_BY[exercise.detection_type];
   return (
-    <li className="alo-exercise-card" data-figure-card="">
+    <li className="alo-exercise-card" data-figure-card="" {...exerciseTone(exercise.id)}>
       <Link to="/workout/$exerciseId" params={{ exerciseId: exercise.id }}>
-        <Figure id={exercise.id} />
+        <ExerciseStage id={exercise.id} />
         <strong>{exercise.name}</strong>
         <span className="alo-exercise-how">
           <Icon aria-hidden="true" />
@@ -250,9 +245,9 @@ export function ExerciseLibrary({
           </div>
           <ul data-rise="" className="alo-exercise-paths">
             {paths.map((path) => (
-              <li key={path.id} data-figure-card="">
+              <li key={path.id} data-figure-card="" {...exerciseTone(path.id)}>
                 <Link to="/calisthenics" search={{ path: path.id }}>
-                  <Figure id={path.id} />
+                  <ExerciseStage id={path.id} />
                   <span className="alo-exercise-path-text">
                     <strong>{path.name}</strong>
                     <span>{path.next ? `Als Nächstes ${path.next}` : "Stand nicht geladen"}</span>

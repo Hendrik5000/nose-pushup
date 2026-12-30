@@ -1,0 +1,47 @@
+/* A friend in the list: the colour of the person, the name, and what is known as small marks. */
+.friend-line {
+  --person-size: 2.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+html:root:root body .friend-line [title] {
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+@container (max-width: 21rem) {
+  /* The opened profile names them as well. */
+  .friend-values > [data-tone="wins"] {
+    display: none !important;
+  }
+}
+html:root:root body .friend-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.625rem;
+  margin: 0;
+  padding: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  list-style: none;
+
+  & > li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1875rem;
+    white-space: nowrap;
+
+    & > svg {
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+    }
+    &[data-tone="streak"] > svg {
+      color: light-dark(#c2410c, #fb923c);
+    }
+    &[data-tone="wins"] > svg {
+      color: light-dark(#a16207, #facc15);
+    }
+  }
+}

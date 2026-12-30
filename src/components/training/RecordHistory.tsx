@@ -55,14 +55,12 @@ export function RecordHistory({ userId }: { userId: string }) {
 
   return (
     <details
-      className="rounded-xl border border-border/60 px-3"
+      className="alo-fold"
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium">
-        Frühere Bestwerte
-      </summary>
-      <div className="space-y-2 pb-3 text-xs">
+      <summary>Frühere Bestwerte</summary>
+      <div className="space-y-2 pb-3 text-sm">
         {rows === null && <LoadPlace count={2}>Bestwerte werden geladen…</LoadPlace>}
         {rows === "failed" && (
           <div role="alert">

@@ -53,24 +53,18 @@ test("preserves unknown exercise names and excludes invalid numeric values from 
 
 test("workout history heatmap exposes each date and total without relying on hover", async () => {
   const { readFileSync } = await import("node:fs");
-  const source = readFileSync(
-    new URL("../src/components/WorkoutHistory.tsx", import.meta.url),
-    "utf8",
-  );
-  assert.match(source, /Trainingsaktivität nach Tag der letzten fünf Wochen/);
-  assert.match(source, /summarizeWorkoutActivityByDay\(filteredSessions, exerciseFilter\)/);
-  assert.ok(
-    source.indexOf('id="alo-history-exercise-filter"') < source.indexOf("{/* 7-day bar chart */}"),
-  );
-  assert.match(source, /const dayKey = dateStr\(6 - i\);/);
-  assert.match(source, /formatAloCalendarDayLabel\(\s*new Date\(`\$\{dayKey\}T12:00:00`\),?\s*\)/);
-  assert.match(source, /aria-label=\{formatActivityValue\(dayKey, value, activityUnit\)\}/);
-  assert.match(source, /\{dayOfMonth\}[\s\S]*?\{weekday\}/);
-  assert.match(
-    source,
-    /aria-label=\{`Letzte sieben Tage: \$\{activityExerciseLabel\}, \$\{activityUnitLabel\}`\}/,
-  );
-  assert.match(source, /role="img"/);
-  assert.match(source, /formatActivityValue\(d, value, activityUnit\)/);
-  assert.match(source, /<p className="text-xs text-muted-foreground">/);
+  const read = (path: string) =>
+    readFileSync(new URL(`../src/components/${path}`, import.meta.url), "utf8");
+  const history = read("WorkoutHistory.tsx");
+  const calendar = read("training/ActivityCalendar.tsx");
+  const log = read("training/WorkoutLog.tsx");
+  assert.match(history, /summarizeWorkoutActivityByDay\(filteredSessions, exercise\)/);
+  assert.ok(history.indexOf("<ExerciseChips") < history.indexOf("<WorkoutWeek"));
+  assert.match(calendar, /Trainingsaktivität nach Tag der letzten fünf Wochen/);
+  // Every day says its date, its sum and what is counted, in words.
+  assert.match(calendar, /<span className="sr-only">[\s\S]*?month: "long"[\s\S]*?UNITS\[unit\]/);
+  assert.match(log, /aria-label="Trainings der Woche nach Tag"/);
+  assert.match(log, /aria-label=\{`\$\{say\(day, \{ weekday: "long"[\s\S]*?"kein Training"/);
+  assert.match(log, /say\(day, \{ weekday: "short" \}\)/);
+  assert.match(log, /aria-pressed=\{day === picked\}/);
 });

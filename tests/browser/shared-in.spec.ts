@@ -13,9 +13,14 @@ test("a link from another app goes to Mira, a task or a chat", async ({ member: 
   (await fillAccount(page)).postfach_items = [];
   await page.setViewportSize({ width: 320, height: 760 });
   await open(page, "/shared");
-  await expect(page.getByText(/Tippe in einer anderen App auf/)).toBeVisible();
+  await expect(page.getByText(/Tippe dort auf „Teilen“ und wähle Alo/)).toBeVisible();
   await expect(page.locator(".app-homebar")).toHaveCount(0);
   await expect(page.locator(".alo-shell-dock")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Weiter" })).toBeDisabled();
+  await page.getByRole("textbox", { name: "Schon kopiert? Hier einfügen" }).fill(link);
+  await page.getByRole("button", { name: "Weiter" }).click();
+  await expect(page.getByText("example.org", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mit Mira besprechen" })).toBeVisible();
   const share = async () => {
     await page.evaluate((value) => sessionStorage.setItem("alo-shared-in", value), shared);
     await open(page, "/shared");

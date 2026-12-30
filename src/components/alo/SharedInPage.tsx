@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Hash, ListTodo, Archive } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ChevronRight, Hash, Link2, ListTodo, Archive } from "lucide-react";
 import { toast } from "sonner";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { MiraMark } from "@/components/mira/MiraMark";
@@ -14,8 +14,11 @@ import { handoffMiraTextToNexus } from "@/lib/mira-nexus-draft";
 import { nexusHue } from "@/lib/nexus-bubbles";
 import { loadCloudDms } from "@/lib/nexus-cloud";
 import {
+  SHARED_IN_LIMIT,
   clearSharedIn,
+  keepSharedIn,
   readSharedIn,
+  sharedInHost,
   sharedInMessage,
   sharedInTask,
   type SharedIn,
@@ -37,6 +40,57 @@ async function chatsOf(userId: string): Promise<Chat[]> {
       .map((dm) => ({ kind: "dm" as const, id: dm.id, name: dm.other_name || "Freund" })),
     ...rooms.map((room) => ({ kind: "room" as const, id: room.id, name: room.name })),
   ];
+}
+
+const STEPS = [
+  "Öffne in einer anderen App, was du behalten willst.",
+  "Tippe dort auf „Teilen“ und wähle Alo.",
+  "Hier entscheidest du, wohin es kommt.",
+];
+
+/** Nothing was handed over yet: how it is done, and a field for what is already copied. */
+function Nothing({ onText }: { onText: (text: string) => void }) {
+  const [text, setText] = useState("");
+  return (
+    <>
+      <div className="shared-in-scene" aria-hidden="true">
+        <span className="shared-in-page">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="shared-in-alo">
+          <MiraMark />
+        </span>
+      </div>
+      <h2>Texte und Links zu Alo schicken</h2>
+      <ol className="shared-in-steps">
+        {STEPS.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+      <form
+        className="shared-in-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onText(text);
+        }}
+      >
+        <label htmlFor="shared-in-paste">Schon kopiert? Hier einfügen</label>
+        <textarea
+          id="shared-in-paste"
+          rows={2}
+          value={text}
+          maxLength={SHARED_IN_LIMIT}
+          onChange={(event) => setText(event.target.value)}
+          placeholder="Text oder Link"
+        />
+        <button type="submit" disabled={!text.trim()}>
+          Weiter
+        </button>
+      </form>
+    </>
+  );
 }
 
 /** What another app handed over. Every way on only fills in a draft or saves privately. */
@@ -62,14 +116,12 @@ export function SharedInPage({ userId }: { userId: string }) {
     return (
       <main className="shared-in">
         <AppPageHeader title="Geteilt" />
-        <p className="shared-in-hint">
-          Tippe in einer anderen App auf „Teilen“ und wähle Alo. Der Text oder Link erscheint dann
-          hier.
-        </p>
+        <Nothing onText={(text) => setShared(keepSharedIn(userId, text))} />
       </main>
     );
 
   const message = sharedInMessage(shared);
+  const host = sharedInHost(shared);
   const attempt = (step: () => void) => {
     try {
       if (getAloOwner() !== userId) throw new Error("Konto gewechselt.");
@@ -144,8 +196,14 @@ export function SharedInPage({ userId }: { userId: string }) {
     <main className="shared-in">
       <AppPageHeader title="Geteilt" />
       <blockquote className="shared-in-text">
-        {shared.text !== shared.title && <strong>{shared.title}</strong>}
+        {!shared.text.startsWith(shared.title) && <strong>{shared.title}</strong>}
         <p>{shared.text}</p>
+        {host && (
+          <footer>
+            <Link2 aria-hidden="true" />
+            {host}
+          </footer>
+        )}
       </blockquote>
       {shared.cut && (
         <p className="shared-in-hint">
@@ -158,7 +216,7 @@ export function SharedInPage({ userId }: { userId: string }) {
         </p>
       )}
       <h2>Wohin damit?</h2>
-      <ul className="shared-in-ways">
+      <ul className="shared-in-ways" data-tiles="">
         <li>
           <button type="button" onClick={toMira}>
             <span className="shared-in-icon" data-way="mira" aria-hidden="true">
@@ -193,7 +251,9 @@ export function SharedInPage({ userId }: { userId: string }) {
           Chats werden geladen …
         </p>
       ) : !chats.length ? (
-        <p className="shared-in-hint">Noch keine Chats.</p>
+        <p className="shared-in-hint">
+          Noch keine Chats. <Link to="/chat">Nexus öffnen</Link>
+        </p>
       ) : (
         <ul className="shared-in-ways">
           {chats.map((chat) => (

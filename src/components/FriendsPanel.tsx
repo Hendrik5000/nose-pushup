@@ -1,19 +1,21 @@
 import { FriendProfile } from "@/components/friends/FriendProfile";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { MessageCircle, Phone, Swords, UserMinus, Video } from "lucide-react";
+import { Flame, MessageCircle, Phone, Swords, Trophy, UserMinus, Video } from "lucide-react";
 import { toast } from "sonner";
 import { PrivateFriendGroups } from "@/components/friends/PrivateFriendGroups";
 import { filterConfirmedFriends, type FriendGroupFilter } from "@/lib/private-friend-groups";
 import { FriendMinigamePanel } from "@/components/friends/FriendMinigamePanel";
 import { FriendStatusPanel } from "@/components/friends/FriendStatusPanel";
 import { FriendCodeCard } from "@/components/friends/FriendCodeCard";
+import { PersonAvatar } from "@/components/compete/PersonAvatar";
 import { useCalls } from "@/components/calls/CallProvider";
 import { usePostfach } from "@/components/postfach/PostfachProvider";
 import { loadFriendEntries, friendsClient, removeFriendship } from "@/lib/friends/supabase-friends";
 import { openCloudDm } from "@/lib/nexus-cloud";
 import type { FriendEntry, SentFriendRequest } from "@/lib/friends/friends-client";
 import { BackendNotReadyError } from "@/lib/friends/rpc";
+import "./friends/friend-row.css";
 
 type Tab = "friends" | "code" | "sent";
 
@@ -137,15 +139,7 @@ export function FriendsPanel({ userId }: { userId: string }) {
       <div className="mt-4 space-y-2">
         {tab === "code" && <FriendCodeCard onSent={() => void load()} />}
         {tab === "friends" && !loading && !friendsError && (
-          <>
-            <FriendStatusPanel key={userId} userId={userId} friends={friends} />
-            <FriendMinigamePanel key={userId + "-minigames"} userId={userId} friends={friends} />
-            <PrivateFriendGroups
-              userId={userId}
-              friends={friends}
-              onFilter={setFriendGroupFilter}
-            />
-          </>
+          <PrivateFriendGroups userId={userId} friends={friends} onFilter={setFriendGroupFilter} />
         )}
         {tab === "friends" &&
           !loading &&
@@ -168,7 +162,7 @@ export function FriendsPanel({ userId }: { userId: string }) {
         )}{" "}
         {tab !== "code" && loading && (
           <p role="status" className="text-xs text-muted-foreground">
-            Lade…
+            Freunde werden geladen …
           </p>
         )}
         {!loading &&
@@ -257,6 +251,12 @@ export function FriendsPanel({ userId }: { userId: string }) {
                 />
               ))
           ))}
+        {tab === "friends" && !loading && !friendsError && (
+          <>
+            <FriendStatusPanel key={userId} userId={userId} friends={friends} />
+            <FriendMinigamePanel key={userId + "-minigames"} userId={userId} friends={friends} />
+          </>
+        )}
         {!loading &&
           tab === "sent" &&
           (sentError ? (
@@ -304,32 +304,31 @@ function FriendRow({
   actions: React.ReactNode;
   hideStats?: boolean;
 }) {
-  const initial = (friend.displayName || "?").slice(0, 1).toUpperCase();
   return (
     <div className="social-contact rounded-2xl border border-border bg-card/40 px-3 py-2.5">
-      <div className={`flex items-center gap-3 ${hideStats ? "" : "pr-20"}`}>
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-sm font-semibold">
-          {friend.avatarUrl ? (
-            <img
-              loading="lazy"
-              decoding="async"
-              src={friend.avatarUrl}
-              alt=""
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            initial
-          )}
-        </div>
+      <div className={`friend-line ${hideStats ? "" : "pr-20"}`}>
+        <PersonAvatar id={friend.id} name={friend.displayName} picture={friend.avatarUrl} />
         <div className="min-w-0 flex-1">
-          <div title={friend.displayName} className="truncate text-sm font-semibold">
+          <div title={friend.displayName} className="text-sm font-semibold">
             {friend.displayName}
           </div>
           {!hideStats && (
-            <div className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-              Level {friend.level} · Serie {friend.streak} · {friend.battleWins}{" "}
-              {friend.battleWins === 1 ? "Sieg" : "Siege"}
-            </div>
+            <ul className="friend-values">
+              <li>Level {friend.level}</li>
+              {friend.streak > 0 && (
+                <li data-tone="streak">
+                  <Flame aria-hidden="true" />
+                  <span className="sr-only">Serie </span>
+                  {friend.streak} {friend.streak === 1 ? "Tag" : "Tage"}
+                </li>
+              )}
+              {friend.battleWins > 0 && (
+                <li data-tone="wins">
+                  <Trophy aria-hidden="true" />
+                  {friend.battleWins} {friend.battleWins === 1 ? "Sieg" : "Siege"}
+                </li>
+              )}
+            </ul>
           )}
         </div>
       </div>
