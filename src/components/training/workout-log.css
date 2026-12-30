@@ -377,7 +377,7 @@ html:root:root body .workout-days > li {
       font-size: 0.875rem;
     }
   }
-  & button:has(> svg:only-child) {
+  & button[data-round] {
     display: grid;
     flex: none;
     place-items: center;

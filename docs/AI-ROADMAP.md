@@ -3342,6 +3342,7 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 
 - [x] Es gab zwei Trainingsverläufe mit verschiedenen Möglichkeiten. Jetzt zeigen „Trainingsverlauf“ und das Trainings-Widget dieselbe Komponente; die Trainingsseite verlinkt sie direkt.
 - [x] Wochenbalken zum Antippen und Blättern, fünf Wochen als Kalender, darunter jedes Training unter seinem Tag mit Figur. Jede Übung hat überall dieselbe Farbe. Suche, Zeitraum, CSV, Kopieren, Bestwerte, Vergleich und Trainingsstudio sind erhalten.
+- [x] „Einheiten vergleichen“ stellt zwei Trainings nebeneinander und sagt in Worten, was sich geändert hat; Muskelgruppen als ruhige Balken.
 - [x] Löschen fragt in der Zeile nach, weil sich ein gelöschtes Training nicht zurückholen lässt. Alle bisherigen Kontoprüfungen vor und nach dem Löschen sind erhalten.
 - [x] Der Coach zeigt das nächste Training als Karte und den Fortschritt im Level. Fehler behoben: Er behauptete „keine Trainingsgrundlage“, solange die Trainings noch luden oder nicht geladen werden konnten.
 - [x] Freundesliste mit der Farbe je Person, Namen werden nicht mehr gekürzt. Keine zusätzlichen Werte von Freunden.

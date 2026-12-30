@@ -97,3 +97,22 @@ test("the coach claims nothing about workouts it could not load", async ({ membe
   await page.getByRole("button", { name: "Erneut versuchen" }).first().click();
   await expect(page.getByRole("link", { name: "Jetzt starten" })).toBeVisible();
 });
+
+test("two workouts stand next to each other and say what changed", async ({ member: page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, "/settings/history");
+  await page.locator("summary", { hasText: "Einheiten vergleichen" }).click();
+  const review = page.locator(".training-review");
+  const first = review.getByRole("combobox", { name: "Ausgangspunkt" });
+  const second = review.getByRole("combobox", { name: "Vergleich" });
+  await expect(review.getByRole("status")).toHaveText(
+    /(mehr|weniger) als beim Ausgangspunkt|gleich viel/,
+  );
+  expect((await first.boundingBox())!.y).toBe((await second.boundingBox())!.y);
+  const other = await second.locator("option", { hasText: "Plank" }).first().getAttribute("value");
+  await second.selectOption(other!);
+  await expect(review.getByRole("status")).toContainText("nur für dieselbe Übung");
+  await expect(review.getByRole("listitem").filter({ hasText: "Brust" })).toContainText(
+    /\d+ von \d+/,
+  );
+});

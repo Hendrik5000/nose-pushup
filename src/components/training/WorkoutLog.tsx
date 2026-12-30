@@ -219,6 +219,7 @@ export function WorkoutDays({
               <span>{sessions(saved.length)}</span>
               <button
                 type="button"
+                data-round
                 aria-label={`Tageszusammenfassung kopieren: ${dayName(day, today)}`}
                 title="Tageszusammenfassung kopieren"
                 onClick={() => onCopy(day)}
@@ -252,6 +253,7 @@ export function WorkoutDays({
                     <button
                       id={`workout-remove-${row.id}`}
                       type="button"
+                      data-round
                       aria-label={`${name} von ${dayName(day, today)}, ${time} Uhr, löschen`}
                       aria-expanded={asking === row.id}
                       disabled={removing !== null}
