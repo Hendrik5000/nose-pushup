@@ -2071,3 +2071,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Assistent | Modell / Anbieter | Aufgabe | Status | Details |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: Alo Code auch mit den normalen Mira-Modellen, dazu Modi und ein Agent wie Dots oder Duet | Mit nachgestellten Anbietern getestet; echte Anfragen, echte Geräte und Live offen | Neu: `src/lib/mira-model*.ts`, `src/lib/mira-modes.ts`, `src/lib/mira-agent/`, `src/lib/alo-code/loop.ts`, `src/components/mira-agent/`, `src/components/mira/MiraModes.tsx`, `src/components/mira/MiraModelField.tsx`, `src/routes/_authenticated/mira-agent.tsx`. Eine gemeinsame Arbeitsschleife für Agent und Alo Code. Keine Datenbank- oder Abhängigkeitsänderung. |
+
+## 2026-12-30 · Dashboard V35
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Jarvis | OpenAI, Modell unbekannt | Kennzahlenkarten aus Hendriks Dashboard-V35-Referenz und StatsCard-Code | Implementiert; 17 lokale Tests bestanden, CI und Live offen | Dateien: `src/components/alo/AloStatsCard.tsx`, `src/components/alo/alo-stats-card.css`, `src/components/DashboardDayStatsCard.tsx`, `src/components/WeeklyVolumeCard.tsx`, `src/lib/stat-card-trend.ts`, `tests/stat-card-trend.test.ts`, `tests/weekly-volume.test.ts`, `tests/browser/filled-account.spec.ts`. Semantische Kennzahlen, echte Daten, adaptives Raster, Alo-Theme und begrenzte Bewegung; keine Datenquelle oder Abhängigkeit geändert. Browser-Erweiterung für echte Testkontowerte vorbereitet; noch nicht ausgeführt. |
