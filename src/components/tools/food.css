@@ -1,0 +1,180 @@
+/* The food diary: one sum, one sentence to write, and the meals of the day. */
+.alo-tool-body {
+  --food-protein: light-dark(oklch(0.58 0.15 250), oklch(0.66 0.14 250));
+  --food-carbs: light-dark(oklch(0.72 0.15 75), oklch(0.67 0.14 72));
+  --food-fat: light-dark(oklch(0.62 0.17 15), oklch(0.63 0.18 15));
+}
+.food-day {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  text-align: center;
+}
+.food-sum {
+  display: grid;
+  gap: 12px;
+  text-align: center;
+
+  & p {
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+  & strong {
+    color: var(--foreground);
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  & dl {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 20px;
+    margin: 0;
+  }
+  & dl > div {
+    display: grid;
+    justify-items: center;
+  }
+  & dt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8125rem;
+
+    &::before {
+      content: "";
+      inline-size: 8px;
+      block-size: 8px;
+      border-radius: 50%;
+      background: var(--nutrient);
+    }
+  }
+  & dd {
+    margin: 0;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.food-sum [data-nutrient="protein"] {
+  --nutrient: var(--food-protein);
+}
+.food-sum [data-nutrient="carbs"] {
+  --nutrient: var(--food-carbs);
+}
+.food-sum [data-nutrient="fat"] {
+  --nutrient: var(--food-fat);
+}
+.food-share {
+  display: flex;
+  gap: 3px;
+  block-size: 12px;
+
+  & i {
+    flex: var(--share) 1 0;
+    min-inline-size: 0;
+    border-radius: 6px;
+    background: var(--nutrient);
+    transition: flex-grow var(--alo-page-time) var(--alo-response);
+  }
+}
+.food-write {
+  display: grid;
+  gap: 14px;
+}
+.food-found {
+  display: grid;
+  gap: 6px;
+
+  & li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 12px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--tool-soft);
+  }
+  & small {
+    font-size: 0.8125rem;
+    opacity: 0.8;
+  }
+}
+.food-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  & > button {
+    padding-inline: 14px;
+    border-radius: 999px;
+    font-weight: 500;
+  }
+}
+.food-meal h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+
+  & small {
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+}
+.food-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+
+  & button {
+    display: grid;
+    gap: 6px;
+    inline-size: 100%;
+    min-inline-size: 0;
+    padding: 8px 0;
+    background: none;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+
+    &[aria-pressed="true"] {
+      background: var(--tool-soft);
+      color: var(--foreground);
+    }
+  }
+  & i {
+    position: relative;
+    justify-self: center;
+    overflow: hidden;
+    inline-size: 14px;
+    block-size: 64px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--foreground) 9%, transparent);
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 7px;
+      background: var(--tool);
+      transform: translateY(calc(100% - 100% * var(--share)));
+      transition: transform var(--alo-page-time) var(--alo-response);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .food-share i,
+  .food-week i::after {
+    transition: none;
+  }
+}
+html[data-alo-motion="reduced"] :is(.food-share i, .food-week i::after) {
+  transition: none;
+}
+.food-meal .tool-rows li > button:not(.tool-remove) {
+  flex: 0 0 44px;
+  justify-content: center;
+  color: var(--muted-foreground);
+}

@@ -1,0 +1,303 @@
+/* A pet, its mood and how far it has grown. Every animal brings its own colour. */
+:is(.pet-card, .pet-cheer, .pet-choice) {
+  --pet: 265;
+
+  &[data-mascot="orbit"] {
+    --pet: 195;
+  }
+  &[data-mascot="nova"] {
+    --pet: 295;
+  }
+  &[data-mascot="mochi"] {
+    --pet: 355;
+  }
+  &[data-mascot="axel"] {
+    --pet: 10;
+  }
+  &[data-mascot="koa"] {
+    --pet: 250;
+  }
+  &[data-mascot="pip"] {
+    --pet: 235;
+  }
+  &[data-mascot="luna"] {
+    --pet: 300;
+  }
+  &[data-mascot="drako"] {
+    --pet: 175;
+  }
+  &[data-mascot="flux"] {
+    --pet: 60;
+  }
+  &[data-mascot="terra"] {
+    --pet: 145;
+  }
+}
+html:root body .pet-card {
+  display: grid;
+  grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 16px;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 26px;
+  background: linear-gradient(
+    150deg,
+    light-dark(oklch(0.93 0.05 var(--pet)), oklch(0.31 0.07 var(--pet))),
+    light-dark(oklch(0.97 0.025 var(--pet)), oklch(0.21 0.035 var(--pet)))
+  );
+  color: var(--foreground);
+  container-type: inline-size;
+
+  & .pet-stage {
+    position: relative;
+    display: grid;
+    align-items: end;
+    justify-items: center;
+    min-block-size: 9.5rem;
+    min-inline-size: 0;
+    padding: 14px 6px 16px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 20px;
+    background:
+      radial-gradient(
+        ellipse 60% 14% at 50% 92%,
+        light-dark(oklch(0.55 0.08 var(--pet) / 0.35), oklch(0.08 0.02 var(--pet) / 0.7)),
+        transparent
+      ),
+      linear-gradient(
+        light-dark(oklch(0.87 0.08 var(--pet)), oklch(0.4 0.1 var(--pet))) 0 76%,
+        light-dark(oklch(0.8 0.09 var(--pet)), oklch(0.33 0.09 var(--pet))) 76%
+      );
+    cursor: pointer;
+  }
+  & .alo-mira-mascot {
+    inline-size: min(5rem, 100%);
+    margin: 0;
+  }
+  & .pet-words {
+    display: grid;
+    align-content: center;
+    gap: 4px;
+    min-inline-size: 0;
+    padding-block: 4px;
+
+    & > p {
+      margin: 0;
+      font-size: 0.875rem;
+      line-height: 1.45;
+    }
+    & > .pet-name {
+      font-weight: 600;
+      opacity: 0.8;
+    }
+    & > strong {
+      font-size: 1.125rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+  }
+}
+.pet-way {
+  display: grid;
+  gap: 5px;
+  margin-block-start: 8px;
+  font-size: 0.8125rem;
+
+  & > span {
+    font-weight: 600;
+  }
+  & > small {
+    font-size: 0.8125rem;
+    opacity: 0.85;
+  }
+  & > i {
+    position: relative;
+    overflow: hidden;
+    block-size: 8px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--foreground) 14%, transparent);
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 4px;
+      background: light-dark(oklch(0.55 0.15 var(--pet)), oklch(0.8 0.13 var(--pet)));
+      transform: translateX(calc(-100% + 100% * var(--share)));
+    }
+  }
+}
+.pet-sleep {
+  position: absolute;
+  inset: 14px 14px auto auto;
+  display: flex;
+  align-items: end;
+  gap: 3px;
+  font-weight: 700;
+
+  & i:nth-child(1) {
+    font-size: 0.75rem;
+  }
+  & i:nth-child(2) {
+    translate: 0 -8px;
+  }
+  & i:nth-child(3) {
+    font-size: 1.25rem;
+    translate: 0 -18px;
+  }
+}
+.pet-hearts {
+  position: absolute;
+  inset: 0;
+  color: light-dark(oklch(0.55 0.2 15), oklch(0.78 0.16 10));
+
+  & svg {
+    position: absolute;
+    inset: 30% auto auto 18%;
+    inline-size: 18px;
+    block-size: 18px;
+    fill: currentcolor;
+  }
+  & svg:nth-child(2) {
+    inset: 16% auto auto 72%;
+    inline-size: 14px;
+  }
+  & svg:nth-child(3) {
+    inset: 10% auto auto 34%;
+    inline-size: 12px;
+  }
+}
+
+/* ---------- at the end of a training ---------- */
+
+.pet-cheer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 22px;
+  background: light-dark(oklch(0.94 0.045 var(--pet)), oklch(0.3 0.07 var(--pet)));
+  color: var(--foreground);
+  text-align: start;
+
+  & .alo-mira-mascot {
+    margin: 0;
+  }
+  & p {
+    display: grid;
+    gap: 2px;
+    min-inline-size: 0;
+    margin: 0;
+  }
+  & span {
+    font-size: 0.8125rem;
+  }
+}
+
+/* ---------- choosing in Mira's settings ---------- */
+
+.pet-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(6.25rem, 100%), 1fr));
+  gap: 10px;
+}
+html:root body .pet-choice {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  padding: 14px 6px 12px;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  background: light-dark(oklch(0.94 0.045 var(--pet)), oklch(0.28 0.06 var(--pet)));
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    border-color: light-dark(oklch(0.55 0.15 var(--pet)), oklch(0.8 0.13 var(--pet)));
+  }
+  & small {
+    font-size: 0.75rem;
+    font-weight: 450;
+  }
+  &:disabled {
+    background: color-mix(in srgb, var(--foreground) 6%, transparent);
+    cursor: default;
+
+    & .alo-mira-mascot {
+      filter: brightness(0) opacity(0.35);
+    }
+  }
+}
+html.dark body .pet-choice:disabled .alo-mira-mascot {
+  filter: brightness(0) invert(1) opacity(0.3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & .pet-hearts svg {
+      animation: pet-heart 1.1s cubic-bezier(0.2, 0.7, 0.4, 1) both;
+    }
+    & .pet-hearts svg:nth-child(2) {
+      animation-delay: 90ms;
+    }
+    & .pet-hearts svg:nth-child(3) {
+      animation-delay: 180ms;
+    }
+    & .pet-cheer {
+      animation: pet-arrive 420ms var(--alo-response) both;
+    }
+    /* Only the one large pet moves by itself, and only as long as its card is shown. */
+    & .pet-stage .soft-tail {
+      transform-box: fill-box;
+      transform-origin: 0 100%;
+      animation: soft-wag 2.4s ease-in-out 4 alternate;
+    }
+    & .pet-stage :is(.soft-leaf, .soft-flame) {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: soft-sway 2.8s ease-in-out 4 alternate;
+    }
+    & .pet-way > i::after {
+      transition: transform var(--alo-page-time) var(--alo-response);
+    }
+  }
+}
+@keyframes pet-heart {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.4);
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-26px) scale(1.1);
+  }
+}
+@keyframes pet-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+@keyframes soft-wag {
+  to {
+    transform: rotate(-12deg);
+  }
+}
+@keyframes soft-sway {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg) scaleY(1.04);
+  }
+}

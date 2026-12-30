@@ -67,71 +67,10 @@
   margin: 0 auto;
 }
 
-.alo-mira-companion-panel button:focus-visible {
-  outline: 2px solid var(--ring, #eee);
-  outline-offset: 2px;
-}
-
-.alo-mira-companion-panel {
-  margin-top: 0.5rem;
-  padding: 0.65rem;
-  border-radius: 1rem;
-  background: var(--secondary, #1a1a1a);
-  text-align: left;
-}
-
-.alo-mira-companion-panel p {
-  margin: 0.25rem 0 0.5rem;
-}
-
-.alo-mira-companion-options,
-.alo-mira-emotion-options {
-  display: grid;
-  gap: 0.35rem;
-  margin-bottom: 0.6rem;
-}
-
-.alo-mira-companion-options {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.alo-mira-emotion-options {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.alo-mira-companion-panel button {
-  min-width: 0;
-  min-height: 44px;
-  padding: 0.3rem;
-  border: 1px solid var(--border, #333);
-  border-radius: 0.65rem;
-  background: var(--background, #111);
-  color: var(--foreground, #eee);
-  font-size: 0.75rem;
-  overflow-wrap: break-word;
-}
-
-.alo-mira-companion-options button {
-  display: grid;
-  place-items: center;
-  gap: 0.2rem;
-}
-.alo-mira-companion-panel button[aria-pressed="true"] {
-  border-color: var(--foreground, #eee);
-  font-weight: 600;
-  box-shadow: inset 0 0 0 1px var(--foreground, #eee);
-}
-.alo-mira-companion-panel button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
 .alo-mira-companion-footnote {
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   line-height: 1.4;
 }
-.alo-mira-companion-panel [role="alert"] {
-  color: var(--destructive, #ffaaaa);
-}
-
 .alo-mira-companion-status {
   display: flex;
   align-items: center;
@@ -265,10 +204,6 @@ html:root[data-design-style]
   grid-column: 1 / -1;
   color: var(--muted-foreground, #aaa);
 }
-.alo-mira-pet-wave {
-  width: 100%;
-  margin-bottom: 0.5rem;
-}
 .alo-mira-companion-header-name {
   max-width: 100%;
   overflow: hidden;
@@ -312,12 +247,14 @@ html:root[data-design-style]
 }
 
 .alo-mira-pet-settings {
-  width: 100%;
-  max-width: 24rem;
-  margin-inline: auto;
+  display: grid;
+  gap: 16px;
 }
-.alo-mira-pet-settings-name {
-  text-align: center;
-  font-weight: 600;
-  margin: 0.25rem 0 0.5rem;
+.alo-mira-pet-settings > p {
+  margin: 0;
+}
+.pet-choice small svg {
+  display: inline;
+  inline-size: 0.8em;
+  block-size: 0.8em;
 }

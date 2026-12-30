@@ -24,6 +24,18 @@ export const ALO_TOOLS = {
     words: "tempo bpm takt rhythmus musik",
     area: "training",
   },
+  race: {
+    name: "Lauf und Kraft",
+    hint: "Stoppuhr für acht Runden im Wechsel",
+    words: "wettkampf hybrid zirkel stationen ausdauer zwischenzeit stoppuhr",
+    area: "training",
+  },
+  food: {
+    name: "Essen",
+    hint: "Aufschreiben, was es gab",
+    words: "ernährung kalorien eiweiß protein mahlzeit tagebuch frühstück mittag abendessen",
+    area: "health",
+  },
   body: {
     name: "Körpermaße",
     hint: "Umfänge mit Verlauf",

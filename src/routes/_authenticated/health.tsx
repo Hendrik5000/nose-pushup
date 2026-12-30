@@ -39,6 +39,7 @@ import { ReadinessCard } from "@/components/ReadinessCard";
 import { RecoveryCalendar } from "@/components/RecoveryCalendar";
 import { WaterTracker } from "@/components/WaterTracker";
 import { MoodCheckin } from "@/components/MoodCheckin";
+import { WeekBloom } from "@/components/health/WeekBloom";
 import { HealthToday } from "@/components/health/HealthToday";
 import { ToolRow } from "@/components/tools/ToolRow";
 import { HealthDay } from "@/components/health/HealthDay";
@@ -601,6 +602,7 @@ function HealthPage() {
               <HealthToday measuredSleep={sleepToday} />
               {entryPanel}
               <ToolRow area="health" />
+              {userId && <WeekBloom userId={userId} days={week} />}
 
               {pastDays}
             </div>
@@ -858,6 +860,7 @@ function HealthPage() {
               <HealthToday measuredSleep={sleepToday} />
               {entryPanel}
               <ToolRow area="health" />
+              {userId && <WeekBloom userId={userId} days={week} />}
 
               {pastDays}
             </div>

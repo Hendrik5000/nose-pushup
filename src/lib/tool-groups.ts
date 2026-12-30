@@ -28,7 +28,7 @@ export const TOOL_GROUPS = [
     id: "training",
     label: "Training und Körper",
     turn: 0,
-    tools: ["warmup", "max", "plates", "metronome", "body", "sleepfit"],
+    tools: ["warmup", "max", "plates", "metronome", "race", "food", "body", "sleepfit"],
   },
   {
     id: "files",

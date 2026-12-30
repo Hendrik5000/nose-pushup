@@ -19,6 +19,7 @@ import { DashboardNexusCard } from "@/components/DashboardNexusCard";
 import { DashboardSuggestionsCard } from "@/components/DashboardSuggestionsCard";
 import { DashboardTimetableCard } from "@/components/DashboardTimetableCard";
 import { DashboardTasksCard } from "@/components/DashboardTasksCard";
+import { PetCard } from "@/components/mira/PetCard";
 import { DashboardWeekCard } from "@/components/DashboardWeekCard";
 import { WeeklyVolumeCard } from "@/components/WeeklyVolumeCard";
 import type {
@@ -41,11 +42,13 @@ export const HOME_DASHBOARD_WIDGET_IDS = [
   "suggestions",
   "tasks",
   "week",
+  "pet",
 ] as const satisfies readonly WidgetId[];
 
 /** Home's fresh/reset layout foregrounds real personal progress and the weekly chart. */
 export const HOME_DASHBOARD_DEFAULT_LAYOUT: readonly LayoutItem[] = [
   { id: "dayStats", size: "md" },
+  { id: "pet", size: "md" },
   { id: "weeklyVolume", size: "lg" },
   { id: "battleStats", size: "md" },
   { id: "timetable", size: "md" },
@@ -165,6 +168,8 @@ export function HomeDashboard({
         return { body: <DashboardTasksCard userId={userId} />, hasRenderableContent: true };
       case "week":
         return { body: <DashboardWeekCard userId={userId} />, hasRenderableContent: true };
+      case "pet":
+        return { body: <PetCard userId={userId} />, hasRenderableContent: true };
       default:
         return { body: null, hasRenderableContent: false };
     }

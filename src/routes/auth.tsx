@@ -3,19 +3,25 @@ import { lazyPart } from "@/components/alo/lazy-part";
 import { Dawn } from "@/components/tutorial/Dawn";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { ALO_AUTH_CONFIG, aloOAuthRedirect } from "@/integrations/supabase/authBackend";
 import { filmSeen, markFilmSeen } from "@/lib/alo-film";
 import { safeNext } from "@/lib/safe-next";
+import "@/components/start/try-alo.css";
 
 const AloFilm = lazyPart(
   () => import("@/components/film/AloFilm").then((part) => part.AloFilm),
   // Signing in must never wait for the film.
   { fallback: () => null },
 );
+
+const TryAlo = lazyPart(() => import("@/components/start/TryAlo").then((part) => part.TryAlo), {
+  // Trying things out may come a moment later, but must not push the form around.
+  fallback: () => <div className="try-alo-wait" />,
+});
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -65,6 +71,14 @@ function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   // The very first start of Alo on this device begins with the film.
   const [film, setFilm] = useState(() => !filmSeen(window.localStorage));
+
+  const access = useRef<HTMLElement>(null);
+  const goTo = (wanted: "signin" | "signup") => {
+    setMode(wanted);
+    setError(null);
+    access.current?.scrollIntoView({ block: "start" });
+    access.current?.focus({ preventScroll: true });
+  };
 
   const translateAuthError = (raw: string): string => {
     const m = raw.toLowerCase();
@@ -172,14 +186,25 @@ function AuthPage() {
         <div className="studio-cover">
           <Dawn />
           <AloFog tone="night" />
-          <span>Alo</span>
-          <p>
+          <div className="studio-cover-top">
+            <span>Alo</span>
+            <button type="button" onClick={() => goTo("signin")}>
+              Zur Anmeldung
+            </button>
+          </div>
+          <p className="studio-cover-line">
             Dein Tag.
             <br />
             Dein Tempo.
           </p>
+          <TryAlo onKeep={() => goTo("signup")} />
         </div>
-        <section className="studio-access alo-glass-card w-full max-w-md">
+        <section
+          ref={access}
+          tabIndex={-1}
+          aria-label="Zugang"
+          className="studio-access alo-glass-card w-full max-w-md"
+        >
           <h1>{mode === "signin" ? "Willkommen zurück" : "Konto erstellen"}</h1>
           <p className="mt-2 text-sm">
             Mit einem Konto hast du auf allen Geräten Zugriff auf deine Daten.

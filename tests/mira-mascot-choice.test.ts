@@ -9,7 +9,7 @@ import {
   saveMiraMascotChoice,
 } from "../src/lib/mira-mascot.ts";
 
-test("three choices persist independently by account; invalid legacy value falls back", () => {
+test("choices persist independently by account; invalid legacy value falls back", () => {
   const values = new Map<string, string>();
   const storage = {
     getItem: (key: string) => values.get(key) ?? null,
@@ -22,8 +22,9 @@ test("three choices persist independently by account; invalid legacy value falls
   assert.notEqual(a, b);
   assert.equal(readMiraMascotChoice(storage, a), DEFAULT_MIRA_MASCOT);
   assert.deepEqual(
-    MIRA_MASCOTS.map((m) => m.id),
+    MIRA_MASCOTS.map((m) => m.id).slice(0, 3),
     ["pixel", "orbit", "nova"],
+    "the pixel robots stay",
   );
   saveMiraMascotChoice(storage, a, "orbit");
   saveMiraMascotChoice(storage, b, "nova");

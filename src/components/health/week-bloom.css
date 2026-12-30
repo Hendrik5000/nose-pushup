@@ -1,0 +1,94 @@
+/* Seven days as five petals, each in the colour of its area and named beside the flower. */
+.week-bloom {
+  [data-petal="food"] {
+    --petal: light-dark(oklch(0.62 0.16 145), oklch(0.78 0.15 150));
+  }
+  [data-petal="training"] {
+    --petal: light-dark(oklch(0.62 0.19 30), oklch(0.75 0.15 35));
+  }
+  [data-petal="steps"] {
+    --petal: light-dark(oklch(0.75 0.15 80), oklch(0.85 0.14 85));
+  }
+  [data-petal="sleep"] {
+    --petal: light-dark(oklch(0.55 0.18 290), oklch(0.75 0.14 295));
+  }
+  [data-petal="rest"] {
+    --petal: light-dark(oklch(0.62 0.13 235), oklch(0.78 0.12 230));
+  }
+}
+html:root:root body .week-bloom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 18px;
+  border: 0;
+  border-radius: 24px;
+  background: linear-gradient(
+    150deg,
+    light-dark(oklch(0.95 0.035 150), oklch(0.28 0.045 155)),
+    light-dark(oklch(0.97 0.02 290), oklch(0.21 0.03 290))
+  );
+  color: var(--foreground);
+
+  & h2 {
+    flex: 1 0 100%;
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  & svg {
+    /* The flower steps above the names when letters or the phone leave no room beside them. */
+    flex: 1 1 7rem;
+    min-inline-size: 0;
+    max-inline-size: 11rem;
+    block-size: auto;
+    margin-inline: auto;
+    aspect-ratio: 1;
+
+    & circle {
+      fill: light-dark(oklch(0.86 0.15 90), oklch(0.88 0.13 92));
+    }
+  }
+  & ul {
+    flex: 2 1 10rem;
+    min-inline-size: 0;
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  & li {
+    display: grid;
+    padding-inline-start: 16px;
+    border-inline-start: 4px solid var(--petal);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+  & strong {
+    font-size: 0.9375rem;
+    font-weight: 650;
+  }
+}
+.week-bloom-bud {
+  fill: color-mix(in srgb, var(--foreground) 7%, transparent);
+}
+.week-bloom-petal {
+  fill: var(--petal);
+  scale: var(--open);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .week-bloom-petal {
+    transition: scale var(--alo-launch-time) var(--alo-response);
+    animation: week-bloom 640ms var(--alo-response) calc(var(--at) * 70ms) backwards;
+  }
+}
+@keyframes week-bloom {
+  from {
+    opacity: 0;
+    scale: 0.1;
+  }
+}

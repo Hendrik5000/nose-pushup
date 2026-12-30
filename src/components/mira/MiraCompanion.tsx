@@ -3,8 +3,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import { MiraMascot } from "./MiraMascot";
 import {
   DEFAULT_MIRA_MASCOT,
-  MIRA_MASCOTS,
-  MIRA_MASCOT_EMOTIONS,
   MIRA_PET_NAME_MAX,
   normalizeMiraPetName,
   readMiraPetName,
@@ -123,82 +121,9 @@ export function useMiraMascotPreference(userId: string) {
   };
 }
 
-type Preference = ReturnType<typeof useMiraMascotPreference>;
+export type MiraPetPreference = ReturnType<typeof useMiraMascotPreference>;
 
-/** Dedicated setting: no chooser or editing controls in the conversation. */
-export function MiraPetSettings({ userId }: { userId: string }) {
-  const preference = useMiraMascotPreference(userId);
-  const selected = MIRA_MASCOTS.find((mascot) => mascot.id === preference.mascot)!;
-  return (
-    <div className="alo-mira-pet-settings">
-      <MiraMascot variant={preference.mascot} waving={preference.waving} />
-      <p className="alo-mira-pet-settings-name">{preference.nickname || selected.label}</p>
-      <MiraCompanionPanel preference={preference} />
-    </div>
-  );
-}
-
-export function MiraCompanionPanel({ preference, id }: { preference: Preference; id?: string }) {
-  const [previewEmotion, setPreviewEmotion] = useState<MiraMascotEmotion>("idle");
-  return (
-    <div className="alo-mira-companion-panel" id={id}>
-      <p>Wähle dein Alo Pet.</p>
-      <div className="alo-mira-companion-options" role="group" aria-label="Maskottchen auswählen">
-        {MIRA_MASCOTS.map((mascot) => (
-          <button
-            key={mascot.id}
-            type="button"
-            disabled={!preference.ready}
-            aria-pressed={preference.mascot === mascot.id}
-            aria-label={mascot.label}
-            onClick={() => preference.choose(mascot.id)}
-          >
-            <MiraMascot
-              variant={mascot.id}
-              emotion={previewEmotion}
-              waving={preference.waving && preference.mascot === mascot.id}
-              size="choice"
-            />
-            <span>{mascot.label}</span>
-          </button>
-        ))}
-      </div>
-      <MiraPetNameEditor
-        key={`${preference.identity}:${preference.mascot}`}
-        preference={preference}
-      />
-      <button
-        className="alo-mira-pet-wave"
-        type="button"
-        onClick={preference.wave}
-        disabled={!preference.ready || preference.waving}
-      >
-        {preference.waving ? "Winkt!" : "Winken 👋"}
-      </button>
-      <p>Emotionen ausprobieren</p>
-      <div className="alo-mira-emotion-options" role="group" aria-label="Emotion für Vorschau">
-        {MIRA_MASCOT_EMOTIONS.map((emotion) => (
-          <button
-            key={emotion.id}
-            type="button"
-            aria-pressed={previewEmotion === emotion.id}
-            onClick={() => setPreviewEmotion(emotion.id)}
-          >
-            {emotion.label}
-          </button>
-        ))}
-      </div>
-      <p className="alo-mira-companion-footnote">
-        Pet und Name werden nur auf diesem Gerät für dein Alo-Konto gespeichert. Emotionen entstehen
-        aus Miras Chat-Zustand, nicht aus einer Analyse deiner Gefühle.
-      </p>
-      {!preference.ready && !preference.error && <p role="status">Die Auswahl wird geladen.</p>}
-      {preference.error && <p role="alert">{preference.error}</p>}
-    </div>
-  );
-}
-
-function MiraPetNameEditor({ preference }: { preference: Preference }) {
+export function MiraPetNameEditor({ preference }: { preference: MiraPetPreference }) {
   const [draft, setDraft] = useState(preference.nickname);
   const [savedName, setSavedName] = useState<string | null>(null);
   useEffect(() => {
