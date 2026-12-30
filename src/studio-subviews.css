@@ -126,14 +126,6 @@ html:root [data-studio-detail] {
   background: var(--studio-panel);
   padding: 0.3rem;
 }
-[data-studio-detail="waiting"] section {
-  background: radial-gradient(ellipse at 50% 0%, var(--studio-wash), var(--studio-panel) 80%);
-  box-shadow: var(--studio-lift);
-}
-[data-studio-detail="result"] {
-  background: linear-gradient(180deg, var(--studio-wash), transparent 20rem);
-  font-variant-numeric: tabular-nums;
-}
 [data-studio-detail="join"] input {
   letter-spacing: 0.14em;
   font-variant-numeric: tabular-nums;

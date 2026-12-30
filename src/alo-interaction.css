@@ -76,9 +76,6 @@
     & .alo-level-up {
       animation: alo-award 950ms ease-out both;
     }
-    & .alo-battle-detail-page[data-studio-detail="result"] > :is(svg, div:first-of-type) {
-      animation: alo-award 680ms ease-out both;
-    }
     & [data-sonner-toast][data-type="success"] [data-icon] {
       animation: alo-award 480ms ease-out both;
     }

@@ -40,12 +40,17 @@ html:root:root body .alo-battle-page {
   & .battle-history li {
     border-radius: 0;
     background: none;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 0;
+    padding: 0;
 
-    & > :last-child {
+    & > a {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-block-size: 44px;
+      padding: 10px 0;
+    }
+    & > a > :last-child {
+      flex: none;
       margin-inline-start: auto;
     }
 

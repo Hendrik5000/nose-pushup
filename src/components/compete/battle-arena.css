@@ -1,0 +1,562 @@
+/* One battle: the waiting room, the fight and how it ended. My side wears the colour of the area,
+   the other side stands across the colour wheel, so the two never look alike. */
+html:root body main.alo-battle-detail-page {
+  --mine: light-dark(
+    oklch(from var(--primary) 0.54 min(c * 2, 0.2) calc(h + 20)),
+    oklch(from var(--primary) 0.78 min(c * 2, 0.15) calc(h + 20))
+  );
+  --theirs: light-dark(
+    oklch(from var(--primary) 0.56 min(c * 2, 0.19) calc(h + 140)),
+    oklch(from var(--primary) 0.79 min(c * 2, 0.15) calc(h + 140))
+  );
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  max-inline-size: 64rem;
+  min-block-size: 100dvh;
+  margin-inline: auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) max(16px, env(safe-area-inset-right, 0px))
+    calc(var(--alo-shell-dock-height, 0px) + env(safe-area-inset-bottom, 0px) + 20px)
+    max(16px, env(safe-area-inset-left, 0px));
+  background: none;
+}
+
+/* ---------- shared parts ---------- */
+
+.arena-card {
+  display: grid;
+  gap: 16px;
+  min-inline-size: 0;
+  padding: 20px 16px;
+  border-radius: 28px;
+  background: var(--card);
+  text-align: center;
+  text-wrap: balance;
+
+  & h2 {
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+}
+.arena-beside {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-inline-size: 0;
+}
+.arena-waiting,
+.arena-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.arena-sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  text-align: center;
+
+  & > div {
+    --side: var(--mine);
+    --person-size: 4.5rem;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    min-inline-size: 0;
+  }
+  & > [data-side="them"] {
+    --side: var(--theirs);
+  }
+  & strong {
+    max-inline-size: 100%;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    line-height: 1.25;
+    overflow-wrap: break-word;
+  }
+  & :is(.person-avatar, .arena-face) {
+    box-shadow:
+      0 0 0 3px var(--card),
+      0 0 0 6px var(--side);
+  }
+}
+.arena-face {
+  display: grid;
+  place-items: center;
+  inline-size: var(--person-size);
+  block-size: var(--person-size);
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--side) 22%, var(--card));
+  color: var(--side);
+  font-size: 1.75rem;
+  font-weight: 750;
+
+  & svg {
+    inline-size: 52%;
+    block-size: 52%;
+  }
+}
+.arena-versus {
+  align-self: start;
+  margin-block-start: calc(2.25rem - 0.7em);
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.arena-main,
+.arena-actions > :is(a, button),
+.arena-gone > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 52px;
+  padding: 8px 18px;
+  border-radius: 18px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+
+  & > svg {
+    flex: none;
+    inline-size: 20px;
+    block-size: 20px;
+  }
+}
+html:root body main.alo-battle-detail-page .arena-main {
+  background: var(--foreground);
+  color: var(--background);
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+.arena-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  & > * {
+    flex: 1 1 auto;
+  }
+  & > [aria-label] {
+    flex: 0 0 56px;
+    padding: 0;
+  }
+}
+.arena-error {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--destructive) 14%, transparent);
+  color: var(--danger-text);
+  font-size: 0.875rem;
+}
+.arena-note {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.arena-format {
+  justify-self: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.arena-gone {
+  justify-items: center;
+  inline-size: min(100%, 30rem);
+  margin-inline: auto;
+  text-wrap: balance;
+
+  & > svg {
+    inline-size: 4.5rem;
+    block-size: 4.5rem;
+    padding: 1.1rem;
+    border-radius: 24px;
+    background: color-mix(in oklab, var(--theirs) 18%, transparent);
+    color: var(--theirs);
+  }
+}
+
+/* ---------- waiting room ---------- */
+
+.arena-waiting [data-empty] > .arena-face {
+  box-shadow: none;
+  outline: 3px dashed color-mix(in oklab, var(--side) 60%, transparent);
+  outline-offset: 3px;
+}
+.arena-waiting [data-empty] > strong {
+  color: var(--muted-foreground);
+}
+.arena-letters {
+  padding-inline-start: 0.22em;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: clamp(2rem, 12vw, 3.25rem);
+  font-weight: 750;
+  letter-spacing: 0.22em;
+  line-height: 1.1;
+  user-select: all;
+}
+.arena-how {
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  text-align: start;
+
+  & > svg {
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 10px;
+    border-radius: 14px;
+    background: color-mix(in oklab, var(--mine) 18%, transparent);
+    color: var(--mine);
+  }
+  & p {
+    margin-block-start: 2px;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+}
+
+/* ---------- fight ---------- */
+
+.arena-fight {
+  display: grid;
+  flex: 1;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  touch-action: manipulation;
+  user-select: none;
+
+  & .arena-sides {
+    & > div {
+      --person-size: 2.75rem;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 8px 12px;
+      align-items: center;
+      justify-items: start;
+      text-align: start;
+    }
+    & > div > :first-child {
+      grid-row: 1;
+      grid-column: 1;
+      box-shadow: 0 0 0 3px var(--side);
+    }
+    & > div > .arena-score {
+      grid-column: 2;
+    }
+    & > [data-side="them"] {
+      grid-template-columns: minmax(0, 1fr) auto;
+      justify-items: end;
+      text-align: end;
+    }
+    & > [data-side="them"] > :first-child {
+      grid-column: 2;
+    }
+    & > [data-side="them"] > .arena-score {
+      grid-column: 1;
+    }
+    /* The name has the whole side to itself, so a long one stays in whole words. */
+    & strong {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      font-size: 0.8125rem;
+    }
+  }
+  & .arena-versus {
+    align-self: start;
+    margin-block-start: calc(1.375rem - 0.7em);
+  }
+}
+.arena-score {
+  grid-row: 1;
+  color: var(--side);
+  font-size: 1.875rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.arena-balance {
+  position: relative;
+  block-size: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--theirs);
+
+  & > span {
+    display: block;
+    block-size: 100%;
+    border-inline-end: 3px solid var(--background);
+    background: var(--mine);
+    transition: inline-size var(--alo-page-time) var(--alo-response);
+  }
+}
+html:root body main.alo-battle-detail-page .arena-ring {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  align-self: center;
+  justify-self: center;
+  inline-size: min(100%, 24rem, 52dvh);
+  aspect-ratio: 1;
+  min-block-size: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--mine) 24%, var(--background)),
+    color-mix(in oklab, var(--mine) 8%, var(--background)) 72%
+  );
+  color: var(--foreground);
+  opacity: 1;
+
+  & > svg {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    fill: none;
+    rotate: -90deg;
+    stroke: color-mix(in oklab, var(--foreground) 12%, transparent);
+    stroke-width: 5;
+  }
+  & circle:last-child {
+    stroke: var(--mine);
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--share));
+    stroke-linecap: round;
+  }
+  &[data-last] circle:last-child {
+    stroke: var(--danger-text);
+  }
+  & > small {
+    max-inline-size: 70%;
+    color: var(--muted-foreground);
+    font-size: 0.9375rem;
+    font-weight: 550;
+  }
+}
+.arena-count {
+  font-size: clamp(5rem, 30vw, 8.5rem);
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  line-height: 1;
+
+  &[data-start] {
+    color: var(--mine);
+  }
+}
+.arena-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.arena-time {
+  font-size: 1.75rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.arena-lead {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 0.9375rem;
+  font-weight: 650;
+
+  [data-lead="ahead"] > .arena-foot > & {
+    background: color-mix(in oklab, var(--battle-won) 20%, transparent);
+    color: color-mix(in oklab, var(--battle-won) 60%, var(--foreground));
+  }
+  [data-lead="behind"] > .arena-foot > & {
+    background: color-mix(in oklab, var(--theirs) 20%, transparent);
+    color: color-mix(in oklab, var(--theirs) 60%, var(--foreground));
+  }
+}
+
+/* ---------- result ---------- */
+
+.arena-result > .arena-card {
+  --won: var(--battle-draw);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--won) 24%, var(--card)),
+    var(--card) 12rem
+  );
+}
+.arena-result[data-outcome="won"] > .arena-card {
+  --won: var(--battle-won);
+}
+.arena-result[data-outcome="lost"] > .arena-card {
+  --won: var(--theirs);
+}
+.arena-verdict {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+
+  & > .battle-sign {
+    inline-size: 4.5rem;
+    block-size: 4.5rem;
+    margin-block-end: 4px;
+    border-radius: 24px;
+
+    & > svg {
+      inline-size: 2.25rem;
+      block-size: 2.25rem;
+    }
+  }
+  & > h2 {
+    font-size: 1.875rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  & > p {
+    color: var(--muted-foreground);
+    text-wrap: balance;
+  }
+}
+/* Both columns grow from the same floor; the higher one reaches the full height. */
+.arena-result .arena-sides {
+  & > div {
+    --person-size: 3rem;
+  }
+  & > div > .arena-column {
+    order: -1;
+  }
+  & > .arena-versus {
+    margin-block-start: calc(12.5rem + 8px - 0.7em);
+  }
+}
+.arena-column {
+  display: grid;
+  align-content: end;
+  inline-size: min(100%, 7rem);
+  block-size: 11rem;
+
+  & > b {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    block-size: calc(3.25rem + var(--height) * 7.75rem);
+    padding-block-start: 8px;
+    border-radius: 18px 18px 8px 8px;
+    background: linear-gradient(
+      180deg,
+      var(--side),
+      color-mix(in oklab, var(--side) 30%, var(--card))
+    );
+    color: light-dark(#fff, #10131a);
+    font-size: 1.875rem;
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+    transform-origin: bottom;
+  }
+}
+.arena-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+
+  & > li {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+}
+
+/* ---------- more room ---------- */
+
+@media (min-width: 900px) {
+  .arena-waiting,
+  .arena-result {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .arena-card {
+    padding: 28px 24px;
+  }
+}
+
+/* ---------- motion: only for something that just happened ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .alo-battle-detail-page {
+    & :is(.arena-score, .arena-count) {
+      animation: arena-hit var(--alo-page-time) var(--alo-response);
+    }
+    & .arena-count[data-start] {
+      animation: arena-start calc(var(--alo-launch-time) * 2) var(--alo-response);
+    }
+    & .arena-sides > [data-side="me"] > :first-child {
+      animation: arena-from-left calc(var(--alo-launch-time) * 1.5) var(--alo-response);
+    }
+    & .arena-sides > [data-side="them"] > :first-child {
+      animation: arena-from-right calc(var(--alo-launch-time) * 1.5) var(--alo-response);
+    }
+    & .arena-column > b {
+      animation: arena-grow calc(var(--alo-launch-time) * 2.4) var(--alo-response);
+    }
+    & .arena-verdict > .battle-sign {
+      animation: arena-start calc(var(--alo-launch-time) * 2) var(--alo-response);
+    }
+  }
+}
+@keyframes arena-hit {
+  from {
+    scale: 1.22;
+  }
+}
+@keyframes arena-start {
+  from {
+    opacity: 0;
+    scale: 1.9;
+  }
+}
+@keyframes arena-from-left {
+  from {
+    opacity: 0;
+    translate: -40px 0;
+  }
+}
+@keyframes arena-from-right {
+  from {
+    opacity: 0;
+    translate: 40px 0;
+  }
+}
+@keyframes arena-grow {
+  from {
+    transform: scaleY(0.1);
+  }
+}
+
+html:is([data-theme="contrast"], [data-alo-contrast]) .alo-battle-detail-page {
+  & .arena-card {
+    border: 1px solid var(--border);
+    background: var(--card) !important;
+  }
+}

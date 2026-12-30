@@ -3328,3 +3328,12 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Löschen und Verwerfen lassen sich zurücknehmen statt vorher abzufragen. Zustimmungen vor dem Speichern in synchronisierte Aufgaben und vor der Offline-Kopie einer Reise bleiben.
 - [x] Neu: Schnell-Zuschnitte in der Bildwerkstatt, Stiftfarben, Radierer und Rückgängig im Whiteboard, Fortschritt bei Packlisten, Zutaten auf die Einkaufsliste, Podest beim Spielabend, verständliche Meldung bei gesperrten PDFs. Gespeicherte Einträge und ihr Format sind unverändert.
 - [ ] Echte Geräte (Mikrofon, Ton, Datei-Auswahl, Zeichnen mit dem Finger) und Live-Veröffentlichung offen.
+
+## 2026-12-30 · Wettkampf · Live-Battle neu aufgebaut
+
+- [x] Warteraum, Kampf und Ergebnis sind drei eigene Ansichten mit denselben Teilen für alle Designstile. Der Gegner hat Namen und Bild; Farben trennen beide Seiten.
+- [x] Fehler behoben: Ein abgebrochenes oder unbekanntes Battle lud endlos oder landete im Kampf; nach dem Neuladen begann die Anzeige bei 0; ein Tipp auf den Startseiten-Link zählte mit; ohne Touch ließ sich nicht zählen. Eine verlorene Verbindung wird jetzt gesagt.
+- [x] Der Code lässt sich teilen und kopieren. Der geteilte Link trägt ihn unter „Wettkampf“ schon ein; beigetreten wird erst mit einem Klick. „Letzte Battles“ nennt den Gegner und öffnet das Ergebnis.
+- [x] Die Zahl kommt weiterhin nur vom Server (`battle_action`); keine Änderung an Datenbank, Regeln oder Wertung.
+- [x] Nebenbei gefunden: Verworfene Werte aus der Adresse kamen trotz Prüfung auf der Seite an, `/tools` und `/sports` stürzten damit ab. `validateSearch` nennt deshalb jeden Wert ausdrücklich, auch wenn er `undefined` ist.
+- [ ] Battle mit zwei echten Konten, echte Geräte und Live-Veröffentlichung offen.

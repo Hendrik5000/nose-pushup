@@ -92,9 +92,6 @@ html
     & :is(button:enabled, a, summary):active {
       scale: 0.975;
     }
-    & .s3-balance > div {
-      transition: width var(--alo-dock-time) ease-out;
-    }
   }
   @media (prefers-reduced-motion: reduce) {
     & *,
@@ -170,24 +167,4 @@ html body main.alo-calisthenics-page {
   & [data-path][aria-pressed="true"] {
     box-shadow: var(--s3-shadow);
   }
-}
-
-.s3-duel > div {
-  min-width: 0;
-  overflow-wrap: break-word;
-}
-.s3-duel .tabular-nums {
-  letter-spacing: -0.06em;
-  font-weight: 850;
-}
-.s3-balance {
-  background: var(--studio-ink);
-  height: 0.5rem;
-  border-radius: 1rem;
-  overflow: hidden;
-}
-.s3-balance > div {
-  height: 100%;
-  background: var(--studio-accent);
-  box-shadow: 3px 0 var(--studio-paper);
 }
