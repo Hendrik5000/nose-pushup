@@ -1,3 +1,4 @@
+import { ALO_PUBLIC_BACKEND } from "./publicBackendConfig";
 import { resolveSupabaseBackendScope } from "./backendScope";
 import { authRedirectHref } from "../../lib/safe-next";
 
@@ -36,13 +37,7 @@ export function resolveAloAuthConfig(config: {
   return { mode: "supabase", providers, flowType: "pkce" };
 }
 
-const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env;
-export const ALO_AUTH_CONFIG = resolveAloAuthConfig({
-  backend: env?.VITE_ALO_AUTH_BACKEND,
-  providers: env?.VITE_ALO_OAUTH_PROVIDERS,
-  projectId: env?.VITE_SUPABASE_PROJECT_ID,
-  url: env?.VITE_SUPABASE_URL,
-});
+export const ALO_AUTH_CONFIG = resolveAloAuthConfig(ALO_PUBLIC_BACKEND);
 
 export function aloOAuthRedirect(origin: string, next: unknown): string {
   return new URL(authRedirectHref(next), origin).href;

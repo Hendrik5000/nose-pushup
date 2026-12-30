@@ -1,3 +1,4 @@
+import { ALO_PUBLIC_BACKEND } from "./publicBackendConfig";
 export type SupabaseBackendEnv = {
   projectId?: string | null;
   url?: string | null;
@@ -27,13 +28,8 @@ export function resolveSupabaseBackendScope({ projectId, url }: SupabaseBackendE
   return scope ? `supabase:${scope}` : null;
 }
 
-const publicEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env;
-
 /** Build-time public identifiers are safe to use for local storage partitioning. */
-export const SUPABASE_BACKEND_SCOPE = resolveSupabaseBackendScope({
-  projectId: publicEnv?.VITE_SUPABASE_PROJECT_ID,
-  url: publicEnv?.VITE_SUPABASE_URL,
-});
+export const SUPABASE_BACKEND_SCOPE = resolveSupabaseBackendScope(ALO_PUBLIC_BACKEND);
 
 /** Isolate local records by both backend and account; unconfigured storage is never cloud-synced. */
 export function scopedStorageKey(prefix: string, userId: string, scope = SUPABASE_BACKEND_SCOPE) {

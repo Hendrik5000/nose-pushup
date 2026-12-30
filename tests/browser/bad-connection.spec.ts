@@ -86,7 +86,14 @@ test("a run finished without a connection is kept and sent later", async ({ memb
   // device. Without the id the address counts, as it does for a real project.
   await page.route("**/supabase/backendScope.ts*", async (route) => {
     const response = await route.fetch();
-    const body = (await response.text()).replace(/("VITE_SUPABASE_PROJECT_ID": ")[^"]*/, "$1");
+    const original = await response.text();
+    // Public coordinates now come from the shared resolver. Mask the ID only for
+    // storage scoping, leaving the synthetic authentication fixture unchanged.
+    const body = original.replace(
+      /resolveSupabaseBackendScope\(\s*ALO_PUBLIC_BACKEND\s*\)/,
+      "resolveSupabaseBackendScope({ ...ALO_PUBLIC_BACKEND, projectId: undefined })",
+    );
+    expect(body).not.toBe(original);
     await route.fulfill({ response, body });
   });
   await page.addInitScript(() => {
