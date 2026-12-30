@@ -33,8 +33,9 @@ import "@/components/calisthenics/calisthenics.css";
 
 export const Route = createFileRoute("/_authenticated/calisthenics")({
   /** `path` opens the page at one of the three paths, for links from elsewhere. */
-  validateSearch: ({ path }: Record<string, unknown>): { path?: string } =>
-    CALI_PATHS.some(({ id }) => id === path) ? { path: path as string } : {},
+  validateSearch: ({ path }: Record<string, unknown>): { path?: string } => ({
+    path: CALI_PATHS.find(({ id }) => id === path)?.id,
+  }),
   head: () => ({
     meta: [
       { title: "Calisthenics — Alo" },

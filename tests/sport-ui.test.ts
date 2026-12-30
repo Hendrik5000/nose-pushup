@@ -66,6 +66,12 @@ test("new page structures are shared across training, health, community, account
       assert.match(source, /<summary>Saison-Rangliste/);
       continue;
     }
+    if (page === "_authenticated/battle.$id.tsx") {
+      // One head and one set of parts for every state of a battle, the same in all styles.
+      for (const part of ["AppPageHeader title={format}", "WaitingRoom", "Fight", "FightResult"])
+        assert.ok(source.includes(`<${part}`), `${page}: ${part}`);
+      continue;
+    }
     if (page === "_authenticated/clubs.tsx") {
       assert.match(source, /<AppPageHeader\s+titleId="clubs-title"/);
       assert.match(source, /<ClubFold title="Mitglieder diese Woche"/);

@@ -28,9 +28,10 @@ export const Route = createFileRoute("/_authenticated/tools")({
   validateSearch: (
     search: Record<string, unknown>,
   ): { game?: "darts"; tool?: AloToolId; studio?: Tool } => ({
-    ...(search.game === "darts" ? { game: "darts" } : {}),
-    ...(isAloTool(search.tool) ? { tool: search.tool } : {}),
-    ...(isStudio(search.studio) ? { studio: search.studio } : {}),
+    // Named even when they are nothing, or the router would hand on what stands in the address.
+    game: search.game === "darts" ? "darts" : undefined,
+    tool: isAloTool(search.tool) ? search.tool : undefined,
+    studio: isStudio(search.studio) ? search.studio : undefined,
   }),
   beforeLoad: async ({ search, context }) => {
     // A studio works without a network and shows nothing for administrators.

@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/settings/apps/$appId")({
     search: Record<string, unknown>,
   ): { from: string; game?: GameMenuSettingsId } => ({
     from: typeof search.from === "string" ? search.from : "",
-    ...(isGameMenuSettingsId(search.game) ? { game: search.game } : {}),
+    game: isGameMenuSettingsId(search.game) ? search.game : undefined,
   }),
   beforeLoad: async ({ params, context }) => {
     // Der Wecker wird auf seiner eigenen Seite eingestellt.

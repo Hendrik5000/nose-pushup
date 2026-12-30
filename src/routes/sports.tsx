@@ -26,8 +26,10 @@ import { loadSportsMatches, useSportsAutoRefresh, useSportsMatches } from "@/lib
 
 export const Route = createFileRoute("/sports")({
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): { tag?: string } =>
-    isSportsDay(search.tag) ? { tag: search.tag } : {},
+  validateSearch: (search: Record<string, unknown>): { tag?: string } => ({
+    // Named even when it is no day, or the router would hand on what stands in the address.
+    tag: isSportsDay(search.tag) ? search.tag : undefined,
+  }),
   head: () => ({
     links: [
       { rel: "preconnect", href: "https://api.openligadb.de" },

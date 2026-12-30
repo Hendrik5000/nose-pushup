@@ -58,7 +58,15 @@ import { formatDecimal } from "@/lib/format-number";
 type PushMode = "nose" | "manual" | "camera";
 
 export const Route = createFileRoute("/_authenticated/workout/$exerciseId")({
-  validateSearch: (search: Record<string, unknown>) => validateWorkoutSearch(search),
+  // All are named, or the router would hand on a refused value as it stands in the address.
+  validateSearch: (search: Record<string, unknown>): ReturnType<typeof validateWorkoutSearch> => ({
+    mode: undefined,
+    sets: undefined,
+    reps: undefined,
+    rest_s: undefined,
+    title: undefined,
+    ...validateWorkoutSearch(search),
+  }),
   head: ({ params }) => ({
     meta: [{ title: `${params.exerciseId === "pushup" ? "Liegestütze" : "Training"} — Alo` }],
   }),

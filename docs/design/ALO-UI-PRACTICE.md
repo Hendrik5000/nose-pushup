@@ -101,6 +101,7 @@ Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Ein
 | Farbfunken bei einem Erfolg | `src/lib/alo-alive.ts` (`celebrate`) | Nur für wirklich Erreichtes, nie für einen bloßen Klick. |
 | Farbe je Bereich | `aloArea()` und `--alo-area-*` in `src/alo-alive.css` | Aus der gewählten Farbwelt gedreht. Graue Farbwelten bleiben grau, hoher Kontrast bleibt ohne Farbglanz. |
 | Mira erstellt etwas | `src/components/mira/MiraCreating.tsx`, `mira-creating.css` | Läuft nur, solange der Auftrag läuft oder ein Bild noch lädt. Gemessene Sekunden, nie eine Prozentzahl. |
+| Werte aus der Adresse | `validateSearch` der Route | Jeden Wert nennen, auch als `undefined`. Fehlt er im Ergebnis, reicht der Router den ungeprüften Text aus der Adresse durch. |
 | Links mit Adresse aus Daten | `src/hooks/useAloAppLink.ts` | `onClick={openApp}` an ein echtes `<a href>`; sonst lädt Alo komplett neu. |
 | Layout, das von der Seite abhängt | `src/hooks/useDisplayedPage.ts` | `useDisplayedPathname()` statt `location.pathname`, sonst verliert die alte Seite beim Laden der nächsten ihren Rahmen. |
 | Nexus | `src/components/chat/` | Menüs über langes Drücken, Rechtsklick oder Fokus. |
@@ -116,6 +117,7 @@ Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Ein
 | Ranglisten | `src/components/compete/Standings.tsx`, `src/lib/standings.ts` | Jede Rangliste nutzt `Standings`, der eigene Stand `MyPlace`. Kein eigenes Podest, keine gekürzten Namen. Ein `key` nennt die Wertung, damit das Treppchen bei einer anderen neu entsteht. |
 | Farbe je Person | `src/components/compete/PersonAvatar.tsx` | Bild oder Anfangsbuchstabe, überall in derselben Farbe. Der Name steht immer daneben. |
 | Ausgang eines Battles | `src/lib/battle-result.ts`, `BattleSign` in `src/components/compete/BattleParts.tsx` | Ohne Sieger ist es ein Unentschieden, nie eine Niederlage. Farbe nur zusammen mit dem Wort. |
+| Battle läuft | `src/components/compete/BattleArena.tsx`, `battle-arena.css`, `src/lib/battle-view.ts` | Warteraum, Kampf und Ergebnis für alle Designstile. Ich trage `--mine`, der Gegner `--theirs`. Die Zahl kommt immer vom Server; ein Tipp zählt nie nur auf dem Gerät. Das ganze Feld zählt, Knöpfe und Links darum herum nicht. |
 | Apps im Marketplace | `src/components/marketplace/MarketplaceAppCatalog.tsx`, `marketplace-compact.css` | Spiele zeigen ihr Titelbild, alles andere ein Zeichen in der Farbe der App (`--app-turn`). Berechtigungen stehen immer vor „Installieren“. |
 | Meldungen im Postfach | `src/components/postfach/PostfachItemCard.tsx`, `postfach.css` | Nur was eine Antwort braucht, ist eine Karte. Seltene Aktionen gehören in das „Mehr“-Menü, nicht als eigene Knöpfe in jede Zeile. |
 | Freundescode | `src/components/friends/FriendCodeCard.tsx` | Eine Karte für alle Orte. |
