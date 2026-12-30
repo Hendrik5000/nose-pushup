@@ -1,8 +1,9 @@
 name: CI
 
 on:
+  # A pull request checks its branch already; checking the push as well did everything twice.
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -11,8 +12,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Lint & Build
+  # What a pull request does not touch, it does not have to wait for. `main` always runs it all.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      neonhain: ${{ steps.look.outputs.neonhain }}
+      browser: ${{ steps.look.outputs.browser }}
+      android: ${{ steps.look.outputs.android }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Look at the changed files
+        id: look
+        env:
+          EVENT: ${{ github.event_name }}
+        run: bash scripts/ci-changes.sh >> "$GITHUB_OUTPUT"
+
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,8 +48,20 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Regression tests
-        run: npm test
+  types:
+    name: Types and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
       - name: Typecheck
         run: npx tsc --noEmit
 
@@ -45,9 +77,61 @@ jobs:
         env:
           REQUIRE_PRIVATE_GAME_BUILD: "1"
 
-  browser:
-    name: Browser Tests
+  regression:
+    name: Regression tests ${{ matrix.part }}/3
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      # Not `npm test -- --test-shard`: behind the file pattern Node ignores it and runs everything.
+      - name: Regression tests
+        run: npx tsx --test --test-shard=${{ matrix.part }}/3 "tests/**/!(neonhain-city-drive-*).test.ts"
+
+  # Driving through the whole city takes a quarter of an hour of computing.
+  neonhain:
+    name: Neonhain drives ${{ matrix.part }}/3
+    needs: [changes]
+    if: needs.changes.outputs.neonhain == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Neonhain drives
+        run: npx tsx --test --test-shard=${{ matrix.part }}/3 "tests/neonhain-city-drive-*.test.ts"
+
+  browser-part:
+    name: Browser tests ${{ matrix.part }}/6
+    needs: [changes]
+    if: needs.changes.outputs.browser == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
 
@@ -63,10 +147,50 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Browser tests
-        run: npm run test:browser
+        run: npm run test:browser -- --shard=${{ matrix.part }}/6
+        env:
+          # How many tests each part takes, so that all take about as long. Stale numbers only
+          # make the parts uneven, every test still runs exactly once.
+          PWTEST_SHARD_WEIGHTS: "31:113:52:105:76:54"
+
+  # The two names below are the ones a pull request shows and `main` requires. They have to run
+  # even when a part failed: GitHub counts a skipped check as passed. A skipped part is fine only
+  # when `changes` itself said that it is not needed.
+  build:
+    name: Lint & Build
+    if: always()
+    needs: [changes, lint, types, regression, neonhain]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every part passed
+        run: |
+          test "${{ needs.changes.result }}" = "success"
+          test "${{ needs.lint.result }}" = "success"
+          test "${{ needs.types.result }}" = "success"
+          test "${{ needs.regression.result }}" = "success"
+          case "${{ needs.changes.outputs.neonhain }} ${{ needs.neonhain.result }}" in
+            "true success" | "false skipped") ;;
+            *) exit 1 ;;
+          esac
+
+  browser:
+    name: Browser Tests
+    if: always()
+    needs: [changes, browser-part]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every part passed
+        run: |
+          test "${{ needs.changes.result }}" = "success"
+          case "${{ needs.changes.outputs.browser }} ${{ needs.browser-part.result }}" in
+            "true success" | "false skipped") ;;
+            *) exit 1 ;;
+          esac
 
   android-agent:
     name: Android Agent Build
+    needs: [changes]
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

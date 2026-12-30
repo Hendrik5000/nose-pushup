@@ -2137,3 +2137,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: erste Seite, auf der man Alo ausprobieren kann | Lokal geprüft; CI und Live offen | Neu: `src/components/start/TryAlo.tsx`. Anregung: Prinzip „erst ausprobieren“ aus frei zugänglichen WebLoom-Vorlagen; kein Code, Text oder Bild übernommen. |
+
+## 2026-12-30 · Schnellere Prüfungen für PRs
+
+| Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: PRs sollen deutlich schneller durchlaufen | CI-Nachweis im PR | `ci.yml`: kein doppelter Lauf mehr, Regressionstests in 3 und Browser-Tests in 6 Teilen. Neonhain-Fahrten, Browser und Android laufen im PR nur, wenn `scripts/ci-changes.sh` passende Änderungen findet, auf `main` immer. Die Namen „Lint & Build“ und „Browser Tests“ bleiben. `tests/ci-workflow.test.ts` wacht darüber. |
