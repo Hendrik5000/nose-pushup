@@ -1,5 +1,6 @@
 import { ALO_PUBLIC_BACKEND } from "../integrations/supabase/publicBackendConfig";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { resolveAloAdminBackend } from "@/integrations/supabase/adminBackend.server";
 
 export type MiraAccountProvider = "google" | "openrouter";
 export function isMiraAccountProvider(value: unknown): value is MiraAccountProvider {
@@ -13,6 +14,7 @@ export type MiraAccountKeyMetadata = {
 type FreeStatus = { available: boolean; remaining: number; limit: number };
 export type MiraAccountKeyStatus = {
   available: boolean;
+  unavailableReason?: "not-enabled" | "server-not-configured" | "unreachable";
   providers: MiraAccountKeyMetadata[];
   shared: FreeStatus;
 };
@@ -76,9 +78,31 @@ export async function listMiraAccountKeys(
   sessionId: string,
 ): Promise<MiraAccountKeyStatus> {
   const shared = await getSharedFreeStatus(userId, sessionId);
-  if (!miraAccountKeyringEnabled()) return { available: false, providers: [], shared };
-  const data = await rpc("mira_account_key_status", owner(userId, sessionId));
-  if (!Array.isArray(data)) throw keyringFailure();
+  if (!miraAccountKeyringEnabled()) {
+    return { available: false, unavailableReason: "not-enabled", providers: [], shared };
+  }
+  // Confirm the server-only credential is present for the selected project.
+  // Never send the credential, URL, raw error, or project identifiers to the browser.
+  if (
+    !resolveAloAdminBackend({
+      backend: ALO_PUBLIC_BACKEND.backend,
+      projectId: ALO_PUBLIC_BACKEND.projectId,
+      url: ALO_PUBLIC_BACKEND.url,
+      legacyKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+      externalKey: process.env.ALO_EXTERNAL_SUPABASE_SERVICE_ROLE_KEY,
+    })
+  ) {
+    return { available: false, unavailableReason: "server-not-configured", providers: [], shared };
+  }
+  let data: unknown;
+  try {
+    data = await rpc("mira_account_key_status", owner(userId, sessionId));
+  } catch {
+    return { available: false, unavailableReason: "unreachable", providers: [], shared };
+  }
+  if (!Array.isArray(data)) {
+    return { available: false, unavailableReason: "unreachable", providers: [], shared };
+  }
   const providers: MiraAccountKeyMetadata[] = data.flatMap((row: unknown) => {
     if (!row || typeof row !== "object") return [];
     const r = row as Record<string, unknown>;

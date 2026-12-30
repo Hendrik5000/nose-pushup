@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   deleteMyMiraAccountKey,
+  getMiraAccountKeyStatus,
   saveMyMiraAccountKey,
   setMyMiraAccountKeyEnabled,
 } from "@/lib/mira-account-keys.functions";
@@ -55,6 +56,7 @@ export function AiProviderSettings({
   const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
   const [cloudMessage, setCloudMessage] = useState("");
+  const loadAccountKeys = useServerFn(getMiraAccountKeyStatus);
   const saveAccountKey = useServerFn(saveMyMiraAccountKey);
   const deleteAccountKey = useServerFn(deleteMyMiraAccountKey);
   const enableAccountKey = useServerFn(setMyMiraAccountKeyEnabled);
@@ -122,6 +124,26 @@ export function AiProviderSettings({
     if (!value) return;
     update(id, { apiKey: value });
     setDrafts((previous) => ({ ...previous, [id]: "" }));
+  };
+
+  const refreshAccountVault = async () => {
+    if (!isCurrent() || !currentUserId || pending) return;
+    setPending(true);
+    setCloudMessage("");
+    const revision = getProviderMemoryRevision();
+    try {
+      const status = await loadAccountKeys({ data: { expectedUserId: currentUserId } });
+      if (!isCurrent()) return;
+      if (revision === getProviderMemoryRevision()) {
+        setProviderVaultStatus(currentUserId, status);
+      }
+    } catch {
+      if (isCurrent()) {
+        setCloudMessage("Kontospeicher konnte nicht geprüft werden. Bitte erneut versuchen.");
+      }
+    } finally {
+      if (isCurrent()) setPending(false);
+    }
   };
 
   const accountAction = async (
@@ -202,6 +224,29 @@ export function AiProviderSettings({
         Persönliche Schlüssel kannst du in diesem Tab oder verschlüsselt in deinem Konto speichern.
         An den Anbieter geht erst etwas, wenn du eine Anfrage sendest.
       </p>
+      {currentUserId && !vaultAvailable && (
+        <div className="alo-provider-detail">
+          <p role="status">
+            {vault?.unavailableReason === "not-enabled"
+              ? "Verschlüsselte Kontospeicherung ist auf diesem Server noch nicht freigeschaltet."
+              : vault?.unavailableReason === "server-not-configured"
+                ? "Der verschlüsselte Kontospeicher ist serverseitig noch nicht vollständig eingerichtet."
+                : vault?.unavailableReason === "unreachable"
+                  ? "Der verschlüsselte Kontospeicher ist gerade nicht erreichbar."
+                  : "Kontospeicherung konnte noch nicht bestätigt werden."}{" "}
+            Tab-Schlüssel gehen beim Neuladen verloren.
+          </p>
+          <div className="alo-provider-actions">
+            <button
+              type="button"
+              disabled={!scopeReady || pending}
+              onClick={() => void refreshAccountVault()}
+            >
+              Kontospeicher erneut prüfen
+            </button>
+          </div>
+        </div>
+      )}
       {vault?.shared.available && (
         <p className="alo-provider-save" role="status">
           OpenRouter Free (Alo) · standardmäßig kostenlos · {vault.shared.remaining} von{" "}
@@ -239,7 +284,7 @@ export function AiProviderSettings({
                   disabled={!scopeReady || !draftKey.trim()}
                   onClick={() => applyKey(provider.id)}
                 >
-                  Schlüssel übernehmen
+                  Schlüssel nur in diesem Tab übernehmen
                 </button>
                 {vaultAvailable && (
                   <button

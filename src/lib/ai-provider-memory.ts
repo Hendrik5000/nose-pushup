@@ -2,6 +2,7 @@ const providerMemory = new Map<string, unknown>();
 type VaultProvider = { provider: "google" | "openrouter"; updatedAt: string; enabled: boolean };
 export type ProviderVaultSnapshot = {
   available: boolean;
+  unavailableReason?: "not-enabled" | "server-not-configured" | "unreachable";
   providers: VaultProvider[];
   shared: { available: boolean; remaining: number; limit: number };
 };
