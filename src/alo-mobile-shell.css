@@ -145,7 +145,9 @@ html:root body .alo-mobile-shell[data-alo-mira] {
   height: calc(var(--alo-mira-viewport-height) - env(safe-area-inset-top, 0px));
   grid-template-rows: minmax(0, 1fr) var(--alo-shell-dock-height);
 }
-html:root
+/* A field can receive focus while the previous visual viewport is stale.
+   Only a detected touch keyboard should shrink the shell. */
+html:root[data-alo-keyboard]
   body
   .alo-mobile-shell[data-alo-mira]:has(
     :is(textarea, input[type="text"], input[type="password"], input[type="search"]):focus
@@ -876,7 +878,7 @@ html:root body .alo-mobile-shell[data-alo-nexus] {
   grid-template-rows: minmax(0, 1fr) var(--alo-shell-dock-height);
 }
 
-html:root body .alo-mobile-shell[data-alo-nexus]:has(:is(textarea, input[type="search"], input[type="text"]):focus) {
+html:root[data-alo-keyboard] body .alo-mobile-shell[data-alo-nexus]:has(:is(textarea, input[type="search"], input[type="text"]):focus) {
   --alo-nexus-viewport-height: clamp(min(270px, 100dvh), var(--app-viewport-height, 100dvh), 100dvh);
 }
 
@@ -922,7 +924,7 @@ html:root:has(.alo-mobile-shell[data-alo-nexus]) {
   scroll-behavior: auto !important;
 }
 
-html:root:has(.alo-mobile-shell[data-alo-nexus] :is(textarea, input[type="search"], input[type="text"]):focus) {
+html:root[data-alo-keyboard]:has(.alo-mobile-shell[data-alo-nexus] :is(textarea, input[type="search"], input[type="text"]):focus) {
   --alo-nexus-screen-height: clamp(min(270px, 100dvh), var(--app-viewport-height, 100dvh), 100dvh);
 }
 

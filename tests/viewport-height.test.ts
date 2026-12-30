@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import { createKeyboardWatch, getUsableViewportHeight } from "../src/lib/viewport-height";
 
 test("screen height follows a usable keyboard viewport, and never collapses on a zero measurement", () => {
@@ -47,4 +48,18 @@ test("a browser bar, a small window or a turned phone is not a keyboard", () => 
   keyboard(phone);
   const turned = { width: 844, layout: 390, visible: 390, offset: 0, typing: true };
   assert.equal(keyboard(turned).open, false);
+});
+
+test("chat shell viewport clamps are gated by confirmed keyboard detection", () => {
+  const css = readFileSync(new URL("../src/alo-mobile-shell.css", import.meta.url), "utf8");
+  const selectors = [
+    ...css.matchAll(
+      /([^{}]+)\{\s*--alo-(?:mira-viewport-height|nexus-viewport-height|nexus-screen-height):\s*clamp\(/g,
+    ),
+  ].map((match) => match[1]);
+  assert.equal(selectors.length, 3);
+  for (const selector of selectors) {
+    assert.match(selector, /html:root\[data-alo-keyboard\]/);
+    assert.match(selector, /:focus/);
+  }
 });

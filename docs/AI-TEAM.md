@@ -2076,4 +2076,10 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 
 | Assistent | Modell / Anbieter | Aufgabe | Status | Details |
 | --- | --- | --- | --- | --- |
-| Jarvis | OpenAI, Modell unbekannt | Kennzahlenkarten aus Hendriks Dashboard-V35-Referenz und StatsCard-Code | Implementiert; 17 lokale Tests bestanden, CI und Live offen | Dateien: `src/components/alo/AloStatsCard.tsx`, `src/components/alo/alo-stats-card.css`, `src/components/DashboardDayStatsCard.tsx`, `src/components/WeeklyVolumeCard.tsx`, `src/lib/stat-card-trend.ts`, `tests/stat-card-trend.test.ts`, `tests/weekly-volume.test.ts`, `tests/browser/filled-account.spec.ts`. Semantische Kennzahlen, echte Daten, adaptives Raster, Alo-Theme und begrenzte Bewegung; keine Datenquelle oder Abhängigkeit geändert. Browser-Erweiterung für echte Testkontowerte vorbereitet; noch nicht ausgeführt. |
+| Jarvis | OpenAI, Modell unbekannt | Kennzahlenkarten aus Hendriks Dashboard-V35-Referenz und StatsCard-Code | Gemergt #939 (`b9ceb079`); 17 lokale Tests und 6/6 CI-Prüfungen bestanden; Live offen | Dateien: `src/components/alo/AloStatsCard.tsx`, `src/components/alo/alo-stats-card.css`, `src/components/DashboardDayStatsCard.tsx`, `src/components/WeeklyVolumeCard.tsx`, `src/lib/stat-card-trend.ts`, `tests/stat-card-trend.test.ts`, `tests/weekly-volume.test.ts`, `tests/browser/filled-account.spec.ts`. Semantische Kennzahlen, echte Daten, adaptives Raster, Alo-Theme und begrenzte Bewegung; keine Datenquelle oder Abhängigkeit geändert. Browser-Erweiterung für synthetische Testkontowerte in CI bestanden. |
+
+## 2026-12-30 · Dock und Tastatur
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Jarvis | OpenAI, Modell unbekannt | Mira/Nexus-Viewport bei programmgesteuertem Fokus | Implementiert; 19 lokale Tests bestanden, CI und Live offen | Dateien: `src/alo-mobile-shell.css`, `tests/browser/touch-keyboard.spec.ts`, `tests/viewport-height.test.ts`, `tests/alo-shell-layout.test.ts`. Alte Viewport-Messwerte schrumpfen den Bereich nur noch bei bestätigter Touch-Tastatur. Bestehende Android-/iPhone-Tastaturprüfung erhalten; zwei Browser-Regressionsfälle hinzugefügt. |
