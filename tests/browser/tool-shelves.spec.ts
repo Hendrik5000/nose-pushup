@@ -6,13 +6,14 @@ for (const width of [320, 1280]) {
     await page.goto("/tools");
     const list = page.getByRole("navigation", { name: "Alo-Werkzeuge" });
     await expect(list.getByRole("heading", { level: 2 })).toHaveText([
+      "Spielen und wachsen",
       "Alltag",
       "Merken und finden",
       "Schule und Lernen",
       "Training und Körper",
       "Dateien und Gerät",
     ]);
-    await expect(list.getByRole("button")).toHaveCount(32);
+    await expect(list.getByRole("button")).toHaveCount(37);
 
     // A studio has an address of its own, so the back button leads back to the list.
     await list.getByRole("button", { name: "Kochbuch öffnen", exact: true }).click();

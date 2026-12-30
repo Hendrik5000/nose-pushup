@@ -27,6 +27,9 @@ html:root:root body .alo-tool.alo-tool.alo-tool {
   &[data-area="daily"] {
     --tool-turn: 130;
   }
+  &[data-area="play"] {
+    --tool-turn: 90;
+  }
   & > header {
     display: flex;
     align-items: center;
@@ -101,7 +104,7 @@ html:root:root body .alo-tool.alo-tool.alo-tool {
     font-weight: 600;
     cursor: pointer;
   }
-  & svg:not(.tool-trend svg, .race-now > svg:first-child) {
+  & svg:not(.tool-trend svg, .race-now > svg:first-child, [data-picture]) {
     flex: 0 0 auto;
     inline-size: 20px;
     block-size: 20px;
@@ -875,4 +878,14 @@ html:root:root body :is(.alo-tool, .alo-studio) .tool-number input {
     opacity: 0;
     transform: translateY(12px);
   }
+}
+/* A way out of a tool to where the thing itself happens, as large as its main button. */
+.alo-tool-body .tool-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
 }

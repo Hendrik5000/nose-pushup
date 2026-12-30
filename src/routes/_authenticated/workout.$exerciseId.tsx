@@ -26,6 +26,7 @@ import { exerciseTone } from "@/components/training/ExerciseStage";
 import { SetList } from "@/components/training/SetList";
 import "@/components/training/training-session.css";
 import { useAwake } from "@/hooks/useAwake";
+import { GhostTrack } from "@/components/training/GhostTrack";
 import { WorkoutRing } from "@/components/training/WorkoutRing";
 import { celebrate } from "@/lib/alo-alive";
 import { createFileRoute, Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
@@ -57,6 +58,7 @@ import {
   type WorkoutSession,
 } from "@/lib/workout-session";
 import { formatDecimal } from "@/lib/format-number";
+import { keepGhost, markRep, readGhost, type Ghost } from "@/lib/ghost";
 
 type PushMode = "nose" | "manual" | "camera";
 
@@ -818,6 +820,9 @@ function WorkoutScreen() {
         },
       });
       if (!uiContextStillCurrent) return;
+      const set = marks.current;
+      if (canRace && set.length === savedCount && set.at(-1)! > 0)
+        keepGhost(userId, exerciseId, { date: pendingIdentity.createdAt, marks: set });
       try {
         feedbackSuccess();
       } catch {
@@ -870,6 +875,7 @@ function WorkoutScreen() {
 
   const resetAll = () => {
     if (savingRef.current) return;
+    if (canRace && userId) setGhost(readGhost(userId, exerciseId));
     const draftKey =
       session?.id ??
       unplannedWorkoutDraftKey(
@@ -901,6 +907,23 @@ function WorkoutScreen() {
   };
 
   const elapsed = startedAt ? Math.max(0, (waiting.since ?? now) - startedAt - waiting.before) : 0;
+
+  // The ghost: a set without a plan, counted by Alo, runs against the best one of this exercise.
+  const canRace = !isPlanned && !useManual && exercise !== null && exercise.unit !== "seconds";
+  const [ghost, setGhost] = useState<Ghost | null>(null);
+  const marks = useRef<number[]>([]);
+  useEffect(() => {
+    setGhost(canRace && userId ? readGhost(userId, exerciseId) : null);
+  }, [canRace, userId, exerciseId]);
+  useEffect(() => {
+    // Rests and the question about the effort are not part of the time of a set.
+    if (active || count === 0)
+      marks.current = markRep(
+        marks.current,
+        count,
+        startedAt ? Date.now() - startedAt - waiting.before : 0,
+      );
+  }, [active, count, startedAt, waiting.before]);
   const pace =
     startedAt && count > 0 && exercise?.unit !== "seconds" ? count / (elapsed / 60000) : 0;
   const latestStatValue =
@@ -1453,6 +1476,9 @@ function WorkoutScreen() {
           {formatTime(elapsed)}
           {!isHold && pace ? ` · ${pace.toFixed(0)} /min` : ""}
         </span>
+      )}
+      {ghost && active && countdown === null && (
+        <GhostTrack ghost={ghost} count={count} elapsed={elapsed} />
       )}
       <span className="training-session-hint">
         {countdown !== null

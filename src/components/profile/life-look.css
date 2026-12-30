@@ -1,0 +1,65 @@
+/* What the character has earned: a frame around one's own picture and a medal under the name. */
+[data-life-frame] {
+  --life: oklch(from var(--primary) 0.7 max(c, 0.15) calc(h + var(--skill-turn, 0)));
+  --life-near: oklch(from var(--primary) 0.82 max(c, 0.12) calc(h + var(--skill-turn, 0) + 45));
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset: -7px;
+    border-radius: 50%;
+    background: conic-gradient(
+      from 20deg,
+      var(--life),
+      var(--life-near),
+      var(--life) 45%,
+      var(--life-near) 70%,
+      var(--life)
+    );
+    mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  }
+  &[data-life-frame="frame-all"]::before {
+    background: conic-gradient(#ff5d5d, #ffb84d, #e8e04a, #58d68d, #4fb3ff, #a678ff, #ff5d5d);
+  }
+}
+.life-badge {
+  --metal: #a8642f;
+  --metal-near: #e0a06a;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-weight: 650;
+
+  &[data-tier="2"] {
+    --metal: #7b8794;
+    --metal-near: #d5dde5;
+  }
+  &[data-tier="3"] {
+    --metal: #b98a0c;
+    --metal-near: #ffe08a;
+  }
+  & > svg {
+    box-sizing: border-box;
+    inline-size: 28px !important;
+    block-size: 28px !important;
+    padding: 6px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, var(--metal-near), var(--metal));
+    color: #1b1206;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) [data-life-frame]::before {
+    animation: life-frame calc(var(--alo-launch-time) * 3) var(--alo-response) both;
+  }
+}
+@keyframes life-frame {
+  0% {
+    rotate: -240deg;
+    scale: 0.86;
+    opacity: 0;
+  }
+}

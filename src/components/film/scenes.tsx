@@ -730,6 +730,48 @@ const SCENES: Record<SceneId | "start" | "end", ComponentType> = {
       ]}
     />
   ),
+  life: () => (
+    <Bars
+      bars={[
+        ["Stärke", 90, true],
+        ["Strategie", 56],
+        ["Disziplin", 74],
+      ]}
+    />
+  ),
+  boss: () => (
+    <Rows
+      rows={[
+        [Dumbbell, "12 Liegestütze", "−12"],
+        [Dumbbell, "20 Kniebeugen", "−20"],
+        [Trophy, "Boss besiegt"],
+      ]}
+    />
+  ),
+  wheel: () => (
+    <Tiles
+      icons={[Dumbbell, Footprints, Heart, Flame, Timer, Target, Trophy, Goal, Swords]}
+      chosen={4}
+    />
+  ),
+  muscles: () => (
+    <Bars
+      bars={[
+        ["Brust", 92, true],
+        ["Rücken", 40],
+        ["Beine", 68],
+      ]}
+    />
+  ),
+  capsule: () => (
+    <Rows
+      tick={false}
+      rows={[
+        [Mail, "An mich", "in 365 Tagen"],
+        [Mail, "Zum Geburtstag", "in 40 Tagen"],
+      ]}
+    />
+  ),
   duel: Duel,
   score: Score,
   route: Route,
