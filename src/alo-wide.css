@@ -31,7 +31,7 @@
       .alo-profile-page,
       .alo-code-page,
       .mira-agent,
-      .manage-devices,
+      .mira-devices,
       [data-studio-coach]
     ) {
     inline-size: 100% !important;

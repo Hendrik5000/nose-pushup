@@ -34,6 +34,8 @@ type GatewayResult = {
   reason: string | null;
   message: string | null;
   sessionId: string | null;
+  /** What the device itself said: "ok", "error", "timeout" or "nicht-implementiert". */
+  status: string | null;
 };
 
 export type MiraDeviceControlMutationResponse =
@@ -52,6 +54,7 @@ export type MiraDeviceControlMutationResponse =
       reason: string | null;
       message: string | null;
       sessionId: string | null;
+      status: string | null;
     };
 
 function gatewayResult(value: RecordValue): GatewayResult {
@@ -62,6 +65,7 @@ function gatewayResult(value: RecordValue): GatewayResult {
     reason: typeof value.reason === "string" ? value.reason.slice(0, 300) : null,
     message: typeof value.message === "string" ? value.message.slice(0, 500) : null,
     sessionId: typeof value.sessionId === "string" ? value.sessionId.slice(0, 80) : null,
+    status: typeof value.status === "string" ? value.status.slice(0, 40) : null,
   };
 }
 
