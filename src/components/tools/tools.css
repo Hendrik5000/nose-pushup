@@ -101,7 +101,7 @@ html:root:root body .alo-tool.alo-tool.alo-tool {
     font-weight: 600;
     cursor: pointer;
   }
-  & svg:not(.tool-trend svg) {
+  & svg:not(.tool-trend svg, .race-now > svg:first-child) {
     flex: 0 0 auto;
     inline-size: 20px;
     block-size: 20px;
@@ -272,6 +272,77 @@ html:root:root body :is(.alo-tool, .alo-studio) .tool-number input {
 
 /* ---------- answers ---------- */
 
+/* Where a lift stands: a medal in its own colour and the way to the next one. */
+.tool-rank {
+  --medal: var(--muted-foreground);
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--tool-line);
+  border-radius: 22px;
+
+  &[data-level="1"] {
+    --medal: light-dark(oklch(0.52 0.11 50), oklch(0.74 0.11 55));
+  }
+  &[data-level="2"] {
+    --medal: light-dark(oklch(0.52 0.03 250), oklch(0.85 0.02 250));
+  }
+  &[data-level="3"] {
+    --medal: light-dark(oklch(0.55 0.12 85), oklch(0.84 0.15 90));
+  }
+  &[data-level="4"] {
+    --medal: light-dark(oklch(0.52 0.09 195), oklch(0.86 0.09 195));
+  }
+  &[data-level="5"] {
+    --medal: light-dark(oklch(0.5 0.18 300), oklch(0.8 0.14 300));
+  }
+  & > div:first-child {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  & p {
+    display: grid;
+    margin: 0;
+  }
+  & strong {
+    font-size: 1.25rem;
+    line-height: 1.3;
+  }
+  & :is(p > span, small) {
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+  }
+  & > i {
+    position: relative;
+    overflow: hidden;
+    block-size: 8px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--foreground) 10%, transparent);
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 4px;
+      background: var(--medal);
+      transform: translateX(calc(-100% + 100% * var(--share)));
+    }
+  }
+}
+.alo-tool-body .tool-rank > div:first-child > svg {
+  inline-size: 34px;
+  block-size: 34px;
+  color: var(--medal);
+}
+.tool-next {
+  display: grid;
+  gap: 10px;
+
+  & :is(h3, p) {
+    margin: 0;
+  }
+}
 .tool-big {
   display: grid;
   gap: 4px;

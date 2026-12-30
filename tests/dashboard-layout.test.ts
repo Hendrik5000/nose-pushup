@@ -36,6 +36,7 @@ const DEFAULT = [
 ] as const;
 const HOME_DEFAULT = [
   { id: "dayStats", size: "md" },
+  { id: "pet", size: "md" },
   { id: "weeklyVolume", size: "lg" },
   { id: "news", size: "md" },
 ] as const;
@@ -44,6 +45,7 @@ const PREVIOUS_CATALOG_IDS = [
   "briefing",
   "quickActions",
   "mood",
+  "pet",
   "water",
   "notes",
   "microChallenge",

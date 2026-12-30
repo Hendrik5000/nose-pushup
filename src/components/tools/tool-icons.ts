@@ -10,6 +10,8 @@ import {
   Ruler,
   ShoppingBasket,
   Trophy,
+  Salad,
+  Timer,
   WalletCards,
   type LucideIcon,
 } from "lucide-react";
@@ -20,6 +22,8 @@ export const TOOL_ICONS: Record<AloToolId, LucideIcon> = {
   plates: Dumbbell,
   warmup: Flame,
   metronome: Metronome,
+  race: Timer,
+  food: Salad,
   body: Ruler,
   sleepfit: MoonStar,
   grades: GraduationCap,

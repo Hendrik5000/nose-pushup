@@ -9,6 +9,7 @@
 
 import { getAloOwner } from "./alo-store";
 import { normalizeBrowserExtras } from "./browser-extras";
+import { isFoodLog } from "./food-shape";
 import { isTrackedApp, normalizeUsageStore } from "./alo-preferences";
 import { isValidFocusState, normalizeFocusState } from "./focus-mode";
 import { scopedStorageKey } from "../integrations/supabase/backendScope";
@@ -33,7 +34,7 @@ const USAGE_KEY = "usage";
 const FOCUS_KEY = "focus";
 const PRIVATE_FOCUS_PREFIX = PREFIX + "private-focus";
 const PRIVATE_USAGE_PREFIX = PREFIX + "private-usage";
-const HEALTH_KEYS = ["sleep-log", "habits", "weight-goal", "rep-tests"];
+const HEALTH_KEYS = ["sleep-log", "habits", "weight-goal", "rep-tests", "food-log"];
 
 function ownerHealthKeys(owner: string): string[] {
   return HEALTH_KEYS.map((key) => scopedStorageKey(PRIVATE_HEALTH_PREFIX, owner) + ":" + key);
@@ -83,6 +84,7 @@ function validPrivateHealthValue(fullKey: string, value: unknown): boolean {
         typeof value.setAt === "string")
     );
   }
+  if (name === "food-log") return isFoodLog(value);
   if (name === "habits") {
     return record(value) && Array.isArray(value.habits) && record(value.checks);
   }

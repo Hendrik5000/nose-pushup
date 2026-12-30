@@ -12,7 +12,7 @@ for (const width of [320, 1280]) {
       "Training und Körper",
       "Dateien und Gerät",
     ]);
-    await expect(list.getByRole("button")).toHaveCount(30);
+    await expect(list.getByRole("button")).toHaveCount(32);
 
     // A studio has an address of its own, so the back button leads back to the list.
     await list.getByRole("button", { name: "Kochbuch öffnen", exact: true }).click();

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Hand, Pause, Play, RotateCcw, SkipForward } from "lucide-react";
+import { Hand, Medal, Pause, Play, RotateCcw, SkipForward } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { calendarDate } from "@/lib/alo-calendar";
 import { aloAudio, playClick } from "@/lib/click-sound";
 import { celebrate } from "@/lib/alo-alive";
@@ -10,14 +11,18 @@ import {
   BPM,
   clampBpm,
   loadsFor,
+  nextSet,
   oneRepMax,
   PLATES,
   platesFor,
   rampFor,
+  REP_RANGES,
   tapBpm,
   WARMUPS,
+  type RepRange,
   type WarmupId,
 } from "@/lib/training-tools";
+import { liftNamed, RANKS, strengthRank, type LiftId } from "@/lib/strength-rank";
 import {
   Big,
   Choice,
@@ -32,6 +37,108 @@ import { useAloList } from "./use-alo-list";
 const kg = (value: number) => `${formatPlain(value, 2)} kg`;
 const LIFTS = ["Bankdrücken", "Kniebeuge", "Kreuzheben", "Schulterdrücken", "Klimmzug"];
 
+/** Where the lift stands against one's own body. The weight last written down is only read. */
+function StrengthRankCard({
+  userId,
+  lift,
+  weight,
+  reps,
+}: {
+  userId: string;
+  lift: LiftId;
+  weight: number;
+  reps: number;
+}) {
+  const [body, setBody] = useState<number | null>(null);
+  useEffect(() => {
+    let active = true;
+    void supabase
+      .from("health_entries")
+      .select("weight_kg")
+      .eq("user_id", userId)
+      .not("weight_kg", "is", null)
+      .order("day", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => {
+        const saved = Number(data?.weight_kg);
+        if (active && saved >= 25 && saved <= 300) setBody((typed) => typed ?? saved);
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+  if (body === null)
+    return (
+      <button type="button" onClick={() => setBody(70)}>
+        Mit deinem Körpergewicht vergleichen
+      </button>
+    );
+  // For a pull-up the weight is what hangs on the belt; the body comes on top.
+  const extra = lift === "pullup" ? body : 0;
+  const result = strengthRank(lift, oneRepMax(Math.min(1000, weight + extra), reps)!, body);
+  if (!result) return null;
+  return (
+    <section className="tool-rank" data-level={result.level} aria-label="Dein Kraft-Rang">
+      <div>
+        <Medal aria-hidden="true" />
+        <p>
+          <strong>{result.rank}</strong>
+          <span>
+            {result.next === null
+              ? "Höher geht es hier nicht."
+              : `${RANKS[result.level + 1]} ab etwa ${kg(result.next - extra)}`}
+          </span>
+        </p>
+      </div>
+      <i aria-hidden="true" style={{ "--share": result.way } as CSSProperties} />
+      <NumberField
+        label="Dein Körpergewicht"
+        unit="kg"
+        value={body}
+        onChange={setBody}
+        step={1}
+        min={25}
+        max={300}
+      />
+      <small>
+        Ein grober Richtwert im Verhältnis zu deinem Körper, nur für dich.
+        {lift === "pullup" && " Als Gewicht zählt hier, was du zusätzlich trägst."}
+      </small>
+    </section>
+  );
+}
+
+const RANGES = (Object.keys(REP_RANGES) as RepRange[]).map(
+  (id) => [id, REP_RANGES[id].label] as const,
+);
+function NextSet({
+  last,
+  onUse,
+}: {
+  last: { kg: number; reps: number };
+  onUse: (kg: number, reps: number) => void;
+}) {
+  const [range, setRange] = useState<RepRange>("build");
+  const next = nextSet(last, range);
+  return (
+    <section className="tool-next">
+      <h3>Nächstes Mal</h3>
+      <Choice label="Wiederholungen" value={range} options={RANGES} onChange={setRange} />
+      <button type="button" onClick={() => onUse(next.kg, next.reps)}>
+        {kg(next.kg)} × {next.reps} übernehmen
+      </button>
+      <p className="tool-note">
+        {next.why === "weight"
+          ? "Du hast die Spanne geschafft, also etwas mehr Gewicht."
+          : next.why === "reps"
+            ? "Gleiches Gewicht, eine Wiederholung mehr."
+            : "Etwas leichter, damit du in die Spanne kommst."}
+      </p>
+    </section>
+  );
+}
+
 export function MaxTool({ userId, start }: ToolProps) {
   const list = useAloList("lift", userId);
   const [exercise, setExercise] = useState(start || list.rows.at(-1)?.exercise || LIFTS[0]);
@@ -43,6 +150,7 @@ export function MaxTool({ userId, start }: ToolProps) {
     .filter((row) => row.exercise === exercise)
     .sort((a, b) => a.date.localeCompare(b.date));
   const best = Math.max(0, ...rows.map((row) => oneRepMax(row.kg, row.reps)!));
+  const lift = liftNamed(exercise);
   return (
     <>
       <label className="tool-field">
@@ -89,6 +197,15 @@ export function MaxTool({ userId, start }: ToolProps) {
             </li>
           ))}
       </ul>
+      {lift && (
+        <StrengthRankCard
+          key={lift.id}
+          userId={userId}
+          lift={lift.id}
+          weight={weight}
+          reps={reps}
+        />
+      )}
       <button
         type="button"
         className="tool-main"
@@ -104,6 +221,15 @@ export function MaxTool({ userId, start }: ToolProps) {
         Satz merken
       </button>
       {list.error && <p role="alert">{list.error}</p>}
+      {rows.length > 0 && (
+        <NextSet
+          last={rows.at(-1)!}
+          onUse={(kg, count) => {
+            setWeight(kg);
+            setReps(count);
+          }}
+        />
+      )}
       <Trend
         label={exercise}
         format={(value) => kg(Math.round(value * 2) / 2)}

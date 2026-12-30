@@ -35,3 +35,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Impeccable keeps only its settings in the project.
+.impeccable/*
+!.impeccable/config.json

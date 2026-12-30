@@ -712,6 +712,24 @@ const SCENES: Record<SceneId | "start" | "end", ComponentType> = {
       ]}
     />
   ),
+  food: () => (
+    <Bars
+      bars={[
+        ["Eiweiß", 62],
+        ["Kohlenhydrate", 88, true],
+        ["Fett", 44],
+      ]}
+    />
+  ),
+  race: () => (
+    <Bars
+      bars={[
+        ["Lauf 1", 60],
+        ["Station", 82],
+        ["Lauf 2", 66, true],
+      ]}
+    />
+  ),
   duel: Duel,
   score: Score,
   route: Route,
