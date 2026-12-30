@@ -1,5 +1,6 @@
 import { scopedStorageKey } from "../integrations/supabase/backendScope";
 import { getAloOwner } from "./alo-store";
+import { saveAccountPreference } from "./account-preferences-sync";
 
 export type MiraVoiceOption = Pick<SpeechSynthesisVoice, "lang"> &
   Partial<Pick<SpeechSynthesisVoice, "name" | "voiceURI" | "localService" | "default">>;
@@ -167,7 +168,13 @@ export function readMiraVoiceChoice(userId: string | null | undefined): MiraVoic
 export function saveMiraVoiceChoice(userId: string, choice: MiraVoiceChoice): boolean {
   if (getAloOwner() !== userId) return false;
   try {
+    const previous = readMiraVoiceChoice(userId);
     localStorage.setItem(choiceKey(userId), JSON.stringify(choice));
+    if (
+      previous.tempo !== choice.tempo &&
+      !saveAccountPreference(userId, "mira-tempo", choice.tempo)
+    )
+      return false;
     window.dispatchEvent(new Event(MIRA_VOICE_EVENT));
     return true;
   } catch {
