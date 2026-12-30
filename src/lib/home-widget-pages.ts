@@ -1,7 +1,17 @@
 import { getAloOwner, getAloOwnerEpoch } from "./alo-store";
 import { scopedStorageKey } from "../integrations/supabase/backendScope";
-import { dashboardLayoutStorageKey, saveLayout, type WidgetId } from "./dashboard-layout";
-import { HOME_SPACE_TEMPLATES, homeSpaceLayout, type HomeSpaceId } from "./home-spaces";
+import {
+  dashboardLayoutStorageKey,
+  loadLayoutResult,
+  saveLayout,
+  type WidgetId,
+} from "./dashboard-layout";
+import {
+  HOME_SPACE_TEMPLATES,
+  homeSpaceLayout,
+  homeSpacePageId,
+  type HomeSpaceId,
+} from "./home-spaces";
 export type HomeWidgetPage = { id: string; name: string; archived: boolean };
 export type HomeWidgetPages = {
   selected: string;
@@ -9,6 +19,14 @@ export type HomeWidgetPages = {
   deviceLayouts?: boolean;
 };
 export const HOME_WIDGET_DEFAULT_PAGE = "default";
+export const HOME_WIDGET_PAGES_EVENT = "alo-home-widget-pages-change";
+function notifyWidgetPages() {
+  try {
+    window.dispatchEvent(new Event(HOME_WIDGET_PAGES_EVENT));
+  } catch {
+    // The local commit already succeeded; the next read will still see it.
+  }
+}
 export const homeWidgetPagesKey = (userId: string) =>
   scopedStorageKey("alo-home-widget-pages", userId);
 export const defaultWidgetPages = (): HomeWidgetPages => ({
@@ -72,6 +90,7 @@ export function updateWidgetPages(
   const next = validateWidgetPages(action(current));
   if (!next) throw Error("Widget-Seite ungültig.");
   window.localStorage.setItem(homeWidgetPagesKey(userId), JSON.stringify(next));
+  notifyWidgetPages();
   return next;
 }
 export function createWidgetPage(
@@ -130,18 +149,29 @@ export function createWidgetSpace(
     scopes.push(homeWidgetScope(userId, pageId, "phone"), homeWidgetScope(userId, pageId, "wide"));
   }
   const storage = window.localStorage;
-  // Even an orphaned arrangement from an earlier failed operation must not be overwritten.
-  if (scopes.some((scope) => storage.getItem(dashboardLayoutStorageKey(scope)) !== null))
-    throw Error("Diese Anordnung ist bereits vorhanden.");
+  // Only the stable built-in Space ID may intentionally adopt an existing
+  // shortcut arrangement. Random IDs keep the existing collision protection.
+  const adopt = pageId === homeSpacePageId(templateId);
+  const existing = scopes.map(
+    (scope) => storage.getItem(dashboardLayoutStorageKey(scope)) !== null,
+  );
+  if (!adopt && existing.some(Boolean)) throw Error("Diese Anordnung ist bereits vorhanden.");
+  for (let i = 0; i < scopes.length; i++) {
+    if (existing[i] && loadLayoutResult(scopes[i], layout).storageReadFailed)
+      throw Error("Eine vorhandene Space-Anordnung ist nicht lesbar.");
+  }
+  const starter = existing[0] ? loadLayoutResult(scopes[0], layout).layout : layout;
   const created: string[] = [];
   try {
     for (const scope of scopes) {
       assertOwner(userId, epoch);
-      if (!saveLayout(layout, scope)) throw Error("Space-Anordnung nicht gespeichert.");
+      if (storage.getItem(dashboardLayoutStorageKey(scope)) !== null) continue;
+      if (!saveLayout(starter, scope)) throw Error("Space-Anordnung nicht gespeichert.");
       created.push(dashboardLayoutStorageKey(scope));
     }
     assertOwner(userId, epoch);
     storage.setItem(homeWidgetPagesKey(userId), JSON.stringify(next));
+    notifyWidgetPages();
     return next;
   } catch (error) {
     // Roll back only the brand-new keys, never existing layouts or another account.

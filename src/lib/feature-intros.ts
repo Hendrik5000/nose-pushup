@@ -46,7 +46,11 @@ export type SceneId =
   | "boss"
   | "wheel"
   | "muscles"
-  | "capsule";
+  | "capsule"
+  | "arcade"
+  | "world"
+  | "universe"
+  | "spaces";
 
 export type FeatureIntro = Readonly<{
   id: string;
@@ -328,6 +332,11 @@ const TOOL_SCENES: Readonly<Record<AloToolId, { scene: SceneId; hue: number; poi
   shopping: { scene: "shopping", hue: 350, point: "Schreib alles auf einmal, wische zum Abhaken." },
   countdown: { scene: "countdown", hue: 80, point: "Sieh, wie viele Tage es noch sind." },
   diary: { scene: "diary", hue: 330, point: "Halte fest, wie dein Tag war." },
+  arcade: { scene: "arcade", hue: 330, point: "Jeden Tag ein anderes Spiel, für alle dasselbe." },
+  duel: { scene: "duel", hue: 25, point: "Vier Runden, dann schickst du dein Ergebnis ab." },
+  universe: { scene: "universe", hue: 260, point: "Dreh das All und lande bei einer App." },
+  spaces: { scene: "spaces", hue: 220, point: "Für jeden Teil des Tages ein eigenes Dashboard." },
+  world: { scene: "world", hue: 150, point: "Deine Insel wächst mit allem, was du tust." },
   life: { scene: "life", hue: 285, point: "Training, Lernen und Spiele machen dich stärker." },
   capsule: { scene: "capsule", hue: 300, point: "Schreib dir etwas, das erst später aufgeht." },
 };

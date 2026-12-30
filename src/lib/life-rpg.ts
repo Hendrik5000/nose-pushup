@@ -1,7 +1,7 @@
 /** Six abilities that grow with what somebody really does in Alo. Nothing is bought or guessed. */
 export const SKILLS = {
   strength: { name: "Stärke", from: "Training", turn: -160 },
-  mind: { name: "Intelligenz", from: "Lernen und Schule", turn: 60 },
+  mind: { name: "Intelligenz", from: "Lernen und Quizze", turn: 60 },
   strategy: { name: "Strategie", from: "Schach und Denkspiele", turn: 110 },
   social: { name: "Sozial", from: "Gemeinsames mit Freunden", turn: -60 },
   creative: { name: "Kreativität", from: "Eigene Projekte", turn: 160 },
@@ -15,10 +15,12 @@ export type LifeFacts = {
   workouts: number | null;
   bosses: number;
   cardReviews: number;
+  quizzes: number;
   grades: number;
   chessRounds: number;
   puzzleStars: number;
   gameRounds: number;
+  arcadeGames: number;
   battles: number | null;
   friends: number | null;
   ownApps: number;
@@ -33,10 +35,12 @@ const SOURCES: readonly (readonly [SkillId, keyof LifeFacts, points: number, lab
   ["strength", "workouts", 10, "Trainings"],
   ["strength", "bosses", 60, "besiegte Bosse"],
   ["mind", "cardReviews", 3, "gelernte Karten"],
+  ["mind", "quizzes", 15, "gelöste Quizrunden"],
   ["mind", "grades", 5, "eingetragene Noten"],
   ["strategy", "chessRounds", 15, "Schachrunden"],
   ["strategy", "puzzleStars", 8, "Sterne in Kupferkern"],
   ["strategy", "gameRounds", 4, "weitere Spielrunden"],
+  ["strategy", "arcadeGames", 10, "Spiele des Tages"],
   ["social", "battles", 15, "Battles"],
   ["social", "friends", 20, "Freunde"],
   ["creative", "ownApps", 40, "eigene Apps"],

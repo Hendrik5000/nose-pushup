@@ -5,9 +5,13 @@ import {
   Flame,
   GraduationCap,
   Hourglass,
+  Joystick,
   Mail,
   Metronome,
   MoonStar,
+  Mountain,
+  Orbit,
+  PanelsTopLeft,
   PersonStanding,
   Ruler,
   ShipWheel,
@@ -18,6 +22,7 @@ import {
   Salad,
   Timer,
   WalletCards,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 import type { AloToolId } from "@/lib/alo-tools";
@@ -40,6 +45,11 @@ export const TOOL_ICONS: Record<AloToolId, LucideIcon> = {
   shopping: ShoppingBasket,
   countdown: Hourglass,
   diary: BookHeart,
+  arcade: Joystick,
+  duel: Zap,
+  universe: Orbit,
+  spaces: PanelsTopLeft,
+  world: Mountain,
   life: Sparkles,
   capsule: Mail,
 };

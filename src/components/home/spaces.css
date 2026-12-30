@@ -1,0 +1,123 @@
+/* The versions of the overview. Each has its own colour, also behind the greeting. */
+.space-switch.space-switch.space-switch {
+  display: grid;
+  grid-auto-flow: column;
+  /* Each word takes the room it needs, what is left is shared. */
+  grid-auto-columns: auto;
+  gap: 4px;
+
+  & > button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    min-block-size: 58px;
+    padding: 4px 0;
+    border-radius: 18px;
+    color: var(--foreground);
+    font-size: 0.75rem;
+    font-weight: 600;
+    transition:
+      background-color var(--alo-state-time),
+      scale var(--alo-press-time);
+
+    &:active {
+      scale: 0.94;
+    }
+    & > svg {
+      inline-size: 22px;
+      block-size: 22px;
+      color: var(--space);
+      transition: transform var(--alo-dock-time) var(--alo-response);
+    }
+    &:is([aria-pressed="true"], [data-on]) {
+      background: color-mix(in oklab, var(--space) 20%, transparent);
+      box-shadow: inset 0 0 0 1.5px var(--space);
+    }
+    &[aria-pressed="true"] > svg {
+      transform: scale(1.16);
+    }
+  }
+}
+:is(.space-switch, .space-times, .studio-dashboard) [data-space] {
+  --space: light-dark(#4f5b6b, #c3ccd8);
+
+  &[data-space="school"] {
+    --space: light-dark(#a85b00, #ffbd66);
+  }
+  &[data-space="gym"] {
+    --space: light-dark(#0f7a43, #6fe3a1);
+  }
+  &[data-space="gaming"] {
+    --space: light-dark(#8a2fc4, #d59bff);
+  }
+  &[data-space="night"] {
+    --space: light-dark(#3b4cc0, #a9b7ff);
+  }
+}
+.studio-dashboard > .space-switch {
+  margin-block: 14px;
+}
+.studio-dashboard .studio-hero[data-space] {
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--space) 55%, transparent);
+
+  & .studio-intro > span {
+    margin-block-start: 6px;
+    font-weight: 600;
+  }
+}
+.space-times {
+  display: grid;
+  gap: 8px;
+
+  & details {
+    border-radius: 20px;
+    background: color-mix(in oklab, var(--space) 13%, transparent);
+  }
+  & summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-block-size: 56px;
+    padding: 8px 16px;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+    & small {
+      display: block;
+      font-size: 0.8125rem;
+    }
+    & time {
+      font-size: 1.125rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  & .space-wheel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding-block-end: 12px;
+    font-size: 2rem;
+    font-weight: 700;
+  }
+}
+.space-auto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: 56px;
+  font-weight: 600;
+
+  & small {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 450;
+  }
+}

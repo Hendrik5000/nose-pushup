@@ -3,7 +3,12 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { getAloOwnerEpoch, setAloOwner } from "../src/lib/alo-store";
 import { dashboardLayoutStorageKey, loadLayout, saveLayout } from "../src/lib/dashboard-layout";
-import { HOME_SPACE_TEMPLATES, homeSpaceLayout } from "../src/lib/home-spaces";
+import {
+  HOME_SPACE_TEMPLATES,
+  homeSpaceLayout,
+  homeSpacePageId,
+  linkedHomeSpacePage,
+} from "../src/lib/home-spaces";
 import {
   createWidgetSpace,
   createWidgetPage,
@@ -152,4 +157,24 @@ test("existing limits and corrupted page storage remain protected", () => {
   values.set(key, "{bad-json");
   assert.throws(() => createWidgetSpace("member-a", epoch, "school", "p:unexpected", ids));
   assert.equal(values.get(key), "{bad-json");
+});
+
+test("a personal Space page adopts its existing built-in arrangement without erasing it", () => {
+  const { epoch } = fixture();
+  const id = homeSpacePageId("school");
+  const scope = homeWidgetScope("member-a", id);
+  saveLayout([{ id: "tasks", size: "lg" }], scope);
+  updateWidgetPages("member-a", epoch, (value) => ({ ...value, deviceLayouts: true }));
+  const result = createWidgetSpace("member-a", epoch, "school", id, ids);
+  assert.equal(linkedHomeSpacePage(result, "school")?.id, id);
+  for (const mode of [undefined, "phone", "wide"] as const)
+    assert.deepEqual(loadLayout(homeWidgetScope("member-a", id, mode)), [
+      { id: "tasks", size: "lg" },
+    ]);
+});
+test("previous random-id template pages and custom layouts remain linked", () => {
+  const { epoch } = fixture();
+  const result = createWidgetSpace("member-a", epoch, "school", "p:previous-random", ids);
+  assert.equal(linkedHomeSpacePage(result, "school")?.id, "p:previous-random");
+  assert.equal(linkedHomeSpacePage(result, "gym"), undefined);
 });

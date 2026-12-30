@@ -9,7 +9,7 @@ const css = readFileSync("src/studio-home.css", "utf8");
 test("Alo start page separates the readable greeting and one navigable action group", () => {
   assert.match(
     hero,
-    /studio-intro[\s\S]*?<\/h2>\s*<\/div>\s*<nav[\s\S]*?aria-label="Schnellzugriff"/,
+    /studio-intro[\s\S]*?<\/h2>\s*\{space && <span>\{SPACES\[space\]\.line\}<\/span>\}\s*<\/div>\s*<nav[\s\S]*?aria-label="Schnellzugriff"/,
   );
   assert.match(hero, /Apps öffnen[\s\S]*?to="\/training"[\s\S]*?to="\/gta6"[\s\S]*?to="\/ai"/);
   assert.match(css, /\.studio-actions :is\(a, button\)[\s\S]*?min-height: 44px/);

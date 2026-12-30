@@ -1,0 +1,83 @@
+/* An island drawn from what somebody did. The sky follows the hour. */
+.alo-tool-body .world {
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: 26px;
+
+  & .world-sky {
+    fill: #a8dcff;
+  }
+  & .world-sea {
+    fill: #3f9fd6;
+  }
+  & .world-sun {
+    fill: #fff3b8;
+  }
+  &[data-sky="morning"] .world-sky {
+    fill: #ffd2c2;
+  }
+  &[data-sky="evening"] {
+    & .world-sky {
+      fill: #ff9f7a;
+    }
+    & .world-sea {
+      fill: #4a6fb5;
+    }
+    & .world-sun {
+      fill: #ffdf8a;
+    }
+  }
+  &[data-sky="night"] {
+    & .world-sky {
+      fill: #1b2457;
+    }
+    & .world-sea {
+      fill: #23407f;
+    }
+    & .world-sun {
+      fill: #f4f1e0;
+    }
+  }
+}
+.world-thing {
+  transition: opacity var(--alo-state-time);
+
+  &[data-quiet] {
+    opacity: 0.22;
+  }
+}
+.world-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
+  gap: 8px;
+}
+.alo-tool-body .world-parts > button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-block-size: 50px;
+  padding-inline: 14px;
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--skill) 14%, transparent);
+  color: var(--foreground);
+
+  & > svg {
+    flex: none;
+    color: var(--skill);
+  }
+  &[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px var(--skill);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .world-thing > g {
+    animation: world-rise var(--alo-launch-time) calc(var(--turn) * 30ms) var(--alo-response) both;
+  }
+}
+@keyframes world-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.2);
+  }
+}
