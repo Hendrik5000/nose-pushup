@@ -57,10 +57,18 @@ html:root:root body .training-session-stage {
   &:is(button) {
     border-radius: 1.75rem !important;
   }
-  /* The buttons below have to fit on the same screen. */
+  /* The buttons below have to fit on the same screen, also when their words need a second line. */
   &[data-running] {
-    min-block-size: min(38rem, 100dvh - 19.5rem);
+    min-block-size: min(38rem, 100dvh - 21rem);
     touch-action: manipulation;
+
+    /* It has left already and would only keep its place. */
+    & > .alo-workout-demo {
+      display: none;
+    }
+    & > .alo-workout-ring {
+      inline-size: clamp(11rem, min(68vw, 33dvh), 20rem);
+    }
   }
   & .alo-workout-ring {
     --ring: var(--exercise-ink);

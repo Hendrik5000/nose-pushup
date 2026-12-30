@@ -159,6 +159,49 @@ test.describe("on a phone", () => {
     await expect(row).toHaveCount(1);
   });
 
+  test("a message sent again while the chat is still loading stays in view", async ({
+    member: page,
+  }) => {
+    const tables = await openChats(page);
+    const room = roomNamed(tables, "Runden zählen");
+    let offline = true;
+    let slow = false;
+    let arrive = () => {};
+    const arrived = new Promise<void>((resolve) => (arrive = resolve));
+    await page.route("**/rest/v1/messages*", async (route) => {
+      const request = route.request();
+      if (request.method() === "POST")
+        return offline ? route.abort("internetdisconnected") : route.fallback();
+      const oneRoom = new URL(request.url()).searchParams.get("room_id") === `eq.${room}`;
+      if (!slow || request.method() !== "GET" || !oneRoom) return route.fallback();
+      // Read before the message was there, answered long after it.
+      const json = tables.messages.filter(({ room_id }) => room_id === room).reverse();
+      await arrived;
+      return route.fulfill({ json, headers: { "access-control-allow-origin": "*" } });
+    });
+    await open(page, "/chat");
+    await enter(page, /Runden zählen/);
+    await field(page).fill("Bin gleich da");
+    await page.getByRole("button", { name: "Nachricht senden" }).click();
+    const row = thread(page).locator(".nx-row", { hasText: "Bin gleich da" });
+    await expect(row.getByText("Nicht gesendet")).toBeVisible();
+
+    slow = true;
+    await open(page, "/chat");
+    await enter(page, /Runden zählen/);
+    await expect(thread(page).locator(".nx-row")).toHaveCount(1);
+    offline = false;
+    await row.getByRole("button", { name: "Erneut senden" }).click();
+    await expect
+      .poll(() => tables.messages.filter(({ content }) => content === "Bin gleich da").length)
+      .toBe(1);
+    await page.waitForTimeout(500);
+    arrive();
+    await expect(thread(page).locator(".nx-row", { hasText: "Runde" }).last()).toBeVisible();
+    await expect(row).toHaveCount(1);
+    await expect(row.getByRole("button", { name: "Weitere Nachrichtenaktionen" })).toBeAttached();
+  });
+
   test("a message goes to Mira as an editable draft, never on its own", async ({
     member: page,
   }) => {

@@ -128,6 +128,7 @@ import {
   canApplyNexusConversation,
   dropNexusMessage,
   firstUnreadNexusMessage,
+  addMissedNexusMessages,
   mergeNexusHistory,
   nexusDayLabel,
   nexusDayName,
@@ -500,6 +501,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
 
   const listRequest = useRef(0);
   const arrivedMeanwhile = useRef<LocalMessage[]>([]);
+  /** Sent or received while a conversation is loading: the answer on its way does not know them. */
+  const newWhileLoading = useRef<LocalMessage[]>([]);
 
   /** Rooms, direct messages and their previews. */
   const loadLists = useCallback(
@@ -547,6 +550,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     async (uid: string, t: Target) => {
       if (!sameNexusConversation(t, activeRef.current) || ownerRef.current !== uid) return;
       const request = ++messageRequest.current;
+      newWhileLoading.current = [];
       setConversationUnavailable(null);
       const {
         messages: msgs,
@@ -581,7 +585,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
       const batch = mergeNexusHistory(batchRef.current, {
         owner: uid,
         target: t,
-        messages: msgs,
+        messages: addMissedNexusMessages(msgs, newWhileLoading.current, t),
         reactions: reacts,
         complete,
       });
@@ -868,6 +872,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           : dmsRef.current.some((dm) => dm.id === target.id);
       if (!known) void loadLists(userId).catch(() => undefined);
       if (!sameNexusConversation(target, activeRef.current)) return;
+      newWhileLoading.current.push(message);
       changeConversation(target, (batch) => putNexusMessage(batch, message));
       void resolveCloudExtras(userId, [message]);
       if (isTargetVisible) markConversationRead(userId, target, message.created_at);
@@ -879,6 +884,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         if (event.eventType === "DELETE") {
           const id = (event.old as { id?: string }).id;
           const target = activeRef.current;
+          newWhileLoading.current = newWhileLoading.current.filter((known) => known.id !== id);
           if (id && target) changeConversation(target, (batch) => dropNexusMessage(batch, id));
           void loadLists(userId).catch(() => undefined);
           return;
@@ -1394,6 +1400,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           const path = sent.attachment_url;
           setImageUrls((previous) => ({ ...previous, [path]: image.url }));
         }
+        newWhileLoading.current.push(sent);
         changeConversation(target, (batch) => putNexusMessage(batch, sent));
         changePreviews(owner, (entries) => noteNexusMessage(entries, sent, true, true));
         changeOutbox(owner, (entries) => entries.filter((known) => known.message.id !== id));
