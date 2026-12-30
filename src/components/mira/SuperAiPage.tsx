@@ -1,3 +1,9 @@
+import { normalizeMiraModel } from "@/lib/account-preferences";
+import {
+  readAccountPreference,
+  saveAccountPreference,
+  subscribeAccountPreference,
+} from "@/lib/account-preferences-sync";
 import { flushSync } from "react-dom";
 import {
   subscribeProviderMemory,
@@ -675,22 +681,19 @@ export function SuperAiPage({
   const [speakingMessage, setSpeakingMessage] = useState<number | null>(null);
   const [lastTask, setLastTask] = useState<AiTask | null>(null);
   const [sportAiView, setSportAiView] = useState<SportAiView>("chat");
-  const [requestedModel, setRequestedModel] = useState(() => {
-    try {
-      const saved = window.localStorage.getItem(`alo-mira-model:${userId}`);
-      const allowed = ["auto", "gemini-4-hydrogen", "gemini-3.1-flash-lite", "openrouter/free"];
-      return saved && allowed.includes(saved) ? saved : "auto";
-    } catch {
-      return "auto";
-    }
-  });
+  const [requestedModel, setRequestedModelState] = useState(() =>
+    normalizeMiraModel(readAccountPreference(userId, "mira-model")),
+  );
   useEffect(() => {
-    try {
-      window.localStorage.setItem(`alo-mira-model:${userId}`, requestedModel);
-    } catch {
-      // Model preference is non-secret; keep the in-memory selection if storage is unavailable.
-    }
-  }, [requestedModel, userId]);
+    const refresh = () =>
+      setRequestedModelState(normalizeMiraModel(readAccountPreference(userId, "mira-model")));
+    refresh();
+    return subscribeAccountPreference(userId, "mira-model", refresh);
+  }, [userId]);
+  const setRequestedModel = (value: string) => {
+    const model = normalizeMiraModel(value);
+    if (saveAccountPreference(userId, "mira-model", model)) setRequestedModelState(model);
+  };
   const [, refreshProviderStatus] = useState(0);
   useSyncExternalStore(
     subscribeProviderMemory,

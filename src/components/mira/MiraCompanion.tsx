@@ -1,3 +1,9 @@
+import {
+  readAccountPreference,
+  saveAccountPreference,
+  subscribeAccountPreference,
+} from "@/lib/account-preferences-sync";
+import { isMiraMascotId } from "@/lib/mira-mascot";
 import { MiraModes } from "./MiraModes";
 import { useEffect, useState, type ReactNode } from "react";
 import { MiraMascot } from "./MiraMascot";
@@ -40,7 +46,10 @@ export function useMiraMascotPreference(userId: string) {
     if (!key) return;
     const refresh = () => {
       try {
-        const mascot = readMiraMascotChoice(window.localStorage, key);
+        const saved = readAccountPreference(userId, "mira-mascot");
+        const mascot = isMiraMascotId(saved)
+          ? saved
+          : readMiraMascotChoice(window.localStorage, key);
         let nickname = "";
         let error: string | null = null;
         try {
@@ -66,16 +75,19 @@ export function useMiraMascotPreference(userId: string) {
     };
     window.addEventListener("alo-mira-pet-preference", onChanged);
     window.addEventListener("storage", onStorage);
+    const stop = subscribeAccountPreference(userId, "mira-mascot", refresh);
     return () => {
+      stop();
       window.removeEventListener("alo-mira-pet-preference", onChanged);
       window.removeEventListener("storage", onStorage);
     };
-  }, [key]);
+  }, [key, userId]);
 
   const choose = (mascot: MiraMascotId) => {
     if (!key || !ownState) return;
     try {
       saveMiraMascotChoice(window.localStorage, key, mascot);
+      saveAccountPreference(userId, "mira-mascot", mascot);
       let nickname = "";
       let error: string | null = null;
       try {
