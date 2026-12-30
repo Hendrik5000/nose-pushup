@@ -1,43 +1,83 @@
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronDown, History, Trophy, Users } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { Camera, Check, ChevronDown, History, ImagePlus, Trophy, Users } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CountUp } from "@/components/alo/CountUp";
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { scopedStorageKey } from "@/integrations/supabase/backendScope";
 import { milestone } from "@/lib/alo-milestones";
 import { levelProgress, levelToXp, MAX_LEVEL } from "@/lib/level";
+import { photoCopy } from "@/lib/photo-copy";
 import { readTrophyCards } from "@/lib/profile-trophies";
 import "./profile-hero.css";
 
 /** The number of a banner is what the device stores: only ever add new ones at the end. */
 const BANNERS = ["Deine Farbe", "Dämmerung", "Lagune", "Morgenrot", "Nordlicht", "Kupfer"];
-type Look = { banner: number; frame: boolean };
+/** "own" is a picture of the person; `place` says which part of it shows, from top to bottom. */
+type Look = { banner: number | "own"; frame: boolean; place: number };
+const isPicture = (value: string | null): value is string =>
+  !!value && /^data:image\/jpeg;base64,[\w+/=]+$/.test(value);
+
+const NO_STORAGE = "Lokale Speicherung nicht verfügbar.";
 
 function useLook(owner: string) {
   const key = scopedStorageKey("alo-identity", owner);
-  const [look, setLook] = useState<Look>({ banner: 0, frame: false });
-  const [failed, setFailed] = useState(false);
+  const pictureKey = `${key}:banner`;
+  const [look, setLook] = useState<Look>({ banner: 0, frame: false, place: 50 });
+  const [picture, setPicture] = useState("");
+  const [failed, setFailed] = useState("");
   useEffect(() => {
     try {
       const item = JSON.parse(localStorage.getItem(key) ?? "{}");
+      const stored = localStorage.getItem(pictureKey);
+      const own = isPicture(stored) ? stored : "";
+      const known = item?.banner === "own" ? !!own : !!BANNERS[item?.banner];
+      setPicture(own);
       setLook({
-        banner: Number.isInteger(item?.banner) && BANNERS[item.banner] ? item.banner : 0,
+        banner: known ? item.banner : 0,
         frame: item?.frame === true,
+        place: item?.place >= 0 && item.place <= 100 ? item.place : 50,
       });
     } catch {
-      setFailed(true);
+      setFailed(NO_STORAGE);
     }
-  }, [key]);
+  }, [key, pictureKey]);
   function change(next: Look) {
     try {
       localStorage.setItem(key, JSON.stringify(next));
       setLook(next);
-      setFailed(false);
+      setFailed("");
     } catch {
-      setFailed(true);
+      setFailed(NO_STORAGE);
     }
   }
-  return { look, change, failed };
+  async function choosePicture(file: File) {
+    let copy: string;
+    try {
+      copy = await photoCopy(file, 1280, 600_000);
+    } catch {
+      setFailed("Dieses Bild lässt sich nicht verwenden. Versuche ein anderes Foto.");
+      return;
+    }
+    try {
+      localStorage.setItem(pictureKey, copy);
+    } catch {
+      setFailed("Auf diesem Gerät ist kein Platz mehr für das Bild.");
+      return;
+    }
+    setPicture(copy);
+    change({ ...look, banner: "own", place: 50 });
+  }
+  function removePicture() {
+    try {
+      localStorage.removeItem(pictureKey);
+    } catch {
+      setFailed(NO_STORAGE);
+      return;
+    }
+    setPicture("");
+    change({ ...look, banner: 0, place: 50 });
+  }
+  return { look, change, picture, choosePicture, removePicture, failed };
 }
 
 /** Says a new level once, on the first visit after it was reached. */
@@ -73,7 +113,13 @@ export function ProfileHero({
   /** null while the workouts are not known. */
   streak: number | null;
 }) {
-  const { look, change, failed } = useLook(owner);
+  const { look, change, picture, choosePicture, removePicture, failed } = useLook(owner);
+  const [designing, setDesigning] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  const own = {
+    backgroundImage: `url("${picture}")`,
+    backgroundPosition: `50% ${look.place}%`,
+  } satisfies CSSProperties;
   const level = levelProgress(xp);
   const reached = useNewLevel(owner, level.level);
   const [trophies] = useState(() => readTrophyCards(owner));
@@ -84,7 +130,37 @@ export function ProfileHero({
 
   return (
     <div className="alo-profile-hero" data-frame={look.frame || undefined}>
-      <div className="alo-profile-banner" data-banner={look.banner} aria-hidden="true" />
+      <div className="alo-profile-top">
+        <div
+          className="alo-profile-banner"
+          data-banner={look.banner}
+          style={look.banner === "own" ? own : undefined}
+          aria-hidden="true"
+        />
+        <button
+          type="button"
+          aria-label="Eigenes Bild als Banner wählen"
+          title="Eigenes Bild als Banner wählen"
+          onClick={() => file.current?.click()}
+        >
+          <Camera aria-hidden="true" />
+        </button>
+        <input
+          ref={file}
+          type="file"
+          accept="image/*"
+          hidden
+          aria-label="Bild für den Banner"
+          onChange={(event) => {
+            const [chosen] = event.target.files ?? [];
+            // The same picture can be chosen again after it was removed.
+            event.target.value = "";
+            if (!chosen) return;
+            setDesigning(true);
+            void choosePicture(chosen);
+          }}
+        />
+      </div>
       <div className="alo-profile-who">
         <div className="alo-profile-picture">
           <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -163,7 +239,13 @@ export function ProfileHero({
           Freunde
         </Link>
       </nav>
-      <details className="alo-profile-look">
+      <details
+        className="alo-profile-look"
+        open={designing}
+        onToggle={(event) => {
+          if (event.target === event.currentTarget) setDesigning(event.currentTarget.open);
+        }}
+      >
         <summary>
           Profil gestalten
           <ChevronDown aria-hidden="true" />
@@ -186,7 +268,59 @@ export function ProfileHero({
                 </span>
               </label>
             ))}
+            {picture ? (
+              <label title="Eigenes Bild">
+                <input
+                  type="radio"
+                  name={`banner-${owner}`}
+                  className="sr-only"
+                  aria-label="Eigenes Bild"
+                  checked={look.banner === "own"}
+                  onChange={() => change({ ...look, banner: "own" })}
+                />
+                <span
+                  className="alo-profile-banner"
+                  data-banner="own"
+                  style={own}
+                  aria-hidden="true"
+                >
+                  {look.banner === "own" && <Check />}
+                </span>
+              </label>
+            ) : (
+              <button
+                type="button"
+                className="alo-profile-add"
+                aria-label="Eigenes Bild hinzufügen"
+                title="Eigenes Bild hinzufügen"
+                onClick={() => file.current?.click()}
+              >
+                <ImagePlus aria-hidden="true" />
+              </button>
+            )}
           </div>
+          {look.banner === "own" && (
+            <div className="alo-profile-own">
+              <label>
+                Ausschnitt
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={look.place}
+                  aria-valuetext={`${look.place} % von oben`}
+                  onChange={(event) => change({ ...look, place: Number(event.target.value) })}
+                />
+              </label>
+              <button type="button" onClick={() => file.current?.click()}>
+                Anderes Bild
+              </button>
+              <button type="button" onClick={removePicture}>
+                Entfernen
+              </button>
+            </div>
+          )}
+          <p>Dein Banner bleibt auf diesem Gerät. Andere sehen ihn nicht.</p>
         </fieldset>
         <label className="alo-profile-frame">
           Leuchtender Rahmen
@@ -196,7 +330,7 @@ export function ProfileHero({
             onChange={(event) => change({ ...look, frame: event.target.checked })}
           />
         </label>
-        {failed && <p role="alert">Lokale Speicherung nicht verfügbar.</p>}
+        {failed && <p role="alert">{failed}</p>}
         <details>
           <summary>
             Erreichte Level

@@ -1,4 +1,5 @@
 import { getAloOwner } from "@/lib/alo-store";
+import { useAutoGrowTextarea } from "@/hooks/useAutoGrowTextarea";
 import { useSavedText } from "@/hooks/useSavedText";
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { describeFailure } from "@/lib/failure-text";
@@ -57,6 +58,7 @@ function CoachChatPage() {
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  useAutoGrowTextarea(inputRef, input);
 
   useEffect(() => {
     try {
@@ -240,7 +242,7 @@ function CoachChatPage() {
             e.preventDefault();
             submit();
           }}
-          className="mt-3 flex items-end gap-2 rounded-2xl border border-border bg-card/60 p-2 backdrop-blur"
+          className="alo-coach-composer mt-3 flex items-end gap-2 rounded-2xl border border-border bg-card/60 p-2 backdrop-blur"
           data-alo-field
         >
           <textarea
@@ -251,8 +253,7 @@ function CoachChatPage() {
             aria-label="Nachricht an den Coach"
             placeholder="Nachricht an den Coach…"
             rows={1}
-            className="min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-2 py-2 text-sm text-foreground outline-none placeholder:truncate placeholder:text-muted-foreground/60"
-            style={{ maxHeight: 140 }}
+            className="min-w-0 flex-1 resize-none max-h-(--alo-composer-max) bg-transparent px-2 py-2 text-sm text-foreground outline-none placeholder:truncate placeholder:text-muted-foreground/60"
             disabled={loading}
           />
           <button

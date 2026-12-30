@@ -273,7 +273,7 @@ html[data-design-style] .alo-home-portals > a {
   }
   html[data-design-style] .sport-ai-chat-mode .sport-chat-composer textarea {
     min-height: 52px;
-    max-height: 160px;
+    max-height: var(--alo-composer-max);
     font-size: 16px;
   }
   html[data-design-style] .alo-dialog {
@@ -501,9 +501,6 @@ html[data-design-style] .alo-dialog > header {
     min-height: 0;
     order: 5;
     margin: 0;
-  }
-  html[data-design-style] .alo-classic-mira .alo-classic-context-note {
-    display: none;
   }
   .alo-classic-mira > section {
     flex: none;

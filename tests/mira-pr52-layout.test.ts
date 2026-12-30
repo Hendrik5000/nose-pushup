@@ -97,11 +97,12 @@ test("capsule prioritizes Plus, text, dictation and explicit submit while retain
     "<textarea",
     'aria-label="Spracheingabe"',
     'aria-label="Nachricht senden"',
+    "<MiraVoiceButton",
   ];
   const positions = labels.map((label) => composer.indexOf(label));
   assert.ok(positions.every((position, i) => position >= 0 && (!i || position > positions[i - 1])));
   assert.match(composer, /renderTools=\{/);
-  assert.match(page, /renderComposerTools[\s\S]*?handleVoiceConversationOpenChange\(true\)/);
+  assert.match(composer, /away=\{Boolean\(input\.trim\(\)\) \|\| attachments\.length > 0\}/);
   assert.match(composer, /startInlineDictation/);
   assert.doesNotMatch(composer, /handleVoiceChatOpenChange|MiraVoiceChatDialog/);
   assert.match(composer, /disabled=\{loading \|\| \(!input.trim\(\) && !attachments.length\)\}/);

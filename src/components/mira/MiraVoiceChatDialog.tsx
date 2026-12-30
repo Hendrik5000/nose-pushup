@@ -80,7 +80,7 @@ export function MiraVoiceChatDialog({
             Erkannter Text · vor dem Senden bearbeitbar
             <textarea
               aria-label="Erkannten Text bearbeiten"
-              className="min-h-32 w-full resize-y rounded-xl border border-border bg-background p-3 font-normal outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="min-h-32 w-full rounded-xl border border-border bg-background p-3 font-normal outline-none focus-visible:ring-2 focus-visible:ring-primary"
               value={transcript}
               onChange={(event) => onTranscriptChange(event.target.value)}
               placeholder="Deine gesprochenen Worte erscheinen hier …"

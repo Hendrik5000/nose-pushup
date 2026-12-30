@@ -1,3 +1,4 @@
+import { LineField } from "@/components/alo/AloLineField";
 import { priorityTasks } from "@/lib/alo-ui";
 import {
   attachmentByteLength,
@@ -978,7 +979,7 @@ function Today({
         <summary>Aufgaben & Erinnerungen verwalten</summary>
         <section className="alo-card space-y-3">
           <h3 className="font-semibold">Aufgabe oder Erinnerung</h3>
-          <input
+          <LineField
             aria-label="Neue Aufgabe"
             placeholder="Was steht an?"
             value={title}

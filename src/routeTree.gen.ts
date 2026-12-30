@@ -36,6 +36,7 @@ import { Route as AuthenticatedGamesRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedGta6RouteImport } from './routes/_authenticated/gta6'
 import { Route as AuthenticatedHealthRouteImport } from './routes/_authenticated/health'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
+import { Route as AuthenticatedMiraAgentRouteImport } from './routes/_authenticated/mira-agent'
 import { Route as AuthenticatedMiraDevicesRouteImport } from './routes/_authenticated/mira-devices'
 import { Route as AuthenticatedPostfachRouteImport } from './routes/_authenticated/postfach'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
@@ -196,6 +197,11 @@ const AuthenticatedLeaderboardRoute =
     path: '/leaderboard',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedMiraAgentRoute = AuthenticatedMiraAgentRouteImport.update({
+  id: '/mira-agent',
+  path: '/mira-agent',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMiraDevicesRoute =
   AuthenticatedMiraDevicesRouteImport.update({
     id: '/mira-devices',
@@ -326,6 +332,7 @@ export interface FileRoutesByFullPath {
   '/gta6': typeof AuthenticatedGta6Route
   '/health': typeof AuthenticatedHealthRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
+  '/mira-agent': typeof AuthenticatedMiraAgentRoute
   '/mira-devices': typeof AuthenticatedMiraDevicesRoute
   '/postfach': typeof AuthenticatedPostfachRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -372,6 +379,7 @@ export interface FileRoutesByTo {
   '/gta6': typeof AuthenticatedGta6Route
   '/health': typeof AuthenticatedHealthRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
+  '/mira-agent': typeof AuthenticatedMiraAgentRoute
   '/mira-devices': typeof AuthenticatedMiraDevicesRoute
   '/postfach': typeof AuthenticatedPostfachRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -421,6 +429,7 @@ export interface FileRoutesById {
   '/_authenticated/gta6': typeof AuthenticatedGta6Route
   '/_authenticated/health': typeof AuthenticatedHealthRoute
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
+  '/_authenticated/mira-agent': typeof AuthenticatedMiraAgentRoute
   '/_authenticated/mira-devices': typeof AuthenticatedMiraDevicesRoute
   '/_authenticated/postfach': typeof AuthenticatedPostfachRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
@@ -471,6 +480,7 @@ export interface FileRouteTypes {
     | '/gta6'
     | '/health'
     | '/leaderboard'
+    | '/mira-agent'
     | '/mira-devices'
     | '/postfach'
     | '/profile'
@@ -517,6 +527,7 @@ export interface FileRouteTypes {
     | '/gta6'
     | '/health'
     | '/leaderboard'
+    | '/mira-agent'
     | '/mira-devices'
     | '/postfach'
     | '/profile'
@@ -565,6 +576,7 @@ export interface FileRouteTypes {
     | '/_authenticated/gta6'
     | '/_authenticated/health'
     | '/_authenticated/leaderboard'
+    | '/_authenticated/mira-agent'
     | '/_authenticated/mira-devices'
     | '/_authenticated/postfach'
     | '/_authenticated/profile'
@@ -794,6 +806,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLeaderboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/mira-agent': {
+      id: '/_authenticated/mira-agent'
+      path: '/mira-agent'
+      fullPath: '/mira-agent'
+      preLoaderRoute: typeof AuthenticatedMiraAgentRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/mira-devices': {
       id: '/_authenticated/mira-devices'
       path: '/mira-devices'
@@ -948,6 +967,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGta6Route: typeof AuthenticatedGta6Route
   AuthenticatedHealthRoute: typeof AuthenticatedHealthRoute
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
+  AuthenticatedMiraAgentRoute: typeof AuthenticatedMiraAgentRoute
   AuthenticatedMiraDevicesRoute: typeof AuthenticatedMiraDevicesRoute
   AuthenticatedPostfachRoute: typeof AuthenticatedPostfachRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
@@ -984,6 +1004,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGta6Route: AuthenticatedGta6Route,
   AuthenticatedHealthRoute: AuthenticatedHealthRoute,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
+  AuthenticatedMiraAgentRoute: AuthenticatedMiraAgentRoute,
   AuthenticatedMiraDevicesRoute: AuthenticatedMiraDevicesRoute,
   AuthenticatedPostfachRoute: AuthenticatedPostfachRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,

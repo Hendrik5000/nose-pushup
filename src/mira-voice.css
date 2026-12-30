@@ -149,11 +149,7 @@
       rgba(229, 237, 255, 0.6) 24%,
       transparent 52%
     ),
-    radial-gradient(
-      ellipse at 66% 45%,
-      rgba(173, 192, 255, 0.55) 0%,
-      transparent 54%
-    );
+    radial-gradient(ellipse at 66% 45%, rgba(173, 192, 255, 0.55) 0%, transparent 54%);
   content: "";
   filter: blur(12px);
   opacity: 0.86;
@@ -215,11 +211,7 @@
 
 .mira-voice-footer {
   padding-top: 0.9rem;
-  background: linear-gradient(
-    180deg,
-    rgba(5, 6, 11, 0.12),
-    rgba(5, 6, 11, 0.9)
-  );
+  background: linear-gradient(180deg, rgba(5, 6, 11, 0.12), rgba(5, 6, 11, 0.9));
 }
 
 .mira-voice-controls {
@@ -391,5 +383,79 @@
 @media (max-height: 640px) {
   .mira-voice-orb {
     width: clamp(7rem, 31vh, 12rem);
+  }
+}
+
+/* Mira's composer ends with it, so it looks like her and not like a second way to send.
+   The older composer rules are heavy, hence the repeated root. */
+html:root:root:root:root body form > .mira-voice-start {
+  --voice: light-dark(
+    oklch(from color-mix(in oklab, var(--primary) 52%, #00344f) min(l, 0.46) c h),
+    color-mix(in oklab, var(--primary) 88%, #fff)
+  );
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+  inline-size: 44px;
+  min-inline-size: 0;
+  block-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  color: light-dark(#fff, #04121c);
+  background: linear-gradient(140deg, var(--voice), oklch(from var(--voice) l c calc(h + 55)));
+
+  & > svg {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+  & path {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  &:disabled {
+    opacity: 0.42;
+  }
+  /* Something to send: it gives its place, and the gap before it, to the send button. */
+  &[data-away] {
+    flex-basis: 0;
+    inline-size: 0;
+    margin-inline-start: -4px;
+    opacity: 0;
+    scale: 0.4;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:root:root:root:root:not([data-alo-motion="reduced"]) body form > .mira-voice-start {
+    transition:
+      flex-basis var(--alo-page-time) var(--alo-response),
+      inline-size var(--alo-page-time) var(--alo-response),
+      margin var(--alo-page-time) var(--alo-response),
+      scale var(--alo-page-time) var(--alo-response),
+      opacity var(--alo-state-time) ease-out,
+      visibility var(--alo-state-time);
+  }
+}
+/* The bars speak once when the button is pointed at, reached or pressed. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"])
+    .mira-voice-start:not(:disabled):is(:hover, :focus-visible, :active)
+    path {
+    animation: mira-voice-bar 420ms ease-in-out 2 alternate;
+
+    &:nth-child(even) {
+      animation-delay: 90ms;
+    }
+    &:nth-child(3n) {
+      animation-delay: 160ms;
+    }
+  }
+}
+@keyframes mira-voice-bar {
+  to {
+    transform: scaleY(0.35);
   }
 }

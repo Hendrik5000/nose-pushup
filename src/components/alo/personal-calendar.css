@@ -335,7 +335,7 @@ html:root:root:root body .alo-calendar {
       font-size: 0.8125rem;
       font-weight: 600;
     }
-    & input {
+    & :is(input, textarea) {
       inline-size: 100%;
       min-inline-size: 0;
       min-block-size: 48px;

@@ -1,0 +1,115 @@
+/* Text fields are as tall as their text: nobody scrolls inside a field to read their own words.
+   A form simply gets longer. Only a chat field that stands next to the conversation stops
+   where the visible page ends, so its send button never leaves the screen.
+   Browsers without `field-sizing` are measured by src/lib/grow-fields.ts. */
+:root {
+  /* What else has to stay visible: the page head, the buttons and the dock. */
+  --alo-composer-rest: 15rem;
+}
+:is(textarea, [data-tall]) {
+  --alo-composer-max: max(
+    5.5rem,
+    calc(var(--app-viewport-height, 100dvh) - var(--alo-composer-rest))
+  );
+}
+[data-tall] {
+  --alo-composer-rest: 20rem;
+}
+/* On a wide screen Mira's field sits in the middle of the page, with a note above it. */
+@media (width >= 768px) {
+  .alo-mira-capsule-composer {
+    --alo-composer-rest: 24rem;
+  }
+}
+/* Above the touch keyboard there is no dock. */
+html[data-alo-keyboard] {
+  --alo-composer-rest: 10rem;
+
+  & [data-tall] {
+    --alo-composer-rest: 13rem;
+  }
+}
+
+@layer base {
+  textarea {
+    /* `rows` stays the height of an empty field, which `field-sizing` would ignore. */
+    --field-rows: 2;
+    --field-min: calc(var(--field-rows) * 1lh + 1.25rem);
+    inline-size: 100%;
+    min-block-size: max(44px, var(--field-min));
+    field-sizing: content;
+    overflow-wrap: break-word;
+  }
+  textarea[rows="1"] {
+    --field-rows: 1;
+  }
+  textarea[rows="3"] {
+    --field-rows: 3;
+  }
+  textarea[rows="4"] {
+    --field-rows: 4;
+  }
+  textarea[rows="5"] {
+    --field-rows: 5;
+  }
+  textarea[rows="6"] {
+    --field-rows: 6;
+  }
+}
+
+/* The corner to pull at is of no use once the field follows the text by itself. */
+html:root textarea {
+  resize: none;
+}
+
+/* One-line fields that wrap: the first line sits in the middle, as it does in an input. */
+html:root:root body textarea[data-line] {
+  padding-block: calc((46px - 1lh) / 2 - 1px);
+}
+
+/* A note is written on the sheet itself, so the ring keeps its distance from the words. */
+html:root:root body .alo-workspace .ws-sheet textarea:focus-visible {
+  outline-offset: 7px;
+  box-shadow: none;
+}
+
+/* An iPhone zooms into the page as soon as a field smaller than this is tapped. */
+@media (hover: none) and (pointer: coarse) {
+  html:root body :is(input, textarea, select):is(.text-xs, .text-sm, .alo-dialog *) {
+    font-size: 16px;
+  }
+}
+
+/* How much still fits. It appears shortly before the end, never while there is plenty of room. */
+.alo-field-left {
+  display: block;
+  margin-block-start: 0.25rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+
+  &[data-full] {
+    color: var(--danger-text);
+  }
+}
+
+/* A longer message gets the whole width of its chat field, and the buttons stand below it. */
+html:root:root[data-design-style]
+  body
+  :is(.alo-mira-capsule-composer, .nx-composer-row, .alo-coach-composer, #tall)[data-tall] {
+  flex-wrap: wrap !important;
+  justify-content: flex-start !important;
+
+  & > textarea {
+    order: -1;
+    flex: 1 0 100% !important;
+    width: 100% !important;
+    padding-inline: 0.75rem;
+  }
+  /* The first button stays on the left, the others move to the right. */
+  & > textarea + button {
+    margin-inline-start: auto;
+  }
+}

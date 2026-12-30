@@ -832,7 +832,7 @@ export function LeitstelleChatPanel({
               disabled={!connected || busy || !!retry}
               onChange={(e) => setText(e.target.value)}
               placeholder="Nachricht an die Leitstelle …"
-              className="min-h-11 min-w-0 flex-1 resize-none bg-transparent p-2 text-base"
+              className="max-h-(--alo-composer-max) min-h-11 min-w-0 flex-1 resize-none bg-transparent p-2 text-base"
             />
             <button
               type="submit"

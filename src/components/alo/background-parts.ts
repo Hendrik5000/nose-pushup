@@ -23,7 +23,12 @@ function searchShortcut(event: Event): Event | null {
 /** Plus menu with search, tasks and notes, plus account sync and remote commands. */
 export const AloWorkspace = backgroundPart(
   () => import("@/components/alo/AloWorkspace").then((part) => part.AloWorkspace),
-  { "alo-open": repeatEvent, "alo-open-task": repeatEvent, keydown: searchShortcut },
+  {
+    "alo-open": repeatEvent,
+    "alo-open-task": repeatEvent,
+    "alo-open-workspace": repeatEvent,
+    keydown: searchShortcut,
+  },
 );
 
 /** The guided tours. A tour started before they are loaded begins as soon as they are. */

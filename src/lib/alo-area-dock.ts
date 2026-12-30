@@ -14,7 +14,6 @@ const TABBED_AREAS = new Set([
   "/season",
   "/clubs",
   "/mira-devices",
-  "/alo-code",
 ]);
 
 function cleanPath(pathname: string) {
@@ -35,6 +34,9 @@ export function hasAloAreaDock(pathname: string, gameOpen = false): boolean {
   const path = cleanPath(pathname);
   return (
     hasAloAreaTabs(path) ||
+    // They carry the switch between Mira's modes at the top instead.
+    path === "/mira-agent" ||
+    path === "/alo-code" ||
     path === "/games" ||
     path === "/run" ||
     path === "/profile" ||

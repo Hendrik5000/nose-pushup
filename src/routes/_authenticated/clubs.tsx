@@ -1,3 +1,4 @@
+import { FieldLeft, LineField } from "@/components/alo/AloLineField";
 import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useSavedText } from "@/hooks/useSavedText";
 import { parseClubPlan } from "@/lib/club-planning";
@@ -514,7 +515,7 @@ function ClubsPage() {
             >
               <label>
                 Nachricht
-                <input
+                <LineField
                   value={message}
                   onChange={(e) => {
                     setMessage(e.target.value);
@@ -528,6 +529,7 @@ function ClubsPage() {
               <button type="submit" disabled={busy !== null || !message.trim()}>
                 Vorschau
               </button>
+              <FieldLeft value={message} max={280} />
             </form>
             {visiblePreview && (
               <section className="alo-club-post-preview" aria-label="Beitragsvorschau">
@@ -738,7 +740,11 @@ function ClubsPage() {
               </label>
               <label>
                 Motto (optional)
-                <input maxLength={120} value={motto} onChange={(e) => setMotto(e.target.value)} />
+                <LineField
+                  maxLength={120}
+                  value={motto}
+                  onChange={(e) => setMotto(e.target.value)}
+                />
               </label>
               <label>
                 Wiederholungen pro Woche

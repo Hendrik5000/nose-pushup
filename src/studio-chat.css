@@ -73,7 +73,7 @@ html:root[data-design-style] .app-chat-shell.alo-tablet-nexus {
 
 html:root[data-design-style] .alo-mira-sketch-page .alo-mira-capsule-composer {
   & textarea {
-    max-height: clamp(44px, calc(var(--app-viewport-height, 100dvh) * 0.18), 7rem);
+    max-height: var(--alo-composer-max);
   }
 
   @media (width < 768px) {
@@ -389,13 +389,6 @@ html:root[data-design-style] .app-chat-shell.alo-tablet-nexus {
 @media (height < 520px) {
   html:root[data-design-style] body main.alo-classic-mira.alo-mira-sketch-page {
     row-gap: 4px !important;
-
-    & > .alo-classic-context-note {
-      min-height: 0;
-      max-height: 12dvh;
-      overflow-y: auto;
-      margin-block: 0 !important;
-    }
 
     & > .alo-classic-mira-messages {
       min-height: 0 !important;

@@ -1,4 +1,6 @@
 import { getAloOwner, subscribeAloOwner } from "@/lib/alo-store";
+import { setModeWorking } from "@/lib/mira-modes";
+import { allowedSteps, askMiraModel, miraModelChoices } from "@/lib/mira-model";
 import { runAgent, systemPrompt, TOOLS } from "./agent";
 import {
   GitHubRepository,
@@ -15,6 +17,7 @@ import {
   listModels,
   normalizeOmniRouteUrl,
   type ChatMessage,
+  type Completion,
   type OmniRouteConnection,
 } from "./omniroute";
 import { withSkills } from "./skills";
@@ -23,6 +26,9 @@ import { Workspace, type StagedFile } from "./workspace";
 export const STEP_LIMITS = [10, 25, 50] as const;
 export const DEFAULT_MODEL = FREE_CODE_MODEL;
 
+/** Where the thinking happens: with Mira's normal models or on the person's own server. */
+export type AiSource = "mira" | "omniroute";
+
 export type LogEntry = {
   id: number;
   kind: "task" | "answer" | "step" | "failed" | "note";
@@ -30,10 +36,13 @@ export type LogEntry = {
 };
 export type AloCodeState = {
   connection: null | {
+    ai: AiSource;
+    /** Only with OmniRoute. */
     host: string;
     repository: string;
     baseBranch: string;
     incomplete: boolean;
+    /** What OmniRoute offers. Mira's models depend on her settings and may change meanwhile. */
     models: string[];
   };
   busy: null | "connecting" | "running" | "publishing" | "checking";
@@ -48,6 +57,7 @@ export type AloCodeState = {
   error: string;
 };
 export type AloCodeSetup = {
+  ai: AiSource;
   baseUrl: string;
   repository: string;
   model: string;
@@ -69,9 +79,10 @@ const EMPTY: AloCodeState = {
 };
 const setupKey = (userId: string) => `alo-code-setup:${userId}`;
 
-/** Address, repository and model only. Keys are never written to browser storage. */
+/** Choice, address, repository and model only. Keys are never written to browser storage. */
 export function readSetup(userId: string): AloCodeSetup {
   const setup: AloCodeSetup = {
+    ai: "mira",
     baseUrl: "http://localhost:20128",
     repository: "",
     model: DEFAULT_MODEL,
@@ -87,6 +98,8 @@ export function readSetup(userId: string): AloCodeSetup {
       const value = saved?.[key];
       if (typeof value === "string" && value) setup[key] = value;
     }
+    // Whoever connected a server before there was a choice keeps it.
+    if (saved?.ai === "omniroute" || (saved?.baseUrl && !saved.ai)) setup.ai = "omniroute";
     const steps = STEP_LIMITS.find((limit) => limit === saved?.maxSteps);
     if (steps) setup.maxSteps = steps;
     setup.thorough = saved?.thorough === true;
@@ -105,7 +118,8 @@ export function saveSetup(userId: string, change: Partial<AloCodeSetup>): void {
 }
 
 type Live = {
-  omniroute: OmniRouteConnection;
+  /** Null while Mira's normal models do the thinking. */
+  omniroute: OmniRouteConnection | null;
   github: GitHubRepository;
   workspace: Workspace;
   messages: ChatMessage[];
@@ -114,7 +128,7 @@ type Live = {
 
 /** One task. Both consents count for exactly this one and are never remembered. */
 export type RunSetup = Pick<AloCodeSetup, "model" | "maxSteps" | "thorough"> & {
-  /** Files may go to the person's OmniRoute and its provider. */
+  /** Files may go to the chosen AI provider. */
   confirmed: boolean;
   /** This model may cost money there. */
   paid: boolean;
@@ -149,6 +163,7 @@ class AloCodeSession {
 
   private set(change: Partial<AloCodeState>) {
     this.state = { ...this.state, ...change };
+    setModeWorking("code", this.state.busy === "running");
     for (const listener of this.listeners) listener();
   }
 
@@ -167,6 +182,7 @@ class AloCodeSession {
 
   async connect(input: {
     userId: string;
+    ai: AiSource;
     baseUrl: string;
     apiKey: string;
     repository: string;
@@ -179,17 +195,19 @@ class AloCodeSession {
     this.owner = input.userId;
     this.set({ busy: "connecting" });
     try {
-      const baseUrl = normalizeOmniRouteUrl(input.baseUrl);
+      const own = input.ai === "omniroute";
+      const baseUrl = own ? normalizeOmniRouteUrl(input.baseUrl) : "";
       const name = parseRepositoryName(input.repository);
-      const apiKey = input.apiKey.trim();
+      const apiKey = own ? input.apiKey.trim() : "";
       const token = input.githubToken.trim();
-      if (!apiKey || !token) throw new Error("API-Key und GitHub-Token werden beide gebraucht.");
+      if (!token) throw new Error("Das GitHub-Token fehlt.");
+      if (own && !apiKey) throw new Error("API-Key und GitHub-Token werden beide gebraucht.");
       if (/[^\x21-\x7e]/.test(apiKey + token))
         throw new Error("API-Key oder GitHub-Token enthält ungültige Zeichen.");
-      const omniroute = { baseUrl, apiKey };
+      const omniroute = own ? { baseUrl, apiKey } : null;
       const github = new GitHubRepository(name, token);
       const [models, repo] = await Promise.all([
-        listModels(omniroute, fetch, aborter.signal),
+        omniroute ? listModels(omniroute, fetch, aborter.signal) : [],
         github.open(aborter.signal),
       ]);
       if (aborter.signal.aborted) return;
@@ -200,11 +218,12 @@ class AloCodeSession {
         messages: [{ role: "system", content: systemPrompt(repo.fullName) }],
         reverted: [],
       };
-      saveSetup(input.userId, { baseUrl, repository: name });
+      saveSetup(input.userId, { ai: input.ai, repository: name, ...(own ? { baseUrl } : {}) });
       this.set({
         busy: null,
         connection: {
-          host: new URL(baseUrl).host,
+          ai: input.ai,
+          host: own ? new URL(baseUrl).host : "",
           repository: repo.fullName,
           baseBranch: repo.baseBranch,
           incomplete: repo.incomplete,
@@ -228,18 +247,21 @@ class AloCodeSession {
       this.end();
       return;
     }
-    if (
-      !confirmed ||
-      !mayUseModel(model, paid) ||
-      !this.state.connection?.models.includes(model) ||
-      !STEP_LIMITS.some((limit) => limit === maxSteps)
-    ) {
+    const { omniroute } = live;
+    const userId = this.owner;
+    // Asked again here, because an access may have been removed since the page was drawn.
+    const choice = omniroute ? undefined : miraModelChoices(userId).find(({ id }) => id === model);
+    const usable = omniroute
+      ? mayUseModel(model, paid) && this.state.connection?.models.includes(model)
+      : choice && (paid || !choice.paid);
+    if (!confirmed || !usable || !STEP_LIMITS.some((limit) => limit === maxSteps)) {
       this.set({
         error:
-          "Bestätige Modell und Dateifreigabe für diesen Auftrag und wähle ein Modell, das dein Server anbietet.",
+          "Bestätige Modell und Dateifreigabe für diesen Auftrag und wähle ein verfügbares Modell.",
       });
       return;
     }
+    const steps = allowedSteps(choice, maxSteps);
     const aborter = new AbortController();
     this.aborter = aborter;
     const { signal } = aborter;
@@ -253,21 +275,23 @@ class AloCodeSession {
     });
     this.log("task", shown.trim());
     this.set({ busy: "running", error: "" });
+    const onWait = (seconds: number) => {
+      if (this.live === live && !signal.aborted)
+        this.log("note", `Der KI-Anbieter ist beschäftigt. Neuer Versuch in ${seconds} s.`);
+    };
+    const ask = (messages: ChatMessage[], abort: AbortSignal): Promise<Completion> => {
+      if (choice)
+        return askMiraModel({ userId, purpose: "code", choice, messages, signal: abort, onWait });
+      if (!omniroute) throw new Error("Es ist kein Modell verbunden.");
+      return complete(omniroute, model, messages, TOOLS, abort, { thorough, paid, onWait });
+    };
     try {
       const end = await runAgent({
         messages: live.messages,
         workspace: live.workspace,
-        maxSteps,
+        maxSteps: steps,
         signal,
-        ask: (messages, abort) =>
-          complete(live.omniroute, model, messages, TOOLS, abort, {
-            thorough,
-            paid,
-            onWait: (seconds) => {
-              if (this.live === live && !signal.aborted)
-                this.log("note", `Der KI-Anbieter ist beschäftigt. Neuer Versuch in ${seconds} s.`);
-            },
-          }),
+        ask,
         onStep: (label, failed) => {
           if (this.live !== live || signal.aborted) return;
           this.log(failed ? "failed" : "step", label);
@@ -284,7 +308,7 @@ class AloCodeSession {
       if (this.live === live && !signal.aborted && end === "limit")
         this.log(
           "note",
-          `Schrittgrenze erreicht (${maxSteps}). Schreib „mach weiter“, um fortzusetzen.`,
+          `Schrittgrenze erreicht (${steps}). Schreib „mach weiter“, um fortzusetzen.`,
         );
     } catch (error) {
       // After `end()` this session no longer exists, so nothing may be written to it.

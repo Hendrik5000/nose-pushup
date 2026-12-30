@@ -20,6 +20,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CodeXml,
+  ListChecks,
   Dumbbell,
   Gamepad2,
   Globe,
@@ -194,6 +195,13 @@ const apps: readonly App[] = [
     href: "/mira-devices",
     Icon: Laptop,
     description: "Computer mit Mira verbinden",
+  },
+  {
+    id: "mira-agent",
+    label: "Agent",
+    href: "/mira-agent",
+    Icon: ListChecks,
+    description: "Mira erledigt Aufträge für dich",
   },
   {
     id: "alo-code",

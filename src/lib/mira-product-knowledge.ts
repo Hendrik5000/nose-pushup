@@ -221,6 +221,16 @@ const supplemental: readonly ProductArea[] = [
     limits: "Kein Zugriff ohne gekoppelte, erreichbare Geräte und zugelassene Aktion.",
   },
   {
+    id: "mira-agent",
+    title: "Mira Agent",
+    route: "/mira-agent",
+    aliases: ["mira agent", "agent modus", "agentenmodus", "auftrag erledigen lassen"],
+    features:
+      "Agent-Modus neben Mira und Code: plant ein Ziel selbst, sucht im Internet, sieht nach Freigabe in Aufgaben, Kalender, Notizen und Training nach und bereitet Einträge zur Bestätigung vor. Aufträge lassen sich merken und als täglich oder wöchentlich fällig anzeigen.",
+    limits:
+      "Speichert, sendet und bezahlt nichts ohne Bestätigung; arbeitet nur, solange Alo geöffnet ist, und startet nie von selbst.",
+  },
+  {
     id: "alo-code",
     title: "Alo Code",
     route: "/alo-code",
@@ -228,7 +238,7 @@ const supplemental: readonly ProductArea[] = [
     features:
       "Programmier-Agent: durchsucht und liest ein eigenes GitHub-Repository, entwirft Änderungen, erstellt nach Bestätigung einen Pull Request und behebt auf Wunsch fehlgeschlagene Tests. In Mira mit „/code“ und dem Auftrag erreichbar.",
     limits:
-      "Braucht einen eigenen OmniRoute-Server mit API-Key und ein GitHub-Token; führt keinen Code und keine Tests aus.",
+      "Braucht ein GitHub-Token und ein Modell: die normalen Mira-Modelle oder freiwillig einen eigenen OmniRoute-Server; führt keinen Code und keine Tests aus.",
   },
   {
     id: "account",
@@ -350,7 +360,10 @@ export function answerMiraProductQuestion(userMessage: string): MiraLocalProduct
         schemaVersion: 1,
         title: "Deine Alo-Bereiche",
         items: [
-          { label: "Mira & Geräte", detail: namesFor(["mira", "devices", "alo-code"]) },
+          {
+            label: "Mira & Geräte",
+            detail: namesFor(["mira", "mira-agent", "devices", "alo-code"]),
+          },
           { label: "Kommunikation", detail: namesFor(["nexus", "postfach", "clubs"]) },
           {
             label: "Training & Health",

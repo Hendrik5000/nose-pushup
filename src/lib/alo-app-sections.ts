@@ -2,7 +2,7 @@ const sections = [
   {
     id: "communication",
     label: "KI & Kommunikation",
-    apps: ["mira", "nexus", "postfach", "mira-devices", "alo-code"],
+    apps: ["mira", "nexus", "postfach", "mira-devices", "mira-agent", "alo-code"],
   },
   {
     id: "sports",

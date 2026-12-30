@@ -38,6 +38,9 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/calisthenics")({
+  /** `path` opens the page at one of the three paths, for links from elsewhere. */
+  validateSearch: ({ path }: Record<string, unknown>): { path?: string } =>
+    CALI_PATHS.some(({ id }) => id === path) ? { path: path as string } : {},
   head: () => ({
     meta: [
       { title: "Calisthenics — Alo" },
@@ -98,7 +101,13 @@ function CalisthenicsPage() {
     "calisthenics",
   );
   const { bests, workouts, trends } = data ?? NO_TRAINING;
-  const [activeTab, setActiveTab] = useState(0);
+  const { path: asked } = Route.useSearch();
+  const [activeTab, setActiveTab] = useState(() =>
+    Math.max(
+      0,
+      CALI_PATHS.findIndex(({ id }) => id === asked),
+    ),
+  );
   // Today's check-in lives on this device
   const [checkin, setCheckin] = useState<CheckinData | null>(() => loadCheckin(getTodayKey()));
 

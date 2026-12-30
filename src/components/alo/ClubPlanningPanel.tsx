@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { LineField } from "@/components/alo/AloLineField";
 import { supabase } from "@/integrations/supabase/client";
 import { ALO_GAMES } from "@/lib/games-catalog";
 import {
@@ -306,7 +307,7 @@ export function ClubPlanningPanel({ clubId, clubName, userId, current }: Props) 
         >
           <label>
             Titel
-            <input
+            <LineField
               maxLength={100}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -375,7 +376,7 @@ export function ClubPlanningPanel({ clubId, clubName, userId, current }: Props) 
           {section === "collection" && contentKind !== "game" && contentKind !== "app" && (
             <label>
               Inhalt
-              <input
+              <LineField
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 maxLength={180}

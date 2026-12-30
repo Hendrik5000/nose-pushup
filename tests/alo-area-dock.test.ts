@@ -15,6 +15,8 @@ test("areas keep the dock, including settings and the games catalogue", () => {
     "/settings/apps/health",
     "/games",
     "/run",
+    "/mira-agent",
+    "/alo-code",
   ]) {
     assert.equal(hasAloAreaDock(path), true, path);
     assert.equal(hasAloAreaTabs(path), false, path);

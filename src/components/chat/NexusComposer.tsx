@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUp, Dumbbell, Mic, Plus, Sparkles, X } from "lucide-react";
 import { AttachFileButton, AttachImageButton } from "@/components/chat/NexusFriendFeatures";
+import { useAutoGrowTextarea } from "@/hooks/useAutoGrowTextarea";
 import { QUICK_REPLIES, workoutShareTemplate } from "@/lib/chat-extras";
 import type { LocalMessage } from "@/lib/local-chat";
 import { nexusHue } from "@/lib/nexus-bubbles";
@@ -55,12 +56,7 @@ export function NexusComposer({
   const closeTray = () => setOpenScope(null);
   const canSend = draft.trim().length > 0;
 
-  useEffect(() => {
-    const node = field.current;
-    if (!node) return;
-    node.style.height = "auto";
-    node.style.height = `${Math.min(node.scrollHeight, 132)}px`;
-  }, [draft]);
+  useAutoGrowTextarea(field, draft);
 
   const replyId = replyTo?.id;
   useEffect(() => {

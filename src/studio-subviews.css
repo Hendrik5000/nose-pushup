@@ -163,7 +163,7 @@ html:root [data-studio-detail] {
 [data-studio-detail="members"] li + li {
   border-top: 1px solid var(--studio-line);
 }
-[data-studio-detail="posts"] input {
+[data-studio-detail="posts"] :is(input, textarea) {
   min-width: 0;
   min-height: 46px;
   background: var(--studio-panel);

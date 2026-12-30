@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { Check, ChevronDown, Ellipsis, Plus, Sparkles } from "lucide-react";
+import { LineField } from "@/components/alo/AloLineField";
 import {
   formatGta6Date,
   formatGta6Money,
@@ -458,7 +459,7 @@ function VehicleHistory({ vehicle, mutate }: { vehicle: Gta6OwnedVehicle; mutate
             <label className="sr-only" htmlFor={id + "-note"}>
               Beschreibung
             </label>
-            <input
+            <LineField
               id={id + "-note"}
               className="min-h-11 min-w-0 flex-1 rounded-lg bg-muted px-3 text-sm"
               placeholder="Was möchtest du festhalten?"

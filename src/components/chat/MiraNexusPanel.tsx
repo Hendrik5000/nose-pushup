@@ -1,3 +1,4 @@
+import { useAutoGrowTextarea } from "@/hooks/useAutoGrowTextarea";
 import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -42,6 +43,8 @@ export function MiraNexusPanel({ userId, onBack, questions = [] }: Props) {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
+  useAutoGrowTextarea(field, draft);
   const listRef = useRef<HTMLDivElement | null>(null);
   /** Older messages stand still; only what is added now moves in. */
   const loadedCount = useRef(Infinity);
@@ -227,6 +230,7 @@ export function MiraNexusPanel({ userId, onBack, questions = [] }: Props) {
             <ArrowLeft aria-hidden="true" />
           </button>
           <textarea
+            ref={field}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {

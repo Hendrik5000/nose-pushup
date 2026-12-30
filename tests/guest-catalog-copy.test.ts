@@ -5,7 +5,7 @@ import test from "node:test";
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("exercise cards explain when a best value has not been recorded", () => {
-  const source = read("src/routes/_authenticated/exercises.tsx");
+  const source = read("src/components/training/ExerciseLibrary.tsx");
   assert.match(source, /Noch kein Bestwert/);
   assert.match(source, /best > 0/);
 });

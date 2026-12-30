@@ -1,0 +1,109 @@
+/* Mira, Agent and Code: the name in the head opens a menu with the three modes. */
+html:root body .mira-modes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--alo-state-time),
+    scale var(--alo-press-time);
+
+  &:hover,
+  &[data-state="open"] {
+    background: color-mix(in srgb, var(--foreground) 9%, transparent);
+  }
+  &:active {
+    scale: 0.96;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: -2px;
+  }
+  & svg {
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+    opacity: 0.75;
+    transition: rotate var(--alo-state-time) var(--alo-response);
+  }
+  &[data-state="open"] svg {
+    rotate: 180deg;
+  }
+}
+/* In the head of a page the button is taller than the line, so the lines around it stay close. */
+.alo-page-header-title .mira-modes {
+  margin-block: -8px !important;
+}
+/* The marked row shows where the keyboard is, not a frame around all of them. In the same layer
+   as the general focus frame, because an important rule there wins over one outside. */
+@layer base {
+  html:root body .mira-modes-menu:focus-visible {
+    outline: none !important;
+  }
+}
+html:root body .mira-modes-menu {
+  inline-size: min(18rem, calc(100vw - 20px));
+
+  & a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-block-size: 56px;
+    padding: 0.4rem 0.75rem;
+    color: var(--foreground);
+    text-align: start;
+    text-decoration: none;
+
+    & > span:not(.mira-modes-working) {
+      flex: 1;
+      min-inline-size: 0;
+    }
+    & :is(strong, small) {
+      display: block;
+    }
+    & strong {
+      font-size: 0.9375rem;
+      font-weight: 600;
+    }
+    & small {
+      color: var(--muted-foreground);
+      font-size: 0.8125rem;
+    }
+    & svg {
+      flex: none;
+      inline-size: 20px;
+      block-size: 20px;
+    }
+    &[aria-current] svg {
+      color: var(--accent-text);
+    }
+  }
+}
+.mira-modes-working {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--accent-text);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .mira-modes-working {
+    animation: mira-modes-working 1.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes mira-modes-working {
+  to {
+    opacity: 0.35;
+    scale: 0.7;
+  }
+}

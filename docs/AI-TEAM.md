@@ -6,6 +6,11 @@ Dieses Register ist Repository-Dokumentation und wird nicht in die App eingebund
 
 Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROADMAP.md`](AI-ROADMAP.md). Jede KI liest sie vor der Arbeitsplanung und hakt nur nachweislich abgeschlossene Arbeit ab. Teilstände, Blocker, unbekannte Ursachen, Remote-Migrationen, echte Geräteprüfungen, Push und Live-Publish müssen getrennt und ehrlich bleiben. Roadmap-Änderungen erhalten einen datierten Changelog-Eintrag; historische Beiträge anderer KIs werden nicht nachträglich als eigene Arbeit erfasst.
 
+## Arbeitsnachtrag – 2026-12-29 · Sprachgespräch in Miras Textleiste
+
+- **Owner:** `components/mira/MiraVoiceButton.tsx` mit Stil in `src/mira-voice.css`; der Ablauf bleibt in `MiraVoiceConversationController`.
+- **Regel:** Der Knopf steht immer als letzter in der Leiste und ist nur da, wenn es nichts zu senden gibt. Kein zweiter Einstieg im Plus-Menü oder im Kopf; `/sprechen` bleibt.
+
 ## Arbeitsnachtrag – 2026-12-29 · Film zum Start und Einführungen
 
 - **Owner:** `components/film/` (Szenen, Film, Einführung, Schalter), `lib/alo-film.ts` (Teile und Reihenfolge), `lib/feature-intros.ts` (Texte je Seite und Werkzeug). Eine neue App braucht dort einen Eintrag; `tests/feature-intros.test.ts` meldet sie sonst.
@@ -2029,6 +2034,20 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 |---|---|---|---|
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag, den Rest von Codex in #913 fertigzustellen | Gemeinsame Übergangszeiten (`src/alo-motion-tokens.css`), eine Druckreaktion, Ladeplatzhalter, Meldungen unter den Kopf-Knöpfen, Zielerreichung einmal am Tag, Freundesprofil mit geteilten Werten, Mira in Apps ohne Dock, gleiches Spielmenü. Behoben: verdeckte Kopf-Knöpfe, Menüs aus der Mitte, doppelte Druckreaktion. Neu: `alo-2027.spec.ts`, `alo-voice.spec.ts`. Keine Datenbankänderung, keine Veröffentlichung. Echte Geräte nicht geprüft. |
 
+## 2026-12-29 · Textfelder wachsen mit ihrem Text
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: Textfelder erweitern sich, statt innen zu scrollen, und sind allgemein besser | Lokal geprüft; CI, echte Handys und Live offen | Neu: `src/alo-fields.css`, `src/lib/grow-fields.ts`, `src/components/alo/AloLineField.tsx`, `tests/grow-fields.test.ts`, `tests/browser/text-fields.spec.ts`. Geändert: `src/hooks/useAutoGrowTextarea.ts` und die Formulare in Aufgaben, Notizen, Kalender, Routinen, Listen, Clubs, Freunden, Nexus, Mira, Coach, Browser, Werkzeugen, GTA 6 und Leitstelle. Keine Datenbank-, Rollen- oder KI-Änderung. |
+
+Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-choices.ts`, `tests/browser/choices.spec.ts`), geprüft bei 320/1280 px hell und 320 px dunkel samt Tastatur. Offen: echtes Safari und echte Handys.
+
+## 2026-12-29 · Übungen und Trainingsansicht neu
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: Übungen vom Design her komplett überarbeiten | Lokal geprüft; CI, echte Handys und Live offen | Neu: `src/lib/exercise-library.ts`, `src/components/training/ExerciseLibrary.tsx`, `ExerciseFigure.tsx`, `exercise-library.css`, `exercise-figure.css`, `tests/exercise-library.test.ts`, `tests/browser/exercises.spec.ts`. Geändert: `exercises.tsx`, `calisthenics.tsx` (Pfad aus der Adresse), `workout.$exerciseId.tsx` (nur Kopf und Darstellung), `workout-ring.css`, `SportPageIntro.tsx`. Die Seite liest zusätzlich die letzten 60 eigenen Trainings; keine Datenbank-, Rechte- oder Speicheränderung. |
+
 ## 2026-12-29 · Alo Code mit eigenem OmniRoute
 
 | Assistent | Modell / Anbieter | Aufgabe | Status | Details |
@@ -2046,3 +2065,9 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Assistent | Modell / Anbieter | Aufgabe | Status | Details |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: stärkere Modelle als freiwillige Auswahl, eingebaute Skills, Mira kennt die Werkzeugkiste und nutzt sie nur, wenn es weiterhilft | Mit nachgestelltem OmniRoute und GitHub getestet; echte Zugänge, echte Geräte und Live offen | Neu: `src/lib/alo-code/skills.ts`, `src/lib/alo-code/models.ts`, `src/components/alo-code/AloCodeSkills.tsx`, `src/lib/mira-toolbox.ts`, `tests/mira-toolbox.test.ts`. Geändert: `src/lib/alo-code/` (`agent.ts`, `omniroute.ts`, `session.ts`), `src/components/alo-code/AloCodePage.tsx`, `src/components/mira/SuperAiPage.tsx`, `src/components/chat/MiraNexusPanel.tsx`, `src/lib/mira-context-window.ts`, `src/lib/super-ai.functions.ts`. Keine echten KI-Aufrufe, keine Datenbankänderung. |
+
+## 2026-12-29 · Mira, Agent und Code
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: Alo Code auch mit den normalen Mira-Modellen, dazu Modi und ein Agent wie Dots oder Duet | Mit nachgestellten Anbietern getestet; echte Anfragen, echte Geräte und Live offen | Neu: `src/lib/mira-model*.ts`, `src/lib/mira-modes.ts`, `src/lib/mira-agent/`, `src/lib/alo-code/loop.ts`, `src/components/mira-agent/`, `src/components/mira/MiraModes.tsx`, `src/components/mira/MiraModelField.tsx`, `src/routes/_authenticated/mira-agent.tsx`. Eine gemeinsame Arbeitsschleife für Agent und Alo Code. Keine Datenbank- oder Abhängigkeitsänderung. |

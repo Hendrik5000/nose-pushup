@@ -7,6 +7,7 @@ import {
   type PointerEvent,
 } from "react";
 import { ChevronLeft, ChevronRight, GripVertical, Plus, Trash2 } from "lucide-react";
+import { LineField } from "@/components/alo/AloLineField";
 import {
   ALO_CALENDAR_CHANGED,
   calendarDate,
@@ -541,7 +542,7 @@ function EntryForm({
   onDelete: () => void;
 }) {
   const [draft, setDraft] = useState(first);
-  const field = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => field.current?.focus(), []);
   const change = (values: Partial<Draft>) => setDraft((before) => ({ ...before, ...values }));
   return (
@@ -553,7 +554,7 @@ function EntryForm({
     >
       <label data-wide="">
         {draft.id ? "Termin bearbeiten" : "Neuer Termin"}
-        <input
+        <LineField
           ref={field}
           required
           maxLength={100}

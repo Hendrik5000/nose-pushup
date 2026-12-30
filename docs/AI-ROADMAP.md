@@ -11,6 +11,21 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - Ein Häkchen bezieht sich nur auf den darunter benannten Umfang. Es darf nicht auf Migration, Live-Betrieb, echte Geräte oder Veröffentlichung übertragen werden.
 - Prüfe bei jedem neuen Coding-Auftrag diese Roadmap. Hake nur Arbeit ab, die in diesem Auftrag wirklich fertig wurde; aktualisiere Status, Beleg, Abhängigkeit und Changelog. Erfinde keine früheren Beiträge anderer KIs und übertrage nicht ungeprüft veraltete Pläne.
 
+## Nachtrag 2026-12-29 – Sprachgespräch in Miras Textleiste
+
+- [x] Der Sprachknopf ist die letzte Taste der Textleiste, rechts neben „Senden“. Ein Tipp öffnet das Gespräch und Mira hört sofort zu. Die Einträge im Plus-Menü und im Kopf sind dadurch entfallen.
+- [x] Sobald Text oder ein Anhang da ist, klappt der Knopf weg und die übrigen Tasten gleiten nach rechts. Geprüft in `tests/browser/alo-voice.spec.ts` bei 320, 390 und 1280 px, hell und dunkel.
+- [ ] Offen: echte Handys, Safari und echte Spracherkennung, Merge und Live-Abnahme.
+
+## Nachtrag 2026-12-29 – Mira, Agent und Code
+
+- [x] Aufklappmenü „Mira, Agent, Code“ am Namen oben auf den drei Seiten `/ai`, `/mira-agent` und `/alo-code`. Ein Punkt zeigt, wo gerade gearbeitet wird; die Arbeit läuft beim Wechseln weiter.
+- [x] Alo Code arbeitet mit den normalen Mira-Modellen (OpenRouter Free, gemeinsamer Zugang, eigenes Gemini). Ein eigener OmniRoute-Server bleibt als Wahl. Das GitHub-Token bleibt im Browser.
+- [x] Agent: nimmt ein Ziel, zeigt Plan und Schritte, sucht und liest im Internet, sieht nur nach Freigabe in Alo nach und bereitet Einträge vor. Gespeichert wird erst per Klick auf die vorhandenen Aktionskarten.
+- [x] Schutz: feste Modelle ohne „auto“, Zustimmung zu möglichen Kosten je Auftrag, kein automatischer Neuversuch beim Anbieter, höchstens zehn Anfragen je Auftrag über den gemeinsamen Zugang. Der Agent öffnet nur Adressen aus dem Auftrag oder aus Suchtreffern.
+- [x] Aufträge merken, täglich oder wöchentlich fällig. Sie starten nie von selbst.
+- [ ] Offen: echte Gemini- und OpenRouter-Anfragen, echte Geräte, Merge und Live-Abnahme. Arbeiten bei geschlossenem Alo bräuchte einen eigenen Hintergrunddienst.
+
 ## Nachtrag 2026-12-29 – Alo Code mit eigenem OmniRoute
 
 - [x] Programmier-Agent `/alo-code` für alle angemeldeten Konten: sucht, liest und ändert Dateien eines eigenen GitHub-Repositorys, zeigt die Änderungen und erstellt erst nach Klick einen Pull Request. Im Repository umgesetzt und mit nachgestelltem OmniRoute und GitHub getestet, nicht live.
@@ -3133,6 +3148,27 @@ tests/theme.test.ts
 - [x] Dock springt beim Öffnen von Nexus nicht mehr kurz in die Bildschirmmitte.
 - [ ] Kamera- und Lagesensor-Zählung mit dem Ring auf echten Handys ansehen; hier gibt es weder Kamera noch Sensor.
 
+### 2026-12-29 · Textfelder wachsen mit
+
+- [x] Jedes mehrzeilige Textfeld wird so hoch wie sein Text. Formulare werden länger, niemand scrollt mehr im Feld. Gilt über eine gemeinsame Regel auch für neue Felder, mit Ersatz für Browser ohne `field-sizing`.
+- [x] Chat-Eingaben (Mira, Nexus, Coach, Leitstelle) wachsen bis zum sichtbaren Rand; der Senden-Knopf bleibt sichtbar. Bei Mira, Nexus und Coach bekommt der Text ab der zweiten Zeile die ganze Breite.
+- [x] Titel, Aufgaben, Notizen und andere einzeilige Felder brechen um, statt seitlich wegzulaufen. Enter sendet weiter.
+- [x] Hinweis kurz vor dem Zeichenlimit; iPhone zoomt beim Tippen in kleine Felder nicht mehr hinein.
+- [ ] Tippen mit echter Bildschirmtastatur auf iPhone und Android ansehen.
+- [x] Auswahllisten öffnen sich als Alo-Menü mit 44 Pixel hohen Zeilen, Häkchen und klarem Pfeil. Es bleibt ein echtes `<select>`; Safari behält sein eigenes Rad. „Escape“ schließt nur die Liste, nicht mehr das Fenster darum.
+
+### 2026-12-29 · Übungen und Trainingsansicht neu
+
+Hendriks Auftrag: „Kannst du einmal Übungen komplett überarbeiten vom Design?“ Bereich: Übungen und Training · Quelle: `DESIGN.md` und Alo UI-Praxis · Owner: `src/components/training/ExerciseLibrary.tsx`.
+
+- [x] Eine gemeinsame Übungen-Seite für alle Designstile: Suche über Übungen und Calisthenics-Skills, Favoriten per Stern, „Weiter mit …“ mit der zuletzt trainierten Übung.
+- [x] Jede Übung hat eine eigene Farbe und eine kleine Figur, die die Bewegung zweimal vorführt und dann ruht. Bei reduzierter Bewegung steht sie still.
+- [x] Karten zeigen Bestwert und letztes Training aus echten Daten. Fehlen Daten, steht das da; nichts wird geschätzt.
+- [x] Calisthenics-Pfade zeigen ihre Stufen und öffnen direkt den gewählten Pfad (`/calisthenics?path=…`).
+- [x] Trainingsansicht: ein Kopf mit Weg zurück zu den Übungen, Name und Ansicht; keine doppelten Titel, Eckklammern und Nummern mehr. Pausieren, Korrigieren, Speichern und Kamera sind unverändert.
+- [x] Geprüft: `tests/exercise-library.test.ts`, `tests/browser/exercises.spec.ts` (320 hell, 390 dunkel, 1280 hell) und die bestehenden Trainingsabläufe.
+- [ ] Echtes Handy, Kamera- und Sensorzählung sowie Live-Stand prüfen.
+
 ## 2026-12-29 · Dart-Duell mit zwei Wurfmodi
 
 - [x] Vor dem ersten Wurf zwischen Klassisch (Standard) und Fernwurf wählen. Die Wahl bleibt während des Duells gesperrt.
@@ -3182,6 +3218,24 @@ Code `1d61ae03` für PR #934. Lokal getestet, keine Veröffentlichung.
 - [x] Acht Fahrproben mit 12 bis 40 km/h am Kontrollpunkt und einer Sekunde Stillstand im Zielbereich. Nach einem Zeitfehler geht es zurück zur Startlinie. Vorbereitungen bleiben erhalten. Ein ungelöstes Kartenrätsel startet beim Laden von vorn.
 - [x] 24 lokale Tests bestanden, einschließlich falscher Reihenfolge, unterbrochenem Stopp, Tempoverstoß und Laden vor einer Zeitüberschreitung. TypeScript und ESLint bestanden. Das Planungsrätsel mit fünf Karten passte bei 320, 390 und 1280 px ins Fenster. Chromium erreichte mit simulierten Fahrten und Treffern Ende 1.
 - [ ] Fahrzeiten und Schwierigkeit auf echten Mobilgeräten bleiben zu prüfen. Keine gemessene Gesamtspielzeit, kein Merge und kein Live-Release.
+
+## 2026-12-29 · Profil · Eigenes Bild als Banner
+
+- [x] Der Banner im Profil kann ein eigenes Foto sein. Die Kamerataste auf dem Banner öffnet die Bildauswahl, danach lässt sich der Ausschnitt verschieben, das Bild wechseln oder entfernen. Die sechs Farbverläufe bleiben.
+- [x] Das Foto wird mit dem vorhandenen `photoCopy` verkleinert und neu gezeichnet. Ortsangaben entfallen dabei. Es liegt nur im Gerätespeicher dieses Kontos, kein Upload.
+- [x] `tests/browser/profile-banner.spec.ts` bei 320, 390 und 1280 px, hell und dunkel, mit unlesbarer Datei und nach Neuladen.
+- [ ] Banner auf allen Geräten und für Freunde sichtbar braucht einen Speicherort in der Datenbank. Das wartet auf die Datenbankfreigabe.
+
+## 2026-12-29 · Mira · Datenangabe in den Einstellungen
+
+- [x] „Daten, die beim Senden mitgehen“ steht nicht mehr über der Eingabe im Chat, sondern in den Mira-Einstellungen direkt unter den Datenfreigaben. Freigaben und Übertragung sind unverändert, die Quellen unter einer Antwort zeigen weiter, was benutzt wurde.
+
+## 2026-12-29 · Alle Seiten · breite Ansichten am Computer
+
+- [x] Ab 1200 px reichen die Seiten bis zum Rand. Der Platz wird mit Spalten gefüllt statt mit langgezogenen Zeilen: Plan neben Werkzeugen, Tageswerte neben Verlauf, Duell neben Freunden, Rangliste neben Auswahl, Profil neben Einstellungen.
+- [x] Listen wie Werkzeuge, Marketplace und Freunde stehen in mehreren Spalten, Spiele und Übungen als große Kacheln in einer Reihe.
+- [x] Gespräche mit Coach und Agent behalten ihre lesbare Breite, das laufende Training bleibt unverändert. Handy und Tablet sind nicht betroffen.
+- [x] Alleiniger Eigentümer der Computerbreite ist `src/alo-wide.css`; geprüft bei 1280, 1920 und 2560 px sowie im Stil „Performance“.
 
 ## 2026-12-29 · Neonhain Vector · Funkspuren und Einsatzbeleuchtung
 

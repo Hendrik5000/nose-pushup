@@ -30,7 +30,38 @@
     background: linear-gradient(125deg, #4a1f0c, #c2621b 55%, #ffd28a);
   }
 }
-.alo-profile-hero > .alo-profile-banner {
+.alo-profile-banner[data-banner="own"] {
+  background-color: var(--secondary);
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+.alo-profile-top {
+  position: relative;
+
+  & > button {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-end: 8px;
+    display: grid;
+    inline-size: 44px;
+    block-size: 44px;
+    place-items: center;
+    border-radius: 50%;
+    /* Any picture can lie behind it, so it brings its own ground. */
+    background: rgb(0 0 0 / 0.62);
+    color: #fff;
+    transition: scale var(--alo-press-time);
+
+    &:active {
+      scale: 0.94;
+    }
+    & svg {
+      inline-size: 20px;
+      block-size: 20px;
+    }
+  }
+}
+.alo-profile-top > .alo-profile-banner {
   block-size: clamp(96px, 26vw, 168px);
   border-radius: 24px;
 }
@@ -195,7 +226,12 @@
   & details[open] > summary svg {
     rotate: 180deg;
   }
-  & fieldset > div {
+  & fieldset > p {
+    margin-block-start: 8px;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+  }
+  & fieldset > div:not(.alo-profile-own) {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
     gap: 8px;
@@ -229,6 +265,46 @@
     justify-content: space-between;
     padding-block: 6px;
     font-variant-numeric: tabular-nums;
+  }
+}
+.alo-profile-add {
+  display: grid;
+  block-size: 48px;
+  place-items: center;
+  border: 1.5px dashed color-mix(in srgb, var(--foreground) 55%, transparent);
+  border-radius: 14px;
+
+  & svg {
+    inline-size: 22px;
+    block-size: 22px;
+  }
+}
+.alo-profile-own {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 8px;
+
+  & > label {
+    display: flex;
+    flex: 1 1 100%;
+    align-items: center;
+    gap: 12px;
+    min-block-size: 44px;
+  }
+  & input {
+    flex: 1;
+    min-inline-size: 0;
+    block-size: 44px;
+    accent-color: var(--primary);
+  }
+  & > button {
+    flex: 1 1 auto;
+    min-block-size: 44px;
+    padding-inline: 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    font-weight: 600;
   }
 }
 .alo-profile-frame {

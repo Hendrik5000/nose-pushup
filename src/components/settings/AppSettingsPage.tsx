@@ -5,14 +5,16 @@ import {
   PawPrint,
   ShieldCheck,
   Mic,
+  Send,
   ChevronRight,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { HealthConnectPanel } from "@/components/HealthConnectPanel";
 import { MiraContextControls } from "@/components/alo/MiraContextControls";
+import { MiraSentData } from "@/components/alo/MiraSentData";
 import { SmartwatchPanel } from "@/components/SmartwatchPanel";
 import { DesignView } from "@/components/DesignView";
 import { AiProviderSettings } from "@/components/AiProviderSettings";
@@ -99,6 +101,8 @@ function MiraSettingsRoute({
   returnTo: AppSettingsReturnTarget;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
+  /** The data is only read once someone wants to see it. */
+  const [sentOpen, setSentOpen] = useState(false);
   useEffect(() => {
     titleRef.current?.focus();
   }, []);
@@ -134,6 +138,17 @@ function MiraSettingsRoute({
             <ChevronRight size={16} aria-hidden="true" />
           </summary>
           <MiraContextControls userId={userId} />
+        </details>
+        <details
+          className="alo-provider-disclosure alo-mira-preference-detail"
+          onToggle={(event) => setSentOpen(event.currentTarget.open)}
+        >
+          <summary>
+            <Send size={18} aria-hidden="true" />
+            <span>Daten, die beim Senden mitgehen</span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </summary>
+          {sentOpen && <MiraSentData userId={userId} />}
         </details>
       </div>
     </main>

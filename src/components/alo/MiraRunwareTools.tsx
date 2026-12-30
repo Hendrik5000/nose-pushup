@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { FieldLeft } from "@/components/alo/AloLineField";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { MiraRunwareResult } from "@/components/alo/MiraRunwareResult";
 import { ContentActions } from "@/components/alo/ContentActions";
@@ -278,9 +279,10 @@ export function MiraRunwareTools({
                 setReview(false);
               }}
               placeholder="Was soll Mira für dich erstellen oder untersuchen?"
-              className="mt-1 w-full resize-y rounded-xl border border-border bg-background p-3 text-base font-normal"
+              className="mt-1 w-full rounded-xl border border-border bg-background p-3 text-base font-normal"
             />
           </label>
+          <FieldLeft value={prompt} max={4000} />
           {"inputImage" in selected && selected.inputImage && (
             <label className="block text-sm font-semibold">
               Eigenes Bild · PNG, JPEG, WebP, höchstens 1 MB

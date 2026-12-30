@@ -1,3 +1,4 @@
+import { FieldLeft, LineField } from "@/components/alo/AloLineField";
 import { RecordingPlayback } from "./VoiceLevel";
 import { ALO_GAMES } from "@/lib/games-catalog";
 import { Link } from "@tanstack/react-router";
@@ -398,7 +399,7 @@ function AccountRoomTools({
                 </button>
                 {creating && (
                   <div className="alo-card space-y-2">
-                    <input
+                    <LineField
                       aria-label="Rauminhalt Titel"
                       placeholder="Titel"
                       value={title}
@@ -412,6 +413,7 @@ function AccountRoomTools({
                       onChange={(e) => setText(e.target.value)}
                       maxLength={10000}
                     />
+                    <FieldLeft value={text} max={10000} />
                     {kind === "poll" && (
                       <textarea
                         aria-label="Umfrage Antworten"

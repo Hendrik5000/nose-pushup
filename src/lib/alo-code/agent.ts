@@ -1,16 +1,9 @@
-import type { ChatMessage, Completion, ToolCall, ToolDefinition } from "./omniroute";
+import { runSteps } from "./loop";
+import type { ToolCall, ToolDefinition } from "./omniroute";
 import { CODE_SKILLS, skillList, skillSteps } from "./skills";
 import { normalizePath, type Workspace } from "./workspace";
 
-export type AgentStep = { id: number; text: string; failed: boolean };
-export type AgentEnd = "done" | "limit";
-
 const MAX_READ_LINES = 600;
-const MAX_TOOL_OUTPUT = 30_000;
-/** Beyond this many characters old file contents are dropped from the conversation. */
-const MAX_CONVERSATION = 240_000;
-const KEEP_RECENT = 8;
-const DROPPED = "[Ältere Ausgabe entfernt. Bei Bedarf erneut lesen.]";
 
 export const systemPrompt = (
   repository: string,
@@ -97,11 +90,6 @@ function folderOf(value: unknown): string {
   const folder = typeof value === "string" ? value.trim().replace(/^(\.?\/)+|\/+$/g, "") : "";
   return folder === "." ? "" : folder;
 }
-
-const limitOutput = (output: string) =>
-  output.length > MAX_TOOL_OUTPUT
-    ? `${output.slice(0, MAX_TOOL_OUTPUT)}\n[gekürzt – enger eingrenzen]`
-    : output;
 
 async function runTool(
   call: ToolCall,
@@ -192,88 +180,9 @@ async function runTool(
   }
 }
 
-/** Drops the oldest tool outputs, never the task, the answers or the most recent exchange. */
-export function shortenConversation(messages: ChatMessage[]): ChatMessage[] {
-  const size = (message: ChatMessage) => JSON.stringify(message).length;
-  let total = messages.reduce((sum, message) => sum + size(message), 0);
-  let shortened = false;
-  const kept = messages.map((message, index) => {
-    if (
-      total <= MAX_CONVERSATION ||
-      message.role !== "tool" ||
-      index >= messages.length - KEEP_RECENT ||
-      message.content.length <= DROPPED.length
-    )
-      return message;
-    const shorter = { ...message, content: DROPPED };
-    total -= size(message) - size(shorter);
-    shortened = true;
-    return shorter;
-  });
-  if (!shortened) return kept;
-  // Signed thoughts only count together with the exact conversation they came from.
-  return kept.map((message) => {
-    if (message.role !== "assistant" || !message.reasoning_details) return message;
-    const { reasoning_details: _signed, ...rest } = message;
-    return rest;
-  });
-}
-
-/**
- * Works until the model answers without a tool call or the step limit is reached.
- * `messages` is extended in place and stays valid when the run is stopped half-way:
- * an assistant message is only added together with all its tool results.
- */
-export async function runAgent({
-  messages,
+/** The loop of `runSteps` with the tools for one repository. */
+export const runAgent = ({
   workspace,
-  maxSteps,
-  ask,
-  signal,
-  onStep,
-  onText,
-  onTokens,
-}: {
-  messages: ChatMessage[];
-  workspace: Workspace;
-  maxSteps: number;
-  ask: (messages: ChatMessage[], signal: AbortSignal) => Promise<Completion>;
-  signal: AbortSignal;
-  onStep: (label: string, failed: boolean) => void;
-  onText: (text: string) => void;
-  onTokens: (tokens: number) => void;
-}): Promise<AgentEnd> {
-  for (let step = 0; step < maxSteps; step++) {
-    signal.throwIfAborted();
-    messages.splice(0, messages.length, ...shortenConversation(messages));
-    const { message, tokens, cutOff } = await ask(messages, signal);
-    signal.throwIfAborted();
-    onTokens(tokens);
-    if (message.content?.trim()) onText(message.content.trim());
-    if (!message.tool_calls?.length) {
-      if (!message.content?.trim())
-        throw new Error("Das Modell hat leer geantwortet. Wähle ein Modell mit Werkzeug-Nutzung.");
-      messages.push(message);
-      if (!cutOff) return "done";
-      messages.push({ role: "user", content: "Deine Antwort wurde abgeschnitten. Mach weiter." });
-      continue;
-    }
-    const results: ChatMessage[] = [];
-    for (const call of message.tool_calls) {
-      let output: string;
-      try {
-        const result = await runTool(call, workspace, signal);
-        output = limitOutput(result.output);
-        onStep(result.label, false);
-      } catch (error) {
-        signal.throwIfAborted();
-        const reason = error instanceof Error ? error.message : "Unbekannter Fehler.";
-        output = `Fehler: ${reason}`;
-        onStep(`${call.function.name}: ${reason}`, true);
-      }
-      results.push({ role: "tool", tool_call_id: call.id, content: output });
-    }
-    messages.push(message, ...results);
-  }
-  return "limit";
-}
+  ...rest
+}: Omit<Parameters<typeof runSteps>[0], "runTool"> & { workspace: Workspace }) =>
+  runSteps({ ...rest, runTool: (call, signal) => runTool(call, workspace, signal) });

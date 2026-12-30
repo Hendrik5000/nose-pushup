@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { X } from "lucide-react";
+import { LineField } from "@/components/alo/AloLineField";
 import { AloDisclosureSummary } from "@/components/alo/AloDisclosureSummary";
 import { GTA6_REGIONS, gta6RegionOf, mapPlace } from "@/lib/gta6-places";
 import {
@@ -94,7 +95,7 @@ function Markers({ progress, mutate, current }: Gta6MapPanelProps & { current: s
         <label className="sr-only" htmlFor="gta6-marker-note">
           Notiz
         </label>
-        <input
+        <LineField
           id="gta6-marker-note"
           placeholder="Notiz (optional)"
           value={note}
