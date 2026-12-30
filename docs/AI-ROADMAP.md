@@ -3369,3 +3369,13 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] „Neu“ in der gemeinsamen Planung: Felder in voller Breite untereinander, das Datum ist ganz zu lesen.
 - [x] Nicht mehr benutzte Regeln der alten Trainingsansichten aus sechs Stylesheets entfernt.
 - [ ] Kameraerkennung, Bildschirm-wachhalten, echte Geräte, echte Clubs und Live-Veröffentlichung offen.
+
+## 2026-12-30 · Geräte und Wecker · Tippen statt Befehle schreiben
+
+- [x] Geräte-Seite neu: Bisher mussten Aktionen als Programmcode („Parameter (JSON)“) eingetippt werden. Jetzt gibt es Knöpfe und Felder in fünf Gruppen: Ton, Programme und Fenster, Dateien, Tastatur und Maus, Windows.
+- [x] Listen vom Gerät sind antippbar: Fenster nach vorn holen oder schließen, Ordner öffnen, Textdateien lesen, umbenennen und verschieben. Eine vom Gerät abgeschnittene Liste zeigt ihre vollständigen Einträge und sagt, dass etwas fehlt.
+- [x] Fehler behoben: Die vorgegebene Lautstärke in Prozent versteht nur Android. Windows bekommt jetzt „Leiser“ und „Lauter“. Eine Aktion ohne Antwort oder mit Fehler sieht nicht mehr wie ein Erfolg aus.
+- [x] Fehlt eine Freigabe, sagt die Gruppe, welche. Koppeln läuft in drei Schritten mit Restzeit, das neue Gerät erscheint von allein.
+- [x] Unverändert: Not-Aus mit Rückfrage, einzelne Freigaben, Bestätigung vor dem Schließen, Ändern und Herunterfahren, Bildschirm nur auf ausdrücklichen Wunsch, alle Prüfungen in Server und Gateway.
+- [x] Wecker: Wochentage einzeln oder als „Jeden Tag“, „Mo bis Fr“ und „Wochenende“. Bestehende Wecker klingeln weiter täglich. Stellt Mira den Wecker, holt „Rückgängig“ auch die Tage zurück. Neu ist die Zeit zum Schlafengehen für 8 Stunden Schlaf.
+- [ ] Echtes Gateway, echter Windows-PC, echtes Android-Gerät und Live-Veröffentlichung offen.

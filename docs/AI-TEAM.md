@@ -2095,3 +2095,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Assistent | Modell / Anbieter | Aufgabe | Status | Details |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Trainingsseite und Calisthenics-Training vereinheitlichen, Halteübungen reparieren, Club-Beiträge neu aufbauen | Lokal geprüft; CI, echte Geräte und Live offen | Dateien: `src/routes/_authenticated/workout.$exerciseId.tsx`, `cali-workout.$skillId.tsx`, `clubs.tsx`, `src/components/training/training-session.css`, `EffortPanel.tsx`, `SetList.tsx`, `src/components/calisthenics/CaliSession.tsx`, `src/components/clubs/`, `src/hooks/useExerciseEngine.ts`, `useAwake.ts`, `src/lib/cali-clock.ts`. Keine Änderung an Datenbank oder Rechten. |
+
+## 2026-12-30 · Geräte-Seite und Wecker mit Wochentagen
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Geräte über Knöpfe und Listen statt JSON bedienen, Wecker mit Wochentagen | Lokal geprüft; CI, echtes Gateway, echte Geräte und Live offen | Dateien: `src/components/devices/`, `src/components/mira/MiraDevicesPage.tsx`, `src/lib/device-actions.ts`, `src/lib/mira-device-control.functions.ts` (gibt zusätzlich den Status der Antwort weiter), `src/lib/alarm.ts`, `alarm-draft-feedback.ts`, `mira-doing.ts`, `src/routes/_authenticated/alarm.tsx`, `src/components/AlarmMonitor.tsx`. Keine Änderung an Datenbank, Gateway oder Agents. |
