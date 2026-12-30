@@ -288,7 +288,8 @@ test("Integration behält bearbeitbares Diktat und sendet Sprachturns text-only 
   assert.match(conversationDialog, /mira-voice-dialog !fixed !inset-0/);
   assert.match(conversationDialog, /!translate-x-0 !translate-y-0/);
   assert.match(voiceStyles, /\.mira-voice-dialog[\s\S]*?transform:\s*none !important/);
-  assert.match(conversationDialog, /mira-voice-orb/);
+  assert.match(conversationDialog, /<MiraVoiceOrb phase=\{phase\} beat=\{beat\}/);
+  assert.match(conversationDialog, /<MiraVoiceTranscript/);
   assert.doesNotMatch(conversationDialog, /ChatGPT/);
   assert.match(conversationDialog, /onClick=\{micAction\}/);
   assert.match(conversationDialog, /phase === "speaking" \? onInterruptSpeech/);

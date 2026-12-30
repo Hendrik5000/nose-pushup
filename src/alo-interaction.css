@@ -99,17 +99,7 @@
     scale: 1;
   }
 }
-.alo-speech-pulse {
-  display: inline-block;
-  width: 0.6rem;
-  height: 0.6rem;
-  background: currentColor;
-  border-radius: 50%;
-}
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-alo-motion="reduced"]) .alo-speech-pulse {
-    animation: alo-award 0.32s ease-out;
-  }
   html:not([data-alo-motion="reduced"]) .alo-memory {
     animation: alo-arrive var(--alo-page-time) ease-out;
   }

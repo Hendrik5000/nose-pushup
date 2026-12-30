@@ -3379,3 +3379,11 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Unverändert: Not-Aus mit Rückfrage, einzelne Freigaben, Bestätigung vor dem Schließen, Ändern und Herunterfahren, Bildschirm nur auf ausdrücklichen Wunsch, alle Prüfungen in Server und Gateway.
 - [x] Wecker: Wochentage einzeln oder als „Jeden Tag“, „Mo bis Fr“ und „Wochenende“. Bestehende Wecker klingeln weiter täglich. Stellt Mira den Wecker, holt „Rückgängig“ auch die Tage zurück. Neu ist die Zeit zum Schlafengehen für 8 Stunden Schlaf.
 - [ ] Echtes Gateway, echter Windows-PC, echtes Android-Gerät und Live-Veröffentlichung offen.
+
+## 2026-12-30 · Sprachgespräch mit Mira · Gesicht, Bewegung, Transkript
+
+- [x] Statt der starren Kugel spricht man mit Miras Gesicht in den eigenen Farben. Es hört zu, denkt nach, spricht und schläft; bei jedem erkannten oder gesprochenen Wort läuft ein Ring hinaus.
+- [x] Das Transkript läuft von Anfang an mit, für beide Seiten. Meldet die Stimme des Geräts ihre Worte, ist das gerade gesprochene Wort markiert. Wer selbst zurückblättert, bleibt dort.
+- [x] Fehler behoben: drei Wege zum Schließen, ein Kreuz über dem Namen und ein leerer Streifen unten, durch den der Chat schien. Worte, die beim Ausschalten noch nicht gesendet waren, stehen nicht mehr da, als wären sie es.
+- [x] Unverändert: Mikrofon erst nach Tipp, Unterbrechen, Echo-Schutz, Senden nur als Text.
+- [ ] Echtes Mikrofon, echte Gerätestimme (nicht jede meldet Worte), Safari und Live-Veröffentlichung offen.

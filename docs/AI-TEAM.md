@@ -2101,3 +2101,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Assistent | Modell / Anbieter | Aufgabe | Status | Details |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Geräte über Knöpfe und Listen statt JSON bedienen, Wecker mit Wochentagen | Lokal geprüft; CI, echtes Gateway, echte Geräte und Live offen | Dateien: `src/components/devices/`, `src/components/mira/MiraDevicesPage.tsx`, `src/lib/device-actions.ts`, `src/lib/mira-device-control.functions.ts` (gibt zusätzlich den Status der Antwort weiter), `src/lib/alarm.ts`, `alarm-draft-feedback.ts`, `mira-doing.ts`, `src/routes/_authenticated/alarm.tsx`, `src/components/AlarmMonitor.tsx`. Keine Änderung an Datenbank, Gateway oder Agents. |
+
+## 2026-12-30 · Sprachgespräch mit Mira
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Sprachgespräch mit Bewegung und mitlaufendem Transkript | Lokal geprüft; CI, echtes Mikrofon, echte Stimme und Live offen | Dateien: `src/components/mira/MiraVoiceConversationDialog.tsx`, `MiraVoiceOrb.tsx`, `MiraVoiceTranscript.tsx`, `src/lib/mira-voice-transcript.ts`, `mira-voice-conversation.ts` (meldet zusätzlich Sätze und Wortstellen), `src/mira-voice.css`. Neue Tests: `tests/mira-voice-transcript.test.ts`, `tests/browser/mira-conversation.spec.ts`. |

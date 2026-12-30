@@ -41,6 +41,8 @@ export type MiraSpeechUtteranceLike = {
   onstart: (() => void) | null;
   onend: (() => void) | null;
   onerror: ((event?: { error?: string }) => void) | null;
+  /** Reported word by word, but not by every voice. */
+  onboundary?: ((event: { name?: string; charIndex: number }) => void) | null;
 };
 
 export type MiraSpeechSynthesisLike = {
@@ -59,6 +61,10 @@ export type MiraVoiceConversationControllerOptions = {
   onPhaseChange?: (phase: MiraVoiceConversationPhase) => void;
   onTranscriptChange?: (transcript: string) => void;
   onErrorChange?: (error: string | null) => void;
+  /** A finished sentence of the conversation: what is sent, and what Mira reads out. */
+  onLine?: (from: "you" | "mira", text: string) => void;
+  /** Where Mira's voice is in her answer; null as soon as she is silent. */
+  onSpokenTo?: (charIndex: number | null) => void;
 };
 
 const RECOGNITION_RESTART_MS = 250;
@@ -357,6 +363,7 @@ export class MiraVoiceConversationController {
     this.pendingFinals = [];
     if (!transcript) return;
     this.options.onTranscriptChange?.(transcript);
+    this.options.onLine?.("you", transcript);
     this.stopRecognition();
     this.setPhase("thinking");
 
@@ -408,6 +415,7 @@ export class MiraVoiceConversationController {
 
     this.utterance = utterance;
     this.spokenText = text;
+    this.options.onLine?.("mira", text);
     this.setPhase("preparing");
     const clearSpeechStart = () => {
       if (this.speechStartTimer !== null) clearTimeout(this.speechStartTimer);
@@ -418,6 +426,10 @@ export class MiraVoiceConversationController {
       clearSpeechStart();
       this.setPhase("speaking");
     };
+    utterance.onboundary = (event) => {
+      if (this.utterance !== utterance || !this.isCurrentSession(session)) return;
+      if (!event.name || event.name === "word") this.options.onSpokenTo?.(event.charIndex);
+    };
     this.speechStartTimer = setTimeout(() => {
       if (this.utterance === utterance && this.isCurrentSession(session))
         this.fail("Die Sprachausgabe startet nicht. Bitte prüfe die Audioausgabe.");
@@ -427,6 +439,7 @@ export class MiraVoiceConversationController {
       clearSpeechStart();
       this.utterance = null;
       this.spokenText = "";
+      this.options.onSpokenTo?.(null);
       if (error)
         this.options.onErrorChange?.("Die Sprachausgabe wurde unterbrochen; ich höre weiter zu.");
       else this.options.onErrorChange?.(null);
@@ -473,7 +486,9 @@ export class MiraVoiceConversationController {
     utterance.onstart = null;
     utterance.onend = null;
     utterance.onerror = null;
+    utterance.onboundary = null;
     this.spokenText = "";
+    this.options.onSpokenTo?.(null);
     try {
       this.options.speechSynthesis?.cancel();
     } catch {
