@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
+  checkMyGeminiAccountAccess,
   deleteMyMiraAccountKey,
   getMiraAccountKeyStatus,
   saveMyMiraAccountKey,
@@ -56,6 +57,8 @@ export function AiProviderSettings({
   const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
   const [cloudMessage, setCloudMessage] = useState("");
+  const [geminiAccessMessage, setGeminiAccessMessage] = useState("");
+  const checkGeminiAccess = useServerFn(checkMyGeminiAccountAccess);
   const loadAccountKeys = useServerFn(getMiraAccountKeyStatus);
   const saveAccountKey = useServerFn(saveMyMiraAccountKey);
   const deleteAccountKey = useServerFn(deleteMyMiraAccountKey);
@@ -83,6 +86,7 @@ export function AiProviderSettings({
     setSaved(false);
     setPending(false);
     setCloudMessage("");
+    setGeminiAccessMessage("");
     if (getAloOwner() !== currentUserId || getAloOwnerEpoch() !== ownerEpoch) {
       setLoadedScope(null);
       setList(DEFAULT_PROVIDERS);
@@ -99,6 +103,7 @@ export function AiProviderSettings({
 
   const update = (id: ProviderId, patch: Partial<ProviderConfig>) => {
     if (!isSupportedProvider(id) || !isCurrent()) return;
+    if (id === "google") setGeminiAccessMessage("");
     const next = visibleList.map((provider) => {
       if (provider.id !== id) return provider;
       const updated = { ...provider, ...patch };
@@ -154,6 +159,7 @@ export function AiProviderSettings({
       return;
     const value = drafts[id]?.trim();
     if (operation === "save" && !value) return;
+    if (id === "google") setGeminiAccessMessage("");
     setPending(true);
     setCloudMessage("");
     try {
@@ -201,6 +207,24 @@ export function AiProviderSettings({
     } catch {
       if (isCurrent())
         setCloudMessage("Kontospeicherung konnte nicht bestätigt werden. Bitte erneut versuchen.");
+    } finally {
+      if (isCurrent()) setPending(false);
+    }
+  };
+
+  const inspectStoredGeminiAccess = async (model: string) => {
+    if (!isCurrent() || !currentUserId || !vaultAvailable || pending) return;
+    if (!vault?.providers.some((p) => p.provider === "google" && p.enabled)) return;
+    setPending(true);
+    setGeminiAccessMessage("");
+    const stillCurrent = () =>
+      isCurrent() && loadProviders(currentUserId).find((p) => p.id === "google")?.model === model;
+    try {
+      const result = await checkGeminiAccess({ data: { expectedUserId: currentUserId, model } });
+      if (stillCurrent()) setGeminiAccessMessage(result.message);
+    } catch {
+      if (stillCurrent())
+        setGeminiAccessMessage("Der gespeicherte Gemini-Key konnte nicht geprüft werden.");
     } finally {
       if (isCurrent()) setPending(false);
     }
@@ -418,6 +442,26 @@ export function AiProviderSettings({
                   <input value={provider.model} readOnly aria-label="Modell-Name" />
                 </label>
               ) : null}
+              {isGemini &&
+                vaultAvailable &&
+                storedInAccount &&
+                vault?.providers.some((p) => p.provider === "google" && p.enabled) && (
+                  <div className="alo-provider-detail">
+                    <div className="alo-provider-actions">
+                      <button
+                        type="button"
+                        disabled={!scopeReady || pending}
+                        onClick={() => void inspectStoredGeminiAccess(provider.model)}
+                      >
+                        Gemini-API-Zugriff prüfen
+                      </button>
+                    </div>
+                    <p className="alo-provider-save">
+                      Prüft nur die Modellmetadaten bei Google, ohne KI-Antwort.
+                    </p>
+                    {geminiAccessMessage && <p role="status">{geminiAccessMessage}</p>}
+                  </div>
+                )}
               {compactRoute && (
                 <details className="alo-provider-disclosure alo-provider-secret">
                   <summary>

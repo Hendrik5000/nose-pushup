@@ -80,6 +80,7 @@ test("the Gemini SDK passes the text returned by the provider through to Mira", 
     const url = new URL(input instanceof Request ? input.url : input);
     calls.push(url.pathname);
     assert.equal(url.hostname, "generativelanguage.googleapis.com");
+    assert.equal(url.searchParams.has("key"), false);
     const headers = new Headers(
       init?.headers ?? (input instanceof Request ? input.headers : undefined),
     );
@@ -104,5 +105,17 @@ test("the Gemini SDK passes the text returned by the provider through to Mira", 
     requestedModel: "gemini-3.1-flash-lite",
   });
   assert.equal(result.reply, "Hallo! Wie kann ich helfen?");
-  assert.deepEqual(calls, ["/v1/models/gemini-3.1-flash-lite:generateContent"]);
+  assert.deepEqual(calls, ["/v1beta/models/gemini-3.1-flash-lite:generateContent"]);
+  const hydrogen = await runGeminiChat({
+    apiKey: "local-test-key-not-a-credential",
+    messages: [{ role: "user", content: "Hi" }],
+    systemInstruction: "Kurz antworten.",
+    task: "general",
+    requestedModel: "gemini-4-hydrogen",
+  });
+  assert.equal(hydrogen.model, "gemini-4-hydrogen");
+  assert.deepEqual(calls, [
+    "/v1beta/models/gemini-3.1-flash-lite:generateContent",
+    "/v1beta/models/gemini-4-hydrogen:generateContent",
+  ]);
 });
