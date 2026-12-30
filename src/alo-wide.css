@@ -260,22 +260,10 @@
     }
 
     /* Calisthenics: today's advice beside the path. */
-    & main.alo-calisthenics-page > .space-y-4:has(> .alo-fold) {
-      display: grid;
-      grid-template-columns: minmax(20rem, 1fr) minmax(0, 2.2fr);
-      grid-template-rows: auto auto 1fr;
-      gap: 1rem var(--alo-wide-gap);
-      align-content: start;
+    & main.alo-calisthenics-page > .cali-board {
+      grid-template-columns: minmax(20rem, 1fr) minmax(0, 1.7fr);
+      gap: var(--alo-wide-gap);
       align-items: start;
-
-      & > * {
-        grid-column: 1;
-        margin-block: 0;
-      }
-      & > :last-child {
-        grid-column: 2;
-        grid-row: 1 / span 12;
-      }
     }
 
     /* A programme that is running beside the others. */
@@ -405,25 +393,6 @@
     & main :is(.sport-page-intro, .sport-section-label) {
       inline-size: auto !important;
       max-inline-size: none !important;
-    }
-    & main.alo-calisthenics-page > .space-y-6:has(> .sport-feature-card) {
-      display: grid;
-      grid-template-columns: minmax(24rem, 1fr) minmax(0, 1.7fr);
-      grid-template-rows: auto 1fr;
-      gap: var(--alo-wide-gap);
-      align-items: start;
-
-      & > * {
-        grid-column: 1;
-        margin-block: 0;
-      }
-      & > .sport-focus-card > .grid {
-        grid-template-columns: minmax(0, 1fr);
-      }
-      & > .sport-feature-card {
-        grid-column: 2;
-        grid-row: 1 / span 2;
-      }
     }
     & main.sport-health-page #health-panel-heute:not([hidden]) {
       display: grid;

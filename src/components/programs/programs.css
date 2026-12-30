@@ -1,0 +1,529 @@
+/* Programme: today comes first, then the way through the plan, then the other programmes.
+   Every programme has a colour of its own, turned from the chosen palette. */
+.program-run,
+.program-cards > li,
+.program-finished {
+  --program-turn: -160;
+  --program-soft: light-dark(
+    oklch(from var(--primary) 0.93 min(c, 0.065) calc(h + var(--program-turn))),
+    oklch(from var(--primary) 0.27 min(c, 0.07) calc(h + var(--program-turn)))
+  );
+  --program-deep: light-dark(
+    oklch(from var(--primary) 0.85 min(c, 0.11) calc(h + var(--program-turn) + 40)),
+    oklch(from var(--primary) 0.38 min(c, 0.115) calc(h + var(--program-turn) + 40))
+  );
+  --program-ink: light-dark(
+    oklch(from var(--primary) 0.34 min(c, 0.1) calc(h + var(--program-turn))),
+    oklch(from var(--primary) 0.94 min(c, 0.05) calc(h + var(--program-turn)))
+  );
+  --program-panel: light-dark(#fff, #161616);
+}
+.program-cards > :nth-child(3n + 1) {
+  --program-turn: -20;
+}
+.program-cards > :nth-child(3n + 2) {
+  --program-turn: 110;
+}
+.program-cards > :nth-child(3n + 3) {
+  --program-turn: -90;
+}
+.program-stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  color: var(--program-ink);
+
+  & > svg:not(.alo-figure) {
+    inline-size: 3rem;
+    block-size: 3rem;
+  }
+}
+.program-problem {
+  margin: 0;
+  color: var(--danger-text);
+  font-size: 0.875rem;
+}
+
+/* ---------- running programme ---------- */
+
+.program-run {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+
+  & > * {
+    min-inline-size: 0;
+  }
+  & > header {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+
+    & > div:first-child {
+      flex: 1;
+      min-inline-size: 0;
+    }
+    & p {
+      margin: 0;
+      color: var(--accent-text);
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+  }
+  & h2,
+  & h3 {
+    margin: 0;
+    letter-spacing: -0.03em;
+  }
+  & h2 {
+    font-size: 1.5rem;
+    font-weight: 750;
+    line-height: 1.15;
+  }
+}
+.program-more {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 50%;
+  color: var(--foreground);
+
+  & > svg {
+    inline-size: 20px;
+  }
+}
+.program-today {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+  overflow: hidden;
+  padding: 1.25rem;
+  border-radius: 28px;
+  background: linear-gradient(150deg, var(--program-soft), var(--program-deep));
+  color: var(--program-ink);
+
+  /* Side by side where both fit, else the figure stands above the words. */
+  & > :first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+
+    & > .program-stage {
+      flex: 1 1 6.25rem;
+      block-size: 6rem;
+    }
+    & > .program-plan {
+      flex: 2 1 11rem;
+    }
+  }
+}
+.program-plan {
+  & > p {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+  & > strong {
+    display: block;
+    margin-block: 0.125rem 0.25rem;
+    font-size: 2.25rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.045em;
+  }
+}
+.program-sets {
+  display: grid;
+  gap: 0.625rem;
+
+  & > [role="group"] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+    gap: 0.5rem;
+
+    & > button {
+      display: grid;
+      place-items: center;
+      min-block-size: 52px;
+      border: 2px solid color-mix(in srgb, currentColor 26%, transparent);
+      border-radius: 18px;
+      color: inherit;
+      font-size: 1.125rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+
+      &[data-next] {
+        border-color: currentColor;
+      }
+      &[aria-pressed="true"] {
+        border-color: transparent;
+        outline: 0;
+        background: var(--program-ink);
+        color: var(--program-soft);
+        box-shadow: none;
+      }
+      & > svg {
+        inline-size: 22px;
+        stroke-width: 3;
+      }
+    }
+  }
+}
+.program-rest {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  overflow: hidden;
+  min-block-size: 44px;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  isolation: isolate;
+
+  & > svg {
+    inline-size: 18px;
+  }
+  & > i {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: -1;
+    background: color-mix(in srgb, currentColor 20%, transparent);
+  }
+}
+.program-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+
+  & > :is(a, button) {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-block-size: 50px;
+    padding-inline: 1.125rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--program-ink) 12%, transparent);
+    color: var(--program-ink);
+    font-weight: 650;
+
+    & > svg {
+      inline-size: 18px;
+    }
+    &[data-primary] {
+      background: var(--program-ink);
+      color: var(--program-soft);
+    }
+    &:disabled {
+      opacity: 0.55;
+    }
+    &:focus-visible {
+      outline: 3px solid var(--program-ink);
+      outline-offset: 2px;
+    }
+  }
+}
+
+/* ---------- the way ---------- */
+
+.program-path {
+  display: grid;
+  gap: 0.75rem;
+
+  & h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+    font-size: 1.0625rem;
+    font-weight: 700;
+
+    & small {
+      color: var(--muted-foreground);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+  }
+  & > ol {
+    position: relative;
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    margin: 0 -1.25rem;
+    padding: 0.5rem 1.25rem;
+    list-style: none;
+    scrollbar-width: none;
+
+    & > li {
+      position: relative;
+      flex: 1 0 auto;
+
+      /* The thread between two days takes the colour once the first of them is done. */
+      &:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        inset-block-start: calc(50% - 2px);
+        inset-inline: 44px 0;
+        block-size: 4px;
+        background: light-dark(#e3e3e3, #2a2a2a);
+      }
+      &[data-done]:not(:last-child)::after {
+        background: var(--program-deep);
+      }
+      &:last-child {
+        flex-grow: 0;
+      }
+      &:not(:last-child) {
+        padding-inline-end: 14px;
+      }
+    }
+    & button {
+      display: grid;
+      place-items: center;
+      inline-size: 44px;
+      block-size: 44px;
+      border-radius: 50%;
+      background: light-dark(#ececec, #222);
+      color: var(--foreground);
+      font-size: 0.875rem;
+      font-weight: 650;
+
+      & > svg {
+        inline-size: 18px;
+      }
+    }
+    & [data-done] > button {
+      background: var(--program-deep);
+      color: var(--program-ink);
+    }
+    & button[aria-current] {
+      background: var(--program-ink);
+      color: var(--program-soft);
+      box-shadow: 0 0 0 4px var(--program-deep);
+    }
+  }
+}
+@media (min-width: 64rem) {
+  .program-path > ol {
+    flex-wrap: wrap;
+    row-gap: 0.75rem;
+
+    & > li {
+      flex-grow: 0;
+    }
+  }
+}
+.program-shown {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.875rem 1rem;
+  border-radius: 18px;
+  background: var(--program-panel);
+  font-size: 0.9375rem;
+
+  & > p {
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+}
+.program-finished {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 1.75rem 1.25rem;
+  border-radius: 28px;
+  background: linear-gradient(150deg, var(--program-soft), var(--program-deep));
+  color: var(--program-ink);
+  text-align: center;
+
+  & > svg {
+    inline-size: 3rem;
+    block-size: 3rem;
+  }
+  & > :is(h2, strong) {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: 750;
+  }
+  & > p {
+    margin: 0;
+  }
+  & > button:last-of-type {
+    min-block-size: 44px;
+    font-weight: 600;
+  }
+}
+
+/* ---------- other programmes ---------- */
+
+.program-choice {
+  display: grid;
+  gap: 0.75rem;
+  min-inline-size: 0;
+
+  & > h2 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+  & > p:not(.program-problem) {
+    margin: -0.5rem 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+  }
+}
+.program-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.875rem;
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & > li {
+    display: grid;
+    align-content: start;
+    min-inline-size: 0;
+    overflow: hidden;
+    border-radius: 26px;
+    background: var(--program-panel);
+
+    & > .program-stage {
+      block-size: 7rem;
+      background: linear-gradient(150deg, var(--program-soft), var(--program-deep));
+    }
+    & > .program-actions {
+      padding: 0 1rem 0.75rem;
+    }
+    & > details {
+      margin: 0 0.5rem 0.5rem;
+
+      & > ol {
+        margin: 0;
+        padding: 0 0.625rem;
+        list-style: none;
+
+        & > li {
+          display: grid;
+          grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+          gap: 0.5rem;
+          padding-block: 0.5rem;
+          border-block-end: 1px solid var(--border);
+          font-size: 0.875rem;
+          font-variant-numeric: tabular-nums;
+
+          & > span:first-child {
+            color: var(--muted-foreground);
+          }
+          & > strong {
+            font-weight: 600;
+          }
+        }
+      }
+      & > p {
+        margin: 0.625rem;
+        color: var(--muted-foreground);
+        font-size: 0.8125rem;
+      }
+    }
+  }
+}
+.program-card-text {
+  padding: 1rem;
+
+  & > div {
+    display: flex;
+    align-items: center;
+    margin: -0.5rem -0.5rem 0 0;
+  }
+  & h3 {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+    font-size: 1.1875rem;
+    font-weight: 700;
+  }
+  & > p {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+  & > ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+
+    & > li {
+      padding: 0.25rem 0.625rem;
+      border-radius: 999px;
+      background: var(--program-soft);
+      color: var(--program-ink);
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+  }
+}
+
+/* Alo's general button corners would win otherwise. */
+html:root:root body main {
+  & .program-actions > button,
+  & .program-rest {
+    border-radius: 999px;
+  }
+  & .program-path button {
+    border-radius: 50%;
+  }
+}
+
+/* ---------- motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & .program-today,
+    & .program-cards > li {
+      animation: program-rise var(--alo-launch-time) var(--alo-response) both;
+      animation-delay: calc(var(--i, 0) * 60ms);
+    }
+    & .program-sets button[aria-pressed="true"] {
+      animation: program-tick var(--alo-page-time) var(--alo-response);
+    }
+    & .program-rest > i {
+      transition: inline-size var(--alo-page-time) linear;
+    }
+    & .program-shown {
+      animation: program-rise var(--alo-page-time) ease-out both;
+    }
+    & .program-finished > svg {
+      animation: program-tick calc(var(--alo-launch-time) * 2) var(--alo-response) both;
+    }
+  }
+}
+@keyframes program-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@keyframes program-tick {
+  from {
+    scale: 0.7;
+  }
+}

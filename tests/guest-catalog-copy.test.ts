@@ -11,11 +11,18 @@ test("exercise cards explain when a best value has not been recorded", () => {
 });
 
 test("program cards describe concrete actions and distinguish duration from planned units", () => {
-  const source = read("src/routes/_authenticated/programs.tsx");
-  assert.equal((source.match(/triggerLabel="Programm speichern oder teilen"/g) ?? []).length, 4);
+  // One card for the running programme and one for the others, shared by both design views.
+  const source = [
+    "src/components/programs/ProgramRun.tsx",
+    "src/components/programs/ProgramCards.tsx",
+    "src/lib/programs.ts",
+  ]
+    .map(read)
+    .join("\n");
+  assert.equal((source.match(/triggerLabel="Programm speichern oder teilen"/g) ?? []).length, 2);
   assert.doesNotMatch(source, /Alo-Aktionen/);
-  assert.match(source, /\{count\} Einheiten/);
-  assert.match(source, /Wochenzahl = hinterlegte Laufzeit; Einheiten = gespeicherte Tagespläne/);
+  assert.match(source, /\{plan\.length\}&nbsp;Einheiten/);
+  assert.match(source, /Alle Einheiten der Reihe nach\. Wie du sie auf die Wochen verteilst/);
   assert.match(source, /advanced: "Fortgeschritten"/);
   assert.doesNotMatch(source, /advanced: "Profi"/);
 

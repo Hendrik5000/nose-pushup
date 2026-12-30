@@ -168,7 +168,10 @@ test("mobile review fixes preserve skill routing and constrain narrow controls w
     /battle-join-row[^"]*flex-wrap[\s\S]*?min-w-0/,
   );
   assert.match(css, /run-metric-value[\s\S]*?overflow-wrap: break-word/);
-  assert.match(css, /cali-skill-card[\s\S]*?flex-wrap: wrap/);
+  assert.match(
+    read("components/calisthenics/calisthenics.css"),
+    /\.cali-skill-card \{[^}]*minmax\(0, 1fr\)[\s\S]*?\.cali-line \{[^}]*flex-wrap: wrap/,
+  );
   assert.match(css, /min-width: 44px[\s\S]*?min-height: 44px/);
   // Two styles share a line where both fit; otherwise each takes the whole width.
   assert.match(

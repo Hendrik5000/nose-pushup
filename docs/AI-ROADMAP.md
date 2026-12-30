@@ -11,6 +11,15 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - Ein Häkchen bezieht sich nur auf den darunter benannten Umfang. Es darf nicht auf Migration, Live-Betrieb, echte Geräte oder Veröffentlichung übertragen werden.
 - Prüfe bei jedem neuen Coding-Auftrag diese Roadmap. Hake nur Arbeit ab, die in diesem Auftrag wirklich fertig wurde; aktualisiere Status, Beleg, Abhängigkeit und Changelog. Erfinde keine früheren Beiträge anderer KIs und übertrage nicht ungeprüft veraltete Pläne.
 
+## Nachtrag 2026-12-30 – Programme und Calisthenics neu
+
+- [x] Programme: Der heutige Tag steht als farbige Karte mit Übungsfigur oben. Sätze lassen sich antippen, danach läuft die Pause von selbst; sie endet auch dann pünktlich, wenn das Gerät zwischendurch schlief. Der Weg zeigt alle Tage, jeder Plan ist vor dem Start lesbar.
+- [x] Calisthenics: drei Wege in eigener Farbe, jeder als Leiter vom ersten bis zum letzten Schritt. Was jetzt dran ist, ist groß; Gemeistertes und Gesperrtes ist eine Zeile.
+- [x] Fehler behoben: Brach die Verbindung beim Abhaken eines Tages ab, war der Tag danach gesperrt. Jetzt führt „Nächster Tag“ weiter.
+- [x] Beide Seiten waren je zweimal im Code (Designstil „Performance“ und alle anderen); der Inhalt ist jetzt derselbe.
+- [x] Nachweis im Repository: `tests/programs.test.ts`, `tests/browser/training-plan.spec.ts`. Tabellen, Schreibwege und Freischaltgrenzen sind unverändert. Abgehakte Sätze werden nicht gespeichert.
+- [ ] Offen: echte Handys, Safari, Live-Abnahme.
+
 ## Nachtrag 2026-12-30 – Marketplace und Postfach neu
 
 - [x] Marketplace: Spiele als große Titelbilder, Werkzeuge als Kacheln in eigener Farbe, eine App-Seite mit fester Knopfleiste. Nach den gezeigten Berechtigungen genügt ein Tipp: Die App ist danach installiert und eingeschaltet. „Meine Mira-Apps“ ist ein eigener Bereich.

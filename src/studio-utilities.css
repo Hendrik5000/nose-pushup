@@ -4,12 +4,6 @@ html body .alo-run-page .run-metric {
   box-shadow: inset 0 -3px var(--studio-wash);
   font-variant-numeric: tabular-nums;
 }
-html body .alo-programs-page .grid-cols-7 > div {
-  border-radius: 50%;
-  aspect-ratio: 1;
-  height: auto;
-  max-width: 46px;
-}
 .studio-alarm-scene {
   isolation: isolate;
   position: relative;
