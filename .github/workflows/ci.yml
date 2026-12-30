@@ -101,14 +101,14 @@ jobs:
 
   # Driving through the whole city takes a quarter of an hour of computing.
   neonhain:
-    name: Neonhain drives ${{ matrix.part }}/3
+    name: Neonhain drives ${{ matrix.part }}/4
     needs: [changes]
     if: needs.changes.outputs.neonhain == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
 
@@ -121,7 +121,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Neonhain drives
-        run: npx tsx --test --test-shard=${{ matrix.part }}/3 "tests/neonhain-city-drive-*.test.ts"
+        run: npx tsx --test --test-shard=${{ matrix.part }}/4 "tests/neonhain-city-drive-*.test.ts"
 
   browser-part:
     name: Browser tests ${{ matrix.part }}/6
