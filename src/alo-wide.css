@@ -180,7 +180,7 @@
       & > header {
         grid-column: 1 / -1;
       }
-      & > details:has(.alo-season-ranking) {
+      & > details:has(.standings) {
         grid-column: 2;
         grid-row: 2 / span 12;
       }
@@ -204,11 +204,6 @@
         grid-column: 2;
         grid-row: 2 / span 12;
       }
-    }
-    & main:is(.alo-leaderboard-page, .alo-battle-league-page) .alo-rank-results > ol {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
-      gap: 0.25rem var(--alo-wide-gap);
     }
 
     /* Running: the console on the left, bests and past runs on the right. */

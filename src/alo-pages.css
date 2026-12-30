@@ -141,39 +141,22 @@ html:root:root body .alo-battle-page {
     min-block-size: 52px;
     border: 0;
   }
-  & .battle-record {
-    display: flex;
-    justify-content: space-around;
-    flex-wrap: wrap;
-    gap: 8px 16px;
-    text-align: center;
-
-    & dt {
-      color: var(--color-muted-foreground);
-      font-size: 0.75rem;
-    }
-    & dd {
-      font-size: 1.5rem;
-      font-weight: 650;
-      font-variant-numeric: tabular-nums;
-    }
-  }
   & .battle-history ul {
     padding-inline: 16px;
     border-radius: 18px;
     background: var(--color-card);
-  }
-  & .battle-friends .social-initial {
-    background: var(--color-secondary);
   }
   & .battle-history li {
     border-radius: 0;
     background: none;
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
     padding: 10px 0;
+
+    & > :last-child {
+      margin-inline-start: auto;
+    }
 
     &:not(:last-child) {
       border-block-end: 1px solid var(--color-border);
@@ -184,22 +167,4 @@ html:root:root body .alo-battle-page {
       font-size: 0.75rem;
     }
   }
-}
-
-/* Rankings: the first three places stand out in the list itself. */
-html:root:root body main li[data-place] .alo-rank-number {
-  display: grid;
-  place-items: center;
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-  border-radius: 50%;
-  background: light-dark(#e7c25a, #d9ad3a);
-  color: #1c1503;
-  font-weight: 700;
-}
-html:root:root body main li[data-place="2"] .alo-rank-number {
-  background: #c3c9d2;
-}
-html:root:root body main li[data-place="3"] .alo-rank-number {
-  background: #d99a6c;
 }

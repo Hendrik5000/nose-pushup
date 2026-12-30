@@ -1,0 +1,327 @@
+/* Rankings everywhere in Alo: a podium for the first three, rows for everyone else. */
+.standings {
+  container-type: inline-size;
+}
+.standings > ol {
+  display: grid;
+  gap: 4px;
+}
+.standings li {
+  --medal: light-dark(#e7c25a, #d9ad3a);
+  --medal-ink: #1c1503;
+  display: grid;
+  grid-template-columns: 1.75rem auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 56px;
+  padding: 6px 10px;
+  border-radius: 16px;
+  scroll-margin-block: 6rem;
+
+  &[data-place="2"] {
+    --medal: #c3c9d2;
+    --medal-ink: #171a1f;
+  }
+  &[data-place="3"] {
+    --medal: #d99a6c;
+    --medal-ink: #1f1006;
+  }
+  &[data-own-row] {
+    background: color-mix(in oklab, var(--alo-area, var(--primary)) 16%, transparent);
+  }
+  &:target {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+}
+.standings-number {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+
+  [data-place] > & {
+    display: grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border-radius: 50%;
+    background: var(--medal);
+    color: var(--medal-ink);
+    font-weight: 750;
+  }
+}
+.standings-picture {
+  position: relative;
+  display: grid;
+  justify-items: center;
+
+  & > svg {
+    display: none;
+  }
+}
+.standings-name {
+  min-inline-size: 0;
+
+  & > strong {
+    display: block;
+    font-size: 0.95rem;
+    font-weight: 650;
+    line-height: 1.25;
+    overflow-wrap: break-word;
+  }
+}
+:is(.standings-name, .standings-value) > small {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+.standings-value {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+
+  & > strong {
+    display: block;
+    font-weight: 700;
+  }
+}
+
+/* On a small phone inside a card the name gets the room, so that long words stay whole. */
+@container (max-width: 18rem) {
+  .standings li {
+    --person-size: 2rem;
+    gap: 6px;
+    padding-inline: 2px;
+  }
+  .standings-name > strong {
+    font-size: 0.875rem;
+  }
+}
+
+/* ---------- podium ---------- */
+
+/* A column is never narrower than its longest word. Very large text gets rows instead. */
+@container (min-width: 15rem) {
+  .standings > [data-podium] {
+    grid-template-columns: repeat(3, minmax(min-content, 1fr));
+    column-gap: 8px;
+
+    & > li:not([data-place]) {
+      grid-column: 1 / -1;
+      order: 4;
+    }
+    & > [data-place] {
+      --person-size: 3rem;
+      --step: 4.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 6px;
+      order: 3;
+      margin-block-end: 10px;
+      padding: 0;
+      border-radius: 0;
+      background: none;
+      text-align: center;
+    }
+    & > [data-place="1"] {
+      --person-size: 4rem;
+      --step: 7.5rem;
+      order: 2;
+    }
+    & > [data-place="2"] {
+      --step: 5.75rem;
+      order: 1;
+    }
+    & > [data-place] > * {
+      flex: none;
+      max-inline-size: 100%;
+    }
+    & [data-place] .person-avatar {
+      box-shadow:
+        0 0 0 3px var(--background),
+        0 0 0 6px var(--medal);
+    }
+    & [data-place] > .standings-picture {
+      margin-block: 6px;
+    }
+    & [data-place] > .standings-picture > svg {
+      display: block;
+      inline-size: 1.75rem;
+      block-size: 1.75rem;
+      margin-block-end: 6px;
+      color: light-dark(#a87a08, #f0c653);
+      fill: currentColor;
+    }
+    & [data-place] > .standings-name > strong {
+      font-size: 0.8125rem;
+    }
+    & [data-place] > .standings-value {
+      text-align: center;
+    }
+    & [data-place] > .standings-number {
+      order: 1;
+      place-items: start center;
+      inline-size: 100%;
+      block-size: var(--step);
+      padding-block-start: 0.6rem;
+      overflow: hidden;
+      border-radius: 16px 16px 6px 6px;
+      background: linear-gradient(
+        var(--medal),
+        color-mix(in oklab, var(--medal) 34%, var(--background))
+      );
+      font-size: 1.75rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    & [data-own-row] > .standings-name > strong {
+      color: var(--accent-text);
+    }
+  }
+}
+/* With room to spare the podium stands beside the rows instead of growing wider. */
+@container (min-width: 44rem) {
+  .standings > [data-podium]:has(> :nth-child(4)) {
+    grid-template-columns: repeat(3, minmax(min-content, 9rem)) minmax(0, 1fr);
+    align-items: start;
+
+    & > li:not([data-place]) {
+      grid-column: 4;
+      margin-inline-start: 1.5rem;
+    }
+    & > [data-place] {
+      grid-row: 1 / span 6;
+      align-self: end;
+    }
+  }
+  .standings > [data-podium]:not(:has(> :nth-child(4))) {
+    grid-template-columns: repeat(3, minmax(min-content, 12rem));
+    justify-content: center;
+  }
+}
+
+/* ---------- my place ---------- */
+
+.my-place {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 10px;
+  margin-block-end: 14px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: linear-gradient(
+    120deg,
+    color-mix(in oklab, var(--alo-area, var(--primary)) 26%, var(--card)),
+    var(--card)
+  );
+  color: var(--foreground);
+
+  & > svg {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+}
+.my-place-title {
+  grid-column: 1;
+  font-size: 0.9375rem;
+
+  & > strong {
+    font-size: 1.375rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.my-place-text {
+  grid-column: 1;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  overflow-wrap: break-word;
+}
+.my-place-way {
+  grid-column: 1 / -1;
+  block-size: 8px;
+  margin-block-start: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--foreground) 12%, transparent);
+
+  & > span {
+    display: block;
+    block-size: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--alo-area, var(--primary)), var(--primary));
+  }
+}
+
+html:is([data-theme="contrast"], [data-alo-contrast]) {
+  & .my-place {
+    border: 1px solid var(--border);
+    background: var(--card);
+  }
+  & .standings [data-podium] [data-place] > .standings-number {
+    background: var(--medal);
+  }
+}
+
+/* ---------- the podium is built once: third, second, first ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .standings {
+    & li:not([data-place]),
+    & > :not([data-podium]) > li {
+      animation: standings-row 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+      animation-delay: calc(var(--turn) * 45ms);
+    }
+    & > [data-podium] > [data-place] {
+      --wait: 0ms;
+
+      & > .standings-number {
+        animation: standings-step 640ms cubic-bezier(0.16, 1, 0.3, 1) var(--wait) backwards;
+      }
+      & > :not(.standings-number) {
+        animation: standings-ride 640ms cubic-bezier(0.16, 1, 0.3, 1) var(--wait) backwards;
+      }
+    }
+    & > [data-podium] > [data-place="2"] {
+      --wait: 130ms;
+    }
+    & > [data-podium] > [data-place="1"] {
+      --wait: 280ms;
+    }
+    & .standings-picture > svg {
+      animation: standings-crown 520ms cubic-bezier(0.25, 1.4, 0.45, 1) 820ms backwards;
+    }
+  }
+}
+@keyframes standings-row {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes standings-step {
+  from {
+    clip-path: inset(100% 0 0);
+    transform: translateY(12px);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes standings-ride {
+  from {
+    opacity: 0;
+    transform: translateY(var(--step));
+  }
+}
+@keyframes standings-crown {
+  from {
+    opacity: 0;
+    transform: translateY(-22px) rotate(-24deg) scale(0.5);
+  }
+}

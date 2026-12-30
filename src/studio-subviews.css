@@ -137,15 +137,6 @@ html:root [data-studio-detail] {
   background: linear-gradient(180deg, var(--studio-wash), transparent 20rem);
   font-variant-numeric: tabular-nums;
 }
-[data-studio-detail="rankings"] > div {
-  background: var(--studio-panel);
-  min-height: 58px;
-  font-variant-numeric: tabular-nums;
-}
-[data-studio-detail="rankings"] #social-my-rank {
-  background: var(--studio-wash);
-  border-color: var(--studio-accent);
-}
 [data-studio-detail="join"] input {
   letter-spacing: 0.14em;
   font-variant-numeric: tabular-nums;

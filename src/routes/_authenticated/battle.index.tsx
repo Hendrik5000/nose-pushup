@@ -1,4 +1,3 @@
-import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { describeFailure } from "@/lib/failure-text";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -10,6 +9,13 @@ import { AloHomeLink } from "@/components/AloHomeLink";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { BattleFriendInvitationPanel } from "@/components/BattleFriendInvitationPanel";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
+import {
+  BattleFormats,
+  BattleRecord,
+  BattleSearch,
+  BattleSign,
+} from "@/components/compete/BattleParts";
+import { battleResult, OUTCOME_LABEL } from "@/lib/battle-result";
 import { Crosshair, Swords, Trophy } from "lucide-react";
 import {
   createBattle,
@@ -90,8 +96,6 @@ function BattleLobby() {
     reload,
   } = usePageData(user.id, () => readBattleRecord(user.id), "battle-record");
   const history = record?.history ?? [];
-  // A dash as long as the numbers are unknown, never a zero.
-  const { wins, losses, rating } = record ?? { wins: "–", losses: "–", rating: "–" };
 
   const showError = (at: "start" | "join", e: unknown) =>
     setError({
@@ -220,11 +224,14 @@ function BattleLobby() {
         eyebrow="Wettkampf · 1 gegen 1"
         title="Liegestütz-Duell"
         description="Wähle dein Format, fordere einen Gegner heraus oder trainiere gegen einen Bot."
-      >
-        <div className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary">
-          <Swords className="h-4 w-4" /> Battle-Rating {rating}
-        </div>
-      </SportPageIntro>
+      />
+
+      <BattleRecord record={record ?? null} />
+      {recordFailed && (
+        <LoadProblem onRetry={() => void reload()}>
+          Deine Bilanz konnte nicht geladen werden.
+        </LoadProblem>
+      )}
 
       <BattleFriendInvitationPanel
         mode={mode}
@@ -239,42 +246,16 @@ function BattleLobby() {
           <div className="s3-kicker">Live · 1 gegen 1</div>
           <h2 className="classic-only mt-1 text-2xl font-bold tracking-tight">Liegestütz-Duell</h2>
 
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            {(
-              [
-                { id: "timed", label: "Zeitduell", hint: "Mehr Wdh." },
-                { id: "first_to", label: "Zuerst 30", hint: "Tempo zählt" },
-                { id: "sprint", label: "60s Sprint", hint: "Vollgas" },
-                { id: "endurance", label: "Ausdauer 5 Min", hint: "Bis zum Ende" },
-              ] as Array<{ id: BattleMode; label: string; hint: string }>
-            ).map((m) => (
-              <button
-                key={m.id}
-                aria-pressed={mode === m.id}
-                data-format={m.id}
-                onClick={() => setMode(m.id)}
-                className={`rounded-2xl border px-2 py-3 text-left transition min-[360px]:px-3 ${
-                  mode === m.id ? "border-primary bg-primary/20" : "border-border bg-secondary/60"
-                }`}
-              >
-                <div className="text-sm font-semibold">{m.label}</div>
-                <div className="text-xs text-muted-foreground">{m.hint}</div>
-              </button>
-            ))}
-          </div>
+          <BattleFormats mode={mode} onChange={setMode} />
 
           {mode === "timed" && (
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="battle-times" role="group" aria-label="Dauer">
               {[30, 60, 120].map((d) => (
                 <button
                   key={d}
+                  type="button"
                   aria-pressed={duration === d}
                   onClick={() => setDuration(d)}
-                  className={`flex-1 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                    duration === d
-                      ? "border-primary bg-primary/20 text-foreground"
-                      : "border-border bg-secondary/60 text-muted-foreground"
-                  }`}
                 >
                   {d}s
                 </button>
@@ -282,20 +263,18 @@ function BattleLobby() {
             </div>
           )}
 
-          <button
-            onClick={handleMatchmaking}
-            disabled={busy !== null}
-            className="mt-4 flex w-full items-center justify-center rounded-2xl bg-primary px-4 py-4 text-base font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50"
-          >
-            {searching ? (
-              "Suche Gegner… (abbrechen)"
-            ) : (
-              <>
-                <EmojiIcon value="🎯" className="h-4 w-4 classic-only mr-2" />
-                <Crosshair className="sport-only mr-2 inline h-4 w-4" /> Gegner suchen
-              </>
-            )}
-          </button>
+          {searching ? (
+            <BattleSearch onStop={() => void handleMatchmaking()} />
+          ) : (
+            <button
+              type="button"
+              onClick={() => void handleMatchmaking()}
+              disabled={busy !== null}
+              className="battle-start"
+            >
+              <Crosshair aria-hidden="true" /> Gegner suchen
+            </button>
+          )}
           <div className="mt-2 flex flex-wrap gap-2">
             <button
               onClick={() => handleCreate(false)}
@@ -341,49 +320,19 @@ function BattleLobby() {
         {errorAt("join")}
       </section>
 
-      <div className="sport-only mt-7">
-        <SportSectionLabel number="03">Deine Bilanz</SportSectionLabel>
-      </div>
-      <dl data-studio-detail="bots" className="battle-record mt-6">
-        {(
-          [
-            ["Siege", wins],
-            ["Niederlagen", losses],
-            ["Wertung", rating],
-          ] as const
-        ).map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {recordFailed && (
-        <LoadProblem onRetry={() => void reload()}>
-          Deine Bilanz konnte nicht geladen werden.
-        </LoadProblem>
-      )}
-
       {history.length > 0 && (
         <>
           <div className="sport-only mt-7">
-            <SportSectionLabel number="04">Zuletzt im Ring</SportSectionLabel>
+            <SportSectionLabel number="03">Zuletzt im Ring</SportSectionLabel>
           </div>
           <section data-studio-detail="duels" className="mt-6 battle-history">
             <h2 className="mb-2 text-base font-semibold">Letzte Battles</h2>
             <ul data-rise>
               {history.map((b) => (
                 <li key={b.id}>
+                  <BattleSign result={battleResult(b, user.id)} />
                   <span>
-                    <strong>
-                      {b.status !== "finished"
-                        ? "Läuft"
-                        : b.winner_id === user.id
-                          ? "Sieg"
-                          : b.winner_id
-                            ? "Niederlage"
-                            : "Beendet"}
-                    </strong>
+                    <strong>{OUTCOME_LABEL[battleResult(b, user.id)]}</strong>
                     <small>
                       {new Date(b.created_at).toLocaleDateString("de-DE", {
                         day: "numeric",

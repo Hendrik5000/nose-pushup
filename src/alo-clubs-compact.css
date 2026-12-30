@@ -132,24 +132,22 @@ html:root body main.alo-clubs-page.alo-clubs-compact {
   background: var(--background);
   color: var(--foreground);
 }
+.alo-clubs-compact label:has(> [type="checkbox"]) {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+}
+.alo-clubs-compact [type="checkbox"] {
+  width: 1.375rem;
+  min-height: 0;
+  height: 1.375rem;
+  padding: 0;
+  accent-color: var(--primary);
+}
 .alo-club-code {
   letter-spacing: 0.12em;
   overflow-wrap: break-word;
-}
-.alo-club-list li {
-  display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px;
-  padding: 6px;
-  border-radius: 8px;
-  overflow-wrap: break-word;
-}
-.alo-club-list li[data-self="true"] {
-  background: var(--secondary);
-}
-.alo-club-list li > :first-child {
-  color: var(--muted-foreground);
 }
 .alo-club-posts li {
   padding: 6px 0;

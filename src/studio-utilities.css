@@ -1,17 +1,3 @@
-html body :is(.alo-season-page, .alo-leaderboard-page) ol.grid > li {
-  background: linear-gradient(145deg, var(--medal), transparent 80%), var(--studio-panel);
-  border-radius: 22px;
-  box-shadow: var(--studio-lift);
-}
-html body :is(.alo-season-page, .alo-leaderboard-page) ol.grid > li:first-child {
-  --medal: #eab53735;
-}
-html body :is(.alo-season-page, .alo-leaderboard-page) ol.grid > li:nth-child(2) {
-  --medal: #87a7ca36;
-}
-html body :is(.alo-season-page, .alo-leaderboard-page) ol.grid > li:nth-child(3) {
-  --medal: #d6754235;
-}
 html body .alo-run-page .run-metric {
   background: var(--studio-panel);
   border: none;

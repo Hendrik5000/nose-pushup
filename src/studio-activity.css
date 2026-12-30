@@ -75,19 +75,12 @@ html
     outline: 3px solid var(--studio-accent);
     outline-offset: 2px;
   }
-  &
-    :is(
-      [data-path],
-      [data-format],
-      .health-category-nav [role="tab"],
-      .alo-workout-actions button
-    ) {
+  & :is([data-path], .health-category-nav [role="tab"], .alo-workout-actions button) {
     min-height: 44px;
     font-weight: 650;
   }
-  & :is([data-path], [data-format])[aria-pressed="true"],
-  & .health-category-nav [aria-selected="true"],
-  & [data-format][aria-pressed="true"] > div {
+  & [data-path][aria-pressed="true"],
+  & .health-category-nav [aria-selected="true"] {
     background: var(--studio-accent);
     color: var(--primary-foreground);
     border-color: transparent;
@@ -211,22 +204,6 @@ html body main.alo-calisthenics-page {
   }
 }
 
-html body main.alo-battle-page {
-  & [data-format] {
-    min-height: 84px;
-    border-radius: 17px;
-    overflow-wrap: break-word;
-  }
-  & [data-format] > div:last-child {
-    letter-spacing: 0.08em;
-    margin-top: 0.3rem;
-  }
-  & [data-format][aria-pressed="true"] {
-    /* The sport look paints every card, also a chosen one, with the plain card colour. */
-    background: var(--studio-accent) !important;
-    box-shadow: 0 6px 16px -8px var(--studio-accent);
-  }
-}
 .s3-duel > div {
   min-width: 0;
   overflow-wrap: break-word;

@@ -11,6 +11,14 @@ successfully downloaded text file (SHA: b52c3d5d501a0d58a9e5819d9b4a4ce5b2c5bc51
 - Ein Häkchen bezieht sich nur auf den darunter benannten Umfang. Es darf nicht auf Migration, Live-Betrieb, echte Geräte oder Veröffentlichung übertragen werden.
 - Prüfe bei jedem neuen Coding-Auftrag diese Roadmap. Hake nur Arbeit ab, die in diesem Auftrag wirklich fertig wurde; aktualisiere Status, Beleg, Abhängigkeit und Changelog. Erfinde keine früheren Beiträge anderer KIs und übertrage nicht ungeprüft veraltete Pläne.
 
+## Nachtrag 2026-12-30 – Wettkampf neu
+
+- [x] Alle Ranglisten (Rangliste, Battle-Liga, Saison, Club-Mitglieder, Club-Liga) nutzen dieselbe Liste mit Siegertreppchen, Farbe je Person und vollständigen Namen. Darüber steht, was bis zum nächsten Platz fehlt; gerechnet wird nur mit den angezeigten Werten.
+- [x] Battle-Seite: Bilanz oben, vier farbige Formate, Suchanzeige mit gemessenen Sekunden nur während der Suche, Ergebnisse mit Zeichen und Wort. Die Saison zeigt den Weg durch die vier Ligen.
+- [x] Fehler behoben: Ein Unentschieden stand in der Battle-Liga unter „Letzte Kämpfe“ als Niederlage.
+- [x] Nachweis im Repository: `tests/standings.test.ts`, `tests/browser/compete-play.spec.ts`. Punkte, Wertung, Einladungen und Server sind unverändert.
+- [ ] Offen: echte Handys, Safari, ein Battle mit zwei echten Konten, Live-Abnahme.
+
 ## Nachtrag 2026-12-29 – Sprachgespräch in Miras Textleiste
 
 - [x] Der Sprachknopf ist die letzte Taste der Textleiste, rechts neben „Senden“. Ein Tipp öffnet das Gespräch und Mira hört sofort zu. Die Einträge im Plus-Menü und im Kopf sind dadurch entfallen.

@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { PersonAvatar } from "@/components/compete/PersonAvatar";
 import { RefreshCw } from "lucide-react";
 import type { BattleMode } from "@/lib/battle.functions";
 import { modeDefaults } from "@/lib/battle.functions";
@@ -317,6 +318,7 @@ function AccountBattleFriendInvitationPanel({
           <ul className="divide-y divide-border">
             {dashboard.incoming.map((invitation) => (
               <li key={invitation.id} className="flex flex-wrap items-center gap-3 py-3">
+                <PersonAvatar id={invitation.senderId} name={invitation.senderDisplayName ?? ""} />
                 <div className="min-w-0 flex-1 basis-40">
                   <p className="text-sm font-medium">
                     {invitation.senderDisplayName?.trim() || "Freund"}
@@ -438,10 +440,10 @@ function AccountBattleFriendInvitationPanel({
                     aria-label={`${friend.displayName?.trim() || "Freund"} zum Battle einladen`}
                     className="flex min-h-13 w-full items-center gap-2 text-left text-sm font-medium disabled:opacity-50"
                   >
-                    <span aria-hidden="true" className="social-initial">
-                      {friend.displayName?.trim().slice(0, 1).toUpperCase() || "?"}
-                    </span>{" "}
-                    <span className="truncate">{friend.displayName?.trim() || "Freund"}</span>
+                    <PersonAvatar id={friend.id} name={friend.displayName ?? ""} />{" "}
+                    <span className="min-w-0 break-words">
+                      {friend.displayName?.trim() || "Freund"}
+                    </span>
                     <span className="ms-auto shrink-0 text-xs font-semibold text-[var(--accent-text)]">
                       {busy === `send-${friend.id}`
                         ? "Sende…"

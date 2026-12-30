@@ -1,0 +1,282 @@
+/* The battle page: my record, the four formats, the search and how battles ended. */
+/* ---------- record ---------- */
+
+.battle-record {
+  padding: 16px;
+  border-radius: 24px;
+  background: linear-gradient(
+    120deg,
+    color-mix(in oklab, var(--alo-area, var(--primary)) 26%, var(--card)),
+    var(--card)
+  );
+
+  & dl {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+  & dl > div {
+    flex: 1 1 auto;
+  }
+  & dt {
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+  }
+  & dd {
+    font-size: 1.75rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+  }
+}
+.battle-balance {
+  block-size: 8px;
+  margin-block-start: 12px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--foreground) 14%, transparent);
+
+  & > span {
+    display: block;
+    block-size: 100%;
+    background: var(--battle-won);
+  }
+}
+
+/* ---------- how a battle ended ---------- */
+
+:root {
+  --battle-won: light-dark(#1d8a4b, #4cc47d);
+  --battle-lost: light-dark(#c23b3b, #ef7f7a);
+  --battle-draw: light-dark(#6b7280, #a5adba);
+}
+.battle-sign {
+  --sign: var(--battle-draw);
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--sign) 20%, transparent);
+  color: var(--sign);
+
+  &[data-result="won"] {
+    --sign: var(--battle-won);
+  }
+  &[data-result="lost"] {
+    --sign: var(--battle-lost);
+  }
+  & > svg {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+}
+.battle-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---------- formats ---------- */
+
+.battle-formats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.75rem), 1fr));
+  gap: 8px;
+  margin-block-start: 12px;
+}
+html:root body main.alo-battle-page [data-format] {
+  --format-turn: -160;
+  --format-soft: light-dark(
+    oklch(from var(--primary) 0.91 min(c, 0.08) calc(h + var(--format-turn))),
+    oklch(from var(--primary) 0.42 min(c, 0.13) calc(h + var(--format-turn)))
+  );
+  --format-deep: light-dark(
+    oklch(from var(--primary) 0.84 min(c, 0.12) calc(h + var(--format-turn) + 35)),
+    oklch(from var(--primary) 0.3 min(c, 0.13) calc(h + var(--format-turn) + 35))
+  );
+  --format-ink: light-dark(
+    oklch(from var(--primary) 0.3 min(c, 0.1) calc(h + var(--format-turn))),
+    oklch(from var(--primary) 0.98 min(c, 0.02) calc(h + var(--format-turn)))
+  );
+  position: relative;
+  display: grid;
+  align-content: end;
+  gap: 2px;
+  min-block-size: 104px;
+  padding: 44px 10px 12px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  background: linear-gradient(145deg, var(--format-soft), var(--format-deep)) !important;
+  box-shadow: none;
+  color: var(--format-ink);
+  text-align: start;
+
+  &[data-format="first_to"] {
+    --format-turn: 95;
+  }
+  &[data-format="sprint"] {
+    --format-turn: 45;
+  }
+  &[data-format="endurance"] {
+    --format-turn: -70;
+  }
+  & > strong {
+    font-size: 0.9375rem;
+    font-weight: 750;
+    line-height: 1.2;
+  }
+  & > small {
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+  & > svg {
+    position: absolute;
+    inset-block-start: 12px;
+    inset-inline-start: 12px;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+  &[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 3px var(--format-ink);
+  }
+}
+.battle-times {
+  display: flex;
+  gap: 6px;
+  margin-block-start: 10px;
+
+  & > button {
+    flex: 1;
+    min-block-size: 44px;
+    border-radius: 99px;
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    font-size: 0.875rem;
+    font-weight: 650;
+
+    &[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+  }
+}
+.battle-start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  inline-size: 100%;
+  min-block-size: 56px;
+  margin-block-start: 12px;
+  border-radius: 20px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 1.0625rem;
+  font-weight: 750;
+
+  &:disabled {
+    opacity: 0.55;
+  }
+  & > svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+}
+
+/* ---------- looking for somebody ---------- */
+
+.battle-search {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-block-start: 12px;
+  padding: 16px;
+  border-radius: 20px;
+  background: color-mix(in oklab, var(--alo-area, var(--primary)) 16%, transparent);
+  text-align: center;
+
+  & > p {
+    font-weight: 700;
+  }
+  & > small {
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  & > button {
+    min-block-size: 44px;
+    margin-block-start: 8px;
+    padding-inline: 18px;
+    border-radius: 99px;
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    font-size: 0.875rem;
+    font-weight: 650;
+  }
+}
+.battle-radar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 7rem;
+  block-size: 7rem;
+  margin-block-end: 6px;
+  color: var(--accent-text);
+
+  & > * {
+    grid-area: 1 / 1;
+  }
+  & > i {
+    inline-size: 100%;
+    block-size: 100%;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    opacity: 0.35;
+  }
+  & > i:nth-child(2) {
+    scale: 0.7;
+  }
+  & > i:nth-child(3) {
+    scale: 0.42;
+  }
+  & > svg {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .battle-radar > i {
+    animation: battle-radar 2.4s linear infinite;
+
+    &:nth-child(2) {
+      scale: none;
+      animation-delay: -0.8s;
+    }
+    &:nth-child(3) {
+      scale: none;
+      animation-delay: -1.6s;
+    }
+  }
+}
+@keyframes battle-radar {
+  from {
+    opacity: 0.9;
+    transform: scale(0.25);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+html:is([data-theme="contrast"], [data-alo-contrast]) {
+  & .battle-record,
+  & body main.alo-battle-page [data-format] {
+    border: 1px solid var(--border);
+    background: var(--card) !important;
+    color: var(--foreground);
+  }
+}
