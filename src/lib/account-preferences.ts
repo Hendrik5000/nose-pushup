@@ -6,6 +6,8 @@ export const ACCOUNT_PREFERENCE_KEYS = [
   "mira-gemini-mode",
   "mira-reply",
   "mira-mascot",
+  "mira-tempo",
+  "marketplace-interests",
 ] as const;
 export type PreferenceKey = (typeof ACCOUNT_PREFERENCE_KEYS)[number];
 export type MiraModel = "auto" | "gemini-4-hydrogen" | "gemini-3.1-flash-lite" | "openrouter/free";
@@ -15,7 +17,13 @@ export type ProfileLook = {
   place: number;
   picture: string;
 };
-export type PreferenceValue = ProfileLook | MiraModel | MiraReplyPreferences | string;
+export type MarketplaceInterestPreference = "fitness" | "games" | "organize" | "connect";
+export type PreferenceValue =
+  | ProfileLook
+  | MiraModel
+  | MiraReplyPreferences
+  | string
+  | MarketplaceInterestPreference[];
 export const DEFAULT_PROFILE_LOOK: ProfileLook = {
   banner: 0,
   frame: false,
@@ -82,6 +90,15 @@ export function validAccountPreference(
   if (key === "mira-model") return models.some((model) => model === value);
   if (key === "mira-gemini-mode") return models.slice(0, 3).some((model) => model === value);
   if (key === "mira-mascot") return mascots.some((mascot) => mascot === value);
+  if (key === "mira-tempo") return ["calm", "normal", "brisk"].some((tempo) => tempo === value);
+  if (key === "marketplace-interests") {
+    return (
+      Array.isArray(value) &&
+      value.length <= 4 &&
+      new Set(value).size === value.length &&
+      value.every((item) => ["fitness", "games", "organize", "connect"].includes(item))
+    );
+  }
   if (!isObject(value)) return false;
   if (key === "profile-look") {
     return (
@@ -121,6 +138,14 @@ export function validRevision(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 export function samePreference(a: PreferenceValue, b: PreferenceValue): boolean {
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((item) => b.includes(item))
+    );
+  }
   if (!isObject(a) || !isObject(b)) return a === b;
   return (
     Object.keys(a).length === Object.keys(b).length &&
