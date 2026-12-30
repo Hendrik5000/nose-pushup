@@ -80,6 +80,11 @@ test("the manifest exposes Android home-screen shortcuts for every main Alo app"
       ),
       `${url} shortcut needs an icon`,
     );
+    // The launcher cuts its own shape out of a picture that reaches every edge.
+    const mask = shortcut.icons.find((icon) => icon.purpose === "maskable");
+    assert.ok(mask, `${url} shortcut needs a maskable icon`);
+    const png = readFileSync(new URL("public" + mask.src, root));
+    assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, mask.sizes);
   }
 });
 
