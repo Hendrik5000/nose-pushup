@@ -2,7 +2,7 @@
    searching, every tool is a row that also says what it does. */
 html:root:root body main.alo-compact-list .alo-tool-shelves {
   gap: 22px;
-  margin-block-start: 6px;
+  padding-block-start: 14px;
 
   & h2 {
     margin: 0 0 8px;
@@ -63,8 +63,9 @@ html:root:root body main.alo-compact-list .alo-tool-shelves {
 }
 @media (max-width: 699.98px) {
   html:root:root body main.alo-compact-list .alo-tool-shelves:not([data-searching]) {
+    /* The width of a tile grows with the text, so the longest name always fits in one line. */
     & ul {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.75rem), 1fr));
     }
     & .alo-compact-list-arrow {
       display: none;
@@ -109,13 +110,6 @@ html:root:root body main.alo-compact-list .alo-tool-shelves {
       & .alo-app-icon {
         --app-size: 52px;
       }
-    }
-  }
-}
-@media (max-width: 359.98px) {
-  html:root:root body main.alo-compact-list .alo-tool-shelves:not([data-searching]) {
-    & section:not([data-shelf="recent"]) ul {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 }
