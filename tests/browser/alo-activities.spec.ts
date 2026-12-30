@@ -54,3 +54,71 @@ test("Nexus keeps party invitations in the composer and local votes out of the c
   );
   expect(tables.messages.length).toBe(original);
 });
+
+test("Mira Vision stops a camera request that resolves after the page was hidden", async ({
+  member: page,
+}) => {
+  await page.addInitScript(() => {
+    let hidden = false;
+    let stopped = 0;
+    let resolve: ((feed: MediaStream) => void) | null = null;
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: () =>
+          new Promise<MediaStream>((ready) => {
+            resolve = ready;
+          }),
+      },
+    });
+    Object.assign(window, {
+      cameraRace: {
+        pending: () => !!resolve,
+        stopped: () => stopped,
+        hideAndShow() {
+          hidden = true;
+          document.dispatchEvent(new Event("visibilitychange"));
+          hidden = false;
+          document.dispatchEvent(new Event("visibilitychange"));
+        },
+        grant() {
+          resolve?.({
+            getTracks: () => [
+              {
+                stop: () => {
+                  stopped++;
+                },
+              },
+            ],
+          } as unknown as MediaStream);
+        },
+      },
+    });
+  });
+  await page.goto("/ai");
+  await page.getByLabel("Anhänge und Werkzeuge öffnen").click();
+  await page.getByRole("button", { name: "Mira Vision", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Mira Vision" });
+  await dialog.getByRole("button", { name: "Kamera starten" }).click();
+  const pending = () =>
+    page.evaluate(() =>
+      (window as unknown as { cameraRace: { pending(): boolean } }).cameraRace.pending(),
+    );
+  await expect.poll(pending).toBe(true);
+  await page.evaluate(() => {
+    const race = (window as unknown as { cameraRace: { hideAndShow(): void; grant(): void } })
+      .cameraRace;
+    race.hideAndShow();
+    race.grant();
+  });
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        (window as unknown as { cameraRace: { stopped(): number } }).cameraRace.stopped(),
+      ),
+    )
+    .toBe(1);
+  await expect(dialog.getByRole("button", { name: "Kamera starten" })).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "Foto anhängen" })).toHaveCount(0);
+});
