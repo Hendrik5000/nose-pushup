@@ -3430,3 +3430,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Anmeldung bleibt daneben, auf dem Handy über „Zur Anmeldung“ sofort erreichbar. Anmeldewege, Gastzugang und Film unverändert.
 - [x] Beim Ausprobieren wird nichts gespeichert, und die Seite sagt das auch.
 - [ ] Safari, echte Handys und Live-Veröffentlichung offen.
+
+## 2026-12-30 · Persönliche Kontoeinstellungen
+
+- [x] #960 live veröffentlicht; tatsächlicher Google-Login mit unveränderter Konto-ID, 7 reguläre Konten und 215/215 abgeglichene Zeilen im neuen Supabase.
+- [ ] Kontosynchronisierung für Profilbanner (inklusive komprimiertem privatem Foto, Rahmen, Ausschnitt), Mira-Modell-Auswahl, Gemini-Modus, Antwortstil und Alo-Pet-Auswahl vorbereitet. Validierte getrennte JSON-Werte, RLS pro Konto und Revisionsvergleich; keine Zugangsdaten, Berechtigungen oder beliebigen lokalen Speicherinhalte. Lokale wahlbezogene Änderungen bleiben bei Konflikt erhalten; bestehender Cloudwert wird nicht still überschrieben. 4 gezielte Tests einschließlich PGlite bestanden; CI, geprüfte Produktivmigration und echte geräteübergreifende Prüfung noch offen.
+- [ ] Weitere kontobezogene Einstellungen schrittweise auditieren. Geräteabhängige Berechtigungen, sensible Daten und API-Schlüssel getrennt behandeln. API-Keyring-Live-Diagnose separat in #962.

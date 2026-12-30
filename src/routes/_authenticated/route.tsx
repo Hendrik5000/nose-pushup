@@ -10,6 +10,7 @@ import { showFrame } from "@/lib/rewards";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { getMiraAccountKeyStatus } from "@/lib/mira-account-keys.functions";
+import { startAccountPreferenceSync } from "@/lib/account-preferences-sync";
 import { getProviderMemoryRevision, setProviderVaultStatus } from "@/lib/ai-provider-memory";
 import { supabase } from "@/integrations/supabase/client";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -105,7 +106,8 @@ function CurrentAuthenticatedLayout() {
   useEffect(() => {
     if (isGuest) return;
     void syncMiraMemoryNotes(user.id, asMiraMemorySupabase(supabase));
-  }, [user.id, isGuest]);
+    return startAccountPreferenceSync(user.id);
+  }, [user.id, isGuest, ownerEpoch]);
   useEffect(() => {
     if (isGuest || ALO_PUBLIC_BACKEND.backend !== "supabase") return;
     let cancelled = false;

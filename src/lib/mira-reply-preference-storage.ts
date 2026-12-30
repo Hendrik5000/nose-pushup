@@ -1,5 +1,10 @@
 import { getAloOwner, getAloOwnerEpoch } from "./alo-store";
 import { scopedStorageKey } from "../integrations/supabase/backendScope";
+import {
+  readAccountPreference,
+  saveAccountPreference,
+  subscribeAccountPreference,
+} from "./account-preferences-sync";
 import { normalizeMiraReplyPreferences, type MiraReplyPreferences } from "./mira-reply-preferences";
 
 const key = (userId: string) => scopedStorageKey("alo-mira-reply-preferences", userId);
@@ -15,7 +20,9 @@ export function subscribeMiraReplyPreferences(userId: string, callback: () => vo
   };
   window.addEventListener(REPLY_PREFERENCES_EVENT, local);
   window.addEventListener("storage", remote);
+  const stop = subscribeAccountPreference(userId, "mira-reply", callback);
   return () => {
+    stop();
     window.removeEventListener(REPLY_PREFERENCES_EVENT, local);
     window.removeEventListener("storage", remote);
   };
@@ -25,9 +32,7 @@ export function readMiraReplyPreferences(userId: string): MiraReplyPreferences {
   if (!userId || getAloOwner() !== userId || typeof window === "undefined")
     return normalizeMiraReplyPreferences(null);
   try {
-    return normalizeMiraReplyPreferences(
-      JSON.parse(window.localStorage.getItem(key(userId)) ?? "null"),
-    );
+    return normalizeMiraReplyPreferences(readAccountPreference(userId, "mira-reply"));
   } catch {
     return normalizeMiraReplyPreferences(null);
   }
@@ -48,13 +53,12 @@ export function saveMiraReplyPreferences(
     return false;
   try {
     if (expected) {
-      const actual = normalizeMiraReplyPreferences(
-        JSON.parse(window.localStorage.getItem(key(userId)) ?? "null"),
-      );
+      const actual = normalizeMiraReplyPreferences(readAccountPreference(userId, "mira-reply"));
       if (JSON.stringify(actual) !== JSON.stringify(normalizeMiraReplyPreferences(expected)))
         return false;
     }
     window.localStorage.setItem(key(userId), JSON.stringify(normalizeMiraReplyPreferences(value)));
+    saveAccountPreference(userId, "mira-reply", normalizeMiraReplyPreferences(value));
   } catch {
     return false;
   }

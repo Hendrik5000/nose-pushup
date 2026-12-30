@@ -2,6 +2,7 @@ import { ALO_PUBLIC_BACKEND } from "../integrations/supabase/publicBackendConfig
 /** Client-side BYOK multi-provider config for Super-AI. */
 
 import { clearProviderStorage } from "@/lib/sensitive-storage";
+import { readAccountPreference, saveAccountPreference } from "@/lib/account-preferences-sync";
 import {
   getProviderMemory,
   setProviderMemory,
@@ -266,6 +267,11 @@ export function loadProviders(userId?: string | null): ProviderConfig[] {
   clearProviderStorage();
   const saved = getProviderMemory<ProviderConfig[]>(userId);
   const list = saved ? normalizeProviders(saved) : structuredClone(DEFAULT_PROVIDERS);
+  const mode = userId ? readAccountPreference(userId, "mira-gemini-mode") : null;
+  if (typeof mode === "string" && isGeminiModelMode(mode)) {
+    const google = list.find((provider) => provider.id === "google");
+    if (google) google.model = mode;
+  }
   const status = getProviderVaultStatus(userId);
   // The target backend must fail closed even before metadata has loaded or if the
   // shared credential/budget is unavailable. Legacy backend behavior is unchanged.
@@ -299,7 +305,14 @@ export function saveProviders(list: ProviderConfig[], userId?: string | null): v
   if (typeof window === "undefined") {
     throw new Error("Provider-Schlüssel können nur im Browser-Arbeitsspeicher gehalten werden.");
   }
-  setProviderMemory(userId, normalizeProviders(list));
+  const next = normalizeProviders(list);
+  if (userId) {
+    const newMode = next.find((provider) => provider.id === "google")?.model;
+    const previous = loadProviders(userId).find((provider) => provider.id === "google")?.model;
+    if (typeof newMode === "string" && isGeminiModelMode(newMode) && newMode !== previous)
+      saveAccountPreference(userId, "mira-gemini-mode", newMode);
+  }
+  setProviderMemory(userId, next);
 }
 
 /** Classify user message into a task for model routing. */

@@ -4,6 +4,14 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { CountUp } from "@/components/alo/CountUp";
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { scopedStorageKey } from "@/integrations/supabase/backendScope";
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
+import { normalizeProfileLook } from "@/lib/account-preferences";
+import {
+  getAccountPreferenceStatus,
+  readAccountPreference,
+  saveAccountPreference,
+  subscribeAccountPreference,
+} from "@/lib/account-preferences-sync";
 import { milestone } from "@/lib/alo-milestones";
 import { levelProgress, levelToXp, MAX_LEVEL } from "@/lib/level";
 import { photoCopy } from "@/lib/photo-copy";
@@ -15,43 +23,34 @@ import "./profile-hero.css";
 const BANNERS = ["Deine Farbe", "Dämmerung", "Lagune", "Morgenrot", "Nordlicht", "Kupfer"];
 /** "own" is a picture of the person; `place` says which part of it shows, from top to bottom. */
 type Look = { banner: number | "own"; frame: boolean; place: number };
-const isPicture = (value: string | null): value is string =>
-  !!value && /^data:image\/jpeg;base64,[\w+/=]+$/.test(value);
-
-const NO_STORAGE = "Lokale Speicherung nicht verfügbar.";
+const NO_STORAGE = "Änderung konnte nicht vollständig gespeichert werden.";
 
 function useLook(owner: string) {
-  const key = scopedStorageKey("alo-identity", owner);
-  const pictureKey = `${key}:banner`;
   const [look, setLook] = useState<Look>({ banner: 0, frame: false, place: 50 });
   const [picture, setPicture] = useState("");
   const [failed, setFailed] = useState("");
   useEffect(() => {
-    try {
-      const item = JSON.parse(localStorage.getItem(key) ?? "{}");
-      const stored = localStorage.getItem(pictureKey);
-      const own = isPicture(stored) ? stored : "";
-      const known = item?.banner === "own" ? !!own : !!BANNERS[item?.banner];
-      setPicture(own);
-      setLook({
-        banner: known ? item.banner : 0,
-        frame: item?.frame === true,
-        place: item?.place >= 0 && item.place <= 100 ? item.place : 50,
-      });
-    } catch {
+    const refresh = () => {
+      const account = normalizeProfileLook(readAccountPreference(owner, "profile-look"));
+      const { picture: photo, ...choice } = account;
+      setPicture(photo);
+      setLook(choice);
+    };
+    refresh();
+    return subscribeAccountPreference(owner, "profile-look", refresh, true);
+  }, [owner]);
+  function change(next: Look, photo = picture) {
+    if (getAloOwner() !== owner) return;
+    if (!saveAccountPreference(owner, "profile-look", { ...next, picture: photo })) {
       setFailed(NO_STORAGE);
+      return;
     }
-  }, [key, pictureKey]);
-  function change(next: Look) {
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-      setLook(next);
-      setFailed("");
-    } catch {
-      setFailed(NO_STORAGE);
-    }
+    setLook(next);
+    setPicture(photo);
+    setFailed("");
   }
   async function choosePicture(file: File) {
+    const epoch = getAloOwnerEpoch();
     let copy: string;
     try {
       copy = await photoCopy(file, 1280, 600_000);
@@ -59,26 +58,21 @@ function useLook(owner: string) {
       setFailed("Dieses Bild lässt sich nicht verwenden. Versuche ein anderes Foto.");
       return;
     }
-    try {
-      localStorage.setItem(pictureKey, copy);
-    } catch {
-      setFailed("Auf diesem Gerät ist kein Platz mehr für das Bild.");
-      return;
-    }
-    setPicture(copy);
-    change({ ...look, banner: "own", place: 50 });
+    if (getAloOwner() !== owner || getAloOwnerEpoch() !== epoch) return;
+    change({ ...look, banner: "own", place: 50 }, copy);
   }
   function removePicture() {
-    try {
-      localStorage.removeItem(pictureKey);
-    } catch {
-      setFailed(NO_STORAGE);
-      return;
-    }
-    setPicture("");
-    change({ ...look, banner: 0, place: 50 });
+    change({ ...look, banner: 0, place: 50 }, "");
   }
-  return { look, change, picture, choosePicture, removePicture, failed };
+  return {
+    look,
+    change,
+    picture,
+    choosePicture,
+    removePicture,
+    failed,
+    sync: getAccountPreferenceStatus(owner, "profile-look"),
+  };
 }
 
 /** Says a new level once, on the first visit after it was reached. */
@@ -114,7 +108,7 @@ export function ProfileHero({
   /** null while the workouts are not known. */
   streak: number | null;
 }) {
-  const { look, change, picture, choosePicture, removePicture, failed } = useLook(owner);
+  const { look, change, picture, choosePicture, removePicture, failed, sync } = useLook(owner);
   const [designing, setDesigning] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const own = {
@@ -321,7 +315,15 @@ export function ProfileHero({
               </button>
             </div>
           )}
-          <p>Dein Banner bleibt auf diesem Gerät. Andere sehen ihn nicht.</p>
+          <p aria-live="polite">
+            {sync === "synced"
+              ? "Im Konto gespeichert. Andere sehen ihn nicht."
+              : sync === "pending"
+                ? "Auf diesem Gerät gespeichert. Wird mit dem Konto synchronisiert."
+                : sync === "conflict"
+                  ? "Auf einem anderen Gerät geändert. Wähle erneut, um deine Auswahl zu übernehmen."
+                  : "Auf diesem Gerät gespeichert. Andere sehen ihn nicht."}
+          </p>
         </fieldset>
         <label className="alo-profile-frame">
           Leuchtender Rahmen
