@@ -51,6 +51,8 @@ const replyKey = (owner: string) => scopedStorageKey("alo-mira-reply-preferences
 const modelKey = (owner: string) => scopedStorageKey("alo-mira-model", owner);
 const geminiKey = (owner: string) => scopedStorageKey("alo-mira-gemini-mode", owner);
 const mascotKey = (owner: string) => scopedStorageKey("alo-mira-mascot", owner);
+const voiceKey = (owner: string) => scopedStorageKey("alo-mira-voice", owner);
+const interestsKey = (owner: string) => scopedStorageKey("alo-marketplace-interests-v1", owner);
 // Only the reviewed Lovable-to-Supabase transition keeps the same regular account UUIDs.
 // Read no old backend unless current authenticated owner is the known target.
 const previous = (prefix: string, owner: string) =>
@@ -103,6 +105,14 @@ function readStored(owner: string, key: PreferenceKey): PreferenceValue | null {
         previous("alo-mira-reply-preferences", owner);
       if (raw === null) return null;
       v = normalizeReplyForSync(parse(raw));
+    } else if (key === "mira-tempo") {
+      const raw = window.localStorage.getItem(voiceKey(owner)) ?? previous("alo-mira-voice", owner);
+      v = (parse(raw) as { tempo?: unknown } | null)?.tempo;
+    } else if (key === "marketplace-interests") {
+      const raw =
+        window.localStorage.getItem(interestsKey(owner)) ??
+        previous("alo-marketplace-interests-v1", owner);
+      v = parse(raw);
     } else v = window.localStorage.getItem(mascotKey(owner)) ?? previous("alo-mira-mascot", owner);
     return validAccountPreference(key, v) ? v : null;
   } catch {
@@ -123,11 +133,24 @@ function writeStored(owner: string, key: PreferenceKey, value: PreferenceValue) 
   else if (key === "mira-gemini-mode") window.localStorage.setItem(geminiKey(owner), String(value));
   else if (key === "mira-reply")
     window.localStorage.setItem(replyKey(owner), JSON.stringify(value));
-  else window.localStorage.setItem(mascotKey(owner), String(value));
+  else if (key === "mira-tempo") {
+    // Voice URI is a device-specific identifier; neither upload nor migrate it across backends.
+    const local = parse(window.localStorage.getItem(voiceKey(owner))) as { voice?: unknown } | null;
+    window.localStorage.setItem(
+      voiceKey(owner),
+      JSON.stringify({
+        voice: typeof local?.voice === "string" ? local.voice : "",
+        tempo: value,
+      }),
+    );
+  } else if (key === "marketplace-interests") {
+    window.localStorage.setItem(interestsKey(owner), JSON.stringify(value));
+  } else window.localStorage.setItem(mascotKey(owner), String(value));
 }
 function notify(owner: string, key: PreferenceKey) {
   try {
     window.dispatchEvent(new CustomEvent(changedEvent, { detail: identity(owner, key) }));
+    if (key === "mira-tempo") window.dispatchEvent(new Event("alo-mira-voice-changed"));
   } catch {
     /* optional UI notification */
   }
