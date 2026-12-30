@@ -22,3 +22,14 @@ test("configuration and unverified capacity are honest and account-scoped", () =
   assert.match(config, /kennt dein persönliches Restkontingent nicht/);
   assert.match(config, /Kein Paid-Fallback/);
 });
+
+test("the settings expose disabled and unreachable account storage and a scoped retry", () => {
+  const server = readFileSync("src/lib/mira-account-keys.server.ts", "utf8");
+  assert.match(server, /unavailableReason: "not-enabled"/);
+  assert.match(server, /unavailableReason: "server-not-configured"/);
+  assert.match(server, /unavailableReason: "unreachable"/);
+  assert.match(ui, /Kontospeicher erneut prüfen/);
+  assert.match(ui, /loadAccountKeys\(\{ data: \{ expectedUserId: currentUserId \} \}\)/);
+  assert.match(ui, /revision === getProviderMemoryRevision\(\)/);
+  assert.match(ui, /Schlüssel nur in diesem Tab übernehmen/);
+});
