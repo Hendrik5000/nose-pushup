@@ -194,8 +194,8 @@ export function answerMiraSupportHelp(raw: string): MiraLocalProductAnswer | nul
           detail: "Kontogebunden, auf diesem Gerät und solange Alo läuft.",
         },
         {
-          label: "Cloud Push",
-          detail: "Nexus, Anrufe und Battle-Hinweise; Registrierung und Zustellung getrennt.",
+          label: "Push-Nachrichten",
+          detail: "Nexus, Anrufe und Battle-Hinweise; eingeschaltet heißt noch nicht zugestellt.",
         },
         { label: "Aufgaben", detail: "Fällige Aufgaben, solange Alo läuft." },
         {

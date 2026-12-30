@@ -1,4 +1,5 @@
 import { Toaster as Sonner } from "sonner";
+import "./sonner.css";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 

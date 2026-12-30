@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { COACH_EXERCISE_IDS, coachWorkout, readLogged, reportDraft } from "../src/lib/coach-log.ts";
+
+test("an exercise Alo does not know is never entered as push-ups", () => {
+  for (const exercise_id of ["pullup", "other", "", undefined, "constructor", "toString"])
+    assert.equal(coachWorkout({ exercise_id, count: 10 }), null);
+  assert.deepEqual(coachWorkout({ exercise_id: "SQUAT", count: 12, duration_s: 30 }), {
+    exercise_id: "squat",
+    count: 12,
+    duration_ms: 30_000,
+  });
+  assert.equal(coachWorkout({ exercise_id: "pushup", count: 9_999 })?.count, 500);
+  assert.equal(coachWorkout({ exercise_id: "pushup", count: -3 })?.count, 1);
+});
+
+test("what was entered reads as a sentence, also from older chats", () => {
+  assert.deepEqual(readLogged("Eingetragen: 15 × pushup"), {
+    id: "pushup",
+    text: "15 Liegestütze eingetragen",
+  });
+  assert.equal(readLogged("Geloggt: 1 × squat")?.text, "1 Kniebeuge eingetragen");
+  assert.equal(readLogged("Geloggt: 60 × plank")?.text, "60 Sekunden Plank eingetragen");
+  for (const other of ["", "Geloggt: 5 × constructor", "Etwas anderes"])
+    assert.equal(readLogged(other), null);
+});
+
+test("the number is marked in every drafted report", () => {
+  for (const id of COACH_EXERCISE_IDS) {
+    const { text, from, to } = reportDraft(id);
+    assert.match(text.slice(from, to), /^\d+$/);
+    assert.match(text, /^Ich habe gerade \d+ .+ gemacht$/);
+  }
+});

@@ -15,7 +15,7 @@ test("Alo notification questions use a local visual troubleshooting checklist wi
     assert.equal(answer.visual.title, "Alo-Benachrichtigungscheck");
     assert.deepEqual(
       answer.visual.items.map((row) => row.label),
-      ["Browser", "Tägliche Erinnerung", "Cloud Push", "Aufgaben", "Postfach"],
+      ["Browser", "Tägliche Erinnerung", "Push-Nachrichten", "Aufgaben", "Postfach"],
     );
     assert.match(answer.reply, /nicht erkennen/);
     assert.match(answer.reply, /nichts automatisch geändert/);

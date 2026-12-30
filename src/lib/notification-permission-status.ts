@@ -5,7 +5,7 @@ export function notificationPermissionStatus(permission: DeviceNotificationPermi
     case "granted":
       return {
         label: "Erlaubt",
-        hint: "Dein Browser darf Benachrichtigungen anzeigen. Alo-Einstellungen gelten separat.",
+        hint: "Was du bekommst, wählst du hier unten.",
       };
     case "denied":
       return {
@@ -15,15 +15,15 @@ export function notificationPermissionStatus(permission: DeviceNotificationPermi
     case "default":
       return {
         label: "Noch nicht erlaubt",
-        hint: "Beim Aktivieren einer Erinnerung oder von Cloud Push fragt dein Browser nach.",
+        hint: "Schalte unten etwas ein, dann fragt dein Browser nach.",
       };
     case "unsupported":
       return {
-        label: "Nicht unterstützt",
-        hint: "Dieser Browser unterstützt keine Benachrichtigungen.",
+        label: "Hier nicht möglich",
+        hint: "Dieser Browser kann keine Benachrichtigungen zeigen.",
       };
     case "checking":
-      return { label: "Wird geprüft …", hint: "Berechtigung wird auf diesem Gerät ermittelt." };
+      return { label: "Wird geprüft …", hint: "Alo fragt deinen Browser." };
   }
 }
 
@@ -36,16 +36,16 @@ export function activeNotificationHint(
   if (!active) return null;
   switch (permission) {
     case "denied":
-      return "Aktiviert, aber Browser-Berechtigung blockiert.";
+      return "Eingeschaltet, aber dein Browser blockiert sie.";
     case "default":
-      return "Aktiviert, aber Browser-Berechtigung fehlt.";
+      return "Eingeschaltet, aber die Erlaubnis im Browser fehlt.";
     case "unsupported":
-      return "Aktiviert, auf diesem Browser nicht verfügbar.";
+      return "Eingeschaltet, in diesem Browser aber nicht verfügbar.";
     case "checking":
-      return "Aktiviert, Browser-Berechtigung wird geprüft.";
+      return "Eingeschaltet, die Erlaubnis wird geprüft.";
     case "granted":
       return channel === "local"
-        ? "Aktiviert · Erinnerungen nur, solange Alo läuft."
-        : "Registriert · Zustellung nicht bestätigt.";
+        ? "Kommt nur, solange Alo läuft."
+        : "Ob jede ankommt, kann Alo nicht prüfen.";
   }
 }

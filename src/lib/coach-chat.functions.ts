@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { liveStreak } from "@/lib/training-streak";
+import { COACH_EXERCISE_IDS, coachWorkout } from "./coach-log";
 import { createCoachChatGate, isVerifiedCoachAccount } from "./coach-safety";
 
 const paidChatGate = createCoachChatGate();
@@ -28,7 +29,9 @@ const TOOLS = [
         properties: {
           exercise_id: {
             type: "string",
-            description: "Exercise id. One of: pushup, situp, squat, plank, burpee, pullup, other.",
+            enum: COACH_EXERCISE_IDS,
+            description:
+              "Exercise id. Any other exercise cannot be logged here: say so instead of choosing a similar one.",
           },
           count: {
             type: "integer",
@@ -73,8 +76,6 @@ const TOOLS = [
     },
   },
 ] as const;
-
-const KNOWN_EXERCISES = new Set(["pushup", "situp", "squat", "plank", "burpee"]);
 
 async function callGateway(key: string, messages: ChatMessage[]) {
   const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -270,17 +271,16 @@ async function runTool(
   const userId = ctx.userId;
 
   if (name === "log_workout") {
-    const rawId = String(args.exercise_id ?? "pushup").toLowerCase();
-    const exercise_id = KNOWN_EXERCISES.has(rawId) ? rawId : "pushup";
-    const count = Math.max(1, Math.min(500, Number(args.count) | 0));
-    const duration_ms = Math.max(0, Math.min(3600000, (Number(args.duration_s) | 0) * 1000));
+    const workout = coachWorkout(args);
+    if (!workout) return { data: { ok: false, error: "This exercise cannot be logged here." } };
+    const { exercise_id, count, duration_ms } = workout;
     const { error } = await supabase
       .from("workouts")
       .insert({ user_id: userId, exercise_id, count, duration_ms });
     if (error) return { data: { ok: false, error: error.message } };
     return {
       data: { ok: true, exercise_id, count, duration_s: duration_ms / 1000 },
-      action: `Geloggt: ${count} × ${exercise_id}`,
+      action: `Eingetragen: ${count} × ${exercise_id}`,
     };
   }
 

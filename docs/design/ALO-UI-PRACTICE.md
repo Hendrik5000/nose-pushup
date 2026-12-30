@@ -130,6 +130,10 @@ Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Ein
 | Trainingsplan heute | `src/components/training/TodayPlan.tsx` | Eine Karte für alle Designstile. Darin nichts Gerahmtes, Farbe über `--plan-ink`. |
 | Trainingsverlauf | `src/components/WorkoutHistory.tsx`, `src/components/training/WorkoutLog.tsx`, `src/lib/workout-log.ts` | Nur dieser eine, auch im Widget. Löschen fragt in der Zeile nach, denn es ist endgültig. |
 | Farbe und Figur je Übung | `src/components/training/ExerciseStage.tsx`, `src/lib/exercise-tone.ts` | `exerciseTone(id)` an das Element, darin `--exercise-soft/-deep/-ink/-bar`. Skills tragen die Farbe ihres Weges. |
+| Einstellungen: Farbe, Kopfkarte, Zeilen | `src/components/settings/SettingsPieces.tsx`, `settings-pieces.css`, `src/lib/settings-state.ts` | Jede Kategorie hat ihre Farbe in `SETTINGS_TURNS`. Zeilen und Kopfkarte sagen, was gerade eingestellt ist (`settingsState`), nicht was man einstellen könnte. Unbekanntes bleibt ungesagt. |
+| Uhrzeit für eine Erinnerung | `TimeWheel` in `NotificationSettings.tsx` | Dasselbe Rad wie im Wecker, eingeklappt unter der Zeile. |
+| Chat mit dem Coach | `src/routes/_authenticated/coach.tsx`, `src/components/training/coach-chat.css`, `src/lib/coach-log.ts` | Ein Training zu melden legt nur einen Entwurf ins Feld, denn Senden trägt es wirklich ein. Unbekannte Übungen werden nie als eine andere eingetragen. |
+| Kurze Hinweise (Toasts) | `src/components/ui/sonner.css` | Text immer in der Textfarbe, die Art zeigen Grund und Zeichen. Keine eigenen Farben am Aufruf. |
 | Gesundheit heute und Verlauf | `HealthDay`, `HealthDays`, `src/lib/health-days.ts` | Jeder Wert steht einmal. Null heißt „nicht erfasst“; ein Ring nur mit Ziel. |
 | Belohnungen aus dem Shop | `RewardShop`, `src/lib/rewards.ts`, `src/alo-frames.css` | Nichts verkaufen, was nichts bewirkt. Rahmen über `html[data-alo-frame]`, Farben über `applyCustomAccent`. |
 | Club-Bereiche | `ClubFold` mit `icon` in `.alo-club-tiles` | Kachel, die sich über die ganze Breite öffnet. |

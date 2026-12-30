@@ -97,8 +97,8 @@ export function RemoteControlPanel() {
     setLabelDraft(name);
     setDeviceName(name);
     const registered = await announceDevice(name);
-    if (registered) toast.success("Geräte-Name lokal gespeichert und bei Alo angemeldet.");
-    else toast.info("Name lokal gespeichert. Die Alo-Anmeldung konnte nicht bestätigt werden.");
+    if (registered) toast.success("Name gespeichert");
+    else toast.info("Auf diesem Gerät gespeichert. Andere Geräte sehen den Namen noch nicht.");
   };
 
   const sendCommand = async () => {
@@ -113,14 +113,14 @@ export function RemoteControlPanel() {
         return;
       }
       if (!result.ok) {
-        toast.error("Befehl konnte nicht gespeichert werden.");
+        toast.error("Das konnte nicht gesendet werden.");
         return;
       }
       const label = ALO_REMOTE_ROUTES.find((entry) => entry.route === route)?.label ?? route;
       toast.success(
         result.pushed
-          ? `Befehl hinterlegt: ${label} öffnen. Push angestoßen; Ausführung noch nicht bestätigt.`
-          : `Befehl hinterlegt: ${label} öffnen. Ausführung noch nicht bestätigt.`,
+          ? `${label} soll sich dort öffnen. Ausführung noch nicht bestätigt.`
+          : `${label} öffnet sich, sobald Alo dort offen ist. Ausführung noch nicht bestätigt.`,
       );
     } catch {
       toast.error(
@@ -134,8 +134,8 @@ export function RemoteControlPanel() {
   return (
     <div data-studio-detail="remote" className="flex flex-col gap-4 text-sm">
       <p className="text-muted-foreground">
-        Öffne einen Alo-Bereich auf einem anderen Gerät. Alo muss dort geöffnet sein; das Gerät
-        selbst wird nicht gesteuert.
+        Öffne einen Bereich von Alo auf einem anderen Gerät. Alo muss dort offen sein. Das Gerät
+        selbst lässt sich nicht steuern.
       </p>
 
       <div className="rounded-xl border border-border/70 bg-background/50 p-3">
@@ -143,9 +143,6 @@ export function RemoteControlPanel() {
           <MonitorSmartphone aria-hidden="true" className="size-4" />
           Dieses Gerät: {deviceName || "…"}
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Kennung: {deviceId ? shortRemoteDeviceId(deviceId) : "…"}
-        </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <label className="sr-only" htmlFor="alo-remote-label">
             Geräte-Name
@@ -155,7 +152,7 @@ export function RemoteControlPanel() {
             value={labelDraft}
             onChange={(event) => setLabelDraft(event.target.value)}
             maxLength={40}
-            placeholder="z. B. Handels-Handy"
+            placeholder="z. B. Mein Handy"
             className="min-h-11 min-w-0 flex-[1_1_9rem] rounded-2xl border border-border/70 bg-card/70 px-3"
           />
           <button
@@ -213,12 +210,15 @@ export function RemoteControlPanel() {
               <option value="">Gerät auswählen</option>
               {devices.map((entry) => (
                 <option key={entry.deviceId} value={entry.deviceId}>
-                  {entry.label} · {shortRemoteDeviceId(entry.deviceId)}
+                  {/* Only two devices with the same name need more than the name. */}
+                  {devices.filter((other) => other.label === entry.label).length > 1
+                    ? `${entry.label} (${shortRemoteDeviceId(entry.deviceId)})`
+                    : entry.label}
                 </option>
               ))}
             </select>
             <p className="text-xs text-muted-foreground">
-              Angemeldete Geräte, nicht zwingend online.
+              Ob ein Gerät gerade online ist, kann Alo nicht sehen.
             </p>
             {retainRemoteTarget(targetId, devices) && (
               <>
@@ -248,7 +248,7 @@ export function RemoteControlPanel() {
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 font-medium text-primary-foreground disabled:opacity-50"
                 >
                   <Send aria-hidden="true" className="size-4" />{" "}
-                  {sending ? "Befehl wird hinterlegt…" : "Befehl hinterlegen"}
+                  {sending ? "Wird gesendet…" : "Dort öffnen"}
                 </button>
               </>
             )}

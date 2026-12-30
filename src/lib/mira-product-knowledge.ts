@@ -20,7 +20,7 @@ const details: Readonly<
 > = {
   settings: {
     features:
-      "Konto, Apps, Navigation, Design, Benachrichtigungen, Datenschutz, Sicherheit und Hilfe. Unter /settings/notifications: Browser-Berechtigung, tägliche Erinnerung, Cloud Push für Nexus/Anrufe/Battle und Aufgaben-Erinnerungen.",
+      "Konto, Apps, Navigation, Design, Benachrichtigungen, Datenschutz, Sicherheit und Hilfe. Unter /settings/notifications: Browser-Berechtigung, tägliche Erinnerung, Push-Nachrichten für Nexus/Anrufe/Battle und Aufgaben-Erinnerungen.",
     limits:
       "Keine automatische Änderung oder Einsicht in Schlüssel. Browser-Berechtigung und aktive Push-Registrierung beweisen keine Zustellung.",
     extraAliases: [

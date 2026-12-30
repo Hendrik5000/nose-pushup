@@ -48,36 +48,6 @@ main[data-preferences]
   font-size: 1rem;
   letter-spacing: -0.025em;
 }
-[data-preferences]
-  :is(
-    [data-settings-category="security"],
-    [data-settings-category="privacy"],
-    [data-app-icon="health"]
-  ) {
-  --tone: light-dark(#007566, #69dfbc);
-}
-[data-preferences]
-  :is(
-    [data-settings-category="training"],
-    [data-settings-category="history"],
-    [data-app-icon="alarm"]
-  ) {
-  --tone: light-dark(#ad490c, #ffb680);
-}
-[data-preferences]
-  :is(
-    [data-settings-category="appearance"],
-    [data-settings-category="community"],
-    [data-app-icon="mira"],
-    [data-app-icon="games"]
-  ) {
-  --tone: light-dark(#7545cb, #c6abff);
-}
-main[data-preferences] :is(.settings-category-icon, [data-app-icon]) {
-  color: var(--tone, var(--menu-accent-text));
-  background: color-mix(in srgb, currentColor 11%, var(--studio-panel));
-  border-radius: 14px;
-}
 main[data-preferences] .preferences-sidebar {
   padding: 8px 12px;
   border-radius: 18px;
@@ -287,9 +257,15 @@ html body main.alo-profile-page[data-preferences="overview"] .settings-category-
   box-shadow: none;
 }
 
+/* On a wide screen the groups stand beside each other instead of stretching. */
 .settings-compact-groups {
-  display: grid;
-  gap: 0.875rem;
+  columns: 22rem;
+  column-gap: 2.5rem;
+
+  & > section {
+    break-inside: avoid;
+    padding-block-end: 1.25rem;
+  }
 }
 
 html body main.alo-profile-page[data-preferences="overview"] .settings-compact-group-title {
@@ -305,25 +281,14 @@ html body main.alo-profile-page[data-preferences="overview"] .settings-category-
   border: 0;
   border-radius: 0.75rem;
   box-shadow: none;
-  min-height: 48px;
-  gap: 0.5rem;
+  min-height: 60px;
+  gap: 0.875rem;
   padding: 0.375rem 0.5rem;
   transform: none;
 }
 
 html body main.alo-profile-page[data-preferences="overview"] .settings-category-group a:hover {
   background: var(--settings-quiet);
-}
-
-main.alo-profile-page[data-preferences="overview"]
-  .settings-category-group
-  .settings-category-icon {
-  width: 1.75rem;
-  height: 1.75rem;
-  background: transparent;
-  border: 0;
-  color: var(--studio-ink);
-  box-shadow: none;
 }
 
 html body main.alo-profile-page[data-preferences="overview"] [data-profile-summary-card] {

@@ -8,10 +8,10 @@ test("device permission labels distinguish all five states", () => {
   assert.equal(notificationPermissionStatus("granted").label, "Erlaubt");
   assert.equal(notificationPermissionStatus("denied").label, "Blockiert");
   assert.equal(notificationPermissionStatus("default").label, "Noch nicht erlaubt");
-  assert.equal(notificationPermissionStatus("unsupported").label, "Nicht unterstützt");
+  assert.equal(notificationPermissionStatus("unsupported").label, "Hier nicht möglich");
   assert.equal(notificationPermissionStatus("checking").label, "Wird geprüft …");
   assert.match(notificationPermissionStatus("denied").hint, /Website-Einstellungen/);
-  assert.match(notificationPermissionStatus("granted").hint, /gelten separat/);
+  assert.match(notificationPermissionStatus("granted").hint, /wählst du hier unten/);
 });
 
 test("returning from browser settings refreshes permission without prompting", () => {

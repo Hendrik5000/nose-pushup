@@ -59,18 +59,18 @@ export function CallNetworkCheck() {
       </summary>
       <dl className="alo-call-check-rows">
         <div className="alo-call-check-row">
-          <dt className="text-muted-foreground">WebRTC</dt>
-          <dd>{supported ? "Verfügbar" : "Nicht verfügbar"}</dd>
+          <dt className="text-muted-foreground">Anrufe in diesem Browser</dt>
+          <dd>{supported ? "Möglich" : "Nicht möglich"}</dd>
         </div>
         <div className="alo-call-check-row">
-          <dt className="text-muted-foreground">TURN-Relay</dt>
+          <dt className="text-muted-foreground">Umweg für strenge Netze</dt>
           <dd>
             {relayConfigured
-              ? "Konfiguriert"
+              ? "Eingerichtet"
               : serverRelay === true
-                ? "Serverzugang konfiguriert"
+                ? "Eingerichtet"
                 : serverRelay === false
-                  ? "Nicht konfiguriert"
+                  ? "Nicht eingerichtet"
                   : "Noch nicht bestätigt"}
           </dd>
         </div>
@@ -103,26 +103,26 @@ export function CallNetworkCheck() {
           </p>
           <dl className="alo-call-check-rows">
             <div className="alo-call-check-row">
-              <dt>Lokaler Weg</dt>
+              <dt>Im selben WLAN</dt>
               <dd>{result.found.host ? "Gefunden" : "Nicht gefunden"}</dd>
             </div>
             <div className="alo-call-check-row">
-              <dt>Öffentlicher Weg (STUN)</dt>
+              <dt>Direkt über das Internet</dt>
               <dd>{result.found.srflx ? "Gefunden" : "Nicht gefunden"}</dd>
             </div>
             <div className="alo-call-check-row">
-              <dt>Relay (TURN)</dt>
+              <dt>Über den Umweg</dt>
               <dd>{result.found.relay ? "Gefunden" : "Nicht gefunden"}</dd>
             </div>
           </dl>
           <p className="text-xs text-muted-foreground">
             {result.found.relay
-              ? "Ein Relay-Kandidat wurde ermittelt. Ein echter Anruf muss dennoch separat geprüft werden."
+              ? "Der Umweg ist da. Ob ein Anruf klappt, zeigt erst ein echter Anruf."
               : serverRelay === true && !result.turnConfigured
-                ? "Server-Relay wird erst bei einem angenommenen Anruf geprüft; dieser Test prüft nur direkte Verbindungswege."
+                ? "Den Umweg nutzt Alo erst bei einem angenommenen Anruf. Dieser Test prüft nur die direkten Wege."
                 : !result.turnConfigured
-                  ? "Ein TURN-Relay ist nicht konfiguriert. In manchen Netzen ist es für Anrufe erforderlich."
-                  : "Kein Relay-Kandidat ermittelt. Verbindung oder TURN-Konfiguration prüfen. Ein direkter Weg kann trotzdem funktionieren."}
+                  ? "Der Umweg ist nicht eingerichtet. In manchen Netzen klappen Anrufe nur damit."
+                  : "Der Umweg war nicht zu erreichen. Ein direkter Anruf kann trotzdem klappen."}
           </p>
         </div>
       )}

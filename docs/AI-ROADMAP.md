@@ -3348,3 +3348,13 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Freundesliste mit der Farbe je Person, Namen werden nicht mehr gekürzt. Keine zusätzlichen Werte von Freunden.
 - [x] „Geteilt“ erklärt sich leer in drei Schritten und nimmt auch eingefügten Text an.
 - [ ] Echte Geräte, Löschen gegen die echte Datenbank und Live-Veröffentlichung offen.
+
+## 2026-12-30 · Einstellungen und Coach-Chat · Zustand statt Beschreibung
+
+- [x] Jede Kategorie der Einstellungen hat eine eigene Farbe und sagt in der Zeile, was gerade gilt („Ton an, Vibration aus“). Auf jeder Unterseite steht derselbe Zustand in einer farbigen Karte oben.
+- [x] „Benachrichtigungen“ in Alltagssprache, mit Probe-Hinweis auf dem eigenen Gerät und dem Zeitrad des Weckers. Die drei Schalter, ihre Kontoprüfungen und die Abfrage der Erlaubnis sind unverändert.
+- [x] Sicherheitszentrum, Datenschutz, Bedienung, Tutorials, Anrufprüfung und Fernbedienung mit denselben Zeilen und verständlichen Worten.
+- [x] Coach-Chat neu: Start mit Übungskarten und Fragen, Antworten mit Formatierung, eingetragene Trainings als Karte mit Figur, „Chat leeren“ mit Rückgängig.
+- [x] Fehler behoben: Der Vorschlag „Ich habe gerade 15 Push-Ups gemacht“ trug beim Antippen sofort ein Training ein, das es nie gab. Klimmzüge und andere unbekannte Übungen wurden als Liegestütze gespeichert. Der Chat lag für alle Konten eines Geräts am selben Ort; jetzt hat jedes Konto seinen eigenen, der frühere wird angeboten und bleibt bis dahin erhalten.
+- [x] Fehler behoben: Kurze Hinweise hatten zu wenig Kontrast, waren im dunklen Modus hell und das Schließen-Zeichen war verzerrt.
+- [ ] Echte Push-Zustellung, echte Antworten des Coachs, echte Geräte und Live-Veröffentlichung offen.

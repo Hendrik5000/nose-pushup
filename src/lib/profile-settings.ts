@@ -40,19 +40,20 @@ export const PROFILE_SETTINGS_CATEGORIES = [
   {
     id: "notifications",
     title: "Benachrichtigungen",
-    subtitle: "Erinnerungen und Push-Einstellungen",
+    subtitle: "Erinnerungen und Push-Nachrichten",
     keywords: ["Push", "Mitteilungen", "Alo-Fernbedienung"],
   },
   {
     id: "controls",
     title: "Bedienung",
-    subtitle: "Sound und haptisches Feedback",
-    keywords: ["Vibration", "Haptik", "Ton", "Töne", "Feedback testen"],
+    subtitle: "Töne und Vibration beim Bedienen",
+    keywords: ["Sound", "Haptik", "haptisches Feedback", "Ton", "Feedback testen"],
   },
   {
     id: "privacy",
     title: "Datenschutz & Freigaben",
-    subtitle: "Aktivität und geräteübergreifende Datenschutzoptionen",
+    subtitle: "Was andere von dir sehen",
+    keywords: ["Aktivität", "geräteübergreifend", "Datenschutzoptionen"],
   },
   {
     id: "history",
@@ -67,13 +68,14 @@ export const PROFILE_SETTINGS_CATEGORIES = [
   {
     id: "security",
     title: "Sicherheitszentrum",
-    subtitle: "Konto, Freigaben, KI-Zugriffe, Protokoll und Datenexport",
+    subtitle: "Geräte, Freigaben und Datenexport",
+    keywords: ["Konto", "KI-Zugriffe", "Protokoll", "Abmelden"],
   },
   {
     id: "alo-lokal",
     title: "Meine Alo-Daten",
-    subtitle: "Backup, Barrierefreiheit und lokale Nutzungszähler",
-    keywords: ["Sicherung", "Lokale Daten", "Nutzungszähler"],
+    subtitle: "Backup, Schriftgröße, Bewegung und Kontrast",
+    keywords: ["Barrierefreiheit", "Sicherung", "Lokale Daten", "Nutzungszähler"],
   },
 ] as const;
 
