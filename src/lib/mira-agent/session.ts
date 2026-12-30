@@ -20,6 +20,9 @@ import {
 } from "./tools";
 
 export const AGENT_STEP_LIMITS = [8, 16, 30] as const;
+/** What somebody chose, or the middle one. */
+export const agentSteps = (chosen: number | null): number =>
+  AGENT_STEP_LIMITS.find((limit) => limit === chosen) ?? 16;
 
 export type AgentStep = { id: number; kind: AgentStepKind | "failed" | "note"; text: string };
 /** One task with everything that came out of it. */

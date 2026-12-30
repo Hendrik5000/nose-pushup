@@ -158,24 +158,20 @@ function SettingsBlock({
   );
 }
 
+const BACK_TO = {
+  "/ai": " Mira",
+  "/mira-agent": "m Agent",
+  "/alo-code": " Alo Code",
+  "/health": " Health",
+} as const;
+
 function AppSettingsBackLink({ returnTo }: { returnTo: AppSettingsReturnTarget }) {
   const className = "alo-page-header-button";
   const icon = <ArrowLeft size={18} aria-hidden="true" />;
-  if (returnTo === "/ai") {
+  if (returnTo !== "/settings/apps") {
+    const label = `Zurück zu${BACK_TO[returnTo]}`;
     return (
-      <Link to="/ai" aria-label="Zurück zu Mira" title="Zurück zu Mira" className={className}>
-        {icon}
-      </Link>
-    );
-  }
-  if (returnTo === "/health") {
-    return (
-      <Link
-        to="/health"
-        aria-label="Zurück zu Health"
-        title="Zurück zu Health"
-        className={className}
-      >
+      <Link to={returnTo} aria-label={label} title={label} className={className}>
         {icon}
       </Link>
     );

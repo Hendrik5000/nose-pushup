@@ -34,9 +34,6 @@ export function hasAloAreaDock(pathname: string, gameOpen = false): boolean {
   const path = cleanPath(pathname);
   return (
     hasAloAreaTabs(path) ||
-    // They carry the switch between Mira's modes at the top instead.
-    path === "/mira-agent" ||
-    path === "/alo-code" ||
     path === "/games" ||
     path === "/run" ||
     path === "/profile" ||
@@ -47,6 +44,8 @@ export function hasAloAreaDock(pathname: string, gameOpen = false): boolean {
 /** Single pages with the dock that are not one of the areas above. */
 const DOCK_PAGES = new Set([
   "/ai",
+  "/mira-agent",
+  "/alo-code",
   "/areas",
   "/chat",
   "/gta6",

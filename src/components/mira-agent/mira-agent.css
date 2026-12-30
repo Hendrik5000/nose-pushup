@@ -1,34 +1,5 @@
-/* What only Mira's agent has: her welcome, the plan, what she read and the tasks one keeps.
+/* What only Mira's agent has: the plan, what she read and the tasks one keeps.
    Everything else comes from `src/components/work/work.css`. */
-.mira-agent-welcome {
-  display: grid;
-  justify-items: center;
-  gap: 0.4rem;
-  padding: 1rem 0 0;
-  text-align: center;
-  text-wrap: balance;
-
-  & .work-now-mark {
-    inline-size: 88px;
-    block-size: 88px;
-    margin-block-end: 0.35rem;
-    background: radial-gradient(circle at 50% 40%, var(--card), transparent 72%);
-  }
-  & svg.mira-mark {
-    inline-size: 60px;
-    block-size: 60px;
-  }
-  & h2 {
-    font-size: 1.5rem;
-    letter-spacing: -0.02em;
-  }
-  & p {
-    max-inline-size: 28rem;
-    margin: 0;
-    color: var(--muted-foreground);
-  }
-}
-
 /* ---------- plan ---------- */
 
 .mira-agent-plan {
@@ -134,8 +105,6 @@
 /* ---------- tasks to keep ---------- */
 
 .mira-agent-saved {
-  margin-block-start: 1.75rem;
-
   & ul {
     display: grid;
     gap: 0.6rem;
@@ -172,7 +141,7 @@
     font-size: 0.8125rem;
   }
 }
-html:root body main.mira-agent .mira-agent-saved .work-select {
+html:root body .mira-agent-saved .work-select {
   flex: 1 1 6.5rem;
   inline-size: auto;
   min-block-size: 44px;

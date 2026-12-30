@@ -8,6 +8,8 @@ const ROWS = [
   "Miras Stimme",
   "Alo Pets",
   "KI-Anbieter",
+  "Agent",
+  "Alo Code",
   "Datenfreigaben",
   "Daten, die beim Senden mitgehen",
   "Spracheingabe",
@@ -19,7 +21,7 @@ for (const [width, height, scheme] of [
   [390, 844, "light"],
   [1280, 800, "dark"],
 ] as const)
-  test(`Mira's settings stand in three groups and say what is set (${width}px, ${scheme})`, async ({
+  test(`Mira's settings stand in four groups and say what is set (${width}px, ${scheme})`, async ({
     member: page,
   }) => {
     await fillAccount(page).then((tables) => {
@@ -33,6 +35,7 @@ for (const [width, height, scheme] of [
     await expect(settings.getByRole("heading", { level: 2 })).toHaveText([
       "So ist Mira",
       "Zugang zur KI",
+      "Agent und Alo Code",
       "Deine Daten",
     ]);
     const row = (name: string) =>
@@ -66,7 +69,7 @@ test("the same settings open in Mira's chat, at the access when that is what is 
   await open(page, "/ai");
   await page.getByRole("button", { name: /KI-Zugang einrichten/ }).click();
   const settings = page.locator(".mira-settings");
-  await expect(settings.getByRole("heading", { level: 2 })).toHaveCount(3);
+  await expect(settings.getByRole("heading", { level: 2 })).toHaveCount(4);
   await expect(settings).toContainText("Mira braucht noch einen Zugang zur KI");
   if (process.env.ALO_SHOTS)
     await page.screenshot({ path: `${process.env.ALO_SHOTS}/settings-chat.png` });

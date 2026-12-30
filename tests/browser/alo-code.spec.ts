@@ -12,6 +12,17 @@ const headers = {
 
 const ended = (conclusion: string) => ({ status: "completed", conclusion });
 
+async function shot(page: Page, name: string) {
+  if (process.env.ALO_SHOTS)
+    await page.screenshot({ path: `${process.env.ALO_SHOTS}/${name}.png`, fullPage: true });
+}
+async function fits(page: Page) {
+  expect(await problems(page)).toEqual([]);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+}
+
 /** OmniRoute and GitHub, both made up. Returns what the page asked GitHub to change. */
 async function services(page: Page) {
   const writes: string[] = [];
@@ -84,6 +95,10 @@ async function services(page: Page) {
   return { writes, bodies };
 }
 
+/** Connected once in the settings, talked to in the chat. */
+const toSettings = (page: Page) =>
+  page.getByRole("link", { name: "Einstellungen von Alo Code öffnen" }).click();
+
 async function connect(page: Page, key: string) {
   await page.getByRole("radio", { name: /Mit eigenem OmniRoute/ }).check();
   await page.getByLabel("Adresse").fill("https://omni.test");
@@ -110,57 +125,62 @@ for (const scheme of ["light", "dark"] as const)
     await field.pressSequentially("Begrüße höflicher");
     await page.getByRole("button", { name: "Nachricht senden" }).click();
     await expect(page).toHaveURL(/\/alo-code$/);
-    await expect(page.getByText("Dein Auftrag aus Mira")).toBeVisible();
+    const task = page.getByLabel("Was soll Alo Code machen?");
+    await expect(task).toHaveValue("Begrüße höflicher");
+    const start = page.getByRole("button", { name: "Auftrag starten" });
+    await expect(start).toBeDisabled();
+    await fits(page);
+    await shot(page, `code-empty-${scheme}`);
 
+    await page.getByRole("link", { name: "Repository verbinden" }).click();
+    await expect(page.getByText("Dein Auftrag wartet im Chat")).toBeVisible();
     await connect(page, "falsch");
     await expect(page.getByRole("alert")).toContainText("API-Key abgelehnt");
     await connect(page, "omni-key");
     await expect(page.getByRole("heading", { name: "alex/app" })).toBeVisible();
 
-    await expect(page.getByLabel("Was soll Alo Code machen?")).toHaveValue("Begrüße höflicher");
-    await expect(page.getByRole("button", { name: "Auftrag starten" })).toBeDisabled();
-    const stages = page.getByRole("list", { name: "Wie weit die Änderung ist" });
-    const stage = stages.locator("[aria-current=step]");
-    await expect(stage).toContainText("Auftrag");
-    await page.getByText(/höchstens 25 Anfragen/).click();
-    await page.getByLabel(/Gründlich nachdenken/).check();
-    const consent = page.getByRole("checkbox", { name: /Ich erlaube die Dateiübertragung/ });
-    await consent.check();
-    // A stronger model needs its own consent, which names the model and the number of requests.
+    await page.getByRole("switch", { name: /Gründlich nachdenken/ }).check();
     const model = page.getByLabel("Modell", { exact: true });
     await expect(model.locator("option")).toHaveText(["openrouter/openrouter/free", "test/gpt-9"]);
+    await fits(page);
+    await shot(page, `code-connected-${scheme}`);
+    await page.getByRole("link", { name: "Zum Chat" }).click();
+
+    // Every task asks before a file leaves, and names where it goes.
+    await expect(task).toHaveValue("Begrüße höflicher");
+    await start.click();
+    const ask = page.getByRole("region", { name: "Dateien für diesen Auftrag freigeben?" });
+    await expect(ask).toContainText("an dein OmniRoute (omni.test)");
+    await expect(ask).toContainText("ohne kostenpflichtigen Fallback");
+    // A stronger model needs its own consent, which names the model and the number of requests.
+    await toSettings(page);
     await model.selectOption("test/gpt-9");
-    await expect(consent).not.toBeChecked();
-    await expect(page.getByText(/mögliche Kosten für test\/gpt-9 selbst/)).toContainText(
-      "bis zu 25 Anfragen",
-    );
-    await consent.check();
-    await page
-      .getByText(/^\d+ Skills/)
-      .first()
-      .click();
+    await page.getByRole("link", { name: "Zurück zu Alo Code" }).click();
+    await expect(ask).toHaveCount(0);
+
+    await page.getByLabel("Mehr zum Auftrag", { exact: true }).first().click();
+    await page.getByRole("button", { name: "Skills vorgeben" }).click();
     await page.locator("summary", { hasText: /^Oberfläche/ }).click();
     await page.getByRole("checkbox", { name: "Texte und Sprachen" }).check();
     // One group at a time.
     await page.locator("summary", { hasText: /^Qualität/ }).click();
     await expect(page.getByRole("checkbox", { name: "Texte und Sprachen" })).toBeHidden();
     await expect(page.getByText(/^8 Skills, 1 gewählt$/)).toBeVisible();
-    expect(await problems(page)).toEqual([]);
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
-    ).toBeLessThanOrEqual(0);
-    if (process.env.ALO_SHOTS)
-      await page.screenshot({
-        path: `${process.env.ALO_SHOTS}/skills-${scheme}.png`,
-        fullPage: true,
-      });
-    await page
-      .getByText(/^\d+ Skills/)
-      .first()
-      .click();
+    await fits(page);
+    await shot(page, `skills-${scheme}`);
+    await page.getByRole("button", { name: "Fertig" }).click();
     await expect(page.getByText("Fest gewählt: Texte und Sprachen")).toBeVisible();
-    await page.getByRole("button", { name: "Auftrag starten" }).click();
+
+    await start.click();
+    await expect(ask).toContainText("Mögliche Kosten für test/gpt-9");
+    await expect(ask).toContainText("bis zu 25 Anfragen");
+    expect(bodies).toEqual([]);
+    await fits(page);
+    await shot(page, `code-ask-${scheme}`);
+    await ask.getByRole("button", { name: "Erlauben und starten" }).click();
     await expect(page.getByText("Die Begrüßung ist geändert.")).toBeVisible();
+    const stages = page.getByRole("list", { name: "Wie weit die Änderung ist" });
+    const stage = stages.locator("[aria-current=step]");
     await expect(stage).toContainText("Pull Request");
     expect(writes).toEqual([]);
     expect(bodies[0]).toMatchObject({
@@ -169,28 +189,21 @@ for (const scheme of ["light", "dark"] as const)
     });
     expect(JSON.stringify(bodies[0].messages)).toContain("## Texte und Sprachen");
     // Nothing of it stays for the next task: neither the consent nor the skills.
-    await expect(consent).not.toBeChecked();
-    await expect(page.getByText("Alo Code wählt passende selbst")).toBeVisible();
+    await expect(ask).toHaveCount(0);
+    await expect(page.getByText(/^Fest gewählt/)).toHaveCount(0);
 
     await page.getByLabel("1 Zeile dazu, 1 Zeile weg").click();
     const diff = page.getByRole("region", { name: "Änderungen in src/hallo.ts" });
     await expect(diff).toContainText('+ export const text = "Guten Tag";');
-    expect(await problems(page)).toEqual([]);
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
-    ).toBeLessThanOrEqual(0);
-    if (process.env.ALO_SHOTS)
-      await page.screenshot({
-        path: `${process.env.ALO_SHOTS}/work-${scheme}.png`,
-        fullPage: true,
-      });
+    await fits(page);
+    await shot(page, `work-${scheme}`);
 
     // Another Alo area in between does not end the session.
     await page.evaluate(() => history.pushState({}, "", "/mira-devices"));
     await page.evaluate(() => window.dispatchEvent(new PopStateEvent("popstate")));
-    await expect(page.getByRole("heading", { name: "alex/app" })).toBeHidden();
+    await expect(diff).toHaveCount(0);
     await page.goBack();
-    await expect(page.getByRole("heading", { name: "alex/app" })).toBeVisible();
+    await expect(page.getByText("Die Begrüßung ist geändert.")).toBeVisible();
 
     await page.getByRole("button", { name: "Pull Request erstellen" }).click();
     await expect(page.getByRole("link", { name: "Pull Request öffnen" })).toHaveAttribute(
@@ -211,11 +224,7 @@ for (const scheme of ["light", "dark"] as const)
     await page.getByRole("button", { name: "Testergebnisse ansehen" }).click();
     await expect(page.getByText("Fehlgeschlagen: npm test")).toBeVisible();
     expect(await problems(page)).toEqual([]);
-    if (process.env.ALO_SHOTS)
-      await page.screenshot({
-        path: `${process.env.ALO_SHOTS}/tests-${scheme}.png`,
-        fullPage: true,
-      });
+    await shot(page, `tests-${scheme}`);
     const repair = page.getByRole("button", { name: "Fehler beheben lassen" });
     await expect(repair).toBeDisabled();
     await page
@@ -251,35 +260,35 @@ test("Alo Code works with a normal model of Mira", async ({ member: page }) => {
   ]);
   await open(page, "/alo-code");
   await connectMira(page);
+  await toSettings(page);
   await expect(page.getByRole("radio", { name: /Mit Mira/ })).toBeChecked();
   await expect(page.getByLabel("Adresse")).toHaveCount(0);
   expect(await problems(page)).toEqual([]);
-  if (process.env.ALO_SHOTS)
-    await page.screenshot({ path: `${process.env.ALO_SHOTS}/code-setup.png`, fullPage: true });
+  await shot(page, `code-setup`);
   await page.getByLabel("Repository", { exact: true }).fill("https://github.com/alex/app");
   const token = page.getByRole("link", { name: "Token bei GitHub erstellen" });
   await expect(token).toHaveAttribute("href", /contents=write.*expires_in=30&target_name=alex$/);
   await page.getByLabel("GitHub-Token").fill("gh-token");
   await page.getByRole("button", { name: "Verbinden", exact: true }).click();
   await expect(page.getByText(/KI über Mira/)).toBeVisible();
+  await expect(page.getByText("Verbunden mit alex/app")).toBeVisible();
+  await page.getByRole("link", { name: "Zum Chat" }).click();
   await page.getByLabel("Was soll Alo Code machen?").fill("Begrüße höflicher");
-  await page.getByRole("checkbox", { name: /Ich erlaube die Dateiübertragung/ }).check();
   expect(await problems(page)).toEqual([]);
-  if (process.env.ALO_SHOTS)
-    await page.screenshot({ path: `${process.env.ALO_SHOTS}/code-mira.png`, fullPage: true });
+  await shot(page, `code-mira`);
   work.hold(2);
   await page.getByRole("button", { name: "Auftrag starten" }).click();
+  await page.getByRole("button", { name: "Erlauben und starten" }).click();
   // The changed file is there to see while Alo Code is still working.
   const now = page.getByRole("region", { name: "Alo Code arbeitet" });
   await expect(
     now.getByRole("listitem").filter({ hasText: "Geändert: src/hallo.ts" }),
   ).toBeVisible();
-  await expect(now.getByRole("button", { name: "Anhalten" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Anhalten" })).toBeInViewport();
   await expect(page.getByLabel("1 Zeile dazu, 1 Zeile weg")).toBeVisible();
   await expect(page.getByRole("button", { name: "Pull Request erstellen" })).toHaveCount(0);
   expect(await problems(page)).toEqual([]);
-  if (process.env.ALO_SHOTS)
-    await page.screenshot({ path: `${process.env.ALO_SHOTS}/code-working.png`, fullPage: true });
+  await shot(page, `code-working`);
   work.go();
   await expect(page.getByText("Die Begrüßung ist geändert.")).toBeVisible();
   await expect(now).toHaveCount(0);
@@ -288,4 +297,10 @@ test("Alo Code works with a normal model of Mira", async ({ member: page }) => {
   expect(JSON.stringify(work.requests)).not.toContain("gh-token");
   expect(bodies).toEqual([]);
   expect(writes).toEqual([]);
+
+  // Letting go of the repository asks while a draft would be lost.
+  await toSettings(page);
+  await page.getByRole("button", { name: "Trennen" }).click();
+  await page.getByRole("button", { name: "Entwürfe verwerfen" }).click();
+  await expect(page.getByText("Noch kein Repository verbunden")).toBeVisible();
 });

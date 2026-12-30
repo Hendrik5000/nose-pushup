@@ -76,19 +76,31 @@ for (const [scheme, width] of [
       .getByRole("menuitem", { name: /^Agent/ })
       .click();
     await expect(page.getByRole("heading", { name: "Was soll ich erledigen?" })).toBeVisible();
-    const start = page.getByRole("button", { name: "Loslegen" });
+    const start = page.getByRole("button", { name: "Auftrag starten" });
     await expect(start).toBeDisabled();
+    await expect(page.locator(".alo-horizon")).toBeVisible();
+    await fits(page);
+    await shot(page, `agent-empty-${scheme}-${width}`);
     await page.getByLabel("Dein Auftrag").fill("Hilf mir, mit dem Laufen anzufangen");
-    // Gemini with an own key may cost money, so every task asks.
-    await expect(start).toBeDisabled();
-    await page.getByRole("checkbox", { name: /Mögliche Kosten/ }).check();
+    await start.click();
+    // Gemini with an own key may cost money, so every task asks before anything is sent.
+    const ask = page.getByRole("region", { name: /starten\?$/ });
+    await expect(ask).toContainText("bis zu 16 Anfragen");
+    expect(work.requests).toHaveLength(0);
     await fits(page);
     await shot(page, `agent-start-${scheme}-${width}`);
+    // Somebody who writes on has not said yes to the longer task.
+    await page.getByLabel("Dein Auftrag").press("End");
+    await page.getByLabel("Dein Auftrag").pressSequentially(".");
+    await expect(ask).toHaveCount(0);
+    await start.click();
 
     work.hold(3);
-    await start.click();
+    await ask.getByRole("button", { name: "Ja, starten" }).click();
     const now = page.getByRole("region", { name: "Mira arbeitet" });
-    await expect(now.getByRole("button", { name: "Anhalten" })).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Anhalten" })).toBeInViewport();
+    // Only an empty chat has a picture behind it.
+    await expect(page.locator(".alo-horizon")).toHaveCount(0);
     // What happens is there to see while it happens, with nothing to unfold.
     await expect(
       now.getByRole("listitem").filter({ hasText: "Gelesen: lauf.example.org" }),
@@ -100,7 +112,7 @@ for (const [scheme, width] of [
     await expect(now.getByText(/^0:\d\d · Anfrage 4 von höchstens 16$/)).toBeVisible();
     // The next task can already be written down, but not sent.
     await page.getByLabel("Nächster Auftrag").fill("Danach das Dehnen");
-    await expect(page.getByRole("button", { name: "Loslegen" })).toHaveCount(0);
+    await expect(start).toHaveCount(0);
     await fits(page);
     // It keeps working while something else in Alo is open, and the switch says so.
     await openModes(page);
@@ -137,9 +149,12 @@ for (const [scheme, width] of [
     await card.getByRole("button").first().click();
     await expect(card.getByRole("button", { name: "Rückgängig" })).toBeVisible();
     expect(await kept()).toContain("Erster ruhiger Lauf");
-    // The consent was for one task only.
-    await page.getByLabel("Nächster Auftrag").fill("Und jetzt?");
-    await expect(start).toBeDisabled();
+    // The consent was for one task only, and what was written meanwhile is still there.
+    await expect(page.getByLabel("Nächster Auftrag")).toHaveValue("Danach das Dehnen");
+    const sent = work.requests.length;
+    await start.click();
+    await expect(ask).toBeVisible();
+    expect(work.requests).toHaveLength(sent);
     expect(work.requests.every(({ purpose }) => purpose === "agent")).toBe(true);
   });
 
@@ -149,25 +164,33 @@ test("a task can be stopped, kept and used again", async ({ member: page }) => {
   await connectMira(page);
   const task = page.getByLabel("Dein Auftrag");
   await task.fill("Fasse mir die Woche zusammen");
+  const saved = async () => {
+    await page.getByLabel("Mehr zum Auftrag", { exact: true }).first().click();
+    await page.getByRole("button", { name: "Gemerkte Aufträge" }).click();
+  };
+  await saved();
   await page.getByRole("button", { name: "Diesen Auftrag merken" }).click();
   await page.getByLabel("Wie oft: Fasse mir die Woche zusammen").selectOption("day");
   await expect(page.getByText("Heute dran")).toBeVisible();
   await fits(page);
   await shot(page, "agent-saved");
+  await page.keyboard.press("Escape");
   await task.fill("");
+  // The empty chat says that it is due today; that is the way back to it.
+  await page.getByRole("button", { name: "Ein gemerkter Auftrag ist heute dran" }).click();
   await page.getByRole("button", { name: "Übernehmen" }).click();
   await expect(task).toHaveValue("Fasse mir die Woche zusammen");
-  await expect(page.getByText("Heute dran")).toBeHidden();
+  await expect(page.getByText(/heute dran/i)).toHaveCount(0);
   // Nothing was sent by keeping or taking it over.
   expect(work.requests).toHaveLength(0);
 
-  await page.getByRole("checkbox", { name: /Mögliche Kosten/ }).check();
   work.hold();
-  await page.getByRole("button", { name: "Loslegen" }).click();
+  await page.getByRole("button", { name: "Auftrag starten" }).click();
+  await page.getByRole("button", { name: "Ja, starten" }).click();
   await page.getByRole("button", { name: "Anhalten" }).click();
   await expect(page.getByText("Angehalten.").first()).toBeVisible();
   work.go();
-  await expect(page.getByRole("button", { name: "Loslegen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Auftrag starten" })).toBeVisible();
   await expect(page.getByText("zu spät")).toHaveCount(0);
   await page.getByRole("button", { name: "Neu anfangen" }).click();
   await expect(page.getByRole("heading", { name: "Was soll ich erledigen?" })).toBeVisible();
@@ -177,12 +200,36 @@ test("without a model the agent shows the way to one", async ({ member: page }) 
   await open(page, "/mira-agent");
   await expect(page.getByRole("link", { name: "KI-Zugang einrichten" })).toBeVisible();
   await page.getByLabel("Dein Auftrag").fill("Etwas");
-  await expect(page.getByRole("button", { name: "Loslegen" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Auftrag starten" })).toBeDisabled();
+});
+
+test("what the agent may see is set in Mira's settings and holds in the chat", async ({
+  member: page,
+}) => {
+  await open(page, "/mira-agent");
+  await connectMira(page);
+  await expect(page.getByText(/geht über Alo an Google/)).not.toContainText("Alo-Daten");
+  await page.getByLabel("Dein Auftrag").fill("Plane meine Woche");
+  await page.getByRole("link", { name: "Einstellungen vom Agent öffnen" }).click();
+  // The row is open already, nobody has to look for it.
+  const data = page.getByRole("switch", { name: /^Alo-Daten/ });
+  await expect(data).not.toBeChecked();
+  await data.check();
+  await expect(page.getByText("Darf ins Internet und in deine Alo-Daten sehen")).toBeVisible();
+  await page.getByLabel("Höchstens so viele Anfragen je Auftrag").selectOption("8");
+  await fits(page);
+  await shot(page, "agent-settings");
+  await page.getByRole("link", { name: "Zurück zum Agent" }).click();
+  await expect(page.getByText(/geht über Alo an Google/)).toContainText("Alo-Daten");
+  // What was already written is still in the field.
+  await expect(page.getByLabel("Dein Auftrag")).toHaveValue("Plane meine Woche");
+  await page.getByRole("button", { name: "Auftrag starten" }).click();
+  await expect(page.getByRole("region", { name: /starten\?$/ })).toContainText("bis zu 8 Anfragen");
 });
 
 test("a click beside the dock never reaches what is hidden behind it", async ({ member: page }) => {
   await page.setViewportSize({ width: 1280, height: 844 });
-  for (const path of ["/mira-agent", "/training"]) {
+  for (const path of ["/tools", "/training"]) {
     await open(page, path);
     const dock = page.locator(".alo-shell-dock");
     await expect(dock).toBeVisible();

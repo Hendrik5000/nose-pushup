@@ -15,8 +15,6 @@ test("areas keep the dock, including settings and the games catalogue", () => {
     "/settings/apps/health",
     "/games",
     "/run",
-    "/mira-agent",
-    "/alo-code",
   ]) {
     assert.equal(hasAloAreaDock(path), true, path);
     assert.equal(hasAloAreaTabs(path), false, path);
@@ -37,6 +35,8 @@ test("running activities and unknown routes never get a dock", () => {
 test("Mira, Nexus and single app pages have the dock, a running game has none", () => {
   for (const path of [
     "/ai",
+    "/mira-agent",
+    "/alo-code",
     "/areas",
     "/chat",
     "/gta6",

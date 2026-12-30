@@ -3405,3 +3405,11 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Startbildschirm: Mira, Nexus, Training, Spiele, Gesundheit und Kalender haben Symbole aus einer Familie, für runde und quadratische Formen, je 192 und 384 Pixel.
 - [x] Unverändert: 4 Navigationslayouts, 6 Designstile, alle Farbwelten, Sicherheitsabfragen und gespeicherte Werte.
 - [ ] Echte Geräte, Safari und Live-Veröffentlichung offen. Android tauscht bereits abgelegte Verknüpfungen oft erst aus, wenn man sie neu anlegt.
+
+## 2026-12-30 · Agent und Alo Code als Chat wie Mira
+
+- [x] Agent und Alo Code sehen aus und bedienen sich wie Miras Chat: derselbe Kopf, dasselbe Eingabefeld mit Plus, der Verlauf dazwischen. Anhalten geht über den Knopf im Feld.
+- [x] Hinter dem leeren Chat hat der Agent einen Berggipfel und Alo Code eine Stadt mit leuchtenden Fenstern statt Miras Mond, jeweils bei Tag und Nacht.
+- [x] Verbindungen, Modell, Zugriffe und Anfragenzahl stehen in Miras Einstellungen unter „Agent und Alo Code“. Was schon geschrieben ist, bleibt beim Wechsel erhalten.
+- [x] Unverändert: Zustimmung vor jeder Dateiübertragung und vor möglichen Kosten, Tokens nur im Tab, GitHub-Änderung erst nach Bestätigung.
+- [ ] Echte KI- und GitHub-Zugänge, Safari und Live-Veröffentlichung offen.

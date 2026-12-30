@@ -3,13 +3,16 @@ import {
   AudioLines,
   ChartNoAxesColumn,
   Clapperboard,
+  CodeXml,
   KeyRound,
+  ListChecks,
   MessageSquareText,
   Mic,
   PawPrint,
   Send,
   ShieldCheck,
 } from "lucide-react";
+import { lazyPart } from "@/components/alo/lazy-part";
 import { AiProviderSettings } from "@/components/AiProviderSettings";
 import { MiraContextControls } from "@/components/alo/MiraContextControls";
 import { MiraSentData } from "@/components/alo/MiraSentData";
@@ -44,7 +47,16 @@ import {
   readMiraVoiceChoice,
 } from "@/lib/mira-voice";
 import { useDeviceVoices } from "@/lib/use-device-voices";
+import { readAccess } from "@/lib/mira-agent/saved";
+import { useWorkMemory } from "@/lib/use-work-memory";
 import "./mira-settings.css";
+
+const AgentSettings = lazyPart(() =>
+  import("@/components/mira-agent/AgentSettings").then((part) => part.AgentSettings),
+);
+const AloCodeSettings = lazyPart(() =>
+  import("@/components/alo-code/AloCodeSettings").then((part) => part.AloCodeSettings),
+);
 
 function readFacts(userId: string): Omit<MiraSettingsFacts, "voiceName"> {
   const providers = loadProviders(userId).filter(({ id }) => isSupportedProvider(id));
@@ -86,6 +98,12 @@ function useMiraSettingsState(userId: string) {
   return miraSettingsState({ ...facts, voiceName: voice && miraVoiceName(voice) });
 }
 
+function agentState(userId: string): string {
+  const { web, data } = readAccess(userId);
+  if (!web && !data) return "Arbeitet nur mit dem, was du schreibst";
+  return `Darf ${[web && "ins Internet", data && "in deine Alo-Daten"].filter(Boolean).join(" und ")} sehen`;
+}
+
 /** Mira's settings, the same everywhere: in the settings of the app and in her chat. */
 export function MiraAppSettingsControls({
   userId,
@@ -101,6 +119,8 @@ export function MiraAppSettingsControls({
 }) {
   const state = useMiraSettingsState(userId);
   const pet = useMiraMascotPreference(userId);
+  const [agent, setAgent] = useState(() => agentState(userId));
+  const { place } = useWorkMemory(userId, "code");
   const petName =
     pet.nickname || MIRA_MASCOTS.find(({ id }) => id === pet.mascot)?.label || "Alo Pet";
   return (
@@ -150,6 +170,21 @@ export function MiraAppSettingsControls({
             </SettingsPlace>
           </button>
         )}
+      </section>
+      <section aria-label="Agent und Alo Code">
+        <h2>Agent und Alo Code</h2>
+        <SettingsFold id="agent" icon={ListChecks} turn={-20} title="Agent" state={agent}>
+          <AgentSettings userId={userId} onChange={() => setAgent(agentState(userId))} />
+        </SettingsFold>
+        <SettingsFold
+          id="alo-code"
+          icon={CodeXml}
+          turn={85}
+          title="Alo Code"
+          state={place ? `Verbunden mit ${place}` : "Noch kein Repository verbunden"}
+        >
+          <AloCodeSettings userId={userId} />
+        </SettingsFold>
       </section>
       <section aria-label="Deine Daten">
         <h2>Deine Daten</h2>
