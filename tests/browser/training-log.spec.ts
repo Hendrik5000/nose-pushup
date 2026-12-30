@@ -6,8 +6,12 @@ import { expect, test } from "./fixtures";
 const week = (page: Page) => page.getByRole("list", { name: "Trainings der Woche nach Tag" });
 const entries = (page: Page) => page.getByRole("button", { name: /Uhr, löschen$/ });
 
+const accounts = new WeakMap<Page, Awaited<ReturnType<typeof fillAccount>>>();
+
 test.beforeEach(async ({ member: page }) => {
-  (await fillAccount(page)).postfach_items = [];
+  const account = await fillAccount(page);
+  account.postfach_items = [];
+  accounts.set(page, account);
 });
 
 test("the history filters by exercise, by day and by search", async ({ member: page }) => {
@@ -41,6 +45,28 @@ test("the history filters by exercise, by day and by search", async ({ member: p
   await search.fill("gibt es nicht");
   await expect(page.getByText(/^Keine passenden Einheiten/)).toBeVisible();
   await expect(entries(page)).toHaveCount(0);
+});
+
+test("the week controls follow the visible week after filtering", async ({ member: page }) => {
+  const account = accounts.get(page)!;
+  // Keep the full seeded account and put only its Plank sessions on the newest training day.
+  const today = account.workouts[0].created_at;
+  for (const row of account.workouts) {
+    if (row.exercise_id === "plank") row.created_at = today;
+  }
+  await open(page, "/settings/history", async () => {
+    await expect(week(page).getByRole("button")).toHaveCount(7);
+  });
+  const older = page.getByRole("button", { name: "Eine Woche früher" });
+  const newer = page.getByRole("button", { name: "Eine Woche später" });
+  await older.click();
+  await expect(newer).toBeEnabled();
+
+  await page.getByRole("button", { name: /^Plank \d/ }).click();
+  await expect(older).toBeDisabled();
+  await expect(newer).toBeDisabled();
+  await expect(page.getByText(/^in den letzten 7 Tagen/)).toBeVisible();
+  await expect(week(page).getByRole("button").last()).toHaveAccessibleName(/Sek\./);
 });
 
 test("a workout is deleted only after the question in its row", async ({ member: page }) => {

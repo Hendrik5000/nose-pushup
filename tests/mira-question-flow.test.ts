@@ -74,7 +74,11 @@ test("the pending question is replaced by the saved question and real answer, an
   const failure = sliceBetween(page, "} catch (e) {", "} finally {");
   assert.match(failure, /setError\(msg\);[\s\S]*?setPendingUserMessage\(null\)/);
   assert.match(failure, /Keep the draft and local attachments/);
-  assert.match(page, /setPendingUserMessage\(null\);\s*setReplyAnimation\(null\);/);
+  // Changing the chat clears it, unless that very chat is the one still being answered.
+  assert.match(
+    page,
+    /setPendingUserMessage\(\(pending\) =>\s*answering && pending\?\.sessionId === activeId \? pending : null,\s*\)/,
+  );
 });
 
 test("each new send scrolls to its question, while the answer keeps the existing bottom-follow behavior", () => {

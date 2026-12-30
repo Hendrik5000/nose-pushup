@@ -272,7 +272,13 @@ async function runTool(
 
   if (name === "log_workout") {
     const workout = coachWorkout(args);
-    if (!workout) return { data: { ok: false, error: "This exercise cannot be logged here." } };
+    if (!workout)
+      return {
+        data: {
+          ok: false,
+          error: "Unsupported exercise or invalid count/duration. Do not log a substitute.",
+        },
+      };
     const { exercise_id, count, duration_ms } = workout;
     const { error } = await supabase
       .from("workouts")

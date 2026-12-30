@@ -1,4 +1,4 @@
-import { getAloOwner } from "@/lib/alo-store";
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 import { useAutoGrowTextarea } from "@/hooks/useAutoGrowTextarea";
 import { useSavedText } from "@/hooks/useSavedText";
 import { describeFailure } from "@/lib/failure-text";
@@ -41,7 +41,7 @@ export const Route = createFileRoute("/_authenticated/coach")({
       },
     ],
   }),
-  component: CoachChatPage,
+  component: CoachRoute,
 });
 
 type Msg = {
@@ -50,7 +50,7 @@ type Msg = {
   actions?: string[];
 };
 
-/** Chats from before they belonged to an account; they stay until somebody takes them over. */
+/** Only explicitly account-scoped chats are readable; unowned legacy data stays untouched. */
 const STORAGE_KEY = "coach-chat-v1";
 const chatKey = (owner: string | null) => (owner ? scopedStorageKey(STORAGE_KEY, owner) : null);
 
@@ -83,12 +83,17 @@ function Logged({ action }: { action: string }) {
   );
 }
 
-function CoachChatPage() {
+function CoachRoute() {
+  const { user } = Route.useRouteContext();
+  return <CoachChatPage key={user.id} userId={user.id} />;
+}
+
+function CoachChatPage({ userId }: { userId: string }) {
   const send = useServerFn(coachChat);
-  const [key] = useState(() => chatKey(getAloOwner()));
+  const [key] = useState(() => chatKey(userId));
   const [messages, setMessages] = useState<Msg[]>(() => readChat(key));
-  const [older, setOlder] = useState<Msg[]>(() => readChat(STORAGE_KEY));
-  const [input, setInput] = useSavedText("coach", getAloOwner());
+  const [input, setInput] = useSavedText("coach", userId);
+  const revision = useRef(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -111,6 +116,10 @@ function CoachChatPage() {
   }, [messages, loading]);
 
   const ask = async (nextMsgs: Msg[]) => {
+    if (getAloOwner() !== userId) return;
+    const epoch = getAloOwnerEpoch();
+    const current = () => getAloOwner() === userId && getAloOwnerEpoch() === epoch;
+    revision.current++;
     setError(null);
     setMessages(nextMsgs);
     setLoading(true);
@@ -118,27 +127,34 @@ function CoachChatPage() {
       const res = await send({
         data: { messages: nextMsgs.map(({ role, content }) => ({ role, content })) },
       });
+      if (!current()) return;
       setMessages((m) => [...m, { role: "assistant", content: res.reply, actions: res.actions }]);
       if (res.actions.some(readLogged)) celebrate();
     } catch (e) {
-      setError(describeFailure(e, "Der Coach ist gerade nicht erreichbar."));
+      if (current()) setError(describeFailure(e, "Der Coach ist gerade nicht erreichbar."));
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
   };
 
   const submit = async (textOverride?: string) => {
     const text = (textOverride ?? input).trim();
-    if (!text || loading) return;
+    if (!text || loading || getAloOwner() !== userId) return;
     setInput("");
     await ask([...messages, { role: "user", content: text }]);
   };
 
   const clearChat = () => {
+    if (loading || getAloOwner() !== userId) return;
     const before = messages;
+    const cleared = ++revision.current;
     setMessages([]);
     setError(null);
-    offerUndo("Chat geleert", () => setMessages(before));
+    offerUndo("Chat geleert", () => {
+      if (revision.current !== cleared) throw new Error("Der Chat wurde inzwischen fortgesetzt.");
+      revision.current++;
+      setMessages(before);
+    });
   };
 
   /** Only the person knows how many it were, so the sentence waits with the number marked. */
@@ -149,19 +165,6 @@ function CoachChatPage() {
       inputRef.current?.focus();
       inputRef.current?.setSelectionRange(draft.from, draft.to);
     });
-  };
-
-  const takeOlder = () => {
-    setMessages(older);
-    setOlder([]);
-    if (!key) return;
-    try {
-      // First kept in its new place, then taken from the old one.
-      localStorage.setItem(key, JSON.stringify(older.slice(-40)));
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      /* It is offered again next time. */
-    }
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -245,11 +248,6 @@ function CoachChatPage() {
                   </button>
                 ))}
               </div>
-              {older.length > 0 && (
-                <button type="button" className="coach-quiet" onClick={takeOlder}>
-                  Früheren Chat von diesem Gerät zeigen
-                </button>
-              )}
               <Link to="/ai" className="coach-quiet">
                 Health Coach direkt in Mira öffnen
               </Link>
