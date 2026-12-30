@@ -363,7 +363,7 @@ const TASK_LABELS: Record<AiTask, string> = {
 export function selectProvider(
   providers: ProviderConfig[],
   task: AiTask,
-  options?: { requiresGoogle?: boolean; requestedModel?: string },
+  options?: { requiresGoogle?: boolean; requestedModel?: string; preferSharedFree?: boolean },
 ): ProviderSelection {
   const enabled = providers.filter(isProviderReady);
   const sharedConfigured = providers.find(
@@ -403,6 +403,13 @@ export function selectProvider(
         : { provider: null, reason: "no_provider" };
     }
     return { provider: null, reason: "no_provider" };
+  }
+  // Multi-step/power workflows retain their separately approved shared-Free policy.
+  // Exhaustion must never silently switch such an action to a personal credential.
+  if (options?.preferSharedFree) {
+    if (shared) return { provider: shared, reason: "task_preference" };
+    if (sharedConfigured || providers.some((p) => p.id === "openrouter" && p.sharedRequired))
+      return { provider: null, reason: "no_provider" };
   }
   // A deliberately enabled personal Gemini credential is the primary automatic route.
   // Shared Free is only a fallback when no own provider is active, never a second paid request.

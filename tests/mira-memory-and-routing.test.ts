@@ -60,7 +60,7 @@ test("classifyTask routes science, creative, coding and vision", () => {
   assert.equal(classifyTask("Wie war meine Woche?"), "stats_analysis");
 });
 
-test("selectProvider prefers provider that lists the task", () => {
+test("automatic Mira uses activated Gemini first while explicit Free stays selectable", () => {
   const providers = structuredClone(DEFAULT_PROVIDERS).map((p) => ({
     ...p,
     enabled: false,
@@ -86,7 +86,12 @@ test("selectProvider prefers provider that lists the task", () => {
   assert.match(describeProviderSelection(visionSel, "vision"), /Google Gemini/);
 
   const codeSel = selectProvider(providers, "coding");
-  assert.equal(codeSel.provider?.id, "openrouter");
+  assert.equal(codeSel.provider?.id, "google");
+  assert.equal(codeSel.reason, "first_enabled_fallback");
+  assert.equal(
+    selectProvider(providers, "coding", { requestedModel: "openrouter/free" }).provider?.id,
+    "openrouter",
+  );
 });
 
 test("mira memory is off by default and only builds system block when enabled with notes", () => {
