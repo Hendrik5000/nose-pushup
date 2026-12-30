@@ -2,6 +2,8 @@ import type { CSSProperties } from "react";
 import { Check, Trophy } from "lucide-react";
 import { CountUp } from "@/components/alo/CountUp";
 import { ShareCard } from "@/components/ShareCard";
+import { PetCheer } from "@/components/mira/PetCard";
+import { getAloOwner } from "@/lib/alo-store";
 import { formatPlain } from "@/lib/format-number";
 import "./workout-result.css";
 
@@ -89,6 +91,7 @@ export function WorkoutResult({
           ))}
         </dl>
       )}
+      {!partial && <PetCheer userId={getAloOwner() ?? ""} />}
       <ShareCard
         stats={{
           title: exercise,

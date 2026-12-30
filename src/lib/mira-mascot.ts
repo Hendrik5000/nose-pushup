@@ -4,9 +4,21 @@ export const MIRA_MASCOTS = [
   { id: "pixel", label: "Pixel", description: "Blau · Antenne" },
   { id: "orbit", label: "Orbit", description: "Türkis · Kopfhörer" },
   { id: "nova", label: "Nova", description: "Indigo · Raumfahrer" },
+  { id: "mochi", label: "Mochi", description: "Rosa · Kätzchen" },
+  { id: "koa", label: "Koa", description: "Grau · Koala" },
+  { id: "pip", label: "Pip", description: "Blau · Pinguin" },
+  { id: "flux", label: "Flux", description: "Orange · Flamme" },
+  { id: "axel", label: "Axel", description: "Rosa · Axolotl" },
+  { id: "terra", label: "Terra", description: "Grün · Waldgeist" },
+  { id: "luna", label: "Luna", description: "Lila · Eule" },
+  { id: "drako", label: "Drako", description: "Türkis · Drache" },
 ] as const;
 
 export type MiraMascotId = (typeof MIRA_MASCOTS)[number]["id"];
+/** The first three are drawn in pixels, everyone who joined later is drawn softly. */
+export type SoftPetId = Exclude<MiraMascotId, "pixel" | "orbit" | "nova">;
+export const isSoftPet = (id: MiraMascotId): id is SoftPetId =>
+  id !== "pixel" && id !== "orbit" && id !== "nova";
 export type MiraMascotEmotion = "idle" | "thinking" | "happy" | "sad";
 
 export const MIRA_MASCOT_EMOTIONS = [

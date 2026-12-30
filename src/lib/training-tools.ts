@@ -11,6 +11,25 @@ export function oneRepMax(kg: number, reps: number): number | null {
 export const loadsFor = (max: number, repetitions: readonly number[] = [1, 3, 5, 8, 10, 12]) =>
   repetitions.map((reps) => ({ reps, kg: step(reps === 1 ? max : max / (1 + reps / 30)) }));
 
+/** From how many to how many repetitions a set should have. */
+export const REP_RANGES = {
+  strength: { label: "Kraft, 3 bis 6", from: 3, to: 6 },
+  build: { label: "Aufbau, 6 bis 10", from: 6, to: 10 },
+  endure: { label: "Ausdauer, 8 bis 12", from: 8, to: 12 },
+} as const;
+export type RepRange = keyof typeof REP_RANGES;
+/** First more repetitions, then more weight: the top of the range earns the next step. */
+export function nextSet(
+  last: { kg: number; reps: number },
+  range: RepRange,
+): { kg: number; reps: number; why: "weight" | "reps" | "lighter" } {
+  const { from, to } = REP_RANGES[range];
+  if (last.reps >= to) return { kg: last.kg + 2.5, reps: from, why: "weight" };
+  if (last.reps < from)
+    return { kg: Math.max(1, step(last.kg * 0.95) || 1), reps: from, why: "lighter" };
+  return { kg: last.kg, reps: last.reps + 1, why: "reps" };
+}
+
 export const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25] as const;
 /** Plates for one side, the heaviest first. `rest` is what these plates cannot make. */
 export function platesFor(

@@ -3413,3 +3413,13 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Verbindungen, Modell, Zugriffe und Anfragenzahl stehen in Miras Einstellungen unter „Agent und Alo Code“. Was schon geschrieben ist, bleibt beim Wechsel erhalten.
 - [x] Unverändert: Zustimmung vor jeder Dateiübertragung und vor möglichen Kosten, Tokens nur im Tab, GitHub-Änderung erst nach Bestätigung.
 - [ ] Echte KI- und GitHub-Zugänge, Safari und Live-Veröffentlichung offen.
+
+## 2026-12-30 · Essen, Lauf und Kraft, Wochen-Blüte und neue Alo Pets
+
+- [x] Werkzeug „Essen“: ein Satz wird zu Lebensmitteln mit Menge, Eiweiß, Kohlenhydraten und Fett. Unbekanntes wird genannt und lässt sich mit eigenen Werten eintragen. Keine Ziele, keine Verbote.
+- [x] Werkzeug „Lauf und Kraft“: Stoppuhr für acht Runden im Wechsel, läuft nach dem Neuladen weiter, merkt sich Bestzeiten.
+- [x] „Maximalkraft“ nennt einen Rang im Verhältnis zum Körpergewicht und einen Vorschlag für den nächsten Satz.
+- [x] Gesundheit zeigt die letzten sieben Tage als Blüte aus Essen, Training, Bewegung, Schlaf und Erholung. Ein Blatt ohne Eintrag bleibt zu.
+- [x] Acht neue, weich gezeichnete Alo Pets; die drei Pixel-Figuren bleiben. Laune und Wachstum kommen aus echten Trainings. Neue Karte in der Übersicht und nach dem Training.
+- [ ] Barcode-Scan offen: er bräuchte eine fremde Lebensmitteldatenbank mit Lizenz- und Datenschutzfrage.
+- [ ] Anzeige in Samsungs Now Bar offen: das kann nur eine native App, nicht die Website.

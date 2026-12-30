@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "motionsites": {
+      "source": {
+        "source": "github",
+        "repo": "Motionsites-AI/claude-skill",
+        "ref": "v3.2.0"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "motionsites-web-builder@motionsites": true
+  }
+}

@@ -2125,3 +2125,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: Agent und Alo Code als Chat wie Mira, Verbindungen in den Einstellungen, eigenes Hintergrundbild | Lokal geprüft; CI, echte Zugänge und Live offen | Neu: `src/components/work/WorkChat.tsx`, `src/components/alo/HorizonScenes.tsx`, `src/lib/work-memory.ts`, `src/components/mira-agent/AgentSettings.tsx`, `src/components/alo-code/AloCodeSettings.tsx`. |
+
+## 2026-12-30 · Fitness-Paket und Alo Pets
+
+| Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: Funktionen einer Fitness-App in Alo ergänzen, Alo Pets verbessern | Lokal geprüft; CI und Live offen | Neu: `src/lib/foods.ts`, `food-log.ts`, `race.ts`, `strength-rank.ts`, `week-bloom.ts`, `pet-life.ts`, `src/components/mira/SoftPets.tsx`, `PetCard.tsx`, `src/components/health/WeekBloom.tsx`. Keine Datenbankänderung, Essen und Zeiten bleiben auf dem Gerät. |

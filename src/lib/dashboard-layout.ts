@@ -30,6 +30,7 @@ export type WidgetId =
   | "suggestions"
   | "tasks"
   | "week"
+  | "pet"
   | "aiCoach"
   | "challenges"
   | "friends"
@@ -148,6 +149,12 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
     id: "week",
     label: "Wochenblick",
     description: "Kommende Termine und offene Aufgaben auf einen Blick",
+    defaultSize: "md",
+  },
+  {
+    id: "pet",
+    label: "Alo Pet",
+    description: "Dein Begleiter mit seiner Laune aus deinen Trainingstagen",
     defaultSize: "md",
   },
   { id: "weeklyReview", label: "Wochen-Review", description: "Rückblick", defaultSize: "md" },

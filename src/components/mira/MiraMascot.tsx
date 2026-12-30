@@ -1,19 +1,26 @@
 import "@/mira-mascot.css";
-import type { MiraMascotEmotion, MiraMascotId } from "@/lib/mira-mascot";
+import { SoftPet } from "./SoftPets";
+import { isSoftPet, type MiraMascotEmotion, type MiraMascotId } from "@/lib/mira-mascot";
 
 type MascotProps = {
   variant?: MiraMascotId;
   emotion?: MiraMascotEmotion;
   size?: "welcome" | "small" | "choice" | "header";
   waving?: boolean;
+  /** How far it has grown with the trainings, 0 to 4. A scarf from 2, a medal from 3, gold at 4. */
+  level?: number;
+  /** Eyes closed while nothing else is going on. */
+  asleep?: boolean;
 };
 
-/** Alo's original, decorative pixel companions; no remote assets. */
+/** Alo's original, decorative companions: the pixel robots and the soft animals. No remote assets. */
 export function MiraMascot({
   variant = "pixel",
   emotion = "idle",
   size = "welcome",
   waving = false,
+  level = 0,
+  asleep = false,
 }: MascotProps) {
   return (
     <svg
@@ -22,25 +29,43 @@ export function MiraMascot({
       data-emotion={emotion}
       data-size={size}
       data-wave={waving || undefined}
-      viewBox="0 0 42 52"
+      viewBox={isSoftPet(variant) ? "0 0 126 156" : "0 0 42 52"}
       width="84"
       height="104"
       aria-hidden="true"
       focusable="false"
-      shapeRendering="crispEdges"
+      shapeRendering={isSoftPet(variant) ? undefined : "crispEdges"}
       xmlns="http://www.w3.org/2000/svg"
     >
       <g className="alo-mira-mascot-body">
-        {variant === "orbit" ? (
+        {isSoftPet(variant) ? (
+          <SoftPet variant={variant} emotion={emotion} asleep={asleep} level={level} />
+        ) : variant === "orbit" ? (
           <OrbitArt emotion={emotion} />
         ) : variant === "nova" ? (
           <NovaArt emotion={emotion} />
         ) : (
           <PixelArt emotion={emotion} />
         )}
+        {!isSoftPet(variant) && level >= 2 && (
+          <g fill={level >= 4 ? "#ffcf4a" : "#e5484d"}>
+            <path d="M11 34h20v3H11ZM26 37h4v6h-4Z" />
+            <path fill={level >= 4 ? "#d99a16" : "#b3303a"} d="M11 36h20v1H11ZM26 41h4v2h-4Z" />
+          </g>
+        )}
+        {!isSoftPet(variant) && level >= 3 && (
+          <g>
+            <path fill="#d99a16" d="M15 37h6v6h-6Z" />
+            <path fill="#ffdf7a" d="M16 38h4v4h-4Z" />
+          </g>
+        )}
       </g>
       {waving && (
-        <g className="alo-mira-pet-wave-spark" fill="#b9f4f4">
+        <g
+          className="alo-mira-pet-wave-spark"
+          fill="#b9f4f4"
+          transform={isSoftPet(variant) ? "scale(3)" : undefined}
+        >
           <path d="M37 1h2v3h3v2h-3v3h-2V6h-3V4h3Z" />
           <path d="M32 10h1v2h2v1h-2v2h-1v-2h-2v-1h2Z" />
         </g>

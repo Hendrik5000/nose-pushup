@@ -24,6 +24,8 @@ const PARTS: Record<AloToolId, ComponentType<ToolProps>> = {
   plates: lazyPart(() => training().then((part) => part.PlatesTool)),
   warmup: lazyPart(() => training().then((part) => part.WarmupTool)),
   metronome: lazyPart(() => training().then((part) => part.MetronomeTool)),
+  race: lazyPart(() => import("./RaceTool").then((part) => part.RaceTool)),
+  food: lazyPart(() => import("./FoodTool").then((part) => part.FoodTool)),
   body: lazyPart(() => health().then((part) => part.BodyTool)),
   sleepfit: lazyPart(() => health().then((part) => part.SleepFitTool)),
   grades: lazyPart(() => school().then((part) => part.GradesTool)),

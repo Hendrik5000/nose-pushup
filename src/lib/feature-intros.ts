@@ -39,7 +39,9 @@ export type SceneId =
   | "day"
   | "gap"
   | "coast"
-  | "diary";
+  | "diary"
+  | "food"
+  | "race";
 
 export type FeatureIntro = Readonly<{
   id: string;
@@ -308,6 +310,8 @@ const TOOL_SCENES: Readonly<Record<AloToolId, { scene: SceneId; hue: number; poi
   plates: { scene: "plates", hue: 250, point: "Alo zeigt dir, was links und rechts drauf muss." },
   warmup: { scene: "warmup", hue: 45, point: "Alo führt dich durch jede Bewegung." },
   metronome: { scene: "beat", hue: 320, point: "Stell das Tempo ein und bleib im Takt." },
+  race: { scene: "race", hue: 30, point: "Lauf, Station, Lauf: Ein Tipp stoppt jeden Abschnitt." },
+  food: { scene: "food", hue: 140, point: "Schreib „2 Brötchen mit Käse“, den Rest rechnet Alo." },
   body: { scene: "body", hue: 170, point: "Trag Umfänge ein und sieh, was sich ändert." },
   sleepfit: { scene: "sleep", hue: 265, point: "Schlaf und Training liegen übereinander." },
   grades: { scene: "grades", hue: 200, point: "Trag Noten ein, Alo rechnet den Schnitt." },

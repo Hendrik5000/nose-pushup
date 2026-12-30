@@ -152,4 +152,10 @@ Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Ein
 | Symbole der Schnellzugriffe | `scripts/shortcut-icons.mjs` → `public/shortcut-icons/` | Nie von Hand ersetzen: Vorlage ändern, neu erzeugen, beide Formen ansehen. |
 | Agent und Alo Code | `src/components/work/WorkChat.tsx`, `src/lib/work-memory.ts` | Beide nutzen Miras Kopf, Verlauf und Eingabefeld samt Klassen. Rückfragen vor dem Start über `WorkAsk`, Einrichtung nur in Miras Einstellungen. Entwurf und Modellwahl liegen im Speicher je Konto, nie auf dem Gerät. |
 | Bild hinter leerem Chat | `AloHorizon`, `src/components/alo/HorizonScenes.tsx` | Mira hat den Mond, der Agent den Gipfel, Alo Code die Stadt. Neue Orte bekommen ein eigenes Bild in `HorizonLand`, Farben nur über `--horizon-*`. |
+| Alo Pets | `MiraMascot`, `SoftPets`, `PetCard`, `src/lib/pet-life.ts` | Pixel, Orbit und Nova bleiben Pixel-Figuren, neue Tiere werden weich in `SoftPets` gezeichnet. Laune und Stufe nur aus echten Trainings, nie tadelnd. Ein einmal gewähltes Tier wird nicht wieder gesperrt. |
+| Essen und Woche | `FoodTool`, `src/lib/food-log.ts`, `WeekBloom` | Zeigt, was war, und setzt keine Ziele oder Verbote. Ohne Eintrag bleibt ein Blatt zu und sagt es. |
 | Mira-Einstellungen | `MiraAppSettingsControls`, `src/lib/mira-settings-state.ts` | Ein Aufbau für die Einstellungsseite und den Chat. Neues als `SettingsFold`-Zeile in eine der drei Gruppen; die Zeile nennt den Stand, keine eigene Seite und kein eigener Kasten. |
+
+## MotionSites-Skill in Claude Code
+
+`.claude/settings.json` trägt das Skill-Paket „MotionSites“ für Claude Code ein, fest auf der geprüften Version 3.2.0. Es liefert Anregungen für Bewegung und Aufbau, vor allem für Start- und Werbeseiten. In der App gelten weiterhin diese Datei, `DESIGN.md` und das gemeinsame Motion-System. Beispielseiten, Videos und Bilder aus dem Paket kommen nicht ins Repository, weil ihre Lizenz die Weitergabe ausschließt. Vor einer neuen Version den Inhalt prüfen und dann `ref` ändern.

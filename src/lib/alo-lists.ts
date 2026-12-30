@@ -3,6 +3,7 @@ import { scopedStorageKey } from "../integrations/supabase/backendScope";
 import { validateCalendarDraft } from "./alo-calendar";
 import { getAloOwner } from "./alo-store";
 import type { MoodLevel } from "./extra-features";
+import { isRaceKind, isRaceMarks, RACE_PARTS, type RaceKind } from "./race";
 
 export type ShoppingRow = { id: string; name: string; done: boolean };
 export type CountdownRow = { id: string; title: string; date: string };
@@ -16,6 +17,7 @@ export type GradeRow = {
 };
 export type LiftRow = { id: string; exercise: string; kg: number; reps: number; date: string };
 export type BodyRow = { id: string; part: string; cm: number; date: string };
+export type RaceRow = { id: string; kind: RaceKind; date: string; marks: number[] };
 export type DiaryRow = {
   id: string;
   date: string;
@@ -29,6 +31,7 @@ export type AloLists = {
   grade: GradeRow;
   lift: LiftRow;
   body: BodyRow;
+  race: RaceRow;
   diary: DiaryRow;
 };
 export type AloListName = keyof AloLists;
@@ -59,6 +62,11 @@ const CHECKS: { [K in AloListName]: (row: Partial<AloLists[K]>) => boolean } = {
     Number.isInteger(row.reps) &&
     day(row.date),
   body: (row) => text(row.part, 40) && between(row.cm, 5, 300) && day(row.date),
+  race: (row) =>
+    isRaceKind(row.kind) &&
+    isRaceMarks(row.marks) &&
+    row.marks.length === RACE_PARTS &&
+    day(row.date),
   diary: (row) =>
     day(row.date) &&
     (row.mood === null || [1, 2, 3, 4, 5].includes(row.mood as number)) &&

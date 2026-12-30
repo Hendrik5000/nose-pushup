@@ -10,14 +10,19 @@ const mascot = readFileSync(
   new URL("../src/components/mira/MiraMascot.tsx", import.meta.url),
   "utf8",
 );
+const softPets = readFileSync(
+  new URL("../src/components/mira/SoftPets.tsx", import.meta.url),
+  "utf8",
+);
 const css = readFileSync(new URL("../src/mira-mascot.css", import.meta.url), "utf8");
 
 test("mascot is original scalable inline artwork, decorative and independent of remote assets", () => {
-  assert.match(mascot, /viewBox="0 0 42 52"/);
+  assert.match(mascot, /viewBox=\{isSoftPet\(variant\) \? "0 0 126 156" : "0 0 42 52"\}/);
   assert.match(mascot, /aria-hidden="true"/);
   assert.match(mascot, /focusable="false"/);
-  assert.match(mascot, /shapeRendering="crispEdges"/);
-  assert.doesNotMatch(mascot, /<image|href=|fetch\(|<script/);
+  // The robots stay pixels, the animals are drawn smoothly.
+  assert.match(mascot, /shapeRendering=\{isSoftPet\(variant\) \? undefined : "crispEdges"\}/);
+  assert.doesNotMatch(mascot + softPets, /<image|href=|fetch\(|<script/);
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\)/);
   assert.match(css, /@media \(max-height: 560px\)/);
   assert.match(css, /pointer-events: none/);
