@@ -1,6 +1,8 @@
 import { BlockEditor } from "@/components/marketplace/BlockEditor";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
+import { startAccountPreferenceSync } from "@/lib/account-preferences-sync";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { AloDisclosureSummary } from "@/components/alo/AloDisclosureSummary";
 import { HomeAppMenuLayout } from "@/components/HomeAppMenuLayout";
@@ -53,22 +55,30 @@ type AccountMarketplaceState = {
 
 function MarketplacePage() {
   const [userId, setUserId] = useState<string | null>(null);
+  const [isGuest, setIsGuest] = useState(true);
+  const ownerEpoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
   const [sessionChecked, setSessionChecked] = useState(false);
 
   useEffect(() => {
     let active = true;
+    let authVersion = 0;
+    const requestVersion = authVersion;
     supabase.auth
       .getSession()
       .then(({ data }) => {
-        if (!active) return;
+        if (!active || authVersion !== requestVersion) return;
         setUserId(data.session?.user?.id ?? null);
+        setIsGuest(data.session?.user?.is_anonymous !== false);
         setSessionChecked(true);
       })
       .catch(() => {
-        if (active) setSessionChecked(true);
+        if (active && authVersion === requestVersion) setSessionChecked(true);
       });
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      authVersion += 1;
       setUserId(session?.user?.id ?? null);
+      setIsGuest(session?.user?.is_anonymous !== false);
       setSessionChecked(true);
     });
     return () => {
@@ -77,6 +87,18 @@ function MarketplacePage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!userId || isGuest || getAloOwner() !== userId) return;
+    return startAccountPreferenceSync(userId);
+  }, [userId, isGuest, ownerEpoch]);
+
+  if (userId && getAloOwner() !== userId) {
+    return (
+      <p role="status" className="p-4 text-sm text-muted-foreground">
+        Konto wird aktualisiert …
+      </p>
+    );
+  }
   if (!userId) {
     return (
       <StandaloneAppShell>

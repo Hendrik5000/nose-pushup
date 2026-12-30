@@ -8,6 +8,7 @@ import {
   isNaturalVoice,
   isOnlineVoice,
   MIRA_TEMPOS,
+  MIRA_VOICE_EVENT,
   miraVoiceName,
   miraVoicesFor,
   readMiraVoiceChoice,
@@ -42,6 +43,12 @@ export function MiraVoiceSettings({ userId }: { userId: string }) {
     setSaid(null);
   };
   useEffect(() => () => silence.current?.(), []);
+  useEffect(() => {
+    const refresh = () => setChoice(readMiraVoiceChoice(userId));
+    refresh();
+    window.addEventListener(MIRA_VOICE_EVENT, refresh);
+    return () => window.removeEventListener(MIRA_VOICE_EVENT, refresh);
+  }, [userId]);
 
   const change = (next: Partial<MiraVoiceChoice>) => {
     stop();

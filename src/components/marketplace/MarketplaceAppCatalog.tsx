@@ -1,3 +1,4 @@
+import { saveAccountPreference, subscribeAccountPreference } from "@/lib/account-preferences-sync";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Bookmark, Check, ChevronRight, Plus, Search, ShieldCheck, X } from "lucide-react";
 import {
@@ -30,7 +31,6 @@ import {
   marketplaceInterestsKey,
   readMarketplaceInterests,
   toggleMarketplaceInterest,
-  writeMarketplaceInterests,
   type MarketplaceInterest,
 } from "@/lib/marketplace-interests";
 import { useAloAppLink } from "@/hooks/useAloAppLink";
@@ -215,9 +215,12 @@ function AccountMarketplaceAppCatalog({
     const onStorage = (event: StorageEvent) => {
       if (event.key === key || event.key === null) refresh();
     };
+    const unsubscribe = subscribeAccountPreference(userId, "marketplace-interests", refresh);
     window.addEventListener("storage", onStorage);
     window.addEventListener("focus", refresh);
+    refresh();
     return () => {
+      unsubscribe();
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("focus", refresh);
     };
@@ -225,7 +228,7 @@ function AccountMarketplaceAppCatalog({
   const changeInterest = (id: MarketplaceInterest) => {
     const storage = interestStorage();
     const next = toggleMarketplaceInterest(readMarketplaceInterests(storage, userId), id);
-    if (!writeMarketplaceInterests(storage, userId, next)) {
+    if (!userId || !saveAccountPreference(userId, "marketplace-interests", next)) {
       setInterestError(true);
       return;
     }
@@ -593,8 +596,8 @@ function AccountMarketplaceAppCatalog({
               ))}
             </div>
             <p className="alo-market-note">
-              Deine Auswahl bleibt für dein Konto auf diesem Gerät. Nur noch nicht installierte
-              passende Apps werden empfohlen.
+              Deine Auswahl wird lokal gespeichert und bei verfügbarer Konto-Synchronisierung
+              abgeglichen. Nur noch nicht installierte passende Apps werden empfohlen.
             </p>
             {interestError && (
               <p role="status" className="alo-market-note text-[var(--danger-text)]">
