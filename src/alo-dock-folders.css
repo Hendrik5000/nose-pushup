@@ -42,7 +42,7 @@
 .alo-folder-action span {
   flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-folder-action svg {
   display: inline;
@@ -106,7 +106,7 @@
   padding-left: 10px;
   font-size: 1rem;
   font-weight: 650;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-folder-dialog ul {
   display: grid;
@@ -121,16 +121,12 @@
   border-radius: 18px;
   font-size: 0.76rem;
   text-align: center;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
-.alo-folder-dialog a > .alo-artwork {
-  inline-size: 56px;
-  block-size: 52px;
-  border-radius: 16px;
+.alo-folder-dialog .alo-app-icon {
+  --app-size: 56px;
 }
-.alo-folder-dialog
-  :is(button, .alo-artwork[data-artwork="icon"], .alo-artwork:not([data-artwork]))
-  > svg {
+.alo-folder-dialog button > svg {
   width: 24px;
   height: 24px;
 }

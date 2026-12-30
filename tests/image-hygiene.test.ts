@@ -7,12 +7,9 @@ const repoRoot = resolve(import.meta.dirname, "..");
 
 test("list avatars and previews lazy-load; overlays stay instant", () => {
   const lazyFiles = [
-    "src/routes/_authenticated/battle-league.tsx",
-    "src/routes/_authenticated/leaderboard.tsx",
+    "src/components/compete/PersonAvatar.tsx",
     "src/routes/_authenticated/profile-page-impl.tsx",
     "src/routes/u.$slug.tsx",
-    "src/components/postfach/PostfachPage.tsx",
-    "src/components/FriendsPanel.tsx",
     "src/components/chat/NexusFriendFeatures.tsx",
     "src/components/alo/AloWorkspace.tsx",
     "src/components/alo/QuickCapture.tsx",
@@ -26,6 +23,11 @@ test("list avatars and previews lazy-load; overlays stay instant", () => {
       `${file}: keine doppelten Attribute.`,
     );
   }
+
+  // The list of friends draws its pictures with PersonAvatar only.
+  const friends = readFileSync(resolve(repoRoot, "src/components/FriendsPanel.tsx"), "utf8");
+  assert.match(friends, /<PersonAvatar /);
+  assert.doesNotMatch(friends, /<img\b/);
 
   const callDialog = readFileSync(
     resolve(repoRoot, "src/components/calls/IncomingCallDialog.tsx"),

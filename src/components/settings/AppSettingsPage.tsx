@@ -1,24 +1,12 @@
-import {
-  ArrowLeft,
-  HeartPulse,
-  Watch,
-  PawPrint,
-  ShieldCheck,
-  Mic,
-  ChevronRight,
-} from "lucide-react";
+import { ArrowLeft, HeartPulse, Watch } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { HealthConnectPanel } from "@/components/HealthConnectPanel";
-import { MiraContextControls } from "@/components/alo/MiraContextControls";
 import { SmartwatchPanel } from "@/components/SmartwatchPanel";
 import { DesignView } from "@/components/DesignView";
-import { AiProviderSettings } from "@/components/AiProviderSettings";
-import { MiraPetSettings } from "@/components/mira/MiraCompanion";
-import { MiraSpeechPrivacySettings } from "@/components/mira/MiraSpeechPrivacySettings";
-import "./mira-settings-route.css";
+import { MiraAppSettingsControls } from "@/components/mira/MiraAppSettingsControls";
 import "./alo-settings-surface.css";
 import {
   getAppSettingsEntry,
@@ -109,33 +97,7 @@ function MiraSettingsRoute({
         titleRef={titleRef}
         back={<AppSettingsBackLink returnTo={returnTo} />}
       />
-      <AiProviderSettings userId={userId} compactRoute />
-      <div className="alo-mira-preferences-extras">
-        <details className="alo-provider-disclosure alo-mira-preference-detail">
-          <summary>
-            <PawPrint size={18} aria-hidden="true" />
-            <span>Alo Pets</span>
-            <ChevronRight size={16} aria-hidden="true" />
-          </summary>
-          <MiraPetSettings userId={userId} />
-        </details>
-        <details className="alo-provider-disclosure alo-mira-preference-detail">
-          <summary>
-            <Mic size={18} aria-hidden="true" />
-            <span>Spracheingabe</span>
-            <ChevronRight size={16} aria-hidden="true" />
-          </summary>
-          <MiraSpeechPrivacySettings />
-        </details>
-        <details className="alo-provider-disclosure alo-mira-preference-detail">
-          <summary>
-            <ShieldCheck size={18} aria-hidden="true" />
-            <span>Datenfreigaben</span>
-            <ChevronRight size={16} aria-hidden="true" />
-          </summary>
-          <MiraContextControls userId={userId} />
-        </details>
-      </div>
+      <MiraAppSettingsControls userId={userId} />
     </main>
   );
 }

@@ -1,9 +1,24 @@
-import { AloIdentity } from "@/components/alo/AloIdentity";
+import { ProfileHero } from "@/components/profile/ProfileHero";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import "@/studio-details.css";
 import "@/components/settings/alo-settings-surface.css";
 import { SettingsFlow } from "@/components/settings/SettingsFlow";
-import { ArrowLeft, ChevronDown, Search, Volume2, Vibrate, Users, Trash2 } from "lucide-react";
+import {
+  Accessibility,
+  ArrowLeft,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Database,
+  Lock,
+  Search,
+  Sparkles,
+  Users,
+  Vibrate,
+  Volume2,
+} from "lucide-react";
+import { toast } from "sonner";
+import { AloArtwork } from "@/components/alo/AloArtwork";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   useCallback,
@@ -15,19 +30,14 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { LoadProblem } from "@/components/alo/LoadProblem";
+import { LoadPlace, LoadProblem } from "@/components/alo/LoadProblem";
 import { supabase } from "@/integrations/supabase/client";
 import { recallPage, rememberPage } from "@/lib/page-memory";
-import { readWorkoutMetadata } from "@/lib/workout-session";
-import { historyExercise } from "@/lib/workout-history";
-import {
-  recentWorkoutExerciseFilter,
-  recentWorkoutExerciseOptions,
-} from "@/lib/recent-workout-filter";
 import { levelProgress } from "@/lib/level";
 import { setSoundEnabled, setHapticsEnabled, feedbackSuccess } from "@/lib/feedback";
 import { DesignView } from "@/components/DesignView";
 import { CoachPanel } from "@/components/CoachPanel";
+import { WorkoutHistory } from "@/components/WorkoutHistory";
 import { FriendsPanel } from "@/components/FriendsPanel";
 import { BadgeGallery } from "@/components/BadgeGallery";
 import { ThemePicker } from "@/components/ThemePicker";
@@ -41,10 +51,19 @@ import { PublicProfileSettings } from "@/components/PublicProfileSettings";
 import { AppsSettingsList } from "@/components/settings/AppsSettingsList";
 import { MenuAccentPicker } from "@/components/settings/MenuAccentPicker";
 import { SettingsCategoryRow } from "@/components/settings/SettingsCategoryRow";
+import {
+  SettingsCover,
+  SettingsIcon,
+  SettingsPlace,
+  settingsTone,
+} from "@/components/settings/SettingsPieces";
+import { settingsState, type SettingsFacts } from "@/lib/settings-state";
+import { notificationPermission } from "@/lib/notifications";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { LocalDataPanel } from "@/components/settings/LocalDataPanel";
 import { SecurityCenterPanel } from "@/components/settings/SecurityCenterPanel";
+import { IntroSettings } from "@/components/film/IntroSettings";
 import { ALL_TUTORIALS } from "@/lib/tutorials";
 import { searchTutorials } from "@/lib/tutorial-search";
 import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
@@ -102,6 +121,7 @@ const profileSlot = (userId: string, training: boolean) =>
 export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategoryId } = {}) {
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [accountId, setAccountId] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
@@ -111,13 +131,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   const [workoutsError, setWorkoutsError] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [settingProblem, setSettingProblem] = useState<string | null>(null);
-  const [workoutDeleteMessage, setWorkoutDeleteMessage] = useState<string | null>(null);
-  const [deletingWorkout, setDeletingWorkout] = useState<string | null>(null);
-  const [showAllWorkouts, setShowAllWorkouts] = useState(false);
-  const [workoutSearch, setWorkoutSearch] = useState("");
-  const [workoutExercise, setWorkoutExercise] = useState("");
   const workoutScope = useRef(0);
-  const workoutDeleteLock = useRef(false);
   const profileSaveScope = useRef<number | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
@@ -131,7 +145,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   const [upgradePassword, setUpgradePassword] = useState("");
   const [upgrading, setUpgrading] = useState(false);
   const [upgradeMsg, setUpgradeMsg] = useState<string | null>(null);
-  const needsWorkouts = sectionId === "training" || sectionId === "history";
+  const needsWorkouts = sectionId === "training";
 
   const applyProfile = useCallback((prof: Profile) => {
     setProfile(prof);
@@ -151,10 +165,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
     workoutScope.current += 1;
     setSaving(false);
     setMsg(null);
-    setWorkoutDeleteMessage(null);
-    setShowAllWorkouts(false);
-    setWorkoutSearch("");
-    setWorkoutExercise("");
+    setAccountId(null);
     setWorkouts([]);
     setProfileLoading(true);
     setProfileError(false);
@@ -171,6 +182,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
           setWorkoutsError(true);
           return;
         }
+        setAccountId(auth.user.id);
         setEmail(auth.user.email ?? "");
         setIsAnonymous(!!auth.user.is_anonymous);
         // Seen at once when the page opens again. The form below waits for the fresh answer.
@@ -363,46 +375,6 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
     return saving;
   };
 
-  const deleteWorkout = async (id: string) => {
-    const owner = profile?.id;
-    const workout = workouts.find((entry) => entry.id === id);
-    if (!owner || !workout || workoutDeleteLock.current || workoutsLoading || workoutsError) return;
-    if (!window.confirm("Dieses Training aus deinem Verlauf löschen?")) return;
-    const scope = workoutScope.current;
-    workoutDeleteLock.current = true;
-    setDeletingWorkout(id);
-    setWorkoutDeleteMessage(null);
-    try {
-      const { data: before, error: beforeError } = await supabase.auth.getUser();
-      if (beforeError || before.user?.id !== owner || workoutScope.current !== scope) return;
-      const { data, error } = await supabase
-        .from("workouts")
-        .delete()
-        .eq("id", id)
-        .eq("user_id", owner)
-        .select("id");
-      const { data: after, error: afterError } = await supabase.auth.getUser();
-      if (afterError || after.user?.id !== owner || workoutScope.current !== scope) return;
-      if (error || data?.length !== 1 || data[0].id !== id) {
-        setWorkoutDeleteMessage(
-          "Löschen konnte nicht bestätigt werden. Bitte lade den Verlauf erneut.",
-        );
-        return;
-      }
-      setWorkouts((current) => current.filter((entry) => entry.id !== id));
-      setWorkoutDeleteMessage("Training gelöscht.");
-    } catch {
-      if (workoutScope.current === scope) {
-        setWorkoutDeleteMessage(
-          "Löschen konnte nicht bestätigt werden. Bitte lade den Verlauf erneut.",
-        );
-      }
-    } finally {
-      workoutDeleteLock.current = false;
-      setDeletingWorkout(null);
-    }
-  };
-
   const signOut = async () => {
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
@@ -432,6 +404,18 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   const lp = levelProgress(profile?.xp ?? 0);
   const streak = liveStreak(profile).days;
   const category = sectionId ? getProfileSettingsCategory(sectionId) : null;
+  const [permission] = useState(notificationPermission);
+  const facts: SettingsFacts = {
+    profile: profile && {
+      name: profile.display_name,
+      sound: soundOn,
+      haptics: hapticsOn,
+      share: shareActivity,
+      streak,
+    },
+    guest: isAnonymous,
+    permission,
+  };
 
   const profileProblem = profileError && !profileLoading && (
     <LoadProblem onRetry={reload}>Dein Profil konnte nicht geladen werden.</LoadProblem>
@@ -439,6 +423,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
   const categoryContent = sectionId ? (
     <SettingsCategoryContent
       categoryId={sectionId}
+      accountId={accountId}
       profile={profile}
       profileLoading={profileLoading}
       profileError={profileError}
@@ -469,21 +454,6 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
       onToggleSound={() => void toggleSound()}
       hapticsOn={hapticsOn}
       onToggleHaptics={() => void toggleHaptics()}
-      onDeleteWorkout={(id) => void deleteWorkout(id)}
-      workoutDeleteMessage={workoutDeleteMessage}
-      deletingWorkout={deletingWorkout}
-      showAllWorkouts={showAllWorkouts}
-      onShowAllWorkouts={() => setShowAllWorkouts((current) => !current)}
-      workoutSearch={workoutSearch}
-      workoutExercise={workoutExercise}
-      onWorkoutExercise={(value) => {
-        setWorkoutExercise(value);
-        setShowAllWorkouts(false);
-      }}
-      onWorkoutSearch={(value) => {
-        setWorkoutSearch(value);
-        setShowAllWorkouts(false);
-      }}
       onStartTutorial={(id) => {
         if (!profile) return;
         window.dispatchEvent(new CustomEvent(MIRA_TUTORIAL_EVENT, { detail: { tutorialId: id } }));
@@ -498,11 +468,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
           data-preferences={sectionId ?? "overview"}
           className="classic-only mx-auto flex min-h-[100dvh] w-full flex-col gap-4 px-4 pt-5 pb-28 sm:px-8 alo-profile-page"
         >
-          <SettingsPageHeader
-            sectionId={sectionId}
-            title={category?.title ?? "Einstellungen"}
-            subtitle={category?.subtitle}
-          />
+          <SettingsPageHeader sectionId={sectionId} title={category?.title ?? "Einstellungen"} />
           <div
             className={
               sectionId && category
@@ -512,13 +478,16 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
           >
             {sectionId && category ? (
               <SettingsCategoryScreen>
+                {/* The notifications open with their own state, which can change while one looks. */}
+                {category.id !== "notifications" && (
+                  <SettingsCover id={category.id} state={settingsState(category.id, facts)} />
+                )}
                 {NEEDS_PROFILE.has(category.id) && profileProblem}
                 {categoryContent}
               </SettingsCategoryScreen>
             ) : (
               <>
                 <ProfileSummaryCard
-                  variant="classic"
                   profile={profile}
                   email={email}
                   isAnonymous={isAnonymous}
@@ -530,7 +499,11 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
                   streak={streak}
                 />
                 {profileProblem}
-                <SettingsCategoryGroups query={settingsSearch} onQueryChange={setSettingsSearch} />
+                <SettingsCategoryGroups
+                  query={settingsSearch}
+                  onQueryChange={setSettingsSearch}
+                  facts={facts}
+                />
               </>
             )}
           </div>
@@ -541,11 +514,7 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
           data-preferences={sectionId ?? "overview"}
           className="sport-only mx-auto flex min-h-[100dvh] w-full flex-col gap-5 px-5 py-6 pb-28 sm:px-8 alo-profile-page"
         >
-          <SettingsPageHeader
-            sectionId={sectionId}
-            title={category?.title ?? "Einstellungen"}
-            subtitle={category?.subtitle}
-          />
+          <SettingsPageHeader sectionId={sectionId} title={category?.title ?? "Einstellungen"} />
           <div
             className={
               sectionId && category
@@ -555,13 +524,16 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
           >
             {sectionId && category ? (
               <SettingsCategoryScreen>
+                {/* The notifications open with their own state, which can change while one looks. */}
+                {category.id !== "notifications" && (
+                  <SettingsCover id={category.id} state={settingsState(category.id, facts)} />
+                )}
                 {NEEDS_PROFILE.has(category.id) && profileProblem}
                 {categoryContent}
               </SettingsCategoryScreen>
             ) : (
               <>
                 <ProfileSummaryCard
-                  variant="sport"
                   profile={profile}
                   email={email}
                   isAnonymous={isAnonymous}
@@ -573,7 +545,11 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
                   streak={streak}
                 />
                 {profileProblem}
-                <SettingsCategoryGroups query={settingsSearch} onQueryChange={setSettingsSearch} />
+                <SettingsCategoryGroups
+                  query={settingsSearch}
+                  onQueryChange={setSettingsSearch}
+                  facts={facts}
+                />
               </>
             )}
           </div>
@@ -586,11 +562,9 @@ export function ProfilePage({ sectionId }: { sectionId?: ProfileSettingsCategory
 function SettingsPageHeader({
   sectionId,
   title,
-  subtitle,
 }: {
   sectionId?: ProfileSettingsCategoryId;
   title: string;
-  subtitle?: string;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -601,7 +575,6 @@ function SettingsPageHeader({
     <AppPageHeader
       title={title}
       titleRef={sectionId ? titleRef : undefined}
-      subtitle={subtitle}
       back={
         sectionId ? (
           <Link
@@ -634,7 +607,6 @@ function ProfileAvatar({ profile }: { profile: Profile | null }) {
 }
 
 function ProfileSummaryCard({
-  variant,
   profile,
   email,
   isAnonymous,
@@ -645,7 +617,6 @@ function ProfileSummaryCard({
   lp,
   streak,
 }: {
-  variant: "classic" | "sport";
   profile: Profile | null;
   email: string;
   isAnonymous: boolean;
@@ -656,84 +627,27 @@ function ProfileSummaryCard({
   lp: ReturnType<typeof levelProgress>;
   streak: number;
 }) {
-  const sport = variant === "sport";
   return (
     <section
-      className={sport ? "settings-profile-card sport-identity-card" : "settings-profile-card"}
+      className="settings-profile-card"
       aria-label="Athletenprofil"
       data-profile-summary-card="true"
     >
-      <div className="settings-identity relative flex items-center gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-lg font-semibold">
-          <ProfileAvatar profile={profile} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h2
-            title={profile?.display_name || undefined}
-            className="truncate text-base font-semibold tracking-tight"
-          >
-            {profile?.display_name ||
-              (loading
-                ? "Profil wird geladen…"
-                : profileError
-                  ? "Profil nicht geladen"
-                  : "Ohne Namen")}
-          </h2>
-          <p className="mt-1 break-words text-sm text-muted-foreground">
-            {isAnonymous ? "Gastzugang · Kein Konto verknüpft" : email}
-          </p>
-        </div>
-      </div>
-      {profile && !loading && !profileError && (
-        <AloIdentity key={profile.id} owner={profile.id} xp={lp.xp} />
+      {!profile || loading || profileError ? (
+        <h2 className="text-base font-semibold">
+          {loading ? "Profil wird geladen…" : "Profil nicht geladen"}
+        </h2>
+      ) : (
+        <ProfileHero
+          key={profile.id}
+          owner={profile.id}
+          name={profile.display_name || "Ohne Namen"}
+          contact={isAnonymous ? "Gastzugang · Kein Konto verknüpft" : email}
+          avatar={<ProfileAvatar profile={profile} />}
+          xp={lp.xp}
+          streak={workoutsLoading || workoutsError ? null : streak}
+        />
       )}
-      <details className="settings-profile-progress">
-        <summary>
-          <span>Trainingsfortschritt</span>
-          <span className="settings-progress-status">
-            {loading ? "Lädt…" : profileError ? "Nicht verfügbar" : `Level ${lp.level}`}
-          </span>
-          <ChevronDown size={16} aria-hidden="true" />
-        </summary>
-        <div className="settings-progress-content">
-          {loading || profileError ? (
-            <p>{loading ? "Profil wird geladen…" : "Profil nicht verfügbar"}</p>
-          ) : (
-            <>
-              <p>
-                {lp.title} · {lp.xp.toLocaleString("de-DE")} XP
-              </p>
-              <p>
-                {workoutsLoading
-                  ? "Trainings werden geladen…"
-                  : workoutsError
-                    ? "Serie nicht verfügbar"
-                    : streak > 0
-                      ? `${streak} ${streak === 1 ? "Tag" : "Tage"} Serie`
-                      : "Gerade keine Trainingsserie"}
-              </p>
-              <div className="mt-3 flex justify-between gap-3">
-                <span>Zum nächsten Level</span>
-                <span>{Math.round(lp.progress * 100)} %</span>
-              </div>
-              <div
-                className="mt-1 h-2 w-full overflow-hidden rounded-full bg-secondary"
-                role="progressbar"
-                aria-label="Fortschritt zum nächsten Level"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(lp.progress * 100)}
-              >
-                <div
-                  data-fill
-                  className="h-full rounded-full bg-primary"
-                  style={{ width: `${lp.progress * 100}%` }}
-                />
-              </div>
-            </>
-          )}
-        </div>
-      </details>
     </section>
   );
 }
@@ -741,9 +655,11 @@ function ProfileSummaryCard({
 function SettingsCategoryGroups({
   query,
   onQueryChange,
+  facts,
 }: {
   query: string;
   onQueryChange: (query: string) => void;
+  facts: SettingsFacts;
 }) {
   const searchId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -799,6 +715,7 @@ function SettingsCategoryGroups({
                       key={categoryId}
                       categoryId={categoryId}
                       showSubtitle={Boolean(query.trim())}
+                      state={settingsState(categoryId, facts)}
                     />
                   ))}
                 </div>
@@ -833,9 +750,17 @@ function SettingsCategoryScreen({ children }: { children: ReactNode }) {
   );
 }
 
-function SettingsBlock({ title, children }: { title: string; children: ReactNode }) {
+function SettingsBlock({
+  title,
+  id,
+  children,
+}: {
+  title: string;
+  id?: string;
+  children: ReactNode;
+}) {
   return (
-    <section tabIndex={-1} data-preference={title}>
+    <section id={id} tabIndex={-1} data-preference={title}>
       <h2 className="text-sm font-bold">{title}</h2>
       <div className="mt-3 space-y-3">{children}</div>
     </section>
@@ -844,6 +769,7 @@ function SettingsBlock({ title, children }: { title: string; children: ReactNode
 
 type SettingsCategoryContentProps = {
   categoryId: ProfileSettingsCategoryId;
+  accountId: string | null;
   profile: Profile | null;
   profileLoading: boolean;
   profileError: boolean;
@@ -874,36 +800,8 @@ type SettingsCategoryContentProps = {
   onToggleSound: () => void;
   hapticsOn: boolean;
   onToggleHaptics: () => void;
-  onDeleteWorkout: (id: string) => void;
-  workoutDeleteMessage: string | null;
-  deletingWorkout: string | null;
-  showAllWorkouts: boolean;
-  onShowAllWorkouts: () => void;
-  workoutSearch: string;
-  workoutExercise: string;
-  onWorkoutExercise: (value: string) => void;
-  onWorkoutSearch: (value: string) => void;
   onStartTutorial: (id: string) => void;
 };
-
-function normalizedWorkoutSearch(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase("de-DE")
-    .trim();
-}
-
-function filterRecentWorkouts(workouts: Workout[], query: string) {
-  const search = normalizedWorkoutSearch(query);
-  if (!search) return workouts;
-  return workouts.filter((workout) => {
-    const name = historyExercise(workout.exercise_id).name;
-    const date = new Date(workout.created_at).toLocaleDateString("de-DE");
-    const text = normalizedWorkoutSearch(name + " " + date);
-    return search.split(/\s+/).every((part) => text.includes(part));
-  });
-}
 
 function SettingsCategoryContent(props: SettingsCategoryContentProps) {
   const {
@@ -1067,7 +965,13 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
       return (
         <SettingsFlow>
           <SettingsBlock title="Smart Coach">
-            {profile ? (
+            {workoutsError || profileError ? (
+              <LoadProblem onRetry={props.onReload}>
+                Dein Coach konnte nicht geladen werden.
+              </LoadProblem>
+            ) : workoutsLoading || profileLoading ? (
+              <LoadPlace>Trainings werden geladen …</LoadPlace>
+            ) : profile ? (
               <CoachPanel
                 profile={{
                   ...profile,
@@ -1078,7 +982,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               />
             ) : (
               <p role="status" className="text-sm text-muted-foreground">
-                {profileLoading ? "Profil wird geladen…" : "Coach ist nicht verfügbar."}
+                Coach ist nicht verfügbar.
               </p>
             )}
           </SettingsBlock>
@@ -1099,7 +1003,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               <FriendsPanel userId={profile.id} />
             </SettingsBlock>
           )}
-          <SettingsBlock title="Badges">
+          <SettingsBlock title="Trophäen" id="trophaeen">
             <BadgeGallery />
           </SettingsBlock>
           {profile && (
@@ -1139,6 +1043,15 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
           />
           <SettingProblem text={props.settingProblem} />
           <FeedbackPreview enabled={props.soundOn || props.hapticsOn} />
+          <Link
+            to="/settings/$category"
+            params={{ category: "alo-lokal" }}
+            className="settings-place"
+          >
+            <SettingsPlace icon={Accessibility} turn={95} title="Bewegung, Schrift und Kontrast">
+              Wie ruhig und wie groß Alo auf diesem Gerät ist
+            </SettingsPlace>
+          </Link>
         </SettingsBlock>
       );
     case "privacy":
@@ -1146,7 +1059,8 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
         <SettingsFlow>
           <SettingsBlock title="Aktivität teilen">
             <ToggleRow
-              label="Aktivität mit anderen teilen"
+              label="Aktivität mit Freunden teilen"
+              description="Angenommene Freunde sehen, wie viel du an einem Tag trainiert hast."
               on={props.shareActivity}
               onToggle={props.onToggleShare}
               disabled={!profile}
@@ -1154,159 +1068,55 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
             <SettingProblem text={props.settingProblem} />
           </SettingsBlock>
           <SettingsBlock title="Daten & Datenschutz">
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Öffne die geräteübergreifenden Datenschutzoptionen oder verwalte Mira-Datenfreigaben
-              getrennt in den Einstellungen der Mira-App.
-            </p>
-            <button
-              type="button"
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent("alo-open", { detail: "privacy" }))
-              }
-              className="min-h-11 w-full rounded-xl border border-border px-4 py-3 text-left text-sm font-semibold transition hover:border-[var(--menu-accent)]"
-            >
-              Daten & Datenschutz · Auf allen Geräten
-            </button>
-            <Link
-              to="/settings/apps/$appId"
-              params={{ appId: "mira" }}
-              search={{ from: "/ai" }}
-              className="inline-flex min-h-11 w-full items-center rounded-xl border border-border px-4 py-3 text-sm font-semibold transition hover:border-[var(--menu-accent)]"
-            >
-              Mira-Datenfreigaben öffnen
-            </Link>
+            <div className="settings-list">
+              <button
+                type="button"
+                onClick={() =>
+                  window.dispatchEvent(new CustomEvent("alo-open", { detail: "privacy" }))
+                }
+                className="settings-place"
+              >
+                <SettingsPlace icon={Database} turn={95} title="Daten & Datenschutz">
+                  Was Alo auf allen Geräten speichert
+                </SettingsPlace>
+              </button>
+              <Link
+                to="/settings/apps/$appId"
+                params={{ appId: "mira" }}
+                search={{ from: "/ai" }}
+                className="settings-place"
+              >
+                <SettingsPlace icon={Sparkles} turn={115} title="Mira-Datenfreigaben">
+                  Was Mira beim Antworten sehen darf
+                </SettingsPlace>
+              </Link>
+              <Link
+                to="/settings/$category"
+                params={{ category: "security" }}
+                className="settings-place"
+              >
+                <SettingsPlace icon={Lock} turn={-40} title="Sicherheitszentrum">
+                  Geräte abmelden und Konto-Daten herunterladen
+                </SettingsPlace>
+              </Link>
+            </div>
           </SettingsBlock>
         </SettingsFlow>
       );
-    case "history": {
-      const exerciseName = (workout: Workout) =>
-        historyExercise(workout.exercise_id).name || "Training";
-      const exercises = recentWorkoutExerciseOptions(workouts, exerciseName);
-      const filtered = filterRecentWorkouts(
-        recentWorkoutExerciseFilter(workouts, props.workoutExercise, exerciseName),
-        props.workoutSearch,
-      );
+    case "history":
       return (
         <SettingsBlock title="Letzte Trainings">
-          {workoutsLoading ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              Trainings werden geladen…
-            </p>
-          ) : workoutsError ? (
+          {props.accountId ? (
+            <WorkoutHistory userId={props.accountId} />
+          ) : profileError ? (
             <LoadProblem onRetry={props.onReload}>
               Trainingsverlauf konnte nicht geladen werden.
             </LoadProblem>
-          ) : workouts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Noch keine Trainings erfasst.</p>
           ) : (
-            <>
-              <label className="block">
-                <span className="sr-only">Geladene Trainings durchsuchen</span>
-                <Input
-                  type="search"
-                  value={props.workoutSearch}
-                  onChange={(event) => props.onWorkoutSearch(event.target.value)}
-                  placeholder="Übung oder Datum suchen"
-                  className="min-h-11 rounded-xl"
-                />
-              </label>
-              {(exercises.length > 1 || props.workoutExercise) && (
-                <label className="block">
-                  <span className="mb-1 block text-xs text-muted-foreground">Übung filtern</span>
-                  <select
-                    value={props.workoutExercise}
-                    onChange={(event) => props.onWorkoutExercise(event.target.value)}
-                    className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground"
-                  >
-                    <option value="">Alle Übungen ({workouts.length})</option>
-                    {props.workoutExercise &&
-                      !exercises.some((exercise) => exercise.name === props.workoutExercise) && (
-                        <option value={props.workoutExercise}>{props.workoutExercise} (0)</option>
-                      )}
-                    {exercises.map((exercise) => (
-                      <option key={exercise.name} value={exercise.name}>
-                        {exercise.name} ({exercise.sessions})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs text-muted-foreground" role="status">
-                  {filtered.length} von {workouts.length} geladenen Einheiten · maximal 20
-                </p>
-                {(props.workoutExercise || props.workoutSearch) && (
-                  <button
-                    type="button"
-                    className="min-h-11 rounded-full border border-border px-3 text-xs font-medium"
-                    onClick={() => {
-                      props.onWorkoutExercise("");
-                      props.onWorkoutSearch("");
-                    }}
-                  >
-                    Filter zurücksetzen
-                  </button>
-                )}
-              </div>
-              {!filtered.length && (
-                <p role="status" className="text-sm text-muted-foreground">
-                  Keine passenden Einheiten in den geladenen Trainings.
-                </p>
-              )}
-              <ul className="preferences-history space-y-2">
-                {filtered.slice(0, props.showAllWorkouts ? 20 : 8).map((workout) => (
-                  <li
-                    key={workout.id}
-                    className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border px-3 py-2 text-sm"
-                  >
-                    <span className="min-w-0 break-words">
-                      <span className="block font-semibold">
-                        {historyExercise(workout.exercise_id)?.name ?? "Training"}
-                      </span>
-                      {workout.count}{" "}
-                      {historyExercise(workout.exercise_id)?.unit === "seconds"
-                        ? "Sekunden"
-                        : historyExercise(workout.exercise_id)?.unit === "reps"
-                          ? "Wiederholungen"
-                          : ""}{" "}
-                      · {new Date(workout.created_at).toLocaleDateString("de-DE")}
-                      {profile && readWorkoutMetadata(localStorage, profile.id, workout.id)?.partial
-                        ? " · Teiltraining"
-                        : ""}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => props.onDeleteWorkout(workout.id)}
-                      disabled={props.deletingWorkout !== null || !profile}
-                      className="min-h-11 shrink-0 px-2 text-xs font-semibold text-muted-foreground hover:text-destructive disabled:opacity-50"
-                      aria-label={`Training vom ${new Date(workout.created_at).toLocaleDateString("de-DE")} löschen`}
-                    >
-                      <Trash2 className="inline mr-1" size={15} aria-hidden="true" />
-                      {props.deletingWorkout === workout.id ? "Löscht…" : "Löschen"}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {filtered.length > 8 && (
-                <button
-                  type="button"
-                  aria-expanded={props.showAllWorkouts}
-                  onClick={props.onShowAllWorkouts}
-                  className="min-h-11 w-full rounded-full border border-border px-3 text-sm font-medium"
-                >
-                  {props.showAllWorkouts ? "Weniger anzeigen" : "Alle passenden Einheiten anzeigen"}
-                </button>
-              )}
-            </>
-          )}
-          {props.workoutDeleteMessage && (
-            <p role="status" className="text-sm text-muted-foreground">
-              {props.workoutDeleteMessage}
-            </p>
+            <LoadPlace>Trainings werden geladen …</LoadPlace>
           )}
         </SettingsBlock>
       );
-    }
     case "security":
       return <SecurityCenterPanel userId={profile?.id ?? null} />;
     case "alo-lokal":
@@ -1315,6 +1125,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
       return (
         <SettingsFlow>
           <SettingsBlock title="Tutorials">
+            {profile && <IntroSettings userId={profile.id} />}
             <TutorialDirectory onStartTutorial={props.onStartTutorial} />
           </SettingsBlock>
           <SettingsBlock title="Kurzanleitung">
@@ -1330,20 +1141,42 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
             <p className="text-xs text-muted-foreground">
               Bitte gib diese Version an, wenn du einen Fehler meldest.
             </p>
+            <CopyVersion />
           </SettingsBlock>
         </SettingsFlow>
       );
   }
 }
 
+/** The tour and the three apps most people start with; a search always looks at all of them. */
+const SHORT_TUTORIALS = 4;
+
+/** The picture and the turn of the colour of each tour. */
+const TUTORIAL_LOOKS: Record<string, { picture: string; turn: number }> = {
+  main: { picture: "support", turn: 0 },
+  mira: { picture: "mira", turn: 115 },
+  library: { picture: "apps", turn: 70 },
+  tasks: { picture: "today", turn: -125 },
+  nexus: { picture: "nexus", turn: 140 },
+  health: { picture: "health", turn: -40 },
+  sports: { picture: "sport", turn: -70 },
+  football: { picture: "sport", turn: -100 },
+  games: { picture: "games", turn: 170 },
+  marketplace: { picture: "marketplace", turn: -160 },
+  browser: { picture: "search", turn: 40 },
+  settings: { picture: "settings", turn: 95 },
+};
+
 function TutorialDirectory({ onStartTutorial }: { onStartTutorial: (id: string) => void }) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const matches = useMemo(() => searchTutorials(ALL_TUTORIALS, query), [query]);
+  const [all, setAll] = useState(false);
+  const short = !all && !query.trim() && matches.length > SHORT_TUTORIALS + 1;
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
-        Wähle ein Thema. Du kannst jeden Schritt nachlesen oder die Tour jederzeit beenden.
+        Kurze Touren, die du jederzeit beenden kannst.
       </p>
       <div
         className="flex min-h-11 items-center gap-2 rounded-full border border-border px-3"
@@ -1385,31 +1218,35 @@ function TutorialDirectory({ onStartTutorial }: { onStartTutorial: (id: string) 
         </p>
       )}
       <ul className="preferences-tours flex flex-col gap-2">
-        {matches.map(({ tutorial, stepTitle }) => (
-          <li key={tutorial.id}>
+        {matches.map(({ tutorial, stepTitle }, index) => (
+          <li hidden={short && index >= SHORT_TUTORIALS} key={tutorial.id}>
             <button
               type="button"
               onClick={() => onStartTutorial(tutorial.id)}
-              className="min-h-11 w-full rounded-xl border border-border px-4 py-3 text-left hover:border-[var(--menu-accent)]"
+              className="settings-place"
+              {...settingsTone(TUTORIAL_LOOKS[tutorial.id]?.turn ?? 0)}
             >
-              <span className="flex flex-wrap items-baseline justify-between gap-x-2">
-                <span className="text-sm font-semibold">{tutorial.title}</span>
-                <span className="text-xs text-muted-foreground">
-                  {tutorial.steps.length} Schritte →
-                </span>
+              <AloArtwork id={TUTORIAL_LOOKS[tutorial.id]?.picture ?? "support"} fallback={null} />
+              <span className="settings-words">
+                <strong>{tutorial.title}</strong>
+                <span>{tutorial.description}</span>
+                {stepTitle && <span>Passender Schritt: {stepTitle}</span>}
+                <span>{tutorial.steps.length} Schritte</span>
               </span>
-              <span className="mt-1 block text-sm leading-5 text-muted-foreground">
-                {tutorial.description}
-              </span>
-              {stepTitle && (
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  Passender Schritt: {stepTitle}
-                </span>
-              )}
+              <ChevronRight className="settings-place-way" aria-hidden="true" />
             </button>
           </li>
         ))}
       </ul>
+      {short && (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="min-h-11 w-full rounded-full border border-border px-3 text-sm font-medium"
+        >
+          Alle {matches.length} Tutorials anzeigen
+        </button>
+      )}
     </div>
   );
 }
@@ -1474,6 +1311,24 @@ function FeedbackPreview({ enabled }: { enabled: boolean }) {
   );
 }
 
+function CopyVersion() {
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        void navigator.clipboard.writeText(formatAloVersionLabel()).then(
+          () => toast.success("Version kopiert"),
+          () => toast.error("Kopieren war nicht möglich"),
+        )
+      }
+      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium"
+    >
+      <Copy size={16} aria-hidden="true" />
+      Version kopieren
+    </button>
+  );
+}
+
 function SettingProblem({ text }: { text: string | null }) {
   return (
     <p role="alert" className="text-sm text-[color:var(--danger-text)] empty:hidden">
@@ -1502,16 +1357,13 @@ function ToggleRow({
     <label
       htmlFor={switchId}
       data-feedback-switch=""
-      className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-1 text-left text-sm"
+      className="flex min-h-15 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-1 text-left text-sm"
     >
       <span className="flex min-w-0 flex-1 items-center gap-3 font-semibold">
-        {label === "Sound" ? (
-          <Volume2 aria-hidden="true" size={20} />
-        ) : label === "Vibration" ? (
-          <Vibrate aria-hidden="true" size={20} />
-        ) : (
-          <Users aria-hidden="true" size={20} />
-        )}
+        <SettingsIcon
+          icon={label === "Sound" ? Volume2 : label === "Vibration" ? Vibrate : Users}
+          turn={label === "Sound" ? 40 : label === "Vibration" ? 70 : -60}
+        />
         <span className="min-w-0 space-y-0.5 break-words">
           <span className="block">{label}</span>
           {description && (

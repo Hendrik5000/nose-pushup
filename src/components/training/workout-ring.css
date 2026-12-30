@@ -1,0 +1,192 @@
+/* The running set: a ring that fills with every repetition and empties during the pause. */
+.alo-workout-ring {
+  --ring: var(--accent-text);
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  container-type: inline-size;
+  inline-size: clamp(11rem, min(68vw, 38dvh), 20rem);
+  aspect-ratio: 1;
+  margin-block: 0.75rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    transparent 34%,
+    color-mix(in srgb, var(--alo-area-near) 70%, transparent) 92%
+  );
+
+  & > * {
+    grid-area: 1 / 1;
+  }
+  & > svg {
+    inline-size: 100%;
+    block-size: 100%;
+    rotate: -90deg;
+    fill: none;
+    stroke: color-mix(in srgb, var(--foreground) 14%, transparent);
+    stroke-width: 5;
+    overflow: visible;
+  }
+  & [data-share] {
+    stroke: var(--ring);
+    stroke-linecap: round;
+    transition: stroke-dasharray var(--alo-dock-time) ease-out;
+  }
+  &[data-kind="reached"] {
+    background: radial-gradient(circle, var(--alo-area-near) 20%, var(--alo-area-far) 95%);
+  }
+}
+/* The pause runs out evenly, second by second. */
+.alo-workout-ring[data-kind="rest"] {
+  --ring: var(--foreground);
+}
+.alo-workout-number {
+  display: grid;
+  justify-items: center;
+  gap: 1cqi;
+  max-inline-size: 78%;
+  text-align: center;
+}
+html:root:root body main .alo-workout-ring .s3-count {
+  font-size: 44cqi;
+  font-weight: 850;
+  line-height: 1;
+}
+html:root:root body main .alo-workout-ring .s3-count[data-long] {
+  font-size: 32cqi;
+}
+.alo-workout-caption {
+  max-inline-size: 58cqi;
+  color: var(--foreground);
+  font-size: 0.875rem;
+  text-wrap: balance;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.alo-workout-live {
+  font-size: 1rem;
+  font-weight: 650;
+}
+.alo-workout-wave {
+  display: none;
+}
+html:is([data-theme="contrast"], [data-alo-contrast]) .alo-workout-ring {
+  background: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & .alo-workout-wave {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      border: 3px solid var(--ring);
+      border-radius: 50%;
+      pointer-events: none;
+      animation: alo-workout-wave 700ms ease-out both;
+    }
+    & .alo-workout-ring[data-kind="active"] .s3-count,
+    & .alo-workout-ring[data-kind="reached"] .s3-count {
+      animation: alo-workout-beat 320ms ease-out;
+    }
+  }
+}
+@keyframes alo-workout-wave {
+  from {
+    opacity: 0.7;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.32;
+  }
+}
+@keyframes alo-workout-beat {
+  from {
+    scale: 1;
+  }
+  35% {
+    scale: 1.16;
+  }
+  to {
+    scale: 1;
+  }
+}
+
+/* How hard it was: from green over yellow to red, always with the text colour of the page. */
+html:root:root body main .alo-effort {
+  border: 1px solid oklch(from var(--effort-colour) l c h / 0.5);
+  --effort-colour: oklch(0.7 0.16 calc(165 - var(--effort) * 14));
+  background: oklch(from var(--effort-colour) l c h / 0.24);
+  color: var(--foreground);
+}
+
+/* While repetitions are counted, no menu lies beside the surface. */
+html:root[data-alo-running]:has(.alo-workout-ring, .training-session-ready)
+  .app-homebar.alo-context-tabbar {
+  display: none !important;
+}
+/* Back, name, view: one line above every training. */
+html:root:root body main .alo-focus-toolbar {
+  gap: 0.75rem;
+  min-block-size: 44px;
+
+  & > .alo-focus-back {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    border: 1px solid var(--studio-line, var(--border));
+    border-radius: 50%;
+    color: var(--foreground);
+    background: var(--studio-panel, var(--card));
+
+    & > svg {
+      inline-size: 20px;
+      block-size: 20px;
+    }
+  }
+  & > .alo-focus-name {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+    color: var(--foreground);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-align: start;
+
+    & > small {
+      display: block;
+      color: var(--muted-foreground);
+      font-size: 0.8125rem;
+      font-weight: 450;
+      letter-spacing: 0;
+    }
+  }
+  & > .alo-btn {
+    flex: none;
+    min-inline-size: 5rem;
+    border: 1px solid var(--studio-line, var(--border));
+    border-radius: 999px;
+    color: var(--foreground);
+    background: var(--studio-panel, var(--card));
+    white-space: nowrap;
+  }
+}
+@media (max-width: 359px) {
+  html:root:root body main .alo-focus-toolbar {
+    gap: 0.5rem;
+
+    & > .alo-focus-name {
+      font-size: 0.9375rem;
+    }
+    & > .alo-btn {
+      min-inline-size: 4rem;
+      padding-inline: 0.75rem;
+    }
+  }
+}

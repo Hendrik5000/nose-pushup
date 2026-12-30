@@ -1,43 +1,7 @@
-/* Classic-Coach */
-[data-studio-coach] [data-coach-thread] {
-  overflow-wrap: anywhere;
-}
-[data-studio-coach] .studio-prompts {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  max-width: 42rem;
-  margin-inline: auto;
-}
-[data-studio-coach] .studio-prompts button,
-[data-studio-coach] [data-speaker="assistant"] > div {
-  padding: 0.75rem 1rem;
-  border: 0;
-  background: var(--studio-panel);
-  border-radius: 1rem;
-  font-size: 0.95rem;
-  line-height: 1.55;
-}
-[data-studio-coach] [data-speaker="user"] > div {
-  background: var(--studio-ink);
-  color: var(--studio-panel);
-}
-[data-studio-coach] form {
-  background: var(--studio-panel);
-  box-shadow: var(--studio-lift);
-}
-[data-studio-coach] form:focus-within {
-  border-color: var(--studio-ink);
-}
-[data-studio-coach] textarea {
-  font-size: 1rem;
-}
-[data-studio-coach] textarea::placeholder {
-  color: var(--studio-muted);
-}
-
 /* Einwilligung */
 [data-studio-consent] {
   background: radial-gradient(ellipse at top, var(--studio-wash), var(--studio-paper) 65%);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 [data-studio-consent] > div {
   background: var(--studio-panel);
@@ -96,7 +60,7 @@ main[data-preferences="training"] [role="status"] {
 main[data-preferences="notifications"] button[aria-pressed] {
   background: var(--studio-paper);
   gap: 0.75rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 main[data-preferences="notifications"] button[aria-pressed="true"],
 main[data-preferences="privacy"] [role="switch"][aria-checked="true"] {
@@ -118,7 +82,7 @@ main[data-preferences="notifications"] input[type="time"] {
 main[data-preferences="privacy"] [data-preference] :is(button, a) {
   min-height: 3.25rem;
   border-radius: 1rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 main[data-preferences="privacy"] [data-preference] a {
   background: var(--studio-paper);

@@ -187,7 +187,9 @@ export function describeBattleSettings(
   if (item.durationS) {
     const minutes = item.durationS / 60;
     const length =
-      Number.isInteger(minutes) && minutes >= 1 ? `${minutes} Min.` : `${item.durationS} Sek.`;
+      Number.isInteger(minutes) && minutes >= 1
+        ? `${minutes}\u00a0Min.`
+        : `${item.durationS}\u00a0Sek.`;
     return ` (${length})`;
   }
   return "";

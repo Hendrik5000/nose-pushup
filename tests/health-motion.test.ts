@@ -7,8 +7,8 @@ import { CountUp } from "../src/components/alo/CountUp";
 import { HealthDayRings } from "../src/components/health/HealthDayRings";
 import { WaterGlass } from "../src/components/health/WaterGlass";
 
-const rings = (steps: number | null, sleepMinutes: number | null) =>
-  renderToStaticMarkup(createElement(HealthDayRings, { steps, sleepMinutes }));
+const rings = (steps: number | null, sleepMinutes: number | null, kcal: number | null = null) =>
+  renderToStaticMarkup(createElement(HealthDayRings, { steps, sleepMinutes, kcal }));
 
 test("only recorded values get a ring, and the numbers say the same", () => {
   assert.equal(rings(null, null), "");
@@ -16,7 +16,7 @@ test("only recorded values get a ring, and the numbers say the same", () => {
   const onlySteps = rings(4000, null);
   assert.equal(onlySteps.match(/health-ring-value/g)?.length, 1);
   assert.match(onlySteps, /--share:50/);
-  assert.match(onlySteps, /50 %/);
+  assert.match(onlySteps, /4\.000<\/span><\/strong><small>50 % von 8\.000/);
   assert.match(onlySteps, /Schlaf<\/span><strong>—<\/strong><small>Nicht erfasst/);
 
   // More than the goal closes the ring, the number stays honest.
@@ -24,6 +24,11 @@ test("only recorded values get a ring, and the numbers say the same", () => {
   assert.match(both, /--share:100/);
   assert.match(both, /150 %/);
   assert.match(both, /--share:75/);
+
+  // Nobody set a goal for energy: a value, but no ring and no share.
+  const energy = rings(null, null, 210);
+  assert.doesNotMatch(energy, /health-ring-value/);
+  assert.match(energy, /210 kcal<\/span><\/strong><\/li>/);
 });
 
 test("a counting number holds its final text from the start", () => {
@@ -36,7 +41,11 @@ test("the glass is never fuller than full", () => {
 });
 
 test("the new motion moves nothing but place, size and opacity, and only when it is wanted", () => {
-  for (const file of ["../src/alo-motion.css", "../src/components/health/health-motion.css"]) {
+  for (const file of [
+    "../src/alo-motion.css",
+    "../src/components/health/health-motion.css",
+    "../src/components/health/health-days.css",
+  ]) {
     const css = readFileSync(new URL(file, import.meta.url), "utf8");
     const [still, moving] = css.split("@media (prefers-reduced-motion: no-preference)");
     assert.doesNotMatch(still, /animation:/);

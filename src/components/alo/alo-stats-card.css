@@ -1,0 +1,73 @@
+.alo-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.alo-stat-card {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: clamp(10px, 2.5vw, 16px);
+  background: var(--background);
+  background: color-mix(in srgb, var(--background) 72%, var(--card));
+  color: var(--foreground);
+  box-shadow: none;
+}
+.alo-stat-card-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.alo-stat-card-title span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.alo-stat-card-title svg {
+  flex: 0 0 auto;
+}
+.alo-stat-card-value {
+  margin: 8px 0 0;
+  font-size: clamp(1.05rem, 3.8vw, 1.65rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.alo-stat-card-detail,
+.alo-stat-card-change {
+  margin: 3px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+.alo-stat-card-change {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.alo-stat-card-change svg {
+  flex: 0 0 auto;
+}
+.alo-stat-card-trend {
+  margin: 8px 0 0;
+  color: var(--primary);
+}
+.alo-stat-card-trend svg {
+  display: block;
+  width: 100%;
+  height: 28px;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .alo-stat-card {
+    transition: transform var(--alo-state-time) var(--alo-response);
+  }
+  html:not([data-alo-motion="reduced"]) .alo-stat-card:hover {
+    transform: translateY(-2px);
+  }
+}

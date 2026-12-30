@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { LineField } from "@/components/alo/AloLineField";
 import {
   createPersonalChallenge,
   personalChallengeProgress,
@@ -177,7 +178,7 @@ export function PersonalWeeklyChallenges({ userId, epoch }: { userId: string; ep
         >
           <label className="block text-xs font-medium">
             Name des Wochenziels
-            <input
+            <LineField
               className="mt-1 min-h-11 w-full rounded-xl border bg-background px-3 text-sm"
               required
               maxLength={100}
@@ -190,7 +191,7 @@ export function PersonalWeeklyChallenges({ userId, epoch }: { userId: string; ep
             <div className="flex items-end gap-2" key={index}>
               <label className="block min-w-0 flex-1 text-xs">
                 Teilziel {index + 1}
-                <input
+                <LineField
                   className="mt-1 min-h-11 w-full rounded-xl border bg-background px-3 text-sm"
                   required
                   maxLength={100}

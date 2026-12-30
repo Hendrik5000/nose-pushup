@@ -7,7 +7,7 @@ const collection = (page: Page, name: string) =>
     .getByRole("navigation", { name: "Marketplace-Kategorien" })
     .getByRole("button", { name, exact: true });
 
-test("an app is installed after its permissions were shown, switched on and opened from the list", async ({
+test("an app is ready with one tap after its permissions were shown, and opens from the list", async ({
   member: page,
 }) => {
   await page.goto("/marketplace");
@@ -19,9 +19,8 @@ test("an app is installed after its permissions were shown, switched on and open
   const details = page.getByRole("dialog");
   await expect(details.getByRole("heading", { name: "Was diese App verwendet" })).toBeVisible();
   await details.getByRole("button", { name: "Installieren" }).click();
-  await expect(details.getByRole("status")).toContainText("Aktiviere die App");
-  await details.getByRole("button", { name: "Aktivieren", exact: true }).click();
   await expect(details.getByRole("button", { name: "App öffnen" })).toBeVisible();
+  await expect(details.getByRole("button", { name: "Deaktivieren" })).toBeVisible();
 
   // The app has moved to the installed ones, and so does the keyboard focus.
   await page.keyboard.press("Escape");

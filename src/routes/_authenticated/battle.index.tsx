@@ -1,4 +1,3 @@
-import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { describeFailure } from "@/lib/failure-text";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -10,7 +9,14 @@ import { AloHomeLink } from "@/components/AloHomeLink";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { BattleFriendInvitationPanel } from "@/components/BattleFriendInvitationPanel";
 import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
-import { Bot, Crosshair, Swords, Trophy } from "lucide-react";
+import {
+  BattleFormats,
+  BattleRecord,
+  BattleSearch,
+  BattleSign,
+} from "@/components/compete/BattleParts";
+import { battleResult, OUTCOME_LABEL } from "@/lib/battle-result";
+import { Crosshair, Swords, Trophy } from "lucide-react";
 import {
   createBattle,
   joinBattle,
@@ -27,6 +33,18 @@ export const Route = createFileRoute("/_authenticated/battle/")({
       { name: "description", content: "1v1 Push-Up Duell in Echtzeit — fordere Freunde heraus." },
     ],
   }),
+  // A shared link brings the code of a battle along.
+  validateSearch: (search: Record<string, unknown>): { code?: string } => {
+    const raw = search.code;
+    const code =
+      typeof raw === "string"
+        ? raw.toUpperCase()
+        : typeof raw === "number" && Number.isSafeInteger(raw)
+          ? String(raw)
+          : "";
+    // Named even when it is none, or the router would hand on what stands in the address.
+    return { code: /^[A-Z0-9]{4,8}$/.test(code) ? code : undefined };
+  },
   component: BattleLobby,
 });
 
@@ -34,6 +52,8 @@ type BattleRow = {
   id: string;
   code: string;
   status: string;
+  host_id: string;
+  guest_id: string | null;
   host_count: number;
   guest_count: number;
   is_bot: boolean;
@@ -47,7 +67,7 @@ async function readBattleRecord(userId: string) {
     supabase
       .from("battles")
       .select(
-        "id, code, status, host_count, guest_count, is_bot, duration_s, winner_id, created_at",
+        "id, code, status, host_id, guest_id, host_count, guest_count, is_bot, duration_s, winner_id, created_at",
       )
       .or(`host_id.eq.${userId},guest_id.eq.${userId}`)
       .in("status", ["finished", "active"])
@@ -61,8 +81,19 @@ async function readBattleRecord(userId: string) {
       .maybeSingle()
       .then(rowsOrThrow),
   ]);
+  const history = (battles ?? []) as BattleRow[];
+  const opponent = (b: BattleRow) => (b.host_id === userId ? b.guest_id : b.host_id);
+  // A name that cannot be read costs the row its name, not the page its battles.
+  const { data: people } = await supabase
+    .from("public_profiles")
+    .select("id, display_name")
+    .in("id", [...new Set(history.flatMap((b) => opponent(b) ?? []))]);
+  const names = new Map(people?.map((p) => [p.id, p.display_name?.trim()]));
   return {
-    history: (battles ?? []) as BattleRow[],
+    history: history.map((b) => ({
+      ...b,
+      against: b.is_bot ? "Alo-Bot" : names.get(opponent(b)) || "",
+    })),
     wins: profile?.battle_wins ?? 0,
     losses: profile?.battle_losses ?? 0,
     rating: profile?.battle_rating ?? 1000,
@@ -76,12 +107,16 @@ function BattleLobby() {
   const match = useServerFn(findMatch);
   const dequeue = useServerFn(leaveQueue);
 
-  const [code, setCode] = useState("");
+  const { code: invited } = Route.useSearch();
+  const [code, setCode] = useState(invited ?? "");
+  useEffect(() => {
+    setCode(invited ?? "");
+  }, [invited]);
   const [duration, setDuration] = useState(60);
   const [busy, setBusy] = useState<null | "create" | "bot" | "join" | "match">(null);
   const [mode, setMode] = useState<BattleMode>("timed");
   const [searching, setSearching] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ at: "start" | "join"; text: string } | null>(null);
   const { user } = Route.useRouteContext();
   const {
     data: record,
@@ -89,8 +124,21 @@ function BattleLobby() {
     reload,
   } = usePageData(user.id, () => readBattleRecord(user.id), "battle-record");
   const history = record?.history ?? [];
-  // A dash as long as the numbers are unknown, never a zero.
-  const { wins, losses, rating } = record ?? { wins: "–", losses: "–", rating: "–" };
+
+  const showError = (at: "start" | "join", e: unknown) =>
+    setError({
+      at,
+      text: describeFailure(e, "Das hat nicht geklappt. Bitte versuche es noch einmal."),
+    });
+  const errorAt = (at: "start" | "join") =>
+    error?.at === at && (
+      <p
+        role="alert"
+        className="mt-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-[var(--danger-text)]"
+      >
+        {error.text}
+      </p>
+    );
 
   const handleCreate = async (bot = false) => {
     setBusy(bot ? "bot" : "create");
@@ -107,7 +155,7 @@ function BattleLobby() {
       });
       navigate({ to: "/battle/$id", params: { id: res.id } });
     } catch (e) {
-      setError(describeFailure(e, "Das hat nicht geklappt. Bitte versuche es noch einmal."));
+      showError("start", e);
       setBusy(null);
     }
   };
@@ -166,10 +214,36 @@ function BattleLobby() {
       const res = await join({ data: { code } });
       navigate({ to: "/battle/$id", params: { id: res.id } });
     } catch (e) {
-      setError(describeFailure(e, "Das hat nicht geklappt. Bitte versuche es noch einmal."));
+      showError("join", e);
       setBusy(null);
     }
   };
+
+  const joinSection = (
+    <section className="mt-6 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur">
+      <h2 className="text-base font-semibold">
+        {invited ? "Du wurdest zum Battle eingeladen" : "Battle beitreten"}
+      </h2>
+      <div className="battle-join-row mt-3 flex flex-wrap gap-2">
+        <input
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          aria-label="Beitritts-Code"
+          placeholder="Code"
+          maxLength={8}
+          className="min-h-12 min-w-0 flex-[1_1_5rem] rounded-xl border border-border bg-background/60 px-4 py-3 font-mono text-base tracking-[0.2em] uppercase text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none"
+        />
+        <button
+          onClick={handleJoin}
+          disabled={busy !== null || code.length < 4}
+          className="rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+        >
+          {busy === "join" ? "…" : "Beitreten"}
+        </button>
+      </div>
+      {errorAt("join")}
+    </section>
+  );
 
   return (
     <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-10 alo-battle-page">
@@ -204,202 +278,111 @@ function BattleLobby() {
         eyebrow="Wettkampf · 1 gegen 1"
         title="Liegestütz-Duell"
         description="Wähle dein Format, fordere einen Gegner heraus oder trainiere gegen einen Bot."
-      >
-        <div className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary">
-          <Swords className="h-4 w-4" /> Battle-Rating {rating}
-        </div>
-      </SportPageIntro>
-
-      <div className="sport-only mt-7">
-        <SportSectionLabel number="01">Wettkampfmodus</SportSectionLabel>
-      </div>
-      <section className="mt-6 rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/15 via-card/70 to-card/60 p-5 backdrop-blur">
-        <div className="s3-kicker">Live · 1 gegen 1</div>
-        <h2 className="classic-only mt-1 text-2xl font-bold tracking-tight">Liegestütz-Duell</h2>
-        <p className="classic-only mt-1 text-sm text-muted-foreground">
-          Erstelle ein Battle und teile den Code — oder trete gegen einen Bot an.
-        </p>
-
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          {(
-            [
-              { id: "timed", label: "Zeitduell", hint: "Mehr Wdh." },
-              { id: "first_to", label: "Zuerst 30", hint: "Tempo zählt" },
-              { id: "sprint", label: "60s Sprint", hint: "Vollgas" },
-              { id: "endurance", label: "Ausdauer 5 Min", hint: "Durchhalten" },
-            ] as Array<{ id: BattleMode; label: string; hint: string }>
-          ).map((m) => (
-            <button
-              key={m.id}
-              aria-pressed={mode === m.id}
-              data-format={m.id}
-              onClick={() => setMode(m.id)}
-              className={`rounded-2xl border px-3 py-3 text-left transition ${
-                mode === m.id ? "border-primary bg-primary/20" : "border-border bg-secondary/60"
-              }`}
-            >
-              <div className="text-sm font-semibold">{m.label}</div>
-              <div className="text-xs text-muted-foreground">{m.hint}</div>
-            </button>
-          ))}
-        </div>
-
-        {mode === "timed" && (
-          <div className="mt-4 flex flex-wrap gap-2">
-            {[30, 60, 120].map((d) => (
-              <button
-                key={d}
-                aria-pressed={duration === d}
-                onClick={() => setDuration(d)}
-                className={`flex-1 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                  duration === d
-                    ? "border-primary bg-primary/20 text-foreground"
-                    : "border-border bg-secondary/60 text-muted-foreground"
-                }`}
-              >
-                {d}s
-              </button>
-            ))}
-          </div>
-        )}
-
-        <button
-          onClick={handleMatchmaking}
-          disabled={busy !== null}
-          className="mt-4 flex w-full items-center justify-center rounded-2xl bg-primary px-4 py-4 text-base font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50"
-        >
-          {searching ? (
-            "Suche Gegner… (abbrechen)"
-          ) : (
-            <>
-              <EmojiIcon value="🎯" className="h-4 w-4 classic-only mr-2" />
-              <Crosshair className="sport-only mr-2 inline h-4 w-4" /> Gegner suchen
-            </>
-          )}
-        </button>
-        <button
-          onClick={() => handleCreate(false)}
-          disabled={busy !== null}
-          className="mt-2 flex w-full items-center justify-center rounded-2xl border border-primary/50 bg-primary/15 px-4 py-3 text-sm font-semibold text-foreground transition active:scale-[0.98] disabled:opacity-50"
-        >
-          {busy === "create" ? "Erstelle…" : "Battle mit Code erstellen"}
-        </button>
-        <button
-          onClick={() => handleCreate(true)}
-          disabled={busy !== null}
-          className="mt-2 flex w-full items-center justify-center rounded-2xl border border-border bg-secondary/60 px-4 py-3 text-sm font-semibold text-foreground transition active:scale-[0.98] disabled:opacity-50"
-        >
-          {busy === "bot" ? (
-            "…"
-          ) : (
-            <>
-              <EmojiIcon value="🤖" className="h-4 w-4 classic-only mr-2" />
-              <Bot className="sport-only mr-2 inline h-4 w-4" /> Gegen Bot antreten
-            </>
-          )}
-        </button>
-      </section>
-
-      <BattleFriendInvitationPanel
-        mode={mode}
-        durationS={mode === "timed" ? duration : modeDefaults(mode).duration_s}
-        targetReps={modeDefaults(mode).target_reps}
-        onOpenBattle={(battleId) => navigate({ to: "/battle/$id", params: { id: battleId } })}
       />
 
-      <div className="sport-only mt-7">
-        <SportSectionLabel number="02">Direkte Herausforderung</SportSectionLabel>
-      </div>
-      <section className="mt-6 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur">
-        <h2 className="text-sm font-medium text-muted-foreground">Battle beitreten</h2>
-        <div className="battle-join-row mt-3 flex min-w-0 gap-2">
-          <input
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            aria-label="Beitritts-Code"
-            placeholder="CODE"
-            maxLength={8}
-            className="min-w-0 flex-1 rounded-xl border border-border bg-background/60 px-4 py-3 text-center font-mono text-lg tracking-[0.4em] uppercase text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none"
-          />
-          <button
-            onClick={handleJoin}
-            disabled={busy !== null || code.length < 4}
-            className="rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-50"
-          >
-            {busy === "join" ? "…" : "Beitreten"}
-          </button>
-        </div>
-        {error && (
-          <div className="mt-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
-            {error}
-          </div>
-        )}
-      </section>
-
-      <div className="sport-only mt-7">
-        <SportSectionLabel number="03">Deine Bilanz</SportSectionLabel>
-      </div>
-      <section
-        data-studio-detail="bots"
-        className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(5.6rem,1fr))] gap-3"
-      >
-        <div className="rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur">
-          <div className="text-xs text-muted-foreground">Siege</div>
-          <div className="mt-1 text-2xl font-semibold tabular-nums text-primary">{wins}</div>
-        </div>
-        <div className="rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur">
-          <div className="text-xs text-muted-foreground">Niederlagen</div>
-          <div className="mt-1 text-2xl font-semibold tabular-nums text-muted-foreground">
-            {losses}
-          </div>
-        </div>
-        <div className="rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur">
-          <div className="text-xs text-muted-foreground">Wertung</div>
-          <div className="mt-1 text-2xl font-semibold tabular-nums">{rating}</div>
-        </div>
-      </section>
+      {invited && joinSection}
+      <BattleRecord record={record ?? null} />
       {recordFailed && (
         <LoadProblem onRetry={() => void reload()}>
           Deine Bilanz konnte nicht geladen werden.
         </LoadProblem>
       )}
 
+      <BattleFriendInvitationPanel
+        mode={mode}
+        durationS={mode === "timed" ? duration : modeDefaults(mode).duration_s}
+        targetReps={modeDefaults(mode).target_reps}
+        onOpenBattle={(battleId) => navigate({ to: "/battle/$id", params: { id: battleId } })}
+      >
+        <div className="sport-only mt-7">
+          <SportSectionLabel number="01">Wettkampfmodus</SportSectionLabel>
+        </div>
+        <section className="mt-6 rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/15 via-card/70 to-card/60 p-5 backdrop-blur">
+          <div className="s3-kicker">Live · 1 gegen 1</div>
+          <h2 className="classic-only mt-1 text-2xl font-bold tracking-tight">Liegestütz-Duell</h2>
+
+          <BattleFormats mode={mode} onChange={setMode} />
+
+          {mode === "timed" && (
+            <div className="battle-times" role="group" aria-label="Dauer">
+              {[30, 60, 120].map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={duration === d}
+                  onClick={() => setDuration(d)}
+                >
+                  {d}s
+                </button>
+              ))}
+            </div>
+          )}
+
+          {searching ? (
+            <BattleSearch onStop={() => void handleMatchmaking()} />
+          ) : (
+            <button
+              type="button"
+              onClick={() => void handleMatchmaking()}
+              disabled={busy !== null}
+              className="battle-start"
+            >
+              <Crosshair aria-hidden="true" /> Gegner suchen
+            </button>
+          )}
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              onClick={() => handleCreate(false)}
+              disabled={busy !== null}
+              className="min-h-12 flex-1 rounded-2xl border border-border bg-secondary/60 px-3 text-sm font-semibold text-foreground disabled:opacity-50"
+            >
+              {busy === "create" ? "Erstelle…" : "Code erstellen"}
+            </button>
+            <button
+              onClick={() => handleCreate(true)}
+              disabled={busy !== null}
+              className="min-h-12 flex-1 rounded-2xl border border-border bg-secondary/60 px-3 text-sm font-semibold text-foreground disabled:opacity-50"
+            >
+              {busy === "bot" ? "Erstelle…" : "Gegen Bot"}
+            </button>
+          </div>
+          {errorAt("start")}
+        </section>
+      </BattleFriendInvitationPanel>
+
+      <div className="sport-only mt-7">
+        <SportSectionLabel number="02">Direkte Herausforderung</SportSectionLabel>
+      </div>
+      {!invited && joinSection}
+
       {history.length > 0 && (
         <>
           <div className="sport-only mt-7">
-            <SportSectionLabel number="04">Zuletzt im Ring</SportSectionLabel>
+            <SportSectionLabel number="03">Zuletzt im Ring</SportSectionLabel>
           </div>
           <section data-studio-detail="duels" className="mt-6 battle-history">
-            <h2 className="mb-3 text-sm font-medium text-muted-foreground">Letzte Battles</h2>
-            <ul data-rise className="space-y-2">
+            <h2 className="mb-2 text-base font-semibold">Letzte Battles</h2>
+            <ul data-rise>
               {history.map((b) => (
-                <li
-                  key={b.id}
-                  className="flex items-center justify-between rounded-2xl border border-border bg-card/50 px-4 py-3"
-                >
-                  <div>
-                    <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-                      {b.code}{" "}
-                      {b.is_bot && (
-                        <>
-                          <span className="classic-only">· Bot</span>
-                          <span className="sport-only">· BOT</span>
-                        </>
-                      )}
-                    </div>
-                    <div className="text-sm font-semibold tabular-nums">
-                      {b.host_count} : {b.guest_count}
-                    </div>
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {b.status !== "finished"
-                      ? "Läuft"
-                      : b.winner_id === user.id
-                        ? "Sieg"
-                        : b.winner_id
-                          ? "Niederlage"
-                          : "Beendet"}
-                  </div>
+                <li key={b.id}>
+                  <Link to="/battle/$id" params={{ id: b.id }}>
+                    <BattleSign result={battleResult(b, user.id)} />
+                    <span>
+                      <strong>{OUTCOME_LABEL[battleResult(b, user.id)]}</strong>
+                      <small>
+                        {b.against && `gegen ${b.against} · `}
+                        {new Date(b.created_at).toLocaleDateString("de-DE", {
+                          day: "numeric",
+                          month: "short",
+                        })}
+                      </small>
+                    </span>
+                    <strong className="tabular-nums">
+                      {b.host_id === user.id
+                        ? `${b.host_count} : ${b.guest_count}`
+                        : `${b.guest_count} : ${b.host_count}`}
+                    </strong>
+                  </Link>
                 </li>
               ))}
             </ul>

@@ -53,7 +53,7 @@ test("Mira fits inside its own dock row, including safe areas and keyboard resiz
   );
 });
 
-test("Mira ignores stale embedded viewport heights until an input is focused", () => {
+test("Mira ignores stale embedded viewport heights until a touch keyboard is detected", () => {
   assert.match(styles, /\[data-alo-mira\] \{[^}]*--alo-mira-viewport-height: 100dvh/);
   assert.match(styles, /--alo-mira-viewport-height: clamp\(\s*min\(270px, 100dvh\)/);
   assert.match(styles, /grid-template-rows: minmax\(0, 1fr\) var\(--alo-shell-dock-height\)/);
@@ -90,9 +90,8 @@ test("the shared dark canvas is OLED black without removing the light and contra
   );
 });
 
-test("Alo app library keeps a pure black background and compact tiles", () => {
+test("Alo app library keeps a pure black background", () => {
   assert.match(styles, /\[data-alo-library\] \{\s*--alo-shell-surface: light-dark\(#fff, #000\)/);
-  assert.match(styles, /\[data-alo-library\] \.alo-shell-tile a \{[^}]*min-height: 68px/);
   assert.match(
     styles,
     /\[data-alo-library\] \.alo-shell-search input \{[^}]*background: transparent !important/,

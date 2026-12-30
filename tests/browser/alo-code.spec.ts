@@ -1,0 +1,291 @@
+import type { Page } from "@playwright/test";
+import { open, problems } from "./checks";
+import { connectMira } from "./filled-mira";
+import { expect, test } from "./fixtures";
+import { answerWork } from "./mira-work";
+
+const headers = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "*",
+  "access-control-allow-methods": "*",
+};
+
+const ended = (conclusion: string) => ({ status: "completed", conclusion });
+
+/** OmniRoute and GitHub, both made up. Returns what the page asked GitHub to change. */
+async function services(page: Page) {
+  const writes: string[] = [];
+  const bodies: Array<{ model: string; reasoning_effort?: string; messages: unknown[] }> = [];
+  let asked = 0;
+  await page.route("https://omni.test/**", (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    if (request.headers().authorization !== "Bearer omni-key")
+      return route.fulfill({ status: 401, headers, json: {} });
+    if (request.url().endsWith("/v1/models"))
+      return route.fulfill({
+        headers,
+        json: {
+          data: [{ id: "openrouter/openrouter/free" }, { id: "auto" }, { id: "test/gpt-9" }],
+        },
+      });
+    const tool = (name: string, args: object) => ({
+      content: null,
+      tool_calls: [
+        { id: `c${asked}`, type: "function", function: { name, arguments: JSON.stringify(args) } },
+      ],
+    });
+    const message = [
+      tool("read_file", { path: "src/hallo.ts" }),
+      tool("edit_file", { path: "src/hallo.ts", old_text: "Hallo", new_text: "Guten Tag" }),
+      { content: "Die Begrüßung ist geändert." },
+      tool("edit_file", { path: "src/hallo.ts", old_text: "Tag", new_text: "Morgen" }),
+      { content: "Der Test passt wieder." },
+    ][asked++];
+    bodies.push(request.postDataJSON());
+    return route.fulfill({
+      headers,
+      json: { choices: [{ message, finish_reason: "stop" }], usage: { total_tokens: 100 } },
+    });
+  });
+  await page.route("https://api.github.com/**", (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace("/repos/alex/app", "");
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    if (request.method() !== "GET") writes.push(`${request.method()} ${path}`);
+    const json =
+      path === ""
+        ? { default_branch: "main", full_name: "alex/app" }
+        : path === "/git/trees/base"
+          ? { tree: [{ path: "src/hallo.ts", type: "blob", mode: "100644", size: 20, sha: "f1" }] }
+          : path === "/git/blobs/f1"
+            ? { content: Buffer.from('export const text = "Hallo";\n').toString("base64") }
+            : path === "/pulls"
+              ? { html_url: "https://github.com/alex/app/pull/7" }
+              : path === "/actions/runs"
+                ? { workflow_runs: [{ id: 1, status: "completed", conclusion: "failure" }] }
+                : path === "/actions/runs/1/jobs"
+                  ? {
+                      jobs: [
+                        { id: 4, name: "Format", ...ended("success"), steps: [] },
+                        {
+                          id: 5,
+                          name: "Tests",
+                          ...ended("failure"),
+                          steps: [{ name: "npm test", conclusion: "failure" }],
+                        },
+                      ],
+                    }
+                  : { sha: "base", tree: { sha: "tree" } };
+    if (path === "/actions/jobs/5/logs")
+      return route.fulfill({ headers, body: "AssertionError: Guten Morgen erwartet" });
+    return route.fulfill({ headers, json });
+  });
+  return { writes, bodies };
+}
+
+async function connect(page: Page, key: string) {
+  await page.getByRole("radio", { name: /Mit eigenem OmniRoute/ }).check();
+  await page.getByLabel("Adresse").fill("https://omni.test");
+  await page.getByLabel("OmniRoute-API-Key").fill(key);
+  await page.getByLabel("Repository", { exact: true }).fill("alex/app");
+  await page.getByLabel("GitHub-Token").fill("gh-token");
+  await page.getByRole("button", { name: "Verbinden", exact: true }).click();
+}
+
+for (const scheme of ["light", "dark"] as const)
+  test(`Alo Code changes a file and opens a pull request after a click (${scheme})`, async ({
+    member: page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await page.addInitScript((mode) => localStorage.setItem("alo-theme-mode", mode), scheme);
+    await page.setViewportSize({ width: scheme === "light" ? 320 : 390, height: 844 });
+    const { writes, bodies } = await services(page);
+    // The task starts in Mira's field and waits here until everything is connected.
+    await open(page, "/ai");
+    const field = page.getByLabel("Deine Frage an Mira");
+    await field.fill("/cod");
+    await page.getByRole("option", { name: /^Code/ }).click();
+    await expect(field).toHaveValue("/code ");
+    await field.pressSequentially("Begrüße höflicher");
+    await page.getByRole("button", { name: "Nachricht senden" }).click();
+    await expect(page).toHaveURL(/\/alo-code$/);
+    await expect(page.getByText("Dein Auftrag aus Mira")).toBeVisible();
+
+    await connect(page, "falsch");
+    await expect(page.getByRole("alert")).toContainText("API-Key abgelehnt");
+    await connect(page, "omni-key");
+    await expect(page.getByRole("heading", { name: "alex/app" })).toBeVisible();
+
+    await expect(page.getByLabel("Was soll Alo Code machen?")).toHaveValue("Begrüße höflicher");
+    await expect(page.getByRole("button", { name: "Auftrag starten" })).toBeDisabled();
+    const stages = page.getByRole("list", { name: "Wie weit die Änderung ist" });
+    const stage = stages.locator("[aria-current=step]");
+    await expect(stage).toContainText("Auftrag");
+    await page.getByText(/höchstens 25 Anfragen/).click();
+    await page.getByLabel(/Gründlich nachdenken/).check();
+    const consent = page.getByRole("checkbox", { name: /Ich erlaube die Dateiübertragung/ });
+    await consent.check();
+    // A stronger model needs its own consent, which names the model and the number of requests.
+    const model = page.getByLabel("Modell", { exact: true });
+    await expect(model.locator("option")).toHaveText(["openrouter/openrouter/free", "test/gpt-9"]);
+    await model.selectOption("test/gpt-9");
+    await expect(consent).not.toBeChecked();
+    await expect(page.getByText(/mögliche Kosten für test\/gpt-9 selbst/)).toContainText(
+      "bis zu 25 Anfragen",
+    );
+    await consent.check();
+    await page
+      .getByText(/^\d+ Skills/)
+      .first()
+      .click();
+    await page.locator("summary", { hasText: /^Oberfläche/ }).click();
+    await page.getByRole("checkbox", { name: "Texte und Sprachen" }).check();
+    // One group at a time.
+    await page.locator("summary", { hasText: /^Qualität/ }).click();
+    await expect(page.getByRole("checkbox", { name: "Texte und Sprachen" })).toBeHidden();
+    await expect(page.getByText(/^8 Skills, 1 gewählt$/)).toBeVisible();
+    expect(await problems(page)).toEqual([]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
+    if (process.env.ALO_SHOTS)
+      await page.screenshot({
+        path: `${process.env.ALO_SHOTS}/skills-${scheme}.png`,
+        fullPage: true,
+      });
+    await page
+      .getByText(/^\d+ Skills/)
+      .first()
+      .click();
+    await expect(page.getByText("Fest gewählt: Texte und Sprachen")).toBeVisible();
+    await page.getByRole("button", { name: "Auftrag starten" }).click();
+    await expect(page.getByText("Die Begrüßung ist geändert.")).toBeVisible();
+    await expect(stage).toContainText("Pull Request");
+    expect(writes).toEqual([]);
+    expect(bodies[0]).toMatchObject({
+      model: "test/gpt-9",
+      reasoning_effort: "high",
+    });
+    expect(JSON.stringify(bodies[0].messages)).toContain("## Texte und Sprachen");
+    // Nothing of it stays for the next task: neither the consent nor the skills.
+    await expect(consent).not.toBeChecked();
+    await expect(page.getByText("Alo Code wählt passende selbst")).toBeVisible();
+
+    await page.getByLabel("1 Zeile dazu, 1 Zeile weg").click();
+    const diff = page.getByRole("region", { name: "Änderungen in src/hallo.ts" });
+    await expect(diff).toContainText('+ export const text = "Guten Tag";');
+    expect(await problems(page)).toEqual([]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
+    if (process.env.ALO_SHOTS)
+      await page.screenshot({
+        path: `${process.env.ALO_SHOTS}/work-${scheme}.png`,
+        fullPage: true,
+      });
+
+    // Another Alo area in between does not end the session.
+    await page.evaluate(() => history.pushState({}, "", "/mira-devices"));
+    await page.evaluate(() => window.dispatchEvent(new PopStateEvent("popstate")));
+    await expect(page.getByRole("heading", { name: "alex/app" })).toBeHidden();
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: "alex/app" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Pull Request erstellen" }).click();
+    await expect(page.getByRole("link", { name: "Pull Request öffnen" })).toHaveAttribute(
+      "href",
+      "https://github.com/alex/app/pull/7",
+    );
+    expect(writes).toEqual([
+      "POST /git/trees",
+      "POST /git/commits",
+      "POST /git/refs",
+      "POST /pulls",
+    ]);
+
+    await expect(page.getByRole("heading", { name: "Dein Pull Request ist da" })).toBeVisible();
+    await expect(stage).toContainText("Tests");
+
+    // The tests on GitHub failed: the agent gets the message, and the fix is a draft again.
+    await page.getByRole("button", { name: "Testergebnisse ansehen" }).click();
+    await expect(page.getByText("Fehlgeschlagen: npm test")).toBeVisible();
+    expect(await problems(page)).toEqual([]);
+    if (process.env.ALO_SHOTS)
+      await page.screenshot({
+        path: `${process.env.ALO_SHOTS}/tests-${scheme}.png`,
+        fullPage: true,
+      });
+    const repair = page.getByRole("button", { name: "Fehler beheben lassen" });
+    await expect(repair).toBeDisabled();
+    await page
+      .getByRole("region", { name: "Tests auf GitHub" })
+      .getByRole("checkbox", { name: /Ich erlaube die Dateiübertragung/ })
+      .check();
+    const logs = page.getByRole("checkbox", { name: /Ich habe die Protokolle/ });
+    await expect(logs).not.toBeChecked();
+    await page.getByText("Prüfprotokolle ansehen").click();
+    await expect(page.getByText("AssertionError: Guten Morgen erwartet")).toBeVisible();
+    await logs.check();
+    await repair.click();
+    await expect(page.getByText("Der Test passt wieder.")).toBeVisible();
+    expect(JSON.stringify(bodies.at(-2)?.messages)).toContain("Guten Morgen erwartet");
+    expect(writes).toHaveLength(4);
+    await expect(page.getByRole("button", { name: "Pull Request aktualisieren" })).toBeVisible();
+
+    const stored = await page.evaluate(
+      () => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }),
+    );
+    expect(stored).not.toMatch(/omni-key|gh-token/);
+  });
+
+test("Alo Code works with a normal model of Mira", async ({ member: page }) => {
+  const { writes, bodies } = await services(page);
+  const work = await answerWork(page, [
+    { tool: "read_file", args: { path: "src/hallo.ts" } },
+    {
+      tool: "edit_file",
+      args: { path: "src/hallo.ts", old_text: "Hallo", new_text: "Guten Tag" },
+    },
+    { text: "Die Begrüßung ist geändert." },
+  ]);
+  await open(page, "/alo-code");
+  await connectMira(page);
+  await expect(page.getByRole("radio", { name: /Mit Mira/ })).toBeChecked();
+  await expect(page.getByLabel("Adresse")).toHaveCount(0);
+  expect(await problems(page)).toEqual([]);
+  if (process.env.ALO_SHOTS)
+    await page.screenshot({ path: `${process.env.ALO_SHOTS}/code-setup.png`, fullPage: true });
+  await page.getByLabel("Repository", { exact: true }).fill("https://github.com/alex/app");
+  const token = page.getByRole("link", { name: "Token bei GitHub erstellen" });
+  await expect(token).toHaveAttribute("href", /contents=write.*expires_in=30&target_name=alex$/);
+  await page.getByLabel("GitHub-Token").fill("gh-token");
+  await page.getByRole("button", { name: "Verbinden", exact: true }).click();
+  await expect(page.getByText(/KI über Mira/)).toBeVisible();
+  await page.getByLabel("Was soll Alo Code machen?").fill("Begrüße höflicher");
+  await page.getByRole("checkbox", { name: /Ich erlaube die Dateiübertragung/ }).check();
+  expect(await problems(page)).toEqual([]);
+  if (process.env.ALO_SHOTS)
+    await page.screenshot({ path: `${process.env.ALO_SHOTS}/code-mira.png`, fullPage: true });
+  work.hold(2);
+  await page.getByRole("button", { name: "Auftrag starten" }).click();
+  // The changed file is there to see while Alo Code is still working.
+  const now = page.getByRole("region", { name: "Alo Code arbeitet" });
+  await expect(
+    now.getByRole("listitem").filter({ hasText: "Geändert: src/hallo.ts" }),
+  ).toBeVisible();
+  await expect(now.getByRole("button", { name: "Anhalten" })).toBeVisible();
+  await expect(page.getByLabel("1 Zeile dazu, 1 Zeile weg")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pull Request erstellen" })).toHaveCount(0);
+  expect(await problems(page)).toEqual([]);
+  if (process.env.ALO_SHOTS)
+    await page.screenshot({ path: `${process.env.ALO_SHOTS}/code-working.png`, fullPage: true });
+  work.go();
+  await expect(page.getByText("Die Begrüßung ist geändert.")).toBeVisible();
+  await expect(now).toHaveCount(0);
+  expect(work.requests.map(({ purpose }) => purpose)).toEqual(["code", "code", "code"]);
+  // The token for GitHub stays in the browser, and the own server is not asked at all.
+  expect(JSON.stringify(work.requests)).not.toContain("gh-token");
+  expect(bodies).toEqual([]);
+  expect(writes).toEqual([]);
+});

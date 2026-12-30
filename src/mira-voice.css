@@ -1,395 +1,567 @@
-.mira-voice-dialog {
-  background: #000;
-  inset: 0 !important;
-  width: 100vw !important;
-  height: 100dvh !important;
-  max-width: none !important;
+/* Speaking with Mira: her face, the words of both, and three buttons. One surface from edge to
+   edge, in the colours the person has chosen. */
+html:root:root body .mira-voice-dialog {
+  --voice-1: light-dark(
+    oklch(from var(--primary) 0.62 calc(c * 1.5) calc(h - 45)),
+    oklch(from var(--primary) 0.7 calc(c * 1.3) calc(h - 45))
+  );
+  --voice-2: light-dark(
+    oklch(from var(--primary) 0.6 calc(c * 1.5) h),
+    oklch(from var(--primary) 0.68 calc(c * 1.3) h)
+  );
+  --voice-3: light-dark(
+    oklch(from var(--primary) 0.62 calc(c * 1.5) calc(h + 65)),
+    oklch(from var(--primary) 0.7 calc(c * 1.3) calc(h + 65))
+  );
+  --voice-ground: light-dark(#f5f7fc, #08090e);
+  --voice-ink: light-dark(#10131c, #fff);
+  --voice-soft: color-mix(in srgb, var(--voice-ink) 68%, var(--voice-ground));
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  gap: 0;
+  inline-size: auto;
+  block-size: auto;
+  /* Without this the general limit for dialogs leaves a strip free at the bottom. */
+  max-block-size: none !important;
   transform: none !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-  margin: 0 !important;
-}
+  padding: max(1rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left)) !important;
+  overflow: hidden;
+  color: var(--voice-ink);
+  background:
+    radial-gradient(
+      90% 55% at 50% 30%,
+      color-mix(in oklab, var(--voice-2) 26%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      70% 40% at 0 100%,
+      color-mix(in oklab, var(--voice-1) 16%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      70% 40% at 100% 100%,
+      color-mix(in oklab, var(--voice-3) 16%, transparent),
+      transparent
+    ),
+    var(--voice-ground);
+  /* A phone's own bars can be taller than the page believes: nothing shines through there. */
+  box-shadow: 0 0 0 12rem var(--voice-ground);
 
-.mira-voice-dialog > button:last-child {
-  display: none;
+  &[data-text] {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
 }
-
-.mira-voice-header,
-.mira-voice-footer {
-  position: relative;
-  z-index: 2;
-  padding-left: max(1rem, env(safe-area-inset-left));
-  padding-right: max(1rem, env(safe-area-inset-right));
-}
-
-.mira-voice-header {
-  min-height: 4.5rem;
-}
-
-.mira-voice-brand-mark {
+.mira-voice-face {
   display: grid;
-  width: 2.15rem;
-  height: 2.15rem;
-  flex: none;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  padding: 0.45rem;
+  align-content: center;
+  justify-items: center;
+  gap: 1.75rem;
+  min-block-size: 0;
+  text-align: center;
+
+  [data-text] > & {
+    gap: 0.875rem;
+    padding-block: 0.75rem 1rem;
+  }
+}
+.mira-voice-status {
+  max-inline-size: 22rem;
+  font-size: 1.1875rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-wrap: balance;
+
+  [data-text] & {
+    color: var(--voice-soft);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+}
+.mira-voice-error {
+  max-inline-size: 30rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--voice-ink) 8%, var(--voice-ground));
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  text-wrap: pretty;
 }
 
-.mira-voice-brand-mark svg {
-  width: 100%;
-  height: 100%;
-}
-
-.mira-voice-icon-button {
-  display: grid;
-  width: 2.9rem;
-  height: 2.9rem;
-  flex: none;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.095);
-  color: rgba(255, 255, 255, 0.94);
-  cursor: pointer;
-  list-style: none;
-  transition:
-    background-color var(--alo-state-time) ease,
-    transform var(--alo-state-time) ease;
-}
-
-.mira-voice-icon-button::-webkit-details-marker {
-  display: none;
-}
-
-.mira-voice-icon-button:hover {
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.mira-voice-icon-button:active,
-.mira-voice-control-button:active,
-.mira-voice-close-button:active {
-  scale: 0.96;
-}
-
-.mira-voice-icon-button:focus-visible,
-.mira-voice-control-button:focus-visible,
-.mira-voice-close-button:focus-visible {
-  outline: 2px solid rgba(187, 205, 255, 0.95);
-  outline-offset: 3px;
-}
-
-.mira-voice-stage {
-  padding-left: max(1rem, env(safe-area-inset-left));
-  padding-right: max(1rem, env(safe-area-inset-right));
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
-}
-
-.mira-voice-stage__content {
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
-}
+/* ---------- her face ---------- */
 
 .mira-voice-orb {
   position: relative;
-  isolation: isolate;
   display: grid;
-  width: clamp(10.75rem, 44vw, 19rem);
-  flex: none;
-  aspect-ratio: 1;
   place-items: center;
+  inline-size: min(58vw, 34dvh, 19rem);
+  aspect-ratio: 1;
+
+  & > * {
+    grid-area: 1 / 1;
+  }
+  [data-text] & {
+    inline-size: min(30vw, 17dvh, 9rem);
+  }
+  &:is([data-phase="idle"], [data-phase="error"]) {
+    filter: saturate(0.35);
+    opacity: 0.8;
+  }
+}
+.mira-voice-body {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
   overflow: hidden;
-  border: 1px solid rgba(228, 236, 255, 0.78);
-  border-radius: 50%;
-  background:
-    radial-gradient(
-      ellipse at 67% 27%,
-      rgba(255, 255, 255, 0.97) 0%,
-      rgba(225, 234, 255, 0.85) 9%,
-      transparent 35%
-    ),
-    radial-gradient(
-      ellipse at 30% 72%,
-      rgba(221, 230, 255, 0.98) 0%,
-      rgba(187, 202, 255, 0.76) 22%,
-      transparent 47%
-    ),
-    radial-gradient(
-      ellipse at 48% 42%,
-      rgba(100, 132, 245, 0.94) 0%,
-      rgba(82, 118, 232, 0.92) 34%,
-      transparent 68%
-    ),
-    linear-gradient(148deg, #5378ec 0%, #6688ee 42%, #a8b7fa 74%, #d1dcff 100%);
+  border-radius: 43%;
+  background: var(--voice-2);
   box-shadow:
-    inset -1.2rem -1.5rem 2.8rem rgba(13, 28, 87, 0.36),
-    inset 0.8rem 0.55rem 1.8rem rgba(255, 255, 255, 0.28),
-    0 0 5rem rgba(76, 111, 246, 0.2);
-  animation: mira-voice-orb-idle 8s ease-in-out infinite;
-  transition:
-    box-shadow var(--alo-launch-time) ease,
-    transform var(--alo-launch-time) ease;
+    inset 0 0 0 1px rgb(255 255 255 / 25%),
+    0 1.25rem 4.5rem color-mix(in oklab, var(--voice-2) 45%, transparent);
 }
-
-.mira-voice-orb::before {
+.mira-voice-flow {
   position: absolute;
-  inset: -15% -28%;
-  z-index: -1;
-  border-radius: 50%;
-  background:
-    radial-gradient(
-      ellipse at 40% 50%,
-      rgba(255, 255, 255, 0.8) 0%,
-      rgba(229, 237, 255, 0.6) 24%,
-      transparent 52%
-    ),
-    radial-gradient(
-      ellipse at 66% 45%,
-      rgba(173, 192, 255, 0.55) 0%,
-      transparent 54%
-    );
-  content: "";
-  filter: blur(12px);
-  opacity: 0.86;
-  transform: rotate(-24deg);
-  animation: mira-voice-cloud 13s ease-in-out infinite alternate;
+  inset: -25%;
+
+  & > i {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 26% 30%, var(--voice-1), transparent 46%);
+
+    &:nth-child(2) {
+      background: radial-gradient(circle at 74% 66%, var(--voice-3), transparent 48%);
+    }
+    &:nth-child(3) {
+      background: radial-gradient(circle at 62% 24%, rgb(255 255 255 / 60%), transparent 34%);
+    }
+  }
 }
+.mira-voice-eyes {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  inline-size: 34%;
+  block-size: 27%;
 
-.mira-voice-orb::after {
+  & > i {
+    inline-size: 32%;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 0.1rem 0.75rem rgb(0 0 0 / 14%);
+  }
+  :is([data-phase="idle"], [data-phase="error"]) & {
+    transform: scaleY(0.14);
+  }
+  [data-phase="thinking"] & {
+    transform: translate(18%, -34%) scaleY(0.82);
+  }
+  [data-phase="speaking"] & {
+    transform: scaleY(0.84);
+  }
+}
+.mira-voice-spark {
   position: absolute;
-  inset: -0.75rem;
-  border: 1px solid rgba(191, 208, 255, 0.28);
-  border-radius: 50%;
-  content: "";
+  inset-block-start: -7%;
+  inset-inline-end: -7%;
+  inline-size: 27%;
+  fill: var(--voice-3);
+}
+/* A ring for every word; it says that something was understood, not how loud it was. */
+.mira-voice-beat {
+  inline-size: 100%;
+  block-size: 100%;
+  border: 2px solid var(--voice-2);
+  border-radius: 43%;
   opacity: 0;
-  pointer-events: none;
 }
 
-.mira-voice-orb.is-listening {
-  box-shadow:
-    inset -1.2rem -1.5rem 2.8rem rgba(13, 28, 87, 0.32),
-    inset 0.8rem 0.55rem 1.8rem rgba(255, 255, 255, 0.34),
-    0 0 5.5rem rgba(101, 142, 255, 0.38);
-  transform: scale(1.035);
-}
-
-.mira-voice-orb.is-listening::after,
-.mira-voice-orb.is-speaking::after {
-  animation: mira-voice-ripple 2.15s ease-out infinite;
-}
-
-.mira-voice-orb.is-listening::after {
-  border-color: rgba(179, 199, 255, 0.55);
-}
-
-.mira-voice-orb.is-thinking,
-.mira-voice-orb.is-speaking {
-  animation-duration: 2.5s;
-}
-
-.mira-voice-orb.is-speaking {
-  box-shadow:
-    inset -1.2rem -1.5rem 2.8rem rgba(13, 28, 87, 0.28),
-    inset 0.8rem 0.55rem 1.8rem rgba(255, 255, 255, 0.38),
-    0 0 6rem rgba(145, 164, 255, 0.42);
-}
-
-.mira-voice-orb.is-speaking::after {
-  border-color: rgba(226, 232, 255, 0.52);
-  animation-duration: 1.8s;
-}
+/* ---------- what was said ---------- */
 
 .mira-voice-transcript {
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  border-radius: 1.15rem;
-  background: rgba(255, 255, 255, 0.055);
-  padding: 0.8rem 1rem;
-  text-align: left;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.375rem;
+  inline-size: 100%;
+  max-inline-size: 42rem;
+  margin-inline: auto;
+  padding-block: 1.5rem 2rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, #000 1.5rem, #000 calc(100% - 2rem), transparent);
+
+  /* A short conversation stands in the middle, a long one can be scrolled to its start. */
+  & > :first-child {
+    margin-block-start: auto;
+  }
+  & > :last-child {
+    margin-block-end: auto;
+  }
+  & > p {
+    max-inline-size: 92%;
+    color: var(--voice-soft);
+    font-size: 1.0625rem;
+    font-weight: 500;
+    line-height: 1.45;
+    text-wrap: pretty;
+    white-space: pre-line;
+
+    &[data-now] {
+      color: var(--voice-ink);
+      font-size: 1.375rem;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      line-height: 1.35;
+    }
+    &[data-from="you"] {
+      align-self: flex-end;
+      text-align: end;
+    }
+  }
+  & small {
+    display: block;
+    margin-block-end: 0.125rem;
+    color: light-dark(
+      oklch(from var(--voice-2) 0.45 c h),
+      oklch(from var(--voice-2) 0.82 calc(c * 0.8) h)
+    );
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+  & mark {
+    color: inherit;
+    background: linear-gradient(
+        color-mix(in oklab, var(--voice-2) 42%, transparent),
+        color-mix(in oklab, var(--voice-2) 42%, transparent)
+      )
+      0 88% / 100% 0.35em no-repeat;
+  }
+  & [data-later] {
+    color: var(--voice-soft);
+  }
+}
+.mira-voice-dots {
+  display: flex;
+  gap: 0.375rem;
+  padding-block: 0.5rem;
+
+  & > i {
+    inline-size: 0.625rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--voice-2);
+  }
 }
 
-.mira-voice-footer {
-  padding-top: 0.9rem;
-  background: linear-gradient(
-    180deg,
-    rgba(5, 6, 11, 0.12),
-    rgba(5, 6, 11, 0.9)
-  );
-}
+/* ---------- the buttons ---------- */
 
 .mira-voice-controls {
-  min-height: 3.85rem;
-}
-
-.mira-voice-conversation-pill {
   display: flex;
-  min-width: 0;
-  min-height: 3.75rem;
-  flex: 1;
   align-items: center;
-  gap: 0.8rem;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.105);
-  padding: 0.45rem 1rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  justify-content: center;
+  gap: 1.5rem;
+  padding-block-start: 1rem;
 }
-
-.mira-voice-control-button,
-.mira-voice-close-button {
+html:root:root body .mira-voice-controls > button {
   display: grid;
-  width: 3.65rem;
-  height: 3.65rem;
   flex: none;
   place-items: center;
+  inline-size: 3.5rem;
+  min-inline-size: 0;
+  block-size: 3.5rem;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
-  cursor: pointer;
-  transition:
-    background-color var(--alo-state-time) ease,
-    color var(--alo-state-time) ease,
-    box-shadow var(--alo-state-time) ease,
-    transform var(--alo-state-time) ease;
-}
+  color: var(--voice-ink);
+  background: color-mix(in srgb, var(--voice-ink) 10%, transparent);
 
-.mira-voice-control-button {
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  background: rgba(255, 255, 255, 0.13);
-  color: white;
-}
-
-.mira-voice-control-button.is-ready {
-  border-color: rgba(202, 216, 255, 0.72);
-  background: #f6f7ff;
-  color: #10152c;
-  box-shadow: 0 0 1.6rem rgba(130, 155, 255, 0.24);
-}
-
-.mira-voice-control-button.is-active:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.mira-voice-close-button {
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  background: #f8f8fb;
-  color: #0b0d14;
-}
-
-.mira-voice-close-button:hover {
-  background: white;
-  box-shadow: 0 0 1.5rem rgba(255, 255, 255, 0.12);
-}
-
-@keyframes mira-voice-ripple {
-  0% {
-    opacity: 0.72;
-    transform: scale(0.98);
+  & > svg {
+    inline-size: 1.375rem;
+    block-size: 1.375rem;
   }
-  100% {
+  &[aria-pressed="true"] {
+    color: var(--voice-ground);
+    background: var(--voice-soft);
+  }
+  &.mira-voice-mic {
+    inline-size: 4.75rem;
+    block-size: 4.75rem;
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--voice-ink) 34%, transparent);
+
+    & > svg {
+      inline-size: 1.75rem;
+      block-size: 1.75rem;
+    }
+    &[data-on] {
+      color: light-dark(#fff, #06121b);
+      background: linear-gradient(
+        140deg,
+        light-dark(
+          oklch(from var(--voice-1) 0.46 c h),
+          oklch(from var(--voice-1) 0.84 calc(c * 0.8) h)
+        ),
+        light-dark(
+          oklch(from var(--voice-3) 0.46 c h),
+          oklch(from var(--voice-3) 0.84 calc(c * 0.8) h)
+        )
+      );
+      box-shadow: none;
+    }
+  }
+  &:focus-visible {
+    outline: 3px solid var(--voice-ink);
+    outline-offset: 3px;
+  }
+}
+
+/* A computer has the room for both next to each other. */
+@media (width >= 900px) {
+  html:root:root body .mira-voice-dialog[data-text] {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 5fr) minmax(0, 6fr);
+    column-gap: 4rem;
+    padding-inline: max(4rem, 8vw) !important;
+
+    & > .mira-voice-controls {
+      grid-column: 1 / -1;
+    }
+  }
+  .mira-voice-dialog[data-text] .mira-voice-orb {
+    inline-size: min(24vw, 34dvh, 19rem);
+  }
+  .mira-voice-dialog[data-text] .mira-voice-transcript > p[data-now] {
+    font-size: 1.75rem;
+  }
+}
+
+/* ---------- movement, only while something is going on ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .mira-voice-dialog {
+    /* The first words push her from the middle to her place above, or beside, the text. */
+    &[data-text] > .mira-voice-face {
+      --from: 0 27dvh;
+      animation: mira-voice-aside var(--alo-launch-time) var(--alo-response);
+
+      @media (width >= 900px) {
+        --from: 24vw 0;
+      }
+    }
+    & .mira-voice-orb {
+      animation: mira-voice-arrive var(--alo-launch-time) var(--alo-response) backwards;
+      transition:
+        inline-size var(--alo-launch-time) var(--alo-response),
+        filter var(--alo-page-time) ease-out,
+        opacity var(--alo-page-time) ease-out;
+    }
+    & .mira-voice-eyes {
+      transition: transform var(--alo-page-time) var(--alo-response);
+
+      & > i {
+        animation: mira-voice-blink 5.2s ease-in-out infinite;
+      }
+    }
+    & .mira-voice-flow {
+      animation: mira-voice-flow 15s linear infinite;
+    }
+    & [data-phase="listening"] .mira-voice-body {
+      animation: mira-voice-breath 3.6s ease-in-out infinite alternate;
+    }
+    /* `rotate` and `transform` add up, so nothing jumps when she begins to think. */
+    & [data-phase="thinking"] .mira-voice-flow {
+      animation:
+        mira-voice-flow 15s linear infinite,
+        mira-voice-think 2.6s linear infinite;
+    }
+    &
+      :is([data-phase="thinking"], [data-phase="connecting"], [data-phase="preparing"])
+      .mira-voice-spark {
+      animation: mira-voice-spark 1.4s ease-in-out infinite;
+    }
+    & [data-phase="speaking"] .mira-voice-body {
+      animation: mira-voice-talk 780ms ease-in-out infinite alternate;
+    }
+    & :is([data-phase="idle"], [data-phase="error"]) :is(.mira-voice-flow, .mira-voice-eyes > i) {
+      animation: none;
+    }
+    & .mira-voice-beat {
+      animation: mira-voice-ring 900ms ease-out;
+    }
+    & .mira-voice-transcript > p {
+      animation: mira-voice-line var(--alo-page-time) var(--alo-response) backwards;
+      transition:
+        color var(--alo-page-time) ease-out,
+        font-size var(--alo-page-time) var(--alo-response);
+    }
+    & .mira-voice-word {
+      animation: mira-voice-word var(--alo-dock-time) ease-out backwards;
+    }
+    & .mira-voice-dots > i {
+      animation: mira-voice-dot 900ms ease-in-out infinite;
+
+      &:nth-of-type(2) {
+        animation-delay: 140ms;
+      }
+      &:nth-of-type(3) {
+        animation-delay: 280ms;
+      }
+    }
+    & .mira-voice-mic > svg {
+      animation: mira-voice-word var(--alo-dock-time) ease-out;
+    }
+  }
+}
+/* She comes from the button that was tapped. */
+@keyframes mira-voice-arrive {
+  from {
     opacity: 0;
-    transform: scale(1.19);
+    transform: translate(32vw, 34dvh) scale(0.15);
   }
 }
-
-@keyframes mira-voice-orb-idle {
+@keyframes mira-voice-aside {
+  from {
+    translate: var(--from);
+  }
+}
+@keyframes mira-voice-flow {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes mira-voice-think {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes mira-voice-breath {
+  to {
+    transform: scale(1.035);
+  }
+}
+@keyframes mira-voice-talk {
+  from {
+    transform: scale(1.02, 0.975);
+  }
+  to {
+    transform: scale(0.98, 1.03);
+  }
+}
+@keyframes mira-voice-blink {
   0%,
+  92%,
   100% {
-    transform: scale(0.99);
+    transform: none;
   }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes mira-voice-spark {
   50% {
-    transform: scale(1.018);
+    transform: scale(0.6) rotate(90deg);
+  }
+}
+@keyframes mira-voice-ring {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+@keyframes mira-voice-line {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+@keyframes mira-voice-word {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+@keyframes mira-voice-dot {
+  40% {
+    transform: translateY(-0.375rem);
   }
 }
 
-@keyframes mira-voice-cloud {
-  0% {
-    transform: translate3d(-3%, 2%, 0) rotate(-30deg) scale(0.94);
-  }
-  100% {
-    transform: translate3d(3%, -2%, 0) rotate(-17deg) scale(1.06);
-  }
-}
+/* Mira's composer ends with it, so it looks like her and not like a second way to send.
+   The older composer rules are heavy, hence the repeated root. */
+html:root:root:root:root body form > .mira-voice-start {
+  --voice: light-dark(
+    oklch(from color-mix(in oklab, var(--primary) 52%, #00344f) min(l, 0.46) c h),
+    color-mix(in oklab, var(--primary) 88%, #fff)
+  );
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+  inline-size: 44px;
+  min-inline-size: 0;
+  block-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  color: light-dark(#fff, #04121c);
+  background: linear-gradient(140deg, var(--voice), oklch(from var(--voice) l c calc(h + 55)));
 
-@media (max-width: 360px) {
-  .mira-voice-conversation-pill {
-    gap: 0.55rem;
-    padding-right: 0.75rem;
-    padding-left: 0.75rem;
+  & > svg {
+    inline-size: 20px;
+    block-size: 20px;
   }
-
-  .mira-voice-control-button,
-  .mira-voice-close-button {
-    width: 3.15rem;
-    height: 3.15rem;
+  & path {
+    transform-box: fill-box;
+    transform-origin: center;
   }
-}
-
-@media (max-height: 640px) {
-  .mira-voice-orb {
-    width: clamp(8rem, 34vh, 12rem);
+  &:disabled {
+    opacity: 0.42;
   }
-
-  .mira-voice-stage__content {
-    gap: 0.85rem;
+  /* Something to send: it gives its place, and the gap before it, to the send button. */
+  &[data-away] {
+    flex-basis: 0;
+    inline-size: 0;
+    margin-inline-start: -4px;
+    opacity: 0;
+    scale: 0.4;
+    visibility: hidden;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .mira-voice-orb,
-  .mira-voice-orb::before,
-  .mira-voice-orb::after,
-  .mira-voice-icon-button,
-  .mira-voice-control-button,
-  .mira-voice-close-button {
-    animation: none !important;
-    transition: none !important;
+@media (prefers-reduced-motion: no-preference) {
+  html:root:root:root:root:not([data-alo-motion="reduced"]) body form > .mira-voice-start {
+    transition:
+      flex-basis var(--alo-page-time) var(--alo-response),
+      inline-size var(--alo-page-time) var(--alo-response),
+      margin var(--alo-page-time) var(--alo-response),
+      scale var(--alo-page-time) var(--alo-response),
+      opacity var(--alo-state-time) ease-out,
+      visibility var(--alo-state-time);
   }
 }
+/* The bars speak once when the button is pointed at, reached or pressed. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"])
+    .mira-voice-start:not(:disabled):is(:hover, :focus-visible, :active)
+    path {
+    animation: mira-voice-bar 420ms ease-in-out 2 alternate;
 
-/* State glow represents browser events, not measured audio levels. */
-.mira-voice-controls {
-  justify-content: center;
+    &:nth-child(even) {
+      animation-delay: 90ms;
+    }
+    &:nth-child(3n) {
+      animation-delay: 160ms;
+    }
+  }
 }
-.mira-voice-orb {
-  width: clamp(10rem, 52vw, 21rem);
-  animation: none;
-}
-.mira-voice-orb.is-connecting,
-.mira-voice-orb.is-preparing {
-  opacity: 0.8;
-  animation: mira-voice-orb-idle 2s ease-in-out infinite;
-}
-.mira-voice-orb.is-listening {
-  animation: mira-voice-orb-idle 4s ease-in-out infinite;
-}
-.mira-voice-orb.is-thinking {
-  animation: mira-voice-orb-idle 3s ease-in-out infinite;
-}
-.mira-voice-orb.is-speaking {
-  animation: mira-voice-orb-idle 1.8s ease-in-out infinite;
-}
-.mira-voice-orb.is-idle::before,
-.mira-voice-orb.is-error::before {
-  animation: none;
-}
-.mira-voice-orb.is-error {
-  filter: grayscale(1);
-  opacity: 0.7;
-}
-.mira-voice-icon-button[aria-pressed="true"] {
-  background: white;
-  color: black;
-}
-.mira-voice-footer {
-  background: #000;
-}
-@media (max-height: 640px) {
-  .mira-voice-orb {
-    width: clamp(7rem, 31vh, 12rem);
+@keyframes mira-voice-bar {
+  to {
+    transform: scaleY(0.35);
   }
 }

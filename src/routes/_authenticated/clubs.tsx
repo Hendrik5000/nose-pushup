@@ -1,12 +1,24 @@
+import { Standings } from "@/components/compete/Standings";
+import { ClubFeed, type ClubPost } from "@/components/clubs/ClubFeed";
+import { LineField } from "@/components/alo/AloLineField";
 import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useSavedText } from "@/hooks/useSavedText";
 import { parseClubPlan } from "@/lib/club-planning";
 import { ClubPlanningPanel } from "@/components/alo/ClubPlanningPanel";
 import "@/alo-clubs-compact.css";
 import { describeFailure } from "@/lib/failure-text";
+import { scrollMotion } from "@/lib/alo-motion";
+import { offerUndo } from "@/lib/undo";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { recallPage, rememberPage } from "@/lib/page-memory";
 import { createClub, joinClubByCode } from "@/lib/club.functions";
@@ -19,7 +31,17 @@ import {
   searchClubPosts,
   type ClubPostPreview,
 } from "@/lib/club-feed-preview";
-import { ChevronDown, Copy } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronDown,
+  Copy,
+  Flag,
+  KeyRound,
+  Mail,
+  Trophy,
+  UserPlus,
+  type LucideIcon,
+} from "lucide-react";
 import { lazyPart } from "@/components/alo/lazy-part";
 import { SocialArea } from "@/components/social/SocialArea";
 
@@ -70,23 +92,18 @@ type LeagueRow = {
   week_reps: number;
   weekly_goal: number;
 };
-type Post = {
-  id: string;
-  user_id: string;
-  kind: string;
-  body: string;
-  created_at: string;
+type ClubView = {
+  club: Club | null;
+  members: MemberStat[];
+  posts: ClubPost[];
+  league: LeagueRow[];
 };
-type ClubView = { club: Club | null; members: MemberStat[]; posts: Post[]; league: LeagueRow[] };
 
 const ClubPrivacy = lazyPart(() =>
   import("@/components/social/ClubPrivacy").then((part) => part.ClubPrivacy),
 );
 const MyClubInvitations = lazyPart(() =>
   import("@/components/social/SocialPrivacy").then((part) => part.MyClubInvitations),
-);
-const ReportContent = lazyPart(() =>
-  import("@/components/social/ReportContent").then((part) => part.ReportContent),
 );
 
 const TIERS = [
@@ -105,21 +122,34 @@ function ClubFold({
   summary,
   children,
   defer = false,
+  open = false,
+  id,
+  icon: Icon,
+  hue = 250,
 }: {
   title: string;
+  /** Makes it a coloured tile that opens across the whole width. */
+  icon?: LucideIcon;
+  hue?: number;
   summary?: string;
   children: ReactNode;
   defer?: boolean;
+  open?: boolean;
+  id?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
   return (
     <details
+      id={id}
       className="alo-club-fold"
+      style={Icon && ({ "--hue": hue } as CSSProperties)}
+      open={open || undefined}
       onToggle={(event) => {
         if (defer) setExpanded(event.currentTarget.open);
       }}
     >
       <summary>
+        {Icon && <Icon size={24} aria-hidden="true" />}
         <span>
           <strong>{title}</strong>
           {summary && <small>{summary}</small>}
@@ -138,14 +168,15 @@ function ClubsPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [club, setClub] = useState<Club | null>(null);
   const [members, setMembers] = useState<MemberStat[]>([]);
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<ClubPost[]>([]);
   const [league, setLeague] = useState<LeagueRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [leagueError, setLeagueError] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
-  const [busy, setBusy] = useState<null | "create" | "join" | "post" | "leave">(null);
+  const [busy, setBusy] = useState<null | "create" | "join" | "post" | "remove" | "leave">(null);
   const [error, setError] = useState<string | null>(null);
+  const [feedError, setFeedError] = useState<string | null>(null);
 
   const [name, setName] = useState("");
   const [motto, setMotto] = useState("");
@@ -159,9 +190,11 @@ function ClubsPage() {
   const clubTarget = useRef<Club | null>(null);
   const confirmedClubTarget = useRef<string | null>(null);
   const postAttempt = useRef<symbol | null>(null);
+  const clubGeneration = useRef(0);
 
   const accountScope = useRef(createClubAccountScope()).current;
   const clearPrivateState = useCallback(() => {
+    clubGeneration.current++;
     clubTarget.current = null;
     confirmedClubTarget.current = null;
     postAttempt.current = null;
@@ -179,6 +212,7 @@ function ClubsPage() {
     setMotto("");
     setCode("");
     setError(null);
+    setFeedError(null);
     setBusy(null);
     setLeagueError(false);
     setLoadError(false);
@@ -237,16 +271,18 @@ function ClubsPage() {
         if (clubTarget.current?.id !== clubId) {
           // A saved text comes back with the first club shown; it never moves on to another one.
           if (clubTarget.current) setMessage("");
+          clubGeneration.current++;
           clubTarget.current = null;
           confirmedClubTarget.current = null;
           postAttempt.current = null;
           setPostPreview(null);
           setOwnPostsOnly(false);
           setPostSearch("");
+          setFeedError(null);
           setClub(null);
           setMembers([]);
           setPosts([]);
-          setBusy((current) => (current === "post" ? null : current));
+          setBusy((current) => (current === "post" || current === "remove" ? null : current));
           setConfirmLeave(false);
         }
         if (!clubId) {
@@ -280,7 +316,7 @@ function ClubsPage() {
         confirmedClubTarget.current = nextClub.id;
         setClub(nextClub);
         const members = (stats.data ?? []) as unknown as MemberStat[];
-        const posts = (feed.data ?? []) as unknown as Post[];
+        const posts = (feed.data ?? []) as unknown as ClubPost[];
         setMembers(members);
         setPosts(posts);
         rememberPage(slot, { club: nextClub, members, posts, league } satisfies ClubView);
@@ -356,8 +392,8 @@ function ClubsPage() {
   };
 
   const preparePost = () => {
-    if (busy || !club || clubTarget.current?.id !== club.id) return;
-    setError(null);
+    if (busy || postAttempt.current || !club || clubTarget.current?.id !== club.id) return;
+    setFeedError(null);
     setPostPreview(createClubPostPreview(accountScope.snapshot(), club, message));
   };
 
@@ -376,7 +412,7 @@ function ClubsPage() {
       clubTarget.current?.id === postPreview.clubId &&
       postAttempt.current === attempt;
     setBusy("post");
-    setError(null);
+    setFeedError(null);
     try {
       const { error: postError } = await supabase.from("club_posts" as never).insert({
         club_id: postPreview.clubId,
@@ -390,7 +426,8 @@ function ClubsPage() {
       setPostPreview(null);
       await load(true);
     } catch {
-      if (current()) setError("Der Beitrag konnte nicht gesendet werden. Dein Text ist noch da.");
+      if (current())
+        setFeedError("Der Beitrag konnte nicht gesendet werden. Dein Text ist noch da.");
     } finally {
       if (current()) {
         postAttempt.current = null;
@@ -399,8 +436,92 @@ function ClubsPage() {
     }
   };
 
+  /** Remove one confirmed own text post; never roll back a stale feed snapshot. */
+  const removePost = async (post: ClubPost) => {
+    const account = accountScope.snapshot();
+    const clubId = clubTarget.current?.id;
+    const generation = clubGeneration.current;
+    if (
+      !clubId ||
+      confirmedClubTarget.current !== clubId ||
+      !userId ||
+      account.userId !== userId ||
+      post.user_id !== userId ||
+      post.kind !== "text" ||
+      parseClubPlan(post.body) ||
+      !posts.some((entry) => entry.id === post.id && entry.user_id === userId) ||
+      busy ||
+      postAttempt.current
+    )
+      return;
+    const current = () =>
+      accountScope.isCurrent(account) &&
+      clubGeneration.current === generation &&
+      clubTarget.current?.id === clubId &&
+      confirmedClubTarget.current === clubId;
+    const attempt = Symbol();
+    postAttempt.current = attempt;
+    setBusy("remove");
+    setFeedError(null);
+    const exact = (data: unknown) =>
+      Array.isArray(data) && data.length === 1 && data[0]?.id === post.id;
+    try {
+      const { data, error: removeError } = await supabase
+        .from("club_posts" as never)
+        .delete()
+        .eq("club_id", clubId)
+        .eq("user_id", userId)
+        .eq("id", post.id)
+        .select("id");
+      if (removeError || !exact(data)) throw removeError ?? new Error();
+      if (!current()) return;
+      setPosts((all) => all.filter((entry) => entry.id !== post.id));
+      await load(true);
+      if (!current()) return;
+      offerUndo("Beitrag gelöscht", () => {
+        if (!current() || postAttempt.current)
+          throw new Error("Der Club oder der Vorgang hat sich inzwischen geändert.");
+        const restore = Symbol();
+        postAttempt.current = restore;
+        setBusy("remove");
+        void (async () => {
+          try {
+            const { data: restored, error: undoError } = await supabase
+              .from("club_posts" as never)
+              .insert({ ...post, club_id: clubId } as never)
+              .select("id");
+            if (undoError || !exact(restored)) throw undoError ?? new Error();
+            if (current()) await load(true);
+          } catch {
+            if (current()) setFeedError("Der Beitrag konnte nicht zurückgeholt werden.");
+          } finally {
+            if (postAttempt.current === restore) {
+              postAttempt.current = null;
+              if (accountScope.isCurrent(account)) setBusy(null);
+            }
+          }
+        })();
+      });
+    } catch {
+      if (current()) setFeedError("Der Beitrag konnte nicht gelöscht werden.");
+    } finally {
+      if (postAttempt.current === attempt) {
+        postAttempt.current = null;
+        if (accountScope.isCurrent(account)) setBusy(null);
+      }
+    }
+  };
+
+  const openPlanning = () => {
+    const fold = document.getElementById("club-planning") as HTMLDetailsElement | null;
+    if (!fold) return;
+    fold.open = true;
+    fold.scrollIntoView({ block: "start", behavior: scrollMotion() });
+    fold.querySelector("summary")?.focus({ preventScroll: true });
+  };
+
   const handleLeave = async () => {
-    if (!club || !userId || !confirmLeave || busy) return;
+    if (!club || !userId || !confirmLeave || busy || postAttempt.current) return;
     const account = accountScope.snapshot();
     if (account.userId !== userId) return;
     setBusy("leave");
@@ -435,6 +556,33 @@ function ClubsPage() {
     postPreview && matchesClubPostPreview(postPreview, accountScope.snapshot(), club, message)
       ? postPreview
       : null;
+
+  const clubLeague = (
+    <ClubFold title="Club-Liga" summary="Platzierungen dieser Woche" icon={Trophy} hue={80}>
+      {leagueError ? (
+        <div className="alo-club-alert">
+          <p role="alert">Club-Liga gerade nicht erreichbar.</p>
+          <button type="button" onClick={() => void load()}>
+            Erneut versuchen
+          </button>
+        </div>
+      ) : league.length ? (
+        <Standings
+          people={league.map((row) => ({
+            id: row.club_id,
+            name: row.name,
+            detail: `${row.members} ${row.members === 1 ? "Mitglied" : "Mitglieder"} · ${tierFor(row.week_reps).label}`,
+            value: row.week_reps,
+          }))}
+          me={club?.id}
+          own="Dein Club"
+          unit={["Wiederholung", "Wdh."]}
+        />
+      ) : (
+        <p>Für diese Woche sind keine Clubs gelistet.</p>
+      )}
+    </ClubFold>
+  );
 
   return (
     <main
@@ -473,307 +621,224 @@ function ClubsPage() {
               <span>/ {club.weekly_goal.toLocaleString("de-DE")}</span>
             </strong>
             <progress aria-label="Anteil am Wochenziel" value={goalPct} max={100} />
-            {goalPct === 100 && <p>Wochenziel erreicht!</p>}
+            <p>
+              {goalPct === 100
+                ? "Wochenziel erreicht!"
+                : `Noch ${Math.max(0, club.weekly_goal - totalReps).toLocaleString("de-DE")} Wiederholungen bis zum Ziel`}
+            </p>
           </section>
 
-          {confirmedClubTarget.current === club.id && (
-            <ClubFold title="Gemeinsame Planung" summary="Kalender, Challenges und Sammlung" defer>
-              <ClubPlanningPanel
-                key={`${userId}:${planningAccount.generation}:${club.id}`}
-                clubId={club.id}
-                clubName={club.name}
-                userId={userId}
-                current={() =>
-                  planningAccount.userId === userId &&
-                  accountScope.isCurrent(planningAccount) &&
-                  confirmedClubTarget.current === club.id &&
-                  clubTarget.current?.id === club.id
-                }
-              />
-            </ClubFold>
-          )}
-
-          {club.is_private && club.owner_id !== userId ? null : (
-            <ClubFold
-              title="Einladung"
-              summary={
-                club.is_private ? "Freunde persönlich einladen" : "Code ansehen und kopieren"
-              }
-            >
-              {!club.is_private && (
-                <>
-                  <p>
-                    Einladungscode: <strong className="alo-club-code">{club.code}</strong>
-                  </p>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const account = accountScope.snapshot();
-                      if (account.userId !== userId) return;
-                      try {
-                        await navigator.clipboard.writeText(club.code);
-                        if (accountScope.isCurrent(account)) setCopyNotice("Code kopiert.");
-                      } catch {
-                        if (accountScope.isCurrent(account))
-                          setCopyNotice("Bitte markiere und kopiere den Code manuell.");
-                      }
-                    }}
-                  >
-                    <Copy size={16} aria-hidden="true" /> Code kopieren
-                  </button>
-                  <p role="status">{copyNotice}</p>
-                </>
-              )}
-              {club.owner_id === userId && (
-                <SocialArea>
-                  <ClubPrivacy
-                    key={club.id}
-                    userId={userId}
-                    clubId={club.id}
-                    isPrivate={!!club.is_private}
-                    members={members.map((member) => member.user_id)}
-                    onChanged={() => void load(true)}
-                  />
-                </SocialArea>
-              )}
-            </ClubFold>
-          )}
-
-          <ClubFold title="Mitglieder diese Woche" summary={`${members.length} Mitglieder`}>
+          <ClubFold title="Mitglieder diese Woche" open>
             {members.length ? (
-              <ol data-rise className="alo-club-list">
-                {members.map((m, i) => (
-                  <li key={m.user_id}>
-                    <span>{i + 1}</span>
-                    <div>
-                      <strong title={m.display_name ?? "Athlet"}>
-                        {m.display_name ?? "Athlet"}
-                      </strong>
-                      {m.level !== null && <p>Level {m.level}</p>}
-                    </div>
-                    <strong>{m.reps.toLocaleString("de-DE")}</strong>
-                  </li>
-                ))}
-              </ol>
+              <Standings
+                people={members.map((member) => ({
+                  id: member.user_id,
+                  name: member.display_name ?? "Athlet",
+                  detail: member.level === null ? undefined : `Level ${member.level}`,
+                  value: member.reps,
+                }))}
+                me={userId}
+                unit={["Wiederholung", "Wdh."]}
+              />
             ) : (
               <p>Noch keine Wochenwerte gemeldet.</p>
             )}
           </ClubFold>
 
-          <ClubFold title="Club-Feed" summary={`${posts.length} Beiträge geladen`}>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                preparePost();
+          <ClubFold title="Beiträge" open>
+            <ClubFeed
+              clubName={club.name}
+              userId={userId}
+              members={members}
+              posts={visiblePosts}
+              total={posts.length}
+              own={ownPostCount}
+              message={message}
+              preview={visiblePreview}
+              search={postSearch}
+              ownOnly={ownPostsOnly}
+              busy={busy !== null}
+              sending={busy === "post"}
+              error={feedError}
+              onMessage={(text) => {
+                setMessage(text);
+                setPostPreview(null);
               }}
-              className="alo-club-inline"
-            >
-              <label>
-                Nachricht
-                <input
-                  value={message}
-                  onChange={(e) => {
-                    setMessage(e.target.value);
-                    setPostPreview(null);
-                  }}
-                  disabled={busy !== null}
-                  maxLength={280}
-                  placeholder="Kurzer Post an den Club …"
-                />
-              </label>
-              <button type="submit" disabled={busy !== null || !message.trim()}>
-                Vorschau
-              </button>
-            </form>
-            {visiblePreview && (
-              <section className="alo-club-post-preview" aria-label="Beitragsvorschau">
-                <strong>Vorschau · {visiblePreview.clubName}</strong>
-                <p>{visiblePreview.body}</p>
-                <small>Erst nach „Veröffentlichen“ für den Club sichtbar.</small>
-                <div className="alo-club-actions">
-                  <button
-                    type="button"
-                    disabled={busy !== null}
-                    onClick={() => setPostPreview(null)}
-                  >
-                    Weiter bearbeiten
-                  </button>
-                  <button type="button" disabled={busy !== null} onClick={() => void handlePost()}>
-                    {busy === "post" ? "Sendet …" : "Veröffentlichen"}
-                  </button>
-                </div>
-              </section>
-            )}
-            <div className="alo-club-actions" role="group" aria-label="Geladene Beiträge filtern">
-              <button
-                type="button"
-                aria-pressed={!ownPostsOnly}
-                onClick={() => setOwnPostsOnly(false)}
-              >
-                Alle ({posts.length})
-              </button>
-              <button
-                type="button"
-                aria-pressed={ownPostsOnly}
-                onClick={() => setOwnPostsOnly(true)}
-              >
-                Meine ({ownPostCount})
-              </button>
-            </div>
-            <label>
-              Geladene Beiträge durchsuchen
-              <input
-                type="search"
-                value={postSearch}
-                onChange={(e) => setPostSearch(e.target.value)}
-                maxLength={100}
-                placeholder="Suchbegriff …"
-              />
-            </label>
-            {postSearch.trim() && (
-              <small role="status">{visiblePosts.length} Treffer in den geladenen Beiträgen</small>
-            )}
-            {visiblePosts.length ? (
-              <ul data-rise className="alo-club-posts">
-                {visiblePosts.map((p) => (
-                  <li key={p.id}>
-                    {p.user_id === userId && <small>Dein Beitrag</small>}
-                    <p>
-                      {(() => {
-                        const plan = p.kind === "text" ? parseClubPlan(p.body) : null;
-                        if (!plan) return p.body;
-                        if (plan.type === "participation")
-                          return "Challenge-Teilnahme aktualisiert";
-                        return `${plan.type === "calendar" ? "Club-Termin" : plan.type === "challenge" ? "Club-Challenge" : "Club-Sammlung"}: ${plan.title}`;
-                      })()}
-                    </p>
-                    <time dateTime={p.created_at}>
-                      {new Date(p.created_at).toLocaleString("de-DE", {
-                        dateStyle: "short",
-                        timeStyle: "short",
-                      })}
-                    </time>
-                    {p.user_id !== userId && (
-                      <SocialArea>
-                        <ReportContent kind="club_post" target={p.id} />
-                      </SocialArea>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>
-                {postSearch.trim()
-                  ? "Keine passenden Beiträge in der geladenen Liste."
-                  : ownPostsOnly
-                    ? "Keine eigenen Beiträge in der geladenen Liste."
-                    : "Noch keine Beiträge."}
-              </p>
-            )}
+              onPrepare={preparePost}
+              onEdit={() => setPostPreview(null)}
+              onPublish={() => void handlePost()}
+              onSearch={setPostSearch}
+              onOwnOnly={setOwnPostsOnly}
+              onPlan={openPlanning}
+              onRemove={(post) => void removePost(post)}
+            />
           </ClubFold>
+
+          <div className="alo-club-tiles">
+            {confirmedClubTarget.current === club.id && (
+              <ClubFold
+                id="club-planning"
+                title="Gemeinsame Planung"
+                summary="Kalender, Challenges und Sammlung"
+                icon={CalendarDays}
+                defer
+              >
+                <ClubPlanningPanel
+                  key={`${userId}:${planningAccount.generation}:${club.id}`}
+                  clubId={club.id}
+                  clubName={club.name}
+                  userId={userId}
+                  current={() =>
+                    planningAccount.userId === userId &&
+                    accountScope.isCurrent(planningAccount) &&
+                    confirmedClubTarget.current === club.id &&
+                    clubTarget.current?.id === club.id
+                  }
+                />
+              </ClubFold>
+            )}
+
+            {club.is_private && club.owner_id !== userId ? null : (
+              <ClubFold
+                title="Einladung"
+                icon={UserPlus}
+                hue={155}
+                summary={
+                  club.is_private ? "Freunde persönlich einladen" : "Code ansehen und kopieren"
+                }
+              >
+                {!club.is_private && (
+                  <>
+                    <p>
+                      Einladungscode: <strong className="alo-club-code">{club.code}</strong>
+                    </p>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const account = accountScope.snapshot();
+                        if (account.userId !== userId) return;
+                        try {
+                          await navigator.clipboard.writeText(club.code);
+                          if (accountScope.isCurrent(account)) setCopyNotice("Code kopiert.");
+                        } catch {
+                          if (accountScope.isCurrent(account))
+                            setCopyNotice("Bitte markiere und kopiere den Code manuell.");
+                        }
+                      }}
+                    >
+                      <Copy size={16} aria-hidden="true" /> Code kopieren
+                    </button>
+                    <p role="status">{copyNotice}</p>
+                  </>
+                )}
+                {club.owner_id === userId && (
+                  <SocialArea>
+                    <ClubPrivacy
+                      key={club.id}
+                      userId={userId}
+                      clubId={club.id}
+                      isPrivate={!!club.is_private}
+                      members={members.map((member) => member.user_id)}
+                      onChanged={() => void load(true)}
+                    />
+                  </SocialArea>
+                )}
+              </ClubFold>
+            )}
+            {clubLeague}
+          </div>
         </>
       ) : (
         <>
           <p>Trainiere mit anderen auf ein gemeinsames Wochenziel.</p>
-          <SocialArea>
-            <ClubFold title="Einladungen an dich" summary="Von Freunden in private Clubs">
-              <MyClubInvitations key={userId} onJoined={() => void load(true)} />
+          <div className="alo-club-tiles">
+            <ClubFold
+              title="Club beitreten"
+              summary="Ich habe einen Einladungscode"
+              icon={KeyRound}
+              hue={155}
+            >
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleJoin();
+                }}
+                className="alo-club-inline"
+              >
+                <label>
+                  Einladungscode
+                  <input
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.trim().toUpperCase())}
+                    placeholder="CODE"
+                    autoCapitalize="characters"
+                    maxLength={8}
+                  />
+                </label>
+                <button type="submit" disabled={busy !== null || code.length < 4}>
+                  {busy === "join" ? "Tritt bei …" : "Beitreten"}
+                </button>
+              </form>
             </ClubFold>
-          </SocialArea>
-          <ClubFold title="Club beitreten" summary="Ich habe einen Einladungscode">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void handleJoin();
-              }}
-              className="alo-club-inline"
+            <SocialArea>
+              <ClubFold
+                title="Einladungen an dich"
+                summary="Von Freunden in private Clubs"
+                icon={Mail}
+                hue={310}
+              >
+                <MyClubInvitations key={userId} onJoined={() => void load(true)} />
+              </ClubFold>
+            </SocialArea>
+            <ClubFold
+              title="Club gründen"
+              summary="Name, Motto und Wochenziel"
+              icon={Flag}
+              hue={25}
             >
-              <label>
-                Einladungscode
-                <input
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.trim().toUpperCase())}
-                  placeholder="CODE"
-                  autoCapitalize="characters"
-                  maxLength={8}
-                />
-              </label>
-              <button type="submit" disabled={busy !== null || code.length < 4}>
-                {busy === "join" ? "Tritt bei …" : "Beitreten"}
-              </button>
-            </form>
-          </ClubFold>
-          <ClubFold title="Club gründen" summary="Name, Motto und Wochenziel">
-            <form
-              className="alo-club-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void handleCreate();
-              }}
-            >
-              <label>
-                Clubname
-                <input
-                  required
-                  minLength={2}
-                  maxLength={40}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </label>
-              <label>
-                Motto (optional)
-                <input maxLength={120} value={motto} onChange={(e) => setMotto(e.target.value)} />
-              </label>
-              <label>
-                Wiederholungen pro Woche
-                <select value={goal} onChange={(e) => setGoal(Number(e.target.value))}>
-                  {[500, 1000, 2500, 5000].map((g) => (
-                    <option key={g} value={g}>
-                      {g}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button type="submit" disabled={busy !== null || name.trim().length < 2}>
-                {busy === "create" ? "Erstelle …" : "Club gründen"}
-              </button>
-            </form>
-          </ClubFold>
+              <form
+                className="alo-club-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleCreate();
+                }}
+              >
+                <label>
+                  Clubname
+                  <input
+                    required
+                    minLength={2}
+                    maxLength={40}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Motto (optional)
+                  <LineField
+                    maxLength={120}
+                    value={motto}
+                    onChange={(e) => setMotto(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Wiederholungen pro Woche
+                  <select value={goal} onChange={(e) => setGoal(Number(e.target.value))}>
+                    {[500, 1000, 2500, 5000].map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button type="submit" disabled={busy !== null || name.trim().length < 2}>
+                  {busy === "create" ? "Erstelle …" : "Club gründen"}
+                </button>
+              </form>
+            </ClubFold>
+            {clubLeague}
+          </div>
         </>
-      )}
-
-      {!!userId && !loading && !loadError && (
-        <ClubFold title="Club-Liga" summary="Platzierungen dieser Woche">
-          {leagueError ? (
-            <div className="alo-club-alert">
-              <p role="alert">Club-Liga gerade nicht erreichbar.</p>
-              <button type="button" onClick={() => void load()}>
-                Erneut versuchen
-              </button>
-            </div>
-          ) : league.length ? (
-            <ol data-rise className="alo-club-list">
-              {league.map((row, i) => (
-                <li key={row.club_id} data-self={club?.id === row.club_id}>
-                  <span>{i + 1}</span>
-                  <div>
-                    <strong>
-                      {row.name}
-                      {club?.id === row.club_id ? " · Dein Club" : ""}
-                    </strong>
-                    <p>
-                      {row.members} Mitglieder · {tierFor(row.week_reps).label}
-                    </p>
-                  </div>
-                  <strong>{row.week_reps.toLocaleString("de-DE")}</strong>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p>Für diese Woche sind keine Clubs gelistet.</p>
-          )}
-        </ClubFold>
       )}
 
       {club && !loading && !loadError && (

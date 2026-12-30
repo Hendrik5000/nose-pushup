@@ -5,7 +5,11 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
+import { showFrame } from "@/lib/rewards";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { getMiraAccountKeyStatus } from "@/lib/mira-account-keys.functions";
+import { getProviderMemoryRevision, setProviderVaultStatus } from "@/lib/ai-provider-memory";
 import { supabase } from "@/integrations/supabase/client";
 import { useNotifications } from "@/hooks/useNotifications";
 import { getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
@@ -15,7 +19,7 @@ import { frequentPageParts } from "@/lib/frequent-pages";
 import { recordAccountAppVisit } from "@/lib/account-app-usage";
 import { getAloStartRedirect } from "@/lib/alo-start-page";
 import { hasAloDock } from "@/lib/alo-area-dock";
-import { authRedirectHref } from "@/lib/safe-next";
+import { safeNext } from "@/lib/safe-next";
 import { AloWorkspace, TutorialOverlay } from "@/components/alo/background-parts";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
 import { asMiraMemorySupabase, syncMiraMemoryNotes } from "@/lib/mira-memory-sync";
@@ -38,7 +42,8 @@ export const Route = createFileRoute("/_authenticated")({
       const { data, error } = await supabase.auth.getSession();
       return error ? null : (data.session?.user ?? null);
     });
-    if (!session) throw redirect({ href: authRedirectHref(location.href) });
+    if (!session)
+      throw redirect({ to: "/auth", search: { next: safeNext(location.href) }, replace: true });
     const entry = getAloStartRedirect(location.pathname);
     if (entry) throw redirect({ href: entry, replace: true });
     return session;
@@ -63,7 +68,8 @@ function AuthenticatedLayout() {
 }
 
 function CurrentAuthenticatedLayout() {
-  const { user } = Route.useRouteContext();
+  const { user, ownerEpoch } = Route.useRouteContext();
+  const loadAccountKeys = useServerFn(getMiraAccountKeyStatus);
   useNotifications(user.id);
   const isGuest = user.is_anonymous === true;
   const pathname = useDisplayedPathname();
@@ -71,6 +77,10 @@ function CurrentAuthenticatedLayout() {
   const [frequent] = useState(() => frequentPageParts(router, pathname));
   useWarmParts(frequent);
   const lastUsageVisit = useRef<string | null>(null);
+  useEffect(() => {
+    showFrame(user.id);
+    return () => showFrame(null);
+  }, [user.id]);
   useEffect(() => {
     lastUsageVisit.current = recordAccountAppVisit(lastUsageVisit.current, user.id, pathname);
   }, [user.id, pathname]);
@@ -95,6 +105,42 @@ function CurrentAuthenticatedLayout() {
     if (isGuest) return;
     void syncMiraMemoryNotes(user.id, asMiraMemorySupabase(supabase));
   }, [user.id, isGuest]);
+  useEffect(() => {
+    if (isGuest || import.meta.env.VITE_ALO_AUTH_BACKEND !== "supabase") return;
+    let cancelled = false;
+    let inFlight = false;
+    const refresh = () => {
+      if (cancelled || inFlight || document.visibilityState === "hidden") return;
+      inFlight = true;
+      const revision = getProviderMemoryRevision();
+      void loadAccountKeys({ data: { expectedUserId: user.id } })
+        .then((status) => {
+          if (
+            !cancelled &&
+            isAloRouteSessionCurrent(user.id, ownerEpoch) &&
+            revision === getProviderMemoryRevision()
+          )
+            setProviderVaultStatus(user.id, status);
+        })
+        .catch(() => {
+          /* An unavailable vault must not block other Alo features. */
+        })
+        .finally(() => {
+          inFlight = false;
+        });
+    };
+    refresh();
+    // Update the shared daily limit after midnight, and when returning to Alo.
+    const timer = window.setInterval(refresh, 300000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [user.id, isGuest, ownerEpoch, loadAccountKeys]);
 
   return (
     <PostfachProvider key={user.id} userId={user.id} isGuest={isGuest}>

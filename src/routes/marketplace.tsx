@@ -2,6 +2,7 @@ import { BlockEditor } from "@/components/marketplace/BlockEditor";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { AloHomeLink } from "@/components/AloHomeLink";
+import { AloDisclosureSummary } from "@/components/alo/AloDisclosureSummary";
 import { HomeAppMenuLayout } from "@/components/HomeAppMenuLayout";
 import { StandaloneAppShell } from "@/components/StandaloneAppShell";
 import {
@@ -137,31 +138,17 @@ function MarketplaceGuestView({ sessionChecked }: { sessionChecked: boolean }) {
           Marketplace wird geladen …
         </p>
       )}
-      <footer data-studio-detail="guest-store" className="space-y-4 border-t border-border/60 pt-6">
-        <aside className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
-          Du siehst den öffentlichen Marketplace-Katalog. Zum Installieren und Öffnen der Apps melde
-          dich mit deinem Alo-Konto an.{" "}
-          <Link
-            to="/auth"
-            className="font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            Zur Anmeldung
-          </Link>
-        </aside>
-        <MarketplaceFooterInfo description="Alle kuratierten Alo-Apps, Bereiche und Werkzeuge – auch ohne Anmeldung ansehen." />
-      </footer>
+      <section className="alo-market-join" aria-label="Anmelden">
+        <p>
+          <strong>Apps installieren und öffnen</strong>
+          Dafür brauchst du dein Alo-Konto. Ansehen kannst du alles auch so.
+        </p>
+        <Link to="/auth" className="alo-market-join-link">
+          Zur Anmeldung
+        </Link>
+      </section>
+      <AloHomeLink className="self-start" />
     </HomeAppMenuLayout>
-  );
-}
-
-function MarketplaceFooterInfo({ description }: { description: string }) {
-  return (
-    <div>
-      <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p>
-      <div className="mt-4">
-        <AloHomeLink />
-      </div>
-    </div>
   );
 }
 
@@ -231,7 +218,11 @@ function MarketplaceContent({ userId }: { userId: string }) {
 
   const onInstall = (pluginId: string, name: string) => {
     try {
-      return persist(installMarketplacePlugin(state, pluginId), `${name} wurde lokal installiert.`);
+      // The permissions were on the screen before the tap, so the app is ready right away.
+      return persist(
+        enableMarketplacePlugin(installMarketplacePlugin(state, pluginId), pluginId),
+        `${name} ist installiert und startbereit.`,
+      );
     } catch {
       setStatus("Dieses Alo-Plugin kann nicht installiert werden.");
       return false;
@@ -312,8 +303,8 @@ function MarketplaceContent({ userId }: { userId: string }) {
 
       {isMarketplaceAdmin && <MarketplaceCustomApps userId={userId} isAdmin={isMarketplaceAdmin} />}
 
-      <BlockEditor key={userId} owner={userId} />
       <MiraPersonalAppsPanel userId={userId} initialOpenAppId={initialOpenMiraAppId} />
+      <BlockEditor key={userId} owner={userId} />
 
       {!ready && !storageError && (
         <p className="text-center text-xs text-muted-foreground" role="status">
@@ -321,13 +312,19 @@ function MarketplaceContent({ userId }: { userId: string }) {
         </p>
       )}
 
-      <footer data-studio-detail="store-info" className="space-y-4 border-t border-border/60 pt-6">
-        <aside className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
-          Welche Apps du installierst, merkt sich nur dieser Browser. Deine eigenen Mira-Apps
-          gehören zu deinem Konto.
-        </aside>
-        <MarketplaceFooterInfo description="Alle Apps hier stammen von Alo. Eigene Apps für alle veröffentlichen können nur Admins." />
-      </footer>
+      <details className="alo-catalog-disclosure">
+        <AloDisclosureSummary title="Woher die Apps kommen" />
+        <div className="alo-market-facts">
+          <p>
+            Welche Apps du installierst, merkt sich nur dieser Browser. Deine eigenen Mira-Apps
+            gehören zu deinem Konto.
+          </p>
+          <p>
+            Alle Apps hier stammen von Alo. Eigene Apps für alle veröffentlichen können nur Admins.
+          </p>
+        </div>
+      </details>
+      <AloHomeLink className="self-start" />
     </HomeAppMenuLayout>
   );
 }

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { MIRA_HEALTH_EVENT } from "@/lib/mira-doing";
 import {
   WATER_GOAL_ML,
   addWaterMl,
@@ -22,6 +23,16 @@ export function WaterTracker() {
   const [status, setStatus] = useState("");
   const pct = Math.min(1, ml / WATER_GOAL_ML);
   const remaining = Math.max(0, WATER_GOAL_ML - ml);
+
+  // Mira can note something while this page is open.
+  useEffect(() => {
+    const refresh = () => {
+      setMl(getWaterMl());
+      setLastAdded(0);
+    };
+    window.addEventListener(MIRA_HEALTH_EVENT, refresh);
+    return () => window.removeEventListener(MIRA_HEALTH_EVENT, refresh);
+  }, []);
 
   useGoalMoment("water", ml >= WATER_GOAL_ML, "Trinkziel erreicht!");
 

@@ -107,7 +107,7 @@
   background: var(--background, #111);
   color: var(--foreground, #eee);
   font-size: 0.75rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .alo-mira-companion-options button {

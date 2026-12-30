@@ -18,7 +18,7 @@ test("Mira, Nexus and Health expose tailored menu items and quick actions", () =
     "Neuer Chat",
     "Gesprächsverlauf",
     "Aufgaben & Beispiele",
-    "KI-Einstellungen",
+    "Mira-Einstellungen",
     "Neuer Raum",
     "Neue Direktnachricht",
     "Chats & Räume",
@@ -78,8 +78,7 @@ test("the three routes retain their pages, Health data sources and new Classic d
   assert.match(health, /<HealthConnectPanel \/>/);
   assert.match(health, /<SmartwatchPanel userId=\{userId\} \/>/);
   assert.match(health, /className="classic-only health-classic-dashboard/);
-  assert.match(health, /className="health-classic-hero"/);
-  assert.match(health, /id="health-classic-today-title"/);
+  assert.equal(health.match(/<HealthDay$/gm)?.length, 2);
   assert.match(health, /className="alo-health-source-grid"/);
   assert.match(health, /id="health-entry"/);
 });
@@ -182,7 +181,10 @@ test("sidebar, quick actions, app-menu controls and mobile anchors retain touch/
   );
   assert.match(sidebarCss, /@media \(max-width: 767px\)/);
   assert.match(sidebarCss, /@media \(min-width: 768px\) and \(max-width: 1000px\)/);
-  assert.match(healthCss, /\.health-classic-action-primary\s*\{[^}]*min-height: 44px;/s);
+  assert.match(
+    readFileSync(new URL("../src/components/health/health-day.css", import.meta.url), "utf8"),
+    /\.health-day-actions \{[\s\S]*?min-block-size: 2\.875rem;/,
+  );
   assert.match(
     readFileSync(new URL("../src/alo-health-compact.css", import.meta.url), "utf8"),
     /\.alo-health-source-grid[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/,

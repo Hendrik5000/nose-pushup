@@ -23,30 +23,32 @@ test("manual plus/minus are bounded and treat typed zero as a value", () => {
   assert.equal(adjustManualCount("1000", 1), "1000");
 });
 
-test("both manual layouts expose large, labelled controls and neutral save guidance", () => {
+test("typing in a count has large, labelled controls and neutral save guidance", () => {
   const workout = read("routes/_authenticated/workout.$exerciseId.tsx");
   assert.match(workout, /Noch kein Bestwert/);
   assert.match(workout, /latestStatus === "empty"\s*\?\s*"Noch keine Erfassung"/);
-  assert.equal((workout.match(/\{manualControls\}/g) ?? []).length, 2);
   assert.match(workout, /aria-label="Eine Wiederholung weniger"/);
   assert.match(workout, /aria-label="Eine Wiederholung mehr"/);
-  assert.equal((workout.match(/min-h-14 min-w-14/g) ?? []).length, 2);
-  assert.equal((workout.match(/\{manualHint\}/g) ?? []).length, 2);
-  assert.match(workout, /Zum Speichern mindestens 1 Wiederholung eintragen/);
+  assert.match(workout, /aria-describedby="manual-save-hint"/);
+  assert.match(workout, /Trage mindestens 1 Wiederholung ein\./);
   assert.match(workout, /Einheit speichern/);
-  assert.match(read("alo-mobile.css"), /> :is\(div, p\):not\(\.alo-manual-essential\)/);
-  assert.match(workout, /alo-manual-essential mt-4 grid/);
+  assert.match(
+    read("components/training/training-session.css"),
+    /training-session-count[^{]*> button \{[^}]*min-inline-size: 3rem;\s*min-block-size: 3rem/,
+  );
   assert.doesNotMatch(workout, /"Training speichern"|Nosy Push-Ups|placeholder="0"/);
 });
 
-test("denied camera permission explains recovery and both layouts keep a manual fallback", () => {
+test("denied camera permission explains recovery and keeps a manual fallback", () => {
   const camera = read("hooks/useCameraDetection.ts");
   const workout = read("routes/_authenticated/workout.$exerciseId.tsx");
 
   assert.match(camera, /name === "NotAllowedError" \|\| name === "SecurityError"/);
   assert.match(camera, /Kamerazugriff wurde nicht erlaubt\. Du kannst sofort manuell fortfahren/);
-  assert.equal((workout.match(/>\s*Ohne Kamera manuell trainieren\s*<\/button>/g) ?? []).length, 2);
-  assert.equal((workout.match(/search: \{ \.\.\.search, mode: "manual" \}/g) ?? []).length, 2);
+  assert.match(workout, />\s*Ohne Kamera eintragen\s*<\/button>/);
+  assert.match(workout, /search: \{ \.\.\.search, mode: "manual" \}/);
+  // What is loaded for it, and from where, is said before the camera starts.
+  assert.match(workout, /jsDelivr[\s\S]*Google Cloud/);
 });
 
 test("no-history coach names the lack of evidence and labels any entry plan as non-personal", () => {
@@ -54,7 +56,7 @@ test("no-history coach names the lack of evidence and labels any entry plan as n
   assert.match(coach, /if \(workouts.length === 0\)/);
   assert.match(coach, /Unverbindlicher Startvorschlag/);
   assert.match(coach, /keine persönliche Empfehlung aus deinem Verlauf/);
-  assert.match(coach, /keine persönliche Auswertung/);
+  assert.match(coach, /keine persönliche\s+Auswertung/);
   assert.doesNotMatch(coach, /label="Freezes"/);
 });
 

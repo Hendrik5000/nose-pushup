@@ -120,7 +120,7 @@ html[data-design-style] .alo-workspace[data-view="search"] {
   font-size: 12px;
   color: var(--muted-foreground);
   background: var(--card);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-align: left;
 }
 .alo-source-trigger[data-active="true"] {
@@ -154,45 +154,6 @@ html[data-design-style] .alo-workspace[data-view="search"] {
 }
 .alo-stat-details[open] > :not(summary) {
   margin-top: 12px;
-}
-.alo-home-portals {
-  display: grid;
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-html[data-design-style] .alo-home-portals > a {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  min-width: 0;
-  max-width: 100%;
-  gap: 8px 12px;
-  padding: 12px 14px;
-  min-height: 56px;
-  overflow-wrap: anywhere;
-}
-.alo-home-portals a h2 {
-  min-width: 0;
-  margin: 0;
-  font-size: 15px;
-}
-.alo-home-portals a > p,
-.alo-home-portals a > span:first-child {
-  display: none;
-}
-.alo-home-portals a > span:last-child {
-  min-width: 0;
-  max-width: 100%;
-  margin: 0 0 0 auto;
-  font-size: 12px;
-}
-.alo-training-focus {
-  width: 100%;
-  max-width: 42rem;
-  margin: auto;
-  padding: 16px;
-  padding-bottom: max(24px, env(safe-area-inset-bottom));
 }
 .alo-session-strip {
   display: flex;
@@ -273,7 +234,7 @@ html[data-design-style] .alo-home-portals > a {
   }
   html[data-design-style] .sport-ai-chat-mode .sport-chat-composer textarea {
     min-height: 52px;
-    max-height: 160px;
+    max-height: var(--alo-composer-max);
     font-size: 16px;
   }
   html[data-design-style] .alo-dialog {
@@ -307,14 +268,8 @@ html[data-design-style] .alo-home-portals > a {
   html[data-design-style] #alo-home-title {
     font-size: 20px;
   }
-  html[data-design-style] .sport-workout-stage {
-    min-height: 240px;
-  }
 }
 @media (min-width: 768px) {
-  .alo-home-portals {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   .alo-priority-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -342,65 +297,11 @@ html[data-design-style] .alo-home-portals > a {
   font-size: 13px;
   font-weight: 600;
 }
-html[data-design-style] .alo-training-focus {
-  min-height: calc(
-    var(--app-viewport-height, 100dvh) - var(--homebar-top-space, 0px) -
-      var(--homebar-bottom-space, 0px) - var(--alo-header-space, 60px)
-  );
-  gap: 12px;
-  padding-block: 16px;
-}
-html[data-design-style]
-  .alo-training-focus[data-training-focus="true"]
-  > :is(.sport-page-intro, header, .alo-training-secondary) {
-  display: none;
-}
-html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-session-controls {
-  margin-block: 0;
-  padding: 12px;
-  border-radius: 16px;
-}
-html[data-design-style]
-  .alo-training-focus[data-training-focus="true"]
-  .alo-session-controls
-  > :is(p, .sport-section-label, div:not(:has(button))) {
-  display: none;
-}
-html[data-design-style]
-  .alo-training-focus[data-training-focus="true"]
-  .alo-session-controls
-  button {
-  min-height: 44px;
-}
-html[data-design-style] .alo-training-focus :is(button, a).bg-primary {
-  min-height: 52px;
-  font-size: 16px;
-  font-weight: 700;
-}
-html[data-design-style] .alo-training-focus[data-training-focus="true"] .sport-focus-card {
-  padding: 16px;
-}
-html[data-design-style]
-  .alo-training-focus[data-training-focus="true"]
-  .sport-focus-card
-  .sport-section-label {
-  margin: 0 0 12px;
-}
-html[data-design-style] .alo-training-focus[data-training-focus="true"] .sport-workout-stage {
-  min-height: 220px;
-  padding: 16px;
-}
 .alo-home-intro {
   display: grid;
   gap: 8px;
 }
-.alo-home-areas[open] > div {
-  margin-top: 8px;
-}
 @media (max-width: 767px) {
-  html[data-design-style] .alo-training-focus {
-    padding-inline: 16px;
-  }
   html[data-design-style] .sport-ai-chat-mode .sport-chat-composer textarea {
     font-size: 16px;
     min-height: 48px;
@@ -502,9 +403,6 @@ html[data-design-style] .alo-dialog > header {
     order: 5;
     margin: 0;
   }
-  html[data-design-style] .alo-classic-mira .alo-classic-context-note {
-    display: none;
-  }
   .alo-classic-mira > section {
     flex: none;
     max-height: 35%;
@@ -520,10 +418,6 @@ html[data-design-style] .alo-dialog > header {
   }
 }
 
-.alo-counting-select,
-.alo-mobile-plan-context {
-  display: none;
-}
 @media (max-width: 767px) {
   html[data-design-style] .sport-dashboard-welcome {
     margin: 8px 0 16px;
@@ -535,120 +429,10 @@ html[data-design-style] .alo-dialog > header {
     margin-top: 6px;
     font-size: 24px;
   }
-  html[data-design-style] .training-hero {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px;
-  }
-  html[data-design-style] .training-hero > .sport-hero-heading {
-    min-height: 0;
-    padding: 0;
-  }
-  html[data-design-style] .training-hero .sport-hero-heading h2 {
-    font-size: 23px;
-    line-height: 1.15;
-    margin: 8px 0 0;
-    letter-spacing: -0.035em;
-  }
-  html[data-design-style] .training-hero .sport-hero-heading > p {
-    display: none;
-  }
-  html[data-design-style] .training-hero .training-plan-metrics {
-    margin: 0;
-    gap: 8px;
-  }
-  html[data-design-style] .training-hero .plan-metric {
-    min-height: 0;
-    padding: 10px 6px;
-  }
-  html[data-design-style] .training-hero .plan-metric-value {
-    font-size: 20px;
-    line-height: 1.1;
-  }
-  html[data-design-style] .training-hero .plan-metric > div:last-child {
-    font-size: 11px;
-    line-height: 1.3;
-  }
-  html[data-design-style] .training-hero > a {
-    order: 1;
-    min-height: 52px;
-  }
-  html[data-design-style] .training-hero > .alo-counting-select {
-    display: flex;
-    order: 2;
-    align-items: center;
-    gap: 12px;
-    font-size: 12px;
-  }
-  html[data-design-style] .training-hero > .alo-counting-options {
-    order: 2;
-  }
-  .alo-counting-select select {
-    flex: 1;
-    min-width: 0;
-    min-height: 44px;
-    padding: 8px 12px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--card);
-    font-size: 16px;
-  }
-  html[data-design-style] .training-hero > .sport-counting-group {
-    display: none;
-  }
-  html[data-design-style] .training-hero > details {
-    order: 5;
-  }
-  html[data-design-style] .training-hero > p {
-    order: 4;
-  }
-  .alo-mobile-plan-context {
-    display: block;
-  }
 }
 
 html[data-design-style] .alo-focus-toolbar .alo-btn {
   min-height: 44px;
-}
-html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-training-discard,
-html[data-design-style]
-  .alo-training-focus[data-training-focus="true"]
-  .alo-manual-entry[data-entry-enabled="false"],
-html[data-design-style]
-  .alo-training-focus[data-training-focus="true"]
-  .alo-manual-entry
-  > :is(div, p):not(.alo-manual-essential) {
-  display: none;
-}
-html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-manual-entry {
-  margin: 0;
-  padding: 16px;
-  min-height: 160px;
-  gap: 12px;
-}
-html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-manual-entry label {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-}
-html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-manual-entry input {
-  margin: 0;
-  padding: 12px;
-  font-size: 44px;
-  line-height: 1.1;
-}
-html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-session-controls {
-  padding: 12px !important;
-}
-html[data-design-style]
-  .alo-training-focus[data-training-focus="true"]
-  .alo-session-controls
-  > button:first-of-type {
-  margin-top: 0;
-}
-html[data-design-style] .alo-training-focus[data-training-focus="true"] :is(button, a).bg-primary {
-  min-height: 52px;
 }
 
 html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
@@ -678,48 +462,8 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
 /* Targeted mobile review fixes: preserve the existing layouts and give content room to wrap. */
 @media (max-width: 767px) {
   /* The page header's Plus/menu is the access point on these focused screens. */
-  .authenticated-shell:has(.sport-ai-page) .alo-launcher,
-  .authenticated-shell:has(.alo-training-focus) .alo-launcher {
+  .authenticated-shell:has(.sport-ai-page) .alo-launcher {
     display: none !important;
-  }
-
-  html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-training-secondary {
-    display: none;
-  }
-  html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-workout-start,
-  html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-workout-actions {
-    order: 5;
-    margin-block: 0;
-  }
-  html[data-design-style] .alo-training-focus[data-training-focus="true"] .sport-workout-stage {
-    order: 6;
-    min-height: clamp(13rem, 34dvh, 17rem);
-    padding: 14px;
-  }
-  html[data-design-style]
-    .alo-training-focus[data-training-focus="true"]
-    .sport-workout-stage
-    > span.relative {
-    margin-top: 0.6rem;
-    font-size: clamp(5rem, 24vw, 7rem);
-  }
-  html[data-design-style]
-    .alo-training-focus[data-training-focus="true"]
-    .sport-workout-stage
-    > span.mt-4 {
-    margin-top: 0.6rem;
-  }
-
-  html[data-design-style] .battle-join-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  html[data-design-style] .battle-join-row input {
-    width: 100%;
-    min-width: 0;
-  }
-  html[data-design-style] .battle-join-row button {
-    min-height: 44px;
   }
 
   html[data-design-style] .run-stat-grid > .run-metric {
@@ -727,32 +471,12 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
     padding-inline: 0.35rem;
   }
   html[data-design-style] .run-metric-label {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   html[data-design-style] .run-metric-value {
     min-width: 0;
     font-size: clamp(0.9rem, 4.5vw, 1.1rem);
-    overflow-wrap: anywhere;
-  }
-
-  html[data-design-style] .cali-skill-card {
-    min-width: 0;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    padding: 0.8rem;
-  }
-  html[data-design-style] .cali-skill-card > div:nth-of-type(2) {
-    min-width: 0;
-    flex: 1 1 calc(100% - 60px);
-  }
-  html[data-design-style] .cali-skill-card > a {
-    min-height: 44px;
-    margin-left: 3.75rem;
-    padding: 0.65rem 0.8rem;
-  }
-  html[data-design-style] .cali-skill-card p,
-  html[data-design-style] .cali-skill-card span {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   html[data-design-style] .alo-dialog > button.absolute,
@@ -789,10 +513,6 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
 }
 
 @media (max-width: 420px) {
-  html[data-design-style] .design-style-picker [role="group"],
-  html[data-design-style] .navigation-layout-picker [role="group"] {
-    grid-template-columns: minmax(0, 1fr);
-  }
   html[data-design-style] .settings-section-content {
     padding-inline: 12px;
   }
@@ -803,11 +523,11 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
   html[data-design-style] .design-style-picker button,
   html[data-design-style] .navigation-layout-picker button {
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   html[data-design-style] .design-style-picker button > span:last-of-type,
   html[data-design-style] .navigation-layout-picker button > span:last-of-type {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     white-space: normal;
   }
   html[data-design-style] .settings-section[data-profile-appearance] {
@@ -889,12 +609,6 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
     max-width: 70rem;
   }
 
-  html[data-design-style] main.alo-training-focus {
-    max-width: 56rem;
-    padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
-    padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
-  }
-
   html[data-design-style] .alo-tablet-home-hub {
     width: 100%;
     max-width: 32rem;
@@ -927,7 +641,7 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
   html[data-design-style] .alo-tablet-home-apps > :is(a, button) > span:last-child {
     max-width: 7rem;
     overflow: visible;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     text-overflow: clip;
     white-space: normal;
   }

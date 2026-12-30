@@ -8,25 +8,6 @@ html:root body main.alo-rank-compact.alo-battle-league-page .alo-rank-header {
   min-height: 44px;
   border-radius: 999px;
 }
-html:root body main.alo-battle-league-page .alo-battle-league-position {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  margin-bottom: 8px;
-  border: 0;
-  border-radius: 0.875rem;
-  background: var(--alo-chrome-panel, var(--card));
-  box-shadow: none;
-}
-.alo-battle-league-position small {
-  display: block;
-  color: var(--muted-foreground);
-}
-.alo-battle-league-position > strong {
-  white-space: nowrap;
-}
 html:root body main.alo-battle-league-page .alo-rank-results h2 {
   margin: 8px 0 4px;
   padding-inline: 8px;
@@ -41,11 +22,15 @@ html:root body main.alo-battle-league-page .alo-battle-league-extras ul li {
   background: transparent;
   box-shadow: none;
 }
-.alo-battle-league-extras li a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
 .alo-battle-league-extras > div {
   padding: 2px 8px 8px;
+}
+html:root body main.alo-battle-league-page .alo-battle-league-extras {
+  margin-block-start: 10px;
+}
+.alo-battle-league-unlisted {
+  margin-block: 4px 10px;
+  padding-inline: 8px;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
 }

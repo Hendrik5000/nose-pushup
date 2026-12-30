@@ -26,7 +26,7 @@ test("enabled preferences are not mistaken for permission or confirmed delivery"
     }
   }
   assert.match(activeNotificationHint("granted", true, "local") ?? "", /solange Alo läuft/);
-  assert.match(activeNotificationHint("granted", true, "push") ?? "", /Zustellung nicht bestätigt/);
+  assert.match(activeNotificationHint("granted", true, "push") ?? "", /kann Alo nicht prüfen/);
 });
 
 test("all three channels use current permission and recheck never asks for permission", () => {

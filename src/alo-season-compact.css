@@ -9,12 +9,30 @@ html:root body main.alo-season-page.alo-season-compact {
   gap: 8px;
 }
 .alo-season-progress,
-.alo-season-fold,
 .alo-season-status {
   min-width: 0;
   border-radius: 14px;
   padding: 8px 10px;
   background: var(--alo-chrome-panel, var(--card));
+}
+html:root:root body .alo-season-progress {
+  --season-ink: light-dark(
+    oklch(from var(--primary) 0.28 min(c, 0.08) calc(h + var(--alo-area-turn))),
+    oklch(from var(--primary) 0.96 min(c, 0.03) calc(h + var(--alo-area-turn)))
+  );
+  padding: 1.125rem;
+  border: 0;
+  border-radius: 28px;
+  background: linear-gradient(150deg, var(--alo-area-near), var(--alo-area-far));
+  color: var(--season-ink);
+
+  & :is(small, .text-muted-foreground, .alo-season-next) {
+    color: inherit;
+  }
+  & .alo-season-open-shop {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    color: inherit;
+  }
 }
 .alo-season-open-shop,
 .alo-season-status button {
@@ -30,32 +48,83 @@ html:root body main.alo-season-page.alo-season-compact {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.alo-season-fold {
-  padding-block: 0;
+.alo-season-compact [data-league] {
+  --league: light-dark(#a5642f, #e0a072);
+
+  &[data-league="silver"] {
+    --league: light-dark(#5f6b7a, #c8d0db);
+  }
+  &[data-league="gold"] {
+    --league: light-dark(#8f6a00, #f0c653);
+  }
+  &[data-league="elite"] {
+    --league: light-dark(#6a4bc4, #c0aaff);
+  }
 }
-.alo-season-fold summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.alo-season-compact svg[data-league] {
+  color: var(--league);
+}
+.alo-season-leagues {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
-  cursor: pointer;
-  font-size: 0.875rem;
-  font-weight: 650;
-  list-style: none;
+  margin-block-start: 16px;
+
+  & > li {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    text-align: center;
+  }
+  & svg {
+    z-index: 1;
+    box-sizing: border-box;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    padding: 0.6rem;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--muted-foreground) 22%, var(--card));
+    color: var(--muted-foreground);
+  }
+  & > [data-reached] > svg {
+    background: color-mix(in oklab, var(--league) 26%, var(--card));
+    color: var(--league);
+  }
+  & > [aria-current] > svg {
+    box-shadow: 0 0 0 3px var(--league);
+  }
+  & strong {
+    margin-block-start: 8px;
+    font-size: 0.8125rem;
+  }
+  & small {
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
 }
-.alo-season-fold summary::-webkit-details-marker {
-  display: none;
+.alo-season-way {
+  position: absolute;
+  inset-block-start: 1.2rem;
+  inset-inline-start: calc(50% + 1.65rem);
+  inline-size: calc(100% - 3.3rem + 6px);
+  block-size: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--foreground) 14%, transparent);
+
+  & > span {
+    display: block;
+    block-size: 100%;
+    border-radius: inherit;
+    background: var(--league);
+  }
 }
-.alo-season-fold summary::after {
-  content: "⌄";
+.alo-season-next {
+  margin-block-start: 10px;
   color: var(--muted-foreground);
-}
-.alo-season-fold[open] summary::after {
-  transform: rotate(180deg);
-}
-.alo-season-fold[open] {
-  padding-bottom: 8px;
+  font-size: 0.8125rem;
+  text-align: center;
 }
 .alo-season-compact :is(summary, button, a):focus-visible {
   outline: 2px solid var(--ring);

@@ -113,6 +113,7 @@ import {
 import { recordMiraUsage } from "@/lib/mira-usage";
 
 import {
+  groupNexusAlbums,
   groupNexusDays,
   groupNexusReactions,
   nexusHue,
@@ -127,6 +128,7 @@ import {
   canApplyNexusConversation,
   dropNexusMessage,
   firstUnreadNexusMessage,
+  createNexusLoadJournal,
   mergeNexusHistory,
   nexusDayLabel,
   nexusDayName,
@@ -499,6 +501,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
 
   const listRequest = useRef(0);
   const arrivedMeanwhile = useRef<LocalMessage[]>([]);
+  /** Sent or received while a conversation is loading: the answer on its way does not know them. */
+  const newWhileLoading = useRef<ReturnType<typeof createNexusLoadJournal> | null>(null);
 
   /** Rooms, direct messages and their previews. */
   const loadLists = useCallback(
@@ -546,6 +550,9 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     async (uid: string, t: Target) => {
       if (!sameNexusConversation(t, activeRef.current) || ownerRef.current !== uid) return;
       const request = ++messageRequest.current;
+      const epoch = getAloOwnerEpoch();
+      const journal = createNexusLoadJournal(uid, t, epoch);
+      newWhileLoading.current = journal;
       setConversationUnavailable(null);
       const {
         messages: msgs,
@@ -558,6 +565,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         available: false,
         complete: false,
       }));
+      if (newWhileLoading.current === journal) newWhileLoading.current = null;
       if (
         !canApplyNexusConversation(
           request,
@@ -566,7 +574,8 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           ownerRef.current,
           t,
           activeRef.current,
-        )
+        ) ||
+        getAloOwnerEpoch() !== epoch
       )
         return;
       if (!available) {
@@ -577,10 +586,12 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
         setToast("Nachrichten nicht verfügbar. Der Ungelesen-Status bleibt unverändert.");
         return;
       }
-      const batch = mergeNexusHistory(batchRef.current, {
+      let previous = batchRef.current;
+      for (const id of journal.removed) if (previous) previous = dropNexusMessage(previous, id);
+      const batch = mergeNexusHistory(previous, {
         owner: uid,
         target: t,
-        messages: msgs,
+        messages: journal.apply(msgs),
         reactions: reacts,
         complete,
       });
@@ -836,7 +847,9 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
 
   useEffect(() => {
     if (mode !== "supabase" || !userId) return;
+    const streamEpoch = getAloOwnerEpoch();
     const onMessage = (message: LocalMessage & NexusNotificationMessage) => {
+      if (ownerRef.current !== userId || getAloOwnerEpoch() !== streamEpoch) return;
       const target = message.room_id
         ? { kind: "room" as const, id: message.room_id }
         : message.conversation_id
@@ -867,6 +880,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           : dmsRef.current.some((dm) => dm.id === target.id);
       if (!known) void loadLists(userId).catch(() => undefined);
       if (!sameNexusConversation(target, activeRef.current)) return;
+      newWhileLoading.current?.record(userId, target, streamEpoch, message);
       changeConversation(target, (batch) => putNexusMessage(batch, message));
       void resolveCloudExtras(userId, [message]);
       if (isTargetVisible) markConversationRead(userId, target, message.created_at);
@@ -875,9 +889,11 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
     const channel = supabase
       .channel("nose-chat-stream")
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, (event) => {
+        if (ownerRef.current !== userId || getAloOwnerEpoch() !== streamEpoch) return;
         if (event.eventType === "DELETE") {
           const id = (event.old as { id?: string }).id;
           const target = activeRef.current;
+          if (id && target) newWhileLoading.current?.remove(userId, target, streamEpoch, id);
           if (id && target) changeConversation(target, (batch) => dropNexusMessage(batch, id));
           void loadLists(userId).catch(() => undefined);
           return;
@@ -1344,6 +1360,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
   const deliver = useCallback(
     (entry: NexusOutgoing) => {
       const { owner, target, image } = entry;
+      const epoch = getAloOwnerEpoch();
       const id = entry.message.id;
       const setEntry = (change: Partial<NexusOutgoing>) =>
         changeOutbox(owner, (entries) =>
@@ -1393,6 +1410,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           const path = sent.attachment_url;
           setImageUrls((previous) => ({ ...previous, [path]: image.url }));
         }
+        newWhileLoading.current?.record(owner, target, epoch, sent);
         changeConversation(target, (batch) => putNexusMessage(batch, sent));
         changePreviews(owner, (entries) => noteNexusMessage(entries, sent, true, true));
         changeOutbox(owner, (entries) => entries.filter((known) => known.message.id !== id));
@@ -2173,43 +2191,59 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
                     <p className="nx-day" aria-hidden="true">
                       <span>{nexusDayName(day.at)}</span>
                     </p>
-                    {day.bubbles.map(({ message: m, first, last }) => {
-                      const reply = m.reply_to_id ? messageById.get(m.reply_to_id) : null;
-                      const outgoing = pendingById.get(m.id);
+                    {groupNexusAlbums(day.bubbles, unreadId).map((group) => {
+                      const rows = group.map(({ message: m, first, last }) => {
+                        const reply = m.reply_to_id ? messageById.get(m.reply_to_id) : null;
+                        const outgoing = pendingById.get(m.id);
+                        return (
+                          <Fragment key={m.id}>
+                            {m.id === unreadId && (
+                              <p id="nx-unread" className="nx-unread">
+                                <span>{nexusUnreadLabel(unreadMark?.count ?? 1).long}</span>
+                              </p>
+                            )}
+                            <NexusMessageRow
+                              message={m}
+                              author={authorName(m)}
+                              own={m.user_id === userId}
+                              room={manyPeople}
+                              first={first || m.id === unreadId}
+                              last={last}
+                              fresh={arrivals.current.fresh.has(m.id)}
+                              pinned={!!prefs?.pinnedMessageIds.includes(m.id)}
+                              menuOpen={menu?.message.id === m.id}
+                              reply={reply}
+                              replyAuthor={reply ? authorName(reply) : ""}
+                              imageUrl={
+                                outgoing?.image?.url ??
+                                (m.attachment_url ? imageUrls[m.attachment_url] : undefined)
+                              }
+                              reactions={reactionGroups.get(m.id) ?? NO_REACTIONS}
+                              outgoing={outgoing}
+                              onMenu={openMessageMenu}
+                              onReply={setReplyTo}
+                              onReact={react}
+                              onOpenMessage={openQuoted}
+                              onOpenImage={openImage}
+                              onRetry={deliver}
+                              onDiscard={discardOutgoing}
+                            />
+                          </Fragment>
+                        );
+                      });
+                      if (group.length === 1) return rows;
+                      const { id, user_id } = group[0].message;
                       return (
-                        <Fragment key={m.id}>
-                          {m.id === unreadId && (
-                            <p id="nx-unread" className="nx-unread">
-                              <span>{nexusUnreadLabel(unreadMark?.count ?? 1).long}</span>
-                            </p>
-                          )}
-                          <NexusMessageRow
-                            message={m}
-                            author={authorName(m)}
-                            own={m.user_id === userId}
-                            room={manyPeople}
-                            first={first || m.id === unreadId}
-                            last={last}
-                            fresh={arrivals.current.fresh.has(m.id)}
-                            pinned={!!prefs?.pinnedMessageIds.includes(m.id)}
-                            menuOpen={menu?.message.id === m.id}
-                            reply={reply}
-                            replyAuthor={reply ? authorName(reply) : ""}
-                            imageUrl={
-                              outgoing?.image?.url ??
-                              (m.attachment_url ? imageUrls[m.attachment_url] : undefined)
-                            }
-                            reactions={reactionGroups.get(m.id) ?? NO_REACTIONS}
-                            outgoing={outgoing}
-                            onMenu={openMessageMenu}
-                            onReply={setReplyTo}
-                            onReact={react}
-                            onOpenMessage={openQuoted}
-                            onOpenImage={openImage}
-                            onRetry={deliver}
-                            onDiscard={discardOutgoing}
-                          />
-                        </Fragment>
+                        <div
+                          key={`album-${id}`}
+                          className="nx-album"
+                          role="group"
+                          aria-label={`${group.length} Bilder`}
+                          data-own={user_id === userId || undefined}
+                          data-room={(manyPeople && user_id !== userId) || undefined}
+                        >
+                          {rows}
+                        </div>
                       );
                     })}
                   </section>

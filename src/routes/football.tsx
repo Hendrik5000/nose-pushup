@@ -45,8 +45,8 @@ export const Route = createFileRoute("/football")({
     const competition =
       typeof search.liga === "string" ? sportsCompetition(search.liga) : undefined;
     return {
-      ...(competition ? { liga: competition.id } : {}),
-      ...(search.ansicht === "spiele" ? { ansicht: "spiele" as const } : {}),
+      liga: competition?.id,
+      ansicht: search.ansicht === "spiele" ? "spiele" : undefined,
     };
   },
   head: () => ({

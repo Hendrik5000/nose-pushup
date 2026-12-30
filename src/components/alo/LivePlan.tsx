@@ -3,7 +3,11 @@ import { useDeviceList } from "./useDeviceList";
 import { drills, nextStep, reorder, validStep, type PlanStep } from "@/lib/alo-milestones";
 import { SmartRestTimer } from "@/components/SmartRestTimer";
 export function LivePlan({ owner }: { owner: string }) {
-  const { items, save, error, ready, reload } = useDeviceList(owner, "alo-live-plan", validStep);
+  const { items, save, remove, error, ready, reload } = useDeviceList(
+    owner,
+    "alo-live-plan",
+    validStep,
+  );
   const [active, setActive] = useState<{ index: number; set: number } | null>(null);
   const [pause, setPause] = useState(false);
   const [done, setDone] = useState(false);
@@ -136,10 +140,7 @@ export function LivePlan({ owner }: { owner: string }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (window.confirm("Übung aus dem Plan entfernen?"))
-                      save(items.filter((_, j) => i !== j));
-                  }}
+                  onClick={() => remove(step, `${drills[step.drill]} entfernt`)}
                 >
                   Entfernen
                 </button>

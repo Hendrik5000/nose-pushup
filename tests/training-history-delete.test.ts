@@ -3,16 +3,23 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { stripTypeScriptTypes } from "node:module";
+import {
+  searchWorkouts,
+  workoutDays,
+  workoutWeek,
+  workoutWeeksBack,
+} from "../src/lib/workout-log.ts";
 
-const source = readFileSync("src/routes/_authenticated/profile-page-impl.tsx", "utf8");
-const start = source.indexOf("  const deleteWorkout = async");
-const end = source.indexOf("  const signOut = async", start);
-const deleteSource = stripTypeScriptTypes(source.slice(start, end));
+const hook = readFileSync("src/components/training/use-workout-removal.ts", "utf8");
+const history = readFileSync("src/components/WorkoutHistory.tsx", "utf8");
+const log = readFileSync("src/components/training/WorkoutLog.tsx", "utf8");
+const start = hook.indexOf("  const removeWorkout = async");
+const end = hook.indexOf("  return { removing", start);
+const deleteSource = stripTypeScriptTypes(hook.slice(start, end));
 const target = { id: "workout-a" };
 
 type Row = { id: string };
 type FixtureOptions = {
-  confirm?: boolean;
   ownerBefore?: string;
   ownerAfter?: string;
   data?: Row[] | null;
@@ -22,7 +29,6 @@ type FixtureOptions = {
 
 function fixture(options: FixtureOptions = {}) {
   const values = {
-    confirm: true,
     ownerBefore: "owner-a",
     ownerAfter: "owner-a",
     data: [target],
@@ -49,18 +55,16 @@ function fixture(options: FixtureOptions = {}) {
       return { data: values.data, error: values.error };
     },
   };
-  const handler = runInNewContext(deleteSource + "\ndeleteWorkout;", {
-    profile: { id: "owner-a" },
-    workouts: rows,
-    workoutsLoading: false,
-    workoutsError: false,
-    workoutDeleteLock: { current: false },
-    workoutScope: scope,
-    window: { confirm: () => values.confirm },
-    setDeletingWorkout: () => {},
-    setWorkoutDeleteMessage: (value: string | null) => statuses.push(value),
-    setWorkouts: (apply: (current: Row[]) => Row[]) => {
-      rows = apply(rows);
+  const lock = { current: false };
+  const handler = runInNewContext(deleteSource + "\nremoveWorkout;", {
+    userId: "owner-a",
+    rows,
+    lock,
+    scope,
+    setRemoving: () => {},
+    setMessage: (value: string) => statuses.push(value),
+    onRemoved: (id: string) => {
+      rows = rows.filter((row) => row.id !== id);
     },
     supabase: {
       auth: {
@@ -74,11 +78,18 @@ function fixture(options: FixtureOptions = {}) {
       },
     },
   }) as (id: string) => Promise<void>;
-  return { handler, writes, filters, statuses, rows: () => rows };
+  return { handler, writes, filters, statuses, lock, rows: () => rows };
 }
 
-test("cancelled deletion never touches storage", async () => {
-  const f = fixture({ confirm: false });
+test("a deletion is asked for first, and neither an unknown row nor a second tap reaches storage", async () => {
+  // The bin only opens the question; the one call that deletes sits on its second button.
+  assert.match(log, /onClick=\{\(\) => setAsking\(asking === row\.id \? null : row\.id\)\}/);
+  assert.equal(log.match(/onRemove\(row\.id\)/g)?.length, 1);
+  assert.match(log, /<Ask[\s\S]*?onRemove=\{\(\) => void onRemove\(row\.id\)/);
+  assert.match(log, /Für immer löschen\?/);
+  const f = fixture();
+  await f.handler("not-loaded");
+  f.lock.current = true;
   await f.handler(target.id);
   assert.equal(f.writes.length, 0);
   assert.equal(f.rows().length, 2);
@@ -122,31 +133,56 @@ test("changed account or scope does not apply stale result", async () => {
   }
 });
 
-test("recent history has a bounded expansion and exercise names", () => {
-  assert.match(source, /\.eq\("user_id", auth\.user\.id\)\s*\.order\("created_at"/);
-  assert.match(source, /filtered\.slice\(0, props\.showAllWorkouts \? 20 : 8\)/);
-  assert.match(source, /aria-expanded=\{props\.showAllWorkouts\}/);
-  assert.match(source, /historyExercise\(workout\.exercise_id\)\?\.name/);
+test("a long history opens with its last days and names every exercise", () => {
+  assert.match(history, /loadWorkoutHistory\(/);
+  assert.match(log, /days\.slice\(0, shown\)/);
+  assert.match(log, /Frühere Tage zeigen/);
+  assert.match(log, /historyExercise\(row\.exercise_id\)/);
 });
 
 test("search filters the loaded sessions by accent-insensitive exercise and local date", () => {
-  const start = source.indexOf("function normalizedWorkoutSearch(");
-  const end = source.indexOf("function SettingsCategoryContent(", start);
-  const filter = runInNewContext(
-    stripTypeScriptTypes(source.slice(start, end)) + "\nfilterRecentWorkouts;",
-    {
-      historyExercise: (exerciseId: string) => ({
-        name: exerciseId === "1" ? "Körperübung" : "Laufen",
-      }),
-    },
-  );
   const rows = [
-    { id: "a", exercise_id: "1", created_at: "2026-12-25T12:00:00" },
-    { id: "b", exercise_id: "2", created_at: "2026-12-23T12:00:00" },
+    { id: "a", exercise_id: "pushup", created_at: "2026-12-25T12:00:00" },
+    { id: "b", exercise_id: "plank", created_at: "2026-12-23T12:00:00" },
   ];
-  assert.equal(filter(rows, "korperubung 25.12").length, 1);
-  assert.equal(filter(rows, "korperubung 25.12")[0].id, "a");
-  assert.equal(filter(rows, "laufen 25.12").length, 0);
-  assert.equal(filter(rows, " ").length, 2);
-  assert.match(source, /Keine passenden Einheiten in den geladenen Trainings/);
+  const ids = (query: string) => searchWorkouts(rows, query).map((row) => row.id);
+  assert.deepEqual(ids("liegestutze 25.12"), ["a"]);
+  assert.deepEqual(ids("LIEGESTÜTZE"), ["a"]);
+  assert.deepEqual(ids("plank 25.12"), []);
+  assert.deepEqual(ids("mittwoch"), ["b"]);
+  assert.deepEqual(ids(" "), ["a", "b"]);
+  assert.match(history, /Keine passenden Einheiten in den geladenen Trainings/);
+  assert.match(history, /Filter zurücksetzen/);
+});
+
+test("workouts stand under their local day, newest first, and a broken date is left out", () => {
+  const days = workoutDays([
+    { id: "a", exercise_id: "pushup", created_at: "2026-12-23T08:00:00" },
+    { id: "b", exercise_id: "plank", created_at: "2026-12-25T07:00:00" },
+    { id: "c", exercise_id: "plank", created_at: "2026-12-23T18:00:00" },
+    { id: "d", exercise_id: "plank", created_at: "nothing" },
+  ]);
+  assert.deepEqual(
+    days.map(({ day, rows }) => [day, rows.map((row) => row.id)]),
+    [
+      ["2026-12-25", ["b"]],
+      ["2026-12-23", ["c", "a"]],
+    ],
+  );
+});
+
+test("a week is seven days up to today, also across a change of the clocks", () => {
+  assert.deepEqual(workoutWeek("2026-03-31", 0), [
+    "2026-03-25",
+    "2026-03-26",
+    "2026-03-27",
+    "2026-03-28",
+    "2026-03-29",
+    "2026-03-30",
+    "2026-03-31",
+  ]);
+  assert.equal(workoutWeek("2026-03-31", 1).at(-1), "2026-03-24");
+  assert.equal(workoutWeeksBack(undefined, "2026-03-31"), 0);
+  assert.equal(workoutWeeksBack("2026-03-25", "2026-03-31"), 0);
+  assert.equal(workoutWeeksBack("2026-03-24", "2026-03-31"), 1);
 });

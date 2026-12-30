@@ -1,5 +1,11 @@
 import {
   Activity,
+  AlarmClock,
+  BicepsFlexed,
+  ChartNoAxesColumn,
+  Medal,
+  Shield,
+  Swords,
   Bell,
   CalendarDays,
   Dumbbell,
@@ -31,31 +37,31 @@ export const HOME_OTHER_AREAS = [
   {
     to: "/calisthenics",
     label: "Calisthenics",
-    icon: Activity,
+    icon: BicepsFlexed,
     description: "Kraft und Körpergewicht",
   },
   { to: "/run", label: "Laufen", icon: Footprints, description: "Laufen und Ausdauer" },
-  { to: "/season", label: "Saison", icon: Trophy, description: "Deine aktuelle Saison" },
+  { to: "/season", label: "Saison", icon: Medal, description: "Deine aktuelle Saison" },
   {
     to: "/battle",
     label: "Wettkampf",
-    icon: Dumbbell,
+    icon: Swords,
     description: "Wettkampf und Battles",
   },
   {
     to: "/battle-league",
     label: "Battle-Liga",
-    icon: Trophy,
+    icon: Shield,
     description: "Liga und Ranglisten",
   },
   {
     to: "/leaderboard",
     label: "Rangliste",
-    icon: Trophy,
+    icon: ChartNoAxesColumn,
     description: "Punkte und Bestenlisten",
   },
   { to: "/clubs", label: "Clubs", icon: Users, description: "Gemeinsam trainieren" },
-  { to: "/alarm", label: "Wecker", icon: Bell, description: "Trainingswecker verwalten" },
+  { to: "/alarm", label: "Wecker", icon: AlarmClock, description: "Trainingswecker verwalten" },
 ] as const satisfies readonly {
   to: string;
   label: string;

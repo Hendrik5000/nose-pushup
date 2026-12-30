@@ -1,0 +1,71 @@
+/* Both rows that open on this page share one surface. */
+html:root:root body main.alo-health-compact .alo-health-overview {
+  border: 0;
+  background: var(--health-panel);
+}
+/* Health: today's figures are one line of values, not three framed boxes. */
+
+/* Calisthenics: check-in and load share the frame of the line that opens them. */
+html:root:root body .alo-calisthenics-page .alo-fold > div > div {
+  padding: 12px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Wettkampf: people, results and the record are lines, not cards in a card. */
+html:root:root body .alo-battle-page {
+  & :is(.battle-friends, .battle-incoming ul, .social-invites .alo-fold ul) {
+    & > li,
+    & > li > button {
+      padding-inline: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+    & > li:not(:last-child) {
+      border-block-end: 1px solid var(--color-border);
+    }
+  }
+  & .battle-friends > li > button {
+    min-block-size: 52px;
+    border: 0;
+  }
+  & .battle-history ul {
+    padding-inline: 16px;
+    border-radius: 18px;
+    background: var(--color-card);
+  }
+  & .battle-history li {
+    border-radius: 0;
+    background: none;
+    padding: 0;
+
+    & > a {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 10px;
+      min-block-size: 44px;
+      padding: 10px 0;
+    }
+    /* A long word next to the score moves the score to its own line, not out of the card. */
+    & > a > :nth-child(2) {
+      flex: 1 1 0;
+    }
+    & > a > :last-child {
+      flex: none;
+      margin-inline-start: auto;
+    }
+
+    &:not(:last-child) {
+      border-block-end: 1px solid var(--color-border);
+    }
+    & small {
+      display: block;
+      color: var(--color-muted-foreground);
+      font-size: 0.75rem;
+    }
+  }
+}

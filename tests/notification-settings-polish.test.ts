@@ -37,9 +37,9 @@ test("unknown and unavailable states never display a false off switch", () => {
 test("reminder time follows its own switch and stays account-bound", () => {
   const local = source.indexOf("Tägliche Erinnerung");
   const time = source.indexOf('aria-label="Erinnerungszeit"');
-  const push = source.indexOf(">Cloud Push<");
+  const push = source.indexOf(">Push-Nachrichten<");
   assert.ok(local < time && time < push);
-  assert.match(source, /if \(localOwnerRef.current !== localOwner\) return;/);
-  assert.match(source, /setReminderTime\(localOwner, e.target.value\)/);
+  assert.match(source, /if \(localOwnerRef.current !== localOwner \|\| !localOwner\) return;/);
+  assert.match(source, /setReminderTime\(localOwner, next\)/);
   assert.match(source, /<CallNetworkCheck \/>/);
 });

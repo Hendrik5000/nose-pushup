@@ -4,9 +4,10 @@ import "@/alo-rank-compact.css";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { MyPlace, Standings } from "@/components/compete/Standings";
+import type { Unit } from "@/lib/standings";
 import { pageKeeper, recallPage } from "@/lib/page-memory";
 import { AloHomeLink } from "@/components/AloHomeLink";
-import { Medal } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/leaderboard")({
   head: () => ({
@@ -35,6 +36,13 @@ const METRIC_LABEL: Record<Metric, string> = {
   best_count: "Bestwert",
   current_streak: "Serie",
   battle_wins: "Siege",
+};
+
+const METRIC_UNIT: Record<Metric, Unit> = {
+  xp: ["XP", "XP"],
+  best_count: ["Wiederholung", "Wdh."],
+  current_streak: ["Tag", "Tage"],
+  battle_wins: ["Sieg", "Siege"],
 };
 
 function LeaderboardPage() {
@@ -105,7 +113,7 @@ function LeaderboardPage() {
           .select(
             "id, display_name, avatar_url, level, xp, current_streak, longest_streak, best_count, battle_wins",
           )
-          .order(metric, { ascending: false })
+          .order(metric, { ascending: false, nullsFirst: false })
           .limit(50);
         if (ids) query = query.in("id", ids);
         const { data, error } = await query;
@@ -127,33 +135,17 @@ function LeaderboardPage() {
   const remembered = selected || !userId ? null : recallPage<PublicProfile[]>(memorySlot);
   const rows = selected?.rows ?? remembered ?? [];
   const loading = userId === undefined || (userId !== null && !selected && !remembered);
-  const rank = rows.findIndex((row) => row.id === userId) + 1;
+  const unit = METRIC_UNIT[metric];
+  const people = rows.map((row) => ({
+    id: row.id,
+    name: row.display_name || "Ohne Namen",
+    avatar: row.avatar_url,
+    detail: `Level ${row.level ?? 1}`,
+    value: row[metric],
+  }));
   const standings = (
     <>
-      {rank > 0 && (
-        <a className="alo-rank-position" href="#social-my-rank">
-          Dein Platz <strong>#{rank}</strong>
-          <span>Zur Zeile ↓</span>
-        </a>
-      )}
-      {rows.length > 0 && (
-        <details className="alo-rank-podium">
-          <summary>
-            Podium <span>{METRIC_LABEL[metric]}</span>
-          </summary>
-          <ol data-rise>
-            {rows.slice(0, 3).map((p, i) => (
-              <li key={p.id} title={p.display_name || "Ohne Namen"}>
-                <Medal size={16} aria-hidden="true" />
-                <span>
-                  {i + 1}. {p.display_name || "Ohne Namen"}
-                </span>
-                <strong>{p[metric]?.toLocaleString("de-DE") ?? "—"}</strong>
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
+      <MyPlace people={people} me={userId} unit={unit} href="#social-my-rank" />
       <section
         data-studio-detail="rankings"
         className="alo-rank-results"
@@ -180,39 +172,13 @@ function LeaderboardPage() {
           <p>Noch keine Einträge.</p>
         )}
         {rows.length > 0 && (
-          <ol data-rise>
-            {rows.map((p, i) => {
-              const isMe = p.id === userId;
-              return (
-                <li
-                  key={p.id}
-                  id={isMe ? "social-my-rank" : undefined}
-                  tabIndex={isMe ? -1 : undefined}
-                  data-own-row={isMe || undefined}
-                >
-                  <span className="alo-rank-number">{i + 1}</span>
-                  <span className="alo-rank-avatar" aria-hidden="true">
-                    {p.avatar_url ? (
-                      <img loading="lazy" decoding="async" src={p.avatar_url} alt="" />
-                    ) : (
-                      (p.display_name || "?").slice(0, 1).toUpperCase()
-                    )}
-                  </span>
-                  <span className="alo-rank-name" title={p.display_name || "Ohne Namen"}>
-                    <strong>
-                      {p.display_name || "Ohne Namen"}
-                      {isMe && " · Du"}
-                    </strong>
-                    <small>Level {p.level ?? 1}</small>
-                  </span>
-                  <span className="alo-rank-value">
-                    <strong>{p[metric]?.toLocaleString("de-DE") ?? "—"}</strong>
-                    <small>{METRIC_LABEL[metric]}</small>
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
+          <Standings
+            key={`${scope}:${metric}`}
+            people={people}
+            me={userId}
+            unit={unit}
+            ownRowId="social-my-rank"
+          />
         )}
       </section>
     </>
@@ -220,7 +186,7 @@ function LeaderboardPage() {
   return (
     <main className="alo-leaderboard-page alo-rank-compact" aria-labelledby="alo-rank-title">
       <header className="alo-rank-header">
-        <AloHomeLink />
+        <AloHomeLink iconOnly />
         <h1 id="alo-rank-title">Rangliste</h1>
       </header>
       <section className="alo-rank-filters" aria-label="Rangliste filtern">

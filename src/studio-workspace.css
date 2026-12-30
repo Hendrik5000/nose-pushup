@@ -108,7 +108,7 @@ html body :is(.ws-directory nav, .alo-workspace .alo-command-list) button[data-t
 }
 .alo-workspace .alo-card,
 .ws-preview {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .alo-workspace :is(.alo-btn, .alo-btn-primary, summary),
 .ws-jumps button,
@@ -164,7 +164,7 @@ html body .ws-day .alo-priority-cards article:first-child,
   line-height: 1.6;
   font-size: 16px;
 }
-.alo-workspace .ws-sheet input:not([type]) {
+.alo-workspace .ws-sheet :is(input:not([type]), textarea[data-line]) {
   font-size: 26px;
   letter-spacing: -0.04em;
 }
@@ -220,7 +220,7 @@ html body .ws-day .alo-priority-cards article:first-child,
 .ws-reader article {
   font-family: Georgia, serif;
   line-height: 1.8;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   margin-top: 20px;
 }
 .ws-visual img {

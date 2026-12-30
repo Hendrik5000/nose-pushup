@@ -71,26 +71,10 @@
     opacity: 0;
   }
 }
-.settings-profile-card[data-identity-frame] .settings-identity > div:first-child {
-  outline: 2px solid var(--primary);
-  outline-offset: 3px;
-}
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-alo-motion="reduced"]) {
-    & .settings-profile-card[data-identity-frame] .settings-identity > div:first-child {
-      transition: scale var(--alo-dock-time) var(--alo-response);
-    }
-    &
-      .settings-profile-card[data-identity-frame]:is(:hover, :focus-within)
-      .settings-identity
-      > div:first-child {
-      scale: 1.04;
-    }
     & .alo-level-up {
       animation: alo-award 950ms ease-out both;
-    }
-    & .alo-battle-detail-page[data-studio-detail="result"] > :is(svg, div:first-of-type) {
-      animation: alo-award 680ms ease-out both;
     }
     & [data-sonner-toast][data-type="success"] [data-icon] {
       animation: alo-award 480ms ease-out both;
@@ -115,17 +99,7 @@
     scale: 1;
   }
 }
-.alo-speech-pulse {
-  display: inline-block;
-  width: 0.6rem;
-  height: 0.6rem;
-  background: currentColor;
-  border-radius: 50%;
-}
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-alo-motion="reduced"]) .alo-speech-pulse {
-    animation: alo-award 0.32s ease-out;
-  }
   html:not([data-alo-motion="reduced"]) .alo-memory {
     animation: alo-arrive var(--alo-page-time) ease-out;
   }

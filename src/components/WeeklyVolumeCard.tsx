@@ -5,7 +5,8 @@
 
 import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useState } from "react";
-import { BarChart3 } from "lucide-react";
+import { Activity, BarChart3, Trophy } from "lucide-react";
+import { AloStatsCard } from "@/components/alo/AloStatsCard";
 import { supabase } from "@/integrations/supabase/client";
 import {
   getWeeklyVolumeBuckets,
@@ -136,52 +137,29 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
 
       {state === "ready" && hasAnyEntry && runningWeek && (
         <>
-          <dl aria-label="Wochen-Kennzahlen" className="mt-4 grid grid-cols-3 gap-2">
-            {[
-              {
-                label: "Diese Woche",
-                value: runningWeek.reps,
-                detail: `${runningWeek.sessions} ${
-                  runningWeek.sessions === 1 ? "Eintrag" : "Einträge"
-                }`,
-                surface: "border-primary/20 bg-primary/5",
-                valueColor: "text-primary",
-              },
-              {
-                label: "8-Wochen-Ø",
-                value: average,
-                detail: "Wdh. pro Woche",
-                surface: "border-chart-accent/25 bg-chart-accent/5",
-                valueColor: "text-foreground",
-              },
-              {
-                label: "Beste Woche",
-                value: bestCompletedReps,
-                detail: "abgeschlossen",
-                surface: "border-secondary/50 bg-secondary/30",
-                valueColor: "text-foreground",
-              },
-            ].map((metric) => (
-              <div
-                key={metric.label}
-                className={`min-w-0 rounded-2xl border p-2.5 sm:p-3 ${metric.surface}`}
-              >
-                <dt className="truncate text-[10px] font-medium text-muted-foreground sm:text-xs">
-                  {metric.label}
-                </dt>
-                <dd
-                  className={`mt-1 text-lg font-bold leading-none tabular-nums sm:text-xl ${
-                    metric.valueColor
-                  }`}
-                >
-                  {metric.value.toLocaleString("de-DE")}
-                  <span className="ml-1 text-[10px] font-semibold text-muted-foreground">Wdh.</span>
-                  <span className="mt-1 block truncate text-[9px] text-muted-foreground sm:text-[10px]">
-                    {metric.detail}
-                  </span>
-                </dd>
-              </div>
-            ))}
+          <dl aria-label="Wochen-Kennzahlen" className="alo-stat-grid mt-4">
+            <AloStatsCard
+              title="Diese Woche"
+              value={`${runningWeek.reps.toLocaleString("de-DE")} Wdh.`}
+              detail={`${runningWeek.sessions} ${runningWeek.sessions === 1 ? "Eintrag" : "Einträge"}`}
+              icon={BarChart3}
+              trend={{
+                samples: buckets.map((bucket) => bucket.reps),
+                label: `Verlauf der letzten acht Wochen: ${buckets.map((bucket) => `${bucket.label}: ${bucket.reps}`).join(", ")}`,
+              }}
+            />
+            <AloStatsCard
+              title="8-Wochen-Ø"
+              value={`${average.toLocaleString("de-DE")} Wdh.`}
+              detail="Pro Woche"
+              icon={Activity}
+            />
+            <AloStatsCard
+              title="Beste Woche"
+              value={`${bestCompletedReps.toLocaleString("de-DE")} Wdh.`}
+              detail="Abgeschlossen"
+              icon={Trophy}
+            />
           </dl>
           <svg
             className="mt-4 w-full"

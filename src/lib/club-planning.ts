@@ -1,3 +1,19 @@
+import { ALO_APP_REGISTRY } from "./app-registry";
+export const clubApps = ALO_APP_REGISTRY.filter((app) =>
+  [
+    "sports",
+    "football",
+    "training",
+    "run",
+    "exercises",
+    "programs",
+    "calisthenics",
+    "alarm",
+    "marketplace",
+    "tools",
+  ].includes(app.id),
+);
+export const clubApp = (id: unknown) => clubApps.find((app) => app.id === id);
 import { ALO_GAMES } from "./games-catalog";
 
 /** Existing club_posts only accepts member-authored text of at most 280 characters. */
@@ -10,10 +26,16 @@ export type ClubPlan =
       at: string;
       category: "meeting" | "training" | "game";
       gameId?: string;
+      replaces?: string;
     }
   | { type: "challenge"; title: string; until: string }
   | { type: "participation"; planId: string; state: "accepted" | "done" | "withdrawn" }
-  | { type: "collection"; title: string; contentKind: "link" | "note" | "game"; value: string };
+  | {
+      type: "collection";
+      title: string;
+      contentKind: "link" | "note" | "game" | "app";
+      value: string;
+    };
 export type ClubPlanRow = {
   id: string;
   user_id: string;
@@ -30,6 +52,15 @@ const isDate = (v: unknown): v is string =>
   new Date(v).toISOString() === v;
 const validTitle = (v: unknown): v is string =>
   typeof v === "string" && v.trim() === v && !!v && Array.from(v).length <= 100;
+/** "Sa., 2. Januar um 07:00" */
+export const clubWhen = (value: string | number) =>
+  new Date(value).toLocaleString("de-DE", {
+    weekday: "short",
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 export const clubGame = (id: unknown) => ALO_GAMES.find((g) => g.game === id);
 export function safeClubLink(v: unknown): v is string {
   if (typeof v !== "string" || v.length > 200 || /\s/.test(v)) return false;
@@ -50,6 +81,7 @@ export function parseClubPlan(body: string): ClubPlan | null {
       p.type === "calendar" &&
       validTitle(p.title) &&
       isDate(p.at) &&
+      (p.replaces === undefined || (typeof p.replaces === "string" && uuid.test(p.replaces))) &&
       (p.category === "meeting" ||
         p.category === "training" ||
         (p.category === "game" && clubGame(p.gameId)))
@@ -58,6 +90,7 @@ export function parseClubPlan(body: string): ClubPlan | null {
         type: p.type,
         title: p.title,
         at: p.at,
+        ...(p.replaces ? { replaces: p.replaces } : {}),
         category: p.category,
         ...(p.category === "game" ? { gameId: String(p.gameId) } : {}),
       };
@@ -77,6 +110,7 @@ export function parseClubPlan(body: string): ClubPlan | null {
       typeof p.value === "string" &&
       ((p.contentKind === "link" && safeClubLink(p.value)) ||
         (p.contentKind === "note" && !!p.value.trim() && p.value.length <= 180) ||
+        (p.contentKind === "app" && clubApp(p.value)) ||
         (p.contentKind === "game" && clubGame(p.value)))
     )
       return { type: p.type, title: p.title, contentKind: p.contentKind, value: p.value };
@@ -90,7 +124,7 @@ export function encodeClubPlan(plan: ClubPlan): string | null {
   return parseClubPlan(body) ? body : null;
 }
 export function clubPlanEntries(rows: ClubPlanRow[]): Entry[] {
-  return rows.flatMap((row) => {
+  const entries = rows.flatMap((row) => {
     const plan =
       row.kind === "text" &&
       uuid.test(row.id) &&
@@ -100,6 +134,19 @@ export function clubPlanEntries(rows: ClubPlanRow[]): Entry[] {
         : null;
     return plan ? [{ row, plan }] : [];
   });
+  // An amendment can only supersede an earlier calendar item by the same author.
+  const replaced = new Set<string>();
+  for (const { row, plan } of entries) {
+    if (plan.type !== "calendar" || !plan.replaces) continue;
+    const previous = entries.find((e) => e.row.id === plan.replaces);
+    if (
+      previous?.plan.type === "calendar" &&
+      previous.row.user_id === row.user_id &&
+      Date.parse(previous.row.created_at) < Date.parse(row.created_at)
+    )
+      replaced.add(previous.row.id);
+  }
+  return entries.filter((e) => !replaced.has(e.row.id));
 }
 /** Progress is voluntary self-report only, never evidence for XP or rank. */
 export function clubChallengeRoster(entries: Entry[], challengeId: string) {

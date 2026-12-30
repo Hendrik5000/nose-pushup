@@ -13,7 +13,7 @@ test("GTA Hub and Training use one native disclosure header without fake ARIA st
   );
   assert.match(
     read("src/components/TrainingStudio.tsx"),
-    /<AloDisclosureSummary title="Trainingsstudio"/,
+    /<details className="alo-fold training-studio">\s*<summary>/,
   );
 });
 test("shared open marker follows native details, minimum touch area and reduced motion", () => {

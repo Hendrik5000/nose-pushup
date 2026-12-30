@@ -26,6 +26,7 @@ Gilt für alle Menschen und Coding-Assistenten, die an Alo arbeiten. Diese Seite
 - **Theme:** Bestehende Tailwind-/CSS-Tokens (`bg-background`, `text-foreground`, `border-border`, `text-muted-foreground`) und `cn` benutzen. In tiefschwarzer Darstellung die gewählte Palette erhalten; andere vom Nutzer auswählbare Themes ebenfalls bewahren. Keine fremden Logos/Fonts oder feste Referenzfarben über Alo-Designentscheidungen schreiben.
 - **Komponenten:** Bestehende Radix-/shadcn-Primitiven zuerst, besonders Dialog, Menü, Auswahl und Tabs mit Fokusverhalten. Keine neue Primitive allein wegen optischer Wiederholung. Symbole erhalten einen verständlichen Namen; Fehler stehen an der betroffenen Aktion. Destruktive Aktionen bestätigen, nicht automatisch ausführen. Leere und Ladezustände bewusst gestalten.
 - **Mobil:** Safe Areas, `dvh`, vorhandene Viewport-Variable, erreichbare Eingabe und Dock. Keine seitliche Seite oder verdeckte Inhalte; Touch-Bedienflächen möglichst 44 px, Tastatur-/Fokus-Verhalten erhalten. Langtexte, Fehler und Eingaben bei 320/390 px testen sowie Desktop separat behandeln.
+- **Computer:** Ab 1200 px nutzt jede Seite die volle Breite, aber nichts wird gestreckt: Listen und Karten stehen in Spalten nebeneinander, Fließtext und Gespräche behalten ihre Lesebreite. Diese Regeln gehören allein in `src/alo-wide.css`; neue Hauptseiten dort in die Liste aufnehmen und in `tests/browser/wide-pages.spec.ts` ergänzen.
 - **Motion:** Nur wenn sie die Aufgabe unterstützt. Kurze, ruhige Zustandsübergänge; für Bewegung nach Möglichkeit `transform`/`opacity`, keine ständigen Schleifen außerhalb sichtbarer Bereiche; `prefers-reduced-motion` beachten. Vorhandene Bibliotheken und CSS nutzen. Neue Grafik-/Animationsabhängigkeit nicht ungeprüft installieren.
 - **Funktion:** Keine Rollen, Daten, gespeicherten App-Einstellungen, Routen oder Berechtigungen bei visueller Arbeit still ändern. UI-Zustände ehrlich: lokal gespeicherter Entwurf ist nicht zugestellt; GitHub-Status ist nicht live; unbekannte Daten sind nicht null oder erfundene Werte.
 
@@ -72,6 +73,7 @@ Statische Kandidaten sind nicht automatisch Fehler. Wiederhole die Quellenprüfu
 ### Aufklappen
 
 - Aufklappbare Bereiche sind `<details className="alo-fold">` (`src/alo-folds.css`): ruhige Zeile, Pfeil am Ende. Eine Schaltfläche in derselben Liste bekommt dieselbe Klasse. Kein eigener Rahmen, kein „+/−“ im Text.
+- Keine Karte in einer Karte in einer Karte: Einträge einer Liste sind Zeilen mit Trennlinie (`src/alo-pages.css`). Ein leerer Bereich ist eine kurze Zeile. Eine gesperrte Aktion entfällt, wenn ein Satz darüber den Grund nennt.
 
 ### Dialoge
 
@@ -95,11 +97,54 @@ Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Ein
 | --- | --- | --- |
 | „Weniger Bewegung?“ in TypeScript | `src/lib/alo-motion.ts` (`prefersReducedMotion`) | Systemeinstellung und Alo-Schalter zählen beide. Nicht selbst `matchMedia` abfragen. |
 | Seitenwechsel | `src/lib/alo-page-transition.ts`, `src/alo-motion.css` | Nur bei echtem Seitenwechsel. Neue Seiten brauchen nichts weiter. |
+| Lichtwelle, kurzes Vibrieren und Sprung beim Einschalten | `src/lib/alo-alive.ts` (`installTouch`), `src/alo-alive.css` | Gilt für jeden Knopf, Link und Schalter von selbst. Nichts Eigenes bauen. Was ruhig bleiben muss, trägt `data-alo-still`. |
+| Farbfunken bei einem Erfolg | `src/lib/alo-alive.ts` (`celebrate`) | Nur für wirklich Erreichtes, nie für einen bloßen Klick. |
+| Farbe je Bereich | `aloArea()` und `--alo-area-*` in `src/alo-alive.css` | Aus der gewählten Farbwelt gedreht. Graue Farbwelten bleiben grau, hoher Kontrast bleibt ohne Farbglanz. |
+| Mira erstellt etwas | `src/components/mira/MiraCreating.tsx`, `mira-creating.css` | Läuft nur, solange der Auftrag läuft oder ein Bild noch lädt. Gemessene Sekunden, nie eine Prozentzahl. |
+| Werte aus der Adresse | `validateSearch` der Route | Jeden Wert nennen, auch als `undefined`. Fehlt er im Ergebnis, reicht der Router den ungeprüften Text aus der Adresse durch. |
 | Links mit Adresse aus Daten | `src/hooks/useAloAppLink.ts` | `onClick={openApp}` an ein echtes `<a href>`; sonst lädt Alo komplett neu. |
 | Layout, das von der Seite abhängt | `src/hooks/useDisplayedPage.ts` | `useDisplayedPathname()` statt `location.pathname`, sonst verliert die alte Seite beim Laden der nächsten ihren Rahmen. |
 | Nexus | `src/components/chat/` | Menüs über langes Drücken, Rechtsklick oder Fokus. |
 | Nexus-Liste und Zähler | `src/lib/nexus-inbox-cloud.ts` (`loadNexusInbox`) | Eine Anfrage für alle Chats. Nie je Chat einzeln fragen; `null` heißt „unbekannt“, nicht null Nachrichten. |
 | Nachrichtentext | `src/components/chat/NexusText.tsx`, `plainNexusText` | In der Blase mit Links und Fettdruck, in Vorschau und Zitat ohne Zeichen. Nie als HTML einsetzen. |
 | Mira-Antworten, Playground | `src/components/mira/mira-chat.css`, `mira-playground.css` | Alle Farben über die `--mi-*`-Werte am Anfang von `mira-chat.css`. |
+| Miras Modi | `src/components/mira/MiraModes.tsx`, `mira-modes.css` | Der Name im Kopf von `/ai`, `/mira-agent` und `/alo-code` öffnet das Menü mit den Modi (Hendriks Wunsch: keine eigene Zeile). Diese Seiten haben keine zweite Reiterleiste über dem Dock. |
+| Mira Agent | `src/components/mira-agent/` | Läuft außerhalb der Seite in `src/lib/mira-agent/session.ts`. Vorschläge speichert nur ein Klick auf `MiraActionCard`. |
+| Arbeit von Agent und Alo Code | `src/components/work/`, `src/lib/work-steps.ts` | Beide zeigen Schritte, laufende Arbeit und Aufträge mit denselben Bausteinen (`WorkNow`, `WorkSteps`, `work.css`). Ergebnis zuerst, der Weg dahin eingeklappt. |
 | Mira-Nachrichtenliste | `src/components/mira/MiraStable.tsx` | Nur neu zeichnen, wenn sich ein Wert aus `drawnWith` ändert. Hängt eine Nachricht an einem neuen Wert, gehört er in diese Liste. |
-| Mitwachsende Textfelder | `src/hooks/useAutoGrowTextarea.ts` | Diesen Hook nutzen statt selbst zu messen: Eigenes Messen berechnet bei jedem Zeichen die ganze Seite neu. |
+| Mitwachsende Textfelder | `src/alo-fields.css`, `src/components/alo/AloLineField.tsx`, `src/hooks/useAutoGrowTextarea.ts` | Jedes `<textarea>` wächst von allein mit seinem Text. Keine feste Höhe, kein `max-height`, kein `resize`. Für Titel und andere einzeilige Texte, die lang werden können, `LineField` statt `<input>` nehmen: Der Text bricht um, Enter sendet. Nur Chat-Eingaben haben eine Grenze (`--alo-composer-max`) und nutzen zusätzlich den Hook. `FieldLeft` zeigt kurz vor dem Limit, wie viel noch passt. |
+| Auswahllisten | `src/alo-choices.css`, `src/lib/open-choices.ts` | Ein gewöhnliches `<select>` genügt, es öffnet sich von allein als Alo-Menü. Kein eigener Pfeil und kein `appearance`; der Platz für den Pfeil ist gesetzt. |
+| Übungsfiguren | `src/components/training/ExerciseFigure.tsx` | Zeigt eine Übung als kleine Figur in der Textfarbe. Neue Übung: Posen dort ergänzen, keine Bilder oder Emojis. Die Karte darum bekommt `data-figure-card`, damit Zeiger und Fokus die Bewegung noch einmal zeigen. |
+| Ranglisten | `src/components/compete/Standings.tsx`, `src/lib/standings.ts` | Jede Rangliste nutzt `Standings`, der eigene Stand `MyPlace`. Kein eigenes Podest, keine gekürzten Namen. Ein `key` nennt die Wertung, damit das Treppchen bei einer anderen neu entsteht. |
+| Farbe je Person | `src/components/compete/PersonAvatar.tsx` | Bild oder Anfangsbuchstabe, überall in derselben Farbe. Der Name steht immer daneben. |
+| Ausgang eines Battles | `src/lib/battle-result.ts`, `BattleSign` in `src/components/compete/BattleParts.tsx` | Ohne Sieger ist es ein Unentschieden, nie eine Niederlage. Farbe nur zusammen mit dem Wort. |
+| Battle läuft | `src/components/compete/BattleArena.tsx`, `battle-arena.css`, `src/lib/battle-view.ts` | Warteraum, Kampf und Ergebnis für alle Designstile. Ich trage `--mine`, der Gegner `--theirs`. Die Zahl kommt immer vom Server; ein Tipp zählt nie nur auf dem Gerät. Das ganze Feld zählt, Knöpfe und Links darum herum nicht. |
+| Apps im Marketplace | `src/components/marketplace/MarketplaceAppCatalog.tsx`, `marketplace-compact.css` | Spiele zeigen ihr Titelbild, alles andere ein Zeichen in der Farbe der App (`--app-turn`). Berechtigungen stehen immer vor „Installieren“. |
+| Meldungen im Postfach | `src/components/postfach/PostfachItemCard.tsx`, `postfach.css` | Nur was eine Antwort braucht, ist eine Karte. Seltene Aktionen gehören in das „Mehr“-Menü, nicht als eigene Knöpfe in jede Zeile. |
+| Freundescode | `src/components/friends/FriendCodeCard.tsx` | Eine Karte für alle Orte. |
+| Programme | `src/components/programs/`, `src/lib/programs.ts` | Der heutige Tag zuerst. Seltenes (überspringen, beenden) steht im Menü. Was ein Tag verlangt, schreibt überall `dayPlan`. |
+| Calisthenics-Wege | `src/components/calisthenics/` | Farbe je Weg über `data-cali`, dieselbe wie unter „Übungen“. Groß ist nur, was jetzt trainiert werden kann. |
+| Namen mit Bindestrich | `src/lib/whole-words.ts` (`wholeWords`) | „Push-Up“ bleibt in einer Zeile. |
+| Uhrzeit wählen | `src/components/alarm/TimeWheel.tsx` | Kein `input type="time"`: Es zeigt je nach Sprache des Geräts „AM“. Himmel nur über `AlarmSky`. |
+| Laufen | `src/components/run/`, `src/alo-run-compact.css` | Farbe über `--run-ink` und `--run-line`. Dauer für ein Ziel nur über `expectedTime`; ohne eigene Läufe keine Schätzung. |
+| Figur in Bewegung | `ExerciseFigure` mit `moving` | Nur solange wirklich etwas läuft. Sonst zeigt sie die Bewegung kurz und ruht. |
+| Trainingsplan heute | `src/components/training/TodayPlan.tsx` | Eine Karte für alle Designstile. Darin nichts Gerahmtes, Farbe über `--plan-ink`. |
+| Ein Training läuft | `src/components/training/training-session.css`, `WorkoutRing`, `EffortPanel.tsx`, `SetList.tsx`, `WorkoutResult` | Eine Ansicht für alle Designstile, Übungen wie Calisthenics-Skills. `data-phase` am `<main>` sagt, was gerade ist. Zeit folgt immer der Uhr (`secondsSince` aus `src/lib/cali-clock.ts`), nie gezählten Ticks: Bei gesperrtem Handy kommen keine. Während nach der Anstrengung gefragt wird, steht die Zahl still. |
+| Bildschirm bleibt an | `src/hooks/useAwake.ts` | Nur solange ein Training oder Lauf wirklich läuft. |
+| Club-Beiträge | `src/components/clubs/ClubFeed.tsx`, `club-feed.css` | Schreiben, Vorschau, dann erst senden. Jede Person behält ihre Farbe. Seltenes steht im „Mehr“-Menü. Termine und Challenges aus der Planung sind eigene Karten und werden nur in der Planung gelöscht. |
+| Trainingsverlauf | `src/components/WorkoutHistory.tsx`, `src/components/training/WorkoutLog.tsx`, `src/lib/workout-log.ts` | Nur dieser eine, auch im Widget. Löschen fragt in der Zeile nach, denn es ist endgültig. |
+| Farbe und Figur je Übung | `src/components/training/ExerciseStage.tsx`, `src/lib/exercise-tone.ts` | `exerciseTone(id)` an das Element, darin `--exercise-soft/-deep/-ink/-bar`. Skills tragen die Farbe ihres Weges. |
+| Einstellungen: Farbe, Kopfkarte, Zeilen | `src/components/settings/SettingsPieces.tsx`, `settings-pieces.css`, `src/lib/settings-state.ts` | Jede Kategorie hat ihre Farbe in `SETTINGS_TURNS`. Zeilen und Kopfkarte sagen, was gerade eingestellt ist (`settingsState`), nicht was man einstellen könnte. Unbekanntes bleibt ungesagt. |
+| Uhrzeit für eine Erinnerung | `TimeWheel` in `NotificationSettings.tsx` | Dasselbe Rad wie im Wecker, eingeklappt unter der Zeile. |
+| Chat mit dem Coach | `src/routes/_authenticated/coach.tsx`, `src/components/training/coach-chat.css`, `src/lib/coach-log.ts` | Ein Training zu melden legt nur einen Entwurf ins Feld, denn Senden trägt es wirklich ein. Unbekannte Übungen werden nie als eine andere eingetragen. |
+| Kurze Hinweise (Toasts) | `src/components/ui/sonner.css` | Text immer in der Textfarbe, die Art zeigen Grund und Zeichen. Keine eigenen Farben am Aufruf. |
+| Gesundheit heute und Verlauf | `HealthDay`, `HealthDays`, `src/lib/health-days.ts` | Jeder Wert steht einmal. Null heißt „nicht erfasst“; ein Ring nur mit Ziel. |
+| Belohnungen aus dem Shop | `RewardShop`, `src/lib/rewards.ts`, `src/alo-frames.css` | Nichts verkaufen, was nichts bewirkt. Rahmen über `html[data-alo-frame]`, Farben über `applyCustomAccent`. |
+| Club-Bereiche | `ClubFold` mit `icon` in `.alo-club-tiles` | Kachel, die sich über die ganze Breite öffnet. |
+| Werkzeuge | `src/lib/tool-groups.ts`, `src/alo-tool-shelves.css` | Jedes Werkzeug steht in genau einer Gruppe; die Gruppe gibt die Farbe. Neue Werkzeuge dort eintragen, sonst fehlen sie. |
+| Werkzeug-Seiten | `src/components/studio/StudioParts.tsx`, `studio.css` | Dateien nur über `FilePick`, Neues über `NewEntry`. Bearbeiten und Löschen stehen neben dem Titel; Löschen mit „Rückgängig“ statt Rückfrage. |
+| Geräte | `src/components/devices/`, `src/lib/device-actions.ts` | Neue Aktionen in `DEVICE_TOOLS` eintragen; der Test gleicht sie mit dem Gateway ab. Nie Code eintippen lassen. Was nicht erlaubt ist, zeigt die fehlende Freigabe statt eines toten Knopfs. Rückfragen über `ConfirmStep`. |
+| Wochentage des Weckers | `ALARM_WEEK`, `alarmDays` in `src/lib/alarm.ts` | Ohne Tage klingelt er täglich. Eine leere Auswahl wird nicht gespeichert. |
+| Sprachgespräch mit Mira | `MiraVoiceOrb`, `MiraVoiceTranscript`, `src/mira-voice.css` | Miras Gesicht bewegt sich nur bei wirklich gemeldeten Worten (`beat`), nie nach einem erfundenen Pegel. Text beider Seiten über `createMiraVoiceTranscript`, damit nicht der ganze Chat neu gezeichnet wird. Drei Knöpfe, einer davon schließt. |
+| Miras Stimme | `src/lib/mira-voice.ts`, `MiraVoiceSettings` | Alles Gesprochene läuft über `prepareMiraSpeechText`, `getMiraSpeechSettings` und `speakMiraText`. Nur Stimmen des Geräts; eine Stimme über das Internet nur auf Wunsch oder wenn es keine andere gibt. |
+| Mira-Einstellungen | `MiraAppSettingsControls`, `src/lib/mira-settings-state.ts` | Ein Aufbau für die Einstellungsseite und den Chat. Neues als `MiraSetting`-Zeile in eine der drei Gruppen; die Zeile nennt den Stand, keine eigene Seite und kein eigener Kasten. |

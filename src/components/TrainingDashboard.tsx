@@ -43,6 +43,7 @@ import { FavoriteStar } from "@/components/FavoriteStar";
 import { DailyBriefingCard } from "@/components/DailyBriefingCard";
 import { QuickActionsBar } from "@/components/QuickActionsBar";
 import { MoodCheckin } from "@/components/MoodCheckin";
+import { ToolRow } from "@/components/tools/ToolRow";
 import { WaterTracker } from "@/components/WaterTracker";
 import { WorkoutNotesPanel } from "@/components/WorkoutNotesPanel";
 import { WeeklyVolumeCard } from "@/components/WeeklyVolumeCard";
@@ -75,6 +76,7 @@ import {
 
 import type { User } from "@supabase/supabase-js";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
+import { TodayPlan, type CountingMode } from "@/components/training/TodayPlan";
 import { TrainingActionsSidebar } from "@/components/training/TrainingActionsSidebar";
 import { lazyPart } from "@/components/alo/lazy-part";
 import { SocialArea } from "@/components/social/SocialArea";
@@ -97,8 +99,6 @@ type Profile = StreakColumns & {
   longest_streak: number;
   daily_goal: number;
 };
-
-type PushMode = "nose" | "manual" | "camera";
 
 const PROFILE_COLS = `id, display_name, avatar_url, best_count, personal_bests, xp, level, longest_streak, daily_goal, ${STREAK_COLUMNS}`;
 
@@ -124,7 +124,7 @@ export function TrainingDashboard({ user }: { user: User }) {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const [mode, setMode] = useState<PushMode>("nose");
+  const [mode, setMode] = useState<CountingMode>("nose");
   const [routineMode, setRoutineMode] = useState<"push" | "strength" | "mobility">("push");
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
   const [gymOpenedFor, setGymOpenedFor] = useState<string | null>(null);
@@ -718,76 +718,16 @@ export function TrainingDashboard({ user }: { user: User }) {
             </LoadProblem>
           )}
           <SportSectionLabel number="01">Dein Plan heute</SportSectionLabel>
-          <section
-            className="sport-only training-hero rounded-2xl bg-card p-3 sm:p-5"
-            aria-labelledby="sport-today-plan-title"
+          <TodayPlan
+            headline={planHeadline}
+            plan={recommendation}
+            done={planIsPersonal ? todayReps : null}
+            goal={goal}
+            goalEditor={goalEditor}
+            mode={mode}
+            onMode={setMode}
           >
-            <div className="sport-hero-heading">
-              <div className="sport-hero-mark">
-                <Dumbbell aria-hidden="true" />
-                {recommendation.title}
-              </div>
-              <h2 id="sport-today-plan-title">{planHeadline}</h2>
-              {goalEditor}
-              <p>
-                Dein Fokus: Liegestütze. Ein klarer Plan, saubere Wiederholungen, echter
-                Fortschritt.
-              </p>
-            </div>
-            <div className="training-plan-metrics grid grid-cols-3 gap-2 text-center">
-              <PlanMetric label="Sätze" value={recommendation.sets} />
-              <PlanMetric label="Wdh. je Satz" value={recommendation.reps} />
-              <PlanMetric label="Pause" value={`${recommendation.rest_s} s`} />
-            </div>
-            <Link
-              to="/workout/$exerciseId"
-              params={{ exerciseId: "pushup" }}
-              search={{
-                mode,
-                sets: recommendation.sets,
-                reps: recommendation.reps,
-                rest_s: recommendation.rest_s,
-                title: recommendation.title,
-              }}
-              className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-4 text-sm font-semibold text-primary-foreground"
-            >
-              <Zap className="h-4 w-4" aria-hidden="true" />
-              {recommendation.recoveryDay ? "Leichte Einheit starten" : "Training starten"}
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <label className="alo-counting-select">
-              <span>Zählen</span>
-              <select
-                aria-label="Zählmethode auswählen"
-                value={mode}
-                onChange={(e) => setMode(e.target.value as typeof mode)}
-              >
-                <option value="nose">Nase</option>
-                <option value="manual">Manuell</option>
-                <option value="camera">Kamera</option>
-              </select>
-            </label>
-            <div className="sport-counting-group" role="group" aria-label="Zählmethode">
-              <ModeChip
-                active={mode === "nose"}
-                onClick={() => setMode("nose")}
-                icon="👃"
-                label="Nase"
-              />
-              <ModeChip
-                active={mode === "manual"}
-                onClick={() => setMode("manual")}
-                icon="✍️"
-                label="Manuell"
-              />
-              <ModeChip
-                active={mode === "camera"}
-                onClick={() => setMode("camera")}
-                icon="📷"
-                label="Kamera"
-              />
-            </div>
-            <details className="text-xs text-muted-foreground">
+            <details className="mt-3 text-xs text-muted-foreground">
               <AloDisclosureSummary title="Plan und Zählmethoden erklärt" />
               <p className="mt-2 leading-relaxed">{recommendation.detail}</p>
               <p className="mt-2">{recommendation.readinessNote}</p>
@@ -804,15 +744,11 @@ export function TrainingDashboard({ user }: { user: User }) {
                 />
               )}
 
-              <p className="alo-mobile-plan-context mt-2">
-                Dein Fokus: Liegestütze. Ein klarer Plan, saubere Wiederholungen, echter
-                Fortschritt.
-              </p>
               {weekReps === 0 && todayReps === 0 && (
                 <p className="mt-2">Starte entspannt – saubere Technik geht vor Tempo.</p>
               )}
             </details>
-          </section>
+          </TodayPlan>
           <SportSectionLabel number="02">Finde deinen Fokus</SportSectionLabel>
           <nav className="sport-only sport-shortcuts" aria-label="Trainingsbereiche">
             <Link to="/exercises" className="sport-shortcut">
@@ -844,81 +780,6 @@ export function TrainingDashboard({ user }: { user: User }) {
               </span>
             </Link>
           </nav>
-          <section
-            className="classic-only training-hero mt-3 rounded-2xl bg-card p-3 sm:p-5"
-            aria-labelledby="today-plan-title"
-          >
-            <div className="text-xs font-semibold text-primary">Trainingsplan · heute</div>
-            <h2 id="today-plan-title" className="mt-2 text-2xl font-bold">
-              {planHeadline}
-            </h2>
-            {goalEditor}
-            <div className="training-plan-metrics mt-4 grid grid-cols-3 gap-2 text-center">
-              <PlanMetric label="Sätze" value={recommendation.sets} />
-              <PlanMetric label="Wdh. je Satz" value={recommendation.reps} />
-              <PlanMetric label="Pause" value={`${recommendation.rest_s} s`} />
-            </div>
-            <Link
-              to="/workout/$exerciseId"
-              params={{ exerciseId: "pushup" }}
-              search={{
-                mode,
-                sets: recommendation.sets,
-                reps: recommendation.reps,
-                rest_s: recommendation.rest_s,
-                title: recommendation.title,
-              }}
-              className="mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl bg-primary px-4 py-4 text-base font-semibold text-primary-foreground"
-            >
-              {recommendation.recoveryDay
-                ? "Leichte Einheit (optional) →"
-                : "Training nach Plan starten →"}
-            </Link>
-            <div
-              className="alo-counting-options mt-3 grid grid-cols-3 gap-2"
-              aria-label="Zählmethode"
-            >
-              <ModeChip
-                active={mode === "nose"}
-                onClick={() => setMode("nose")}
-                icon="👃"
-                label="Nase"
-              />
-              <ModeChip
-                active={mode === "manual"}
-                onClick={() => setMode("manual")}
-                icon="✍️"
-                label="Manuell"
-              />
-              <ModeChip
-                active={mode === "camera"}
-                onClick={() => setMode("camera")}
-                icon="📷"
-                label="Kamera"
-              />
-            </div>
-            <details className="mt-3 text-xs text-muted-foreground">
-              <AloDisclosureSummary title="Plan und Zählmethoden erklärt" />
-              <p className="mt-2 leading-relaxed">{recommendation.detail}</p>
-              <p className="mt-2">{recommendation.readinessNote}</p>
-              <p className="mt-2">
-                Nasenmodus: Tippe den Zähler mit der Nase an. Kamera zählt automatisch; manuell
-                erfasst du selbst.
-              </p>
-              {planIsPersonal && (
-                <PlanGoalNote
-                  sets={recommendation.sets}
-                  reps={recommendation.reps}
-                  plannedReps={recommendation.plannedReps}
-                  goal={goal}
-                />
-              )}
-
-              {weekReps === 0 && todayReps === 0 && (
-                <p className="mt-2">Starte entspannt – saubere Technik geht vor Tempo.</p>
-              )}
-            </details>
-          </section>
 
           <details
             key={user.id}
@@ -949,7 +810,7 @@ export function TrainingDashboard({ user }: { user: User }) {
             </p>
           </details>
 
-          <section className="alo-home-intro" aria-label="Deine Alo-Bereiche">
+          <section className="alo-home-intro" aria-label="Dein Tag">
             <button
               type="button"
               className="alo-fold"
@@ -957,56 +818,12 @@ export function TrainingDashboard({ user }: { user: User }) {
             >
               Deinen Tag überblicken
             </button>
-            <details className="alo-home-areas alo-fold">
-              <summary>Mira, Nexus & Training öffnen</summary>
-              <div className="alo-home-portals">
-                <Link
-                  to="/workout/$exerciseId"
-                  params={{ exerciseId: "pushup" }}
-                  search={{
-                    mode: "nose",
-                    sets: 3,
-                    reps: 8,
-                    rest_s: 60,
-                    title: "Liegestütztraining",
-                  }}
-                  className="rounded-2xl border border-primary/40 bg-primary/10 p-4 transition hover:bg-primary/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                >
-                  <span className="text-xs font-semibold text-primary">01 · Training</span>
-                  <h2 className="mt-1 text-lg font-bold">Liegestütztraining</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Liegestütze erfassen: Nase tippt den Zähler, alternativ Kamera oder manuell.
-                  </p>
-                  <span className="mt-3 inline-block text-sm font-semibold">
-                    Training starten →
-                  </span>
-                </Link>
-                <Link
-                  to="/ai"
-                  className="rounded-2xl border border-border bg-card/70 p-4 transition hover:border-primary/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                >
-                  <span className="text-xs font-semibold text-primary">02 · Allgemeine KI</span>
-                  <h2 className="mt-1 text-lg font-bold">Mira</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Wissen, Schreiben, Ideen, Alltag – deine vielseitige KI.
-                  </p>
-                  <span className="mt-3 inline-block text-sm font-semibold">Mira fragen →</span>
-                </Link>
-                <Link
-                  to="/chat"
-                  className="rounded-2xl border border-border bg-card/70 p-4 transition hover:border-primary/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                >
-                  <span className="text-xs font-semibold text-primary">03 · Gemeinsam</span>
-                  <h2 className="mt-1 text-lg font-bold">Nexus Chat</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Deine Gespräche bleiben lokal auf diesem Gerät.
-                  </p>
-                  <span className="mt-3 inline-block text-sm font-semibold">Nexus öffnen →</span>
-                </Link>
-              </div>
-            </details>
+            <Link to="/settings/$category" params={{ category: "history" }} className="alo-fold">
+              Trainingsverlauf
+            </Link>
           </section>
 
+          <ToolRow area="training" />
           <details className="mt-4">
             <AloDisclosureSummary
               title="Fortschritt und Widgets"
@@ -1098,15 +915,6 @@ function ModeChip({
       <span className="text-center">{label}</span>
       {active && <span className="text-[10px] leading-tight">Ausgewählt</span>}
     </button>
-  );
-}
-
-function PlanMetric({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="plan-metric rounded-xl border border-border bg-card px-2 py-3">
-      <div className="plan-metric-value text-lg font-semibold">{value}</div>
-      <div className="mt-1 text-xs text-muted-foreground">{label}</div>
-    </div>
   );
 }
 

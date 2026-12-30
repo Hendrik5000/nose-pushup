@@ -18,7 +18,8 @@ const PAGES = [
 
 /**
  * What keeps a settings page from being one surface: a canvas in another colour than the page,
- * a section that ends before the edge of the screen, or a section drawn as a box.
+ * a section that ends before the edge of the screen, or a section drawn as a box. On a computer
+ * sections may stand beside each other; then all of them together reach from side to side.
  */
 const breaks = (page: Page, canvas: string) =>
   page.evaluate((canvas) => {
@@ -37,12 +38,19 @@ const breaks = (page: Page, canvas: string) =>
     if (frame.left > 0.5 || frame.right < wide - 0.5)
       found.push(`main ${frame.left}–${frame.right}`);
     const sections =
-      "[data-preference], .alo-provider-card, .alo-game-settings-row, .alo-alarm-info";
+      "[data-preference], .mira-settings > section, .alo-game-settings-row, .alo-alarm-info";
     for (const section of main.querySelectorAll(sections)) {
       if (!section.checkVisibility()) continue;
+      const flow = section.closest(".settings-flow, .mira-settings");
+      const beside = flow && getComputedStyle(flow).gridTemplateColumns.split(" ").length > 1;
       const { left, right } = section.getBoundingClientRect();
       const { backgroundColor, borderLeftWidth, borderTopLeftRadius } = getComputedStyle(section);
-      if (left > 0.5 || right < wide - 0.5) found.push(`${name(section)} ${left}–${right}`);
+      if (beside) {
+        const all = [...flow.children].map((part) => part.getBoundingClientRect());
+        const start = Math.min(...all.map((box) => box.left));
+        const end = Math.max(...all.map((box) => box.right));
+        if (start > 48 || end < wide - 48) found.push(`${name(section)} columns ${start}–${end}`);
+      } else if (left > 0.5 || right < wide - 0.5) found.push(`${name(section)} ${left}–${right}`);
       if (backgroundColor !== clear || borderLeftWidth !== "0px" || borderTopLeftRadius !== "0px")
         found.push(`${name(section)} is a box`);
     }

@@ -108,7 +108,7 @@ const dockFolderQuestions = [
 function dockFolderSupport(): MiraLocalProductAnswer {
   return {
     reply:
-      "Öffne die App-Bibliothek und den Bereich App-Ordner. Wähle einen der vorgeschlagenen Themenordner, falls angezeigt, oder Ordner erstellen. Gib dem Ordner einen Namen, wähle deine Apps aus und speichere. Über die Plus-Aktion kannst du den gespeicherten Ordner anschließend ins Dock aufnehmen. Wenn das Dock voll ist, bearbeite zuerst die vorhandene Belegung. Das Löschen eines Ordners entfernt nicht deine Apps. Ich kenne deine aktuelle Dock-Belegung nicht und ändere sie nicht automatisch.",
+      "Öffne die App-Bibliothek, tippe neben der Suche auf Bearbeiten und öffne unter „Ordner, Profile und Standard“ den Bereich App-Ordner. Wähle einen der vorgeschlagenen Themenordner, falls angezeigt, oder Ordner erstellen. Gib dem Ordner einen Namen, wähle deine Apps aus und speichere. Über die Plus-Aktion kannst du den gespeicherten Ordner anschließend ins Dock aufnehmen. Wenn das Dock voll ist, bearbeite zuerst die vorhandene Belegung. Das Löschen eines Ordners entfernt nicht deine Apps. Ich kenne deine aktuelle Dock-Belegung nicht und ändere sie nicht automatisch.",
     visual: {
       type: "list",
       schemaVersion: 1,
@@ -194,8 +194,8 @@ export function answerMiraSupportHelp(raw: string): MiraLocalProductAnswer | nul
           detail: "Kontogebunden, auf diesem Gerät und solange Alo läuft.",
         },
         {
-          label: "Cloud Push",
-          detail: "Nexus, Anrufe und Battle-Hinweise; Registrierung und Zustellung getrennt.",
+          label: "Push-Nachrichten",
+          detail: "Nexus, Anrufe und Battle-Hinweise; eingeschaltet heißt noch nicht zugestellt.",
         },
         { label: "Aufgaben", detail: "Fällige Aufgaben, solange Alo läuft." },
         {

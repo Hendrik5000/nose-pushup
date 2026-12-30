@@ -1,0 +1,34 @@
+/* The colour of an exercise: the chosen colour of Alo, turned. Grey colour worlds stay grey. */
+[data-exercise-tone] {
+  --exercise-soft: light-dark(
+    oklch(from var(--primary) 0.91 min(c, 0.075) calc(h + var(--exercise-turn, 0))),
+    oklch(from var(--primary) 0.3 min(c, 0.075) calc(h + var(--exercise-turn, 0)))
+  );
+  --exercise-deep: light-dark(
+    oklch(from var(--primary) 0.83 min(c, 0.115) calc(h + var(--exercise-turn, 0) + 40)),
+    oklch(from var(--primary) 0.4 min(c, 0.115) calc(h + var(--exercise-turn, 0) + 40))
+  );
+  --exercise-ink: light-dark(
+    oklch(from var(--primary) 0.36 min(c, 0.1) calc(h + var(--exercise-turn, 0))),
+    oklch(from var(--primary) 0.93 min(c, 0.05) calc(h + var(--exercise-turn, 0)))
+  );
+  /* For bars: strong enough to be seen on the page itself. */
+  --exercise-bar: light-dark(
+    oklch(from var(--primary) 0.66 min(c * 1.8, 0.17) calc(h + var(--exercise-turn, 0))),
+    oklch(from var(--primary) 0.74 min(c * 1.8, 0.16) calc(h + var(--exercise-turn, 0)))
+  );
+}
+.alo-exercise-stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  border-radius: 18px;
+  color: var(--exercise-ink);
+  background: linear-gradient(145deg, var(--exercise-soft), var(--exercise-deep));
+
+  & > svg:not(.alo-figure) {
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+  }
+}

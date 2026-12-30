@@ -81,7 +81,7 @@ export function getMiraConnectors(snapshot: MiraConnectorSnapshot): readonly Mir
         ? providerCount > 0
           ? `${providerCount} konfiguriert`
           : "Kein aktiver Anbieter"
-        : "Status in KI-Einstellungen",
+        : "Status in Mira-Einstellungen",
       detail:
         "Diese Anbieter sind getrennt von Daten-Konnektoren. Ein konfigurierter Schlüssel beweist keine Erreichbarkeit, Kostenfreiheit oder verfügbare Nutzung. Keine Schlüssel hier anzeigen.",
     },

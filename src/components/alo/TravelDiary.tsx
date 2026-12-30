@@ -68,7 +68,11 @@ function Recap({ items, close }: { items: Memory[]; close: () => void }) {
   );
 }
 export function TravelDiary({ owner }: { owner: string }) {
-  const { items, save, ready, error, reload } = useDeviceList(owner, "alo-trip", validMemory);
+  const { items, save, remove, ready, error, reload } = useDeviceList(
+    owner,
+    "alo-trip",
+    validMemory,
+  );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [review, setReview] = useState<Memory[]>([]);
@@ -78,7 +82,7 @@ export function TravelDiary({ owner }: { owner: string }) {
   const memories = annualMemories(items, today);
   return (
     <details
-      className="alo-fold mt-3 text-sm [overflow-wrap:anywhere]"
+      className="alo-fold mt-3 text-sm break-words"
       onToggle={(event) => {
         if (!event.currentTarget.open) setReview([]);
       }}
@@ -246,10 +250,7 @@ export function TravelDiary({ owner }: { owner: string }) {
                 disabled={busy}
                 type="button"
                 className="min-h-11"
-                onClick={() => {
-                  if (window.confirm("Diese Erinnerung mit Foto löschen?"))
-                    save(items.filter((row) => row.id !== item.id));
-                }}
+                onClick={() => remove(item, `${item.place} gelöscht`)}
               >
                 Löschen
               </button>

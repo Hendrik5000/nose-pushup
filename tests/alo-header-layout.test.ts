@@ -90,6 +90,6 @@ test("headerless secondary pages retain a visible title and an in-content way ba
   assert.match(run, /<AppPageHeader\s+title="Laufen"/);
   assert.match(battleLeague, /<header className="alo-rank-header">[\s\S]*?to="\/battle"/);
   assert.match(battleLeague, /<h1 id="alo-battle-league-title">Battle-Liga<\/h1>/);
-  assert.match(battleLeague, /<AloHomeLink \/>/);
+  assert.match(battleLeague, /<AloHomeLink iconOnly \/>/);
   assert.match(homeLink, /to="\/"/);
 });

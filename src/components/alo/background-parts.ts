@@ -1,4 +1,5 @@
 import { backgroundPart, repeatEvent } from "@/components/alo/lazy-part";
+import { ALO_FILM_EVENT } from "@/lib/alo-film";
 import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
 
 const WRITING = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
@@ -22,11 +23,16 @@ function searchShortcut(event: Event): Event | null {
 /** Plus menu with search, tasks and notes, plus account sync and remote commands. */
 export const AloWorkspace = backgroundPart(
   () => import("@/components/alo/AloWorkspace").then((part) => part.AloWorkspace),
-  { "alo-open": repeatEvent, "alo-open-task": repeatEvent, keydown: searchShortcut },
+  {
+    "alo-open": repeatEvent,
+    "alo-open-task": repeatEvent,
+    "alo-open-workspace": repeatEvent,
+    keydown: searchShortcut,
+  },
 );
 
 /** The guided tours. A tour started before they are loaded begins as soon as they are. */
 export const TutorialOverlay = backgroundPart(
   () => import("@/components/tutorial/TutorialOverlay").then((part) => part.TutorialOverlay),
-  { [MIRA_TUTORIAL_EVENT]: repeatEvent },
+  { [MIRA_TUTORIAL_EVENT]: repeatEvent, [ALO_FILM_EVENT]: repeatEvent },
 );

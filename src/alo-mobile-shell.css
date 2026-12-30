@@ -36,7 +36,6 @@ html[data-alo-mobile-shell="true"] body main.alo-shell-library .alo-shell-head h
   font-weight: 580;
 }
 .alo-shell-head a,
-.alo-shell-tile button,
 .alo-shell-edit button {
   display: grid;
   place-items: center;
@@ -48,55 +47,9 @@ html[data-alo-mobile-shell="true"] body main.alo-shell-library .alo-shell-head h
   border-radius: 999px;
 }
 .alo-shell-head svg,
-.alo-shell-tile button svg,
 .alo-shell-edit svg {
   width: 20px;
   height: 20px;
-}
-.alo-shell-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-.alo-shell-tile {
-  position: relative;
-  min-width: 0;
-  min-height: 104px;
-  border: 1px solid var(--alo-shell-line);
-  border-radius: 22px;
-  background: var(--alo-shell-control);
-  color: var(--alo-shell-ink);
-}
-.alo-shell-tile a {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 104px;
-  padding: 14px 12px;
-  border-radius: inherit;
-  font-size: 0.96rem;
-  font-weight: 620;
-  overflow-wrap: anywhere;
-}
-.alo-shell-app-detail {
-  display: block;
-  margin-top: 4px;
-  color: var(--alo-shell-muted);
-  font-size: 0.72rem;
-  font-weight: 450;
-}
-.alo-shell-tile a svg {
-  width: 25px;
-  height: 25px;
-  color: light-dark(#275fa3, #a4caff);
-}
-.alo-shell-tile button {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  touch-action: none;
 }
 .alo-shell-search {
   position: fixed;
@@ -192,7 +145,9 @@ html:root body .alo-mobile-shell[data-alo-mira] {
   height: calc(var(--alo-mira-viewport-height) - env(safe-area-inset-top, 0px));
   grid-template-rows: minmax(0, 1fr) var(--alo-shell-dock-height);
 }
-html:root
+/* A field can receive focus while the previous visual viewport is stale.
+   Only a detected touch keyboard should shrink the shell. */
+html:root[data-alo-keyboard]
   body
   .alo-mobile-shell[data-alo-mira]:has(
     :is(textarea, input[type="text"], input[type="password"], input[type="search"]):focus
@@ -280,27 +235,16 @@ html:root[data-alo-mobile-shell="true"]
   color: var(--alo-shell-ink);
 }
 .alo-shell-dock svg {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.8;
 }
-/* Icon and name together are one target; the name says what the icon alone leaves open. */
+/* Only the icon: its name is spoken, shown on hover and written in the app library. */
 .alo-shell-dock :is(a, .alo-dock-folder-launch) {
   align-content: center;
   justify-items: center;
-  gap: 2px;
   min-height: 46px;
   border-radius: 16px;
-}
-.alo-dock-label {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  font-size: 0.64rem;
-  font-weight: 550;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .alo-shell-dock .alo-dock-library {
   margin-left: auto;
@@ -378,14 +322,14 @@ html:root[data-alo-mobile-shell="true"]
     display: flex;
     align-items: center;
     gap: 4px;
-    min-height: 52px;
+    min-height: 46px;
   }
-  & li > span:not(.alo-artwork, .alo-folder-picture) {
+  & li > span:not(.alo-app-icon, .alo-folder-picture) {
     flex: 1;
     min-width: 0;
     padding-inline: 8px;
     font-size: 0.93rem;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   & li > button {
     border-color: transparent;
@@ -401,28 +345,32 @@ html:root[data-alo-mobile-shell="true"]
     font-weight: 600;
     background: var(--alo-shell-active);
   }
-  & > .alo-shell-edit-text {
+  & > .alo-shell-edit-more > summary {
+    min-height: 44px;
+    align-content: center;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--alo-shell-muted);
+    cursor: pointer;
+  }
+  & > .alo-shell-edit-more > .alo-shell-edit-text {
     width: 100%;
     margin-top: 10px;
   }
 }
-/* The smallest phones: names stay whole beside three full-size buttons. */
+/* The smallest phones: names in the editor stay whole beside three full-size buttons. */
 @media (max-width: 359px) {
   .alo-shell-dock {
     gap: 0;
     padding-inline: 6px;
   }
-  .alo-dock-label {
-    font-size: 0.6rem;
-    letter-spacing: -0.03em;
-  }
   .alo-shell-edit li {
     gap: 0;
   }
-  .alo-shell-edit li > :is(.alo-artwork, .alo-folder-picture) {
+  .alo-shell-edit li > :is(.alo-app-icon, .alo-folder-picture) {
     inline-size: 32px;
   }
-  .alo-shell-edit li > span:not(.alo-artwork, .alo-folder-picture) {
+  .alo-shell-edit li > span:not(.alo-app-icon, .alo-folder-picture) {
     padding-inline: 6px 0;
     font-size: 0.8rem;
     overflow-wrap: break-word;
@@ -442,7 +390,7 @@ html:root[data-alo-mobile-shell="true"]
     border-radius: 18px;
     font-size: 0.76rem;
     background: var(--alo-shell-active);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 }
 .alo-shell-edit button:disabled {
@@ -532,7 +480,6 @@ html:root[data-alo-mobile-shell="true"] body .mira-chat-welcome .studio-greeting
   display: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .alo-shell-tile,
   .alo-shell-dock a {
     transition: background-color var(--alo-state-time) ease-out;
   }
@@ -853,40 +800,9 @@ html:root body .alo-mobile-shell[data-alo-library] .alo-shell-head {
 html:root
   body
   .alo-mobile-shell[data-alo-library]
-  :is(.alo-shell-head a, .alo-shell-tile, .alo-shell-tile button, .alo-shell-search) {
+  :is(.alo-shell-head a, .alo-shell-search) {
   border: 0;
   box-shadow: none;
-}
-html:root body .alo-mobile-shell[data-alo-library] .alo-shell-grid {
-  gap: 0.43rem;
-}
-html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile {
-  min-height: 68px;
-  border-radius: 0.85rem;
-}
-html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a {
-  display: flex;
-  flex-direction: row-reverse;
-  justify-content: flex-end;
-  align-items: center;
-  min-height: 68px;
-  gap: 0.45rem;
-  padding: 0.45rem 47px 0.45rem 0.55rem;
-  font-size: 0.82rem;
-}
-html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a > svg {
-  width: 1rem;
-  height: 1rem;
-  flex: 0 0 auto;
-  color: var(--alo-shell-muted);
-}
-html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile button {
-  top: 50%;
-  bottom: auto;
-  right: 2px;
-  translate: 0 -50%;
-  background: transparent;
-  color: var(--alo-shell-muted);
 }
 html:root body .alo-mobile-shell[data-alo-library] .alo-shell-search input {
   border: 0 !important;
@@ -946,53 +862,6 @@ html:root[data-alo-mobile-shell="true"] body .alo-mobile-shell[data-alo-library]
   inset: auto;
   align-self: stretch;
 }
-.alo-mobile-shell[data-alo-library]:not([data-alo-library-editing]) .alo-shell-tile button {
-  touch-action: pan-y;
-}
-
-/* Editorial pictures replace the former small library icon, not the dock icons. */
-html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a > .alo-artwork {
-  inline-size: 32px;
-  block-size: 30px;
-}
-html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a > .alo-artwork > svg {
-  width: 90%;
-  height: 90%;
-  color: inherit;
-}
-html:root
-  body
-  .alo-mobile-shell[data-alo-library]
-  .alo-shell-tile
-  a
-  > .alo-artwork:is([data-artwork="icon"], :not([data-artwork]))
-  > svg {
-  width: 18px;
-  height: 18px;
-}
-@media (max-width: 359px) {
-  html:root body .alo-mobile-shell[data-alo-library] .alo-shell-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile {
-    min-height: 56px;
-  }
-  html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a {
-    min-height: 56px;
-  }
-}
-
-@media (min-width: 360px) and (max-width: 430px) {
-  html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a > .alo-artwork {
-    inline-size: 28px;
-    block-size: 28px;
-  }
-  html:root body .alo-mobile-shell[data-alo-library] .alo-shell-tile a {
-    gap: 5px;
-    font-size: 0.79rem;
-  }
-}
-
 /* Nexus owns the full dock-above viewport, including the sidebar content wrapper.
    Keep the composer in normal flow directly above the dock, not in the middle. */
 html:root body .alo-mobile-shell[data-alo-nexus] {
@@ -1009,7 +878,7 @@ html:root body .alo-mobile-shell[data-alo-nexus] {
   grid-template-rows: minmax(0, 1fr) var(--alo-shell-dock-height);
 }
 
-html:root body .alo-mobile-shell[data-alo-nexus]:has(:is(textarea, input[type="search"], input[type="text"]):focus) {
+html:root[data-alo-keyboard] body .alo-mobile-shell[data-alo-nexus]:has(:is(textarea, input[type="search"], input[type="text"]):focus) {
   --alo-nexus-viewport-height: clamp(min(270px, 100dvh), var(--app-viewport-height, 100dvh), 100dvh);
 }
 
@@ -1055,7 +924,7 @@ html:root:has(.alo-mobile-shell[data-alo-nexus]) {
   scroll-behavior: auto !important;
 }
 
-html:root:has(.alo-mobile-shell[data-alo-nexus] :is(textarea, input[type="search"], input[type="text"]):focus) {
+html:root[data-alo-keyboard]:has(.alo-mobile-shell[data-alo-nexus] :is(textarea, input[type="search"], input[type="text"]):focus) {
   --alo-nexus-screen-height: clamp(min(270px, 100dvh), var(--app-viewport-height, 100dvh), 100dvh);
 }
 
@@ -1081,6 +950,12 @@ html:root body .alo-mobile-shell[data-alo-nexus] > .alo-module-surface {
 
 html:root .authenticated-shell:has(> .alo-mobile-shell[data-alo-nexus]) {
   padding-block: 0 !important;
+}
+
+/* Its own height, not a share of the wrappers around it: while the chat is still loading they are
+   only as high as the placeholder, and the dock would jump to the middle of the screen. */
+html:root body .alo-mobile-shell[data-alo-nexus] {
+  height: calc(var(--alo-nexus-viewport-height) - env(safe-area-inset-top, 0px)) !important;
 }
 
 html:root body .alo-mobile-shell[data-alo-nexus] > .alo-shell-dock {
@@ -1158,6 +1033,8 @@ html:root[data-context-navigation="true"] .app-homebar.alo-context-tabbar[data-d
   box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+  /* It is opaque, so a tap beside a tab must not reach what is hidden below it. */
+  pointer-events: auto;
 }
 html:root[data-context-navigation="true"] [data-docked] .alo-context-tab-items {
   gap: 4px;
@@ -1202,8 +1079,16 @@ html:root[data-context-navigation="true"]
 /* Wide pages must not peek out beside the centred dock. */
 .alo-mobile-shell[data-alo-area-dock] > .alo-shell-dock,
 html:root[data-context-navigation="true"] .app-homebar.alo-context-tabbar[data-docked] {
-  box-shadow: 0 0 0 100vmax var(--alo-shell-surface);
   clip-path: inset(0 -100vmax);
+}
+/* A real surface: a click beside the dock must not reach a button hidden behind it. */
+.alo-mobile-shell[data-alo-area-dock] > .alo-shell-dock::before,
+html:root[data-context-navigation="true"] .app-homebar.alo-context-tabbar[data-docked]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -100vmax;
+  background: var(--alo-shell-surface);
 }
 /* Health's own tab row repeats the docked tabs, so only one of them is shown. */
 html:root[data-context-app="health"] body main.alo-health-compact .health-category-nav {

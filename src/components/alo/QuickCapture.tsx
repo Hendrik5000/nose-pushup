@@ -1,4 +1,5 @@
-import { VoiceLevel } from "./VoiceLevel";
+import { LineField } from "@/components/alo/AloLineField";
+import { RecordingPlayback, VoiceLevel } from "./VoiceLevel";
 import { useEffect, useRef, useState } from "react";
 import { fileToData, getAloOwner, listAlo, putAlo, safeLink } from "@/lib/alo-store";
 import { serializeQuickCaptureText } from "@/lib/quick-capture-export";
@@ -220,7 +221,7 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
           </span>
           Neue Notiz
         </p>
-        <input
+        <LineField
           aria-label="Ablage Titel"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -243,7 +244,7 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
           aria-invalid={overTextLimit || undefined}
           aria-describedby={overTextLimit ? "capture-text-limit" : undefined}
           placeholder="Notiz schreiben …"
-          className="mt-2 w-full resize-y border-0 bg-transparent px-0 text-sm leading-relaxed text-foreground shadow-none outline-none placeholder:text-muted-foreground/40 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+          className="mt-2 w-full border-0 bg-transparent px-0 text-sm leading-relaxed text-foreground shadow-none outline-none placeholder:text-muted-foreground/40 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
         />
         {overTextLimit && (
           <p id="capture-text-limit" className="mt-2 text-sm text-destructive">
@@ -267,7 +268,7 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
             placeholder="https://…"
           />
         </label>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
           <label className="text-xs text-muted-foreground">
             Bereich
             <select
@@ -367,50 +368,5 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
         </p>
       )}
     </div>
-  );
-}
-
-function RecordingPlayback({ src }: { src: string }) {
-  const [progress, setProgress] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const playback = useRef<MediaStream | null>(null);
-  function release() {
-    playback.current?.getTracks().forEach((track) => track.stop());
-    playback.current = null;
-  }
-  useEffect(() => release, [src]);
-  return (
-    <>
-      <audio
-        controls
-        src={src}
-        className="w-full"
-        onPlaying={(event) => {
-          const element = event.currentTarget as HTMLAudioElement & {
-            captureStream?: () => MediaStream;
-          };
-          if (!element.captureStream || playback.current) return;
-          try {
-            playback.current = element.captureStream();
-            setPlaying(true);
-          } catch {
-            release();
-          }
-        }}
-        onPause={() => {
-          release();
-          setPlaying(false);
-        }}
-        onTimeUpdate={({ currentTarget: audio }) =>
-          setProgress(
-            Number.isFinite(audio.duration) && audio.duration > 0
-              ? audio.currentTime / audio.duration
-              : 0,
-          )
-        }
-      />
-      {playing && <VoiceLevel stream={playback} />}
-      <progress max={1} value={progress} aria-label="Abspielposition" className="w-full" />
-    </>
   );
 }

@@ -1,0 +1,241 @@
+/* Mira's settings: her face and what is set, then three groups of rows. A row says how it is set and
+   unfolds where it stands. Side by side on a computer, below each other on a phone; no boxes. */
+.mira-settings {
+  --mira-pref-paper: light-dark(#f5f5f5, #171717);
+  --mira-pref-panel: transparent;
+  --mira-pref-ink: var(--foreground);
+  --mira-pref-muted: var(--muted-foreground);
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  align-items: start;
+  column-gap: 3rem;
+  color: var(--foreground);
+
+  & > .settings-cover {
+    grid-column: 1 / -1;
+    margin-block-end: 0.5rem;
+  }
+  & > .mira-settings-notice {
+    grid-column: 1 / -1;
+    margin: 0.5rem 0;
+    font-size: 0.875rem;
+  }
+  & > section {
+    min-inline-size: 0;
+    margin-inline: calc(var(--settings-start, 0px) * -1) calc(var(--settings-end, 0px) * -1);
+    padding: 1.1rem var(--settings-end, 0px) 0.6rem var(--settings-start, 0px);
+  }
+  & > section > h2 {
+    margin: 0 0 0.35rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+}
+/* On a phone a group reaches from edge to edge, wider than the box it stands in. */
+html:root body .mira-settings > section {
+  max-inline-size: none;
+}
+.mira-settings-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+@media (min-width: 768px) {
+  .mira-settings > section {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+.mira-setting {
+  & > summary {
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+  &[open] > summary > .settings-place-way {
+    rotate: 90deg;
+  }
+}
+.mira-setting-body {
+  display: grid;
+  gap: 0.75rem;
+  padding-block: 0.35rem 1.35rem;
+
+  /* The row above already says what this is. */
+  & > section > h3,
+  & > section > div:first-child > h3,
+  & .alo-provider-heading {
+    display: none;
+  }
+  & > section {
+    margin: 0;
+  }
+}
+/* What unfolds stands on the page, not in a box of its own. */
+html:root:root body .mira-setting-body > :is(section, .alo-provider-settings),
+html:root:root body .mira-setting-body .alo-provider-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html:root:root body .mira-setting-body .alo-provider-card + .alo-provider-card {
+  margin-block-start: 0.5rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--border);
+}
+.mira-setting-body > .alo-provider-key-editor {
+  gap: 0.75rem;
+}
+html:root body .mira-setting-body {
+  & :is(p, li, summary, label),
+  & .alo-provider-field > span {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  & .mira-voice-sample {
+    font-size: 1.0625rem;
+  }
+  & .alo-context > * {
+    margin-block: 0;
+  }
+  & .alo-context > :is(details, label) {
+    padding-block: 0.65rem;
+  }
+  & .alo-context > p {
+    padding-block: 0.5rem;
+  }
+}
+@container (min-width: 20rem) {
+  .mira-setting-body > .alo-provider-key-editor {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    & > :not(.alo-provider-field) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & .mira-setting > summary > .settings-place-way {
+      transition: rotate var(--alo-state-time) var(--alo-response);
+    }
+    & .mira-setting[open] > .mira-setting-body {
+      animation: mira-setting-in var(--alo-page-time) var(--alo-response);
+    }
+  }
+}
+@keyframes mira-setting-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+}
+
+/* The access to an AI service. */
+.mira-settings .alo-provider-settings[data-provider-compact] {
+  --provider-ink: var(--mira-pref-ink);
+  --provider-muted: var(--mira-pref-muted);
+  --provider-card: var(--mira-pref-panel);
+  --provider-control: var(--mira-pref-paper);
+  gap: 0.35rem;
+}
+.mira-settings .alo-provider-heading {
+  align-items: center;
+  padding: 0 0.15rem 0.1rem;
+}
+.mira-settings .alo-provider-heading h2 {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.mira-settings .alo-provider-hint[hidden] {
+  display: none;
+}
+.mira-settings .alo-provider-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.mira-settings .alo-provider-card {
+  padding: 0.5rem 0.75rem;
+  border-radius: 1rem;
+  gap: 0.2rem;
+}
+.mira-settings .alo-provider-card-head {
+  min-height: 48px;
+  align-items: center;
+}
+.mira-settings .alo-provider-field {
+  gap: 0.15rem;
+}
+.mira-settings .alo-provider-settings .alo-provider-field :is(input, select) {
+  border-radius: 0.72rem;
+  background: var(--mira-pref-paper);
+  font-size: 1rem;
+}
+.mira-settings .alo-provider-switch {
+  position: relative;
+  justify-content: center;
+  padding: 0;
+}
+.mira-settings .alo-provider-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.mira-settings .alo-provider-switch span {
+  width: 34px;
+  height: 20px;
+  padding: 2px;
+  border-radius: 1rem;
+  background: light-dark(#777, #5f5f5f);
+  pointer-events: none;
+}
+.mira-settings .alo-provider-switch span::before {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+  transition: transform var(--alo-state-time) ease;
+}
+.mira-settings .alo-provider-switch input:checked + span {
+  background: light-dark(#252525, #e1e1e1);
+}
+.mira-settings .alo-provider-switch input:checked + span::before {
+  transform: translateX(14px);
+  background: light-dark(#fff, #151515);
+}
+.mira-settings .alo-provider-switch input:focus-visible + span,
+html body .mira-settings :is(a, summary, select, input):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.mira-settings .alo-provider-disclosure > summary {
+  min-height: 44px;
+  padding-inline: 0.2rem;
+  color: var(--mira-pref-ink);
+}
+.mira-settings .alo-provider-disclosure > summary::before,
+.mira-settings .alo-provider-disclosure > summary::after {
+  content: none;
+}
+.mira-settings .alo-provider-save {
+  margin-block-start: 0.3rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mira-settings .alo-provider-switch span::before {
+    transition: none;
+  }
+}

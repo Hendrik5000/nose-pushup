@@ -1,14 +1,17 @@
-import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
-import { AloHomeLink } from "@/components/AloHomeLink";
-import { Bot, RotateCcw, Swords, Trophy } from "lucide-react";
+import { Swords } from "lucide-react";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
+import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
+import { Fight, FightResult, WaitingRoom, type Fighter } from "@/components/compete/BattleArena";
 import { createBattle, finishBattle, startBattle } from "@/lib/battle.functions";
 import { battleCountdown, clockOffset } from "@/lib/battle-clock";
 import { readServerTime } from "@/lib/battle-clock.functions";
+import { battleResult } from "@/lib/battle-result";
+import { battleFormat } from "@/lib/battle-view";
+import { celebrate } from "@/lib/alo-alive";
 import { feedbackRep, feedbackWin, feedbackLose, feedbackSuccess } from "@/lib/feedback";
 
 export const Route = createFileRoute("/_authenticated/battle/$id")({
@@ -43,8 +46,12 @@ function BattleArena() {
   const create = useServerFn(createBattle);
   const serverTime = useServerFn(readServerTime);
 
-  const [userId, setUserId] = useState<string | null>(null);
+  const { user } = Route.useRouteContext();
+  const userId = user.id;
   const [battle, setBattle] = useState<Battle | null>(null);
+  const [problem, setProblem] = useState<null | "missing" | "failed">(null);
+  const [people, setPeople] = useState<Record<string, Fighter>>({});
+  const [offline, setOffline] = useState(false);
   const [myCount, setMyCount] = useState(0);
   const [oppCount, setOppCount] = useState(0);
   const [now, setNow] = useState(Date.now());
@@ -58,26 +65,82 @@ function BattleArena() {
   const iAmHost = battle && userId === battle.host_id;
   const iAmGuest = battle && userId === battle.guest_id;
 
-  // Load user + battle
+  // The battle itself, and what both have done so far: a page that was closed goes on from there.
+  const shown = useRef(id);
+  const load = useCallback(async () => {
+    const { data, error: failure } = await supabase
+      .from("battles")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    if (shown.current !== id) return;
+    // An address that is no battle number at all is answered with this code.
+    if (failure) return setProblem(failure.code === "22P02" ? "missing" : "failed");
+    if (!data) return setProblem("missing");
+    const row = data as Battle;
+    setProblem(null);
+    setBattle(row);
+    if (row.status !== "active") return;
+    const done = async (person: string | null) => {
+      if (!person) return 0;
+      const { count } = await supabase
+        .from("battle_reps")
+        .select("id", { count: "exact", head: true })
+        .eq("battle_id", row.id)
+        .eq("user_id", person);
+      return count ?? 0;
+    };
+    const host = userId === row.host_id;
+    const [mine, theirs] = await Promise.all([
+      done(host ? row.host_id : row.guest_id),
+      row.is_bot ? 0 : done(host ? row.guest_id : row.host_id),
+    ]);
+    if (shown.current !== id) return;
+    setMyCount((before) => Math.max(before, mine));
+    if (row.is_bot) return;
+    oppCountRef.current = Math.max(oppCountRef.current, theirs);
+    setOppCount(oppCountRef.current);
+  }, [id, userId]);
   useEffect(() => {
-    (async () => {
-      const { data: auth } = await supabase.auth.getSession();
-      if (auth.session) setUserId(auth.session.user.id);
-      const { data: b } = await supabase.from("battles").select("*").eq("id", id).maybeSingle();
-      if (b) {
-        const row = b as Battle;
-        setBattle(row);
-        setMyCount(0);
-        setOppCount(0);
-        finishedRef.current = false;
-        oppCountRef.current = 0;
-      }
-    })();
-  }, [id]);
+    shown.current = id;
+    setBattle(null);
+    setProblem(null);
+    setMyCount(0);
+    setOppCount(0);
+    finishedRef.current = false;
+    oppCountRef.current = 0;
+    void load();
+    // A phone that was asleep has missed what happened in between.
+    const back = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [id, load]);
+
+  const opponentId = battle ? (iAmHost ? battle.guest_id : battle.host_id) : null;
+  useEffect(() => {
+    let current = true;
+    void supabase
+      .from("public_profiles")
+      .select("id, display_name, avatar_url")
+      .in("id", opponentId ? [userId, opponentId] : [userId])
+      .then(({ data }) => {
+        if (!current || !data) return;
+        const known: Record<string, Fighter> = {};
+        for (const { id: person, display_name, avatar_url } of data)
+          if (person && display_name?.trim())
+            known[person] = { id: person, name: display_name.trim(), picture: avatar_url };
+        setPeople(known);
+      });
+    return () => {
+      current = false;
+    };
+  }, [userId, opponentId]);
 
   // Realtime: battle row + rep broadcast
   useEffect(() => {
-    if (!userId || !battle) return;
+    if (!battle?.id) return;
     const ch = supabase
       .channel(`battle:${id}`, { config: { broadcast: { self: false } } })
       .on(
@@ -95,13 +158,16 @@ function BattleArena() {
           setOppCount(oppCountRef.current);
         }
       })
-      .subscribe();
+      // Somebody may have joined or started between reading and listening.
+      .subscribe((state) => {
+        if (state === "SUBSCRIBED") void load();
+      });
     channelRef.current = ch;
     return () => {
       supabase.removeChannel(ch);
       channelRef.current = null;
     };
-  }, [id, userId, battle?.id]);
+  }, [id, userId, battle?.id, load]);
 
   // The device's own clock may be wrong; until the answer is there it has to do.
   const ahead = useRef(0);
@@ -170,39 +236,52 @@ function BattleArena() {
 
   const tap = useCallback(() => {
     if (!battle || battle.status !== "active" || countdown !== null) return;
-    if (!userId || !(iAmHost || iAmGuest)) return;
+    if (!(iAmHost || iAmGuest)) return;
     void supabase
       .rpc("battle_action", { p_id: battle.id, p_action: "tap" })
       .then(({ data, error }) => {
+        // An answer with a code comes from the server: two taps too close to each other, for example.
+        setOffline(!!error && !error.code);
         if (error || !data) return;
         const counts = data as { host_count: number; guest_count: number };
         const next = iAmHost ? counts.host_count : counts.guest_count;
         setMyCount((previous) => Math.max(previous, next));
         feedbackRep(next);
+        // The last repetition ends the match on the server; the news of it may get lost.
+        if (battle.mode === "first_to" && battle.target_reps && next >= battle.target_reps)
+          void load();
         channelRef.current?.send({
           type: "broadcast",
           event: "rep",
           payload: { user_id: userId, count: next },
         });
       });
-  }, [battle, countdown, userId, iAmHost, iAmGuest]);
+  }, [battle, countdown, userId, iAmHost, iAmGuest, load]);
 
   // Ergebnis-Sound genau einmal pro Battle. Eine Revanche läuft in derselben Ansicht weiter.
   const resultPlayed = useRef<string | null>(null);
   useEffect(() => {
     if (!battle || battle.status !== "finished" || resultPlayed.current === battle.id) return;
     resultPlayed.current = battle.id;
-    if (battle.winner_id && battle.winner_id === userId) feedbackWin();
-    else if (battle.winner_id) feedbackLose();
+    if (battle.winner_id && battle.winner_id === userId) {
+      feedbackWin();
+      celebrate();
+    } else if (battle.winner_id) feedbackLose();
     else feedbackSuccess();
   }, [battle, userId]);
 
+  const [starting, setStarting] = useState(false);
   const doStart = async () => {
+    if (starting) return;
+    setStarting(true);
     setError(null);
     try {
       await start({ data: { id } });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Fehler");
+      await load();
+    } catch {
+      setError("Das Battle konnte nicht gestartet werden. Versuche es noch einmal.");
+    } finally {
+      setStarting(false);
     }
   };
 
@@ -229,278 +308,98 @@ function BattleArena() {
     }
   };
 
-  if (!battle) {
+  if (!battle || battle.status === "cancelled") {
+    const gone = problem === "missing" || battle;
     return (
-      <main className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 text-sm text-muted-foreground">
-        <AloHomeLink />
-        <span>Lade Battle…</span>
-      </main>
-    );
-  }
-
-  const seconds = Math.ceil(remaining / 1000);
-  const opponentReady = battle.is_bot || !!battle.guest_id;
-  const meIsHostOrGuest = iAmHost || iAmGuest;
-
-  // WAITING screen
-  if (battle.status === "waiting") {
-    const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/battle` : "";
-    return (
-      <main
-        data-studio-detail="waiting"
-        className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-10 alo-battle-detail-page"
-      >
-        <header className="classic-only flex items-center justify-between">
-          <Link to="/battle" className="text-sm text-muted-foreground">
-            ← Lobby
-          </Link>
-          <span className="text-sm font-medium">Warteraum</span>
-          <AloHomeLink className="px-2 text-[10px]" />
-        </header>
-        <div className="sport-only mt-7">
-          <SportPageIntro
-            eyebrow="Wettkampf · Warteraum"
-            title="Bereit zum Start"
-            description="Teile den Code mit deinem Gegner und starte das Duell, sobald alle bereit sind."
-          >
-            <AloHomeLink />
-            <div className="flex items-center gap-2 text-sm font-semibold text-primary">
-              <Swords className="h-4 w-4" /> {battle.is_bot ? <Bot className="h-4 w-4" /> : null}{" "}
-              {battle.is_bot ? "Bot-Match" : "Live-Battle"}
-            </div>
-          </SportPageIntro>
-        </div>
-        <section className="mt-8 rounded-3xl border border-primary/40 bg-gradient-to-br from-primary/15 to-card/60 p-6 text-center backdrop-blur">
-          <p className="mb-3 text-sm" role="status">
-            {battle.is_bot ? "Alo-Bot" : opponentReady ? "Spieler beigetreten" : "Gegner gesucht"} ·{" "}
-            {battle.mode === "first_to"
-              ? "Ziel " + battle.target_reps + " Wiederholungen"
-              : (battle.mode === "sprint"
-                  ? "Sprint"
-                  : battle.mode === "endurance"
-                    ? "Ausdauer"
-                    : "Zeitduell") +
-                " · " +
-                battle.duration_s +
-                " s"}{" "}
-            · {opponentReady ? "Start möglich" : "Warten"}
-          </p>
-          <div className="text-xs text-primary">Battle Code</div>
-          <div className="mt-3 flex justify-center">
-            <span className="inline-block pl-[0.35em] font-mono text-6xl font-bold tracking-[0.35em] tabular-nums">
-              {battle.code}
-            </span>
+      <main className="alo-battle-detail-page">
+        <AppPageHeader title="Battle" />
+        {gone ? (
+          <div className="arena-card arena-gone">
+            <Swords aria-hidden="true" />
+            <p role="status">
+              {battle
+                ? "Dieses Battle wurde abgebrochen."
+                : "Dieses Battle gibt es nicht, oder du bist nicht dabei."}
+            </p>
+            <Link to="/battle">Neues Battle</Link>
           </div>
-          <p className="mt-4 text-sm text-muted-foreground">
-            {battle.is_bot ? (
-              "Bot bereit. Du kannst jederzeit starten."
-            ) : opponentReady ? (
-              <>
-                <span className="classic-only">Gegner ist da!</span>
-                <span className="sport-only inline-flex items-center gap-2">
-                  Gegner ist da <Trophy className="h-4 w-4" />
-                </span>
-              </>
-            ) : (
-              "Teile den Code mit einem Freund oder öffne die Lobby auf einem zweiten Gerät."
-            )}
-          </p>
-          <div className="mt-2 text-xs text-muted-foreground">{shareUrl}</div>
-
-          {iAmHost && (
-            <button
-              onClick={doStart}
-              disabled={!opponentReady}
-              className="mt-6 w-full rounded-2xl bg-primary px-4 py-4 text-base font-semibold text-primary-foreground transition active:scale-[0.98] disabled:opacity-40"
-            >
-              {opponentReady ? "Battle starten" : "Warte auf Gegner…"}
-            </button>
-          )}
-          {!iAmHost && <div className="mt-6 text-sm text-muted-foreground">Warten auf Host…</div>}
-          {error && (
-            <div className="mt-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
-              {error}
-            </div>
-          )}
-        </section>
-      </main>
-    );
-  }
-
-  // FINISHED screen
-  if (battle.status === "finished") {
-    const iWon = battle.winner_id && battle.winner_id === userId;
-    const draw = !battle.winner_id;
-    const myFinal = iAmHost ? battle.host_count : battle.guest_count;
-    const oppFinal = iAmHost ? battle.guest_count : battle.host_count;
-    const lead = Math.abs(myFinal - oppFinal);
-    const repetitions = lead === 1 ? "eine Wiederholung" : `${lead} Wiederholungen`;
-    const comparison = !lead
-      ? "Ihr habt gleich viele Wiederholungen geschafft."
-      : myFinal > oppFinal
-        ? `Du hast ${repetitions} mehr geschafft.`
-        : `Dir ${lead === 1 ? "hat" : "haben"} ${repetitions} gefehlt.`;
-    return (
-      <main
-        data-studio-detail="result"
-        className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col items-center px-5 pt-8 pb-10 alo-battle-detail-page"
-      >
-        <EmojiIcon value={draw ? "🤝" : iWon ? "🏆" : "💪"} className="classic-only h-14 w-14" />
-        <div className="sport-only mt-5 rounded-full border border-primary/30 bg-primary/10 p-4 text-primary">
-          <Trophy className="h-10 w-10" />
-        </div>
-        <div className="sport-only mt-4 w-full">
-          <SportPageIntro
-            eyebrow="Wettkampf · Ergebnis"
-            title={draw ? "Unentschieden" : iWon ? "Sieg errungen" : "Starker Einsatz"}
-            description={comparison}
-          />
-        </div>
-        <h1 className="classic-only mt-4 text-3xl font-bold">
-          {draw ? "Unentschieden!" : iWon ? "Sieg!" : "Niederlage"}
-        </h1>
-        <p className="classic-only mt-1 text-center text-sm text-muted-foreground">{comparison}</p>
-        <div className="mt-8 grid w-full grid-cols-2 gap-3">
-          <div className="rounded-2xl border border-primary/40 bg-primary/10 p-4 text-center">
-            <div className="text-xs text-muted-foreground">Du</div>
-            <div className="mt-1 text-4xl font-bold tabular-nums text-primary">{myFinal}</div>
-          </div>
-          <div className="rounded-2xl border border-border bg-card/60 p-4 text-center">
-            <div className="text-xs text-muted-foreground">{battle.is_bot ? "Bot" : "Gegner"}</div>
-            <div className="mt-1 text-4xl font-bold tabular-nums">{oppFinal}</div>
-          </div>
-        </div>
-        <div className="s3-balance mt-4 w-full" aria-hidden="true">
-          <div
-            data-fill
-            style={{
-              width: `${myFinal + oppFinal ? (100 * myFinal) / (myFinal + oppFinal) : 50}%`,
-            }}
-          />
-        </div>
-        {error && (
-          <p role="alert" className="mt-4 text-center text-sm text-[var(--danger-text)]">
-            {error}
-          </p>
+        ) : problem ? (
+          <LoadProblem onRetry={() => void load()}>
+            Das Battle konnte nicht geladen werden.
+          </LoadProblem>
+        ) : (
+          <LoadWaiting onRetry={() => void load()} shape="cards" count={2}>
+            Battle wird geladen …
+          </LoadWaiting>
         )}
-        <button
-          type="button"
-          onClick={() => void doRematch()}
-          disabled={rematching}
-          className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-4 text-base font-semibold text-primary-foreground disabled:opacity-60"
-        >
-          <RotateCcw className="h-4 w-4" aria-hidden="true" />
-          {rematching ? "Wird vorbereitet …" : "Revanche"}
-        </button>
-        <Link
-          to="/battle"
-          className="mt-2 w-full rounded-2xl border border-border bg-secondary/60 px-4 py-3 text-center text-sm font-medium"
-        >
-          Neues Battle
-        </Link>
-        <button
-          onClick={() => navigate({ to: "/" })}
-          className="mt-2 w-full rounded-2xl border border-border bg-secondary/60 px-4 py-3 text-sm font-medium"
-        >
-          Zum Dashboard
-        </button>
       </main>
     );
   }
 
-  // ACTIVE screen
-  const meLabel = iAmHost ? "Du (Host)" : "Du (Gast)";
-  const oppLabel = battle.is_bot ? "Bot" : iAmHost ? "Gast" : "Host";
-  const total = Math.max(myCount + oppCount, 1);
-  const myPct = (myCount / total) * 100;
+  const me: Fighter = people[userId] ?? { id: userId, name: "Du" };
+  const opponent: Fighter | null = battle.is_bot
+    ? { id: "bot", name: "Alo-Bot", bot: true }
+    : opponentId
+      ? (people[opponentId] ?? { id: opponentId, name: "Dein Gegner" })
+      : null;
+  const target = battle.mode === "first_to" && battle.target_reps ? battle.target_reps : null;
+  const format = battleFormat(battle);
+
+  if (battle.status === "waiting")
+    return (
+      <main className="alo-battle-detail-page">
+        <AppPageHeader title="Warteraum" />
+        <WaitingRoom
+          me={me}
+          opponent={opponent}
+          format={format}
+          code={battle.code}
+          host={!!iAmHost}
+          starting={starting}
+          error={error}
+          onStart={() => void doStart()}
+        />
+      </main>
+    );
+
+  if (battle.status === "finished") {
+    const mine = iAmHost ? battle.host_count : battle.guest_count;
+    return (
+      <main className="alo-battle-detail-page">
+        <AppPageHeader title="Ergebnis" />
+        <FightResult
+          me={me}
+          opponent={opponent}
+          outcome={battleResult(battle, userId)}
+          mine={mine}
+          theirs={iAmHost ? battle.guest_count : battle.host_count}
+          format={format}
+          perMinute={target ? null : Math.round((mine / battle.duration_s) * 60)}
+          rematching={rematching}
+          error={error}
+          onRematch={() => void doRematch()}
+        />
+      </main>
+    );
+  }
 
   return (
-    <main
-      className="relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-4 alo-battle-detail-page"
-      onPointerDown={tap}
-    >
-      <header className="classic-only flex items-center justify-between">
-        <span className="text-sm font-medium">
-          {battle.mode === "first_to"
-            ? `Erster auf ${battle.target_reps ?? 30}`
-            : battle.mode === "sprint"
-              ? "60s Sprint"
-              : battle.mode === "endurance"
-                ? "Ausdauer"
-                : "Battle"}
-        </span>
-        <div className="flex items-center gap-1">
-          <AloHomeLink className="px-2 text-[10px]" />
-          <div className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-sm font-semibold tabular-nums text-primary">
-            {seconds}s
-          </div>
-        </div>
-      </header>
-
-      <div className="sport-only mt-4 flex justify-end">
-        <AloHomeLink className="px-2 text-[10px]" />
-      </div>
-      <div className="sport-only mt-7">
-        <SportSectionLabel number="01">Live-Stand</SportSectionLabel>
-      </div>
-      <section aria-label="Live-Stand" className="s3-duel mt-6 grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-primary/40 bg-primary/10 p-4 text-center">
-          <div className="text-xs text-muted-foreground">{meLabel}</div>
-          <div className="mt-1 text-5xl font-bold tabular-nums text-primary">{myCount}</div>
-        </div>
-        <div className="rounded-2xl border border-border bg-card/60 p-4 text-center">
-          <div className="text-xs text-muted-foreground">
-            <span className="classic-only">{oppLabel}</span>
-            <span className="sport-only inline-flex items-center gap-1">
-              {battle.is_bot && <Bot className="h-3 w-3" />}
-              {oppLabel}
-            </span>
-          </div>
-          <div className="mt-1 text-5xl font-bold tabular-nums">{oppCount}</div>
-        </div>
-        <div className="s3-balance col-span-2" aria-hidden="true">
-          <div
-            data-fill
-            style={{
-              width: `${myCount + oppCount ? (100 * myCount) / (myCount + oppCount) : 50}%`,
-            }}
-          />
-        </div>
-      </section>
-
-      <div className="sport-only mt-5">
-        <SportSectionLabel number="02">Tempo & Wiederholungen</SportSectionLabel>
-      </div>
-      <div className="mt-3 h-3 w-full overflow-hidden rounded-full border border-border bg-secondary">
-        <div className="h-full bg-primary transition-all" style={{ width: `${myPct}%` }} />
-      </div>
-
-      <div className="mt-6 flex flex-1 select-none items-center justify-center rounded-[2rem] border border-border bg-card/50 backdrop-blur">
-        {countdown !== null ? (
-          <div className="text-center">
-            <div className="text-xs text-muted-foreground">Los in</div>
-            <div className="mt-2 text-8xl font-bold tabular-nums text-primary">
-              {countdown === 0 ? "GO!" : countdown}
-            </div>
-          </div>
-        ) : (
-          <div className="text-center">
-            <div className="text-xs text-muted-foreground">Tippe mit der Nase</div>
-            <div className="mt-2 font-display text-[8rem] leading-none font-bold tabular-nums">
-              {myCount}
-            </div>
-            {finishing && (
-              <div className="mt-2 text-xs text-muted-foreground">Werte Ergebnis aus…</div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {!meIsHostOrGuest && (
-        <div className="mt-3 text-center text-xs text-muted-foreground">
-          Du bist Zuschauer — nur Teilnehmer können zählen.
-        </div>
-      )}
+    <main className="alo-battle-detail-page">
+      <AppPageHeader title={format} />
+      <Fight
+        me={me}
+        opponent={opponent}
+        mine={myCount}
+        theirs={oppCount}
+        countdown={countdown}
+        seconds={Math.min(battle.duration_s, Math.ceil(remaining / 1000))}
+        duration={battle.duration_s}
+        target={target}
+        playing={!!(iAmHost || iAmGuest)}
+        finishing={finishing}
+        offline={offline}
+        onTap={tap}
+      />
     </main>
   );
 }

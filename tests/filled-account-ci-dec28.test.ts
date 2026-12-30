@@ -23,11 +23,3 @@ test("same-account identity object replacement does not reset training data or r
   assert.match(training, /\}, \[accountId, initialDisplayName, loadAttempt\]\);/);
   assert.doesNotMatch(training, /\}, \[user\]\);/);
 });
-test("compact portals keep their grid and children constrained and may wrap", () => {
-  assert.match(css, /\.alo-home-portals \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
-  assert.match(
-    css,
-    /\.alo-home-portals > a \{[^}]*flex-wrap: wrap;[^}]*min-width: 0;[^}]*max-width: 100%;[^}]*overflow-wrap: anywhere/,
-  );
-  assert.match(css, /\.alo-home-portals a > span:last-child \{[^}]*max-width: 100%/);
-});

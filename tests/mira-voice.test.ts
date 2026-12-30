@@ -1,14 +1,21 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { getMiraSpeechSettings, prepareMiraSpeechText } from "../src/lib/mira-voice";
+import {
+  getMiraSpeechSettings,
+  miraVoiceName,
+  miraVoicesFor,
+  prepareMiraSpeechText,
+  speakMiraText,
+  splitMiraSpeech,
+} from "../src/lib/mira-voice";
 
 test("Mira-Antworten werden für das Vorlesen von Markdown und URLs bereinigt", () => {
   assert.equal(
     prepareMiraSpeechText(
       "## Hallo\n\n**Ruhig** sprechen und [hier](https://example.com) nachsehen.\n\n```js\nalert(1)\n```",
     ),
-    "Hallo\n\nRuhig sprechen und hier nachsehen.",
+    "Hallo.\n\nRuhig sprechen und hier nachsehen.",
   );
 });
 
@@ -24,8 +31,109 @@ test("Vorlesestimme bevorzugt Deutsch und nutzt ein sanft langsameres Tempo", ()
     (({ lang, rate, pitch, volume }) => ({ lang, rate, pitch, volume }))(
       getMiraSpeechSettings([german]),
     ),
-    { lang: "de-DE", rate: 0.9, pitch: 0.98, volume: 0.92 },
+    { lang: "de-DE", rate: 0.96, pitch: 1, volume: 1 },
   );
+});
+
+test("Mira spricht aus, was sie abgekürzt schreibt", () => {
+  const said = (text: string) => prepareMiraSpeechText(text);
+  assert.equal(
+    said("Mach z. B. 3x10 Liegestütze, ca. 8–10 Min. pro Tag 💪"),
+    "Mach zum Beispiel 3 mal 10 Liegestütze, circa 8 bis 10 Minuten pro Tag.",
+  );
+  assert.equal(said("Nur 1 Min. Pause, dann 21 Min."), "Nur 1 Minute. Pause, dann 21 Minuten.");
+  assert.equal(said("- Brot\n- [x] Milch\n\n> Guten Appetit!"), "Brot.\nMilch.\n\nGuten Appetit!");
+  assert.equal(
+    said("| Tag | Übung |\n| --- | --- |\n| Mo | Laufen |"),
+    "Tag, Übung.\n\nMo, Laufen.",
+  );
+  assert.equal(said("Öffne Einstellungen → Mira"), "Öffne Einstellungen, Mira.");
+  assert.equal(prepareMiraSpeechText("3x10 reps", "en"), "3x10 reps.");
+});
+
+test("Lange Antworten werden an Sätzen geteilt und behalten ihre Stelle im Text", () => {
+  const text =
+    "Am 3. Mai läufst du los. " +
+    "Danach dehnst du dich in Ruhe, ".repeat(9) +
+    "und trinkst etwas.\nMorgen ist Pause! 1. FC Köln spielt auch.";
+  const pieces = splitMiraSpeech(text);
+  assert.ok(pieces.length > 3);
+  assert.ok(pieces.every(({ text: said }) => said.length <= 180));
+  assert.ok(pieces.every(({ text: said, at }) => text.startsWith(said, at)));
+  assert.equal(pieces[0].text, "Am 3. Mai läufst du los.");
+  assert.equal(pieces.at(-1)?.text, "Morgen ist Pause! 1. FC Köln spielt auch.");
+  assert.equal(
+    pieces
+      .map(({ text: said }) => said)
+      .join(" ")
+      .replace(/\s+/g, " "),
+    text.replace(/\s+/g, " "),
+  );
+  assert.deepEqual(splitMiraSpeech(" … "), []);
+});
+
+test("Ohne eigene Wahl spricht die natürlichste Stimme des Geräts, nicht eine aus dem Internet", () => {
+  const voice = (name: string, lang = "de-DE", localService = true) => ({
+    name,
+    lang,
+    localService,
+    voiceURI: name,
+  });
+  const robot = voice("Eddy (Deutsch (Deutschland))");
+  const plain = voice("Anna");
+  const good = voice("Anna (Premium)");
+  const online = voice("Microsoft Katja Online (Natural) - German (Germany)", "de-DE", false);
+  const english = voice("Samantha", "en-US");
+  const voices = [robot, online, plain, english, good];
+  assert.deepEqual(miraVoicesFor(voices), [good, plain, robot, online]);
+  assert.equal(getMiraSpeechSettings([online]).voice, online);
+  assert.equal(getMiraSpeechSettings([voice("Android", "de_DE")]).voice?.name, "Android");
+  const chosen = { voice: online.voiceURI, tempo: "calm" } as const;
+  assert.equal(getMiraSpeechSettings(voices, "de", chosen).voice, online);
+  assert.equal(getMiraSpeechSettings(voices, "de", chosen).rate, 0.85);
+  assert.equal(getMiraSpeechSettings(voices, "en", chosen).voice, english);
+  assert.equal(getMiraSpeechSettings([plain], "de", chosen).voice, plain);
+  assert.equal(miraVoiceName(online), "Katja");
+  assert.equal(miraVoiceName(good), "Anna");
+});
+
+test("Satz für Satz: Wörter zählen im ganzen Text, und nach dem Anhalten kommt nichts mehr", () => {
+  type Said = Parameters<typeof speakMiraText>[0]["synthesis"]["speak"] extends (
+    said: infer Part,
+  ) => void
+    ? Part
+    : never;
+  const text = "Erster Punkt.\nZweiter Punkt.\nDritter Punkt.";
+  const read = () => {
+    const parts: Said[] = [];
+    const log: unknown[] = [];
+    const stop = speakMiraText({
+      text,
+      settings: getMiraSpeechSettings([]),
+      createUtterance: () => ({}) as Said,
+      synthesis: { speak: (part) => parts.push(part), cancel: () => parts.at(-1)?.onend?.() },
+      onStart: () => log.push("start"),
+      onWord: (at) => log.push(at),
+      onEnd: (failed) => log.push(failed ? "failed" : "end"),
+    });
+    return { parts, log, stop };
+  };
+  const whole = read();
+  for (let index = 0; index < 3; index += 1) {
+    whole.parts[index].onstart?.();
+    whole.parts[index].onboundary?.({ name: "word", charIndex: 0 });
+    whole.parts[index].onend?.();
+  }
+  assert.deepEqual(whole.log, ["start", 0, 14, 29, "end"]);
+
+  const halted = read();
+  halted.stop();
+  assert.equal(halted.parts.length, 1);
+  assert.deepEqual(halted.log, []);
+
+  const broken = read();
+  broken.parts[0].onerror?.();
+  assert.deepEqual(broken.log, ["failed"]);
 });
 
 test("Mikrofonklick und Composer-Halten nutzen denselben editierbaren Push-to-talk-Modus", () => {

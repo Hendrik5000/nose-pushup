@@ -172,3 +172,150 @@ test("Neonhain sichert Geld, Kleidung, Ausrüstung und Hund, alte Stände bleibe
       JSON.stringify(broken),
     );
 });
+
+import { vectorSession } from "../src/lib/neonhain-autosave.ts";
+
+function simulation(owner: string, data = new Map<string, string>()) {
+  const requests: { action: string; token: string; game?: ReturnType<typeof file> }[] = [];
+  const frame = {
+    postMessage: (command: (typeof requests)[number]) => requests.push(command),
+  } as unknown as Window;
+  let failed = false;
+  const store = {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => data.set(k, v),
+  };
+  const session = vectorSession(owner, frame, store, (state) => (failed = state.error));
+  const send = (payload: unknown, source = frame) =>
+    session.receive({ source, origin: "null", data: payload } as MessageEvent);
+  const screen = (screen: string) => send({ type: "alo:neonhain:screen:v1", screen });
+  const reply = (score: number, ok = true, source = frame) =>
+    send({ ...requests.at(-1), type: "alo:neonhain:save-reply:v1", game: file(score), ok }, source);
+  return { frame, requests, session, screen, reply, data, store, failed: () => failed };
+}
+function timers(t: import("node:test").TestContext) {
+  const old = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { setTimeout, clearTimeout },
+  });
+  t.after(() => {
+    if (old) Object.defineProperty(globalThis, "window", old);
+    else Reflect.deleteProperty(globalThis, "window");
+  });
+}
+test("automatic saves survive re-entry and leave all three manual slots and other accounts alone", async (t) => {
+  timers(t);
+  const a = simulation("alpha");
+  for (const slot of [0, 1, 2] as const) writeNeonhainSlot(a.store, "alpha", slot, file(20 + slot));
+  a.screen("intro");
+  a.session.tick();
+  assert.equal(a.requests.length, 0);
+  a.screen("playing");
+  a.reply(123, true, {} as Window);
+  assert.equal(a.data.size, 3);
+  a.reply(123);
+  a.session.tick();
+  a.reply(234);
+  a.screen("paused");
+  a.reply(345);
+  const count = a.requests.length;
+  a.session.tick();
+  assert.equal(a.requests.length, count);
+  const leaving = a.session.leave();
+  a.reply(456);
+  assert.equal(await leaving, true);
+  a.session.dispose();
+  const b = simulation("beta", a.data);
+  b.screen("intro");
+  assert.equal(b.requests.length, 0);
+  const restored = simulation("alpha", a.data);
+  restored.screen("intro");
+  assert.equal(restored.requests[0].action, "restore");
+  assert.equal(restored.requests[0].game?.score, 456);
+  restored.reply(0);
+  assert.equal(restored.failed(), false);
+  for (const slot of [0, 1, 2] as const)
+    assert.equal(readNeonhainSlot(a.store, "alpha", slot)?.game.score, 20 + slot);
+});
+test("a stale tab or failed restore cannot overwrite the last good automatic save", async (t) => {
+  timers(t);
+  const a = simulation("alpha");
+  a.screen("playing");
+  a.reply(12);
+  const b = simulation("alpha", a.data);
+  b.screen("intro");
+  b.reply(0, false);
+  b.screen("playing");
+  assert.equal(await b.session.leave(), false);
+  const key = [...a.data.keys()][0];
+  a.data.set(key, "newer");
+  const leaving = a.session.leave();
+  a.reply(123);
+  assert.equal(await leaving, false);
+  assert.equal(a.failed(), true);
+  assert.equal(a.data.get(key), "newer");
+  const corrupt = simulation("alpha", a.data);
+  corrupt.screen("intro");
+  corrupt.screen("playing");
+  assert.equal(corrupt.requests.length, 0);
+});
+test("exit waits for a fresh capture and ignores replies after teardown", async (t) => {
+  timers(t);
+  const a = simulation("alpha");
+  a.screen("playing");
+  a.session.tick();
+  assert.equal(a.requests.length, 1);
+  const leaving = a.session.leave();
+  a.reply(1);
+  await Promise.resolve();
+  assert.equal(a.requests.length, 2);
+  a.reply(2);
+  assert.equal(await leaving, true);
+  a.session.tick();
+  a.session.dispose();
+  a.reply(999);
+  assert.equal(JSON.parse([...a.data.values()][0]).game.score, 2);
+});
+test("storage failure or missing acknowledgement never confirms a save", async (t) => {
+  timers(t);
+  const a = simulation("alpha");
+  a.store.setItem = () => {
+    throw Error("quota");
+  };
+  a.screen("playing");
+  a.reply(123);
+  assert.equal(a.failed(), true);
+  const result = a.session.leave();
+  assert.equal(await result, false);
+  a.reply(77);
+  assert.equal(a.data.size, 0);
+});
+test("campaign checkpoint survives a paused decision and strips extra data", async (t) => {
+  timers(t);
+  const a = simulation("alpha");
+  const saga = { step: 15, route: 10, leg: 2, side: Array(10).fill(0), choices: "", ending: 0 };
+  const game = normalizeNeonhainSave({ ...file(), saga: { ...saga, ignored: "x" } });
+  assert.deepEqual(game?.saga, { ...saga, beat: 0, elapsed: 0 });
+  assert.equal(normalizeNeonhainSave({ ...file(), saga: { ...saga, step: 84 } }), null);
+  assert.equal(normalizeNeonhainSave({ ...file(), saga: { ...saga, side: [99] } }), null);
+  a.screen("paused");
+  const source = a.frame;
+  a.session.receive({
+    source,
+    origin: "null",
+    data: { type: "alo:neonhain:checkpoint:v1" },
+  } as MessageEvent);
+  a.reply(30);
+  await Promise.resolve();
+  assert.equal(a.requests.length, 2);
+  a.session.receive({
+    source,
+    origin: "null",
+    data: { ...a.requests[1], type: "alo:neonhain:save-reply:v1", ok: true, game },
+  } as MessageEvent);
+  const resumed = simulation("alpha", a.data);
+  resumed.screen("intro");
+  assert.deepEqual(normalizeNeonhainSave(resumed.requests[0].game)?.saga, game?.saga);
+  resumed.reply(0);
+});

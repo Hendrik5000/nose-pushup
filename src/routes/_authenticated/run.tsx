@@ -8,10 +8,12 @@ import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
 import { lazyPart, useWarmParts } from "@/components/alo/lazy-part";
 import { RunBestList, RunList } from "@/components/run/RunHistory";
+import { ExerciseFigure } from "@/components/training/ExerciseFigure";
 import { RunReport } from "@/components/run/RunReport";
 import { RunRoute } from "@/components/run/RunRoute";
 import { RunWeeks } from "@/components/run/RunWeeks";
 import { useRunRecorder } from "@/hooks/useRunRecorder";
+import { celebrate } from "@/lib/alo-alive";
 import { feedbackSuccess } from "@/lib/feedback";
 import { formatDecimal } from "@/lib/format-number";
 import { onQueueChange, saveOrQueue } from "@/lib/offline-queue";
@@ -20,10 +22,12 @@ import { readUnsavedRun, writeUnsavedRun, type UnsavedRun } from "@/lib/run-draf
 import {
   averagePace,
   currentPace,
+  expectedTime,
   formatPace,
   formatRunTime,
   kilometreSplits,
   MIN_RUN_M,
+  roughTime,
   thinPath,
   type RunSummary,
 } from "@/lib/run-track";
@@ -136,6 +140,7 @@ function RunPage() {
     const seconds = Math.round(lastSplit.ms / 1000);
     const reached = goal > 0 && lastSplit.km === goal ? " Ziel erreicht." : "";
     feedbackSuccess();
+    celebrate();
     speak(
       `Kilometer ${lastSplit.km}. ${Math.floor(seconds / 60)} Minuten ${seconds % 60}.${reached}`,
     );
@@ -178,6 +183,7 @@ function RunPage() {
   };
 
   const km = track.distance / 1000;
+  const expected = expectedTime(runs, goal);
   const live = [
     ["Zeit", formatRunTime(elapsed), ""],
     ["Tempo jetzt", formatPace(paused ? null : currentPace(track.points, elapsed)), "/km"],
@@ -210,19 +216,22 @@ function RunPage() {
   /** What the runner needs to know at a glance, and nothing to read. */
   const liveRun = (
     <>
-      <p className="alo-run-distance-number font-display">
-        {formatDecimal(km, 2)} <span>km</span>
-      </p>
-      {goal > 0 && (
-        <div className="alo-run-progress">
-          <progress aria-label="Distanzfortschritt" value={Math.min(goal, km)} max={goal} />
-          <p>
-            {km >= goal
-              ? `Ziel erreicht: ${goal} km`
-              : `Noch ${formatDecimal(goal - km, 2)} von ${goal} km`}
-          </p>
-        </div>
-      )}
+      <div className="alo-run-hero" data-figure-card="" data-live="">
+        <ExerciseFigure id="run" moving={!paused && gps.ready} />
+        <p className="alo-run-distance-number font-display">
+          {formatDecimal(km, 2)} <span>km</span>
+        </p>
+        {goal > 0 && (
+          <div className="alo-run-progress">
+            <progress aria-label="Distanzfortschritt" value={Math.min(goal, km)} max={goal} />
+            <p>
+              {km >= goal
+                ? `Ziel erreicht: ${goal} km`
+                : `Noch ${formatDecimal(goal - km, 2)} von ${goal} km`}
+            </p>
+          </div>
+        )}
+      </div>
       <dl className="alo-run-stats" data-count="4">
         {live.map(([label, value, unit]) => (
           <div key={label}>
@@ -301,13 +310,25 @@ function RunPage() {
 
   const newRun = (
     <>
-      {runs.length > 0 && <RunWeeks runs={runs} />}
-      {distanceGoal}
-      <div className="alo-run-actions">
-        <button type="button" data-primary="" onClick={begin}>
-          <Play aria-hidden="true" />
-          Lauf starten
-        </button>
+      <div className="alo-run-hero" data-figure-card="">
+        <ExerciseFigure id="run" />
+        <div className="alo-run-plan" aria-live="polite">
+          <h2>{goal ? `${goal} Kilometer` : "Freier Lauf"}</h2>
+          <p>
+            {expected
+              ? `Etwa ${roughTime(expected)} in deinem üblichen Tempo`
+              : goal
+                ? "Alo sagt dir jeden Kilometer an."
+                : "Lauf los, so weit du willst."}
+          </p>
+        </div>
+        {distanceGoal}
+        <div className="alo-run-actions">
+          <button type="button" data-primary="" onClick={begin}>
+            <Play aria-hidden="true" />
+            Lauf starten
+          </button>
+        </div>
       </div>
       {gps.problem && (
         <p role="alert" data-studio-detail="gps" className="alo-run-note" data-problem="">
@@ -317,6 +338,7 @@ function RunPage() {
       <p className="alo-run-note" role="status">
         {note}
       </p>
+      {runs.length > 0 && <RunWeeks runs={runs} />}
     </>
   );
 

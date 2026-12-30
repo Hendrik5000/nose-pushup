@@ -142,7 +142,7 @@ export function FeatureReleaseDigestPanel() {
           </label>
           <textarea
             id="feature-digest-body"
-            className="min-h-28 w-full resize-y rounded-xl border border-border bg-background px-3 py-2.5 text-base leading-6 text-foreground"
+            className="min-h-28 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-base leading-6 text-foreground"
             maxLength={FEATURE_RELEASE_BODY_MAX}
             onChange={(event) => {
               setBody(event.target.value.replace(/[\r\n]+/gu, " "));

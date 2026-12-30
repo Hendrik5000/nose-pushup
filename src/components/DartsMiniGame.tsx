@@ -5,7 +5,7 @@ import {
   GameMenuPreferencesPanel,
   useGameMenuPreferences,
 } from "@/components/settings/GameMenuPreferencesPanel";
-import { ArrowLeft, Bot, RotateCcw, Target, Trophy, UserRound } from "lucide-react";
+import { ArrowLeft, Bot, RotateCcw, Swords, Target, Trophy, UserRound } from "lucide-react";
 import {
   averageDartsVisit,
   createDartsMatch,
@@ -20,7 +20,9 @@ import {
   type DartsProfile,
 } from "@/lib/darts-match";
 import { formatDecimal } from "@/lib/format-number";
+import { DartsDistanceStage } from "./DartsDistanceStage";
 import { DartsThrowStage } from "@/components/DartsThrowStage";
+import { DartsOnlineDuel } from "@/components/DartsOnlineDuel";
 import type { BoardMarker } from "@/components/DartsBoard";
 import { isValidDartScore } from "@/lib/darts-board";
 import { claimDartsMatchXp, type DartsXpClaimResult } from "@/lib/darts-xp.functions";
@@ -34,6 +36,8 @@ export function DartsMiniGame({ userId }: Props) {
   const claimDartsXp = useServerFn(claimDartsMatchXp);
   const [profile, setProfile] = useState<DartsProfile>(() => readDartsProfile(userId));
   const [match, setMatch] = useState<DartsMatch>(() => createDartsMatch());
+  const [distance, setDistance] = useState(false);
+  const [onlineMode, setOnlineMode] = useState(false);
   const [entry, setEntry] = useState("");
   const [entryError, setEntryError] = useState("");
   const [pendingDarts, setPendingDarts] = useState<RecordedDart[]>([]);
@@ -75,7 +79,7 @@ export function DartsMiniGame({ userId }: Props) {
   );
 
   useEffect(() => {
-    if (paused || match.status !== "playing" || match.turn !== "ai") return;
+    if (onlineMode || paused || match.status !== "playing" || match.turn !== "ai") return;
     const epoch = roundEpoch.current;
     const timer = window.setTimeout(() => {
       if (pausedRef.current || epoch !== roundEpoch.current) return;
@@ -86,7 +90,7 @@ export function DartsMiniGame({ userId }: Props) {
       if (next.status === "finished") finishMatch(next);
     }, 550);
     return () => window.clearTimeout(timer);
-  }, [finishMatch, match, paused, profile.aiSkill]);
+  }, [finishMatch, match, onlineMode, paused, profile.aiSkill]);
 
   useEffect(() => {
     const dialog = pauseDialogRef.current;
@@ -139,7 +143,8 @@ export function DartsMiniGame({ userId }: Props) {
   };
 
   const recordDart = (dart: RecordedDart) => {
-    if (pausedRef.current || match.status !== "playing" || match.turn !== "player") return;
+    if (onlineMode || pausedRef.current || match.status !== "playing" || match.turn !== "player")
+      return;
     const nextDarts = [...pendingDarts, dart];
     setEntry("");
     setEntryError("");
@@ -186,6 +191,28 @@ export function DartsMiniGame({ userId }: Props) {
   const playerAverage = averageDartsVisit(match.playerVisits);
   const aiAverage = averageDartsVisit(match.aiVisits);
 
+  const finishOnlineMatch = useCallback(
+    (playerWon: boolean) => {
+      if (!playerWon) return;
+      setXpClaimFeedback("checking");
+      void claimDartsXp()
+        .then((result) => setXpClaimFeedback(result.status))
+        .catch(() => setXpClaimFeedback("failed"));
+    },
+    [claimDartsXp],
+  );
+
+  if (onlineMode) {
+    return (
+      <DartsOnlineDuel
+        userId={userId}
+        xpFeedback={xpClaimFeedback}
+        onFinish={finishOnlineMatch}
+        onExit={() => setOnlineMode(false)}
+      />
+    );
+  }
+
   return (
     <main className="alo-darts-game w-full min-w-0 px-3 pb-10 pt-4 text-foreground sm:px-6 sm:pt-8">
       <nav className="mb-5">
@@ -209,6 +236,13 @@ export function DartsMiniGame({ userId }: Props) {
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 301 Punkte, drei Pfeile pro Aufnahme, exakt auf null (Straight-out-Training).
               </p>
+              <button
+                type="button"
+                onClick={() => setOnlineMode(true)}
+                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-4 text-sm font-semibold text-primary transition hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <Swords className="h-4 w-4" aria-hidden="true" /> 1v1 gegen echten Spieler
+              </button>
             </div>
             {active ? (
               <button
@@ -227,6 +261,32 @@ export function DartsMiniGame({ userId }: Props) {
               </span>
             )}
           </div>
+          <div role="group" aria-label="Wurfmodus" className="mt-4 flex rounded-xl bg-muted p-1">
+            {["Klassisch", "Fernwurf"].map((name, i) => (
+              <button
+                type="button"
+                className="min-h-11 flex-1 rounded-lg text-sm font-semibold aria-pressed:bg-background aria-pressed:text-primary"
+                key={name}
+                aria-pressed={distance === Boolean(i)}
+                disabled={
+                  active && (paused || pendingDarts.length > 0 || match.playerVisits.length > 0)
+                }
+                onClick={() => {
+                  setDistance(Boolean(i));
+                  setEntry("");
+                  setEntryError("");
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {distance
+              ? "3 m Distanz · Bei weniger Kraft sinkt der Pfeil stärker."
+              : "Figur verschieben und den Dart zur Scheibe ziehen."}{" "}
+            Modus vor dem ersten Wurf wählen.
+          </p>
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
             <span>KI-Schnitt: ca. {profile.aiSkill} Punkte pro Aufnahme</span>
             <span>
@@ -300,8 +360,10 @@ export function DartsMiniGame({ userId }: Props) {
               <p>Die Alo-KI wirft …</p>
             ) : (
               <p>
-                Du bist dran. Wurf {pendingDarts.length + 1} von 3: Verschiebe deine Figur und zieh
-                den Dart an der Wurfhand zur Scheibe.
+                Du bist dran. Wurf {pendingDarts.length + 1} von 3:{" "}
+                {distance
+                  ? "Ziele mit dem Fadenkreuz und dosiere die Kraft."
+                  : "Verschiebe deine Figur und zieh den Dart an der Wurfhand zur Scheibe."}
               </p>
             )}
             {match.lastVisit && (
@@ -320,11 +382,18 @@ export function DartsMiniGame({ userId }: Props) {
           {active && !paused && match.turn === "player" ? (
             <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.7fr)] lg:items-start">
               <div>
-                <DartsThrowStage throws={pendingDarts} onThrow={recordDart} />
-                <p className="mx-auto mt-2 max-w-[420px] text-center text-xs text-muted-foreground">
-                  Jeder Wurf wird einzeln gewertet. Dein Wurfwinkel lenkt den Einschlag mit ab; die
-                  Zielmarkierung zeigt den berechneten Treffer.
-                </p>
+                {distance ? (
+                  <DartsDistanceStage throws={pendingDarts} onThrow={recordDart} />
+                ) : (
+                  <>
+                    {" "}
+                    <DartsThrowStage throws={pendingDarts} onThrow={recordDart} />
+                    <p className="mx-auto mt-2 max-w-[420px] text-center text-xs text-muted-foreground">
+                      Jeder Wurf wird einzeln gewertet. Dein Wurfwinkel lenkt den Einschlag mit ab;
+                      die Zielmarkierung zeigt den berechneten Treffer.
+                    </p>
+                  </>
+                )}
               </div>
               <div>
                 <p className="text-sm font-semibold">
@@ -344,58 +413,63 @@ export function DartsMiniGame({ userId }: Props) {
                     </li>
                   ))}
                 </ol>
-                <button
-                  type="button"
-                  disabled={!pendingDarts.length}
-                  onClick={() => setPendingDarts((current) => current.slice(0, -1))}
-                  className="mt-2 min-h-10 rounded-xl border border-border px-3 text-sm font-medium transition hover:border-primary/50 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  Letzten Wurf zurücknehmen
-                </button>
-                <div className="mt-5 rounded-2xl border border-border bg-background/40 p-3">
-                  <label htmlFor="darts-score" className="mb-2 block text-sm font-semibold">
-                    Einzelwert per Tastatur
-                  </label>
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <input
-                      ref={scoreInputRef}
-                      id="darts-score"
-                      type="number"
-                      min={0}
-                      max={60}
-                      step={1}
-                      inputMode="numeric"
-                      value={entry}
-                      onChange={(event) => setEntry(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") submitDart();
-                      }}
-                      aria-invalid={Boolean(entryError)}
-                      aria-describedby={entryError ? "darts-score-error" : "darts-score-help"}
-                      className="min-h-12 w-full rounded-xl border border-border bg-background px-4 text-base tabular-nums outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:flex-1"
-                      placeholder="0–60, Bull 25/50"
-                    />
+                {!distance && (
+                  <>
+                    {" "}
                     <button
                       type="button"
-                      onClick={submitDart}
-                      className="min-h-12 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                      disabled={!pendingDarts.length}
+                      onClick={() => setPendingDarts((current) => current.slice(0, -1))}
+                      className="mt-2 min-h-10 rounded-xl border border-border px-3 text-sm font-medium transition hover:border-primary/50 disabled:cursor-not-allowed disabled:opacity-45"
                     >
-                      Wurf eintragen
+                      Letzten Wurf zurücknehmen
                     </button>
-                  </div>
-                  <p id="darts-score-help" className="mt-2 text-xs text-muted-foreground">
-                    Für Tastatur und Screenreader: Punktwert eines einzelnen Pfeils eingeben.
-                  </p>
-                  {entryError && (
-                    <p
-                      id="darts-score-error"
-                      className="mt-2 text-sm text-destructive"
-                      role="alert"
-                    >
-                      {entryError}
-                    </p>
-                  )}
-                </div>
+                    <div className="mt-5 rounded-2xl border border-border bg-background/40 p-3">
+                      <label htmlFor="darts-score" className="mb-2 block text-sm font-semibold">
+                        Einzelwert per Tastatur
+                      </label>
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <input
+                          ref={scoreInputRef}
+                          id="darts-score"
+                          type="number"
+                          min={0}
+                          max={60}
+                          step={1}
+                          inputMode="numeric"
+                          value={entry}
+                          onChange={(event) => setEntry(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") submitDart();
+                          }}
+                          aria-invalid={Boolean(entryError)}
+                          aria-describedby={entryError ? "darts-score-error" : "darts-score-help"}
+                          className="min-h-12 w-full rounded-xl border border-border bg-background px-4 text-base tabular-nums outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:flex-1"
+                          placeholder="0–60, Bull 25/50"
+                        />
+                        <button
+                          type="button"
+                          onClick={submitDart}
+                          className="min-h-12 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                        >
+                          Wurf eintragen
+                        </button>
+                      </div>
+                      <p id="darts-score-help" className="mt-2 text-xs text-muted-foreground">
+                        Für Tastatur und Screenreader: Punktwert eines einzelnen Pfeils eingeben.
+                      </p>
+                      {entryError && (
+                        <p
+                          id="darts-score-error"
+                          className="mt-2 text-sm text-destructive"
+                          role="alert"
+                        >
+                          {entryError}
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )}
                 {finish && (
                   <p className="mt-3 text-sm text-muted-foreground">
                     Möglicher Finish: {finish.join(" + ")}.

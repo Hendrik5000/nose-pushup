@@ -1,13 +1,13 @@
-import { EmojiIcon } from "@/components/alo/EmojiIcon";
+import { RewardShop, type ShopItem } from "@/components/compete/RewardShop";
+import { Standings } from "@/components/compete/Standings";
 import "@/alo-season-compact.css";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { rowsOrThrow, usePageData } from "@/lib/page-data";
 import { VerifiedSeasonPass } from "@/components/alo/VerifiedSeasonPass";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { ShareCard } from "@/components/ShareCard";
-import { Coins, Medal, ShoppingBag, Trophy } from "lucide-react";
+import { Coins, Medal } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/season")({
   head: () => ({
@@ -32,20 +32,12 @@ export const Route = createFileRoute("/_authenticated/season")({
 
 type Season = { id: string; name: string; starts_on: string; ends_on: string };
 type Score = { user_id: string; points: number; league: string };
-type ShopItem = {
-  id: string;
-  name: string;
-  description: string;
-  kind: string;
-  icon: string;
-  cost: number;
-};
 
 const LEAGUES = [
-  { id: "bronze", label: "Bronze", icon: "🥉", min: 0 },
-  { id: "silver", label: "Silber", icon: "🥈", min: 500 },
-  { id: "gold", label: "Gold", icon: "🥇", min: 1500 },
-  { id: "elite", label: "Elite", icon: "💎", min: 3000 },
+  { id: "bronze", label: "Bronze", min: 0 },
+  { id: "silver", label: "Silber", min: 500 },
+  { id: "gold", label: "Gold", min: 1500 },
+  { id: "elite", label: "Elite", min: 3000 },
 ];
 
 type PastSeason = { id: string; name: string; ends_on: string; points: number; league: string };
@@ -125,34 +117,29 @@ async function readSeason(userId: string): Promise<SeasonData> {
 }
 
 function SeasonHistory({ seasons }: { seasons: PastSeason[] }) {
+  if (!seasons.length) return null;
   return (
-    <details className="alo-season-fold">
+    <details className="alo-fold">
       <summary>Frühere Saisons ({seasons.length})</summary>
-      {seasons.length === 0 ? (
-        <p className="p-4 text-sm text-muted-foreground">
-          Noch keine abgeschlossene Saison mit deinen Punkten.
-        </p>
-      ) : (
-        <ol className="space-y-2">
-          {seasons.map((past) => (
-            <li
-              key={past.id}
-              className="flex items-center gap-3 rounded-2xl border border-border bg-card/50 p-3"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block break-words text-sm font-medium">{past.name}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {LEAGUES.find((league) => league.id === past.league)?.label ?? past.league} · bis{" "}
-                  {new Date(`${past.ends_on}T12:00:00`).toLocaleDateString("de-DE")}
-                </span>
+      <ol className="space-y-2">
+        {seasons.map((past) => (
+          <li
+            key={past.id}
+            className="flex items-center gap-3 rounded-2xl border border-border bg-card/50 p-3"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block break-words text-sm font-medium">{past.name}</span>
+              <span className="block text-xs text-muted-foreground">
+                {LEAGUES.find((league) => league.id === past.league)?.label ?? past.league} · bis{" "}
+                {new Date(`${past.ends_on}T12:00:00`).toLocaleDateString("de-DE")}
               </span>
-              <span className="text-sm font-semibold tabular-nums">
-                {past.points.toLocaleString("de-DE")} Punkte
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
+            </span>
+            <span className="text-sm font-semibold tabular-nums">
+              {past.points.toLocaleString("de-DE")} Punkte
+            </span>
+          </li>
+        ))}
+      </ol>
     </details>
   );
 }
@@ -169,15 +156,8 @@ function SeasonPage() {
   // A copy kept on the device from before this update has no past seasons.
   const { season, past = [], scores, names, coins, items, owned } = data ?? NO_SEASON;
   const loading = reading && !data;
-  const [affordable, setAffordable] = useState(false);
-  const [rewardsOpen, setRewardsOpen] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [hint, setHint] = useState<string | null>(null);
 
-  const buy = async (item: ShopItem) => {
-    if (busy) return;
-    setBusy(item.id);
-    setHint(null);
+  const buy = async (item: ShopItem): Promise<string | null> => {
     try {
       const { error } = await (
         supabase.rpc as unknown as (
@@ -185,16 +165,12 @@ function SeasonPage() {
           args: Record<string, unknown>,
         ) => Promise<{ error: { message: string } | null }>
       )("purchase_shop_item", { _item_id: item.id });
-      if (error) {
-        setHint(error.message.includes("Münzen") ? "Nicht genug Münzen" : "Kauf nicht möglich");
-      } else {
-        setHint(`${item.name} freigeschaltet`);
-        await reload();
-      }
+      if (error)
+        return error.message.includes("Münzen") ? "Nicht genug Münzen" : "Kauf nicht möglich";
+      await reload();
+      return null;
     } catch {
-      setHint("Freischalten gerade nicht möglich.");
-    } finally {
-      setBusy(null);
+      return "Freischalten gerade nicht möglich.";
     }
   };
 
@@ -209,6 +185,10 @@ function SeasonPage() {
   const daysLeft = season
     ? Math.max(0, Math.ceil((new Date(season.ends_on).getTime() - Date.now()) / 86400000))
     : 0;
+
+  const shop = (
+    <RewardShop key={userId} owner={userId} items={items} coins={coins} owned={owned} onBuy={buy} />
+  );
 
   return (
     <main
@@ -240,14 +220,19 @@ function SeasonPage() {
           Gerade läuft keine Saison.
         </div>
       )}
+      {/* Coins stay good for something between two seasons. */}
+      {!loading && !loadError && !season && shop}
 
       {!loading && !loadError && season && (
         <>
           {/* Eigener Stand */}
           <section className="alo-season-progress">
             <div className="flex items-center gap-4">
-              <EmojiIcon value={LEAGUES[myLeagueIdx]?.icon} className="classic-only h-10 w-10" />
-              <Medal className="sport-only h-10 w-10 text-primary" />
+              <Medal
+                className="h-10 w-10"
+                data-league={LEAGUES[myLeagueIdx]?.id}
+                aria-hidden="true"
+              />
               <div className="min-w-0 flex-1">
                 <div className="text-lg font-bold">
                   {myScore ? `${LEAGUES[myLeagueIdx]?.label}-Liga` : "Dein Saisonstand"}
@@ -265,7 +250,6 @@ function SeasonPage() {
               <a
                 className="alo-season-open-shop"
                 href="#social-rewards"
-                onClick={() => setRewardsOpen(true)}
                 aria-label={`${coins} Münzen, Belohnungen ansehen`}
                 title="Belohnungen ansehen"
               >
@@ -273,26 +257,47 @@ function SeasonPage() {
                 {coins}
               </a>
             </div>
+            {myScore && (
+              <ol className="alo-season-leagues">
+                {LEAGUES.map((league, index) => {
+                  const next = LEAGUES[index + 1];
+                  const way = next
+                    ? Math.min(1, Math.max(0, (myPoints - league.min) / (next.min - league.min)))
+                    : 1;
+                  return (
+                    <li
+                      key={league.id}
+                      data-league={league.id}
+                      data-reached={index <= myLeagueIdx || undefined}
+                      aria-current={index === myLeagueIdx ? "step" : undefined}
+                    >
+                      <Medal aria-hidden="true" />
+                      <strong>{league.label}</strong>
+                      <small>ab {league.min.toLocaleString("de-DE")}</small>
+                      {next && (
+                        <span className="alo-season-way" aria-hidden="true">
+                          <span
+                            data-fill
+                            style={{
+                              inlineSize: `${index < myLeagueIdx ? 100 : index === myLeagueIdx ? way * 100 : 0}%`,
+                            }}
+                          />
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
             {myScore && nextLeague && (
-              <>
-                <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-secondary">
-                  <div
-                    data-fill
-                    className="h-full rounded-full bg-primary transition-all"
-                    style={{
-                      width: `${Math.min(100, (myPoints / nextLeague.min) * 100)}%`,
-                    }}
-                  />
-                </div>
-                <div className="mt-1 text-xs text-muted-foreground">
-                  Noch {Math.max(0, nextLeague.min - myPoints).toLocaleString("de-DE")} Punkte bis{" "}
-                  {nextLeague.label}
-                </div>
-              </>
+              <p className="alo-season-next">
+                Noch {Math.max(0, nextLeague.min - myPoints).toLocaleString("de-DE")} Punkte bis{" "}
+                {nextLeague.label}
+              </p>
             )}
 
             {myScore && (
-              <details className="alo-season-fold alo-season-share">
+              <details className="alo-fold alo-season-share mt-3">
                 <summary>Saisonstand teilen</summary>
                 <ShareCard
                   label="Saison-Stand teilen"
@@ -311,152 +316,27 @@ function SeasonPage() {
             )}
           </section>
 
-          <VerifiedSeasonPass key={userId + ":" + season.id} owner={userId} seasonId={season.id} />
+          {shop}
 
-          {scores.length > 0 && (
-            <details className="alo-season-fold">
-              <summary>Saison-Podium</summary>
-              <ol data-rise className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                {scores.slice(0, 3).map((s, i) => (
-                  <li
-                    key={s.user_id}
-                    className={`rounded-2xl border p-4 ${s.user_id === userId ? "border-primary/50 bg-primary/10" : "border-border bg-card/60"}`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-muted-foreground">Platz {i + 1}</span>
-                      <Trophy className="h-5 w-5 text-primary" />
-                    </div>
-                    <div
-                      className="mt-4 truncate text-base font-bold"
-                      title={names[s.user_id] ?? "Athlet"}
-                    >
-                      {names[s.user_id] ?? "Athlet"}
-                      {s.user_id === userId ? " · Du" : ""}
-                    </div>
-                    <div className="mt-1 text-sm font-semibold tabular-nums text-primary">
-                      {s.points.toLocaleString("de-DE")} Punkte
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </details>
-          )}
           {/* Rangliste */}
-          <details className="alo-season-fold">
+          <details className="alo-fold" open>
             <summary>Saison-Rangliste ({scores.length})</summary>
-            <div className="space-y-2">
-              {scores.length === 0 && (
-                <div className="rounded-2xl border border-border bg-card/40 p-4 text-center text-sm text-muted-foreground">
-                  Noch keine bestätigten Saisonpunkte.
-                </div>
-              )}
-              {scores.map((s, i) => (
-                <div
-                  key={s.user_id}
-                  data-self={s.user_id === userId}
-                  className={`flex items-center gap-3 rounded-2xl border p-3 ${
-                    s.user_id === userId
-                      ? "border-primary/40 bg-primary/10"
-                      : "border-border bg-card/50"
-                  }`}
-                >
-                  <span className="w-6 text-sm font-bold tabular-nums text-muted-foreground">
-                    {i + 1}
-                  </span>
-                  <EmojiIcon
-                    value={LEAGUES.find((l) => l.id === s.league)?.icon ?? "🥉"}
-                    className="classic-only h-5 w-5"
-                  />
-                  <Medal className="sport-only h-4 w-4 text-primary" />
-                  <span
-                    className="min-w-0 flex-1 truncate text-sm font-medium"
-                    title={names[s.user_id] ?? "Athlet"}
-                  >
-                    {names[s.user_id] ?? "Athlet"}
-                  </span>
-                  <span className="text-sm font-semibold tabular-nums">
-                    {s.points.toLocaleString("de-DE")}
-                  </span>
-                </div>
-              ))}
-            </div>
+            {scores.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Noch keine bestätigten Saisonpunkte.</p>
+            ) : (
+              <Standings
+                people={scores.map((score) => ({
+                  id: score.user_id,
+                  name: names[score.user_id] ?? "Athlet",
+                  value: score.points,
+                }))}
+                me={userId}
+                unit={["Punkt", "Punkte"]}
+              />
+            )}
           </details>
 
-          {/* Shop */}
-          <details
-            id="social-rewards"
-            className="alo-season-fold"
-            open={rewardsOpen}
-            onToggle={(event) => setRewardsOpen(event.currentTarget.open)}
-          >
-            <summary>Belohnungs-Shop · {coins} Münzen</summary>
-            <div className="social-budget">
-              <strong>{coins} Münzen</strong>
-              <button
-                className="social-chip"
-                type="button"
-                aria-pressed={affordable}
-                onClick={() => setAffordable(!affordable)}
-              >
-                Nur bezahlbare
-              </button>
-            </div>
-            {affordable &&
-              !items.some(
-                (item) =>
-                  item.cost <= coins && (!owned.includes(item.id) || item.kind === "streak_freeze"),
-              ) && (
-                <p role="status">Aktuell gibt es für dein Guthaben keine weiteren Belohnungen.</p>
-              )}{" "}
-            {hint && <p className="mb-2 text-center text-xs text-muted-foreground">{hint}</p>}
-            <div data-rise className="space-y-2">
-              {items.map((item) => {
-                const has = owned.includes(item.id) && item.kind !== "streak_freeze";
-                if (affordable && (has || coins < item.cost)) return null;
-                return (
-                  <div
-                    key={item.id}
-                    data-owned={has}
-                    className="flex items-center gap-3 rounded-2xl border border-border bg-card/50 p-3"
-                  >
-                    <EmojiIcon value={item.icon} className="h-6 w-6 classic-only" />
-                    <ShoppingBag className="sport-only h-6 w-6 text-primary" />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold">{item.name}</div>
-                      {!has && coins < item.cost && (
-                        <small className="block text-muted-foreground">
-                          Noch {item.cost - coins} Münzen
-                        </small>
-                      )}
-                      <div className="break-words text-[11px] leading-relaxed text-muted-foreground">
-                        {item.description}
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => buy(item)}
-                      disabled={has || busy !== null || coins < item.cost}
-                      className="shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-40"
-                    >
-                      {has ? (
-                        "Aktiv"
-                      ) : busy === item.id ? (
-                        "…"
-                      ) : (
-                        <>
-                          <EmojiIcon value="🪙" className="h-4 w-4 classic-only" />
-                          <Coins className="sport-only mr-1 inline h-3.5 w-3.5" />
-                          {item.cost}
-                        </>
-                      )}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-            <p className="mt-2 text-center text-[11px] text-muted-foreground">
-              Nur bestätigte Saisonleistungen zählen für Punkte und Münzen.
-            </p>
-          </details>
+          <VerifiedSeasonPass key={userId + ":" + season.id} owner={userId} seasonId={season.id} />
         </>
       )}
       {!loading && !loadError && <SeasonHistory seasons={past} />}

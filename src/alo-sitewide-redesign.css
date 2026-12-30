@@ -187,7 +187,6 @@ html[data-design-style] .dashboard-customize-bar {
 html[data-design-style]
   :is(
     .alo-home-dashboard-stat,
-    .training-plan-metrics > *,
     .run-stat-grid > *,
     .health-classic-dashboard .health-classic-widget-card,
     .health-classic-dashboard .health-classic-source-card,
@@ -224,7 +223,7 @@ html[data-design-style] .alo-browser [data-browser-viewport] {
 }
 
 /* Sports and football: live-data panels, match rows and competition surfaces. */
-html[data-design-style] :is(.sport-feature-card, .sport-focus-card, .health-classic-hero) {
+html[data-design-style] .sport-feature-card {
   border-color: var(--alo-site-border);
   box-shadow: var(--alo-site-shadow);
 }
@@ -480,7 +479,6 @@ html[data-design-style] .sport-public-profile > section:not(:first-child) {
 }
 
 /* Training and activity pages: focus cards and progress elements. */
-html[data-design-style] .sport-focus-card,
 html[data-design-style] .sport-feature-card {
   background: var(
     --alo-chrome-panel,
@@ -536,22 +534,6 @@ html[data-design-style] .alo-module-surface :is(.settings-category-row, [data-se
   }
 }
 
-/* Dynamic battle and workout detail flows. */
-html[data-design-style] .alo-module-surface .sport-only > .sport-focus-card,
-html[data-design-style] .alo-module-surface .alo-training-focus > section {
-  border-color: var(--alo-site-border);
-  border-radius: clamp(1.25rem, 2.8vw, 2rem);
-  background: var(
-    --alo-chrome-panel,
-    linear-gradient(150deg, var(--alo-site-panel-raised), var(--alo-site-panel))
-  );
-  box-shadow: var(--alo-site-shadow);
-}
-
-html[data-design-style] .alo-module-surface .alo-training-focus {
-  gap: clamp(1rem, 2.5vw, 1.6rem);
-}
-
 /* A title and a button need no surface; without padding it looked like a cut-off band. */
 html[data-design-style] .alo-module-surface .alo-focus-toolbar {
   background: transparent;
@@ -560,24 +542,6 @@ html[data-design-style] .alo-module-surface .alo-focus-toolbar {
 html[data-design-style] .alo-module-surface .alo-session-strip {
   border-color: var(--alo-site-border);
   background: var(--alo-site-panel);
-}
-
-html[data-design-style] .alo-module-surface .sport-focus-card :is(button, a) {
-  min-height: 2.8rem;
-}
-
-html[data-design-style] .alo-module-surface main.alo-training-focus {
-  padding-top: max(0.75rem, env(safe-area-inset-top));
-}
-
-html[data-design-style] .alo-module-surface main.alo-training-focus :is(h1, h2) {
-  letter-spacing: -0.045em;
-}
-
-html[data-design-style] .alo-module-surface main.alo-training-focus [role="timer"],
-html[data-design-style] .alo-module-surface main.alo-training-focus .tabular-nums {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
 }
 
 html[data-design-style]
@@ -644,8 +608,6 @@ html[data-design-style] .settings-category-group,
 html[data-design-style] .settings-category-screen > section,
 html[data-design-style] .settings-profile-card,
 html[data-design-style] [data-profile-summary-card="true"],
-html[data-design-style] .alo-postfach-page > section,
-html[data-design-style] .alo-postfach-page article,
 html[data-design-style] .alo-marketplace-search {
   border-color: var(--alo-site-border);
   background: var(--alo-site-data-surface);
@@ -748,12 +710,26 @@ html[data-context-navigation="true"] .alo-context-tab-items {
   overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
+/* Six whole names fit a small phone, so the last one is not cut off at the edge. */
+@media (max-width: 359px) {
+  html:root:root[data-context-navigation="true"]
+    .app-homebar.alo-context-tabbar:not([data-docked])
+    .alo-context-tab-items {
+    gap: 1px;
+  }
+}
 html[data-context-navigation="true"] .alo-context-tab-items::-webkit-scrollbar {
   display: none;
 }
 html[data-context-navigation="true"] .alo-context-tab-item {
-  flex: 1 0 4.35rem;
-  min-width: 0;
+  /* The strip slides, so a name is never cut short. */
+  flex: 1 0 auto;
+  min-width: max-content;
+
+  & span {
+    overflow: visible;
+    text-overflow: clip;
+  }
 }
 html[data-context-navigation="true"] .alo-context-tab-item > :is(a, button) {
   display: flex;
@@ -815,20 +791,11 @@ html[data-context-navigation="true"] .alo-page-sidebar-trigger {
     border-radius: 1rem;
     padding: 0.25rem;
   }
-  html[data-context-navigation="true"] .alo-context-tab-item {
-    flex: 1 1 0;
-    min-width: 0;
-  }
   html[data-context-navigation="true"] .alo-context-tab-item > :is(a, button) {
     width: 100%;
-    min-width: 0;
+    min-width: 2.75rem;
     min-height: 2.9rem;
-    padding: 0.25rem 0.125rem;
-  }
-  html[data-context-navigation="true"] .alo-context-tab-item > :is(a, button) > span {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    padding: 0.25rem 0.25rem;
   }
   html[data-context-navigation="true"] .alo-context-tab-item .homebar-icon {
     width: 1.2rem;

@@ -29,7 +29,10 @@
 /* The app draws its focus ring with `!important` in the base layer. These two fields
    show the focus on their round frame instead, so the exception belongs in that layer. */
 @layer base {
-  html .alo-browser.alo-browser-shell :is(.alo-browser-omni, .alo-browser-agent-form) input,
+  html
+    .alo-browser.alo-browser-shell
+    :is(.alo-browser-omni, .alo-browser-agent-form)
+    :is(input, textarea),
   html .alo-browser.alo-browser-shell .alo-browser-panel-head h2 {
     outline: none !important;
     box-shadow: none !important;
@@ -804,6 +807,10 @@ html .alo-browser.alo-browser-shell {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
 
+    @media (max-width: 374px) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
     & button {
       display: flex;
       flex-direction: column;
@@ -1542,16 +1549,17 @@ html .alo-browser.alo-browser-shell {
   & .alo-browser-agent-form {
     display: flex;
     flex: none;
-    align-items: center;
+    align-items: flex-end;
     margin: 6px 12px 12px;
     padding: 2px;
     border: 1px solid var(--border);
     border-radius: 26px;
     background: #161617;
 
-    & input {
+    & textarea {
       flex: 1 1 auto;
       min-width: 0;
+      max-height: 40dvh;
       min-height: 46px;
       padding: 0 0 0 18px;
       border: 0;

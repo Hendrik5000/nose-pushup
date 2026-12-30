@@ -1,6 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Bell, BellOff, Smartphone, Clock, RefreshCw } from "lucide-react";
+import {
+  Bell,
+  BellOff,
+  BellRing,
+  ChevronDown,
+  Clock,
+  Dumbbell,
+  ListTodo,
+  RefreshCw,
+  Smartphone,
+} from "lucide-react";
 import {
   DEFAULT_REMINDER_TIME,
   getReminderPreferences,
@@ -10,6 +20,7 @@ import {
   requestNotificationPermission,
   setNotifyEnabled,
   setReminderTime,
+  showNotification,
   subscribeToPush,
   validateConfiguredPushVapidKey,
   VAPID_KEY_CONFIGURATION_ERROR,
@@ -20,7 +31,9 @@ import {
   type DeviceNotificationPermission,
 } from "@/lib/notification-permission-status";
 import { supabase } from "@/integrations/supabase/client";
+import { TimeWheel } from "./alarm/TimeWheel";
 import { CallNetworkCheck } from "./CallNetworkCheck";
+import { SettingsIcon, settingsTone } from "./settings/SettingsPieces";
 import { taskNotificationsEnabled, setTaskNotificationsEnabled } from "@/lib/task-notifications";
 import {
   canChangePush,
@@ -65,8 +78,7 @@ async function inspectPush() {
   return { status, userId: user.id, sub };
 }
 
-const notificationRowClass =
-  "flex min-h-14 w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-60";
+const notificationRowClass = "settings-place min-h-14";
 
 function NotificationToggleState({
   active,
@@ -226,7 +238,7 @@ export function NotificationSettings() {
         if (!valid()) return;
         setPermission(perm);
         if (perm !== "granted") {
-          toast.error("Berechtigung fehlt");
+          toast.error("Dein Browser erlaubt noch keine Benachrichtigungen");
           return;
         }
       }
@@ -236,9 +248,9 @@ export function NotificationSettings() {
       setEnabled(next);
       setLegacySetting(false);
       if (next) {
-        toast.success("Erinnerungen für dieses Konto aktiv!");
+        toast.success("Tägliche Erinnerung eingeschaltet");
       } else {
-        toast.info("Erinnerungen deaktiviert");
+        toast.info("Tägliche Erinnerung ausgeschaltet");
       }
     } catch {
       if (valid()) toast.error("Einstellung konnte nicht gespeichert werden");
@@ -263,7 +275,7 @@ export function NotificationSettings() {
         if (!valid()) return;
         setPermission(perm);
         if (perm !== "granted") {
-          toast.error("Berechtigung fehlt");
+          toast.error("Dein Browser erlaubt noch keine Benachrichtigungen");
           return;
         }
       }
@@ -272,7 +284,9 @@ export function NotificationSettings() {
         return;
       setTaskNotificationsEnabled(window.localStorage, owner, next);
       setTaskEnabled(next);
-      toast.info(next ? "Aufgaben-Erinnerungen aktiviert" : "Aufgaben-Erinnerungen deaktiviert");
+      toast.info(
+        next ? "Aufgaben-Erinnerungen eingeschaltet" : "Aufgaben-Erinnerungen ausgeschaltet",
+      );
       // The notification hook will check due items during its next interval.
     } catch {
       if (valid()) toast.error("Einstellung konnte nicht gespeichert werden");
@@ -297,7 +311,7 @@ export function NotificationSettings() {
       const userId = actual.userId;
       if (actual.status !== pushStatus) {
         setPushStatus(actual.status);
-        toast.info("Push-Status hat sich geändert. Bitte erneut auswählen.");
+        toast.info("Hier hat sich gerade etwas geändert. Tippe bitte noch einmal.");
         return;
       }
       const sameOwner = async () => {
@@ -322,7 +336,7 @@ export function NotificationSettings() {
         if (window.localStorage.getItem(PUSH_OWNER_KEY) === userId)
           window.localStorage.removeItem(PUSH_OWNER_KEY);
         setPushStatus("inactive");
-        toast.info("Push-Benachrichtigungen deaktiviert");
+        toast.info("Push-Nachrichten ausgeschaltet");
       } else {
         await validateConfiguredPushVapidKey();
         const perm = await requestNotificationPermission();
@@ -364,16 +378,16 @@ export function NotificationSettings() {
         if (!(await sameOwner())) return;
         window.localStorage.setItem(PUSH_OWNER_KEY, userId);
         setPushStatus("active");
-        toast.success("Push-Benachrichtigungen aktiviert!");
+        toast.success("Push-Nachrichten eingeschaltet");
       }
     } catch (error) {
       if (!valid()) return;
       if (error instanceof Error && error.message === VAPID_KEY_CONFIGURATION_ERROR) {
-        toast.error(error.message);
+        toast.error("Push-Nachrichten sind bei Alo noch nicht eingerichtet");
       } else if (error instanceof Error && error.message === "Permission not granted") {
-        toast.error("Push-Berechtigung fehlt");
+        toast.error("Dein Browser erlaubt noch keine Benachrichtigungen");
       } else {
-        toast.error("Fehler bei Push-Aktivierung");
+        toast.error("Das hat nicht geklappt. Versuche es noch einmal.");
       }
       // Never show a successful registration on a partially failed operation.
       try {
@@ -392,42 +406,76 @@ export function NotificationSettings() {
 
   const pushHint =
     pushStatus === "checking"
-      ? "Registrierung wird geprüft …"
+      ? "Wird geprüft …"
       : pushStatus === "unsupported"
-        ? "Auf diesem Gerät nicht unterstützt"
+        ? "Dieser Browser kann das nicht"
         : pushStatus === "sign-in"
-          ? "Nur mit einem registrierten Alo-Konto"
+          ? "Dafür brauchst du ein Alo-Konto"
           : pushStatus === "unknown"
-            ? "Registrierung nicht bestätigt"
+            ? "Gerade nicht erreichbar. Prüfe es später noch einmal."
             : pushStatus === "unregistered"
-              ? "Für dieses Konto neu aktivieren"
+              ? "Für dieses Konto neu einschalten"
               : pushEnabled || isPushVapidKeyConfigured()
-                ? "Nexus, Anrufe & Battle-Hinweise"
-                : "VAPID-Schlüssel fehlt oder ist ungültig";
+                ? "Nexus, Anrufe und Battles, auch wenn Alo zu ist"
+                : "Bei Alo noch nicht eingerichtet";
 
   const devicePermission = notificationPermissionStatus(permission);
   const localHint = activeNotificationHint(permission, Boolean(localOwner && enabled), "local");
   const taskHint = activeNotificationHint(permission, Boolean(taskOwner && taskEnabled), "local");
   const pushDeliveryHint = activeNotificationHint(permission, pushEnabled, "push");
+  const [hour, minute] = time.split(":").map(Number);
+  const changeTime = (hours: number, minutes: number) => {
+    if (localOwnerRef.current !== localOwner || !localOwner) return;
+    const next = [hours, minutes].map((part) => String(part).padStart(2, "0")).join(":");
+    try {
+      setReminderTime(localOwner, next);
+      setTime(next);
+    } catch {
+      toast.error("Erinnerungszeit konnte nicht gespeichert werden");
+    }
+  };
+  const preview = async () => {
+    const shown = await showNotification(
+      "So meldet sich Alo",
+      "Tippst du darauf, bist du wieder hier.",
+      "alo-preview",
+      "/settings/notifications",
+    );
+    if (!shown) toast.error("Dein Browser hat die Probe nicht angezeigt");
+  };
   return (
-    <div className="space-y-3">
-      <div className="space-y-2 rounded-2xl bg-muted/40 px-3 py-3">
-        <div role="status" className="space-y-1">
-          <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-medium">
-            <span>Browser-Berechtigung</span>
-            <span>{devicePermission.label}</span>
-          </p>
-          <p className="text-xs leading-relaxed text-muted-foreground">{devicePermission.hint}</p>
+    <div>
+      <div className="settings-cover" {...settingsTone(-125)}>
+        <span className="settings-cover-icon" aria-hidden="true">
+          {permission === "granted" ? (
+            <BellRing />
+          ) : permission === "denied" ? (
+            <BellOff />
+          ) : (
+            <Bell />
+          )}
+        </span>
+        <div role="status">
+          <span>Browser-Berechtigung</span>
+          <strong>{devicePermission.label}</strong>
+          <span>{devicePermission.hint}</span>
         </div>
-        <button
-          type="button"
-          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-3 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground disabled:opacity-50"
-          disabled={loading || pushStatus === "checking"}
-          onClick={() => refreshStatus.current?.()}
-        >
-          <RefreshCw className="h-4 w-4" aria-hidden="true" />
-          Status erneut prüfen
-        </button>
+        <div className="settings-cover-actions">
+          {permission === "granted" && (
+            <button type="button" onClick={() => void preview()}>
+              Probe zeigen
+            </button>
+          )}
+          <button
+            type="button"
+            data-round=""
+            aria-label="Status erneut prüfen"
+            disabled={loading || pushStatus === "checking"}
+            onClick={() => refreshStatus.current?.()}
+          >
+            <RefreshCw aria-hidden="true" />
+          </button>
+        </div>
       </div>
       <button
         type="button"
@@ -436,23 +484,14 @@ export function NotificationSettings() {
         disabled={!localOwner || !supported || localLoading}
         className={notificationRowClass}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="shrink-0 rounded-full bg-muted p-2 text-foreground">
-            {enabled ? <Bell className="h-5 w-5" /> : <BellOff className="h-5 w-5" />}
-          </div>
-          <div className="min-w-0 break-words">
-            <p className="text-sm font-medium text-foreground">Tägliche Erinnerung</p>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {localOwner ? "Nur für dieses Alo-Konto auf diesem Gerät" : "Melde dich zuerst an"}
-            </p>
-            {localHint && (
-              <p className="text-xs leading-relaxed text-muted-foreground">{localHint}</p>
-            )}
-            {!supported && (
-              <p className="text-xs leading-relaxed text-muted-foreground">Nicht unterstützt</p>
-            )}
-          </div>
-        </div>
+        <SettingsIcon icon={Dumbbell} turn={-160} />
+        <span className="settings-words">
+          <strong>Tägliche Erinnerung</strong>
+          <span>
+            {localOwner ? "Einmal am Tag, wenn dein Tagesziel noch fehlt" : "Melde dich zuerst an"}
+          </span>
+          {localHint && <span>{localHint}</span>}
+        </span>
         <NotificationToggleState
           active={enabled}
           busy={localLoading}
@@ -460,32 +499,38 @@ export function NotificationSettings() {
         />
       </button>
       {enabled && localOwner && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/40 px-3 py-2">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <Clock className="h-5 w-5 text-muted-foreground" />
-            <p className="text-sm text-foreground">Zeit</p>
+        <details className="settings-time">
+          <summary className="settings-place">
+            <SettingsIcon icon={Clock} turn={-160} />
+            <span className="settings-words">
+              <strong>Um {time} Uhr</strong>
+              <span>Zum Ändern antippen</span>
+            </span>
+            <ChevronDown className="settings-place-way" aria-hidden="true" />
+          </summary>
+          <div role="group" aria-label="Erinnerungszeit">
+            <TimeWheel
+              label="Stunde"
+              unit="Uhr"
+              count={24}
+              value={hour}
+              onChange={(next) => changeTime(next, minute)}
+            />
+            <span aria-hidden="true">:</span>
+            <TimeWheel
+              label="Minute"
+              unit={minute === 1 ? "Minute" : "Minuten"}
+              count={60}
+              value={minute}
+              onChange={(next) => changeTime(hour, next)}
+            />
           </div>
-          <input
-            aria-label="Erinnerungszeit"
-            type="time"
-            value={time}
-            onChange={(e) => {
-              if (localOwnerRef.current !== localOwner) return;
-              try {
-                setReminderTime(localOwner, e.target.value);
-                setTime(e.target.value);
-              } catch {
-                toast.error("Erinnerungszeit konnte nicht gespeichert werden");
-              }
-            }}
-            className="min-h-11 rounded-lg bg-transparent px-2 text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-foreground"
-          />
-        </div>
+        </details>
       )}
       {legacySetting && (
-        <p className="text-xs text-muted-foreground">
-          Die bisherige geräteweite Erinnerung wird aus Datenschutzgründen nicht automatisch
-          übernommen. Aktiviere sie für dieses Konto erneut.
+        <p className="pb-2 text-xs text-muted-foreground">
+          Früher galt die Erinnerung für alle Konten auf diesem Gerät. Schalte sie für dieses Konto
+          neu ein.
         </p>
       )}
       <button
@@ -495,18 +540,12 @@ export function NotificationSettings() {
         disabled={loading || !canChangePush(pushStatus)}
         className={notificationRowClass}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="shrink-0 rounded-full bg-muted p-2 text-foreground">
-            <Smartphone className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 break-words">
-            <p className="text-sm font-medium text-foreground">Cloud Push</p>
-            <p className="text-xs leading-relaxed text-muted-foreground">{pushHint}</p>
-            {pushDeliveryHint && (
-              <p className="text-xs leading-relaxed text-muted-foreground">{pushDeliveryHint}</p>
-            )}
-          </div>
-        </div>
+        <SettingsIcon icon={Smartphone} turn={0} />
+        <span className="settings-words">
+          <strong>Push-Nachrichten</strong>
+          <span>{pushHint}</span>
+          {pushDeliveryHint && <span>{pushDeliveryHint}</span>}
+        </span>
         <NotificationToggleState
           active={pushEnabled}
           busy={loading || pushStatus === "checking"}
@@ -514,9 +553,9 @@ export function NotificationSettings() {
         />
       </button>
       {pushStatus === "unregistered" && (
-        <p className="text-xs text-muted-foreground">
-          Die vorhandene Browserregistrierung ist diesem Alo-Konto nicht zugeordnet. Beim Aktivieren
-          wird sie auf diesem Gerät ersetzt.
+        <p className="pb-2 text-xs text-muted-foreground">
+          Auf diesem Gerät bekam zuletzt ein anderes Konto die Nachrichten. Schaltest du sie ein,
+          bekommst du sie.
         </p>
       )}
       <button
@@ -526,22 +565,14 @@ export function NotificationSettings() {
         disabled={!taskOwner || !supported || taskLoading}
         className={notificationRowClass}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="shrink-0 rounded-full bg-muted p-2 text-foreground">
-            <Bell className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 break-words">
-            <p className="text-sm font-medium text-foreground">Aufgaben-Erinnerungen</p>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {taskOwner
-                ? "Fällige Aufgaben, solange Alo läuft"
-                : "Nur mit einem registrierten Alo-Konto"}
-            </p>
-            {taskHint && (
-              <p className="text-xs leading-relaxed text-muted-foreground">{taskHint}</p>
-            )}
-          </div>
-        </div>
+        <SettingsIcon icon={ListTodo} turn={115} />
+        <span className="settings-words">
+          <strong>Aufgaben-Erinnerungen</strong>
+          <span>
+            {taskOwner ? "Wenn eine Aufgabe fällig ist" : "Dafür brauchst du ein Alo-Konto"}
+          </span>
+          {taskHint && <span>{taskHint}</span>}
+        </span>
         <NotificationToggleState
           active={taskEnabled}
           busy={taskLoading}

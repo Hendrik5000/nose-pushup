@@ -39,7 +39,11 @@ import { ReadinessCard } from "@/components/ReadinessCard";
 import { RecoveryCalendar } from "@/components/RecoveryCalendar";
 import { WaterTracker } from "@/components/WaterTracker";
 import { MoodCheckin } from "@/components/MoodCheckin";
-import { HealthDayRings } from "@/components/health/HealthDayRings";
+import { HealthToday } from "@/components/health/HealthToday";
+import { ToolRow } from "@/components/tools/ToolRow";
+import { HealthDay } from "@/components/health/HealthDay";
+import { HealthDays } from "@/components/health/HealthDays";
+import type { HealthDayEntry } from "@/lib/health-days";
 import { PersonalExtrasPanel } from "@/components/health/PersonalExtrasPanel";
 import { GymVisitCalendar } from "@/components/GymVisitCalendar";
 import { SmartRestTimer } from "@/components/SmartRestTimer";
@@ -69,14 +73,7 @@ const HealthOrigins = lazyPart(() =>
   import("@/components/social/HealthOrigins").then((part) => part.HealthOrigins),
 );
 
-type Entry = {
-  day: string;
-  steps: number;
-  active_kcal: number;
-  weight_kg: number | null;
-  sleep_min: number;
-  source: string;
-};
+type Entry = HealthDayEntry;
 
 type HealthSaveFeedbackState = {
   kind: "success" | "warning" | "error";
@@ -162,7 +159,7 @@ function HealthOverviewCards({
     },
   ];
   return (
-    <details className="alo-health-overview">
+    <details className="alo-health-overview alo-fold">
       <summary>Gesundheit im Überblick</summary>
       <nav className="alo-health-vitals" aria-label="Übersicht deiner Gesundheitsbereiche">
         {cards.map((card) => (
@@ -207,7 +204,6 @@ function HealthPage() {
   const userId = user.id;
   const memorySlot = `health-entries:${userId}`;
   const [entries, setEntries] = useState(() => recallPage<Entry[]>(memorySlot) ?? []);
-  const [allDays, setAllDays] = useState(false);
   const [day, setDay] = useState(today());
   const [steps, setSteps] = useState("");
   const [kcal, setKcal] = useState("");
@@ -376,18 +372,20 @@ function HealthPage() {
   );
   const avgSteps = averageMeasuredHealthValue(week.map((entry) => entry.steps));
   const avgSleep = averageMeasuredHealthValue(week.map((entry) => entry.sleep_min));
+  const todayEntry = entries.find((e) => e.day === today());
   /** Whether today's values are known at all: an empty list before that says nothing. */
-  const todayText = historyError
+  const emptyDayText = historyError
     ? "Deine Werte konnten nicht geladen werden."
     : historyLoading && !entries.length
       ? "Deine Werte werden geladen …"
-      : "Noch keine Werte für heute. Verbinde deine Uhr oder erfasse Schritte, Schlaf und aktive Energie.";
+      : todayEntry
+        ? "Für heute gibt es einen Eintrag, aber noch keine Werte für Schritte, Schlaf oder aktive Energie."
+        : "Für heute ist noch nichts erfasst. Verbinde deine Uhr oder trage Schritte, Schlaf und Energie selbst ein.";
   const missingValueText = historyError
     ? "Nicht geladen"
     : historyLoading && !entries.length
       ? "Wird geladen"
       : "Nicht erfasst";
-  const todayEntry = entries.find((e) => e.day === today());
   const glanceSteps = measuredHealthValue(todayEntry?.steps);
   const glanceKcal = measuredHealthValue(todayEntry?.active_kcal);
   const hasTodayGlanceData =
@@ -408,7 +406,17 @@ function HealthPage() {
   );
   const sleepToday = measuredHealthValue(todayEntry?.sleep_min);
   const hours = (value: number) => `${formatDecimal(value)} h`;
-  const dayRings = <HealthDayRings steps={glanceSteps} sleepMinutes={sleepToday} />;
+  const pastDays =
+    historyLoading || historyError || entries.length === 0 ? (
+      <HistoryNotice
+        loading={historyLoading}
+        error={historyError}
+        onRetry={() => void load()}
+        className="health-days-notice"
+      />
+    ) : (
+      <HealthDays entries={entries} />
+    );
 
   const entryPanel = (
     <details
@@ -574,14 +582,6 @@ function HealthPage() {
                 <span>Quellen</span>
               </a>
             </nav>
-            <HealthOverviewCards
-              stepsToday={glanceSteps}
-              kcalToday={glanceKcal}
-              avgSteps={avgSteps.average}
-              avgSleep={avgSleep.average}
-              streak={streak}
-              onOpen={openHealthSection}
-            />
             <div
               role="tabpanel"
               id="health-panel-heute"
@@ -589,137 +589,20 @@ function HealthPage() {
               hidden={healthTab !== "heute"}
               className="health-tab-panel flex min-w-0 flex-col gap-5"
             >
-              <section
-                id="health-today"
-                tabIndex={-1}
-                className="health-classic-hero"
-                aria-labelledby="health-classic-today-title"
-              >
-                <div className="health-classic-hero-copy">
-                  <p className="health-classic-kicker">
-                    {new Date().toLocaleDateString("de-DE", {
-                      weekday: "long",
-                      day: "numeric",
-                      month: "long",
-                    })}
-                  </p>
-                  <h2 id="health-classic-today-title">
-                    {hasTodayGlanceData ? "Deine Werte im Blick." : "Wie geht es dir heute?"}
-                  </h2>
-                  <p>
-                    {hasTodayGlanceData
-                      ? glanceSteps !== null
-                        ? `Heute sind ${glanceSteps.toLocaleString("de-DE")} Schritte erfasst. Entdecke deine Aktivität und gib deiner Erholung Raum.`
-                        : "Für heute sind Gesundheitswerte erfasst. Ergänze weitere Angaben, wenn du möchtest."
-                      : todayEntry
-                        ? "Für heute gibt es einen Eintrag, aber noch keine erfassten Werte für Schritte, Schlaf oder aktive Energie."
-                        : todayText}
-                  </p>
-                  <div className="health-classic-hero-actions">
-                    <a
-                      href="#health-sources"
-                      onClick={(event) => {
-                        event.preventDefault();
-                        openHealthSection("health-sources");
-                      }}
-                      className="health-classic-action-secondary"
-                    >
-                      <Watch aria-hidden="true" /> Verbinden
-                    </a>
-                    <a
-                      href="#health-entry"
-                      onClick={(event) => {
-                        event.preventDefault();
-                        openHealthSection("health-entry");
-                      }}
-                      className="health-classic-action-primary"
-                    >
-                      <Plus aria-hidden="true" /> Werte erfassen <ArrowRight aria-hidden="true" />
-                    </a>
-                  </div>
-                </div>
-                <div className="health-classic-day">
-                  {dayRings}
-                  <dl
-                    className="health-classic-today-measurements"
-                    aria-label="Erfasste Tageswerte"
-                  >
-                    {[
-                      {
-                        label: "Schritte",
-                        value: glanceSteps !== null && <CountUp value={glanceSteps} />,
-                      },
-                      {
-                        label: "Aktive kcal",
-                        value: glanceKcal !== null && <CountUp value={glanceKcal} />,
-                      },
-                      {
-                        label: "Schlaf",
-                        value: sleepToday !== null && (
-                          <CountUp value={sleepToday / 60} text={hours} />
-                        ),
-                      },
-                    ].map(({ label, value }) => (
-                      <div key={label}>
-                        <dt>{label}</dt>
-                        <dd>
-                          <span aria-hidden={!value}>{value || "—"}</span>
-                          {!value && <small>{missingValueText}</small>}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              </section>
+              <HealthDay
+                steps={glanceSteps}
+                sleepMinutes={sleepToday}
+                kcal={glanceKcal}
+                missing={missingValueText}
+                empty={emptyDayText}
+                onOpen={openHealthSection}
+              />
 
+              <HealthToday measuredSleep={sleepToday} />
               {entryPanel}
+              <ToolRow area="health" />
 
-              <section className="health-classic-history">
-                <h2 className="mb-3 text-sm font-medium text-muted-foreground">Verlauf</h2>
-                {historyLoading || historyError || entries.length === 0 ? (
-                  <HistoryNotice
-                    loading={historyLoading}
-                    error={historyError}
-                    onRetry={() => void load()}
-                    className="rounded-2xl border border-border bg-card/40 p-4 text-sm text-muted-foreground"
-                  />
-                ) : (
-                  <>
-                    <ul data-rise className="health-classic-history-list">
-                      {(allDays ? entries : entries.slice(0, 7)).map((e) => (
-                        <li key={e.day} className="health-classic-history-row">
-                          <strong>
-                            {new Date(e.day).toLocaleDateString("de-DE")}
-                            {(e.source === "health_connect" || e.source?.startsWith("watch")) && (
-                              <small>
-                                {e.source === "health_connect" ? "Health Connect" : "Uhr"}
-                              </small>
-                            )}
-                          </strong>
-                          <span>
-                            {[
-                              e.steps > 0 && `${e.steps.toLocaleString("de-DE")} Schritte`,
-                              e.active_kcal > 0 && `${e.active_kcal} kcal`,
-                              e.sleep_min > 0 && `${formatDecimal(e.sleep_min / 60)} h Schlaf`,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ") || "Nur Gewicht erfasst"}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                    {!allDays && entries.length > 7 && (
-                      <button
-                        type="button"
-                        className="health-classic-history-more"
-                        onClick={() => setAllDays(true)}
-                      >
-                        Alle {entries.length} Tage anzeigen
-                      </button>
-                    )}
-                  </>
-                )}
-              </section>
+              {pastDays}
             </div>
             <div
               role="tabpanel"
@@ -864,6 +747,14 @@ function HealthPage() {
                 {sourcePanels}
               </section>
             </div>
+            <HealthOverviewCards
+              stepsToday={glanceSteps}
+              kcalToday={glanceKcal}
+              avgSteps={avgSteps.average}
+              avgSleep={avgSleep.average}
+              streak={streak}
+              onOpen={openHealthSection}
+            />
           </div>
         </main>
       </DesignView>
@@ -948,14 +839,6 @@ function HealthPage() {
                 <span>Quellen</span>
               </a>
             </nav>
-            <HealthOverviewCards
-              stepsToday={glanceSteps}
-              kcalToday={glanceKcal}
-              avgSteps={avgSteps.average}
-              avgSleep={avgSleep.average}
-              streak={streak}
-              onOpen={openHealthSection}
-            />
             <div
               role="tabpanel"
               id="health-panel-heute"
@@ -963,135 +846,20 @@ function HealthPage() {
               hidden={healthTab !== "heute"}
               className="health-tab-panel flex min-w-0 flex-col gap-5"
             >
-              <section
-                id="health-today"
-                tabIndex={-1}
-                className="health-daily-hero"
-                aria-labelledby="health-daily-title"
-              >
-                <span className="health-hero-icon" aria-hidden="true">
-                  <HeartPulse aria-hidden="true" />
-                </span>
-                <p className="sport-kicker">Dein Tag im Blick</p>
-                <h2 id="health-daily-title">
-                  {hasTodayGlanceData ? "Deine Werte im Blick." : "Wie geht es dir heute?"}
-                </h2>
-                <p>
-                  {hasTodayGlanceData
-                    ? glanceSteps !== null
-                      ? `Heute sind ${glanceSteps.toLocaleString("de-DE")} Schritte erfasst. Entdecke deine Aktivität und gib deiner Erholung Raum.`
-                      : "Für heute sind Gesundheitswerte erfasst. Ergänze weitere Angaben, wenn du möchtest."
-                    : todayEntry
-                      ? "Für heute gibt es einen Eintrag, aber noch keine erfassten Werte für Schritte, Schlaf oder aktive Energie."
-                      : todayText}
-                </p>
-                {dayRings}
-                {hasTodayGlanceData && (
-                  <dl className="health-today-measurements" aria-label="Erfasste Tageswerte">
-                    {[
-                      {
-                        label: "Schritte",
-                        value: glanceSteps !== null && <CountUp value={glanceSteps} />,
-                      },
-                      {
-                        label: "Aktive kcal",
-                        value: glanceKcal !== null && <CountUp value={glanceKcal} />,
-                      },
-                      {
-                        label: "Schlaf",
-                        value: sleepToday !== null && (
-                          <CountUp value={sleepToday / 60} text={hours} />
-                        ),
-                      },
-                    ].map(({ label, value }) => (
-                      <div key={label}>
-                        <dt>{label}</dt>
-                        <dd>{value || "—"}</dd>
-                        {!value && <small>{missingValueText}</small>}
-                      </div>
-                    ))}
-                  </dl>
-                )}
-                <div className="health-hero-actions">
-                  <a
-                    href="#health-sources"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      openHealthSection("health-sources");
-                    }}
-                    className="health-source-action"
-                  >
-                    <Watch aria-hidden="true" /> Verbinden
-                  </a>
-                  <a
-                    href="#health-entry"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      openHealthSection("health-entry");
-                    }}
-                    className="health-hero-action"
-                  >
-                    <Plus aria-hidden="true" /> <span>Werte erfassen</span>{" "}
-                    <ArrowRight aria-hidden="true" />
-                  </a>
-                </div>
-              </section>
+              <HealthDay
+                steps={glanceSteps}
+                sleepMinutes={sleepToday}
+                kcal={glanceKcal}
+                missing={missingValueText}
+                empty={emptyDayText}
+                onOpen={openHealthSection}
+              />
 
+              <HealthToday measuredSleep={sleepToday} />
               {entryPanel}
+              <ToolRow area="health" />
 
-              <SportSectionLabel number="02">Verlauf · letzte 14 Tage</SportSectionLabel>
-              {historyLoading || historyError || entries.length === 0 ? (
-                <HistoryNotice
-                  loading={historyLoading}
-                  error={historyError}
-                  onRetry={() => void load()}
-                  className="rounded-2xl border border-border/70 bg-card/60 p-5 text-sm text-muted-foreground"
-                />
-              ) : (
-                <ol
-                  aria-label="Gesundheitsverlauf nach Tagen"
-                  className="grid gap-3 border-l-2 border-primary/30 pl-3"
-                >
-                  {entries.map((e) => (
-                    <li
-                      key={e.day}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/60 p-4"
-                    >
-                      <div>
-                        <div className="font-semibold">
-                          <time dateTime={e.day}>
-                            {new Date(e.day + "T12:00:00").toLocaleDateString("de-DE", {
-                              weekday: "short",
-                              day: "numeric",
-                              month: "short",
-                              year: "numeric",
-                            })}
-                          </time>
-                          {(e.source === "health_connect" ||
-                            e.source === "watch" ||
-                            e.source?.startsWith("watch")) && (
-                            <span className="ml-2 rounded-full bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">
-                              {e.source === "health_connect" ? "HC" : "⌚"}
-                            </span>
-                          )}
-                        </div>
-                        <div className="mt-1 text-xs text-muted-foreground">
-                          {e.steps > 0
-                            ? `${e.steps.toLocaleString("de-DE")} Schritte`
-                            : "Schritte nicht erfasst"}
-                        </div>
-                      </div>
-                      <div className="text-right text-xs tabular-nums text-muted-foreground">
-                        {e.active_kcal > 0 ? `${e.active_kcal} kcal` : "kcal nicht erfasst"}
-                        <br />
-                        {e.sleep_min > 0
-                          ? `${formatDecimal(e.sleep_min / 60)} h Schlaf`
-                          : "Schlaf nicht erfasst"}
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              )}
+              {pastDays}
             </div>
             <div
               role="tabpanel"
@@ -1262,6 +1030,14 @@ function HealthPage() {
                 {sourcePanels}
               </div>
             </div>
+            <HealthOverviewCards
+              stepsToday={glanceSteps}
+              kcalToday={glanceKcal}
+              avgSteps={avgSteps.average}
+              avgSleep={avgSleep.average}
+              streak={streak}
+              onOpen={openHealthSection}
+            />
           </div>
         </main>
       </DesignView>
@@ -1312,7 +1088,8 @@ function HistoryNotice({
         Gesundheitsdaten werden geladen …
       </LoadWaiting>
     );
-  if (!error) return <p className={className}>Noch keine Gesundheitsdaten.</p>;
+  if (!error)
+    return <p className={className}>Hier erscheint dein Verlauf, sobald ein Tag erfasst ist.</p>;
   return (
     <LoadProblem className={className} onRetry={onRetry}>
       {error}

@@ -3,6 +3,7 @@ import {
   Activity,
   Bot,
   Car,
+  CodeXml,
   HeartPulse,
   House,
   ListChecks,
@@ -52,6 +53,9 @@ import { isAloSidebarLinkCurrent } from "@/lib/alo-page-sidebar-navigation";
 import "@/alo-page-sidebar.css";
 
 export type AloPageSection = "mira" | "nexus" | "health" | "gta6" | "settings";
+
+/** Pages of the Mira area without a chat, so its commands would do nothing there. */
+const miraPages = new Set(["/mira-devices", "/mira-agent", "/alo-code"]);
 
 type AloSidebarCommand =
   | "mira-new-chat"
@@ -124,6 +128,18 @@ const appMenus: Record<AloPageSection, AppMenu> = {
         href: "/mira-devices",
       },
       {
+        id: "mira-view-agent",
+        label: "Agent",
+        Icon: ListChecks,
+        href: "/mira-agent",
+      },
+      {
+        id: "mira-view-code",
+        label: "Alo Code",
+        Icon: CodeXml,
+        href: "/alo-code",
+      },
+      {
         id: "mira-view-history",
         label: "Gesprächsverlauf",
         Icon: Activity,
@@ -137,7 +153,7 @@ const appMenus: Record<AloPageSection, AppMenu> = {
       },
       {
         id: "mira-open-settings",
-        label: "KI-Einstellungen",
+        label: "Mira-Einstellungen",
         Icon: Settings2,
         command: "mira-open-settings",
       },
@@ -277,13 +293,13 @@ function AloPageMenu({
   const currentPathname = useRouterState({ select: (state) => state.location.pathname });
   const currentHash = useRouterState({ select: (state) => state.location.hash });
   const menu: AppMenu =
-    active === "mira" && currentPathname === "/mira-devices"
+    active === "mira" && miraPages.has(currentPathname)
       ? {
           ...appMenus.mira,
           quickActions: [],
           items: [
             { id: "mira-view-chat", label: "Mira-Chat", Icon: MessageCircle, href: "/ai" },
-            ...appMenus.mira.items.filter((item) => item.href === "/mira-devices"),
+            ...appMenus.mira.items.filter((item) => item.href && miraPages.has(item.href)),
           ],
         }
       : appMenus[active];

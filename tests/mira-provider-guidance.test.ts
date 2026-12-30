@@ -50,18 +50,23 @@ test("Mira send failure opens settings using the same snapshot and renders curre
     new URL("../src/components/mira/SuperAiPage.tsx", import.meta.url),
     "utf8",
   );
+  const controls = readFileSync(
+    new URL("../src/components/mira/MiraAppSettingsControls.tsx", import.meta.url),
+    "utf8",
+  );
   const screen = readFileSync(
     new URL("../src/components/mira/MiraAiSettingsScreen.tsx", import.meta.url),
     "utf8",
   );
   assert.match(
     page,
-    /const sendProviders = loadProviders\(userId\);\s*const selection = selectProvider\(sendProviders, task, \{ requestedModel \}\);[\s\S]*?setError\(describeMissingProvider\(sendProviders, requestedModel\)\);\s*setSettingsOpen\(true\);\s*return null;/,
+    /const sendProviders = loadProviders\(userId\);\s*const selection = selectProvider\(sendProviders, task, \{\s*requestedModel,\s*requiresGoogle: submittedAttachments\.some\([\s\S]*?\}\);[\s\S]*?setError\(describeMissingProvider\(sendProviders, requestedModel\)\);\s*setSettingsOpen\(true\);\s*return null;/,
   );
   assert.match(
     page,
     /const missingProviderNotice = activeProvider\s*\? null\s*: describeMissingProvider\(configuredProviders, requestedModel\)/,
   );
   assert.match(page, /providerNotice=\{missingProviderNotice\}/);
-  assert.match(screen, /role="status">\s*\{providerNotice\}/);
+  assert.match(screen, /providerNotice=\{providerNotice\}/);
+  assert.match(controls, /role="status">\s*\{providerNotice\}/);
 });

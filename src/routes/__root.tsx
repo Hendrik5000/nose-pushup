@@ -11,12 +11,15 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
+import { aloArea, installTouch } from "@/lib/alo-alive";
 
 import { Toaster } from "@/components/ui/sonner";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { GlobalAlarmMonitor } from "@/components/AlarmMonitor";
 import { MiraPointerOverlay } from "@/components/mira/MiraPointerOverlay";
 import { setActiveMiraRouter } from "@/lib/mira-computer-use";
+import { watchTextFields } from "@/lib/grow-fields";
+import { watchOpenChoices } from "@/lib/open-choices";
 import { watchViewport } from "@/lib/viewport-height";
 import appCss from "../styles.css?url";
 import sportCss from "../sport.css?url";
@@ -268,6 +271,12 @@ function RootComponent() {
   const [accountRefreshFailed, setAccountRefreshFailed] = useState(false);
 
   useEffect(watchViewport, []);
+  useEffect(watchTextFields, []);
+  useEffect(watchOpenChoices, []);
+  useEffect(installTouch, []);
+  useEffect(() => {
+    document.documentElement.dataset.aloArea = aloArea(pathname);
+  }, [pathname]);
 
   useEffect(() => {
     clearProviderStorage();

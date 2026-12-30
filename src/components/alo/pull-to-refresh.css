@@ -1,0 +1,50 @@
+/* The round sign that comes down with the finger and turns while the page is read again. */
+.pull-refresh {
+  position: fixed;
+  z-index: 60;
+  inset-block-start: calc(env(safe-area-inset-top, 0px) - 48px);
+  inset-inline-start: 50%;
+  display: grid;
+  place-items: center;
+  inline-size: 42px;
+  block-size: 42px;
+  margin-inline-start: -21px;
+  border-radius: 50%;
+  color: var(--foreground);
+  background: var(--card);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 28%);
+  opacity: 0;
+  pointer-events: none;
+  translate: 0 calc(var(--pull, 0) * 1px);
+  transition:
+    translate var(--alo-launch-time) var(--alo-response),
+    opacity var(--alo-state-time) ease;
+
+  & svg {
+    inline-size: 20px;
+    block-size: 20px;
+    rotate: calc(var(--pull, 0) * 4deg);
+  }
+  &[data-pulling] {
+    opacity: 1;
+    transition: opacity var(--alo-state-time) ease;
+  }
+  &[data-armed] {
+    color: var(--primary-foreground);
+    background: var(--primary);
+  }
+  &[data-busy] {
+    opacity: 1;
+    translate: 0 64px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .pull-refresh[data-busy] svg {
+    animation: pull-refresh-turn 900ms linear infinite;
+  }
+}
+@keyframes pull-refresh-turn {
+  to {
+    rotate: 360deg;
+  }
+}

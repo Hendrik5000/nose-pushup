@@ -121,7 +121,7 @@ test("history component resets on account changes, ignores stale responses and o
   assert.match(source, /if \(!cancelled && rows !== null\)/);
   assert.match(source, /cancelled = true/);
   assert.match(source, /\[userId, attempt, rangeDays\]/);
-  assert.match(source, /Erneut versuchen/);
+  assert.match(source, /<LoadProblem onRetry=\{\(\) => setAttempt/);
   assert.match(source, /In den letzten \{rangeDays\} Tagen/);
   assert.match(source, /<option value=\{90\}>90 Tage<\/option>/);
   assert.doesNotMatch(source, /Speichere dein erstes Training/);

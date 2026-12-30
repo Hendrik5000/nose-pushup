@@ -28,7 +28,7 @@ test("Alo 1.233: Sicherheitszentrum verweist nur auf echte, vorhandene Funktione
   // Verlinkte Bestandsfunktionen:
   assert.ok(panel.includes('params={{ appId: "mira" }}'), "Mira-Datenfreigaben-Link fehlt");
   assert.ok(panel.includes('params={{ category: "privacy" }}'), "Datenschutz-Link fehlt");
-  assert.ok(panel.includes('to="/ai"'), "KI-Einstellungen-Link fehlt");
+  assert.ok(panel.includes('to="/ai"'), "Mira-Einstellungen-Link fehlt");
   assert.ok(panel.includes('params={{ category: "alo-lokal" }}'), "Meine-Alo-Daten-Link fehlt");
   // Konto-Datenexport über die neue Lib:
   assert.ok(panel.includes("collectAccountData"), "Konto-Datenexport fehlt");

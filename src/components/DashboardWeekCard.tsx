@@ -372,9 +372,7 @@ function AccountWeekCard({ userId }: { userId: string }) {
                         <details className="group">
                           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                             <span className="min-w-0 flex-1 text-sm">
-                              <span className="block break-words font-semibold [overflow-wrap:anywhere]">
-                                {entry.title}
-                              </span>
+                              <span className="block break-words font-semibold">{entry.title}</span>
                               <span className="block text-xs tabular-nums text-muted-foreground">
                                 {entry.start}–{entry.end}
                               </span>
@@ -399,14 +397,10 @@ function AccountWeekCard({ userId }: { userId: string }) {
                               })}
                             </p>
                             {entry.room ? (
-                              <p className="break-words [overflow-wrap:anywhere]">
-                                Raum / Ort: {entry.room}
-                              </p>
+                              <p className="break-words">Raum / Ort: {entry.room}</p>
                             ) : null}
                             {entry.teacher ? (
-                              <p className="break-words [overflow-wrap:anywhere]">
-                                Lehrkraft: {entry.teacher}
-                              </p>
+                              <p className="break-words">Lehrkraft: {entry.teacher}</p>
                             ) : null}
                             <p className="sr-only">{describeTimetableEntry(entry)}</p>
                             <p>Wöchentliche Stundenplanvorlage</p>

@@ -39,6 +39,13 @@ test("a manual workout is saved exactly once with its count", async ({ member: p
   const saved = await mockWorkouts(page, 201);
   await enterTwelveReps(page);
   await expect(page.getByText(/Neuer Bestwert: 12/).first()).toBeVisible();
+  const result = page.getByRole("region", { name: "Ergebnis" });
+  await expect(result).toContainText("Neuer Bestwert");
+  await expect(result.getByText("12", { exact: true })).toBeVisible();
+  await expect(result).toContainText("6 von 10");
+  const picture = page.waitForEvent("download");
+  await result.getByRole("button", { name: "Ergebnis teilen" }).click();
+  expect((await picture).suggestedFilename()).toBe("alo-trainingskarte.png");
   expect(saved).toHaveLength(1);
   expect([saved[0]].flat()[0]).toMatchObject({ exercise_id: "pushup", count: 12, rpe: 6 });
 });
@@ -47,14 +54,16 @@ test("a rejected workout stays on screen and says so", async ({ member: page }) 
   await mockWorkouts(page, 403);
   await enterTwelveReps(page);
   await expect(page.getByText(/Speichern fehlgeschlagen/).first()).toBeVisible();
+  // The number stays, and so does the way back to it.
+  await expect(page.getByRole("region", { name: "Anstrengung" })).toContainText("12");
+  await page.getByRole("button", { name: "Zurück", exact: true }).click();
   await expect(page.getByRole("spinbutton", { name: "Anzahl der Liegestütze" })).toHaveValue("12");
 });
 
 test("a task survives a reload and can be completed", async ({ member: page }) => {
   const openTasks = async () => {
     await page.goto("/tools");
-    await page.getByRole("button", { name: /Tagesübersicht/ }).click();
-    await page.getByText("Aufgaben & Erinnerungen verwalten").click();
+    await page.getByRole("button", { name: "Tagesübersicht öffnen", exact: true }).click();
   };
   await openTasks();
   const save = page.getByRole("button", { name: "Aufgabe speichern" });

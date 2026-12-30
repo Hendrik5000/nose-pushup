@@ -24,6 +24,7 @@ const PREFIX_KEYS = [
   "alo-mira-memory-enabled-v1:",
   "alo-mira-memory-notes-v1:",
   "alo-mira-persona-mix-v1:",
+  "alo-code-setup:",
 ] as const;
 
 /** Remove BYOK keys and wearable/health caches from this browser. */

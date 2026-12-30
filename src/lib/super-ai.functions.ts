@@ -14,6 +14,7 @@ import { buildMiraSystemPrompt, prepareMiraProviderMessages } from "@/lib/mira-r
 import { buildMarketplaceMiraSystemInstructions } from "@/lib/marketplace-authoring";
 import { runGeminiChat } from "@/lib/gemini.server";
 import { isGeminiModelMode } from "@/lib/gemini-models";
+import { MIRA_LOOKUP_MAX_CHARS, MIRA_SYSTEM_MAX_CHARS } from "@/lib/mira-context-window";
 import { normalizeProviderApiKey, safeOpenRouterErrorMessage } from "@/lib/ai-provider-errors";
 import {
   MIRA_AUTHORING_DEADLINE_MS,
@@ -22,6 +23,7 @@ import {
 } from "@/lib/mira-response-deadline";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertMiraAccountIdentity } from "@/lib/mira-account-identity";
 
 type ProviderId =
   | "openai"
@@ -37,6 +39,9 @@ type ProviderPayload = {
   id: ProviderId;
   apiKey: string;
   model: string;
+  useSavedKey?: boolean;
+  useSharedKey?: boolean;
+  expectedUserId?: string;
 };
 
 type InMsg = {
@@ -51,6 +56,7 @@ type SuperAiResult = {
   provider: ProviderId;
   model: string;
   task: string;
+  sharedRemaining?: number;
 };
 
 const rateBuckets = new Map<string, number[]>();
@@ -189,6 +195,10 @@ export const superAiChat = createServerFn({ method: "POST" })
       id: raw.provider.id,
       apiKey,
       model: String(raw.provider.model ?? "").slice(0, 80),
+      useSavedKey: raw.provider.useSavedKey === true,
+      useSharedKey: raw.provider.useSharedKey === true,
+      expectedUserId:
+        typeof raw.provider.expectedUserId === "string" ? raw.provider.expectedUserId : undefined,
     };
     return {
       messages: cleaned,
@@ -197,11 +207,14 @@ export const superAiChat = createServerFn({ method: "POST" })
       generationMode:
         raw.generationMode === "marketplace-authoring" ? "marketplace-authoring" : "general",
       replyPreferences: normalizeMiraReplyPreferences(raw.replyPreferences),
-      systemExtra: String(raw.systemExtra ?? "").slice(0, 12000),
+      systemExtra: String(raw.systemExtra ?? "").slice(
+        0,
+        MIRA_SYSTEM_MAX_CHARS + MIRA_LOOKUP_MAX_CHARS,
+      ),
     };
   })
   .handler(async ({ data, context }): Promise<SuperAiResult> => {
-    const { userId } = context as { userId: string };
+    const { userId } = context;
     const provider = data.provider;
     if (provider.id !== "openrouter" && provider.id !== "google") {
       throw new Error("Dieser KI-Anbieter ist in Alo nicht freigeschaltet.");
@@ -226,7 +239,25 @@ export const superAiChat = createServerFn({ method: "POST" })
       : miraReplyPreferenceInstruction(data.replyPreferences);
     const system = preference ? baseSystem + "\n\n" + preference : baseSystem;
 
-    if (!provider.apiKey) {
+    let apiKey = provider.apiKey;
+    let sharedRemaining: number | undefined;
+    if (provider.useSavedKey || provider.useSharedKey) {
+      if (apiKey || (provider.useSavedKey && provider.useSharedKey))
+        throw new Error("Unklare Schlüsselauswahl.");
+      const sessionId = assertMiraAccountIdentity(provider.expectedUserId, userId, context.claims);
+      const vault = await import("@/lib/mira-account-keys.server");
+      if (provider.useSharedKey) {
+        if (provider.id !== "openrouter")
+          throw new Error("Nur OpenRouter Free ist gemeinsam verfügbar.");
+        assertOpenRouterModelAllowed(provider.model);
+        const reservation = await vault.reserveSharedOpenRouter(userId, sessionId);
+        apiKey = reservation.key;
+        sharedRemaining = reservation.remaining;
+      } else {
+        apiKey = await vault.readMiraAccountKeyForRequest(userId, sessionId, provider.id);
+      }
+    }
+    if (!apiKey) {
       throw new Error(
         provider.id === "google"
           ? "Gemini-API-Key fehlt. Öffne die Mira-Einstellungen und trage deinen eigenen Key ein."
@@ -237,7 +268,7 @@ export const superAiChat = createServerFn({ method: "POST" })
     if (provider.id === "google") {
       if (!isGeminiModelMode(provider.model)) throw new Error("Gemini-Modell nicht freigegeben.");
       const response = await runGeminiChat({
-        apiKey: provider.apiKey,
+        apiKey,
         messages: providerMessages,
         systemInstruction: system,
         task: data.task,
@@ -259,7 +290,7 @@ export const superAiChat = createServerFn({ method: "POST" })
       );
     }
     const reply = await callOpenAICompat(
-      provider.apiKey,
+      apiKey,
       provider.model,
       system,
       providerMessages,
@@ -270,5 +301,6 @@ export const superAiChat = createServerFn({ method: "POST" })
       provider: provider.id,
       model: provider.model,
       task: data.task,
+      ...(sharedRemaining !== undefined ? { sharedRemaining } : {}),
     };
   });

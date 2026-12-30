@@ -85,7 +85,7 @@ test("2. workout history exercise filter retains only the requested exercise", (
   const rows = [workout("a", "pushup", 10), workout("b", "plank", 30)];
   assert.deepEqual(filterWorkoutHistory(rows, "plank"), [rows[1]]);
   assert.deepEqual(filterWorkoutHistory(rows, "all"), rows);
-  assert.match(source("../src/components/WorkoutHistory.tsx"), /Trainings nach Übung filtern/);
+  assert.match(source("../src/components/training/WorkoutLog.tsx"), /Trainings nach Übung filtern/);
 });
 
 test("3. CSV export quotes cells and neutralizes spreadsheet formula injection", () => {
@@ -111,7 +111,10 @@ test("4. a day summary can be copied as a concise plain-text sentence", () => {
   assert.match(text, /Liegestütze/);
   assert.match(text, /42 Wiederholungen/);
   assert.match(text, /2 Sessions/);
-  assert.match(source("../src/components/WorkoutHistory.tsx"), /Tageszusammenfassung kopieren/);
+  assert.match(
+    source("../src/components/training/WorkoutLog.tsx"),
+    /Tageszusammenfassung kopieren/,
+  );
 });
 
 test("5. a workout note is editable in place while preserving its ID and creation time", () => {
@@ -233,7 +236,7 @@ test("15. exercise search matches names and descriptions without changing the ca
   ];
   assert.deepEqual(searchExerciseCatalog(items, "ARME"), [items[0]]);
   assert.deepEqual(searchExerciseCatalog(items, "  "), items);
-  assert.match(source("../src/routes/_authenticated/exercises.tsx"), /Übungen durchsuchen/);
+  assert.match(source("../src/components/training/ExerciseLibrary.tsx"), /Übungen durchsuchen/);
 });
 
 test("16. rest timer can add a useful 30-second extension without changing the current pause", () => {

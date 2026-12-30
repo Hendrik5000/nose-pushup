@@ -5,11 +5,9 @@ html
     .alo-season-page,
     .alo-leaderboard-page,
     .alo-battle-league-page,
-    .alo-postfach-page,
     .social-invites,
     .social-activity,
     .social-popup,
-    .social-pass,
     .social-friends,
     .social-ring,
     .social-gym
@@ -33,9 +31,6 @@ html
     border-color: var(--studio-line);
     border-radius: 24px !important;
     box-shadow: 0 4px 16px #00102a08;
-  }
-  & :is([data-self="true"], #social-my-rank, article[data-unread="true"]) {
-    background: color-mix(in srgb, var(--studio-accent) 9%, var(--studio-panel)) !important;
   }
   & :is(section, h2, div)[id] {
     scroll-margin-top: 7rem;
@@ -138,33 +133,11 @@ html body .social-friends .social-contact .social-contact-button[data-tone="dang
   border: 1px solid var(--studio-line);
   font-size: 1rem;
 }
-.social-pass [data-testid="my-friend-code"] {
-  background: var(--studio-paper);
-  padding: 1rem 0.25rem;
-  border-block: 1px dashed var(--studio-line);
-  color: var(--accent-text);
-  font-size: clamp(1.15rem, 6vw, 1.9rem);
-  overflow-wrap: anywhere;
-}
-.social-pass button {
-  min-height: 44px;
-  letter-spacing: 0;
-  text-transform: none;
-}
 .social-activity li {
   padding-block: 0.45rem;
 }
 .social-activity li > div:last-child {
   height: 0.55rem;
-}
-#battle-ranking .text-4xl {
-  display: block;
-  font-size: clamp(2.7rem, 9vw, 4rem);
-  line-height: 1;
-  letter-spacing: -0.07em;
-  font-weight: 800;
-  margin-bottom: 0.65rem;
-  font-variant-numeric: tabular-nums;
 }
 .social-budget {
   display: flex;
@@ -172,17 +145,6 @@ html body .social-friends .social-contact .social-contact-button[data-tone="dang
   justify-content: space-between;
   gap: 0.65rem;
   flex-wrap: wrap;
-}
-html body :is(.alo-leaderboard-page, .alo-season-page, .alo-battle-league-page) ol.grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: 0.5rem;
-}
-html body #battle-ranking {
-  background: linear-gradient(
-    125deg,
-    var(--studio-panel) 35%,
-    color-mix(in srgb, var(--studio-accent) 15%, var(--studio-panel))
-  ) !important;
 }
 #social-rounds > div {
   flex-wrap: wrap;
@@ -219,18 +181,6 @@ html body #battle-ranking {
   letter-spacing: -0.065em;
   font-weight: 800;
 }
-.alo-postfach-page article[data-kind="missed_call"] > div > div:first-child {
-  color: var(--danger-text);
-}
-.alo-postfach-page article button {
-  min-height: 42px;
-}
-.social-invites > div:first-child {
-  flex-wrap: wrap;
-}
-.social-invites > div:first-child > div {
-  flex: 1 1 14rem;
-}
 .social-invites ul button,
 .social-popup button:not([aria-label]) {
   min-height: 44px;
@@ -242,16 +192,6 @@ html body #battle-ranking {
 }
 .social-popup > p {
   padding: 1rem;
-}
-.social-initial {
-  display: grid;
-  place-items: center;
-  background: var(--studio-panel);
-  color: var(--accent-text);
-  border-radius: 50%;
-  width: 2rem;
-  height: 2rem;
-  flex-shrink: 0;
 }
 .social-invites ul[aria-labelledby] button {
   padding-block: 0.5rem;
@@ -289,7 +229,7 @@ html body .social-ring {
 }
 .social-ring h2,
 .social-call h2 {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 html body .social-call {
   background: radial-gradient(

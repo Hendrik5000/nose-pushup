@@ -22,7 +22,7 @@ html:root[data-design-style] .alo-mira-sketch-page {
   html:root[data-design-style]
     .alo-mira-sketch-page
     :is(.sport-chat-stage, .alo-classic-mira-messages) article {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   html:root[data-design-style]
@@ -315,7 +315,7 @@ html:root[data-design-style]
   width: auto !important;
   min-width: 3rem !important;
   min-height: 2.75rem !important;
-  max-height: 7rem;
+  max-height: var(--alo-composer-max);
   flex: 1 1 3rem !important;
   grid-column: auto !important;
   grid-row: auto !important;

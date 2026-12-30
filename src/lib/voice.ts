@@ -1,7 +1,9 @@
 // ─── Voice Cues (Web Speech API) ─────────────────────────────────────────────
 // German coaching cues during workouts. Respects the existing sound preference.
 
+import { getAloOwner } from "./alo-store";
 import { isSoundEnabled } from "./feedback";
+import { getMiraSpeechSettings, readMiraVoiceChoice } from "./mira-voice";
 
 const VOICE_KEY = "np-voice";
 
@@ -38,10 +40,10 @@ export function speak(text: string, opts?: { force?: boolean; rate?: number }) {
     u.rate = opts?.rate ?? 1.05;
     u.pitch = 1;
     u.volume = 0.9;
-    // Prefer a German voice if available
+    // The same voice as Mira's; only the tempo is that of a coach.
     const voices = window.speechSynthesis.getVoices();
-    const de = voices.find((v) => v.lang.startsWith("de"));
-    if (de) u.voice = de;
+    const { voice } = getMiraSpeechSettings(voices, "de", readMiraVoiceChoice(getAloOwner()));
+    if (voice) u.voice = voice as SpeechSynthesisVoice;
     window.speechSynthesis.speak(u);
   } catch {
     /* ignore */

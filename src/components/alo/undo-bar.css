@@ -1,0 +1,49 @@
+html:root:root:root body .alo-undo-bar:not([hidden]) {
+  position: absolute;
+  inset: auto 14px max(14px, env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 20px;
+  background: var(--foreground);
+  color: var(--background);
+  box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.6);
+  font-size: 0.875rem;
+
+  & span {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  & button {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--background) 16%, transparent);
+    color: inherit;
+    font-weight: 650;
+  }
+  & svg {
+    inline-size: 18px;
+    block-size: 18px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .alo-undo-bar:not([hidden]) {
+    animation: alo-undo-in var(--alo-launch-time) cubic-bezier(0.18, 0.86, 0.2, 1);
+  }
+}
+@keyframes alo-undo-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}

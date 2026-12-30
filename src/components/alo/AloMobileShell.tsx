@@ -1,5 +1,8 @@
 import { useQuickMenu } from "./AloQuickMenu";
-import { feedbackTap } from "@/lib/feedback";
+import { MiraMark } from "@/components/mira/MiraMark";
+import { MiraSelection } from "@/components/mira/MiraSelection";
+import { AloToolHost } from "@/components/tools/AloToolHost";
+import { PullToRefresh } from "./PullToRefresh";
 import { AloDay } from "./AloDay";
 import {
   Fragment,
@@ -12,28 +15,35 @@ import {
 } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import {
-  Activity,
+  CarFront,
+  Check,
   ChevronLeft,
   ChevronRight,
-  CirclePlus,
-  Check,
+  CodeXml,
+  ListChecks,
   Dumbbell,
-  Globe,
-  GraduationCap,
-  GripVertical,
   Gamepad2,
+  Globe,
+  Goal,
+  GraduationCap,
   Grid2X2,
-  LayoutDashboard,
+  GripVertical,
   Laptop,
+  LayoutDashboard,
+  Lock,
   Mail,
   MessageCircle,
-  Search,
   PanelBottom,
+  PersonStanding,
+  Plus,
+  Radar,
+  Search,
   Settings2,
   ShieldCheck,
   Sparkles,
   Store,
   Target,
+  TreePalm,
   Wrench,
   X,
   type LucideIcon,
@@ -48,6 +58,7 @@ import { HOME_OTHER_AREAS } from "@/lib/home-app-menus";
 import {
   ALO_LIBRARY_QUERY_LIMIT,
   libraryQueryStorage,
+  filterLibraryAppsByQuery,
   matchesLibraryQuery,
   readLibraryQuery,
   saveLibraryQuery,
@@ -82,7 +93,6 @@ import {
   type DockProfiles,
   type DockViewport,
 } from "@/lib/alo-dock-profiles";
-import { AloArtwork } from "./AloArtwork";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
 import "@/alo-mobile-shell.css";
 import "@/alo-dock-folders.css";
@@ -90,7 +100,9 @@ import "@/alo-motion.css";
 import "@/alo-interaction.css";
 import { useAloAppLink } from "@/hooks/useAloAppLink";
 import { AloDockGlider } from "./AloDockGlider";
+import { AppIcon } from "./AppIcon";
 import "@/alo-library-polish.css";
+import "./app-library.css";
 
 type App = {
   id: string;
@@ -101,41 +113,13 @@ type App = {
   external?: true;
   adminOnly?: boolean;
 };
-/** Mira's own monochrome ribbon mark, deliberately kept independent of the Alo logo. */
-function MiraDockMark() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="24"
-      height="24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      data-mira-dock-mark
-    >
-      <path d="M12 12C8 12 4.2 9.5 6 6.5S12 5.3 12 12s4.2 8.5 6 5.5S16 12 12 12Z" />
-      <path d="M12 12c0-4 2.5-7.8 5.5-6S18.7 12 12 12s-8.5 4.2-5.5 6S12 16 12 12Z" />
-      <circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
 function DockAppIcon({ app }: { app: App }) {
-  return app.id === "mira" ? <MiraDockMark /> : <app.Icon aria-hidden="true" />;
+  return app.id === "mira" ? <MiraMark /> : <app.Icon aria-hidden="true" />;
 }
 
 /** The picture of an app wherever it stands for itself: library, folders, dock editor. */
 function AppPicture({ app }: { app: App }) {
-  return app.id === "mira" ? (
-    <span className="alo-artwork" aria-hidden="true">
-      <MiraDockMark />
-    </span>
-  ) : (
-    <AloArtwork id={app.id} fallback={<app.Icon aria-hidden="true" />} />
-  );
+  return <AppIcon id={app.id} Icon={app.Icon} />;
 }
 
 /** A folder shows what is inside, so two folders never look the same. */
@@ -160,17 +144,17 @@ const apps: readonly App[] = [
     id: "neonhain-city-drive",
     label: "Neonhain",
     href: "/games?game=neonhain-city-drive",
-    Icon: Gamepad2,
+    Icon: CarFront,
     description: "Neonhain Vector",
   },
   { id: "training", label: "Training", href: "/training", Icon: Dumbbell },
-  { id: "exercises", label: "Übungen", href: "/exercises", Icon: Activity },
-  { id: "gta6", label: "GTA VI Hub", href: "/gta6", Icon: Gamepad2 },
+  { id: "exercises", label: "Übungen", href: "/exercises", Icon: PersonStanding },
+  { id: "gta6", label: "GTA VI Hub", href: "/gta6", Icon: TreePalm },
   {
     id: "sport",
     label: "Alo Sports",
     href: "/sports",
-    Icon: Activity,
+    Icon: Goal,
     description: "Fußball, Spieltage und Tabelle",
   },
   {
@@ -211,6 +195,20 @@ const apps: readonly App[] = [
     href: "/mira-devices",
     Icon: Laptop,
     description: "Computer mit Mira verbinden",
+  },
+  {
+    id: "mira-agent",
+    label: "Agent",
+    href: "/mira-agent",
+    Icon: ListChecks,
+    description: "Mira erledigt Aufträge für dich",
+  },
+  {
+    id: "alo-code",
+    label: "Alo Code",
+    href: "/alo-code",
+    Icon: CodeXml,
+    description: "Programmier-Agent für dein GitHub",
   },
   { id: "postfach", label: "Postfach", href: "/postfach", Icon: Mail },
   { id: "settings", label: "Einstellungen", href: "/profile", Icon: Settings2 },
@@ -458,9 +456,6 @@ function AccountAloMobileShell({
 
   function grab(e: PointerEvent<HTMLButtonElement>, id: string) {
     if (e.button !== 0 || !e.isPrimary) return;
-    // In the normal library a swipe starting on Plus still scrolls. Explicit
-    // touch drag-and-drop is available when Dock editing is open.
-    if (library && !editing && e.pointerType === "touch") return;
     drag.current = { id, pointer: e.pointerId, x: e.clientX, y: e.clientY, active: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   }
@@ -493,18 +488,62 @@ function AccountAloMobileShell({
   }
   const libraryAccess = resolveLibraryAdminAccess(userId, adminAccess);
   const canSeeAdmin = library && libraryAccess === "granted";
-  const visible = filterAloAppsForAccess(apps, canSeeAdmin).filter(({ id, label, description }) =>
-    matchesLibraryQuery(
-      filter,
-      label,
-      [description, aloAppSection(id).label].filter(Boolean).join(" "),
-    ),
+  const visible = filterLibraryAppsByQuery(
+    filterAloAppsForAccess(apps, canSeeAdmin),
+    filter,
+    ({ id }) => aloAppSection(id).label,
   );
-  const sections = groupAloApps(visible);
+  const sections = groupAloApps(visible.filter((app) => !app.adminOnly));
+  const adminApps = visible.filter((app) => app.adminOnly);
   const showAdmin =
     canSeeAdmin && matchesLibraryQuery(filter, "Admin", "Alo Verwaltung Adminzugriffe");
   const showLeitstelle =
     canSeeAdmin && matchesLibraryQuery(filter, "Alo Leitstelle", "Admin Agenten Projekt Aufgaben");
+
+  /** Arranging the dock adds a sign to every app; otherwise a tile only opens it. */
+  const libraryTile = (app: App) => (
+    <article
+      key={app.id}
+      className="alo-shell-tile"
+      data-pinned={pins.includes(app.id) || undefined}
+    >
+      <a href={app.href} onClick={openApp} title={app.description} {...externalAppAttributes(app)}>
+        <AppPicture app={app} />
+        <span>
+          {app.label}
+          {app.external && <small>{app.description}</small>}
+          {app.id === "alarm" && savedAlarm?.enabled && <small>{savedAlarm.time} Uhr</small>}
+        </span>
+      </a>
+      {editing && (
+        <button
+          type="button"
+          aria-label={
+            pins.includes(app.id)
+              ? app.label + " ist bereits im Dock; zum Verschieben ziehen"
+              : pins.length >= ALO_DOCK_LIMIT
+                ? "Dock-Platz für " + app.label + " auswählen"
+                : app.label + " ins Dock ziehen oder hinzufügen"
+          }
+          onPointerDown={(e) => grab(e, app.id)}
+          onPointerMove={move}
+          onPointerUp={release}
+          onPointerCancel={cancelDrag}
+          onLostPointerCapture={cancelDrag}
+          onClick={(e) => {
+            const touchTap = (e.nativeEvent as globalThis.PointerEvent).pointerType === "touch";
+            if (pins.includes(app.id)) {
+              if (e.detail === 0 || touchTap) setNotice(app.label + " ist bereits im Dock.");
+              return;
+            }
+            if (e.detail === 0) place(app.id, pins.length);
+          }}
+        >
+          {pins.includes(app.id) ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}
+        </button>
+      )}
+    </article>
+  );
 
   const appsIn = (id: string) => {
     const app = byId.get(id);
@@ -581,9 +620,6 @@ function AccountAloMobileShell({
       aria-current={headingToLibrary ? "page" : undefined}
     >
       <Grid2X2 aria-hidden="true" />
-      <span className="alo-dock-label" aria-hidden="true">
-        Apps
-      </span>
     </Link>
   );
 
@@ -605,6 +641,9 @@ function AccountAloMobileShell({
       }
     >
       {quick.dialog}
+      <MiraSelection userId={userId} />
+      <AloToolHost userId={userId} />
+      <PullToRefresh />
       {!library && (
         <AloDay key={userId} userId={userId} pathname={pathname} apps={apps} show={false} />
       )}
@@ -632,37 +671,66 @@ function AccountAloMobileShell({
                 pathname={pathname}
                 apps={apps}
                 show={!filter && !editing}
-              />
-              {showAdmin && (
-                <a
-                  href="/admin"
-                  onClick={openApp}
-                  className="mb-2 flex min-h-14 items-center gap-3 rounded-2xl bg-card px-4 py-2 text-foreground"
-                >
-                  <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold">Admin</span>
-                    <span className="block text-xs text-muted-foreground">Verwaltung</span>
-                  </span>
-                  <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                </a>
-              )}
-              {showLeitstelle && (
-                <a
-                  href="/admin#admin-leitstelle-title"
-                  onClick={openApp}
-                  className="mb-3 flex min-h-14 items-center gap-3 rounded-2xl bg-card px-4 py-2 text-foreground"
-                >
-                  <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold">Alo Leitstelle</span>
-                    <span className="block text-xs text-muted-foreground">
-                      Admin · Projekt und Aufgaben
-                    </span>
-                  </span>
-                  <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                </a>
-              )}
+                picture={(id) => <AppPicture app={byId.get(id)!} />}
+              >
+                <nav className="alo-shell-groups" aria-label="Alle Alo-Apps">
+                  {sections.map((section) => (
+                    <section
+                      key={section.id}
+                      aria-labelledby={`alo-library-section-${section.id}`}
+                      className="alo-shell-group"
+                    >
+                      <h2
+                        id={`alo-library-section-${section.id}`}
+                        className="alo-shell-group-heading"
+                      >
+                        {section.label}
+                      </h2>
+                      <div className="alo-shell-grid">
+                        {section.apps.map((app) => libraryTile(app))}
+                      </div>
+                    </section>
+                  ))}
+                  {(showAdmin || showLeitstelle || adminApps.length > 0) && (
+                    <section
+                      aria-labelledby="alo-library-section-admin"
+                      className="alo-shell-group"
+                    >
+                      <h2 id="alo-library-section-admin" className="alo-shell-group-heading">
+                        <Lock aria-hidden="true" /> Nur für Admins
+                      </h2>
+                      <div className="alo-shell-grid">
+                        {showAdmin && (
+                          <article className="alo-shell-tile">
+                            <a href="/admin" onClick={openApp}>
+                              <AppIcon id="admin" Icon={ShieldCheck} />
+                              <span>Verwaltung</span>
+                            </a>
+                          </article>
+                        )}
+                        {showLeitstelle && (
+                          <article className="alo-shell-tile">
+                            <a href="/admin#admin-leitstelle-title" onClick={openApp}>
+                              <AppIcon id="admin-leitstelle" Icon={Radar} />
+                              <span>Leitstelle</span>
+                            </a>
+                          </article>
+                        )}
+                        {adminApps.map((app) => libraryTile(app))}
+                      </div>
+                    </section>
+                  )}
+                  {visible.length === 0 && !showAdmin && !showLeitstelle && (
+                    <p role="status">
+                      {libraryAccess === "pending"
+                        ? "Weitere Apps werden geprüft …"
+                        : libraryAccess === "unavailable"
+                          ? "Keine passenden Apps in den verfügbaren Ergebnissen."
+                          : "Keine passende App gefunden."}
+                    </p>
+                  )}
+                </nav>
+              </AloDay>
               {libraryAccess === "unavailable" && (
                 <div className="alo-shell-hint">
                   <p role="status">Weitere Apps konnten nicht geprüft werden.</p>
@@ -671,99 +739,6 @@ function AccountAloMobileShell({
                   </button>
                 </div>
               )}
-              <nav className="alo-shell-groups" aria-label="Alle Alo-Apps">
-                {sections.map((section) => (
-                  <section
-                    key={section.id}
-                    aria-labelledby={`alo-library-section-${section.id}`}
-                    className="alo-shell-group"
-                  >
-                    <h2
-                      id={`alo-library-section-${section.id}`}
-                      className="alo-shell-group-heading"
-                    >
-                      {section.label} <span>{section.apps.length}</span>
-                    </h2>
-                    <div className="alo-shell-grid">
-                      {section.apps.map((app) => (
-                        <article
-                          key={app.id}
-                          className="alo-shell-tile"
-                          data-pinned={pins.includes(app.id) || undefined}
-                        >
-                          <a
-                            href={app.href}
-                            onClick={openApp}
-                            title={app.description}
-                            {...externalAppAttributes(app)}
-                          >
-                            <span>
-                              {app.label}
-                              {app.external && (
-                                <small className="alo-shell-app-detail">{app.description}</small>
-                              )}
-                              {app.id === "alarm" && savedAlarm && (
-                                <small className="alo-shell-app-detail">
-                                  Täglich {savedAlarm.time} · {savedAlarm.enabled ? "Ein" : "Aus"}
-                                </small>
-                              )}
-                            </span>
-                            <AppPicture app={app} />
-                          </a>
-                          <button
-                            type="button"
-                            aria-label={
-                              pins.includes(app.id)
-                                ? app.label + " ist bereits im Dock; zum Verschieben ziehen"
-                                : pins.length >= ALO_DOCK_LIMIT
-                                  ? "Dock-Platz für " + app.label + " auswählen"
-                                  : app.label + " ins Dock ziehen oder hinzufügen"
-                            }
-                            title={
-                              pins.includes(app.id)
-                                ? "Bereits im Dock"
-                                : pins.length >= ALO_DOCK_LIMIT
-                                  ? "Dock-Platz auswählen"
-                                  : app.label + " ins Dock"
-                            }
-                            onPointerDown={(e) => grab(e, app.id)}
-                            onPointerMove={move}
-                            onPointerUp={release}
-                            onPointerCancel={cancelDrag}
-                            onLostPointerCapture={cancelDrag}
-                            onClick={(e) => {
-                              const touchTap =
-                                (e.nativeEvent as globalThis.PointerEvent).pointerType === "touch";
-                              if (pins.includes(app.id)) {
-                                if (e.detail === 0 || touchTap)
-                                  setNotice(app.label + " ist bereits im Dock.");
-                                return;
-                              }
-                              if (e.detail === 0 || (touchTap && !editing))
-                                place(app.id, pins.length);
-                            }}
-                          >
-                            {pins.includes(app.id) ? (
-                              <Check aria-hidden="true" />
-                            ) : (
-                              <CirclePlus aria-hidden="true" />
-                            )}
-                          </button>
-                        </article>
-                      ))}
-                    </div>
-                  </section>
-                ))}
-                {visible.length === 0 && !showAdmin && !showLeitstelle && (
-                  <p role="status">
-                    {libraryAccess === "pending"
-                      ? "Weitere Apps werden geprüft …"
-                      : libraryAccess === "unavailable"
-                        ? "Keine passenden Apps in den verfügbaren Ergebnissen."
-                        : "Keine passende App gefunden."}
-                  </p>
-                )}
-              </nav>
             </div>
             <div className="alo-shell-search" data-alo-field>
               <Search aria-hidden="true" />
@@ -799,7 +774,7 @@ function AccountAloMobileShell({
                   setEditing(!editing);
                 }}
               >
-                Dock
+                Bearbeiten
               </button>
             </div>
           </main>
@@ -887,45 +862,48 @@ function AccountAloMobileShell({
                   ))}
                 </ol>
               )}
-              <AloDockFolderEditor
-                apps={filterAloAppsForAccess([...byId.values()], canSeeAdmin)}
-                folders={folders}
-                pins={pins}
-                onSave={saveFolder}
-                onPin={(id) => place(id, pins.length)}
-                onDelete={(id) =>
-                  save(
-                    {
-                      pins: pins.filter((pin) => pin !== id),
-                      folders: folders.filter((folder) => folder.id !== id),
-                    },
-                    "Ordner gelöscht. Deine Apps bleiben erhalten.",
-                  )
-                }
-              />
-              <AloDockProfiles
-                profiles={profiles}
-                viewport={viewport}
-                pins={pins}
-                onProfiles={saveProfiles}
-                onApply={(profilePins) => {
-                  setReplacement(null);
-                  setOpenFolderId(null);
-                  save({ ...layout, pins: profilePins }, "Dock-Profil angewendet.");
-                }}
-              />
-              <button
-                type="button"
-                className="alo-shell-edit-text"
-                onClick={() =>
-                  save(
-                    sanitizeAloDockLayout({ ...layout, pins: [...ALO_DOCK_DEFAULTS] }, allowed),
-                    "Standard-Dock wiederhergestellt. Deine Ordner bleiben erhalten.",
-                  )
-                }
-              >
-                Standard-Dock wiederherstellen
-              </button>
+              <details className="alo-shell-edit-more">
+                <summary>Ordner, Profile und Standard</summary>
+                <AloDockFolderEditor
+                  apps={filterAloAppsForAccess([...byId.values()], canSeeAdmin)}
+                  folders={folders}
+                  pins={pins}
+                  onSave={saveFolder}
+                  onPin={(id) => place(id, pins.length)}
+                  onDelete={(id) =>
+                    save(
+                      {
+                        pins: pins.filter((pin) => pin !== id),
+                        folders: folders.filter((folder) => folder.id !== id),
+                      },
+                      "Ordner gelöscht. Deine Apps bleiben erhalten.",
+                    )
+                  }
+                />
+                <AloDockProfiles
+                  profiles={profiles}
+                  viewport={viewport}
+                  pins={pins}
+                  onProfiles={saveProfiles}
+                  onApply={(profilePins) => {
+                    setReplacement(null);
+                    setOpenFolderId(null);
+                    save({ ...layout, pins: profilePins }, "Dock-Profil angewendet.");
+                  }}
+                />
+                <button
+                  type="button"
+                  className="alo-shell-edit-text"
+                  onClick={() =>
+                    save(
+                      sanitizeAloDockLayout({ ...layout, pins: [...ALO_DOCK_DEFAULTS] }, allowed),
+                      "Standard-Dock wiederhergestellt. Deine Ordner bleiben erhalten.",
+                    )
+                  }
+                >
+                  Standard-Dock wiederherstellen
+                </button>
+              </details>
             </>
           )}
         </section>
@@ -957,9 +935,6 @@ function AccountAloMobileShell({
                     aria-current={activePin === id ? "page" : undefined}
                   >
                     <DockAppIcon app={app} />
-                    <span className="alo-dock-label" aria-hidden="true">
-                      {app.label}
-                    </span>
                   </a>
                 ) : (
                   <button
@@ -976,14 +951,10 @@ function AccountAloMobileShell({
                         event.currentTarget.closest<HTMLElement>(".alo-mobile-shell")?.style;
                       style?.setProperty("--folder-x", box.left + box.width / 2 + "px");
                       style?.setProperty("--folder-y", box.top + box.height / 2 + "px");
-                      feedbackTap();
                       setOpenFolderId(id);
                     }}
                   >
                     <FolderPicture apps={appsIn(id)} />
-                    <span className="alo-dock-label" aria-hidden="true">
-                      {getLabel(id)}
-                    </span>
                   </button>
                 )}
                 {library && editing && (

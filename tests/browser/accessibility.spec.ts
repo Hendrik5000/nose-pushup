@@ -22,6 +22,8 @@ const pages = [
   "/season",
   "/clubs",
   "/mira-devices",
+  "/mira-agent",
+  "/alo-code",
   "/games",
   "/gta6",
   "/alarm",
@@ -89,7 +91,7 @@ test("Ctrl+K puts the cursor into the search and Escape gives the focus back", a
   member: page,
 }) => {
   await open(page, "/training");
-  const start = page.getByRole("link", { name: "Training nach Plan starten" });
+  const start = page.getByRole("link", { name: "Training starten" });
   await start.focus();
   await expect(async () => {
     await page.keyboard.press("Control+k");
@@ -97,6 +99,8 @@ test("Ctrl+K puts the cursor into the search and Escape gives the focus back", a
       timeout: 1_000,
     });
   }).toPass();
+  // A second press inside the open window must not forget where it came from.
+  await page.keyboard.press("Control+k");
   await page.keyboard.press("Escape");
   await expect(start).toBeFocused();
 });
@@ -131,24 +135,27 @@ test("the keyboard focus never stops underneath the bottom bars", async ({ membe
   }
 });
 
-test("text at twice the size still fits the width of a phone", async ({ member: page }) => {
-  test.setTimeout(150_000);
-  for (const path of pages) {
-    await open(page, path);
-    // Without the fonts of a phone or Mac this wide one is used, on the build server as well.
-    await page.addStyleTag({ content: '* { font-family: "DejaVu Sans" !important; }' });
-    await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
-    // Measuring before the larger text is drawn would find nothing wrong.
-    await page.evaluate(
-      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-    );
-    await expect
-      .soft(async () => {
-        const extra = await page.evaluate(
-          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        );
-        expect(extra, path).toBeLessThanOrEqual(0);
-      })
-      .toPass({ timeout: 3_000 });
-  }
-});
+for (const half of [0, 1])
+  test(`text at twice the size still fits the width of a phone (${half + 1}/2)`, async ({
+    member: page,
+  }) => {
+    test.setTimeout(150_000);
+    for (const path of pages.filter((_, index) => index % 2 === half)) {
+      await open(page, path);
+      // Without the fonts of a phone or Mac this wide one is used, on the build server as well.
+      await page.addStyleTag({ content: '* { font-family: "DejaVu Sans" !important; }' });
+      await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+      // Measuring before the larger text is drawn would find nothing wrong.
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      );
+      await expect
+        .soft(async () => {
+          const extra = await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          );
+          expect(extra, path).toBeLessThanOrEqual(0);
+        })
+        .toPass({ timeout: 3_000 });
+    }
+  });

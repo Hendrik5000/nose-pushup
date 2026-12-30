@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Gauge, Route } from "lucide-react";
 import { averagePace, formatPace, formatRunTime, runBests, type RunSummary } from "@/lib/run-track";
 import { formatDecimal } from "@/lib/format-number";
 
@@ -38,20 +38,23 @@ export function RunBestList({
       name: "Weiteste Strecke",
       value: formatDecimal(farthest.distance_m / 1000, 2),
       unit: "km",
+      Icon: Route,
     },
     fastest && {
       run: fastest,
       name: "Bestes Tempo",
       value: formatPace(averagePace(fastest)),
       unit: "/km",
+      Icon: Gauge,
     },
   ].filter((best) => best !== null);
   return (
     <section aria-labelledby="alo-run-bests-title">
       <h2 id="alo-run-bests-title">Bestwerte</h2>
       <div className="alo-run-bests">
-        {bests.map(({ run, name, value, unit }) => (
+        {bests.map(({ run, name, value, unit, Icon }) => (
           <button type="button" key={name} onClick={() => onOpen(run)}>
+            <Icon aria-hidden="true" />
             <span>{name}</span>
             <strong>
               {value} <small>{unit}</small>
@@ -72,6 +75,7 @@ export function RunList({
   onOpen: (run: RunSummary) => void;
 }) {
   const [shown, setShown] = useState(FIRST);
+  const farthest = Math.max(...runs.map((run) => run.distance_m), 1);
   return (
     <>
       <ul data-rise className="alo-run-list">
@@ -89,6 +93,10 @@ export function RunList({
                 <small>{formatPace(averagePace(run))} /km</small>
               </span>
               <ChevronRight size={18} aria-hidden="true" />
+              <i
+                aria-hidden="true"
+                style={{ inlineSize: `${(run.distance_m / farthest) * 100}%` }}
+              />
             </button>
           </li>
         ))}

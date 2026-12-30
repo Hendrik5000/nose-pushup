@@ -20,7 +20,7 @@ const details: Readonly<
 > = {
   settings: {
     features:
-      "Konto, Apps, Navigation, Design, Benachrichtigungen, Datenschutz, Sicherheit und Hilfe. Unter /settings/notifications: Browser-Berechtigung, tägliche Erinnerung, Cloud Push für Nexus/Anrufe/Battle und Aufgaben-Erinnerungen.",
+      "Konto, Apps, Navigation, Design, Benachrichtigungen, Datenschutz, Sicherheit und Hilfe. Unter /settings/notifications: Browser-Berechtigung, tägliche Erinnerung, Push-Nachrichten für Nexus/Anrufe/Battle und Aufgaben-Erinnerungen.",
     limits:
       "Keine automatische Änderung oder Einsicht in Schlüssel. Browser-Berechtigung und aktive Push-Registrierung beweisen keine Zustellung.",
     extraAliases: [
@@ -221,6 +221,26 @@ const supplemental: readonly ProductArea[] = [
     limits: "Kein Zugriff ohne gekoppelte, erreichbare Geräte und zugelassene Aktion.",
   },
   {
+    id: "mira-agent",
+    title: "Mira Agent",
+    route: "/mira-agent",
+    aliases: ["mira agent", "agent modus", "agentenmodus", "auftrag erledigen lassen"],
+    features:
+      "Agent-Modus neben Mira und Code: plant ein Ziel selbst, sucht im Internet, sieht nach Freigabe in Aufgaben, Kalender, Notizen und Training nach und bereitet Einträge zur Bestätigung vor. Aufträge lassen sich merken und als täglich oder wöchentlich fällig anzeigen.",
+    limits:
+      "Speichert, sendet und bezahlt nichts ohne Bestätigung; arbeitet nur, solange Alo geöffnet ist, und startet nie von selbst.",
+  },
+  {
+    id: "alo-code",
+    title: "Alo Code",
+    route: "/alo-code",
+    aliases: ["alo code", "omniroute", "coding agent", "programmier agent"],
+    features:
+      "Programmier-Agent: durchsucht und liest ein eigenes GitHub-Repository, entwirft Änderungen, erstellt nach Bestätigung einen Pull Request und behebt auf Wunsch fehlgeschlagene Tests. In Mira mit „/code“ und dem Auftrag erreichbar.",
+    limits:
+      "Braucht ein GitHub-Token und ein Modell: die normalen Mira-Modelle oder freiwillig einen eigenen OmniRoute-Server; führt keinen Code und keine Tests aus.",
+  },
+  {
     id: "account",
     title: "Anmeldung und öffentliche Profile",
     route: "/auth",
@@ -340,7 +360,10 @@ export function answerMiraProductQuestion(userMessage: string): MiraLocalProduct
         schemaVersion: 1,
         title: "Deine Alo-Bereiche",
         items: [
-          { label: "Mira & Geräte", detail: namesFor(["mira", "devices"]) },
+          {
+            label: "Mira & Geräte",
+            detail: namesFor(["mira", "mira-agent", "devices", "alo-code"]),
+          },
           { label: "Kommunikation", detail: namesFor(["nexus", "postfach", "clubs"]) },
           {
             label: "Training & Health",

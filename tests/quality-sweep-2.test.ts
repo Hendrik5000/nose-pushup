@@ -13,8 +13,10 @@ test("Konto-Upgrade-Formular verrät dem Passwortmanager den richtigen Kontext",
 });
 
 test("Suchfelder schlagen dem Browser keine gespeicherten Formulareinträge vor", () => {
-  const exercises = read("routes/_authenticated/exercises.tsx");
-  assert.equal(exercises.split('autoComplete="off"').length - 1 >= 2, true);
+  assert.match(
+    read("components/training/ExerciseLibrary.tsx"),
+    /type="search"[\s\S]{0,60}?autoComplete="off"/,
+  );
   assert.match(
     read("components/WorkoutNotesPanel.tsx"),
     /type="search"[\s\S]{0,60}?autoComplete="off"/,
@@ -39,8 +41,8 @@ test("Link-Feld der Schnellablage nutzt das url-Autocomplete", () => {
 test("Abgeschnittene dynamische Überschriften und Namen bleiben per Tooltip voll lesbar", () => {
   const standings = read("components/sports/StandingsTable.tsx");
   assert.match(standings, /title=\{row\.name\}/);
-  const profile = read("routes/_authenticated/profile-page-impl.tsx");
-  assert.match(profile, /title=\{profile\?\.display_name \|\| undefined\}/);
+  // The profile shows the whole name, on two lines if need be.
+  assert.match(read("components/profile/ProfileHero.tsx"), /<h2>\{name\}<\/h2>/);
   const superAi = read("components/mira/SuperAiPage.tsx");
   assert.match(superAi, /title=\{activeTitle\}/);
   const friends = read("components/FriendsPanel.tsx");

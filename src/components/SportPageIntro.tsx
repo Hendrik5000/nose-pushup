@@ -29,12 +29,14 @@ export function SportPageIntro({
   );
 }
 
-export function SportSectionLabel({ number, children }: { number: string; children: ReactNode }) {
+export function SportSectionLabel({ number, children }: { number?: string; children: ReactNode }) {
   return (
     <div className="sport-only sport-section-label">
-      <span className="sport-section-number" aria-hidden="true">
-        {number}
-      </span>
+      {number && (
+        <span className="sport-section-number" aria-hidden="true">
+          {number}
+        </span>
+      )}
       <h2>{children}</h2>
       <span className="sport-section-line" aria-hidden="true" />
     </div>

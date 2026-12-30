@@ -161,3 +161,27 @@ test("extra controls are enabled only by a current authenticated capability, not
   f.guest();
   assert.equal(await readActivityReadiness(f.api, scope), false);
 });
+
+test("157 filtered sessions require a versioned server and matching discipline on every row", async () => {
+  const { readActivityComparison } = await import("../src/lib/friend-activity-consent.ts");
+  const f = fixture(),
+    id = "00000000-0000-4000-8000-000000000001";
+  let version = 1,
+    exercise = "plank",
+    calls = 0;
+  f.api.rpc = async (name, args) => {
+    if (name === "friend_activity_summary_ready") return version;
+    assert.equal(name, "friend_activity_by_exercise");
+    assert.deepEqual(args, { p_days: 7, p_exercise: "pushup" });
+    calls++;
+    return [{ user_id: id, sessions: 2, exercise_id: exercise }];
+  };
+  const load = () =>
+    readActivityComparison(f.api, scope, 7, [{ id, displayName: "Ada" }], "pushup");
+  await assert.rejects(load);
+  assert.equal(calls, 0);
+  version = 2;
+  await assert.rejects(load);
+  exercise = "pushup";
+  assert.equal((await load())[0].sessions, 2);
+});

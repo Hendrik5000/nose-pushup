@@ -38,6 +38,11 @@ test("start page and training count the same push-ups towards the daily goal", a
   await open(page, "/dashboard");
   await expect(today(page)).toContainText("12 / 40");
   await expect(today(page)).toContainText("30 %");
+  await expect(today(page).locator(".alo-stat-card")).toHaveCount(3);
+  const weekly = page.locator('dl[aria-label="Wochen-Kennzahlen"]');
+  await expect(weekly.locator(".alo-stat-card")).toHaveCount(3);
+  await expect(weekly.locator(".alo-stat-card").first()).toContainText("12 Wdh.");
+  await expect(weekly.getByRole("img", { name: /Verlauf der letzten acht Wochen/ })).toBeVisible();
 
   await open(page, "/training");
   await expect(
@@ -215,7 +220,8 @@ const sportPages = [
 
 for (const scheme of ["light", "dark"] as const)
   for (const { look, style, list } of [
-    { look: "", style: "hig", list: pages },
+    { look: ", 1/2", style: "hig", list: pages.filter((_, index) => index % 2 === 0) },
+    { look: ", 2/2", style: "hig", list: pages.filter((_, index) => index % 2 === 1) },
     { look: " in the sport look", style: "performance", list: sportPages },
   ])
     test(`pages full of data stay readable and named${look} (${scheme})`, async ({

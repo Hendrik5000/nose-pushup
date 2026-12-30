@@ -1,16 +1,25 @@
 import "@/alo-alarm-compact.css";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Volume2 } from "lucide-react";
+import { Check, Moon, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AlarmSky } from "@/components/alarm/AlarmSky";
+import { TimeWheel } from "@/components/alarm/TimeWheel";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { Switch } from "@/components/ui/switch";
 import {
+  ALARM_DAY_SETS,
   ALARM_SETTINGS_EVENT,
+  ALARM_WEEK,
+  alarmDays,
+  bedtimeFor,
   DEFAULT_ALARM_SETTINGS,
+  describeAlarmDays,
   getNextAlarmDate,
   readAlarmSettings,
   readSavedAlarmSettings,
+  sameAlarmDays,
   saveAlarmSettings,
+  untilAlarm,
   type AlarmSettings,
 } from "@/lib/alarm";
 import { previewAlarmSound, primeAlarmAudio } from "@/lib/alarm-sound";
@@ -22,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/alarm")({
       { title: "Wecker — Alo" },
       {
         name: "description",
-        content: "Stelle deinen täglichen Alo-Wecker mit sanft ansteigendem Weckton ein.",
+        content: "Stelle deinen Alo-Wecker mit Wochentagen und sanft ansteigendem Weckton ein.",
       },
     ],
   }),
@@ -36,6 +45,7 @@ function AlarmPage() {
   const [hasSavedAlarm, setHasSavedAlarm] = useState(false);
   const [time, setTime] = useState(DEFAULT_ALARM_SETTINGS.time);
   const [enabled, setEnabled] = useState(false);
+  const [days, setDays] = useState(() => alarmDays({}));
   const [message, setMessage] = useState("");
   const [previewing, setPreviewing] = useState(false);
   const previewGuard = useRef(createAlarmPreviewGuard()).current;
@@ -50,6 +60,7 @@ function AlarmPage() {
       setSettings(saved);
       setTime(saved.time);
       setEnabled(saved.enabled);
+      setDays(alarmDays(saved));
     };
     load();
     window.addEventListener(ALARM_SETTINGS_EVENT, load);
@@ -76,10 +87,15 @@ function AlarmPage() {
       setMessage("Bitte melde dich erneut an, um deinen Wecker zu speichern.");
       return;
     }
+    if (!days.length) {
+      setMessage("Wähle zuerst mindestens einen Tag.");
+      return;
+    }
     const next: AlarmSettings = {
       ...readAlarmSettings(userId),
       time,
       enabled,
+      days: days.length < 7 ? days : undefined,
       snoozeUntil: undefined,
     };
     if (enabled) void primeAlarmAudio();
@@ -134,8 +150,15 @@ function AlarmPage() {
     }
   };
 
-  const draft = getAlarmDraftFeedback(settings, { time, enabled }, hasSavedAlarm);
-  const nextAlarm = enabled ? getNextAlarmDate(time) : null;
+  const draft = getAlarmDraftFeedback(settings, { time, enabled, days }, hasSavedAlarm);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (!enabled) return;
+    setNow(new Date());
+    const timer = window.setInterval(() => setNow(new Date()), 15_000);
+    return () => window.clearInterval(timer);
+  }, [enabled, time]);
+  const nextAlarm = enabled ? getNextAlarmDate(time, now, days) : null;
   const nextAlarmLabel = nextAlarm
     ? nextAlarm.toLocaleString("de-DE", {
         weekday: "long",
@@ -144,8 +167,27 @@ function AlarmPage() {
       })
     : null;
 
+  const [hour, minute] = time.split(":").map(Number);
+  const pick = (next: number, at: 0 | 1) => {
+    // From the state before: both wheels may still be turning.
+    setTime((before) => {
+      const parts = before.split(":");
+      parts[at] = String(next).padStart(2, "0");
+      return parts.join(":");
+    });
+    setMessage("");
+  };
+  const pickHour = (next: number) => pick(next, 0);
+  const pickMinute = (next: number) => pick(next, 1);
+
+  const chooseDays = (next: readonly number[]) => {
+    setDays(ALARM_WEEK.map(({ day }) => day).filter((day) => next.includes(day)));
+    setMessage("");
+  };
+
   const discardChanges = () => {
     setTime(settings.time);
+    setDays(alarmDays(settings));
     setEnabled(settings.enabled);
     setMessage("");
   };
@@ -156,32 +198,70 @@ function AlarmPage() {
       data-alo-menu-surface="true"
       aria-labelledby="alarm-title"
     >
-      <AppPageHeader
-        titleId="alarm-title"
-        title="Wecker"
-        subtitle="Täglich · nur auf diesem Gerät"
-      />
-
+      <AppPageHeader titleId="alarm-title" title="Wecker" subtitle="Nur auf diesem Gerät" />
       <section
         id="alarm-settings"
         className="alo-alarm-control"
         aria-labelledby="alarm-settings-title"
       >
-        <h2 id="alarm-settings-title">Dein täglicher Wecker</h2>
+        <h2 id="alarm-settings-title" className="sr-only">
+          Dein Wecker
+        </h2>
         <form onSubmit={save} className="alo-alarm-form">
-          <label className="alo-alarm-time">
-            <span className="text-sm font-semibold">Uhrzeit</span>
-            <input
-              type="time"
-              required
-              value={time}
-              onChange={(event) => {
-                setTime(event.target.value);
-                setMessage("");
-              }}
-              className="min-h-14 w-full rounded-2xl border border-border bg-background px-4 text-2xl font-semibold tabular-nums text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-            />
-          </label>
+          <div className="alo-alarm-clock">
+            <AlarmSky time={time} on={enabled} />
+            <div className="alo-alarm-wheels" role="group" aria-label="Uhrzeit">
+              <TimeWheel label="Stunde" unit="Uhr" count={24} value={hour} onChange={pickHour} />
+              <span aria-hidden="true">:</span>
+              <TimeWheel
+                label="Minute"
+                unit={minute === 1 ? "Minute" : "Minuten"}
+                count={60}
+                value={minute}
+                onChange={pickMinute}
+              />
+            </div>
+            <p className="alo-alarm-until">
+              {nextAlarm
+                ? `${draft.pending ? "Nach dem Speichern klingelt er" : "Klingelt"} ${untilAlarm(nextAlarm, now)}`
+                : enabled
+                  ? "Noch kein Tag gewählt"
+                  : "Wecker ist aus"}
+            </p>
+          </div>
+
+          <fieldset className="alo-alarm-days">
+            <legend>An diesen Tagen</legend>
+            <div>
+              {ALARM_WEEK.map(({ day, short, name }) => (
+                <button
+                  key={day}
+                  type="button"
+                  aria-label={name}
+                  aria-pressed={days.includes(day)}
+                  onClick={() =>
+                    chooseDays(
+                      days.includes(day) ? days.filter((other) => other !== day) : [...days, day],
+                    )
+                  }
+                >
+                  {short}
+                </button>
+              ))}
+            </div>
+            <div>
+              {ALARM_DAY_SETS.map((set) => (
+                <button
+                  key={set.name}
+                  type="button"
+                  aria-pressed={sameAlarmDays(set.days, days)}
+                  onClick={() => chooseDays(set.days)}
+                >
+                  {set.name}
+                </button>
+              ))}
+            </div>
+          </fieldset>
 
           <div className="alo-alarm-toggle">
             <span className="min-w-0 flex-1">
@@ -192,7 +272,7 @@ function AlarmPage() {
                 {enabled
                   ? nextAlarmLabel
                     ? `${draft.pending ? "Geplant nach dem Speichern" : "Nächste reguläre Weckzeit"}: ${nextAlarmLabel}`
-                    : "Bitte eine gültige Weckzeit auswählen."
+                    : "Wähle oben mindestens einen Tag."
                   : draft.pending
                     ? "Nach dem Speichern bleibt der Wecker aus."
                     : "Der Wecker ist aus."}
@@ -209,64 +289,63 @@ function AlarmPage() {
             />
           </div>
 
-          <div className="alo-alarm-actions">
-            <button type="submit" className="alo-alarm-save">
-              <Check className="h-4 w-4" aria-hidden="true" /> Wecker speichern
-            </button>
-            <button
-              type="button"
-              aria-pressed={previewing}
-              data-studio-detail="sound"
-              onClick={() => void togglePreview()}
-              className="alo-alarm-sound"
-            >
-              <Volume2 className="h-4 w-4" aria-hidden="true" />{" "}
-              {previewing ? "Tonprobe stoppen" : "Ton testen (9 Sek.)"}
-            </button>
-          </div>
+          {draft.pending && (
+            <div className="alo-alarm-actions">
+              <button type="submit" className="alo-alarm-save">
+                <Check aria-hidden="true" /> Wecker speichern
+              </button>
+              {draft.changed && (
+                <button type="button" className="alo-alarm-discard" onClick={discardChanges}>
+                  Änderungen verwerfen
+                </button>
+              )}
+            </div>
+          )}
           <div id="alarm-saved" aria-label="Gespeicherter Wecker" className="alo-alarm-saved">
-            <p className="font-semibold">
+            <p>
               {hasSavedAlarm
-                ? `Gespeichert: täglich ${settings.time} Uhr · ${settings.enabled ? "Ein" : "Aus"}`
+                ? `Gespeichert: ${describeAlarmDays(alarmDays(settings))} ${settings.time} Uhr · ${settings.enabled ? "Ein" : "Aus"}`
                 : "Noch kein Wecker gespeichert."}
             </p>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              {draft.changed
-                ? "Deine Änderungen sind noch nicht gespeichert. Tippe auf „Wecker speichern“."
-                : hasSavedAlarm
-                  ? "Bleibt auf diesem Gerät und in der App-Bibliothek gespeichert, auch nach dem Neuladen."
-                  : "Wähle die Uhrzeit und tippe auf „Wecker speichern“."}
-            </p>
-            {draft.changed && (
-              <button type="button" className="alo-alarm-discard" onClick={discardChanges}>
-                Änderungen verwerfen
-              </button>
-            )}
+            {draft.changed && <p>Deine Änderungen sind noch nicht gespeichert.</p>}
           </div>
-          <p aria-live="polite" className="text-sm text-muted-foreground">
+          <p aria-live="polite" className="alo-alarm-message">
             {message}
           </p>
         </form>
       </section>
-
-      <p className="alo-alarm-caution">
-        Alo muss geöffnet bleiben. Der Browser kann den Wecker sonst anhalten.
-      </p>
+      <div className="alo-alarm-side">
+        <button
+          type="button"
+          aria-pressed={previewing}
+          data-studio-detail="sound"
+          onClick={() => void togglePreview()}
+          className="alo-alarm-sound"
+        >
+          <Volume2 aria-hidden="true" />
+          <span>
+            {previewing ? "Tonprobe stoppen" : "Weckton anhören"}
+            <small>{previewing ? "Er wird langsam lauter." : "9 Sekunden lang"}</small>
+          </span>
+          <i aria-hidden="true" data-playing={previewing || undefined}>
+            <b />
+            <b />
+            <b />
+            <b />
+          </i>
+        </button>
+        <p className="alo-alarm-bed">
+          <Moon aria-hidden="true" />
+          <span>
+            Für 8 Stunden Schlaf geht es um <strong>{bedtimeFor(time)} Uhr</strong> ins Bett.
+          </span>
+        </p>
+        <p className="alo-alarm-caution">
+          Alo muss geöffnet bleiben. Der Browser kann den Wecker sonst anhalten.
+        </p>
+      </div>
       <details id="alarm-note" className="alo-alarm-info">
         <summary>Ton und Einschränkungen</summary>
-        <svg
-          className="alo-alarm-art"
-          width="100%"
-          height="64"
-          viewBox="0 0 220 64"
-          preserveAspectRatio="xMidYMax slice"
-          aria-hidden="true"
-        >
-          <circle cx="158" cy="27" r="15" fill="currentColor" opacity=".8" />
-          <path d="M0 56Q48 25 90 44T169 50T220 34V64H0Z" fill="currentColor" opacity=".24" />
-          <path d="M0 49Q38 56 70 40T119 50T220 49V64H0Z" fill="currentColor" opacity=".32" />
-        </svg>
-
         <p>
           Der Weckton beginnt ruhig und wird innerhalb von 45 Sekunden langsam lauter. Teste ihn vor
           dem ersten Einsatz am entsperrten Gerät.

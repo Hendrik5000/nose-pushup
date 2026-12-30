@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { FieldLeft } from "@/components/alo/AloLineField";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { MiraRunwareResult } from "@/components/alo/MiraRunwareResult";
 import { ContentActions } from "@/components/alo/ContentActions";
+import { MiraCreating } from "@/components/mira/MiraCreating";
+import { feedbackGoal } from "@/lib/feedback";
 import { putAlo } from "@/lib/alo-store";
 import { getRunwareStatus, runMiraRunware, streamMiraRunware } from "@/lib/runware.functions";
 import {
@@ -154,6 +157,7 @@ export function MiraRunwareTools({
       }
       if (mounted.current) {
         setResults((old) => [result, ...old].slice(0, 10));
+        feedbackGoal();
         setReview(false);
       }
     } catch {
@@ -275,9 +279,10 @@ export function MiraRunwareTools({
                 setReview(false);
               }}
               placeholder="Was soll Mira für dich erstellen oder untersuchen?"
-              className="mt-1 w-full resize-y rounded-xl border border-border bg-background p-3 text-base font-normal"
+              className="mt-1 w-full rounded-xl border border-border bg-background p-3 text-base font-normal"
             />
           </label>
+          <FieldLeft value={prompt} max={4000} />
           {"inputImage" in selected && selected.inputImage && (
             <label className="block text-sm font-semibold">
               Eigenes Bild · PNG, JPEG, WebP, höchstens 1 MB
@@ -315,7 +320,7 @@ export function MiraRunwareTools({
             </button>
           )}
         </fieldset>
-        {image && (
+        {image && !busy && (
           <img
             src={image}
             alt="Ausgewähltes Referenzbild"
@@ -379,10 +384,9 @@ export function MiraRunwareTools({
           </section>
         )}
         {busy && (
-          <div role="status" className="space-y-2 text-sm">
-            <p className="whitespace-pre-wrap break-words">
-              {streamingText || "Mira wartet auf Runware …"}
-            </p>
+          <div className="space-y-2 text-sm">
+            <MiraCreating capability={capability} prompt={prompt.trim()} source={image} />
+            {streamingText && <p className="whitespace-pre-wrap break-words">{streamingText}</p>}
             <button
               type="button"
               className="alo-btn"
@@ -434,7 +438,7 @@ export function MiraRunwareTools({
                 {result.text && (
                   <p className="whitespace-pre-wrap break-words text-sm">{result.text}</p>
                 )}
-                <MiraRunwareResult result={result} />
+                <MiraRunwareResult result={result} fresh />
                 {userId && (
                   <div className="flex flex-wrap gap-3">
                     <button

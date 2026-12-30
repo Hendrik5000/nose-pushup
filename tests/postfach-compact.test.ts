@@ -8,13 +8,16 @@ const css = readFileSync("src/components/postfach/postfach-filter-bar.css", "utf
 test("only confirmed empty invitation and reminder cards are compacted", () => {
   assert.match(
     page,
-    /data-postfach-empty=\{\s*postfach.available && !postfach.loading && !postfach.syncStatus\?\.failed && !open.length/,
+    /data-postfach-empty=\{\s*postfach.available &&\s*!postfach.loading &&\s*!postfach.syncStatus\?\.failed &&\s*!open.length/,
   );
   assert.match(
     page,
     /data-postfach-empty=\{\s*reminderCurrent && !reminderError && !reminders.length/,
   );
-  assert.match(css, /section\[data-postfach-empty="true"\]/);
+  assert.match(
+    readFileSync("src/components/postfach/postfach.css", "utf8"),
+    /& \[data-postfach-empty\] \{[^}]*min-block-size: 56px/,
+  );
   assert.match(page, /postfach\.respondFriend\(item, true\)/);
   assert.match(page, /postfach\.respondBattle\(item, false\)/);
   assert.match(page, /Aufgaben konnten nicht geladen werden/);

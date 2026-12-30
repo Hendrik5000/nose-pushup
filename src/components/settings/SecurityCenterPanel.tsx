@@ -34,7 +34,17 @@ import {
   type AloSecuritySummary,
 } from "@/lib/alo-security-summary";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Download, ShieldCheck } from "lucide-react";
+import {
+  Bot,
+  Database,
+  Download,
+  HeartPulse,
+  MessagesSquare,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import { SettingsIcon, SettingsPlace, settingsTone } from "./SettingsPieces";
 import { supabase } from "@/integrations/supabase/client";
 import {
   accountDataFileName,
@@ -174,18 +184,25 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
     <SettingsFlow>
       <Section title="Sicherheitsstatus auf diesem Gerät">
         {summary && summary.userId === userId ? (
-          <dl className="divide-y divide-border/40 text-sm">
-            <div className="flex items-center justify-between gap-3 py-3">
-              <dt>Mira · Training und Gesundheit</dt>
-              <dd className="font-medium">{summary.training ? "Freigegeben" : "Aus"}</dd>
+          <dl className="settings-facts" {...settingsTone(-40)}>
+            <div>
+              <SettingsIcon icon={HeartPulse} turn={-40} />
+              <dt>Mira sieht Training und Gesundheit</dt>
+              <dd data-on={summary.training || undefined}>{summary.training ? "Ja" : "Nein"}</dd>
             </div>
-            <div className="flex items-center justify-between gap-3 py-3">
-              <dt>Mira · Nexus-Räume</dt>
-              <dd className="font-medium">{summary.nexusRoomCount} ausgewählt</dd>
+            <div>
+              <SettingsIcon icon={MessagesSquare} turn={140} />
+              <dt>Mira sieht Nexus-Räume</dt>
+              <dd data-on={summary.nexusRoomCount > 0 || undefined}>
+                {summary.nexusRoomCount || "Keine"}
+              </dd>
             </div>
-            <div className="flex items-center justify-between gap-3 py-3">
-              <dt>Workspace-Synchronisierung</dt>
-              <dd className="font-medium">{summary.workspaceSync ? "Aktiviert" : "Aus"}</dd>
+            <div>
+              <SettingsIcon icon={RefreshCw} turn={0} />
+              <dt>Abgleich mit anderen Geräten</dt>
+              <dd data-on={summary.workspaceSync || undefined}>
+                {summary.workspaceSync ? "An" : "Aus"}
+              </dd>
             </div>
           </dl>
         ) : (
@@ -194,8 +211,7 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
           </p>
         )}
         <p className="text-xs text-muted-foreground">
-          Diese Angaben zeigen die wirksamen lokalen Einstellungen. Sie sind keine Liste aller
-          Sitzungen oder bereits an KI-Anbieter übertragenen Inhalte.
+          Zeigt nur die Einstellungen dieses Geräts, nicht was früher schon an KI-Anbieter ging.
         </p>
         {summary &&
           (summary.training || summary.nexusRoomCount > 0) &&
@@ -237,67 +253,53 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
           </p>
         )}
       </Section>
-      <Section title="Konto & sensible Aktionen">
-        <p className="text-sm text-muted-foreground">
-          Löschen, Abmelden, Zurücksetzen, Bezahlen und das Entziehen von Freigaben brauchen immer
-          deine Bestätigung. Mira darf solche Schritte nicht allein ausführen.
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Abmelden kannst du dich unter „Profil &amp; Konto“.
-        </p>
+      <Section title="Geräte & Sitzungen">
+        <Devices />
+        {userId && <SignOutOtherDevices key={userId} />}
       </Section>
 
-      <Section title="Berechtigungen & Freigaben">
-        <p className="text-sm text-muted-foreground">
-          Zentrale Übersicht der App-Berechtigungen und Datenfreigaben, widerrufbar:
-        </p>
-        <div className="flex flex-col gap-2">
+      <Section title="Freigaben & Protokoll">
+        <div className="settings-list">
           <Link
             to="/settings/apps/$appId"
             params={{ appId: "mira" }}
             search={{ from: "/ai" }}
-            className="inline-flex min-h-11 items-center justify-between gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+            className="settings-place"
           >
-            Mira-Datenfreigaben öffnen
-            <ArrowUpRight size={16} className="shrink-0" aria-hidden="true" />
+            <SettingsPlace icon={Sparkles} turn={115} title="Mira-Datenfreigaben">
+              Was Mira beim Antworten sehen darf
+            </SettingsPlace>
           </Link>
           <Link
             to="/settings/$category"
             params={{ category: "privacy" }}
-            className="inline-flex min-h-11 items-center justify-between gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+            className="settings-place"
           >
-            Datenschutz &amp; Freigaben öffnen
-            <ArrowUpRight size={16} className="shrink-0" aria-hidden="true" />
+            <SettingsPlace icon={ShieldCheck} turn={-60} title="Datenschutz & Freigaben">
+              Was Freunde von dir sehen
+            </SettingsPlace>
+          </Link>
+          <Link to="/ai" className="settings-place">
+            <SettingsPlace icon={Bot} turn={40} title="KI-Anbieter & Protokoll">
+              In Mira unter „Mira-Einstellungen“
+            </SettingsPlace>
+          </Link>
+          <Link
+            to="/settings/$category"
+            params={{ category: "alo-lokal" }}
+            className="settings-place"
+          >
+            <SettingsPlace icon={Database} turn={95} title="Meine Alo-Daten">
+              Backup dieses Geräts sichern und wiederherstellen
+            </SettingsPlace>
           </Link>
         </div>
       </Section>
 
-      <Section title="KI-Zugriffe & Protokoll">
+      <Section title="Konto-Daten exportieren">
         <p className="text-sm text-muted-foreground">
-          Anbieter, Modell, Datenzugriffe und Aktionsstatus der KI sind transparent einsehbar;
-          KI-Aktionen und Datenzugriffe werden protokolliert. Öffne in Mira die KI-Einstellungen für
-          Anbieter und Protokoll.
-        </p>
-        <Link
-          to="/ai"
-          className="inline-flex min-h-11 items-center justify-between gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          Mira öffnen
-          <ArrowUpRight size={16} className="shrink-0" aria-hidden="true" />
-        </Link>
-      </Section>
-
-      <Section title="Datenhoheit: Konto-Daten exportieren">
-        <p className="text-sm text-muted-foreground">
-          Erstellt eine JSON-Datei mit den gelesenen Daten aus Profil, Training, Gesundheit,
-          Tagesstatistiken, Läufen, Erfolgen, Plänen, Saison, Battles, Freundschaften, Club,
-          Postfach und deinen eigenen Nachrichten. Das ist keine vollständige Kontosicherung:
-          Hochgeladene Dateien, Gym-Partner-Sätze, Geräteschlüssel und Nachrichten anderer fehlen.
-          Die Datei enthält persönliche Daten. Bewahre sie sicher auf.
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Daten in ein anderes Konto übertragen oder das Konto endgültig löschen geht hier noch
-          nicht.
+          Lädt deine Konto-Daten als Datei herunter. Sie enthält persönliche Daten, bewahre sie
+          sicher auf.
         </p>
         <button
           type="button"
@@ -331,21 +333,23 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
             Konto-Daten können erst nach dem Laden deines Profils exportiert werden.
           </p>
         ) : null}
-      </Section>
-
-      <Section title="Gerätelokale Daten & Wiederherstellung">
-        <p className="text-sm text-muted-foreground">
-          Backup-Export und -Import deiner gerätelokalen Alo-Daten sowie Nutzungszähler findest du
-          unter „Meine Alo-Daten“.
-        </p>
-        <Link
-          to="/settings/$category"
-          params={{ category: "alo-lokal" }}
-          className="inline-flex min-h-11 items-center justify-between gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          Meine Alo-Daten öffnen
-          <ArrowUpRight size={16} className="shrink-0" aria-hidden="true" />
-        </Link>
+        <details className="alo-fold">
+          <summary>Was die Datei enthält</summary>
+          <div className="space-y-2 text-sm text-muted-foreground">
+            <p>
+              Profil, Training, Gesundheit, Tagesstatistiken, Läufe, Erfolge, Pläne, Saison,
+              Battles, Freundschaften, Club, Postfach und deine eigenen Nachrichten.
+            </p>
+            <p>
+              Nicht enthalten sind hochgeladene Dateien, Gym-Partner-Sätze, Geräteschlüssel und
+              Nachrichten anderer. Es ist also keine vollständige Kontosicherung.
+            </p>
+            <p>
+              Daten in ein anderes Konto übertragen oder das Konto endgültig löschen geht hier noch
+              nicht.
+            </p>
+          </div>
+        </details>
       </Section>
 
       {userId && (
@@ -356,9 +360,11 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
         </SocialArea>
       )}
 
-      <Section title="Geräte & Sitzungen">
-        <Devices />
-        {userId && <SignOutOtherDevices key={userId} />}
+      <Section title="Sensible Aktionen">
+        <p className="text-sm text-muted-foreground">
+          Löschen, Abmelden, Zurücksetzen, Bezahlen und das Entziehen von Freigaben brauchen immer
+          deine Bestätigung. Mira führt so etwas nie allein aus.
+        </p>
       </Section>
     </SettingsFlow>
   );

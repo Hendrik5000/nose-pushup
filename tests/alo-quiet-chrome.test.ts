@@ -44,7 +44,7 @@ test("global chrome consumes the tokens while retaining light-mode fallbacks", (
   );
   assert.equal(
     [...site.matchAll(/background:\s*var\(\s*--alo-chrome-panel,\s*linear-gradient/g)].length,
-    2,
+    1,
   );
   // Nexus bubbles take their colour from the chosen theme, without an ambient image.
   assert.match(

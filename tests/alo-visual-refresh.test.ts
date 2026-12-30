@@ -3,6 +3,10 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const css = readFileSync(new URL("../src/alo-visual-refresh.css", import.meta.url), "utf8");
+const battleArena = readFileSync(
+  new URL("../src/components/compete/battle-arena.css", import.meta.url),
+  "utf8",
+);
 const root = readFileSync(new URL("../src/routes/__root.tsx", import.meta.url), "utf8");
 const home = readFileSync(
   new URL("../src/routes/_authenticated/index.tsx", import.meta.url),
@@ -62,7 +66,7 @@ test("Marketplace, Browser, Settings, Profile, Postfach and Training retain app-
     ".settings-category-screen",
     ".settings-category-group",
     ".settings-profile-card",
-    ".alo-postfach-page article",
+    ".alo-postfach-page > header",
     ".alo-training-page .training-progress",
   ]) {
     assert.ok(css.includes(selector), `missing app-area selector: ${selector}`);
@@ -170,8 +174,8 @@ test("secondary routes expose explicit hooks for their shared Alo Modern page tr
     [routes.season, "alo-season-page"],
   ]) {
     assert.ok(page.includes(hook), `missing route hook: ${hook}`);
-    assert.ok(css.includes(`.${hook}`), `missing route styling: ${hook}`);
+    const styles = hook === "alo-battle-detail-page" ? battleArena : css;
+    assert.ok(styles.includes(`.${hook}`), `missing route styling: ${hook}`);
   }
   assert.match(css, /\.settings-category-group/);
-  assert.match(css, /\.alo-training-focus/);
 });

@@ -103,7 +103,7 @@ test("Home restores Areas, Training/Gym, Tools, and the curated Marketplace as a
   assert.match(menus, /ALO_WORKSPACE_MENU_ORDER/);
   const toolsPage = readFileSync(resolve(root, "src/routes/_authenticated/tools.tsx"), "utf8");
   assert.match(toolsPage, /window\.dispatchEvent\(new CustomEvent\("alo-open"/);
-  assert.match(toolsPage, /orderedTools\.map/);
+  assert.match(toolsPage, /TOOL_GROUPS\.map/);
 
   const areasPage = readFileSync(resolve(root, "src/components/alo/AloMobileShell.tsx"), "utf8");
   assert.match(areasPage, /HOME_OTHER_AREAS\.map/);
@@ -357,7 +357,7 @@ test("every primary app offers a visible route back to the Alo home screen", () 
       /to="\/"[\s\S]*?Startseite|aria-label="Zur Alo-Startseite"/,
     ],
     ["src/components/chat/NexusChatInfo.tsx", /aria-label="Zur Alo-Startseite"[\s\S]*?Startseite/],
-    ["src/routes/_authenticated/exercises.tsx", /to="\/"[\s\S]*?← Startseite/],
+    ["src/routes/_authenticated/exercises.tsx", /<AloHomeLink \/>/],
     [
       "src/routes/_authenticated/profile-page-impl.tsx",
       /<AppPageHeader[\s\S]*?back=\{\s*sectionId \?[\s\S]*?: undefined\s*\}/,
@@ -509,7 +509,7 @@ test("secondary-section Home actions remain available in both visual variants", 
     const homeActions = source.match(/<AloHomeLink\b|<AppPageHeader\b/g) ?? [];
     if (routeFile === "leaderboard.tsx" || routeFile === "battle-league.tsx") {
       assert.equal(homeActions.length, 1);
-      assert.match(source, /<header className="alo-rank-header">[\s\S]*?<AloHomeLink \/>/);
+      assert.match(source, /<header className="alo-rank-header">[\s\S]*?<AloHomeLink iconOnly \/>/);
       continue;
     }
     if (routeFile === "season.tsx") {
@@ -523,6 +523,15 @@ test("secondary-section Home actions remain available in both visual variants", 
     if (routeFile === "run.tsx") {
       assert.match(source, /const runHeader = \(\s*<AppPageHeader/);
       assert.equal((source.match(/\{runHeader\}/g) ?? []).length, 2);
+      continue;
+    }
+    if (routeFile === "workout.$exerciseId.tsx") {
+      // One head for every state of a training: loading, draft and the training itself.
+      assert.match(
+        source,
+        /const trainingHead = [\s\S]*?to="\/exercises"[\s\S]*?<AloHomeLink iconOnly \/>[\s\S]*?alo-focus-name/,
+      );
+      assert.equal((source.match(/\{trainingHead\(\)\}/g) ?? []).length, 3);
       continue;
     }
     if (routeFile === "health.tsx") {

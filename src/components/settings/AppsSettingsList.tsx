@@ -3,7 +3,9 @@ import { Bell, ChevronRight, Gamepad2, HeartPulse, Sparkles } from "lucide-react
 import { Link } from "@tanstack/react-router";
 import { AndroidLauncherShortcuts } from "./AndroidLauncherShortcuts";
 import { APP_SETTINGS_ENTRIES } from "@/lib/app-settings";
+import { settingsTone } from "./SettingsPieces";
 
+const APP_TURNS = { mira: 115, health: -40, alarm: -160, games: 170 } as const;
 const APP_ICONS = {
   mira: Sparkles,
   health: HeartPulse,
@@ -18,10 +20,7 @@ export function AppsSettingsList() {
           const Icon = APP_ICONS[entry.id];
           const content = (
             <>
-              <span
-                data-app-icon={entry.id}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.7rem] bg-[var(--menu-accent-soft)] text-[var(--menu-accent-text)]"
-              >
+              <span data-app-icon={entry.id} {...settingsTone(APP_TURNS[entry.id])}>
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
@@ -78,10 +77,7 @@ export function AppsSettingsList() {
             className="settings-app-row flex min-h-16 items-center gap-3 p-3 text-left"
             aria-label="Spieleinstellungen öffnen"
           >
-            <span
-              data-app-icon="games"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.7rem] bg-[var(--menu-accent-soft)] text-[var(--menu-accent-text)]"
-            >
+            <span data-app-icon="games" {...settingsTone(APP_TURNS.games)}>
               <Gamepad2 className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">

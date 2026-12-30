@@ -22,6 +22,7 @@ import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAiRouteImport } from './routes/_authenticated/ai'
 import { Route as AuthenticatedAlarmRouteImport } from './routes/_authenticated/alarm'
+import { Route as AuthenticatedAloCodeRouteImport } from './routes/_authenticated/alo-code'
 import { Route as AuthenticatedAreasRouteImport } from './routes/_authenticated/areas'
 import { Route as AuthenticatedBattleLeagueRouteImport } from './routes/_authenticated/battle-league'
 import { Route as AuthenticatedBrowserRouteImport } from './routes/_authenticated/browser'
@@ -35,12 +36,14 @@ import { Route as AuthenticatedGamesRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedGta6RouteImport } from './routes/_authenticated/gta6'
 import { Route as AuthenticatedHealthRouteImport } from './routes/_authenticated/health'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
+import { Route as AuthenticatedMiraAgentRouteImport } from './routes/_authenticated/mira-agent'
 import { Route as AuthenticatedMiraDevicesRouteImport } from './routes/_authenticated/mira-devices'
 import { Route as AuthenticatedPostfachRouteImport } from './routes/_authenticated/postfach'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedProgramsRouteImport } from './routes/_authenticated/programs'
 import { Route as AuthenticatedRunRouteImport } from './routes/_authenticated/run'
 import { Route as AuthenticatedSeasonRouteImport } from './routes/_authenticated/season'
+import { Route as AuthenticatedSharedRouteImport } from './routes/_authenticated/shared'
 import { Route as AuthenticatedToolsRouteImport } from './routes/_authenticated/tools'
 import { Route as AuthenticatedTrainingRouteImport } from './routes/_authenticated/training'
 import { Route as MatchMatchIdRouteImport } from './routes/match.$matchId'
@@ -121,6 +124,11 @@ const AuthenticatedAlarmRoute = AuthenticatedAlarmRouteImport.update({
   path: '/alarm',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAloCodeRoute = AuthenticatedAloCodeRouteImport.update({
+  id: '/alo-code',
+  path: '/alo-code',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedAreasRoute = AuthenticatedAreasRouteImport.update({
   id: '/areas',
   path: '/areas',
@@ -189,6 +197,11 @@ const AuthenticatedLeaderboardRoute =
     path: '/leaderboard',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedMiraAgentRoute = AuthenticatedMiraAgentRouteImport.update({
+  id: '/mira-agent',
+  path: '/mira-agent',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMiraDevicesRoute =
   AuthenticatedMiraDevicesRouteImport.update({
     id: '/mira-devices',
@@ -218,6 +231,11 @@ const AuthenticatedRunRoute = AuthenticatedRunRouteImport.update({
 const AuthenticatedSeasonRoute = AuthenticatedSeasonRouteImport.update({
   id: '/season',
   path: '/season',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSharedRoute = AuthenticatedSharedRouteImport.update({
+  id: '/shared',
+  path: '/shared',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedToolsRoute = AuthenticatedToolsRouteImport.update({
@@ -300,6 +318,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/ai': typeof AuthenticatedAiRoute
   '/alarm': typeof AuthenticatedAlarmRoute
+  '/alo-code': typeof AuthenticatedAloCodeRoute
   '/areas': typeof AuthenticatedAreasRoute
   '/battle-league': typeof AuthenticatedBattleLeagueRoute
   '/browser': typeof AuthenticatedBrowserRoute
@@ -313,12 +332,14 @@ export interface FileRoutesByFullPath {
   '/gta6': typeof AuthenticatedGta6Route
   '/health': typeof AuthenticatedHealthRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
+  '/mira-agent': typeof AuthenticatedMiraAgentRoute
   '/mira-devices': typeof AuthenticatedMiraDevicesRoute
   '/postfach': typeof AuthenticatedPostfachRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/programs': typeof AuthenticatedProgramsRoute
   '/run': typeof AuthenticatedRunRoute
   '/season': typeof AuthenticatedSeasonRoute
+  '/shared': typeof AuthenticatedSharedRoute
   '/tools': typeof AuthenticatedToolsRoute
   '/training': typeof AuthenticatedTrainingRoute
   '/match/$matchId': typeof MatchMatchIdRoute
@@ -344,6 +365,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/ai': typeof AuthenticatedAiRoute
   '/alarm': typeof AuthenticatedAlarmRoute
+  '/alo-code': typeof AuthenticatedAloCodeRoute
   '/areas': typeof AuthenticatedAreasRoute
   '/battle-league': typeof AuthenticatedBattleLeagueRoute
   '/browser': typeof AuthenticatedBrowserRoute
@@ -357,12 +379,14 @@ export interface FileRoutesByTo {
   '/gta6': typeof AuthenticatedGta6Route
   '/health': typeof AuthenticatedHealthRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
+  '/mira-agent': typeof AuthenticatedMiraAgentRoute
   '/mira-devices': typeof AuthenticatedMiraDevicesRoute
   '/postfach': typeof AuthenticatedPostfachRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/programs': typeof AuthenticatedProgramsRoute
   '/run': typeof AuthenticatedRunRoute
   '/season': typeof AuthenticatedSeasonRoute
+  '/shared': typeof AuthenticatedSharedRoute
   '/tools': typeof AuthenticatedToolsRoute
   '/training': typeof AuthenticatedTrainingRoute
   '/match/$matchId': typeof MatchMatchIdRoute
@@ -391,6 +415,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/ai': typeof AuthenticatedAiRoute
   '/_authenticated/alarm': typeof AuthenticatedAlarmRoute
+  '/_authenticated/alo-code': typeof AuthenticatedAloCodeRoute
   '/_authenticated/areas': typeof AuthenticatedAreasRoute
   '/_authenticated/battle-league': typeof AuthenticatedBattleLeagueRoute
   '/_authenticated/browser': typeof AuthenticatedBrowserRoute
@@ -404,12 +429,14 @@ export interface FileRoutesById {
   '/_authenticated/gta6': typeof AuthenticatedGta6Route
   '/_authenticated/health': typeof AuthenticatedHealthRoute
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
+  '/_authenticated/mira-agent': typeof AuthenticatedMiraAgentRoute
   '/_authenticated/mira-devices': typeof AuthenticatedMiraDevicesRoute
   '/_authenticated/postfach': typeof AuthenticatedPostfachRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/programs': typeof AuthenticatedProgramsRoute
   '/_authenticated/run': typeof AuthenticatedRunRoute
   '/_authenticated/season': typeof AuthenticatedSeasonRoute
+  '/_authenticated/shared': typeof AuthenticatedSharedRoute
   '/_authenticated/tools': typeof AuthenticatedToolsRoute
   '/_authenticated/training': typeof AuthenticatedTrainingRoute
   '/match/$matchId': typeof MatchMatchIdRoute
@@ -439,6 +466,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/ai'
     | '/alarm'
+    | '/alo-code'
     | '/areas'
     | '/battle-league'
     | '/browser'
@@ -452,12 +480,14 @@ export interface FileRouteTypes {
     | '/gta6'
     | '/health'
     | '/leaderboard'
+    | '/mira-agent'
     | '/mira-devices'
     | '/postfach'
     | '/profile'
     | '/programs'
     | '/run'
     | '/season'
+    | '/shared'
     | '/tools'
     | '/training'
     | '/match/$matchId'
@@ -483,6 +513,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/ai'
     | '/alarm'
+    | '/alo-code'
     | '/areas'
     | '/battle-league'
     | '/browser'
@@ -496,12 +527,14 @@ export interface FileRouteTypes {
     | '/gta6'
     | '/health'
     | '/leaderboard'
+    | '/mira-agent'
     | '/mira-devices'
     | '/postfach'
     | '/profile'
     | '/programs'
     | '/run'
     | '/season'
+    | '/shared'
     | '/tools'
     | '/training'
     | '/match/$matchId'
@@ -529,6 +562,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/ai'
     | '/_authenticated/alarm'
+    | '/_authenticated/alo-code'
     | '/_authenticated/areas'
     | '/_authenticated/battle-league'
     | '/_authenticated/browser'
@@ -542,12 +576,14 @@ export interface FileRouteTypes {
     | '/_authenticated/gta6'
     | '/_authenticated/health'
     | '/_authenticated/leaderboard'
+    | '/_authenticated/mira-agent'
     | '/_authenticated/mira-devices'
     | '/_authenticated/postfach'
     | '/_authenticated/profile'
     | '/_authenticated/programs'
     | '/_authenticated/run'
     | '/_authenticated/season'
+    | '/_authenticated/shared'
     | '/_authenticated/tools'
     | '/_authenticated/training'
     | '/match/$matchId'
@@ -672,6 +708,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAlarmRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/alo-code': {
+      id: '/_authenticated/alo-code'
+      path: '/alo-code'
+      fullPath: '/alo-code'
+      preLoaderRoute: typeof AuthenticatedAloCodeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/areas': {
       id: '/_authenticated/areas'
       path: '/areas'
@@ -763,6 +806,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLeaderboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/mira-agent': {
+      id: '/_authenticated/mira-agent'
+      path: '/mira-agent'
+      fullPath: '/mira-agent'
+      preLoaderRoute: typeof AuthenticatedMiraAgentRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/mira-devices': {
       id: '/_authenticated/mira-devices'
       path: '/mira-devices'
@@ -803,6 +853,13 @@ declare module '@tanstack/react-router' {
       path: '/season'
       fullPath: '/season'
       preLoaderRoute: typeof AuthenticatedSeasonRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/shared': {
+      id: '/_authenticated/shared'
+      path: '/shared'
+      fullPath: '/shared'
+      preLoaderRoute: typeof AuthenticatedSharedRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/tools': {
@@ -896,6 +953,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedAiRoute: typeof AuthenticatedAiRoute
   AuthenticatedAlarmRoute: typeof AuthenticatedAlarmRoute
+  AuthenticatedAloCodeRoute: typeof AuthenticatedAloCodeRoute
   AuthenticatedAreasRoute: typeof AuthenticatedAreasRoute
   AuthenticatedBattleLeagueRoute: typeof AuthenticatedBattleLeagueRoute
   AuthenticatedBrowserRoute: typeof AuthenticatedBrowserRoute
@@ -909,12 +967,14 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGta6Route: typeof AuthenticatedGta6Route
   AuthenticatedHealthRoute: typeof AuthenticatedHealthRoute
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
+  AuthenticatedMiraAgentRoute: typeof AuthenticatedMiraAgentRoute
   AuthenticatedMiraDevicesRoute: typeof AuthenticatedMiraDevicesRoute
   AuthenticatedPostfachRoute: typeof AuthenticatedPostfachRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedProgramsRoute: typeof AuthenticatedProgramsRoute
   AuthenticatedRunRoute: typeof AuthenticatedRunRoute
   AuthenticatedSeasonRoute: typeof AuthenticatedSeasonRoute
+  AuthenticatedSharedRoute: typeof AuthenticatedSharedRoute
   AuthenticatedToolsRoute: typeof AuthenticatedToolsRoute
   AuthenticatedTrainingRoute: typeof AuthenticatedTrainingRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
@@ -930,6 +990,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedAiRoute: AuthenticatedAiRoute,
   AuthenticatedAlarmRoute: AuthenticatedAlarmRoute,
+  AuthenticatedAloCodeRoute: AuthenticatedAloCodeRoute,
   AuthenticatedAreasRoute: AuthenticatedAreasRoute,
   AuthenticatedBattleLeagueRoute: AuthenticatedBattleLeagueRoute,
   AuthenticatedBrowserRoute: AuthenticatedBrowserRoute,
@@ -943,12 +1004,14 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGta6Route: AuthenticatedGta6Route,
   AuthenticatedHealthRoute: AuthenticatedHealthRoute,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
+  AuthenticatedMiraAgentRoute: AuthenticatedMiraAgentRoute,
   AuthenticatedMiraDevicesRoute: AuthenticatedMiraDevicesRoute,
   AuthenticatedPostfachRoute: AuthenticatedPostfachRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedProgramsRoute: AuthenticatedProgramsRoute,
   AuthenticatedRunRoute: AuthenticatedRunRoute,
   AuthenticatedSeasonRoute: AuthenticatedSeasonRoute,
+  AuthenticatedSharedRoute: AuthenticatedSharedRoute,
   AuthenticatedToolsRoute: AuthenticatedToolsRoute,
   AuthenticatedTrainingRoute: AuthenticatedTrainingRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,

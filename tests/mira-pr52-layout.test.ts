@@ -75,7 +75,10 @@ test("reference empty stage is the simple mascot greeting while stored replies a
   );
   assert.match(referenceGreeting, /<MiraGreeting name=\{profileName\}/);
   assert.doesNotMatch(referenceGreeting, /<MiraStarterSuggestions/);
-  assert.match(page, /renderComposerTools[\s\S]*?<MiraComposerTools[\s\S]*?<MiraPlaygroundEntry/);
+  assert.match(
+    page,
+    /renderComposerTools[\s\S]*?openPlayground\(\)[\s\S]*?Playground[\s\S]*?<MiraComposerTools/,
+  );
   assert.doesNotMatch(referenceGreeting, /mira-chat-welcome-label|mira-chat-welcome-copy/);
   assert.match(stage, /<MiraMascot/);
   for (const component of ["MiraProgressiveAnswer", "MiraInteractiveCard", "MiraVisualAnswerCard"])
@@ -94,11 +97,12 @@ test("capsule prioritizes Plus, text, dictation and explicit submit while retain
     "<textarea",
     'aria-label="Spracheingabe"',
     'aria-label="Nachricht senden"',
+    "<MiraVoiceButton",
   ];
   const positions = labels.map((label) => composer.indexOf(label));
   assert.ok(positions.every((position, i) => position >= 0 && (!i || position > positions[i - 1])));
   assert.match(composer, /renderTools=\{/);
-  assert.match(page, /renderComposerTools[\s\S]*?handleVoiceConversationOpenChange\(true\)/);
+  assert.match(composer, /away=\{Boolean\(input\.trim\(\)\) \|\| attachments\.length > 0\}/);
   assert.match(composer, /startInlineDictation/);
   assert.doesNotMatch(composer, /handleVoiceChatOpenChange|MiraVoiceChatDialog/);
   assert.match(composer, /disabled=\{loading \|\| \(!input.trim\(\) && !attachments.length\)\}/);
@@ -258,14 +262,8 @@ test("Mira's new-chat welcome only shows the greeting and keeps tools in Plus", 
   assert.doesNotMatch(welcome, /<MiraStarterSuggestions|<MiraPlaygroundEntry/);
   assert.equal((page.match(/activeTitle === "Neuer Chat" \? "sr-only"/g) ?? []).length, 2);
   assert.match(page, /SUPER_TOOLS\.map\(\(tool\)/);
-  // Building an app starts in the playground: from Plus and from one quiet pill on the start page.
-  assert.equal(
-    (
-      page.match(/showStartHorizon && <MiraPlaygroundEntry pill onOpen=\{openPlayground\} \/>/g) ??
-      []
-    ).length,
-    2,
-  );
+  // The middle of a new chat stays empty; the playground is in Plus.
+  assert.doesNotMatch(page, /MiraPlaygroundEntry|<MiraStart /);
   const companion = read("components/mira/MiraCompanion.tsx");
   assert.match(companion, /className="sr-only" role="status"/);
   assert.match(companion, /emotion === "idle" \? "" : STATUS_LABELS\[emotion\]/);

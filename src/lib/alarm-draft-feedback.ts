@@ -1,8 +1,13 @@
-export type AlarmDraft = { time: string; enabled: boolean };
+import { alarmDays, sameAlarmDays } from "./alarm";
+
+export type AlarmDraft = { time: string; enabled: boolean; days?: readonly number[] };
 
 /** Draft differences are independent of the stored alarm's runtime metadata. */
 export function getAlarmDraftFeedback(saved: AlarmDraft, draft: AlarmDraft, hasSaved: boolean) {
-  const changed = saved.time !== draft.time || saved.enabled !== draft.enabled;
+  const changed =
+    saved.time !== draft.time ||
+    saved.enabled !== draft.enabled ||
+    !sameAlarmDays(alarmDays(saved), draft.days ?? alarmDays({}));
   return { changed, pending: changed || !hasSaved };
 }
 

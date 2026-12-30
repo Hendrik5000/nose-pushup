@@ -1,5 +1,4 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { downloadMiraAppFile } from "@/lib/mira-app-file";
@@ -10,6 +9,8 @@ import {
   type PersonalAppSort,
 } from "@/lib/mira-personal-app-view";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { AloDisclosureSummary } from "@/components/alo/AloDisclosureSummary";
+import { MiraMark } from "@/components/mira/MiraMark";
 import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
 import { MarketplaceAppSurface } from "@/components/marketplace/MarketplaceAppSurface";
 import { MarketplaceManifestView } from "@/components/marketplace/MarketplaceManifestView";
@@ -28,6 +29,7 @@ import {
   type MiraPersonalAppSummary,
 } from "@/lib/mira-personal-apps";
 import { scrollMotion } from "@/lib/alo-motion";
+import "@/components/marketplace/marketplace-compact.css";
 
 /** Personal installs of the user's own Mira drafts; publication and workspace sync are separate. */
 export function MiraPersonalAppsPanel({
@@ -178,25 +180,22 @@ export function MiraPersonalAppsPanel({
 
   return (
     <>
-      <section
-        className="mt-6 rounded-3xl border border-border bg-background p-4 sm:p-6"
-        aria-label="Meine Mira-Apps"
-      >
-        <header className="flex flex-wrap items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-muted text-foreground">
-            <Sparkles aria-hidden="true" className="h-5 w-5" />
+      <section className="alo-own-apps" aria-label="Meine Mira-Apps">
+        <header>
+          <span className="alo-own-apps-sign">
+            <MiraMark />
           </span>
-          <div className="min-w-36 flex-1">
-            <h2 className="text-base font-semibold">Meine Mira-Apps</h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {apps.length === 1 ? "1 persönliche App" : `${apps.length} persönliche Apps`}
+          <div>
+            <h2>Meine Mira-Apps</h2>
+            <p>
+              {apps.length === 0
+                ? "Sag Mira, was deine App können soll. Du siehst sie zuerst als Vorschau."
+                : apps.length === 1
+                  ? "1 persönliche App"
+                  : `${apps.length} persönliche Apps`}
             </p>
           </div>
-          <Link
-            to="/ai"
-            hash="playground"
-            className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
-          >
+          <Link to="/ai" hash="playground" className="alo-own-apps-build">
             App bauen
           </Link>
         </header>
@@ -248,33 +247,28 @@ export function MiraPersonalAppsPanel({
             )}
           </div>
         )}
-        {apps.length === 0 ? (
-          <p className="mt-4 rounded-2xl border border-dashed border-border/70 bg-background/40 px-4 py-5 text-sm leading-relaxed text-muted-foreground">
-            Noch keine installierten Apps. Sag Mira im Playground, was sie bauen soll, prüfe die
-            Vorschau und wähle „Persönlich installieren“.
-          </p>
-        ) : displayedApps.length === 0 ? (
+        {apps.length === 0 ? null : displayedApps.length === 0 ? (
           <p role="status" className="mt-4 text-sm text-muted-foreground">
             Keine persönlichen Apps passen zur Suche.
           </p>
         ) : (
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+          <ul className="alo-own-apps-list">
             {displayedApps.map((app) => (
               <li
                 key={app.appId}
                 ref={app.appId === initialOpenAppId ? requestedAppRef : undefined}
-                className="group min-w-0 rounded-2xl border border-border bg-card p-3 sm:p-4"
+                className="min-w-0"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-muted text-foreground">
-                    <MarketplaceIcon icon={app.icon} className="h-5 w-5" />
+                  <span className="alo-market-icon">
+                    <MarketplaceIcon icon={app.icon} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold">{app.name}</span>
-                    <span className="mt-1 block text-[11px] text-muted-foreground">
+                    <span className="block break-words text-base font-semibold">{app.name}</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">
                       Installiert · {personalAppInstalledDate(app.installedAt)}
                     </span>
-                    <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
                       {app.actionCount > 0 ? `${app.actionCount} Alo-Ziele` : "Ohne Alo-Ziele"}
                     </span>
                   </span>
@@ -287,7 +281,7 @@ export function MiraPersonalAppsPanel({
                       setOpenAppId(app.appId);
                     }}
                     aria-label={`${app.name} öffnen`}
-                    className="min-h-11 flex-1 rounded-xl bg-foreground px-4 text-sm font-semibold text-background transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    className="min-h-11 flex-1 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                   >
                     Öffnen
                   </button>
@@ -352,12 +346,9 @@ export function MiraPersonalAppsPanel({
             ))}
           </ul>
         )}
-        <details className="group/storage mt-3 text-xs text-muted-foreground">
-          <summary className="flex min-h-11 cursor-pointer items-center gap-1">
-            Speicherung & App-Dateien
-            <ChevronDown aria-hidden="true" size={14} className="group-open/storage:rotate-180" />
-          </summary>
-          <p className="max-w-2xl leading-relaxed">
+        <details>
+          <AloDisclosureSummary title="Speicherung & App-Dateien" />
+          <p>
             Deine persönlichen Apps werden unter deinem Alo-Konto gespeichert. Ist Workspace-Sync
             aktiviert, können sie auf deine anderen eigenen Geräte übertragen werden. Hier wird
             nichts im öffentlichen Marketplace veröffentlicht. Eine App-Datei enthält nur den

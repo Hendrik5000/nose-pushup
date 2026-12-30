@@ -1,0 +1,807 @@
+/* One look for all of Alo's small tools: a coloured head, one big answer, plain rows. */
+html:root:root body .alo-tool.alo-tool.alo-tool {
+  --tool-turn: 0;
+  --tool: light-dark(
+    oklch(from var(--primary) 0.5 min(c, 0.17) calc(h + var(--tool-turn))),
+    oklch(from var(--primary) 0.8 min(c, 0.13) calc(h + var(--tool-turn)))
+  );
+  --tool-soft: light-dark(
+    oklch(from var(--primary) 0.94 min(c, 0.06) calc(h + var(--tool-turn))),
+    oklch(from var(--primary) 0.3 min(c, 0.08) calc(h + var(--tool-turn)))
+  );
+  --tool-line: color-mix(in srgb, var(--foreground) 14%, transparent);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0;
+  max-inline-size: 30rem;
+  max-block-size: 92dvh;
+  padding: 0;
+  overflow: hidden;
+
+  &[data-area="health"] {
+    --tool-turn: -70;
+  }
+  &[data-area="school"] {
+    --tool-turn: 60;
+  }
+  &[data-area="daily"] {
+    --tool-turn: 130;
+  }
+  & > header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 24px 60px 14px 20px;
+    text-align: start;
+
+    & > span {
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      inline-size: 46px;
+      block-size: 46px;
+      border-radius: 16px;
+      background: var(--tool-soft);
+      color: var(--tool);
+    }
+    & svg {
+      inline-size: 24px;
+      block-size: 24px;
+    }
+    & h2 {
+      margin: 0;
+      /* The head already keeps clear of the closing button. */
+      padding: 0 !important;
+      outline: none;
+      font-size: 1.25rem;
+      line-height: 1.25;
+    }
+    & p {
+      margin: 2px 0 0;
+      font-size: 0.875rem;
+    }
+  }
+}
+.alo-tool-body {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 20px max(24px, env(safe-area-inset-bottom));
+
+  & > ul:empty {
+    display: none;
+  }
+  & > :is(p, ul, ol, dl, form, section, figure) {
+    min-width: 0;
+    margin: 0;
+  }
+  & :is(ul, ol) {
+    padding: 0;
+    list-style: none;
+  }
+  & h3 {
+    margin: 0 0 8px;
+    font-size: 0.9375rem;
+    font-weight: 650;
+  }
+  & :is(button, .tool-upload) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  & svg:not(.tool-trend svg) {
+    flex: 0 0 auto;
+    inline-size: 20px;
+    block-size: 20px;
+  }
+  & button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  & [role="alert"] {
+    color: var(--danger-text);
+    font-size: 0.875rem;
+  }
+  & .tool-main {
+    min-block-size: 52px;
+    padding-inline: 20px;
+    border-radius: 18px;
+    background: var(--foreground);
+    color: var(--background);
+  }
+  & .tool-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    & > button {
+      flex: 1 1 auto;
+      min-block-size: 52px;
+      padding-inline: 16px;
+      border-radius: 18px;
+
+      &[aria-label] {
+        flex: 0 0 56px;
+        padding: 0;
+      }
+    }
+    & > .tool-main {
+      flex: 2 1 8rem;
+    }
+  }
+  & .tool-back {
+    justify-self: start;
+    padding-inline: 8px 16px;
+  }
+}
+
+/* ---------- to fill in ---------- */
+
+.tool-field {
+  display: grid;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+html:root:root body .alo-tool :is(:is(.tool-field, .tool-add) :is(input, textarea)) {
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--tool-line);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 1rem;
+  font-weight: 450;
+  line-height: 1.5;
+}
+.tool-field input[aria-invalid="true"] {
+  border-color: var(--danger-text);
+}
+.tool-form {
+  display: grid;
+  gap: 14px;
+}
+.tool-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+
+  & > button {
+    inline-size: 48px;
+    block-size: 48px;
+  }
+}
+.tool-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 14px;
+}
+.tool-number {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+
+  & > label {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  & > div {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    padding: 4px;
+    border-radius: 18px;
+    background: var(--tool-soft);
+  }
+  & button {
+    background: var(--background);
+    color: var(--foreground);
+  }
+  & span {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 4px;
+  }
+}
+html:root:root body :is(.alo-tool, .alo-studio) .tool-number input {
+  inline-size: auto;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font-size: 1.375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  field-sizing: content;
+  min-inline-size: 2ch;
+  max-inline-size: 5.5ch;
+}
+.tool-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  & > button {
+    padding-inline: 14px;
+    border-radius: 999px;
+    font-size: 0.875rem;
+
+    &[aria-pressed="true"] {
+      background: var(--tool);
+      color: var(--background);
+    }
+  }
+}
+.tool-range {
+  inline-size: 100%;
+  block-size: 44px;
+  accent-color: var(--tool);
+}
+.tool-upload {
+  position: relative;
+  justify-self: start;
+  padding-inline: 16px;
+
+  & input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  &:focus-within {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* ---------- answers ---------- */
+
+.tool-big {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 18px 12px;
+  border-radius: 24px;
+  background: linear-gradient(
+    140deg,
+    var(--tool-soft),
+    light-dark(
+      oklch(from var(--primary) 0.96 min(c, 0.04) calc(h + var(--tool-turn) + 55)),
+      oklch(from var(--primary) 0.24 min(c, 0.06) calc(h + var(--tool-turn) + 55))
+    )
+  );
+  text-align: center;
+
+  & strong {
+    font-size: clamp(2rem, 11vw, 2.75rem);
+    font-weight: 750;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  & span {
+    font-size: 0.875rem;
+    opacity: 0.8;
+  }
+}
+.tool-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.6rem, 1fr));
+  gap: 8px;
+  margin: 0;
+
+  & li {
+    display: grid;
+    justify-items: center;
+    padding: 10px 4px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  }
+  & strong {
+    font-size: 1.0625rem;
+    font-variant-numeric: tabular-nums;
+  }
+  & span {
+    font-size: 0.75rem;
+    opacity: 0.8;
+  }
+}
+.tool-line {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.tool-note {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.tool-rows {
+  margin: 0;
+
+  & li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-block-size: 56px;
+    border-block-end: 1px solid var(--tool-line);
+
+    &:last-child {
+      border: 0;
+    }
+    & > span {
+      flex: 1;
+      min-width: 0;
+    }
+    &[data-done] {
+      opacity: 0.55;
+    }
+    &[aria-current] strong {
+      color: var(--tool);
+    }
+    & > button:not(.tool-remove) {
+      flex: 1;
+      justify-content: start;
+      min-width: 0;
+      background: none;
+      color: inherit;
+      text-align: start;
+
+      & strong {
+        flex: 1;
+      }
+      & b {
+        font-size: 1.125rem;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+  }
+  & strong {
+    display: block;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    overflow-wrap: break-word;
+  }
+  & small {
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+  }
+}
+.alo-tool .tool-remove {
+  background: none;
+  color: var(--muted-foreground);
+}
+.tool-trend {
+  & figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-block-end: 6px;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+  & svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    overflow: visible;
+    touch-action: pan-y;
+  }
+  & .tool-trend-base {
+    fill: none;
+    stroke: var(--tool-line);
+    stroke-width: 1;
+  }
+  & .tool-trend-line {
+    fill: none;
+    stroke: var(--tool);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  & circle {
+    fill: var(--tool);
+    stroke: var(--background);
+    stroke-width: 2;
+  }
+}
+.tool-compare {
+  display: grid;
+  gap: 16px;
+
+  & dt {
+    margin-block-end: 6px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  & dd {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+  }
+  & i {
+    flex: 0 1 auto;
+    min-inline-size: 4px;
+    block-size: 22px;
+    border-radius: 0 4px 4px 0;
+    background: var(--tool);
+  }
+  & strong {
+    font-variant-numeric: tabular-nums;
+  }
+  & small {
+    flex: 0 0 auto;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+}
+
+/* ---------- plates on the bar ---------- */
+
+.tool-bar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  block-size: 132px;
+  overflow: hidden;
+
+  & > i {
+    flex: 0 0 34px;
+    block-size: 12px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--foreground) 35%, transparent);
+
+    &:last-child {
+      flex: 1 1 20px;
+    }
+  }
+  & > b {
+    display: grid;
+    flex: 0 1 34px;
+    place-items: center;
+    min-inline-size: 22px;
+    block-size: calc(44px + sqrt(var(--plate)) * 16px);
+    border-radius: 7px;
+    background: var(--tool);
+    color: var(--background);
+    font-size: 0.6875rem;
+  }
+}
+
+/* ---------- warming up and the beat ---------- */
+
+.tool-stage {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+
+  & h3 {
+    margin: 6px 0 0;
+    font-size: 1.125rem;
+  }
+  & p {
+    margin: 0;
+    max-inline-size: 34ch;
+    line-height: 1.5;
+  }
+}
+.tool-ring {
+  display: grid;
+  place-items: center;
+  inline-size: 148px;
+  block-size: 148px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--background) 87%, transparent 88%),
+    conic-gradient(var(--tool) calc(var(--share) * 360deg), var(--tool-soft) 0);
+
+  & strong {
+    font-size: 3rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.tool-beats {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  padding-block: 14px;
+
+  & i {
+    inline-size: 30px;
+    block-size: 30px;
+    border-radius: 50%;
+    background: var(--tool-soft);
+
+    &[data-on] {
+      background: var(--tool);
+      scale: 1.25;
+    }
+  }
+}
+
+/* ---------- day, shopping, countdowns, diary ---------- */
+
+.tool-day {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  text-align: center;
+}
+.tool-timeline {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+
+  & li {
+    display: grid;
+    gap: 2px;
+    padding: 12px 16px;
+    border-inline-start: 3px solid var(--tool-line);
+    font-variant-numeric: tabular-nums;
+
+    &[data-free] {
+      border: 0;
+      border-radius: 18px;
+      background: var(--tool-soft);
+    }
+  }
+  & span {
+    font-size: 0.875rem;
+  }
+}
+.tool-checks {
+  margin: 0;
+
+  & li:not(.swipe-row),
+  & .swipe-row-body {
+    display: flex;
+    align-items: center;
+  }
+  & [data-pulling] > .swipe-row-body {
+    background: var(--background);
+  }
+  & button[role="checkbox"] {
+    flex: 1;
+    justify-content: start;
+    gap: 14px;
+    min-block-size: 52px;
+    background: none;
+    color: inherit;
+    font-size: 1rem;
+    font-weight: 500;
+    text-align: start;
+    overflow-wrap: break-word;
+
+    & i {
+      display: grid;
+      flex: 0 0 26px;
+      place-items: center;
+      block-size: 26px;
+      border: 2px solid var(--tool);
+      border-radius: 9px;
+    }
+    &[aria-checked="true"] {
+      color: var(--muted-foreground);
+      text-decoration: line-through;
+
+      & i {
+        background: var(--tool);
+        color: var(--background);
+      }
+      & svg {
+        inline-size: 18px;
+        block-size: 18px;
+      }
+    }
+  }
+}
+.tool-countdowns {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+
+  & li {
+    --turn: 0;
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+    align-items: baseline;
+    padding: 16px 56px 16px 18px;
+    border-radius: 24px;
+    background: linear-gradient(
+      130deg,
+      light-dark(
+        oklch(from var(--primary) 0.91 min(c, 0.08) calc(h + var(--turn))),
+        oklch(from var(--primary) 0.34 min(c, 0.1) calc(h + var(--turn)))
+      ),
+      light-dark(
+        oklch(from var(--primary) 0.96 min(c, 0.04) calc(h + var(--turn) + 60)),
+        oklch(from var(--primary) 0.23 min(c, 0.06) calc(h + var(--turn) + 60))
+      )
+    );
+
+    &[data-turn="1"] {
+      --turn: 70;
+    }
+    &[data-turn="2"] {
+      --turn: 140;
+    }
+    &[data-turn="3"] {
+      --turn: -70;
+    }
+    &[data-past] {
+      background: color-mix(in srgb, var(--foreground) 6%, transparent);
+    }
+  }
+  & strong {
+    font-size: 2.25rem;
+    font-weight: 750;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  & :is(b, small) {
+    grid-column: 1 / -1;
+    overflow-wrap: break-word;
+  }
+  & small {
+    font-size: 0.8125rem;
+    opacity: 0.8;
+  }
+  & .tool-remove {
+    position: absolute;
+    inset: 8px 8px auto auto;
+    color: inherit;
+  }
+}
+.tool-moods {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+
+  & button {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    block-size: 60px;
+    border-radius: 20px;
+    font-size: 1.75rem;
+
+    &[aria-pressed="true"] {
+      background: var(--tool-soft);
+      box-shadow: inset 0 0 0 2px var(--tool);
+    }
+  }
+}
+.tool-photo {
+  position: relative;
+
+  & img {
+    inline-size: 100%;
+    max-block-size: 260px;
+    border-radius: 20px;
+    object-fit: cover;
+  }
+  & button {
+    position: absolute;
+    inset: 8px 8px auto auto;
+  }
+}
+.tool-diary {
+  display: grid;
+  gap: 20px;
+  margin: 0;
+
+  & header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    & strong {
+      flex: 1;
+      font-size: 0.9375rem;
+    }
+  }
+  & img {
+    inline-size: 100%;
+    max-block-size: 220px;
+    border-radius: 18px;
+    object-fit: cover;
+  }
+  & p {
+    margin: 6px 0 0;
+    white-space: pre-wrap;
+    line-height: 1.55;
+    overflow-wrap: break-word;
+  }
+}
+.tool-cards {
+  display: grid;
+  grid-auto-columns: minmax(11rem, 60%);
+  grid-auto-flow: column;
+  gap: 10px;
+  margin: 0;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+
+  & li {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    min-block-size: 112px;
+    padding: 14px;
+    border-radius: 20px;
+    background: var(--tool-soft);
+    scroll-snap-align: start;
+    overflow-wrap: break-word;
+  }
+  & span {
+    font-size: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .alo-tool {
+    & .tool-big strong {
+      animation: tool-answer 280ms cubic-bezier(0.25, 1.3, 0.5, 1);
+    }
+    & .tool-bar b {
+      animation: tool-plate 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+    & .tool-trend-line {
+      stroke-dasharray: 1;
+      animation: tool-draw 900ms cubic-bezier(0.3, 0, 0.2, 1);
+    }
+    & .tool-compare i {
+      transform-origin: 0;
+      animation: tool-grow 700ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    & :is(.tool-countdowns li, .tool-timeline li) {
+      animation: tool-in 460ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  }
+}
+@keyframes tool-answer {
+  from {
+    transform: scale(0.94);
+  }
+}
+@keyframes tool-plate {
+  from {
+    opacity: 0;
+    transform: translateX(60px);
+  }
+}
+@keyframes tool-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes tool-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes tool-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}

@@ -9,7 +9,7 @@ html:root body main.alo-compact-list {
   padding: 8px max(12px, env(safe-area-inset-right, 0px)) 5rem
     max(12px, env(safe-area-inset-left, 0px));
   color: var(--foreground);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .alo-compact-list-header {
@@ -153,41 +153,9 @@ html:root body main.alo-compact-list .alo-compact-list-search input {
   text-decoration: underline;
 }
 
-/* Only illustrated rows get a larger first column; existing list layouts stay compact. */
-html:root body main.alo-compact-list .alo-compact-list-row:has(> .alo-artwork) {
-  grid-template-columns: 44px minmax(0, 1fr) 18px;
-}
-html:root body main.alo-compact-list .alo-compact-list-row > .alo-artwork {
-  inline-size: 42px;
-  block-size: 36px;
-}
-html:root body main.alo-compact-list .alo-compact-list-row > .alo-artwork > svg {
-  width: 90%;
-  height: 90%;
-}
-
-/* Games have slightly richer thumbnail scenes while the rest of Alo stays monochrome. */
 /* The list is short: the page still reaches the dock, in one colour. */
-html:root body main.alo-games-catalog {
+html:root body main.alo-compact-list {
   min-height: calc(100dvh - var(--alo-shell-dock-height, 60px) - 12px);
-}
-html:root body main.alo-games-catalog .alo-compact-list-row:has(> .alo-artwork) {
-  grid-template-columns: 64px minmax(0, 1fr) 18px;
-  min-height: 64px;
-}
-html:root body main.alo-games-catalog .alo-compact-list-row > .alo-artwork {
-  inline-size: 62px;
-  block-size: 48px;
-  border-radius: 12px;
-}
-html:root body main.alo-games-catalog .alo-artwork[data-artwork="neonhain-city-drive"] {
-  color: light-dark(#294c4e, #c0d5d2);
-}
-html:root body main.alo-games-catalog .alo-artwork[data-artwork="kupferkern"] {
-  color: light-dark(#795939, #d6bd9c);
-}
-html:root body main.alo-games-catalog .alo-artwork[data-artwork="neon-starfighter"] {
-  color: light-dark(#54466c, #c6bbd9);
 }
 
 html:root body main.alo-compact-list .alo-tools-search-clear {
@@ -218,9 +186,5 @@ html:root
   }
   html:root body main.alo-compact-list .alo-compact-list-row:not(:only-child) {
     grid-template-columns: auto minmax(0, 1fr);
-  }
-  .alo-compact-list-row {
-    overflow-wrap: break-word;
-    hyphens: auto;
   }
 }

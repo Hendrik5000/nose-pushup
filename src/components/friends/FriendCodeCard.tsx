@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Copy, Share2 } from "lucide-react";
 import {
   describeFriendCodeProblem,
   FRIEND_CODE_PROBLEM_TEXT,
@@ -7,6 +8,7 @@ import {
 } from "@/lib/friends/friend-code";
 import { friendsClient } from "@/lib/friends/supabase-friends";
 import { BackendNotReadyError, RegisteredAccountRequiredError } from "@/lib/friends/rpc";
+import "./friend-pass.css";
 
 function errorText(error: unknown): string {
   if (error instanceof BackendNotReadyError) {
@@ -103,81 +105,51 @@ export function FriendCodeCard({ onSent }: { onSent?: () => void }) {
   };
 
   return (
-    <div className="social-pass space-y-4">
-      <section
-        aria-labelledby="my-friend-code-title"
-        className="rounded-2xl border border-border bg-card/40 p-4"
-      >
-        <h3 id="my-friend-code-title" className="text-xs text-muted-foreground">
-          Dein Freundescode
-        </h3>
+    <div className="social-pass">
+      <section aria-labelledby="my-friend-code-title" className="friend-pass">
+        <header>
+          <h3 id="my-friend-code-title">Dein Freundescode</h3>
+          {code && !codeError && (
+            <button
+              type="button"
+              className="friend-pass-renew"
+              data-sure={confirmRenew || undefined}
+              disabled={busy !== null}
+              onClick={() => (confirmRenew ? void renew() : setConfirmRenew(true))}
+            >
+              {busy === "renew" ? "…" : confirmRenew ? "Wirklich erneuern?" : "Erneuern"}
+            </button>
+          )}
+        </header>
         {codeError ? (
-          <p role="alert" className="mt-2 text-xs text-muted-foreground">
+          <p role="alert" className="mt-2 text-sm">
             {codeError}
           </p>
         ) : (
           <>
-            <p
-              aria-live="polite"
-              className="mt-2 select-all text-center font-mono text-3xl font-semibold tracking-[0.25em]"
-              data-testid="my-friend-code"
-            >
+            <p aria-live="polite" className="friend-pass-code" data-testid="my-friend-code">
               {code ? formatFriendCode(code) : "…"}
             </p>
-            <div className="mt-3 grid grid-cols-3 gap-2 text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => void copy()}
-                disabled={!code}
-                className="min-h-11 rounded-xl border border-border disabled:opacity-50"
-              >
-                Kopieren
-              </button>
-              <button
-                type="button"
-                onClick={() => void share()}
-                disabled={!code}
-                className="min-h-11 rounded-xl border border-border disabled:opacity-50"
-              >
+            <div className="friend-pass-row">
+              <button type="button" data-primary="" onClick={() => void share()} disabled={!code}>
+                <Share2 size={18} aria-hidden="true" />
                 Teilen
               </button>
-              {confirmRenew ? (
-                <button
-                  type="button"
-                  onClick={() => void renew()}
-                  disabled={busy !== null}
-                  className="min-h-11 rounded-xl bg-destructive text-destructive-foreground disabled:opacity-50"
-                >
-                  {busy === "renew" ? "…" : "Sicher?"}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmRenew(true)}
-                  disabled={!code}
-                  className="min-h-11 rounded-xl border border-border disabled:opacity-50"
-                >
-                  Erneuern
-                </button>
-              )}
+              <button type="button" onClick={() => void copy()} disabled={!code}>
+                <Copy size={18} aria-hidden="true" />
+                Kopieren
+              </button>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Gib den Code an Freunde weiter. Eine Einladung wird erst zur Freundschaft, wenn sie im
-              Postfach angenommen wird.
+            <p className="friend-pass-hint">
+              Wer den Code eingibt, schickt dir eine Einladung. Du nimmst sie im Postfach an.
             </p>
           </>
         )}
       </section>
 
-      <section
-        aria-labelledby="enter-friend-code-title"
-        className="rounded-2xl border border-border bg-card/40 p-4"
-      >
-        <h3 id="enter-friend-code-title" className="text-xs text-muted-foreground">
-          Freund hinzufügen
-        </h3>
+      <section aria-labelledby="enter-friend-code-title" className="friend-enter">
+        <h3 id="enter-friend-code-title">Code eingeben</h3>
         <form
-          className="mt-2 flex gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             void send();
@@ -194,25 +166,20 @@ export function FriendCodeCard({ onSent }: { onSent?: () => void }) {
             aria-label="Freundescode des Freundes"
             placeholder="XXXX-XXXX"
             maxLength={9}
-            className="min-w-0 flex-1 rounded-xl border border-border bg-background/60 px-3 py-2.5 text-center font-mono text-lg tracking-[0.2em] outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30"
           />
-          <button
-            type="submit"
-            disabled={busy !== null}
-            className="min-h-11 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground transition active:scale-95 disabled:opacity-50"
-          >
+          <button type="submit" data-primary="" disabled={busy !== null}>
             {busy === "send" ? "Sende…" : "Einladen"}
           </button>
         </form>
-        {feedback && (
-          <p
-            role={feedback.ok ? "status" : "alert"}
-            className={`mt-2 text-xs ${feedback.ok ? "text-muted-foreground" : "text-destructive"}`}
-          >
-            {feedback.text}
-          </p>
-        )}
       </section>
+      {feedback && (
+        <p
+          role={feedback.ok ? "status" : "alert"}
+          className={`px-4 text-sm ${feedback.ok ? "text-muted-foreground" : "text-[var(--danger-text)]"}`}
+        >
+          {feedback.text}
+        </p>
+      )}
     </div>
   );
 }

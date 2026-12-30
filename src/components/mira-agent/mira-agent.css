@@ -1,0 +1,203 @@
+/* What only Mira's agent has: her welcome, the plan, what she read and the tasks one keeps.
+   Everything else comes from `src/components/work/work.css`. */
+.mira-agent-welcome {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 1rem 0 0;
+  text-align: center;
+  text-wrap: balance;
+
+  & .work-now-mark {
+    inline-size: 88px;
+    block-size: 88px;
+    margin-block-end: 0.35rem;
+    background: radial-gradient(circle at 50% 40%, var(--card), transparent 72%);
+  }
+  & svg.mira-mark {
+    inline-size: 60px;
+    block-size: 60px;
+  }
+  & h2 {
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+  & p {
+    max-inline-size: 28rem;
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+}
+
+/* ---------- plan ---------- */
+
+.mira-agent-plan {
+  & ol {
+    display: grid;
+    gap: 0.6rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  & li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    align-items: start;
+    gap: 0.65rem;
+    line-height: 28px;
+    transition: color var(--alo-state-time);
+
+    & > span[aria-hidden] {
+      display: grid;
+      place-items: center;
+      inline-size: 24px;
+      block-size: 24px;
+      margin: 2px;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      transition:
+        background-color var(--alo-state-time),
+        border-color var(--alo-state-time);
+    }
+    & svg {
+      inline-size: 14px;
+      block-size: 14px;
+      stroke-width: 3;
+    }
+  }
+  /* One way from the first point to the last. */
+  & li + li::before {
+    content: "";
+    position: absolute;
+    inset-block: -0.65rem calc(100% - 0.05rem);
+    inset-inline-start: 13px;
+    inline-size: 2px;
+    background: var(--border);
+  }
+  & li[data-state="done"] {
+    color: var(--muted-foreground);
+
+    &::before {
+      background: var(--primary);
+    }
+    & > span[aria-hidden] {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+  }
+  & li[data-state="now"] {
+    font-weight: 600;
+
+    & > span[aria-hidden] {
+      border-color: var(--accent-text);
+    }
+  }
+}
+.work-now .mira-agent-plan + .work-step-list {
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--border);
+}
+
+/* ---------- what came out ---------- */
+
+.mira-agent-code > p {
+  white-space: pre-wrap;
+}
+.mira-agent-sources {
+  & ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  & a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 44px;
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 1.4rem;
+    color: var(--accent-text);
+    font-size: 0.9375rem;
+  }
+  & svg {
+    inline-size: 14px;
+    block-size: 14px;
+  }
+}
+
+/* ---------- tasks to keep ---------- */
+
+.mira-agent-saved {
+  margin-block-start: 1.75rem;
+
+  & ul {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0.6rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  & li {
+    position: relative;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    background: var(--card);
+
+    &[data-due] {
+      background: linear-gradient(130deg, var(--work-near), transparent 65%), var(--card);
+    }
+  }
+  & li > p {
+    margin: 0;
+    padding-inline-end: 2.5rem;
+    white-space: pre-wrap;
+  }
+  & li button[data-icon] {
+    position: absolute;
+    inset-block-start: 0.35rem;
+    inset-inline-end: 0.35rem;
+    border-color: transparent;
+    color: var(--muted-foreground);
+  }
+  & li strong {
+    display: block;
+    color: var(--accent-text);
+    font-size: 0.8125rem;
+  }
+}
+html:root body main.mira-agent .mira-agent-saved .work-select {
+  flex: 1 1 6.5rem;
+  inline-size: auto;
+  min-block-size: 44px;
+  margin: 0;
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & .work-now .mira-agent-plan li[data-state="now"] > span[aria-hidden]::before {
+      content: "";
+      inline-size: 10px;
+      block-size: 10px;
+      border-radius: 50%;
+      background: var(--accent-text);
+      animation: mira-agent-now 0.9s ease-in-out infinite alternate;
+    }
+    & .work-now .mira-agent-plan li[data-state="done"] > span[aria-hidden] {
+      animation: work-pop var(--alo-launch-time) var(--alo-response);
+    }
+  }
+}
+@keyframes mira-agent-now {
+  from {
+    opacity: 0.4;
+    scale: 0.6;
+  }
+}

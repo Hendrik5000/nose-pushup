@@ -134,11 +134,11 @@ test("resolved and read items do not count as unread", () => {
 test("battle text describes the settings", () => {
   assert.equal(
     describeBattleSettings({ mode: "timed", durationS: 60, targetReps: 0 }),
-    " (1 Min.)",
+    " (1\u00a0Min.)",
   );
   assert.equal(
     describeBattleSettings({ mode: "sprint", durationS: 45, targetReps: 0 }),
-    " (45 Sek.)",
+    " (45\u00a0Sek.)",
   );
   assert.equal(
     describeBattleSettings({ mode: "first_to", durationS: 180, targetReps: 30 }),

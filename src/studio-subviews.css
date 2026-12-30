@@ -1,7 +1,7 @@
 /* Each view keeps its own content hierarchy and semantic controls. */
 html:root [data-studio-detail] {
   --detail-edge: color-mix(in srgb, var(--studio-accent) 24%, var(--studio-panel));
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   min-width: 0;
 }
 [data-studio-detail="field-error"] {
@@ -61,7 +61,7 @@ html:root [data-studio-detail] {
 }
 [data-studio-detail="reports"] pre {
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-size: 0.81rem;
 }
 [data-studio-detail="badges"] .grid {
@@ -92,7 +92,7 @@ html:root [data-studio-detail] {
   padding: 0.9rem;
   border-radius: 1rem;
   background: var(--studio-wash);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 [aria-labelledby="gym-partner-title"] {
   background: linear-gradient(135deg, var(--studio-wash), var(--studio-panel) 65%);
@@ -111,14 +111,6 @@ html:root [data-studio-detail] {
   border: 1px solid var(--studio-line);
   padding: 0.6rem;
 }
-.alo-programs-page [aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px var(--studio-accent);
-}
-.alo-training-focus .alo-session-strip {
-  font-variant-numeric: tabular-nums;
-  background: var(--studio-wash);
-  border-radius: 1rem;
-}
 [data-studio-detail="bots"] button {
   min-height: 64px;
   border-radius: 1.25rem;
@@ -128,23 +120,6 @@ html:root [data-studio-detail] {
   border-radius: 1rem;
   background: var(--studio-panel);
   padding: 0.3rem;
-}
-[data-studio-detail="waiting"] section {
-  background: radial-gradient(ellipse at 50% 0%, var(--studio-wash), var(--studio-panel) 80%);
-  box-shadow: var(--studio-lift);
-}
-[data-studio-detail="result"] {
-  background: linear-gradient(180deg, var(--studio-wash), transparent 20rem);
-  font-variant-numeric: tabular-nums;
-}
-[data-studio-detail="rankings"] > div {
-  background: var(--studio-panel);
-  min-height: 58px;
-  font-variant-numeric: tabular-nums;
-}
-[data-studio-detail="rankings"] #social-my-rank {
-  background: var(--studio-wash);
-  border-color: var(--studio-accent);
 }
 [data-studio-detail="join"] input {
   letter-spacing: 0.14em;
@@ -163,7 +138,7 @@ html:root [data-studio-detail] {
 [data-studio-detail="members"] li + li {
   border-top: 1px solid var(--studio-line);
 }
-[data-studio-detail="posts"] input {
+[data-studio-detail="posts"] :is(input, textarea) {
   min-width: 0;
   min-height: 46px;
   background: var(--studio-panel);
@@ -192,10 +167,6 @@ html:root .mira-attachment-menu {
   padding: 0.75rem;
   max-height: 28dvh;
   overflow: auto;
-}
-html:root .mira-voice-dialog .mira-voice-header {
-  background: linear-gradient(#0006, transparent);
-  color: white;
 }
 .alo-source-trigger:focus-visible {
   outline: 3px solid var(--ring);
@@ -308,10 +279,6 @@ html:root .mira-voice-dialog .mira-voice-header {
   color: var(--studio-muted);
   font-size: 0.875rem;
 }
-.alo-season-page [data-studio-detail="share"] button {
-  background: var(--studio-ink);
-  color: var(--studio-panel);
-}
 .alo-context label {
   padding: 0.75rem;
   border-radius: 0.9rem;
@@ -375,7 +342,7 @@ html:root body main[data-studio-detail="missing-skill"] button {
   position: relative;
   flex-wrap: wrap;
   padding: 0.55rem 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 [aria-label="Was Mira gemacht hat"] li::before {
   content: "";
@@ -405,10 +372,6 @@ html:root body main[data-studio-detail="missing-skill"] button {
   background: var(--studio-panel);
   font-variant-numeric: tabular-nums;
   border: 1px solid var(--studio-line);
-}
-[data-studio-detail="finished-sets"] > div {
-  min-height: 46px;
-  font-variant-numeric: tabular-nums;
 }
 [data-studio-detail="mode"] {
   background: var(--studio-wash);

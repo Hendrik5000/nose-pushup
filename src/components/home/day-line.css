@@ -1,0 +1,159 @@
+/* Today as one line from morning to evening. */
+.day-line {
+  margin-block-start: 14px;
+  padding: 16px;
+  border: 1px solid var(--studio-line);
+  border-radius: 22px;
+  background: var(--studio-panel);
+  color: var(--studio-ink);
+
+  & > header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    & h3 {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    & p {
+      margin: 0;
+      color: var(--studio-muted);
+      font-size: 0.8125rem;
+    }
+    & button {
+      display: grid;
+      flex: none;
+      place-items: center;
+      inline-size: 44px;
+      block-size: 44px;
+      margin-inline-start: auto;
+      border-radius: 50%;
+      background: color-mix(in oklab, var(--studio-ink) 8%, transparent);
+    }
+    & svg {
+      inline-size: 20px;
+      block-size: 20px;
+    }
+  }
+  & ol {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  & li {
+    --kind: #4c7dff;
+    position: relative;
+  }
+  & li[data-kind="training"] {
+    --kind: #ff7a45;
+  }
+  & li[data-kind="lesson"] {
+    --kind: #9a6bff;
+  }
+  & li[data-kind="free"] {
+    --kind: #22b07d;
+  }
+  & li[data-kind="task"] {
+    --kind: #e0a100;
+  }
+  & li[data-kind="countdown"] {
+    --kind: #ec4f8b;
+  }
+  /* The line between two pictures. */
+  & li:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    inset-block: 44px -8px;
+    inset-inline-start: calc(4rem + 17px);
+    inline-size: 2px;
+    background: var(--studio-line);
+  }
+  & li > button {
+    position: relative;
+    display: grid;
+    grid-template-columns: 3.5rem 36px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.5rem;
+    inline-size: 100%;
+    min-block-size: 56px;
+    padding: 4px 8px 4px 0;
+    border-radius: 16px;
+    text-align: start;
+  }
+  & time {
+    color: var(--studio-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+  & i {
+    display: grid;
+    place-items: center;
+    inline-size: 36px;
+    block-size: 36px;
+    border-radius: 50%;
+    color: light-dark(
+      color-mix(in oklab, var(--kind) 62%, black),
+      color-mix(in oklab, var(--kind) 55%, white)
+    );
+    background: color-mix(in oklab, var(--kind) 20%, var(--studio-panel));
+
+    & svg {
+      inline-size: 18px;
+      block-size: 18px;
+    }
+  }
+  & li span {
+    display: grid;
+    min-inline-size: 0;
+    padding-inline-start: 4px;
+    overflow-wrap: break-word;
+  }
+  & strong {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  & small {
+    color: var(--studio-muted);
+    font-size: 0.8125rem;
+  }
+  & [data-now] {
+    & > button {
+      background: color-mix(in oklab, var(--kind) 14%, transparent);
+    }
+    & i {
+      color: white;
+      background: color-mix(in oklab, var(--kind) 72%, black);
+    }
+  }
+  & [data-over] strong {
+    color: var(--studio-muted);
+    font-weight: 500;
+  }
+}
+.day-line-more {
+  min-block-size: 44px;
+  color: var(--studio-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.day-line-empty {
+  margin: 8px 0 0;
+  color: var(--studio-muted);
+  font-size: 0.9375rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .day-line li {
+    animation: day-line-in var(--alo-launch-time) var(--alo-response) backwards;
+    animation-delay: calc(var(--turn) * 45ms);
+  }
+}
+@keyframes day-line-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}

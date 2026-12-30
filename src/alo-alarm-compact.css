@@ -16,6 +16,12 @@ html:root:not([data-theme="contrast"]) .authenticated-shell:has(main.alo-alarm-p
 html:root:not([data-theme="contrast"]) body main.alo-alarm-page.alo-alarm-compact {
   background: light-dark(#fff, #000);
 }
+.alo-alarm-side {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  min-width: 0;
+}
 .alo-alarm-caution {
   color: var(--muted-foreground);
   font-size: 0.875rem;
@@ -30,22 +36,74 @@ html:root:not([data-theme="contrast"]) body main.alo-alarm-page.alo-alarm-compac
   padding-inline: var(--settings-start) var(--settings-end);
   border-block: 1px solid var(--settings-line);
 }
-.alo-alarm-control h2 {
-  font-weight: 650;
-}
 .alo-alarm-form {
   display: grid;
-  gap: 8px;
+  gap: 0.75rem;
   min-width: 0;
-  margin-top: 8px;
 }
-.alo-alarm-time {
+.alo-alarm-days {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
   min-width: 0;
-  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  & > legend {
+    margin-block-end: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  & > div:first-of-type {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.25rem;
+    max-width: 30rem;
+  }
+  & > div + div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
 }
-.alo-alarm-time input {
-  min-height: 48px;
+html:root:root body .alo-alarm-page .alo-alarm-days button {
+  min-height: 3rem;
+  padding: 0.5rem 0;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  transition: background-color var(--alo-state-time);
+
+  &[aria-pressed="true"] {
+    background: linear-gradient(160deg, var(--alo-area-near), var(--alo-area-far));
+    color: var(--foreground);
+    box-shadow: inset 0 0 0 2px var(--accent-text);
+  }
+}
+html:root:root body .alo-alarm-page .alo-alarm-days > div + div > button {
+  min-height: 2.75rem;
+  padding: 0.25rem 1rem;
+  border-radius: 999px;
+}
+.alo-alarm-bed {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.75rem 1.125rem;
+  border-radius: 20px;
+  background: var(--muted);
+  font-size: 0.9375rem;
+
+  & > svg {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
 }
 .alo-alarm-toggle {
   display: flex;
@@ -57,29 +115,108 @@ html:root:not([data-theme="contrast"]) body main.alo-alarm-page.alo-alarm-compac
   cursor: pointer;
 }
 .alo-alarm-actions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
-  gap: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
-.alo-alarm-actions button {
-  min-width: 0;
-  min-height: 44px;
+html:root:root body .alo-alarm-page .alo-alarm-actions > button {
   display: inline-flex;
+  flex: 1 1 11rem;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 0.5rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 1rem;
+  border: 0;
   border-radius: 999px;
-  padding: 5px 9px;
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 650;
+
+  &.alo-alarm-save {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  &.alo-alarm-discard {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
 }
-.alo-alarm-save {
-  background: var(--foreground);
-  color: var(--background);
+/* The sound to try: a small wave that only moves while it plays. */
+html:root:root body .alo-alarm-page .alo-alarm-sound {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  inline-size: 100%;
+  min-height: 4rem;
+  padding: 0.75rem 1.125rem;
+  border: 0;
+  border-radius: 20px;
+  background: linear-gradient(120deg, var(--alo-area-near), var(--alo-area-far));
+  color: var(--foreground);
+  font-size: 1rem;
+  font-weight: 650;
+  text-align: start;
+
+  & > span {
+    flex: 1;
+    min-width: 0;
+  }
+  & small {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 450;
+  }
+  & > i {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 1.5rem;
+  }
+  & b {
+    width: 4px;
+    height: 35%;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  & b:nth-child(2n) {
+    height: 75%;
+  }
 }
-.alo-alarm-sound {
-  background: var(--secondary);
-  color: var(--secondary-foreground);
+html:root:root:is([data-theme="contrast"], [data-alo-contrast])
+  body
+  .alo-alarm-page
+  .alo-alarm-sound {
+  border: 1px solid var(--foreground);
+  background: var(--background);
+}
+.alo-alarm-page :is(.alo-alarm-actions, .alo-alarm-sound) > svg,
+.alo-alarm-save svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .alo-alarm-sound > [data-playing] > b {
+    animation: alo-alarm-wave 0.7s ease-in-out infinite alternate;
+
+    &:nth-child(2) {
+      animation-delay: -0.4s;
+    }
+    &:nth-child(3) {
+      animation-delay: -0.9s;
+    }
+    &:nth-child(4) {
+      animation-delay: -1.2s;
+    }
+  }
+}
+@keyframes alo-alarm-wave {
+  from {
+    scale: 1 0.5;
+  }
+  to {
+    scale: 1 1.35;
+  }
 }
 .alo-alarm-info {
   padding-block: 2px;
@@ -108,37 +245,34 @@ html:root:not([data-theme="contrast"]) body main.alo-alarm-page.alo-alarm-compac
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
-.alo-alarm-art {
-  display: block;
-  width: 100%;
-  margin-bottom: 8px;
-  border-radius: 9px;
-  color: var(--muted-foreground);
-  background: var(--background);
-}
-
-.alo-alarm-discard {
-  min-height: 44px;
-  font-size: 0.875rem;
-  color: var(--foreground);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .alo-alarm-saved {
-  padding-block: 8px;
   font-size: 0.875rem;
+
+  & > p {
+    margin: 0;
+  }
+  & > p + p {
+    color: var(--muted-foreground);
+  }
+}
+.alo-alarm-message {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+
+  &:empty {
+    display: none;
+  }
 }
 @media (min-width: 1024px) {
   html:root body main.alo-alarm-page.alo-alarm-compact {
     --settings-start: max(40px, env(safe-area-inset-left, 0px));
     --settings-end: max(40px, env(safe-area-inset-right, 0px));
-  }
-  .alo-alarm-control {
-    display: grid;
-    grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
-    column-gap: 3rem;
-  }
-  .alo-alarm-form {
-    margin-top: 0;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    column-gap: 2rem;
+
+    & > :is(.alo-page-header, .alo-alarm-info) {
+      grid-column: 1 / -1;
+    }
   }
 }

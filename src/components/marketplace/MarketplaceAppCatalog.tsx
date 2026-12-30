@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Bookmark, ChevronDown, Search, ShieldCheck, X } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Bookmark, Check, ChevronRight, Plus, Search, ShieldCheck, X } from "lucide-react";
 import {
   countAppOpen,
   formatOpenCount,
@@ -43,6 +43,8 @@ import {
 } from "@/lib/marketplace-availability";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { AloArtwork } from "@/components/alo/AloArtwork";
+import { AloDisclosureSummary } from "@/components/alo/AloDisclosureSummary";
+import { GameCover } from "@/components/games/GameCover";
 import { MARKETPLACE_ICON_COMPONENTS } from "@/components/marketplace/MarketplaceIcon";
 import { FriendAppSharesSection } from "@/components/marketplace/FriendAppSharesSection";
 import {
@@ -95,6 +97,10 @@ const officialArtwork: Readonly<Record<string, string>> = {
   "alo-privacy": "privacy",
 };
 
+/** Neighbouring entries of the catalogue get clearly different colours, each always the same one. */
+const artworkTurn = (plugin: MarketplacePluginManifest) =>
+  (Object.keys(officialArtwork).indexOf(plugin.id) * 47) % 360;
+
 type Props = Readonly<{
   plugins: readonly MarketplacePluginManifest[];
   installState: MarketplaceInstallState;
@@ -109,6 +115,8 @@ type Props = Readonly<{
   collectionVisits: number;
   userId?: string | null;
 }>;
+
+const isGame = (plugin: MarketplacePluginManifest) => plugin.action.type === "open-game";
 
 /** Pages without a direct "Öffnen": this very page, and one that most accounts may not enter. */
 const DETAILS_FIRST = new Set(["alo-marketplace", "alo-admin"]);
@@ -181,6 +189,7 @@ function AccountMarketplaceAppCatalog({
   const openApp = useAloAppLink();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [removalTarget, setRemovalTarget] = useState<string | null>(null);
+  const [justInstalled, setJustInstalled] = useState<string | null>(null);
   const [removalMessage, setRemovalMessage] = useState<string | null>(null);
   const cancelRemovalButton = useRef<HTMLButtonElement>(null);
   const removeButton = useRef<HTMLButtonElement>(null);
@@ -223,7 +232,7 @@ function AccountMarketplaceAppCatalog({
     setInterests(next);
     setInterestError(false);
   };
-  const watchlistSummary = useRef<HTMLElement>(null);
+  const watchlistSummary = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     if (!userId) return;
     const key = engagementKey("marketplace-extras", userId);
@@ -249,6 +258,7 @@ function AccountMarketplaceAppCatalog({
     setRemovalTarget(null);
     setRemovalMessage(null);
     setMpMessage(null);
+    setJustInstalled(null);
     setSelectedId(id);
   };
   const persistMpExtras = (next: MarketplaceExtrasStore) => {
@@ -294,7 +304,6 @@ function AccountMarketplaceAppCatalog({
           activeCollection === "recommended" ? plugins : availablePlugins,
           activeCollection,
         );
-  const isGame = (plugin: MarketplacePluginManifest) => plugin.action.type === "open-game";
   const sections = (
     manageInstalled
       ? [{ title: "Installierte und enthaltene Apps", plugins: visiblePlugins }]
@@ -351,44 +360,64 @@ function AccountMarketplaceAppCatalog({
     size,
   }: {
     plugin: MarketplacePluginManifest;
-    size: "md" | "lg" | "cover";
+    size: "md" | "cover";
   }) => {
     const Icon = MARKETPLACE_ICON_COMPONENTS[plugin.icon];
+    if (size === "cover" && plugin.action.type === "open-game")
+      return (
+        <span className="alo-market-cover">
+          <GameCover id={plugin.action.gameId} fallback={<Icon aria-hidden="true" />} />
+        </span>
+      );
     return (
-      <AloArtwork
-        id={Object.hasOwn(officialArtwork, plugin.id) ? officialArtwork[plugin.id] : "custom-icon"}
-        className={
-          size === "cover"
-            ? "alo-marketplace-artwork alo-marketplace-artwork-cover"
-            : size === "lg"
-              ? "alo-marketplace-artwork alo-marketplace-artwork-lg"
-              : "alo-marketplace-artwork shrink-0"
-        }
-        fallback={<Icon aria-hidden="true" />}
-      />
+      <span
+        className={size === "cover" ? "alo-market-cover" : "alo-market-icon"}
+        style={{ "--app-turn": artworkTurn(plugin) } as CSSProperties}
+      >
+        <AloArtwork
+          id={
+            Object.hasOwn(officialArtwork, plugin.id) ? officialArtwork[plugin.id] : "custom-icon"
+          }
+          className="alo-marketplace-artwork"
+          fallback={<Icon aria-hidden="true" />}
+        />
+      </span>
     );
   };
 
-  const CarouselCard = ({ plugin }: { plugin: MarketplacePluginManifest }) => (
-    <button
-      type="button"
-      onClick={() => showDetails(plugin.id)}
-      className="alo-marketplace-card flex w-36 shrink-0 flex-col items-start gap-2.5 rounded-2xl p-1 text-left transition hover:bg-card/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:w-40"
-    >
-      <AppIcon plugin={plugin} size="md" />
-      <span className="w-full min-w-0">
-        <span className="block truncate text-sm font-semibold">{plugin.name}</span>
-        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-          {CATEGORY_LABELS[plugin.category]} · {plugin.publisher}
-        </span>
-      </span>
-    </button>
-  );
+  /** Games show their cover, everything else its coloured picture. The whole card opens the details. */
+  const DiscoverCard = (plugin: MarketplacePluginManifest, index: number) => {
+    const game = isGame(plugin);
+    return (
+      <li
+        key={plugin.id}
+        style={{ "--i": index, "--app-turn": artworkTurn(plugin) } as CSSProperties}
+      >
+        <button
+          type="button"
+          className={`alo-marketplace-card ${game ? "alo-market-game" : "alo-market-tile"}`}
+          aria-label={`Details zu ${plugin.name} ansehen`}
+          onClick={() => showDetails(plugin.id)}
+        >
+          <AppIcon plugin={plugin} size={game ? "cover" : "md"} />
+          <span className="alo-market-name">
+            <strong>{plugin.name}</strong>
+            <small>{marketplaceTagline(plugin)}</small>
+          </span>
+        </button>
+      </li>
+    );
+  };
 
   const canStart = (pluginId: string) =>
     ready && isInstalled(pluginId) && installState.enabledPluginIds.includes(pluginId);
   const rowAction =
-    "inline-flex min-h-11 shrink-0 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground";
+    "inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold";
+
+  const startsDirectly = (plugin: MarketplacePluginManifest) =>
+    plugin.action.type === "navigate" &&
+    isBuiltInMarketplaceApp(plugin) &&
+    !DETAILS_FIRST.has(plugin.id);
 
   // Called as a function, not as <ListRow>: a component defined in here would be built anew with
   // every change, and the keyboard focus would be lost when the details close.
@@ -399,28 +428,25 @@ function AccountMarketplaceAppCatalog({
     plugin: MarketplacePluginManifest;
     inWatchlist?: boolean;
   }) => (
-    <div
-      key={plugin.id}
-      className="alo-marketplace-list-row store-row flex min-w-0 max-w-full items-center gap-3 rounded-2xl px-1 py-2 transition hover:bg-card/70 sm:gap-4 sm:px-2"
-    >
+    <div key={plugin.id} className="alo-marketplace-list-row">
       <button
         type="button"
         aria-label={`${plugin.name}. Details öffnen`}
         aria-describedby={`alo-store-${inWatchlist ? "wish-" : ""}${plugin.id}`}
         onClick={() => showDetails(plugin.id)}
-        className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:gap-4"
+        className="alo-market-row-main"
       >
         <AppIcon plugin={plugin} size="md" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">{plugin.name}</span>
-          <span
-            id={`alo-store-${inWatchlist ? "wish-" : ""}${plugin.id}`}
-            className="mt-0.5 line-clamp-2 text-xs text-muted-foreground"
-          >
+        <span className="alo-market-name">
+          <strong>{plugin.name}</strong>
+          <small id={`alo-store-${inWatchlist ? "wish-" : ""}${plugin.id}`}>
             {isInstalled(plugin.id) && !canStart(plugin.id) ? "Noch nicht aktiviert · " : ""}
             {marketplaceTagline(plugin)}
-          </span>
+          </small>
         </span>
+        {!inWatchlist && !startsDirectly(plugin) && !canStart(plugin.id) && (
+          <ChevronRight className="alo-market-more" aria-hidden="true" />
+        )}
       </button>
       {inWatchlist ? (
         <button
@@ -429,14 +455,16 @@ function AccountMarketplaceAppCatalog({
           aria-label={`Von Merkliste entfernen: ${plugin.name}`}
           onClick={() => {
             toggleMerken(plugin.id);
-            watchlistSummary.current?.focus();
+            // The list disappears with its last app; the search is the nearest thing that stays.
+            (watchlistPlugins.length > 1
+              ? watchlistSummary.current?.querySelector("summary")
+              : searchInput.current
+            )?.focus();
           }}
         >
           <Bookmark className="h-4 w-4 fill-current" aria-hidden="true" />
         </button>
-      ) : plugin.action.type === "navigate" &&
-        isBuiltInMarketplaceApp(plugin) &&
-        !DETAILS_FIRST.has(plugin.id) ? (
+      ) : startsDirectly(plugin) && plugin.action.type === "navigate" ? (
         <a
           href={plugin.action.to}
           onClick={openApp}
@@ -454,16 +482,7 @@ function AccountMarketplaceAppCatalog({
         >
           Öffnen
         </button>
-      ) : (
-        <button
-          type="button"
-          onClick={() => showDetails(plugin.id)}
-          aria-label={`Details zu ${plugin.name} ansehen`}
-          className={rowAction}
-        >
-          Ansehen
-        </button>
-      )}
+      ) : null}
     </div>
   );
 
@@ -538,10 +557,7 @@ function AccountMarketplaceAppCatalog({
           </button>
         )}
       </form>
-      <nav
-        className="alo-marketplace-categories grid grid-cols-2 gap-1 lg:hidden"
-        aria-label="Marketplace-Kategorien"
-      >
+      <nav className="alo-marketplace-categories lg:hidden" aria-label="Marketplace-Kategorien">
         {MARKETPLACE_COLLECTIONS.map((collection) => (
           <button
             key={collection.id}
@@ -559,40 +575,29 @@ function AccountMarketplaceAppCatalog({
         activeCollection === "recommended" &&
         !manageInstalled &&
         searchResults === null && (
-          <details className="alo-catalog-disclosure group min-w-0 max-w-full rounded-2xl border border-border px-3 py-1">
-            <summary className="flex min-h-11 min-w-0 flex-wrap cursor-pointer items-center justify-between gap-2 text-sm font-semibold focus-visible:outline focus-visible:outline-current">
-              Meine Interessen
-              <span className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                {interests.length ? `${interests.length} gewählt` : "Optional"}
-                <ChevronDown
-                  className="h-4 w-4 shrink-0 group-open:rotate-180"
-                  aria-hidden="true"
-                />
-              </span>
-            </summary>
-            <div
-              className="flex flex-wrap gap-2 pb-2"
-              role="group"
-              aria-label="Interessen für Empfehlungen"
-            >
+          <details className="alo-catalog-disclosure">
+            <AloDisclosureSummary
+              title="Meine Interessen"
+              meta={interests.length ? `${interests.length} gewählt` : "Optional"}
+            />
+            <div className="alo-market-chips" role="group" aria-label="Interessen für Empfehlungen">
               {MARKETPLACE_INTERESTS.map(({ id, label }) => (
                 <button
                   key={id}
                   type="button"
                   aria-pressed={interests.includes(id)}
                   onClick={() => changeInterest(id)}
-                  className={`min-h-11 rounded-full border px-3 text-xs font-medium focus-visible:outline focus-visible:outline-current ${interests.includes(id) ? "border-foreground bg-foreground text-background" : "border-border text-foreground"}`}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            <p className="pb-2 text-xs text-muted-foreground">
+            <p className="alo-market-note">
               Deine Auswahl bleibt für dein Konto auf diesem Gerät. Nur noch nicht installierte
               passende Apps werden empfohlen.
             </p>
             {interestError && (
-              <p role="status" className="pb-2 text-xs text-destructive">
+              <p role="status" className="alo-market-note text-[var(--danger-text)]">
                 Auswahl konnte nicht gespeichert werden.
               </p>
             )}
@@ -608,54 +613,33 @@ function AccountMarketplaceAppCatalog({
           {mpMessage}
         </p>
       )}
-      {userId && searchResults === null && !manageInstalled && activeCollection !== "friends" && (
-        <details className="alo-catalog-disclosure group min-w-0 max-w-full rounded-2xl border border-border px-3 py-1">
-          <summary
-            ref={watchlistSummary}
-            className="flex min-h-11 min-w-0 flex-wrap cursor-pointer items-center justify-between gap-2 text-sm font-semibold focus-visible:outline focus-visible:outline-current"
-          >
-            <span className="flex items-center gap-2">
-              <Bookmark className="h-4 w-4" aria-hidden="true" />
-              Merkliste
-            </span>
-            <span className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              {watchlistPlugins.length} gemerkt
-              <ChevronDown className="h-4 w-4 shrink-0 group-open:rotate-180" aria-hidden="true" />
-            </span>
-          </summary>
-          {watchlistPlugins.length ? (
-            <section className="space-y-1" aria-label="Gemerkte Apps">
+      {watchlistPlugins.length > 0 &&
+        searchResults === null &&
+        !manageInstalled &&
+        activeCollection !== "friends" && (
+          <details ref={watchlistSummary} className="alo-catalog-disclosure">
+            <AloDisclosureSummary title="Merkliste" meta={`${watchlistPlugins.length} gemerkt`} />
+            <section className="alo-market-rows" aria-label="Gemerkte Apps">
               {watchlistPlugins.map((plugin) => ListRow({ plugin, inWatchlist: true }))}
             </section>
-          ) : (
-            <p className="px-1 py-3 text-xs text-muted-foreground">
-              Merke Apps in ihren Details. Installierte Apps werden hier nicht angezeigt.
-            </p>
-          )}
-          <p className="px-1 pb-2 text-xs text-muted-foreground">
-            Nur für dein Konto auf diesem Gerät.
-          </p>
-        </details>
-      )}
+            <p className="alo-market-note">Nur für dein Konto auf diesem Gerät.</p>
+          </details>
+        )}
       {searchResults ? (
-        <section className="space-y-1" aria-label="Suchergebnisse" aria-live="polite">
-          <h2 className="px-1 pb-1 text-base font-bold">
-            {resultCount > 0 ? `${resultCount} Treffer` : "Keine Treffer"}
-          </h2>
+        <section className="alo-market-rows" aria-label="Suchergebnisse" aria-live="polite">
+          <h2>{resultCount > 0 ? `${resultCount} Treffer` : "Keine Treffer"}</h2>
           {searchResults.length > 0 && (
-            <p className="px-1 pb-1 text-xs text-muted-foreground">
+            <p className="alo-market-note">
               {manageInstalled
                 ? "Installierte und enthaltene Apps"
                 : "Noch nicht installierte Apps"}
             </p>
           )}
           {searchResults.map((plugin) => ListRow({ plugin }))}
-          {ownedResults.length > 0 && (
-            <p className="px-1 pb-1 pt-3 text-xs text-muted-foreground">Schon in Alo</p>
-          )}
+          {ownedResults.length > 0 && <p className="alo-market-note">Schon in Alo</p>}
           {ownedResults.map((plugin) => ListRow({ plugin }))}
           {resultCount === 0 && (
-            <p className="rounded-2xl border border-dashed border-border bg-card/40 px-5 py-8 text-center text-sm text-muted-foreground">
+            <p className="alo-market-empty">
               Keine Alo-App passt zu „{query}“. Versuche einen anderen Begriff.
             </p>
           )}
@@ -664,41 +648,48 @@ function AccountMarketplaceAppCatalog({
         <>
           {sections.length > 0 ? (
             sections.map((section) => (
-              <section key={section.title} className="space-y-1" aria-label={section.title}>
-                <h2 className="px-1 pb-1 text-lg font-bold">{section.title}</h2>
-                {section.plugins.map((plugin) => ListRow({ plugin }))}
+              <section key={section.title} aria-label={section.title}>
+                <h2>{section.title}</h2>
+                {manageInstalled || activeCollection === "recommended" ? (
+                  <div className="alo-market-rows">
+                    {section.plugins.map((plugin) => ListRow({ plugin }))}
+                  </div>
+                ) : (
+                  <ul
+                    className={
+                      section.plugins.every(isGame) ? "alo-market-shelf" : "alo-market-tiles"
+                    }
+                  >
+                    {section.plugins.map(DiscoverCard)}
+                  </ul>
+                )}
               </section>
             ))
           ) : (
-            <section
-              className="rounded-2xl border border-dashed border-border bg-card/40 px-5 py-10 text-center"
-              aria-live="polite"
-            >
+            <section className="alo-market-empty" aria-live="polite">
               {activeCollection === "friends" ? (
                 userId ? (
                   <FriendAppSharesSection userId={userId} />
                 ) : (
                   <>
-                    <p className="text-base font-semibold">Noch keine Apps von Freunden</p>
-                    <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-                      Melde dich an, um Apps zu sehen, die deine Freunde geteilt haben.
-                    </p>
+                    <p className="alo-market-empty-title">Noch keine Apps von Freunden</p>
+                    <p>Melde dich an, um Apps zu sehen, die deine Freunde geteilt haben.</p>
                   </>
                 )
               ) : personalRecommendations ? (
                 <>
-                  <p className="text-base font-semibold">Keine weiteren passenden Apps</p>
-                  <p className="mt-2 text-sm text-muted-foreground">
+                  <p className="alo-market-empty-title">Keine weiteren passenden Apps</p>
+                  <p>
                     Für deine Interessen sind derzeit keine weiteren nicht installierten Apps
                     verfügbar. Du kannst die Auswahl ändern oder andere Bereiche entdecken.
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="text-base font-semibold">Alles installiert</p>
-                  <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-                    Alle Apps dieser Kollektion sind bereits auf diesem Gerät installiert und
-                    erscheinen dadurch nicht mehr im Marketplace.
+                  <p className="alo-market-empty-title">Alles installiert</p>
+                  <p>
+                    Du hast alle Apps dieser Sammlung. Du findest sie unter „Installierte
+                    verwalten“.
                   </p>
                 </>
               )}
@@ -720,7 +711,7 @@ function AccountMarketplaceAppCatalog({
             event.preventDefault();
             manageButton.current.focus();
           }}
-          className="store-detail store-app-detail !fixed !left-0 !top-0 !z-[95] !m-0 !flex !h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-y-auto !rounded-none !border-0 !p-0 !shadow-none"
+          className="alo-market-sheet"
         >
           {selected &&
             (() => {
@@ -728,227 +719,53 @@ function AccountMarketplaceAppCatalog({
               const builtIn = isBuiltInMarketplaceApp(selected);
               const enabled = installState.enabledPluginIds.includes(selected.id);
               const confirmingRemoval = installed && !builtIn && removalTarget === selected.id;
+              const remembered = isOnWatchlist(mpExtras, selected.id);
               return (
-                <section
-                  key={selected.id}
-                  className="mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-5 pb-8 pt-16 sm:px-8 sm:pt-20"
-                >
-                  <div className="store-identity flex flex-col items-center text-center">
-                    <AppIcon plugin={selected} size="lg" />
-                    <DialogTitle
-                      tabIndex={-1}
-                      ref={resetDetailPosition}
-                      className="mt-4 text-2xl font-bold leading-tight sm:text-3xl"
+                <section key={selected.id} className="alo-market-detail">
+                  <div className="alo-market-hero">
+                    <section
+                      className="alo-marketplace-preview"
+                      aria-label={`Stilisierte Vorschau von ${selected.name} — keine echten Screenshots`}
                     >
-                      {selected.name}
-                    </DialogTitle>
-                    <p className="mt-1 text-sm font-semibold text-primary">{selected.publisher}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {CATEGORY_LABELS[selected.category]} · Katalogfassung {selected.version}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {installed
-                        ? "Installierte App-Fassung wird nicht separat gespeichert."
-                        : "Die Katalogfassung beschreibt den Alo-Eintrag, nicht die Programmversion."}
-                    </p>
-                    {formatOpenCount(mpExtras, selected.id) && (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {formatOpenCount(mpExtras, selected.id)}
-                      </p>
-                    )}
+                      <AppIcon plugin={selected} size="cover" />
+                    </section>
+                    <header>
+                      <DialogTitle tabIndex={-1} ref={resetDetailPosition}>
+                        {selected.name}
+                      </DialogTitle>
+                      <p>{marketplaceTagline(selected)}</p>
+                    </header>
                   </div>
-                  {userId && (
-                    <details className="mt-4 rounded-2xl border border-border px-3 py-1">
-                      <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
-                        Katalog-Versionshistorie
-                      </summary>
-                      {catalogHistory?.id === selected.id && catalogHistory.saved ? (
-                        <>
-                          {catalogHistory.entries.length > 1 ? (
-                            <>
-                              <ul className="space-y-2 pb-2 text-sm text-muted-foreground">
-                                {getCatalogVersionChanges(
-                                  catalogHistory.entries[1],
-                                  catalogHistory.entries[0],
-                                ).map((change) => (
-                                  <li key={change}>{change}</li>
-                                ))}
-                              </ul>
-                              {catalogHistory.entries[1].description !==
-                                catalogHistory.entries[0].description && (
-                                <div className="space-y-2 pb-2 text-xs text-muted-foreground">
-                                  <p>
-                                    <strong>Vorher:</strong> {catalogHistory.entries[1].description}
-                                  </p>
-                                  <p>
-                                    <strong>Jetzt:</strong> {catalogHistory.entries[0].description}
-                                  </p>
-                                </div>
-                              )}
-                              <ol className="space-y-1 pb-2 text-xs text-muted-foreground">
-                                {catalogHistory.entries.map((entry, index) => (
-                                  <li key={entry.observedAt + ":" + index}>
-                                    {entry.version} · hier gesehen am{" "}
-                                    {new Date(entry.observedAt).toLocaleDateString("de-DE")}
-                                  </li>
-                                ))}
-                              </ol>
-                            </>
-                          ) : (
-                            <p className="pb-2 text-xs text-muted-foreground">
-                              Bisher ist auf diesem Gerät nur diese Katalogfassung bekannt.
-                            </p>
-                          )}
-                        </>
-                      ) : (
-                        <p className="pb-2 text-xs text-muted-foreground">
-                          Lokale Versionshistorie ist noch nicht verfügbar oder konnte nicht
-                          gespeichert werden.
-                        </p>
-                      )}
-                      <p className="pb-2 text-xs text-muted-foreground">
-                        Verglichen werden tatsächlich auf diesem Gerät gesehene Katalogangaben,
-                        keine offiziellen Veröffentlichungstermine oder installierten
-                        Programmversionen.
-                      </p>
-                    </details>
-                  )}
-                  {mpMessage && (
-                    <p role="status" className="mt-3 text-center text-sm text-muted-foreground">
-                      {mpMessage}
-                    </p>
-                  )}
-                  <DialogDescription className="mt-5 text-base leading-relaxed text-foreground">
-                    {selected.description}
-                  </DialogDescription>
+                  <DialogDescription>{selected.description}</DialogDescription>
                   <section
-                    className="mt-5 rounded-2xl border border-border/70 bg-card/60 p-4"
+                    className="alo-market-permissions"
                     aria-label={`Berechtigungen für ${selected.name}`}
                   >
-                    <h3 className="flex items-center gap-2 text-sm font-bold">
-                      <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" /> Was diese
-                      App verwendet
+                    <h3>
+                      <ShieldCheck aria-hidden="true" /> Was diese App verwendet
                     </h3>
-                    <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
+                    <ul>
                       {describeMarketplacePermissions(selected).map((permission) => (
                         <li key={permission}>{permission}</li>
                       ))}
                     </ul>
                   </section>
-                  <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                    Alo-Apps sind fest registrierte Funktionen. Installieren speichert deine Auswahl
-                    lokal für dein Konto in diesem Browser; es wird kein ausführbarer Plugin-Code
-                    geladen.
-                  </p>
-                  <section
-                    className="alo-marketplace-preview mt-7"
-                    aria-label={`Stilisierte Vorschau von ${selected.name} — keine echten Screenshots`}
-                  >
-                    <h3 className="text-sm font-bold">Vorschau</h3>
-                    <div className="alo-marketplace-cover">
-                      <AppIcon plugin={selected} size="cover" />
-                    </div>
-                    <p className="mt-2 px-1 text-[10px] text-muted-foreground">
-                      Stilisierte Darstellung — Alo-Apps nutzen keine externen Screenshots.
-                    </p>
-                  </section>
-                  {installed && !enabled && !builtIn && !confirmingRemoval && (
-                    <p role="status" className="mt-6 text-center text-sm text-muted-foreground">
-                      Installiert. Aktiviere die App, dann kannst du sie öffnen.
-                    </p>
-                  )}
-                  {!confirmingRemoval && (
-                    <div className="store-actions mt-6 flex flex-wrap gap-2 justify-center">
-                      {builtIn && selected.action.type === "navigate" ? (
-                        <a
-                          href={selected.action.to}
-                          onClick={openApp}
-                          className="inline-flex min-h-12 items-center rounded-full bg-primary px-8 text-sm font-bold text-primary-foreground"
-                        >
-                          In Alo öffnen
-                        </a>
-                      ) : !installed ? (
-                        <button
-                          type="button"
-                          disabled={!ready}
-                          onClick={() => onInstall(selected.id, selected.name)}
-                          className="min-h-12 rounded-full bg-primary px-8 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          Installieren
-                        </button>
-                      ) : (
-                        <div className="flex flex-wrap items-center justify-center gap-3">
-                          {installed && enabled && (
-                            <button
-                              type="button"
-                              onClick={() => openInstalled(selected.id)}
-                              className="min-h-12 rounded-full bg-primary px-8 text-sm font-bold text-primary-foreground"
-                            >
-                              App öffnen
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            aria-pressed={enabled}
-                            disabled={!ready}
-                            onClick={() => onToggle(selected.id, selected.name, enabled)}
-                            className={`min-h-12 rounded-full px-6 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 ${enabled ? "border border-border text-muted-foreground" : "bg-primary text-primary-foreground"}`}
-                          >
-                            {enabled ? "Deaktivieren" : "Aktivieren"}
-                          </button>
-                          <button
-                            type="button"
-                            aria-pressed={isOnWatchlist(mpExtras, selected.id)}
-                            onClick={() => toggleMerken(selected.id)}
-                            className="min-h-12 rounded-full border border-border px-6 text-sm font-semibold text-muted-foreground"
-                          >
-                            <Bookmark aria-hidden="true" className="mr-1 inline h-4 w-4" />
-                            {isOnWatchlist(mpExtras, selected.id) ? "Gemerkt" : "Merken"}
-                          </button>
-                          <button
-                            type="button"
-                            ref={removeButton}
-                            disabled={!ready}
-                            onClick={() => {
-                              setRemovalTarget(selected.id);
-                              setRemovalMessage(null);
-                            }}
-                            className="min-h-12 rounded-full border border-border px-6 text-sm font-semibold text-muted-foreground disabled:opacity-50"
-                          >
-                            Deinstallieren
-                          </button>
-                        </div>
-                      )}
-                      {!installed && (
-                        <button
-                          type="button"
-                          className="rounded-full border border-border px-5 min-h-12 text-sm font-semibold"
-                          aria-pressed={isOnWatchlist(mpExtras, selected.id)}
-                          onClick={() => toggleMerken(selected.id)}
-                        >
-                          <Bookmark aria-hidden="true" className="mr-1 inline h-4 w-4" />
-                          {isOnWatchlist(mpExtras, selected.id) ? "Gemerkt" : "Merken"}
-                        </button>
-                      )}
-                    </div>
-                  )}
                   {confirmingRemoval && (
                     <section
-                      className="mt-4 rounded-2xl bg-card/60 p-4"
+                      className="alo-market-permissions"
                       aria-labelledby="marketplace-removal-title"
                     >
-                      <h3 id="marketplace-removal-title" className="text-sm font-bold">
+                      <h3 id="marketplace-removal-title">
                         {selected.name} aus dem Marketplace entfernen?
                       </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                      <p>
                         Entfernt nur die lokale Marketplace-Verknüpfung und ihre Aktivierung aus
                         diesem Browser. Alo-Kontodaten, gespeicherte Spielstände und persönliche
                         App-Inhalte werden dadurch nicht gelöscht.
                       </p>
-                      <div className="mt-3 flex flex-wrap gap-2">
+                      <div className="alo-market-buttons">
                         <button
                           type="button"
-                          className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold"
                           ref={cancelRemovalButton}
                           onClick={() => {
                             setRemovalTarget(null);
@@ -961,7 +778,7 @@ function AccountMarketplaceAppCatalog({
                         <button
                           type="button"
                           disabled={!ready}
-                          className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
+                          data-primary
                           onClick={() => {
                             if (onRemove(selected.id, selected.name)) {
                               setRemovalTarget(null);
@@ -978,19 +795,163 @@ function AccountMarketplaceAppCatalog({
                       </div>
                     </section>
                   )}
-                  {removalMessage && (
-                    <p role="status" className="mt-2 text-sm">
-                      {removalMessage}
+                  {(mpMessage || removalMessage) && (
+                    <p role="status" className="alo-market-note">
+                      {mpMessage ?? removalMessage}
                     </p>
                   )}
+                  {!confirmingRemoval && (
+                    <div className="alo-market-actions alo-market-buttons">
+                      {builtIn && selected.action.type === "navigate" ? (
+                        <a href={selected.action.to} onClick={openApp} data-primary>
+                          In Alo öffnen
+                        </a>
+                      ) : !installed ? (
+                        <button
+                          type="button"
+                          disabled={!ready}
+                          data-primary
+                          onClick={() => {
+                            if (onInstall(selected.id, selected.name))
+                              setJustInstalled(selected.id);
+                          }}
+                        >
+                          <Plus aria-hidden="true" />
+                          Installieren
+                        </button>
+                      ) : (
+                        enabled && (
+                          <button
+                            type="button"
+                            data-primary
+                            data-new={justInstalled === selected.id || undefined}
+                            onClick={() => openInstalled(selected.id)}
+                          >
+                            {justInstalled === selected.id && <Check aria-hidden="true" />}
+                            App öffnen
+                          </button>
+                        )
+                      )}
+                      {installed && !builtIn && (
+                        <>
+                          <button
+                            type="button"
+                            aria-pressed={enabled}
+                            data-primary={!enabled || undefined}
+                            disabled={!ready}
+                            onClick={() => onToggle(selected.id, selected.name, enabled)}
+                          >
+                            {enabled ? "Deaktivieren" : "Aktivieren"}
+                          </button>
+                          <button
+                            type="button"
+                            ref={removeButton}
+                            disabled={!ready}
+                            onClick={() => {
+                              setRemovalTarget(selected.id);
+                              setRemovalMessage(null);
+                            }}
+                          >
+                            Deinstallieren
+                          </button>
+                        </>
+                      )}
+                      {!installed && !builtIn && (
+                        <button
+                          type="button"
+                          aria-pressed={isOnWatchlist(mpExtras, selected.id)}
+                          onClick={() => toggleMerken(selected.id)}
+                        >
+                          <Bookmark aria-hidden="true" />
+                          {remembered ? "Gemerkt" : "Merken"}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  <details className="alo-catalog-disclosure">
+                    <AloDisclosureSummary title="Mehr zur App" meta={selected.publisher} />
+                    <div className="alo-market-facts">
+                      <p>
+                        {CATEGORY_LABELS[selected.category]} · Katalogfassung {selected.version}
+                      </p>
+                      {formatOpenCount(mpExtras, selected.id) && (
+                        <p>{formatOpenCount(mpExtras, selected.id)}</p>
+                      )}
+                      <p>
+                        {installed
+                          ? "Installierte App-Fassung wird nicht separat gespeichert."
+                          : "Die Katalogfassung beschreibt den Alo-Eintrag, nicht die Programmversion."}
+                      </p>
+                      <p>
+                        Alo-Apps sind fest registrierte Funktionen. Installieren speichert deine
+                        Auswahl lokal für dein Konto in diesem Browser; es wird kein ausführbarer
+                        Plugin-Code geladen.
+                      </p>
+                      <p>Stilisierte Darstellung — Alo-Apps nutzen keine externen Screenshots.</p>
+                      {userId && (
+                        <>
+                          <h3>Katalog-Versionshistorie</h3>
+                          {catalogHistory?.id === selected.id && catalogHistory.saved ? (
+                            catalogHistory.entries.length > 1 ? (
+                              <>
+                                <ul>
+                                  {getCatalogVersionChanges(
+                                    catalogHistory.entries[1],
+                                    catalogHistory.entries[0],
+                                  ).map((change) => (
+                                    <li key={change}>{change}</li>
+                                  ))}
+                                </ul>
+                                {catalogHistory.entries[1].description !==
+                                  catalogHistory.entries[0].description && (
+                                  <>
+                                    <p>
+                                      <strong>Vorher:</strong>{" "}
+                                      {catalogHistory.entries[1].description}
+                                    </p>
+                                    <p>
+                                      <strong>Jetzt:</strong>{" "}
+                                      {catalogHistory.entries[0].description}
+                                    </p>
+                                  </>
+                                )}
+                                <ol>
+                                  {catalogHistory.entries.map((entry, index) => (
+                                    <li key={entry.observedAt + ":" + index}>
+                                      {entry.version} · hier gesehen am{" "}
+                                      {new Date(entry.observedAt).toLocaleDateString("de-DE")}
+                                    </li>
+                                  ))}
+                                </ol>
+                              </>
+                            ) : (
+                              <p>Bisher ist auf diesem Gerät nur diese Katalogfassung bekannt.</p>
+                            )
+                          ) : (
+                            <p>
+                              Lokale Versionshistorie ist noch nicht verfügbar oder konnte nicht
+                              gespeichert werden.
+                            </p>
+                          )}
+                          <p>
+                            Verglichen werden tatsächlich auf diesem Gerät gesehene Katalogangaben,
+                            keine offiziellen Veröffentlichungstermine oder installierten
+                            Programmversionen.
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  </details>
                   {similarApps.length > 0 && (
-                    <section className="mt-7" aria-label={`Ähnliche Apps wie ${selected.name}`}>
-                      <h3 className="text-sm font-bold">Ähnliche Apps</h3>
-                      <div className="-mx-1 mt-3 flex gap-3 overflow-x-auto px-1 pb-1">
-                        {similarApps.map((plugin) => (
-                          <CarouselCard key={plugin.id} plugin={plugin} />
-                        ))}
-                      </div>
+                    <section aria-label={`Ähnliche Apps wie ${selected.name}`}>
+                      <h3>Ähnliche Apps</h3>
+                      <ul
+                        className={
+                          similarApps.every(isGame) ? "alo-market-shelf" : "alo-market-tiles"
+                        }
+                      >
+                        {similarApps.map(DiscoverCard)}
+                      </ul>
                     </section>
                   )}
                 </section>

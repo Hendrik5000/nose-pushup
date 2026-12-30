@@ -6,16 +6,62 @@ Dieses Register ist Repository-Dokumentation und wird nicht in die App eingebund
 
 Die detaillierte, fortlaufend abzuhakende Projekt-Roadmap steht in [`docs/AI-ROADMAP.md`](AI-ROADMAP.md). Jede KI liest sie vor der Arbeitsplanung und hakt nur nachweislich abgeschlossene Arbeit ab. Teilstände, Blocker, unbekannte Ursachen, Remote-Migrationen, echte Geräteprüfungen, Push und Live-Publish müssen getrennt und ehrlich bleiben. Roadmap-Änderungen erhalten einen datierten Changelog-Eintrag; historische Beiträge anderer KIs werden nicht nachträglich als eigene Arbeit erfasst.
 
+## Arbeitsnachtrag – 2026-12-29 · Sprachgespräch in Miras Textleiste
+
+- **Owner:** `components/mira/MiraVoiceButton.tsx` mit Stil in `src/mira-voice.css`; der Ablauf bleibt in `MiraVoiceConversationController`.
+- **Regel:** Der Knopf steht immer als letzter in der Leiste und ist nur da, wenn es nichts zu senden gibt. Kein zweiter Einstieg im Plus-Menü oder im Kopf; `/sprechen` bleibt.
+
+## Arbeitsnachtrag – 2026-12-29 · Film zum Start und Einführungen
+
+- **Owner:** `components/film/` (Szenen, Film, Einführung, Schalter), `lib/alo-film.ts` (Teile und Reihenfolge), `lib/feature-intros.ts` (Texte je Seite und Werkzeug). Eine neue App braucht dort einen Eintrag; `tests/feature-intros.test.ts` meldet sie sonst.
+- **Regel:** Die Szenen sind gezeichnetes CSS/SVG, spielen einmal und enden. Eine Einführung verspricht nur, was die Funktion heute kann. Browser-Tests laufen ohne Film und Einführungen, außer mit `test.use({ newcomer: true })`.
+
+## 2026-12-29 · Neonhain Vector
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Codex | GPT-6, OpenAI | Vector-Speicherstand | 52a331f4 · src/lib/neonhain-autosave.ts, src/lib/use-neonhain-autosave.ts, src/routes/_authenticated/games.tsx, tests/neonhain-local-saves.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md · 18 Tests, Chromium mit simuliertem Spiel, tsc, ESLint bestanden · nicht live |
+
+## 2026-12-29 · Vector Story
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Codex | GPT-6, OpenAI | Vector Story | 63 mehrstufige Einsätze inkl. Funk und Vorbereitung, 3D-Licht · 9678b332, 1d61ae03, 475cdc87 und d4f75874 · 65 Tests, ESLint und Chromium mit simulierten Ankünften bestanden, sechs Stadtgruppen und CI offen · private-game-preview/neonhain-city-drive.html, src/lib/neonhain-autosave.ts, src/lib/neonhain-local-saves.ts, tests/neonhain-local-saves.test.ts, tests/neonhain-saga.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md · nicht live |
+
+## 2026-12-29 · Dart-Fernwurf
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Codex | GPT-6, OpenAI | Dart-Fernwurf | d71eeed6 · 31 Darttests, tsc, ESLint und isoliertes Chromium 320/390/1280 bestanden · src/components/DartsDistanceStage.tsx, src/components/DartsMiniGame.tsx, src/components/darts-distance.css, src/lib/darts-distance.ts, tests/darts-distance.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md · nicht live |
+
+## Arbeitsnachtrag – 2026-12-29 · Tagesverlauf, Gesten, Teilen und Profil
+
+- Owner: Claude, Branch `claude/zealous-clarke-79o92w`. Bausteine für alle: `SwipeRow` (Zeile wischen, Knopf daneben ist Pflicht), `usePageRefresh` (Seite zum Herunterziehen anmelden; `usePageData` tut es von selbst), `offerUndo` (Löschen zurücknehmen).
+- Nicht angefasst: Datenbank, Migrationen, Rechte, bezahlte Dienste. `GlobalSearch` aus #919 nur mit einer Zeile Einbindung berührt; QR-Codes und Studios bleiben bei #927.
+
+## Arbeitsnachtrag – 2026-12-29 · Mira-Aktionen, Werkzeuge, Kalender, Apps und Spiele
+
+- Owner: Claude, Branch `claude/zealous-clarke-79o92w`. Neue Dateien vor allem unter `src/components/tools/`, `src/components/games/`, `src/components/alo/AppIcon.tsx` und `src/lib/kupferkern-progress.ts`.
+- Nicht angefasst: Datenbank, Migrationen, Rechte, bezahlte Dienste. QR-Codes und Studios bleiben bei #927, die Dateien aus #919 nur in kleinen Teilen berührt.
+
 ## Arbeitsnachtrag – 2026-12-29 · Einbettungen in Nexus, Pop-ups und App-Dock
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
+| Codex | GPT-6, OpenAI | 2026-12-29 · Alo-P0-Fortsetzung | #919 · 18b77e32 · 39 Tests + Chromium-Mikrofon · scripts/measure-alo-start.mjs, src/components/PersonalTrainingTools.tsx, src/components/alo/RoomTools.tsx, src/components/chat/NexusFriendGoals.tsx, src/components/chat/NexusPrivatePlans.tsx, src/components/friends/FriendMinigamePanel.tsx, src/lib/alo-personal-training.ts, src/routes/_authenticated/route.tsx, tests/alo-remaining.test.ts, tests/auth-network-hygiene.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag vom 29.12.: TikToks und Bilder in Nexus richtig einbetten, Pop-up-Menüs neu gestalten, App-Dock übersichtlicher | Umgesetzt auf `claude/zealous-clarke-79o92w`, lokal getestet, nicht live. Einbettungen: `src/components/chat/` und `src/lib/nexus-*`. Gemeinsames Aussehen aller Pop-ups: `src/alo-popups.css`. Dock und Schnellaktionen: `AloMobileShell.tsx`, `AloQuickMenu.tsx`. TikTok selbst war nicht erreichbar, nur nachgestellt |
+
+## Arbeitsnachtrag – 2026-12-29 · Lokale Werkzeuge
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Codex | GPT-6, OpenAI | 2026-12-29 · Alo-Studios | 6ac3d694 · 19 Tests, Browserdetails siehe Roadmap · package-lock.json, package.json, src/components/alo/ContentActions.tsx, src/components/studio/Connection.tsx, src/components/studio/Daily.tsx, src/components/studio/Media.tsx, src/components/studio/Notebook.tsx, src/components/studio/Studio.tsx, src/components/studio/studio.css, src/lib/studio-media.ts, src/lib/studio-travel.ts, src/lib/studio.ts, src/routes/_authenticated/tools.tsx, tests/alo-studios.test.ts, tests/browser/local-studios.spec.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md |
 
 ## Arbeitsnachtrag – 2026-12-28 · ALO 2027, Paket Backend/Sicherheit (PR #915)
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
+| Codex | GPT-6, OpenAI | 2026-12-29 · Restabnahme ALO 2027 | Code 8fc966e1 gepusht, PR #919, Branch codex/alo-remaining-acceptance. public/sw.js, src/components/PersonalTrainingTools.tsx, src/components/alo/ClubPlanningPanel.tsx, src/components/alo/GlobalSearch.tsx, src/components/alo/QuickCapture.tsx, src/components/alo/RoomTools.tsx, src/components/alo/RoomVoiceRecorder.tsx, src/components/alo/TodayOverviewCard.tsx, src/components/alo/VoiceLevel.tsx, src/components/chat/NexusFriendGoals.tsx, src/components/chat/NexusPrivatePlans.tsx, src/components/friends/FriendMinigamePanel.tsx, src/components/mira/MiraDocumentWorkspace.tsx, src/components/social/FriendActivityComparison.tsx, src/components/social/useFriendActivityReady.ts, src/lib/alo-calendar.ts, src/lib/alo-personal-training.ts, src/lib/alo-search-favorites.ts, src/lib/club-planning.ts, src/lib/friend-activity-consent.ts, src/lib/mira-document-workspace.ts, src/lib/nexus-private-plans.ts, src/routes/_authenticated/index.tsx, tests/alo-offline-worker.test.ts, tests/alo-remaining.test.ts, tests/friend-activity-consent.test.ts, docs/AI-TEAM.md, docs/AI-ROADMAP.md. 111 gezielte und 217 teils überlappende Regressionstests, Chromium-Testmikrofon, TypeScript, Datei-Lint (drei Warnungen), Build, private Spielinhalte geprüft. DB, Geräte und Lovable-Originalbefunde offen. Kein Live-Release. |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Übernahme von PR #915 auf Hendriks Auftrag; erster Block ALO-019, 020, 159, 191, 192, 197 und Seitenspeicher | In Arbeit; Code `7dda468`. Neu: `src/lib/alo-effects.ts`, `src/lib/frequent-pages.ts`, `docs/security/LOVABLE-ABGLEICH-2026-12-28.md`, `docs/security/plank-xp-limit/`, `tests/alo-effects.test.ts`, `tests/alo-motion.test.ts`, `tests/frequent-pages.test.ts`, `tests/darts-xp-claim.test.ts`, `tests/plank-xp-limit.test.ts`, `tests/browser/effects.spec.ts`. Geändert: `src/lib/page-memory.ts`, `page-data.ts`, `cached-read.ts`, `alo-motion.ts`, `alo-preferences.ts`, `start-script.ts`, `src/styles.css`, `src/routes/__root.tsx`, `src/routes/_authenticated/route.tsx`, `src/components/settings/LocalDataPanel.tsx` und die Stellen mit weichem Scrollen. TypeScript, Build und Lint (0 Fehler, 30 bestehende Warnungen) bestanden. 122 von 124 Browser-Tests im Gesamtlauf bestanden, die beiden übrigen danach einzeln. Status je Punkt: `docs/roadmap/ALO-2027-CODEX.md`. Keine Migration, keine Veröffentlichung. |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | PR #915, zweiter und dritter Block: 26 weitere Punkte umgesetzt oder belegt | Lokal geprüft; echte Geräte, zweites Konto und Live offen. 30 von 64 Punkten abgehakt, übrige je Punkt begründet in `docs/roadmap/ALO-2027-CODEX.md`. Neu: `src/lib/alo-routines.ts`, `game-challenges.ts`, `battle-clock.ts`, `battle-clock.functions.ts`, `mira-temporary-chat.ts`, `save-json-file.ts`; `src/components/` `alo/AloRoutines.tsx`, `GameChallenges.tsx`, `dashboard/LayoutBackup.tsx`, `training/RecordHistory.tsx`, `settings/SignOutOtherDevices.tsx`, `marketplace/MarketplaceAppTrial.tsx`, `mira/MiraTemporaryNotice.tsx`; Tests `alo-2027-local-history`, `alo-2027-routines`, `browser/own-data.spec.ts`. Keine Migration, keine Veröffentlichung. |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | PR #915, vierter Block: Code für alle Punkte, die eine Datenbankänderung brauchen, dazu ALO-055, 058, 194 (teilweise), 198 | Lokal geprüft; Datenbank, echte Geräte, zweites Konto und Live offen. Alles Neue hängt an `alo_2027_features()` und bleibt ohne Datenbankpaket ausgeblendet. Neu: `docs/security/alo-2027/` (`README.md`, `draft.sql`, `verify.sql`, nicht aktiviert), `src/components/social/`, `src/lib/` `social.ts`, `health-origin.ts`, `mira-answer-sources.ts`, `src/hooks/useSavedText.ts`, Tests `alo-2027-database`, `alo-2027-social`, `tests/browser/` `social.spec.ts`, `tablet.spec.ts`. Geändert unter anderem: Nexus-Chat, Clubs, Sicherheitszentrum, Trainingsübersicht, Mini-App-Seite, Neonhain-Spielstände. Keine Migration. |
@@ -1987,3 +2033,83 @@ Der vorherige Registereintrag dokumentiert den Zwischenstand; dieser Nachtrag h�
 | Assistent | Modell / Anbieter | Auftrag | Ergebnis und Grenzen |
 |---|---|---|---|
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag, den Rest von Codex in #913 fertigzustellen | Gemeinsame Übergangszeiten (`src/alo-motion-tokens.css`), eine Druckreaktion, Ladeplatzhalter, Meldungen unter den Kopf-Knöpfen, Zielerreichung einmal am Tag, Freundesprofil mit geteilten Werten, Mira in Apps ohne Dock, gleiches Spielmenü. Behoben: verdeckte Kopf-Knöpfe, Menüs aus der Mitte, doppelte Druckreaktion. Neu: `alo-2027.spec.ts`, `alo-voice.spec.ts`. Keine Datenbankänderung, keine Veröffentlichung. Echte Geräte nicht geprüft. |
+
+## 2026-12-29 · Textfelder wachsen mit ihrem Text
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: Textfelder erweitern sich, statt innen zu scrollen, und sind allgemein besser | Lokal geprüft; CI, echte Handys und Live offen | Neu: `src/alo-fields.css`, `src/lib/grow-fields.ts`, `src/components/alo/AloLineField.tsx`, `tests/grow-fields.test.ts`, `tests/browser/text-fields.spec.ts`. Geändert: `src/hooks/useAutoGrowTextarea.ts` und die Formulare in Aufgaben, Notizen, Kalender, Routinen, Listen, Clubs, Freunden, Nexus, Mira, Coach, Browser, Werkzeugen, GTA 6 und Leitstelle. Keine Datenbank-, Rollen- oder KI-Änderung. |
+
+Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-choices.ts`, `tests/browser/choices.spec.ts`), geprüft bei 320/1280 px hell und 320 px dunkel samt Tastatur. Offen: echtes Safari und echte Handys.
+
+## 2026-12-29 · Übungen und Trainingsansicht neu
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: Übungen vom Design her komplett überarbeiten | Lokal geprüft; CI, echte Handys und Live offen | Neu: `src/lib/exercise-library.ts`, `src/components/training/ExerciseLibrary.tsx`, `ExerciseFigure.tsx`, `exercise-library.css`, `exercise-figure.css`, `tests/exercise-library.test.ts`, `tests/browser/exercises.spec.ts`. Geändert: `exercises.tsx`, `calisthenics.tsx` (Pfad aus der Adresse), `workout.$exerciseId.tsx` (nur Kopf und Darstellung), `workout-ring.css`, `SportPageIntro.tsx`. Die Seite liest zusätzlich die letzten 60 eigenen Trainings; keine Datenbank-, Rechte- oder Speicheränderung. |
+
+## 2026-12-29 · Alo Code mit eigenem OmniRoute
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Programmier-Agent für alle Nutzer, OmniRoute richtet jeder selbst ein | Lokal geprüft; CI, echtes OmniRoute/GitHub, echte Geräte und Live offen | Neu: `src/lib/alo-code/` (`agent.ts`, `github.ts`, `line-diff.ts`, `omniroute.ts`, `session.ts`, `workspace.ts`), `src/components/alo-code/` (`AloCodePage.tsx`, `AloCodeChanges.tsx`), `src/routes/_authenticated/alo-code.tsx`, `tests/alo-code.test.ts`, `tests/browser/alo-code.spec.ts`. Eingebunden in: `src/components/TopNav.tsx`, `src/components/alo/AloMobileShell.tsx`, `src/components/alo/AloPageSidebar.tsx`, `src/components/mira/MiraConnectorCatalog.tsx`, `src/lib/alo-app-sections.ts`, `src/lib/alo-area-dock.ts`, `src/lib/alo-dock-active.ts`, `src/lib/mira-product-knowledge.ts`, `src/lib/sensitive-storage.ts`, `src/routes/_authenticated/index.tsx`, `src/routeTree.gen.ts` (generiert), `tests/browser/accessibility.spec.ts`. Prüfungen und Ergebnisse stehen im Pull Request. Keine echten KI- oder GitHub-Schreibaufrufe, keine Datenbankänderung. |
+
+## 2026-12-29 · Alo Code: stärkere KI und Anschluss an Mira
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag zu #928: Mira bekommt eine KI, die direkt an einem Repository arbeitet | Mit nachgestelltem OmniRoute und GitHub getestet; echte Zugänge, echte Geräte und Live offen | Neu: `src/lib/alo-code/handoff.ts`. Geändert: `src/lib/alo-code/` (`agent.ts`, `github.ts`, `omniroute.ts`, `session.ts`, `workspace.ts`), `src/components/alo-code/AloCodePage.tsx`, `src/components/mira/SuperAiPage.tsx` („/code“), `src/components/mira/mira-icons.ts`, `src/lib/mira-start.ts`, `src/lib/mira-product-knowledge.ts`, `src/lib/feature-intros.ts`, `tests/alo-code.test.ts`, `tests/browser/alo-code.spec.ts`. Keine echten KI- oder GitHub-Aufrufe, keine Schlüssel gespeichert, keine Datenbankänderung. |
+
+## 2026-12-29 · Alo Code: Modellwahl, Skills und Werkzeugkiste für Mira
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: stärkere Modelle als freiwillige Auswahl, eingebaute Skills, Mira kennt die Werkzeugkiste und nutzt sie nur, wenn es weiterhilft | Mit nachgestelltem OmniRoute und GitHub getestet; echte Zugänge, echte Geräte und Live offen | Neu: `src/lib/alo-code/skills.ts`, `src/lib/alo-code/models.ts`, `src/components/alo-code/AloCodeSkills.tsx`, `src/lib/mira-toolbox.ts`, `tests/mira-toolbox.test.ts`. Geändert: `src/lib/alo-code/` (`agent.ts`, `omniroute.ts`, `session.ts`), `src/components/alo-code/AloCodePage.tsx`, `src/components/mira/SuperAiPage.tsx`, `src/components/chat/MiraNexusPanel.tsx`, `src/lib/mira-context-window.ts`, `src/lib/super-ai.functions.ts`. Keine echten KI-Aufrufe, keine Datenbankänderung. |
+
+## 2026-12-29 · Mira, Agent und Code
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: Alo Code auch mit den normalen Mira-Modellen, dazu Modi und ein Agent wie Dots oder Duet | Mit nachgestellten Anbietern getestet; echte Anfragen, echte Geräte und Live offen | Neu: `src/lib/mira-model*.ts`, `src/lib/mira-modes.ts`, `src/lib/mira-agent/`, `src/lib/alo-code/loop.ts`, `src/components/mira-agent/`, `src/components/mira/MiraModes.tsx`, `src/components/mira/MiraModelField.tsx`, `src/routes/_authenticated/mira-agent.tsx`. Eine gemeinsame Arbeitsschleife für Agent und Alo Code. Keine Datenbank- oder Abhängigkeitsänderung. |
+
+## 2026-12-30 · Dashboard V35
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Jarvis | OpenAI, Modell unbekannt | Kennzahlenkarten aus Hendriks Dashboard-V35-Referenz und StatsCard-Code | Gemergt #939 (`b9ceb079`); 17 lokale Tests und 6/6 CI-Prüfungen bestanden; Live offen | Dateien: `src/components/alo/AloStatsCard.tsx`, `src/components/alo/alo-stats-card.css`, `src/components/DashboardDayStatsCard.tsx`, `src/components/WeeklyVolumeCard.tsx`, `src/lib/stat-card-trend.ts`, `tests/stat-card-trend.test.ts`, `tests/weekly-volume.test.ts`, `tests/browser/filled-account.spec.ts`. Semantische Kennzahlen, echte Daten, adaptives Raster, Alo-Theme und begrenzte Bewegung; keine Datenquelle oder Abhängigkeit geändert. Browser-Erweiterung für synthetische Testkontowerte in CI bestanden. |
+
+## 2026-12-30 · Dock und Tastatur
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Jarvis | OpenAI, Modell unbekannt | Mira/Nexus-Viewport bei programmgesteuertem Fokus | Gemergt #940 (`b63ee710`); 19 lokale Tests und 6/6 CI-Prüfungen bestanden; Live offen | Dateien: `src/alo-mobile-shell.css`, `tests/browser/touch-keyboard.spec.ts`, `tests/viewport-height.test.ts`, `tests/alo-shell-layout.test.ts`. Alte Viewport-Messwerte schrumpfen den Bereich nur noch bei bestätigter Touch-Tastatur. Bestehende Android-/iPhone-Tastaturprüfung erhalten; zwei Browser-Regressionsfälle hinzugefügt. |
+
+## 2026-12-30 · Ranglisten mit unbekannten Werten
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Jarvis | OpenAI, Modell unbekannt | Nachprüfung von #941: ehrliche Darstellung unbekannter Wertungen | Implementiert; 6 lokale Tests bestanden, CI und Live offen | Dateien: `src/lib/standings.ts`, `src/components/compete/Standings.tsx`, `src/routes/_authenticated/leaderboard.tsx`, `src/routes/_authenticated/battle-league.tsx`, `tests/standings.test.ts`, `tests/browser/compete-play.spec.ts`. Unbekannte Werte erhalten weder Rang noch Krone, keine erfundenen Abstände, Nullwerte stehen hinter bekannten Werten. Echte XP, Elo, Punkte und Saisonwertungen unverändert. Browser-Regressionsfall mit synthetischen Konten ergänzt. |
+
+## 2026-12-30 · Training als eine Ansicht, Club-Beiträge
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Trainingsseite und Calisthenics-Training vereinheitlichen, Halteübungen reparieren, Club-Beiträge neu aufbauen | Lokal geprüft; CI, echte Geräte und Live offen | Dateien: `src/routes/_authenticated/workout.$exerciseId.tsx`, `cali-workout.$skillId.tsx`, `clubs.tsx`, `src/components/training/training-session.css`, `EffortPanel.tsx`, `SetList.tsx`, `src/components/calisthenics/CaliSession.tsx`, `src/components/clubs/`, `src/hooks/useExerciseEngine.ts`, `useAwake.ts`, `src/lib/cali-clock.ts`. Keine Änderung an Datenbank oder Rechten. |
+
+## 2026-12-30 · Geräte-Seite und Wecker mit Wochentagen
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Geräte über Knöpfe und Listen statt JSON bedienen, Wecker mit Wochentagen | Lokal geprüft; CI, echtes Gateway, echte Geräte und Live offen | Dateien: `src/components/devices/`, `src/components/mira/MiraDevicesPage.tsx`, `src/lib/device-actions.ts`, `src/lib/mira-device-control.functions.ts` (gibt zusätzlich den Status der Antwort weiter), `src/lib/alarm.ts`, `alarm-draft-feedback.ts`, `mira-doing.ts`, `src/routes/_authenticated/alarm.tsx`, `src/components/AlarmMonitor.tsx`. Keine Änderung an Datenbank, Gateway oder Agents. |
+
+## 2026-12-30 · Sprachgespräch mit Mira
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Sprachgespräch mit Bewegung und mitlaufendem Transkript | Lokal geprüft; CI, echtes Mikrofon, echte Stimme und Live offen | Dateien: `src/components/mira/MiraVoiceConversationDialog.tsx`, `MiraVoiceOrb.tsx`, `MiraVoiceTranscript.tsx`, `src/lib/mira-voice-transcript.ts`, `mira-voice-conversation.ts` (meldet zusätzlich Sätze und Wortstellen), `src/mira-voice.css`. Neue Tests: `tests/mira-voice-transcript.test.ts`, `tests/browser/mira-conversation.spec.ts`. |
+
+## 2026-12-30 · Miras Agent, Alo Code, Miras Stimme und ihre Einstellungen
+
+| Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Aufträge: Agent und Alo Code neu aufbereiten, Miras Stimme verbessern, Mira-Einstellungen ordnen | Lokal geprüft; CI, echte Stimmen, echte Zugänge und Live offen | Neu: `src/components/work/`, `src/lib/work-steps.ts`, `src/lib/alo-code/turns.ts`, `src/components/alo-code/AloCodeSetup.tsx`, `AloCodePublish.tsx`, `src/components/mira/MiraVoiceSettings.tsx`, `src/lib/mira-settings-state.ts`. Geändert: `src/lib/mira-voice.ts` (einziger Ort für Stimme, Tempo und Sprechtext), `src/components/mira/MiraAppSettingsControls.tsx` (die Einstellungen an allen drei Stellen). Entfallen: `mira-settings-route.css`. |

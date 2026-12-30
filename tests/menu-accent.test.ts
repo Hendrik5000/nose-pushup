@@ -101,8 +101,11 @@ test("saved color choices remain valid and neutral stays selectable", () => {
   assert.equal(isMenuAccentId("blue"), true);
   assert.equal(isMenuAccentId("mono"), true);
   assert.match(picker, /useState<MenuAccentId>\(DEFAULT_MENU_ACCENT\)/);
-  assert.match(picker, /flex flex-wrap gap-2/);
-  assert.match(picker, /basis-\[124px\]/);
+  // All colours share one line and wrap instead of shrinking below their names.
+  assert.match(
+    read("studio-appearance.css"),
+    /\.studio-accents button \{[^}]*flex: 1 1 0;[^}]*min-width: min-content;/,
+  );
 });
 
 test("an existing blue preference stays blue; actual system light and dark update its contrast", () => {

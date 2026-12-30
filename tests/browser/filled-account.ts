@@ -214,7 +214,8 @@ export function filledAccount(): Record<string, Row[]> {
       guest_id: person.id,
       host_count: 31 + index,
       guest_count: 29 + index * 2,
-      winner_id: index < 2 ? me : person.id,
+      // The third one ends level, 33 to 33.
+      winner_id: index < 2 ? me : index === 2 ? null : person.id,
       status: "finished",
       mode: ["timed", "first_to", "sprint", "endurance"][index % 4],
       duration_s: 60,
@@ -264,6 +265,18 @@ export function filledAccount(): Record<string, Row[]> {
       user_id: user,
       role: index ? "member" : "owner",
       created_at: ago(60 - index),
+    })),
+    club_posts: [
+      [me, "Wer ist morgen um sechs am Elbstrand dabei?"],
+      [people[0].id, "Ich! Und danach Frühstück für alle, die durchhalten."],
+      [people[1].id, "Neuer Bestwert: 42 Liegestütze am Stück."],
+    ].map(([user, body], index) => ({
+      id: id(24, index + 1),
+      club_id: club,
+      user_id: user,
+      kind: "text",
+      body,
+      created_at: ago(index),
     })),
     user_programs: [
       {
@@ -352,7 +365,7 @@ const functions: Record<string, (tables: Record<string, Row[]>, input: Row) => u
   has_global_role: () => false,
   get_friend_public_profiles: ({ profiles }, { p_user_ids }) =>
     profiles.filter((entry) => (p_user_ids as string[]).includes(String(entry.id))),
-  get_my_friend_code: () => "ALEX42KM",
+  get_my_friend_code: () => "ANNA42KM",
   get_my_incoming_calls: () => [],
   get_my_pending_battle_invitations: () => [
     {

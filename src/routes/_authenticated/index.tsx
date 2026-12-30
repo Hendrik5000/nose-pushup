@@ -1,3 +1,4 @@
+import { lazyPart } from "@/components/alo/lazy-part";
 import { createFileRoute, getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import {
   useCallback,
@@ -53,8 +54,7 @@ import { PostfachBell } from "@/components/postfach/PostfachBell";
 import { usePostfach } from "@/components/postfach/PostfachProvider";
 import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
 import { HomeDashboard } from "@/components/home/HomeDashboard";
-import { MarketplacePublishedAppViewer } from "@/components/marketplace/MarketplacePublishedAppViewer";
-import { MiraHandoff } from "@/components/alo/MiraHandoff";
+
 import { MiraVoiceChatDialog } from "@/components/mira/MiraVoiceChatDialog";
 import { MiraSpark } from "@/components/mira/MiraSpark";
 import {
@@ -133,6 +133,14 @@ import "@/mira-home-overlay.css";
 /** The view is also mounted at /dashboard, so it reads the shared layout route. */
 const authenticatedRoute = getRouteApi("/_authenticated");
 
+const MarketplacePublishedAppViewer = lazyPart(() =>
+  import("@/components/marketplace/MarketplacePublishedAppViewer").then(
+    (m) => m.MarketplacePublishedAppViewer,
+  ),
+);
+const MiraHandoff = lazyPart(() =>
+  import("@/components/alo/MiraHandoff").then((m) => m.MiraHandoff),
+);
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
@@ -152,6 +160,8 @@ type HubAppRoute =
   | "/coach"
   | "/postfach"
   | "/mira-devices"
+  | "/mira-agent"
+  | "/alo-code"
   | "/sports"
   | "/football"
   | "/ai"
@@ -293,6 +303,8 @@ function buildHomeHubTiles(
       artwork: "settings",
       to: "/mira-devices",
     },
+    { kind: "standard", id: "mira-agent", title: "Agent", artwork: "mira", to: "/mira-agent" },
+    { kind: "standard", id: "alo-code", title: "Alo Code", artwork: "mira", to: "/alo-code" },
     { kind: "standard", id: "sports", title: "Alo Sports", artwork: "training", to: "/sports" },
     { kind: "standard", id: "coach", title: "Coach", artwork: "mira", to: "/coach" },
     {
@@ -364,6 +376,8 @@ const HOME_ROUTE_GROUPS: Record<string, HomeAppGroupId> = {
   "/chat": "communication",
   "/postfach": "communication",
   "/mira-devices": "intelligence",
+  "/mira-agent": "intelligence",
+  "/alo-code": "intelligence",
   "/exercises": "sport",
   "/health": "sport",
   "/sports": "sport",

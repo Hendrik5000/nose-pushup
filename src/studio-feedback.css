@@ -31,7 +31,7 @@ html body [data-studio-confirm] {
 html body [data-studio-confirm] h2 {
   font-size: 1.45rem;
   line-height: 1.17;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 html body [data-studio-confirm] button {
   border-radius: 16px;
@@ -62,7 +62,7 @@ html body [data-radix-popper-content-wrapper] :is([role^="menuitem"], [role="opt
   border-radius: 13px;
   min-height: 42px;
   padding-block: 8px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 html body [data-radix-popper-content-wrapper] [data-highlighted] {
   background: var(--studio-wash);

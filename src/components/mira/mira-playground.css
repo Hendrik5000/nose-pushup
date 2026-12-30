@@ -129,7 +129,7 @@
   line-height: 1.12;
   letter-spacing: -0.035em;
   text-transform: none;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 :is(.mi-pg-panel, #mi) h3 {
   font-size: 0.95rem;
@@ -140,7 +140,7 @@
 .mi-pg-lead,
 .mi-pg-goal {
   color: var(--mi-soft);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .mi-pg-goal {
   display: -webkit-box;
@@ -418,7 +418,7 @@ html:root[data-design-style] :is(.mi-pg-field, #mi) textarea {
     & > span {
       min-width: 0;
       display: grid;
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
     }
     & strong {
       font-weight: 560;
@@ -537,7 +537,7 @@ html:root[data-design-style] :is(.mi-pg-field, #mi) textarea {
     font-weight: 680;
     letter-spacing: -0.02em;
     line-height: 1.2;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 }
 .mi-phone-icon {

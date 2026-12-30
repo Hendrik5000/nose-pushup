@@ -16,3 +16,4 @@ Alo uses its own identity and functionality, with a quiet Android-style app shel
 - The Playground (`/ai#playground`) is the one place to make an app: idea, building, result. The wireframe shows the parts the idea asks for, the three steps are the real ones, and there is never a made-up percentage. Installing always asks first.
 - Pages change without reloading the app. The dock keeps its place, its marker moves at once, and the page blends in under 250 ms.
 - All movement sits behind `prefers-reduced-motion` and Alo's own switch (`html[data-alo-motion="reduced"]`). Endless movement is only allowed while something is really being worked on.
+- Colour and life: each area turns the chosen palette to its own colour, every touch answers with light and a short tick, and a real success throws sparks. All three have one shared source (`src/lib/alo-alive.ts`, `src/alo-alive.css`).
