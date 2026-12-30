@@ -1,3 +1,4 @@
+import { ALO_PUBLIC_BACKEND } from "../../integrations/supabase/publicBackendConfig";
 import { auth, defineMcp } from "@lovable.dev/mcp-js";
 import getMyProfile from "./tools/get-my-profile";
 import listMyWorkouts from "./tools/list-my-workouts";
@@ -7,7 +8,7 @@ import getMyRecentStats from "./tools/get-leaderboard";
 // OAuth issuer MUST be the direct Supabase host. VITE_SUPABASE_PROJECT_ID is
 // inlined by Vite at build time; the fallback keeps the manifest extract eval
 // well-formed. Tokens never verify against the sentinel.
-const projectRef = import.meta.env.VITE_SUPABASE_PROJECT_ID ?? "project-ref-unset";
+const projectRef = ALO_PUBLIC_BACKEND.projectId ?? "project-ref-unset";
 
 export default defineMcp({
   name: "nose-push-mcp",

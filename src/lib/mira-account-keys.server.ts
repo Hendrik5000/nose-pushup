@@ -1,3 +1,4 @@
+import { ALO_PUBLIC_BACKEND } from "../integrations/supabase/publicBackendConfig";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export type MiraAccountProvider = "google" | "openrouter";
@@ -18,7 +19,7 @@ export type MiraAccountKeyStatus = {
 const unavailableFree: FreeStatus = { available: false, remaining: 0, limit: 50 };
 
 function independentBackend() {
-  return import.meta.env.VITE_ALO_AUTH_BACKEND === "supabase";
+  return ALO_PUBLIC_BACKEND.backend === "supabase";
 }
 export function miraAccountKeyringEnabled(): boolean {
   return independentBackend() && process.env.MIRA_ACCOUNT_KEYRING_ENABLED === "true";

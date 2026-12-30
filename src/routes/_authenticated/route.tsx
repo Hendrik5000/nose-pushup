@@ -1,3 +1,4 @@
+import { ALO_PUBLIC_BACKEND } from "../../integrations/supabase/publicBackendConfig";
 import {
   createFileRoute,
   Outlet,
@@ -106,7 +107,7 @@ function CurrentAuthenticatedLayout() {
     void syncMiraMemoryNotes(user.id, asMiraMemorySupabase(supabase));
   }, [user.id, isGuest]);
   useEffect(() => {
-    if (isGuest || import.meta.env.VITE_ALO_AUTH_BACKEND !== "supabase") return;
+    if (isGuest || ALO_PUBLIC_BACKEND.backend !== "supabase") return;
     let cancelled = false;
     let inFlight = false;
     const refresh = () => {

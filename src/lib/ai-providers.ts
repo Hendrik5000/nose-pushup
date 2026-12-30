@@ -1,3 +1,4 @@
+import { ALO_PUBLIC_BACKEND } from "../integrations/supabase/publicBackendConfig";
 /** Client-side BYOK multi-provider config for Super-AI. */
 
 import { clearProviderStorage } from "@/lib/sensitive-storage";
@@ -268,7 +269,7 @@ export function loadProviders(userId?: string | null): ProviderConfig[] {
   const status = getProviderVaultStatus(userId);
   // The target backend must fail closed even before metadata has loaded or if the
   // shared credential/budget is unavailable. Legacy backend behavior is unchanged.
-  const sharedRequired = import.meta.env?.VITE_ALO_AUTH_BACKEND === "supabase";
+  const sharedRequired = ALO_PUBLIC_BACKEND.backend === "supabase";
   if (!userId) return list;
   return list.map((provider) => {
     if (!isSupportedProvider(provider.id)) return provider;
