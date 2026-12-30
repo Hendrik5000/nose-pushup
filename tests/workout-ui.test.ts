@@ -54,8 +54,8 @@ test("invalid manual values have a visible reason and cannot submit in either de
     new URL("../src/routes/_authenticated/workout.$exerciseId.tsx", import.meta.url),
     "utf8",
   );
-  assert.equal((source.match(/!canSubmitManual/g) ?? []).length, 2);
-  assert.equal((source.match(/aria-invalid=\{manualInputError !== null\}/g) ?? []).length, 2);
+  assert.equal((source.match(/!canSubmitManual/g) ?? []).length, 1);
+  assert.equal((source.match(/aria-invalid=\{manualInputError !== null\}/g) ?? []).length, 1);
   assert.doesNotMatch(source, /parseInt\(manualInput, 10\)/);
   assert.match(source, /manualInputError \?\?/);
 });
@@ -99,13 +99,13 @@ test("a confirmed first best marks the statistic loaded in both save paths", () 
   assert.match(source, /setBest\(n\);\s*setBestStatus\("loaded"\)/);
 });
 
-test("completed sets remain editable before plan completion in both layouts", () => {
+test("completed sets remain editable before plan completion", () => {
   const source = readFileSync(
     new URL("../src/routes/_authenticated/workout.$exerciseId.tsx", import.meta.url),
     "utf8",
   );
   assert.match(source, /isPlanned && session && session\.setReps\.length > 0/);
-  assert.equal((source.match(/\{manualCompletedSetsReview\}/g) ?? []).length, 2);
+  assert.equal((source.match(/\{completedSets\}/g) ?? []).length, 1);
   assert.match(
     source,
     /completedSetEditOwner !== JSON\.stringify\(\[routeContextKey, session\.id\]\)/,
@@ -113,11 +113,10 @@ test("completed sets remain editable before plan completion in both layouts", ()
   assert.match(source, /manualInputState\.canSubmit && editingCompletedSet === null/);
   const correctionHandler = source.slice(
     source.indexOf("const applyCompletedSetEdit"),
-    source.indexOf("const manualCompletedSetsReview"),
+    source.indexOf("const completedSets ="),
   );
   assert.doesNotMatch(correctionHandler, /session\.phase !== "completed"/);
   assert.match(correctionHandler, /next\.phase === "completed"/);
-  assert.match(source, /Verbleibendes Trainingsbudget/);
 });
 
 test("completed unsaved drafts survive route hydration and retain their visible total", () => {

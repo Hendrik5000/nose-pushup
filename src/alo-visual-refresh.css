@@ -516,7 +516,7 @@ html[data-design-style] .authenticated-shell main.health-classic-dashboard {
 html[data-design-style]
   .authenticated-shell
   main
-  :is(.sport-focus-card, .sport-feature-card) {
+  .sport-feature-card {
   border-radius: calc(var(--design-card-radius, 1rem) + 0.45rem);
   background: var(
     --alo-chrome-panel,
@@ -590,7 +590,7 @@ html[data-design-style] .sport-public-profile > section {
 }
 
 @media (max-width: 640px) {
-  html[data-design-style] .authenticated-shell main :is(.sport-focus-card, .sport-feature-card) {
+  html[data-design-style] .authenticated-shell main .sport-feature-card {
     border-radius: calc(var(--design-card-radius, 1rem) + 0.1rem);
   }
 
@@ -1288,12 +1288,10 @@ html[data-design-style] .alo-profile-page textarea {
   background: color-mix(in srgb, var(--background) 78%, var(--card));
 }
 html[data-design-style] .sport-only,
-html[data-design-style] .sport-feature-card,
-html[data-design-style] .sport-focus-card {
+html[data-design-style] .sport-feature-card {
   min-width: 0;
 }
-html[data-design-style] .sport-feature-card,
-html[data-design-style] .sport-focus-card {
+html[data-design-style] .sport-feature-card {
   border-color: color-mix(in srgb, var(--border) 78%, transparent);
   border-radius: 1.35rem;
   background: color-mix(in srgb, var(--card) 91%, transparent);
@@ -1420,18 +1418,6 @@ html[data-design-style] .settings-category-screen > section {
 html[data-design-style] .settings-category-group button,
 html[data-design-style] .settings-category-screen button {
   min-height: max(2.9rem, var(--field-min, 0px));
-}
-html[data-design-style] .alo-training-focus {
-  width: min(100%, 58rem);
-  max-width: 58rem;
-  margin-inline: auto;
-  padding-inline: clamp(1rem, 3vw, 2rem);
-}
-html[data-design-style] .alo-training-focus .alo-manual-entry,
-html[data-design-style] .alo-training-focus .alo-session-controls,
-html[data-design-style] .alo-training-focus .alo-training-secondary {
-  border-radius: 1.4rem;
-  box-shadow: none;
 }
 @media (max-width: 640px) {
   html[data-design-style] .alo-alarm-page,

@@ -1,5 +1,5 @@
 /* One skill, set after set. The surface wears the colour of its path (`exerciseTone`). */
-html:root body main.cali-session {
+html:root body main.training-session {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
@@ -22,7 +22,7 @@ html:root body main.cali-session {
     letter-spacing: -0.02em;
   }
 }
-html:root:root body .cali-session-stage {
+html:root:root body .training-session-stage {
   display: grid;
   align-content: center;
   justify-items: center;
@@ -53,8 +53,13 @@ html:root:root body .cali-session-stage {
     line-height: 1.4;
     text-wrap: balance;
   }
+  /* Buttons have a rounding of their own everywhere else. */
+  &:is(button) {
+    border-radius: 1.75rem !important;
+  }
+  /* The buttons below have to fit on the same screen. */
   &[data-running] {
-    min-block-size: min(38rem, 66dvh);
+    min-block-size: min(38rem, 100dvh - 19.5rem);
     touch-action: manipulation;
   }
   & .alo-workout-ring {
@@ -66,14 +71,14 @@ html:root:root body .cali-session-stage {
     }
   }
 }
-.cali-session-ready {
+.training-session-ready {
   font-size: clamp(8rem, 44vw, 15rem);
   font-weight: 850;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.06em;
   line-height: 1;
 }
-.cali-session-hint {
+.training-session-hint {
   font-size: 1rem;
   font-weight: 600;
   text-wrap: balance;
@@ -81,27 +86,29 @@ html:root:root body .cali-session-stage {
 
 /* ---------- buttons ---------- */
 
-.cali-session-side,
-.cali-session-more,
-.cali-session-actions {
+.training-session-side,
+.training-session-more,
+.training-session-actions {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 0.75rem;
 }
-:is(.cali-session-side, .cali-session-more) {
+:is(.training-session-side, .training-session-more) {
   gap: 1.5rem;
 }
-.cali-session-actions:empty {
+.training-session-actions:empty {
   display: none;
 }
 @media (width < 900px) {
-  .cali-session:is([data-phase="ready"], [data-phase="active"], [data-phase="effort"])
-    .cali-session-more {
+  .training-session:is([data-phase="ready"], [data-phase="active"], [data-phase="effort"]):not(
+      [data-training-focus="false"]
+    )
+    .training-session-more {
     display: none;
   }
 }
-html:root:root body :is(.cali-session-main, .cali-session-second) {
+html:root:root body :is(.training-session-main, .training-session-second) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -121,16 +128,16 @@ html:root:root body :is(.cali-session-main, .cali-session-second) {
     opacity: 0.6;
   }
 }
-html:root:root body .cali-session-second {
+html:root:root body .training-session-second {
   color: var(--foreground);
   background: color-mix(in srgb, var(--foreground) 9%, transparent);
 }
-html:root:root body .cali-session-stage > .cali-session-main {
+html:root:root body .training-session-stage > .training-session-main {
   max-inline-size: 22rem;
   color: light-dark(#fff, #111);
   background: var(--exercise-ink);
 }
-html:root:root body :is(.cali-session-quiet, .cali-session-note > button) {
+html:root:root body :is(.training-session-links, .training-session-note) > button {
   min-block-size: 2.75rem;
   padding-inline: 0.75rem;
   border: 0;
@@ -141,7 +148,7 @@ html:root:root body :is(.cali-session-quiet, .cali-session-note > button) {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.cali-session-note {
+.training-session-note {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -152,13 +159,142 @@ html:root:root body :is(.cali-session-quiet, .cali-session-note > button) {
   text-align: center;
 }
 
+.training-session-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1rem;
+}
+.training-session-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+}
+:is(.training-session-row, .training-session-links):empty {
+  display: none;
+}
+html:root:root body .training-session-row > button {
+  min-block-size: 3rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 1rem;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+.training-session-actions > p {
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+/* ---------- a plan: one piece for every set ---------- */
+
+html:root:root body .training-session > .alo-session-strip {
+  align-items: baseline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+
+  & > :nth-child(3) {
+    margin-inline-start: auto;
+  }
+}
+html:root:root body .training-session-steps {
+  display: flex;
+  flex: 1 0 100%;
+  gap: 0.375rem;
+
+  & > i {
+    flex: 1;
+    block-size: 0.5rem;
+    border-radius: 999px;
+    background:
+      linear-gradient(var(--exercise-bar), var(--exercise-bar)) no-repeat 0 0 /
+        calc(var(--share) * 100%) 100%,
+      color-mix(in srgb, var(--foreground) 14%, transparent);
+    transition: background-size var(--alo-dock-time) ease-out;
+  }
+}
+
+/* ---------- typed in instead of counted ---------- */
+
+html:root:root:root:root body .training-session-count > input {
+  inline-size: clamp(5.5rem, 32vw, 8.5rem);
+  min-inline-size: 0;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 1.25rem;
+  color: inherit;
+  background: light-dark(#ffffff8c, #00000047);
+  font-size: 4rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  line-height: 1.2;
+  text-align: center;
+  appearance: textfield;
+
+  &::placeholder {
+    color: inherit;
+    opacity: 0.5;
+  }
+  &::-webkit-inner-spin-button {
+    display: none;
+  }
+}
+.training-session-stage > label {
+  font-size: 1.125rem;
+  font-weight: 650;
+  text-wrap: balance;
+}
+.training-session-stage .alo-workout-demo {
+  color: inherit;
+}
+
+/* ---------- the camera counts ---------- */
+
+.training-session-stage:has(> .training-session-camera) {
+  position: relative;
+  overflow: hidden;
+
+  & > :not(.training-session-camera) {
+    z-index: 1;
+  }
+}
+.training-session-camera {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  opacity: 0.35;
+  pointer-events: none;
+}
+.training-session-form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.375rem;
+  font-size: 0.9375rem;
+
+  & > * {
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background: light-dark(#ffffffa6, #0000006b);
+  }
+}
+
 /* ---------- how hard it was ---------- */
 
-html:root:root body .cali-session-count {
+html:root:root body .training-session-count {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
+  gap: clamp(0.5rem, 3vw, 1rem);
 
   & > output {
     display: grid;
@@ -174,7 +310,7 @@ html:root:root body .cali-session-count {
     }
   }
 }
-html:root:root body :is(.cali-session-count, .cali-session-rest) > button {
+html:root:root body :is(.training-session-count, .training-session-rest) > button {
   display: grid;
   flex: none;
   place-items: center;
@@ -196,13 +332,13 @@ html:root:root body :is(.cali-session-count, .cali-session-rest) > button {
     inline-size: 1.25rem;
   }
 }
-.cali-session-effort {
+.training-session-effort {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.5rem;
   inline-size: min(100%, 26rem);
 }
-html:root:root body main .cali-session-effort > .alo-effort {
+html:root:root body main .training-session-effort > .alo-effort {
   min-block-size: 3.25rem;
   border-radius: 1rem;
   background: oklch(from var(--effort-colour) l c h / 0.4);
@@ -210,7 +346,7 @@ html:root:root body main .cali-session-effort > .alo-effort {
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
-.cali-session-rest {
+.training-session-rest {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -222,7 +358,7 @@ html:root:root body main .cali-session-effort > .alo-effort {
 
 /* ---------- sets ---------- */
 
-html:root:root body .cali-session-sets {
+html:root:root body .training-session-sets {
   display: grid;
   gap: 0.5rem;
 
@@ -278,7 +414,7 @@ html:root:root body .cali-session-sets {
     }
   }
 }
-.cali-session-tip {
+.training-session-tip {
   color: var(--muted-foreground);
   font-size: 0.9375rem;
   line-height: 1.5;
@@ -290,9 +426,95 @@ html:root:root body .cali-session-sets {
   }
 }
 
+html:root:root body .training-session-sets li[data-edit] {
+  padding: 0.75rem 1rem;
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+
+  & > form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    inline-size: 100%;
+  }
+  & label {
+    display: flex;
+    flex: 1 0 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    font-weight: 600;
+  }
+  & input {
+    inline-size: 7rem;
+    min-block-size: 2.75rem;
+    padding-inline: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    color: var(--foreground);
+    background: var(--card);
+    font-size: 1.125rem;
+    font-weight: 700;
+    text-align: end;
+  }
+  & button {
+    flex: 1;
+    min-block-size: 2.75rem;
+    padding-inline: 0.75rem;
+    border: 0;
+    border-radius: 0.75rem;
+    color: var(--foreground);
+    background: color-mix(in srgb, var(--foreground) 9%, transparent);
+    font-weight: 650;
+
+    &[type="submit"] {
+      color: var(--background);
+      background: var(--foreground);
+    }
+  }
+}
+
+/* ---------- numbers beside the training ---------- */
+
+.training-session .alo-training-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+
+  & > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  & > div {
+    min-inline-size: 0;
+    padding: 0.75rem;
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  }
+  & span {
+    display: block;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+  }
+  & strong {
+    font-size: 1.125rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+  }
+}
+/* "Details" brings them on a phone. A wide screen has the room anyway. */
+@media (width < 900px) {
+  .training-session[data-training-focus="true"]
+    :is(.alo-training-stats, .training-session-tip[data-detail]) {
+    display: none;
+  }
+}
+.training-session-more:not(:has(> *)) {
+  display: none;
+}
+
 /* ---------- done ---------- */
 
-.cali-session-done {
+.training-session-done {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
@@ -306,7 +528,7 @@ html:root:root body .cali-session-sets {
     text-align: center;
   }
 }
-html:root:root body .cali-session-opened {
+html:root:root body .training-session-opened {
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -340,18 +562,18 @@ html:root:root body .cali-session-opened {
 }
 
 @media (width >= 900px) {
-  html:root body main.cali-session:not([data-studio-detail]) {
+  html:root body main.training-session:not([data-studio-detail]) {
     grid-template-columns: minmax(0, 1.4fr) minmax(18rem, 1fr);
     gap: 1.5rem;
 
-    & > :is(.alo-page-header, .cali-session-done) {
+    & > :is(.alo-page-header, .alo-focus-toolbar, .alo-session-strip, .training-session-done) {
       grid-column: 1 / -1;
     }
   }
-  html:root:root body .cali-session-stage {
+  html:root:root body .training-session-stage {
     min-block-size: min(38rem, 66dvh);
   }
-  .cali-session-done {
+  .training-session-done {
     grid-template-columns: minmax(0, 1.4fr) minmax(18rem, 1fr);
     gap: 1.5rem;
 
@@ -363,16 +585,16 @@ html:root:root body .cali-session-opened {
 
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-alo-motion="reduced"]) {
-    & .cali-session-ready {
-      animation: cali-session-beat 1s ease-out both;
+    & .training-session-ready {
+      animation: training-session-beat 1s ease-out both;
     }
-    & .cali-session-sets li,
-    & .cali-session-opened {
-      animation: cali-session-in var(--alo-page-time) var(--alo-response) backwards;
+    & .training-session-sets li,
+    & .training-session-opened {
+      animation: training-session-in var(--alo-page-time) var(--alo-response) backwards;
     }
   }
 }
-@keyframes cali-session-beat {
+@keyframes training-session-beat {
   from {
     opacity: 0.2;
     scale: 1.25;
@@ -382,7 +604,7 @@ html:root:root body .cali-session-opened {
     scale: 1;
   }
 }
-@keyframes cali-session-in {
+@keyframes training-session-in {
   from {
     opacity: 0;
     translate: 0 12px;

@@ -178,5 +178,4 @@ test("secondary routes expose explicit hooks for their shared Alo Modern page tr
     assert.ok(styles.includes(`.${hook}`), `missing route styling: ${hook}`);
   }
   assert.match(css, /\.settings-category-group/);
-  assert.match(css, /\.alo-training-focus/);
 });

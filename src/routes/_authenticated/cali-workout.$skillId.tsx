@@ -8,13 +8,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
-import {
-  CaliDone,
-  CaliEffort,
-  CaliRest,
-  CaliSets,
-  CaliStage,
-} from "@/components/calisthenics/CaliSession";
+import { CaliDone, CaliRest, CaliSets, CaliStage } from "@/components/calisthenics/CaliSession";
+import { EffortPanel } from "@/components/training/EffortPanel";
 import { exerciseTone } from "@/components/training/ExerciseStage";
 import { TrainingPathArt } from "@/components/TrainingPathArt";
 import { useAwake } from "@/hooks/useAwake";
@@ -67,11 +62,11 @@ function CaliWorkoutScreen({ skillId, userId }: { skillId: string; userId: strin
   const skill = allSkills().find((entry) => entry.id === skillId);
   if (skill) return <CaliSession skill={skill} userId={userId} />;
   return (
-    <main data-studio-detail="missing-skill" className="cali-session">
+    <main data-studio-detail="missing-skill" className="training-session">
       <AppPageHeader title="Skill nicht gefunden" back={backToCalisthenics} />
       <TrainingPathArt />
       <p>Dieser Trainingspfad ist nicht mehr verfügbar. Wähle einen anderen aus.</p>
-      <Link to="/calisthenics" className="cali-session-main">
+      <Link to="/calisthenics" className="training-session-main">
         Zurück zu Calisthenics
       </Link>
     </main>
@@ -286,7 +281,12 @@ function CaliSession({ skill, userId }: { skill: CaliSkill; userId: string }) {
 
   const goal = caliGoal(skill, prevBest);
   const finish = sets.length > 0 && (
-    <button type="button" className="cali-session-second" onClick={finishWorkout} disabled={saving}>
+    <button
+      type="button"
+      className="training-session-second"
+      onClick={finishWorkout}
+      disabled={saving}
+    >
       {saving
         ? "Speichere …"
         : `Training beenden (${sets.length} ${sets.length === 1 ? "Satz" : "Sätze"})`}
@@ -294,7 +294,7 @@ function CaliSession({ skill, userId }: { skill: CaliSkill; userId: string }) {
   );
 
   return (
-    <main className="cali-session" data-phase={phase} {...exerciseTone(skillId)}>
+    <main className="training-session" data-phase={phase} {...exerciseTone(skillId)}>
       <AppPageHeader
         title={skill.name}
         subtitle={CALI_PATHS.find((path) => path.skills.includes(skill))?.name}
@@ -305,15 +305,19 @@ function CaliSession({ skill, userId }: { skill: CaliSkill; userId: string }) {
       ) : (
         <>
           {phase === "effort" ? (
-            <CaliEffort
-              number={sets.length + 1}
+            <EffortPanel
+              title={`Satz ${sets.length + 1} geschafft`}
               count={count}
-              isHold={isHold}
+              seconds={isHold}
+              hint="Antippen behält den Satz."
               onCount={setCount}
               onEffort={keepSet}
-              onDiscard={() => {
-                setCount(0);
-                setPhase("idle");
+              back={{
+                label: "Satz nicht behalten",
+                onClick: () => {
+                  setCount(0);
+                  setPhase("idle");
+                },
               }}
             />
           ) : phase === "resting" ? (
@@ -335,10 +339,10 @@ function CaliSession({ skill, userId }: { skill: CaliSkill; userId: string }) {
               onTouch={touchStage}
             />
           )}
-          <div className="cali-session-side">
-            <div className="cali-session-actions">
+          <div className="training-session-side">
+            <div className="training-session-actions">
               {phase === "idle" && sets.length > 0 && (saveError || restored) && (
-                <div className="cali-session-note">
+                <div className="training-session-note">
                   {saveError ? (
                     <p role="alert">{saveError}</p>
                   ) : (
@@ -358,25 +362,25 @@ function CaliSession({ skill, userId }: { skill: CaliSkill; userId: string }) {
                 </div>
               )}
               {phase === "idle" && (
-                <button type="button" className="cali-session-main" onClick={startSet}>
+                <button type="button" className="training-session-main" onClick={startSet}>
                   {sets.length === 0 ? "Ersten Satz starten" : "Nächsten Satz starten"}
                 </button>
               )}
               {running && (
-                <button type="button" className="cali-session-main" onClick={stopSet}>
+                <button type="button" className="training-session-main" onClick={stopSet}>
                   {phase === "ready" ? "Abbrechen" : isHold ? "Stopp" : "Satz beenden"}
                 </button>
               )}
               {(phase === "idle" || phase === "resting") && finish}
             </div>
-            {/* On a phone the running set has the screen to itself, see cali-session.css. */}
-            <div className="cali-session-more">
+            {/* On a phone the running set has the screen to itself, see training-session.css. */}
+            <div className="training-session-more">
               <CaliSets
                 sets={sets}
                 isHold={isHold}
                 onRemove={saving || running || phase === "effort" ? undefined : removeSet}
               />
-              <p className="cali-session-tip">
+              <p className="training-session-tip">
                 <strong>So geht’s</strong> {skill.tip}
               </p>
             </div>

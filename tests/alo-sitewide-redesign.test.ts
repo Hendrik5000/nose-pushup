@@ -64,9 +64,7 @@ test("sports, football, training, profile and authentication pages share page-sp
   for (const selector of [
     ".sport-page-intro",
     ".sport-section-label",
-    ".sport-focus-card",
     ".sport-feature-card",
-    ".alo-training-focus",
     ".alo-focus-toolbar",
     ".alo-session-strip",
     ".sport-public-profile",

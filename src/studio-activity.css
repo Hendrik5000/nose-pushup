@@ -10,9 +10,7 @@ html
     .alo-leaderboard-page,
     .alo-season-page,
     .alo-health-page,
-    .alo-training-focus,
     .alo-calisthenics-page,
-    .s3-cali-session,
     .alo-battle-page,
     .alo-battle-detail-page,
     .alo-battle-league-page
@@ -50,15 +48,12 @@ html
   &
     :is(
       .training-progress,
-      .sport-focus-card,
-      .alo-manual-entry,
-      .alo-session-controls,
       .health-classic-widget-card,
       .health-classic-source-card,
       .s3-vitals > div,
       .alo-glass-card
     ),
-  &:is(.alo-battle-page, .alo-battle-league-page, .s3-cali-session) > section.border {
+  &:is(.alo-battle-page, .alo-battle-league-page) > section.border {
     border: 1px solid var(--studio-line);
     border-radius: 24px;
     background: var(--studio-panel);
@@ -71,7 +66,7 @@ html
     outline: 3px solid var(--studio-accent);
     outline-offset: 2px;
   }
-  & :is([data-path], .health-category-nav [role="tab"], .alo-workout-actions button) {
+  & :is([data-path], .health-category-nav [role="tab"]) {
     min-height: 44px;
     font-weight: 650;
   }
@@ -105,8 +100,6 @@ html
 }
 
 /* A single three-part prescription keeps the labels aligned. */
-html body main.alo-training-page {
-}
 /* Each value and its unit stay together at narrow container widths. */
 html body main.alo-health-page {
   & .health-category-nav {
@@ -117,28 +110,6 @@ html body main.alo-health-page {
   }
   & .health-category-nav [role="tab"] {
     border-radius: 15px;
-  }
-}
-
-html body main:is(.alo-training-focus, .s3-cali-session) {
-  & .s3-count,
-  & .alo-manual-entry input.tabular-nums {
-    font-weight: 850;
-    letter-spacing: -0.065em;
-    text-shadow: 0 0.08em 0.32em color-mix(in srgb, var(--studio-accent) 16%, transparent);
-  }
-  & .s3-count {
-    font-size: clamp(5rem, 26vw, 10rem);
-  }
-  & .alo-manual-entry input.tabular-nums {
-    background: var(--s3-wash);
-    border-color: var(--s3-edge);
-    color: var(--studio-ink);
-  }
-  & :is(.alo-workout-start, .alo-manual-essential button) {
-    min-height: 54px;
-    border-radius: 18px;
-    box-shadow: var(--s3-shadow);
   }
 }
 html body main.alo-calisthenics-page {
