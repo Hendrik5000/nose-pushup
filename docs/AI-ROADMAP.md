@@ -3265,5 +3265,11 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 ## 2026-12-30 · Mira und Nexus · Stabile Dock-Höhe beim Fokus
 
 - [x] Die drei Chat-Viewport-Regeln übernehmen eine kleinere Visual-Viewport-Höhe nur bei bestätigtem Tastatur-Marker. Ein programmatischer Fokus oder ein veralteter Messwert kann dadurch nicht allein das Dock nach oben ziehen. Bestehende Tastaturerkennung und Scrollregeln unverändert.
-- [x] Neuer Quelltext-Regressionsfall scheitert mit dem Original und besteht mit der Korrektur. Alle 19 gezielten Viewport-/Shell-/Nexus-Tests lokal grün. Zwei Browser-Regressionsfälle für Mira und Nexus vorbereitet; echte Browser-/Geräteabnahme und vollständige CI offen.
+- [x] Neuer Quelltext-Regressionsfall scheitert mit dem Original und besteht mit der Korrektur. Alle 19 gezielten Viewport-/Shell-/Nexus-Tests lokal grün. Zwei Browser-Regressionsfälle für Mira und Nexus erfolgreich in CI; #940 nach sechs grünen Prüfungen gemergt (`b63ee710`). Echte Geräteabnahme bleibt offen.
 - [ ] Reales Verhalten bei Android-/iOS-Tastaturen und Live-Veröffentlichung offen; vorheriger sporadischer Dock-Effekt noch nicht als vollständig behoben verifiziert.
+
+## 2026-12-30 · Wettkampf · Unbekannte Wertungen bleiben unbekannt
+
+- [x] Nachprüfung von #941: Nur bekannte, endliche Zahlen werden als Platz, Krone und Podest gewertet. Ein unbekannter oder widersprüchlicher Nachbarwert zeigt keinen erfundenen Abstand und nicht „Noch niemand sonst“. Ranglistenabfragen sortieren unbekannte Werte ausdrücklich zuletzt; bestehende Punkte und Wertungsquellen unverändert.
+- [x] Fehlerfall reproduziert: unbekannter Nachbar ergab zuvor „alone“; jetzt „unknown“. Sechs gezielte Tests grün. Browser-Test für vollständig unbekannte XP-/Elo-Werte mit synthetischen Konten ergänzt; CI und echte Geräte offen.
+- [ ] Keine Live-Veröffentlichung oder produktive Datenänderung.

@@ -2082,4 +2082,10 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 
 | Assistent | Modell / Anbieter | Aufgabe | Status | Details |
 | --- | --- | --- | --- | --- |
-| Jarvis | OpenAI, Modell unbekannt | Mira/Nexus-Viewport bei programmgesteuertem Fokus | Implementiert; 19 lokale Tests bestanden, CI und Live offen | Dateien: `src/alo-mobile-shell.css`, `tests/browser/touch-keyboard.spec.ts`, `tests/viewport-height.test.ts`, `tests/alo-shell-layout.test.ts`. Alte Viewport-Messwerte schrumpfen den Bereich nur noch bei bestätigter Touch-Tastatur. Bestehende Android-/iPhone-Tastaturprüfung erhalten; zwei Browser-Regressionsfälle hinzugefügt. |
+| Jarvis | OpenAI, Modell unbekannt | Mira/Nexus-Viewport bei programmgesteuertem Fokus | Gemergt #940 (`b63ee710`); 19 lokale Tests und 6/6 CI-Prüfungen bestanden; Live offen | Dateien: `src/alo-mobile-shell.css`, `tests/browser/touch-keyboard.spec.ts`, `tests/viewport-height.test.ts`, `tests/alo-shell-layout.test.ts`. Alte Viewport-Messwerte schrumpfen den Bereich nur noch bei bestätigter Touch-Tastatur. Bestehende Android-/iPhone-Tastaturprüfung erhalten; zwei Browser-Regressionsfälle hinzugefügt. |
+
+## 2026-12-30 · Ranglisten mit unbekannten Werten
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Jarvis | OpenAI, Modell unbekannt | Nachprüfung von #941: ehrliche Darstellung unbekannter Wertungen | Implementiert; 6 lokale Tests bestanden, CI und Live offen | Dateien: `src/lib/standings.ts`, `src/components/compete/Standings.tsx`, `src/routes/_authenticated/leaderboard.tsx`, `src/routes/_authenticated/battle-league.tsx`, `tests/standings.test.ts`, `tests/browser/compete-play.spec.ts`. Unbekannte Werte erhalten weder Rang noch Krone, keine erfundenen Abstände, Nullwerte stehen hinter bekannten Werten. Echte XP, Elo, Punkte und Saisonwertungen unverändert. Browser-Regressionsfall mit synthetischen Konten ergänzt. |

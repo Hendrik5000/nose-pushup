@@ -1,7 +1,14 @@
 import type { CSSProperties } from "react";
 import { ArrowDown, Crown } from "lucide-react";
 import { CountUp } from "@/components/alo/CountUp";
-import { podiumFits, standingOf, unitFor, type Contender, type Unit } from "@/lib/standings";
+import {
+  hasKnownPodium,
+  hasStandingValue,
+  standingOf,
+  unitFor,
+  type Contender,
+  type Unit,
+} from "@/lib/standings";
 import { PersonAvatar } from "./PersonAvatar";
 import "./standings.css";
 
@@ -27,21 +34,22 @@ export function Standings({
 }) {
   return (
     <div className="standings">
-      <ol data-podium={podiumFits(people) || undefined}>
+      <ol data-podium={hasKnownPodium(people) || undefined}>
         {people.map(({ id, name, avatar, detail, value }, index) => {
           const mine = id === me;
+          const known = hasStandingValue(value);
           return (
             <li
               key={id}
               id={mine ? ownRowId : undefined}
               tabIndex={mine && ownRowId ? -1 : undefined}
               data-own-row={mine || undefined}
-              data-place={index < 3 ? index + 1 : undefined}
+              data-place={known && index < 3 ? index + 1 : undefined}
               style={{ "--turn": Math.min(index, 12) } as CSSProperties}
             >
-              <span className="standings-number">{index + 1}</span>
+              <span className="standings-number">{known ? index + 1 : "–"}</span>
               <span className="standings-picture">
-                {index === 0 && <Crown aria-hidden="true" />}
+                {known && index === 0 && <Crown aria-hidden="true" />}
                 <PersonAvatar id={id} name={name} picture={avatar} />
               </span>
               <span className="standings-name">
@@ -52,8 +60,8 @@ export function Standings({
                 {detail && <small>{detail}</small>}
               </span>
               <span className="standings-value">
-                <strong>{value === null ? "–" : <CountUp value={value} />}</strong>
-                {value !== null && <small>{unitFor(value, unit)}</small>}
+                <strong>{known ? <CountUp value={value} /> : "–"}</strong>
+                {known && <small>{unitFor(value, unit)}</small>}
               </span>
             </li>
           );
@@ -85,6 +93,7 @@ export function MyPlace({
     lead: `${amount} Vorsprung vor ${other?.name}`,
     level: `Gleichauf mit ${other?.name}`,
     alone: "Noch niemand sonst in dieser Liste",
+    unknown: "Abstand gerade nicht verfügbar",
   }[kind];
   const inside = (
     <>

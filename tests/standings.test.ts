@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { battleResult } from "../src/lib/battle-result";
-import { personTurn, podiumFits, standingOf, unitFor } from "../src/lib/standings";
+import { hasKnownPodium, personTurn, podiumFits, standingOf, unitFor } from "../src/lib/standings";
 
 const list = (...values: (number | null)[]) =>
   values.map((value, index) => ({ id: `p${index}`, name: `Person ${index}`, value }));
@@ -24,7 +24,13 @@ test("my place names the distance to the next one, taken only from the list", ()
 test("without a known number nothing is claimed", () => {
   assert.equal(standingOf(list(5, 4), "somebody"), null);
   assert.equal(standingOf(list(5, null), "p1"), null);
-  assert.equal(standingOf(list(null, 4), "p1")?.kind, "alone");
+  assert.equal(standingOf(list(null, 4), "p1")?.kind, "unknown");
+  assert.equal(standingOf(list(4, null), "p0")?.kind, "unknown");
+  assert.equal(standingOf(list(4, 5), "p0")?.kind, "unknown");
+  assert.equal(standingOf(list(NaN), "p0"), null);
+  assert.equal(hasKnownPodium(list(10, 5, 0)), true);
+  assert.equal(hasKnownPodium(list(10, 5, null)), false);
+  assert.equal(hasKnownPodium(list(null, null, null)), false);
   // Everybody at zero is level, and a share never leaves its bar.
   assert.equal(standingOf(list(0, 0), "p1")?.kind, "level");
   assert.equal(standingOf(list(-5, -10), "p1")?.share, 0);

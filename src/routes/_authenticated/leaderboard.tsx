@@ -113,7 +113,7 @@ function LeaderboardPage() {
           .select(
             "id, display_name, avatar_url, level, xp, current_streak, longest_streak, best_count, battle_wins",
           )
-          .order(metric, { ascending: false })
+          .order(metric, { ascending: false, nullsFirst: false })
           .limit(50);
         if (ids) query = query.in("id", ids);
         const { data, error } = await query;

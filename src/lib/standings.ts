@@ -18,10 +18,13 @@ export function personTurn(id: string): number {
   return (sum % 12) * 30;
 }
 
+export const hasStandingValue = (value: number | null | undefined): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
 export type Standing = {
   place: number;
   /** `chase`: someone is ahead. `lead`: first with a distance. `level`: same value as the neighbour. */
-  kind: "chase" | "lead" | "level" | "alone";
+  kind: "chase" | "lead" | "level" | "alone" | "unknown";
   gap: number;
   other: Contender | null;
   /** How much of the value ahead is reached, from 0 to 1. */
@@ -32,10 +35,12 @@ export type Standing = {
 export function standingOf(people: readonly Contender[], me: string): Standing | null {
   const index = people.findIndex(({ id }) => id === me);
   const mine = people[index]?.value;
-  if (mine == null) return null;
+  if (!hasStandingValue(mine)) return null;
   const place = index + 1;
   const other = (index > 0 ? people[index - 1] : people[1]) ?? null;
-  if (other?.value == null) return { place, kind: "alone", gap: 0, other: null, share: 1 };
+  if (!other) return { place, kind: "alone", gap: 0, other: null, share: 1 };
+  if (!hasStandingValue(other.value) || (index === 0 ? mine < other.value : mine > other.value))
+    return { place, kind: "unknown", gap: 0, other, share: 0 };
   const gap = Math.abs(other.value - mine);
   if (gap === 0) return { place, kind: "level", gap, other, share: 1 };
   if (index === 0) return { place, kind: "lead", gap, other, share: 1 };
@@ -53,4 +58,9 @@ export function podiumFits(people: readonly Pick<Contender, "name">[]): boolean 
     .slice(0, 3)
     .map(({ name }) => Math.max(...name.split(/[\s-]+/).map((word) => word.length)));
   return longest.reduce((sum, length) => sum + Math.max(length, 6), 0) <= 28;
+}
+
+/** A podium and crown need actual ranked values, not just entries. */
+export function hasKnownPodium(people: readonly Contender[]): boolean {
+  return podiumFits(people) && people.slice(0, 3).every(({ value }) => hasStandingValue(value));
 }
