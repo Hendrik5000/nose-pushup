@@ -297,7 +297,7 @@ export function ClubPlanningPanel({ clubId, clubName, userId, current }: Props) 
       </div>
       {creating && (
         <form
-          className="alo-club-inline space-y-2"
+          className="alo-club-form"
           onSubmit={(e) => {
             e.preventDefault();
             submit();
@@ -385,7 +385,7 @@ export function ClubPlanningPanel({ clubId, clubName, userId, current }: Props) 
           {((section === "calendar" && category === "game") ||
             (section === "collection" && contentKind === "game")) &&
             gameSelect}
-          <button type="submit" disabled={busy || !ready || truncated}>
+          <button type="submit" className="alo-btn-primary" disabled={busy || !ready || truncated}>
             Vorschau bestätigen & teilen
           </button>
         </form>

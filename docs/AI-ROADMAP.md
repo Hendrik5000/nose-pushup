@@ -3366,5 +3366,6 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Fehler behoben: Halteübungen wie Plank blieben auf 0 stehen, weil der Zähler bei jedem Neuzeichnen neu begann. Er folgt jetzt der Uhr, auch nach einem gesperrten Bildschirm, und steht still, solange nach der Anstrengung gefragt wird. Nachgestellt: alter Stand nach zwölf Sekunden 0, neuer Stand 10 (ohne den Vorlauf).
 - [x] Die Zahl lässt sich vor dem Speichern korrigieren, ein fertiger Satz ändern, der Vorlauf abbrechen. Skills: fünf Sekunden Vorlauf, Sätze entfernen mit Rückgängig, „Neu geöffnet“ am Ende. Der Bildschirm bleibt während des Trainings an.
 - [x] Club-Beiträge: ein Feld mit Senden-Knopf, die Vorschau steht an derselben Stelle, Farbe je Person, Termine und Challenges als Karte, Suche hinter einem Symbol. Neu: eigene Beiträge löschen mit „Rückgängig“ über die vorhandenen Rechte (`club_posts_delete_own`), keine Änderung an der Datenbank.
+- [x] „Neu“ in der gemeinsamen Planung: Felder in voller Breite untereinander, das Datum ist ganz zu lesen.
 - [x] Nicht mehr benutzte Regeln der alten Trainingsansichten aus sechs Stylesheets entfernt.
 - [ ] Kameraerkennung, Bildschirm-wachhalten, echte Geräte, echte Clubs und Live-Veröffentlichung offen.

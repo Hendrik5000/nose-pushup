@@ -155,6 +155,11 @@ html:root:root body .alo-club-goal {
   display: grid;
   gap: 8px;
 }
+.alo-club-form > button[type="submit"] {
+  background: var(--foreground);
+  color: var(--background);
+  font-weight: 600;
+}
 .alo-clubs-compact label {
   min-width: 0;
   display: grid;
