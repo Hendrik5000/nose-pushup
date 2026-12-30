@@ -221,3 +221,12 @@ html:root:root body .health-days-chart button {
     transform: scaleY(0);
   }
 }
+/* The same place while there is nothing to draw. */
+html:root:root body .health-days-notice {
+  margin: 0;
+  padding: 1.125rem;
+  border-radius: 28px;
+  background: var(--health-panel, var(--card));
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+}

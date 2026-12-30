@@ -1088,7 +1088,7 @@ function HistoryNotice({
         Gesundheitsdaten werden geladen …
       </LoadWaiting>
     );
-  if (!error) return <p className={className}>Noch keine Gesundheitsdaten.</p>;
+  if (!error) return <p className={className}>Hier erscheint dein Verlauf, sobald ein Tag erfasst ist.</p>;
   return (
     <LoadProblem className={className} onRetry={onRetry}>
       {error}
