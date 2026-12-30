@@ -106,11 +106,53 @@ test("OpenRouter error messages do not include upstream bodies or credentials", 
 test("Gemini runs server-side with a fixed token cap and only approved models", () => {
   const server = read("lib/gemini.server.ts");
   assert.match(server, /MAX_OUTPUT_TOKENS = 1200/);
-  assert.match(server, /new GoogleGenAI\(\{ apiKey: normalizedApiKey \}\)/);
+  assert.match(server, /new GoogleGenAI\(\{\s*apiKey: normalizedApiKey,/);
+  assert.match(server, /vertexai: false/);
+  assert.match(server, /apiVersion: "v1beta"/);
+  assert.match(server, /baseUrl: "https:\/\/generativelanguage\.googleapis\.com"/);
+  assert.match(server, /retryOptions: \{ attempts: 1 \}/);
+  assert.match(server, /automaticContinuation: false/);
   assert.match(server, /isGeminiModelMode\(requestedModel\)/);
   assert.match(server, /safeGeminiError\(error\)/);
   assert.doesNotMatch(server, /console\.(?:log|error).*apiKey/);
   const mira = read("components/mira/SuperAiPage.tsx");
   assert.match(mira, /aria-label="Mira-Modell auswählen"/);
   assert.match(mira, /requestedModel/);
+});
+
+test("Google 400 ErrorInfo differentiates invalid keys and project restrictions without leaking provider data", () => {
+  const marker = "SECRET_MARKER_NEVER_RETURN";
+  const makeError = (reason: string) => ({
+    status: 400,
+    message: JSON.stringify({
+      error: {
+        code: 400,
+        status: "INVALID_ARGUMENT",
+        message: marker,
+        details: [
+          {
+            "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+            reason,
+            metadata: { key: marker },
+          },
+        ],
+      },
+    }),
+  });
+  const invalid = safeGeminiError(makeError("API_KEY_INVALID"));
+  assert.match(invalid.message, /ungültig oder abgelaufen/);
+  assert.doesNotMatch(invalid.message, new RegExp(marker));
+  assert.doesNotMatch(invalid.stack ?? "", new RegExp(marker));
+  assert.match(
+    safeGeminiError(makeError("API_KEY_SERVICE_BLOCKED")).message,
+    /Schlüsselbeschränkungen/,
+  );
+  assert.match(
+    safeGeminiError({
+      status: 400,
+      body: { error: { status: "FAILED_PRECONDITION", message: marker } },
+    }).message,
+    /Kontovoraussetzung/,
+  );
+  assert.match(safeGeminiError(makeError("UNKNOWN_REASON")).message, /Anfrage abgelehnt/);
 });

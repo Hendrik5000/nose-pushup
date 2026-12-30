@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { normalizeProviderApiKey } from "@/lib/ai-provider-errors";
 import { assertMiraAccountIdentity, expectedMiraAccount } from "@/lib/mira-account-identity";
+import { isGeminiModelMode } from "@/lib/gemini-models";
 
 function validateProvider(value: unknown): "google" | "openrouter" {
   if (value !== "google" && value !== "openrouter") {
@@ -92,4 +93,25 @@ export const setMyMiraAccountKeyEnabled = createServerFn({ method: "POST" })
     );
     const { setMiraAccountKeyEnabled } = await import("@/lib/mira-account-keys.server");
     return setMiraAccountKeyEnabled(context.userId, sessionId, data.provider, data.enabled);
+  });
+
+/** Explicitly requested, authenticated GET of Google model metadata, never generation. */
+export const checkMyGeminiAccountAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => {
+    const data = (input ?? {}) as { expectedUserId?: unknown; model?: unknown };
+    if (typeof data.model !== "string" || !isGeminiModelMode(data.model))
+      throw new Error("Gemini-Modell nicht freigegeben.");
+    return { expectedUserId: expectedMiraAccount(data.expectedUserId), model: data.model };
+  })
+  .handler(async ({ context, data }) => {
+    const sessionId = assertMiraAccountIdentity(
+      data.expectedUserId,
+      context.userId,
+      context.claims,
+    );
+    const { readMiraAccountKeyForRequest } = await import("@/lib/mira-account-keys.server");
+    const { inspectGeminiModelAccess } = await import("@/lib/gemini-access.server");
+    const key = await readMiraAccountKeyForRequest(context.userId, sessionId, "google");
+    return inspectGeminiModelAccess(key, data.model);
   });
