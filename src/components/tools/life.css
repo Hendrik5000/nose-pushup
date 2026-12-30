@@ -1,0 +1,185 @@
+/* The character: a web of six abilities, each in its own colour. */
+.alo-tool-body [style*="--skill-turn"] {
+  --skill: light-dark(
+    oklch(from var(--primary) 0.55 max(c, 0.12) calc(h + var(--skill-turn))),
+    oklch(from var(--primary) 0.76 max(c, 0.12) calc(h + var(--skill-turn)))
+  );
+}
+.life-head {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 26px;
+  background: radial-gradient(75% 70% at 50% 42%, var(--tool-soft), transparent);
+  text-align: center;
+
+  & > p {
+    display: grid;
+    margin: 0;
+  }
+  & strong {
+    font-size: 1.75rem;
+    line-height: 1.2;
+  }
+}
+.alo-tool-body .life-web {
+  inline-size: min(100%, 17rem);
+  block-size: auto;
+
+  & polygon {
+    fill: none;
+    stroke: color-mix(in srgb, var(--foreground) 18%, transparent);
+    stroke-width: 1;
+
+    &[data-own] {
+      fill: color-mix(in srgb, var(--tool) 38%, transparent);
+      stroke: var(--tool);
+      stroke-width: 2.5;
+      stroke-linejoin: round;
+    }
+  }
+  & circle {
+    fill: var(--skill);
+  }
+  & g > svg {
+    inline-size: 14px;
+    block-size: 14px;
+    color: var(--background);
+  }
+}
+.life-skills {
+  display: grid;
+  gap: 8px;
+
+  & details {
+    border-radius: 20px;
+    background: color-mix(in oklab, var(--skill) 13%, transparent);
+  }
+  & summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 4px 12px;
+    min-block-size: 64px;
+    padding: 10px 14px;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+    & > svg:first-child {
+      color: var(--skill);
+    }
+    & > svg:not(:first-child) {
+      transition: rotate var(--alo-state-time);
+    }
+    & > span {
+      display: grid;
+    }
+    & small {
+      font-size: 0.8125rem;
+    }
+    & > i {
+      grid-column: 1 / -1;
+      overflow: hidden;
+      block-size: 6px;
+      border-radius: 3px;
+      background: color-mix(in srgb, var(--foreground) 12%, transparent);
+
+      &::after {
+        content: "";
+        display: block;
+        block-size: 100%;
+        border-radius: 3px;
+        background: var(--skill);
+        transform: translateX(calc(-100% + 100% * var(--share)));
+      }
+    }
+  }
+  & details[open] > summary > svg:not(:first-child) {
+    rotate: 180deg;
+  }
+  & :is(dl, details > p) {
+    margin: 0;
+    padding: 4px 14px 12px;
+    font-size: 0.875rem;
+  }
+  & dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-block: 4px;
+  }
+  & dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.life-rewards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(8.2rem, 100%), 1fr));
+  gap: 8px;
+}
+.alo-tool-body .life-rewards button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 10px;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 16px 8px 12px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  color: var(--foreground);
+
+  & small {
+    font-size: 0.8125rem;
+    font-weight: 550;
+    line-height: 1.3;
+    text-align: center;
+
+    & svg {
+      display: inline;
+      inline-size: 13px;
+      block-size: 13px;
+      vertical-align: -1px;
+    }
+  }
+  & .life-badge > svg {
+    inline-size: 40px !important;
+    block-size: 40px !important;
+    padding: 9px;
+  }
+  &[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px var(--tool);
+  }
+  &:disabled {
+    opacity: 1;
+
+    & > span {
+      filter: grayscale(1);
+      opacity: 0.35;
+    }
+  }
+}
+.life-frame {
+  display: block;
+  inline-size: 34px;
+  block-size: 34px;
+  margin-block: 3px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .life-web [data-own] {
+    animation: life-grow var(--alo-launch-time) var(--alo-response) both;
+  }
+}
+@keyframes life-grow {
+  0% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+}

@@ -1,0 +1,231 @@
+/* Bosses: each in its own colour, hurt only by trainings that were saved. */
+[data-boss] {
+  --boss: light-dark(
+    oklch(from var(--primary) 0.66 min(c * 1.4, 0.16) calc(h + var(--boss-turn))),
+    oklch(from var(--primary) 0.7 min(c * 1.4, 0.15) calc(h + var(--boss-turn)))
+  );
+  --boss-dark: light-dark(
+    oklch(from var(--primary) 0.46 min(c * 1.4, 0.14) calc(h + var(--boss-turn) + 20)),
+    oklch(from var(--primary) 0.46 min(c * 1.4, 0.13) calc(h + var(--boss-turn) + 20))
+  );
+  --boss-soft: light-dark(
+    oklch(from var(--primary) 0.93 min(c, 0.06) calc(h + var(--boss-turn))),
+    oklch(from var(--primary) 0.28 min(c, 0.07) calc(h + var(--boss-turn)))
+  );
+}
+.boss-art {
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  & .boss-body {
+    fill: var(--boss);
+  }
+  & .boss-deep {
+    fill: var(--boss-dark);
+
+    &[stroke-width] {
+      fill: none;
+      stroke: var(--boss-dark);
+    }
+  }
+  & .boss-neck {
+    stroke: var(--boss);
+    stroke-width: 14;
+  }
+  & .boss-horn {
+    fill: #fff4d6;
+  }
+  & .boss-light {
+    stroke: rgb(255 255 255 / 0.55);
+    stroke-width: 3;
+  }
+  & .boss-mouth {
+    stroke: #1b1420;
+    stroke-width: 3;
+  }
+  & .boss-ground {
+    fill: color-mix(in srgb, var(--foreground) 14%, transparent);
+  }
+  & .boss-eyes {
+    & circle:first-child {
+      fill: #fff;
+    }
+    & circle:nth-child(2) {
+      fill: #1b1420;
+    }
+    & path {
+      stroke: #1b1420;
+      stroke-width: 2.6;
+    }
+  }
+}
+.boss-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.alo-tool-body .boss-list button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 14px 8px;
+  border-radius: 22px;
+  background: var(--boss-soft);
+  color: var(--foreground);
+
+  & > .boss-art {
+    inline-size: 84px;
+    block-size: 84px;
+  }
+  & > small {
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  & small svg {
+    display: inline;
+    inline-size: 14px;
+    block-size: 14px;
+    vertical-align: -2px;
+  }
+  &:disabled {
+    opacity: 1;
+
+    & > .boss-art {
+      filter: grayscale(1);
+      opacity: 0.4;
+    }
+  }
+}
+.boss-stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 26px;
+  background: radial-gradient(80% 70% at 50% 40%, var(--boss-soft), transparent), var(--boss-soft);
+  text-align: center;
+
+  & > p {
+    margin: 0;
+    padding: 8px 14px;
+    border-radius: 16px 16px 16px 4px;
+    background: var(--background);
+    font-size: 0.9375rem;
+  }
+  & > strong {
+    font-size: 1.25rem;
+  }
+  & > span {
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+  & > b {
+    position: absolute;
+    inset-block-start: 42%;
+    inset-inline-end: 12%;
+    color: var(--danger-text);
+    font-size: 1.75rem;
+    font-weight: 800;
+  }
+  & > [role="progressbar"] {
+    overflow: hidden;
+    inline-size: 100%;
+    block-size: 16px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--foreground) 16%, transparent);
+
+    & > i {
+      display: block;
+      block-size: 100%;
+      border-radius: 8px;
+      background: linear-gradient(90deg, var(--boss-dark), var(--boss));
+      transform: translateX(calc(-100% + 100% * var(--share)));
+      transition: transform var(--alo-launch-time) var(--alo-response);
+    }
+  }
+}
+.alo-tool-body .boss-stage > .boss-art {
+  inline-size: min(60%, 12rem);
+  block-size: auto;
+}
+.boss-stage[data-beaten] > .boss-art {
+  opacity: 0.55;
+  rotate: 90deg;
+  scale: 0.8;
+  filter: grayscale(0.7);
+}
+.boss-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  gap: 8px;
+
+  & > a {
+    min-block-size: 52px;
+    padding-inline: 12px;
+    border-radius: 18px;
+    background: var(--tool-soft);
+    color: var(--foreground);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & .boss-stage[data-hit] > .boss-art {
+      animation: boss-hit 480ms ease-out;
+    }
+    & .boss-stage > b {
+      animation: boss-damage 1400ms ease-out both;
+    }
+    & .boss-stage[data-beaten] > .boss-art {
+      animation: boss-fall var(--alo-launch-time) ease-in;
+    }
+  }
+}
+@keyframes boss-hit {
+  20% {
+    translate: -7px 0;
+    filter: brightness(1.7);
+  }
+  45% {
+    translate: 6px 0;
+  }
+  70% {
+    translate: -3px 0;
+  }
+}
+@keyframes boss-damage {
+  0% {
+    opacity: 0;
+    translate: 0 14px;
+    scale: 0.6;
+  }
+  30% {
+    opacity: 1;
+    scale: 1.2;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 -10px;
+  }
+}
+@keyframes boss-fall {
+  0% {
+    opacity: 1;
+    rotate: 0deg;
+    scale: 1;
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boss-stage [role="progressbar"] > i {
+    transition: none;
+  }
+}
+html[data-alo-motion="reduced"] .boss-stage [role="progressbar"] > i {
+  transition: none;
+}

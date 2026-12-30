@@ -2155,3 +2155,10 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
 | --- | --- | --- | --- | --- |
 | Jarvis | OpenAI, Modell unbekannt | Aktiviertes eigenes Gemini als primären automatischen Anbieter nutzen; OpenRouter Free nur Alternative | Lokal geprüft; CI und Live offen | `src/lib/ai-providers.ts`, `tests/mira-account-vault-and-free-router.test.ts`: aktiviertes Gemini zuerst, persönliche/Shared OpenRouter Free nur wenn kein eigenes Gemini aktiv, keine zusätzliche Modellanfrage, explizite Auswahl bleibt. 30 gezielte Routing-, Sicherheits-, Power-Workflow- und Hinweistests grün. `src/lib/mira-power-runner.ts` behält seine eigenständige Free-only-Auswahl; Tests für bisherige Aufgabenpräferenz gezielt an neue Gemini-Primärentscheidung angepasst (`tests/mira-memory-and-routing.test.ts`). Separater Kontotresor. |
+
+## 2026-12-30 · Super-App-Ideen, aufgeteilt zwischen Claude und Codex
+
+| Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag, erste Hälfte: Life RPG, Ghost Mode, Boss-Kampf, Glücksrad, Muskelkarte, Skill Tree, Form Check, Zeitkapsel, Arcade, Daily Duel, Alo Worlds, Alo Island, Spaces, Universe | Paket 1 lokal geprüft (Life RPG, Ghost, Boss, Glücksrad, Muskelkarte, Zeitkapsel); Rest offen; CI und Live offen | Neu: `src/lib/{boss,workout-wheel,ghost,muscles,body-model,life-rpg,life-facts,life-look,capsule}.ts`, passende Teile in `src/components/tools/`. Alles liegt auf dem Gerät, keine Datenbankänderung. |
+| Codex | OpenAI, von Hendrik beauftragt | Zweite Hälfte: Mira Vision, Live, Memory, Studio, Debate, Mysteries; Nexus Hangout, Secret Drop, Friend Streaks, Replay, Blind Vote, Duo Space; Alo Party, Alo Connect | Reserviert | Gemeinsame Dateien (`alo-tools.ts`, `tool-groups.ts`, `alo-lists.ts`, `AloToolHost.tsx`) nur mit eigenen Zeilen ergänzen. |

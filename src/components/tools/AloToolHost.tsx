@@ -25,6 +25,9 @@ const PARTS: Record<AloToolId, ComponentType<ToolProps>> = {
   warmup: lazyPart(() => training().then((part) => part.WarmupTool)),
   metronome: lazyPart(() => training().then((part) => part.MetronomeTool)),
   race: lazyPart(() => import("./RaceTool").then((part) => part.RaceTool)),
+  boss: lazyPart(() => import("./BossTool").then((part) => part.BossTool)),
+  wheel: lazyPart(() => import("./WheelTool").then((part) => part.WheelTool)),
+  muscles: lazyPart(() => import("./MuscleTool").then((part) => part.MuscleTool)),
   food: lazyPart(() => import("./FoodTool").then((part) => part.FoodTool)),
   body: lazyPart(() => health().then((part) => part.BodyTool)),
   sleepfit: lazyPart(() => health().then((part) => part.SleepFitTool)),
@@ -34,6 +37,8 @@ const PARTS: Record<AloToolId, ComponentType<ToolProps>> = {
   shopping: lazyPart(() => daily().then((part) => part.ShoppingTool)),
   countdown: lazyPart(() => daily().then((part) => part.CountdownTool)),
   diary: lazyPart(() => daily().then((part) => part.DiaryTool)),
+  life: lazyPart(() => import("./LifeTool").then((part) => part.LifeTool)),
+  capsule: lazyPart(() => import("./CapsuleTool").then((part) => part.CapsuleTool)),
 };
 
 /** Opens a tool above the current page when any part of Alo asks for it. */
