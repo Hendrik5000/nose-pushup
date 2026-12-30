@@ -31,6 +31,9 @@ export default defineConfig({
     stderr: "ignore", // Blocked backend calls are expected and would bury the results.
     env: {
       // A made-up project: these tests can never reach real accounts or data.
+      // Keep the synthetic auth backend independent of the tracked production selection.
+      // The exact independent backend and PKCE selection are checked separately in unit tests.
+      VITE_ALO_AUTH_BACKEND: "lovable",
       VITE_SUPABASE_URL: "https://alo-browser-test.invalid",
       VITE_SUPABASE_PUBLISHABLE_KEY: "browser-test-key",
       VITE_SUPABASE_PROJECT_ID: "alo-browser-test",
