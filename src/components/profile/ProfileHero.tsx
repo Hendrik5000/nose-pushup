@@ -22,7 +22,7 @@ import {
   subscribeAccountPreference,
 } from "@/lib/account-preferences-sync";
 import { openAloTool } from "@/lib/alo-tools";
-import { useLifeLook } from "@/lib/life-look";
+import { saveLifeLook, useLifeLook, useLifeLookStatus } from "@/lib/life-look";
 import { SKILLS, type SkillId } from "@/lib/life-rpg";
 import { LifeBadge } from "./LifeBadge";
 import { skillTone } from "./life-skills";
@@ -130,6 +130,11 @@ export function ProfileHero({
     backgroundPosition: `50% ${look.place}%`,
   } satisfies CSSProperties;
   const life = useLifeLook(owner);
+  const lifeSync = useLifeLookStatus(owner);
+  const [lifeError, setLifeError] = useState("");
+  const removeLifeCosmetic = (kind: "frame" | "badge") => {
+    setLifeError(saveLifeLook(owner, { ...life, [kind]: "" }) ? "" : NO_STORAGE);
+  };
   const frameSkill = life.frame.replace("frame-", "");
   const level = levelProgress(xp);
   const reached = useNewLevel(owner, level.level);
@@ -358,6 +363,41 @@ export function ProfileHero({
             onChange={(event) => change({ ...look, frame: event.target.checked })}
           />
         </label>
+        {(life.frame || life.badge || lifeSync !== "local") && (
+          <section aria-label="Dein Charakter" className="space-y-2 border-t border-border pt-3">
+            <h3 className="text-sm font-semibold">Charakter-Look</h3>
+            <p aria-live="polite">
+              {lifeSync === "synced"
+                ? "Privat im Konto gespeichert."
+                : lifeSync === "pending"
+                  ? "Lokal gespeichert. Konto-Synchronisierung ausstehend."
+                  : lifeSync === "conflict"
+                    ? "Auf einem anderen Gerät geändert. Wähle erneut, um deine Auswahl zu übernehmen."
+                    : "Auf diesem Gerät gespeichert."}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {life.frame && (
+                <button
+                  type="button"
+                  className="min-h-11"
+                  onClick={() => removeLifeCosmetic("frame")}
+                >
+                  Charakterrahmen ablegen
+                </button>
+              )}
+              {life.badge && (
+                <button
+                  type="button"
+                  className="min-h-11"
+                  onClick={() => removeLifeCosmetic("badge")}
+                >
+                  Charakterabzeichen ablegen
+                </button>
+              )}
+            </div>
+            {lifeError && <p role="alert">{lifeError}</p>}
+          </section>
+        )}
         {failed && <p role="alert">{failed}</p>}
         <details>
           <summary>

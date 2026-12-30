@@ -4,13 +4,12 @@ import { getAloOwner, getAloOwnerEpoch } from "./alo-store";
 import {
   ACCOUNT_PREFERENCE_KEYS,
   choosePreferenceSync,
-  isPreferenceKey,
+  parseCloudPreferenceRows,
   normalizeProfileLook,
   normalizeReplyForSync,
   samePreference,
   validAccountPreference,
   validRevision,
-  type CloudPreference,
   type PendingPreference,
   type PreferenceKey,
   type PreferenceValue,
@@ -53,6 +52,7 @@ const geminiKey = (owner: string) => scopedStorageKey("alo-mira-gemini-mode", ow
 const mascotKey = (owner: string) => scopedStorageKey("alo-mira-mascot", owner);
 const voiceKey = (owner: string) => scopedStorageKey("alo-mira-voice", owner);
 const interestsKey = (owner: string) => scopedStorageKey("alo-marketplace-interests-v1", owner);
+const lifeLookKey = (owner: string) => scopedStorageKey("alo-life-look-v1", owner);
 // Only the reviewed Lovable-to-Supabase transition keeps the same regular account UUIDs.
 // Read no old backend unless current authenticated owner is the known target.
 const previous = (prefix: string, owner: string) =>
@@ -113,6 +113,9 @@ function readStored(owner: string, key: PreferenceKey): PreferenceValue | null {
         window.localStorage.getItem(interestsKey(owner)) ??
         previous("alo-marketplace-interests-v1", owner);
       v = parse(raw);
+    } else if (key === "life-look") {
+      // Introduced after the backend switch. Only read this verified account namespace.
+      v = parse(window.localStorage.getItem(lifeLookKey(owner)));
     } else v = window.localStorage.getItem(mascotKey(owner)) ?? previous("alo-mira-mascot", owner);
     return validAccountPreference(key, v) ? v : null;
   } catch {
@@ -145,6 +148,8 @@ function writeStored(owner: string, key: PreferenceKey, value: PreferenceValue) 
     );
   } else if (key === "marketplace-interests") {
     window.localStorage.setItem(interestsKey(owner), JSON.stringify(value));
+  } else if (key === "life-look") {
+    window.localStorage.setItem(lifeLookKey(owner), JSON.stringify(value));
   } else window.localStorage.setItem(mascotKey(owner), String(value));
 }
 function notify(owner: string, key: PreferenceKey) {
@@ -228,23 +233,6 @@ export function saveAccountPreference(owner: string, key: PreferenceKey, value: 
     return false;
   }
 }
-function parseRows(value: unknown): CloudPreference[] | null {
-  if (!Array.isArray(value)) return null;
-  const rows: CloudPreference[] = [];
-  for (const raw of value) {
-    if (!raw || typeof raw !== "object") return null;
-    const r = raw as Record<string, unknown>;
-    if (
-      !isPreferenceKey(r.key) ||
-      !validAccountPreference(r.key, r.value) ||
-      !validRevision(r.revision) ||
-      r.revision === 0
-    )
-      return null;
-    rows.push({ key: r.key, value: r.value, revision: r.revision });
-  }
-  return rows;
-}
 /** Called once by the authenticated layout. No network activity for guests, other backends or a departed owner. */
 export function startAccountPreferenceSync(owner: string): () => void {
   if (!cloudEnabled(owner)) return () => {};
@@ -269,7 +257,7 @@ export function startAccountPreferenceSync(owner: string): () => void {
         .select("key,value,revision")
         .eq("user_id", owner);
       if (!current() || response.error) return;
-      const rows = parseRows(response.data);
+      const rows = parseCloudPreferenceRows(response.data);
       if (!rows) return;
       for (const key of ACCOUNT_PREFERENCE_KEYS) {
         if (!current()) return;
