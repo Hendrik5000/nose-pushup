@@ -88,5 +88,5 @@ test("without any value Health says so and leads to writing one down", async ({ 
   await expect(page.getByRole("heading", { name: "Wie geht es dir heute?" })).toBeVisible();
   await expect(page.getByText(/Für heute ist noch nichts erfasst/)).toBeVisible();
   await page.getByRole("button", { name: "Werte erfassen" }).click();
-  await expect(page.getByLabel("Schritte", { exact: true })).toBeVisible();
+  await expect(page.locator("#health-entry").getByLabel("Schritte")).toBeVisible();
 });
