@@ -1,5 +1,6 @@
 /** Writes what a card proposes, and remembers just enough to take it back. Only a click calls it. */
 import {
+  alarmDays,
   localAlarmDateKey,
   readAlarmSettings,
   readSavedAlarmSettings,
@@ -37,7 +38,7 @@ import {
 } from "./mira-action-cards";
 import { dateKeyOffset, setSleepLogEntry, type LogStore, type SleepLogEntry } from "./sleep-log";
 
-type Alarm = Pick<AlarmSettings, "enabled" | "time">;
+type Alarm = Pick<AlarmSettings, "enabled" | "time" | "days">;
 /** No copies of texts: a changed entry is recognised by its mark. */
 export type MiraStep =
   | { kind: "record"; id: string; mark: string }
@@ -66,7 +67,10 @@ function mark(value: unknown): string {
   return (hash >>> 0).toString(36);
 }
 const same = (a: unknown, b: unknown) => mark(a) === mark(b);
-const alarmOf = ({ enabled, time }: Alarm): Alarm => ({ enabled, time });
+const alarmOf = ({ enabled, time, ...rest }: Alarm): Alarm => {
+  const days = alarmDays(rest);
+  return days.length < 7 ? { enabled, time, days } : { enabled, time };
+};
 /** A time that has already passed today first rings tomorrow. */
 function fresh(alarm: Alarm, now = new Date()): AlarmSettings {
   const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
@@ -181,7 +185,10 @@ function save(card: MiraSavableCard, userId: string, epoch: number, done: MiraSt
   if (card.type === "setAlarm") {
     const saved = readSavedAlarmSettings(userId);
     const current = readAlarmSettings(userId);
-    const after = { enabled: card.enabled, time: card.time ?? current.time };
+    // A new time rings every day, as the card says. Without one the chosen days stay.
+    const after = card.time
+      ? { enabled: card.enabled, time: card.time }
+      : { ...alarmOf(current), enabled: card.enabled };
     saveAlarmSettings(userId, fresh(after));
     if (!same(alarmOf(readAlarmSettings(userId)), after))
       throw new Error("Wecker wurde nicht gespeichert.");

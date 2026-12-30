@@ -1,17 +1,23 @@
 import "@/alo-alarm-compact.css";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Volume2 } from "lucide-react";
+import { Check, Moon, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AlarmSky } from "@/components/alarm/AlarmSky";
 import { TimeWheel } from "@/components/alarm/TimeWheel";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { Switch } from "@/components/ui/switch";
 import {
+  ALARM_DAY_SETS,
   ALARM_SETTINGS_EVENT,
+  ALARM_WEEK,
+  alarmDays,
+  bedtimeFor,
   DEFAULT_ALARM_SETTINGS,
+  describeAlarmDays,
   getNextAlarmDate,
   readAlarmSettings,
   readSavedAlarmSettings,
+  sameAlarmDays,
   saveAlarmSettings,
   untilAlarm,
   type AlarmSettings,
@@ -25,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/alarm")({
       { title: "Wecker — Alo" },
       {
         name: "description",
-        content: "Stelle deinen täglichen Alo-Wecker mit sanft ansteigendem Weckton ein.",
+        content: "Stelle deinen Alo-Wecker mit Wochentagen und sanft ansteigendem Weckton ein.",
       },
     ],
   }),
@@ -39,6 +45,7 @@ function AlarmPage() {
   const [hasSavedAlarm, setHasSavedAlarm] = useState(false);
   const [time, setTime] = useState(DEFAULT_ALARM_SETTINGS.time);
   const [enabled, setEnabled] = useState(false);
+  const [days, setDays] = useState(() => alarmDays({}));
   const [message, setMessage] = useState("");
   const [previewing, setPreviewing] = useState(false);
   const previewGuard = useRef(createAlarmPreviewGuard()).current;
@@ -53,6 +60,7 @@ function AlarmPage() {
       setSettings(saved);
       setTime(saved.time);
       setEnabled(saved.enabled);
+      setDays(alarmDays(saved));
     };
     load();
     window.addEventListener(ALARM_SETTINGS_EVENT, load);
@@ -79,10 +87,15 @@ function AlarmPage() {
       setMessage("Bitte melde dich erneut an, um deinen Wecker zu speichern.");
       return;
     }
+    if (!days.length) {
+      setMessage("Wähle zuerst mindestens einen Tag.");
+      return;
+    }
     const next: AlarmSettings = {
       ...readAlarmSettings(userId),
       time,
       enabled,
+      days: days.length < 7 ? days : undefined,
       snoozeUntil: undefined,
     };
     if (enabled) void primeAlarmAudio();
@@ -137,7 +150,7 @@ function AlarmPage() {
     }
   };
 
-  const draft = getAlarmDraftFeedback(settings, { time, enabled }, hasSavedAlarm);
+  const draft = getAlarmDraftFeedback(settings, { time, enabled, days }, hasSavedAlarm);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     if (!enabled) return;
@@ -145,7 +158,7 @@ function AlarmPage() {
     const timer = window.setInterval(() => setNow(new Date()), 15_000);
     return () => window.clearInterval(timer);
   }, [enabled, time]);
-  const nextAlarm = enabled ? getNextAlarmDate(time, now) : null;
+  const nextAlarm = enabled ? getNextAlarmDate(time, now, days) : null;
   const nextAlarmLabel = nextAlarm
     ? nextAlarm.toLocaleString("de-DE", {
         weekday: "long",
@@ -167,8 +180,14 @@ function AlarmPage() {
   const pickHour = (next: number) => pick(next, 0);
   const pickMinute = (next: number) => pick(next, 1);
 
+  const chooseDays = (next: readonly number[]) => {
+    setDays(ALARM_WEEK.map(({ day }) => day).filter((day) => next.includes(day)));
+    setMessage("");
+  };
+
   const discardChanges = () => {
     setTime(settings.time);
+    setDays(alarmDays(settings));
     setEnabled(settings.enabled);
     setMessage("");
   };
@@ -179,18 +198,14 @@ function AlarmPage() {
       data-alo-menu-surface="true"
       aria-labelledby="alarm-title"
     >
-      <AppPageHeader
-        titleId="alarm-title"
-        title="Wecker"
-        subtitle="Täglich · nur auf diesem Gerät"
-      />
+      <AppPageHeader titleId="alarm-title" title="Wecker" subtitle="Nur auf diesem Gerät" />
       <section
         id="alarm-settings"
         className="alo-alarm-control"
         aria-labelledby="alarm-settings-title"
       >
         <h2 id="alarm-settings-title" className="sr-only">
-          Dein täglicher Wecker
+          Dein Wecker
         </h2>
         <form onSubmit={save} className="alo-alarm-form">
           <div className="alo-alarm-clock">
@@ -209,9 +224,44 @@ function AlarmPage() {
             <p className="alo-alarm-until">
               {nextAlarm
                 ? `${draft.pending ? "Nach dem Speichern klingelt er" : "Klingelt"} ${untilAlarm(nextAlarm, now)}`
-                : "Wecker ist aus"}
+                : enabled
+                  ? "Noch kein Tag gewählt"
+                  : "Wecker ist aus"}
             </p>
           </div>
+
+          <fieldset className="alo-alarm-days">
+            <legend>An diesen Tagen</legend>
+            <div>
+              {ALARM_WEEK.map(({ day, short, name }) => (
+                <button
+                  key={day}
+                  type="button"
+                  aria-label={name}
+                  aria-pressed={days.includes(day)}
+                  onClick={() =>
+                    chooseDays(
+                      days.includes(day) ? days.filter((other) => other !== day) : [...days, day],
+                    )
+                  }
+                >
+                  {short}
+                </button>
+              ))}
+            </div>
+            <div>
+              {ALARM_DAY_SETS.map((set) => (
+                <button
+                  key={set.name}
+                  type="button"
+                  aria-pressed={sameAlarmDays(set.days, days)}
+                  onClick={() => chooseDays(set.days)}
+                >
+                  {set.name}
+                </button>
+              ))}
+            </div>
+          </fieldset>
 
           <div className="alo-alarm-toggle">
             <span className="min-w-0 flex-1">
@@ -222,7 +272,7 @@ function AlarmPage() {
                 {enabled
                   ? nextAlarmLabel
                     ? `${draft.pending ? "Geplant nach dem Speichern" : "Nächste reguläre Weckzeit"}: ${nextAlarmLabel}`
-                    : "Bitte eine gültige Weckzeit auswählen."
+                    : "Wähle oben mindestens einen Tag."
                   : draft.pending
                     ? "Nach dem Speichern bleibt der Wecker aus."
                     : "Der Wecker ist aus."}
@@ -254,7 +304,7 @@ function AlarmPage() {
           <div id="alarm-saved" aria-label="Gespeicherter Wecker" className="alo-alarm-saved">
             <p>
               {hasSavedAlarm
-                ? `Gespeichert: täglich ${settings.time} Uhr · ${settings.enabled ? "Ein" : "Aus"}`
+                ? `Gespeichert: ${describeAlarmDays(alarmDays(settings))} ${settings.time} Uhr · ${settings.enabled ? "Ein" : "Aus"}`
                 : "Noch kein Wecker gespeichert."}
             </p>
             {draft.changed && <p>Deine Änderungen sind noch nicht gespeichert.</p>}
@@ -265,7 +315,6 @@ function AlarmPage() {
         </form>
       </section>
       <div className="alo-alarm-side">
-        {" "}
         <button
           type="button"
           aria-pressed={previewing}
@@ -285,10 +334,16 @@ function AlarmPage() {
             <b />
           </i>
         </button>
+        <p className="alo-alarm-bed">
+          <Moon aria-hidden="true" />
+          <span>
+            Für 8 Stunden Schlaf geht es um <strong>{bedtimeFor(time)} Uhr</strong> ins Bett.
+          </span>
+        </p>
         <p className="alo-alarm-caution">
           Alo muss geöffnet bleiben. Der Browser kann den Wecker sonst anhalten.
         </p>
-      </div>{" "}
+      </div>
       <details id="alarm-note" className="alo-alarm-info">
         <summary>Ton und Einschränkungen</summary>
         <p>

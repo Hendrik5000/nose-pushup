@@ -4,7 +4,9 @@ import { useRouterState } from "@tanstack/react-router";
 import { AlarmSky } from "@/components/alarm/AlarmSky";
 import {
   ALARM_SETTINGS_EVENT,
+  alarmDays,
   getDueAlarm,
+  getNextAlarmDate,
   readAlarmSettings,
   saveAlarmSettings,
 } from "@/lib/alarm";
@@ -100,6 +102,15 @@ export function AlarmMonitor({ userId }: { userId: string }) {
   };
 
   if (!ringing) return null;
+  const settings = readAlarmSettings(userId);
+  const next = getNextAlarmDate(settings.time, new Date(), alarmDays(settings));
+  const again =
+    next &&
+    `${
+      next.getTime() - Date.now() > 24 * 60 * 60_000
+        ? `Am ${next.toLocaleDateString("de-DE", { weekday: "long" })}`
+        : "Morgen"
+    } klingelt der Wecker wieder.`;
   return (
     <section
       role="alert"
@@ -117,9 +128,7 @@ export function AlarmMonitor({ userId }: { userId: string }) {
           <h2 id="alo-alarm-alert-title" className="mt-0.5 text-xl font-bold">
             Guten Morgen — Zeit aufzustehen.
           </h2>
-          <p className="mt-1 text-sm">
-            „Aufgestanden“ beendet nur diesen Alarm. Morgen klingelt der Wecker wieder.
-          </p>
+          <p className="mt-1 text-sm">„Aufgestanden“ beendet nur diesen Alarm. {again}</p>
         </div>
       </div>
       <div className="mt-4 grid gap-2 sm:grid-cols-3">

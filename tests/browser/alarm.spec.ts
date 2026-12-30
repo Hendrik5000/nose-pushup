@@ -80,3 +80,32 @@ test("a ringing alarm offers to get up, to snooze and to switch it off", async (
   await expect(ringing).toHaveCount(0);
   await expect(page.getByText("Gespeichert: täglich 07:00 Uhr · Ein")).toBeVisible();
 });
+
+test("weekdays are chosen one by one or as a set, and without a day nothing is saved", async ({
+  member: page,
+}) => {
+  // A Friday evening.
+  await page.clock.install({ time: new Date(2026, 0, 9, 22, 0) });
+  await open(page, "/alarm");
+  await page.getByRole("switch", { name: "Wecker einschalten" }).click();
+  await page.getByRole("button", { name: "Mo bis Fr" }).click();
+  await expect(page.getByRole("button", { name: "Samstag" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await expect(page.getByText("Nach dem Speichern klingelt er in 2 Tagen 9 Std.")).toBeVisible();
+  await page.getByRole("button", { name: "Wecker speichern" }).click();
+  await expect(page.getByText("Gespeichert: Montag bis Freitag 07:00 Uhr · Ein")).toBeVisible();
+  await expect(page.getByText("Für 8 Stunden Schlaf geht es um 23:00 Uhr ins Bett.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Mo bis Fr" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  for (const day of ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag"])
+    await page.getByRole("button", { name: day }).click();
+  await expect(page.getByText("Noch kein Tag gewählt")).toBeVisible();
+  await page.getByRole("button", { name: "Wecker speichern" }).click();
+  await expect(page.getByText("Wähle zuerst mindestens einen Tag.")).toBeVisible();
+  await expect(page.getByText("Gespeichert: Montag bis Freitag 07:00 Uhr · Ein")).toBeVisible();
+});

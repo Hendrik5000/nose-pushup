@@ -91,6 +91,20 @@ test("one confirmation writes everything, and one undo restores what was there",
   assert.deepEqual(state(), start);
 });
 
+test("the weekdays of an alarm come back with undo and stay when it is only switched off", () => {
+  const days = [1, 2, 3];
+  saveAlarmSettings("anna", { enabled: true, time: "08:00", days });
+  const steps = doMiraAction(card({ type: "setAlarm", enabled: true, time: "06:30" }), "anna");
+  assert.equal(readAlarmSettings("anna").days, undefined);
+  const kept = JSON.parse(JSON.stringify(steps));
+  assert.ok(kept.every(isMiraStep));
+  assert.equal(undoMiraSteps(kept, "anna"), 0);
+  assert.deepEqual(readAlarmSettings("anna").days, days);
+  doMiraAction(card({ type: "setAlarm", enabled: false }), "anna");
+  assert.equal(readAlarmSettings("anna").enabled, false);
+  assert.deepEqual(readAlarmSettings("anna").days, days);
+});
+
 test("undo leaves what the person changed afterwards", () => {
   const steps = doMiraAction(everything, "anna");
   const task = listAlo("task", "anna")[0];

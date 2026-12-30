@@ -11,6 +11,7 @@ test("both time and enable changes remain unsaved until confirmed", () => {
   for (const draft of [
     { ...saved, time: "08:00" },
     { ...saved, enabled: false },
+    { ...saved, days: [1, 2] },
   ]) {
     assert.deepEqual(getAlarmDraftFeedback(saved, draft, true), { changed: true, pending: true });
   }
@@ -23,7 +24,7 @@ test("discard resets draft only and retains explicit save path", () => {
   );
   assert.match(
     page,
-    /const discardChanges = \(\) => \{\s*setTime\(settings.time\);\s*setEnabled\(settings.enabled\);\s*setMessage\(""\);\s*\}/,
+    /const discardChanges = \(\) => \{\s*setTime\(settings.time\);\s*setDays\(alarmDays\(settings\)\);\s*setEnabled\(settings.enabled\);\s*setMessage\(""\);\s*\}/,
   );
   assert.match(page, /type="button" className="alo-alarm-discard" onClick=\{discardChanges\}/);
   assert.match(page, /draft.pending \? "Geplant nach dem Speichern" : "Nächste reguläre Weckzeit"/);
@@ -100,4 +101,6 @@ test("The time until the alarm reads like a clock and never says zero", () => {
   assert.equal(at(59), "in 59 Min.");
   assert.equal(at(60), "in 1 Std.");
   assert.equal(at(491.5), "in 8 Std. 12 Min.");
+  assert.equal(at(24 * 60), "in 1 Tag");
+  assert.equal(at(51 * 60 + 5), "in 2 Tagen 3 Std.");
 });
