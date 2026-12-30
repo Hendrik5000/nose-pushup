@@ -1,4 +1,8 @@
 {
+  "env": {
+    "IMPECCABLE_OFFLINE": "1",
+    "IMPECCABLE_NO_UPDATE_CHECK": "1"
+  },
   "extraKnownMarketplaces": {
     "motionsites": {
       "source": {
@@ -6,9 +10,25 @@
         "repo": "Motionsites-AI/claude-skill",
         "ref": "v3.2.0"
       }
+    },
+    "impeccable": {
+      "source": {
+        "source": "github",
+        "repo": "pbakaus/impeccable",
+        "ref": "skill-v4.13.22"
+      }
+    },
+    "claudex-loop": {
+      "source": {
+        "source": "github",
+        "repo": "chaseai-yt/council",
+        "ref": "v3.0.0"
+      }
     }
   },
   "enabledPlugins": {
-    "motionsites-web-builder@motionsites": true
+    "motionsites-web-builder@motionsites": true,
+    "impeccable@impeccable": true,
+    "claudex-loop@claudex-loop": true
   }
 }

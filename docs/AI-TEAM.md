@@ -2131,3 +2131,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: Funktionen einer Fitness-App in Alo ergänzen, Alo Pets verbessern | Lokal geprüft; CI und Live offen | Neu: `src/lib/foods.ts`, `food-log.ts`, `race.ts`, `strength-rank.ts`, `week-bloom.ts`, `pet-life.ts`, `src/components/mira/SoftPets.tsx`, `PetCard.tsx`, `src/components/health/WeekBloom.tsx`. Keine Datenbankänderung, Essen und Zeiten bleiben auf dem Gerät. |
+
+## 2026-12-30 · Erste Seite für Besucher
+
+| Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: erste Seite, auf der man Alo ausprobieren kann | Lokal geprüft; CI und Live offen | Neu: `src/components/start/TryAlo.tsx`. Anregung: Prinzip „erst ausprobieren“ aus frei zugänglichen WebLoom-Vorlagen; kein Code, Text oder Bild übernommen. |

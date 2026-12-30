@@ -3423,3 +3423,10 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Acht neue, weich gezeichnete Alo Pets; die drei Pixel-Figuren bleiben. Laune und Wachstum kommen aus echten Trainings. Neue Karte in der Übersicht und nach dem Training.
 - [ ] Barcode-Scan offen: er bräuchte eine fremde Lebensmitteldatenbank mit Lizenz- und Datenschutzfrage.
 - [ ] Anzeige in Samsungs Now Bar offen: das kann nur eine native App, nicht die Website.
+
+## 2026-12-30 · Erste Seite für Besucher zum Ausprobieren
+
+- [x] Wer noch kein Konto hat, probiert Alo direkt auf `/auth` aus: Liegestütze zählen, Essen aufschreiben, Begleiter wählen. Die Figur reagiert darauf.
+- [x] Anmeldung bleibt daneben, auf dem Handy über „Zur Anmeldung“ sofort erreichbar. Anmeldewege, Gastzugang und Film unverändert.
+- [x] Beim Ausprobieren wird nichts gespeichert, und die Seite sagt das auch.
+- [ ] Safari, echte Handys und Live-Veröffentlichung offen.

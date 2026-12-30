@@ -1,0 +1,304 @@
+/* The first page of Alo: a small day to play with, standing in the painted morning. */
+.studio-cover .studio-cover-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  & button {
+    display: none;
+    min-block-size: 44px;
+    padding-inline: 18px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 88%);
+    color: #0c214f;
+    font-size: 15px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+}
+.studio-cover p.studio-cover-line {
+  margin-block: 18px 0;
+  font-size: clamp(38px, 4.6vw, 62px);
+  text-shadow: 0 2px 18px rgb(22 53 134 / 45%);
+}
+.studio-cover .try-alo {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+  margin-block-start: auto;
+  letter-spacing: normal;
+}
+.studio-cover .try-alo-wait {
+  min-block-size: 26rem;
+}
+.try-alo-stage {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  padding-block-start: 12px;
+  color: white;
+
+  & > p {
+    position: relative;
+    max-inline-size: 20rem;
+    margin-block-end: 26px;
+    padding: 10px 14px;
+    border-radius: 18px;
+    background: rgb(255 255 255 / 94%);
+    color: #0c214f;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    line-height: 1.35;
+  }
+  & > p::before {
+    content: "";
+    position: absolute;
+    inset-block-end: 14px;
+    inset-inline-start: -5px;
+    inline-size: 12px;
+    block-size: 12px;
+    border-radius: 3px;
+    background: inherit;
+    rotate: 45deg;
+  }
+}
+.try-alo-pet {
+  flex: 0 0 auto;
+  display: grid;
+  justify-items: center;
+  inline-size: 7rem;
+
+  & svg {
+    inline-size: 100%;
+    block-size: auto;
+    filter: drop-shadow(0 10px 10px rgb(4 12 34 / 45%));
+  }
+}
+.try-alo .try-alo-panel {
+  display: grid;
+  gap: 14px;
+  min-inline-size: 0;
+  padding: 14px;
+  border-radius: 22px;
+  background: var(--studio-panel);
+  color: var(--studio-ink);
+  font-weight: 500;
+
+  & :where(button) {
+    min-block-size: 44px;
+    cursor: pointer;
+  }
+  & :focus-visible {
+    outline: 2px solid var(--studio-accent);
+    outline-offset: 2px;
+  }
+}
+.try-alo-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  & button {
+    flex: 1 1 auto;
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 9px 6px 7px;
+    border-radius: 14px;
+    font-size: 0.875rem;
+    font-weight: 650;
+  }
+  & button[aria-pressed="true"] {
+    background: light-dark(oklch(0.92 0.05 265), oklch(0.36 0.09 265));
+  }
+  & svg {
+    inline-size: 18px;
+    block-size: 18px;
+  }
+}
+.try-alo .try-alo-count {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  min-block-size: 9.5rem;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 18px;
+  background: light-dark(oklch(0.95 0.035 45), oklch(0.29 0.05 40));
+  font-size: 0.9375rem;
+  touch-action: manipulation;
+  user-select: none;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: light-dark(oklch(0.85 0.11 50), oklch(0.45 0.12 42));
+    transform: scaleY(var(--done));
+    transform-origin: bottom;
+  }
+  & strong {
+    font-size: 4rem;
+    font-weight: 750;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.try-alo-food {
+  display: grid;
+  gap: 10px;
+
+  & label {
+    font-size: 0.9375rem;
+    font-weight: 650;
+  }
+  & textarea {
+    inline-size: 100%;
+    min-block-size: 48px;
+    padding: 12px 14px;
+    border: 1px solid var(--studio-line);
+    border-radius: 14px;
+    background: var(--studio-paper);
+    color: var(--studio-ink);
+    font-size: 16px;
+    field-sizing: content;
+    resize: none;
+  }
+  & ul {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  & li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 12px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: light-dark(oklch(0.94 0.05 150), oklch(0.31 0.06 155));
+    font-size: 0.9375rem;
+  }
+  & small {
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+  & p {
+    font-size: 0.8125rem;
+  }
+}
+.try-alo-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  & button {
+    padding-inline: 14px;
+    border-radius: 14px;
+    background: light-dark(oklch(0.94 0.05 150), oklch(0.31 0.06 155));
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+}
+.try-alo-pets {
+  display: grid;
+  gap: 10px;
+
+  & > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(2.75rem, 1fr));
+    gap: 4px;
+  }
+  & .pet-choice {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 10px 0 8px;
+    border-radius: 16px;
+    background: light-dark(oklch(0.93 0.05 var(--pet)), oklch(0.31 0.07 var(--pet)));
+    font-size: 0.75rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  & .pet-choice[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 3px light-dark(oklch(0.55 0.16 var(--pet)), oklch(0.78 0.13 var(--pet)));
+  }
+  & .pet-choice svg {
+    inline-size: min(3rem, 86%);
+    block-size: auto;
+  }
+  & > p {
+    font-size: 0.8125rem;
+  }
+}
+.try-alo .try-alo-keep {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-block-size: 50px;
+  padding-inline: 14px;
+  border-radius: 15px;
+  background: var(--studio-ink);
+  color: var(--studio-paper);
+  font-size: 0.9375rem;
+  font-weight: 700;
+
+  & svg {
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+  }
+}
+.studio-cover .try-alo .try-alo-note {
+  color: var(--studio-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+@media (max-width: 850px) {
+  .studio-entry .studio-cover {
+    aspect-ratio: auto;
+    padding: 18px 12px 12px;
+  }
+  .studio-cover .studio-cover-top {
+    padding-inline: 8px;
+
+    & button {
+      display: block;
+    }
+  }
+  .studio-cover p.studio-cover-line {
+    margin-block: 10px 0;
+    padding-inline: 8px;
+    font-size: clamp(34px, 11vw, 48px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & .try-alo-count::before {
+      transition: transform var(--alo-page-time) var(--alo-response);
+    }
+    & .try-alo-count strong {
+      animation: try-alo-tap var(--alo-page-time) var(--alo-response);
+    }
+    & .try-alo-pet {
+      animation: try-alo-hop 520ms var(--alo-response);
+    }
+  }
+}
+@keyframes try-alo-tap {
+  from {
+    scale: 1.25;
+  }
+}
+@keyframes try-alo-hop {
+  from {
+    opacity: 0;
+    translate: 0 26px;
+  }
+}
