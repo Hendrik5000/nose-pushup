@@ -215,7 +215,8 @@ const sportPages = [
 
 for (const scheme of ["light", "dark"] as const)
   for (const { look, style, list } of [
-    { look: "", style: "hig", list: pages },
+    { look: ", 1/2", style: "hig", list: pages.filter((_, index) => index % 2 === 0) },
+    { look: ", 2/2", style: "hig", list: pages.filter((_, index) => index % 2 === 1) },
     { look: " in the sport look", style: "performance", list: sportPages },
   ])
     test(`pages full of data stay readable and named${look} (${scheme})`, async ({

@@ -59,11 +59,17 @@ for (const [design, width] of [
       );
       for (const path of PAGES.filter((_, index) => index % 2 === half)) {
         await open(page, path);
+        // Both sides: while a page still loads, a single button may already stand at the right.
         await expect
-          .poll(async () => (await page.evaluate(layout)).right, { message: path })
+          .poll(
+            async () => {
+              const { left, right } = await page.evaluate(layout);
+              return Math.max(left, right);
+            },
+            { message: path },
+          )
           .toBeLessThan(80);
         const seen = await page.evaluate(layout);
-        expect.soft(seen.left, path).toBeLessThan(80);
         // A row never runs across the page: rows stand beside each other instead.
         expect.soft(seen.longestRow, path).toBeLessThan(0.62);
         expect.soft(await problems(page), path).toEqual([]);
