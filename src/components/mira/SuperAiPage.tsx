@@ -1,3 +1,6 @@
+import { activities, type ActivityName } from "@/lib/mira-activities";
+import { MiraActivities } from "./MiraActivities";
+import "../alo-activities.css";
 import { normalizeMiraModel } from "@/lib/account-preferences";
 import {
   readAccountPreference,
@@ -647,6 +650,7 @@ export function SuperAiPage({
   });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [runwareOpen, setRunwareOpen] = useState(false);
+  const [activity, setActivity] = useState<ActivityName | null>(null);
   const [picturesOpen, setPicturesOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(!sketchLayout);
   const [toolsExpanded, setToolsExpanded] = useState(false);
@@ -2555,6 +2559,19 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
         <Blocks aria-hidden="true" />
         Playground
       </button>
+      {activities.map((name) => (
+        <button
+          type="button"
+          key={name}
+          onClick={() => {
+            close();
+            setActivity(name);
+          }}
+        >
+          <Blocks aria-hidden="true" />
+          {name}
+        </button>
+      ))}
       <button
         type="button"
         onClick={() => {
@@ -4505,6 +4522,18 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
       ) : (
         chatViews
       )}
+      <MiraActivities
+        key={userId + ":" + activeId}
+        mode={activity}
+        close={() => setActivity(null)}
+        blocked={loading || !!input.trim() || !!attachments.length}
+        insert={(text) => {
+          if (!inputRef.current.trim() && !loading && !attachments.length) {
+            setInput(text);
+            setActivity(null);
+          }
+        }}
+      />
       {playgroundOpen && (
         <Suspense fallback={null}>
           <MiraPlayground

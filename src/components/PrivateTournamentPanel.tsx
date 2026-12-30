@@ -1,3 +1,4 @@
+import { AloConnect } from "./mira/AloConnect";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import {
@@ -20,6 +21,7 @@ export function PrivateTournamentPanel() {
 function TournamentBody({ owner, epoch }: { owner: string; epoch: number }) {
   const [rows, setRows] = useState<PrivateTournament[]>([]);
   const [ready, setReady] = useState(false);
+  const [challenge, setChallenge] = useState("");
   const [name, setName] = useState("");
   const [players, setPlayers] = useState(["", "", "", ""]);
   const [message, setMessage] = useState("");
@@ -105,13 +107,14 @@ function TournamentBody({ owner, epoch }: { owner: string; epoch: number }) {
         )}
         {tournament && (
           <section aria-label={`Turnierbaum ${tournament.name}`} className="space-y-3">
-            <h4 className="break-words font-semibold">{tournament.name}</h4>
+            <h4 className="overflow-x-auto font-semibold">{tournament.name}</h4>
+            {tournament.challenge && <p>Freiwillige Aufgabe · {tournament.challenge}</p>}
             {winner && (
               <p className="rounded-xl border p-3 font-semibold" role="status">
                 Turniersieg: {winner.name}
               </p>
             )}
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-3">
               {rounds.map((matches, index) => (
                 <section key={index} aria-label={roundTitle(index)} className="min-w-0 space-y-2">
                   <h5 className="text-xs font-semibold">{roundTitle(index)}</h5>
@@ -122,14 +125,14 @@ function TournamentBody({ owner, epoch }: { owner: string; epoch: number }) {
                       </p>
                       {match.players.map((player, i) => (
                         <div key={i} className="flex min-h-11 items-center gap-2">
-                          <span className="min-w-0 flex-1 break-words text-sm">
+                          <span className="min-w-0 flex-1 overflow-x-auto text-sm">
                             {player?.name ?? "Noch offen"}
                             {player && match.winner?.id === player.id ? " ✓" : ""}
                           </span>
                           {player && match.players.every(Boolean) && !match.winner && (
                             <button
                               type="button"
-                              className="min-h-10 rounded-xl border px-2 text-xs"
+                              className="min-h-11 rounded-xl border px-2 text-xs"
                               disabled={!ready || !!confirm}
                               aria-label={`${player.name} als Sieger wählen`}
                               onClick={() =>
@@ -253,17 +256,27 @@ function TournamentBody({ owner, epoch }: { owner: string; epoch: number }) {
           </section>
         )}
         <details>
-          <summary className="cursor-pointer py-2 text-sm font-semibold">Neues Turnier</summary>
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">
+            Neues Turnier · Alo Connect
+          </summary>
+          <AloConnect
+            challenge={challenge}
+            setChallenge={setChallenge}
+            apply={setName}
+            name={name}
+            players={players}
+          />
           <form
             onSubmit={(event) => {
               event.preventDefault();
               const next = action(
-                () => createPrivateTournament(owner, epoch, name, players),
+                () => createPrivateTournament(owner, epoch, name, players, challenge),
                 "Turnier angelegt.",
               );
               if (next) {
                 setSelected(next[0].id);
                 setName("");
+                setChallenge("");
                 setPlayers(["", "", "", ""]);
                 setConfirm(null);
               }

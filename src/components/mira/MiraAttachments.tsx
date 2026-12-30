@@ -1,3 +1,4 @@
+import { MiraVision } from "./MiraVision";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MiraDocumentWorkspace } from "@/components/mira/MiraDocumentWorkspace";
 import { Camera, FilePlus2, Images, Paperclip, Plus, X } from "lucide-react";
@@ -30,6 +31,7 @@ export function MiraAttachmentPicker({
   compact = false,
   renderTools,
 }: Props) {
+  const [vision, setVision] = useState(false);
   const camera = useRef<HTMLInputElement>(null);
   const photos = useRef<HTMLInputElement>(null);
   const files = useRef<HTMLInputElement>(null);
@@ -50,7 +52,7 @@ export function MiraAttachmentPicker({
     menu.current?.removeAttribute("open");
     menu.current?.querySelector("summary")?.focus({ preventScroll: true });
   };
-  const choose = (list: FileList | null) => {
+  const choose = (list: FileList | File[] | null) => {
     if (!list?.length || disabled) return;
     const added = Array.from(list).map((file) => ({ id: crypto.randomUUID(), file }));
     try {
@@ -126,6 +128,9 @@ export function MiraAttachmentPicker({
   return (
     <>
       {inputs}
+      {vision && allowGoogleAttachments && !disabled && (
+        <MiraVision close={() => setVision(false)} attach={(file) => chosen.current([file])} />
+      )}
       <details
         ref={menu}
         className={`mira-attachment-picker ${compact ? "alo-mira-attachment-picker" : ""} ${renderTools ? "alo-mira-unified-picker" : ""}`}
@@ -156,6 +161,17 @@ export function MiraAttachmentPicker({
           role="group"
           aria-label={renderTools ? "Mira-Eingabeoptionen" : "Anhang auswählen"}
         >
+          <button
+            type="button"
+            disabled={disabled || !allowGoogleAttachments}
+            onClick={() => {
+              closeMenu();
+              setVision(true);
+            }}
+          >
+            <Camera aria-hidden="true" />
+            Mira Vision
+          </button>
           <button
             type="button"
             disabled={disabled || !allowGoogleAttachments}
