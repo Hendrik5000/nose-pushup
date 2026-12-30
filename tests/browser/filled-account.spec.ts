@@ -38,6 +38,11 @@ test("start page and training count the same push-ups towards the daily goal", a
   await open(page, "/dashboard");
   await expect(today(page)).toContainText("12 / 40");
   await expect(today(page)).toContainText("30 %");
+  await expect(today(page).locator(".alo-stat-card")).toHaveCount(3);
+  const weekly = page.locator('dl[aria-label="Wochen-Kennzahlen"]');
+  await expect(weekly.locator(".alo-stat-card")).toHaveCount(3);
+  await expect(weekly.locator(".alo-stat-card").first()).toContainText("12 Wdh.");
+  await expect(weekly.getByRole("img", { name: /Verlauf der letzten acht Wochen/ })).toBeVisible();
 
   await open(page, "/training");
   await expect(

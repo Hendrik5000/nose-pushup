@@ -110,11 +110,29 @@ test("Die Karte holt echte Einträge und bleibt in jedem Zustand ehrlich", () =>
   assert.match(card, /<th scope="col">Wiederholungen<\/th>/);
   assert.match(card, /<td>\{bucket\.sessions\}<\/td>/);
   assert.match(card, /aria-label="Wochen-Kennzahlen"/);
-  assert.match(card, /grid grid-cols-3 gap-2/);
-  assert.match(card, /label: "Diese Woche",[\s\S]*?value: runningWeek\.reps/);
-  assert.match(card, /label: "8-Wochen-Ø",[\s\S]*?value: average/);
-  assert.match(card, /label: "Beste Woche",[\s\S]*?value: bestCompletedReps/);
-  assert.match(card, /metric\.value\.toLocaleString\("de-DE"\)/);
+  assert.match(card, /className="alo-stat-grid mt-4"/);
+  assert.match(
+    card,
+    /title="Diese Woche"\s+value=\{`\$\{runningWeek\.reps\.toLocaleString\("de-DE"\)\} Wdh\.`\}/,
+  );
+  assert.match(
+    card,
+    /title="8-Wochen-Ø"\s+value=\{`\$\{average\.toLocaleString\("de-DE"\)\} Wdh\.`\}/,
+  );
+  assert.match(
+    card,
+    /title="Beste Woche"\s+value=\{`\$\{bestCompletedReps\.toLocaleString\("de-DE"\)\} Wdh\.`\}/,
+  );
+  assert.match(card, /samples: buckets\.map\(\(bucket\) => bucket\.reps\)/);
+  const stats = read("src/components/alo/AloStatsCard.tsx");
+  assert.match(stats, /<dt className="alo-stat-card-title">/);
+  assert.match(stats, /<dd className="alo-stat-card-value">\{value\}<\/dd>/);
+  assert.match(stats, /role="img" aria-label=\{trend.label\}/);
+  const css = read("src/components/alo/alo-stats-card.css");
+  assert.match(css, /repeat\(auto-fit, minmax\(min\(100%, 7.5rem\), 1fr\)\)/);
+  assert.match(css, /prefers-reduced-motion: no-preference/);
+  assert.match(css, /html:not\(\[data-alo-motion="reduced"\]\)/);
+  assert.match(css, /background: var\(--background\)/);
   // Laufende Woche bleibt voll, abgeschlossene Bestwert-Wochen erhalten den Theme-Akzent.
   assert.match(card, /isRunningWeek\s*\?\s*"fill-primary"/);
   assert.match(card, /isBestCompletedWeek\s*\?\s*"fill-chart-accent"/);
