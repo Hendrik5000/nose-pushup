@@ -3268,4 +3268,11 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Wiederverwendbare Alo-Kennzahlenkarten mit klarer Hierarchie, echten Tages-/Wochenwerten und kompaktem Verlauf aus acht vorhandenen Wochen-Buckets. Fehlende Messwerte werden nicht erfunden.
 - [x] Adaptives Raster, bestehende Theme-Tokens und kurze Bewegung nur am Desktop mit aktiver Bewegungseinstellung. Bestehende Datenabrufe, Kontogrenzen, Wochenvergleich und Diagramm bleiben unverändert.
 - [x] 17 gezielte lokale Tests bestanden; sieben TS/TSX-Dateien ohne Syntaxfehler, Formatter geprüft. Browser-Test für reale synthetische Tages-/Wochenwerte und Sparkline ergänzt.
-- [ ] Vollständige GitHub-CI, tatsächliche Browserdarstellung, echte Mobil-/PC-Geräte und Live-Veröffentlichung noch offen.
+- [x] #939 nach sechs grünen Pflichtprüfungen gemergt (`b9ceb079`); Browser-Test für synthetische Testkonten erfolgreich.
+- [ ] Echte Mobil-/PC-Geräte und Live-Veröffentlichung noch offen.
+
+## 2026-12-30 · Mira und Nexus · Stabile Dock-Höhe beim Fokus
+
+- [x] Die drei Chat-Viewport-Regeln übernehmen eine kleinere Visual-Viewport-Höhe nur bei bestätigtem Tastatur-Marker. Ein programmatischer Fokus oder ein veralteter Messwert kann dadurch nicht allein das Dock nach oben ziehen. Bestehende Tastaturerkennung und Scrollregeln unverändert.
+- [x] Neuer Quelltext-Regressionsfall scheitert mit dem Original und besteht mit der Korrektur. Alle 19 gezielten Viewport-/Shell-/Nexus-Tests lokal grün. Zwei Browser-Regressionsfälle für Mira und Nexus vorbereitet; echte Browser-/Geräteabnahme und vollständige CI offen.
+- [ ] Reales Verhalten bei Android-/iOS-Tastaturen und Live-Veröffentlichung offen; vorheriger sporadischer Dock-Effekt noch nicht als vollständig behoben verifiziert.
