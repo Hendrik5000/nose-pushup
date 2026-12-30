@@ -1,25 +1,36 @@
-import { EmojiIcon } from "@/components/alo/EmojiIcon";
-import { TrainingPathArt } from "@/components/TrainingPathArt";
-import { DesignView } from "@/components/DesignView";
 /**
- * Dedicated Calisthenics Workout Screen
- * - Sets × Reps or Hold-Time tracking
- * - Rest timer between sets (90 s default, adjustable)
- * - RPE (Rate of Perceived Exertion) after each set
- * - Saves each set as a separate workout entry; best in set shown in progression
- * - Sets stay on the device until they are saved, also without a connection
+ * One Calisthenics skill, set after set: hold or repeat, say how hard it was, rest.
+ * Every set is saved as a workout of its own. Until then sets stay on the device, also without a
+ * connection. All design styles share this one view.
  */
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { AppPageHeader } from "@/components/alo/AppPageHeader";
+import {
+  CaliDone,
+  CaliEffort,
+  CaliRest,
+  CaliSets,
+  CaliStage,
+} from "@/components/calisthenics/CaliSession";
+import { exerciseTone } from "@/components/training/ExerciseStage";
+import { TrainingPathArt } from "@/components/TrainingPathArt";
+import { useAwake } from "@/hooks/useAwake";
+import {
+  caliGoal,
+  changeRest,
+  openedSkill,
+  READY_SECONDS,
+  secondsSince,
+  secondsUntil,
+} from "@/lib/cali-clock";
 import { readCaliSets, storeCaliSets, type CaliSet } from "@/lib/cali-session";
-import { allSkills } from "@/lib/calisthenics";
-import type { CaliSkill } from "@/lib/calisthenics";
-import { feedbackRep, feedbackSuccess } from "@/lib/feedback";
+import { allSkills, CALI_PATHS, type CaliSkill } from "@/lib/calisthenics";
+import { feedbackRep, feedbackSuccess, feedbackTap } from "@/lib/feedback";
 import { saveRowsOrQueue } from "@/lib/offline-queue";
-import { AloHomeLink } from "@/components/AloHomeLink";
-import { SportPageIntro, SportSectionLabel } from "@/components/SportPageIntro";
-import { ArrowLeft, Check, Timer } from "lucide-react";
+import { offerUndo } from "@/lib/undo";
 
 export const Route = createFileRoute("/_authenticated/cali-workout/$skillId")({
   head: ({ params }) => ({
@@ -40,52 +51,59 @@ function CaliWorkoutRoute() {
 }
 
 const DEFAULT_REST_S = 90;
-const RPE_LABELS: Record<number, string> = {
-  1: "Sehr leicht",
-  2: "Leicht",
-  3: "Moderat",
-  4: "Etwas schwer",
-  5: "Schwer",
-  6: "Schwer+",
-  7: "Sehr schwer",
-  8: "Extrem",
-  9: "Maximal",
-  10: "Total failure",
-};
 
-function formatSec(s: number): string {
-  const m = Math.floor(s / 60);
-  const r = s % 60;
-  return m > 0 ? `${m}:${r.toString().padStart(2, "0")}` : `${r}s`;
-}
+const backToCalisthenics = (
+  <Link
+    to="/calisthenics"
+    className="alo-page-header-button"
+    aria-label="Zurück zu Calisthenics"
+    title="Zurück zu Calisthenics"
+  >
+    <ArrowLeft size={18} aria-hidden="true" />
+  </Link>
+);
 
 function CaliWorkoutScreen({ skillId, userId }: { skillId: string; userId: string }) {
-  const navigate = useNavigate();
+  const skill = allSkills().find((entry) => entry.id === skillId);
+  if (skill) return <CaliSession skill={skill} userId={userId} />;
+  return (
+    <main data-studio-detail="missing-skill" className="cali-session">
+      <AppPageHeader title="Skill nicht gefunden" back={backToCalisthenics} />
+      <TrainingPathArt />
+      <p>Dieser Trainingspfad ist nicht mehr verfügbar. Wähle einen anderen aus.</p>
+      <Link to="/calisthenics" className="cali-session-main">
+        Zurück zu Calisthenics
+      </Link>
+    </main>
+  );
+}
 
-  const skill: CaliSkill | undefined = allSkills().find((s) => s.id === skillId);
+type Phase = "idle" | "ready" | "active" | "effort" | "resting" | "done";
 
+function CaliSession({ skill, userId }: { skill: CaliSkill; userId: string }) {
+  const skillId = skill.id;
+  const isHold = skill.unit === "seconds";
   /** null until it is loaded: then nothing is announced as a new best. */
   const [prevBest, setPrevBest] = useState<number | null>(null);
-
-  // Workout state
-  const [phase, setPhase] = useState<"idle" | "active" | "resting" | "rpe" | "done">("idle");
+  const [phase, setPhase] = useState<Phase>("idle");
   const [sets, setSets] = useState<CaliSet[]>(() =>
     readCaliSets(window.localStorage, userId, skillId),
   );
   const [restored, setRestored] = useState(sets.length > 0);
-  const [currentCount, setCurrentCount] = useState(0);
-  const [rpe, setRpe] = useState(5);
-  const [restSecs, setRestSecs] = useState(DEFAULT_REST_S);
-  const [restRemaining, setRestRemaining] = useState(DEFAULT_REST_S);
+  const [count, setCount] = useState(0);
+  /** When the hold is counted from, and when the pause is over. */
+  const [startsAt, setStartsAt] = useState(0);
+  const [rest, setRest] = useState({ length: DEFAULT_REST_S, end: 0 });
+  const [now, setNow] = useState(() => Date.now());
   const [saving, setSaving] = useState(false);
-  const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [result, setResult] = useState<{
+    note: string;
+    best: number;
+    isBest: boolean;
+    opened: CaliSkill | null;
+  } | null>(null);
 
-  // Timer for holds (seconds-based skills)
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const isHold = skill?.unit === "seconds";
-
-  // Load personal best
   useEffect(() => {
     let current = true;
     void (async () => {
@@ -107,112 +125,133 @@ function CaliWorkoutScreen({ skillId, userId }: { skillId: string; userId: strin
     if (phase !== "done") storeCaliSets(window.localStorage, userId, skillId, sets);
   }, [phase, sets, skillId, userId]);
 
-  // Active hold timer
+  // While something runs the screen stays on and no menu lies beside the surface.
+  const running = phase === "ready" || phase === "active";
+  useAwake(running || phase === "resting");
   useEffect(() => {
-    if (phase === "active" && isHold) {
-      intervalRef.current = setInterval(() => {
-        setCurrentCount((c) => {
-          feedbackRep(c + 1);
-          return c + 1;
-        });
-      }, 1000);
-    } else {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    }
+    if (!running) return;
+    document.documentElement.dataset.aloRunning = "true";
     return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
+      delete document.documentElement.dataset.aloRunning;
     };
-  }, [phase, isHold]);
+  }, [running]);
 
-  // Rest countdown
+  const ticking = phase === "ready" || phase === "resting" || (phase === "active" && isHold);
   useEffect(() => {
-    if (phase !== "resting") return;
-    const id = setInterval(() => {
-      setRestRemaining((r) => {
-        if (r <= 1) {
-          clearInterval(id);
-          setPhase("idle");
-          return restSecs;
-        }
-        return r - 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [phase, restSecs]);
-
-  const startSet = useCallback(() => {
-    setCurrentCount(0);
-    setPhase("active");
-  }, []);
-
-  const stopSet = useCallback(() => {
-    if (phase !== "active") return;
-    // Started by accident: a set without a single repetition is not a set.
-    setPhase(currentCount > 0 ? "rpe" : "idle");
-  }, [phase, currentCount]);
-
-  const addRep = useCallback(() => {
-    if (phase !== "active" || isHold) return;
-    feedbackRep(currentCount + 1);
-    setCurrentCount((c) => c + 1);
-  }, [phase, isHold, currentCount]);
-
-  const confirmRpe = useCallback(() => {
-    const record: CaliSet = {
-      id: crypto.randomUUID(),
-      count: currentCount,
-      rpe,
-      createdAt: new Date().toISOString(),
+    if (!ticking) return;
+    const tick = () => setNow(Date.now());
+    tick();
+    const id = window.setInterval(tick, 200);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
     };
-    setSets((prev) => [...prev, record]);
-    setCurrentCount(0);
-    setRpe(5);
-    setPhase("resting");
-    setRestRemaining(restSecs);
-  }, [currentCount, rpe, restSecs]);
+  }, [ticking]);
 
-  const skipRest = () => {
-    setRestRemaining(0);
+  const readyLeft = secondsUntil(startsAt, now);
+  const restLeft = secondsUntil(rest.end, now);
+  const held = secondsSince(startsAt, now);
+  useEffect(() => {
+    if (phase !== "ready") return;
+    if (readyLeft > 0) return feedbackTap();
+    feedbackSuccess();
+    setPhase("active");
+  }, [phase, readyLeft]);
+  const heard = useRef(0);
+  useEffect(() => {
+    if (phase !== "active" || !isHold) {
+      heard.current = 0;
+    } else if (held !== heard.current) {
+      heard.current = held;
+      setCount(held);
+      feedbackRep(held);
+    }
+  }, [phase, isHold, held]);
+  useEffect(() => {
+    if (phase !== "resting" || restLeft > 0) return;
+    feedbackSuccess();
     setPhase("idle");
+  }, [phase, restLeft]);
+
+  const startSet = () => {
+    const begin = Date.now();
+    setNow(begin);
+    setCount(0);
+    setStartsAt(begin + (isHold ? READY_SECONDS * 1000 : 0));
+    setPhase(isHold ? "ready" : "active");
+  };
+  const stopSet = () => {
+    // The last second counts even when the next tick has not come yet.
+    const final = isHold ? secondsSince(startsAt) : count;
+    setCount(final);
+    // Started by accident: a set without a single repetition is not a set.
+    setPhase(phase === "active" && final > 0 ? "effort" : "idle");
+  };
+  const touchStage = useCallback(() => {
+    if (phase === "ready") setStartsAt(Date.now());
+    else if (phase === "active" && !isHold) {
+      feedbackRep(count + 1);
+      setCount(count + 1);
+    }
+  }, [phase, isHold, count]);
+
+  const keepSet = (rpe: number) => {
+    setSets((before) => [
+      ...before,
+      { id: crypto.randomUUID(), count, rpe, createdAt: new Date().toISOString() },
+    ]);
+    setCount(0);
+    setNow(Date.now());
+    setRest((before) => ({ ...before, end: Date.now() + before.length * 1000 }));
+    setPhase("resting");
   };
 
+  const removeSet = (id: string) => {
+    const before = sets;
+    setSets(sets.filter((set) => set.id !== id));
+    offerUndo("Satz entfernt", () => setSets(before));
+  };
   const discardSets = () => {
+    const before = sets;
     setSets([]);
     setRestored(false);
     setSaveError(null);
+    offerUndo("Sätze verworfen", () => {
+      setSets(before);
+      setRestored(true);
+    });
   };
 
   const finishWorkout = async () => {
-    if (saving || sets.length === 0 || !skill) return;
+    if (saving || sets.length === 0) return;
     setSaving(true);
     setSaveError(null);
 
     // Each set is its own workout row
-    const bestSet = Math.max(...sets.map((s) => s.count));
+    const best = Math.max(...sets.map((set) => set.count));
     const { queued, error } = await saveRowsOrQueue(
       "workouts",
-      sets.map((s) => ({
-        id: s.id,
-        created_at: s.createdAt,
+      sets.map((set) => ({
+        id: set.id,
+        created_at: set.createdAt,
         user_id: userId,
         exercise_id: skillId,
-        count: s.count,
-        duration_ms: isHold ? s.count * 1000 : 0,
+        count: set.count,
+        duration_ms: isHold ? set.count * 1000 : 0,
       })),
     );
     setSaving(false);
     if (error) {
+      setPhase("idle");
       setSaveError("Speichern hat nicht geklappt. Deine Sätze sind noch da, versuche es erneut.");
       return;
     }
     storeCaliSets(window.localStorage, userId, skillId, []);
     feedbackSuccess();
     const amount = `${sets.length} ${sets.length === 1 ? "Satz" : "Sätze"}`;
-    if (queued) {
-      setSavedMsg(
-        `${amount} auf diesem Gerät gespeichert. Alo überträgt sie, sobald die Verbindung wieder da ist.`,
-      );
-    } else if (prevBest !== null && bestSet > prevBest) {
+    const isBest = !queued && prevBest !== null && best > prevBest;
+    if (isBest) {
       // The database already keeps the best value of saved rows; this is a second safeguard.
       void (
         supabase.rpc as unknown as (
@@ -222,537 +261,128 @@ function CaliWorkoutScreen({ skillId, userId }: { skillId: string; userId: strin
       )("update_personal_best", {
         p_user_id: userId,
         p_exercise_id: skillId,
-        p_count: bestSet,
+        p_count: best,
       }).then(undefined, () => undefined);
-      setPrevBest(bestSet);
-      setSavedMsg(`Neuer Bestwert: ${bestSet}${isHold ? " Sek." : " Wdh."}`);
-    } else {
-      setSavedMsg(`${amount} gespeichert`);
+      setPrevBest(best);
     }
+    setResult({
+      note: queued
+        ? `${amount} auf diesem Gerät gespeichert. Alo überträgt sie, sobald die Verbindung wieder da ist.`
+        : `${amount} gespeichert`,
+      best,
+      isBest,
+      opened: queued ? null : openedSkill(skill, prevBest, best),
+    });
     setPhase("done");
   };
 
-  /** Above the buttons: sets from before that are still open, and a failed save. */
-  const openSetsNote = phase === "idle" && sets.length > 0 && (saveError || restored) && (
-    <div className="flex flex-wrap items-center justify-center gap-x-3 text-center text-sm text-muted-foreground">
-      {saveError ? (
-        <p role="alert">{saveError}</p>
+  const again = () => {
+    setSets([]);
+    setRestored(false);
+    setResult(null);
+    setCount(0);
+    setPhase("idle");
+  };
+
+  const goal = caliGoal(skill, prevBest);
+  const finish = sets.length > 0 && (
+    <button type="button" className="cali-session-second" onClick={finishWorkout} disabled={saving}>
+      {saving
+        ? "Speichere …"
+        : `Training beenden (${sets.length} ${sets.length === 1 ? "Satz" : "Sätze"})`}
+    </button>
+  );
+
+  return (
+    <main className="cali-session" data-phase={phase} {...exerciseTone(skillId)}>
+      <AppPageHeader
+        title={skill.name}
+        subtitle={CALI_PATHS.find((path) => path.skills.includes(skill))?.name}
+        back={backToCalisthenics}
+      />
+      {phase === "done" ? (
+        result && <CaliDone skill={skill} sets={sets} {...result} onAgain={again} />
       ) : (
         <>
-          <p>
-            Von {new Date(sets[0].createdAt).toLocaleTimeString("de-DE", { timeStyle: "short" })}{" "}
-            Uhr, noch nicht gespeichert
-          </p>
-          <button
-            type="button"
-            onClick={discardSets}
-            className="min-h-11 font-semibold text-foreground underline underline-offset-4"
-          >
-            Verwerfen
-          </button>
+          {phase === "effort" ? (
+            <CaliEffort
+              number={sets.length + 1}
+              count={count}
+              isHold={isHold}
+              onCount={setCount}
+              onEffort={keepSet}
+              onDiscard={() => {
+                setCount(0);
+                setPhase("idle");
+              }}
+            />
+          ) : phase === "resting" ? (
+            <CaliRest
+              left={restLeft}
+              length={rest.length}
+              onChange={(by) => setRest((before) => changeRest(before, by))}
+              onSkip={() => setPhase("idle")}
+            />
+          ) : (
+            <CaliStage
+              skill={skill}
+              phase={phase}
+              number={sets.length + 1}
+              count={count}
+              readyLeft={readyLeft}
+              goal={goal}
+              best={prevBest}
+              onTouch={touchStage}
+            />
+          )}
+          <div className="cali-session-side">
+            <div className="cali-session-actions">
+              {phase === "idle" && sets.length > 0 && (saveError || restored) && (
+                <div className="cali-session-note">
+                  {saveError ? (
+                    <p role="alert">{saveError}</p>
+                  ) : (
+                    <>
+                      <p>
+                        Von{" "}
+                        {new Date(sets[0].createdAt).toLocaleTimeString("de-DE", {
+                          timeStyle: "short",
+                        })}{" "}
+                        Uhr, noch nicht gespeichert
+                      </p>
+                      <button type="button" onClick={discardSets}>
+                        Verwerfen
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+              {phase === "idle" && (
+                <button type="button" className="cali-session-main" onClick={startSet}>
+                  {sets.length === 0 ? "Ersten Satz starten" : "Nächsten Satz starten"}
+                </button>
+              )}
+              {running && (
+                <button type="button" className="cali-session-main" onClick={stopSet}>
+                  {phase === "ready" ? "Abbrechen" : isHold ? "Stopp" : "Satz beenden"}
+                </button>
+              )}
+              {(phase === "idle" || phase === "resting") && finish}
+            </div>
+            {/* On a phone the running set has the screen to itself, see cali-session.css. */}
+            <div className="cali-session-more">
+              <CaliSets
+                sets={sets}
+                isHold={isHold}
+                onRemove={saving || running || phase === "effort" ? undefined : removeSet}
+              />
+              <p className="cali-session-tip">
+                <strong>So geht’s</strong> {skill.tip}
+              </p>
+            </div>
+          </div>
         </>
       )}
-    </div>
-  );
-
-  if (!skill) {
-    return (
-      <>
-        <DesignView variant="sport">
-          <main
-            data-studio-detail="missing-skill"
-            className="s3-cali-session sport-only mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col items-center justify-center gap-5 px-6 py-10 text-center"
-          >
-            <TrainingPathArt />
-            <SportPageIntro
-              eyebrow="CALISTHENICS · SKILL SESSION"
-              title="Skill nicht gefunden"
-              description="Dieser Trainingspfad ist nicht mehr verfügbar. Kehre zum Skill Tree zurück, um eine andere Progression auszuwählen."
-            />
-            <AloHomeLink />
-            <button
-              onClick={() => navigate({ to: "/calisthenics" })}
-              className="rounded-2xl bg-primary px-6 py-4 text-sm font-bold text-primary-foreground"
-            >
-              Zurück zum Skill Tree
-            </button>
-          </main>
-        </DesignView>
-        <DesignView variant="classic">
-          <main
-            data-studio-detail="missing-skill"
-            className="s3-cali-session classic-only flex min-h-[100dvh] items-center justify-center flex-col gap-4 text-sm text-muted-foreground p-6 text-center"
-          >
-            <TrainingPathArt />
-            <h1>Skill nicht gefunden.</h1>
-            <p>Wähle einen anderen Trainingspfad aus.</p>
-            <button onClick={() => navigate({ to: "/calisthenics" })} className="font-semibold">
-              Zurück zu Calisthenics
-            </button>
-            <AloHomeLink />
-          </main>
-        </DesignView>
-      </>
-    );
-  }
-
-  return (
-    <>
-      <DesignView variant="sport">
-        <main className="s3-cali-session sport-only mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col gap-6 px-5 py-6 pb-10 sm:px-8">
-          <SportPageIntro
-            eyebrow="CALISTHENICS · SKILL SESSION"
-            title={skill.name}
-            description={skill.tip}
-          >
-            <AloHomeLink />
-            <Link to="/calisthenics" className="sport-back-link inline-flex items-center gap-2">
-              <ArrowLeft size={16} /> Skill-Pfad
-            </Link>
-          </SportPageIntro>
-          <section className="grid gap-3 sm:grid-cols-3">
-            <StatCell label="Abgeschlossene Sätze" value={sets.length.toString()} />
-            <StatCell
-              label="Persönlicher Bestwert"
-              value={prevBest ? prevBest.toString() : "—"}
-              unit={isHold ? "Sek." : ""}
-            />
-            <StatCell
-              label="Bester Satz"
-              value={sets.length > 0 ? Math.max(...sets.map((s) => s.count)).toString() : "—"}
-              unit={isHold ? "Sek." : ""}
-            />
-          </section>
-          <div className="sport-focus-card flex flex-1 flex-col gap-4">
-            {phase === "done" && (
-              <section className="flex flex-1 flex-col items-center justify-center gap-5 rounded-[2rem] border border-primary/25 bg-card/70 p-8 text-center">
-                <span className="grid h-16 w-16 place-items-center rounded-2xl bg-primary/10 text-primary">
-                  <Check size={34} />
-                </span>
-                <SportSectionLabel number="04">Session gespeichert</SportSectionLabel>
-                <div>
-                  <p className="text-xl font-bold">{savedMsg}</p>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {sets.length} {sets.length === 1 ? "Satz" : "Sätze"} · Ø{" "}
-                    {Math.round(sets.reduce((a, s) => a + s.count, 0) / sets.length)}
-                    {isHold ? " Sek." : " Wdh."}
-                  </p>
-                </div>
-                <button
-                  onClick={() => navigate({ to: "/calisthenics" })}
-                  className="w-full max-w-sm rounded-2xl bg-primary px-6 py-4 text-sm font-bold text-primary-foreground"
-                >
-                  Zurück zum Skill Tree
-                </button>
-              </section>
-            )}
-            {phase === "rpe" && (
-              <section className="flex flex-1 flex-col rounded-[2rem] border border-border bg-card/65 p-6 sm:p-8">
-                <SportSectionLabel number="02">Belastung bewerten</SportSectionLabel>
-                <div className="mt-4 text-center">
-                  <p className="text-xs font-semibold text-muted-foreground">
-                    Satz {sets.length + 1} abgeschlossen
-                  </p>
-                  <p className="mt-2 font-display text-7xl font-bold tabular-nums">
-                    {currentCount}
-                    <span className="ml-2 text-xl font-semibold text-muted-foreground">
-                      {isHold ? "Sek." : "Wdh."}
-                    </span>
-                  </p>
-                </div>
-                <p className="mt-7 text-center text-xs font-bold text-muted-foreground">
-                  RPE — wie schwer war der Satz?
-                </p>
-                <div className="fit-rpe mt-3 grid grid-cols-5 gap-2">
-                  {Array.from({ length: 10 }, (_, i) => i + 1).map((v) => (
-                    <button
-                      key={v}
-                      aria-pressed={rpe === v}
-                      aria-label={`${v} · ${RPE_LABELS[v]}`}
-                      onClick={() => setRpe(v)}
-                      className={`min-h-12 rounded-xl text-sm font-bold transition ${rpe === v ? "scale-105 bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:bg-secondary/70"}`}
-                    >
-                      {v}
-                    </button>
-                  ))}
-                </div>
-                <p className="mt-3 text-center text-sm text-muted-foreground">{RPE_LABELS[rpe]}</p>
-                <button
-                  onClick={confirmRpe}
-                  className="mt-auto w-full rounded-2xl bg-primary py-4 text-sm font-bold text-primary-foreground"
-                >
-                  Bestätigen · Pause starten
-                </button>
-              </section>
-            )}
-            {phase === "resting" && (
-              <section className="flex flex-1 flex-col items-center justify-center gap-5 rounded-[2rem] border border-border bg-card/65 p-8 text-center">
-                <SportSectionLabel number="03">Erholung zwischen den Sätzen</SportSectionLabel>
-                <div
-                  className="relative flex h-44 w-44 items-center justify-center rounded-full border-4 border-primary/30"
-                  style={{
-                    background: `conic-gradient(var(--primary) ${(restRemaining / restSecs) * 360}deg, transparent 0deg)`,
-                  }}
-                >
-                  <div className="flex h-36 w-36 items-center justify-center rounded-full bg-background">
-                    <span className="font-display text-4xl font-bold tabular-nums">
-                      {formatSec(restRemaining)}
-                    </span>
-                  </div>
-                </div>
-                <div className="fit-rest flex items-center gap-3">
-                  <button
-                    disabled={restSecs <= 30}
-                    onClick={() => setRestSecs((s) => Math.max(30, s - 15))}
-                    className="rounded-xl bg-secondary px-4 py-2 text-sm font-semibold"
-                  >
-                    −15s
-                  </button>
-                  <span className="text-xs text-muted-foreground">Pause {formatSec(restSecs)}</span>
-                  <button
-                    disabled={restSecs >= 300}
-                    onClick={() => setRestSecs((s) => Math.min(300, s + 15))}
-                    className="rounded-xl bg-secondary px-4 py-2 text-sm font-semibold"
-                  >
-                    +15s
-                  </button>
-                </div>
-                <button
-                  onClick={skipRest}
-                  className="text-sm font-semibold text-primary underline underline-offset-4"
-                >
-                  Pause überspringen
-                </button>
-              </section>
-            )}
-            {(phase === "idle" || phase === "active") && (
-              <section
-                className="sport-workout-stage flex flex-1 flex-col items-center justify-center rounded-[2rem] border border-primary/20 bg-card/70 p-6 text-center select-none sm:min-h-[28rem]"
-                onPointerDown={!isHold && phase === "active" ? addRep : undefined}
-              >
-                <SportSectionLabel number="01">
-                  {phase === "idle"
-                    ? `Satz ${sets.length + 1}`
-                    : isHold
-                      ? "Halteposition"
-                      : "Wiederholungen erfassen"}
-                </SportSectionLabel>
-                <span className="s3-count mt-6 font-display text-[8rem] font-bold leading-none tabular-nums sm:text-[10rem]">
-                  {currentCount}
-                </span>
-                <span className="mt-3 text-sm text-muted-foreground">
-                  {phase === "active"
-                    ? isHold
-                      ? "Sekunden · halte stabil"
-                      : "Tippe · jede Wiederholung zählt"
-                    : "Bereit für deinen nächsten Satz"}
-                </span>
-              </section>
-            )}
-          </div>
-          <section className="space-y-3">
-            {openSetsNote}
-            {phase === "idle" && (
-              <>
-                <button
-                  onClick={startSet}
-                  className="w-full rounded-2xl bg-primary py-4 text-base font-bold text-primary-foreground"
-                >
-                  {sets.length === 0 ? "Ersten Satz starten" : "Nächsten Satz starten"}
-                </button>
-                {sets.length > 0 && (
-                  <button
-                    onClick={finishWorkout}
-                    disabled={saving}
-                    className="w-full rounded-2xl border border-border bg-secondary py-3 text-sm font-semibold disabled:opacity-50"
-                  >
-                    {saving
-                      ? "Speichere …"
-                      : `Training beenden (${sets.length} ${sets.length === 1 ? "Satz" : "Sätze"})`}
-                  </button>
-                )}
-              </>
-            )}
-            {phase === "active" && (
-              <button
-                onClick={stopSet}
-                className="w-full rounded-2xl border border-destructive/60 bg-destructive/10 py-4 text-sm font-bold text-destructive"
-              >
-                {isHold ? "Halten beenden" : "Satz beenden"}
-              </button>
-            )}
-          </section>
-          {sets.length > 0 && phase !== "done" && (
-            <section className="rounded-3xl border border-border bg-card/55 p-5">
-              <SportSectionLabel number="05">Abgeschlossene Sätze</SportSectionLabel>
-              <div className="mt-3 space-y-2">
-                {sets.map((set, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center justify-between rounded-2xl bg-secondary/40 px-4 py-3"
-                  >
-                    <span className="text-sm text-muted-foreground">Satz {i + 1}</span>
-                    <span className="flex items-center gap-4 text-sm">
-                      <b className="tabular-nums">
-                        {set.count} {isHold ? "Sek." : "Wdh."}
-                      </b>
-                      <span className="text-xs text-muted-foreground">RPE {set.rpe}</span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-        </main>
-      </DesignView>
-      <DesignView variant="classic">
-        <main className="s3-cali-session classic-only mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pt-6 pb-10">
-          <h1 className="sr-only">Training: {skill.name}</h1>
-          {/* Header */}
-          <header className="flex items-center justify-between gap-1">
-            <Link
-              to="/calisthenics"
-              className="text-xs text-muted-foreground hover:text-foreground transition"
-            >
-              ← Cali
-            </Link>
-            <span className="flex items-center gap-2 text-sm font-semibold">
-              <EmojiIcon value={skill.icon} className="h-6 w-6" />
-              {skill.name}
-            </span>
-            <AloHomeLink className="px-2 text-[10px]" />
-          </header>
-
-          {/* Tip card */}
-          <div className="mt-4 rounded-2xl border border-border bg-card/50 px-4 py-3 text-xs text-muted-foreground leading-relaxed backdrop-blur">
-            <span className="font-medium text-foreground">Tipp:</span> {skill.tip}
-          </div>
-
-          {/* Stats row */}
-          <div className="mt-4 grid grid-cols-3 gap-3">
-            <StatCell label="Sätze" value={sets.length.toString()} />
-            <StatCell
-              label="Bestwert"
-              value={prevBest ? prevBest.toString() : "—"}
-              unit={isHold ? "Sek." : ""}
-            />
-            <StatCell
-              label="Bester Satz"
-              value={sets.length > 0 ? Math.max(...sets.map((s) => s.count)).toString() : "—"}
-              unit={isHold ? "Sek." : ""}
-            />
-          </div>
-
-          {/* Main area */}
-          <div className="mt-4 flex flex-1 flex-col">
-            {/* DONE */}
-            {phase === "done" && (
-              <div className="flex flex-1 flex-col items-center justify-center gap-6 rounded-[2rem] border border-border bg-card/60 p-8 text-center backdrop-blur">
-                <EmojiIcon value="🎯" className="h-12 w-12" />
-                <div>
-                  <p className="text-lg font-bold">{savedMsg}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {sets.length} {sets.length === 1 ? "Satz" : "Sätze"} · Ø{" "}
-                    {Math.round(sets.reduce((a, s) => a + s.count, 0) / sets.length)}
-                    {isHold ? " Sek." : " Wdh."}
-                  </p>
-                </div>
-                <button
-                  onClick={() => navigate({ to: "/calisthenics" })}
-                  className="rounded-xl bg-primary px-8 py-3 text-sm font-semibold text-primary-foreground"
-                >
-                  Zurück zum Skill Tree
-                </button>
-              </div>
-            )}
-
-            {/* RPE input */}
-            {phase === "rpe" && (
-              <div className="flex flex-1 flex-col rounded-[2rem] border border-border bg-card/60 p-6 backdrop-blur">
-                <div className="text-center">
-                  <p className="text-xs text-muted-foreground">
-                    Satz {sets.length + 1} abgeschlossen
-                  </p>
-                  <p className="mt-2 text-5xl font-bold tabular-nums">
-                    {currentCount}
-                    {isHold ? (
-                      <span className="text-2xl font-normal ml-1 text-muted-foreground">Sek.</span>
-                    ) : (
-                      ""
-                    )}
-                  </p>
-                </div>
-                <div className="mt-6 flex-1 flex flex-col gap-3">
-                  <p className="text-xs font-medium text-muted-foreground text-center">
-                    RPE — Wie schwer war der Satz?
-                  </p>
-                  <div className="fit-rpe grid grid-cols-5 gap-1">
-                    {Array.from({ length: 10 }, (_, i) => i + 1).map((v) => (
-                      <button
-                        key={v}
-                        aria-pressed={rpe === v}
-                        aria-label={`${v} · ${RPE_LABELS[v]}`}
-                        onClick={() => setRpe(v)}
-                        className={`h-9 w-9 rounded-xl text-sm font-bold transition ${
-                          rpe === v
-                            ? "bg-primary text-primary-foreground scale-110"
-                            : "bg-secondary text-muted-foreground hover:bg-secondary/70"
-                        }`}
-                      >
-                        {v}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="text-center text-sm text-muted-foreground">{RPE_LABELS[rpe]}</p>
-                </div>
-                <button
-                  onClick={confirmRpe}
-                  className="mt-4 w-full rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground"
-                >
-                  Bestätigen → Pause
-                </button>
-              </div>
-            )}
-
-            {/* Rest timer */}
-            {phase === "resting" && (
-              <div className="flex flex-1 flex-col items-center justify-center rounded-[2rem] border border-border bg-card/60 p-8 text-center backdrop-blur gap-4">
-                <p className="text-xs text-muted-foreground">Pause</p>
-                <div
-                  className="relative flex h-32 w-32 items-center justify-center rounded-full border-4 border-primary/30"
-                  style={{
-                    background: `conic-gradient(var(--primary) ${(restRemaining / restSecs) * 360}deg, transparent 0deg)`,
-                  }}
-                >
-                  <div className="flex h-24 w-24 items-center justify-center rounded-full bg-background">
-                    <span className="text-3xl font-bold tabular-nums">
-                      {formatSec(restRemaining)}
-                    </span>
-                  </div>
-                </div>
-                <div className="fit-rest flex items-center gap-3">
-                  <button
-                    disabled={restSecs <= 30}
-                    onClick={() => setRestSecs((s) => Math.max(30, s - 15))}
-                    className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium"
-                  >
-                    −15s
-                  </button>
-                  <span className="text-xs text-muted-foreground">
-                    Pausenlänge: {formatSec(restSecs)}
-                  </span>
-                  <button
-                    disabled={restSecs >= 300}
-                    onClick={() => setRestSecs((s) => Math.min(300, s + 15))}
-                    className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium"
-                  >
-                    +15s
-                  </button>
-                </div>
-                <button onClick={skipRest} className="text-xs text-primary underline">
-                  Pause überspringen
-                </button>
-              </div>
-            )}
-
-            {/* Idle / Active */}
-            {(phase === "idle" || phase === "active") && (
-              <div
-                className="flex flex-1 flex-col items-center justify-center rounded-[2rem] border border-border bg-card/60 backdrop-blur select-none"
-                onPointerDown={!isHold && phase === "active" ? addRep : undefined}
-              >
-                {/* Count display */}
-                <p className="text-xs text-muted-foreground mb-2">
-                  {phase === "idle"
-                    ? `Satz ${sets.length + 1}`
-                    : isHold
-                      ? "Halten…"
-                      : "Tippe auf die Fläche"}
-                </p>
-                <span className="s3-count font-display text-[7rem] leading-none font-bold tabular-nums text-foreground">
-                  {currentCount}
-                </span>
-                {isHold && phase === "active" && (
-                  <p className="mt-2 text-sm text-muted-foreground animate-pulse">Sekunden</p>
-                )}
-                {!isHold && phase === "active" && (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Tippe · jede Wiederholung zählt
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Action buttons */}
-          <div className="mt-4 space-y-2">
-            {openSetsNote}
-            {phase === "idle" && (
-              <>
-                <button
-                  onClick={startSet}
-                  className="w-full rounded-xl bg-primary py-4 text-sm font-semibold text-primary-foreground transition active:scale-[0.98]"
-                >
-                  {sets.length === 0 ? "Ersten Satz starten" : "Nächsten Satz starten"}
-                </button>
-                {sets.length > 0 && (
-                  <button
-                    onClick={finishWorkout}
-                    disabled={saving}
-                    className="w-full rounded-xl border border-border bg-secondary py-3 text-sm font-medium text-secondary-foreground transition active:scale-[0.98] disabled:opacity-50"
-                  >
-                    {saving
-                      ? "Speichere…"
-                      : `Training beenden (${sets.length} ${sets.length === 1 ? "Satz" : "Sätze"})`}
-                  </button>
-                )}
-              </>
-            )}
-            {phase === "active" && (
-              <button
-                onClick={stopSet}
-                className="w-full rounded-xl border border-destructive/60 bg-destructive/10 py-4 text-sm font-semibold text-destructive transition active:scale-[0.98]"
-              >
-                {isHold ? "Stopp" : "Satz beenden"}
-              </button>
-            )}
-          </div>
-
-          {/* Completed sets summary */}
-          {sets.length > 0 && phase !== "done" && (
-            <div data-studio-detail="finished-sets" className="mt-4 space-y-1.5">
-              <p className="text-xs text-muted-foreground">Abgeschlossene Sätze</p>
-              {sets.map((s, i) => (
-                <div
-                  key={i}
-                  className="flex items-center justify-between rounded-xl bg-secondary/40 px-3 py-2 text-sm"
-                >
-                  <span className="text-muted-foreground">Satz {i + 1}</span>
-                  <div className="flex items-center gap-3">
-                    <span className="font-semibold tabular-nums">
-                      {s.count}
-                      {isHold ? " Sek." : " Wdh."}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground">RPE {s.rpe}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </main>
-      </DesignView>
-    </>
-  );
-}
-
-function StatCell({ label, value, unit }: { label: string; value: string; unit?: string }) {
-  return (
-    <div className="rounded-2xl border border-border bg-card/50 px-3 py-3 backdrop-blur text-center">
-      <div className="text-xs font-medium text-muted-foreground">{label}</div>
-      <div className="mt-1 flex items-baseline justify-center gap-1">
-        <span className="text-xl font-semibold tabular-nums text-foreground">{value}</span>
-        {unit && <span className="text-[10px] text-muted-foreground">{unit}</span>}
-      </div>
-    </div>
+    </main>
   );
 }

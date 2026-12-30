@@ -123,7 +123,8 @@ html:root:root body main .alo-effort {
 }
 
 /* While repetitions are counted, no menu lies beside the surface. */
-html:root[data-alo-running]:has(.alo-workout-ring) .app-homebar.alo-context-tabbar {
+html:root[data-alo-running]:has(.alo-workout-ring, .cali-session-ready)
+  .app-homebar.alo-context-tabbar {
   display: none !important;
 }
 /* Discarding hides in the focus view; saving then takes the whole line. */
