@@ -19,11 +19,7 @@ export type ProfileLook = {
 };
 export type MarketplaceInterestPreference = "fitness" | "games" | "organize" | "connect";
 export type PreferenceValue =
-  | ProfileLook
-  | MiraModel
-  | MiraReplyPreferences
-  | string
-  | MarketplaceInterestPreference[];
+  ProfileLook | MiraModel | MiraReplyPreferences | string | MarketplaceInterestPreference[];
 export const DEFAULT_PROFILE_LOOK: ProfileLook = {
   banner: 0,
   frame: false,
