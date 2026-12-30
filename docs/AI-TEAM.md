@@ -2143,3 +2143,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: PRs sollen deutlich schneller durchlaufen | CI-Nachweis im PR | `ci.yml`: kein doppelter Lauf mehr, Regressionstests in 3 und Browser-Tests in 6 Teilen. Neonhain-Fahrten, Browser und Android laufen im PR nur, wenn `scripts/ci-changes.sh` passende Änderungen findet, auf `main` immer. Die Namen „Lint & Build“ und „Browser Tests“ bleiben. `tests/ci-workflow.test.ts` wacht darüber. |
+
+## 2026-12-30 · Persönliche Kontoeinstellungen
+
+| Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
+| --- | --- | --- | --- | --- |
+| Jarvis | OpenAI, Modell unbekannt | Kontogebundener Abgleich ausgewählter persönlicher Einstellungen (Banner, Mira-Modell, Antwortstil) | In Arbeit | Privater RLS-Speicher, keine API-Schlüssel oder Gerätefreigaben in Präferenzen. |
