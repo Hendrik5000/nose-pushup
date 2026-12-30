@@ -104,7 +104,7 @@ test("the match detail route renders real data with honest limits", () => {
   const days = readFileSync(resolve(root(), "src/lib/sports-days.ts"), "utf8");
   assert.match(route, /createFileRoute\("\/match\/\$matchId"\)/);
   assert.match(route, /ssr: false/);
-  assert.match(route, /comp: search\.comp/);
+  assert.match(route, /comp: typeof search\.comp === "string" \? search\.comp : undefined/);
   assert.match(route, /Number\.isInteger\(season\)/);
   assert.match(route, /sportsCompetition\(comp\)/);
   assert.match(route, /halfTime/);
