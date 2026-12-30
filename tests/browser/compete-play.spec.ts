@@ -40,10 +40,10 @@ for (const width of [320, 390])
 
 test("the season shows its ranking without a tap", async ({ member: page }) => {
   await open(page, "/season");
-  const ranking = page.locator(".alo-season-ranking li");
+  const ranking = page.locator(".standings li");
   await expect(ranking.first()).toBeVisible();
   await expect(ranking.first()).toHaveAttribute("data-place", "1");
-  await expect(page.locator('.alo-season-ranking [data-self="true"]')).toHaveCount(1);
+  await expect(page.locator(".standings [data-own-row]")).toHaveCount(1);
   await expect(page.getByText("Belohnungs-Shop", { exact: false })).toBeVisible();
 });
 
@@ -89,4 +89,86 @@ test("a club opens with its members and posts, rarely used parts stay folded", a
   await part("Mitglieder diese Woche").locator("summary").click();
   await part("Club-Feed").getByLabel("Nachricht").fill("Guten Morgen");
   await expect(part("Mitglieder diese Woche")).not.toHaveAttribute("open");
+});
+
+for (const [path, first] of [
+  ["/leaderboard", "Alex"],
+  ["/battle-league", "Alex"],
+  ["/clubs", "Alex"],
+] as const)
+  test(`${path} puts the first three on a podium and cuts no name off`, async ({
+    member: page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await open(page, path);
+    const list = page.locator(".standings > ol").first();
+    const at = (place: number) => list.locator(`[data-place="${place}"]`);
+    await expect(at(1)).toContainText(`${first} · Du`);
+    // Read out first, second, third; seen second, first, third.
+    await expect(list.locator("li").first()).toHaveAttribute("data-place", "1");
+    await expect
+      .poll(async () => {
+        const [one, two, three] = await Promise.all(
+          [1, 2, 3].map(async (place) => (await at(place).boundingBox())!),
+        );
+        const step = async (place: number) =>
+          (await at(place).locator(".standings-number").boundingBox())!.height;
+        return (
+          two.x < one.x &&
+          one.x < three.x &&
+          (await step(1)) > (await step(2)) &&
+          (await step(2)) > (await step(3))
+        );
+      })
+      .toBe(true);
+    const cut = await list
+      .locator(".standings-name strong")
+      .evaluateAll((names) =>
+        names
+          .filter((name) => name.scrollWidth > name.clientWidth + 1)
+          .map((name) => name.textContent),
+      );
+    expect(cut).toEqual([]);
+    // The numbers count up and end at the real value.
+    if (path === "/battle-league") await expect(at(2)).toContainText("1.203");
+    await expect(page.locator(".my-place, .alo-club-goal").first()).toBeVisible();
+  });
+
+test("the search shows itself only while somebody is looked for", async ({ member: page }) => {
+  // The server is asked and does not answer yet.
+  await page.route("**/_serverFn/**", (route) =>
+    route.request().method() === "POST" ? undefined : route.fallback(),
+  );
+  await open(page, "/battle");
+  await expect(page.locator(".battle-radar")).toHaveCount(0);
+  await page.getByRole("button", { name: "Gegner suchen" }).click();
+  await expect(page.getByText("Gegner wird gesucht …")).toBeVisible();
+  await expect(page.locator(".battle-search small")).toHaveText(/^[1-9]\d* s$/);
+  await page.getByRole("button", { name: "Suche abbrechen" }).click();
+  await expect(page.locator(".battle-radar")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Gegner suchen" })).toBeVisible();
+});
+
+test("a level battle is a draw in the arena and in the league", async ({ member: page }) => {
+  await open(page, "/battle");
+  await expect(page.locator(".battle-history li").filter({ hasText: "33 : 33" })).toContainText(
+    "Unentschieden",
+  );
+  await open(page, "/battle-league");
+  await page.getByText("Letzte 5 Kämpfe").click();
+  await expect(page.locator('.battle-marks [data-result="draw"]')).toHaveCount(1);
+  await expect(page.locator('.battle-marks [data-result="lost"]')).toHaveCount(2);
+});
+
+test("the podium is built up, and stands at once with less motion", async ({ member: page }) => {
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await open(page, "/leaderboard");
+    const first = page.locator('.standings [data-place="1"]');
+    await expect(first).toBeVisible();
+    const names = await first
+      .locator(".standings-number")
+      .evaluate((step) => getComputedStyle(step).animationName);
+    expect(names).toBe(reducedMotion === "reduce" ? "none" : "standings-step");
+  }
 });

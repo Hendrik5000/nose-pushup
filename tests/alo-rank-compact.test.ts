@@ -13,9 +13,8 @@ test("rankings retain both scopes, all metrics, and the personal jump around one
   assert.match(route, /active=\{scope === "global"\}/);
   assert.match(route, /active=\{scope === "friends"\}/);
   assert.match(route, /Object\.keys\(METRIC_LABEL\)/);
-  assert.match(route, /href="#social-my-rank"/);
-  assert.match(route, /id=\{isMe \? "social-my-rank" : undefined\}/);
-  assert.match(route, /data-place=\{i < 3/);
+  assert.match(route, /<MyPlace [^>]*href="#social-my-rank"/);
+  assert.match(route, /<Standings[\s\S]*?ownRowId="social-my-rank"/);
 });
 test("guest, loading, read error and genuine empty results are distinct", () => {
   assert.match(route, /result\?\.key === requestKey \? result : null/);

@@ -1,3 +1,4 @@
+import { Standings } from "@/components/compete/Standings";
 import { EmojiIcon } from "@/components/alo/EmojiIcon";
 import "@/alo-season-compact.css";
 import { createFileRoute } from "@tanstack/react-router";
@@ -268,22 +269,43 @@ function SeasonPage() {
                 {coins}
               </a>
             </div>
+            {myScore && (
+              <ol className="alo-season-leagues">
+                {LEAGUES.map((league, index) => {
+                  const next = LEAGUES[index + 1];
+                  const way = next
+                    ? Math.min(1, Math.max(0, (myPoints - league.min) / (next.min - league.min)))
+                    : 1;
+                  return (
+                    <li
+                      key={league.id}
+                      data-league={league.id}
+                      data-reached={index <= myLeagueIdx || undefined}
+                      aria-current={index === myLeagueIdx ? "step" : undefined}
+                    >
+                      <Medal aria-hidden="true" />
+                      <strong>{league.label}</strong>
+                      <small>ab {league.min.toLocaleString("de-DE")}</small>
+                      {next && (
+                        <span className="alo-season-way" aria-hidden="true">
+                          <span
+                            data-fill
+                            style={{
+                              inlineSize: `${index < myLeagueIdx ? 100 : index === myLeagueIdx ? way * 100 : 0}%`,
+                            }}
+                          />
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
             {myScore && nextLeague && (
-              <>
-                <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-secondary">
-                  <div
-                    data-fill
-                    className="h-full rounded-full bg-primary transition-all"
-                    style={{
-                      width: `${Math.min(100, (myPoints / nextLeague.min) * 100)}%`,
-                    }}
-                  />
-                </div>
-                <div className="mt-1 text-xs text-muted-foreground">
-                  Noch {Math.max(0, nextLeague.min - myPoints).toLocaleString("de-DE")} Punkte bis{" "}
-                  {nextLeague.label}
-                </div>
-              </>
+              <p className="alo-season-next">
+                Noch {Math.max(0, nextLeague.min - myPoints).toLocaleString("de-DE")} Punkte bis{" "}
+                {nextLeague.label}
+              </p>
             )}
 
             {myScore && (
@@ -312,22 +334,15 @@ function SeasonPage() {
             {scores.length === 0 ? (
               <p className="text-sm text-muted-foreground">Noch keine bestätigten Saisonpunkte.</p>
             ) : (
-              <ol data-rise className="alo-season-ranking">
-                {scores.map((s, i) => (
-                  <li
-                    key={s.user_id}
-                    data-self={s.user_id === userId}
-                    data-place={i < 3 ? i + 1 : undefined}
-                  >
-                    <span className="alo-rank-number">{i + 1}</span>
-                    <span className="min-w-0 flex-1">
-                      {names[s.user_id] ?? "Athlet"}
-                      {s.user_id === userId && " · Du"}
-                    </span>
-                    <strong>{s.points.toLocaleString("de-DE")}</strong>
-                  </li>
-                ))}
-              </ol>
+              <Standings
+                people={scores.map((score) => ({
+                  id: score.user_id,
+                  name: names[score.user_id] ?? "Athlet",
+                  value: score.points,
+                }))}
+                me={userId}
+                unit={["Punkt", "Punkte"]}
+              />
             )}
           </details>
 

@@ -1,0 +1,34 @@
+/* The colour of a person: the chosen colour of Alo, turned. Grey colour worlds stay grey. */
+.person-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--person-size, 2.25rem);
+  block-size: var(--person-size, 2.25rem);
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(
+    145deg,
+    light-dark(
+      oklch(from var(--primary) 0.88 min(c, 0.1) calc(h + var(--person-turn, 0))),
+      oklch(from var(--primary) 0.47 min(c, 0.13) calc(h + var(--person-turn, 0)))
+    ),
+    light-dark(
+      oklch(from var(--primary) 0.79 min(c, 0.14) calc(h + var(--person-turn, 0) + 35)),
+      oklch(from var(--primary) 0.36 min(c, 0.14) calc(h + var(--person-turn, 0) + 35))
+    )
+  );
+  color: light-dark(
+    oklch(from var(--primary) 0.28 min(c, 0.1) calc(h + var(--person-turn, 0))),
+    oklch(from var(--primary) 0.98 min(c, 0.02) calc(h + var(--person-turn, 0)))
+  );
+  font-size: calc(var(--person-size, 2.25rem) * 0.42);
+  font-weight: 700;
+  line-height: 1;
+
+  & img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+}

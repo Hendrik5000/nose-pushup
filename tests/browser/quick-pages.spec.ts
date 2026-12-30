@@ -20,7 +20,7 @@ async function hold(page: Page) {
 for (const { path, content, leave = "Startseite" } of [
   { path: "/programs", content: "Starter 14" },
   { path: "/season", content: /^Gold-Liga$/ },
-  { path: "/battle-league", content: /^\d+ Siege · \d+ Niederlagen$/ },
+  { path: "/battle-league", content: /^\d+\sSiege · \d+\sNiederlagen$/ },
   { path: "/leaderboard", content: /^Dein Platz #\d+/ },
   { path: "/clubs", content: "Sportverein Blankenese" },
   { path: "/health", content: /^4\.200$/ },

@@ -49,22 +49,20 @@ test("Eingebettetes YouTube-Video im AloBrowser hat einen zugänglichen Titel", 
   assert.match(read("components/browser/AloBrowser.tsx"), /title="Eingebettetes YouTube-Video"/);
 });
 
-test("Abgekürzte Namen bleiben in Podesten und Tabellen voll lesbar (title-Tooltip)", () => {
+test("Namen bleiben in Podesten und Tabellen voll lesbar", () => {
   const leaderboard = read("routes/_authenticated/leaderboard.tsx");
   const clubs = read("routes/_authenticated/clubs.tsx");
   const battleLeague = read("routes/_authenticated/battle-league.tsx");
   const season = read("routes/_authenticated/season.tsx");
   const standings = read("components/sports/StandingsTable.tsx");
-  assert.match(leaderboard, /title=\{p\.display_name \|\| "Ohne Namen"\}/);
-  assert.match(clubs, /title=\{m\.display_name \?\? "Athlet"\}/);
-  assert.match(battleLeague, /title=\{p\.display_name \|\| "Ohne Namen"\}/);
-  assert.match(battleLeague, /title=\{r\.name\}/);
-  // The season list breaks a long name into a second line instead of cutting it off.
-  assert.doesNotMatch(season, /truncate[^>]*>\s*\{names\[/);
-  assert.match(
-    readFileSync(new URL("../src/alo-season-compact.css", import.meta.url), "utf8"),
-    /\.alo-season-ranking li \{[^}]*overflow-wrap: break-word/,
-  );
+  // Every ranking uses the one list, which breaks a long name instead of cutting it off.
+  for (const page of [leaderboard, clubs, battleLeague, season]) {
+    assert.match(page, /<Standings/);
+    assert.doesNotMatch(page, /truncate/);
+  }
+  const css = read("components/compete/standings.css");
+  assert.match(css, /overflow-wrap: break-word/);
+  assert.doesNotMatch(css, /ellipsis|nowrap/);
   assert.match(standings, /title=\{row\.name\}/);
 });
 
