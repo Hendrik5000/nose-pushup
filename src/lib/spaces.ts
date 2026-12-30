@@ -20,8 +20,7 @@ export const isSpace = (value: unknown): value is SpaceId =>
   (SPACE_IDS as readonly unknown[]).includes(value);
 
 type Shortcut = { label: string } & (
-  | { to: "/training" | "/games" | "/alarm" | "/health" | "/ai" | "/battle" }
-  | { tool: AloToolId }
+  { to: "/training" | "/games" | "/alarm" | "/health" | "/ai" | "/battle" } | { tool: AloToolId }
 );
 const templateLayout = (id: SpaceId): readonly LayoutItem[] =>
   HOME_SPACE_TEMPLATES.find((item) => item.id === id)!.layout;

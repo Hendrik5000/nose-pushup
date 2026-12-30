@@ -209,7 +209,7 @@ export function HomeDashboard({
       <HomeDashboardHero displayName={displayName} onOpenApps={onOpenApps} space={space} />
       <SpaceSwitch userId={userId} onTimes={() => undefined} />
       <DayLine userId={userId} />
-      {space ? (
+      {space && activeSpaceScope ? (
         <DashboardGrid
           key={activeSpaceScope}
           renderWidget={renderWidget}
