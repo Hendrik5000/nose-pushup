@@ -17,7 +17,12 @@ import {
   HOME_WIDGET_DEFAULT_PAGE,
   type HomeWidgetPages as Pages,
 } from "@/lib/home-widget-pages";
-import { HOME_SPACE_TEMPLATES, type HomeSpaceId } from "@/lib/home-spaces";
+import {
+  HOME_SPACE_TEMPLATES,
+  homeSpacePageId,
+  linkedHomeSpacePage,
+  type HomeSpaceId,
+} from "@/lib/home-spaces";
 
 /** The grid starts over for every page; whether it is being arranged is remembered here. */
 export type WidgetPageEditing = {
@@ -99,7 +104,15 @@ function AccountWidgetPages({
     }
     try {
       const current = readWidgetPages(userId, epoch);
-      for (const id of [HOME_WIDGET_DEFAULT_PAGE, ...current.pages.map((page) => page.id)]) {
+      const ids = new Set([HOME_WIDGET_DEFAULT_PAGE, ...current.pages.map((page) => page.id)]);
+      // The four quick switches may already have their own shared arrangements
+      // before a template is added to the personal page list.
+      for (const template of HOME_SPACE_TEMPLATES) {
+        const id = linkedHomeSpacePage(current, template.id)?.id ?? homeSpacePageId(template.id);
+        const scope = homeWidgetScope(userId, id);
+        if (window.localStorage.getItem(dashboardLayoutStorageKey(scope)) !== null) ids.add(id);
+      }
+      for (const id of ids) {
         const source = loadLayoutResult(homeWidgetScope(userId, id), defaultLayout);
         if (source.storageReadFailed) throw Error("Eine vorhandene Anordnung ist nicht lesbar.");
         for (const target of ["phone", "wide"] as const) {
@@ -118,7 +131,7 @@ function AccountWidgetPages({
   };
   const addSpace = (id: HomeSpaceId) => {
     try {
-      setPages(createWidgetSpace(userId, epoch, id, "p:" + crypto.randomUUID(), supportedIds));
+      setPages(createWidgetSpace(userId, epoch, id, homeSpacePageId(id), supportedIds));
       setStatus("Space erstellt. Du kannst seine Widgets jederzeit anpassen.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Space nicht gespeichert.");

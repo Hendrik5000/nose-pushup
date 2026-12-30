@@ -6,7 +6,7 @@ import { HomeLandscape } from "./HomeLandscape";
 import { HomeWidgetPages } from "./HomeWidgetPages";
 import { SpaceSwitch } from "./SpaceSwitch";
 import { openAloTool } from "@/lib/alo-tools";
-import { SPACES, spaceScope, useSpaces, type SpaceId } from "@/lib/spaces";
+import { SPACES, useSpaceDashboardScope, useSpaces, type SpaceId } from "@/lib/spaces";
 import { useEffect, useState } from "react";
 
 import { useHomeDayData } from "@/hooks/useHomeDayData";
@@ -174,6 +174,7 @@ export function HomeDashboard({
   // bleibt der Gruß ehrlich allgemein.
   const { displayName } = useHomeDayData(userId, { fallbackName: null });
   const { space } = useSpaces(userId);
+  const activeSpaceScope = useSpaceDashboardScope(userId, space);
   const renderWidget = (id: WidgetId, _size: WidgetSize): DashboardWidgetRender<ReactNode> => {
     switch (id) {
       case "dayStats":
@@ -210,10 +211,10 @@ export function HomeDashboard({
       <DayLine userId={userId} />
       {space ? (
         <DashboardGrid
-          key={space}
+          key={activeSpaceScope}
           renderWidget={renderWidget}
           defaultLayout={SPACES[space].layout}
-          layoutScopeId={spaceScope(userId, space)}
+          layoutScopeId={activeSpaceScope}
           supportedIds={HOME_DASHBOARD_WIDGET_IDS}
           sectionNumber="01"
           customizeTitle={SPACES[space].name}

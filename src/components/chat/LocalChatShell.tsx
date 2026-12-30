@@ -1,3 +1,4 @@
+import { NexusTogether } from "./NexusTogether";
 import { sharedInterests } from "@/lib/shared-interests";
 import { SharedInterests } from "./SharedInterests";
 import { background, backgrounds } from "@/lib/conversation-layout";
@@ -2432,6 +2433,54 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
           }}
           onExport={() => void exportActive()}
         >
+          {infoOpen && conversationReady && (
+            <NexusTogether
+              key={scrollScope}
+              owner={userId}
+              peer={dmPeer?.id}
+              messages={messages.filter((m) =>
+                active.kind === "room"
+                  ? m.room_id === active.id && !m.conversation_id
+                  : m.conversation_id === active.id && !m.room_id,
+              )}
+              complete={conversationBatch?.complete === true}
+              onJump={(id) => {
+                if (
+                  ownerRef.current !== userId ||
+                  !sameNexusConversation(activeRef.current, active)
+                )
+                  return;
+                setInfoOpen(false);
+                requestAnimationFrame(() => {
+                  if (
+                    ownerRef.current === userId &&
+                    sameNexusConversation(activeRef.current, active)
+                  )
+                    scrollToMessage(id);
+                });
+              }}
+              onMedia={() => {
+                setInfoOpen(false);
+                setSearchOpen(false);
+                setMediaScope(scrollScope);
+              }}
+              blocked={!!draft || draftBusy || !!editing || listening || uploading}
+              draft={(text) => {
+                if (
+                  ownerRef.current !== userId ||
+                  !sameNexusConversation(activeRef.current, active) ||
+                  draftRef.current ||
+                  draftBusy ||
+                  editing ||
+                  listening ||
+                  uploading
+                )
+                  return;
+                changeDraft(text);
+                setInfoOpen(false);
+              }}
+            />
+          )}
           <label className="flex flex-wrap items-center justify-between gap-2 p-3">
             Chat-Hintergrund
             <select

@@ -105,6 +105,10 @@ export type PlaygroundIdea = Readonly<{ label: string; goal: string }>;
 export const PLAYGROUND_IDEAS: Readonly<Record<PlaygroundKind, readonly PlaygroundIdea[]>> = {
   App: [
     {
+      label: "Webseite",
+      goal: "Eine kompakte Webseite für mein Projekt mit Überschriften, kurzen Texten und einer Liste der wichtigsten Angebote. Nur statische Inhalte.",
+    },
+    {
       label: "Trink-Tracker",
       goal: "Ein Trink-Tracker: Ich trage jedes Glas Wasser ein und sehe mein Tagesziel von 8 Gläsern.",
     },

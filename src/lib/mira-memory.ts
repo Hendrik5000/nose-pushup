@@ -118,3 +118,21 @@ export function suggestMemoryFromUserText(text: string): string | null {
 export function saveMiraMemoryNotes(notes: MiraMemoryNote[], userId?: string | null) {
   saveNotes(notes, userId);
 }
+
+export function editMiraMemoryNote(original: MiraMemoryNote, text: string, userId?: string | null) {
+  if (!isMiraMemoryEnabled(userId)) return null;
+  const notes = loadMiraMemoryNotes(userId);
+  const index = notes.findIndex((n) => n.id === original.id && n.text === original.text);
+  const cleaned = text.trim().replace(/\s+/g, " ");
+  if (
+    index < 0 ||
+    !cleaned ||
+    cleaned.length > MAX_NOTE_LEN ||
+    notes.some((n, i) => i !== index && normalizeNoteText(n.text) === normalizeNoteText(cleaned))
+  )
+    return null;
+  const updated: MiraMemoryNote = { ...notes[index], text: cleaned, source: "manual" };
+  notes[index] = updated;
+  saveNotes(notes, userId);
+  return updated;
+}

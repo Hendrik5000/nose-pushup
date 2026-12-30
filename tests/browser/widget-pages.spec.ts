@@ -4,7 +4,9 @@ import { expect, test } from "./fixtures";
 test("widget pages are arranged where the overview is arranged", async ({ member: page }) => {
   await open(page, "/dashboard");
   const pages = page.getByRole("region", { name: "Widget-Seiten" });
-  const tab = page.getByRole("button", { name: "Schule", exact: true });
+  const tab = page
+    .getByLabel("Persönliche Widget-Seiten")
+    .getByRole("button", { name: "Schule", exact: true });
   await expect(page.getByRole("button", { name: "Übersicht anpassen" })).toBeVisible();
   await expect(pages).toHaveCount(0);
 
@@ -56,4 +58,24 @@ test("Alo Spaces create a tailored page without resetting the existing overview"
     "true",
   );
   await expect(school).toHaveAttribute("aria-pressed", "false");
+});
+
+test("a Space shortcut opens the same arrangement as its existing template page", async ({
+  member: page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/dashboard");
+  await page.getByRole("button", { name: "Übersicht anpassen" }).click();
+  const panel = page.getByRole("region", { name: "Widget-Seiten" });
+  await panel.getByRole("button", { name: /School Space/ }).click();
+  await page.getByRole("button", { name: "Stundenplan entfernen", exact: true }).click();
+  await page.getByRole("button", { name: "Fertig", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Stundenplan", exact: true })).toHaveCount(0);
+  await page
+    .getByRole("group", { name: "Space auswählen" })
+    .getByRole("button", { name: "Space Schule", exact: true })
+    .click();
+  await expect(page.getByText("Stundenplan und Aufgaben zuerst")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Stundenplan", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Aufgaben", exact: true })).toBeVisible();
 });
