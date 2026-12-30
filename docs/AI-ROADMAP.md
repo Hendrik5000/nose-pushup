@@ -3440,3 +3440,8 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 ## 2026-12-30 · Gemini zuerst
 
 - [ ] Neueste Nutzerentscheidung: eigener ausdrücklich aktivierter Gemini-Zugang ist der Hauptanbieter für Automatisch (auch wenn gemeinsames OpenRouter Free fehlt oder erschöpft ist). Explizite Modellwahl bleibt; Shared Free ist nur eine kostenlose Alternative ohne aktives eigenes Gemini. Keine automatische zweite Anfrage oder kostenpflichtige Ersatzmodelle. 10 gezielte Tests grün; CI/Live offen. Kontotresor-Verfügbarkeit separat prüfen.
+
+## 2026-12-30 · Super-App · Mira und Nexus
+
+- [x] Lokal geprüft in f12b6c88 und e938025d. Playground mit statischem HTML-Export, Connect mit privatem Turnierplan, Debate und zwei Kriminalfälle als Entwürfe, Vision mit lokalem Livebild, Memory-Bearbeitung. Sprachdialog, Stimmen und Unterbrechen waren vorhanden. Nexus bietet Filmzeit, zwei Partyspiele, Replay und bestätigte Chatbeiträge für Serien und Duo. Sechs Browserfälle mit simulierten Konten, 30 isolierte Layoutprüfungen, TypeScript und Build erfolgreich. Beim Nexus-Test einmal ResizeObserver-Meldung.
+- [ ] Teilumfang. Secret Drop und Blind Vote nur am selben Gerät. Sichere zeit- oder ortsgebundene Zustellung und anonyme Online-Abstimmung fehlen. Hangout nutzt Textchat, bestehende Einzelanrufe und lokale Filmdateien. Raumcodes gelten nur im Chat. Replay, Duo und Serien beziehen sich auf geladene Nachrichten. Keine echten Konten, KI-Anfragen, Geräte oder Datenbank geprüft. Kein Lovable-Publish.
