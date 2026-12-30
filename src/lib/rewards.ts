@@ -14,7 +14,8 @@ const NAMES: Record<string, string> = {
   streak_freeze: "Serien-Schutz",
 };
 
-export const rewardName = ({ id, name }: { id: string; name: string }) => NAMES[id] ?? name;
+export const rewardName = ({ id, name }: { id: string; name: string }) =>
+  Object.hasOwn(NAMES, id) ? NAMES[id] : name;
 export const rewardFrame = (id: string): Frame | null =>
   Object.hasOwn(FRAMES, id) ? FRAMES[id as keyof typeof FRAMES] : null;
 export const rewardAccent = (id: string): string | null =>

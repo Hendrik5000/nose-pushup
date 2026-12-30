@@ -65,5 +65,8 @@ test("without room on the device nothing pretends to be worn", () => {
 test("rewards are called what Alo calls them; unknown ones keep their own name", () => {
   assert.equal(rewardName({ id: "streak_freeze", name: "Streak-Freeze" }), "Serien-Schutz");
   assert.equal(rewardName({ id: "new", name: "Neu" }), "Neu");
+  for (const id of ["toString", "constructor", "__proto__"]) {
+    assert.equal(rewardName({ id, name: "Neu" }), "Neu");
+  }
   assert.equal(rewardFrame("toString"), null);
 });
