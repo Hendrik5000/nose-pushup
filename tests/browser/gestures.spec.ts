@@ -106,6 +106,21 @@ test("the dashboard tells the day from morning to evening", async ({ member: pag
   expect(await problems(page)).toEqual([]);
 });
 
+test("a tap before the calendar is loaded still opens it", async ({ member: page }) => {
+  let deliver = () => {};
+  const tapped = new Promise<void>((done) => (deliver = done));
+  await page.route(/\/alo\/AloWorkspace\.tsx/, async (route) => {
+    await tapped;
+    await route.fallback();
+  });
+  await open(page, "/dashboard");
+  const day = page.getByRole("region", { name: "Heute", exact: true });
+  await day.getByRole("button", { name: "Termin eintragen" }).click();
+  await expect(page.getByRole("button", { name: "Neuer Termin" })).toHaveCount(0);
+  deliver();
+  await expect(page.getByRole("button", { name: "Neuer Termin" })).toBeVisible();
+});
+
 test("the search does things right away", async ({ member: page }) => {
   (await fillAccount(page)).postfach_items = [];
   await page.setViewportSize({ width: 390, height: 780 });
