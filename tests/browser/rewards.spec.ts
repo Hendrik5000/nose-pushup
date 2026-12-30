@@ -90,3 +90,45 @@ test("a club shows who wrote what, and its tiles open across the row", async ({ 
   await expect(invite).toContainText("FRUEH7");
   expect((await invite.boundingBox())!.width).toBeGreaterThan(closed * 1.8);
 });
+
+test("a post is checked before it goes out, and a deleted one can come back", async ({
+  member: page,
+}) => {
+  const tables = await fillAccount(page);
+  tables.postfach_items = [];
+  const before = tables.club_posts.length;
+  await page.setViewportSize({ width: 320, height: 844 });
+  await open(page, "/clubs");
+  const feed = page.locator(".club-feed");
+  await feed.getByRole("textbox", { name: /^Nachricht an/ }).fill("Ich bringe Tee mit");
+  await page.keyboard.press("Enter");
+  // Nothing is sent yet, and the next Enter is the button that sends.
+  const preview = feed.getByRole("region", { name: "Beitragsvorschau" });
+  await expect(preview).toContainText("Ich bringe Tee mit");
+  await expect(preview.getByRole("button", { name: "Veröffentlichen" })).toBeFocused();
+  expect(tables.club_posts).toHaveLength(before);
+  await page.keyboard.press("Enter");
+  const mine = feed.locator("li").filter({ hasText: "Ich bringe Tee mit" });
+  await expect(mine).toHaveCount(1);
+  expect(tables.club_posts).toHaveLength(before + 1);
+  await expect(feed.getByRole("textbox", { name: /^Nachricht an/ })).toBeFocused();
+
+  await mine.getByRole("button", { name: "Mehr zu deinem Beitrag" }).click();
+  await page.getByRole("menuitem", { name: "Löschen" }).click();
+  await expect(mine).toHaveCount(0);
+  await expect.poll(() => tables.club_posts.length).toBe(before);
+  await page.getByRole("button", { name: "Rückgängig" }).click();
+  await expect(mine).toHaveCount(1);
+
+  // Only one's own posts can be deleted.
+  await feed.getByRole("button", { name: /^Mehr zum Beitrag von Jonas/ }).click();
+  await expect(page.getByRole("menuitem", { name: "Text kopieren" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Löschen" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  await feed.getByRole("button", { name: "Beiträge durchsuchen" }).click();
+  await page.keyboard.type("bestwert");
+  await expect(feed.locator("li")).toHaveCount(1);
+  await feed.getByRole("button", { name: "Suche schließen" }).click();
+  expect(await feed.locator("li").count()).toBeGreaterThan(1);
+});

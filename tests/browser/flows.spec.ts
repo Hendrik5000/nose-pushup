@@ -54,6 +54,9 @@ test("a rejected workout stays on screen and says so", async ({ member: page }) 
   await mockWorkouts(page, 403);
   await enterTwelveReps(page);
   await expect(page.getByText(/Speichern fehlgeschlagen/).first()).toBeVisible();
+  // The number stays, and so does the way back to it.
+  await expect(page.getByRole("region", { name: "Anstrengung" })).toContainText("12");
+  await page.getByRole("button", { name: "Zurück", exact: true }).click();
   await expect(page.getByRole("spinbutton", { name: "Anzahl der Liegestütze" })).toHaveValue("12");
 });
 

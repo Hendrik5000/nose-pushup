@@ -128,12 +128,14 @@ test("finished Calisthenics sets survive a failed save and a reload", async ({ m
   const stop = page.getByRole("button", { name: "Stopp" });
   await open(page, "/cali-workout/cali_planche_lean", async () => {
     await start.click();
+    // The seconds to get into position can be skipped.
+    await page.getByRole("button", { name: "Sofort starten" }).click();
     await expect(stop).toBeVisible();
     // Long enough for the first counted second.
     await page.waitForTimeout(2_500);
     await stop.click({ timeout: 1_000 });
   });
-  await page.getByRole("button", { name: /^Bestätigen/ }).click();
+  await page.getByRole("button", { name: /^5 von 10/ }).click();
   await page.getByRole("button", { name: "Pause überspringen" }).click();
 
   const finish = page.getByRole("button", { name: "Training beenden (1 Satz)" });
@@ -146,7 +148,7 @@ test("finished Calisthenics sets survive a failed save and a reload", async ({ m
   const sets = () => tables.workouts.filter((row) => row.exercise_id === "cali_planche_lean");
   expect(sets()).toHaveLength(0);
   await finish.click();
-  await expect(visible(page, /^1 Satz gespeichert$|^Neuer Bestwert: /)).toBeVisible();
+  await expect(visible(page, /^1 Satz gespeichert$/)).toBeVisible();
   expect(sets()).toHaveLength(1);
 
   // Saved is saved: another visit starts without the old set.

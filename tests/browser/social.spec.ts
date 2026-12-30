@@ -191,7 +191,13 @@ test("training shows shared activities and common goals; health names each origi
 }) => {
   const calls = await release(page);
   await open(page, "/clubs");
-  await expect(page.getByRole("button", { name: "Melden" })).toHaveCount(1);
+  // Reporting stands in the menu of every post of somebody else, never in one's own.
+  const others = page.getByRole("button", { name: /^Mehr zum Beitrag von / });
+  await expect(others).toHaveCount(1);
+  await others.click();
+  await page.getByRole("menuitem", { name: "Melden" }).click();
+  await expect(page.getByRole("combobox", { name: "Warum meldest du das?" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Meldung senden" })).toBeVisible();
   await open(page, "/health#health-sources");
   const origins = page.getByText("Herkunft der Werte");
   await origins.click();

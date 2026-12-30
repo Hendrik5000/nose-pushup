@@ -2089,3 +2089,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Assistent | Modell / Anbieter | Aufgabe | Status | Details |
 | --- | --- | --- | --- | --- |
 | Jarvis | OpenAI, Modell unbekannt | Nachprüfung von #941: ehrliche Darstellung unbekannter Wertungen | Implementiert; 6 lokale Tests bestanden, CI und Live offen | Dateien: `src/lib/standings.ts`, `src/components/compete/Standings.tsx`, `src/routes/_authenticated/leaderboard.tsx`, `src/routes/_authenticated/battle-league.tsx`, `tests/standings.test.ts`, `tests/browser/compete-play.spec.ts`. Unbekannte Werte erhalten weder Rang noch Krone, keine erfundenen Abstände, Nullwerte stehen hinter bekannten Werten. Echte XP, Elo, Punkte und Saisonwertungen unverändert. Browser-Regressionsfall mit synthetischen Konten ergänzt. |
+
+## 2026-12-30 · Training als eine Ansicht, Club-Beiträge
+
+| Assistent | Modell / Anbieter | Aufgabe | Status | Details |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Trainingsseite und Calisthenics-Training vereinheitlichen, Halteübungen reparieren, Club-Beiträge neu aufbauen | Lokal geprüft; CI, echte Geräte und Live offen | Dateien: `src/routes/_authenticated/workout.$exerciseId.tsx`, `cali-workout.$skillId.tsx`, `clubs.tsx`, `src/components/training/training-session.css`, `EffortPanel.tsx`, `SetList.tsx`, `src/components/calisthenics/CaliSession.tsx`, `src/components/clubs/`, `src/hooks/useExerciseEngine.ts`, `useAwake.ts`, `src/lib/cali-clock.ts`. Keine Änderung an Datenbank oder Rechten. |

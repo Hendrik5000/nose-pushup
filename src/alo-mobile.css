@@ -155,13 +155,6 @@ html[data-design-style] .alo-workspace[data-view="search"] {
 .alo-stat-details[open] > :not(summary) {
   margin-top: 12px;
 }
-.alo-training-focus {
-  width: 100%;
-  max-width: 42rem;
-  margin: auto;
-  padding: 16px;
-  padding-bottom: max(24px, env(safe-area-inset-bottom));
-}
 .alo-session-strip {
   display: flex;
   flex-wrap: wrap;
@@ -275,9 +268,6 @@ html[data-design-style] .alo-workspace[data-view="search"] {
   html[data-design-style] #alo-home-title {
     font-size: 20px;
   }
-  html[data-design-style] .sport-workout-stage {
-    min-height: 240px;
-  }
 }
 @media (min-width: 768px) {
   .alo-priority-cards {
@@ -307,62 +297,11 @@ html[data-design-style] .alo-workspace[data-view="search"] {
   font-size: 13px;
   font-weight: 600;
 }
-html[data-design-style] .alo-training-focus {
-  min-height: calc(
-    var(--app-viewport-height, 100dvh) - var(--homebar-top-space, 0px) -
-      var(--homebar-bottom-space, 0px) - var(--alo-header-space, 60px)
-  );
-  gap: 12px;
-  padding-block: 16px;
-}
-html[data-design-style]
-  .alo-training-focus[data-training-focus="true"]
-  > :is(.sport-page-intro, header, .alo-training-secondary) {
-  display: none;
-}
-html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-session-controls {
-  margin-block: 0;
-  padding: 12px;
-  border-radius: 16px;
-}
-html[data-design-style]
-  .alo-training-focus[data-training-focus="true"]
-  .alo-session-controls
-  > :is(p, .sport-section-label, div:not(:has(button))) {
-  display: none;
-}
-html[data-design-style]
-  .alo-training-focus[data-training-focus="true"]
-  .alo-session-controls
-  button {
-  min-height: 44px;
-}
-html[data-design-style] .alo-training-focus :is(button, a).bg-primary {
-  min-height: 52px;
-  font-size: 16px;
-  font-weight: 700;
-}
-html[data-design-style] .alo-training-focus[data-training-focus="true"] .sport-focus-card {
-  padding: 16px;
-}
-html[data-design-style]
-  .alo-training-focus[data-training-focus="true"]
-  .sport-focus-card
-  .sport-section-label {
-  margin: 0 0 12px;
-}
-html[data-design-style] .alo-training-focus[data-training-focus="true"] .sport-workout-stage {
-  min-height: 220px;
-  padding: 16px;
-}
 .alo-home-intro {
   display: grid;
   gap: 8px;
 }
 @media (max-width: 767px) {
-  html[data-design-style] .alo-training-focus {
-    padding-inline: 16px;
-  }
   html[data-design-style] .sport-ai-chat-mode .sport-chat-composer textarea {
     font-size: 16px;
     min-height: 48px;
@@ -495,45 +434,6 @@ html[data-design-style] .alo-dialog > header {
 html[data-design-style] .alo-focus-toolbar .alo-btn {
   min-height: 44px;
 }
-html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-training-discard,
-html[data-design-style]
-  .alo-training-focus[data-training-focus="true"]
-  .alo-manual-entry[data-entry-enabled="false"],
-html[data-design-style]
-  .alo-training-focus[data-training-focus="true"]
-  .alo-manual-entry
-  > :is(div, p):not(.alo-manual-essential) {
-  display: none;
-}
-html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-manual-entry {
-  margin: 0;
-  padding: 16px;
-  min-height: 160px;
-  gap: 12px;
-}
-html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-manual-entry label {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-}
-html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-manual-entry input {
-  margin: 0;
-  padding: 12px;
-  font-size: 44px;
-  line-height: 1.1;
-}
-html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-session-controls {
-  padding: 12px !important;
-}
-html[data-design-style]
-  .alo-training-focus[data-training-focus="true"]
-  .alo-session-controls
-  > button:first-of-type {
-  margin-top: 0;
-}
-html[data-design-style] .alo-training-focus[data-training-focus="true"] :is(button, a).bg-primary {
-  min-height: 52px;
-}
 
 html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
   min-height: 44px;
@@ -562,36 +462,8 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
 /* Targeted mobile review fixes: preserve the existing layouts and give content room to wrap. */
 @media (max-width: 767px) {
   /* The page header's Plus/menu is the access point on these focused screens. */
-  .authenticated-shell:has(.sport-ai-page) .alo-launcher,
-  .authenticated-shell:has(.alo-training-focus) .alo-launcher {
+  .authenticated-shell:has(.sport-ai-page) .alo-launcher {
     display: none !important;
-  }
-
-  html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-training-secondary {
-    display: none;
-  }
-  html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-workout-start,
-  html[data-design-style] .alo-training-focus[data-training-focus="true"] .alo-workout-actions {
-    order: 5;
-    margin-block: 0;
-  }
-  html[data-design-style] .alo-training-focus[data-training-focus="true"] .sport-workout-stage {
-    order: 6;
-    min-height: clamp(13rem, 34dvh, 17rem);
-    padding: 14px;
-  }
-  html[data-design-style]
-    .alo-training-focus[data-training-focus="true"]
-    .sport-workout-stage
-    > span.relative {
-    margin-top: 0.6rem;
-    font-size: clamp(5rem, 24vw, 7rem);
-  }
-  html[data-design-style]
-    .alo-training-focus[data-training-focus="true"]
-    .sport-workout-stage
-    > span.mt-4 {
-    margin-top: 0.6rem;
   }
 
   html[data-design-style] .run-stat-grid > .run-metric {
@@ -735,12 +607,6 @@ html[data-design-style] .alo-dialog :is(.alo-btn, .alo-btn-primary) {
 
   html[data-design-style] main.classic-only.alo-tablet-training {
     max-width: 70rem;
-  }
-
-  html[data-design-style] main.alo-training-focus {
-    max-width: 56rem;
-    padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
-    padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
   }
 
   html[data-design-style] .alo-tablet-home-hub {

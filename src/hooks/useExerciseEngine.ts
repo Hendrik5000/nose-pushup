@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { secondsSince } from "@/lib/cali-clock";
 import { getConfig, type DetectionType } from "@/lib/exercises";
 
 type Args = {
@@ -13,7 +14,7 @@ type Args = {
  * - touch / combo: increments come from a UI tap (call `bump()` from onPointerDown).
  * - motion_vertical: increments come from devicemotion. Caller still wires `bump`
  *   for testing/manual fallback.
- * - timer: increments once per second while active.
+ * - timer: follows the clock while active, also over a time in which the phone was locked.
  */
 export function useExerciseEngine({ exerciseId, detection, active, onTick }: Args) {
   const cfg = getConfig(exerciseId);
@@ -22,6 +23,12 @@ export function useExerciseEngine({ exerciseId, detection, active, onTick }: Arg
   const lastBump = useRef(0);
   const motionState = useRef<{ phase: "up" | "down"; peak: number }>({ phase: "up", peak: 0 });
 
+  // The caller hands over a new function with every render; that must not restart the timer.
+  const tick = useRef(onTick);
+  useEffect(() => {
+    tick.current = onTick;
+  }, [onTick]);
+
   const bump = useCallback(() => {
     const now = Date.now();
     if (now - lastBump.current < cfg.minIntervalMs) return;
@@ -29,18 +36,35 @@ export function useExerciseEngine({ exerciseId, detection, active, onTick }: Arg
     if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(35);
     setCount((c) => {
       const next = c + 1;
-      onTick?.(next);
+      tick.current?.(next);
       return next;
     });
     setPop((p) => p + 1);
-  }, [cfg.minIntervalMs, onTick]);
+  }, [cfg.minIntervalMs]);
 
-  // Timer-based exercises (plank): tick once per second.
+  // Timer-based exercises (plank): one second is one count.
   useEffect(() => {
     if (!active || detection !== "timer") return;
-    const id = setInterval(() => bump(), 1000);
-    return () => clearInterval(id);
-  }, [active, detection, bump]);
+    const begin = Date.now();
+    let counted = 0;
+    const look = () => {
+      const more = secondsSince(begin) - counted;
+      if (more <= 0) return;
+      counted += more;
+      setCount((c) => {
+        const next = Math.min(1000, c + more);
+        tick.current?.(next);
+        return next;
+      });
+      setPop((p) => p + 1);
+    };
+    const id = window.setInterval(look, 200);
+    document.addEventListener("visibilitychange", look);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", look);
+    };
+  }, [active, detection]);
 
   // Motion-based exercises (squat, burpee jump phase).
   useEffect(() => {

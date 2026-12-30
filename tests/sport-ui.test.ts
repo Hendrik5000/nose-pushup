@@ -72,6 +72,20 @@ test("new page structures are shared across training, health, community, account
         assert.ok(source.includes(`<${part}`), `${page}: ${part}`);
       continue;
     }
+    if (page === "_authenticated/workout.$exerciseId.tsx") {
+      // Counting, typing in and the open draft share one view and one head in every style.
+      for (const part of ["WorkoutRing", "EffortPanel", "WorkoutResult", "SetList"])
+        assert.ok(source.includes(`<${part}`), `${page}: ${part}`);
+      assert.doesNotMatch(source, /sport-only|classic-only|DesignView/);
+      continue;
+    }
+    if (page === "_authenticated/cali-workout.$skillId.tsx") {
+      // One view for every design style, from the first set to the result.
+      for (const part of ["AppPageHeader", "CaliStage", "EffortPanel", "CaliRest", "CaliDone"])
+        assert.ok(source.includes(`<${part}`), `${page}: ${part}`);
+      assert.doesNotMatch(source, /sport-only|classic-only|DesignView/);
+      continue;
+    }
     if (page === "_authenticated/clubs.tsx") {
       assert.match(source, /<AppPageHeader\s+titleId="clubs-title"/);
       assert.match(source, /<ClubFold title="Mitglieder diese Woche"/);

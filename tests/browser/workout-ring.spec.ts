@@ -54,10 +54,70 @@ test("in the sport look the ring stands above its buttons", async ({ member: pag
   await page.addInitScript(() => localStorage.setItem("np-design-style", "performance"));
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "/workout/pushup?mode=nose&sets=2&reps=3&rest_s=30");
-  await page.getByRole("button", { name: /^(Satz starten|Fortsetzen)$/ }).click();
+  await page.locator(".alo-workout-ring").click();
+  await expect(page.getByRole("button", { name: "Pausieren" })).toBeVisible();
   const ring = await page.locator(".alo-workout-ring").boundingBox();
   const pause = await page.getByRole("button", { name: "Pausieren" }).boundingBox();
   expect(ring!.y + ring!.height).toBeLessThanOrEqual(pause!.y);
   expect(pause!.y + pause!.height).toBeLessThanOrEqual(844);
   expect(await problems(page)).toEqual([]);
+
+  // Wider words, as before the own font has arrived, and a phone whose browser takes its share.
+  await page.addStyleTag({ content: ".training-session { word-spacing: 0.75em }" });
+  const bottom = () =>
+    page
+      .getByRole("button", { name: "Pausieren" })
+      .evaluate((button) => button.getBoundingClientRect().bottom);
+  expect(await bottom()).toBeLessThanOrEqual(844);
+  await page.addStyleTag({ content: ".training-session { word-spacing: normal !important }" });
+  await page.setViewportSize({ width: 390, height: 700 });
+  expect(await bottom()).toBeLessThanOrEqual(700);
+});
+
+test("a hold follows the clock and stands still while the effort is asked", async ({
+  member: page,
+}) => {
+  (await fillAccount(page)).postfach_items = [];
+  await page.clock.install();
+  await open(page, "/workout/plank");
+  await page.getByRole("button", { name: "Starten" }).click();
+  const save = page.getByRole("button", { name: "Einheit speichern" });
+  while (!(await save.isVisible())) await page.clock.runFor(500);
+  // Two minutes with a locked phone: not one tick comes, the time still counts.
+  await page.clock.fastForward(120_000);
+  await page.clock.runFor(1_000);
+  const number = page.getByRole("group", { name: "Zahl anpassen" }).getByRole("status");
+  await save.click();
+  const held = Number((await number.innerText()).match(/\d+/)![0]);
+  expect(held).toBeGreaterThanOrEqual(120);
+  await page.clock.runFor(10_000);
+  await expect(number).toContainText(String(held));
+
+  // Back to it, the seconds go on from there.
+  await page.getByRole("button", { name: "Weiter trainieren" }).click();
+  await page.clock.runFor(3_000);
+  await save.click();
+  const after = Number((await number.innerText()).match(/\d+/)![0]);
+  expect(after - held).toBeGreaterThanOrEqual(2);
+  expect(after - held).toBeLessThanOrEqual(4);
+});
+
+test("the count can be put right before it is saved", async ({ member: page }) => {
+  const tables = await fillAccount(page);
+  tables.postfach_items = [];
+  const before = tables.workouts.length;
+  await open(page, "/workout/pushup");
+  const surface = page.locator("button.training-session-stage");
+  await surface.click();
+  await expect(page.getByRole("button", { name: "Einheit speichern" })).toBeVisible();
+  for (let rep = 0; rep < 3; rep++) {
+    await page.waitForTimeout(450);
+    await surface.click();
+  }
+  await page.getByRole("button", { name: "Einheit speichern" }).click();
+  await page.getByRole("button", { name: "Eins mehr" }).click();
+  await page.getByRole("button", { name: /^4 von 10/ }).click();
+  await expect(page.getByRole("region", { name: "Ergebnis" })).toContainText("4");
+  expect(tables.workouts).toHaveLength(before + 1);
+  expect(tables.workouts.find((row) => row.count === 4 && row.rpe === 4)).toBeTruthy();
 });

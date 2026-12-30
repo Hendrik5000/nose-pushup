@@ -123,21 +123,9 @@ html:root:root body main .alo-effort {
 }
 
 /* While repetitions are counted, no menu lies beside the surface. */
-html:root[data-alo-running]:has(.alo-workout-ring) .app-homebar.alo-context-tabbar {
+html:root[data-alo-running]:has(.alo-workout-ring, .training-session-ready)
+  .app-homebar.alo-context-tabbar {
   display: none !important;
-}
-/* Discarding hides in the focus view; saving then takes the whole line. */
-html[data-design-style]
-  .alo-training-focus[data-training-focus="true"]
-  .alo-training-discard
-  + button {
-  grid-column: 1 / -1;
-}
-/* The ring comes first, its buttons follow, notes are last: the order in which they are written. */
-html:root[data-design-style]
-  .alo-training-focus[data-training-focus="true"]
-  > :is(.sport-workout-stage, .alo-workout-start, .alo-workout-actions) {
-  order: 0;
 }
 /* Back, name, view: one line above every training. */
 html:root:root body main .alo-focus-toolbar {
@@ -200,19 +188,5 @@ html:root:root body main .alo-focus-toolbar {
       min-inline-size: 4rem;
       padding-inline: 0.75rem;
     }
-  }
-}
-/* The numbers of the training in one row, each on its own surface and none around all of them. */
-html:root:root body main > .alo-training-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
-  gap: 0.5rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-
-  &[data-wide] {
-    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   }
 }

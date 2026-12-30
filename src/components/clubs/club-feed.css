@@ -1,0 +1,227 @@
+/* The posts of a club. Every person keeps the colour of their picture (--person-turn). */
+.club-feed {
+  display: grid;
+  min-width: 0;
+  gap: 0.75rem;
+}
+.club-composer,
+.alo-club-posts > li {
+  --person-soft: light-dark(
+    oklch(from var(--primary) 0.95 min(c, 0.035) calc(h + var(--person-turn, 0))),
+    oklch(from var(--primary) 0.27 min(c, 0.045) calc(h + var(--person-turn, 0)))
+  );
+  --person-ink: light-dark(
+    oklch(from var(--primary) 0.28 min(c, 0.07) calc(h + var(--person-turn, 0))),
+    oklch(from var(--primary) 0.96 min(c, 0.02) calc(h + var(--person-turn, 0)))
+  );
+  display: grid;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.625rem;
+  align-items: start;
+}
+.alo-club-posts {
+  display: grid;
+  gap: 0.75rem;
+}
+.alo-club-posts > li {
+  position: relative;
+}
+
+.club-post {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.375rem 1.25rem 1.25rem;
+  background: var(--person-soft);
+  color: var(--person-ink);
+  overflow-wrap: break-word;
+
+  & > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.625rem;
+  }
+}
+html:root body .club-feed .club-post {
+  & :is(p, time, small) {
+    color: inherit;
+  }
+  & :is(time, small) {
+    font-size: 0.8125rem;
+  }
+  & > p {
+    font-size: 1rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+  }
+}
+/* Room for the three dots, which sit on the post. */
+.alo-club-posts > li:has(> .club-post-more) > .club-post > header {
+  padding-inline-end: 2rem;
+}
+html:root body .club-feed .club-post-more {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--person-ink);
+}
+
+html:root body .club-feed .club-post-plan {
+  justify-self: stretch;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+  margin-block-start: 0.25rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 1rem;
+  background: light-dark(rgb(255 255 255 / 0.7), rgb(0 0 0 / 0.28));
+  color: inherit;
+  text-align: start;
+
+  & > span {
+    display: grid;
+  }
+  & strong {
+    font-size: 1rem;
+  }
+}
+
+.club-composer > form {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+html:root:root:root:root body .club-composer > form {
+  & > label {
+    font-size: 0.8125rem;
+    color: var(--muted-foreground);
+  }
+  & textarea {
+    padding: 0.75rem 3.5rem 0.75rem 1rem;
+    border-radius: 1.5rem;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  & > button {
+    position: absolute;
+    inset-block-end: 0.25rem;
+    inset-inline-end: 0.25rem;
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--foreground);
+    color: var(--background);
+    transition:
+      scale var(--alo-state-time) var(--alo-response),
+      opacity var(--alo-state-time) var(--alo-response);
+  }
+  & > button:disabled {
+    opacity: 0;
+    scale: 0.6;
+  }
+  &:has(> .alo-field-left) > button {
+    inset-block-end: auto;
+    inset-block-start: 1.6rem;
+  }
+}
+.club-composer-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.5rem;
+}
+html:root body .club-feed .club-composer-choice > button {
+  font-weight: 600;
+  background: light-dark(rgb(255 255 255 / 0.7), rgb(0 0 0 / 0.28));
+  color: inherit;
+
+  &[data-publish] {
+    background: var(--foreground);
+    color: var(--background);
+  }
+}
+
+.club-feed-find {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+
+  & > span {
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+  & > [role="group"] {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+}
+html:root:root:root:root body .club-feed-find {
+  & > label {
+    position: relative;
+    display: block;
+
+    & > svg {
+      position: absolute;
+      inset-block-start: calc(50% - 9px);
+      inset-inline-start: 0.875rem;
+      pointer-events: none;
+    }
+    & > input {
+      inline-size: 100%;
+      padding-inline-start: 2.5rem;
+      border-radius: 999px;
+      font-size: 1rem;
+    }
+  }
+  & > button {
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    padding: 0;
+    border-radius: 50%;
+  }
+  & [aria-pressed="true"] {
+    background: var(--foreground);
+    color: var(--background);
+  }
+}
+.club-feed-error {
+  padding: 0.625rem 0.875rem;
+  border-radius: 1rem;
+  background: var(--secondary);
+}
+.alo-clubs-compact .club-feed-error {
+  color: var(--danger-text);
+}
+.club-feed-empty {
+  padding-block: 0.5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .club-composer > .club-post {
+    animation: club-post-shown var(--alo-state-time) var(--alo-response);
+  }
+}
+@keyframes club-post-shown {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}

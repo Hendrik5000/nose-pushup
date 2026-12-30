@@ -58,8 +58,7 @@ html[data-context-app="training"] body .fit-layout > :not(aside) {
 }
 [data-fit-day][aria-pressed="true"],
 .fit-mode[aria-pressed="true"],
-.fit-checkin button[aria-pressed="true"],
-.fit-rpe button[aria-pressed="true"] {
+.fit-checkin button[aria-pressed="true"] {
   outline: 2px solid var(--studio-accent, var(--primary));
   outline-offset: 2px;
 }
@@ -68,9 +67,7 @@ html[data-context-app="training"] body .fit-layout > :not(aside) {
   font-size: 0.8rem;
   font-weight: 700;
 }
-.fit-goal [role="group"],
-.fit-rest,
-[data-fit-stepper] {
+.fit-goal [role="group"] {
   padding: 5px;
   border-radius: 20px;
   background: var(--studio-paper, var(--background));
@@ -82,7 +79,6 @@ html[data-context-app="training"] body .fit-layout > :not(aside) {
 }
 .fit-goal button,
 .fit-checkin button,
-.fit-rest button,
 .fit-notes button {
   min-height: 44px;
   border-radius: 15px;
@@ -110,68 +106,24 @@ html[data-context-app="training"] body .fit-layout > :not(aside) {
   letter-spacing: -0.035em;
   color: inherit;
 }
-.fit-rest {
-  max-width: 100%;
-  text-align: center;
-  justify-content: space-between;
-}
-.fit-rest button {
-  flex: none;
-  padding-inline: 12px;
-}
-.fit-rest button:disabled {
-  opacity: 0.45;
-}
-.fit-rpe button {
-  width: 100%;
-  min-height: 44px;
-  color: var(--studio-ink, var(--foreground));
-  font-variant-numeric: tabular-nums;
-  border-bottom: 3px solid #2fb787;
-}
-.fit-rpe button:nth-child(n + 4) {
-  border-bottom-color: #e4ae40;
-}
-.fit-rpe button:nth-child(n + 7) {
-  border-bottom-color: #ed853b;
-}
-.fit-rpe button:nth-child(n + 9) {
-  border-bottom-color: #e1515e;
-}
-.fit-rpe button[aria-pressed="true"],
-[data-fit-stepper] button:last-child {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  transform: none;
-}
-:is(.fit-goal, .fit-rpe, .fit-rest, .fit-notes, [data-fit-stepper]) :focus-visible {
+:is(.fit-goal, .fit-notes) :focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.fit-goal, .fit-rest, .fit-checkin, .fit-rpe, [data-fit-stepper]) button,
+  :is(.fit-goal, .fit-checkin) button,
   [data-fit-day] {
     transition:
       transform var(--alo-state-time) ease,
       background-color var(--alo-state-time) ease;
   }
-  :is(.fit-goal, .fit-rest, .fit-checkin, .fit-rpe, [data-fit-stepper])
-    button:active:not(:disabled),
+  :is(.fit-goal, .fit-checkin) button:active:not(:disabled),
   [data-fit-day]:active {
     scale: 0.96;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(
-      .fit-rpe,
-      .fit-checkin,
-      .alo-calisthenics-page,
-      .alo-run-page,
-      .alo-programs-page,
-      .alo-exercises-page,
-      .s3-cali-session,
-      [data-fit-stepper]
-    )
+  :is(.fit-checkin, .alo-calisthenics-page, .alo-run-page, .alo-programs-page, .alo-exercises-page)
     :is(button, a, div) {
     transition: none !important;
     animation: none !important;

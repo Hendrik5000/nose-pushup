@@ -54,6 +54,53 @@ export function canApplyNexusConversation(
 const inOrder = (a: LocalMessage, b: LocalMessage) =>
   Date.parse(a.created_at) - Date.parse(b.created_at);
 
+const belongsTo = (message: LocalMessage, target: NexusConversation) =>
+  target.kind === "room"
+    ? message.room_id === target.id && message.conversation_id === null
+    : message.conversation_id === target.id && message.room_id === null;
+
+/** Adds what was sent or received while the page was loading and is not part of it yet. */
+export function addMissedNexusMessages(
+  page: LocalMessage[],
+  meanwhile: LocalMessage[],
+  target: NexusConversation,
+  removed: ReadonlySet<string> = new Set(),
+): LocalMessage[] {
+  const retained = page.filter((message) => !removed.has(message.id));
+  const known = new Set(retained.map((message) => message.id));
+  const missed: LocalMessage[] = [];
+  for (const message of meanwhile) {
+    if (known.has(message.id) || removed.has(message.id) || !belongsTo(message, target)) continue;
+    known.add(message.id);
+    missed.push(message);
+  }
+  if (!missed.length && retained.length === page.length) return page;
+  return missed.length ? [...retained, ...missed].sort(inOrder) : retained;
+}
+
+/** A temporary journal belongs to this single read, not all future messages or accounts. */
+export function createNexusLoadJournal(owner: string, target: NexusConversation, epoch: number) {
+  const messages = new Map<string, LocalMessage>();
+  const removed = new Set<string>();
+  const matches = (uid: string, t: NexusConversation, generation: number) =>
+    uid === owner && generation === epoch && sameNexusConversation(t, target);
+  return {
+    removed,
+    record(uid: string, t: NexusConversation, generation: number, message: LocalMessage) {
+      if (matches(uid, t, generation) && belongsTo(message, target) && !removed.has(message.id))
+        messages.set(message.id, message);
+    },
+    remove(uid: string, t: NexusConversation, generation: number, id: string) {
+      if (!matches(uid, t, generation)) return;
+      removed.add(id);
+      messages.delete(id);
+    },
+    apply(page: LocalMessage[]) {
+      return addMissedNexusMessages(page, [...messages.values()], target, removed);
+    },
+  };
+}
+
 /**
  * A reload brings the newest page. Older pages that were already read stay, unless messages in
  * between are missing: then the gap would be invisible, so reading starts again from the page.

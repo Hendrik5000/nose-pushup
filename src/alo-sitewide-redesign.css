@@ -223,7 +223,7 @@ html[data-design-style] .alo-browser [data-browser-viewport] {
 }
 
 /* Sports and football: live-data panels, match rows and competition surfaces. */
-html[data-design-style] :is(.sport-feature-card, .sport-focus-card) {
+html[data-design-style] .sport-feature-card {
   border-color: var(--alo-site-border);
   box-shadow: var(--alo-site-shadow);
 }
@@ -479,7 +479,6 @@ html[data-design-style] .sport-public-profile > section:not(:first-child) {
 }
 
 /* Training and activity pages: focus cards and progress elements. */
-html[data-design-style] .sport-focus-card,
 html[data-design-style] .sport-feature-card {
   background: var(
     --alo-chrome-panel,
@@ -535,22 +534,6 @@ html[data-design-style] .alo-module-surface :is(.settings-category-row, [data-se
   }
 }
 
-/* Dynamic battle and workout detail flows. */
-html[data-design-style] .alo-module-surface .sport-only > .sport-focus-card,
-html[data-design-style] .alo-module-surface .alo-training-focus > section {
-  border-color: var(--alo-site-border);
-  border-radius: clamp(1.25rem, 2.8vw, 2rem);
-  background: var(
-    --alo-chrome-panel,
-    linear-gradient(150deg, var(--alo-site-panel-raised), var(--alo-site-panel))
-  );
-  box-shadow: var(--alo-site-shadow);
-}
-
-html[data-design-style] .alo-module-surface .alo-training-focus {
-  gap: clamp(1rem, 2.5vw, 1.6rem);
-}
-
 /* A title and a button need no surface; without padding it looked like a cut-off band. */
 html[data-design-style] .alo-module-surface .alo-focus-toolbar {
   background: transparent;
@@ -559,24 +542,6 @@ html[data-design-style] .alo-module-surface .alo-focus-toolbar {
 html[data-design-style] .alo-module-surface .alo-session-strip {
   border-color: var(--alo-site-border);
   background: var(--alo-site-panel);
-}
-
-html[data-design-style] .alo-module-surface .sport-focus-card :is(button, a) {
-  min-height: 2.8rem;
-}
-
-html[data-design-style] .alo-module-surface main.alo-training-focus {
-  padding-top: max(0.75rem, env(safe-area-inset-top));
-}
-
-html[data-design-style] .alo-module-surface main.alo-training-focus :is(h1, h2) {
-  letter-spacing: -0.045em;
-}
-
-html[data-design-style] .alo-module-surface main.alo-training-focus [role="timer"],
-html[data-design-style] .alo-module-surface main.alo-training-focus .tabular-nums {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
 }
 
 html[data-design-style]

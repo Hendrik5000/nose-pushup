@@ -117,7 +117,7 @@ export function ShareCard({
         type="button"
         onClick={share}
         disabled={busy}
-        className="w-full rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50"
+        className="w-full rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50"
       >
         <Share2 aria-hidden="true" className="mr-2 inline size-4" />
         {busy ? "Erstelle Bild…" : label}

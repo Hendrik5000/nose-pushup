@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import {
+  addMissedNexusMessages,
   canApplyNexusConversation,
+  createNexusLoadJournal,
   dropNexusMessage,
   firstUnreadNexusMessage,
   mergeNexusHistory,
@@ -155,4 +157,50 @@ test("the unread mark starts at the first message of somebody else after the rea
   assert.equal(firstUnreadNexusMessage(messages, messages[4].created_at, "a"), null);
   // Without a mark nobody knows what is new.
   assert.equal(firstUnreadNexusMessage(messages, undefined, "a"), null);
+});
+
+test("what arrives while a conversation is loading is not lost with the older answer", () => {
+  const { messages } = page(1, 3);
+  const [late] = page(5, 5).messages;
+  const names = (list: LocalMessage[]) => list.map(({ id }) => id).join(" ");
+  assert.equal(names(addMissedNexusMessages(messages, [late], room)), "m1 m2 m3 m5");
+  assert.equal(names(addMissedNexusMessages([], [late], room)), "m5");
+  // Already part of the answer, or said somewhere else.
+  assert.equal(addMissedNexusMessages(messages, [messages[1]], room), messages);
+  assert.equal(addMissedNexusMessages(messages, [late], other), messages);
+  assert.equal(addMissedNexusMessages(messages, [late], dm), messages);
+});
+
+test("the acknowledgement and realtime insert cannot duplicate one message during a read", () => {
+  const { messages } = page(1, 3);
+  const [late] = page(5, 5).messages;
+  const mixed = { ...late, id: "mixed", conversation_id: room.id };
+  assert.deepEqual(
+    addMissedNexusMessages(messages, [late, late, mixed], room).map(({ id }) => id),
+    ["m1", "m2", "m3", "m5"],
+  );
+});
+
+test("a read journal only accepts its account generation and target and respects deletes", () => {
+  const { messages } = page(1, 3);
+  const [late] = page(5, 5).messages;
+  const journal = createNexusLoadJournal("a", room, 1);
+  journal.record("b", room, 1, { ...late, id: "foreign" });
+  journal.record("a", room, 2, { ...late, id: "new-generation" });
+  journal.record("a", dm, 1, { ...late, id: "other-mode" });
+  journal.record("a", room, 1, late);
+  journal.record("a", room, 1, late);
+  journal.remove("b", room, 1, "m1");
+  journal.remove("a", room, 1, "m2");
+  assert.deepEqual(
+    journal.apply(messages).map(({ id }) => id),
+    ["m1", "m3", "m5"],
+  );
+  journal.remove("a", room, 1, late.id);
+  // A stale acknowledgement and an older page cannot resurrect the deleted message.
+  journal.record("a", room, 1, late);
+  assert.deepEqual(
+    journal.apply([...messages, late]).map(({ id }) => id),
+    ["m1", "m3"],
+  );
 });

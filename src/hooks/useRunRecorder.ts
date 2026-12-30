@@ -1,3 +1,4 @@
+import { useAwake } from "./useAwake";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { addFix, breakTrack, emptyTrack, MAX_ACCURACY_M, type RunTrack } from "@/lib/run-track";
 import { readRunDraft, writeRunDraft } from "@/lib/run-draft";
@@ -174,32 +175,7 @@ export function useRunRecorder(userId: string) {
   }, [phase, elapsedNow]);
 
   // A locked screen stops the positions, so it stays on as long as the run goes on.
-  const [awake, setAwake] = useState(false);
-  useEffect(() => {
-    if (phase !== "running" || !("wakeLock" in navigator)) return;
-    let lock: WakeLockSentinel | null = null;
-    let over = false;
-    const hold = async () => {
-      if (document.visibilityState !== "visible") return;
-      try {
-        const got = await navigator.wakeLock.request("screen");
-        if (over) return void got.release();
-        lock = got;
-        setAwake(true);
-      } catch {
-        // Low battery or switched off by the device.
-        setAwake(false);
-      }
-    };
-    void hold();
-    document.addEventListener("visibilitychange", hold);
-    return () => {
-      over = true;
-      document.removeEventListener("visibilitychange", hold);
-      setAwake(false);
-      void lock?.release().catch(() => undefined);
-    };
-  }, [phase]);
+  const awake = useAwake(phase === "running");
 
   // Before the page goes away for good, by reload or by leaving it.
   useEffect(() => {

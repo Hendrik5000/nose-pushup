@@ -52,6 +52,15 @@ const isDate = (v: unknown): v is string =>
   new Date(v).toISOString() === v;
 const validTitle = (v: unknown): v is string =>
   typeof v === "string" && v.trim() === v && !!v && Array.from(v).length <= 100;
+/** "Sa., 2. Januar um 07:00" */
+export const clubWhen = (value: string | number) =>
+  new Date(value).toLocaleString("de-DE", {
+    weekday: "short",
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 export const clubGame = (id: unknown) => ALO_GAMES.find((g) => g.game === id);
 export function safeClubLink(v: unknown): v is string {
   if (typeof v !== "string" || v.length > 200 || /\s/.test(v)) return false;

@@ -111,11 +111,6 @@ html:root [data-studio-detail] {
   border: 1px solid var(--studio-line);
   padding: 0.6rem;
 }
-.alo-training-focus .alo-session-strip {
-  font-variant-numeric: tabular-nums;
-  background: var(--studio-wash);
-  border-radius: 1rem;
-}
 [data-studio-detail="bots"] button {
   min-height: 64px;
   border-radius: 1.25rem;
@@ -381,10 +376,6 @@ html:root body main[data-studio-detail="missing-skill"] button {
   background: var(--studio-panel);
   font-variant-numeric: tabular-nums;
   border: 1px solid var(--studio-line);
-}
-[data-studio-detail="finished-sets"] > div {
-  min-height: 46px;
-  font-variant-numeric: tabular-nums;
 }
 [data-studio-detail="mode"] {
   background: var(--studio-wash);
