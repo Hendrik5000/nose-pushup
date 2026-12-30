@@ -3,6 +3,7 @@ import { ClubFeed, type ClubPost } from "@/components/clubs/ClubFeed";
 import { LineField } from "@/components/alo/AloLineField";
 import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useSavedText } from "@/hooks/useSavedText";
+import { parseClubPlan } from "@/lib/club-planning";
 import { ClubPlanningPanel } from "@/components/alo/ClubPlanningPanel";
 import "@/alo-clubs-compact.css";
 import { describeFailure } from "@/lib/failure-text";
@@ -173,7 +174,7 @@ function ClubsPage() {
   const [loadError, setLoadError] = useState(false);
   const [leagueError, setLeagueError] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
-  const [busy, setBusy] = useState<null | "create" | "join" | "post" | "leave">(null);
+  const [busy, setBusy] = useState<null | "create" | "join" | "post" | "remove" | "leave">(null);
   const [error, setError] = useState<string | null>(null);
   const [feedError, setFeedError] = useState<string | null>(null);
 
@@ -189,9 +190,11 @@ function ClubsPage() {
   const clubTarget = useRef<Club | null>(null);
   const confirmedClubTarget = useRef<string | null>(null);
   const postAttempt = useRef<symbol | null>(null);
+  const clubGeneration = useRef(0);
 
   const accountScope = useRef(createClubAccountScope()).current;
   const clearPrivateState = useCallback(() => {
+    clubGeneration.current++;
     clubTarget.current = null;
     confirmedClubTarget.current = null;
     postAttempt.current = null;
@@ -268,6 +271,7 @@ function ClubsPage() {
         if (clubTarget.current?.id !== clubId) {
           // A saved text comes back with the first club shown; it never moves on to another one.
           if (clubTarget.current) setMessage("");
+          clubGeneration.current++;
           clubTarget.current = null;
           confirmedClubTarget.current = null;
           postAttempt.current = null;
@@ -278,7 +282,7 @@ function ClubsPage() {
           setClub(null);
           setMembers([]);
           setPosts([]);
-          setBusy((current) => (current === "post" ? null : current));
+          setBusy((current) => (current === "post" || current === "remove" ? null : current));
           setConfirmLeave(false);
         }
         if (!clubId) {
@@ -388,7 +392,7 @@ function ClubsPage() {
   };
 
   const preparePost = () => {
-    if (busy || !club || clubTarget.current?.id !== club.id) return;
+    if (busy || postAttempt.current || !club || clubTarget.current?.id !== club.id) return;
     setFeedError(null);
     setPostPreview(createClubPostPreview(accountScope.snapshot(), club, message));
   };
@@ -432,15 +436,35 @@ function ClubsPage() {
     }
   };
 
-  /** Gone at once; for a few seconds the same post, with its time, can be put back. */
+  /** Remove one confirmed own text post; never roll back a stale feed snapshot. */
   const removePost = async (post: ClubPost) => {
     const account = accountScope.snapshot();
     const clubId = clubTarget.current?.id;
-    if (!clubId || account.userId !== userId || post.user_id !== userId || busy) return;
-    const current = () => accountScope.isCurrent(account) && clubTarget.current?.id === clubId;
-    const before = posts;
+    const generation = clubGeneration.current;
+    if (
+      !clubId ||
+      confirmedClubTarget.current !== clubId ||
+      !userId ||
+      account.userId !== userId ||
+      post.user_id !== userId ||
+      post.kind !== "text" ||
+      parseClubPlan(post.body) ||
+      !posts.some((entry) => entry.id === post.id && entry.user_id === userId) ||
+      busy ||
+      postAttempt.current
+    )
+      return;
+    const current = () =>
+      accountScope.isCurrent(account) &&
+      clubGeneration.current === generation &&
+      clubTarget.current?.id === clubId &&
+      confirmedClubTarget.current === clubId;
+    const attempt = Symbol();
+    postAttempt.current = attempt;
+    setBusy("remove");
     setFeedError(null);
-    setPosts((all) => all.filter((entry) => entry.id !== post.id));
+    const exact = (data: unknown) =>
+      Array.isArray(data) && data.length === 1 && data[0]?.id === post.id;
     try {
       const { data, error: removeError } = await supabase
         .from("club_posts" as never)
@@ -449,24 +473,42 @@ function ClubsPage() {
         .eq("user_id", userId)
         .eq("id", post.id)
         .select("id");
-      if (removeError || !Array.isArray(data) || !data.length) throw removeError ?? new Error();
+      if (removeError || !exact(data)) throw removeError ?? new Error();
+      if (!current()) return;
+      setPosts((all) => all.filter((entry) => entry.id !== post.id));
+      await load(true);
       if (!current()) return;
       offerUndo("Beitrag gelöscht", () => {
-        if (!current()) return;
-        void supabase
-          .from("club_posts" as never)
-          .insert({ ...post, club_id: clubId } as never)
-          .then(({ error: undoError }) => {
-            if (!current()) return;
-            if (undoError) setFeedError("Der Beitrag konnte nicht zurückgeholt werden.");
-            else void load(true);
-          });
+        if (!current() || postAttempt.current)
+          throw new Error("Der Club oder der Vorgang hat sich inzwischen geändert.");
+        const restore = Symbol();
+        postAttempt.current = restore;
+        setBusy("remove");
+        void (async () => {
+          try {
+            const { data: restored, error: undoError } = await supabase
+              .from("club_posts" as never)
+              .insert({ ...post, club_id: clubId } as never)
+              .select("id");
+            if (undoError || !exact(restored)) throw undoError ?? new Error();
+            if (current()) await load(true);
+          } catch {
+            if (current()) setFeedError("Der Beitrag konnte nicht zurückgeholt werden.");
+          } finally {
+            if (postAttempt.current === restore) {
+              postAttempt.current = null;
+              if (accountScope.isCurrent(account)) setBusy(null);
+            }
+          }
+        })();
       });
-      await load(true);
     } catch {
-      if (!current()) return;
-      setPosts(before);
-      setFeedError("Der Beitrag konnte nicht gelöscht werden.");
+      if (current()) setFeedError("Der Beitrag konnte nicht gelöscht werden.");
+    } finally {
+      if (postAttempt.current === attempt) {
+        postAttempt.current = null;
+        if (accountScope.isCurrent(account)) setBusy(null);
+      }
     }
   };
 
@@ -479,7 +521,7 @@ function ClubsPage() {
   };
 
   const handleLeave = async () => {
-    if (!club || !userId || !confirmLeave || busy) return;
+    if (!club || !userId || !confirmLeave || busy || postAttempt.current) return;
     const account = accountScope.snapshot();
     if (account.userId !== userId) return;
     setBusy("leave");

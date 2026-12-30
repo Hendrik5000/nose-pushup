@@ -192,3 +192,37 @@ test("unknown ranking values do not become podium places or distances", async ({
     await expect(page.locator(".my-place")).toHaveCount(0);
   }
 });
+
+test("a club post disappears only after its exact deletion is confirmed and undo restores it", async ({
+  member: page,
+}) => {
+  let wrong = true;
+  const deleted: string[] = [];
+  await page.route("**/rest/v1/club_posts?*", async (route) => {
+    if (route.request().method() !== "DELETE") return route.fallback();
+    const url = new URL(route.request().url());
+    deleted.push(url.searchParams.get("id") ?? "");
+    expect(url.searchParams.get("club_id")).toMatch(/^eq\./);
+    expect(url.searchParams.get("user_id")).toBe("eq.00000000-0000-4000-8000-000000000001");
+    if (wrong) return route.fulfill({ json: [{ id: "another-post" }] });
+    return route.fallback();
+  });
+  await open(page, "/clubs");
+  const own = page.getByText("Wer ist morgen um sechs am Elbstrand dabei?", { exact: true });
+  const remove = async () => {
+    await page.getByRole("button", { name: "Mehr zu deinem Beitrag" }).click();
+    await page.getByRole("menuitem", { name: "Löschen" }).click();
+  };
+  await expect(own).toBeVisible();
+  await remove();
+  await expect(page.getByText("Der Beitrag konnte nicht gelöscht werden.")).toBeVisible();
+  await expect(own).toBeVisible();
+  await expect(page.getByRole("button", { name: "Rückgängig" })).toHaveCount(0);
+  wrong = false;
+  await remove();
+  await expect(own).toHaveCount(0);
+  await page.getByRole("button", { name: "Rückgängig" }).click();
+  await expect(own).toBeVisible();
+  expect(deleted).toHaveLength(2);
+  expect(deleted[0]).toBe(deleted[1]);
+});
