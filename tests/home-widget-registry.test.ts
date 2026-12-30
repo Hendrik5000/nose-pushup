@@ -35,7 +35,7 @@ test("every Alo area with home data contributes a widget", () => {
     "Alo Training",
     "Nexus",
     "Postfach",
-    "KI-Einstellungen",
+    "Mira-Einstellungen",
     "Marketplace",
   ]) {
     assert.ok(sourceApps.has(app), `sourceApp ${app} fehlt im Katalog.`);

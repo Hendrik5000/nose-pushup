@@ -49,7 +49,7 @@ export const HOME_WIDGET_CATALOG = Object.freeze([
     id: "ai-status",
     label: "KI-Status",
     description: "Aktiver KI-Anbieter und gew\u00e4hltes Modell.",
-    sourceApp: "KI-Einstellungen",
+    sourceApp: "Mira-Einstellungen",
   },
   {
     id: "installed-apps",

@@ -11,6 +11,7 @@ import {
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 const route = read("routes/_authenticated/settings.apps.$appId.tsx");
 const settingsPage = read("components/settings/AppSettingsPage.tsx");
+const miraSettings = read("components/mira/MiraAppSettingsControls.tsx");
 const settingsGear = read("components/settings/AppSettingsGear.tsx");
 const appList = read("components/settings/AppsSettingsList.tsx");
 const profile = read("routes/_authenticated/profile-page-impl.tsx");
@@ -58,8 +59,14 @@ test("authenticated full-screen app settings reuse existing Mira and Health cont
   assert.match(route, /createFileRoute\("\/_authenticated\/settings\/apps\/\$appId"\)/);
   assert.match(route, /Route\.useRouteContext\(\)/);
   assert.match(route, /userId=\{user\.id\}/);
-  assert.match(settingsPage, /<AiProviderSettings userId=\{userId\} compactRoute \/>/);
-  assert.match(settingsPage, /<MiraContextControls userId=\{userId\} \/>/);
+  // One set of Mira settings, on her own page and in her chat.
+  assert.match(settingsPage, /<MiraAppSettingsControls userId=\{userId\} \/>/);
+  assert.match(miraSettings, /<AiProviderSettings userId=\{userId\} [^>]*compactRoute \/>/);
+  assert.match(miraSettings, /<MiraContextControls userId=\{userId\} \/>/);
+  assert.match(
+    read("components/mira/MiraAiSettingsScreen.tsx"),
+    /<MiraAppSettingsControls\s+userId=\{userId\}/,
+  );
   assert.match(settingsPage, /<HealthConnectPanel \/>/);
   assert.match(settingsPage, /<SmartwatchPanel userId=\{userId\} \/>/);
   assert.match(settingsPage, /titleRef\.current\?\.focus\(\)/);
@@ -81,5 +88,7 @@ test("app gears preserve their caller and keep an accessible mobile touch target
   assert.match(mira, /<AppSettingsGear appId="mira"/);
   assert.match(health, /<AppSettingsGear appId="health"/);
   assert.match(mira, /<MiraRunwareTools[\s\S]*?open=\{runwareOpen\}/);
-  assert.match(mira, /Runware · Text & Medien erweitern/);
+  // Text and media are a row of Mira's settings, in both looks of her chat.
+  assert.equal((mira.match(/onMedia=\{\(\) => setRunwareOpen\(true\)\}/g) ?? []).length, 3);
+  assert.match(miraSettings, /onClick=\{onMedia\}[\s\S]*?Runware/);
 });

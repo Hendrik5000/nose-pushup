@@ -9,12 +9,27 @@ type Stage = {
   finish?: () => void;
   /** What the device was asked to read out. */
   spoken: string[];
+  /** In which voice and how fast. */
+  sound: { voice: string; rate: number }[];
 };
 
+type Voice = { name: string; lang?: string; localService?: boolean };
+
 /** A browser that understands what the test says, and a voice that speaks as far as it is told. */
-export async function giveVoices(page: Page) {
-  await page.addInitScript(() => {
-    const stage: Stage = { spoken: [] };
+export async function giveVoices(page: Page, named: Voice[] = []) {
+  await page.addInitScript((named) => {
+    const stage: Stage = { spoken: [], sound: [] };
+    const voices = named.map((voice) => ({
+      lang: "de-DE",
+      localService: true,
+      voiceURI: voice.name,
+      ...voice,
+    }));
+    let current: SpeechSynthesisUtterance | null = null;
+    class Utterance {
+      constructor(public text: string) {}
+    }
+    Object.assign(window, { SpeechSynthesisUtterance: Utterance });
     Object.assign(window, { stage });
     class Recognition {
       onstart: (() => void) | null = null;
@@ -37,24 +52,36 @@ export async function giveVoices(page: Page) {
     Object.assign(window, { SpeechRecognition: Recognition, webkitSpeechRecognition: Recognition });
     Object.defineProperty(window, "speechSynthesis", {
       value: Object.assign(new EventTarget(), {
-        getVoices: () => [],
+        getVoices: () => voices,
         cancel: () => {},
         resume: () => {},
         speak: (words: SpeechSynthesisUtterance) => {
           stage.spoken.push(words.text);
+          stage.sound.push({ voice: words.voice?.name ?? "", rate: words.rate });
           words.onstart?.(new Event("start") as SpeechSynthesisEvent);
-          stage.reach = (word) =>
-            words.onboundary?.(
+          current = words;
+          const next = () => {
+            const over = current;
+            current = null;
+            over?.onend?.(new Event("end") as SpeechSynthesisEvent);
+          };
+          // Mira speaks breath by breath: a word further on is reached through all before it.
+          stage.reach = (word) => {
+            while (current && !current.text.includes(word)) next();
+            current?.onboundary?.(
               Object.assign(new Event("boundary"), {
                 name: "word",
-                charIndex: words.text.indexOf(word),
+                charIndex: current.text.indexOf(word),
               }) as unknown as SpeechSynthesisEvent,
             );
-          stage.finish = () => words.onend?.(new Event("end") as SpeechSynthesisEvent);
+          };
+          stage.finish = () => {
+            while (current) next();
+          };
         },
       }),
     });
-  });
+  }, named);
   const act = (part: "say" | "reach" | "finish", ...values: unknown[]) =>
     page.waitForFunction(
       ([part, values]) => {
@@ -70,5 +97,6 @@ export async function giveVoices(page: Page) {
     reach: (word: string) => act("reach", word),
     finish: () => act("finish"),
     spoken: () => page.evaluate(() => (window as unknown as { stage: Stage }).stage.spoken),
+    sound: () => page.evaluate(() => (window as unknown as { stage: Stage }).stage.sound),
   };
 }

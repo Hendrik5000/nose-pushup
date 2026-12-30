@@ -213,7 +213,7 @@ test("performance AI coach has focused subviews, task-first entry points and kee
   assert.match(ai, /onProviderSaved=\{\(\) => refreshProviderStatus/);
   assert.match(
     settingsControls,
-    /<AiProviderSettings userId=\{userId\} onSaved=\{onProviderSaved\} \/>/,
+    /<AiProviderSettings userId=\{userId\} onSaved=\{onProviderSaved\} compactRoute \/>/,
   );
   assert.match(ai, /sport-chat-stage/);
   assert.match(ai, /sport-chat-composer/);

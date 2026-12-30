@@ -9,12 +9,13 @@ export async function answerWork(page: Page, steps: Step[]) {
   const requests: WorkRequest[] = [];
   let release = () => {};
   let gate: Promise<void> | null = null;
+  let from = 0;
   await page.route("**/_serverFn/**", async (route) => {
     const body = route.request().postData();
     const sent = body && (fromJSON(JSON.parse(body) as SerovalJSON) as { data?: WorkRequest });
     if (!sent || !sent.data?.conversation) return route.fallback();
     const step = steps[requests.push(sent.data) - 1] ?? { text: "Fertig." };
-    await gate;
+    if (requests.length > from) await gate;
     const completion = JSON.stringify({
       message: {
         role: "assistant",
@@ -36,8 +37,9 @@ export async function answerWork(page: Page, steps: Step[]) {
   });
   return {
     requests,
-    /** Lets the next answers wait until `go` is called. */
-    hold: () => {
+    /** Lets the answers wait until `go` is called, all of them or those after the first few. */
+    hold: (after = 0) => {
+      from = after;
       gate = new Promise((resolve) => (release = resolve));
     },
     go: () => {

@@ -380,3 +380,20 @@ function slug(title: string): string {
     .replace(/-+$/, "");
   return text || "aenderung";
 }
+
+/** GitHub's page for a new token, with the rights Alo Code needs and the owner already chosen. */
+export function tokenLink(repository: string): string {
+  const query = new URLSearchParams({
+    name: "Alo Code",
+    contents: "write",
+    pull_requests: "write",
+    actions: "read",
+    expires_in: "30",
+  });
+  try {
+    query.set("target_name", parseRepositoryName(repository).split("/")[0]);
+  } catch {
+    // Without a repository GitHub offers the person's own account.
+  }
+  return `https://github.com/settings/personal-access-tokens/new?${query}`;
+}

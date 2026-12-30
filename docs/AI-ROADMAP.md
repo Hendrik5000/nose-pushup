@@ -3387,3 +3387,13 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Fehler behoben: drei Wege zum Schließen, ein Kreuz über dem Namen und ein leerer Streifen unten, durch den der Chat schien. Worte, die beim Ausschalten noch nicht gesendet waren, stehen nicht mehr da, als wären sie es.
 - [x] Unverändert: Mikrofon erst nach Tipp, Unterbrechen, Echo-Schutz, Senden nur als Text.
 - [ ] Echtes Mikrofon, echte Gerätestimme (nicht jede meldet Worte), Safari und Live-Veröffentlichung offen.
+
+## 2026-12-30 · Miras Agent, Alo Code, Miras Stimme und ihre Einstellungen
+
+- [x] Agent und Alo Code teilen sich Aufbau und Bausteine: Ergebnis zuerst, Plan und Schritte eingeklappt, während der Arbeit eine lebendige Karte mit Zeit, Anfragen und letzten Schritten. Der nächste Auftrag lässt sich schon vorbereiten.
+- [x] Alo Code: Einrichtung in zwei Schritten, Fortschritt vom Auftrag über Entwurf und Pull Request bis zu den Tests.
+- [x] Miras Stimme: Alo wählt die natürlichste Stimme des Geräts statt der ersten. Mira liest Satz für Satz, macht nach Überschriften und Punkten Pausen, spricht Abkürzungen aus und lässt Emojis weg. Stimme und Tempo sind wählbar, mit Hörprobe. Es gilt dieselbe Stimme beim Vorlesen, im Gespräch und bei Trainingsansagen.
+- [x] Stimmen, die über das Internet sprechen, nimmt Alo nur, wenn man sie wählt oder das Gerät keine eigene hat. Dann steht das dabei.
+- [x] Mira-Einstellungen: ein Aufbau statt drei verschiedener. Oben Miras Pet mit dem Stand, darunter „So ist Mira“, „Zugang zur KI“ und „Deine Daten“. Jede Zeile sagt, was eingestellt ist, und klappt an ihrer Stelle auf.
+- [x] Unverändert: Bestätigungen vor Kosten, Datenübertragung und Pull Request, Schlüssel nur auf ausdrücklichen Wunsch gespeichert, Freigaben standardmäßig aus.
+- [ ] Echte Gerätestimmen, Safari, echte KI- und GitHub-Zugänge und Live-Veröffentlichung offen.

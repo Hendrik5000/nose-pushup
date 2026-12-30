@@ -33,6 +33,10 @@ export type AgentTurn = {
   codeTask: string;
   report: string;
   requests: number;
+  /** The most requests this task may use. */
+  limit: number;
+  startedAt: number;
+  endedAt: number;
   error: string;
 };
 export type AgentState = { running: boolean; turns: AgentTurn[] };
@@ -152,6 +156,9 @@ class MiraAgentSession {
           codeTask: "",
           report: "",
           requests: 0,
+          limit: maxSteps,
+          startedAt: Date.now(),
+          endedAt: 0,
           error: "",
         },
       ],
@@ -231,6 +238,7 @@ class MiraAgentSession {
     } finally {
       if (this.aborter === aborter) {
         this.aborter = null;
+        this.change(id, () => ({ endedAt: Date.now() }));
         this.set({ ...this.state, running: false });
       }
     }

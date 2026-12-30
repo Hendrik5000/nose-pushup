@@ -158,12 +158,12 @@ test("someone who scrolls back in the transcript is left there", async ({ member
   const { text, ...mira } = await talk(page);
   await mira.say("Wie wird das Wetter morgen in Hamburg? ".repeat(8), true);
   mira.answer();
-  await mira.reach("eintragen");
+  await mira.reach("Vormittag");
   await expect(text.locator("mark")).toBeInViewport();
   await text.focus();
   await page.keyboard.press("Home");
   await expect.poll(() => text.evaluate((box) => box.scrollTop)).toBe(0);
-  await mira.reach("Wind");
-  await expect(text.locator("mark")).toHaveText("Wind");
+  await mira.reach("eintragen");
+  await expect(text.locator("mark")).toHaveText("eintragen?");
   expect(await text.evaluate((box) => box.scrollTop)).toBe(0);
 });

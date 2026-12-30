@@ -1,36 +1,15 @@
 import { useNavigate } from "@tanstack/react-router";
-import {
-  Check,
-  CircleAlert,
-  CodeXml,
-  Copy,
-  Database,
-  ExternalLink,
-  Globe,
-  Info,
-  NotebookPen,
-  PenLine,
-  Search,
-  type LucideIcon,
-} from "lucide-react";
+import { Check, CodeXml, Copy, ExternalLink, NotebookPen } from "lucide-react";
 import { useState } from "react";
 import { MiraActionCard } from "@/components/mira/MiraActionCard";
 import { MiraAnswerText } from "@/components/mira/MiraAnswerText";
+import { WorkNow } from "@/components/work/WorkNow";
+import { WorkSteps } from "@/components/work/WorkSteps";
 import { handTaskToAloCode } from "@/lib/alo-code/handoff";
 import { putAlo } from "@/lib/alo-store";
-import type { AgentStep, AgentTurn } from "@/lib/mira-agent/session";
+import { miraAgentSession, type AgentTurn } from "@/lib/mira-agent/session";
 
-const STEP_ICONS: Record<AgentStep["kind"], LucideIcon> = {
-  search: Search,
-  read: Globe,
-  data: Database,
-  propose: PenLine,
-  code: CodeXml,
-  failed: CircleAlert,
-  note: Info,
-};
-
-/** One task: the plan, what Mira did, what she prepared and what came out. */
+/** One task: while Mira works her plan and steps, afterwards first of all what came out. */
 export function AgentTurnView({
   turn,
   userId,
@@ -42,65 +21,35 @@ export function AgentTurnView({
 }) {
   const { plan, steps, proposals, sources, report } = turn;
   const latest = steps.at(-1);
+  const closing = !working && latest?.kind === "note" ? latest.text : "";
   return (
-    <article className="mira-agent-turn" data-working={working || undefined}>
-      <p className="mira-agent-task">{turn.task}</p>
-      {(working || plan) && (
-        <section className="mira-agent-plan" aria-label="Plan">
-          <h2>{working ? "Mira arbeitet" : "So bin ich vorgegangen"}</h2>
-          {plan && (
-            <ol>
-              {plan.steps.map((step, index) => (
-                <li
-                  key={`${index}-${step}`}
-                  data-state={
-                    index < plan.finished ? "done" : working && index === plan.finished ? "now" : ""
-                  }
-                >
-                  <span aria-hidden="true">{index < plan.finished && <Check />}</span>
-                  {step}
-                  <span className="sr-only">{index < plan.finished ? "erledigt" : "offen"}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-          {working && (
-            <p role="status" key={latest?.id}>
-              {latest?.text ?? "Ich mache mir einen Plan …"}
-            </p>
-          )}
-        </section>
-      )}
-      {steps.length > 0 && (
-        <details className="mira-agent-steps">
-          <summary>{steps.length === 1 ? "1 Schritt" : `${steps.length} Schritte`} ansehen</summary>
-          <ul>
-            {steps.map(({ id, kind, text }) => {
-              const Icon = STEP_ICONS[kind];
-              return (
-                <li key={id} data-kind={kind}>
-                  <Icon aria-hidden="true" />
-                  <span>
-                    {kind === "failed" && "Nicht geklappt: "}
-                    {text}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </details>
+    <article className="work-turn">
+      <p className="work-task">{turn.task}</p>
+      {working && (
+        <WorkNow
+          title="Mira arbeitet"
+          steps={steps}
+          waiting="Ich mache mir einen Plan …"
+          startedAt={turn.startedAt}
+          requests={turn.requests}
+          limit={turn.limit}
+          onStop={miraAgentSession.stop}
+        >
+          {plan && <Plan plan={plan} working />}
+        </WorkNow>
       )}
       {turn.error && (
-        <p role="alert" className="mira-agent-error">
+        <p role="alert" className="work-error">
           {turn.error}
         </p>
       )}
       {report && (
-        <section className="mira-agent-report" aria-label="Ergebnis">
+        <section className="work-answer" aria-label="Ergebnis">
           <MiraAnswerText text={report} flow="blocks" />
           <ReportButtons turn={turn} userId={userId} />
         </section>
       )}
+      {closing && <p className="work-closing">{closing}</p>}
       {proposals.length > 0 && (
         <section className="mira-agent-proposals" aria-label="Zur Bestätigung">
           <h2>Das habe ich vorbereitet</h2>
@@ -115,7 +64,7 @@ export function AgentTurnView({
         </section>
       )}
       {turn.codeTask && <CodeTask task={turn.codeTask} userId={userId} />}
-      {sources.length > 0 && (
+      {!working && sources.length > 0 && (
         <section className="mira-agent-sources" aria-label="Gelesene Seiten">
           <h2>Gelesen</h2>
           <ul>
@@ -129,7 +78,37 @@ export function AgentTurnView({
           </ul>
         </section>
       )}
+      {!working && (
+        <WorkSteps steps={steps} time={turn.endedAt - turn.startedAt}>
+          {plan && <Plan plan={plan} />}
+        </WorkSteps>
+      )}
     </article>
+  );
+}
+
+function Plan({
+  plan: { steps, finished },
+  working,
+}: {
+  plan: NonNullable<AgentTurn["plan"]>;
+  working?: boolean;
+}) {
+  return (
+    <section className="mira-agent-plan" aria-label="Plan">
+      <ol>
+        {steps.map((step, index) => (
+          <li
+            key={`${index}-${step}`}
+            data-state={index < finished ? "done" : working && index === finished ? "now" : ""}
+          >
+            <span aria-hidden="true">{index < finished && <Check />}</span>
+            {step}
+            <span className="sr-only">{index < finished ? "erledigt" : "offen"}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -167,7 +146,7 @@ function ReportButtons({ turn, userId }: { turn: AgentTurn; userId: string }) {
   };
   return (
     <>
-      <div className="mira-agent-buttons">
+      <div className="work-buttons">
         <button type="button" onClick={save} disabled={saved}>
           <NotebookPen aria-hidden="true" /> Als Notiz speichern
         </button>
@@ -183,10 +162,10 @@ function ReportButtons({ turn, userId }: { turn: AgentTurn; userId: string }) {
 function CodeTask({ task, userId }: { task: string; userId: string }) {
   const navigate = useNavigate();
   return (
-    <section className="mira-agent-code" aria-label="Auftrag für Alo Code">
+    <section className="work-card mira-agent-code" aria-label="Auftrag für Alo Code">
       <h2>Auftrag für Alo Code</h2>
       <p>{task}</p>
-      <div className="mira-agent-buttons">
+      <div className="work-buttons">
         <button
           type="button"
           data-main=""

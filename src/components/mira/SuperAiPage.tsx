@@ -205,7 +205,13 @@ import {
   type PlanFeedback,
 } from "@/lib/ai-plan";
 import { isExplicitMiraCodeRequest } from "@/lib/mira-response-policy";
-import { getMiraSpeechSettings, prepareMiraSpeechText } from "@/lib/mira-voice";
+import { deviceSpeech } from "@/lib/use-device-voices";
+import {
+  getMiraSpeechSettings,
+  prepareMiraSpeechText,
+  readMiraVoiceChoice,
+  speakMiraText,
+} from "@/lib/mira-voice";
 import { createMiraChatTitle } from "@/apps/mira/mira-chat-title";
 import {
   createBrowserSpeechRecognitionFactory,
@@ -237,11 +243,9 @@ import { getMiraAloKnowledgeContext } from "@/lib/mira-alo-knowledge";
 import { answerMiraProductQuestion } from "@/lib/mira-product-knowledge";
 import { getMiraToolbox } from "@/lib/mira-toolbox";
 import { recordMiraUsage } from "@/lib/mira-usage";
-import { MiraUsageSummary } from "@/components/mira/MiraUsageSummary";
 import { miraActionReply } from "@/lib/mira-action-view";
 import { openMiraText, type MiraSkill } from "@/lib/mira-start";
 import { MiraSkillMenu } from "./MiraSkillMenu";
-import { MiraActivityLog } from "@/components/mira/MiraActivityLog";
 import {
   formatMiraPointerActivityLabel,
   formatMiraWebActivityLabel,
@@ -768,7 +772,7 @@ export function SuperAiPage({
     );
   }
   const voiceConversationControllerRef = useRef<MiraVoiceConversationController | null>(null);
-  const speechUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const silenceMiraRef = useRef<(() => void) | null>(null);
   const startInlineDictation = useCallback(() => {
     if (dictationOpenRef.current) return;
     dictationOpenRef.current = true;
@@ -866,11 +870,14 @@ export function SuperAiPage({
     dictationSessionRef.current = activeId;
   }, [activeId, cancelInlineDictation]);
   const stopMiraSpeech = useCallback(() => {
+    silenceMiraRef.current?.();
+    silenceMiraRef.current = null;
     if (typeof window !== "undefined" && "speechSynthesis" in window)
       window.speechSynthesis.cancel();
-    speechUtteranceRef.current = null;
     setSpeakingMessage(null);
   }, []);
+  // Browsers look for their voices only once asked; so the first answer already has the best one.
+  useEffect(() => void deviceSpeech()?.getVoices(), []);
   const stopVoiceConversation = useCallback(() => {
     voiceConversationControllerRef.current?.stop();
     voiceConversationControllerRef.current = null;
@@ -885,9 +892,10 @@ export function SuperAiPage({
         setPendingUserMessage(null);
         setLoading(false);
       }
+      silenceMiraRef.current?.();
+      silenceMiraRef.current = null;
       if (typeof window !== "undefined" && "speechSynthesis" in window)
         window.speechSynthesis.cancel();
-      speechUtteranceRef.current = null;
       setSpeakingMessage(null);
     },
     [sportAiView],
@@ -2081,6 +2089,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
     const browserSynthesis = "speechSynthesis" in window ? window.speechSynthesis : null;
     const controller = new MiraVoiceConversationController({
       language: userId ? readMiraReplyPreferences(userId).language : "de",
+      voiceChoice: () => readMiraVoiceChoice(userId),
       createRecognition: () => recognitionFactory?.() ?? null,
       speechSynthesis: browserSynthesis
         ? {
@@ -2199,35 +2208,36 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
       setError("Vorlesen wird von diesem Browser nicht unterstützt.");
       return;
     }
-    const speechText = prepareMiraSpeechText(text);
+    const language = userId ? readMiraReplyPreferences(userId).language : "de";
+    const speechText = prepareMiraSpeechText(text, language);
     if (!speechText) {
       setError("Diese Antwort enthält keinen Text zum Vorlesen.");
       return;
     }
 
     stopMiraSpeech();
-    const utterance = new SpeechSynthesisUtterance(speechText);
-    const settings = getMiraSpeechSettings(
-      window.speechSynthesis.getVoices(),
-      userId ? readMiraReplyPreferences(userId).language : "de",
-    );
-    utterance.lang = settings.lang;
-    utterance.rate = settings.rate;
-    utterance.pitch = settings.pitch;
-    utterance.volume = settings.volume;
-    utterance.voice = settings.voice as SpeechSynthesisVoice | null;
     const finish = () => {
-      if (speechUtteranceRef.current === utterance) {
-        speechUtteranceRef.current = null;
-        setSpeakingMessage(null);
-      }
+      silenceMiraRef.current = null;
+      setSpeakingMessage(null);
     };
-    utterance.onend = finish;
-    utterance.onerror = finish;
-    speechUtteranceRef.current = utterance;
     setSpeakingMessage(index);
     try {
-      window.speechSynthesis.speak(utterance);
+      silenceMiraRef.current = speakMiraText({
+        text: speechText,
+        settings: getMiraSpeechSettings(
+          window.speechSynthesis.getVoices(),
+          language,
+          readMiraVoiceChoice(userId),
+        ),
+        createUtterance: (part) =>
+          new SpeechSynthesisUtterance(part) as unknown as MiraSpeechUtteranceLike,
+        synthesis: {
+          speak: (part) =>
+            window.speechSynthesis.speak(part as unknown as SpeechSynthesisUtterance),
+          cancel: () => window.speechSynthesis.cancel(),
+        },
+        onEnd: finish,
+      });
     } catch {
       finish();
       setError("Die Antwort konnte nicht vorgelesen werden. Nutze bitte den Textchat.");
@@ -3120,22 +3130,12 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
 
           {settingsOpen && (
             <section className="mt-3 rounded-2xl border border-border bg-card/80 p-4">
-              <div className="mb-2 text-xs font-semibold text-muted-foreground">
-                KI-Anbieter und API-Zugangsdaten
-              </div>
               <MiraAppSettingsControls
                 userId={userId}
+                providerNotice={missingProviderNotice}
                 onProviderSaved={() => refreshProviderStatus((revision) => revision + 1)}
+                onMedia={() => setRunwareOpen(true)}
               />
-              <MiraUsageSummary userId={userId} />
-              <MiraActivityLog userId={userId} />
-              <button
-                type="button"
-                className="alo-text-action"
-                onClick={() => setRunwareOpen(true)}
-              >
-                Runware · Text & Medien erweitern
-              </button>
             </section>
           )}
 
@@ -3510,7 +3510,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     </span>
                   </div>
                   <button type="button" onClick={() => setSettingsOpen((v) => !v)}>
-                    {settingsOpen ? "Einstellungen schließen" : "KI-Einstellungen"}
+                    {settingsOpen ? "Einstellungen schließen" : "Mira-Einstellungen"}
                   </button>
                 </div>
                 <nav className="sport-ai-tabs" aria-label="Mira-Bereiche">
@@ -3555,7 +3555,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
           {settingsOpen && (
             <section className="sport-ai-settings-card rounded-[1.5rem] border border-border/70 bg-card/75 p-5">
               <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 className="text-lg font-bold">KI-Anbieter und Zugangsdaten</h2>
+                <h2 className="text-lg font-bold">Mira-Einstellungen</h2>
                 <button
                   type="button"
                   className="text-sm font-semibold text-primary"
@@ -3565,16 +3565,11 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                 </button>
               </div>
               <MiraAppSettingsControls
-                onProviderSaved={() => refreshProviderStatus((revision) => revision + 1)}
                 userId={userId}
+                providerNotice={missingProviderNotice}
+                onProviderSaved={() => refreshProviderStatus((revision) => revision + 1)}
+                onMedia={() => setRunwareOpen(true)}
               />
-              <button
-                type="button"
-                className="alo-text-action"
-                onClick={() => setRunwareOpen(true)}
-              >
-                Runware · Text & Medien erweitern
-              </button>
             </section>
           )}
           {sportAiView !== "chat" && (
@@ -3875,7 +3870,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                         aria-pressed={settingsOpen}
                       >
                         <Settings2 aria-hidden="true" />
-                        {settingsOpen ? "Einstellungen schließen" : "KI-Einstellungen"}
+                        {settingsOpen ? "Einstellungen schließen" : "Mira-Einstellungen"}
                       </button>
                       <nav className="studio-mira-links" aria-label="Ansichten & Werkzeuge">
                         <div>

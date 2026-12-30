@@ -153,7 +153,7 @@ const appMenus: Record<AloPageSection, AppMenu> = {
       },
       {
         id: "mira-open-settings",
-        label: "KI-Einstellungen",
+        label: "Mira-Einstellungen",
         Icon: Settings2,
         command: "mira-open-settings",
       },

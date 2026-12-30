@@ -25,7 +25,7 @@ test("mascot is original scalable inline artwork, decorative and independent of 
 
 test("pet chooser is only in Mira settings, while both primary chat layouts display the passive companion", () => {
   const settings = readFileSync(
-    new URL("../src/components/settings/AppSettingsPage.tsx", import.meta.url),
+    new URL("../src/components/mira/MiraAppSettingsControls.tsx", import.meta.url),
     "utf8",
   );
   assert.doesNotMatch(page, /<MiraCompanionPicker|<MiraCompanionPanel|<MiraPetSettings/);

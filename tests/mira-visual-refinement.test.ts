@@ -170,7 +170,7 @@ test("conversation metadata, privacy, history and favorites remain reachable", (
     "mira-chat-control-panel",
     "Ansichten & Werkzeuge",
     "Neuer Chat",
-    "KI-Einstellungen",
+    "Mira-Einstellungen",
     "Gesprächsverlauf",
     "Runware · Text & Medien",
     "Vorschau nächste Anfrage",

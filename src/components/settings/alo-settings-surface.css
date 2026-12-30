@@ -41,7 +41,7 @@ html:root[data-theme="contrast"] main[data-preferences] {
 html:root:root
   body
   main:is(.alo-profile-page, .alo-mira-preferences, [data-preferences="health"])[data-preferences]
-  :is([data-preference], .alo-provider-card) {
+  [data-preference] {
   margin-inline: calc(var(--settings-start) * -1) calc(var(--settings-end) * -1);
   width: auto;
   max-width: none;
@@ -70,7 +70,7 @@ html:root:root
 html:root:root
   body
   main:is(.alo-profile-page, .alo-mira-preferences, [data-preferences="health"])[data-preferences]
-  :is([data-preference], .alo-mira-preference-detail)
+  :is([data-preference], .mira-setting)
   :is(
     :is(div, section, details, p)[class*="rounded-"][class*="bg-"]:not(
         [class*="rounded-full"],
@@ -164,4 +164,10 @@ html:root:root
   html:root body main.alo-profile-page .social-contact-actions .social-contact-button:first-child {
     flex: 0 0 12rem;
   }
+}
+
+html body main.alo-mira-preferences[data-preferences="mira"] {
+  min-height: 100dvh;
+  padding-block: clamp(0.5rem, 3.2vw, 1.65rem) 6.75rem;
+  color: var(--foreground);
 }

@@ -44,7 +44,7 @@ test("Ctrl+K before the plus menu is loaded opens its search", async ({ member: 
 const settingsFile = /\/components\/mira\/MiraAiSettingsScreen\.tsx/;
 const openSettings = (page: Page) =>
   page.getByRole("button", { name: /KI-Zugang einrichten/ }).click();
-const settings = (page: Page) => page.getByRole("heading", { name: "KI-Einstellungen" });
+const settings = (page: Page) => page.getByRole("heading", { name: "Mira-Einstellungen" });
 const tryAgain = (page: Page) =>
   page
     .getByRole("alert")

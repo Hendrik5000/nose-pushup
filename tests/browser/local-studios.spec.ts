@@ -68,6 +68,8 @@ for (const width of [320, 390, 1280]) {
     await expect(button("Letzten Strich zurücknehmen")).toBeEnabled();
     await button("Speichern").click();
     await expect(app.getByText("Gedanken", { exact: true })).toBeVisible();
+    // The saved row shows a moment before the form has closed; a click in between would only close it.
+    await expect(button("Letzten Strich zurücknehmen")).toBeHidden();
     await app.getByText("Neue Skizze", { exact: true }).click();
     await expect(button("Letzten Strich zurücknehmen")).toBeDisabled();
     await app.locator("canvas").tap();

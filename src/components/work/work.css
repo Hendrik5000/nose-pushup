@@ -1,0 +1,576 @@
+/* Mira's agent and Alo Code: a goal in one's own words, the work while it happens, then the result.
+   Both pages are built from the parts here. */
+.work-page {
+  --work-good: light-dark(oklch(0.47 0.13 155), oklch(0.82 0.15 155));
+  --work-near: var(--alo-area-near);
+  --work-far: var(--alo-area-far);
+}
+html:root body main.work-page {
+  inline-size: 100%;
+  max-inline-size: none;
+  min-inline-size: 0;
+  padding: 1rem 1rem 8rem;
+  overflow-wrap: break-word;
+}
+.work-page {
+  & h2 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+  & svg {
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+  }
+  & small {
+    display: block;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+}
+/* The page keeps its full width, so its colours do not end where the column does. */
+.work-body {
+  display: grid;
+  gap: 1.75rem;
+  inline-size: 100%;
+  max-inline-size: 46rem;
+  margin-inline: auto;
+
+  & > * {
+    min-inline-size: 0;
+  }
+}
+@media (min-width: 1200px) {
+  /* Once there is something to read, the next task stands beside it. */
+  .work-body[data-split] {
+    grid-template-columns: minmax(0, 46rem) minmax(20rem, 26rem);
+    justify-content: center;
+    align-items: start;
+    gap: 2.5rem;
+    max-inline-size: none;
+
+    & > .work-side {
+      position: sticky;
+      inset-block-start: 1rem;
+    }
+  }
+}
+
+/* ---------- one task ---------- */
+
+.work-turns {
+  display: grid;
+  gap: 2.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.work-turn {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+
+  & > * {
+    min-inline-size: 0;
+  }
+}
+.work-task {
+  justify-self: end;
+  max-inline-size: 88%;
+  margin: 0;
+  padding: 0.7rem 1rem;
+  border-radius: 1.25rem 1.25rem 0.35rem 1.25rem;
+  background: color-mix(in srgb, var(--primary) 16%, var(--card));
+  white-space: pre-wrap;
+}
+.work-answer {
+  white-space: normal;
+
+  & > p {
+    margin: 0;
+    white-space: pre-wrap;
+  }
+  & [role="status"] {
+    min-block-size: 1.25rem;
+    margin: 0.35rem 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+  }
+}
+.work-closing {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+}
+.work-error {
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--danger-text) 45%, transparent);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--danger-text) 8%, transparent);
+}
+.work-card {
+  min-inline-size: 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--card);
+
+  & h2 + p {
+    margin: 0.2rem 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+  }
+}
+
+/* ---------- right now ---------- */
+
+.work-now {
+  position: relative;
+  padding: 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(18rem 9rem at 0 0, var(--work-near), transparent 75%),
+    radial-gradient(16rem 9rem at 100% 0, var(--work-far), transparent 75%), var(--card);
+
+  & > .work-buttons {
+    margin-block-start: 1rem;
+  }
+}
+.work-now-head {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.85rem;
+
+  & p {
+    margin: 0.1rem 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.work-now-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 52px;
+  block-size: 52px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+
+  & svg.mira-mark {
+    inline-size: 32px;
+    block-size: 32px;
+  }
+}
+.work-now-next {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0.6rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+
+  &[data-first] {
+    margin-block-start: 1rem;
+    color: var(--foreground);
+  }
+  & > span {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    inline-size: 28px;
+  }
+  & i {
+    inline-size: 5px;
+    block-size: 5px;
+    border-radius: 50%;
+    background: var(--accent-text);
+  }
+}
+
+/* ---------- the steps ---------- */
+
+.work-step-list {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+
+  & li {
+    --work-step: var(--accent-text);
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    align-items: start;
+    gap: 0.65rem;
+    line-height: 1.4;
+
+    & > span:first-child {
+      display: grid;
+      place-items: center;
+      inline-size: 28px;
+      block-size: 28px;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--work-step) 14%, transparent);
+      color: var(--work-step);
+    }
+    & > span:last-child {
+      padding-block-start: 0.2rem;
+    }
+    & svg {
+      inline-size: 15px;
+      block-size: 15px;
+    }
+  }
+  & li:is([data-kind="edit"], [data-kind="propose"]) {
+    --work-step: var(--work-good);
+  }
+  & li:is([data-kind="failed"], [data-kind="delete"]) {
+    --work-step: var(--danger-text);
+  }
+  & li[data-kind="note"] {
+    --work-step: var(--muted-foreground);
+    color: var(--muted-foreground);
+  }
+  &[data-live] {
+    margin-block-start: 1rem;
+  }
+  /* What lies further back steps back. */
+  &[data-live] li:nth-last-child(n + 2) {
+    color: var(--muted-foreground);
+  }
+}
+.work-steps,
+.work-choices,
+.work-fold {
+  & > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-block-size: 48px;
+    padding-block: 0.45rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+    & > span {
+      min-inline-size: 0;
+    }
+    &::after {
+      content: "";
+      flex: none;
+      inline-size: 8px;
+      block-size: 8px;
+      margin-inline: auto 0.35rem;
+      border: solid var(--muted-foreground);
+      border-width: 0 2px 2px 0;
+      rotate: 45deg;
+      transition: rotate var(--alo-state-time);
+    }
+  }
+  &[open] > summary::after {
+    rotate: 225deg;
+  }
+}
+.work-steps {
+  padding-block-start: 0.25rem;
+  border-block-start: 1px solid var(--border);
+}
+
+/* ---------- the next task ---------- */
+
+.work-form {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--card);
+  transition: border-color var(--alo-state-time);
+
+  &:focus-within {
+    border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+  }
+  & textarea {
+    margin-block: 0.4rem 0.85rem;
+  }
+  & fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  & p {
+    margin: 0.75rem 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+}
+.work-page :is(.work-label, legend) {
+  display: block;
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+html:root body main.work-page :is(.work-select, .work-field, .work-form textarea) {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 48px;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-size: 1rem;
+}
+html:root body main.work-page .work-select {
+  margin-block-start: 0.35rem;
+  padding-block: 0;
+}
+.work-card .work-label {
+  margin-block: 0.9rem 0.35rem;
+}
+.work-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.35rem;
+  margin-block: 0.5rem 0.75rem;
+
+  & label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-block-size: 44px;
+    padding-inline: 0.75rem 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted-foreground);
+    font-size: 0.9375rem;
+    cursor: pointer;
+    transition:
+      background-color var(--alo-state-time),
+      color var(--alo-state-time),
+      scale var(--alo-press-time);
+
+    &:active {
+      scale: 0.97;
+    }
+    &[data-on] {
+      border-color: color-mix(in srgb, var(--primary) 60%, transparent);
+      background: color-mix(in srgb, var(--primary) 18%, transparent);
+      color: var(--foreground);
+      font-weight: 600;
+    }
+    &:focus-within {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+  }
+  /* The whole chip is the switch. Its tick is the icon, its box only there for the keyboard. */
+  & input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+.work-choices {
+  padding-inline: 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+
+  & label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  & > :is(select, p) {
+    margin-block-end: 0.75rem;
+  }
+}
+.work-consent {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: start;
+  align-content: start;
+  gap: 0.75rem;
+  min-block-size: 44px;
+  margin-block-start: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.work-page :is(.work-consent, .work-check, .work-option) input {
+  inline-size: 22px;
+  block-size: 22px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.work-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.75rem;
+
+  & > :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    padding-inline: 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--foreground);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    transition: scale var(--alo-press-time);
+
+    &:active {
+      scale: 0.96;
+    }
+    &:disabled {
+      opacity: 0.45;
+    }
+  }
+  & > :is(button, a)[data-main] {
+    border-color: transparent;
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  & > button[data-icon] {
+    padding: 0;
+  }
+  &[data-wide] > button {
+    flex: 1 1 auto;
+    min-block-size: 48px;
+  }
+}
+.work-note {
+  margin-block: 1.25rem 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---------- movement, only for work that is really going on or has just arrived ---------- */
+
+@property --work-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & .work-now::before,
+    & .work-now .work-now-mark::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      padding: 2px;
+      border-radius: inherit;
+      background: conic-gradient(
+        from var(--work-turn),
+        transparent 35%,
+        oklch(from var(--primary) l c calc(h - 60)),
+        var(--primary),
+        oklch(from var(--primary) l c calc(h + 60)),
+        transparent 95%
+      );
+      mask:
+        linear-gradient(#000 0 0) content-box exclude,
+        linear-gradient(#000 0 0);
+      pointer-events: none;
+      animation: work-turn 2.8s linear infinite;
+    }
+    & .work-now .work-now-mark::before {
+      animation-direction: reverse;
+      animation-duration: 1.6s;
+    }
+    /* Mira looks from side to side while she reads. */
+    & .work-now .mira-mark-eyes {
+      animation: work-look 2.4s ease-in-out infinite alternate;
+    }
+    & .work-now .mira-mark-spark {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: work-spark 1.2s ease-in-out infinite alternate;
+    }
+    & .work-now-next i {
+      animation: work-dot 0.55s ease-in-out infinite alternate;
+
+      &:nth-child(2) {
+        animation-delay: 0.18s;
+      }
+      &:nth-child(3) {
+        animation-delay: 0.36s;
+      }
+    }
+    & .work-step-list[data-live] li {
+      animation: work-arrive var(--alo-page-time) var(--alo-response);
+
+      & > span:first-child {
+        animation: work-pop var(--alo-launch-time) var(--alo-response);
+      }
+    }
+    & .work-turn > :is(.work-answer, .work-card, .work-closing, .work-error, section) {
+      animation: work-arrive var(--alo-page-time) var(--alo-response);
+    }
+  }
+}
+@keyframes work-turn {
+  to {
+    --work-turn: 360deg;
+  }
+}
+@keyframes work-look {
+  0%,
+  25% {
+    translate: -1.6px 0;
+  }
+  75%,
+  100% {
+    translate: 1.6px 0;
+  }
+}
+@keyframes work-spark {
+  from {
+    scale: 0.7;
+    opacity: 0.6;
+  }
+}
+@keyframes work-dot {
+  to {
+    translate: 0 -5px;
+    opacity: 0.4;
+  }
+}
+@keyframes work-arrive {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes work-pop {
+  from {
+    scale: 0.4;
+  }
+}

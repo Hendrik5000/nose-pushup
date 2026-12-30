@@ -38,10 +38,10 @@ const breaks = (page: Page, canvas: string) =>
     if (frame.left > 0.5 || frame.right < wide - 0.5)
       found.push(`main ${frame.left}–${frame.right}`);
     const sections =
-      "[data-preference], .alo-provider-card, .alo-game-settings-row, .alo-alarm-info";
+      "[data-preference], .mira-settings > section, .alo-game-settings-row, .alo-alarm-info";
     for (const section of main.querySelectorAll(sections)) {
       if (!section.checkVisibility()) continue;
-      const flow = section.closest(".settings-flow");
+      const flow = section.closest(".settings-flow, .mira-settings");
       const beside = flow && getComputedStyle(flow).gridTemplateColumns.split(" ").length > 1;
       const { left, right } = section.getBoundingClientRect();
       const { backgroundColor, borderLeftWidth, borderTopLeftRadius } = getComputedStyle(section);

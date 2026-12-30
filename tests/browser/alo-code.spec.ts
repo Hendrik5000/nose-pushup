@@ -119,6 +119,10 @@ for (const scheme of ["light", "dark"] as const)
 
     await expect(page.getByLabel("Was soll Alo Code machen?")).toHaveValue("Begrüße höflicher");
     await expect(page.getByRole("button", { name: "Auftrag starten" })).toBeDisabled();
+    const stages = page.getByRole("list", { name: "Wie weit die Änderung ist" });
+    const stage = stages.locator("[aria-current=step]");
+    await expect(stage).toContainText("Auftrag");
+    await page.getByText(/höchstens 25 Anfragen/).click();
     await page.getByLabel(/Gründlich nachdenken/).check();
     const consent = page.getByRole("checkbox", { name: /Ich erlaube die Dateiübertragung/ });
     await consent.check();
@@ -131,8 +135,16 @@ for (const scheme of ["light", "dark"] as const)
       "bis zu 25 Anfragen",
     );
     await consent.check();
-    await page.getByText(/\d+ Skills/).click();
+    await page
+      .getByText(/^\d+ Skills/)
+      .first()
+      .click();
+    await page.locator("summary", { hasText: /^Oberfläche/ }).click();
     await page.getByRole("checkbox", { name: "Texte und Sprachen" }).check();
+    // One group at a time.
+    await page.locator("summary", { hasText: /^Qualität/ }).click();
+    await expect(page.getByRole("checkbox", { name: "Texte und Sprachen" })).toBeHidden();
+    await expect(page.getByText(/^8 Skills, 1 gewählt$/)).toBeVisible();
     expect(await problems(page)).toEqual([]);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
@@ -142,10 +154,14 @@ for (const scheme of ["light", "dark"] as const)
         path: `${process.env.ALO_SHOTS}/skills-${scheme}.png`,
         fullPage: true,
       });
-    await page.getByText(/\d+ Skills/).click();
+    await page
+      .getByText(/^\d+ Skills/)
+      .first()
+      .click();
     await expect(page.getByText("Fest gewählt: Texte und Sprachen")).toBeVisible();
     await page.getByRole("button", { name: "Auftrag starten" }).click();
     await expect(page.getByText("Die Begrüßung ist geändert.")).toBeVisible();
+    await expect(stage).toContainText("Pull Request");
     expect(writes).toEqual([]);
     expect(bodies[0]).toMatchObject({
       model: "test/gpt-9",
@@ -156,7 +172,7 @@ for (const scheme of ["light", "dark"] as const)
     await expect(consent).not.toBeChecked();
     await expect(page.getByText("Alo Code wählt passende selbst")).toBeVisible();
 
-    await page.getByText("src/hallo.ts +1 −1").click();
+    await page.getByLabel("1 Zeile dazu, 1 Zeile weg").click();
     const diff = page.getByRole("region", { name: "Änderungen in src/hallo.ts" });
     await expect(diff).toContainText('+ export const text = "Guten Tag";');
     expect(await problems(page)).toEqual([]);
@@ -187,6 +203,9 @@ for (const scheme of ["light", "dark"] as const)
       "POST /git/refs",
       "POST /pulls",
     ]);
+
+    await expect(page.getByRole("heading", { name: "Dein Pull Request ist da" })).toBeVisible();
+    await expect(stage).toContainText("Tests");
 
     // The tests on GitHub failed: the agent gets the message, and the fix is a draft again.
     await page.getByRole("button", { name: "Testergebnisse ansehen" }).click();
@@ -237,7 +256,9 @@ test("Alo Code works with a normal model of Mira", async ({ member: page }) => {
   expect(await problems(page)).toEqual([]);
   if (process.env.ALO_SHOTS)
     await page.screenshot({ path: `${process.env.ALO_SHOTS}/code-setup.png`, fullPage: true });
-  await page.getByLabel("Repository", { exact: true }).fill("alex/app");
+  await page.getByLabel("Repository", { exact: true }).fill("https://github.com/alex/app");
+  const token = page.getByRole("link", { name: "Token bei GitHub erstellen" });
+  await expect(token).toHaveAttribute("href", /contents=write.*expires_in=30&target_name=alex$/);
   await page.getByLabel("GitHub-Token").fill("gh-token");
   await page.getByRole("button", { name: "Verbinden", exact: true }).click();
   await expect(page.getByText(/KI über Mira/)).toBeVisible();
@@ -246,9 +267,22 @@ test("Alo Code works with a normal model of Mira", async ({ member: page }) => {
   expect(await problems(page)).toEqual([]);
   if (process.env.ALO_SHOTS)
     await page.screenshot({ path: `${process.env.ALO_SHOTS}/code-mira.png`, fullPage: true });
+  work.hold(2);
   await page.getByRole("button", { name: "Auftrag starten" }).click();
+  // The changed file is there to see while Alo Code is still working.
+  const now = page.getByRole("region", { name: "Alo Code arbeitet" });
+  await expect(
+    now.getByRole("listitem").filter({ hasText: "Geändert: src/hallo.ts" }),
+  ).toBeVisible();
+  await expect(now.getByRole("button", { name: "Anhalten" })).toBeVisible();
+  await expect(page.getByLabel("1 Zeile dazu, 1 Zeile weg")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pull Request erstellen" })).toHaveCount(0);
+  expect(await problems(page)).toEqual([]);
+  if (process.env.ALO_SHOTS)
+    await page.screenshot({ path: `${process.env.ALO_SHOTS}/code-working.png`, fullPage: true });
+  work.go();
   await expect(page.getByText("Die Begrüßung ist geändert.")).toBeVisible();
-  await expect(page.getByText("src/hallo.ts +1 −1")).toBeVisible();
+  await expect(now).toHaveCount(0);
   expect(work.requests.map(({ purpose }) => purpose)).toEqual(["code", "code", "code"]);
   // The token for GitHub stays in the browser, and the own server is not asked at all.
   expect(JSON.stringify(work.requests)).not.toContain("gh-token");
