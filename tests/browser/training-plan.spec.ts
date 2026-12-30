@@ -83,3 +83,22 @@ test("a calisthenics path shows what is done, what comes now and what opens late
   await page.getByRole("button", { name: /^Front Lever/ }).click();
   await expect(page.getByRole("region", { name: "Weg: Front Lever" })).toBeVisible();
 });
+
+test("a new round does not inherit set ticks from the previous round", async ({ member: page }) => {
+  const tables = await fillAccount(page);
+  tables.postfach_items = [];
+  tables.user_programs = [];
+  await open(page, "/programs");
+  const start = page.getByRole("button", { name: "Starter 14 starten" });
+  await start.click();
+  const sets = page.getByRole("group", { name: "Sätze abhaken" }).getByRole("button");
+  await sets.first().click();
+  await expect(sets.first()).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Mehr zum Programm" }).click();
+  await page.getByRole("menuitem", { name: "Programm beenden" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Beenden", exact: true }).click();
+  await expect(start).toBeVisible();
+  await start.click();
+  await expect(sets.first()).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: /^Noch \d+ s/ })).toHaveCount(0);
+});

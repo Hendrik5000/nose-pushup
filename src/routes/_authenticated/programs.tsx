@@ -24,6 +24,7 @@ import { SportPageIntro } from "@/components/SportPageIntro";
 import { celebrate } from "@/lib/alo-alive";
 import { feedbackSuccess } from "@/lib/feedback";
 import { rowsOrThrow, usePageData } from "@/lib/page-data";
+import { pageKeeper } from "@/lib/page-memory";
 import type { Program, ProgramDay, UserProgram } from "@/lib/programs";
 import { localDateKey } from "@/lib/training-dates";
 import { Trophy } from "lucide-react";
@@ -125,6 +126,7 @@ function ProgramsPage() {
 
   const startProgram = (programId: string) =>
     change(async () => {
+      const clearSets = pageKeeper(`program-sets:${userId}`);
       setFinished(null);
       const row = rowsOrThrow(
         await supabase
@@ -149,6 +151,8 @@ function ProgramsPage() {
           .delete()
           .eq("user_program_id", row?.id ?? ""),
       );
+      // A new run starts without the in-memory set ticks from its previous round.
+      clearSets(null);
     }, "Das Programm konnte nicht gestartet werden. Prüfe deine Verbindung und versuche es erneut.");
 
   const completeDay = async (repsDone: number) => {
