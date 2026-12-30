@@ -60,9 +60,20 @@ test("an exercise is only drafted; what was entered stands as a card and the cha
   await page.reload();
   await expect(page.getByText("12 Kniebeugen eingetragen")).toBeVisible();
   expect(await problems(page)).toEqual([]);
+
+  await page.getByRole("button", { name: "Chat leeren" }).click();
+  await field.fill("Neue Frage");
+  await page.getByRole("button", { name: "Senden", exact: true }).click();
+  await expect(page.getByText("Neue Frage", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Rückgängig" }).click();
+  await expect(page.getByText("Der Chat wurde inzwischen fortgesetzt.")).toBeVisible();
+  await expect(page.getByText("Neue Frage", { exact: true })).toBeVisible();
+  await expect(page.getByText("Ich habe gerade 12 Kniebeugen gemacht")).toHaveCount(0);
 });
 
-test("an older chat of this device is offered, not simply shown", async ({ member: page }) => {
+test("unowned and other-account coach chats stay private and unchanged", async ({
+  member: page,
+}) => {
   await page.addInitScript(() => {
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
@@ -70,13 +81,28 @@ test("an older chat of this device is offered, not simply shown", async ({ membe
       "coach-chat-v1",
       JSON.stringify([{ role: "user", content: "Meine alte Frage" }]),
     );
+    for (const scope of ["unconfigured", "supabase%3Ahttps%3A%2F%2Falo-browser-test.invalid"]) {
+      localStorage.setItem(
+        `coach-chat-v1:v2:${scope}:00000000-0000-4000-8000-000000000002`,
+        JSON.stringify([{ role: "user", content: "Anderes Konto" }]),
+      );
+    }
   });
   await open(page, "/coach");
-  const older = page.getByRole("button", { name: "Früheren Chat von diesem Gerät zeigen" });
-  await expect(older).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dein Fitness-Coach" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Früheren Chat von diesem Gerät zeigen" }),
+  ).toHaveCount(0);
   await expect(page.getByText("Meine alte Frage")).toHaveCount(0);
-  await older.click();
-  await expect(page.getByText("Meine alte Frage")).toBeVisible();
+  await expect(page.getByText("Anderes Konto")).toHaveCount(0);
   await page.reload();
-  await expect(page.getByText("Meine alte Frage")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dein Fitness-Coach" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("coach-chat-v1"))).toContain(
+    "Meine alte Frage",
+  );
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem("coach-chat-v1:v2:unconfigured:00000000-0000-4000-8000-000000000002"),
+    ),
+  ).toContain("Anderes Konto");
 });

@@ -68,7 +68,8 @@ export function WorkoutWeek({
   const [weeks, setWeeks] = useState(0);
   const saved = workoutDays(rows);
   const most = workoutWeeksBack(saved.at(-1)?.day, today);
-  const week = workoutWeek(today, Math.min(weeks, most));
+  const visibleWeeks = Math.min(weeks, most);
+  const week = workoutWeek(today, visibleWeeks);
   const all = exercise === "all";
 
   const bars = week.map((day) => {
@@ -92,7 +93,7 @@ export function WorkoutWeek({
   const go = (step: number) => {
     feedbackTap();
     onPick(null);
-    setWeeks(Math.min(most, weeks) + step);
+    setWeeks(visibleWeeks + step);
   };
 
   return (
@@ -101,7 +102,7 @@ export function WorkoutWeek({
         <p>
           <strong>{text(total)}</strong>
           <span>
-            {weeks === 0
+            {visibleWeeks === 0
               ? "in den letzten 7 Tagen"
               : `${say(week[0], SHORT)} bis ${say(week[6], SHORT)}`}
             {total > 0 && ` an ${active} ${active === 1 ? "Tag" : "Tagen"}`}
@@ -110,7 +111,7 @@ export function WorkoutWeek({
         <button
           type="button"
           aria-label="Eine Woche früher"
-          disabled={weeks >= most}
+          disabled={visibleWeeks >= most}
           onClick={() => go(1)}
         >
           <ChevronLeft aria-hidden="true" />
@@ -118,13 +119,13 @@ export function WorkoutWeek({
         <button
           type="button"
           aria-label="Eine Woche später"
-          disabled={weeks === 0}
+          disabled={visibleWeeks === 0}
           onClick={() => go(-1)}
         >
           <ChevronRight aria-hidden="true" />
         </button>
       </header>
-      <ul key={`${exercise}:${weeks}`} aria-label="Trainings der Woche nach Tag">
+      <ul key={`${exercise}:${visibleWeeks}`} aria-label="Trainings der Woche nach Tag">
         {bars.map(({ day, parts, value }, index) => (
           <li key={day}>
             <button

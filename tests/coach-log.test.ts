@@ -10,8 +10,16 @@ test("an exercise Alo does not know is never entered as push-ups", () => {
     count: 12,
     duration_ms: 30_000,
   });
-  assert.equal(coachWorkout({ exercise_id: "pushup", count: 9_999 })?.count, 500);
-  assert.equal(coachWorkout({ exercise_id: "pushup", count: -3 })?.count, 1);
+  for (const count of [undefined, null, -3, 0, 1.5, 501, 9_999, "12", NaN, Infinity])
+    assert.equal(coachWorkout({ exercise_id: "pushup", count }), null);
+  for (const duration_s of [null, -1, 0.5, 3601, "2", Infinity])
+    assert.equal(coachWorkout({ exercise_id: "pushup", count: 12, duration_s }), null);
+  assert.equal(coachWorkout({ exercise_id: { toString: null }, count: 12 }), null);
+  assert.deepEqual(coachWorkout({ exercise_id: "plank", count: 500 }), {
+    exercise_id: "plank",
+    count: 500,
+    duration_ms: 0,
+  });
 });
 
 test("what was entered reads as a sentence, also from older chats", () => {
