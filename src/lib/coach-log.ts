@@ -10,11 +10,21 @@ export const COACH_EXERCISE_IDS = Object.keys(COACH_EXERCISES);
 
 /** An exercise Alo does not know is never entered as another one. */
 export function coachWorkout(args: Record<string, unknown>) {
-  const exercise_id = String(args.exercise_id ?? "").toLowerCase();
+  if (typeof args?.exercise_id !== "string") return null;
+  const exercise_id = args.exercise_id.toLowerCase();
   if (!Object.hasOwn(COACH_EXERCISES, exercise_id)) return null;
-  const count = Math.max(1, Math.min(500, Number(args.count) | 0));
-  const duration_ms = Math.max(0, Math.min(3600000, (Number(args.duration_s) | 0) * 1000));
-  return { exercise_id, count, duration_ms };
+  const count = args.count;
+  const duration = args.duration_s === undefined ? 0 : args.duration_s;
+  if (typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > 500)
+    return null;
+  if (
+    typeof duration !== "number" ||
+    !Number.isInteger(duration) ||
+    duration < 0 ||
+    duration > 3600
+  )
+    return null;
+  return { exercise_id, count, duration_ms: duration * 1000 };
 }
 
 /** Reads what was entered from the note of the server, also from older chats. */
