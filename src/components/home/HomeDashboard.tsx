@@ -4,6 +4,9 @@ import { AloFog } from "@/components/alo/AloFog";
 import { DayLine } from "./DayLine";
 import { HomeLandscape } from "./HomeLandscape";
 import { HomeWidgetPages } from "./HomeWidgetPages";
+import { SpaceSwitch } from "./SpaceSwitch";
+import { openAloTool } from "@/lib/alo-tools";
+import { SPACES, spaceScope, useSpaces, type SpaceId } from "@/lib/spaces";
 import { useEffect, useState } from "react";
 
 import { useHomeDayData } from "@/hooks/useHomeDayData";
@@ -84,8 +87,10 @@ function dateLabel(now: Date): string {
 function HomeDashboardHero({
   displayName,
   onOpenApps,
+  space,
 }: {
   displayName: string | null;
+  space: SpaceId | null;
   onOpenApps?: () => void;
 }) {
   const [now, setNow] = useState(() => new Date());
@@ -96,8 +101,8 @@ function HomeDashboardHero({
   }, []);
 
   return (
-    <div className="studio-hero">
-      <HomeLandscape sky={heroImageForToday(now)} />
+    <div className="studio-hero" data-space={space ?? undefined}>
+      <HomeLandscape sky={space ? SPACES[space].sky : heroImageForToday(now)} />
       <AloFog />
       <div className="studio-intro">
         <p>{dateLabel(now)}</p>
@@ -105,6 +110,7 @@ function HomeDashboardHero({
           {timeGreeting(now)}
           {displayName && <span className="studio-hero-name">, {displayName}</span>}
         </h2>
+        {space && <span>{SPACES[space].line}</span>}
       </div>
       <nav className="studio-actions" aria-label="Schnellzugriff" data-home-press-ignore="true">
         {onOpenApps && (
@@ -118,17 +124,38 @@ function HomeDashboardHero({
             Apps öffnen
           </button>
         )}
-        <Link to="/training">
-          <Dumbbell aria-hidden="true" size={17} />
-          Training
-        </Link>
-        <Link to="/gta6" className="studio-action-link">
-          GTA VI Hub
-        </Link>
-        <Link to="/ai">
-          <Sparkles aria-hidden="true" size={16} />
-          Mira fragen
-        </Link>
+        {space ? (
+          SPACES[space].shortcuts.map((shortcut) =>
+            "to" in shortcut ? (
+              <Link key={shortcut.label} to={shortcut.to}>
+                {shortcut.label}
+              </Link>
+            ) : (
+              <button
+                key={shortcut.label}
+                type="button"
+                data-plain=""
+                onClick={() => openAloTool(shortcut.tool)}
+              >
+                {shortcut.label}
+              </button>
+            ),
+          )
+        ) : (
+          <>
+            <Link to="/training">
+              <Dumbbell aria-hidden="true" size={17} />
+              Training
+            </Link>
+            <Link to="/gta6" className="studio-action-link">
+              GTA VI Hub
+            </Link>
+            <Link to="/ai">
+              <Sparkles aria-hidden="true" size={16} />
+              Mira fragen
+            </Link>
+          </>
+        )}
       </nav>
     </div>
   );
@@ -146,6 +173,7 @@ export function HomeDashboard({
   // bewusst OHNE fallbackName — das Hero legt keine Profile an). Ohne Name
   // bleibt der Gruß ehrlich allgemein.
   const { displayName } = useHomeDayData(userId, { fallbackName: null });
+  const { space } = useSpaces(userId);
   const renderWidget = (id: WidgetId, _size: WidgetSize): DashboardWidgetRender<ReactNode> => {
     switch (id) {
       case "dayStats":
@@ -177,22 +205,35 @@ export function HomeDashboard({
 
   return (
     <section aria-labelledby="home-dashboard-heading" className="studio-dashboard">
-      <HomeDashboardHero displayName={displayName} onOpenApps={onOpenApps} />
+      <HomeDashboardHero displayName={displayName} onOpenApps={onOpenApps} space={space} />
+      <SpaceSwitch userId={userId} onTimes={() => undefined} />
       <DayLine userId={userId} />
-      <HomeWidgetPages userId={userId} defaultLayout={HOME_DASHBOARD_DEFAULT_LAYOUT}>
-        {(scope, edit) => (
-          <DashboardGrid
-            key={scope}
-            renderWidget={renderWidget}
-            defaultLayout={HOME_DASHBOARD_DEFAULT_LAYOUT}
-            layoutScopeId={scope}
-            supportedIds={HOME_DASHBOARD_WIDGET_IDS}
-            sectionNumber="01"
-            customizeTitle="Dein Dashboard"
-            {...edit}
-          />
-        )}
-      </HomeWidgetPages>
+      {space ? (
+        <DashboardGrid
+          key={space}
+          renderWidget={renderWidget}
+          defaultLayout={SPACES[space].layout}
+          layoutScopeId={spaceScope(userId, space)}
+          supportedIds={HOME_DASHBOARD_WIDGET_IDS}
+          sectionNumber="01"
+          customizeTitle={SPACES[space].name}
+        />
+      ) : (
+        <HomeWidgetPages userId={userId} defaultLayout={HOME_DASHBOARD_DEFAULT_LAYOUT}>
+          {(scope, edit) => (
+            <DashboardGrid
+              key={scope}
+              renderWidget={renderWidget}
+              defaultLayout={HOME_DASHBOARD_DEFAULT_LAYOUT}
+              layoutScopeId={scope}
+              supportedIds={HOME_DASHBOARD_WIDGET_IDS}
+              sectionNumber="01"
+              customizeTitle="Dein Dashboard"
+              {...edit}
+            />
+          )}
+        </HomeWidgetPages>
+      )}
     </section>
   );
 }

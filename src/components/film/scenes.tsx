@@ -740,6 +740,27 @@ const SCENES: Record<SceneId | "start" | "end", ComponentType> = {
       ]}
     />
   ),
+  universe: () => (
+    <Links
+      nodes={[
+        [160, 122, "☀️"],
+        [62, 72, "🪐"],
+        [254, 58, "🌍"],
+        [76, 190, "🌕"],
+        [246, 184, "🪐"],
+      ]}
+    />
+  ),
+  spaces: () => (
+    <Rows
+      tick={false}
+      rows={[
+        [Dumbbell, "Gym", "ab 15:00"],
+        [Trophy, "Gaming", "ab 18:00"],
+        [Heart, "Nacht", "ab 21:00"],
+      ]}
+    />
+  ),
   world: () => (
     <Links
       nodes={[

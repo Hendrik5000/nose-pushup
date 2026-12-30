@@ -96,6 +96,12 @@ export const ALO_TOOLS = {
     words: "ferien geburtstag tage bis",
     area: "daily",
   },
+  spaces: {
+    name: "Spaces",
+    hint: "Dein Dashboard für Schule, Gym, Gaming und Nacht",
+    words: "homescreen startseite modus schule gym gaming nacht uhrzeit automatisch widgets",
+    area: "daily",
+  },
   diary: {
     name: "Tagebuch",
     hint: "Stimmung, Gedanken und ein Foto",
@@ -112,6 +118,12 @@ export const ALO_TOOLS = {
     name: "Tagesduell",
     hint: "Vier Runden gegen einen Freund",
     words: "daily duel wissen reaktion logik geschick quiz herausforderung freunde",
+    area: "play",
+  },
+  universe: {
+    name: "Alo Universum",
+    hint: "Deine Apps und Freunde als Planeten",
+    words: "planeten weltall 3d navigation apps freunde galaxie",
     area: "play",
   },
   world: {

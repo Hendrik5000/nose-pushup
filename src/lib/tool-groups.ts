@@ -10,13 +10,13 @@ export const TOOL_GROUPS = [
     id: "play",
     label: "Spielen und wachsen",
     turn: 90,
-    tools: ["arcade", "duel", "world", "life", "capsule"],
+    tools: ["arcade", "duel", "universe", "world", "life", "capsule"],
   },
   {
     id: "daily",
     label: "Alltag",
     turn: 130,
-    tools: ["shopping", "countdown", "diary", "recipes", "travel", "score"],
+    tools: ["shopping", "countdown", "diary", "spaces", "recipes", "travel", "score"],
   },
   {
     id: "keep",

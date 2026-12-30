@@ -1,0 +1,216 @@
+/* A small black island. It takes its own row above the page, so it never covers a title. */
+.alo-mobile-shell:has(> .alo-island) {
+  --alo-island-space: 48px;
+  box-sizing: border-box;
+  padding-block-start: var(--alo-island-space) !important;
+}
+.alo-island {
+  position: fixed;
+  z-index: 82;
+  inset: env(safe-area-inset-top, 0px) 0 auto;
+  display: grid;
+  place-items: center;
+  block-size: 48px;
+  pointer-events: none;
+
+  & > button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    max-inline-size: calc(100vw - 32px);
+    min-block-size: 38px;
+    padding: 4px 16px;
+    border: 1px solid #ffffff2e;
+    border-radius: 999px;
+    background: #000;
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 650;
+    line-height: 1.2;
+    text-align: start;
+    pointer-events: auto;
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+    user-select: none;
+    transition: scale var(--alo-press-time);
+
+    /* A finger needs more room than the eye. */
+    &::after {
+      position: absolute;
+      inset: -5px 0;
+      content: "";
+    }
+    &:active {
+      scale: 1.05;
+    }
+    & > svg {
+      flex: none;
+      inline-size: 18px;
+      block-size: 18px;
+      color: var(--island);
+    }
+    & > time {
+      color: var(--island);
+      font-variant-numeric: tabular-nums;
+    }
+    & > b {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #ffffff2b;
+      font-size: 0.75rem;
+    }
+  }
+}
+.alo-island > button,
+.alo-control [data-kind] {
+  --island: #ffb45c;
+
+  &:is([data-kind="focus"], [data-kind="capsule"]) {
+    --island: #b7a5ff;
+  }
+  &:is([data-kind="workout"], [data-kind="race"]) {
+    --island: #7be495;
+  }
+  &:is([data-kind="agent"], [data-kind="code"]) {
+    --island: #7cc7ff;
+  }
+}
+.alo-control-dialog {
+  max-block-size: 88dvh;
+  overflow-y: auto;
+}
+.alo-control {
+  display: grid;
+  gap: 22px;
+
+  & h3 {
+    margin: 0 0 8px;
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+  & p {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 0.9375rem;
+  }
+  & ul {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  & small {
+    display: block;
+    color: inherit;
+    font-size: 0.8125rem;
+    font-weight: 450;
+    opacity: 0.86;
+  }
+  & label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: 48px;
+    font-weight: 600;
+  }
+  & [data-kind],
+  & .alo-control-universe {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    inline-size: 100%;
+    min-block-size: 58px;
+    padding: 9px 16px;
+    border-radius: 20px;
+    background: #000;
+    color: #fff;
+    text-align: start;
+    transition: scale var(--alo-press-time);
+
+    &:active {
+      scale: 0.98;
+    }
+    & > span {
+      flex: 1;
+      min-inline-size: 0;
+    }
+    & > svg {
+      flex: none;
+      inline-size: 22px;
+      block-size: 22px;
+
+      &:first-child {
+        color: var(--island);
+      }
+    }
+    & > time {
+      color: var(--island);
+      font-size: 1.125rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  & [data-kind] {
+    border: 1px solid #ffffff2e;
+  }
+  & .alo-control-universe {
+    --island: #ffd98a;
+    background: radial-gradient(120% 160% at 85% 0%, #5b3fa8, #1a1546 55%, #0a0a20);
+  }
+}
+.alo-control-modes {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+
+  & > button {
+    min-block-size: 44px;
+    padding-inline: 8px;
+    border-radius: 14px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    transition: background-color var(--alo-state-time);
+
+    &[aria-pressed="true"] {
+      background: var(--background);
+      box-shadow: 0 2px 8px #00000024;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) {
+    & .alo-island > button {
+      animation: island-open var(--alo-launch-time) var(--alo-response) both;
+    }
+    & .alo-control > * {
+      animation: control-in var(--alo-page-time) var(--alo-response) both;
+
+      &:nth-child(2) {
+        animation-delay: 40ms;
+      }
+      &:nth-child(3) {
+        animation-delay: 80ms;
+      }
+      &:nth-child(n + 4) {
+        animation-delay: 120ms;
+      }
+    }
+  }
+}
+@keyframes island-open {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.35, 0.6);
+  }
+}
+@keyframes control-in {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}

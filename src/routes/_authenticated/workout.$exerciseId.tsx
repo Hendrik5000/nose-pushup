@@ -46,6 +46,7 @@ import {
   correctCompletedWorkoutSet,
   extendWorkoutRest,
   pauseWorkout,
+  markWorkoutNow,
   readWorkoutSession,
   recordWorkoutRep,
   startWorkoutSet,
@@ -535,6 +536,7 @@ function WorkoutScreen() {
     const key = workoutSessionStorageKey(userId, exerciseId);
     if (hydratedSessionKey.current !== key) return;
     writeWorkoutSession(window.localStorage, key, session);
+    markWorkoutNow(userId, exerciseId);
   }, [userId, exerciseId, session, sessionHydrated, draftConflict]);
 
   // Keep a paused draft if the user navigates away or backgrounds this page.
