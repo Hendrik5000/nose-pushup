@@ -10,12 +10,7 @@ import {
   repairReport,
   type Repository,
 } from "../src/lib/alo-code/github.ts";
-import {
-  clearTaskForAloCode,
-  handTaskToAloCode,
-  readCodeCommand,
-  taskForAloCode,
-} from "../src/lib/alo-code/handoff.ts";
+import { handTaskToAloCode, readCodeCommand, taskForAloCode } from "../src/lib/alo-code/handoff.ts";
 import { countChanges, diffHunks } from "../src/lib/alo-code/line-diff.ts";
 import {
   complete,
@@ -551,7 +546,8 @@ test("a task from Mira waits for its own account only", () => {
   handTaskToAloCode("a", " Baue ");
   assert.equal(taskForAloCode("b"), "");
   assert.equal(taskForAloCode("a"), "Baue");
-  clearTaskForAloCode();
+  // Another account starts with nothing, and what the first one wrote is gone for good.
+  handTaskToAloCode("b", "Anderes");
   assert.equal(taskForAloCode("a"), "");
 });
 

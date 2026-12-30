@@ -2119,3 +2119,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
 | --- | --- | --- | --- | --- |
 | Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Aufträge: normale Einstellungen wie die von Mira aufbauen, Farbauswahl reparieren, Symbole der Schnellzugriffe verbessern | Lokal geprüft; CI, echte Geräte und Live offen | Neu: `src/components/settings/SettingsFold.tsx`, `src/lib/theme-choice.ts` (einziger Ort, der eine Farbwelt wählt und ins Konto bringt), `src/lib/use-device-look.ts`, `src/lib/profile-settings.ts`, `scripts/shortcut-icons.mjs` (zeichnet `public/shortcut-icons/`). Geändert: alle Seiten unter `/profile` und `/settings`. |
+
+## 2026-12-30 · Agent und Alo Code als Chat wie Mira
+
+| Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
+| --- | --- | --- | --- | --- |
+| Claude Code | Anthropic (Modell im Arbeitsbericht an Hendrik genannt) | Hendriks Auftrag: Agent und Alo Code als Chat wie Mira, Verbindungen in den Einstellungen, eigenes Hintergrundbild | Lokal geprüft; CI, echte Zugänge und Live offen | Neu: `src/components/work/WorkChat.tsx`, `src/components/alo/HorizonScenes.tsx`, `src/lib/work-memory.ts`, `src/components/mira-agent/AgentSettings.tsx`, `src/components/alo-code/AloCodeSettings.tsx`. |

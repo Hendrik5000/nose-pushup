@@ -1,5 +1,6 @@
 import { getAloOwner, subscribeAloOwner } from "@/lib/alo-store";
 import { setModeWorking } from "@/lib/mira-modes";
+import { keepWork, workMemory } from "@/lib/work-memory";
 import { allowedSteps, askMiraModel, miraModelChoices } from "@/lib/mira-model";
 import { runAgent, systemPrompt, TOOLS } from "./agent";
 import {
@@ -171,7 +172,14 @@ class AloCodeSession {
   private set(change: Partial<AloCodeState>) {
     this.state = { ...this.state, ...change };
     setModeWorking("code", this.state.busy === "running");
+    this.tellPlace(this.state.connection?.repository ?? "");
     for (const listener of this.listeners) listener();
+  }
+
+  /** The settings name the repository without loading any of this. */
+  private tellPlace(place: string) {
+    if (this.owner && workMemory(this.owner, "code").place !== place)
+      keepWork(this.owner, "code", { place });
   }
 
   private log(kind: LogEntry["kind"], text: string) {
@@ -183,6 +191,7 @@ class AloCodeSession {
     this.aborter?.abort();
     this.aborter = null;
     this.live = null;
+    this.tellPlace("");
     this.owner = null;
     this.set(EMPTY);
   };

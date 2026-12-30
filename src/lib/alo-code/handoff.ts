@@ -1,17 +1,13 @@
-/** A task on its way from Mira's field to Alo Code. Stays in memory and with its account. */
-let waiting: { userId: string; task: string } | null = null;
+import { keepWork, workMemory } from "@/lib/work-memory";
 
+/** A task on its way from Mira's field to the field of Alo Code. */
 export function handTaskToAloCode(userId: string, task: string): void {
-  waiting = task.trim() ? { userId, task: task.trim() } : null;
+  keepWork(userId, "code", { draft: task.trim() });
 }
 
-/** Reading keeps it, because connecting comes before the field for the task. */
+/** Reading keeps it, because connecting may come first. */
 export function taskForAloCode(userId: string): string {
-  return waiting?.userId === userId ? waiting.task : "";
-}
-
-export function clearTaskForAloCode(): void {
-  waiting = null;
+  return workMemory(userId, "code").draft;
 }
 
 /** "/code Text" in Mira's field. Null when it is something else. */

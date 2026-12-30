@@ -68,7 +68,8 @@ test("the classic Mira composer wrapper keeps its own bottom gap", () => {
 
 test("Only standalone Mira uses a flat pure-black surface in dark mode", () => {
   const shell = readFileSync("src/components/alo/AloMobileShell.tsx", "utf8");
-  assert.match(shell, /data-alo-mira=\{pathname === "\/ai" \|\| undefined\}/);
+  assert.match(shell, /data-alo-mira=\{CHATS_WITH_MIRA\.has\(pathname\) \|\| undefined\}/);
+  assert.match(shell, /CHATS_WITH_MIRA = new Set\(\["\/ai", "\/mira-agent", "\/alo-code"\]\)/);
   const cleanup = styles.substring(styles.lastIndexOf("/* The standalone Mira chat"));
   assert.match(cleanup, /--alo-shell-surface: light-dark\(#fff, #000\)/);
   assert.match(cleanup, /\.sport-chat-stage[\s\S]*background: transparent !important/);

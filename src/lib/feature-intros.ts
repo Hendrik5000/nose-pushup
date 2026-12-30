@@ -70,7 +70,7 @@ const PAGE_INTROS: Readonly<Record<string, FeatureIntro>> = {
     id: "mira-agent",
     title: "Mira erledigt es für dich",
     points: [
-      "Nenne ein Ziel, und sie macht einen Plan.",
+      "Schreib ihr ein Ziel, und sie macht einen Plan.",
       "Du siehst jeden Schritt und kannst sie jederzeit anhalten.",
       "Gespeichert wird erst, was du bestätigst.",
     ],
@@ -81,7 +81,7 @@ const PAGE_INTROS: Readonly<Record<string, FeatureIntro>> = {
     id: "alo-code",
     title: "Alo Code: dein Programmier-Agent",
     points: [
-      "Er liest dein GitHub-Repository und ändert Dateien selbst.",
+      "Schreib ihm wie Mira, er arbeitet in deinem GitHub-Repository.",
       "Du siehst jede Änderung, bevor sie auf GitHub landet.",
       "Schlagen Tests fehl, kann er den Fehler beheben.",
     ],

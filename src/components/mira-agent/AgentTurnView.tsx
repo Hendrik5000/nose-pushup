@@ -7,7 +7,7 @@ import { WorkNow } from "@/components/work/WorkNow";
 import { WorkSteps } from "@/components/work/WorkSteps";
 import { handTaskToAloCode } from "@/lib/alo-code/handoff";
 import { putAlo } from "@/lib/alo-store";
-import { miraAgentSession, type AgentTurn } from "@/lib/mira-agent/session";
+import type { AgentTurn } from "@/lib/mira-agent/session";
 
 /** One task: while Mira works her plan and steps, afterwards first of all what came out. */
 export function AgentTurnView({
@@ -23,7 +23,7 @@ export function AgentTurnView({
   const latest = steps.at(-1);
   const closing = !working && latest?.kind === "note" ? latest.text : "";
   return (
-    <article className="work-turn">
+    <article className="work-turn" data-turn="">
       <p className="work-task">{turn.task}</p>
       {working && (
         <WorkNow
@@ -33,7 +33,6 @@ export function AgentTurnView({
           startedAt={turn.startedAt}
           requests={turn.requests}
           limit={turn.limit}
-          onStop={miraAgentSession.stop}
         >
           {plan && <Plan plan={plan} working />}
         </WorkNow>

@@ -173,14 +173,13 @@
   line-height: 1.5;
 }
 
-/* ---------- connected ---------- */
+/* ---------- where the work happens ---------- */
 
 .code-place {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-  margin-block-end: 1rem;
 
   & > span {
     display: grid;
@@ -188,7 +187,7 @@
     inline-size: 44px;
     block-size: 44px;
     border-radius: 1rem;
-    background: color-mix(in srgb, var(--card) 75%, transparent);
+    background: color-mix(in srgb, var(--primary) 14%, transparent);
 
     & svg {
       inline-size: 22px;
@@ -204,33 +203,15 @@
     color: var(--muted-foreground);
     font-size: 0.8125rem;
   }
-  & > .work-buttons {
-    margin: 0;
-  }
-  & > .code-hint {
+  & > :is(.code-hint, .work-buttons) {
     flex-basis: 100%;
-  }
-}
-@media (max-width: 379px) {
-  /* The word stays for everyone who listens; the picture is enough to see. */
-  .code-place > .work-buttons button > svg + span {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .code-place > .work-buttons button {
-    position: relative;
-  }
-  .code-place > .work-buttons button:has(> svg) {
-    padding: 0;
+    margin: 0;
   }
 }
 .code-stages {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0 0 1.75rem;
+  margin: 0;
   padding: 0;
   color: var(--muted-foreground);
   font-size: 0.8125rem;
@@ -292,15 +273,6 @@
     }
   }
 }
-.code-work {
-  display: grid;
-  gap: 1rem;
-
-  & > * {
-    min-inline-size: 0;
-  }
-}
-
 /* ---------- changed files ---------- */
 
 .code-files {
@@ -392,11 +364,8 @@
   }
 }
 
-/* ---------- what is chosen for a task ---------- */
+/* ---------- skills ---------- */
 
-.work-choices + .work-choices {
-  margin-block-start: 0.5rem;
-}
 .work-page .work-check {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr);
