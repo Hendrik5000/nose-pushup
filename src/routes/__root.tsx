@@ -50,7 +50,7 @@ import { skipToContent } from "@/lib/skip-to-content";
 import { clearProviderStorage, clearSensitiveClientStorage } from "@/lib/sensitive-storage";
 import { clearProviderMemory } from "@/lib/ai-provider-memory";
 import { observeAloAuthSession } from "@/lib/alo-auth-session";
-import { getAloOwner } from "@/lib/alo-store";
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 import { isDynamicImportFetchError } from "@/lib/module-load-error";
 import { runReportedTask } from "@/lib/reported-task";
 import { pageFiles, startScript } from "@/lib/start-script";
@@ -322,23 +322,35 @@ function RootComponent() {
     applyDesignStyle(getStoredDesignStyle());
     applyNavigationLayout(getStoredNavigationLayout());
     applyTheme(getStoredTheme());
+    let active = true;
     (async () => {
       try {
         const { supabase } = await import("@/integrations/supabase/client");
         const { data: sessionData } = await supabase.auth.getSession();
         const uid = sessionData.session?.user.id;
-        if (!uid) return;
+        if (!uid || !active) return;
+        const epoch = getAloOwnerEpoch();
+        const knownOwner = getAloOwner();
         const { data } = await supabase
           .from("profiles")
           .select("theme")
           .eq("id", uid)
           .maybeSingle();
+        const { data: currentSessionData } = await supabase.auth.getSession();
+        if (
+          !active ||
+          currentSessionData.session?.user.id !== uid ||
+          (getAloOwner() !== null && getAloOwner() !== uid) ||
+          (knownOwner !== null && getAloOwnerEpoch() !== epoch)
+        )
+          return;
         applyAccountTheme(uid, data?.theme);
       } catch {
         // Theme loading is optional
       }
     })();
     return () => {
+      active = false;
       window.removeEventListener("load", registerWorker);
     };
   }, []);
