@@ -1,7 +1,6 @@
-project_id = "dbnlybjlswuvxrccgqah"
+project_id = "brbysefwzeokuelybkro"
 
-# Automatic database deployment is paused by explicit owner approval.
-# Do not re-enable migrations or seeding before separate approval and history reconciliation.
+# Historical migration and seeding remain disabled; apply reviewed changes explicitly.
 [db.migrations]
 enabled = false
 

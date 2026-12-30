@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
@@ -13,32 +14,49 @@ function envValue(name: string): string {
   return line.slice(name.length + 1).replace(/^['"]|['"]$/g, "");
 }
 
-function jwtRef(key: string): string {
-  const payload = key.split(".")[1];
-  assert.ok(payload, "The historical public anon key must be a JWT");
-  const decoded = Buffer.from(payload, "base64url").toString("utf8");
-  return JSON.parse(decoded).ref;
-}
-
-test("browser and server public settings resolve to the verified old Lovable Cloud", () => {
-  const projectId = "dbnlybjlswuvxrccgqah";
+test("browser and server public settings resolve to verified independent Alo Supabase", () => {
+  const projectId = "brbysefwzeokuelybkro";
   const expectedUrl = `https://${projectId}.supabase.co`;
   assert.equal(envValue("SUPABASE_URL"), expectedUrl);
   assert.equal(envValue("VITE_SUPABASE_URL"), expectedUrl);
   assert.equal(envValue("SUPABASE_PROJECT_ID"), projectId);
   assert.equal(envValue("VITE_SUPABASE_PROJECT_ID"), projectId);
-  for (const name of ["SUPABASE_PUBLISHABLE_KEY", "VITE_SUPABASE_PUBLISHABLE_KEY"]) {
-    const key = envValue(name);
-    assert.ok(key.length > 0, `${name} must be configured`);
-    assert.doesNotMatch(key, /^(?:sb_secret_|service_role)/i);
-    assert.equal(jwtRef(key), projectId);
-  }
+  assert.equal(envValue("VITE_ALO_AUTH_BACKEND"), "supabase");
+  assert.equal(envValue("VITE_ALO_OAUTH_PROVIDERS"), "google");
+
+  // Opaque publishable keys have no project-ref JWT claim. Pin the fingerprint of
+  // the enabled target public key verified in Supabase; rotation must be reviewed.
+  const key = envValue("SUPABASE_PUBLISHABLE_KEY");
+  const browserKey = envValue("VITE_SUPABASE_PUBLISHABLE_KEY");
+  assert.ok(key === browserKey, "Browser and server must use the same public key");
+  assert.ok(/^sb_publishable_[A-Za-z0-9_-]+$/.test(key), "Use only a modern publishable key");
+  assert.equal(
+    createHash("sha256").update(key).digest("hex"),
+    "6244966b0f34b31582cd338f720c840d3ea2f985e61b84dd6c832ae49eb960de",
+    "The public key must belong to the independently verified project",
+  );
+  assert.ok(!/sb_secret_|SERVICE_ROLE_KEY\s*=/i.test(env), "No server secret in tracked .env");
+  assert.ok(
+    !/^(?:VITE_)?(?:MIRA_ACCOUNT_KEYRING_ENABLED|ALO_SHARED_OPENROUTER_ENABLED)\s*=/m.test(env),
+    "Runtime activation flags must remain server-only",
+  );
 });
 
-test("Supabase CLI is bound to the old project and migrations/seeds stay disabled", () => {
-  assert.match(config, /^project_id\s*=\s*"dbnlybjlswuvxrccgqah"/m);
+test("Supabase CLI is bound to the independent project and migrations/seeds stay disabled", () => {
+  assert.match(config, /^project_id\s*=\s*"brbysefwzeokuelybkro"/m);
   assert.match(config, /\[db\.migrations\][\s\S]*?enabled\s*=\s*false/);
   assert.match(config, /\[db\.seed\][\s\S]*?enabled\s*=\s*false/);
+});
+
+test("browser fixtures remain isolated from the independent live project", () => {
+  const playwright = read("playwright.config.ts");
+  assert.match(playwright, /VITE_ALO_AUTH_BACKEND:\s*"lovable"/);
+  assert.match(playwright, /VITE_SUPABASE_URL:\s*"https:\/\/alo-browser-test\.invalid"/);
+  assert.match(playwright, /SUPABASE_PROJECT_ID:\s*"alo-browser-test"/);
+  assert.ok(
+    !playwright.includes("brbysefwzeokuelybkro"),
+    "Browser fixtures must not target live data",
+  );
 });
 
 test("server admin client selects the managed legacy or separate external server-only key", () => {
