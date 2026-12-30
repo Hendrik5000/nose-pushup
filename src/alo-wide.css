@@ -362,15 +362,6 @@
     & main[data-preferences] [data-preference]:only-of-type > :not(:first-child) {
       max-inline-size: 76rem;
     }
-    & main[data-preferences] nav:has(> .settings-app-row) {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-      column-gap: var(--alo-wide-gap);
-
-      & > :not(a, button) {
-        display: none;
-      }
-    }
     & .social-friends :has(> .social-contact) {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));

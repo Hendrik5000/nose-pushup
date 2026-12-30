@@ -323,17 +323,6 @@ html:root body main[data-studio-detail="missing-skill"] button {
     opacity: 0;
   }
 }
-[data-alo-version-support="true"] {
-  display: inline-flex;
-  font:
-    600 0.85rem ui-monospace,
-    monospace;
-  font-variant-numeric: tabular-nums;
-  padding: 0.55rem 0.8rem;
-  border-radius: 0.9rem;
-  background: var(--studio-wash);
-  color: var(--studio-ink);
-}
 [aria-label="Was Mira gemacht hat"] ul {
   border-inline-start: 2px solid var(--studio-line);
   padding-inline-start: 1rem;

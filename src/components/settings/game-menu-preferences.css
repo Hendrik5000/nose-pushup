@@ -93,3 +93,12 @@ html:root body .alo-darts-game {
   color: var(--foreground);
   font-size: 0.875rem;
 }
+/* The list of games: the same rows as everywhere in the settings. */
+html:root body .alo-game-settings-page .settings-place > .alo-artwork {
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 0.95rem;
+  color: var(--settings-ink);
+  background: linear-gradient(145deg, var(--settings-soft), var(--settings-deep));
+}

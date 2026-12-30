@@ -40,10 +40,13 @@ import {
   Download,
   HeartPulse,
   MessagesSquare,
+  MonitorSmartphone,
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Users,
 } from "lucide-react";
+import { SettingsFold } from "./SettingsFold";
 import { SettingsIcon, SettingsPlace, settingsTone } from "./SettingsPieces";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -182,7 +185,7 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
 
   return (
     <SettingsFlow>
-      <Section title="Sicherheitsstatus auf diesem Gerät">
+      <Section title="Auf diesem Gerät">
         {summary && summary.userId === userId ? (
           <dl className="settings-facts" {...settingsTone(-40)}>
             <div>
@@ -253,11 +256,6 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
           </p>
         )}
       </Section>
-      <Section title="Geräte & Sitzungen">
-        <Devices />
-        {userId && <SignOutOtherDevices key={userId} />}
-      </Section>
-
       <Section title="Freigaben & Protokoll">
         <div className="settings-list">
           <Link
@@ -296,75 +294,99 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
         </div>
       </Section>
 
-      <Section title="Konto-Daten exportieren">
-        <p className="text-sm text-muted-foreground">
-          Lädt deine Konto-Daten als Datei herunter. Sie enthält persönliche Daten, bewahre sie
-          sicher auf.
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            void handleExport();
-          }}
-          disabled={!userId || exportState.status === "loading"}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+      <Section title="Geräte und Konto">
+        <SettingsFold
+          icon={MonitorSmartphone}
+          turn={0}
+          title="Geräte & Sitzungen"
+          state="Andere Geräte abmelden"
         >
-          <Download className="size-4" aria-hidden="true" />
-          {exportState.status === "loading" ? "Export läuft…" : "Konto-Daten exportieren"}
-        </button>
-        {exportState.status === "done" ? (
-          <div role="status" className="rounded-xl border border-border p-3 text-sm">
-            <p className="font-semibold">
-              {exportState.partial ? "Teilweiser Export angestoßen" : "Download angestoßen"}
-            </p>
-            <p className="mt-1 text-muted-foreground">{exportState.summary}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Ob die Datei gespeichert wurde, prüfst du in deinen Downloads.
-            </p>
-          </div>
-        ) : null}
-        {exportState.status === "error" ? (
-          <p role="alert" className="text-sm text-destructive">
-            {exportState.message}
-          </p>
-        ) : null}
-        {!userId ? (
+          <Devices />
+          {userId && <SignOutOtherDevices key={userId} />}
+        </SettingsFold>
+        <SettingsFold
+          icon={Download}
+          turn={95}
+          title="Konto-Daten exportieren"
+          state="Als Datei herunterladen"
+        >
           <p className="text-sm text-muted-foreground">
-            Konto-Daten können erst nach dem Laden deines Profils exportiert werden.
+            Lädt deine Konto-Daten als Datei herunter. Sie enthält persönliche Daten, bewahre sie
+            sicher auf.
           </p>
-        ) : null}
-        <details className="alo-fold">
-          <summary>Was die Datei enthält</summary>
-          <div className="space-y-2 text-sm text-muted-foreground">
-            <p>
-              Profil, Training, Gesundheit, Tagesstatistiken, Läufe, Erfolge, Pläne, Saison,
-              Battles, Freundschaften, Club, Postfach und deine eigenen Nachrichten.
+          <button
+            type="button"
+            onClick={() => {
+              void handleExport();
+            }}
+            disabled={!userId || exportState.status === "loading"}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Download className="size-4" aria-hidden="true" />
+            {exportState.status === "loading" ? "Export läuft…" : "Konto-Daten exportieren"}
+          </button>
+          {exportState.status === "done" ? (
+            <div role="status" className="rounded-xl border border-border p-3 text-sm">
+              <p className="font-semibold">
+                {exportState.partial ? "Teilweiser Export angestoßen" : "Download angestoßen"}
+              </p>
+              <p className="mt-1 text-muted-foreground">{exportState.summary}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Ob die Datei gespeichert wurde, prüfst du in deinen Downloads.
+              </p>
+            </div>
+          ) : null}
+          {exportState.status === "error" ? (
+            <p role="alert" className="text-sm text-destructive">
+              {exportState.message}
             </p>
-            <p>
-              Nicht enthalten sind hochgeladene Dateien, Gym-Partner-Sätze, Geräteschlüssel und
-              Nachrichten anderer. Es ist also keine vollständige Kontosicherung.
+          ) : null}
+          {!userId ? (
+            <p className="text-sm text-muted-foreground">
+              Konto-Daten können erst nach dem Laden deines Profils exportiert werden.
             </p>
-            <p>
-              Daten in ein anderes Konto übertragen oder das Konto endgültig löschen geht hier noch
-              nicht.
-            </p>
-          </div>
-        </details>
-      </Section>
-
-      {userId && (
-        <SocialArea>
-          <Section title="Sichtbarkeit & Kontakte">
-            <SocialPrivacy key={userId} />
-          </Section>
-        </SocialArea>
-      )}
-
-      <Section title="Sensible Aktionen">
-        <p className="text-sm text-muted-foreground">
-          Löschen, Abmelden, Zurücksetzen, Bezahlen und das Entziehen von Freigaben brauchen immer
-          deine Bestätigung. Mira führt so etwas nie allein aus.
-        </p>
+          ) : null}
+          <details className="alo-fold">
+            <summary>Was die Datei enthält</summary>
+            <div className="space-y-2 text-sm text-muted-foreground">
+              <p>
+                Profil, Training, Gesundheit, Tagesstatistiken, Läufe, Erfolge, Pläne, Saison,
+                Battles, Freundschaften, Club, Postfach und deine eigenen Nachrichten.
+              </p>
+              <p>
+                Nicht enthalten sind hochgeladene Dateien, Gym-Partner-Sätze, Geräteschlüssel und
+                Nachrichten anderer. Es ist also keine vollständige Kontosicherung.
+              </p>
+              <p>
+                Daten in ein anderes Konto übertragen oder das Konto endgültig löschen geht hier
+                noch nicht.
+              </p>
+            </div>
+          </details>
+        </SettingsFold>
+        {userId && (
+          <SocialArea>
+            <SettingsFold
+              icon={Users}
+              turn={140}
+              title="Sichtbarkeit & Kontakte"
+              state="Wer dich findet und dir schreiben kann"
+            >
+              <SocialPrivacy key={userId} />
+            </SettingsFold>
+          </SocialArea>
+        )}
+        <SettingsFold
+          icon={ShieldCheck}
+          turn={-60}
+          title="Sensible Aktionen"
+          state="Passieren nie ohne deine Bestätigung"
+        >
+          <p className="text-sm text-muted-foreground">
+            Löschen, Abmelden, Zurücksetzen, Bezahlen und das Entziehen von Freigaben brauchen immer
+            deine Bestätigung. Mira führt so etwas nie allein aus.
+          </p>
+        </SettingsFold>
       </Section>
     </SettingsFlow>
   );

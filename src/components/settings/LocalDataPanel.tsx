@@ -8,7 +8,18 @@ import { SettingsFlow } from "./SettingsFlow";
  * Alles bleibt auf dem Gerät — kein Upload, keine Synchronisation.
  */
 import { useEffect, useRef, useState } from "react";
-import { Download, Upload } from "lucide-react";
+import {
+  ALargeSmall,
+  ChartNoAxesColumn,
+  Contrast,
+  Download,
+  HardDriveDownload,
+  Sparkles,
+  Upload,
+  Waves,
+} from "lucide-react";
+import { A11Y_EVENT } from "@/lib/use-device-look";
+import { SettingsFold } from "./SettingsFold";
 import {
   exportLocalData,
   hasLegacyUsage,
@@ -47,7 +58,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       tabIndex={-1}
       className="rounded-2xl border border-border bg-card/50 p-4"
     >
-      <h3 className="text-sm font-bold">{title}</h3>
+      <h2 className="text-sm font-bold">{title}</h2>
       <div className="mt-3 space-y-2">{children}</div>
     </section>
   );
@@ -76,6 +87,7 @@ export function LocalDataPanel() {
   const updateA11y = (next: A11yPrefs) => {
     setA11y(next);
     setSaveFailed(!writeLocal("a11y-prefs", next));
+    window.dispatchEvent(new Event(A11Y_EVENT));
   };
 
   const handleExport = () => {
@@ -131,173 +143,200 @@ export function LocalDataPanel() {
 
   return (
     <SettingsFlow>
-      <Section title="Barrierefreiheit">
-        <p className="text-sm text-muted-foreground">
-          Diese Einstellungen gelten für Alo auf diesem Gerät.
-        </p>
-        <p className="text-sm font-semibold">Schriftgröße</p>
-        <div role="group" aria-label="Schriftgröße" className="flex flex-wrap gap-2">
-          {TEXT_SCALES.map((scale) => (
-            <button
-              key={scale}
-              type="button"
-              aria-pressed={a11y.textScale === scale}
-              onClick={() => updateA11y({ ...a11y, textScale: scale })}
-              className={`min-h-11 rounded-xl border px-4 text-sm font-semibold transition ${
-                a11y.textScale === scale
-                  ? "border-primary/40 bg-primary/10 text-primary"
-                  : "border-border bg-secondary/40 text-muted-foreground"
-              }`}
-            >
-              {TEXT_SCALE_LABELS[scale]}
-            </button>
-          ))}
-        </div>
-        <p className="pt-2 text-sm font-semibold">Bewegung</p>
-        <div
-          role="group"
-          aria-label="Bewegung"
-          aria-describedby="alo-motion-hint"
-          className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr))]"
+      <Section title="Lesen und Bewegen">
+        <SettingsFold
+          icon={ALargeSmall}
+          turn={0}
+          title="Schriftgröße"
+          state={TEXT_SCALE_LABELS[a11y.textScale]}
         >
-          {MOTION_OPTIONS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={a11y.motion === option}
-              onClick={() => updateA11y({ ...a11y, motion: option })}
-              className={`min-h-11 rounded-xl border px-4 text-sm font-semibold transition ${
-                a11y.motion === option
-                  ? "border-primary/40 bg-primary/10 text-primary"
-                  : "border-border bg-secondary/40 text-muted-foreground"
-              }`}
-            >
-              {MOTION_LABELS[option]}
-            </button>
-          ))}
-        </div>
-        <p id="alo-motion-hint" className="text-sm text-muted-foreground">
-          Automatisch passt Effekte an die Geräteleistung an. Weniger Bewegung im System hat immer
-          Vorrang.
-        </p>
+          <div role="group" aria-label="Schriftgröße" className="flex flex-wrap gap-2">
+            {TEXT_SCALES.map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={a11y.textScale === option}
+                onClick={() => updateA11y({ ...a11y, textScale: option })}
+                className={`min-h-11 rounded-xl border px-4 text-sm font-semibold transition ${
+                  a11y.textScale === option
+                    ? "border-primary/40 bg-primary/10 text-primary"
+                    : "border-border bg-secondary/40 text-muted-foreground"
+                }`}
+              >
+                {TEXT_SCALE_LABELS[option]}
+              </button>
+            ))}
+          </div>
+        </SettingsFold>
+        <SettingsFold
+          icon={Contrast}
+          turn={70}
+          title="Kontrast"
+          state={CONTRAST_LABELS[a11y.contrast]}
+        >
+          <div role="group" aria-label="Kontrast" className="flex flex-wrap gap-2">
+            {CONTRAST_OPTIONS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={a11y.contrast === option}
+                onClick={() => updateA11y({ ...a11y, contrast: option })}
+                className={`min-h-11 rounded-xl border px-4 text-sm font-semibold transition ${
+                  a11y.contrast === option
+                    ? "border-primary/40 bg-primary/10 text-primary"
+                    : "border-border bg-secondary/40 text-muted-foreground"
+                }`}
+              >
+                {CONTRAST_LABELS[option]}
+              </button>
+            ))}
+          </div>
+        </SettingsFold>
+        <SettingsFold icon={Waves} turn={-125} title="Bewegung" state={MOTION_LABELS[a11y.motion]}>
+          <div
+            role="group"
+            aria-label="Bewegung"
+            aria-describedby="alo-motion-hint"
+            className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr))]"
+          >
+            {MOTION_OPTIONS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={a11y.motion === option}
+                onClick={() => updateA11y({ ...a11y, motion: option })}
+                className={`min-h-11 rounded-xl border px-4 text-sm font-semibold transition ${
+                  a11y.motion === option
+                    ? "border-primary/40 bg-primary/10 text-primary"
+                    : "border-border bg-secondary/40 text-muted-foreground"
+                }`}
+              >
+                {MOTION_LABELS[option]}
+              </button>
+            ))}
+          </div>
+          <p id="alo-motion-hint" className="text-sm text-muted-foreground">
+            Automatisch passt Effekte an die Geräteleistung an. Weniger Bewegung im System hat immer
+            Vorrang.
+          </p>
+        </SettingsFold>
+        <SettingsFold
+          icon={Sparkles}
+          turn={115}
+          title="Effekte"
+          state={EFFECTS_LABELS[a11y.effects]}
+        >
+          <div role="group" aria-label="Effekte" className="flex flex-wrap gap-2">
+            {EFFECTS_OPTIONS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={a11y.effects === option}
+                onClick={() => updateA11y({ ...a11y, effects: option })}
+                className={`min-h-11 rounded-xl border px-4 text-sm font-semibold transition ${
+                  a11y.effects === option
+                    ? "border-primary/40 bg-primary/10 text-primary"
+                    : "border-border bg-secondary/40 text-muted-foreground"
+                }`}
+              >
+                {EFFECTS_LABELS[option]}
+              </button>
+            ))}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Automatisch lässt Glas- und Nebeleffekte weg, wenn dieses Gerät beim Scrollen nicht
+            mitkommt. Inhalte und Funktionen bleiben gleich.
+          </p>
+        </SettingsFold>
+        <p className="text-xs text-muted-foreground">Gilt für Alo auf diesem Gerät.</p>
         {saveFailed && (
           <p role="status">Die Änderung gilt vorübergehend. Speichern war nicht möglich.</p>
         )}
-        <p className="pt-2 text-sm font-semibold">Kontrast</p>
-        {/* Alo 1.240: Kontrast-Präferenz (gerätelokal, data-alo-contrast auf <html>) */}
-        <div role="group" aria-label="Kontrast" className="flex flex-wrap gap-2">
-          {CONTRAST_OPTIONS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={a11y.contrast === option}
-              onClick={() => updateA11y({ ...a11y, contrast: option })}
-              className={`min-h-11 rounded-xl border px-4 text-sm font-semibold transition ${
-                a11y.contrast === option
-                  ? "border-primary/40 bg-primary/10 text-primary"
-                  : "border-border bg-secondary/40 text-muted-foreground"
-              }`}
-            >
-              {CONTRAST_LABELS[option]}
-            </button>
-          ))}
-        </div>
-        <p className="pt-2 text-sm font-semibold">Effekte</p>
-        <div role="group" aria-label="Effekte" className="flex flex-wrap gap-2">
-          {EFFECTS_OPTIONS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={a11y.effects === option}
-              onClick={() => updateA11y({ ...a11y, effects: option })}
-              className={`min-h-11 rounded-xl border px-4 text-sm font-semibold transition ${
-                a11y.effects === option
-                  ? "border-primary/40 bg-primary/10 text-primary"
-                  : "border-border bg-secondary/40 text-muted-foreground"
-              }`}
-            >
-              {EFFECTS_LABELS[option]}
-            </button>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Automatisch lässt Glas- und Nebeleffekte weg, wenn dieses Gerät beim Scrollen nicht
-          mitkommt. Inhalte und Funktionen bleiben gleich.
-        </p>
       </Section>
 
-      <Section title="Backup (gerätelokal)">
-        <p className="text-sm text-muted-foreground">
-          Sichert, was Alo nur auf diesem Gerät speichert. Cloud-Daten sind nicht enthalten.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={handleExport}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-secondary/50 px-4 text-sm font-semibold"
-          >
-            <Download aria-hidden="true" className="h-4 w-4" /> Backup exportieren
-          </button>
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-border bg-secondary/50 px-4 text-sm font-semibold">
-            <Upload aria-hidden="true" className="h-4 w-4" /> Backup importieren
-            <span className="sr-only">Backup-Datei auswählen (JSON)</span>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json,.json"
-              className="sr-only"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) void handleImportFile(file);
-              }}
-            />
-          </label>
-        </div>
-        <details className="alo-fold">
-          <summary>Was dabei gilt</summary>
+      <Section title="Auf diesem Gerät gespeichert">
+        <SettingsFold
+          icon={HardDriveDownload}
+          turn={95}
+          title="Backup"
+          state="Sichern und wiederherstellen"
+        >
           <p className="text-sm text-muted-foreground">
-            Gesundheitsprotokolle, gespeicherte Browserseiten, Fokus-Timer und Nutzungszahlen gelten
-            nur für dieses Konto. Einträge anderer Konten und alte Einträge ohne Konto bleiben
-            unverändert. Andere Einstellungen gelten für das ganze Gerät.
+            Sichert, was Alo nur auf diesem Gerät speichert. Cloud-Daten sind nicht enthalten.
           </p>
-        </details>
-        {backupMessage && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {backupMessage}
-          </p>
-        )}
-      </Section>
-
-      <Section title="Meine Alo-Nutzung">
-        <p className="text-sm text-muted-foreground">
-          Nur Aufrufe dieses Kontos auf diesem Gerät. Die Daten werden nicht synchronisiert.
-        </p>
-        {hasLegacyUsage() && (
-          <p className="text-xs text-muted-foreground">
-            Frühere geräteweite Zähler bleiben erhalten, werden aber keinem Konto zugeordnet.
-          </p>
-        )}
-        {top.length === 0 ? (
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleExport}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-secondary/50 px-4 text-sm font-semibold"
+            >
+              <Download aria-hidden="true" className="h-4 w-4" /> Backup exportieren
+            </button>
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-border bg-secondary/50 px-4 text-sm font-semibold">
+              <Upload aria-hidden="true" className="h-4 w-4" /> Backup importieren
+              <span className="sr-only">Backup-Datei auswählen (JSON)</span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="sr-only"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void handleImportFile(file);
+                }}
+              />
+            </label>
+          </div>
+          <details className="alo-fold">
+            <summary>Was dabei gilt</summary>
+            <p className="text-sm text-muted-foreground">
+              Gesundheitsprotokolle, gespeicherte Browserseiten, Fokus-Timer und Nutzungszahlen
+              gelten nur für dieses Konto. Einträge anderer Konten und alte Einträge ohne Konto
+              bleiben unverändert. Andere Einstellungen gelten für das ganze Gerät.
+            </p>
+          </details>
+          {backupMessage && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {backupMessage}
+            </p>
+          )}
+        </SettingsFold>
+        <SettingsFold
+          icon={ChartNoAxesColumn}
+          turn={20}
+          title="Meine Alo-Nutzung"
+          state={top[0] ? `Am häufigsten ${APP_LABELS[top[0].key]}` : "Noch nichts gezählt"}
+        >
           <p className="text-sm text-muted-foreground">
-            Noch keine Öffnungen gezählt. Die Zählung beginnt, wenn du eine Alo-App öffnest.
-            Unterseiten derselben App zählen nicht erneut.
+            Nur Aufrufe dieses Kontos auf diesem Gerät. Die Daten werden nicht synchronisiert.
           </p>
-        ) : (
-          <ol className="space-y-2">
-            {top.map((entry, index) => (
-              <li
-                key={entry.key}
-                className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border px-3 text-sm"
-              >
-                <span>
-                  <span className="mr-2 font-semibold text-muted-foreground">{index + 1}.</span>
-                  {APP_LABELS[entry.key]}
-                </span>
-                <span className="font-semibold">{entry.opens}× geöffnet</span>
-              </li>
-            ))}
-          </ol>
-        )}
+          {hasLegacyUsage() && (
+            <p className="text-xs text-muted-foreground">
+              Frühere geräteweite Zähler bleiben erhalten, werden aber keinem Konto zugeordnet.
+            </p>
+          )}
+          {top.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Noch keine Öffnungen gezählt. Die Zählung beginnt, wenn du eine Alo-App öffnest.
+              Unterseiten derselben App zählen nicht erneut.
+            </p>
+          ) : (
+            <ol className="space-y-2">
+              {top.map((entry, index) => (
+                <li
+                  key={entry.key}
+                  className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border px-3 text-sm"
+                >
+                  <span>
+                    <span className="mr-2 font-semibold text-muted-foreground">{index + 1}.</span>
+                    {APP_LABELS[entry.key]}
+                  </span>
+                  <span className="font-semibold">{entry.opens}× geöffnet</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </SettingsFold>
       </Section>
     </SettingsFlow>
   );

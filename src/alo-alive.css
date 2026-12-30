@@ -55,6 +55,22 @@ html:root[data-alo-area]:not([data-theme="contrast"], [data-alo-contrast])
   ) {
   background-image: linear-gradient(120deg, var(--alo-area-near), var(--alo-area-far));
 }
+/* A menu colour of one's own takes the place of the palette there. */
+html:root[data-alo-area][data-alo-menu-accent]:not(
+    [data-alo-menu-accent="mono"],
+    [data-theme="contrast"],
+    [data-alo-contrast]
+  )
+  :is(
+    .alo-dock-glider,
+    [data-docked] .alo-context-tab-item > :is(a, button):is(.is-active, [aria-current="page"])
+  ) {
+  background-image: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--menu-accent) 38%, light-dark(#fff, #000)),
+    color-mix(in srgb, var(--menu-accent) 22%, light-dark(#fff, #000))
+  );
+}
 
 /* Every tool has a colour of its own, all from the chosen palette. */
 html:root:not([data-theme="contrast"], [data-alo-contrast]) body nav.alo-compact-list-content li {

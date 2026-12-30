@@ -1,99 +1,56 @@
-import { Fragment } from "react";
-import { Bell, ChevronRight, Gamepad2, HeartPulse, Sparkles } from "lucide-react";
+import { Bell, Gamepad2, HeartPulse, Sparkles } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { AndroidLauncherShortcuts } from "./AndroidLauncherShortcuts";
 import { APP_SETTINGS_ENTRIES } from "@/lib/app-settings";
-import { settingsTone } from "./SettingsPieces";
+import { SettingsPlace } from "./SettingsPieces";
 
-const APP_TURNS = { mira: 115, health: -40, alarm: -160, games: 170 } as const;
-const APP_ICONS = {
-  mira: Sparkles,
-  health: HeartPulse,
-  alarm: Bell,
+const APPS = {
+  mira: { icon: Sparkles, turn: 115 },
+  health: { icon: HeartPulse, turn: -40 },
+  alarm: { icon: Bell, turn: -160 },
 } as const;
 
 export function AppsSettingsList() {
   return (
-    <>
-      <nav aria-label="Apps mit eigenen Einstellungen">
-        {APP_SETTINGS_ENTRIES.map((entry, index) => {
-          const Icon = APP_ICONS[entry.id];
-          const content = (
-            <>
-              <span data-app-icon={entry.id} {...settingsTone(APP_TURNS[entry.id])}>
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-foreground">{entry.title}</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-                  {entry.description}
-                </span>
-              </span>
-              <ChevronRight
-                className="h-4 w-4 shrink-0 text-muted-foreground/70"
-                aria-hidden="true"
-              />
-            </>
-          );
-          const className =
-            "settings-app-row flex min-h-16 items-center gap-3 p-3 text-left transition hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--menu-accent)]";
-          const separator =
-            index > 0 ? (
-              <div className="mx-3 h-px bg-border/70 sm:mx-4" aria-hidden="true" />
-            ) : null;
-
-          if (entry.id === "alarm") {
-            return (
-              <Fragment key={entry.id}>
-                {separator}
-                <Link to="/alarm" aria-label="Wecker-Einstellungen öffnen" className={className}>
-                  {content}
-                </Link>
-              </Fragment>
-            );
-          }
-
-          return (
-            <Fragment key={entry.id}>
-              {separator}
-              <Link
-                to="/settings/apps/$appId"
-                params={{ appId: entry.id }}
-                search={{ from: "/settings/apps" }}
-                aria-label={`${entry.title}-Einstellungen öffnen`}
-                className={className}
-              >
-                {content}
-              </Link>
-            </Fragment>
-          );
-        })}
-        <>
-          <div className="mx-3 h-px bg-border/70 sm:mx-4" aria-hidden="true" />
+    <nav aria-label="Apps mit eigenen Einstellungen">
+      {APP_SETTINGS_ENTRIES.map((entry) => {
+        const row = (
+          <SettingsPlace {...APPS[entry.id]} title={entry.title}>
+            {entry.description}
+          </SettingsPlace>
+        );
+        return entry.id === "alarm" ? (
           <Link
-            to="/settings/apps/$appId"
-            params={{ appId: "games" }}
-            search={{ from: "/settings/apps" }}
-            className="settings-app-row flex min-h-16 items-center gap-3 p-3 text-left"
-            aria-label="Spieleinstellungen öffnen"
+            key={entry.id}
+            to="/alarm"
+            aria-label="Wecker-Einstellungen öffnen"
+            className="settings-place"
           >
-            <span data-app-icon="games" {...settingsTone(APP_TURNS.games)}>
-              <Gamepad2 className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-foreground">Spiele</span>
-              <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-                Darstellung und Steuerung je Spiel
-              </span>
-            </span>
-            <ChevronRight
-              className="h-4 w-4 shrink-0 text-muted-foreground/70"
-              aria-hidden="true"
-            />
+            {row}
           </Link>
-        </>
-      </nav>
-      <AndroidLauncherShortcuts />
-    </>
+        ) : (
+          <Link
+            key={entry.id}
+            to="/settings/apps/$appId"
+            params={{ appId: entry.id }}
+            search={{ from: "/settings/apps" }}
+            aria-label={`${entry.title}-Einstellungen öffnen`}
+            className="settings-place"
+          >
+            {row}
+          </Link>
+        );
+      })}
+      <Link
+        to="/settings/apps/$appId"
+        params={{ appId: "games" }}
+        search={{ from: "/settings/apps" }}
+        className="settings-place"
+        aria-label="Spieleinstellungen öffnen"
+      >
+        <SettingsPlace icon={Gamepad2} turn={170} title="Spiele">
+          Darstellung und Steuerung je Spiel
+        </SettingsPlace>
+      </Link>
+    </nav>
   );
 }

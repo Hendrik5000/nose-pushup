@@ -41,6 +41,7 @@ import {
 } from "@/lib/alo-preferences";
 import { applyEffects, watchScrollPace } from "@/lib/alo-effects";
 import { readLocal } from "@/lib/local-store";
+import { applyAccountTheme } from "@/lib/theme-choice";
 import { applyMenuAccent, getStoredMenuAccent, MENU_ACCENT_STORAGE_KEY } from "@/lib/menu-accent";
 import { applyDesignStyle, getStoredDesignStyle } from "@/lib/design-style";
 import { applyNavigationLayout, getStoredNavigationLayout } from "@/lib/navigation-layout";
@@ -332,8 +333,7 @@ function RootComponent() {
           .select("theme")
           .eq("id", uid)
           .maybeSingle();
-        const t = data?.theme;
-        if (isThemeId(t)) applyTheme(t);
+        applyAccountTheme(uid, data?.theme);
       } catch {
         // Theme loading is optional
       }

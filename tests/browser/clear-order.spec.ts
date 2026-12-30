@@ -13,6 +13,9 @@ test("the menu colours share one line and every look stays selectable", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "/settings/appearance");
+  const rows = page.locator(".settings-fold > summary");
+  await expect(rows).toHaveCount(4);
+  for (const row of await rows.all()) await row.click();
   const colours = page.getByRole("group", { name: "Menü-Akzentfarbe wählen" }).getByRole("button");
   await expect(colours).toHaveCount(5);
   const tops = await colours.evaluateAll((all) =>

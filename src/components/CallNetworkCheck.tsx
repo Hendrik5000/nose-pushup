@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, RadioTower } from "lucide-react";
+import { RadioTower } from "lucide-react";
+import { SettingsPlace } from "@/components/settings/SettingsPieces";
 import {
   checkIcePaths,
   type IceDiagnostic,
@@ -51,11 +52,11 @@ export function CallNetworkCheck() {
   };
 
   return (
-    <details className="alo-call-check">
-      <summary className="alo-call-check-summary">
-        <RadioTower size={20} aria-hidden="true" />
-        <span className="alo-call-check-title">Anrufverbindung prüfen</span>
-        <ChevronDown size={16} aria-hidden="true" className="alo-call-check-chevron" />
+    <details className="alo-call-check settings-fold">
+      <summary className="settings-place">
+        <SettingsPlace icon={RadioTower} turn={40} title="Anrufverbindung prüfen">
+          Ob Anrufe mit diesem Gerät klappen
+        </SettingsPlace>
       </summary>
       <dl className="alo-call-check-rows">
         <div className="alo-call-check-row">

@@ -1,3 +1,5 @@
+import { UsersRound } from "lucide-react";
+import { SettingsPlace } from "@/components/settings/SettingsPieces";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import {
@@ -70,11 +72,13 @@ function GroupBody({ userId, friends, onFilter, epoch }: Props & { epoch: number
     }
   };
   return (
-    <details className="alo-fold">
-      <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">
-        <span className="min-w-0">Meine Freundesgruppen · {rows.length}</span>
+    <details className="settings-fold">
+      <summary className="settings-place">
+        <SettingsPlace icon={UsersRound} turn={-70} title="Meine Freundesgruppen">
+          {rows.length || "Noch keine"}
+        </SettingsPlace>
       </summary>
-      <div className="space-y-2">
+      <div className="settings-fold-body">
         <p className="text-xs text-muted-foreground">
           Private Sortierung auf diesem Gerät. Andere Freunde sehen deine Gruppen nicht; es werden
           keine neuen Chats angelegt.

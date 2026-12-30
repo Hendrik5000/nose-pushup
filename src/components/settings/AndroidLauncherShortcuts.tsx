@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { AloDisclosureSummary } from "@/components/alo/AloDisclosureSummary";
+import { Smartphone } from "lucide-react";
+import { SettingsFold } from "./SettingsFold";
 import {
   ALO_LAUNCHER_SHORTCUT_LIMIT,
   ALO_LAUNCHER_SHORTCUTS,
@@ -30,15 +31,12 @@ export function AndroidLauncherShortcuts() {
   }
 
   return (
-    <details className="border-t border-border">
-      <AloDisclosureSummary
-        title="Android-Verknüpfungen"
-        meta={
-          <>
-            {picked.length} / {ALO_LAUNCHER_SHORTCUT_LIMIT}
-          </>
-        }
-      />
+    <SettingsFold
+      icon={Smartphone}
+      turn={40}
+      title="Android-Verknüpfungen"
+      state={`${picked.length} von ${ALO_LAUNCHER_SHORTCUT_LIMIT} Plätzen belegt`}
+    >
       <p className="mb-2 text-xs text-muted-foreground">
         Wähle bis zu vier Apps für das Menü beim langen Drücken auf das Alo-Symbol. Android kann
         weniger Plätze anzeigen und Änderungen später übernehmen.
@@ -70,6 +68,6 @@ export function AndroidLauncherShortcuts() {
       <p className="min-h-8 py-2 text-xs text-muted-foreground" role="status">
         {message}
       </p>
-    </details>
+    </SettingsFold>
   );
 }

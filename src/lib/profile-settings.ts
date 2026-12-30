@@ -8,7 +8,7 @@ export const PROFILE_SETTINGS_CATEGORIES = [
   {
     id: "apps",
     title: "Apps",
-    subtitle: "Mira, Alo Health und Wecker",
+    subtitle: "Mira, Alo Health, Wecker und Spiele",
   },
   {
     id: "appearance",
@@ -82,14 +82,9 @@ export const PROFILE_SETTINGS_CATEGORIES = [
 export type ProfileSettingsCategoryId = (typeof PROFILE_SETTINGS_CATEGORIES)[number]["id"];
 
 export const PROFILE_SETTINGS_GROUPS = [
-  { title: "Konto & Apps", categories: ["profile", "apps"] },
-  { title: "Alo gestalten", categories: ["appearance"] },
-  {
-    title: "Dein Alo-Alltag",
-    categories: ["training", "community", "notifications", "controls", "privacy", "history"],
-  },
-  { title: "Sicherheit", categories: ["security"] },
-  { title: "Unterstützung", categories: ["support", "alo-lokal"] },
+  { title: "Du", categories: ["profile", "training", "history", "community"] },
+  { title: "So ist Alo", categories: ["appearance", "controls", "notifications", "apps"] },
+  { title: "Deine Daten und Hilfe", categories: ["privacy", "security", "alo-lokal", "support"] },
 ] as const satisfies ReadonlyArray<{
   title: string;
   categories: readonly ProfileSettingsCategoryId[];

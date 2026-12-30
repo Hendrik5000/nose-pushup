@@ -43,6 +43,8 @@ test("buttons and cards give way under the finger without moving their neighbour
 }) => {
   await moving(page);
   await open(page, "/settings/alo-lokal");
+  await page.locator(".settings-fold > summary").filter({ hasText: "Bewegung" }).click();
+  await expect(page.locator('[aria-label="Bewegung"] button').first()).toBeVisible();
   const still = await places(page, "main button, main a");
   for (const [selector, least] of [
     ['[aria-label="Bewegung"] button', 0.95],
