@@ -73,6 +73,17 @@ test("the wheel never asks for more than somebody can do", () => {
   assert.equal(wheelLevelFor(50), "hard");
 });
 
+test("all known positive bests cap the workout wheel, including one rep and a short hold", () => {
+  const bests: Record<string, number> = { pushup: 1, squat: 2, plank: 3, burpee: 1, situp: 2 };
+  for (const [level] of [["easy"], ["middle"], ["hard"]] as const)
+    for (const field of wheelFields(level, bests)) {
+      assert.ok(field.reps >= 1);
+      assert.ok(field.reps <= bests[field.exercise], field.name);
+    }
+  for (const field of wheelFields("hard", { pushup: Infinity, plank: NaN }))
+    assert.ok(Number.isFinite(field.reps) && field.reps > 0);
+});
+
 test("a ghost runs at the pace of its own set", () => {
   const ghost = { date: "2026-05-01T10:00:00.000Z", marks: [1000, 2000, 4000] };
   assert.equal(ghostAt(ghost, 0), 0);

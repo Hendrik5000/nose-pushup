@@ -30,13 +30,15 @@ const FACTOR: Record<WheelLevel, number> = { easy: 0.6, middle: 1, hard: 1.5 };
 /** A set stays at about two thirds of the best one, so that nobody is asked for the impossible. */
 export function wheelFields(level: WheelLevel, bests: Record<string, number>): WheelField[] {
   return FIELDS.map(({ base, ...field }) => {
-    const best = bests[field.exercise];
+    const rawBest = bests[field.exercise];
+    const best = Number.isFinite(rawBest) && rawBest >= 1 ? Math.floor(rawBest) : 0;
     const middle = best > 0 ? Math.min(base * 2.5, best * (field.sets > 3 ? 0.4 : 0.6)) : base;
     const step = field.unit === "seconds" ? 5 : 1;
-    const reps = Math.max(
+    const suggested = Math.max(
       field.unit === "seconds" ? 10 : 3,
       Math.round((middle * FACTOR[level]) / step) * step,
     );
+    const reps = best > 0 ? Math.min(best, suggested) : suggested;
     return { ...field, reps };
   });
 }

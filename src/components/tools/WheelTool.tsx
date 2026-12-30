@@ -140,8 +140,8 @@ export function WheelTool({ userId, close }: ToolProps) {
         {result ? "Noch einmal drehen" : "Drehen"}
       </button>
       <p className="tool-note">
-        Die Zahlen richten sich nach deinen Bestwerten. Mach weniger, wenn sich etwas nicht gut
-        anfühlt.
+        Die Zahlen richten sich nach deinen bekannten Bestwerten. Ohne Bestwert sind sie Richtwerte.
+        Mach weniger, wenn sich etwas nicht gut anfühlt.
       </p>
     </>
   );
