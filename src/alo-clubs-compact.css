@@ -261,29 +261,15 @@ html:root:root body .alo-club-goal {
   }
 }
 
-/* What else a club has: coloured tiles; the open one takes the whole width below its own name. */
+/* What else a club has: coloured tiles, each with its own --hue; the open one takes the whole width below its own name. */
 .alo-club-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
   gap: 8px;
 
   & .alo-club-fold {
-    --hue: 250;
     border-radius: 22px;
     background: light-dark(oklch(0.94 0.05 var(--hue)), oklch(0.29 0.065 var(--hue)));
-
-    &:has(.lucide-key-round, .lucide-user-plus) {
-      --hue: 155;
-    }
-    &:has(> summary > .lucide-trophy) {
-      --hue: 80;
-    }
-    &:has(> summary > .lucide-flag) {
-      --hue: 25;
-    }
-    &:has(> summary > .lucide-mail) {
-      --hue: 310;
-    }
   }
   & .alo-club-fold > summary {
     position: relative;
@@ -327,7 +313,7 @@ html:root:root body .alo-club-goal {
 }
 /* Two in a row on a phone: a single last one takes the whole row. */
 @media (width < 27rem) {
-  .alo-club-tiles:not(:has(> [open])) > :last-child:nth-child(odd) {
+  .alo-club-tiles > .alo-club-fold:last-child:nth-child(odd):not([open] ~ .alo-club-fold) {
     grid-column: 1 / -1;
   }
 }

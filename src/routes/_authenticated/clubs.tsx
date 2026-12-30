@@ -8,7 +8,14 @@ import "@/alo-clubs-compact.css";
 import { describeFailure } from "@/lib/failure-text";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { recallPage, rememberPage } from "@/lib/page-memory";
 import { createClub, joinClubByCode } from "@/lib/club.functions";
@@ -120,10 +127,12 @@ function ClubFold({
   defer = false,
   open = false,
   icon: Icon,
+  hue = 250,
 }: {
   title: string;
   /** Makes it a coloured tile that opens across the whole width. */
   icon?: LucideIcon;
+  hue?: number;
   summary?: string;
   children: ReactNode;
   defer?: boolean;
@@ -133,6 +142,7 @@ function ClubFold({
   return (
     <details
       className="alo-club-fold"
+      style={Icon && ({ "--hue": hue } as CSSProperties)}
       open={open || undefined}
       onToggle={(event) => {
         if (defer) setExpanded(event.currentTarget.open);
@@ -457,7 +467,7 @@ function ClubsPage() {
       : null;
 
   const clubLeague = (
-    <ClubFold title="Club-Liga" summary="Platzierungen dieser Woche" icon={Trophy}>
+    <ClubFold title="Club-Liga" summary="Platzierungen dieser Woche" icon={Trophy} hue={80}>
       {leagueError ? (
         <div className="alo-club-alert">
           <p role="alert">Club-Liga gerade nicht erreichbar.</p>
@@ -697,6 +707,7 @@ function ClubsPage() {
               <ClubFold
                 title="Einladung"
                 icon={UserPlus}
+                hue={155}
                 summary={
                   club.is_private ? "Freunde persönlich einladen" : "Code ansehen und kopieren"
                 }
@@ -750,6 +761,7 @@ function ClubsPage() {
               title="Club beitreten"
               summary="Ich habe einen Einladungscode"
               icon={KeyRound}
+              hue={155}
             >
               <form
                 onSubmit={(e) => {
@@ -778,11 +790,17 @@ function ClubsPage() {
                 title="Einladungen an dich"
                 summary="Von Freunden in private Clubs"
                 icon={Mail}
+                hue={310}
               >
                 <MyClubInvitations key={userId} onJoined={() => void load(true)} />
               </ClubFold>
             </SocialArea>
-            <ClubFold title="Club gründen" summary="Name, Motto und Wochenziel" icon={Flag}>
+            <ClubFold
+              title="Club gründen"
+              summary="Name, Motto und Wochenziel"
+              icon={Flag}
+              hue={25}
+            >
               <form
                 className="alo-club-form"
                 onSubmit={(e) => {
