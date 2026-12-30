@@ -62,3 +62,18 @@ export function writeAccess(userId: string, access: AgentAccess): void {
     // Only a convenience for the next visit.
   }
 }
+
+const stepsKey = (userId: string) => scopedStorageKey("alo-mira-agent-steps", userId);
+
+/** The most requests one task may use; null while nobody chose. */
+export function readAgentSteps(userId: string): number | null {
+  const saved = read(stepsKey(userId));
+  return typeof saved === "number" ? saved : null;
+}
+export function writeAgentSteps(userId: string, steps: number): void {
+  try {
+    localStorage.setItem(stepsKey(userId), JSON.stringify(steps));
+  } catch {
+    // Only a convenience for the next visit.
+  }
+}

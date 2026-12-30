@@ -1,15 +1,9 @@
 /* Mira's agent and Alo Code: a goal in one's own words, the work while it happens, then the result.
-   Both pages are built from the parts here. */
+   Both chats, their dialogs and their rows in the settings are built from the parts here. */
 .work-page {
   --work-good: light-dark(oklch(0.47 0.13 155), oklch(0.82 0.15 155));
   --work-near: var(--alo-area-near);
   --work-far: var(--alo-area-far);
-}
-html:root body main.work-page {
-  inline-size: 100%;
-  max-inline-size: none;
-  min-inline-size: 0;
-  padding: 1rem 1rem 8rem;
   overflow-wrap: break-word;
 }
 .work-page {
@@ -19,7 +13,7 @@ html:root body main.work-page {
     font-weight: 650;
     line-height: 1.3;
   }
-  & svg {
+  & svg:where(:not(.alo-horizon-land)) {
     flex: none;
     inline-size: 18px;
     block-size: 18px;
@@ -31,32 +25,183 @@ html:root body main.work-page {
     font-weight: 400;
   }
 }
-/* The page keeps its full width, so its colours do not end where the column does. */
-.work-body {
-  display: grid;
-  gap: 1.75rem;
-  inline-size: 100%;
-  max-inline-size: 46rem;
-  margin-inline: auto;
 
-  & > * {
+/* ---------- the chat ---------- */
+
+/* Head, conversation and field come from Mira's own chat; here is only what they do not have. */
+.work-chat {
+  & .alo-classic-mira-messages:not(:has(.mira-chat-welcome)) {
+    gap: 1.25rem;
+  }
+  & .alo-classic-mira-messages > * {
+    flex: none;
     min-inline-size: 0;
   }
-}
-@media (min-width: 1200px) {
-  /* Once there is something to read, the next task stands beside it. */
-  .work-body[data-split] {
-    grid-template-columns: minmax(0, 46rem) minmax(20rem, 26rem);
-    justify-content: center;
-    align-items: start;
-    gap: 2.5rem;
-    max-inline-size: none;
-
-    & > .work-side {
-      position: sticky;
-      inset-block-start: 1rem;
-    }
+  & .mira-chat-welcome p {
+    text-wrap: balance;
   }
+  & .mira-chat-welcome > p {
+    max-inline-size: 26rem;
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 0.9375rem;
+  }
+  & .work-note {
+    margin: 0;
+  }
+}
+/* As large as Mira's name in the same place; the sizes for page titles are too strong here. */
+html:root:root:root body main.work-chat h1.alo-mira-companion-header {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: normal;
+  line-height: 1.5;
+}
+html:root body .work-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-block-size: 48px;
+  padding: 0.6rem 1.25rem;
+  border-radius: 1.5rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: scale var(--alo-press-time);
+
+  &:active {
+    scale: 0.97;
+  }
+}
+/* A link in the plus looks like the buttons beside it. */
+html:root body .work-chat .mira-attachment-menu > a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.9rem;
+  color: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    background: light-dark(#e8e8e8, #292929);
+  }
+}
+.work-ask {
+  max-block-size: 60dvh;
+  overflow-y: auto;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--card);
+
+  &:focus-visible {
+    outline: none;
+  }
+  & > p {
+    margin: 0.5rem 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  & strong {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+}
+
+/* ---------- in the settings and in dialogs ---------- */
+
+.work-setup {
+  display: grid;
+  gap: 1.1rem;
+
+  & h3 {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+  & > div > p {
+    margin: 0.5rem 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+  & > div > label {
+    display: block;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  & fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}
+.work-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 56px;
+  padding-block: 0.35rem;
+  cursor: pointer;
+
+  & > span {
+    flex: 1;
+    min-inline-size: 0;
+    font-size: 0.9375rem;
+  }
+  & > svg {
+    color: var(--accent-text);
+  }
+}
+html:root body .work-page .work-switch input {
+  appearance: none;
+  flex: none;
+  display: grid;
+  align-items: center;
+  inline-size: 48px;
+  min-block-size: 0;
+  block-size: 28px;
+  margin: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 22%, transparent);
+  cursor: pointer;
+  transition: background var(--alo-state-time);
+
+  &::before {
+    content: "";
+    inline-size: 22px;
+    block-size: 22px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px #0005;
+    transition: translate var(--alo-state-time) var(--alo-response);
+  }
+  &:checked {
+    background: var(--accent-text);
+  }
+  &:checked::before {
+    translate: 20px;
+  }
+  @media (forced-colors: active) {
+    appearance: auto;
+  }
+}
+.work-dialog {
+  max-block-size: 90dvh;
+  overflow-y: auto;
 }
 
 /* ---------- one task ---------- */
@@ -136,10 +281,6 @@ html:root body main.work-page {
   background:
     radial-gradient(18rem 9rem at 0 0, var(--work-near), transparent 75%),
     radial-gradient(16rem 9rem at 100% 0, var(--work-far), transparent 75%), var(--card);
-
-  & > .work-buttons {
-    margin-block-start: 1rem;
-  }
 }
 .work-now-head {
   display: grid;
@@ -248,7 +389,6 @@ html:root body main.work-page {
   }
 }
 .work-steps,
-.work-choices,
 .work-fold {
   & > summary {
     display: flex;
@@ -289,41 +429,15 @@ html:root body main.work-page {
   border-block-start: 1px solid var(--border);
 }
 
-/* ---------- the next task ---------- */
+/* ---------- fields and buttons ---------- */
 
-.work-form {
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: 1.5rem;
-  background: var(--card);
-  transition: border-color var(--alo-state-time);
-
-  &:focus-within {
-    border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
-  }
-  & textarea {
-    margin-block: 0.4rem 0.85rem;
-  }
-  & fieldset {
-    min-inline-size: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  & p {
-    margin: 0.75rem 0 0;
-    color: var(--muted-foreground);
-    font-size: 0.8125rem;
-    line-height: 1.45;
-  }
-}
 .work-page :is(.work-label, legend) {
   display: block;
   padding: 0;
   font-size: 0.9375rem;
   font-weight: 600;
 }
-html:root body main.work-page :is(.work-select, .work-field, .work-form textarea) {
+html:root body .work-page :is(.work-select, .work-field) {
   inline-size: 100%;
   min-inline-size: 0;
   min-block-size: 48px;
@@ -334,74 +448,12 @@ html:root body main.work-page :is(.work-select, .work-field, .work-form textarea
   color: var(--foreground);
   font-size: 1rem;
 }
-html:root body main.work-page .work-select {
+html:root body .work-page .work-select {
   margin-block-start: 0.35rem;
   padding-block: 0;
 }
 .work-card .work-label {
   margin-block: 0.9rem 0.35rem;
-}
-.work-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 0.35rem;
-  margin-block: 0.5rem 0.75rem;
-
-  & label {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    min-block-size: 44px;
-    padding-inline: 0.75rem 0.85rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    color: var(--muted-foreground);
-    font-size: 0.9375rem;
-    cursor: pointer;
-    transition:
-      background-color var(--alo-state-time),
-      color var(--alo-state-time),
-      scale var(--alo-press-time);
-
-    &:active {
-      scale: 0.97;
-    }
-    &[data-on] {
-      border-color: color-mix(in srgb, var(--primary) 60%, transparent);
-      background: color-mix(in srgb, var(--primary) 18%, transparent);
-      color: var(--foreground);
-      font-weight: 600;
-    }
-    &:focus-within {
-      outline: 2px solid var(--ring);
-      outline-offset: 2px;
-    }
-  }
-  /* The whole chip is the switch. Its tick is the icon, its box only there for the keyboard. */
-  & input {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-}
-.work-choices {
-  padding-inline: 0.9rem;
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-
-  & label {
-    display: block;
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-  & > :is(select, p) {
-    margin-block-end: 0.75rem;
-  }
 }
 .work-consent {
   display: grid;

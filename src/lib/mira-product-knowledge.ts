@@ -226,7 +226,7 @@ const supplemental: readonly ProductArea[] = [
     route: "/mira-agent",
     aliases: ["mira agent", "agent modus", "agentenmodus", "auftrag erledigen lassen"],
     features:
-      "Agent-Modus neben Mira und Code: plant ein Ziel selbst, sucht im Internet, sieht nach Freigabe in Aufgaben, Kalender, Notizen und Training nach und bereitet Einträge zur Bestätigung vor. Aufträge lassen sich merken und als täglich oder wöchentlich fällig anzeigen.",
+      "Agent-Modus neben Mira und Code: plant ein Ziel selbst, sucht im Internet, sieht nach Freigabe in Aufgaben, Kalender, Notizen und Training nach und bereitet Einträge zur Bestätigung vor. Aufträge lassen sich über das Plus merken und als täglich oder wöchentlich fällig anzeigen. Modell und Zugriffe stehen in Miras Einstellungen unter „Agent“.",
     limits:
       "Speichert, sendet und bezahlt nichts ohne Bestätigung; arbeitet nur, solange Alo geöffnet ist, und startet nie von selbst.",
   },
@@ -236,7 +236,7 @@ const supplemental: readonly ProductArea[] = [
     route: "/alo-code",
     aliases: ["alo code", "omniroute", "coding agent", "programmier agent"],
     features:
-      "Programmier-Agent: durchsucht und liest ein eigenes GitHub-Repository, entwirft Änderungen, erstellt nach Bestätigung einen Pull Request und behebt auf Wunsch fehlgeschlagene Tests. In Mira mit „/code“ und dem Auftrag erreichbar.",
+      "Programmier-Agent: durchsucht und liest ein eigenes GitHub-Repository, entwirft Änderungen, erstellt nach Bestätigung einen Pull Request und behebt auf Wunsch fehlgeschlagene Tests. In Mira mit „/code“ und dem Auftrag erreichbar. Repository und Modell werden in Miras Einstellungen unter „Alo Code“ verbunden.",
     limits:
       "Braucht ein GitHub-Token und ein Modell: die normalen Mira-Modelle oder freiwillig einen eigenen OmniRoute-Server; führt keinen Code und keine Tests aus.",
   },

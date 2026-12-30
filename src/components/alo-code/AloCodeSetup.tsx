@@ -141,7 +141,7 @@ export function AloCodeSetup({ state, userId }: { state: AloCodeState; userId: s
   const [githubToken, setGithubToken] = useState("");
   const id = useId();
   const busy = state.busy !== null;
-  const [task] = useState(() => taskForAloCode(userId));
+  const task = taskForAloCode(userId);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -152,14 +152,14 @@ export function AloCodeSetup({ state, userId }: { state: AloCodeState; userId: s
     <form onSubmit={submit} autoComplete="off" className="code-setup">
       {task && (
         <p className="work-task" role="status">
-          <small>Dein Auftrag aus Mira</small>
+          <small>Dein Auftrag wartet im Chat</small>
           {task}
         </p>
       )}
       <section className="work-card" aria-labelledby={`${id}-ai`}>
-        <h2 id={`${id}-ai`} className="code-step" data-step="1">
+        <h3 id={`${id}-ai`} className="code-step" data-step="1">
           Womit soll Alo Code denken?
-        </h2>
+        </h3>
         <div role="radiogroup" aria-labelledby={`${id}-ai`} className="code-options">
           {SOURCES.map(({ ai: source, name, about, Icon }) => (
             <label key={source} className="work-option" data-on={ai === source || undefined}>
@@ -208,9 +208,9 @@ export function AloCodeSetup({ state, userId }: { state: AloCodeState; userId: s
       </section>
 
       <section className="work-card" aria-labelledby={`${id}-github`}>
-        <h2 id={`${id}-github`} className="code-step" data-step="2">
+        <h3 id={`${id}-github`} className="code-step" data-step="2">
           Dein GitHub-Repository
-        </h2>
+        </h3>
         <label className="work-label" htmlFor={`${id}-repo`}>
           Repository
         </label>

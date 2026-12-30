@@ -10,6 +10,13 @@
   --horizon-mid: light-dark(#93b0dc, #152c48);
   --horizon-near: light-dark(#6f92c9, #0b1b30);
   --horizon-ground: light-dark(#dfe9f7, #03070d);
+  /* The summit: the side in the light, the side away from it and the snow on that one. */
+  --horizon-lit: light-dark(#8fb0df, #35587e);
+  --horizon-shade: light-dark(#6789bf, #1b3450);
+  --horizon-snow: light-dark(#d3e2f6, #9fc0e0);
+  /* The town: light behind windows and the lamp on the tower. */
+  --horizon-lamp: light-dark(#ffb454, #ffd27d);
+  --horizon-beacon: #ff5a4f;
   position: absolute;
   inset-block: 0;
   inset-inline: calc(50% - 50vw - 2.5rem);
@@ -36,6 +43,20 @@
   top: auto;
   height: 56%;
   overflow: visible;
+}
+.alo-horizon-stars {
+  fill: none;
+  stroke: light-dark(transparent, #dcecff);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+.alo-horizon-way {
+  fill: none;
+  stroke: var(--horizon-disc);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 13;
 }
 /* Wide screens: the disc moves beside the centred greeting instead of behind it. */
 @media (min-width: 760px) {

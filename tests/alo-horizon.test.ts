@@ -5,6 +5,7 @@ import test from "node:test";
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 const fog = read("components/alo/AloFog.tsx");
 const horizon = read("components/alo/AloHorizon.tsx");
+const scenes = read("components/alo/HorizonScenes.tsx");
 const css = read("alo-horizon.css");
 
 test("the horizon only decorates Mira's empty start view", () => {
@@ -26,8 +27,16 @@ test("the horizon only decorates Mira's empty start view", () => {
   assert.match(css, /\.alo-horizon \{[^}]*z-index: -1;[^}]*pointer-events: none;/s);
 });
 
+test("the agent and Alo Code have a picture of their own, and only behind an empty chat", () => {
+  const chat = read("components/work/WorkChat.tsx");
+  assert.match(chat, /\{empty && <AloHorizon>\{picture\}<\/AloHorizon>\}/);
+  assert.match(read("components/mira-agent/MiraAgentPage.tsx"), /picture=\{<PeakLand \/>\}/);
+  assert.match(read("components/alo-code/AloCodePage.tsx"), /picture=\{<CityLand \/>\}/);
+});
+
 test("the horizon loads nothing from other hosts", () => {
-  for (const source of [fog, horizon, css]) assert.doesNotMatch(source, /https?:\/\/|url\(["']?\//);
+  for (const source of [fog, horizon, scenes, css])
+    assert.doesNotMatch(source, /https?:\/\/|url\(["']?\//);
 });
 
 test("fog respects reduced motion, hidden pages and unmounting", () => {

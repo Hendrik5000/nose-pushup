@@ -220,6 +220,8 @@ const apps: readonly App[] = [
     description,
   })),
 ];
+/** Pages where the conversation and the dock share the visible height. */
+const CHATS_WITH_MIRA = new Set(["/ai", "/mira-agent", "/alo-code"]);
 const byId = new Map(apps.map((app) => [app.id, app]));
 const allowed = new Set(byId.keys());
 
@@ -629,7 +631,7 @@ function AccountAloMobileShell({
       data-alo-library={library || undefined}
       data-alo-library-editing={library && editing ? true : undefined}
       data-alo-nexus={pathname === "/chat" || undefined}
-      data-alo-mira={pathname === "/ai" || undefined}
+      data-alo-mira={CHATS_WITH_MIRA.has(pathname) || undefined}
       data-alo-dashboard={pathname === "/dashboard" || undefined}
       data-alo-area-dock={hasAloAreaDock(pathname) || undefined}
       data-alo-app-dock={
