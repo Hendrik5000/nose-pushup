@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   AudioLines,
   ChartNoAxesColumn,
@@ -9,7 +9,6 @@ import {
   PawPrint,
   Send,
   ShieldCheck,
-  type LucideIcon,
 } from "lucide-react";
 import { AiProviderSettings } from "@/components/AiProviderSettings";
 import { MiraContextControls } from "@/components/alo/MiraContextControls";
@@ -21,6 +20,7 @@ import { MiraReplyPreferences } from "@/components/mira/MiraReplyPreferences";
 import { MiraSpeechPrivacySettings } from "@/components/mira/MiraSpeechPrivacySettings";
 import { MiraUsageSummary } from "@/components/mira/MiraUsageSummary";
 import { MiraVoiceSettings } from "@/components/mira/MiraVoiceSettings";
+import { SettingsFold } from "@/components/settings/SettingsFold";
 import { SettingsPlace, settingsTone } from "@/components/settings/SettingsPieces";
 import { getProviderVaultStatus, subscribeProviderMemory } from "@/lib/ai-provider-memory";
 import {
@@ -86,49 +86,6 @@ function useMiraSettingsState(userId: string) {
   return miraSettingsState({ ...facts, voiceName: voice && miraVoiceName(voice) });
 }
 
-/** One row: what it is, how it is set, and under it the settings themselves once it is opened. */
-function MiraSetting({
-  icon,
-  turn,
-  title,
-  state,
-  startOpen = false,
-  children,
-}: {
-  icon: LucideIcon;
-  turn: number;
-  title: string;
-  state: string;
-  startOpen?: boolean;
-  children: ReactNode;
-}) {
-  const [open, setOpen] = useState(startOpen);
-  const [used, setUsed] = useState(startOpen);
-  useEffect(() => {
-    if (!startOpen) return;
-    setOpen(true);
-    setUsed(true);
-  }, [startOpen]);
-  return (
-    <details
-      className="mira-setting"
-      open={open}
-      onToggle={(event) => {
-        if (event.target !== event.currentTarget) return;
-        setOpen(event.currentTarget.open);
-        if (event.currentTarget.open) setUsed(true);
-      }}
-    >
-      <summary className="settings-place">
-        <SettingsPlace icon={icon} turn={turn} title={title}>
-          {state}
-        </SettingsPlace>
-      </summary>
-      {used && <div className="mira-setting-body">{children}</div>}
-    </details>
-  );
-}
-
 /** Mira's settings, the same everywhere: in the settings of the app and in her chat. */
 export function MiraAppSettingsControls({
   userId,
@@ -165,19 +122,19 @@ export function MiraAppSettingsControls({
       )}
       <section aria-label="So ist Mira">
         <h2>So ist Mira</h2>
-        <MiraSetting icon={MessageSquareText} turn={0} title="Antwortstil" state={state.reply}>
+        <SettingsFold icon={MessageSquareText} turn={0} title="Antwortstil" state={state.reply}>
           <MiraReplyPreferences userId={userId} />
-        </MiraSetting>
-        <MiraSetting icon={AudioLines} turn={40} title="Miras Stimme" state={state.voice}>
+        </SettingsFold>
+        <SettingsFold icon={AudioLines} turn={40} title="Miras Stimme" state={state.voice}>
           <MiraVoiceSettings userId={userId} />
-        </MiraSetting>
-        <MiraSetting icon={PawPrint} turn={140} title="Alo Pets" state={petName}>
+        </SettingsFold>
+        <SettingsFold icon={PawPrint} turn={140} title="Alo Pets" state={petName}>
           <MiraPetSettings userId={userId} />
-        </MiraSetting>
+        </SettingsFold>
       </section>
       <section aria-label="Zugang zur KI">
         <h2>Zugang zur KI</h2>
-        <MiraSetting
+        <SettingsFold
           icon={KeyRound}
           turn={70}
           title="KI-Anbieter"
@@ -185,7 +142,7 @@ export function MiraAppSettingsControls({
           startOpen={Boolean(providerNotice)}
         >
           <AiProviderSettings userId={userId} onSaved={onProviderSaved} compactRoute />
-        </MiraSetting>
+        </SettingsFold>
         {onMedia && (
           <button type="button" className="settings-place" onClick={onMedia}>
             <SettingsPlace icon={Clapperboard} turn={115} title="Text und Medien">
@@ -196,26 +153,26 @@ export function MiraAppSettingsControls({
       </section>
       <section aria-label="Deine Daten">
         <h2>Deine Daten</h2>
-        <MiraSetting icon={ShieldCheck} turn={-125} title="Datenfreigaben" state={state.grants}>
+        <SettingsFold icon={ShieldCheck} turn={-125} title="Datenfreigaben" state={state.grants}>
           <MiraContextControls userId={userId} />
-        </MiraSetting>
-        <MiraSetting
+        </SettingsFold>
+        <SettingsFold
           icon={Send}
           turn={170}
           title="Daten, die beim Senden mitgehen"
           state={state.sent}
         >
           <MiraSentData userId={userId} />
-        </MiraSetting>
-        <MiraSetting
+        </SettingsFold>
+        <SettingsFold
           icon={Mic}
           turn={-60}
           title="Spracheingabe"
           state="Das Mikrofon hört nur nach deinem Tipp"
         >
           <MiraSpeechPrivacySettings />
-        </MiraSetting>
-        <MiraSetting
+        </SettingsFold>
+        <SettingsFold
           icon={ChartNoAxesColumn}
           turn={20}
           title="Nutzung und Aktivität"
@@ -223,7 +180,7 @@ export function MiraAppSettingsControls({
         >
           <MiraUsageSummary userId={userId} />
           <MiraActivityLog userId={userId} />
-        </MiraSetting>
+        </SettingsFold>
       </section>
     </div>
   );

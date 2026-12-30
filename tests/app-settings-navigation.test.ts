@@ -51,7 +51,11 @@ test("Apps category opens dedicated app pages or the existing Wecker editor", ()
   assert.match(appList, /to="\/settings\/apps\/\$appId"/);
   assert.match(appList, /search=\{\{ from: "\/settings\/apps" \}\}/);
   assert.match(appList, /to="\/alarm"/);
-  assert.match(appList, /min-h-16/);
+  assert.match(appList, /className="settings-place"/);
+  assert.match(
+    read("components/settings/settings-pieces.css"),
+    /\.settings-place \{[^}]*min-block-size: 3\.75rem/,
+  );
   assert.match(profile, /case "apps":[\s\S]*?<AppsSettingsList \/>/);
 });
 

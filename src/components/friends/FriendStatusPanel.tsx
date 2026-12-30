@@ -1,3 +1,5 @@
+import { MessageCircleMore } from "lucide-react";
+import { SettingsPlace } from "@/components/settings/SettingsPieces";
 import { useEffect, useRef, useState } from "react";
 import { FieldLeft, LineField } from "@/components/alo/AloLineField";
 import { supabase } from "@/integrations/supabase/client";
@@ -109,14 +111,16 @@ export function FriendStatusPanel({ userId, friends }: { userId: string; friends
   }
 
   return (
-    <section className="alo-fold space-y-2" data-open={open || undefined}>
+    <section className="settings-fold space-y-2" data-open={open || undefined}>
       <button
         type="button"
-        className="alo-fold-head"
+        className="settings-place"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        Freundesstatus
+        <SettingsPlace icon={MessageCircleMore} turn={140} title="Freundesstatus">
+          Sag Freunden, was du gerade machst
+        </SettingsPlace>
       </button>
       {open && (
         <>

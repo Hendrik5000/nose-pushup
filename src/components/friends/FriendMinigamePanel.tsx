@@ -1,3 +1,5 @@
+import { Gamepad2 } from "lucide-react";
+import { SettingsPlace } from "@/components/settings/SettingsPieces";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { FriendEntry } from "@/lib/friends/friends-client";
@@ -234,14 +236,16 @@ export function FriendMinigamePanel({
     if (round && !busy) void sync({ round, changes });
   };
   return (
-    <section className="alo-fold space-y-3" data-open={open || undefined}>
+    <section className="settings-fold space-y-3" data-open={open || undefined}>
       <button
         type="button"
-        className="alo-fold-head"
+        className="settings-place"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        Gemeinsam spielen
+        <SettingsPlace icon={Gamepad2} turn={170} title="Gemeinsam spielen">
+          Drei gewinnt mit deinen Freunden
+        </SettingsPlace>
       </button>
       {open && (
         <>

@@ -38,7 +38,7 @@ test("manifest has only the consolidated Sports shortcut and cookie order is pre
 
 test("selector displays remaining places and disables only unselected entries at the limit", () => {
   const ui = readFileSync("src/components/settings/AndroidLauncherShortcuts.tsx", "utf8");
-  assert.match(ui, /\{picked.length\} \/ \{ALO_LAUNCHER_SHORTCUT_LIMIT\}/);
+  assert.match(ui, /\$\{picked.length\} von \$\{ALO_LAUNCHER_SHORTCUT_LIMIT\} Plätzen belegt/);
   assert.match(
     ui,
     /disabled=\{!picked.includes\(id\) && picked.length >= ALO_LAUNCHER_SHORTCUT_LIMIT\}/,

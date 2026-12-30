@@ -10,8 +10,8 @@ export const SETTINGS_TURNS: Record<ProfileSettingsCategoryId, number> = {
   community: 140,
   notifications: -125,
   controls: 40,
-  privacy: -60,
-  history: 170,
+  privacy: -105,
+  history: 60,
   security: -40,
   support: 20,
   "alo-lokal": 95,
@@ -28,6 +28,19 @@ export type SettingsFacts = {
   } | null;
   guest: boolean;
   permission: DeviceNotificationPermission;
+  /** What only this device knows; null until it has been read. */
+  device: DeviceLook | null;
+};
+
+/** The names of what is chosen on this device. */
+export type DeviceLook = {
+  theme: string;
+  accent: string;
+  style: string;
+  /** Null while the bar is put away. */
+  navigation: string | null;
+  text: string;
+  motion: string;
 };
 
 const onOff = (on: boolean) => (on ? "an" : "aus");
@@ -35,7 +48,7 @@ const onOff = (on: boolean) => (on ? "an" : "aus");
 /** What is set right now, in one short line; null where there is nothing to say. */
 export function settingsState(
   id: ProfileSettingsCategoryId,
-  { profile, guest, permission }: SettingsFacts,
+  { profile, guest, permission, device }: SettingsFacts,
 ): string | null {
   if (id === "notifications") {
     if (permission === "granted") return "Auf diesem Gerät erlaubt";
@@ -43,6 +56,8 @@ export function settingsState(
     if (permission === "default") return "Auf diesem Gerät noch nicht erlaubt";
     return permission === "unsupported" ? "Auf diesem Gerät nicht möglich" : null;
   }
+  if (id === "appearance") return device && `${device.theme}, Stil ${device.style}`;
+  if (id === "alo-lokal") return device && `Schrift ${device.text}, Bewegung ${device.motion}`;
   if (id === "profile" && guest) return "Gastzugang, noch kein Konto";
   if (!profile) return null;
   switch (id) {

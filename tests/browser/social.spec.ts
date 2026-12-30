@@ -147,6 +147,7 @@ const called = (calls: [string, Input][], name: string) =>
 test("without the database part none of the new areas appears", async ({ member: page }) => {
   await fill(page);
   await open(page, "/settings/security");
+  await page.getByText("Geräte & Sitzungen").click();
   await expect(
     page.getByText("Eine Liste deiner angemeldeten Geräte gibt es noch nicht"),
   ).toBeVisible();
@@ -158,8 +159,10 @@ test("without the database part none of the new areas appears", async ({ member:
 test("contacts, sharing and devices are managed in one place", async ({ member: page }) => {
   const calls = await release(page);
   await open(page, "/settings/security");
+  await page.getByText("Sichtbarkeit & Kontakte").click();
   await expect(page.getByText("Störenfried")).toBeVisible();
   await expect(page.getByText(/Eisenhart/)).toBeVisible();
+  await page.getByText("Geräte & Sitzungen").click();
   await expect(page.getByText("Firefox · Windows")).toBeVisible();
   await page
     .getByRole("button", { name: /^Abmelden/ })

@@ -48,24 +48,7 @@ html:root body .mira-settings > section {
     padding-inline: 0;
   }
 }
-.mira-setting {
-  & > summary {
-    list-style: none;
-    cursor: pointer;
-
-    &::-webkit-details-marker {
-      display: none;
-    }
-  }
-  &[open] > summary > .settings-place-way {
-    rotate: 90deg;
-  }
-}
-.mira-setting-body {
-  display: grid;
-  gap: 0.75rem;
-  padding-block: 0.35rem 1.35rem;
-
+.mira-settings .settings-fold-body {
   /* The row above already says what this is. */
   & > section > h3,
   & > section > div:first-child > h3,
@@ -77,23 +60,23 @@ html:root body .mira-settings > section {
   }
 }
 /* What unfolds stands on the page, not in a box of its own. */
-html:root:root body .mira-setting-body > :is(section, .alo-provider-settings),
-html:root:root body .mira-setting-body .alo-provider-card {
+html:root:root body .mira-settings .settings-fold-body > :is(section, .alo-provider-settings),
+html:root:root body .mira-settings .settings-fold-body .alo-provider-card {
   padding: 0;
   border: 0;
   border-radius: 0;
   background: none;
   box-shadow: none;
 }
-html:root:root body .mira-setting-body .alo-provider-card + .alo-provider-card {
+html:root:root body .mira-settings .settings-fold-body .alo-provider-card + .alo-provider-card {
   margin-block-start: 0.5rem;
   padding-block-start: 0.75rem;
   border-block-start: 1px solid var(--border);
 }
-.mira-setting-body > .alo-provider-key-editor {
+.mira-settings .settings-fold-body > .alo-provider-key-editor {
   gap: 0.75rem;
 }
-html:root body .mira-setting-body {
+html:root body .mira-settings .settings-fold-body {
   & :is(p, li, summary, label),
   & .alo-provider-field > span {
     font-size: 0.875rem;
@@ -113,7 +96,7 @@ html:root body .mira-setting-body {
   }
 }
 @container (min-width: 20rem) {
-  .mira-setting-body > .alo-provider-key-editor {
+  .mira-settings .settings-fold-body > .alo-provider-key-editor {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 
     & > :not(.alo-provider-field) {
@@ -121,23 +104,6 @@ html:root body .mira-setting-body {
     }
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-alo-motion="reduced"]) {
-    & .mira-setting > summary > .settings-place-way {
-      transition: rotate var(--alo-state-time) var(--alo-response);
-    }
-    & .mira-setting[open] > .mira-setting-body {
-      animation: mira-setting-in var(--alo-page-time) var(--alo-response);
-    }
-  }
-}
-@keyframes mira-setting-in {
-  from {
-    opacity: 0;
-    translate: 0 -0.5rem;
-  }
-}
-
 /* The access to an AI service. */
 .mira-settings .alo-provider-settings[data-provider-compact] {
   --provider-ink: var(--mira-pref-ink);

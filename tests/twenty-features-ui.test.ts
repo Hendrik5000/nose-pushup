@@ -98,7 +98,7 @@ test("Alo 1.226 + 1.227: A11y-Präferenzen werden angewendet, persistiert und pe
   const panel = read("src/components/settings/LocalDataPanel.tsx");
   assert.match(panel, /applyA11yPrefsToDocument\(a11y, document\)/);
   assert.match(panel, /writeLocal\("a11y-prefs", next\)/);
-  assert.match(panel, /aria-pressed=\{a11y\.textScale === scale\}/);
+  assert.match(panel, /aria-pressed=\{a11y\.textScale === option\}/);
   assert.match(panel, /aria-pressed=\{a11y\.motion === option\}/);
   const root = read("src/routes/__root.tsx");
   assert.match(root, /normalizeA11yPrefs\([\s\S]*?readLocal\("a11y-prefs"/);

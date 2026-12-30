@@ -1,5 +1,5 @@
 /* Settings stand directly on the page, from one edge of the screen to the other: true black or
-   white, sections apart by a fine line, no boxes. The route owns its canvas, not the app shell. */
+   white, no lines and no boxes around the sections. The route owns its canvas, not the app shell. */
 html:root:root
   body
   main:is(.alo-profile-page, .alo-mira-preferences, [data-preferences="health"])[data-preferences] {
@@ -37,7 +37,7 @@ html:root[data-theme="contrast"] main[data-preferences] {
   --settings-line: var(--studio-line);
 }
 
-/* A section fills the width; its line runs to both edges. */
+/* A section fills the width. Its name and the room around it set it apart, no line and no box. */
 html:root:root
   body
   main:is(.alo-profile-page, .alo-mira-preferences, [data-preferences="health"])[data-preferences]
@@ -45,9 +45,8 @@ html:root:root
   margin-inline: calc(var(--settings-start) * -1) calc(var(--settings-end) * -1);
   width: auto;
   max-width: none;
-  padding: 1.25rem var(--settings-end) 1.25rem var(--settings-start);
+  padding: 1.1rem var(--settings-end) 0.6rem var(--settings-start);
   border: 0;
-  border-top: 1px solid var(--settings-line);
   border-radius: 0;
   background: transparent;
   box-shadow: none;
@@ -58,19 +57,15 @@ html:root:root
   :is(.settings-category-screen, .space-y-3):has(> [data-preference]) {
   gap: 0;
 }
-html:root:root
-  body
-  main:is(.alo-profile-page, [data-preferences="health"])[data-preferences]
-  [data-preference]:first-child {
-  border-top: 0;
-  padding-top: 0.25rem;
+/* Rows that open follow each other as closely as rows that lead somewhere. */
+html:root:root body [data-preference] :is(div, nav) > .settings-fold {
+  margin-block: 0;
 }
-
 /* Groups inside a section stand on the page as well: a line above, no second box. */
 html:root:root
   body
   main:is(.alo-profile-page, .alo-mira-preferences, [data-preferences="health"])[data-preferences]
-  :is([data-preference], .mira-setting)
+  :is([data-preference], .settings-fold)
   :is(
     :is(div, section, details, p)[class*="rounded-"][class*="bg-"]:not(
         [class*="rounded-full"],
@@ -82,8 +77,7 @@ html:root:root
     .store-sharing,
     .alo-mira-companion-panel,
     .manage-speech,
-    .alo-context,
-    [data-alo-version-support]
+    .alo-context
   ) {
   padding-inline: 0;
   border: 0;
@@ -113,7 +107,7 @@ html:root:root
   body
   main:is(.alo-profile-page, [data-preferences="health"])[data-preferences]
   [data-preference]
-  :is(button.min-h-14, label.min-h-12, .settings-app-row) {
+  :is(button.min-h-14, label.min-h-12) {
   padding-inline: 0;
   border-radius: 0;
   background: transparent;

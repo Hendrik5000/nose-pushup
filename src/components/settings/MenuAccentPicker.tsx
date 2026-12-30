@@ -30,7 +30,7 @@ export function MenuAccentPicker() {
   return (
     <div className="studio-picker studio-menu">
       <p className="mb-3 text-sm leading-relaxed text-muted-foreground">
-        Für Navigation, App-Menüs und diese Übersicht. Neutral bleibt schwarz, weiß und grau.
+        Für App-Dock, Navigation und Menüs. Neutral nimmt die Farben deiner Farbwelt.
       </p>
       <div role="group" aria-label="Menü-Akzentfarbe wählen" className="studio-accents">
         {MENU_ACCENTS.map((accent) => (
