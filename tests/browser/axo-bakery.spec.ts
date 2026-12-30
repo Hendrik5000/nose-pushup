@@ -25,7 +25,7 @@ test("Axo Bakery links are visible and point only to its official destinations",
     await expect(link).toHaveAttribute("rel", "noopener noreferrer");
     await expect(link).toBeVisible();
   }
-  for (const width of [320, 390, 1280]) {
+  for (const width of [320, 390, 1280, 1920]) {
     await page.setViewportSize({ width, height: 700 });
     await expect(section).toBeVisible();
     await expect
@@ -40,6 +40,17 @@ test("Axo Bakery links are visible and point only to its official destinations",
         }),
       )
       .toBe(true);
+    if (width >= 1200) {
+      const row = await links.evaluateAll((items) =>
+        items.map((item) => {
+          const box = item.getBoundingClientRect();
+          return { left: box.left, top: box.top, width: box.width / window.innerWidth };
+        }),
+      );
+      expect(row.every((box) => box.width < 0.62)).toBe(true);
+      expect(new Set(row.map((box) => box.left)).size).toBe(3);
+      expect(new Set(row.map((box) => box.top)).size).toBe(1);
+    }
   }
   await page.getByRole("button", { name: "Favoriten", exact: true }).click();
   await expect(section.getByRole("link", { name: /Auf Roblox spielen/ })).toBeVisible();

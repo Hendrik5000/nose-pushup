@@ -27,7 +27,7 @@ export function AxoBakeryLinks() {
   return (
     <section aria-labelledby="axo-bakery-title">
       <h2 id="axo-bakery-title">Axo Bakery</h2>
-      <ul>
+      <ul className="alo-axo-links">
         {LINKS.map(({ title, subtitle, href, icon: Icon }) => (
           <li key={href}>
             <a

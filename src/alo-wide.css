@@ -92,6 +92,11 @@
       grid-template-columns: repeat(auto-fill, minmax(14.2vw, 1fr));
       gap: var(--alo-wide-gap);
     }
+    & main.alo-games-catalog .alo-axo-links {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--alo-wide-gap);
+    }
     & main.alo-exercises-page .alo-exercise-grid {
       grid-template-columns: repeat(auto-fill, minmax(17vw, 1fr));
       gap: var(--alo-wide-gap);
