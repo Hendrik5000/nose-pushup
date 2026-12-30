@@ -59,10 +59,13 @@ export async function runMiraPowerAction(action: MiraPowerAction, deps: PowerRun
 
   try {
     const configured = loadProviders();
-    const primary = selectProvider(configured, "general").provider;
+    const primary = selectProvider(configured, "general", { preferSharedFree: true }).provider;
     const providers = primary?.useSharedFree ? [primary] : configured.filter(isProviderReady);
     if (!primary) {
-      setError(describeMissingProvider(configured));
+      const sharedRequired = configured.some(
+        (p) => p.id === "openrouter" && (p.sharedRequired || p.sharedAvailable),
+      );
+      setError(describeMissingProvider(configured, sharedRequired ? "openrouter/free" : "auto"));
       setSettingsOpen(true);
       return;
     }
