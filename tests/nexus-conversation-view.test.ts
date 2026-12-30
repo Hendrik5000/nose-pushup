@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   addMissedNexusMessages,
   canApplyNexusConversation,
+  createNexusLoadJournal,
   dropNexusMessage,
   firstUnreadNexusMessage,
   mergeNexusHistory,
@@ -168,4 +169,38 @@ test("what arrives while a conversation is loading is not lost with the older an
   assert.equal(addMissedNexusMessages(messages, [messages[1]], room), messages);
   assert.equal(addMissedNexusMessages(messages, [late], other), messages);
   assert.equal(addMissedNexusMessages(messages, [late], dm), messages);
+});
+
+test("the acknowledgement and realtime insert cannot duplicate one message during a read", () => {
+  const { messages } = page(1, 3);
+  const [late] = page(5, 5).messages;
+  const mixed = { ...late, id: "mixed", conversation_id: room.id };
+  assert.deepEqual(
+    addMissedNexusMessages(messages, [late, late, mixed], room).map(({ id }) => id),
+    ["m1", "m2", "m3", "m5"],
+  );
+});
+
+test("a read journal only accepts its account generation and target and respects deletes", () => {
+  const { messages } = page(1, 3);
+  const [late] = page(5, 5).messages;
+  const journal = createNexusLoadJournal("a", room, 1);
+  journal.record("b", room, 1, { ...late, id: "foreign" });
+  journal.record("a", room, 2, { ...late, id: "new-generation" });
+  journal.record("a", dm, 1, { ...late, id: "other-mode" });
+  journal.record("a", room, 1, late);
+  journal.record("a", room, 1, late);
+  journal.remove("b", room, 1, "m1");
+  journal.remove("a", room, 1, "m2");
+  assert.deepEqual(
+    journal.apply(messages).map(({ id }) => id),
+    ["m1", "m3", "m5"],
+  );
+  journal.remove("a", room, 1, late.id);
+  // A stale acknowledgement and an older page cannot resurrect the deleted message.
+  journal.record("a", room, 1, late);
+  assert.deepEqual(
+    journal.apply([...messages, late]).map(({ id }) => id),
+    ["m1", "m3"],
+  );
 });
