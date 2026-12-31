@@ -130,11 +130,16 @@ test("route-backed sidebar links reflect the current path or hash", () => {
   assert.equal(isAloSidebarDestinationActive("/settings/apps", "/profile"), false);
   assert.equal(isAloSidebarDestinationActive("#health-sleep", "/health", "#health-sleep"), true);
   assert.equal(isAloSidebarDestinationActive("#health-sleep", "/health", "#health-today"), false);
+  assert.equal(isAloSidebarDestinationActive("/gta6#map", "/gta6"), false);
+  assert.equal(isAloSidebarDestinationActive("/gta6#map", "/gta6", "map"), true);
 });
 
 test("Mira sidebar actions reuse its existing session, view and settings handlers", () => {
   const mira = read("components/mira/SuperAiPage.tsx");
-  assert.match(mira, /useAloPageSidebarCommands\(sidebarCommands, activeSidebarItem\)/);
+  assert.match(
+    mira,
+    /useAloPageSidebarCommands\(sidebarCommands, activeSidebarItem, recentChats\)/,
+  );
   assert.match(mira, /"mira-new-chat": \(\) => \{[\s\S]*?startNewSession\(\)/);
   assert.match(
     mira,

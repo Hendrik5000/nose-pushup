@@ -27,6 +27,10 @@ export function isAloSidebarDestinationActive(href: string, pathname: string, ha
   if (href.startsWith("#")) return normalizeHash(hash) === normalizeHash(href);
   if (!href.startsWith("/")) return false;
 
+  // A link to one part of a page is current only while that part is open.
+  const part = href.indexOf("#");
+  if (part >= 0 && normalizeHash(hash) !== href.slice(part)) return false;
+
   const currentPathname = normalizePathname(pathname);
   const targetPathname = normalizePathname(href);
   return (

@@ -174,6 +174,7 @@ import {
   AloPageSidebarTrigger,
   useAloPageSidebarCommands,
   type AloPageSidebarCommands,
+  type AloPageSidebarRecent,
 } from "@/components/alo/AloPageSidebar";
 import { buildAppContext, contextToSystemBlock } from "@/lib/ai-context";
 import { readMiraDraft, rememberMiraSession, saveMiraDraft } from "@/lib/mira-handoff";
@@ -1286,7 +1287,30 @@ export function SuperAiPage({
       startTemporaryChat,
     ],
   );
-  useAloPageSidebarCommands(sidebarCommands, activeSidebarItem);
+  const switchSessionRef = useRef(switchSession);
+  useEffect(() => {
+    switchSessionRef.current = switchSession;
+  });
+  const recentChats = useMemo<AloPageSidebarRecent[]>(
+    () =>
+      [...sessions]
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+        .slice(0, 4)
+        .map(({ id, title }) => ({
+          id,
+          title: createMiraChatTitle(title || "Chat"),
+          current: id === activeId && activeSidebarItem === "mira-view-chat",
+          open: () => {
+            setSettingsOpen(false);
+            if (id === activeIdRef.current) {
+              setSportAiView("chat");
+              setSessionsOpen(false);
+            } else switchSessionRef.current(id);
+          },
+        })),
+    [sessions, activeId, activeSidebarItem, setSettingsOpen, setSportAiView, setSessionsOpen],
+  );
+  useAloPageSidebarCommands(sidebarCommands, activeSidebarItem, recentChats);
   const isFreshAssistantReply = (message: Msg, index: number) =>
     message.role === "assistant" &&
     replyAnimation?.sessionId === activeId &&
