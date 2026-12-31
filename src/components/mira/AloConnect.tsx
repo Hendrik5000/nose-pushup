@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { connectPlan, invitation } from "@/lib/alo-connect";
+import { ContentActions } from "@/components/alo/ContentActions";
 export function AloConnect({
+  owner,
   apply,
   challenge,
   setChallenge,
   name,
   players,
 }: {
+  owner: string;
   apply: (name: string) => void;
   challenge: string;
   setChallenge: (s: string) => void;
@@ -41,7 +44,9 @@ export function AloConnect({
           }
           apply(plan.name);
           setChallenge(plan.challenge);
-          setStatus("Prüfe Termin und Aufgabe. Ergänze unten die Namen für die Paarungen.");
+          setStatus(
+            "Prüfe Termin und freiwillige Aufgabe. Ergänze unten die Namen für die Paarungen.",
+          );
         }}
       >
         Plan lokal entwerfen
@@ -56,7 +61,7 @@ export function AloConnect({
           onChange={(e) => setChallenge(e.target.value)}
         />
       </label>
-      {name.trim() && players.every((p) => p.trim()) && (
+      {text && (
         <>
           <p className="whitespace-pre-line overflow-x-auto">{text}</p>
           <button
@@ -73,6 +78,14 @@ export function AloConnect({
           >
             Einladung mit Namen kopieren
           </button>
+          <ContentActions
+            userId={owner}
+            text={text}
+            title="Turniereinladung"
+            source="Alo Connect"
+            triggerLabel="Einladung als Nexus-Entwurf"
+            draftOnly
+          />
         </>
       )}
       <p role="status">{status}</p>

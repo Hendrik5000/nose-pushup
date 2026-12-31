@@ -30,8 +30,9 @@ test("closing and changing the preview invalidate old operations; only one trans
   assert.match(source, /if \(!next\) \{\s*invalidate\(\)/);
   assert.match(
     source,
-    /return invalidate;\s*\}, \[invalidate, userId, ownerEpoch, title, text, source, attachment\?\.data\]\)/,
+    /return invalidate;\s*\}, \[invalidate, userId, ownerEpoch, title, text, source, attachment\?\.data, draftOnly\]\)/,
   );
   assert.match(source, /operation.current !== null/g);
   assert.match(source, /disabled=\{!room \|\| busy \|\| draftBusy\}/);
+  assert.match(source, /if \(draftOnly \|\| !room \|\| operation.current !== null/);
 });

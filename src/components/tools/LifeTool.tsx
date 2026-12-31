@@ -14,6 +14,7 @@ import {
   type LifeReward,
   type LifeSkill,
 } from "@/lib/life-rpg";
+import { LifeSourceNotice } from "./LifeSourceNotice";
 import type { ToolProps } from "./ToolKit";
 import "./life.css";
 
@@ -82,6 +83,7 @@ export function LifeTool({ userId }: ToolProps) {
           <span>{title}</span>
         </p>
       </div>
+      <LifeSourceNotice skills={skills} retry={retry} />
       <ul className="life-skills">
         {skills.map((skill) => {
           const Icon = SKILL_ICONS[skill.id];
@@ -110,9 +112,16 @@ export function LifeTool({ userId }: ToolProps) {
                   {skill.sources.map((source) => (
                     <div key={source.label}>
                       <dt>
-                        {number(source.count)} {source.label}
+                        {source.status === "missing"
+                          ? source.label
+                          : `${number(source.count)} ${source.label}`}
                       </dt>
-                      <dd>{number(source.points)} Punkte</dd>
+                      <dd>
+                        {source.status === "missing"
+                          ? "Nicht verfügbar"
+                          : `${number(source.points)} Punkte`}
+                        {source.status === "stale" && <small> · Letzter Stand</small>}
+                      </dd>
                     </div>
                   ))}
                 </dl>

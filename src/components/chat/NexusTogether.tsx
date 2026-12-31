@@ -4,11 +4,15 @@ import { localGoalDay } from "@/lib/nexus-friend-goals";
 import { replay, activities, checkIn, streak, duoEntry } from "@/lib/nexus-together";
 import { NexusHangout, type DraftAction } from "./NexusHangout";
 import { LocalGathering } from "./LocalGathering";
+import { NexusSecretDrop } from "./NexusSecretDrop";
+import { NexusBlindVote } from "./NexusBlindVote";
 import "../alo-activities.css";
 type Props = DraftAction & {
   messages: LocalMessage[];
   owner: string;
   peer?: string;
+  conversationId?: string;
+  groupConversationId?: string;
   onMedia: () => void;
   onJump: (id: string) => void;
   complete: boolean;
@@ -154,7 +158,25 @@ export function NexusTogether(props: Props) {
           ))}
       </details>
       <Duo {...props} />
-      <LocalGathering />
+      {props.conversationId && props.peer && (
+        <NexusSecretDrop
+          key={props.conversationId + ":" + props.owner + ":" + props.peer}
+          owner={props.owner}
+          peer={props.peer}
+          conversation={props.conversationId}
+          draftNotice={props.draft}
+          blocked={props.blocked}
+        />
+      )}
+      {props.groupConversationId && (
+        <NexusBlindVote
+          owner={props.owner}
+          conversation={props.groupConversationId}
+          draftNotice={props.draft}
+          blocked={props.blocked}
+        />
+      )}
+      <LocalGathering includeLocalDrop={!props.conversationId || !props.peer} />
     </section>
   );
 }

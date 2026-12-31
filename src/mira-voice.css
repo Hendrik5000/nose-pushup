@@ -291,11 +291,17 @@ html:root:root body .mira-voice-controls > button {
   &.mira-voice-mic {
     inline-size: 4.75rem;
     block-size: 4.75rem;
+    /* The microphone is a binary control. Switch its ink and surface together,
+       without transitional low-contrast colors. */
+    transition: none !important;
+    background: color-mix(in srgb, var(--voice-ink) 12%, var(--voice-ground));
     box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--voice-ink) 34%, transparent);
 
     & > svg {
       inline-size: 1.75rem;
       block-size: 1.75rem;
+      transition: none !important;
+      opacity: 1;
     }
     &[data-on] {
       color: light-dark(#fff, #06121b);
@@ -409,9 +415,6 @@ html:root:root body .mira-voice-controls > button {
       &:nth-of-type(3) {
         animation-delay: 280ms;
       }
-    }
-    & .mira-voice-mic > svg {
-      animation: mira-voice-word var(--alo-dock-time) ease-out;
     }
   }
 }

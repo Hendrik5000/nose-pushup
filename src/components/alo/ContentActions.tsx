@@ -25,6 +25,7 @@ export function ContentActions({
   extra = {},
   onMiraNavigate,
   enableNexusDraft = false,
+  draftOnly = false,
   iconOnly = false,
   withIcon,
 }: {
@@ -36,10 +37,12 @@ export function ContentActions({
   extra?: AloBody;
   onMiraNavigate?: () => void;
   enableNexusDraft?: boolean;
+  draftOnly?: boolean;
   iconOnly?: boolean;
   withIcon?: boolean;
 }) {
   const navigate = useNavigate();
+  const draftEnabled = enableNexusDraft || draftOnly;
   const [open, setOpen] = useState(false);
   const [includeAttachment, setIncludeAttachment] = useState(false);
   const attachment = readAttachment(extra.attachment);
@@ -76,7 +79,7 @@ export function ContentActions({
     setRooms([]);
     setCollections([]);
     return invalidate;
-  }, [invalidate, userId, ownerEpoch, title, text, source, attachment?.data]);
+  }, [invalidate, userId, ownerEpoch, title, text, source, attachment?.data, draftOnly]);
   const begin = async () => {
     if (getAloOwner() !== userId) return;
     invalidate();
@@ -96,7 +99,7 @@ export function ContentActions({
     setDraftChoice(null);
     setCollection("");
     try {
-      setCollections(listAlo("collection", userId));
+      if (!draftOnly) setCollections(listAlo("collection", userId));
       const detectedMode = await detectChatMode();
       if (!current(generation)) return;
       const availableRooms = await loadRoomsForUser(userId);
@@ -194,7 +197,7 @@ export function ContentActions({
     savePrivateCopy(collection);
   };
   const share = async () => {
-    if (!room || operation.current !== null || getAloOwner() !== userId) return;
+    if (draftOnly || !room || operation.current !== null || getAloOwner() !== userId) return;
     const generation = epoch.current;
     operation.current = generation;
     setBusy(true);
@@ -234,7 +237,7 @@ export function ContentActions({
     const expectedDraft = roomDraftSnapshot;
     const selectedText = draftText;
     if (
-      !enableNexusDraft ||
+      !draftEnabled ||
       !selectedRoom ||
       !selectedText.trim() ||
       getAloOwnerEpoch() !== accountEpoch.current ||
@@ -297,14 +300,16 @@ export function ContentActions({
   const draftPreview = previewMiraNexusDraft(roomDraftSnapshot, draftText, draftChoice);
   return (
     <>
-      <MiraHandoff
-        userId={userId}
-        text={text}
-        source={source}
-        onNavigate={onMiraNavigate}
-        iconOnly={iconOnly}
-        withIcon={withIcon}
-      />
+      {!draftOnly && (
+        <MiraHandoff
+          userId={userId}
+          text={text}
+          source={source}
+          onNavigate={onMiraNavigate}
+          iconOnly={iconOnly}
+          withIcon={withIcon}
+        />
+      )}
       <ContentActionButton
         label={triggerLabel}
         icon={LayoutGrid}
@@ -324,15 +329,19 @@ export function ContentActions({
         }}
       >
         <DialogContent className="alo-dialog">
-          <DialogTitle>Mit Alo weiterverwenden</DialogTitle>
+          <DialogTitle>
+            {draftOnly ? "Einladung als Nexus-Entwurf" : "Mit Alo weiterverwenden"}
+          </DialogTitle>
           <DialogDescription>
-            Quelle: {source}. Es wird eine Kopie gespeichert; das Original bleibt unverändert.
+            {draftOnly
+              ? "Wähle einen Raum und prüfe den Text. Es wird nichts automatisch gesendet."
+              : `Quelle: ${source}. Es wird eine Kopie gespeichert; das Original bleibt unverändert.`}
           </DialogDescription>
           <div className="alo-steps">
             <section>
               <h3>{title}</h3>
               <pre className="alo-quote">{text}</pre>
-              {attachment && (
+              {!draftOnly && attachment && (
                 <label className="flex min-h-11 items-center gap-2 text-sm">
                   <input
                     type="checkbox"
@@ -345,63 +354,65 @@ export function ContentActions({
                 </label>
               )}
             </section>
-            <section>
-              <h3>Für dich speichern</h3>
-              <button
-                type="button"
-                className="alo-btn min-h-11"
-                disabled={draftBusy || (!text.trim() && !includeAttachment)}
-                onClick={() => void saveToInbox()}
-              >
-                In lokale Sharebox legen
-              </button>
-              <button
-                type="button"
-                className="alo-btn-primary min-h-11"
-                disabled={!text.trim() && !includeAttachment}
-                onClick={() => savePrivateCopy()}
-              >
-                In Alo-Schnellablage speichern
-              </button>
-              <button type="button" className="alo-btn" onClick={saveNote}>
-                Als Trainingsnotiz speichern
-              </button>
-              {collections.length > 0 ? (
-                <>
-                  <label>
-                    Sammlung
-                    <select
-                      aria-label="Zielsammlung"
-                      value={collection}
-                      onChange={(e) => setCollection(e.target.value)}
+            {!draftOnly && (
+              <section>
+                <h3>Für dich speichern</h3>
+                <button
+                  type="button"
+                  className="alo-btn min-h-11"
+                  disabled={draftBusy || (!text.trim() && !includeAttachment)}
+                  onClick={() => void saveToInbox()}
+                >
+                  In lokale Sharebox legen
+                </button>
+                <button
+                  type="button"
+                  className="alo-btn-primary min-h-11"
+                  disabled={!text.trim() && !includeAttachment}
+                  onClick={() => savePrivateCopy()}
+                >
+                  In Alo-Schnellablage speichern
+                </button>
+                <button type="button" className="alo-btn" onClick={saveNote}>
+                  Als Trainingsnotiz speichern
+                </button>
+                {collections.length > 0 ? (
+                  <>
+                    <label>
+                      Sammlung
+                      <select
+                        aria-label="Zielsammlung"
+                        value={collection}
+                        onChange={(e) => setCollection(e.target.value)}
+                      >
+                        <option value="">Sammlung wählen</option>
+                        {collections.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {String(c.body.title)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      className="alo-btn"
+                      disabled={!collection}
+                      onClick={saveCollection}
                     >
-                      <option value="">Sammlung wählen</option>
-                      {collections.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {String(c.body.title)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <button
-                    type="button"
-                    className="alo-btn"
-                    disabled={!collection}
-                    onClick={saveCollection}
-                  >
-                    In Sammlung ablegen
-                  </button>
-                </>
-              ) : (
-                <p>Sammlungen legst du unter Alo → Sammlungen an.</p>
-              )}
-              <p>
-                Private Notiz für dein Konto, Cloud nur mit deiner Workspace-Synchronisierung. Kein
-                automatischer Versand an Mira oder Nexus.
-              </p>
-            </section>
+                      In Sammlung ablegen
+                    </button>
+                  </>
+                ) : (
+                  <p>Sammlungen legst du unter Alo → Sammlungen an.</p>
+                )}
+                <p>
+                  Private Notiz für dein Konto, Cloud nur mit deiner Workspace-Synchronisierung.
+                  Kein automatischer Versand an Mira oder Nexus.
+                </p>
+              </section>
+            )}
             <section>
-              <h3>In Nexus teilen</h3>
+              <h3>{draftOnly ? "Nexus-Raum wählen" : "In Nexus teilen"}</h3>
               <label>
                 Nexus-Empfänger
                 <select
@@ -418,33 +429,40 @@ export function ContentActions({
                   ))}
                 </select>
               </label>
-              <button
-                type="button"
-                className="alo-btn-primary"
-                disabled={!room || busy || draftBusy}
-                onClick={() => void share()}
-              >
-                {busy
-                  ? "Wird gesendet …"
-                  : `In Nexus teilen · ${rooms.find((r) => r.id === room)?.name ?? "Raum wählen"}`}
-              </button>
+              {!draftOnly && (
+                <button
+                  type="button"
+                  className="alo-btn-primary"
+                  disabled={!room || busy || draftBusy}
+                  onClick={() => void share()}
+                >
+                  {busy
+                    ? "Wird gesendet …"
+                    : `In Nexus teilen · ${rooms.find((r) => r.id === room)?.name ?? "Raum wählen"}`}
+                </button>
+              )}
               <p>
-                {mode}. Inhalt der Nachricht: obiger Titel und vollständiger Text. Anhänge werden
-                nicht mitgesendet. Vorhandene Nexus-Cloudräume sind keine privaten Räume.
+                {draftOnly
+                  ? "Nur ein Entwurf für den ausgewählten Raum. Im Chat kannst du ihn vor dem Versand weiterbearbeiten."
+                  : `${mode}. Inhalt der Nachricht: obiger Titel und vollständiger Text. Anhänge werden nicht mitgesendet. Vorhandene Nexus-Cloudräume sind keine privaten Räume.`}
               </p>
             </section>
           </div>
-          {enableNexusDraft && (
+          {draftEnabled && (
             <section
               className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-3"
-              aria-label="Mira-Antwort als Nexus-Entwurf öffnen"
+              aria-label={
+                draftOnly
+                  ? "Einladung als Nexus-Entwurf vorbereiten"
+                  : "Mira-Antwort als Nexus-Entwurf öffnen"
+              }
             >
               <h3 className="font-semibold">Als Nexus-Entwurf öffnen</h3>
               <p className="text-xs text-muted-foreground">
-                Übernimmt nur diesen ausgewählten Mira-Text in den Composer des gewählten Raums. Es
-                wird keine Nachricht gesendet; Chatverläufe und Anhänge werden nicht übernommen. Bei
-                aktiver Alo-Synchronisierung kann der Entwurf wie andere persönliche Entwürfe
-                synchronisiert werden.
+                Übernimmt nur diesen ausgewählten {draftOnly ? "Einladungstext" : "Mira-Text"} in
+                den Composer des gewählten Raums. Es wird keine Nachricht gesendet; Chatverläufe und
+                Anhänge werden nicht übernommen. Bei aktiver Alo-Synchronisierung kann der Entwurf
+                wie andere persönliche Entwürfe synchronisiert werden.
               </p>
               {room ? (
                 <>
@@ -492,7 +510,11 @@ export function ContentActions({
                   <label className="block text-xs font-medium">
                     Text nur für diesen Entwurf bearbeiten
                     <textarea
-                      aria-label="Mira-Nexus-Entwurf bearbeiten"
+                      aria-label={
+                        draftOnly
+                          ? "Nexus-Einladungsentwurf bearbeiten"
+                          : "Mira-Nexus-Entwurf bearbeiten"
+                      }
                       disabled={draftBusy || busy}
                       rows={4}
                       className="mt-1 w-full min-w-0 rounded-xl border border-border bg-background p-2 text-sm"

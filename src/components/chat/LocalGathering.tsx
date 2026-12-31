@@ -153,10 +153,10 @@ function BlindVote() {
     </details>
   );
 }
-export function LocalGathering() {
+export function LocalGathering({ includeLocalDrop = true }: { includeLocalDrop?: boolean }) {
   return (
     <>
-      <Drop />
+      {includeLocalDrop && <Drop />}
       <BlindVote />
     </>
   );

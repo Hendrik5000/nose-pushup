@@ -13,6 +13,8 @@ import {
   saveMiraMemoryNotes,
   type MiraMemoryNote,
 } from "./mira-memory";
+import { getAloOwner, getAloOwnerEpoch } from "./alo-store";
+import { drainMemoryDeletes, queueMemoryDelete, validMemoryId } from "./mira-memory-delete-queue";
 
 export const MIRA_MEMORY_TABLE = "mira_memory_notes";
 export const MIRA_MEMORY_MAX_NOTES = 40;
@@ -47,7 +49,27 @@ export type MiraMemorySyncResult = {
   reason: string;
 };
 
+type MiraMemoryDelete = PromiseLike<{ error: MiraMemoryDbError }> & {
+  eq: (column: string, value: string) => MiraMemoryDelete;
+};
+
 export type MiraMemorySupabase = {
+  rpc: (
+    name:
+      | "mira_memory_save_for_owner"
+      | "mira_memory_deleted_ids_for_owner"
+      | "mira_memory_delete_for_owner",
+    args:
+      | {
+          p_expected_user: string;
+          p_id: string;
+          p_text: string;
+          p_source: string;
+          p_created_at: string;
+          p_expected_text: string | null;
+        }
+      | { p_expected_user: string; p_ids: string[]; p_clear_id?: string | null },
+  ) => PromiseLike<{ data: boolean | string[] | null; error: MiraMemoryDbError }>;
   from: (table: string) => {
     select: (columns: string) => {
       eq: (
@@ -58,9 +80,8 @@ export type MiraMemorySupabase = {
         error: MiraMemoryDbError;
       }>;
     };
-    upsert: (rows: MiraMemoryRowInsert[]) => PromiseLike<{ error: MiraMemoryDbError }>;
     delete: () => {
-      eq: (column: string, value: string) => PromiseLike<{ error: MiraMemoryDbError }>;
+      eq: (column: string, value: string) => MiraMemoryDelete;
     };
   };
 };
@@ -77,6 +98,7 @@ export type MiraMemorySyncOptions = {
   loadNotes?: (userId?: string | null) => MiraMemoryNote[];
   saveNotes?: (notes: MiraMemoryNote[], userId?: string | null) => void;
   isEnabled?: (userId?: string | null) => boolean;
+  current?: () => boolean;
 };
 
 export function isMissingRelationError(error: unknown): boolean {
@@ -143,6 +165,57 @@ function noteToRow(note: MiraMemoryNote, userId: string): MiraMemoryRowInsert {
   };
 }
 
+function currentAccount(userId: string | null | undefined) {
+  const epoch = getAloOwnerEpoch();
+  return () => !!userId && getAloOwner() === userId && getAloOwnerEpoch() === epoch;
+}
+
+export function queueMiraMemoryDeletion(userId: string, ids: string[], clear = false): boolean {
+  if (!currentAccount(userId)() || typeof window === "undefined") return false;
+  try {
+    return queueMemoryDelete(userId, ids, clear ? crypto.randomUUID() : null, window.localStorage);
+  } catch {
+    return false;
+  }
+}
+
+async function flushDeletes(
+  client: MiraMemorySupabase,
+  userId: string,
+  current: () => boolean,
+): Promise<boolean> {
+  if (typeof window === "undefined") return current();
+  try {
+    return await drainMemoryDeletes(userId, current, window.localStorage, async (ids, clearId) => {
+      const result = await client.rpc("mira_memory_delete_for_owner", {
+        p_expected_user: userId,
+        p_ids: ids,
+        p_clear_id: clearId,
+      });
+      return !result.error && result.data === true;
+    });
+  } catch {
+    return false;
+  }
+}
+
+async function saveNoteRemote(
+  client: MiraMemorySupabase,
+  userId: string,
+  note: MiraMemoryNote,
+  expectedText: string | null = null,
+) {
+  const row = noteToRow(note, userId);
+  return client.rpc("mira_memory_save_for_owner", {
+    p_expected_user: userId,
+    p_id: row.id,
+    p_text: row.text,
+    p_source: row.source,
+    p_created_at: row.created_at,
+    p_expected_text: expectedText,
+  });
+}
+
 export async function syncMiraMemoryNotes(
   userId: string | null | undefined,
   client: MiraMemorySupabase | null,
@@ -151,7 +224,25 @@ export async function syncMiraMemoryNotes(
   const load = options.loadNotes ?? loadMiraMemoryNotes;
   const save = options.saveNotes ?? saveMiraMemoryNotes;
   const isEnabled = options.isEnabled ?? isMiraMemoryEnabled;
-  const local = load(userId);
+  const current = options.current ?? currentAccount(userId);
+  if (userId && !current())
+    return { status: "local-only", notes: [], pushed: 0, pulled: 0, reason: "Konto gewechselt." };
+  const local = userId ? load(userId) : [];
+  const snapshot = JSON.stringify(local);
+  const stillCurrent = () => {
+    try {
+      return current() && isEnabled(userId) && JSON.stringify(load(userId)) === snapshot;
+    } catch {
+      return false;
+    }
+  };
+  const changed = (): MiraMemorySyncResult => ({
+    status: "local-only",
+    notes: current() ? load(userId) : [],
+    pushed: 0,
+    pulled: 0,
+    reason: "Konto oder Gedächtnis geändert; älteren Abgleich verworfen.",
+  });
   const localOnly = (reason: string): MiraMemorySyncResult => ({
     status: "local-only",
     notes: local,
@@ -162,7 +253,15 @@ export async function syncMiraMemoryNotes(
   if (!userId || !client) {
     return localOnly("Kein angemeldetes Konto oder kein Datenbank-Client.");
   }
-  if (!isEnabled(userId)) return localOnly("Gedächtnis ist aus.");
+  if (!(await flushDeletes(client, userId, current)))
+    return localOnly("Ausstehende Cloud-Löschung nicht bestätigt.");
+  if (!current()) return changed();
+  try {
+    if (!isEnabled(userId)) return localOnly("Gedächtnis ist aus.");
+  } catch {
+    return localOnly("Lokales Gedächtnis nicht verfügbar.");
+  }
+  if (!stillCurrent()) return changed();
 
   let pull: { data: MiraMemoryRow[] | null; error: MiraMemoryDbError } | null = null;
   try {
@@ -173,6 +272,7 @@ export async function syncMiraMemoryNotes(
   } catch (e) {
     pull = { data: null, error: e instanceof Error ? e : { message: String(e) } };
   }
+  if (!stillCurrent()) return changed();
   const pullError = pull?.error;
   if (pullError) {
     if (isMissingRelationError(pullError)) {
@@ -187,25 +287,50 @@ export async function syncMiraMemoryNotes(
     };
   }
 
-  const remote = (pull?.data ?? []).map(rowToNote);
-  const { notes: merged, pulled } = mergeMiraMemoryNotes(local, remote);
+  let remote = (pull?.data ?? []).map(rowToNote);
+  let retained = local;
+  // Only ids are sent, never memory text, to check previous explicit deletions.
+  const ids = [...new Set(local.map((n) => n.id).filter(validMemoryId))].slice(
+    0,
+    MIRA_MEMORY_MAX_NOTES,
+  );
+  if (ids.length) {
+    try {
+      const deleted = await client.rpc("mira_memory_deleted_ids_for_owner", {
+        p_expected_user: userId,
+        p_ids: ids,
+      });
+      if (!stillCurrent()) return changed();
+      if (deleted.error || !Array.isArray(deleted.data))
+        return localOnly("Cloud-Löschstatus nicht bestätigt.");
+      const removed = new Set(deleted.data);
+      retained = local.filter((n) => !removed.has(n.id));
+      remote = remote.filter((n) => !removed.has(n.id));
+    } catch {
+      return localOnly("Cloud-Löschstatus nicht verfügbar.");
+    }
+  }
+  const { notes: merged, pulled } = mergeMiraMemoryNotes(retained, remote);
   const remoteIds = new Set(remote.map((n) => n.id));
   const toPush = merged.filter((n) => !remoteIds.has(n.id));
   if (toPush.length > 0) {
     try {
-      const res = await client
-        .from(MIRA_MEMORY_TABLE)
-        .upsert(toPush.map((n) => noteToRow(n, userId)));
-      if (res.error) {
-        return {
-          status: "error",
-          notes: local,
-          pushed: 0,
-          pulled: 0,
-          reason: errorText(res.error),
-        };
+      for (const note of toPush) {
+        if (!stillCurrent()) return changed();
+        const res = await saveNoteRemote(client, userId, note);
+        if (!stillCurrent()) return changed();
+        if (res.error || res.data !== true) {
+          return {
+            status: "error",
+            notes: local,
+            pushed: 0,
+            pulled: 0,
+            reason: res.error ? errorText(res.error) : "Notiz wurde im Konto nicht bestätigt.",
+          };
+        }
       }
     } catch (e) {
+      if (!stillCurrent()) return changed();
       return {
         status: "error",
         notes: local,
@@ -215,7 +340,18 @@ export async function syncMiraMemoryNotes(
       };
     }
   }
-  save(merged, userId);
+  if (!stillCurrent()) return changed();
+  try {
+    save(merged, userId);
+  } catch {
+    return {
+      status: "error",
+      notes: local,
+      pushed: 0,
+      pulled: 0,
+      reason: "Lokaler Abgleich konnte nicht gespeichert werden.",
+    };
+  }
   return { status: "synced", notes: merged, pushed: toPush.length, pulled, reason: "" };
 }
 
@@ -224,42 +360,53 @@ export async function pushMiraMemoryNote(
   note: MiraMemoryNote,
   userId: string | null | undefined,
   client: MiraMemorySupabase | null,
+  expectedText: string | null = null,
 ): Promise<boolean> {
-  if (!userId || !client || !note) return false;
+  const current = currentAccount(userId);
+  if (!userId || !client || !note || !current()) return false;
   try {
-    const res = await client.from(MIRA_MEMORY_TABLE).upsert([noteToRow(note, userId)]);
-    return !res.error;
+    if (
+      !isMiraMemoryEnabled(userId) ||
+      !(await flushDeletes(client, userId, current)) ||
+      !current() ||
+      !isMiraMemoryEnabled(userId)
+    )
+      return false;
+    const res = await saveNoteRemote(client, userId, note, expectedText);
+    return current() && isMiraMemoryEnabled(userId) && !res.error && res.data === true;
   } catch {
     return false;
   }
 }
 
-/** Best-effort delete after the user removes a note locally. Never throws. */
+/** Explicit deletion is first persisted locally and retried on reconnect. */
 export async function deleteMiraMemoryNoteRemote(
   id: string,
   userId: string | null | undefined,
   client: MiraMemorySupabase | null,
+  alreadyQueued = false,
 ): Promise<boolean> {
-  if (!userId || !client || !id) return false;
-  try {
-    // RLS scoping (auth.uid() = user_id) makes an extra user_id filter redundant.
-    const res = await client.from(MIRA_MEMORY_TABLE).delete().eq("id", id);
-    return !res.error;
-  } catch {
-    return false;
-  }
+  const current = currentAccount(userId);
+  if (!userId || !client || !id || !current()) return false;
+  if (!alreadyQueued && !queueMiraMemoryDeletion(userId, [id])) return false;
+  return flushDeletes(client, userId, current);
 }
 
-/** Best-effort wipe after the user clears the memory locally. Never throws. */
 export async function deleteAllMiraMemoryRemote(
   userId: string | null | undefined,
   client: MiraMemorySupabase | null,
+  alreadyQueued = false,
 ): Promise<boolean> {
-  if (!userId || !client) return false;
-  try {
-    const res = await client.from(MIRA_MEMORY_TABLE).delete().eq("user_id", userId);
-    return !res.error;
-  } catch {
+  const current = currentAccount(userId);
+  if (!userId || !client || !current()) return false;
+  if (
+    !alreadyQueued &&
+    !queueMiraMemoryDeletion(
+      userId,
+      loadMiraMemoryNotes(userId).map((n) => n.id),
+      true,
+    )
+  )
     return false;
-  }
+  return flushDeletes(client, userId, current);
 }

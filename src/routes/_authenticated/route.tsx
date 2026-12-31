@@ -110,7 +110,15 @@ function CurrentAuthenticatedLayout() {
   useEffect(() => {
     if (isGuest) return;
     void syncMiraMemoryNotes(user.id, asMiraMemorySupabase(supabase));
-    return startAccountPreferenceSync(user.id);
+    const reconnect = () => {
+      void syncMiraMemoryNotes(user.id, asMiraMemorySupabase(supabase));
+    };
+    window.addEventListener("online", reconnect);
+    const stop = startAccountPreferenceSync(user.id);
+    return () => {
+      window.removeEventListener("online", reconnect);
+      stop();
+    };
   }, [user.id, isGuest, ownerEpoch]);
   useEffect(() => {
     if (isGuest || ALO_PUBLIC_BACKEND.backend !== "supabase") return;

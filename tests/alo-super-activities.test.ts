@@ -46,6 +46,20 @@ test("Connect resolves Saturday across years without adding a mandatory task", (
   assert.match(invitation(plan.name, ["A", "B", "C", "D"], plan.challenge), /A gegen B\nC gegen D/);
   assert.equal(connectPlan("Schach")?.challenge, "");
   assert.equal(connectPlan("Theater"), null);
+  assert.match(
+    connectPlan("Schach morgen um 18:30 Uhr", new Date(2026, 11, 31))!.name,
+    /Freitag 1\.1\.2027 · 18:30 Uhr/,
+  );
+  assert.doesNotMatch(
+    connectPlan("Schach heute um 25 Uhr", new Date(2026, 11, 31))!.name,
+    /25 Uhr/,
+  );
+  assert.equal(invitation("Schach", ["A", "B", "C"], ""), "");
+  assert.equal(invitation("Schach", ["A", "B", " a ", "D"], ""), "");
+  assert.match(
+    invitation("Schach", ["A", "B", "C", "D"], "10 Kniebeugen"),
+    /Freiwillig: 10 Kniebeugen/,
+  );
 });
 test("party separates codes, rounds, edited answers and duplicate players", () => {
   const vote = partyVote("123456", 0, 0);
