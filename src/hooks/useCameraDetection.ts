@@ -107,6 +107,7 @@ export function useCameraDetection({
 
     (async () => {
       try {
+        setError(null);
         setStatus("KI-Modell wird geladen…");
         // External WASM/model files are fetched only after the user has chosen camera mode
         // and pressed Start; camera frames remain local to this device.
@@ -161,22 +162,34 @@ export function useCameraDetection({
           attempts++;
         }
         const video = videoRef.current;
-        if (!video || cancelled) return;
+        if (cancelled) return;
+        if (!video) throw Error("Kameravorschau nicht verfügbar.");
         video.srcObject = stream;
         await video.play();
+        if (cancelled) return;
         setReady(true);
         setStatus("Positioniere dich: Kamera seitlich aufstellen");
 
         const watchSquat = createSquatWatch(minIntervalRef.current);
         const sample = () => {
+          if (cancelled) return;
           const l = landmarkerRef.current;
           if (!video || !l || video.readyState < 2) {
+            if (movement === "squat") watchSquat(null, Date.now());
+            if (!l) return;
             rafRef.current = requestAnimationFrame(sample);
             return;
           }
 
           const ts = performance.now();
-          const result = l.detectForVideo(video, ts);
+          let result;
+          try {
+            result = l.detectForVideo(video, ts);
+          } catch {
+            stop();
+            setError("Kameraerkennung unterbrochen. Du kannst manuell fortfahren.");
+            return;
+          }
           const lm = result.landmarks?.[0];
 
           if (movement === "squat") {
@@ -191,7 +204,11 @@ export function useCameraDetection({
                 setLiveCue(rep.cue);
                 onRepRef.current(rep);
               }
-            } else setStatus("Schulter, Hüfte, Knie und Knöchel müssen zu sehen sein");
+            } else {
+              watchSquat(null, Date.now());
+              setLiveCue(null);
+              setStatus("Schulter, Hüfte, Knie und Knöchel müssen zu sehen sein");
+            }
           } else if (lm && lm.length > 16) {
             // ── Landmark indices ──────────────────────────────────────────
             // 11=L-shoulder 12=R-shoulder 13=L-elbow 14=R-elbow
@@ -347,6 +364,8 @@ export function useCameraDetection({
 
         rafRef.current = requestAnimationFrame(sample);
       } catch (e) {
+        if (cancelled) return;
+        stop();
         console.error("[camera-detection]", e);
         const name = e instanceof DOMException ? e.name : "";
         setError(

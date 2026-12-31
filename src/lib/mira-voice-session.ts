@@ -1,3 +1,4 @@
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "./alo-store";
 import type { MiraVoiceConversationPhase } from "./mira-voice-conversation";
 import { createMiraVoiceTranscript } from "./mira-voice-transcript";
 
@@ -28,6 +29,11 @@ const CLOSED: MiraVoiceSession = {
 let state = CLOSED;
 let controller: Controller | null = null;
 let ask: Ask | null = null;
+let owner: string | null = null;
+let epoch = -1;
+let generation = 0;
+const current = () =>
+  state.open && !!owner && getAloOwner() === owner && getAloOwnerEpoch() === epoch;
 const listeners = new Set<() => void>();
 export const miraVoiceTranscript = createMiraVoiceTranscript();
 
@@ -46,8 +52,11 @@ const stopWhenHidden = () => {
   if (document.visibilityState === "hidden") stopMiraVoice();
 };
 
-export function openMiraVoice(chatId: string, answer: Ask) {
-  stopMiraVoice();
+export function openMiraVoice(expectedOwner: string, chatId: string, answer: Ask) {
+  if (!expectedOwner || getAloOwner() !== expectedOwner || !chatId) return;
+  endMiraVoice();
+  owner = expectedOwner;
+  epoch = getAloOwnerEpoch();
   ask = answer;
   miraVoiceTranscript.clear();
   document.addEventListener("visibilitychange", stopWhenHidden);
@@ -57,15 +66,25 @@ export function openMiraVoice(chatId: string, answer: Ask) {
 /** The microphone goes on. Only ever called by a tap. */
 export function startMiraVoice(create: () => Controller & { start(): void }) {
   stopMiraVoice();
-  if (!state.open) return;
+  if (!current()) return;
   const next = create();
   controller = next;
   next.start();
 }
-export const askMiraByVoice: Ask = async (transcript) => (await ask?.(transcript)) ?? null;
-/** The page that shows the chat now answers from here on. */
-export function answerMiraVoice(answer: Ask) {
-  if (state.open) ask = answer;
+export const askMiraByVoice: Ask = async (transcript) => {
+  if (!current() || !ask) return null;
+  const lease = generation;
+  const answer = await ask(transcript);
+  return current() && generation === lease ? (answer ?? null) : null;
+};
+/** Reattach only to the same authenticated chat; never route a recording into another conversation. */
+export function answerMiraVoice(expectedOwner: string, chatId: string, answer: Ask) {
+  if (!state.open) return;
+  if (!current() || owner !== expectedOwner || state.chatId !== chatId) {
+    endMiraVoice();
+    return;
+  }
+  ask = answer;
 }
 /** The microphone goes off, the conversation stays open. */
 export function stopMiraVoice() {
@@ -82,13 +101,22 @@ export function makeMiraVoiceSmall(small: boolean) {
   if (state.open && state.small !== small) set({ small });
 }
 export function endMiraVoice() {
+  generation += 1;
   stopMiraVoice();
-  if (!state.open) return;
   ask = null;
+  owner = null;
+  epoch = -1;
+  miraVoiceTranscript.clear();
+  if (!state.open) return;
   document.removeEventListener("visibilitychange", stopWhenHidden);
   window.removeEventListener("pagehide", stopMiraVoice);
   set(CLOSED);
 }
+
+// A logout, account switch or session invalidation stops the microphone and wipes ephemeral state.
+subscribeAloOwner(() => {
+  if (state.open) endMiraVoice();
+});
 
 const SMALL_STATUS: Record<MiraVoiceConversationPhase, string> = {
   connecting: "Mikrofon wird verbunden",

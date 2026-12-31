@@ -63,3 +63,22 @@ test("the grade follows depth, upper body and tempo and never leaves 1 to 5", ()
   assert.equal(gradeSquat(92, 35, 500).cue, "Langsamer");
   assert.ok(gradeSquat(124, 80, 100).grade >= 1);
 });
+
+test("squats require an upright start and discard interrupted or invalid tracking", () => {
+  assert.equal(run([90, 165, 175]).length, 0);
+  assert.equal(run([90, 175, 110, 90, 170]).length, 1);
+  const watch = createSquatWatch();
+  watch({ knee: 175, lean: 30 }, 0);
+  watch({ knee: 100, lean: 30 }, 400);
+  watch(null, 800);
+  assert.equal(watch({ knee: 175, lean: 30 }, 1200).rep, undefined);
+  watch({ knee: 100, lean: 30 }, 1600);
+  assert.equal(watch({ knee: 175, lean: 30 }, 5000).rep, undefined);
+  assert.equal(squatPose(body(90, 40), 0, 480), null);
+  const invalid = body(90, 40);
+  invalid[23].x = NaN;
+  assert.equal(squatPose(invalid, 640, 480), null);
+  const degenerate = body(90, 40);
+  degenerate[23] = { ...degenerate[25] };
+  assert.equal(squatPose(degenerate, 640, 480), null);
+});

@@ -2095,13 +2095,13 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
   }, []);
   useEffect(() => {
     shownRef.current = true;
-    answerMiraVoice(answerByVoice);
+    answerMiraVoice(userId, activeIdRef.current, answerByVoice);
     return () => {
       shownRef.current = false;
       // A temporary chat ends with its page, and what is on the whole screen as well.
       if (!getMiraVoice().small || isTemporaryMiraChat(activeIdRef.current)) endMiraVoice();
     };
-  }, [answerByVoice]);
+  }, [answerByVoice, userId]);
 
   const startVoiceConversation = () => {
     const recognitionFactory = createBrowserSpeechRecognitionFactory();
@@ -2138,7 +2138,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
     setSportAiView("chat");
     cancelInlineDictation(false);
     stopMiraSpeech();
-    openMiraVoice(activeId, answerByVoice);
+    openMiraVoice(userId, activeId, answerByVoice);
     startVoiceConversation();
   };
 

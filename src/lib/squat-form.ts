@@ -17,7 +17,12 @@ const HALF = 125;
 /** Thighs about level. */
 const DEEP = 100;
 
-const seen = (point: BodyPoint | undefined): point is BodyPoint => (point?.visibility ?? 0) > 0.5;
+const seen = (point: BodyPoint | undefined): point is BodyPoint =>
+  !!point &&
+  Number.isFinite(point.x) &&
+  Number.isFinite(point.y) &&
+  Number.isFinite(point.visibility) &&
+  (point.visibility ?? 0) > 0.5;
 
 /** Reads one picture; null when hip, knee and ankle of no side are to be seen. */
 export function squatPose(
@@ -25,6 +30,7 @@ export function squatPose(
   width: number,
   height: number,
 ): SquatPose | null {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
   // Left, then right: shoulder, hip, knee, ankle.
   const sides = [
     [11, 23, 25, 27],
@@ -38,7 +44,13 @@ export function squatPose(
       (to.y - from.y) * height,
     ];
     const [up, down, back] = [ray(hip, knee), ray(ankle, knee), ray(shoulder, hip)];
-    return [{ knee: between(up, down), lean: between(back, [0, -1]) }];
+    if (
+      [up, down, back].some((ray) => !Number.isFinite(Math.hypot(...ray)) || Math.hypot(...ray) < 1)
+    )
+      return [];
+    const kneeAngle = between(up, down),
+      lean = between(back, [0, -1]);
+    return Number.isFinite(kneeAngle) && Number.isFinite(lean) ? [{ knee: kneeAngle, lean }] : [];
   });
   if (!sides.length) return null;
   const mean = (key: keyof SquatPose) =>
@@ -48,7 +60,7 @@ export function squatPose(
 
 function between([ax, ay]: number[], [bx, by]: number[]): number {
   const size = Math.hypot(ax, ay) * Math.hypot(bx, by);
-  if (!size) return 0;
+  if (!Number.isFinite(size) || size <= 0) return NaN;
   return (Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by) / size))) * 180) / Math.PI;
 }
 
@@ -79,10 +91,37 @@ export function gradeSquat(knee: number, lean: number, tempoMs: number): RepQual
 /** Follows the pictures one after another and reports each repetition once, back at the top. */
 export function createSquatWatch(minIntervalMs = 600) {
   let down: { since: number; knee: number; lean: number } | null = null;
+  let standing = false;
+  let seenAt = -Infinity;
   let last = -Infinity;
-  return (pose: SquatPose, now: number): { status: string; cue?: string; rep?: RepQuality } => {
+  return (
+    pose: SquatPose | null,
+    now: number,
+  ): { status: string; cue?: string; rep?: RepQuality } => {
+    if (
+      !pose ||
+      !Number.isFinite(pose.knee) ||
+      !Number.isFinite(pose.lean) ||
+      !Number.isFinite(now) ||
+      pose.knee < 0 ||
+      pose.knee > 180 ||
+      pose.lean < 0 ||
+      pose.lean > 180
+    ) {
+      down = null;
+      standing = false;
+      seenAt = -Infinity;
+      return { status: "Körper nicht zuverlässig erkannt" };
+    }
+    if (now < seenAt || now - seenAt > 1500) {
+      down = null;
+      standing = false;
+    }
+    seenAt = now;
     const degrees = `${Math.round(pose.knee)}°`;
     if (!down) {
+      if (pose.knee >= STANDING) standing = true;
+      if (!standing) return { status: "Zuerst aufrecht stehen" };
       if (pose.knee > HALF) return { status: `Oben · ${degrees}` };
       down = { since: now, ...pose };
       return { status: `Runter · ${degrees}` };

@@ -1846,7 +1846,9 @@ function WorkoutScreen() {
               {isPushup
                 ? "Schulter, Ellbogen, Handgelenk, Hüfte und Knie müssen zu sehen sein."
                 : "Stell das Handy etwa zwei Meter seitlich von dir auf. Schulter, Hüfte, Knie und Knöchel müssen zu sehen sein. Bewertet werden Tiefe, Oberkörper und Tempo."}{" "}
-              Die Erkennung kann Wiederholungen übersehen oder falsch zählen.
+              Die Erkennung kann Wiederholungen übersehen oder falsch zählen. Die Formbewertung ist
+              nur eine Kamera-Schätzung und keine medizinische Beurteilung. Bewege dich nur im für
+              dich angenehmen Bereich.
               <details>
                 <summary>Was dabei geladen wird</summary>
                 Beim Start lädt Alo die Erkennung von jsDelivr und ihr Modell von Google Cloud, dann

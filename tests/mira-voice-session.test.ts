@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setAloOwner } from "../src/lib/alo-store";
 import {
   answerMiraVoice,
   askMiraByVoice,
@@ -16,8 +17,9 @@ const page = Object.assign(new EventTarget(), { visibilityState: "visible" });
 Object.assign(globalThis, { document: page, window: new EventTarget() });
 
 function talk() {
+  setAloOwner("voice-test-owner");
   const calls: string[] = [];
-  openMiraVoice("chat-1", async (text) => `erst: ${text}`);
+  openMiraVoice("voice-test-owner", "chat-1", async (text) => `erst: ${text}`);
   startMiraVoice(() => ({
     start: () => (calls.push("start"), setMiraVoicePhase("listening")),
     stop: () => void calls.push("stop"),
@@ -33,7 +35,7 @@ test("a conversation made small goes on and is always seen on the island", async
   assert.equal(miraVoiceItem(getMiraVoice())?.label, "Mikrofon ist an");
   assert.deepEqual(calls, ["start"]);
   assert.equal(await askMiraByVoice("Hallo"), "erst: Hallo");
-  answerMiraVoice(async (text) => `dann: ${text}`);
+  answerMiraVoice("voice-test-owner", "chat-1", async (text) => `dann: ${text}`);
   assert.equal(await askMiraByVoice("Hallo"), "dann: Hallo");
   endMiraVoice();
   assert.deepEqual(calls, ["start", "stop"]);
@@ -63,4 +65,38 @@ test("nothing starts to listen without an open conversation", () => {
   startMiraVoice(() => assert.fail("no controller may be made"));
   makeMiraVoiceSmall(true);
   assert.equal(getMiraVoice().small, false);
+});
+
+test("small voice never survives a changed account or chat and late replies are discarded", async () => {
+  const calls = talk();
+  makeMiraVoiceSmall(true);
+  let deliver!: (value: string) => void;
+  answerMiraVoice(
+    "voice-test-owner",
+    "chat-1",
+    () =>
+      new Promise((resolve) => {
+        deliver = resolve;
+      }),
+  );
+  const old = askMiraByVoice("private synthetic transcript");
+  setAloOwner("another-account");
+  deliver("late private answer");
+  assert.deepEqual(calls, ["start", "stop"]);
+  assert.equal(getMiraVoice().open, false);
+  assert.equal(await old, null);
+  const reopened = talk();
+  makeMiraVoiceSmall(true);
+  answerMiraVoice("voice-test-owner", "different-chat", async () => "not permitted");
+  assert.deepEqual(reopened, ["start", "stop"]);
+  assert.equal(await askMiraByVoice("ignored"), null);
+  const invalidated = talk();
+  makeMiraVoiceSmall(true);
+  setAloOwner("voice-test-owner", true);
+  assert.deepEqual(invalidated, ["start", "stop"]);
+  assert.equal(getMiraVoice().open, false);
+  setAloOwner("another-account");
+  openMiraVoice("voice-test-owner", "chat-1", async () => "not permitted");
+  startMiraVoice(() => assert.fail("stale owner may not open microphone"));
+  setAloOwner(null);
 });
