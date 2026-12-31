@@ -18,8 +18,7 @@ import {
 
 type Props = { owner: string; epoch: number; planName: string; planChallenge: string };
 type Review =
-  | { kind: "create"; value: NewRound }
-  | { kind: "action"; value: RoundAction; label: string };
+  { kind: "create"; value: NewRound } | { kind: "action"; value: RoundAction; label: string };
 const stateLabel = {
   pending: "Einladung offen",
   accepted: "Runde vereinbart",
