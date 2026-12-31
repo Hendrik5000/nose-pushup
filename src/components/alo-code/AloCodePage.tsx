@@ -192,7 +192,7 @@ export function AloCodePage({ userId }: { userId: string }) {
                     <>
                       {turn.answer && (
                         <section className="work-answer" aria-label="Ergebnis">
-                          <MiraAnswerText text={turn.answer} />
+                          <MiraAnswerText text={turn.answer} headingStartLevel={2} />
                         </section>
                       )}
                       {turn.closing && <p className="work-closing">{turn.closing}</p>}

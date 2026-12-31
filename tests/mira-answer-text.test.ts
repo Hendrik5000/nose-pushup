@@ -237,3 +237,17 @@ test("formatting markers are not displayed, but literal hashes in technical answ
   assert.match(html, /<code>#include &lt;stdio.h&gt;<\/code>/);
   assert.doesNotMatch(html, /### Was|\*\*Architektur|<img\b/);
 });
+
+test("a work answer normalizes skipped heading levels under its page title", () => {
+  const html = renderToStaticMarkup(
+    createElement(MiraAnswerText, {
+      headingStartLevel: 2,
+      text: "### Ergebnis\n\n##### Einzelheit\n\n###### Detail\n\n### Nächster Teil\n\n# Abschluss",
+    }),
+  );
+  assert.match(html, /<h2 data-level="3">Ergebnis<\/h2>/);
+  assert.match(html, /<h3 data-level="5">Einzelheit<\/h3>/);
+  assert.match(html, /<h4 data-level="6">Detail<\/h4>/);
+  assert.match(html, /<h2 data-level="3">Nächster Teil<\/h2>/);
+  assert.match(html, /<h2 data-level="1">Abschluss<\/h2>/);
+});
