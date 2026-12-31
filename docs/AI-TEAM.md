@@ -2268,3 +2268,32 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | PR #1024 – sichere und konkrete Hinweise zur GitHub-Speicherung | Konto-/Tab-Verbindung bleibt getrennt; Fine-grained-PAT-Prüfung, sichere Fehlerklassen, keine Lockerung der Vault-/Berechtigungsprüfung. Drei lokale Tests und 554 Browser-Tests auf ursprünglichem PR-Stand grün. Nur RPC-/Rollenmetadaten geprüft, keine Zugangsdaten gelesen oder geschrieben. CI auf aktualisierter Basis, Live und echter Speichernachweis noch offen. Einzelheiten: `docs/roadmap/ALO-CODE-GITHUB-ACCOUNT-DIAGNOSTICS.md`. |
+
+## 2026-12-31 · Neonhain Autosave-Ladefehler
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Geschützten Spielstand zuverlässig vor Spielstart laden | `src/lib/neonhain-autosave.ts`, `src/lib/private-game-menu-bridge.ts`, `src/routes/_authenticated/games.tsx`, `tests/neonhain-local-saves.test.ts`, `tests/private-game-menu-bridge-dec27.test.ts`, `tests/browser/neonhain-restore-gate.spec.ts`, `docs/roadmap/ALO-NEONHAIN-RESTORE-GATE.md`, Register/Roadmap. 22 isolierte Slot-/Bridge-Tests auf Originaldokumenten grün; Engine-VM-Restore mit synthetischem Stand erfolgreich. Browser-CI und Hendriks persönlicher Stand offen. Keine Spielwerte oder DB verändert. |
+
+## 2026-12-31 · Neonhain Autosave-Datei
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Geschützten automatischen Spielstand zusätzlich lokal exportieren | `src/components/NeonhainSaveControls.tsx`, `src/lib/neonhain-auto-backup.ts`, `tests/neonhain-auto-backup.test.ts`, `tests/browser/neonhain-auto-backup.spec.ts`, Team/Roadmap. Zwei isolated Node-Tests mit Original-Validator grün; Owner/Epoch-Schutz und keine Datenmutation. Browser-CI ausstehend; echte Geräte offen. |
+
+
+### 31.12.2026 · Neonhain private Mehrspieler-Vorschau v2 (Jarvis)
+
+- PR #1027: archivierte alten Endpunkte nicht reaktiviert; isolierte, neue Räume bis vier Konten mit Leases, Blockkontakten, hartem DB-Takt und Hostablauf. Server- und Frame-Grenzen geprüft; echte Fahr-/Fußpositionen über isolierten Renderer angeschlossen.
+- Ausschließlich explizite Testumgebung: keine Produktionsmigration, keine Produktionsaktivierung, keine XP, Wirtschaft oder Änderungen an bestehenden Saves. Vollständige CI und reale Zwei-Geräte-Abnahme vor Freigabe ausstehend.
+
+## 2026-12-31 · Alo-Insel Fokus-Rückgängig
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Neuere Fokuszeit und Pausen vor veralteten Insel-Aktionen schützen | `src/lib/island-focus-undo.ts`, `src/lib/island-actions.ts`, `tests/island-focus-undo.test.ts`, `tests/browser/island-focus-undo.spec.ts`, Team/Roadmap. Zwei isolierte Tests mit Original-Fokuslogik grün. Browser-Test für echten Undo bei inzwischen neuem Timer vorbereitet; CI und Live ausstehend. Keine DB- oder Timerdatenänderung. |
+
+
+### 31.12.2026 · Neonhain begrenzter Produktionspilot (Jarvis)
+
+- Separater PR nach #1027: alternative review-only SQL mit leerer Allowlist, Default AUS, DB-Kill-Switch, genau zwei freizugebenden Testkonten, einem Raum, 15-Minuten-Cap, höchstens 4000 Syncs, Generation-Rotation sowie eigenem App-/Server-Zugangsflag. Isolierter SQL-/WebGL-Test; keine Produktionsmigration, kein echtes Konto, keine Freischaltung.

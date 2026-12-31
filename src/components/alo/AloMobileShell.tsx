@@ -720,6 +720,21 @@ function AccountAloMobileShell({
                   <Settings2 aria-hidden="true" />
                 </Link>
               </header>
+              {!editing && (
+                <button
+                  type="button"
+                  className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  aria-label="Überall suchen"
+                  onClick={(event) => {
+                    if (getAloOwner() !== userId) return;
+                    event.currentTarget.focus();
+                    window.dispatchEvent(new CustomEvent("alo-open", { detail: "search" }));
+                  }}
+                >
+                  <Search size={18} aria-hidden="true" />
+                  <span>Überall suchen</span>
+                </button>
+              )}
               <AloDay
                 key={userId}
                 userId={userId}

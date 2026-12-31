@@ -56,6 +56,7 @@ import {
   type AloRecord,
 } from "@/lib/alo-store";
 import { getSyncState, SYNC_EVENT, syncAlo } from "@/lib/alo-sync";
+import { rememberRecentTool } from "@/lib/recent-tool-history";
 import {
   applyRemoteOpenCommand,
   getRemoteDeviceId,
@@ -67,6 +68,7 @@ import { readLocal, writeLocal } from "@/lib/local-store";
 import { loadRoomsForUser, loadMessages, type LocalRoom } from "@/lib/chat-backend";
 import { aggregateUnread, loadChatPrefs } from "@/lib/chat-extras";
 import { GlobalSearch } from "./GlobalSearch";
+import { openAloTool, type AloToolId } from "@/lib/alo-tools";
 import { AloTaskChecklist, AloTaskChecklistProgress } from "./AloTaskChecklist";
 import { patchTaskChecklist } from "@/lib/alo-task-checklist";
 import { AloTaskEstimate, AloTaskTimeFilter } from "./AloTaskEstimate";
@@ -187,6 +189,7 @@ const toolHints = {
 export function AloWorkspace({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const launcher = useRef<HTMLElement | null>(null);
+  const pendingTool = useRef<{ id: AloToolId; epoch: number } | null>(null);
   const openNow = useRef(false);
   useEffect(() => {
     openNow.current = open;
@@ -199,6 +202,10 @@ export function AloWorkspace({ userId }: { userId: string }) {
   }, []);
   const [taskTarget, setTaskTarget] = useState<TaskOpenRequest | null>(null);
   const [tab, setTab] = useState<Tab>("menu");
+  const [recentOwnerEpoch] = useState(getAloOwnerEpoch);
+  useEffect(() => {
+    if (open) rememberRecentTool(userId, recentOwnerEpoch, tab);
+  }, [open, tab, userId, recentOwnerEpoch]);
   useEffect(() => {
     const request = (id: string) => {
       if (getAloOwner() !== userId) return;
@@ -432,6 +439,11 @@ export function AloWorkspace({ userId }: { userId: string }) {
               e.preventDefault();
               launcher.current.focus();
             }
+            // Open the next dialog only after this one has returned focus.
+            const next = pendingTool.current;
+            pendingTool.current = null;
+            if (next && getAloOwner() === userId && getAloOwnerEpoch() === next.epoch)
+              openAloTool(next.id);
           }}
         >
           <header className="ws-header">
@@ -498,6 +510,11 @@ export function AloWorkspace({ userId }: { userId: string }) {
                     onNavigate={() => setOpen(false)}
                     onPrivacy={() => setTab("privacy")}
                     onOpenAlo={setTab}
+                    onOpenTool={(id) => {
+                      if (getAloOwner() !== userId) return;
+                      pendingTool.current = { id, epoch: getAloOwnerEpoch() };
+                      setOpen(false);
+                    }}
                   />
                 )}
                 {tab === "capture" && <QuickCapture userId={userId} />}

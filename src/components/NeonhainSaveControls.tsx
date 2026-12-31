@@ -10,6 +10,8 @@ import {
   type NeonhainSaveSlot,
 } from "@/lib/neonhain-local-saves";
 
+import { readNeonhainAutoBackup } from "@/lib/neonhain-auto-backup";
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 import { lazyPart } from "@/components/alo/lazy-part";
 import { useSocialReady } from "@/components/social/useSocialReady";
 
@@ -39,6 +41,7 @@ export function NeonhainSaveControls({
   frame: RefObject<HTMLIFrameElement | null>;
 }) {
   const cloud = useSocialReady();
+  const ownerEpoch = getAloOwnerEpoch();
   const [slot, setSlot] = useState<NeonhainSaveSlot>(0);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -170,14 +173,33 @@ export function NeonhainSaveControls({
   function exportFile() {
     const saved = lookup(slot);
     if (!saved) return setMessage("Dieser Spielstand ist leer.");
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(saved.game, null, 2)], { type: "application/json" }),
+    download(
+      JSON.stringify(saved.game, null, 2),
+      "application/json",
+      "neonhain-spielstand-" + (slot + 1) + ".json",
     );
+  }
+  function download(body: string, type: string, filename: string) {
+    const url = URL.createObjectURL(new Blob([body], { type }));
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "neonhain-spielstand-" + (slot + 1) + ".json";
+    anchor.download = filename;
     anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function exportAutoBackup() {
+    if (getAloOwner() !== userId || getAloOwnerEpoch() !== ownerEpoch) {
+      setMessage("Konto gewechselt. Es wurde keine Datei exportiert.");
+      return;
+    }
+    const backup = readNeonhainAutoBackup(storage(), userId);
+    if (!backup) return setMessage("Kein exportierbarer automatischer Spielstand gefunden.");
+    download(backup.body, backup.type, backup.filename);
+    setMessage(
+      backup.valid
+        ? "Automatischen Spielstand als Datei exportiert. Du kannst ihn in einen freien Platz importieren."
+        : "Unveränderte Rohsicherung exportiert. Der automatische Spielstand bleibt geschützt.",
+    );
   }
 
   return (
@@ -186,8 +208,9 @@ export function NeonhainSaveControls({
       <p className="alo-game-menu-note">
         Lokal in diesem Browser, getrennt pro Alo-Konto.{" "}
         {cloud ? "Im Konto nur, wenn du es unten sicherst." : "Keine Cloud-Synchronisierung."}{" "}
-        Speichert Garage, aktives Auto, Fahrprofile, Punkte und Budget. Beim Laden beginnt die Fahrt
-        am normalen Startort; laufende Missionen werden nicht gespeichert.
+        Speichert Garage, aktives Auto, Fahrprofile, Punkte, Budget und vorhandenen Story-Stand.
+        Beim Laden startet die Fahrt am Startort oder an der Garage; freie Aktivitäten werden nicht
+        fortgesetzt.
       </p>
       <label>
         Speicherplatz
@@ -240,6 +263,14 @@ export function NeonhainSaveControls({
           onClick={() => begin("import")}
         >
           {overwrite === "import" ? "Datei für diesen Platz auswählen" : "Datei importieren"}
+        </button>
+        <button
+          className="alo-game-action"
+          type="button"
+          disabled={busy}
+          onClick={exportAutoBackup}
+        >
+          Automatischen Stand als Datei sichern
         </button>
       </div>
       <input

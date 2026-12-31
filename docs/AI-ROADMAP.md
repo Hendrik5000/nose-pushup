@@ -3563,3 +3563,31 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Account-Speicherung erkennt ausschließlich die bereits serverseitig zugelassenen Fine-grained PATs, während temporäre Tab-Verbindungen unverändert bleiben. Typ und sichere Fehlermeldungen werden vor der Speicherung geprüft.
 - [x] Die RPC-Signaturen und Rollenrechte im neuen Supabase wurden ausschließlich anhand von Metadaten kontrolliert. Drei lokale Tests und 554 Browser-Tests auf dem ursprünglichen PR-Stand grün.
 - [ ] Erneute CI auf aktuellem Main-Stand, Live-Freigabe und tatsächlicher erfolgreicher Kontospeichervorgang mit Hendriks eigener Verbindung bleiben getrennt offen; die konkrete Ursache seines bisherigen Fehlers ist nicht nachgewiesen. Keine Zugangsdaten gelesen oder geschrieben. Siehe `docs/roadmap/ALO-CODE-GITHUB-ACCOUNT-DIAGNOSTICS.md`.
+
+## 2026-12-31 · Neonhain Autosave-Ladefehler
+
+- [x] Intro während des sicheren Restore-Handshakes sperren; Frist 20 Sekunden; bei Fehler/Timeout alter Stand unverändert geschützt, bewusster erneuter Ladeversuch.
+- [x] 13 Autosave-/Slot- und 9 Game-Bridge-Tests lokal bestanden; Engine-VM mit synthetischem Stand und Garagenbuchten erfolgreich.
+- [ ] Browser-CI, Veröffentlichung, Hendriks persönlicher Stand und echte Mobilgeräte noch offen. Keine Datenbank- oder Grafikänderung. Details in `docs/roadmap/ALO-NEONHAIN-RESTORE-GATE.md`.
+
+## 2026-12-31 · Neonhain Autosave als Datei
+
+- [x] Nutzerinitiierten lokalen Export des eigenen automatischen Spielstands ergänzt: validierte Datei im vorhandenen Importformat; begrenzter unlesbarer Stand als unveränderte Text-Rohsicherung. Keine Änderung des Originals oder anderer Speicherplätze.
+- [x] Zwei isolierte Tests mit dem vorhandenen Spielstand-Validator einschließlich Import in separaten Slot und unveränderter Rohsicherung bestanden.
+- [ ] Browser-Download-Test, vollständige CI und Veröffentlichung noch offen. Keine Cloud-Übertragung oder Datenbankänderung.
+
+
+### 31.12.2026 · ALO-187 / Neonhain Multiplayer v2 (Jarvis)
+
+**PR offen, nur Staging.** Einladungscode, vier Plätze, Lease/Owner/Block-Prüfung, DB-Admission, Hostablauf, native Fahrzeug-/Fußgänger-Darstellung, strikt abgegrenzte Spielmodi. Unveränderte Einzelspieler-Saves; keine gemeinsamen XP oder Missionen. Isolierter SQL-/Browser-Test in PR #1027, Produktionsfreigabe und echte Geräteabnahme ausdrücklich offen.
+
+## 2026-12-31 · Alo-Insel Fokus-Rückgängig
+
+- [x] Alte Fokus-/Pausenaktionen an ihren angezeigten Zeitpunkt und aktuelle Konto-Epoch binden. Rückgängig stellt nur einen unveränderten, noch nicht abgelaufenen Stop-Zustand wieder her; neu gestartete Fokuszeit und Einstellungen bleiben erhalten.
+- [x] Zwei isolierte Tests mit Original-Fokuslogik bestanden. Keine spätere Zeit oder andere Kontodaten angetastet.
+- [ ] Browser- und Live-Abnahme sowie echte Geräte separat offen.
+
+
+### ALO-187 · Neonhain Pilot-Freigabe (31.12.2026)
+
+**PR offen, produktiv aus.** Die echte private WebGL-Vorschau aus #1027 ist nachgewiesen. Begrenzter Produktionspilot als additive alternative SQL und expliziter App-/Server-/DB-Gate; isolierte Testkonten/Device-Abnahme, Quota-Preflight und getrennte Freigaben bleiben Pflicht.

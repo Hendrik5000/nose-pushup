@@ -1,5 +1,10 @@
 import type { PrivateGameId } from "./private-game-policy";
 import {
+  INITIAL_RESTORE_GATE_READY,
+  INITIAL_RESTORE_GATE_RELEASE,
+  RESTORE_TIMEOUT_MS,
+} from "./neonhain-autosave";
+import {
   isNeonhainQuality,
   isNeonhainSteering,
   type GameMenuPreferences,
@@ -98,6 +103,8 @@ dialog.alo-shared-pause { position: fixed; inset: 0; width: 100%; height: 100%; 
 .alo-shared-pause [data-alo-menu-button]:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 #pause-notice.alo-shared-pause:not([hidden]) { position: absolute; inset: 0; transform: none; display: flex; flex-direction: column; justify-content: center; gap: 12px; width: 100%; height: 100%; max-width: none; padding: 18px; border: 0; border-radius: 0; z-index: 20; pointer-events: auto; }
 #overlay .overlay-card.alo-shared-pause { width: 100%; max-width: none; border: 0; border-radius: 0; }
+/* The initial menu stays visible while its controls are temporarily inert. */
+#overlay[data-alo-restore-pending] .overlay-card::before { content: "Spielstand wird geprüft …"; display: block; padding: 12px; color: #f5f5f5; font: 600 15px/1.3 system-ui, sans-serif; text-align: center; }
 html[data-alo-menu-motion="reduced"] .alo-shared-pause, html[data-alo-menu-motion="reduced"] .alo-shared-pause * { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .alo-shared-pause, .alo-shared-pause * { animation: none !important; transition: none !important; } }
 `;
@@ -155,8 +162,39 @@ export function preparePrivateGameMenuDocument(game: PrivateGameId, document: st
       window.parent.postMessage({ type: "alo:game-menu:option:v1", game: config.game, key: option.key, value: select.value }, "*");
     });
   });
+  // The actual engine only restores in its intro phase. Prevent a tap or keyboard
+  // start from racing the parent load, including during slow mobile rendering.
+  const intro = config.game === "neonhain-city-drive" ? document.querySelector("#overlay") : null;
+  let waiting = intro?.dataset?.mode === "intro";
+  const blockStart = (event) => {
+    if (!waiting || event.key === "Tab") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  const wasInert = Boolean(intro?.inert);
+  let gateTimer;
+  function releaseGate() {
+    if (!waiting) return;
+    waiting = false;
+    intro.inert = wasInert;
+    delete intro.dataset.aloRestorePending;
+    window.clearTimeout(gateTimer);
+    window.removeEventListener("keydown", blockStart, true);
+  }
+  if (waiting) {
+    intro.inert = true;
+    intro.dataset.aloRestorePending = "true";
+    window.addEventListener("keydown", blockStart, true);
+    // Never strand a player if the parent is older, closed or otherwise unavailable.
+    gateTimer = window.setTimeout(releaseGate, ${RESTORE_TIMEOUT_MS + 5_000});
+  }
   window.addEventListener("message", function (event) {
-    if (event.source !== window.parent || !event.data || event.data.game !== config.game) return;
+    if (event.source !== window.parent || !event.data) return;
+    if (config.game === "neonhain-city-drive" && event.data.type === ${JSON.stringify(INITIAL_RESTORE_GATE_RELEASE)}) {
+      releaseGate();
+      return;
+    }
+    if (event.data.game !== config.game) return;
     if (event.data.type === "alo:game-menu:preferences:v1") {
       if (typeof event.data.showHints !== "boolean" || typeof event.data.reduceMenuMotion !== "boolean") return;
       document.documentElement.dataset.aloMenuHints = String(event.data.showHints);
@@ -174,6 +212,7 @@ export function preparePrivateGameMenuDocument(game: PrivateGameId, document: st
     }
   });
   window.parent.postMessage({ type: "alo:game-menu:ready:v1", game: config.game }, "*");
+  if (waiting) window.parent.postMessage({ type: ${JSON.stringify(INITIAL_RESTORE_GATE_READY)} }, "*");
 })();
 `;
   return document.replace(

@@ -2,6 +2,9 @@ import { useNeonhainAutosave } from "@/lib/use-neonhain-autosave";
 import { gameShelf, shelves } from "@/lib/alo-day";
 import { PrivateGameSettingsBridge } from "@/components/settings/PrivateGameSettingsBridge";
 import { NeonhainSaveControls } from "@/components/NeonhainSaveControls";
+import { neonhainPreviewAllowed, neonhainProductionAllowed } from "@/lib/neonhain-room-preview";
+import type { NeonhainRoomRequest } from "@/lib/neonhain-room-api";
+import { ALO_PUBLIC_BACKEND } from "@/integrations/supabase/publicBackendConfig";
 import { NeonhainPhotoExport } from "@/components/NeonhainPhotoExport";
 import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
 import {
@@ -23,7 +26,15 @@ import { useQuickMenu } from "@/components/alo/AloQuickMenu";
 import { AloMobileShell } from "@/components/alo/AloMobileShell";
 import { createNeonhainAudio, readNeonhainAudio } from "@/lib/neonhain-audio";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   CarFront,
@@ -95,6 +106,30 @@ type GameLoadState =
 // Spiele-Liste jetzt zentral in games-catalog.ts (eine Quelle der Wahrheit
 // für Route und Home-Widget) — Verhalten unverändert.
 const GAMES = ALO_GAMES;
+const requestNeonhainRoom: NeonhainRoomRequest = async (data) => {
+  const { neonhainRoom } = await import("@/lib/neonhain-room.functions");
+  return neonhainRoom({ data });
+};
+const requestNeonhainPilotAvailability = async (owner: string) => {
+  const { neonhainPilotAvailability } = await import("@/lib/neonhain-room.functions");
+  return neonhainPilotAvailability({ data: { expected_owner: owner } });
+};
+const neonhainRoomPilotEnabled = neonhainProductionAllowed(
+  ALO_PUBLIC_BACKEND,
+  import.meta.env.VITE_NEONHAIN_MULTIPLAYER_ENABLED,
+  import.meta.env.PROD,
+);
+const neonhainRoomPreviewEnabled = neonhainPreviewAllowed(
+  ALO_PUBLIC_BACKEND,
+  import.meta.env.VITE_NEONHAIN_MULTIPLAYER_STAGING_URL,
+  import.meta.env.VITE_NEONHAIN_MULTIPLAYER_PREVIEW,
+  !import.meta.env.DEV,
+);
+const NeonhainRoomPanel = lazy(() =>
+  import("@/components/NeonhainRoomPanel").then((module) => ({
+    default: module.NeonhainRoomPanel,
+  })),
+);
 const ChessPhotoAnalysis = lazy(() =>
   import("@/components/chess/ChessPhotoAnalysis").then((module) => ({
     default: module.ChessPhotoAnalysis,
@@ -417,6 +452,10 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
   const edgeToEdge = selectedGame === "neonhain-city-drive";
   const [viewportHost, setViewportHost] = useState<HTMLElement | null>(null);
   const gameFrameRef = useRef<HTMLIFrameElement>(null);
+  const roomFrameEpoch = useRef(0);
+  const [roomMenuTarget, setRoomMenuTarget] = useState<HTMLDivElement | null>(null);
+  const getRoomFrame = useCallback(() => gameFrameRef.current?.contentWindow ?? null, []);
+  const getRoomFrameEpoch = useCallback(() => roomFrameEpoch.current, []);
   useEffect(() => {
     setViewportHost(document.body);
   }, []);
@@ -745,8 +784,16 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
           ref={gameFrameRef}
           title={title}
           srcDoc={currentDocument}
-          onLoad={edgeToEdge ? () => publishSoundState(soundOn) : undefined}
+          onLoad={
+            edgeToEdge
+              ? () => {
+                  roomFrameEpoch.current += 1;
+                  publishSoundState(soundOn);
+                }
+              : undefined
+          }
           sandbox="allow-scripts"
+          inert={edgeToEdge && autoSave?.restoring === true}
           referrerPolicy="no-referrer"
           className="alo-game-frame block h-full min-h-0 w-full border-0"
         />
@@ -767,6 +814,21 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
       )}
       {edgeToEdge && currentDocument && hasAccess && (
         <NeonhainPhotoExport key={user.id} frame={gameFrameRef} />
+      )}
+      {edgeToEdge && hasAccess && (neonhainRoomPreviewEnabled || neonhainRoomPilotEnabled) && (
+        <Suspense fallback={null}>
+          <NeonhainRoomPanel
+            owner={user.id}
+            guest={user.is_anonymous !== false}
+            enabled={neonhainRoomPreviewEnabled || neonhainRoomPilotEnabled}
+            pilot={neonhainRoomPilotEnabled}
+            availability={neonhainRoomPilotEnabled ? requestNeonhainPilotAvailability : undefined}
+            target={roomMenuTarget}
+            request={requestNeonhainRoom}
+            getFrame={getRoomFrame}
+            getFrameEpoch={getRoomFrameEpoch}
+          />
+        </Suspense>
       )}
       <div className="alo-game-tools">
         <button
@@ -806,6 +868,14 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
             onClose={() => setAnalysisOpen(false)}
           />
         </Suspense>
+      )}
+      {edgeToEdge && autoSave?.restoring && !menuOpen && (
+        <p
+          role="status"
+          className="absolute bottom-20 left-1/2 z-[65] w-[min(92vw,24rem)] -translate-x-1/2 rounded-2xl bg-foreground p-3 text-center text-sm text-background"
+        >
+          {autoSave.message} Bitte warte auf deinen gespeicherten Stand.
+        </p>
       )}
       {edgeToEdge && autoSave?.error && !menuOpen && (
         <button
@@ -864,7 +934,34 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
                     {autoSave?.message} Lokal alle 10 Sekunden und vor dem Spielwechsel. Beim
                     nächsten Start wird der letzte Stand geladen.
                   </p>
-                  <NeonhainSaveControls key={user.id} userId={user.id} frame={gameFrameRef} />
+                  {autoSave && !autoSave.restoring && (
+                    <NeonhainSaveControls key={user.id} userId={user.id} frame={gameFrameRef} />
+                  )}
+                  {(neonhainRoomPreviewEnabled || neonhainRoomPilotEnabled) &&
+                    user.is_anonymous === false &&
+                    autoSave &&
+                    !autoSave.restoring &&
+                    !autoSave.restoreFailed && <div ref={setRoomMenuTarget} />}
+                  {autoSave?.restoreFailed && (
+                    <button
+                      type="button"
+                      className="alo-game-action"
+                      onClick={() => {
+                        if (
+                          screen !== "intro" &&
+                          !window.confirm(
+                            "Der geschützte alte Stand bleibt erhalten. Der aktuelle ungespeicherte Spielverlauf geht beim erneuten Laden verloren. Erneut laden?",
+                          )
+                        ) {
+                          return;
+                        }
+                        closeMenu();
+                        setLoadAttempt((attempt) => attempt + 1);
+                      }}
+                    >
+                      Geschützten Spielstand erneut laden
+                    </button>
+                  )}
                 </>
               )}
               {edgeToEdge && currentDocument && (
