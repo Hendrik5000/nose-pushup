@@ -8,3 +8,5 @@ Neonhain verwendet die bestehende manuelle Kontosicherung mit drei Slots und rev
 - Isolierte Tests prüfen Konto A/B, Gast/Anon, Service-Leseverhalten, ungültige Slots/Revisionswerte, Größenbegrenzung und Altdaten.
 
 Keine Produktionsspielstände werden durch die Migration angelegt oder geändert.
+
+Die Migration setzt die bereits auf der freigegebenen Alo-2027-Datenbank installierte historische Spielstand-Tabelle voraus. Auf einer uninitialisierten Datenbank bricht sie vor der ersten Änderung ab. Der isolierte historische Schema-Test installiert seine Abhängigkeiten bewusst vor der nachgelagerten Sicherheitsmigration.

@@ -1,5 +1,15 @@
 -- Existing save format, table grants and rows stay unchanged. Elevated work is private;
 -- updated clients pass the intended account for both reads and compare-and-swap writes.
+-- The separately approved historical ALO-2027 schema must already be installed.
+-- Do not create unusable RPCs against a missing save table on an uninitialized backend.
+do $preflight$
+begin
+  if to_regclass('public.game_saves') is null or to_regprocedure('public.alo_member()') is null then
+    raise exception 'ALO 2027 game save schema must be installed before the owner guard';
+  end if;
+end;
+$preflight$;
+
 create schema alo_game_save_private;
 revoke all on schema alo_game_save_private from public, anon, authenticated, service_role;
 grant usage on schema alo_game_save_private to authenticated, service_role;

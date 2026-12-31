@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test, { after, before } from "node:test";
 import type { PGlite } from "@electric-sql/pglite";
-import { DRAFT, localAloDatabase } from "./alo-2027-schema";
+import { DRAFT, localAloDatabase, applyAlo2027PostDraft } from "./alo-2027-schema";
 
 const [ada, ben, cem, dia] = [1, 2, 3, 4].map(
   (n) => `00000000-0000-4000-8000-00000000000${n}` as const,
@@ -69,6 +69,12 @@ before(async () => {
   untouched = await state();
   await db.exec(readFileSync(DRAFT, "utf8"));
   assert.deepEqual(await state(), untouched, "Der Entwurf ändert vorhandene Leistungen nicht.");
+  await applyAlo2027PostDraft(db);
+  assert.deepEqual(
+    await state(),
+    untouched,
+    "Die nachgelagerte Spielstandmigration ändert keine Leistungen.",
+  );
   await befriend(ada, ben);
 });
 after(() => db.close());

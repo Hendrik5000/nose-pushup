@@ -134,3 +134,23 @@ test("game save RPCs keep slots and revisions isolated across account switches w
     await db.close();
   }
 });
+
+test("owner guard fails before creating RPCs if historical save schema is missing", async () => {
+  const db = new PGlite();
+  try {
+    const migration = await fs.readFile(
+      new URL(
+        "../supabase/migrations/20261231031300_game_save_expected_owner.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    await assert.rejects(db.exec(migration), /ALO 2027 game save schema must be installed/);
+    assert.deepEqual(
+      (await db.query("select to_regnamespace('alo_game_save_private') as schema")).rows,
+      [{ schema: null }],
+    );
+  } finally {
+    await db.close();
+  }
+});

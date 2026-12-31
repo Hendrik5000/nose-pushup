@@ -5,7 +5,17 @@ export const DRAFT = "docs/security/alo-2027/draft.sql";
 /** One repeats an existing table, the other needs two real accounts. Neither changes the schema. */
 const NOT_HERE = ["20260808165102_", "20261101152100_"];
 
-/** A throwaway local database with every migration of this repository. Nothing leaves the test. */
+// The historical ALO-2027 schema is deliberately installed by its test after
+// the pre-bootstrap snapshot. Its dependent migrations must follow that step,
+// exactly as they do on the authorized standalone production database.
+export const ALO_2027_POST_DRAFT = ["20261231031300_game_save_expected_owner.sql"] as const;
+export async function applyAlo2027PostDraft(db: PGlite) {
+  for (const name of ALO_2027_POST_DRAFT) {
+    await db.exec(readFileSync("supabase/migrations/" + name, "utf8"));
+  }
+}
+
+/** A throwaway local database with base migrations; post-draft migrations run after bootstrap. */
 export async function localAloDatabase() {
   const db = new PGlite();
   await db.exec(`
@@ -38,7 +48,12 @@ export async function localAloDatabase() {
   `);
   const folder = "supabase/migrations/";
   for (const name of readdirSync(folder)
-    .filter((file) => file.endsWith(".sql") && !NOT_HERE.some((prefix) => file.startsWith(prefix)))
+    .filter(
+      (file) =>
+        file.endsWith(".sql") &&
+        !NOT_HERE.some((prefix) => file.startsWith(prefix)) &&
+        !ALO_2027_POST_DRAFT.some((name) => file === name),
+    )
     .sort()) {
     try {
       await db.exec(readFileSync(folder + name, "utf8"));
