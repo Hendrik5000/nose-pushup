@@ -10,5 +10,6 @@ export const hasUnsavedWork = ({
 }: Pick<AloCodeState, "busy" | "changes" | "published" | "work" | "interruption">): boolean =>
   busy === "running" ||
   busy === "publishing" ||
+  busy === "restoring" ||
   interruption !== null ||
   (changes.length > 0 && !(published && Boolean(work?.url)));

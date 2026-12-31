@@ -25,6 +25,7 @@ import {
 } from "./omniroute";
 import { withSkills } from "./skills";
 import { Workspace, type StagedFile } from "./workspace";
+import type { DraftBackup } from "./draft-backup";
 
 export const STEP_LIMITS = [10, 25, 50] as const;
 export const DEFAULT_MODEL = FREE_CODE_MODEL;
@@ -50,7 +51,7 @@ export type AloCodeState = {
     /** What OmniRoute offers. Mira's models depend on her settings and may change meanwhile. */
     models: string[];
   };
-  busy: null | "connecting" | "running" | "publishing" | "checking";
+  busy: null | "connecting" | "running" | "publishing" | "checking" | "restoring";
   log: LogEntry[];
   changes: StagedFile[];
   /** The current changes are already on the branch. */
@@ -378,6 +379,51 @@ class AloCodeSession {
     this.live.workspace.revert(path);
     this.live.reverted.push(path);
     this.refreshChanges(this.live);
+  }
+
+  /** Explicit local download only; no tokens, conversation or provider configuration. */
+  draftBackup(userId: string): DraftBackup {
+    if (!this.live || this.state.busy || this.owner !== userId || getAloOwner() !== userId)
+      throw new Error("Der Entwurf ist gerade nicht verfügbar.");
+    return this.live.workspace.draftBackup();
+  }
+
+  /** Restores reviewed file edits into memory, never publishes or asks a model. */
+  async restoreDraftBackup(userId: string, input: unknown): Promise<boolean> {
+    const live = this.live;
+    if (
+      !live ||
+      this.state.busy ||
+      this.state.changes.length ||
+      this.state.work ||
+      this.owner !== userId ||
+      getAloOwner() !== userId
+    )
+      return false;
+    const aborter = new AbortController();
+    const epoch = getAloOwnerEpoch();
+    this.aborter = aborter;
+    const current = () =>
+      this.live === live &&
+      !aborter.signal.aborted &&
+      this.owner === userId &&
+      getAloOwner() === userId &&
+      getAloOwnerEpoch() === epoch;
+    this.set({ busy: "restoring", error: "" });
+    try {
+      await live.workspace.restoreDraftBackup(input, aborter.signal);
+      if (!current()) return false;
+      this.log("task", "Lokalen Entwurf wiederhergestellt");
+      this.log("note", "Nur Dateientwürfe übernommen. Kein KI-Aufruf und kein Pull Request.");
+      this.set({ interruption: null });
+      this.refreshChanges(live);
+      return true;
+    } catch (error) {
+      if (current()) this.set({ error: messageOf(error) });
+      return false;
+    } finally {
+      if (current()) this.set({ busy: null });
+    }
   }
 
   /** Called only from the button below the shown changes. */
