@@ -194,7 +194,7 @@ async function connect(page: Page, key: string) {
   await page.getByLabel("Adresse").fill("https://omni.test");
   await page.getByLabel("OmniRoute-API-Key").fill(key);
   await page.getByLabel("Repository", { exact: true }).fill("alex/app");
-  await page.getByLabel("GitHub-Token").fill("gh-token");
+  await page.getByLabel("GitHub-Token", { exact: true }).fill("gh-token");
   await page.getByRole("button", { name: "Verbinden", exact: true }).click();
 }
 
@@ -371,7 +371,7 @@ test("Alo Code works with a normal model of Mira", async ({ member: page }) => {
   await page.getByLabel("Repository", { exact: true }).fill("https://github.com/alex/app");
   const token = page.getByRole("link", { name: "Token bei GitHub erstellen" });
   await expect(token).toHaveAttribute("href", /contents=write.*expires_in=30&target_name=alex$/);
-  await page.getByLabel("GitHub-Token").fill("gh-token");
+  await page.getByLabel("GitHub-Token", { exact: true }).fill("gh-token");
   await page.getByRole("button", { name: "Verbinden", exact: true }).click();
   await expect(page.getByText(/KI über Mira/)).toBeVisible();
   await expect(
@@ -504,7 +504,7 @@ test("a private draft file restores edits after disconnect without a model call 
   await expect(backupCard.getByText("src/hallo.ts · geändert")).toBeVisible();
   expect(bodies).toHaveLength(3);
   await backupCard.getByRole("button", { name: "Entwurf übernehmen" }).click();
-  await expect(page.getByText("Lokalen Entwurf wiederhergestellt")).toBeVisible();
+  await expect(page.getByText("Lokalen Entwurf wiederhergestellt", { exact: true })).toBeVisible();
   await page.getByLabel("1 Zeile dazu, 1 Zeile weg").click();
   await expect(page.getByRole("region", { name: "Änderungen in src/hallo.ts" })).toContainText(
     '+ export const text = "Guten Tag";',
@@ -587,7 +587,7 @@ test("remembered GitHub connection opens on reload without a token prompt, model
   await open(page, "/alo-code");
   await page.getByRole("link", { name: "Repository verbinden" }).click();
   await page.getByLabel("Repository", { exact: true }).fill("alex/app");
-  await page.getByLabel("GitHub-Token").fill(token);
+  await page.getByLabel("GitHub-Token", { exact: true }).fill(token);
   const remember = page.getByRole("switch", {
     name: /Automatisch wieder verbinden/,
   });
@@ -615,10 +615,10 @@ test("remembered GitHub connection opens on reload without a token prompt, model
   expect(stored).not.toContain(token);
   await toSettings(page);
   await page.getByRole("button", { name: "Trennen und Konto-Zugang entfernen" }).click();
-  await expect(page.getByLabel("GitHub-Token")).toBeVisible();
+  await expect(page.getByLabel("GitHub-Token", { exact: true })).toBeVisible();
   expect(deletes).toBe(1);
   await page.reload();
-  await expect(page.getByLabel("GitHub-Token")).toBeVisible();
+  await expect(page.getByLabel("GitHub-Token", { exact: true })).toBeVisible();
   expect(requests).toHaveLength(3);
   expect(writes).toEqual([]);
   expect(bodies).toEqual([]);

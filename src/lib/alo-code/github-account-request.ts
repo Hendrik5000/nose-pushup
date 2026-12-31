@@ -159,7 +159,7 @@ export function scopedGitHubRequest(
       !branch(b.head) ||
       !str(b.base, 200) ||
       b.head === b.base ||
-      !/^[A-Za-z0-9_.\/-]+$/.test(String(b.base))
+      !/^[A-Za-z0-9_./-]+$/.test(String(b.base))
     )
       return bad();
   } else return bad();
