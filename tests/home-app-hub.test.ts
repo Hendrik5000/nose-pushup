@@ -532,6 +532,12 @@ test("secondary-section Home actions remain available in both visual variants", 
       assert.match(source, /<AppPageHeader\s+titleId="clubs-title"/);
       continue;
     }
+    if (routeFile === "programs.tsx") {
+      assert.equal(homeActions.length, 1);
+      assert.match(source, /<AppPageHeader title="Programme" \/>/);
+      assert.doesNotMatch(source, /DesignView/);
+      continue;
+    }
     if (routeFile === "run.tsx") {
       assert.match(source, /const runHeader = \(\s*<AppPageHeader/);
       assert.equal((source.match(/\{runHeader\}/g) ?? []).length, 2);

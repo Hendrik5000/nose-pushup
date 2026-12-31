@@ -89,9 +89,11 @@ test("direct product questions are handled without model access in Mira and Nexu
   assert.match(branch, /submittedAttachments.length === 0/);
   assert.match(
     branch,
-    /\.\.\.\(localEntry \? \{ action: localEntry \} : \{ visual: productAnswer\?\.visual \}\)/,
+    /\.\.\.\(receipt\s*\? \{ visual: receipt\.visual \}\s*:\s*localEntry\s*\? \{ action: localEntry \}\s*:\s*\{ visual: productAnswer\?\.visual \}\)/,
   );
-  assert.match(branch, /: productAnswer!\.reply;/);
+  assert.match(branch, /\(localEntry \? miraActionReply\(localEntry\) : productAnswer!\.reply\);/);
+  assert.match(branch, /\(textOverride === undefined \|\| options\.aloud === true\)/);
+  assert.match(branch, /receipt = saveDirectMiraEntry\(text, userId, epoch\)/);
   assert.match(branch, /content: reply/);
   assert.match(branch, /return reply;/);
   assert.doesNotMatch(

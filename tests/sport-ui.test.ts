@@ -98,6 +98,14 @@ test("new page structures are shared across training, health, community, account
       assert.doesNotMatch(source, /SportPageIntro|classic-only|sport-only|DesignView/);
       continue;
     }
+    if (page === "_authenticated/programs.tsx") {
+      // The programme, including ongoing set/pause state, has one view in every style.
+      assert.match(source, /<AppPageHeader title="Programme" \/>/);
+      assert.match(source, /<ProgramRun/);
+      assert.match(source, /<ProgramCards/);
+      assert.doesNotMatch(source, /SportPageIntro|classic-only|sport-only|DesignView/);
+      continue;
+    }
     if (page === "_authenticated/run.tsx") {
       assert.match(source, /<AppPageHeader\s+title="Laufen"/);
       assert.equal((source.match(/\{runHeader\}/g) ?? []).length, 2);
