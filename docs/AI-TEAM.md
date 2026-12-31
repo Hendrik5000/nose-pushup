@@ -2238,3 +2238,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Aufgabe | Status |
 | --- | --- | --- |
 | Claude (Anthropic) | Gemeinsame Seitenleiste neu gestaltet, letzte Chats von Mira im Menü. Dateien: `src/components/alo/AloPageSidebar.tsx`, `src/alo-page-sidebar.css`, `src/components/mira/SuperAiPage.tsx`, `src/lib/alo-page-sidebar-navigation.ts`, `tests/browser/page-sidebar.spec.ts`, `tests/sidebar-navigation.test.ts` | Implementiert; echte Geräte und Live offen. Prüfungen stehen im PR. |
+
+## 2026-12-31 · Health-Navigation
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Health-Tabs mit stabilen Deep-Links und Tastaturbedienung | `src/routes/_authenticated/health.tsx`, `src/alo-health-compact.css`, `tests/health-tabs.test.ts`, `tests/browser/health-navigation.spec.ts`, Team/Roadmap. Fünf statische Assertionsets lokal bestanden; Browser-CI für 320/390/1280 px vorbereitet, echte Geräteprüfung und Live noch offen. Keine Datenänderung. |

@@ -66,3 +66,16 @@ test("the Today entry form is compact without breaking its deep link or existing
   assert.match(health, /<summary>Google Health Connect<\/summary>[\s\S]*?<HealthConnectPanel/);
   assert.match(health, /<summary>Smartwatch<\/summary>[\s\S]*?<SmartwatchPanel/);
 });
+
+test("Health tabs have one tab stop and share the hash update path", () => {
+  for (const tab of ["heute", "aktivitaet", "schlaf", "fitness", "quellen"]) {
+    assert.equal(
+      health.match(new RegExp(`tabIndex=\\{healthTab === "${tab}" \\? 0 : -1\\}`, "g"))?.length,
+      2,
+    );
+  }
+  assert.match(health, /window\.history\.replaceState\(window\.history\.state, "",/);
+  assert.match(health, /Object\.prototype\.hasOwnProperty\.call\(HEALTH_SECTION_TAB, sectionId\)/);
+  assert.match(health, /event\.key === "Home"/);
+  assert.match(health, /event\.key === "End"/);
+});

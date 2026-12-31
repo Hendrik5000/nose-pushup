@@ -3533,3 +3533,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Die letzten vier gespeicherten Mira-Chats öffnen direkt aus dem Menü; temporäre Chats erscheinen dort nicht.
 - [x] Im GTA VI Hub ist nur noch der offene Bereich markiert, nicht mehr sieben zugleich.
 - [ ] Prüfung am echten Gerät und Veröffentlichung durch den Eigentümer.
+
+## 2026-12-31 · Health-Navigation
+
+- [x] Health-Tabs in beiden Designvarianten aktualisieren die URL-Auswahl ohne zusätzliche History-Einträge; vorhandene Router-Metadaten bleiben erhalten.
+- [x] Ein Tabstopp, Home/End, Pfeiltasten und sichtbarer Fokus; unbekannte Hashwerte werden nicht als gültige Bereiche interpretiert. Fünf statische Prüfungen bestanden.
+- [ ] Browser-Abnahme (320/390/1280 px), echte Mobilgeräte und Veröffentlichung noch getrennt offen.

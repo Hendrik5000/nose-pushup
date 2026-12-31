@@ -94,16 +94,23 @@ const HEALTH_SECTION_TAB: Record<string, HealthTab> = {
   "health-entry": "heute",
 };
 
-function handleHealthTabKeys(event: KeyboardEvent<HTMLDivElement>) {
-  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+function healthTabForSection(sectionId: string): HealthTab | undefined {
+  return Object.prototype.hasOwnProperty.call(HEALTH_SECTION_TAB, sectionId)
+    ? HEALTH_SECTION_TAB[sectionId]
+    : undefined;
+}
+
+function handleHealthTabKeys(event: KeyboardEvent<HTMLElement>) {
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
   const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>('a[role="tab"]'));
   const currentIndex = tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
   if (currentIndex === -1) return;
   event.preventDefault();
-  const next =
-    event.key === "ArrowRight"
-      ? (currentIndex + 1) % tabs.length
-      : (currentIndex - 1 + tabs.length) % tabs.length;
+  let next = currentIndex;
+  if (event.key === "Home") next = 0;
+  if (event.key === "End") next = tabs.length - 1;
+  if (event.key === "ArrowRight") next = (currentIndex + 1) % tabs.length;
+  if (event.key === "ArrowLeft") next = (currentIndex - 1 + tabs.length) % tabs.length;
   tabs[next]?.focus();
   tabs[next]?.click();
 }
@@ -251,20 +258,27 @@ function HealthPage() {
   const [showRestTimer, setShowRestTimer] = useState(false);
   const [healthTab, setHealthTab] = useState<HealthTab>(() => {
     if (typeof window === "undefined") return "heute";
-    return HEALTH_SECTION_TAB[window.location.hash.replace("#", "")] ?? "heute";
+    return healthTabForSection(window.location.hash.replace("#", "")) ?? "heute";
   });
 
   const [entryOpen, setEntryOpen] = useState(
     () => typeof window !== "undefined" && window.location.hash === "#health-entry",
   );
 
-  const openHealthSection = (sectionId: string) => {
-    const tab = HEALTH_SECTION_TAB[sectionId];
+  const chooseHealthSection = (sectionId: string) => {
+    const tab = healthTabForSection(sectionId);
     if (!tab) return;
     setHealthTab(tab);
     if (sectionId === "health-entry") setEntryOpen(true);
+    if (typeof window !== "undefined" && window.location.hash !== `#${sectionId}`) {
+      window.history.replaceState(window.history.state, "", `#${sectionId}`);
+    }
+  };
+
+  const openHealthSection = (sectionId: string) => {
+    if (!healthTabForSection(sectionId)) return;
+    chooseHealthSection(sectionId);
     if (typeof window !== "undefined") {
-      window.history.replaceState(null, "", `#${sectionId}`);
       window.requestAnimationFrame(() => {
         const target = document.getElementById(sectionId);
         if (sectionId === "health-entry")
@@ -279,8 +293,8 @@ function HealthPage() {
 
   useEffect(() => {
     const onHashChange = () => {
-      const tab = HEALTH_SECTION_TAB[window.location.hash.replace("#", "")];
-      if (tab) setHealthTab(tab);
+      const tab = healthTabForSection(window.location.hash.replace("#", ""));
+      setHealthTab(tab ?? "heute");
       if (window.location.hash === "#health-entry") setEntryOpen(true);
     };
     window.addEventListener("hashchange", onHashChange);
@@ -517,10 +531,11 @@ function HealthPage() {
                 role="tab"
                 id="health-tab-heute"
                 aria-selected={healthTab === "heute"}
+                tabIndex={healthTab === "heute" ? 0 : -1}
                 aria-controls="health-panel-heute"
                 onClick={(event) => {
                   event.preventDefault();
-                  setHealthTab("heute");
+                  chooseHealthSection("health-today");
                 }}
               >
                 <HeartPulse aria-hidden="true" />
@@ -531,10 +546,11 @@ function HealthPage() {
                 role="tab"
                 id="health-tab-aktivitaet"
                 aria-selected={healthTab === "aktivitaet"}
+                tabIndex={healthTab === "aktivitaet" ? 0 : -1}
                 aria-controls="health-panel-aktivitaet"
                 onClick={(event) => {
                   event.preventDefault();
-                  setHealthTab("aktivitaet");
+                  chooseHealthSection("health-activity");
                 }}
               >
                 <Footprints aria-hidden="true" />
@@ -545,10 +561,11 @@ function HealthPage() {
                 role="tab"
                 id="health-tab-schlaf"
                 aria-selected={healthTab === "schlaf"}
+                tabIndex={healthTab === "schlaf" ? 0 : -1}
                 aria-controls="health-panel-schlaf"
                 onClick={(event) => {
                   event.preventDefault();
-                  setHealthTab("schlaf");
+                  chooseHealthSection("health-sleep");
                 }}
               >
                 <Moon aria-hidden="true" />
@@ -559,10 +576,11 @@ function HealthPage() {
                 role="tab"
                 id="health-tab-fitness"
                 aria-selected={healthTab === "fitness"}
+                tabIndex={healthTab === "fitness" ? 0 : -1}
                 aria-controls="health-panel-fitness"
                 onClick={(event) => {
                   event.preventDefault();
-                  setHealthTab("fitness");
+                  chooseHealthSection("health-fitness");
                 }}
               >
                 <Dumbbell aria-hidden="true" />
@@ -573,10 +591,11 @@ function HealthPage() {
                 role="tab"
                 id="health-tab-quellen"
                 aria-selected={healthTab === "quellen"}
+                tabIndex={healthTab === "quellen" ? 0 : -1}
                 aria-controls="health-panel-quellen"
                 onClick={(event) => {
                   event.preventDefault();
-                  setHealthTab("quellen");
+                  chooseHealthSection("health-sources");
                 }}
               >
                 <Watch aria-hidden="true" />
@@ -775,10 +794,11 @@ function HealthPage() {
                 role="tab"
                 id="health-tab-heute"
                 aria-selected={healthTab === "heute"}
+                tabIndex={healthTab === "heute" ? 0 : -1}
                 aria-controls="health-panel-heute"
                 onClick={(event) => {
                   event.preventDefault();
-                  setHealthTab("heute");
+                  chooseHealthSection("health-today");
                 }}
               >
                 <HeartPulse aria-hidden="true" />
@@ -789,10 +809,11 @@ function HealthPage() {
                 role="tab"
                 id="health-tab-aktivitaet"
                 aria-selected={healthTab === "aktivitaet"}
+                tabIndex={healthTab === "aktivitaet" ? 0 : -1}
                 aria-controls="health-panel-aktivitaet"
                 onClick={(event) => {
                   event.preventDefault();
-                  setHealthTab("aktivitaet");
+                  chooseHealthSection("health-activity");
                 }}
               >
                 <Footprints aria-hidden="true" />
@@ -803,10 +824,11 @@ function HealthPage() {
                 role="tab"
                 id="health-tab-schlaf"
                 aria-selected={healthTab === "schlaf"}
+                tabIndex={healthTab === "schlaf" ? 0 : -1}
                 aria-controls="health-panel-schlaf"
                 onClick={(event) => {
                   event.preventDefault();
-                  setHealthTab("schlaf");
+                  chooseHealthSection("health-sleep");
                 }}
               >
                 <Moon aria-hidden="true" />
@@ -817,10 +839,11 @@ function HealthPage() {
                 role="tab"
                 id="health-tab-fitness"
                 aria-selected={healthTab === "fitness"}
+                tabIndex={healthTab === "fitness" ? 0 : -1}
                 aria-controls="health-panel-fitness"
                 onClick={(event) => {
                   event.preventDefault();
-                  setHealthTab("fitness");
+                  chooseHealthSection("health-fitness");
                 }}
               >
                 <Dumbbell aria-hidden="true" />
@@ -831,10 +854,11 @@ function HealthPage() {
                 role="tab"
                 id="health-tab-quellen"
                 aria-selected={healthTab === "quellen"}
+                tabIndex={healthTab === "quellen" ? 0 : -1}
                 aria-controls="health-panel-quellen"
                 onClick={(event) => {
                   event.preventDefault();
-                  setHealthTab("quellen");
+                  chooseHealthSection("health-sources");
                 }}
               >
                 <Watch aria-hidden="true" />
