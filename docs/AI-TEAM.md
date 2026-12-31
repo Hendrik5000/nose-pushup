@@ -2256,3 +2256,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Aufgabe | Status |
 | --- | --- | --- |
 | Claude | Kompakte, verschiebbare Insel mit Aktionen (`AloIsland`, `IslandParts`, `island-actions.ts`) | Implementiert; Browser-CI, echte Geräte und Live offen. |
+
+## 2026-12-31 · Gastzugang Alo 2027
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Gast-Anmeldung im neuen Supabase wieder sicher ermöglichen | `src/routes/auth.tsx`, `src/lib/guest-auth-availability.ts`, `src/routes/_authenticated/chat.tsx`, `supabase/migrations/20261231190521_alo_guest_social_guard.sql`, `tests/guest-auth-availability.test.ts`, `tests/guest-social-guard-db.test.ts`, `tests/browser/guest-auth-guard.spec.ts`, Team/Roadmap. Drei lokale isolierte Tests grün, einschließlich PGlite mit echter RLS und RPCs; Typprüfung des Helpers grün. Produktivmigration, Auth-Schalter, Browser-CI und Live noch offen. |

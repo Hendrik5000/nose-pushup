@@ -3551,3 +3551,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Antippen klappt auf, was läuft; Fokus beenden (mit Rückgängig) und 30 Sekunden mehr Pause direkt dort.
 - [x] Kurze Meldung, wenn etwas beginnt, sich ändert oder von selbst endet.
 - [ ] Prüfung am echten Gerät und Veröffentlichung durch den Eigentümer.
+
+## 2026-12-31 · Gastzugang Alo 2027
+
+- [x] Vorbereitete eigenständige Schutzmigration: Gäste erhalten keinen Zugriff auf bestehende Online-Chats, Clubs, Wettbewerbe oder Chat-Uploads. Persönliche Trainingsdaten bleiben kontogebunden; reguläre Konto-/Freigaberegeln unverändert. Isolierter PGlite-Test grün.
+- [x] Gast-Anmeldung erscheint in unabhängiger Supabase-Umgebung nur bei aktiver anonymer Anmeldung und vorhandener Schutzmigration; beide Ausfälle werden getestet.
+- [ ] Vollständige Browser-CI, Anwendung der getrennt freigegebenen Migration, Auth-Schalter und Live-Abnahme noch offen.
