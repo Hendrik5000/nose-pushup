@@ -45,7 +45,10 @@ async function pull(id: string, current: () => boolean) {
 const engine = createWorkspaceSyncEngine({
   owner: getAloOwner,
   epoch: getAloOwnerEpoch,
-  enabled: (id) => !!SUPABASE_BACKEND_SCOPE && cloudEnabled(id),
+  enabled: (id) => {
+    if (!SUPABASE_BACKEND_SCOPE || !cloudEnabled(id)) return false;
+    return id === getAloOwner();
+  },
   online: () => navigator.onLine,
   session: async () => {
     const { data, error } = await supabase.auth.getSession();
@@ -98,4 +101,8 @@ export const getSyncState = engine.getSyncState;
 export const resetSyncState = engine.resetSyncState;
 export const syncAlo = engine.sync;
 /** Callers must stop automatic sync and confirm the exact destructive operation. */
-export const eraseCloudWorkspace = engine.erase;
+export async function eraseCloudWorkspace(id: string) {
+  if (!SUPABASE_BACKEND_SCOPE)
+    throw Error("Cloud-Projekt nicht eindeutig. Löschung abgebrochen.");
+  return engine.erase(id);
+}

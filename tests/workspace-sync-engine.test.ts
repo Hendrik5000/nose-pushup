@@ -50,10 +50,11 @@ function fixture() {
     deleted: r.deleted,
   });
   let sessionImpl = async () => (owner ? { id: owner, registered: true } : null);
+  let enabledImpl = (id: string) => enabled.get(id) === true;
   const engine = createWorkspaceSyncEngine({
     owner: () => owner,
     epoch: () => epoch,
-    enabled: (id) => enabled.get(id) === true,
+    enabled: (id) => enabledImpl(id),
     online: () => true,
     session: () => sessionImpl(),
     verifiedUser: async () => (owner ? { id: owner, registered: true } : null),
@@ -83,6 +84,9 @@ function fixture() {
     pushes,
     erases,
     enabled,
+    consent: (fn: typeof enabledImpl) => {
+      enabledImpl = fn;
+    },
     switchTo: (id: string | null) => {
       owner = id;
       epoch++;
@@ -214,6 +218,18 @@ test("erase waits same-account flights, rechecks epoch and consent, and leaves a
   assert.equal(f.rows.get("b")?.[0]?.body.title, "B");
   f.enabled.set("a", true);
   await assert.rejects(f.engine.erase("a"), /ausschalten/);
+});
+
+test("unreadable sync consent fails closed, including explicit erasure", async () => {
+  const f = fixture();
+  f.consent(() => {
+    throw Error("storage not available");
+  });
+  await f.engine.sync("a");
+  assert.deepEqual(f.pushes, []);
+  await assert.rejects(f.engine.erase("a"), /nicht lesbar/);
+  assert.deepEqual(f.erases, []);
+  assert.deepEqual(f.writes, []);
 });
 
 test("remote payloads require the requested owner and a safe revision; extra columns never enter the cache", async () => {

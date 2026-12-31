@@ -235,7 +235,14 @@ export function createWorkspaceSyncEngine(deps: WorkspaceSyncDeps) {
     const check = () => {
       if (!current(scope))
         throw Error("Konto geändert. Löschstatus im ursprünglichen Konto prüfen.");
-      if (enabled(id))
+      // Unlike background sync, an unreadable consent state is not permission to erase.
+      let syncEnabled: boolean;
+      try {
+        syncEnabled = deps.enabled(id);
+      } catch {
+        throw Error("Synchronisierungseinstellung nicht lesbar. Löschung abgebrochen.");
+      }
+      if (syncEnabled)
         throw Error("Bitte vor der Cloud-Löschung die Synchronisierung ausschalten.");
     };
     check();
@@ -252,7 +259,7 @@ export function createWorkspaceSyncEngine(deps: WorkspaceSyncDeps) {
     check();
     let rows: CloudRecord[];
     try {
-      rows = await deps.pull(id, () => current(scope) && !enabled(id));
+      rows = await deps.pull(id, () => current(scope) && !deps.enabled(id));
     } catch {
       throw Error(
         "Cloud-Löschung wurde angefordert; lokale Kopie noch nicht bestätigt. Bitte erneut prüfen.",
