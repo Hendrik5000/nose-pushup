@@ -46,5 +46,8 @@ test("health history is paginated to load every saved record rather than capped 
   assert.match(load[1], /allEntries\.push\(\.\.\.page\)/);
   assert.match(load[1], /if \(page\.length < pageSize\) break/);
   assert.doesNotMatch(load[1], /\.limit\(14\)/);
-  assert.match(healthRoute, /<HealthToolbox entries=\{entries\} \/>/);
+  assert.match(
+    healthRoute,
+    /<HealthToolbox entries=\{entries\} isAnonymous=\{user\.is_anonymous === true\} \/>/,
+  );
 });

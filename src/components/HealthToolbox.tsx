@@ -1,14 +1,20 @@
 /**
- * Health-Werkzeugkasten (Feature-Lauf 15.11.2026): bündelt fünf neue, rein clientseitige
- * Funktionen ohne Datenbankänderung:
+ * Health-Werkzeugkasten: Messwerte werden hier nur angezeigt oder lokal verarbeitet.
+ * Nur die bevorzugte Anzeigeeinheit wird im Konto gespeichert:
  * 1. CSV-Export der Gesundheitsdaten
  * 2. BMI-Rechner mit gerätelokal gespeicherter Körpergröße
  * 3. Gesundheits-Meilensteine
  * 4. kg/lb-Einheiten-Umschalter
  * 5. Schlaf-Insights
  */
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
+import {
+  getAccountPreferenceStatus,
+  resolveWeightUnitConflict,
+  saveAccountPreference,
+  subscribeAccountPreference,
+} from "@/lib/account-preferences-sync";
 import { Download, Ruler, Trophy, Scale, Moon } from "lucide-react";
 import { buildHealthCsv, downloadHealthCsv, type HealthExportEntry } from "@/lib/health-export";
 import {
@@ -20,10 +26,11 @@ import {
 import { evaluateHealthMilestones } from "@/lib/health-milestones";
 import {
   formatWeight,
-  getPreferredWeightUnit,
+  readLegacyWeightUnit,
+  readWeightUnitPreference,
   kgToLb,
   lbToKg,
-  setPreferredWeightUnit,
+  writeWeightUnitPreference,
   type WeightUnit,
 } from "@/lib/weight-units";
 import { summarizeSleep } from "@/lib/sleep-insights";
@@ -32,7 +39,13 @@ import { formatDecimal } from "@/lib/format-number";
 const cardClass = "rounded-3xl border border-border bg-card/60 p-4 backdrop-blur";
 const labelClass = "text-xs text-muted-foreground";
 
-export function HealthToolbox({ entries }: { entries: HealthExportEntry[] }) {
+export function HealthToolbox({
+  entries,
+  isAnonymous = false,
+}: {
+  entries: HealthExportEntry[];
+  isAnonymous?: boolean;
+}) {
   const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
   const owner = getAloOwner();
   return (
@@ -41,6 +54,7 @@ export function HealthToolbox({ entries }: { entries: HealthExportEntry[] }) {
       owner={owner}
       epoch={epoch}
       entries={entries}
+      isAnonymous={isAnonymous}
     />
   );
 }
@@ -49,10 +63,12 @@ function AccountHealthToolbox({
   entries,
   owner,
   epoch,
+  isAnonymous,
 }: {
   entries: HealthExportEntry[];
   owner: string | null;
   epoch: number;
+  isAnonymous: boolean;
 }) {
   const [heightCm, setHeightCm] = useState<number | null>(() => getStoredHeightCm(owner));
   const [heightInput, setHeightInput] = useState<string>(() => {
@@ -60,7 +76,36 @@ function AccountHealthToolbox({
     return value == null ? "" : String(value);
   });
   const [heightMsg, setHeightMsg] = useState<string | null>(null);
-  const [unit, setUnit] = useState<WeightUnit>(() => getPreferredWeightUnit());
+  const [unit, setUnit] = useState<WeightUnit>("kg");
+  const [unitStatus, setUnitStatus] = useState<"local" | "pending" | "synced" | "conflict">(
+    "local",
+  );
+  const [legacyUnit, setLegacyUnit] = useState<WeightUnit | null>(null);
+  const [unitMessage, setUnitMessage] = useState("");
+  useEffect(() => {
+    if (!owner) return;
+    const refresh = () => {
+      if (getAloOwner() !== owner || getAloOwnerEpoch() !== epoch) return;
+      try {
+        const saved = readWeightUnitPreference(owner, window.localStorage);
+        setUnit(saved ?? "kg");
+        setLegacyUnit(
+          saved === null && !isAnonymous ? readLegacyWeightUnit(window.localStorage) : null,
+        );
+        setUnitStatus(isAnonymous ? "local" : getAccountPreferenceStatus(owner, "weight-unit"));
+      } catch {
+        setUnitStatus("conflict");
+        setLegacyUnit(null);
+      }
+    };
+    refresh();
+    const unsubscribe = subscribeAccountPreference(owner, "weight-unit", refresh, true);
+    window.addEventListener("storage", refresh);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("storage", refresh);
+    };
+  }, [owner, epoch, isAnonymous]);
   const [convertInput, setConvertInput] = useState<string>("");
   const [exportMsg, setExportMsg] = useState<string | null>(null);
 
@@ -116,8 +161,17 @@ function AccountHealthToolbox({
   };
 
   const changeUnit = (next: WeightUnit) => {
-    setPreferredWeightUnit(next);
-    setUnit(next);
+    if (!owner || getAloOwner() !== owner || getAloOwnerEpoch() !== epoch) return;
+    try {
+      if (isAnonymous) writeWeightUnitPreference(owner, next, window.localStorage);
+      else if (!saveAccountPreference(owner, "weight-unit", next)) throw Error("Nicht bestätigt");
+      setUnit(next);
+      setLegacyUnit(null);
+      setUnitMessage("");
+      setUnitStatus(isAnonymous ? "local" : getAccountPreferenceStatus(owner, "weight-unit"));
+    } catch {
+      setUnitMessage("Einheit konnte nicht sicher gespeichert werden.");
+    }
   };
 
   const convertValue = Number(convertInput.replace(",", "."));
@@ -259,6 +313,37 @@ function AccountHealthToolbox({
             </button>
           ))}
         </div>
+        <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">
+          {unitMessage ||
+            (unitStatus === "synced"
+              ? "Einheit im Konto gespeichert"
+              : unitStatus === "pending"
+                ? "Warten auf Kontoabgleich"
+                : unitStatus === "conflict"
+                  ? "Konto und Gerät unterscheiden sich. Wähle eine Einheit oder die Kontoeinstellung."
+                  : "Einheit bisher auf diesem Gerät bestätigt")}
+        </p>
+        {legacyUnit && (
+          <button
+            type="button"
+            className="mt-2 min-h-11 rounded-xl border border-border px-3 text-xs"
+            onClick={() => changeUnit(legacyUnit)}
+          >
+            Bisherige Geräteeinheit übernehmen
+          </button>
+        )}
+        {owner && !isAnonymous && unitStatus === "conflict" && (
+          <button
+            type="button"
+            className="mt-2 min-h-11 rounded-xl border border-border px-3 text-xs"
+            onClick={() => {
+              if (getAloOwner() === owner && getAloOwnerEpoch() === epoch)
+                resolveWeightUnitConflict(owner, false);
+            }}
+          >
+            Kontoeinheit übernehmen
+          </button>
+        )}
         {latestWeight != null && (
           <p className="mt-2 text-xs text-muted-foreground">
             Letztes Gewicht: {formatWeight(latestWeight, unit)}
