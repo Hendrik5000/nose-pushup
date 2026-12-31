@@ -279,7 +279,10 @@ const TOOL_PICKER: MiraSkill = {
   icon: "app",
   text: "/werkzeug |",
 };
-const comparable = (value: string) => plain(value).replace(/[-–—]+/g, " ").trim();
+const comparable = (value: string) =>
+  plain(value)
+    .replace(/[-–—]+/g, " ")
+    .trim();
 
 function toolSkills(query: string): MiraSkill[] {
   const typed = comparable(query);

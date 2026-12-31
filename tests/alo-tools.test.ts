@@ -231,14 +231,29 @@ test("catalogue tool dispatch is current-owner scoped and cannot open an admin t
   const opened = (event: Event) => rooms.push((event as CustomEvent).detail);
   window.addEventListener("alo-open-workspace", opened);
   try {
-    assert.equal(openMiraCatalogueTool("pdf", OWNER, epoch, (id) => studios.push(id)), true);
+    assert.equal(
+      openMiraCatalogueTool("pdf", OWNER, epoch, (id) => studios.push(id)),
+      true,
+    );
     assert.deepEqual(studios, ["pdf"]);
-    assert.equal(openMiraCatalogueTool("today", OWNER, epoch, () => {}), true);
+    assert.equal(
+      openMiraCatalogueTool("today", OWNER, epoch, () => {}),
+      true,
+    );
     assert.deepEqual(rooms, [{ userId: OWNER, tab: "today" }]);
-    assert.equal(openMiraCatalogueTool("darts", OWNER, epoch, () => {}), false);
-    assert.equal(openMiraCatalogueTool("pdf", OWNER, epoch + 1, () => {}), false);
+    assert.equal(
+      openMiraCatalogueTool("darts", OWNER, epoch, () => {}),
+      false,
+    );
+    assert.equal(
+      openMiraCatalogueTool("pdf", OWNER, epoch + 1, () => {}),
+      false,
+    );
     setAloOwner("another-tools-owner");
-    assert.equal(openMiraCatalogueTool("pdf", OWNER, epoch, () => {}), false);
+    assert.equal(
+      openMiraCatalogueTool("pdf", OWNER, epoch, () => {}),
+      false,
+    );
   } finally {
     window.removeEventListener("alo-open-workspace", opened);
   }
