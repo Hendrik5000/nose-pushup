@@ -15,7 +15,7 @@ import { PROFILE_SETTINGS_CATEGORIES } from "@/lib/profile-settings";
 import { listMiraMarketplaceDrafts } from "@/lib/mira-marketplace-drafts";
 import { HOME_OTHER_AREAS, type AloWorkspaceToolId } from "@/lib/home-app-menus";
 import { ALO_TOOL_CATALOG } from "@/lib/alo-tool-catalog";
-import { openAloTool, type AloToolId } from "@/lib/alo-tools";
+import type { AloToolId } from "@/lib/alo-tools";
 import type { Tool } from "@/lib/studio";
 import type { PrivateGameId } from "@/lib/private-game-policy";
 import {
@@ -193,11 +193,12 @@ type GlobalSearchProps = {
   onNavigate: () => void;
   onPrivacy: () => void;
   onOpenAlo: (tab: AloWorkspaceToolId) => void;
+  onOpenTool: (id: AloToolId) => void;
 };
 export function GlobalSearch(props: GlobalSearchProps) {
   return <AccountGlobalSearch key={props.userId + ":" + getAloOwnerEpoch()} {...props} />;
 }
-function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProps) {
+function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: GlobalSearchProps) {
   const [area, setArea] = useState<SearchArea>("all");
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
@@ -710,8 +711,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
                 onClick={() => {
                   if (!userId || getAloOwner() !== userId || getAloOwnerEpoch() !== favoriteEpoch)
                     return;
-                  onNavigate();
-                  openAloTool(h.smallToolId!);
+                  onOpenTool(h.smallToolId!);
                 }}
               >
                 Werkzeug öffnen

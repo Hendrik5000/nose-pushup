@@ -7,6 +7,9 @@ test("global search opens an existing tool in place and a studio by its real rou
   (await fillAccount(page)).postfach_items = [];
   await page.setViewportSize({ width: 390, height: 780 });
   await page.goto("/health");
+  const launcher = page.locator('.tool-shelf [data-tool="body"]:visible').first();
+  await expect(launcher).toBeVisible();
+  await launcher.focus();
   await page.keyboard.press("Control+k");
   const input = page.getByRole("searchbox", { name: "Überall suchen" });
   await input.fill("Maximalkraft");
@@ -17,6 +20,7 @@ test("global search opens an existing tool in place and a studio by its real rou
   await expect(page.getByRole("dialog", { name: "Maximalkraft" })).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/health");
   await page.keyboard.press("Escape");
+  await expect(launcher).toBeFocused();
   await page.keyboard.press("Control+k");
   await input.fill("PDF-Studio");
   const pdf = page.locator("article").filter({
