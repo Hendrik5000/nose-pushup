@@ -40,6 +40,7 @@ test("paths, unknown arguments, credentials, shell and implicit overwrite fail c
     "/workspace/../plan",
     ".env",
     "api_key.txt",
+    "sk-syntheticabcdefghijklmnop",
     "%2e",
     "a\\b",
   ]) {

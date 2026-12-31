@@ -105,7 +105,10 @@ export class MiraComputer {
     const parts = path.slice(WORKSPACE.length).split("/").slice(1);
     if (
       parts.some(
-        (part) => !/^[\p{L}\p{N}_-][\p{L}\p{N}_. -]{0,79}$/u.test(part) || forbidden.test(part),
+        (part) =>
+          !/^[\p{L}\p{N}_-][\p{L}\p{N}_. -]{0,79}$/u.test(part) ||
+          forbidden.test(part) ||
+          credential.test(part),
       )
     ) {
       throw new Error("Ungültiger oder geschützter Dateipfad.");
