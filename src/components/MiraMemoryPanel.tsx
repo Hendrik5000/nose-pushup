@@ -7,6 +7,7 @@ import {
   deleteAllMiraMemoryRemote,
   deleteMiraMemoryNoteRemote,
   pushMiraMemoryNote,
+  queueMiraMemoryDeletion,
   syncMiraMemoryNotes,
 } from "@/lib/mira-memory-sync";
 import {
@@ -57,6 +58,7 @@ function AccountMemoryPanel({
   const [draft, setDraft] = useState("");
   const [editing, setEditing] = useState<MiraMemoryNote | null>(null);
   const [message, setMessage] = useState("");
+  const [clearConfirm, setClearConfirm] = useState(false);
   const currentUserReady =
     stateUserId === userId && getAloOwner() === userId && getAloOwnerEpoch() === epoch;
   const generation = useRef(0);
@@ -124,14 +126,14 @@ function AccountMemoryPanel({
   const refresh = () => setNotes(loadMiraMemoryNotes(userId));
 
   return (
-    <div className="space-y-3 rounded-2xl border border-border bg-card/50 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <div>
+    <div className="mira-memory-panel min-w-0 space-y-3 rounded-2xl border border-border bg-card/50 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold">Kontext-Gedächtnis</div>
           <p className="text-[11px] text-muted-foreground">
-            Auf diesem Gerät gespeichert, einmal pro Anmeldung geräteübergreifend synchronisiert,
-            wenn die Cloud-Tabelle aktiv ist. Wird nur mitgeschickt, wenn aktiv und Notizen
-            vorhanden sind — in der Mira-App und in Nexus.
+            Auf diesem Gerät gespeichert; bei Anmeldung und erneuter Verbindung mit dem Konto
+            abgeglichen, wenn die Cloud-Tabelle aktiv ist. Wird nur mitgeschickt, wenn aktiv und
+            Notizen vorhanden sind — in der Mira-App und in Nexus.
           </p>
         </div>
         <button
@@ -156,7 +158,8 @@ function AccountMemoryPanel({
               setMessage("Gedächtniseinstellung konnte nicht gespeichert werden.");
             }
           }}
-          className={`min-h-11 min-w-11 rounded-full px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+          aria-pressed={visibleEnabled}
+          className={`min-h-11 min-w-11 shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
             visibleEnabled
               ? "bg-primary text-primary-foreground"
               : "border border-border text-muted-foreground"
@@ -287,6 +290,8 @@ function AccountMemoryPanel({
                       setDraft("");
                     }
                     try {
+                      if (!queueMiraMemoryDeletion(userId, [n.id]))
+                        throw Error("Löschwarteschlange");
                       removeMiraMemoryNote(n.id, userId);
                     } catch {
                       setMessage("Notiz konnte nicht entfernt werden.");
@@ -295,9 +300,14 @@ function AccountMemoryPanel({
                     refresh();
                     setMessage("Lokal entfernt.");
                     cloudStatus(
-                      deleteMiraMemoryNoteRemote(n.id, userId, asMiraMemorySupabase(supabase)),
+                      deleteMiraMemoryNoteRemote(
+                        n.id,
+                        userId,
+                        asMiraMemorySupabase(supabase),
+                        true,
+                      ),
                       "Notiz im Konto entfernt.",
-                      "Lokal entfernt; Cloud-Löschung nicht bestätigt.",
+                      "Lokal entfernt; Cloud-Löschung wird beim nächsten Abgleich erneut versucht.",
                     );
                   }}
                 >
@@ -306,31 +316,61 @@ function AccountMemoryPanel({
               </li>
             ))}
           </ul>
-          {visibleNotes.length > 0 && (
+        </>
+      )}
+      {currentUserReady && (
+        <>
+          {clearConfirm && (
+            <p className="text-xs text-muted-foreground" role="status">
+              Damit werden alle Erinnerungen im Konto und auf diesem Gerät gelöscht, auch wenn der
+              Cloud-Abgleich erst später möglich ist.
+            </p>
+          )}
+          <button
+            type="button"
+            className="min-h-11 rounded-lg px-2 text-xs text-muted-foreground underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            onClick={() => {
+              if (!current()) return;
+              if (!clearConfirm) {
+                setClearConfirm(true);
+                return;
+              }
+              setEditing(null);
+              setDraft("");
+              try {
+                if (
+                  !queueMiraMemoryDeletion(
+                    userId,
+                    loadMiraMemoryNotes(userId).map((n) => n.id),
+                    true,
+                  )
+                )
+                  throw Error("Löschwarteschlange");
+                clearMiraMemory(userId);
+              } catch {
+                setMessage("Gedächtnis konnte nicht geleert werden.");
+                return;
+              }
+              setMessage("Lokales Gedächtnis geleert.");
+              cloudStatus(
+                deleteAllMiraMemoryRemote(userId, asMiraMemorySupabase(supabase), true),
+                "Gedächtnis im Konto geleert.",
+                "Lokal geleert; Cloud-Löschung wird beim nächsten Abgleich erneut versucht.",
+              );
+              setEnabled(false);
+              setClearConfirm(false);
+              refresh();
+            }}
+          >
+            {clearConfirm ? "Ja, Gedächtnis leeren" : "Gedächtnis leeren"}
+          </button>
+          {clearConfirm && (
             <button
               type="button"
-              className="min-h-11 rounded-lg px-2 text-xs text-muted-foreground underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              onClick={() => {
-                if (!current()) return;
-                setEditing(null);
-                setDraft("");
-                try {
-                  clearMiraMemory(userId);
-                } catch {
-                  setMessage("Gedächtnis konnte nicht geleert werden.");
-                  return;
-                }
-                setMessage("Lokales Gedächtnis geleert.");
-                cloudStatus(
-                  deleteAllMiraMemoryRemote(userId, asMiraMemorySupabase(supabase)),
-                  "Gedächtnis im Konto geleert.",
-                  "Lokal geleert; Cloud-Löschung nicht bestätigt.",
-                );
-                setEnabled(false);
-                refresh();
-              }}
+              className="min-h-11 px-2 text-xs"
+              onClick={() => setClearConfirm(false)}
             >
-              Gedächtnis leeren
+              Abbrechen
             </button>
           )}
         </>

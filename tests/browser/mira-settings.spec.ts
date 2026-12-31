@@ -10,6 +10,7 @@ const ROWS = [
   "KI-Anbieter",
   "Agent",
   "Alo Code",
+  "Mira-Gedächtnis",
   "Datenfreigaben",
   "Daten, die beim Senden mitgehen",
   "Spracheingabe",

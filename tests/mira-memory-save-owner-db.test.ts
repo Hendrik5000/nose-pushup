@@ -30,6 +30,7 @@ test("Mira saves and edits own opted-in notes through the narrow RPC without bro
     for (const migration of [
       "20261129120000_mira_memory_sync.sql",
       "20261231063400_mira_memory_save_expected_owner.sql",
+      "20261231064600_mira_memory_delete_tombstones.sql",
     ]) {
       await db.exec(
         await readFile(new URL("../supabase/migrations/" + migration, import.meta.url), "utf8"),
@@ -72,6 +73,59 @@ test("Mira saves and edits own opted-in notes through the narrow RPC without bro
       "select has_table_privilege('authenticated','public.mira_memory_notes','UPDATE') as direct_update,has_function_privilege('anon','public.mira_memory_save_for_owner(uuid,text,text,text,timestamptz,text)','EXECUTE') as anon_exec",
     );
     assert.deepEqual(acl.rows, [{ direct_update: false, anon_exec: false }]);
+    const remove = (id: string, ids: string[], clear: string | null = null) =>
+      db.query("select public.mira_memory_delete_for_owner($1,$2,$3)", [id, ids, clear]);
+    const tombstones = async (id: string, ids: string[]) =>
+      (
+        await db.query<{ ids: string[] }>(
+          "select public.mira_memory_deleted_ids_for_owner($1,$2) as ids",
+          [id, ids],
+        )
+      ).rows[0].ids;
+    await owner(a);
+    await remove(a, ["note-a", "offline"]);
+    assert.deepEqual(await tombstones(a, ["note-a", "offline", "not-deleted"]), [
+      "note-a",
+      "offline",
+    ]);
+    await assert.rejects(put(a, "note-a", "Recreated"));
+    await assert.rejects(
+      db.query(
+        "insert into public.mira_memory_notes(id,user_id,text,source,created_at) values ('offline',$1,'stale','manual',$2)",
+        [a, stamp],
+      ),
+    );
+    assert.equal(await put(a, "new-a", "New"), true);
+    await owner(b);
+    await assert.rejects(remove(a, ["new-a"]));
+    assert.deepEqual(await tombstones(b, ["note-a"]), []);
+    assert.equal(await put(b, "note-b", "Private"), true);
+    await owner(a);
+    await remove(a, [], "clear-1");
+    assert.equal(await put(a, "new-after-clear", "Fresh"), true);
+    await remove(a, [], "clear-1");
+    assert.deepEqual((await db.query("select id from public.mira_memory_notes")).rows, [
+      { id: "new-after-clear" },
+    ]);
+    await owner(a, true);
+    await assert.rejects(remove(a, ["new-after-clear"]));
+    await db.exec("reset role; set role anon");
+    await assert.rejects(remove(a, ["new-after-clear"]));
+    await assert.rejects(tombstones(a, ["note-a"]));
+    await db.exec("reset role; set role service_role");
+    await assert.rejects(remove(a, ["new-after-clear"]));
+    await db.exec("reset role; set role authenticated");
+    await assert.rejects(db.query("select note_id from alo_mira_memory_private.deleted_note_ids"));
+    await db.exec("reset role");
+    assert.deepEqual((await db.query("select id from public.mira_memory_notes order by id")).rows, [
+      { id: "new-after-clear" },
+      { id: "note-b" },
+    ]);
+    await db.query("delete from auth.users where id=$1", [a]);
+    assert.deepEqual(
+      (await db.query("select user_id from alo_mira_memory_private.deleted_note_ids")).rows,
+      [],
+    );
   } finally {
     await db.close();
   }

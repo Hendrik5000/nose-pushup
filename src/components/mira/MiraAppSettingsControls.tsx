@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import {
   AudioLines,
+  Brain,
   ChartNoAxesColumn,
   Clapperboard,
   CodeXml,
@@ -33,7 +34,14 @@ import {
   isSupportedProvider,
   loadProviders,
 } from "@/lib/ai-providers";
-import { ALO_EVENT, ALO_REMOTE_EVENT, getMiraGrants, subscribeAloOwner } from "@/lib/alo-store";
+import {
+  ALO_EVENT,
+  ALO_REMOTE_EVENT,
+  getAloOwner,
+  getMiraGrants,
+  subscribeAloOwner,
+} from "@/lib/alo-store";
+import { isMiraMemoryEnabled, MIRA_MEMORY_CHANGED } from "@/lib/mira-memory";
 import { MIRA_MASCOTS } from "@/lib/mira-mascot";
 import {
   readMiraReplyPreferences,
@@ -52,6 +60,9 @@ import { readAccess } from "@/lib/mira-agent/saved";
 import { useWorkMemory } from "@/lib/use-work-memory";
 import "./mira-settings.css";
 
+const MemorySettings = lazyPart(() =>
+  import("@/components/MiraMemoryPanel").then((part) => part.MiraMemoryPanel),
+);
 const AgentSettings = lazyPart(() =>
   import("@/components/mira-agent/AgentSettings").then((part) => part.AgentSettings),
 );
@@ -99,6 +110,17 @@ function useMiraSettingsState(userId: string) {
   return miraSettingsState({ ...facts, voiceName: voice && miraVoiceName(voice) });
 }
 
+function subscribeMemory(listener: () => void) {
+  window.addEventListener(MIRA_MEMORY_CHANGED, listener);
+  window.addEventListener("storage", listener);
+  const stop = subscribeAloOwner(listener);
+  return () => {
+    window.removeEventListener(MIRA_MEMORY_CHANGED, listener);
+    window.removeEventListener("storage", listener);
+    stop();
+  };
+}
+
 function agentState(userId: string): string {
   const { web, data } = readAccess(userId);
   if (!web && !data) return "Arbeitet nur mit dem, was du schreibst";
@@ -119,6 +141,11 @@ export function MiraAppSettingsControls({
   onMedia?: () => void;
 }) {
   const state = useMiraSettingsState(userId);
+  const memoryEnabled = useSyncExternalStore(
+    subscribeMemory,
+    () => getAloOwner() === userId && isMiraMemoryEnabled(userId),
+    () => false,
+  );
   const pet = useMiraMascotPreference(userId);
   const [agent, setAgent] = useState(() => agentState(userId));
   const { place } = useWorkMemory(userId, "code");
@@ -189,6 +216,17 @@ export function MiraAppSettingsControls({
       </section>
       <section aria-label="Deine Daten">
         <h2>Deine Daten</h2>
+        <SettingsFold
+          id="memory"
+          icon={Brain}
+          turn={-95}
+          title="Mira-Gedächtnis"
+          state={
+            memoryEnabled ? "Aktiv · Erinnerungen verwalten" : "Aus · nur nach deiner Zustimmung"
+          }
+        >
+          <MemorySettings userId={userId} />
+        </SettingsFold>
         <SettingsFold icon={ShieldCheck} turn={-125} title="Datenfreigaben" state={state.grants}>
           <MiraContextControls userId={userId} />
         </SettingsFold>

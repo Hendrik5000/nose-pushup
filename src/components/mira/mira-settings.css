@@ -205,3 +205,12 @@ html body .mira-settings :is(a, summary, select, input):focus-visible {
     transition: none;
   }
 }
+
+/* Memory controls are part of the unfolded settings row, not a nested card. */
+html:root body .mira-settings .mira-memory-panel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
