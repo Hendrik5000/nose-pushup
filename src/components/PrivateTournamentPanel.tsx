@@ -1,4 +1,5 @@
 import { AloConnect } from "./mira/AloConnect";
+import { OnlineConnectRound } from "./OnlineConnectRound";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import {
@@ -81,6 +82,7 @@ function TournamentBody({ owner, epoch }: { owner: string; epoch: number }) {
         Privates Turnier · {rows.length}
       </summary>
       <div className="space-y-3">
+        <OnlineConnectRound owner={owner} epoch={epoch} planName={name} planChallenge={challenge} />
         <p className="text-xs text-muted-foreground">
           Gemeinsam an einem Gerät einen K.-o.-Turnierbaum durchführen. Ergebnisse tragt ihr selbst
           ein; keine Online-Synchronisierung, XP, Elo oder automatische Einladungen.
