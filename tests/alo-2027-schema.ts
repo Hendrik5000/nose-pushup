@@ -8,7 +8,10 @@ const NOT_HERE = ["20260808165102_", "20261101152100_"];
 // The historical ALO-2027 schema is deliberately installed by its test after
 // the pre-bootstrap snapshot. Its dependent migrations must follow that step,
 // exactly as they do on the authorized standalone production database.
-export const ALO_2027_POST_DRAFT = ["20261231031300_game_save_expected_owner.sql"] as const;
+export const ALO_2027_POST_DRAFT = [
+  "20261231031300_game_save_expected_owner.sql",
+  "20261231073800_nexus_timed_secret_drops.sql",
+] as const;
 export async function applyAlo2027PostDraft(db: PGlite) {
   for (const name of ALO_2027_POST_DRAFT) {
     await db.exec(readFileSync("supabase/migrations/" + name, "utf8"));
