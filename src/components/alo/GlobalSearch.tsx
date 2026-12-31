@@ -549,7 +549,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
             setSubmitted(false);
             setStatus("Soforttreffer aus dem Alo-Katalog. Persönliche Inhalte erst nach Suchen.");
           }}
-          placeholder="Apps, Inhalte, Aufgaben, 10 km in m …"
+          placeholder="2+2, Training, Mira, Nexus, Apps, Spiele …"
         />
         <button type="submit" className="alo-btn-primary" disabled={busy || !query.trim()}>
           {busy ? "Sucht …" : "Suchen"}
