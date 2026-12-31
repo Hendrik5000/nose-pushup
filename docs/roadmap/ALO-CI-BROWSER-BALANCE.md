@@ -30,3 +30,20 @@ Abnahme: exakte CI des neuen PR-Heads vollständig grün, sämtliche erwarteten
 Browserprüfungen in Summe genau einmal vorhanden, reale Schrittlaufzeiten
 mit den Baselines vergleichen. Keine Beschleunigung versprechen, bevor der
 gemessene Vergleich sie trägt.
+
+## Zweite Messung
+
+Der erste Versuch (CI 52881486327) war vollständig grün: 475 von 475
+Browserprüfungen, 475 eindeutige Testnamen und dieselbe Menge wie im
+vorherigen CI-Lauf 52880473818. Browser-Schrittzeiten je Shard: 342, 345,
+372, 270, 245 und 417 Sekunden. Das Maximum von 417 Sekunden liegt nahe
+am älteren Median (422 Sekunden), aber über dem unmittelbar vorherigen
+Maximum von 368 Sekunden. Ein Nutzen ist damit noch nicht nachgewiesen.
+
+Die zweite Gewichtung `47:103:67:117:83:58` verwendet fünf Messläufe,
+normalisiert die Einzeltestzeiten je Lauf anhand der medianen relativen
+Geschwindigkeit, und verteilt die normalisierten Mediane neu. Modellierte
+Gruppensummen: 882–886 statt 762–940 Sekunden. Die volle Testabdeckung,
+Runner, Worker, Installationsschritte und Pflichtaggregate bleiben gleich.
+Bei erneut fehlendem Laufzeitvorteil keine Beschleunigung behaupten und
+keine schlechtere Verteilung übernehmen.
