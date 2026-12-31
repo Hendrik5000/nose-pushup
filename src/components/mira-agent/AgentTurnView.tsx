@@ -38,7 +38,6 @@ export function AgentTurnView({
           {plan && <Plan plan={plan} working />}
         </WorkNow>
       )}
-      {turn.browser && <MiraBrowserPanel snapshot={turn.browser} />}
       {turn.error && (
         <p role="alert" className="work-error">
           {turn.error}
@@ -50,6 +49,7 @@ export function AgentTurnView({
           <ReportButtons turn={turn} userId={userId} />
         </section>
       )}
+      {turn.browser && <MiraBrowserPanel snapshot={turn.browser} />}
       {closing && <p className="work-closing">{closing}</p>}
       {proposals.length > 0 && (
         <section className="mira-agent-proposals" aria-label="Zur Bestätigung">

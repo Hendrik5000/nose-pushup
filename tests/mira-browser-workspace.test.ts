@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MiraBrowserWorkspace, type MiraBrowserSnapshot } from "../src/lib/mira-agent/browser-workspace";
+import {
+  MiraBrowserWorkspace,
+  type MiraBrowserSnapshot,
+} from "../src/lib/mira-agent/browser-workspace";
 import { workspaceUrl } from "../src/lib/mira-agent/browser-policy";
-import { extractBrowserAgentPage, fetchBrowserAgentPage, setBrowserAgentFetchForTests } from "../src/lib/browser-agent.server";
+import {
+  extractBrowserAgentPage,
+  fetchBrowserAgentPage,
+  setBrowserAgentFetchForTests,
+} from "../src/lib/browser-agent.server";
 
 const home = "https://de.wikipedia.org/wiki/Test";
 const next = "https://de.wikipedia.org/wiki/Nächste_Seite";
@@ -25,34 +32,57 @@ function fixture(web = true) {
     onSource: ({ url }: { url: string }) => sources.push(url),
     onChange: (snapshot: MiraBrowserSnapshot) => snapshots.push(snapshot),
   };
-  const makePage = (url: string) => extractBrowserAgentPage(
-    `<title>Page</title><p>Public information</p>
+  const makePage = (url: string) =>
+    extractBrowserAgentPage(
+      `<title>Page</title><p>Public information</p>
     <a href="${next}">Next</a><a href="https://github.com/">Cross host</a>
     <a href="/login">Login</a><a href="/wiki/Token?secret=1">Private query</a>
     <script>const text = '<a href="/wiki/Hidden">Hidden</a>'</script>
     <!-- <a href="/wiki/Comment">Comment</a> -->
     <template><a href="/wiki/Template">Template</a></template>`,
-    url,
-  );
+      url,
+    );
   const browser = new MiraBrowserWorkspace(desk, async (url, owner) => {
     assert.equal(owner, desk.userId);
     calls.push(url);
     return makePage(url);
   });
   const run = async (action: string, target = "") =>
-    JSON.parse((await browser.run({
-      id: "call",
-      type: "function",
-      function: { name: "mira_browser", arguments: JSON.stringify({ action, target }) },
-    }, controller.signal)).output);
-  return { browser, calls, sources, snapshots, run, desk, controller, makePage, deactivate: () => { active = false; } };
+    JSON.parse(
+      (
+        await browser.run(
+          {
+            id: "call",
+            type: "function",
+            function: { name: "mira_browser", arguments: JSON.stringify({ action, target }) },
+          },
+          controller.signal,
+        )
+      ).output,
+    );
+  return {
+    browser,
+    calls,
+    sources,
+    snapshots,
+    run,
+    desk,
+    controller,
+    makePage,
+    deactivate: () => {
+      active = false;
+    },
+  };
 }
 
 test("browser opens known pages, follows the current same-origin link, keeps tabs and cached back history", async () => {
   const { run, calls, sources, snapshots } = fixture();
   const first = await run("open", home);
   assert.equal(first.page.text.includes("Public information"), true);
-  assert.deepEqual(first.page.links.map((link: { text: string }) => link.text), ["Next"]);
+  assert.deepEqual(
+    first.page.links.map((link: { text: string }) => link.text),
+    ["Next"],
+  );
   const firstId = first.page.links[0].id;
   const followed = await run("follow", firstId);
   assert.equal(followed.page.url, canonicalNext);
@@ -98,14 +128,37 @@ test("page limits and account invalidation stop further reads", async () => {
   assert.equal(calls.length, 4);
 });
 
+test("browser attempts are capped even after tabs close", async () => {
+  const { run, calls } = fixture();
+  for (let i = 0; i < 12; i++) {
+    const open = await run("open", home);
+    await run("close", open.activeTab);
+  }
+  await assert.rejects(run("open", home), /Browser-Limit/);
+  assert.equal(calls.length, 12);
+});
+
 test("a late server response cannot update the browser or cite a page after account invalidation", async () => {
   const { desk, makePage, snapshots, sources, deactivate } = fixture();
   let resolve!: (page: ReturnType<typeof makePage>) => void;
-  const browser = new MiraBrowserWorkspace(desk, () => new Promise((done) => { resolve = done; }));
-  const pending = browser.run({
-    id: "call", type: "function",
-    function: { name: "mira_browser", arguments: JSON.stringify({ action: "open", target: home }) },
-  }, new AbortController().signal);
+  const browser = new MiraBrowserWorkspace(
+    desk,
+    () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
+  );
+  const pending = browser.run(
+    {
+      id: "call",
+      type: "function",
+      function: {
+        name: "mira_browser",
+        arguments: JSON.stringify({ action: "open", target: home }),
+      },
+    },
+    new AbortController().signal,
+  );
   deactivate();
   resolve(makePage(home));
   await assert.rejects(pending, /beendet/);
@@ -126,7 +179,8 @@ test("strict anonymous browser address rules block encoded actions and credentia
     "https://github.com/project/delete",
     "https://de.wikipedia.org/wiki/Special:UserLogin",
     "file:///etc/passwd",
-  ]) assert.equal(workspaceUrl(url), null, url);
+  ])
+    assert.equal(workspaceUrl(url), null, url);
   assert.equal(workspaceUrl(next), canonicalNext);
 });
 
@@ -143,5 +197,7 @@ test("actual server reader omits credentials and refuses redirects or non-allowl
     assert.equal(seen[0].credentials, "omit");
     assert.equal(seen[0].redirect, "manual");
     assert.equal(new Headers(seen[0].headers).has("authorization"), false);
-  } finally { setBrowserAgentFetchForTests(); }
+  } finally {
+    setBrowserAgentFetchForTests();
+  }
 });

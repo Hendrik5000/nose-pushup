@@ -73,10 +73,7 @@ class MiraAgentSession {
 
   constructor() {
     subscribeAloOwner(() => {
-      if (
-        this.owner &&
-        (getAloOwner() !== this.owner || getAloOwnerEpoch() !== this.ownerEpoch)
-      )
+      if (this.owner && (getAloOwner() !== this.owner || getAloOwnerEpoch() !== this.ownerEpoch))
         this.end();
     });
   }
@@ -153,8 +150,7 @@ class MiraAgentSession {
       {
         role: "system",
         content:
-          agentPrompt(access, new Date(), memory) +
-          (access.web ? `\n${MIRA_BROWSER_PROMPT}` : ""),
+          agentPrompt(access, new Date(), memory) + (access.web ? `\n${MIRA_BROWSER_PROMPT}` : ""),
       },
       ...history.messages,
       { role: "user", content: wanted },

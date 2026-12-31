@@ -3,7 +3,11 @@ import { setResponseHeader } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { fetchBrowserAgentPage } from "./browser-agent.server";
-import { workspaceDocument, workspaceUrl, type WorkspaceDocument } from "./mira-agent/browser-policy";
+import {
+  workspaceDocument,
+  workspaceUrl,
+  type WorkspaceDocument,
+} from "./mira-agent/browser-policy";
 
 const request = z
   .object({ url: z.string().min(4).max(2000), expectedUserId: z.string().min(1).max(128) })

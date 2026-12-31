@@ -25,7 +25,9 @@ export function workspaceUrl(value: string): string | null {
     /[%\\?#]/.test(path) ||
     [...path].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127) ||
     /%2f|%5c/i.test(url.pathname) ||
-    /(?:^|\/|[.:])(?:edit|delete|remove|create|update|logout|signout|sign-out|unsubscribe|subscribe|buy|pay|purchase|cart|checkout|settings|admin|api|action|special|spezial|token|password|invite|login|register|account|oauth|auth)(?:[\/.:-]|$)/i.test(path)
+    /(?:^|\/|[.:])(?:edit|delete|remove|create|update|logout|signout|sign-out|unsubscribe|subscribe|buy|pay|purchase|cart|checkout|settings|admin|api|action|special|spezial|token|password|invite|login|register|account|oauth|auth)(?:[/.:-]|$)/i.test(
+      path,
+    )
   )
     return null;
   return url.href;

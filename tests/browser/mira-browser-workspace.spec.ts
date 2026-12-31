@@ -4,14 +4,20 @@ import { connectMira } from "./filled-mira";
 import { expect, test } from "./fixtures";
 import { answerWork } from "./mira-work";
 
-test("Mira uses an isolated browser workspace and shows live tabs and navigation", async ({ member: page }) => {
+test("Mira uses an isolated browser workspace and shows live tabs and navigation", async ({
+  member: page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const first = "https://de.wikipedia.org/wiki/Test";
   const second = "https://de.wikipedia.org/wiki/Beispiel";
   const reads: string[] = [];
   await page.route("**/_serverFn/**", async (route) => {
     const body = route.request().postData();
-    const sent = body && (fromJSON(JSON.parse(body) as SerovalJSON) as { data?: { url?: string; expectedUserId?: string } });
+    const sent =
+      body &&
+      (fromJSON(JSON.parse(body) as SerovalJSON) as {
+        data?: { url?: string; expectedUserId?: string };
+      });
     if (!sent || !sent.data?.url || !sent.data?.expectedUserId) return route.fallback();
     reads.push(sent.data.url);
     const isFirst = sent.data.url === first;
@@ -43,12 +49,16 @@ test("Mira uses an isolated browser workspace and shows live tabs and navigation
   await expect(browser).toContainText("Zweite Seite");
   await expect(browser).toContainText("1 Tab · 2 Abrufe");
   work.go();
-  await expect(page.getByRole("region", { name: "Ergebnis" })).toContainText("Zwei öffentliche Seiten geprüft.");
+  await expect(page.getByRole("region", { name: "Ergebnis" })).toContainText(
+    "Zwei öffentliche Seiten geprüft.",
+  );
   await expect(browser).toContainText("Erste Seite");
   await browser.getByText("Bisherige Navigation").click();
   await expect(browser).toContainText("Browser-Link: Zweite Seite");
   await expect(browser).toContainText("Browser zurück: Erste Seite");
   expect(reads).toEqual([first, second]);
   expect(await problems(page)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
 });
