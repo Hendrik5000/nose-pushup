@@ -51,6 +51,24 @@ export type AloNewsItem = CodeNews | Announcement;
  */
 export const ALO_CODE_NEWS: readonly CodeNews[] = [
   {
+    id: "pr-1036",
+    source: "code",
+    category: "feature",
+    title: "Spotlight rechnet direkt in der Suche",
+    summary:
+      "Berechnungen, Prozente und Einheitenumrechnungen erscheinen bereits beim Eingeben.",
+    date: "2026-12-31T23:34:04Z",
+    pr: 1036,
+    commit: "972012c59762bfa3d28242ab8fcffca3e2b5c8e8",
+    details: [
+      "Rechenausdrücke mit Klammern und Dezimalkommas werden lokal ausgewertet.",
+      "Einheiten und Temperaturen lassen sich umrechnen; die Ergebnisse können bewusst kopiert werden.",
+      "Die Suche bleibt kostenlos und benötigt für diese Antworten weder Internet noch eine KI-Anfrage.",
+    ],
+    route: "/areas",
+    routeLabel: "Spotlight ausprobieren",
+  },
+  {
     id: "pr-1041",
     source: "code",
     category: "event",

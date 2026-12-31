@@ -122,7 +122,7 @@ test("the keyboard focus never stops underneath the bottom bars", async ({ membe
           return !!bar && !bar.contains(element);
         };
         // The page glides to the next element: only where it comes to rest counts.
-        for (let still = 0, last = NaN; isCovered() && still < 10; ) {
+        for (let still = 0, last = NaN; isCovered() && still < 10;) {
           await new Promise((done) => requestAnimationFrame(done));
           const { y } = element.getBoundingClientRect();
           still = y === last ? still + 1 : 0;
