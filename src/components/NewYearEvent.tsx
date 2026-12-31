@@ -45,10 +45,8 @@ export function NewYearEvent() {
             {celebrating ? "Frohes neues Jahr!" : "Gemeinsam ins neue Jahr"}
           </p>
         </div>
-        <span
-          className="text-xl font-bold tabular-nums text-amber-100"
-          aria-label={celebrating ? "2027" : "Countdown bis Mitternacht"}
-        >
+        <span className="text-xl font-bold tabular-nums text-amber-100">
+          <span className="sr-only">{celebrating ? "Jahr " : "Countdown bis Mitternacht: "}</span>
           {event.countdown}
         </span>
         <button
