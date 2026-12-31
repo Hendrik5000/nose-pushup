@@ -19,6 +19,7 @@ import {
 import { personTurn } from "@/lib/standings";
 import { MiraMark } from "@/components/mira/MiraMark";
 import { useLife } from "@/hooks/useLife";
+import { LifeSourceNotice } from "./LifeSourceNotice";
 import { useTurn } from "@/hooks/useTurn";
 import { aloAppTurn } from "@/lib/alo-app-sections";
 import { feedbackTap } from "@/lib/feedback";
@@ -57,7 +58,8 @@ const ICONS: Partial<Record<Planet["id"], LucideIcon>> = {
 };
 
 type Body = { id: string; name: string; orbit: number; at: number; size: number; turn: number } & (
-  { app: Planet } | { friend: FriendEntry }
+  | { app: Planet }
+  | { friend: FriendEntry }
 );
 const APPS: Body[] = PLANETS.map((app) => ({ ...app, turn: aloAppTurn(app.id) ?? 0, app }));
 
@@ -97,7 +99,7 @@ function useBodies(userId: string): { bodies: Body[]; more: number } {
 
 export function UniverseTool({ userId, close }: ToolProps) {
   const navigate = useNavigate();
-  const { skills } = useLife(userId);
+  const { skills, retry } = useLife(userId);
   const { bodies, more } = useBodies(userId);
   const { angle, set, turnTo } = useTurn(24);
   const [tilt, setTilt] = useState(TILT.first);
@@ -120,7 +122,7 @@ export function UniverseTool({ userId, close }: ToolProps) {
     setChosen(body.id);
     turnTo(frontTurn(body.at));
   };
-  const next = shown && "app" in shown ? nextLook(levelOf(shown)) : undefined;
+  const next = known && shown && "app" in shown ? nextLook(levelOf(shown)) : undefined;
   return (
     <>
       <div
@@ -218,6 +220,7 @@ export function UniverseTool({ userId, close }: ToolProps) {
           onChange={(event) => set(Number(event.target.value))}
         />
       </label>
+      {known && <LifeSourceNotice skills={known} retry={retry} />}
       <div className="universe-now" role="status">
         {shown ? (
           <>
@@ -225,9 +228,11 @@ export function UniverseTool({ userId, close }: ToolProps) {
             <p>
               {"friend" in shown
                 ? "Ein Freund auf deiner äußeren Bahn."
-                : next
-                  ? `${next.name} ab ${SKILLS[shown.app.skill].name} Stufe ${next.level}. Du bist auf Stufe ${levelOf(shown)}.`
-                  : "Dieser Planet hat alles: Ring, Mond und Leuchten."}
+                : !known
+                  ? "Dein Fortschritt ist gerade noch nicht verfügbar."
+                  : next
+                    ? `${next.name} ab ${SKILLS[shown.app.skill].name} Stufe ${next.level}. Du bist auf Stufe ${levelOf(shown)}.`
+                    : "Dieser Planet hat alles: Ring, Mond und Leuchten."}
             </p>
           </>
         ) : (
