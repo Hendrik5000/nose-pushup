@@ -55,15 +55,44 @@ for (const scheme of ["light", "dark"] as const) {
     await race.getByRole("button", { name: "Schließen" }).click();
     const island = page.locator(".alo-island button");
     await expect(island).toContainText("Lauf und Kraft");
+    // In words for a moment, then only the sign and the time are left at the edge.
+    await expect(island).toHaveAttribute("data-wide", "true");
+    await expect(island.getByText("Ohne Geräte, Teil 1 von 16").first()).toBeVisible();
+    await expect.poll(async () => (await island.boundingBox())!.width).toBeGreaterThan(150);
+    expect((await island.boundingBox())!.x).toBeGreaterThan(0);
+    await shot(page, `island-words-${scheme}`);
+    await expect(island).not.toHaveAttribute("data-wide");
     await expect(island.locator("time")).toHaveText(/0:\d\d/);
     expect(await problems(page)).toEqual([]);
     await shot(page, `island-tools-${scheme}`);
     await island.click();
+    const panel = page.getByRole("dialog", { name: "Läuft gerade" });
+    await expect(panel).toContainText("Teil 1 von 16");
+    expect(await problems(page)).toEqual([]);
+    await shot(page, `island-panel-${scheme}`);
+    await panel.getByRole("button", { name: /Lauf und Kraft/ }).click();
     await expect(race).toBeVisible();
     await race.getByRole("button", { name: "Schließen" }).click();
+    await expect(race).toHaveCount(0);
+    await expect(island).not.toHaveAttribute("data-wide");
+    await page.waitForTimeout(400);
 
     const box = (await island.boundingBox())!;
-    await page.mouse.move(box.x + 30, box.y + 15);
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 200, { steps: 8 });
+    await page.mouse.up();
+    await expect(panel).toHaveCount(0);
+    await expect
+      .poll(async () => Math.abs((await island.boundingBox())!.y - box.y - 200))
+      .toBeLessThan(4);
+    const low = (await island.boundingBox())!;
+    await island.press("ArrowUp");
+    await expect.poll(async () => (await island.boundingBox())!.y).toBeLessThan(low.y - 10);
+
+    const now = (await island.boundingBox())!;
+    await page.mouse.move(now.x + now.width / 2, now.y + now.height / 2);
     await page.mouse.down();
     const centre = page.getByRole("dialog", { name: "Kontrollzentrum" });
     await expect(centre).toBeVisible();
@@ -122,18 +151,22 @@ test("a friend's planet leads straight to the chat with this person", async ({ m
 
 // Pages that fill the height on their own keep their lower edge above the dock.
 for (const path of ["/ai", "/chat", "/areas", "/training", "/profile", "/dashboard"])
-  test(`the island takes its own row on ${path}`, async ({ member: page }) => {
+  test(`the island takes no room from ${path}`, async ({ member: page }) => {
     (await fillAccount(page)).postfach_items = [];
     await page.setViewportSize({ width: 390, height: 780 });
-    await open(page, "/tools?tool=race");
     const race = page.getByRole("dialog", { name: "Lauf und Kraft" });
+    const title = async () => (await page.locator("h1:visible").first().boundingBox())?.y;
+    await open(page, path);
+    await page.waitForTimeout(500);
+    const before = await title();
+    await open(page, "/tools?tool=race");
     await race.getByRole("button", { name: /Start/ }).click();
     await open(page, path);
     const island = page.locator(".alo-island button");
     await expect(island).toBeVisible();
-    const low = (await island.boundingBox())!;
-    const title = await page.locator("h1:visible").first().boundingBox();
-    if (title && title.width > 2) expect(title.y).toBeGreaterThanOrEqual(low.y + low.height - 1);
+    await expect.poll(title).toBe(before);
+    await expect(island).not.toHaveAttribute("data-wide");
+    await expect.poll(async () => (await island.boundingBox())!.width).toBeLessThan(60);
     const dock = (await page.locator(".alo-shell-dock").boundingBox())!;
     expect(dock.y + dock.height).toBeLessThanOrEqual(781);
     const field = page.locator("main textarea:visible").first();
@@ -170,3 +203,56 @@ test("the universe uses the width of a computer", async ({ member: page }) => {
   expect((await universe.boundingBox())!.width).toBeGreaterThan(600);
   await shot(page, "universe-wide");
 });
+
+for (const scheme of ["light", "dark"] as const)
+  test(`a break and the focus time are handled on the island, ${scheme}`, async ({
+    member: page,
+  }) => {
+    (await fillAccount(page)).postfach_items = [];
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 780 });
+    await open(page, "/training");
+    const start = (minutes: number) =>
+      page.evaluate(async (minutes) => {
+        // Vite serves the very modules the page uses.
+        const from = (path: string) => import(/* @vite-ignore */ path);
+        const store = await from("/src/lib/local-store.ts");
+        const { getAloOwner } = await from("/src/lib/alo-store.ts");
+        const workout = await from("/src/lib/workout-session.ts");
+        const focus = await from("/src/lib/focus-mode.ts");
+        const owner = getAloOwner();
+        store.writeLocal("focus", { ...focus.startFocus(), endsAt: Date.now() + minutes * 60_000 });
+        const plan = { sets: 4, reps: 10, restSeconds: 60, title: null };
+        const session = workout.finishWorkoutSet(
+          workout.startWorkoutSet(workout.createWorkoutSession(plan)),
+        );
+        workout.writeWorkoutSession(
+          localStorage,
+          workout.workoutSessionStorageKey(owner, "pushup"),
+          session,
+        );
+        workout.markWorkoutNow(owner, "pushup");
+        dispatchEvent(new Event("alo-island-changed"));
+      }, minutes);
+    await start(20);
+    const island = page.locator(".alo-island-tab");
+    await expect(island).toContainText("1 weitere");
+    await expect(island).not.toHaveAttribute("data-wide");
+    await island.click();
+    const panel = page.getByRole("dialog", { name: "Läuft gerade" });
+    await expect(panel).toContainText("Satz 2 von 4, Pause");
+    expect(await problems(page)).toEqual([]);
+    await shot(page, `island-two-${scheme}`);
+    await panel.getByRole("button", { name: "30 Sekunden mehr Pause" }).click();
+    await expect(panel.locator("[data-kind=workout] time")).toHaveText(/1:[12]\d/);
+    await panel.getByRole("button", { name: "Fokus beenden" }).click();
+    await expect(panel).not.toContainText("Zeit zum Konzentrieren");
+    await page.getByRole("button", { name: "Rückgängig" }).click();
+    await expect(island).toContainText("1 weitere");
+
+    // At the end of the time it says so by itself.
+    await start(0.05);
+    await expect(island).toContainText("Fokuszeit ist um", { timeout: 9_000 });
+    await expect(island).toHaveAttribute("data-wide", "true");
+    await shot(page, `island-over-${scheme}`);
+  });

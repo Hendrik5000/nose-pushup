@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   islandClock,
+  islandPart,
+  justEnded,
   openDuel,
   workoutItem,
   readRunning,
@@ -122,4 +124,25 @@ test("Island never reads local activity or stale modes for a different account",
   } finally {
     setAloOwner(before);
   }
+});
+
+test("the ring of the island only shows what is really counted", () => {
+  const go = { workspace: "today" } as const;
+  const focus = { id: "focus", kind: "focus", label: "Fokus", detail: "", go } as const;
+  const clock = { at: 10_000, down: true, all: 20_000 };
+  assert.equal(islandPart(focus, 0), null);
+  assert.equal(islandPart({ ...focus, clock }, 5_000), 0.25);
+  assert.equal(islandPart({ ...focus, clock: { ...clock, at: 90_000 } }, 0), 1);
+  assert.equal(islandPart({ ...focus, done: 0.5, clock: { at: 0, down: false } }, 9), 0.5);
+});
+
+test("the island only announces an end that came by itself", () => {
+  const go = { workspace: "today" } as const;
+  const clock = { at: 10_000, down: true };
+  const focus = { id: "focus", kind: "focus", label: "Fokus", detail: "", clock, go } as const;
+  const agent = { id: "agent", kind: "agent", label: "Mira arbeitet", detail: "", go } as const;
+  assert.equal(justEnded([focus], [], 9_000), null);
+  assert.equal(justEnded([focus], [], 10_500)?.label, "Fokuszeit ist um");
+  assert.equal(justEnded([focus, agent], [focus], 9_000)?.label, "Auftrag beendet");
+  assert.equal(justEnded([focus], [focus, agent], 10_500), null);
 });
