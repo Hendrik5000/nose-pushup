@@ -598,9 +598,12 @@ test("remembered GitHub connection opens on reload without a token prompt, model
   expect(saves).toBe(1);
   await page.getByRole("link", { name: "Zum Chat" }).click();
   await page.reload();
-  await expect(
-    page.getByRole("dialog", { name: "Alo Code" }).getByText("Verbunden mit alex/app"),
-  ).toBeVisible();
+  // After reloading the chat, the settings dialog is intentionally not open.
+  // Wait for the actual saved connection's three GitHub reads, then verify the chat header.
+  await expect.poll(() => requests.length).toBe(3);
+  await expect(page.locator("main.alo-code-page .alo-mira-sketch-provider")).toContainText(
+    "alex/app",
+  );
   expect(requests).toEqual([
     "/repos/alex/app",
     "/repos/alex/app/commits/main",
