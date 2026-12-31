@@ -58,8 +58,7 @@ const ICONS: Partial<Record<Planet["id"], LucideIcon>> = {
 };
 
 type Body = { id: string; name: string; orbit: number; at: number; size: number; turn: number } & (
-  | { app: Planet }
-  | { friend: FriendEntry }
+  { app: Planet } | { friend: FriendEntry }
 );
 const APPS: Body[] = PLANETS.map((app) => ({ ...app, turn: aloAppTurn(app.id) ?? 0, app }));
 

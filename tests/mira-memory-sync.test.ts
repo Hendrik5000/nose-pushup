@@ -27,6 +27,7 @@ function note(
 type FakeOptions = {
   missing?: boolean;
   pullError?: { message?: string; code?: string };
+  deletedIds?: string[];
   pushError?: { message?: string; code?: string };
 };
 
@@ -40,6 +41,7 @@ function fakeClient(
     pushed,
     tables,
     rpc(_name, args) {
+      if (!("p_id" in args)) return Promise.resolve({ data: opts.deletedIds ?? [], error: null });
       pushed.push({
         id: args.p_id,
         user_id: args.p_expected_user,
@@ -236,6 +238,7 @@ test("a local edit or deletion while the cloud is loading is never overwritten",
     isEnabled: () => true,
     current: () => true,
   });
+  await new Promise<void>((done) => setImmediate(done));
   assert.equal(waiting, true);
   local = [];
   release();
@@ -336,9 +339,12 @@ test("migration enforces per-account RLS and the app wires the sync", () => {
   assert.match(panel, /pushMiraMemoryNote\(added, userId, asMiraMemorySupabase\(supabase\)\)/);
   assert.match(
     panel,
-    /deleteMiraMemoryNoteRemote\(n\.id, userId, asMiraMemorySupabase\(supabase\)\)/,
+    /deleteMiraMemoryNoteRemote\(\s*n\.id,\s*userId,\s*asMiraMemorySupabase\(supabase\),\s*true,?\s*\)/,
   );
-  assert.match(panel, /deleteAllMiraMemoryRemote\(userId, asMiraMemorySupabase\(supabase\)\)/);
+  assert.match(
+    panel,
+    /deleteAllMiraMemoryRemote\(\s*userId,\s*asMiraMemorySupabase\(supabase\),\s*true,?\s*\)/,
+  );
 
   const power = read("src/components/MiraPowerPanel.tsx");
   assert.match(power, /Letzte Frage als Notiz vorbereiten/);
@@ -348,4 +354,21 @@ test("migration enforces per-account RLS and the app wires the sync", () => {
   assert.match(panel, /if \(draft\.trim\(\) \|\| editing\)/);
   const memory = read("src/lib/mira-memory.ts");
   assert.match(memory, /export function saveMiraMemoryNotes/);
+});
+
+test("cloud tombstone prevents stale local note recreation", async () => {
+  const local = [note("deleted", "Old note", "2026-12-30T12:00:00Z")];
+  const client = fakeClient([], { deletedIds: ["deleted"] });
+  let saved: MiraMemoryNote[] | null = null;
+  const result = await syncMiraMemoryNotes("user-1", client, {
+    loadNotes: () => local,
+    saveNotes: (notes) => {
+      saved = notes;
+    },
+    isEnabled: () => true,
+    current: () => true,
+  });
+  assert.equal(result.status, "synced");
+  assert.deepEqual(saved, []);
+  assert.deepEqual(client.pushed, []);
 });

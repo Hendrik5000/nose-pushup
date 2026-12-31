@@ -14,6 +14,7 @@ import {
   type MiraMemoryNote,
 } from "./mira-memory";
 import { getAloOwner, getAloOwnerEpoch } from "./alo-store";
+import { drainMemoryDeletes, queueMemoryDelete, validMemoryId } from "./mira-memory-delete-queue";
 
 export const MIRA_MEMORY_TABLE = "mira_memory_notes";
 export const MIRA_MEMORY_MAX_NOTES = 40;
@@ -54,16 +55,21 @@ type MiraMemoryDelete = PromiseLike<{ error: MiraMemoryDbError }> & {
 
 export type MiraMemorySupabase = {
   rpc: (
-    name: "mira_memory_save_for_owner",
-    args: {
-      p_expected_user: string;
-      p_id: string;
-      p_text: string;
-      p_source: string;
-      p_created_at: string;
-      p_expected_text: string | null;
-    },
-  ) => PromiseLike<{ data: boolean | null; error: MiraMemoryDbError }>;
+    name:
+      | "mira_memory_save_for_owner"
+      | "mira_memory_deleted_ids_for_owner"
+      | "mira_memory_delete_for_owner",
+    args:
+      | {
+          p_expected_user: string;
+          p_id: string;
+          p_text: string;
+          p_source: string;
+          p_created_at: string;
+          p_expected_text: string | null;
+        }
+      | { p_expected_user: string; p_ids: string[]; p_clear_id?: string | null },
+  ) => PromiseLike<{ data: boolean | string[] | null; error: MiraMemoryDbError }>;
   from: (table: string) => {
     select: (columns: string) => {
       eq: (
@@ -164,6 +170,35 @@ function currentAccount(userId: string | null | undefined) {
   return () => !!userId && getAloOwner() === userId && getAloOwnerEpoch() === epoch;
 }
 
+export function queueMiraMemoryDeletion(userId: string, ids: string[], clear = false): boolean {
+  if (!currentAccount(userId)() || typeof window === "undefined") return false;
+  try {
+    return queueMemoryDelete(userId, ids, clear ? crypto.randomUUID() : null, window.localStorage);
+  } catch {
+    return false;
+  }
+}
+
+async function flushDeletes(
+  client: MiraMemorySupabase,
+  userId: string,
+  current: () => boolean,
+): Promise<boolean> {
+  if (typeof window === "undefined") return current();
+  try {
+    return await drainMemoryDeletes(userId, current, window.localStorage, async (ids, clearId) => {
+      const result = await client.rpc("mira_memory_delete_for_owner", {
+        p_expected_user: userId,
+        p_ids: ids,
+        p_clear_id: clearId,
+      });
+      return !result.error && result.data === true;
+    });
+  } catch {
+    return false;
+  }
+}
+
 async function saveNoteRemote(
   client: MiraMemorySupabase,
   userId: string,
@@ -218,6 +253,9 @@ export async function syncMiraMemoryNotes(
   if (!userId || !client) {
     return localOnly("Kein angemeldetes Konto oder kein Datenbank-Client.");
   }
+  if (!(await flushDeletes(client, userId, current)))
+    return localOnly("Ausstehende Cloud-Löschung nicht bestätigt.");
+  if (!current()) return changed();
   try {
     if (!isEnabled(userId)) return localOnly("Gedächtnis ist aus.");
   } catch {
@@ -249,8 +287,30 @@ export async function syncMiraMemoryNotes(
     };
   }
 
-  const remote = (pull?.data ?? []).map(rowToNote);
-  const { notes: merged, pulled } = mergeMiraMemoryNotes(local, remote);
+  let remote = (pull?.data ?? []).map(rowToNote);
+  let retained = local;
+  // Only ids are sent, never memory text, to check previous explicit deletions.
+  const ids = [...new Set(local.map((n) => n.id).filter(validMemoryId))].slice(
+    0,
+    MIRA_MEMORY_MAX_NOTES,
+  );
+  if (ids.length) {
+    try {
+      const deleted = await client.rpc("mira_memory_deleted_ids_for_owner", {
+        p_expected_user: userId,
+        p_ids: ids,
+      });
+      if (!stillCurrent()) return changed();
+      if (deleted.error || !Array.isArray(deleted.data))
+        return localOnly("Cloud-Löschstatus nicht bestätigt.");
+      const removed = new Set(deleted.data);
+      retained = local.filter((n) => !removed.has(n.id));
+      remote = remote.filter((n) => !removed.has(n.id));
+    } catch {
+      return localOnly("Cloud-Löschstatus nicht verfügbar.");
+    }
+  }
+  const { notes: merged, pulled } = mergeMiraMemoryNotes(retained, remote);
   const remoteIds = new Set(remote.map((n) => n.id));
   const toPush = merged.filter((n) => !remoteIds.has(n.id));
   if (toPush.length > 0) {
@@ -305,7 +365,13 @@ export async function pushMiraMemoryNote(
   const current = currentAccount(userId);
   if (!userId || !client || !note || !current()) return false;
   try {
-    if (!isMiraMemoryEnabled(userId)) return false;
+    if (
+      !isMiraMemoryEnabled(userId) ||
+      !(await flushDeletes(client, userId, current)) ||
+      !current() ||
+      !isMiraMemoryEnabled(userId)
+    )
+      return false;
     const res = await saveNoteRemote(client, userId, note, expectedText);
     return current() && isMiraMemoryEnabled(userId) && !res.error && res.data === true;
   } catch {
@@ -313,33 +379,34 @@ export async function pushMiraMemoryNote(
   }
 }
 
-/** Best-effort delete after the user removes a note locally. Never throws. */
+/** Explicit deletion is first persisted locally and retried on reconnect. */
 export async function deleteMiraMemoryNoteRemote(
   id: string,
   userId: string | null | undefined,
   client: MiraMemorySupabase | null,
+  alreadyQueued = false,
 ): Promise<boolean> {
   const current = currentAccount(userId);
   if (!userId || !client || !id || !current()) return false;
-  try {
-    const res = await client.from(MIRA_MEMORY_TABLE).delete().eq("user_id", userId).eq("id", id);
-    return current() && !res.error;
-  } catch {
-    return false;
-  }
+  if (!alreadyQueued && !queueMiraMemoryDeletion(userId, [id])) return false;
+  return flushDeletes(client, userId, current);
 }
 
-/** Best-effort wipe after the user clears the memory locally. Never throws. */
 export async function deleteAllMiraMemoryRemote(
   userId: string | null | undefined,
   client: MiraMemorySupabase | null,
+  alreadyQueued = false,
 ): Promise<boolean> {
   const current = currentAccount(userId);
   if (!userId || !client || !current()) return false;
-  try {
-    const res = await client.from(MIRA_MEMORY_TABLE).delete().eq("user_id", userId);
-    return current() && !res.error;
-  } catch {
+  if (
+    !alreadyQueued &&
+    !queueMiraMemoryDeletion(
+      userId,
+      loadMiraMemoryNotes(userId).map((n) => n.id),
+      true,
+    )
+  )
     return false;
-  }
+  return flushDeletes(client, userId, current);
 }

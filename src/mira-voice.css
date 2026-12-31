@@ -411,7 +411,8 @@ html:root:root body .mira-voice-controls > button {
       }
     }
     & .mira-voice-mic > svg {
-      animation: mira-voice-word var(--alo-dock-time) ease-out;
+      /* The microphone state is an essential control: the icon must never fade out. */
+      animation: mira-voice-mic-change var(--alo-dock-time) ease-out;
     }
   }
 }
@@ -484,6 +485,11 @@ html:root:root body .mira-voice-controls > button {
   from {
     opacity: 0;
     scale: 0.7;
+  }
+}
+@keyframes mira-voice-mic-change {
+  from {
+    scale: 0.9;
   }
 }
 @keyframes mira-voice-dot {

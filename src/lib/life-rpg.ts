@@ -166,17 +166,15 @@ const BADGES = [
 export function lifeRewards(skills: readonly LifeSkill[]): LifeReward[] {
   const least = Math.min(...skills.map((skill) => skill.level));
   return [
-    ...skills.map(
-      (skill): LifeReward => ({
-        id: `frame-${skill.id}`,
-        kind: "frame",
-        name: `Rahmen ${SKILLS[skill.id].name}`,
-        needs: `${SKILLS[skill.id].name} Stufe\u00a0${FRAME_AT}`,
-        open: skill.level >= FRAME_AT,
-        skill: skill.id,
-        tier: 1,
-      }),
-    ),
+    ...skills.map((skill): LifeReward => ({
+      id: `frame-${skill.id}`,
+      kind: "frame",
+      name: `Rahmen ${SKILLS[skill.id].name}`,
+      needs: `${SKILLS[skill.id].name} Stufe\u00a0${FRAME_AT}`,
+      open: skill.level >= FRAME_AT,
+      skill: skill.id,
+      tier: 1,
+    })),
     {
       id: "frame-all",
       kind: "frame",
@@ -187,17 +185,15 @@ export function lifeRewards(skills: readonly LifeSkill[]): LifeReward[] {
       tier: 3,
     },
     ...skills.flatMap((skill) =>
-      BADGES.map(
-        ([tier, at, metal]): LifeReward => ({
-          id: `badge-${skill.id}-${tier}`,
-          kind: "badge",
-          name: `${SKILLS[skill.id].name} in ${metal}`,
-          needs: `${SKILLS[skill.id].name} Stufe\u00a0${at}`,
-          open: skill.level >= at,
-          skill: skill.id,
-          tier,
-        }),
-      ),
+      BADGES.map(([tier, at, metal]): LifeReward => ({
+        id: `badge-${skill.id}-${tier}`,
+        kind: "badge",
+        name: `${SKILLS[skill.id].name} in ${metal}`,
+        needs: `${SKILLS[skill.id].name} Stufe\u00a0${at}`,
+        open: skill.level >= at,
+        skill: skill.id,
+        tier,
+      })),
     ),
   ];
 }

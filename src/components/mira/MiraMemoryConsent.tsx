@@ -2,12 +2,15 @@ import { useState, useSyncExternalStore } from "react";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import { isMiraMemoryEnabled } from "@/lib/mira-memory";
 import { saveConsentedMemory } from "@/lib/mira-memory-consent";
+import { asMiraMemorySupabase, syncMiraMemoryNotes } from "@/lib/mira-memory-sync";
+import { supabase } from "@/integrations/supabase/client";
 
 export function MiraMemoryConsent({ candidate, userId }: { candidate: string; userId: string }) {
   const currentEpoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
   const [epoch] = useState(getAloOwnerEpoch);
   const [hidden, setHidden] = useState(false);
   const [status, setStatus] = useState("");
+  const [done, setDone] = useState(false);
   if (hidden || getAloOwner() !== userId || currentEpoch !== epoch) return null;
   let enabled = false;
   try {
@@ -28,14 +31,32 @@ export function MiraMemoryConsent({ candidate, userId }: { candidate: string; us
           : "Das Langzeitgedächtnis ist ausgeschaltet. Du kannst es in den Mira-Einstellungen freigeben; hier wird nichts automatisch aktiviert."}
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
-        {enabled && status !== "Gespeichert." && status !== "Bereits vorhanden." && (
+        {enabled && !done && (
           <button
             type="button"
             className="min-h-11 rounded-xl bg-primary px-3 text-xs text-primary-foreground"
             onClick={() => {
               try {
                 const result = saveConsentedMemory(userId, epoch, candidate);
-                setStatus(result === "saved" ? "Gespeichert." : "Bereits vorhanden.");
+                setDone(true);
+                if (result === "exists") {
+                  setStatus("Bereits vorhanden.");
+                  return;
+                }
+                setStatus("Lokal gespeichert.");
+                void syncMiraMemoryNotes(userId, asMiraMemorySupabase(supabase))
+                  .then((result) => {
+                    if (getAloOwner() !== userId || getAloOwnerEpoch() !== epoch) return;
+                    setStatus(
+                      result.status === "synced"
+                        ? "Im Konto gespeichert."
+                        : "Lokal gespeichert; Kontoabgleich nicht bestätigt.",
+                    );
+                  })
+                  .catch(() => {
+                    if (getAloOwner() === userId && getAloOwnerEpoch() === epoch)
+                      setStatus("Lokal gespeichert; Kontoabgleich nicht bestätigt.");
+                  });
               } catch (e) {
                 setStatus(e instanceof Error ? e.message : "Nicht gespeichert.");
               }
