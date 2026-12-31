@@ -51,7 +51,7 @@ async function fits(page: Page) {
 }
 
 /** OmniRoute and GitHub, both made up. Returns what the page asked GitHub to change. */
-async function services(page: Page) {
+async function services(page: Page, interrupt = false) {
   const writes: string[] = [];
   const bodies: Array<{ model: string; reasoning_effort?: string; messages: unknown[] }> = [];
   let asked = 0;
@@ -73,6 +73,11 @@ async function services(page: Page) {
         { id: `c${asked}`, type: "function", function: { name, arguments: JSON.stringify(args) } },
       ],
     });
+    if (interrupt && asked === 2) {
+      asked++;
+      bodies.push(request.postDataJSON());
+      return route.fulfill({ status: 429, headers, json: {} });
+    }
     const message = [
       tool("read_file", { path: "src/hallo.ts" }),
       tool("edit_file", { path: "src/hallo.ts", old_text: "Hallo", new_text: "Guten Tag" }),
@@ -340,4 +345,43 @@ test("Alo Code works with a normal model of Mira", async ({ member: page }) => {
   await expect(
     page.getByRole("dialog", { name: "Alo Code" }).getByText("Noch kein Repository verbunden"),
   ).toBeVisible();
+});
+
+test("a provider limit keeps the working draft and requires renewed consent to resume", async ({
+  member: page,
+}) => {
+  const { writes, bodies } = await services(page, true);
+  await open(page, "/alo-code");
+  await page.getByRole("link", { name: "Repository verbinden" }).click();
+  await connect(page, "omni-key");
+  await page.getByRole("link", { name: "Zum Chat" }).click();
+  await page.getByLabel("Was soll Alo Code machen?").fill("Begrüße höflicher");
+  await page.getByRole("button", { name: "Auftrag starten" }).click();
+  const ask = page.getByRole("region", { name: "Dateien für diesen Auftrag freigeben?" });
+  await ask.getByRole("button", { name: "Erlauben und starten" }).click();
+  await expect(page.getByRole("alert")).toContainText("Kontingent");
+  const interrupted = page.getByRole("region", { name: "Auftrag fortsetzen" });
+  await expect(interrupted).toContainText("3 von");
+  await expect(interrupted).toContainText("Modellschritten versucht");
+  await expect(page.getByLabel("1 Zeile dazu, 1 Zeile weg")).toBeVisible();
+  expect(bodies).toHaveLength(3);
+  expect(writes).toEqual([]);
+
+  await interrupted.getByRole("button", { name: "Auftrag fortsetzen" }).click();
+  await expect(page.getByLabel("Nächster Auftrag")).toHaveValue(/^Setze den letzten Auftrag fort/);
+  await expect(ask).toContainText("bisherige Arbeitsverlauf");
+  expect(bodies).toHaveLength(3);
+  await ask.getByRole("button", { name: "Erlauben und starten" }).click();
+  await expect(page.getByText("Der Test passt wieder.")).toBeVisible();
+  await expect(interrupted).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.getByLabel("1 Zeile dazu, 1 Zeile weg").click();
+  await expect(page.getByRole("region", { name: "Änderungen in src/hallo.ts" })).toContainText(
+    '+ export const text = "Guten Morgen";',
+  );
+  expect(bodies).toHaveLength(5);
+  expect(bodies.every((body) => body.model === bodies[0].model)).toBe(true);
+  expect(JSON.stringify(bodies[3].messages)).toContain("Begrüße höflicher");
+  expect(writes).toEqual([]);
+  await fits(page);
 });
