@@ -1003,7 +1003,11 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               title="Farbwelt"
               state={device?.theme ?? "Die Farben von ganz Alo"}
             >
-              <ThemePicker profileId={profile?.id} initialTheme={profile?.theme ?? null} />
+              <ThemePicker
+                profileId={profile?.id}
+                initialTheme={profile?.theme ?? null}
+                isAnonymous={props.isAnonymous}
+              />
             </SettingsFold>
             <SettingsFold
               icon={PaintBucket}

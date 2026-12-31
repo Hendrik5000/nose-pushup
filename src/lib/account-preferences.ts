@@ -1,3 +1,4 @@
+import { validThemeFavorites, type ThemeFavorites } from "./theme-account-favorites";
 import { validGameFavoritePreference, type GameFavoritePreference } from "./game-account-favorites";
 import {
   GAME_CONTROL_KEYS,
@@ -32,6 +33,7 @@ export const ACCOUNT_PREFERENCE_KEYS = [
   "dashboard-layout",
   "dock-layout",
   "game-favorites",
+  "theme-favorites",
   ...GAME_CONTROL_KEYS,
 ] as const;
 export type PreferenceKey = (typeof ACCOUNT_PREFERENCE_KEYS)[number];
@@ -55,7 +57,8 @@ export type PreferenceValue =
   | GameAccountControls
   | string
   | MarketplaceInterestPreference[]
-  | GameFavoritePreference;
+  | GameFavoritePreference
+  | ThemeFavorites;
 export const DEFAULT_PROFILE_LOOK: ProfileLook = {
   banner: 0,
   frame: false,
@@ -154,6 +157,7 @@ export function validAccountPreference(
   if (key === "dashboard-layout") return validDashboardAccountSnapshot(value);
   if (key === "dock-layout") return validDockAccountSnapshot(value);
   if (key === "game-favorites") return validGameFavoritePreference(value);
+  if (key === "theme-favorites") return validThemeFavorites(value);
   if (isGameControlKey(key)) return validGameAccountControls(value);
   if (!isObject(value)) return false;
   if (key === "life-look")

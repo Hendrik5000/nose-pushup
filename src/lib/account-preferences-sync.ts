@@ -1,4 +1,9 @@
 import {
+  readThemeFavoritePreference,
+  writeThemeFavoritePreference,
+  validThemeFavorites,
+} from "./theme-account-favorites";
+import {
   applyGameFavoritePreference,
   readGameFavoritePreference,
   validGameFavoritePreference,
@@ -202,6 +207,8 @@ function readStored(owner: string, key: PreferenceKey): PreferenceValue | null {
       v = readDock(owner);
     } else if (key === "game-favorites") {
       v = readGameFavoritePreference(owner, window.localStorage);
+    } else if (key === "theme-favorites") {
+      v = readThemeFavoritePreference(owner, window.localStorage);
     } else if (isGameControlKey(key)) {
       v = readGameAccountControls(owner, gameForControlKey(key)!, window.localStorage);
     } else v = window.localStorage.getItem(mascotKey(owner)) ?? previous("alo-mira-mascot", owner);
@@ -265,6 +272,9 @@ function writeStored(owner: string, key: PreferenceKey, value: PreferenceValue) 
     if (getAloOwner() !== owner || !validGameFavoritePreference(value))
       throw Error("Ungültige Spielfavoriten.");
     applyGameFavoritePreference(owner, value, window.localStorage);
+  } else if (key === "theme-favorites") {
+    if (getAloOwner() !== owner) throw Error("Konto hat gewechselt.");
+    writeThemeFavoritePreference(owner, value, window.localStorage);
   } else if (isGameControlKey(key)) {
     if (getAloOwner() !== owner || !validGameAccountControls(value))
       throw Error("Ungültige Spieleinstellung.");
@@ -513,6 +523,44 @@ export function restoreGameFavoritesBackup(owner: string): boolean {
   }
 }
 
+const themeFavoritesBackupKey = (owner: string) =>
+  scopedStorageKey("alo-theme-favorites-backup", owner);
+export function resolveThemeFavoritesConflict(owner: string, useLocal: boolean): boolean {
+  const key = "theme-favorites";
+  if (!cloudEnabled(owner) || getAccountPreferenceStatus(owner, key) !== "conflict") return false;
+  try {
+    const local = readThemeFavoritePreference(owner, window.localStorage);
+    if (!local || readRevision(owner, key) === null) return false;
+    if (useLocal) queuePreference(owner, key, local);
+    else {
+      window.localStorage.setItem(themeFavoritesBackupKey(owner), JSON.stringify(local));
+      window.localStorage.removeItem(dirty(owner, key));
+      setStatus(owner, key, "pending");
+      window.dispatchEvent(new Event(dirtyEvent));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function hasThemeFavoritesBackup(owner: string): boolean {
+  if (typeof window === "undefined" || getAloOwner() !== owner) return false;
+  try {
+    return validThemeFavorites(parse(window.localStorage.getItem(themeFavoritesBackupKey(owner))));
+  } catch {
+    return false;
+  }
+}
+export function restoreThemeFavoritesBackup(owner: string): boolean {
+  if (typeof window === "undefined" || getAloOwner() !== owner) return false;
+  try {
+    const backup = parse(window.localStorage.getItem(themeFavoritesBackupKey(owner)));
+    return validThemeFavorites(backup) && saveAccountPreference(owner, "theme-favorites", backup);
+  } catch {
+    return false;
+  }
+}
+
 export function saveAccountPreference(owner: string, key: PreferenceKey, value: unknown): boolean {
   if (
     typeof window === "undefined" ||
@@ -632,6 +680,24 @@ export function startAccountPreferenceSync(
             !pending &&
             validGameFavoritePreference(local) &&
             validGameFavoritePreference(remote?.value) &&
+            readRevision(owner, key) === null &&
+            !samePreference(local, remote.value)
+          ) {
+            pending = { value: local, baseRevision: null };
+            window.localStorage.setItem(dirty(owner, key), JSON.stringify(pending));
+          }
+        } else if (key === "theme-favorites") {
+          try {
+            local = readThemeFavoritePreference(owner, window.localStorage);
+          } catch {
+            // A damaged theme store must never be treated as a fresh empty account.
+            setStatus(owner, key, "conflict");
+            continue;
+          }
+          if (
+            !pending &&
+            validThemeFavorites(local) &&
+            validThemeFavorites(remote?.value) &&
             readRevision(owner, key) === null &&
             !samePreference(local, remote.value)
           ) {
