@@ -734,7 +734,7 @@ function HealthPage() {
                 <h2 className="health-classic-section-heading" id="health-toolbox-title">
                   Werkzeuge &amp; Einblicke
                 </h2>
-                <HealthToolbox entries={entries} />
+                <HealthToolbox entries={entries} isAnonymous={user.is_anonymous === true} />
               </section>
             </div>
             <div
@@ -1018,7 +1018,7 @@ function HealthPage() {
               </section>
               <SportSectionLabel number="02">Werkzeuge &amp; Einblicke</SportSectionLabel>
               <section aria-label="Werkzeuge und Einblicke">
-                <HealthToolbox entries={entries} />
+                <HealthToolbox entries={entries} isAnonymous={user.is_anonymous === true} />
               </section>
             </div>
             <div

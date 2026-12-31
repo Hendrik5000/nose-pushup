@@ -1,3 +1,4 @@
+import { validWeightUnit } from "./weight-units";
 import { validThemeFavorites, type ThemeFavorites } from "./theme-account-favorites";
 import { validGameFavoritePreference, type GameFavoritePreference } from "./game-account-favorites";
 import {
@@ -34,6 +35,7 @@ export const ACCOUNT_PREFERENCE_KEYS = [
   "dock-layout",
   "game-favorites",
   "theme-favorites",
+  "weight-unit",
   ...GAME_CONTROL_KEYS,
 ] as const;
 export type PreferenceKey = (typeof ACCOUNT_PREFERENCE_KEYS)[number];
@@ -158,6 +160,7 @@ export function validAccountPreference(
   if (key === "dock-layout") return validDockAccountSnapshot(value);
   if (key === "game-favorites") return validGameFavoritePreference(value);
   if (key === "theme-favorites") return validThemeFavorites(value);
+  if (key === "weight-unit") return validWeightUnit(value);
   if (isGameControlKey(key)) return validGameAccountControls(value);
   if (!isObject(value)) return false;
   if (key === "life-look")

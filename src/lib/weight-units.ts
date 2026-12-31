@@ -1,13 +1,18 @@
 import { formatDecimal } from "@/lib/format-number";
+import { scopedStorageKey } from "@/integrations/supabase/backendScope";
 
 /**
  * kg/lb-Einheiten-Umschalter für Gewichtswerte (Feature-Lauf 15.11.2026).
- * Rein clientseitig; Einstellung bleibt gerätelokal.
+ * Nur die Einheitenwahl wird synchronisiert, keine gemessenen Gewichte.
  */
 
 export type WeightUnit = "kg" | "lb";
 
-const UNIT_KEY = "alo-health-weight-unit";
+export const LEGACY_WEIGHT_UNIT_KEY = "alo-health-weight-unit";
+export const weightUnitKey = (owner: string) => scopedStorageKey(LEGACY_WEIGHT_UNIT_KEY, owner);
+type UnitStorage = Pick<Storage, "getItem" | "setItem">;
+export const validWeightUnit = (value: unknown): value is WeightUnit =>
+  value === "kg" || value === "lb";
 const KG_PER_LB = 0.45359237;
 
 export function kgToLb(kg: number): number {
@@ -23,19 +28,19 @@ export function formatWeight(kg: number, unit: WeightUnit): string {
   return unit === "kg" ? `${formatDecimal(kg)} kg` : `${formatDecimal(kgToLb(kg))} lb`;
 }
 
-export function getPreferredWeightUnit(): WeightUnit {
-  try {
-    return window.localStorage.getItem(UNIT_KEY) === "lb" ? "lb" : "kg";
-  } catch {
-    return "kg";
-  }
+export function readLegacyWeightUnit(storage: UnitStorage): WeightUnit | null {
+  const value = storage.getItem(LEGACY_WEIGHT_UNIT_KEY);
+  return validWeightUnit(value) ? value : null;
 }
 
-export function setPreferredWeightUnit(unit: WeightUnit): boolean {
-  try {
-    window.localStorage.setItem(UNIT_KEY, unit);
-    return true;
-  } catch {
-    return false;
-  }
+export function readWeightUnitPreference(owner: string, storage: UnitStorage): WeightUnit | null {
+  const value = storage.getItem(weightUnitKey(owner));
+  if (value === null) return null;
+  if (!validWeightUnit(value)) throw Error("Ungültige lokale Gewichtseinheit.");
+  return value;
+}
+
+export function writeWeightUnitPreference(owner: string, value: unknown, storage: UnitStorage) {
+  if (!owner || !validWeightUnit(value)) throw Error("Ungültige Gewichtseinheit.");
+  storage.setItem(weightUnitKey(owner), value);
 }

@@ -1,4 +1,9 @@
 import {
+  readWeightUnitPreference,
+  validWeightUnit,
+  writeWeightUnitPreference,
+} from "./weight-units";
+import {
   readThemeFavoritePreference,
   writeThemeFavoritePreference,
   validThemeFavorites,
@@ -209,6 +214,8 @@ function readStored(owner: string, key: PreferenceKey): PreferenceValue | null {
       v = readGameFavoritePreference(owner, window.localStorage);
     } else if (key === "theme-favorites") {
       v = readThemeFavoritePreference(owner, window.localStorage);
+    } else if (key === "weight-unit") {
+      v = readWeightUnitPreference(owner, window.localStorage);
     } else if (isGameControlKey(key)) {
       v = readGameAccountControls(owner, gameForControlKey(key)!, window.localStorage);
     } else v = window.localStorage.getItem(mascotKey(owner)) ?? previous("alo-mira-mascot", owner);
@@ -275,6 +282,9 @@ function writeStored(owner: string, key: PreferenceKey, value: PreferenceValue) 
   } else if (key === "theme-favorites") {
     if (getAloOwner() !== owner) throw Error("Konto hat gewechselt.");
     writeThemeFavoritePreference(owner, value, window.localStorage);
+  } else if (key === "weight-unit") {
+    if (getAloOwner() !== owner) throw Error("Konto hat gewechselt.");
+    writeWeightUnitPreference(owner, value, window.localStorage);
   } else if (isGameControlKey(key)) {
     if (getAloOwner() !== owner || !validGameAccountControls(value))
       throw Error("Ungültige Spieleinstellung.");
@@ -561,6 +571,25 @@ export function restoreThemeFavoritesBackup(owner: string): boolean {
   }
 }
 
+/** A unit is not a measurement; on conflict, preserve an explicit choice until the account decides. */
+export function resolveWeightUnitConflict(owner: string, useLocal: boolean): boolean {
+  const key = "weight-unit";
+  if (!cloudEnabled(owner) || getAccountPreferenceStatus(owner, key) !== "conflict") return false;
+  try {
+    const local = readWeightUnitPreference(owner, window.localStorage);
+    if (!local || readRevision(owner, key) === null) return false;
+    if (useLocal) queuePreference(owner, key, local);
+    else {
+      window.localStorage.removeItem(dirty(owner, key));
+      setStatus(owner, key, "pending");
+      window.dispatchEvent(new Event(dirtyEvent));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function saveAccountPreference(owner: string, key: PreferenceKey, value: unknown): boolean {
   if (
     typeof window === "undefined" ||
@@ -700,6 +729,23 @@ export function startAccountPreferenceSync(
             validThemeFavorites(remote?.value) &&
             readRevision(owner, key) === null &&
             !samePreference(local, remote.value)
+          ) {
+            pending = { value: local, baseRevision: null };
+            window.localStorage.setItem(dirty(owner, key), JSON.stringify(pending));
+          }
+        } else if (key === "weight-unit") {
+          try {
+            local = readWeightUnitPreference(owner, window.localStorage);
+          } catch {
+            setStatus(owner, key, "conflict");
+            continue;
+          }
+          if (
+            !pending &&
+            validWeightUnit(local) &&
+            validWeightUnit(remote?.value) &&
+            readRevision(owner, key) === null &&
+            local !== remote.value
           ) {
             pending = { value: local, baseRevision: null };
             window.localStorage.setItem(dirty(owner, key), JSON.stringify(pending));
