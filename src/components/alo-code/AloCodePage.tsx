@@ -26,9 +26,12 @@ export function AloCodePage({ userId }: { userId: string }) {
   );
   const { connection } = state;
   const { draft } = useWorkMemory(userId, "code");
-  const { own, model, name, paid, paidModel, available, choice } = useCodeModel(userId, connection);
+  const { own, model, name, paid, paidModel, available, choice, unavailable } = useCodeModel(
+    userId,
+    connection,
+  );
   const [{ maxSteps, thorough }] = useState(() => readSetup(userId));
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null);
   const [skills, setSkills] = useState<string[]>([]);
   const [choosing, setChoosing] = useState(false);
   const turns = useMemo(() => codeTurns(state.log), [state.log]);
@@ -47,10 +50,10 @@ export function AloCodePage({ userId }: { userId: string }) {
   const write = (text: string) => {
     keepWork(userId, "code", { draft: text });
     // A yes belongs to the task it was asked for.
-    setAsking(false);
+    setAsking(null);
   };
   const start = () => {
-    if (!draft.trim() || state.busy || !available) return;
+    if (!draft.trim() || state.busy || !available || asking !== model) return;
     void aloCodeSession.run(draft, { model, maxSteps, thorough, confirmed: true, paid, skills });
     write("");
     setSkills([]);
@@ -90,6 +93,7 @@ export function AloCodePage({ userId }: { userId: string }) {
               <MiraModelField
                 id="code-model"
                 choices={[]}
+                unavailable={unavailable}
                 choice={undefined}
                 disabled
                 className="work-select"
@@ -105,7 +109,7 @@ export function AloCodePage({ userId }: { userId: string }) {
         placeholder={running ? "Schon mal aufschreiben …" : "Was soll ich ändern?"}
         canSend={Boolean(draft.trim() && connection && available && !state.busy)}
         onDraft={write}
-        onSend={() => setAsking(true)}
+        onSend={() => setAsking(model)}
         onStop={aloCodeSession.stop}
         menu={(close) => (
           <>
@@ -130,12 +134,12 @@ export function AloCodePage({ userId }: { userId: string }) {
                 Fest gewählt: {pinned.map((skill) => skill.name).join(", ")}
               </p>
             )}
-            {asking && connection && (
+            {asking === model && connection && (
               <WorkAsk
                 title="Dateien für diesen Auftrag freigeben?"
                 yes="Erlauben und starten"
                 onYes={start}
-                onNo={() => setAsking(false)}
+                onNo={() => setAsking(null)}
               >
                 <p>
                   Alo Code liest passende Dateien aus{" "}
@@ -145,7 +149,7 @@ export function AloCodePage({ userId }: { userId: string }) {
                   und sendet sie{" "}
                   {own
                     ? `an dein OmniRoute (${connection.host}) sowie dessen Anbieter`
-                    : `über Alo an ${choice?.paid ? "Google" : "OpenRouter"}`}
+                    : `über Alo an ${choice?.provider.id === "google" ? "Google Gemini" : "OpenRouter"}`}
                   . Typische Schlüsseldateien sind gesperrt, Geheimnisse mitten im Code erkennt Alo
                   nicht sicher. GitHub ändert sich erst nach deiner Bestätigung.
                 </p>

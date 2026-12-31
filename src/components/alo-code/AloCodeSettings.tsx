@@ -45,10 +45,8 @@ function Connected({
   connection: NonNullable<AloCodeState["connection"]>;
   userId: string;
 }) {
-  const { own, model, available, choice, choices, free, strong, others, paid } = useCodeModel(
-    userId,
-    connection,
-  );
+  const { own, model, available, choice, choices, unavailable, free, strong, others, paid } =
+    useCodeModel(userId, connection);
   const [{ maxSteps, thorough }, setSaved] = useState(() => readSetup(userId));
   const [confirmEnd, setConfirmEnd] = useState(false);
   const id = useId();
@@ -145,6 +143,7 @@ function Connected({
             id={`${id}-model`}
             choices={choices}
             choice={choice}
+            unavailable={unavailable}
             disabled={false}
             className="work-select"
             onChange={choose}

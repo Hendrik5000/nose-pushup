@@ -23,7 +23,7 @@ export function AgentSettings({ userId, onChange }: { userId: string; onChange: 
   const [access, setAccess] = useState(() => readAccess(userId));
   const [maxSteps, setMaxSteps] = useState(() => agentSteps(readAgentSteps(userId)));
   const { model } = useWorkMemory(userId, "agent");
-  const { choices, choice } = useMiraModels(userId, model);
+  const { choices, choice, unavailable } = useMiraModels(userId, model);
   const steps = allowedSteps(choice, maxSteps);
   const id = useId();
   return (
@@ -56,6 +56,7 @@ export function AgentSettings({ userId, onChange }: { userId: string; onChange: 
           id={`${id}-model`}
           choices={choices}
           choice={choice}
+          unavailable={unavailable}
           disabled={false}
           className="work-select"
           onChange={(next) => keepWork(userId, "agent", { model: next })}

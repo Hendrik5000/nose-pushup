@@ -7,10 +7,10 @@ import { useWorkMemory } from "@/lib/use-work-memory";
 
 const NONE: string[] = [];
 
-/** The model the next task goes to. Every visit starts with the free one again. */
+/** The model the next task goes to. Every visit follows the account Mira choice. */
 export function useCodeModel(userId: string, connection: AloCodeState["connection"]) {
   const { model: chosen } = useWorkMemory(userId, "code");
-  const { choices, choice } = useMiraModels(userId, chosen);
+  const { choices, choice, unavailable } = useMiraModels(userId, chosen);
   const own = connection?.ai === "omniroute";
   const offered = connection?.models ?? NONE;
   const free = findFreeCodeModel(offered) ?? FREE_CODE_MODEL;
@@ -29,6 +29,7 @@ export function useCodeModel(userId: string, connection: AloCodeState["connectio
     available: own ? offered.includes(model) : Boolean(choice),
     choice: own ? undefined : choice,
     choices,
+    unavailable: own ? "" : unavailable,
     free,
     strong,
     others,

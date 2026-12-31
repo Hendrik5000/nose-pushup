@@ -9,6 +9,7 @@ import {
   selectProvider,
   toPayload,
 } from "../src/lib/ai-providers.ts";
+import { miraModelChoices } from "../src/lib/mira-model.ts";
 import { clearProviderMemory, setProviderVaultStatus } from "../src/lib/ai-provider-memory.ts";
 
 const a = "160070f0-bfb3-47b6-9a15-4d8a85e03fa5";
@@ -185,3 +186,19 @@ test("shared Free status outage does not block the explicitly activated personal
     "google",
   );
 });
+
+test("Agent and Alo Code expose enabled saved Gemini before shared Free, with cost confirmation", () =>
+  browser(() => {
+    setProviderVaultStatus(a, {
+      ...empty,
+      providers: [{ provider: "google", updatedAt: "2026-12-29T00:00:00Z", enabled: true }],
+    });
+    const choices = miraModelChoices(a);
+    assert.equal(choices[0].provider.id, "google");
+    assert.equal(choices[0].paid, true);
+    assert.equal(toPayload(choices[0].provider).useSavedKey, true);
+    assert.equal(toPayload(choices[0].provider).expectedUserId, a);
+    assert.equal(choices.at(-1)?.id, "shared");
+    assert.equal(choices.at(-1)?.paid, false);
+    assert.deepEqual(miraModelChoices(b), []);
+  }));
