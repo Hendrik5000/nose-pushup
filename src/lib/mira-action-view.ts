@@ -5,7 +5,9 @@ import {
   miraEntryDestination,
 } from "./mira-action-display";
 import { MIRA_WORKOUTS, type MiraActionCard } from "./mira-action-cards";
-import { ALO_TOOLS, type AloToolId } from "./alo-tools";
+import { ALO_TOOLS } from "./alo-tools";
+import { ALO_TOOL_CATALOG } from "./alo-tool-catalog";
+import type { AnyToolId } from "./tool-groups";
 import { MOOD_LABELS } from "./extra-features";
 import { formatDecimal, formatPlain } from "./format-number";
 import { QUALITY_LABELS } from "./sleep-log";
@@ -13,7 +15,7 @@ import { QUALITY_LABELS } from "./sleep-log";
 export type MiraPlace =
   | { label: string; to: "/health" | "/alarm" }
   | { label: string; tab: "today" | "capture" | "personal-tools" }
-  | { label: string; tool: AloToolId };
+  | { label: string; tool: AnyToolId };
 export type MiraActionView = {
   icon:
     | "task"
@@ -39,6 +41,8 @@ export type MiraActionView = {
   place: MiraPlace;
   save: string;
 };
+
+const toolMetadata = (id: AnyToolId) => ALO_TOOL_CATALOG.find((entry) => entry.id === id)!;
 
 const SHORT_DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 export function formatDays(days: readonly number[]): string {
@@ -194,16 +198,18 @@ export function viewMiraAction(card: Shown): MiraActionView {
         place: { label: "Lernkarten", tab: "personal-tools" },
         save: "Karten speichern",
       };
-    case "openTool":
+    case "openTool": {
+      const entry = toolMetadata(card.tool);
       return {
         icon: "tool",
         kind: "Werkzeug",
-        title: ALO_TOOLS[card.tool].name,
+        title: entry.title,
         values: [],
-        details: [ALO_TOOLS[card.tool].hint],
-        place: { label: ALO_TOOLS[card.tool].name, tool: card.tool },
+        details: [entry.description],
+        place: { label: entry.title, tool: card.tool },
         save: "Öffnen",
       };
+    }
     case "bundle":
       return {
         icon: "bundle",
@@ -250,7 +256,7 @@ export function miraActionReply(card: MiraActionCard): string {
     return "Wähle die lokalen Daten für deine Übersicht aus. Nichts wird an einen KI-Anbieter gesendet.";
   if (card.type === "startTour") return "Die Tour ist bereit.";
   if (card.type === "startWorkout") return "Dein Training ist vorbereitet.";
-  if (card.type === "openTool") return `${ALO_TOOLS[card.tool].name} ist bereit.`;
+  if (card.type === "openTool") return `${toolMetadata(card.tool).title} ist bereit.`;
   if (card.type === "addShopping")
     return "Deine Einkaufsliste ist vorbereitet. Bestätige unten, um sie zu ergänzen.";
   if (card.type === "createCards")
