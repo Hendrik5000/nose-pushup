@@ -2262,3 +2262,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | PR #1024 – sichere und konkrete Hinweise zur GitHub-Speicherung | Konto-/Tab-Verbindung bleibt getrennt; Fine-grained-PAT-Prüfung, sichere Fehlerklassen, keine Lockerung der Vault-/Berechtigungsprüfung. Drei lokale Tests und 554 Browser-Tests auf ursprünglichem PR-Stand grün. Nur RPC-/Rollenmetadaten geprüft, keine Zugangsdaten gelesen oder geschrieben. CI auf aktualisierter Basis, Live und echter Speichernachweis noch offen. Einzelheiten: `docs/roadmap/ALO-CODE-GITHUB-ACCOUNT-DIAGNOSTICS.md`. |
+
+## 2026-12-31 · Neonhain Autosave-Ladefehler
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Geschützten Spielstand zuverlässig vor Spielstart laden | `src/lib/neonhain-autosave.ts`, `src/lib/private-game-menu-bridge.ts`, `src/routes/_authenticated/games.tsx`, `tests/neonhain-local-saves.test.ts`, `tests/private-game-menu-bridge-dec27.test.ts`, `tests/browser/neonhain-restore-gate.spec.ts`, `docs/roadmap/ALO-NEONHAIN-RESTORE-GATE.md`, Register/Roadmap. 22 isolierte Slot-/Bridge-Tests auf Originaldokumenten grün; Engine-VM-Restore mit synthetischem Stand erfolgreich. Browser-CI und Hendriks persönlicher Stand offen. Keine Spielwerte oder DB verändert. |

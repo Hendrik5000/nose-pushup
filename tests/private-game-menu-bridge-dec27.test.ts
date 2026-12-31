@@ -4,6 +4,11 @@ import test from "node:test";
 import vm from "node:vm";
 import { PRIVATE_GAME_IDS } from "../src/lib/private-game-policy";
 import {
+  INITIAL_RESTORE_GATE_READY,
+  INITIAL_RESTORE_GATE_RELEASE,
+  RESTORE_TIMEOUT_MS,
+} from "../src/lib/neonhain-autosave";
+import {
   gameMenuCloseMessage,
   gameMenuPreferencesMessage,
   preparePrivateGameMenuDocument,
@@ -243,4 +248,86 @@ test("Neonhain uses actual supported graphics/steering selectors in both directi
       }),
     false,
   );
+});
+
+test("Neonhain intro cannot start until its own parent resolves the initial restore", () => {
+  const script = preparePrivateGameMenuDocument("neonhain-city-drive", "<html><body></body></html>")
+    .match(/<script id="alo-game-menu-bridge">([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(script);
+  for (const variant of ["reply", "timeout", "paused"] as const) {
+    const mode = variant === "paused" ? "paused" : "intro";
+    const posts: { type: string }[] = [];
+    const parent = { postMessage: (msg: { type: string }) => posts.push(msg) };
+    const overlay = {
+      inert: false,
+      dataset: { mode } as Record<string, string>,
+      classList: { add: () => {} },
+      appendChild: () => {},
+    };
+    let message: TestMessageListener = () => {
+      throw Error("missing message listener");
+    };
+    type KeyboardHandler = (event: {
+      key: string;
+      preventDefault(): void;
+      stopImmediatePropagation(): void;
+    }) => void;
+    let keyboard: KeyboardHandler | null = null;
+    let fallback: (() => void) | undefined;
+    let duration = 0;
+    const window = {
+      parent,
+      addEventListener(type: string, handler: TestMessageListener | KeyboardHandler) {
+        if (type === "message") message = handler as TestMessageListener;
+        if (type === "keydown") keyboard = handler as KeyboardHandler;
+      },
+      removeEventListener(type: string) {
+        if (type === "keydown") keyboard = null;
+      },
+      setTimeout(handler: () => void, ms: number) {
+        fallback = handler;
+        duration = ms;
+        return 1;
+      },
+      clearTimeout() {
+        fallback = undefined;
+      },
+    };
+    vm.runInNewContext(script, {
+      document: {
+        querySelector: () => overlay,
+        querySelectorAll: () => [],
+        createElement: () => ({ setAttribute: () => {}, addEventListener: () => {} }),
+      },
+      window,
+    });
+    if (mode === "paused") {
+      assert.equal(overlay.inert, false);
+      assert.equal(posts.some((p) => p.type === INITIAL_RESTORE_GATE_READY), false);
+      continue;
+    }
+    assert.equal(overlay.inert, true);
+    assert.equal(overlay.dataset.aloRestorePending, "true");
+    assert.ok(posts.some((p) => p.type === INITIAL_RESTORE_GATE_READY));
+    assert.ok(duration > RESTORE_TIMEOUT_MS);
+    let stopped = 0;
+    const press = keyboard as unknown as KeyboardHandler;
+    press({
+      key: "Enter",
+      preventDefault: () => stopped++,
+      stopImmediatePropagation: () => stopped++,
+    });
+    assert.equal(stopped, 2);
+    message({ source: {}, data: { type: INITIAL_RESTORE_GATE_RELEASE } });
+    assert.equal(overlay.inert, true);
+    if (variant === "reply") message({ source: parent, data: { type: INITIAL_RESTORE_GATE_RELEASE } });
+    else {
+      assert.ok(fallback);
+      (fallback as () => void)();
+    }
+    assert.equal(overlay.inert, false);
+    assert.equal(overlay.dataset.aloRestorePending, undefined);
+    assert.equal(keyboard, null);
+    assert.equal(fallback, undefined);
+  }
 });

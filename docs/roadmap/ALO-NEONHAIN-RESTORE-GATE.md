@@ -1,0 +1,8 @@
+# Neonhain: geschützter automatischer Spielstand
+
+Hendriks Screenshot vom 31.12.2026 zeigt den Fehler beim Wiederherstellen. Der bisherige Spielcode akzeptiert Restore ausschließlich im Intro. Der Start war jedoch schon bedienbar, während der Host den Restore anfragte; zudem war der Timer mit 2,5 Sekunden auch für die Wiederherstellung sehr knapp. Ein vorhandener guter Stand darf niemals durch einen neuen Lauf nach fehlgeschlagenem Restore überschrieben werden.
+
+- Der authentifizierte, sandboxed Intro-Frame sperrt seine Bedienung bis zur Antwort seiner eigenen Host-Session. Die Bereitschafts-/Freigabemeldungen enthalten weder Kontodaten noch Spielstände. Der Frame prüft den Parent, der Host Quelle und opaque origin.
+- Ein Restore erhält 20 Sekunden; Capture behält die bisherige Frist. Die Sperre kann bei ausgebliebenem Host nach 25 Sekunden enden. Bei Timeout oder negativer Antwort bleibt der alte automatische Stand geschützt; der Host unterscheidet den Grund und bietet einen bewussten erneuten Ladeversuch an.
+- Bestehende Slot-, Konto-, Token-, CAS- und Sandbox-Prüfungen bleiben unverändert. Kein Eingriff in Spielwelt, Grafik, Spielwerte, Datenbank oder manuelle Speicherstände. Der persönliche defekte Stand ist ohne Nutzerzugriff nicht verifiziert.
+- Lokal: 13/13 Autosave-/Slot-Tests und 9/9 Game-Bridge-Tests mit Original-Spieldokumenten bestanden. Tatsächlicher aktueller Engine-Sandbox-Start und Restore mit zwei Garagenbuchten erfolgreich (synthetische Daten). Zusätzlich ein isolierter Browserfall im echten Alo-Host mit gesteuertem Restore-Handshake; CI und echte Mobilgeräte noch offen.
