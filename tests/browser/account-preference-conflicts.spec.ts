@@ -13,4 +13,10 @@ test("account settings expose a dedicated conflict review without displaying sec
   ).toBeVisible();
   await expect(dialog.getByText(/API-Schlüssel werden hier nicht angezeigt/)).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Dieses Gerät behalten" })).toHaveCount(0);
+  await dialog.getByText("Cloud-Abgleich: 0 von 21 zuletzt bestätigt", { exact: true }).click();
+  const status = dialog.locator('dl[aria-label="Cloud-Status der Einstellungen"]');
+  await expect(status).toBeVisible();
+  await expect(status.locator("dt")).toHaveCount(21);
+  await expect(status.getByText("Mira-Modell", { exact: true })).toBeVisible();
+  await expect(status.getByText("Nicht bestätigt", { exact: true })).toHaveCount(21);
 });

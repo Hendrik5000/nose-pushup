@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   CENTRAL_PREFERENCE_CONFLICT_KEYS,
+  getAccountPreferenceStatus,
   getCentralPreferenceConflict,
   hasCentralPreferenceBackup,
   resolveCentralPreferenceConflict,
@@ -8,24 +9,17 @@ import {
   subscribeAccountPreference,
   type CentralConflictKey,
 } from "@/lib/account-preferences-sync";
-import { isBannerPicture, type PreferenceValue } from "@/lib/account-preferences";
+import {
+  ACCOUNT_PREFERENCE_KEYS,
+  isBannerPicture,
+  type PreferenceValue,
+} from "@/lib/account-preferences";
+import {
+  ACCOUNT_PREFERENCE_LABELS as LABELS,
+  ACCOUNT_PREFERENCE_STATUS_LABELS,
+  summarizeAccountPreferenceStatus,
+} from "@/lib/account-preference-status";
 import { THEMES } from "@/lib/theme";
-
-const LABELS: Record<CentralConflictKey, string> = {
-  "profile-look": "Profilbanner und Rahmen",
-  "mira-model": "Mira-Modell",
-  "mira-gemini-mode": "Gemini-Modell",
-  "mira-reply": "Mira-Antwortstil",
-  "mira-mascot": "Mira-Begleiter",
-  "mira-tempo": "Mira-Sprechtempo",
-  "marketplace-interests": "Marketplace-Interessen",
-  "life-look": "Life-RPG-Darstellung",
-  "space-schedule": "Alo Spaces",
-  "game-favorites": "Spielfavoriten",
-  "theme-favorites": "Farbwelt-Favoriten",
-  "weight-unit": "Gewichtseinheit",
-  "alo-code-repository": "Alo Code Repository",
-};
 
 function describe(key: CentralConflictKey, value: PreferenceValue): string {
   if (key === "alo-code-repository" && typeof value === "string") return value || "Kein Repository";
@@ -110,7 +104,7 @@ export function AccountPreferenceConflicts({ owner }: { owner: string }) {
   const [message, setMessage] = useState("");
   useEffect(() => {
     const changed = () => setRevision((n) => n + 1);
-    const stop = CENTRAL_PREFERENCE_CONFLICT_KEYS.map((key) =>
+    const stop = ACCOUNT_PREFERENCE_KEYS.map((key) =>
       subscribeAccountPreference(owner, key, changed, true),
     );
     changed();
@@ -123,6 +117,9 @@ export function AccountPreferenceConflicts({ owner }: { owner: string }) {
   const backups = CENTRAL_PREFERENCE_CONFLICT_KEYS.filter((key) =>
     hasCentralPreferenceBackup(owner, key),
   );
+  const overview = summarizeAccountPreferenceStatus((key) =>
+    getAccountPreferenceStatus(owner, key),
+  );
   const actionClass = "min-h-11 rounded-xl border border-border px-3 py-2 text-sm font-medium";
   return (
     <div className="space-y-3">
@@ -130,7 +127,36 @@ export function AccountPreferenceConflicts({ owner }: { owner: string }) {
         Wenn zwei Geräte unterschiedliche Einstellungen haben, entscheidest du, welche Version Alo
         behalten soll. API-Schlüssel werden hier nicht angezeigt.
       </p>
-      {!conflicts.length && (
+      <details className="rounded-xl border border-border px-3">
+        <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">
+          Cloud-Abgleich: {overview.counts.synced} von {overview.rows.length} zuletzt bestätigt
+        </summary>
+        <p className="pb-3 text-xs text-muted-foreground">
+          Die Anzeige betrifft nur diese Kontoeinstellungen. Nicht bestätigt bedeutet, dass Alo in
+          dieser Sitzung noch keinen erfolgreichen Abgleich nachweisen kann. API-Schlüssel werden
+          separat in Mira verwaltet.
+        </p>
+        <dl aria-label="Cloud-Status der Einstellungen" className="divide-y divide-border">
+          {overview.rows.map((row) => (
+            <div
+              key={row.key}
+              className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm"
+            >
+              <dt className="min-w-0 break-words">{row.label}</dt>
+              <dd className={row.status === "conflict" ? "font-medium" : "text-muted-foreground"}>
+                {ACCOUNT_PREFERENCE_STATUS_LABELS[row.status]}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+      {overview.counts.conflict > conflicts.length && (
+        <p className="text-sm text-muted-foreground">
+          Weitere Konflikte oder nicht lesbare Einstellungen kannst du im jeweiligen Bereich
+          überprüfen.
+        </p>
+      )}
+      {!conflicts.length && overview.counts.conflict === 0 && (
         <p className="text-sm text-muted-foreground">
           Keine bekannten Konflikte in diesen Kontoeinstellungen.
         </p>

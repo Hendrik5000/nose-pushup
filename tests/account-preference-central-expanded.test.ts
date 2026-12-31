@@ -152,6 +152,10 @@ test("first-device favorites, weight unit and repository conflicts can be resolv
       "sample-owner/example",
     ])
       assert.ok(markup.includes(label), label);
+    assert.match(markup, /Cloud-Abgleich: 0 von 21 zuletzt bestätigt/);
+    assert.match(markup, /Cloud-Status der Einstellungen/);
+    assert.match(markup, /Nicht bestätigt/);
+    assert.match(markup, />Konflikt<\/dd>/);
     const previews = keys.map((key) => getCentralPreferenceConflict(owner, key)!);
     for (const preview of previews) {
       assert.equal(preview.revision, 3);
@@ -164,6 +168,9 @@ test("first-device favorites, weight unit and repository conflicts can be resolv
     }
     await until(() => keys.every((key) => getAccountPreferenceStatus(owner, key) === "synced"));
     assert.deepEqual(writes, [["weight-unit", 3]]);
+    const syncedMarkup = renderToStaticMarkup(createElement(AccountPreferenceConflicts, { owner }));
+    assert.match(syncedMarkup, /Cloud-Abgleich: 5 von 21 zuletzt bestätigt/);
+    assert.match(syncedMarkup, />Zuletzt bestätigt<\/dd>/);
     assert.equal(remote["weight-unit"], "kg");
     assert.deepEqual(JSON.parse(values.get(gameKey)!), {
       ...history,
