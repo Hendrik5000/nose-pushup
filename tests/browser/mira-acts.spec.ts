@@ -89,3 +89,48 @@ test("marked words and the page's own questions reach Mira unsent", async ({ mem
   );
   expect(requests).toHaveLength(0);
 });
+
+test("a fresh personal entry is saved without a second click and never replays on reload", async ({
+  member,
+}) => {
+  const requests = await fillMira(member);
+  await open(member, "/ai");
+  await say(member, "Aufgabe: Brot kaufen");
+  await expect(
+    member.getByText("Gespeichert: Aufgabe: Brot kaufen.", { exact: false }),
+  ).toBeVisible();
+  await expect(member.getByRole("button", { name: "Aufgabe speichern" })).toHaveCount(0);
+  const count = () =>
+    member.evaluate(() => {
+      const key = Object.keys(localStorage).find((one) => one.startsWith("alo-workspace:v2"))!;
+      const rows = JSON.parse(localStorage.getItem(key)!) as {
+        kind: string;
+        body: { title?: string };
+      }[];
+      return rows.filter((row) => row.kind === "task" && row.body.title === "Brot kaufen").length;
+    });
+  expect(await count()).toBe(1);
+  const chat = await member.evaluate(() => {
+    const key = Object.keys(localStorage).find((one) => one.startsWith("alo-workspace:v2"))!;
+    const rows = JSON.parse(localStorage.getItem(key)!) as {
+      id: string;
+      kind: string;
+      body: unknown;
+    }[];
+    return rows
+      .find((row) => row.kind === "mira" && JSON.stringify(row.body).includes("Brot kaufen"))
+      ?.id.slice(5);
+  });
+  expect(chat).toBeTruthy();
+  await open(member, "/ai");
+  await member.evaluate((id) => {
+    sessionStorage.setItem("alo-open-mira", id!);
+    window.dispatchEvent(new Event("alo-remote-applied"));
+  }, chat);
+  await expect(
+    member.getByText("Gespeichert: Aufgabe: Brot kaufen.", { exact: false }),
+  ).toBeVisible();
+  expect(await count()).toBe(1);
+  expect(requests).toHaveLength(0);
+  expect(await problems(member)).toEqual([]);
+});

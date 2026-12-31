@@ -23,7 +23,7 @@ export function MiraVisualAnswerCard({ visual }: MiraVisualAnswerCardProps) {
       className="mt-3 w-full min-w-0 overflow-hidden rounded-3xl bg-card p-4 text-foreground sm:p-5"
       aria-label={heading ? "Visualisierte Antwort: " + heading : "Visualisierte Antwort"}
     >
-      {heading && <h3 className="text-sm font-semibold">{heading}</h3>}
+      {heading && <p className="text-sm font-semibold">{heading}</p>}
       {answer.type === "metricGrid" && <MetricGrid visual={answer} />}
       {answer.type === "barChart" && <BarChart visual={answer} />}
       {answer.type === "translatePair" && <TranslatePair visual={answer} />}
@@ -195,7 +195,7 @@ function ComparisonTable({ visual }: { visual: MiraVisualComparison }) {
             className="min-w-0 rounded-2xl bg-background p-3"
             aria-label={row.label}
           >
-            <h4 className="break-words text-sm font-medium">{row.label}</h4>
+            <p className="break-words text-sm font-medium">{row.label}</p>
             <dl className="mt-2 space-y-2">
               {row.values.map((cell, cellIndex) => (
                 <div

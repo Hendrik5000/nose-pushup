@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test, { after, beforeEach } from "node:test";
+import { readCalendar } from "../src/lib/alo-calendar.ts";
 import { readAlarmSettings, saveAlarmSettings } from "../src/lib/alarm.ts";
 import { readRoutines, runDueRoutines, saveRoutines } from "../src/lib/alo-routines.ts";
-import { listAlo, putAlo, setAloOwner } from "../src/lib/alo-store.ts";
+import { getAloOwnerEpoch, listAlo, putAlo, setAloOwner } from "../src/lib/alo-store.ts";
 import { getMood, getWaterMl, setMood, setWaterMl } from "../src/lib/extra-features.ts";
 import { readLocal } from "../src/lib/local-store.ts";
 import {
@@ -13,6 +14,7 @@ import {
 } from "../src/lib/mira-activity-log.ts";
 import { doMiraAction, isMiraStep, undoMiraSteps } from "../src/lib/mira-doing.ts";
 import { dateKeyOffset } from "../src/lib/sleep-log.ts";
+import { saveDirectMiraEntry } from "../src/lib/mira-direct-entry.ts";
 import type { MiraActionCard } from "../src/lib/mira-action-cards.ts";
 
 const before = globalThis.window;
@@ -191,4 +193,75 @@ test("undo preserves routines and entries that have already run", () => {
   assert.deepEqual(readRoutines("anna"), saved);
   assert.deepEqual(listAlo("task", "anna"), tasks);
   assert.equal(kept, 1);
+});
+
+test("fresh local entries save immediately with a read-only receipt and undo log", () => {
+  const epoch = getAloOwnerEpoch();
+  const task = saveDirectMiraEntry("Aufgabe: Brot kaufen", "anna", epoch);
+  assert.equal(task?.status, "saved");
+  assert.match(task!.reply, /Brot kaufen/);
+  assert.equal(task?.visual?.type, "list");
+  assert.equal(listAlo("task", "anna").length, 1);
+  const health = saveDirectMiraEntry("500 ml Wasser getrunken", "anna", epoch);
+  assert.equal(health?.status, "saved");
+  assert.equal(getWaterMl(), 500);
+  const logged = readMiraActivity("anna").find((entry) => entry.steps?.[0]?.kind === "water");
+  assert.ok(logged);
+  assert.equal(undoMiraActivity("anna", logged), 0);
+  assert.equal(getWaterMl(), 0);
+});
+
+test("questions, critical actions and mixed bundles never auto-write", () => {
+  const epoch = getAloOwnerEpoch();
+  for (const input of [
+    "Wie viel Wasser sollte ich trinken?",
+    "Weck mich um 6:30",
+    "Schalte meinen Wecker aus",
+    "500 ml Wasser getrunken und weck mich um 7:15",
+    "Öffne Training",
+  ]) {
+    assert.equal(saveDirectMiraEntry(input, "anna", epoch), null, input);
+  }
+  assert.equal(getWaterMl(), 0);
+  assert.equal(listAlo("task", "anna").length, 0);
+  assert.equal(readMiraActivity("anna").length, 0);
+});
+
+test("direct entry rejects stale owners and reports failure instead of successful receipt", () => {
+  const epoch = getAloOwnerEpoch();
+  setAloOwner("ben");
+  assert.equal(saveDirectMiraEntry("Aufgabe: Brot", "anna", epoch)?.status, "error");
+  assert.equal(listAlo("task", "ben").length, 0);
+  setAloOwner("anna");
+  full = "alo-workspace";
+  const failed = saveDirectMiraEntry("Aufgabe: Brot", "anna", getAloOwnerEpoch());
+  assert.equal(failed?.status, "error");
+  assert.equal(listAlo("task", "anna").length, 0);
+  assert.equal(readMiraActivity("anna").length, 0);
+});
+
+test("explicit task and note titles without a colon are recognized locally", () => {
+  const epoch = getAloOwnerEpoch();
+  assert.equal(
+    saveDirectMiraEntry("Erstelle eine Aufgabe namens Mathe", "anna", epoch)?.status,
+    "saved",
+  );
+  assert.equal(saveDirectMiraEntry("Notiere Milch ist leer", "anna", epoch)?.status, "saved");
+  assert.equal(listAlo("task", "anna")[0]?.body.title, "Mathe");
+  assert.equal(listAlo("capture", "anna")[0]?.body.text, "Milch ist leer");
+});
+
+test("direct calendar and reminder writes are truthful and identical requests stay deduplicated", () => {
+  const epoch = getAloOwnerEpoch();
+  const appointment = "Termin: Zahnarzt morgen um 10 Uhr";
+  const first = saveDirectMiraEntry(appointment, "anna", epoch);
+  assert.equal(first?.status, "saved");
+  assert.match(first!.reply, /Zahnarzt/);
+  assert.equal(readCalendar("anna", epoch).length, 1);
+  assert.equal(saveDirectMiraEntry(appointment, "anna", epoch)?.status, "already-present");
+  assert.equal(readCalendar("anna", epoch).length, 1);
+  const reminder = "Erinnere mich daran Paket abholen morgen um 18 Uhr";
+  assert.equal(saveDirectMiraEntry(reminder, "anna", epoch)?.status, "saved");
+  assert.equal(saveDirectMiraEntry(reminder, "anna", epoch)?.status, "already-present");
+  assert.equal(listAlo("task", "anna").length, 1);
 });

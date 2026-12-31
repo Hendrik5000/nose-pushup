@@ -360,7 +360,8 @@ export function parseMiraCommand(
     .trim()
     .replace(/[.!?]+$/, "")
     .replace(/^(?:(?:hey|hallo|ok) )?(?:mira[,:]? )?(?:bitte )?/i, "")
-    .replace(/[ \t]+/g, " ");
+    .replace(/[ \t]+/g, " ")
+    .replace(/^(trage?) bitte /i, "$1 ");
   if (input.includes("?")) return text.includes("?") ? null : checked(tool(text, now), check);
   const known = (part: string): MiraActionCard | null => {
     const clean = part

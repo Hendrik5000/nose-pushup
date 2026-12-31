@@ -28,7 +28,10 @@ test("health values are read as said, in one card", () => {
     type: "logHealth",
     waterMl: 500,
   });
-  assert.deepEqual(parse("Mira, trage bitte 250 ml Wasser ein"), null);
+  assert.deepEqual(parse("Mira, trage bitte 250 ml Wasser ein"), {
+    type: "logHealth",
+    waterMl: 250,
+  });
   assert.deepEqual(parse("Trage 250 ml Wasser ein"), { type: "logHealth", waterMl: 250 });
   assert.deepEqual(parse("7,5 Stunden gut geschlafen und Stimmung 4 von 5"), {
     type: "logHealth",
