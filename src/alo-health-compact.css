@@ -255,3 +255,9 @@ html:root body main.alo-health-compact .alo-health-vitals .alo-health-vital-row 
   inset: auto;
   min-height: 48px;
 }
+
+/* Keep the keyboard indicator visible inside the compact segmented control. */
+html:root body main.alo-health-compact .health-category-nav a:focus-visible {
+  outline: 2px solid var(--health-ink);
+  outline-offset: -2px;
+}
