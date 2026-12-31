@@ -47,9 +47,8 @@ function PilotRoomGate(props: Props & { epoch: number }) {
   useEffect(() => {
     if (!requested) return;
     let disposed = false;
-    let timer: ReturnType<typeof window.setTimeout> | undefined;
-    const current = () =>
-      !disposed && getAloOwner() === owner && getAloOwnerEpoch() === epoch;
+    let timer: number | undefined;
+    const current = () => !disposed && getAloOwner() === owner && getAloOwnerEpoch() === epoch;
     async function check() {
       if (!current() || !availability) return;
       let approved = false;
@@ -202,7 +201,9 @@ function CurrentRoomPanel({
         Privater Mehrspielerraum · {pilot ? "begrenzter Pilot" : "Testvorschau"}
       </h3>
       <p className="text-sm text-muted-foreground">
-        {pilot ? "Zwei freigegebene Konten, ein Raum für höchstens 15 Minuten." : "Bis zu vier Konten."}{" "}
+        {pilot
+          ? "Zwei freigegebene Konten, ein Raum für höchstens 15 Minuten."
+          : "Bis zu vier Konten."}{" "}
         Nur Fahrzeug- und Figurenpositionen; keine gemeinsamen Spielstände, Missionen, Belohnungen
         oder Kollisionen.
       </p>

@@ -45,7 +45,8 @@ export function neonhainProductionAllowed(
   production: boolean,
 ): boolean {
   const pilotRef = "brbysefwzeokuelybkro";
-  if (!production || flag !== "true" || backend.projectId !== pilotRef || !backend.url) return false;
+  if (!production || flag !== "true" || backend.projectId !== pilotRef || !backend.url)
+    return false;
   try {
     const url = new URL(backend.url);
     return (

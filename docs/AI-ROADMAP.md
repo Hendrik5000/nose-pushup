@@ -3581,6 +3581,12 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 
 **PR offen, nur Staging.** Einladungscode, vier Plätze, Lease/Owner/Block-Prüfung, DB-Admission, Hostablauf, native Fahrzeug-/Fußgänger-Darstellung, strikt abgegrenzte Spielmodi. Unveränderte Einzelspieler-Saves; keine gemeinsamen XP oder Missionen. Isolierter SQL-/Browser-Test in PR #1027, Produktionsfreigabe und echte Geräteabnahme ausdrücklich offen.
 
+## 2026-12-31 · Alo-Insel Fokus-Rückgängig
+
+- [x] Alte Fokus-/Pausenaktionen an ihren angezeigten Zeitpunkt und aktuelle Konto-Epoch binden. Rückgängig stellt nur einen unveränderten, noch nicht abgelaufenen Stop-Zustand wieder her; neu gestartete Fokuszeit und Einstellungen bleiben erhalten.
+- [x] Zwei isolierte Tests mit Original-Fokuslogik bestanden. Keine spätere Zeit oder andere Kontodaten angetastet.
+- [ ] Browser- und Live-Abnahme sowie echte Geräte separat offen.
+
 
 ### ALO-187 · Neonhain Pilot-Freigabe (31.12.2026)
 

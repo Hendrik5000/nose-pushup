@@ -2287,6 +2287,12 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 - PR #1027: archivierte alten Endpunkte nicht reaktiviert; isolierte, neue Räume bis vier Konten mit Leases, Blockkontakten, hartem DB-Takt und Hostablauf. Server- und Frame-Grenzen geprüft; echte Fahr-/Fußpositionen über isolierten Renderer angeschlossen.
 - Ausschließlich explizite Testumgebung: keine Produktionsmigration, keine Produktionsaktivierung, keine XP, Wirtschaft oder Änderungen an bestehenden Saves. Vollständige CI und reale Zwei-Geräte-Abnahme vor Freigabe ausstehend.
 
+## 2026-12-31 · Alo-Insel Fokus-Rückgängig
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Neuere Fokuszeit und Pausen vor veralteten Insel-Aktionen schützen | `src/lib/island-focus-undo.ts`, `src/lib/island-actions.ts`, `tests/island-focus-undo.test.ts`, `tests/browser/island-focus-undo.spec.ts`, Team/Roadmap. Zwei isolierte Tests mit Original-Fokuslogik grün. Browser-Test für echten Undo bei inzwischen neuem Timer vorbereitet; CI und Live ausstehend. Keine DB- oder Timerdatenänderung. |
+
 
 ### 31.12.2026 · Neonhain begrenzter Produktionspilot (Jarvis)
 

@@ -18,10 +18,22 @@ test("production pilot requires an explicit flag and the exact selected standalo
   assert.equal(neonhainProductionAllowed(clean, "false", true), false);
   assert.equal(neonhainProductionAllowed(clean, "true", false), false);
   assert.equal(neonhainProductionAllowed(clean, "true", true), true);
-  assert.equal(neonhainProductionAllowed({ ...clean, url: "http://localhost:54321" }, "true", true), false);
-  assert.equal(neonhainProductionAllowed({ ...clean, url: clean.url + "/?x=1" }, "true", true), false);
-  assert.equal(neonhainProductionAllowed({ ...clean, projectId: "dbnlybjlswuvxrccgqah" }, "true", true), false);
-  assert.equal(neonhainProductionAllowed({ ...clean, url: "https://example.invalid" }, "true", true), false);
+  assert.equal(
+    neonhainProductionAllowed({ ...clean, url: "http://localhost:54321" }, "true", true),
+    false,
+  );
+  assert.equal(
+    neonhainProductionAllowed({ ...clean, url: clean.url + "/?x=1" }, "true", true),
+    false,
+  );
+  assert.equal(
+    neonhainProductionAllowed({ ...clean, projectId: "dbnlybjlswuvxrccgqah" }, "true", true),
+    false,
+  );
+  assert.equal(
+    neonhainProductionAllowed({ ...clean, url: "https://example.invalid" }, "true", true),
+    false,
+  );
 });
 
 test("production SQL pilot is default off, permits two isolated accounts, and enforces expiry, quota and rollback", async () => {
@@ -47,7 +59,10 @@ test("production SQL pilot is default off, permits two isolated accounts, and en
       $$;
     `);
     await db.exec(
-      await readFile(new URL("../staging/neonhain-room-v2-production-pilot.sql", import.meta.url), "utf8"),
+      await readFile(
+        new URL("../staging/neonhain-room-v2-production-pilot.sql", import.meta.url),
+        "utf8",
+      ),
     );
     for (let n = 1; n <= 3; n++) await db.query("insert into auth.users values($1)", [id(n)]);
 
@@ -75,7 +90,11 @@ test("production SQL pilot is default off, permits two isolated accounts, and en
         )
       ).rows[0];
     const roomCount = async () =>
-      (await db.query<{ count: number }>("select count(*)::int as count from neonhain_room_private_v2.rooms")).rows[0].count;
+      (
+        await db.query<{ count: number }>(
+          "select count(*)::int as count from neonhain_room_private_v2.rooms",
+        )
+      ).rows[0].count;
     const advanceGate = async (n: number) => {
       // Only deterministic positive/negative fixture steps. The actual
       // two-browser pilot proof uses real 500 ms cadence and no clock updates.
@@ -101,34 +120,51 @@ test("production SQL pilot is default off, permits two isolated accounts, and en
     assert.equal(await act(1, { action: "create" }, true), null);
     assert.equal(await roomCount(), 0);
     assert.equal(
-      (await db.query<{ count: number }>("select count(*)::int as count from neonhain_room_private_v2.pilot_members")).rows[0].count,
+      (
+        await db.query<{ count: number }>(
+          "select count(*)::int as count from neonhain_room_private_v2.pilot_members",
+        )
+      ).rows[0].count,
       0,
     );
-    await assert.rejects(() =>
-      db.transaction(async (tx) => {
-        await tx.exec("set local role authenticated; select * from neonhain_room_private_v2.pilot_members;");
-      }),
+    await assert.rejects(
+      () =>
+        db.transaction(async (tx) => {
+          await tx.exec(
+            "set local role authenticated; select * from neonhain_room_private_v2.pilot_members;",
+          );
+        }),
       /permission denied/,
     );
-    await assert.rejects(() =>
-      db.transaction(async (tx) => {
-        await tx.exec("set local role authenticated; update neonhain_room_private_v2.pilot_config set enabled=true;");
-      }),
+    await assert.rejects(
+      () =>
+        db.transaction(async (tx) => {
+          await tx.exec(
+            "set local role authenticated; update neonhain_room_private_v2.pilot_config set enabled=true;",
+          );
+        }),
       /permission denied/,
     );
-    await assert.rejects(() =>
-      db.transaction(async (tx) => {
-        await tx.exec("set local role anon; select public.neonhain_room_v2('{}');");
-      }),
+    await assert.rejects(
+      () =>
+        db.transaction(async (tx) => {
+          await tx.exec("set local role anon; select public.neonhain_room_v2('{}');");
+        }),
       /permission denied/,
     );
-    await db.query("insert into neonhain_room_private_v2.pilot_members values(1,$1),(2,$2)", [id(1), id(2)]);
+    await db.query("insert into neonhain_room_private_v2.pilot_members values(1,$1),(2,$2)", [
+      id(1),
+      id(2),
+    ]);
     await assert.rejects(
       () => db.query("insert into neonhain_room_private_v2.pilot_members values(3,$1)", [id(3)]),
       /check constraint/,
     );
     await assert.rejects(
-      () => db.exec("update neonhain_room_private_v2.pilot_config set enabled=true,activated_at=clock_timestamp(),enabled_until=clock_timestamp()+interval '16 minutes',sync_budget_left=9"),
+      () =>
+        db.exec(
+          "update neonhain_room_private_v2.pilot_config set enabled=true,activated_at=clock_timestamp(),enabled_until=clock_timestamp()+interval '16 minutes',sync_budget_left=9",
+        ),
       /check constraint/,
     );
     assert.equal(await act(1, { action: "status" }), false);
@@ -147,7 +183,10 @@ test("production SQL pilot is default off, permits two isolated accounts, and en
     assert.equal(await roomCount(), 1);
     await db.query("insert into public.user_blocks values($1,$2)", [id(2), id(1)]);
     assert.equal(await act(2, { action: "join", code: host.code }), null);
-    await db.query("delete from public.user_blocks where blocker_id=$1 and blocked_id=$2", [id(2), id(1)]);
+    await db.query("delete from public.user_blocks where blocker_id=$1 and blocked_id=$2", [
+      id(2),
+      id(1),
+    ]);
     const guest = neonhainRoomSchema.parse(await act(2, { action: "join", code: host.code }));
     assert.equal(guest.id, host.id);
     assert.equal(guest.slot, 2);
@@ -163,12 +202,20 @@ test("production SQL pilot is default off, permits two isolated accounts, and en
     assert.equal(originalExpiry.bounded, true);
 
     const hostOp = { action: "sync", room: host.id, lease: host.lease, pose };
-    const guestOp = { action: "sync", room: guest.id, lease: guest.lease, pose: { ...pose, mode: "foot", x: 22 } };
+    const guestOp = {
+      action: "sync",
+      room: guest.id,
+      lease: guest.lease,
+      pose: { ...pose, mode: "foot", x: 22 },
+    };
     assert.deepEqual(neonhainSnapshotSchema.parse(await act(1, hostOp)).peers, []);
     const seen = neonhainSnapshotSchema.parse(await act(2, guestOp));
     assert.equal(seen.peers[0].mode, "car");
     assert.equal((await config()).sync_budget_left, 6);
-    await db.query("update neonhain_room_private_v2.sync_gate set next_at=clock_timestamp()+interval '10 seconds' where user_id=$1", [id(1)]);
+    await db.query(
+      "update neonhain_room_private_v2.sync_gate set next_at=clock_timestamp()+interval '10 seconds' where user_id=$1",
+      [id(1)],
+    );
     assert.deepEqual(await act(1, hostOp), { retry_after_ms: 500 });
     assert.deepEqual(await act(1, hostOp, true), { retry_after_ms: 500 });
     assert.equal((await config()).sync_budget_left, 6);
@@ -199,7 +246,9 @@ test("production SQL pilot is default off, permits two isolated accounts, and en
     assert.equal(await act(1, { action: "status" }), false);
     assert.equal(await act(1, { action: "create" }, true), null);
     await db.query("insert into neonhain_room_private_v2.pilot_members values(2,$1)", [id(2)]);
-    await db.exec("update neonhain_room_private_v2.pilot_config set enabled=true,sync_budget_left=4000,activated_at=clock_timestamp()-interval '15 minutes',enabled_until=clock_timestamp()-interval '1 second'");
+    await db.exec(
+      "update neonhain_room_private_v2.pilot_config set enabled=true,sync_budget_left=4000,activated_at=clock_timestamp()-interval '15 minutes',enabled_until=clock_timestamp()-interval '1 second'",
+    );
     assert.equal(await act(1, { action: "status" }), false);
     assert.equal(await act(2, { action: "create" }, true), null);
   } finally {

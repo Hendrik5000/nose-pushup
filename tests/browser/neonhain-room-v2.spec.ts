@@ -43,7 +43,10 @@ test("two isolated Neonhain WebGL contexts draw actual peer poses over the pilot
         select current_setting('app.jwt',true)::jsonb $$;
     `);
     await db.exec(
-      await readFile(new URL("../../staging/neonhain-room-v2-production-pilot.sql", import.meta.url), "utf8"),
+      await readFile(
+        new URL("../../staging/neonhain-room-v2-production-pilot.sql", import.meta.url),
+        "utf8",
+      ),
     );
     for (let n = 1; n <= 3; n++) await db.query("insert into auth.users values($1)", [id(n)]);
     // Real per-client cadence and serialized transactions. Software WebGL steps
@@ -329,7 +332,9 @@ test("two isolated Neonhain WebGL contexts draw actual peer poses over the pilot
       await send(page, false, { peers: [], version: 0 });
       await frames[i].waitForFunction("roomVisual.peers.size===0", undefined, { polling: 100 });
     }
-    await db.exec("update neonhain_room_private_v2.pilot_config set enabled=false,sync_budget_left=0");
+    await db.exec(
+      "update neonhain_room_private_v2.pilot_config set enabled=false,sync_budget_left=0",
+    );
     assert.equal(await rpc(1, { action: "status" }), false);
     assert.deepEqual(pageErrors, []);
     console.info("Neonhain fixture: host closure, peer cleanup and pilot rollback verified");
