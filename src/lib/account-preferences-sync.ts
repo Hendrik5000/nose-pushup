@@ -1,4 +1,9 @@
 import {
+  applyGameFavoritePreference,
+  readGameFavoritePreference,
+  validGameFavoritePreference,
+} from "./game-account-favorites";
+import {
   applyGameAccountControls,
   gameForControlKey,
   isGameControlKey,
@@ -195,6 +200,8 @@ function readStored(owner: string, key: PreferenceKey): PreferenceValue | null {
       v = readDashboard(owner);
     } else if (key === "dock-layout") {
       v = readDock(owner);
+    } else if (key === "game-favorites") {
+      v = readGameFavoritePreference(owner, window.localStorage);
     } else if (isGameControlKey(key)) {
       v = readGameAccountControls(owner, gameForControlKey(key)!, window.localStorage);
     } else v = window.localStorage.getItem(mascotKey(owner)) ?? previous("alo-mira-mascot", owner);
@@ -254,6 +261,10 @@ function writeStored(owner: string, key: PreferenceKey, value: PreferenceValue) 
       throw Error("Dock-Anordnung ungültig.");
     // One account-scoped blob, one local write, with the existing default marker preserved.
     window.localStorage.setItem(dockLocalStorageKey(owner), dockSnapshotToStorage(value));
+  } else if (key === "game-favorites") {
+    if (getAloOwner() !== owner || !validGameFavoritePreference(value))
+      throw Error("Ungültige Spielfavoriten.");
+    applyGameFavoritePreference(owner, value, window.localStorage);
   } else if (isGameControlKey(key)) {
     if (getAloOwner() !== owner || !validGameAccountControls(value))
       throw Error("Ungültige Spieleinstellung.");
@@ -460,6 +471,48 @@ export function restoreGameControlBackup(owner: string, key: GameControlPreferen
   }
 }
 
+const gameFavoritesBackupKey = (owner: string) =>
+  scopedStorageKey("alo-game-favorites-backup", owner);
+export function resolveGameFavoritesConflict(owner: string, useLocal: boolean): boolean {
+  const key = "game-favorites";
+  if (!cloudEnabled(owner) || getAccountPreferenceStatus(owner, key) !== "conflict") return false;
+  try {
+    const local = readGameFavoritePreference(owner, window.localStorage);
+    if (!local || readRevision(owner, key) === null) return false;
+    if (useLocal) queuePreference(owner, key, local);
+    else {
+      window.localStorage.setItem(gameFavoritesBackupKey(owner), JSON.stringify(local));
+      window.localStorage.removeItem(dirty(owner, key));
+      setStatus(owner, key, "pending");
+      window.dispatchEvent(new Event(dirtyEvent));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function hasGameFavoritesBackup(owner: string): boolean {
+  if (typeof window === "undefined" || getAloOwner() !== owner) return false;
+  try {
+    return validGameFavoritePreference(
+      parse(window.localStorage.getItem(gameFavoritesBackupKey(owner))),
+    );
+  } catch {
+    return false;
+  }
+}
+export function restoreGameFavoritesBackup(owner: string): boolean {
+  if (typeof window === "undefined" || getAloOwner() !== owner) return false;
+  try {
+    const backup = parse(window.localStorage.getItem(gameFavoritesBackupKey(owner)));
+    return (
+      validGameFavoritePreference(backup) && saveAccountPreference(owner, "game-favorites", backup)
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function saveAccountPreference(owner: string, key: PreferenceKey, value: unknown): boolean {
   if (
     typeof window === "undefined" ||
@@ -562,6 +615,24 @@ export function startAccountPreferenceSync(
             validDockAccountSnapshot(local) &&
             validDockAccountSnapshot(remote?.value) &&
             previousRevision === null &&
+            !samePreference(local, remote.value)
+          ) {
+            pending = { value: local, baseRevision: null };
+            window.localStorage.setItem(dirty(owner, key), JSON.stringify(pending));
+          }
+        } else if (key === "game-favorites") {
+          try {
+            local = readGameFavoritePreference(owner, window.localStorage);
+          } catch {
+            // A damaged game store must never be treated as a fresh empty account.
+            setStatus(owner, key, "conflict");
+            continue;
+          }
+          if (
+            !pending &&
+            validGameFavoritePreference(local) &&
+            validGameFavoritePreference(remote?.value) &&
+            readRevision(owner, key) === null &&
             !samePreference(local, remote.value)
           ) {
             pending = { value: local, baseRevision: null };

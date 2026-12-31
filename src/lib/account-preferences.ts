@@ -1,3 +1,4 @@
+import { validGameFavoritePreference, type GameFavoritePreference } from "./game-account-favorites";
 import {
   GAME_CONTROL_KEYS,
   isGameControlKey,
@@ -30,6 +31,7 @@ export const ACCOUNT_PREFERENCE_KEYS = [
   "space-schedule",
   "dashboard-layout",
   "dock-layout",
+  "game-favorites",
   ...GAME_CONTROL_KEYS,
 ] as const;
 export type PreferenceKey = (typeof ACCOUNT_PREFERENCE_KEYS)[number];
@@ -52,7 +54,8 @@ export type PreferenceValue =
   | DockAccountSnapshot
   | GameAccountControls
   | string
-  | MarketplaceInterestPreference[];
+  | MarketplaceInterestPreference[]
+  | GameFavoritePreference;
 export const DEFAULT_PROFILE_LOOK: ProfileLook = {
   banner: 0,
   frame: false,
@@ -150,6 +153,7 @@ export function validAccountPreference(
   if (key === "space-schedule") return isSpaceSchedulePreference(value);
   if (key === "dashboard-layout") return validDashboardAccountSnapshot(value);
   if (key === "dock-layout") return validDockAccountSnapshot(value);
+  if (key === "game-favorites") return validGameFavoritePreference(value);
   if (isGameControlKey(key)) return validGameAccountControls(value);
   if (!isObject(value)) return false;
   if (key === "life-look")
@@ -232,7 +236,7 @@ export function samePreference(a: PreferenceValue, b: PreferenceValue): boolean 
       Array.isArray(a) &&
       Array.isArray(b) &&
       a.length === b.length &&
-      a.every((item) => b.includes(item))
+      a.every((item) => b.some((other) => other === item))
     );
   }
   if (!isObject(a) || !isObject(b)) return a === b;
