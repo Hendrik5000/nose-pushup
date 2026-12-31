@@ -1,0 +1,7 @@
+# Alo-Saison-Events
+
+Wiederkehrende Feiertags-Events ergänzen Training und Liga unter `/season`. Silvester läuft vom 27. Dezember bis einschließlich 1. Januar, Ostern von Palmsonntag bis einschließlich Ostermontag, Weihnachten vom 1. bis einschließlich 26. Dezember. Die Grenzen gelten für Europe/Berlin; Ostern wird jährlich gregorianisch berechnet. Die nächste Event-Zeit wird auch außerhalb der Zeiträume angezeigt.
+
+Das aktuelle Event erscheint auf Mira und führt direkt zur Saison-Seite. Dort gibt es ein spielbares Neujahrsquiz mit Feuerwerk, eine Eiersuche mit 16 Feldern und sechs jährlich verteilten Eiern sowie 24 auf dem Berliner Kalendertag basierende Adventstürchen mit kleinen Tagesideen. Abgeschlossene Aktivitäten zeigen jeweils ein lokales Event-Abzeichen. Persönlicher Spielfortschritt bleibt in der vorhandenen Account-/Backend-Trennung lokal auf dem Gerät; kein neuer Cloud-Sync, keine Kosten. Keine Münzen, Liga-Punkte oder XP werden aus diesen clientseitigen Aktivitäten vergeben. Bestehende Saison-Serverdaten, Belohnungs-Shop, Rangliste und historische Leistungen bleiben unverändert. Eine spätere verifizierte saisonale Belohnung erfordert einen eigenen serverseitig kontrollierten Weg.
+
+Abnahme: feste und bewegliche Datumsgrenzen inklusive Sommerzeit, keine Überlappungen, jährliche Wiederkehr, begrenzte Fortschrittsdaten, tatsächliches Quiz, Eiersuche und Adventskalender auf der mobilen Saison-Seite.
