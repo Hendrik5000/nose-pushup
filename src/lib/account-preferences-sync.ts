@@ -391,6 +391,10 @@ const CENTRAL_CONFLICT_KEYS = [
   "marketplace-interests",
   "life-look",
   "space-schedule",
+  "game-favorites",
+  "theme-favorites",
+  "weight-unit",
+  "alo-code-repository",
 ] as const;
 export type CentralConflictKey = (typeof CENTRAL_CONFLICT_KEYS)[number];
 export const CENTRAL_PREFERENCE_CONFLICT_KEYS = CENTRAL_CONFLICT_KEYS;
