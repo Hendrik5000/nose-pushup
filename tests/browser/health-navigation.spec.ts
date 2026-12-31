@@ -19,7 +19,9 @@ for (const { width, style } of [
       );
     });
     await expect(
-      page.locator(style === "performance" ? "main.sport-health-page" : "main.health-classic-dashboard"),
+      page.locator(
+        style === "performance" ? "main.sport-health-page" : "main.health-classic-dashboard",
+      ),
     ).toBeVisible();
     const sleep = tabs.getByRole("tab", { name: "Schlaf" });
     const sources = tabs.getByRole("tab", { name: "Quellen" });
