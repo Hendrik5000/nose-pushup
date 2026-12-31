@@ -1,145 +1,87 @@
-# Nosy Push-Up als Android-App (.aab) bauen
+# Alo als Android-App (.aab) bauen
 
-Die Web-App ist eine PWA und wird als **Trusted Web Activity (TWA)** verpackt.
-Google **Bubblewrap** erzeugt daraus ein Android App Bundle (`.aab`) für den
-Play Store. Es gibt keinen Export „Lovable-Datei → .aab“ – der Weg ist immer:
-**veröffentlichte PWA → Bubblewrap → .aab**.
+Alo ist eine PWA, die als **Trusted Web Activity (TWA)** verpackt wird. Google
+Bubblewrap erzeugt daraus ein Android App Bundle für die Play Console. Die App
+lädt die aktuelle Website; die Web-Funktionen und persönlichen Kontodaten
+werden nicht in die AAB kopiert. Ein neuer Android-Build ist vor allem für
+Änderungen an App-Icon, Manifest, Android-Shell und Versionsnummer erforderlich.
 
-## Kurzfassung (Windows, ein Befehl)
+## Erster geprüfter Release
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\build-aab.ps1
-```
+- App: Alo — All in one
+- Live-Domain: https://alo-web.lovable.app
+- Stabile Paket-ID: `app.lovable.nosypushup` (nicht ändern, auch wenn der alte Name darin vorkommt)
+- Version: `2026.12.31`, versionCode `20261231`
+- minSdk 24 (Android 7), targetSdk 36
+- Bubblewrap 1.28.1, Gradle 8.11.1, JDK 21, Android SDK 36
+- Kompilierung, Bundletool-Validierung und Upload-Signatur geprüft; Play-Console-Upload und echter Gerätetest noch offen.
 
-Das Skript installiert Bubblewrap bei Bedarf, legt das TWA-Projekt in
-`android-build\` an (Vorlage: `android/twa-manifest.template.json`), baut das
-Bundle und zeigt am Ende den SHA-256-Fingerprint an.
+## Nächsten Release unter Windows erstellen
 
-## Voraussetzungen
+Benötigt werden Node.js LTS, eine vollständige JDK-Installation mit `javac`,
+Android SDK 36 und der **bereits vorhandene** Upload-Schlüssel (PKCS12-Datei).
+Bubblewrap führt bei fehlender lokaler Konfiguration durch das JDK-/SDK-Setup.
 
-1. [Node.js LTS](https://nodejs.org) (Node 18+).
-2. JDK 17 + Android SDK – Bubblewrap lädt beides beim ersten Lauf selbst herunter
-   (Speicherort wird abgefragt, Standard `%USERPROFILE%\.bubblewrap`).
-3. Die App muss **öffentlich erreichbar über HTTPS** sein
-   (Lovable Publish → `https://nose-pushup.lovable.app`).
-4. `manifest.webmanifest` muss erreichbar sein:
-   `curl https://nose-pushup.lovable.app/manifest.webmanifest`
-
-## Manueller Weg (statt Skript)
+Beispiel für einen _späteren_, bisher nicht verwendeten versionCode:
 
 ```powershell
-npm i -g @bubblewrap/cli
-mkdir nosy-android; cd nosy-android
-bubblewrap init --manifest https://nose-pushup.lovable.app/manifest.webmanifest
-bubblewrap build
+powershell -File scripts\build-aab.ps1 -VersionCode 20270101 -VersionName 2027.1.1 -SigningKeyPath "C:\Private\Alo-Upload-Key.p12"
 ```
 
-Beim Init abgefragt:
+Das Skript verwendet eine feste Bubblewrap-Version, die aktuelle Alo-Vorlage,
+die PWA-Icons und die ersten vier Standard-Shortcuts aus dem Repo-Manifest.
+Es weigert sich, bei einem fehlenden Schlüssel einen neuen zu erzeugen.
+Das Passwort wird von Bubblewrap lokal abgefragt. Es wird nicht im Repository,
+in der Kommandozeile, in Notion oder im Browser gespeichert. Für einen
+unsignierten Prüfbuild ausdrücklich `-Unsigned` verwenden; er ist nicht für
+Play-Upload geeignet. Nicht denselben versionCode für eine neue Veröffentlichung
+verwenden; bei einem fehlgeschlagenen lokalen Build ist ein identischer Retry erlaubt.
 
-- **Package name**: `app.lovable.nosypushup` (muss mit
-  `src/routes/[.well-known]/assetlinks[.]json.ts` übereinstimmen)
-- **Display mode**: `standalone` (Fullscreen-Look kommt über Safe-Area-CSS)
-- **Status bar / Navigation bar color**: `#0b1017`
-- **Notification delegation**: **ja** (Web Push in der App)
-- **Keystore**: neu erstellen lassen, Passwörter sicher notieren
-  (geht der Keystore verloren, ist kein Play-Store-Update mehr möglich)
+## Manueller Weg (Linux/macOS oder vorhandenes Android-Projekt)
 
-## Fingerprint eintragen (Pflicht)
-
-```powershell
-bubblewrap fingerprint list
+```sh
+node scripts/prepare-android-twa.mjs --work-dir android-build --version-code 20270101 --version-name 2027.1.1 --key-path /secure/Alo-Upload-Key.p12
+cd android-build
+npx --yes --package=@bubblewrap/cli@1.28.1 bubblewrap update --skipVersionUpgrade
+npx --yes --package=@bubblewrap/cli@1.28.1 bubblewrap build
 ```
 
-Den **SHA-256**-Wert in `src/routes/[.well-known]/assetlinks[.]json.ts` bei
-`SHA256_FINGERPRINTS` eintragen und die Web-App neu veröffentlichen. Prüfen:
+Die Konfigurationsdatei wird nur in einem separaten, leeren oder bereits als
+Alo-Build erkannten Arbeitsverzeichnis geschrieben. Abweichende App-Identität
+oder rückläufige Versionsnummern werden abgelehnt. Kein automatischer Upload,
+keine Veröffentlichung über Play Console. Erst prüfen, dann manuell hochladen.
 
-```powershell
-curl https://nose-pushup.lovable.app/.well-known/assetlinks.json
+## Signatur und Digital Asset Links
+
+Der neue private Upload-Schlüssel wurde für den ersten Release erstellt und
+separat verschlüsselt an den Eigentümer übergeben. Er darf nicht im Repository
+oder in der App liegen. **Denselben Upload-Schlüssel für Updates verwenden.**
+Der öffentliche Upload-Zertifikatsfingerabdruck wurde aus der erfolgreich
+signierten AAB verifiziert; er ist in der aktuellen Asset-Links-Konfiguration
+für diese Paket-ID hinterlegt.
+
+Google Play signiert ausgelieferte APKs mit einem eigenen App-Signing-Zertifikat.
+Nach der Einrichtung von Play App Signing den öffentlichen SHA-256-Fingerabdruck
+unter **Play Console → App-Integrität → App-Signaturschlüssel** prüfen und erst
+anschließend in `src/routes/[.well-known]/assetlinks[.]json.ts` ergänzen.
+Keinen privaten Schlüssel oder Passwort eintragen. Bis dieser öffentliche
+Fingerabdruck live verifiziert ist, kann Play-Alo mit Browser-Adressleiste starten.
+
+```sh
+curl https://alo-web.lovable.app/.well-known/assetlinks.json
+java -jar bundletool.jar validate --bundle=app-release-bundle.aab
+jarsigner -verify app-release-bundle.aab
 ```
 
-Ohne korrekten Fingerprint zeigt Android eine Browser-Adressleiste.
-Nach dem Play-Store-Upload zusätzlich den Fingerprint aus
-**Play Console → Setup → App signing** (App signing key certificate) eintragen –
-Play signiert das Bundle neu.
+- `.aab` → Play Console, vorzugsweise zuerst interner Test.
+- `.apk` → direktes Testen auf einem Android-Gerät. Eine AAB ist nicht direkt installierbar.
+- Play-Upload und Freigabe durch Google sind getrennt von einem erfolgreichen lokalen Build.
 
-## Bundle & Test
+## Benachrichtigungen und Health Connect
 
-```powershell
-bubblewrap build          # -> app-release-bundle.aab + app-release-signed.apk
-bubblewrap install        # APK auf angeschlossenem Gerät installieren
-```
-
-- `.aab` → Play Console Upload
-- `.apk` → direktes Testen per USB / ADB
-
-## Versionen erhöhen
-
-Vor jedem neuen Play-Upload in `android-build\twa-manifest.json`:
-
-```json
-"appVersionName": "1.1.0",
-"appVersionCode": 2
-```
-
-`appVersionCode` muss bei jedem Upload streng steigen.
-
-## Aktualisieren
-
-Web-Änderungen sind sofort in der App sichtbar. Ein neues Bundle ist nur nötig
-bei Änderungen an Manifest, Icon, Name, Berechtigungen oder Version:
-
-```powershell
-bubblewrap update
-bubblewrap build
-```
-
-## Benachrichtigungen (Samsung & Android)
-
-Die App nutzt **Web Push**. Damit Benachrichtigungen auch bei geschlossener App ankommen:
-
-1. In `twa-manifest.json` muss `"enableNotifications": true` stehen (in der Vorlage bereits gesetzt).
-2. In der App unter Profil → Benachrichtigungen „Cloud Push“ aktivieren.
-3. Android-Systemeinstellungen: Benachrichtigungsberechtigung für die App erteilen.
-
-## Google Health Connect (Bridge)
-
-Die Web-UI unter **Health → Google Health Connect** spricht die API so an:
-
-```js
-window.NosePushHealthConnect = {
-  async isAvailable() { return true },
-  async requestPermissions() { /* Health Connect permission contract */ return true },
-  async readSummary(days = 1) {
-    // Schritte, kcal, Schlaf aus Health Connect lesen
-    return {
-      day: "2026-10-19",
-      steps: 7368,
-      activeKcal: 420,
-      sleepMin: 430,
-      weightKg: 78.2,
-      restingHr: 54,
-    }
-  },
-}
-```
-
-### Einbindung in der Android-Shell
-
-1. Health Connect Client Library + Permissions im Android-Projekt.
-2. `WebView.addJavascriptInterface` (oder TWA-Custom-Tab-Bridge) als
-   `NosePushHealthConnect` injizieren.
-3. Berechtigungen: Steps, ActiveCaloriesBurned, SleepSession, Weight, RestingHeartRate.
-4. Ohne Bridge öffnet die Web-App Health Connect per Intent und erlaubt
-   manuelle Übernahme / CSV – der Coach nutzt `health_entries` mit
-   `source = health_connect`.
-
-## Häufige Stolpersteine
-
-| Problem | Ursache / Lösung |
-| --- | --- |
-| Adressleiste sichtbar | assetlinks.json fehlt/falscher SHA-256 – auch den Play-App-Signing-Key eintragen |
-| Play lehnt Upload ab („version code already used") | `appVersionCode` erhöhen |
-| Splash/Icon unscharf | Maskable-Icon in 512×512 im Manifest hinterlegen |
-| Build bricht bei JDK ab | `bubblewrap doctor` ausführen, danach `bubblewrap updateConfig --jdkPath …` |
-| Offline weiße Seite | Service Worker (`public/sw.js`) muss ausgeliefert werden, kein Cache-Header `no-store` auf `/` |
-| Health Connect „kein Sync" | Keine native Bridge in der reinen Web-App – Intent öffnen + manuell/CSV oder Bridge in TWA |
+Die Android-Hülle unterstützt Web-Push-Delegation; Alo muss Cloud Push und
+Android die Benachrichtigungsberechtigung tatsächlich erlauben. Die reale
+Zustellung bei geschlossener App muss auf einem Gerät getestet werden.
+Health Connect benötigt eine native, datenschutzgerechte Bridge; die TWA allein
+stellt keinen nativen Health-Connect-Datentransfer bereit. Bestehende manuelle
+und Browser-Workflows bleiben unverändert.

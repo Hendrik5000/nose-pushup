@@ -39,3 +39,14 @@ dist-ssr
 # Impeccable keeps only its settings in the project.
 .impeccable/*
 !.impeccable/config.json
+
+# Android release artifacts and signing credentials (never commit private keys)
+android-build/
+*.aab
+*.apk
+*.keystore
+*.jks
+*.p12
+*.pfx
+Alo-Upload-Key-Backup.zip
+Alo-Upload-Key-Passwort.txt

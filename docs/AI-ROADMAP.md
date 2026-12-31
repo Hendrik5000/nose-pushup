@@ -3503,3 +3503,10 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Sprachgespräch mit Mira: Verkleinern lässt es auf anderen Seiten weiterlaufen (`src/lib/mira-voice-session.ts`). Die Insel zeigt, ob das Mikrofon an ist, und beendet es mit einem Tipp. Verlässt man Alo, geht das Mikrofon aus.
 - [x] Boss-Kampf mit Freunden: Treffer gehen als Textcode von Hand hin und her und zählen zusammen (`src/lib/boss.ts`). Kein Server, zählt auf Vertrauen.
 - [ ] Echtes Mikrofon, echte Handys, Safari und Live-Veröffentlichung offen. Automatischer Abgleich beim Boss bräuchte die Datenbank.
+
+## Nachtrag 2026-12-31 – Alo Android-Releasepfad
+
+- [x] Signiertes erstes AAB 2026.12.31 erstellt, Bundletool und Signatur geprüft; separat an den Eigentümer übergeben.
+- [x] Aktueller Alo-Name, Live-Domain, stabile Paket-ID, 512px-Icon, vier Standard-Shortcuts, Android-SDK und explizite Versionsnummer im wiederholbaren Buildpfad; vier lokale Regressionstests bestanden.
+- [x] Neuer Build verlangt den vorhandenen Upload-Schlüssel oder explizit unsignierten Modus; generierte Pakete und private Schlüssel werden ignoriert. Verifizierter öffentlicher Upload-Zertifikatsfingerabdruck im Asset-Links-Code.
+- [ ] CI, Live-Abnahme der aktualisierten Asset Links, Play Console interner Test und verifiziertes Google Play App-Signing-Zertifikat noch offen.

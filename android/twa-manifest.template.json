@@ -1,47 +1,79 @@
 {
   "packageId": "app.lovable.nosypushup",
-  "host": "nose-pushup.lovable.app",
-  "name": "Nosy Push-Up",
-  "launcherName": "Nosy",
+  "host": "alo-web.lovable.app",
+  "name": "Alo — All in one",
+  "launcherName": "Alo",
   "display": "standalone",
-  "orientation": "portrait",
-  "themeColor": "#0b1017",
-  "themeColorDark": "#0b1017",
-  "navigationColor": "#0b1017",
-  "navigationColorDark": "#0b1017",
-  "navigationDividerColor": "#0b1017",
-  "navigationDividerColorDark": "#0b1017",
-  "backgroundColor": "#0b1017",
+  "orientation": "any",
+  "themeColor": "#000000",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#000000",
   "enableNotifications": true,
   "startUrl": "/",
-  "iconUrl": "https://nose-pushup.lovable.app/favicon.png",
-  "maskableIconUrl": "https://nose-pushup.lovable.app/favicon.png",
+  "iconUrl": "https://alo-web.lovable.app/alo-icon-512.png",
+  "maskableIconUrl": "https://alo-web.lovable.app/alo-icon-512.png",
   "splashScreenFadeOutDuration": 300,
-  "appVersionName": "1.0.0",
-  "appVersionCode": 1,
+  "appVersionCode": 20261231,
   "shortcuts": [
     {
-      "name": "Workout starten",
-      "shortName": "Workout",
-      "url": "/run",
-      "chosenIconUrl": "https://nose-pushup.lovable.app/favicon.png"
+      "name": "Training",
+      "shortName": "Training",
+      "url": "https://alo-web.lovable.app/training",
+      "chosenIconUrl": "https://alo-web.lovable.app/shortcut-icons/training.png",
+      "chosenMaskableIconUrl": "https://alo-web.lovable.app/shortcut-icons/training-mask.png"
     },
     {
-      "name": "AI Coach",
-      "shortName": "Coach",
-      "url": "/coach",
-      "chosenIconUrl": "https://nose-pushup.lovable.app/favicon.png"
+      "name": "Mira",
+      "shortName": "Mira",
+      "url": "https://alo-web.lovable.app/ai",
+      "chosenIconUrl": "https://alo-web.lovable.app/shortcut-icons/mira.png",
+      "chosenMaskableIconUrl": "https://alo-web.lovable.app/shortcut-icons/mira-mask.png"
+    },
+    {
+      "name": "Nexus",
+      "shortName": "Nexus",
+      "url": "https://alo-web.lovable.app/chat",
+      "chosenIconUrl": "https://alo-web.lovable.app/shortcut-icons/nexus.png",
+      "chosenMaskableIconUrl": "https://alo-web.lovable.app/shortcut-icons/nexus-mask.png"
+    },
+    {
+      "name": "Alo Sports",
+      "shortName": "Alo Sports",
+      "url": "https://alo-web.lovable.app/sports",
+      "chosenIconUrl": "https://alo-web.lovable.app/shortcut-icons/sports.png",
+      "chosenMaskableIconUrl": "https://alo-web.lovable.app/shortcut-icons/sports-mask.png"
     }
   ],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://nose-pushup.lovable.app/manifest.webmanifest",
+  "webManifestUrl": "https://alo-web.lovable.app/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
-  "alphaDependencies": { "enabled": false },
+  "alphaDependencies": {
+    "enabled": false
+  },
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://nose-pushup.lovable.app/",
-  "minSdkVersion": 23,
-  "orientationLock": false
+  "fullScopeUrl": "https://alo-web.lovable.app/",
+  "minSdkVersion": 24,
+  "displayOverride": ["fullscreen", "standalone", "minimal-ui"],
+  "appVersion": "2026.12.31",
+  "signingKey": {
+    "path": "android.keystore",
+    "alias": "alo-upload"
+  },
+  "shareTarget": {
+    "action": "https://alo-web.lovable.app/shared",
+    "method": "POST",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }
