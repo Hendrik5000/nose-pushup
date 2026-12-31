@@ -2,6 +2,8 @@
     All or nothing: a sentence with one part that is not understood is left to the model. */
 import { calendarDate } from "./alo-calendar";
 import { ALO_TOOLS, type AloToolId } from "./alo-tools";
+import { ALO_TOOL_CATALOG } from "./alo-tool-catalog";
+import type { AnyToolId } from "./tool-groups";
 import type {
   MiraActionCard,
   MiraAlarmActionCard,
@@ -304,7 +306,7 @@ const OPEN = re(
   "(?:(?:öffne|zeige?|starte?)(?: mir)?(?: (?:den|das|die|meinen?|mein))? )?(?:alo )?(.+?)(?: öffnen)?",
 );
 function tool(text: string, now: Date): MiraToolActionCard | null {
-  const open = (id: AloToolId, start?: string): MiraToolActionCard => ({
+  const open = (id: AnyToolId, start?: string): MiraToolActionCard => ({
     type: "openTool",
     ...V,
     tool: id,
@@ -319,7 +321,15 @@ function tool(text: string, now: Date): MiraToolActionCard | null {
   if (day) return open("freetime", calendarDate(day));
   const name = OPEN.exec(text)?.[1].toLowerCase();
   const found = TOOL_NAMES.find(([, one]) => one === name || one === `${name}s`);
-  return found ? open(found[0]) : null;
+  if (found) return open(found[0]);
+  // New workspace/studio commands require a literal request, rather than a mention.
+  if (!name || !/^(?:öffne|zeige?|starte?)\b/i.test(text)) return null;
+  const normalized = name.replace(/[-–—]+/g, " ").trim();
+  const matches = ALO_TOOL_CATALOG.filter((entry) => {
+    const title = entry.title.toLocaleLowerCase("de-DE").replace(/[-–—]+/g, " ");
+    return title === normalized || title === `alo ${normalized}` || entry.id === normalized;
+  });
+  return matches.length === 1 ? open(matches[0].id) : null;
 }
 
 /** Two values for the same day belong on one card; two amounts of water add up. */

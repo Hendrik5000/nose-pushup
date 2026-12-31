@@ -9,6 +9,7 @@ import {
   validateMiraActionCard,
   type MiraActionCard,
 } from "@/lib/mira-action-cards";
+import { ALO_TOOL_CATALOG } from "@/lib/alo-tool-catalog";
 import { AGENT_AREAS, MAX_PLAN_STEPS, type AgentAccess, type AgentArea } from "./definitions";
 
 export type AgentPlan = { steps: string[]; finished: number };
@@ -143,6 +144,13 @@ export async function runAgentTool(
   };
 
   switch (call.function.name) {
+    case "list_alo_tools":
+      desk.onStep("read", "Werkzeugkatalog angesehen");
+      return {
+        output: ALO_TOOL_CATALOG.map(
+          ({ id, title, description }) => `${id}: ${title} — ${description}`,
+        ).join("\n"),
+      };
     case "update_plan": {
       const steps = (Array.isArray(args.steps) ? args.steps : [])
         .map((step) => line(step, 120))

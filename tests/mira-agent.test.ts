@@ -252,6 +252,30 @@ test("proposals are checked cards, never doubled and never saved by the agent", 
     );
 });
 
+test("the agent can discover and prepare every public tool without reading personal data", async () => {
+  const { made, seen } = desk({ access: { web: false, data: false } });
+  const result = await runAgentTool(call("list_alo_tools"), made, signal, reach);
+  assert.equal(result.output.split("\n").length, 42);
+  assert.match(result.output, /pdf: PDF-Studio/);
+  assert.doesNotMatch(result.output, /Dart-Duell/);
+  await runAgentTool(
+    call("propose_action", { action: { type: "openTool", tool: "pdf" } }),
+    made,
+    signal,
+    reach,
+  );
+  assert.deepEqual(seen.cards, [{ type: "openTool", schemaVersion: 1, tool: "pdf" }]);
+  await assert.rejects(
+    runAgentTool(
+      call("propose_action", { action: { type: "openTool", tool: "darts" } }),
+      made,
+      signal,
+      reach,
+    ),
+    /gibt es nicht/,
+  );
+});
+
 test("the plan is limited and every described tool exists", async () => {
   const { made, seen } = desk({ access: { web: true, data: true } });
   await runAgentTool(call("update_plan", { steps: ["a", "b"], finished: 9 }), made, signal, reach);
@@ -264,7 +288,7 @@ test("the plan is limited and every described tool exists", async () => {
     );
   assert.equal(
     new Set([...AGENT_TOOLS, ...TOOLS].map((tool) => tool.function.name)).size,
-    6 + TOOLS.length,
+    7 + TOOLS.length,
   );
 });
 
