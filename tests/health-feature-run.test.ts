@@ -67,7 +67,9 @@ test("HealthToolbox ist in beiden Health-Varianten eingebunden", () => {
   assert.doesNotMatch(component, /supabase/);
   assert.match(health, /from "@\/components\/HealthToolbox"/);
   assert.equal(
-    health.match(/<HealthToolbox entries=\{entries\} isAnonymous=\{user\.is_anonymous === true\} \/>/g)?.length,
+    health.match(
+      /<HealthToolbox entries=\{entries\} isAnonymous=\{user\.is_anonymous === true\} \/>/g,
+    )?.length,
     2,
   );
 });
