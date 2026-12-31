@@ -75,7 +75,8 @@ export function SpacesTool({ userId, close }: ToolProps) {
               : stored
                 ? "Auswahl und Startzeiten sind auf diesem Gerät gespeichert."
                 : "Noch keine persönliche Auswahl gespeichert."}{" "}
-        Die Uhrzeit richtet sich nach dem jeweiligen Gerät; Widget-Anordnungen bleiben lokal.
+        Die Uhrzeit richtet sich nach dem jeweiligen Gerät; Widget-Anordnungen werden separat
+        abgeglichen.
       </p>
       <button
         type="button"
