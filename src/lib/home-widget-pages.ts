@@ -2,6 +2,7 @@ import { getAloOwner, getAloOwnerEpoch } from "./alo-store";
 import { scopedStorageKey } from "../integrations/supabase/backendScope";
 import {
   dashboardLayoutStorageKey,
+  DASHBOARD_ACCOUNT_LOCAL_CHANGE,
   loadLayoutResult,
   saveLayout,
   type WidgetId,
@@ -20,9 +21,10 @@ export type HomeWidgetPages = {
 };
 export const HOME_WIDGET_DEFAULT_PAGE = "default";
 export const HOME_WIDGET_PAGES_EVENT = "alo-home-widget-pages-change";
-function notifyWidgetPages() {
+function notifyWidgetPages(owner: string) {
   try {
     window.dispatchEvent(new Event(HOME_WIDGET_PAGES_EVENT));
+    window.dispatchEvent(new CustomEvent(DASHBOARD_ACCOUNT_LOCAL_CHANGE, { detail: { owner } }));
   } catch {
     // The local commit already succeeded; the next read will still see it.
   }
@@ -90,7 +92,7 @@ export function updateWidgetPages(
   const next = validateWidgetPages(action(current));
   if (!next) throw Error("Widget-Seite ungültig.");
   window.localStorage.setItem(homeWidgetPagesKey(userId), JSON.stringify(next));
-  notifyWidgetPages();
+  notifyWidgetPages(userId);
   return next;
 }
 export function createWidgetPage(
@@ -171,7 +173,7 @@ export function createWidgetSpace(
     }
     assertOwner(userId, epoch);
     storage.setItem(homeWidgetPagesKey(userId), JSON.stringify(next));
-    notifyWidgetPages();
+    notifyWidgetPages(userId);
     return next;
   } catch (error) {
     // Roll back only the brand-new keys, never existing layouts or another account.

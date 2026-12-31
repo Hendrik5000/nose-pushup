@@ -3474,3 +3474,7 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 ## 2026-12-31 · Alo Spaces: Kontogebundener Zeitplan
 
 - [ ] Neunter typisierter Kontopräferenzbereich: manuell gewählter Space (auch Alltag), freiwilliger Automatikschalter und genau vier lokale Startzeiten. Bestehende eigene lokal gültige Präferenzen werden übernommen; keine beschädigten Daten, keine Geräte- oder Standortdaten, keine automatische Aktivierung. Änderungen einzelner Uhrzeiten erhalten andere Werte und der aktuelle Sync-Status wird angezeigt. Zwölf gezielte Tests inkl. isoliertem PGlite RLS, CAS und alter Daten grün; CI/Produktivmigration/Live-/Mehrgeräteprüfung noch offen. Widget-Seiten samt Layouts bleiben separat lokal, bis ein eigener sicherer Abgleich bereit ist.
+## 2026-12-31 · Private Dashboard-Anordnungen
+
+- [ ] Zehnter typisierter Kontopräferenzbereich: persönliche Widget-Seiten, archivierte Seiten, die vier Spaces und getrennte kleine/breite Anordnungen. Strikte Daten- und Kontogrenzen, keine Widget-Inhalte, keine fremden Konten, keine Änderung an XP/Training; bestehende Layouts bei Erstgeräte-Konflikt behalten, lokales Sicherungsabbild bei ausdrücklicher Kontoübernahme. 21 gezielte lokale Tests inkl. PGlite und simuliertem Sync grün. Vollständige CI, Produktivmigration, Veröffentlichung und reale Mehrgeräteabnahme offen.
+

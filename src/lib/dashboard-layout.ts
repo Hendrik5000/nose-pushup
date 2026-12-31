@@ -62,11 +62,26 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
     description: "Datengestützte Readiness",
     defaultSize: "md",
   },
-  { id: "briefing", label: "Tagesüberblick", description: "Kurzer Überblick", defaultSize: "md" },
-  { id: "quickActions", label: "Schnellaktionen", description: "4 Shortcuts", defaultSize: "md" },
+  {
+    id: "briefing",
+    label: "Tagesüberblick",
+    description: "Kurzer Überblick",
+    defaultSize: "md",
+  },
+  {
+    id: "quickActions",
+    label: "Schnellaktionen",
+    description: "4 Shortcuts",
+    defaultSize: "md",
+  },
   { id: "mood", label: "Stimmung", description: "Check-in", defaultSize: "sm" },
   { id: "water", label: "Wasser", description: "Trinkziel", defaultSize: "sm" },
-  { id: "notes", label: "Notizen", description: "Trainingsnotizen", defaultSize: "md" },
+  {
+    id: "notes",
+    label: "Notizen",
+    description: "Trainingsnotizen",
+    defaultSize: "md",
+  },
   {
     id: "microChallenge",
     label: "Micro-Challenge",
@@ -79,18 +94,48 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
     description: "Streak absichern",
     defaultSize: "sm",
   },
-  { id: "recoveryCal", label: "Recovery-Kalender", description: "Erholung", defaultSize: "md" },
+  {
+    id: "recoveryCal",
+    label: "Recovery-Kalender",
+    description: "Erholung",
+    defaultSize: "md",
+  },
   {
     id: "statsRing",
     label: "Bestwerte & Level",
     description: "Persönlicher Bestwert, Schritte und Level – ohne Tagesziel oder Serie",
     defaultSize: "lg",
   },
-  { id: "reminder", label: "Smart Reminder", description: "Hinweis", defaultSize: "sm" },
-  { id: "miniBlock", label: "Mini-Block", description: "Routine starten", defaultSize: "md" },
-  { id: "tiles", label: "Navigation", description: "Chat, Health, AI…", defaultSize: "md" },
-  { id: "pushupHero", label: "Push-Ups", description: "Haupt-Workout", defaultSize: "lg" },
-  { id: "weekPlan", label: "Wochenplan", description: "Plan der Woche", defaultSize: "md" },
+  {
+    id: "reminder",
+    label: "Smart Reminder",
+    description: "Hinweis",
+    defaultSize: "sm",
+  },
+  {
+    id: "miniBlock",
+    label: "Mini-Block",
+    description: "Routine starten",
+    defaultSize: "md",
+  },
+  {
+    id: "tiles",
+    label: "Navigation",
+    description: "Chat, Health, AI…",
+    defaultSize: "md",
+  },
+  {
+    id: "pushupHero",
+    label: "Push-Ups",
+    description: "Haupt-Workout",
+    defaultSize: "lg",
+  },
+  {
+    id: "weekPlan",
+    label: "Wochenplan",
+    description: "Plan der Woche",
+    defaultSize: "md",
+  },
   {
     id: "weeklyVolume",
     label: "Wochen-Volumen",
@@ -157,12 +202,37 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
     description: "Dein Begleiter mit seiner Laune aus deinen Trainingstagen",
     defaultSize: "md",
   },
-  { id: "weeklyReview", label: "Wochen-Review", description: "Rückblick", defaultSize: "md" },
+  {
+    id: "weeklyReview",
+    label: "Wochen-Review",
+    description: "Rückblick",
+    defaultSize: "md",
+  },
   { id: "aiCoach", label: "KI-Coach", description: "Tipps", defaultSize: "md" },
-  { id: "challenges", label: "Challenges", description: "Wettbewerbe", defaultSize: "md" },
-  { id: "friends", label: "Freunde", description: "Aktivität", defaultSize: "md" },
-  { id: "history", label: "Verlauf", description: "Letzte Workouts", defaultSize: "md" },
-  { id: "exercises", label: "Weitere Übungen", description: "Bibliothek", defaultSize: "lg" },
+  {
+    id: "challenges",
+    label: "Challenges",
+    description: "Wettbewerbe",
+    defaultSize: "md",
+  },
+  {
+    id: "friends",
+    label: "Freunde",
+    description: "Aktivität",
+    defaultSize: "md",
+  },
+  {
+    id: "history",
+    label: "Verlauf",
+    description: "Letzte Workouts",
+    defaultSize: "md",
+  },
+  {
+    id: "exercises",
+    label: "Weitere Übungen",
+    description: "Bibliothek",
+    defaultSize: "lg",
+  },
 ];
 
 // Alo 1.265: Das Dashboard ist die Start-Übersicht — der Standard enthält
@@ -189,6 +259,8 @@ export const DEFAULT_LAYOUT: LayoutItem[] = [
 
 // v2 was browser-wide. Its owner cannot be verified, so never assign it to an account.
 const STORAGE_KEY_PREFIX = "np-dashboard-layout-v3:";
+export const DASHBOARD_ACCOUNT_LOCAL_CHANGE = "alo-dashboard-account-local-change";
+export const DASHBOARD_ACCOUNT_RESTORED = "alo-dashboard-account-restored";
 
 export function dashboardLayoutStorageKey(scopeId?: string): string {
   const scope = scopeId?.trim();
@@ -285,6 +357,16 @@ export function saveLayout(layout: LayoutItem[], scopeId?: string): boolean {
   if (typeof window === "undefined") return false;
   try {
     window.localStorage.setItem(dashboardLayoutStorageKey(scopeId), JSON.stringify(layout));
+    try {
+      if (scopeId?.startsWith("home:"))
+        window.dispatchEvent(
+          new CustomEvent(DASHBOARD_ACCOUNT_LOCAL_CHANGE, {
+            detail: { scope: scopeId },
+          }),
+        );
+    } catch {
+      /* the local write still succeeded */
+    }
     return true;
   } catch {
     return false;

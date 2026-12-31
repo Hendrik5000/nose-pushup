@@ -1,4 +1,7 @@
 import { LoadPlace } from "@/components/alo/LoadProblem";
+import { HomeLayoutCloudStatus } from "@/components/home/HomeLayoutCloudStatus";
+import { getAloOwner } from "@/lib/alo-store";
+import { isAccountDashboardScope, setDashboardDragActive } from "@/lib/account-preferences-sync";
 import { LayoutBackup } from "./LayoutBackup";
 import { SportSectionLabel } from "@/components/SportPageIntro";
 import { Layers, LayoutList } from "lucide-react";
@@ -9,6 +12,7 @@ import {
 } from "@/lib/dashboard-accessibility";
 import {
   loadLayoutResult,
+  DASHBOARD_ACCOUNT_RESTORED,
   moveDashboardWidget,
   nextSize,
   persistLayoutIfReadable,
@@ -53,6 +57,8 @@ export function DashboardGrid({
   /** Further settings of this overview, shown only while it is being arranged. */
   editPanel?: ReactNode;
 }) {
+  const accountOwner = getAloOwner();
+  const accountScope = isAccountDashboardScope(accountOwner, layoutScopeId);
   const isSupported = (id: WidgetId) => !supportedIds || supportedIds.includes(id);
   const widgetPickerId = useId();
   const [loadedLayout, setLayout] = useState<LayoutItem[] | null>(null);
@@ -93,6 +99,26 @@ export function DashboardGrid({
     setStorageReadFailed(result.storageReadFailed);
     if (result.storageReadFailed) setStorageStatus(LAYOUT_READ_WARNING);
   }, [defaultLayout, layoutScopeId]);
+
+  useEffect(() => {
+    if (!accountScope || !accountOwner) return;
+    const owner = accountOwner;
+    const refresh = () => {
+      if (getAloOwner() !== owner) return;
+      const result = loadLayoutResult(layoutScopeId, defaultLayout);
+      setLayout(result.layout);
+      setStorageReadFailed(result.storageReadFailed);
+      setStorageStatus(result.storageReadFailed ? LAYOUT_READ_WARNING : "");
+    };
+    window.addEventListener(DASHBOARD_ACCOUNT_RESTORED, refresh);
+    return () => window.removeEventListener(DASHBOARD_ACCOUNT_RESTORED, refresh);
+  }, [accountScope, accountOwner, defaultLayout, layoutScopeId]);
+  useEffect(
+    () => () => {
+      if (accountOwner && accountScope) setDashboardDragActive(accountOwner, layoutScopeId, false);
+    },
+    [accountOwner, accountScope, layoutScopeId],
+  );
 
   useEffect(() => {
     if (!focusEmptyStateAfterRemovalRef.current || hasRenderableWidgets) return;
@@ -166,7 +192,10 @@ export function DashboardGrid({
     setAddOpen(false);
   };
 
-  const onDragStart = (id: WidgetId) => setDragId(id);
+  const onDragStart = (id: WidgetId) => {
+    if (accountOwner && accountScope) setDashboardDragActive(accountOwner, layoutScopeId, true);
+    setDragId(id);
+  };
   const onDragOver = (e: DragEvent, overId: WidgetId) => {
     e.preventDefault();
     if (!dragId || dragId === overId) return;
@@ -181,6 +210,7 @@ export function DashboardGrid({
   };
   const onDragEnd = () => {
     if (dragId) persist(layout);
+    if (accountOwner && accountScope) setDashboardDragActive(accountOwner, layoutScopeId, false);
     setDragId(null);
   };
 
@@ -273,6 +303,7 @@ export function DashboardGrid({
         )}
       </div>
 
+      {editing && accountScope && accountOwner && <HomeLayoutCloudStatus owner={accountOwner} />}
       {editing && editPanel}
 
       {storageStatus && (

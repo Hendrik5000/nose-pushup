@@ -1,6 +1,11 @@
 import { normalizeMiraReplyPreferences, type MiraReplyPreferences } from "./mira-reply-preferences";
 import { SKILL_IDS } from "./life-rpg";
 import { isSpaceSchedulePreference, type SpaceSchedulePreference } from "./space-schedule";
+import {
+  validDashboardAccountSnapshot,
+  sameDashboardAccountSnapshot,
+  type DashboardAccountSnapshot,
+} from "./dashboard-account-snapshot";
 
 export const ACCOUNT_PREFERENCE_KEYS = [
   "profile-look",
@@ -12,6 +17,7 @@ export const ACCOUNT_PREFERENCE_KEYS = [
   "marketplace-interests",
   "life-look",
   "space-schedule",
+  "dashboard-layout",
 ] as const;
 export type PreferenceKey = (typeof ACCOUNT_PREFERENCE_KEYS)[number];
 export type MiraModel = "auto" | "gemini-4-hydrogen" | "gemini-3.1-flash-lite" | "openrouter/free";
@@ -29,6 +35,7 @@ export type PreferenceValue =
   | MiraReplyPreferences
   | LifeLook
   | SpaceSchedulePreference
+  | DashboardAccountSnapshot
   | string
   | MarketplaceInterestPreference[];
 export const DEFAULT_PROFILE_LOOK: ProfileLook = {
@@ -126,6 +133,7 @@ export function validAccountPreference(
     );
   }
   if (key === "space-schedule") return isSpaceSchedulePreference(value);
+  if (key === "dashboard-layout") return validDashboardAccountSnapshot(value);
   if (!isObject(value)) return false;
   if (key === "life-look")
     return only(value, ["frame", "badge"]) && validFrame(value.frame) && validBadge(value.badge);
@@ -161,8 +169,15 @@ export function validAccountPreference(
 export function normalizeReplyForSync(value: unknown): MiraReplyPreferences {
   return normalizeMiraReplyPreferences(value);
 }
-export type PendingPreference = { value: PreferenceValue; baseRevision: number | null };
-export type CloudPreference = { key: PreferenceKey; value: PreferenceValue; revision: number };
+export type PendingPreference = {
+  value: PreferenceValue;
+  baseRevision: number | null;
+};
+export type CloudPreference = {
+  key: PreferenceKey;
+  value: PreferenceValue;
+  revision: number;
+};
 export function validRevision(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
@@ -185,6 +200,12 @@ export function parseCloudPreferenceRows(value: unknown): CloudPreference[] | nu
   return rows;
 }
 export function samePreference(a: PreferenceValue, b: PreferenceValue): boolean {
+  if (validDashboardAccountSnapshot(a) || validDashboardAccountSnapshot(b))
+    return (
+      validDashboardAccountSnapshot(a) &&
+      validDashboardAccountSnapshot(b) &&
+      sameDashboardAccountSnapshot(a, b)
+    );
   if (Array.isArray(a) || Array.isArray(b)) {
     return (
       Array.isArray(a) &&

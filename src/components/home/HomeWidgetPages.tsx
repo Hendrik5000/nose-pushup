@@ -15,6 +15,7 @@ import {
   defaultWidgetPages,
   homeWidgetScope,
   HOME_WIDGET_DEFAULT_PAGE,
+  HOME_WIDGET_PAGES_EVENT,
   type HomeWidgetPages as Pages,
 } from "@/lib/home-widget-pages";
 import {
@@ -82,12 +83,18 @@ function AccountWidgetPages({
     return () => query.removeEventListener("change", update);
   }, []);
   useEffect(() => {
-    try {
-      setPages(readWidgetPages(userId, epoch));
-      setReady(true);
-    } catch {
-      setStatus("Widget-Seiten nicht lesbar; bestehende Daten bleiben unverändert.");
-    }
+    const refresh = () => {
+      try {
+        setPages(readWidgetPages(userId, epoch));
+        setReady(true);
+      } catch {
+        setReady(false);
+        setStatus("Widget-Seiten nicht lesbar; bestehende Daten bleiben unverändert.");
+      }
+    };
+    refresh();
+    window.addEventListener(HOME_WIDGET_PAGES_EVENT, refresh);
+    return () => window.removeEventListener(HOME_WIDGET_PAGES_EVENT, refresh);
   }, [userId, epoch]);
   const change = (action: (current: Pages) => Pages) => {
     try {
@@ -146,7 +153,8 @@ function AccountWidgetPages({
     >
       <h3 className="text-sm font-semibold">Seiten</h3>
       <p className="text-xs text-muted-foreground">
-        Jede Seite hat eine eigene Widget-Anordnung. Lokal für dein Konto gespeichert.
+        Jede Seite hat eine eigene Widget-Anordnung. Dein Konto kann diese auch auf anderen Geräten
+        laden.
       </p>
       <label className="flex min-h-11 items-center gap-2 text-xs">
         <input

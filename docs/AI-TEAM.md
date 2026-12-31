@@ -2192,3 +2192,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
 | --- | --- | --- | --- | --- |
 | Jarvis | OpenAI, Modell unbekannt | Auswahl und freiwilligen Tageszeitplan auf anderen Geräten erhalten | Lokal geprüft; CI, Migration und Live offen | `src/lib/space-schedule.ts`, `spaces.ts`, `account-preferences.ts`, `account-preferences-sync.ts`, `src/components/tools/SpacesTool.tsx`, `tests/space-schedule-cloud.test.ts`, `supabase/migrations/20261231000200_account_preferences_space_schedule.sql`. Zwölf gezielte Tests inkl. drei isolierte PGlite-Tests grün; Helper-Typprüfung und TSX-Syntax bestanden. Nur sechs erlaubte primitive Werte, CAS und bestehende RLS. Keine Gerätestandorte, Zeitzone, Widget-Inhalte oder Layouts exportiert. |
+## 2026-12-31 · Private Dashboard-Anordnungen
+
+| Bearbeiter | Aufgabe | Status |
+| --- | --- | --- |
+| Jarvis | Widget-Seiten und Anordnungen gemeinsam im Konto synchronisieren, Konflikte ohne stillen Datenverlust, RLS/CAS und Speicherrollback | Implementiert; 21 lokale Tests grün. Vollständige CI, Migration, Live und echte Mehrgeräteabnahme offen. |
+

@@ -2,6 +2,14 @@ import { ALO_PUBLIC_BACKEND } from "../integrations/supabase/publicBackendConfig
 import { scopedStorageKey } from "../integrations/supabase/backendScope";
 import { getAloOwner, getAloOwnerEpoch } from "./alo-store";
 import { spaceScheduleFromState, spaceScheduleToState } from "./space-schedule";
+import { DASHBOARD_ACCOUNT_LOCAL_CHANGE, DASHBOARD_ACCOUNT_RESTORED } from "./dashboard-layout";
+import {
+  applyDashboardSnapshotWrites,
+  captureDashboardAccountSnapshot,
+  dashboardFirstDeviceConflict,
+  planDashboardSnapshotWrites,
+  validDashboardAccountSnapshot,
+} from "./dashboard-account-snapshot";
 import {
   ACCOUNT_PREFERENCE_KEYS,
   choosePreferenceSync,
@@ -55,6 +63,31 @@ const voiceKey = (owner: string) => scopedStorageKey("alo-mira-voice", owner);
 const interestsKey = (owner: string) => scopedStorageKey("alo-marketplace-interests-v1", owner);
 const lifeLookKey = (owner: string) => scopedStorageKey("alo-life-look-v1", owner);
 const spaceScheduleKey = (owner: string) => scopedStorageKey("alo-spaces-v1", owner);
+const dashboardKey = (owner: string) => scopedStorageKey("alo-home-widget-pages", owner);
+const dashboardBackupKey = (owner: string) =>
+  scopedStorageKey("alo-dashboard-account-backup", owner);
+const dashboardDrag = new Set<string>();
+export function isAccountDashboardScope(owner: string | null, scope: string) {
+  return (
+    !!owner &&
+    (scope === "home:" + owner ||
+      scope.startsWith("home:" + owner + ":page:") ||
+      scope.startsWith("home:" + owner + ":viewport:"))
+  );
+}
+export function setDashboardDragActive(owner: string, scope: string, active: boolean) {
+  if (typeof window === "undefined" || !isAccountDashboardScope(owner, scope)) return;
+  if (active && getAloOwner() === owner) dashboardDrag.add(scope);
+  if (!active && dashboardDrag.delete(scope)) {
+    try {
+      window.dispatchEvent(new Event(dirtyEvent));
+    } catch {
+      /* poll retries */
+    }
+  }
+}
+const readDashboard = (owner: string) =>
+  captureDashboardAccountSnapshot(owner, dashboardKey(owner), window.localStorage);
 // Only the reviewed Lovable-to-Supabase transition keeps the same regular account UUIDs.
 // Read no old backend unless current authenticated owner is the known target.
 const previous = (prefix: string, owner: string) =>
@@ -93,7 +126,10 @@ function readStored(owner: string, key: PreferenceKey): PreferenceValue | null {
       const picture =
         localRaw === null && localPicture === null ? previousBanner(owner) : localPicture;
       if (raw === null && picture === null) return null;
-      v = normalizeProfileLook({ ...((parse(raw) as object) ?? {}), picture: picture ?? "" });
+      v = normalizeProfileLook({
+        ...((parse(raw) as object) ?? {}),
+        picture: picture ?? "",
+      });
     } else if (key === "mira-model") {
       // The former key was already scoped to this exact account ID.
       v =
@@ -121,6 +157,8 @@ function readStored(owner: string, key: PreferenceKey): PreferenceValue | null {
     } else if (key === "space-schedule") {
       // Only a valid explicit existing selection for the current account; no legacy scope.
       v = spaceScheduleFromState(parse(window.localStorage.getItem(spaceScheduleKey(owner))));
+    } else if (key === "dashboard-layout") {
+      v = readDashboard(owner);
     } else v = window.localStorage.getItem(mascotKey(owner)) ?? previous("alo-mira-mascot", owner);
     return validAccountPreference(key, v) ? v : null;
   } catch {
@@ -143,7 +181,9 @@ function writeStored(owner: string, key: PreferenceKey, value: PreferenceValue) 
     window.localStorage.setItem(replyKey(owner), JSON.stringify(value));
   else if (key === "mira-tempo") {
     // Voice URI is a device-specific identifier; neither upload nor migrate it across backends.
-    const local = parse(window.localStorage.getItem(voiceKey(owner))) as { voice?: unknown } | null;
+    const local = parse(window.localStorage.getItem(voiceKey(owner))) as {
+      voice?: unknown;
+    } | null;
     window.localStorage.setItem(
       voiceKey(owner),
       JSON.stringify({
@@ -159,6 +199,18 @@ function writeStored(owner: string, key: PreferenceKey, value: PreferenceValue) 
     const state = spaceScheduleToState(value);
     if (!state) throw Error("Ungültige Space-Einstellung.");
     window.localStorage.setItem(spaceScheduleKey(owner), JSON.stringify(state));
+  } else if (key === "dashboard-layout") {
+    if (!validDashboardAccountSnapshot(value)) throw Error("Ungültige Konto-Anordnung.");
+    const epoch = getAloOwnerEpoch();
+    const current = () => getAloOwner() === owner && getAloOwnerEpoch() === epoch;
+    if (
+      applyDashboardSnapshotWrites(
+        window.localStorage,
+        planDashboardSnapshotWrites(owner, dashboardKey(owner), value),
+        current,
+      ) !== "saved"
+    )
+      throw Error("Dashboard-Anordnung konnte nicht sicher gespeichert werden.");
   } else window.localStorage.setItem(mascotKey(owner), String(value));
 }
 function notify(owner: string, key: PreferenceKey) {
@@ -166,6 +218,10 @@ function notify(owner: string, key: PreferenceKey) {
     window.dispatchEvent(new CustomEvent(changedEvent, { detail: identity(owner, key) }));
     if (key === "mira-tempo") window.dispatchEvent(new Event("alo-mira-voice-changed"));
     if (key === "space-schedule") window.dispatchEvent(new Event("alo-spaces"));
+    if (key === "dashboard-layout") {
+      window.dispatchEvent(new Event("alo-home-widget-pages-change"));
+      window.dispatchEvent(new Event(DASHBOARD_ACCOUNT_RESTORED));
+    }
   } catch {
     /* optional UI notification */
   }
@@ -215,6 +271,60 @@ function readRevision(owner: string, key: PreferenceKey): number | null {
   const x = parse(window.localStorage.getItem(meta(owner, key)));
   return validRevision(x) ? x : null;
 }
+function queuePreference(owner: string, key: PreferenceKey, value: PreferenceValue) {
+  const baseRevision = readRevision(owner, key);
+  window.localStorage.setItem(dirty(owner, key), JSON.stringify({ value, baseRevision }));
+  setStatus(owner, key, "pending");
+  try {
+    window.dispatchEvent(new Event(dirtyEvent));
+  } catch {
+    /* polling still retries */
+  }
+}
+
+/** Resolve an explicit layout conflict without changing other preferences. The local
+ * copy is retained privately before requesting the account version. */
+export function resolveDashboardAccountConflict(owner: string, useLocal: boolean): boolean {
+  if (!cloudEnabled(owner) || getAccountPreferenceStatus(owner, "dashboard-layout") !== "conflict")
+    return false;
+  try {
+    const local = readDashboard(owner);
+    if (!local || readRevision(owner, "dashboard-layout") === null) return false;
+    if (useLocal) queuePreference(owner, "dashboard-layout", local);
+    else {
+      window.localStorage.setItem(dashboardBackupKey(owner), JSON.stringify(local));
+      window.localStorage.removeItem(dirty(owner, "dashboard-layout"));
+      setStatus(owner, "dashboard-layout", "pending");
+      window.dispatchEvent(new Event(dirtyEvent));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function hasDashboardLocalBackup(owner: string): boolean {
+  if (typeof window === "undefined" || getAloOwner() !== owner) return false;
+  try {
+    return validDashboardAccountSnapshot(
+      parse(window.localStorage.getItem(dashboardBackupKey(owner))),
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function restoreDashboardLocalBackup(owner: string): boolean {
+  if (typeof window === "undefined" || getAloOwner() !== owner) return false;
+  try {
+    const backup = parse(window.localStorage.getItem(dashboardBackupKey(owner)));
+    if (!validDashboardAccountSnapshot(backup)) return false;
+    return saveAccountPreference(owner, "dashboard-layout", backup);
+  } catch {
+    return false;
+  }
+}
+
 export function saveAccountPreference(owner: string, key: PreferenceKey, value: unknown): boolean {
   if (
     typeof window === "undefined" ||
@@ -226,14 +336,7 @@ export function saveAccountPreference(owner: string, key: PreferenceKey, value: 
     // Only the explicit typed preference, never an arbitrary storage dump or provider config.
     writeStored(owner, key, value);
     if (cloudEnabled(owner)) {
-      const baseRevision = readRevision(owner, key);
-      window.localStorage.setItem(dirty(owner, key), JSON.stringify({ value, baseRevision }));
-      setStatus(owner, key, "pending");
-      try {
-        window.dispatchEvent(new Event(dirtyEvent));
-      } catch {
-        /* polling still retries */
-      }
+      queuePreference(owner, key, value);
     }
     notify(owner, key);
     return true;
@@ -244,13 +347,17 @@ export function saveAccountPreference(owner: string, key: PreferenceKey, value: 
   }
 }
 /** Called once by the authenticated layout. No network activity for guests, other backends or a departed owner. */
-export function startAccountPreferenceSync(owner: string): () => void {
+export function startAccountPreferenceSync(
+  owner: string,
+  getClient: () => Promise<PreferenceClient> = api,
+): () => void {
   if (!cloudEnabled(owner)) return () => {};
   const epoch = getAloOwnerEpoch();
   let stopped = false,
     running = false,
     repeat = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let dashboardCaptureQueued = false;
   const current = () => !stopped && cloudEnabled(owner) && getAloOwnerEpoch() === epoch;
   const sync = async () => {
     if (!current() || !navigator.onLine || document.visibilityState === "hidden") return;
@@ -260,7 +367,7 @@ export function startAccountPreferenceSync(owner: string): () => void {
     }
     running = true;
     try {
-      const client = await api();
+      const client = await getClient();
       if (!current()) return;
       const response = await client
         .from("alo_account_preferences")
@@ -272,8 +379,31 @@ export function startAccountPreferenceSync(owner: string): () => void {
       for (const key of ACCOUNT_PREFERENCE_KEYS) {
         if (!current()) return;
         const remote = rows.find((row) => row.key === key) ?? null;
-        const pending = readPending(owner, key);
-        const local = readStored(owner, key);
+        let pending = readPending(owner, key);
+        let local: PreferenceValue | null;
+        if (key === "dashboard-layout") {
+          if ([...dashboardDrag].some((scope) => isAccountDashboardScope(owner, scope))) continue;
+          if (dashboardCaptureQueued) {
+            repeat = true;
+            continue;
+          }
+          try {
+            local = readDashboard(owner);
+          } catch {
+            // Corrupt local layout is never interpreted as an absent device.
+            setStatus(owner, key, "conflict");
+            continue;
+          }
+          if (
+            !pending &&
+            validDashboardAccountSnapshot(local) &&
+            validDashboardAccountSnapshot(remote?.value) &&
+            dashboardFirstDeviceConflict(local, remote.value, readRevision(owner, key))
+          ) {
+            pending = { value: local, baseRevision: null };
+            window.localStorage.setItem(dirty(owner, key), JSON.stringify(pending));
+          }
+        } else local = readStored(owner, key);
         const action = choosePreferenceSync(remote, pending, local !== null);
         // Keep remote revision as the next explicit edit's base; do not silently overwrite it after conflict.
         window.localStorage.setItem(meta(owner, key), JSON.stringify(remote?.revision ?? 0));
@@ -342,6 +472,28 @@ export function startAccountPreferenceSync(owner: string): () => void {
       void sync();
     }, 350);
   }
+  // Commit events can be emitted several times by one synchronous page operation.
+  // Capture in a microtask only after the final registry update/rollback. A cloud
+  // sync continuation must not overwrite those local edits while capture is queued.
+  function dashboardChanged(event: Event) {
+    if (!current()) return;
+    const detail = (event as CustomEvent<{ owner?: string; scope?: string }>).detail;
+    if (!detail || (detail.owner !== owner && !isAccountDashboardScope(owner, detail.scope ?? "")))
+      return;
+    if (dashboardCaptureQueued) return;
+    dashboardCaptureQueued = true;
+    queueMicrotask(() => {
+      dashboardCaptureQueued = false;
+      if (!current()) return;
+      try {
+        const snapshot = readDashboard(owner);
+        if (snapshot) queuePreference(owner, "dashboard-layout", snapshot);
+      } catch {
+        setStatus(owner, "dashboard-layout", "conflict");
+      }
+    });
+  }
+  window.addEventListener(DASHBOARD_ACCOUNT_LOCAL_CHANGE, dashboardChanged);
   window.addEventListener(dirtyEvent, schedule);
   window.addEventListener("online", schedule);
   window.addEventListener("focus", schedule);
@@ -353,11 +505,14 @@ export function startAccountPreferenceSync(owner: string): () => void {
     stopped = true;
     if (timer !== null) clearTimeout(timer);
     clearInterval(poll);
+    window.removeEventListener(DASHBOARD_ACCOUNT_LOCAL_CHANGE, dashboardChanged);
     window.removeEventListener(dirtyEvent, schedule);
     window.removeEventListener("online", schedule);
     window.removeEventListener("focus", schedule);
     window.removeEventListener("storage", schedule);
     document.removeEventListener("visibilitychange", schedule);
     for (const key of ACCOUNT_PREFERENCE_KEYS) status.delete(identity(owner, key));
+    for (const scope of dashboardDrag)
+      if (isAccountDashboardScope(owner, scope)) dashboardDrag.delete(scope);
   };
 }
