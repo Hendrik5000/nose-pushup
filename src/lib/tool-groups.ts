@@ -78,7 +78,8 @@ export function recentTools(raw: string | null, id?: AnyToolId): AnyToolId[] {
   } catch {
     saved = [];
   }
-  return [
-    ...new Set([id, ...(Array.isArray(saved) ? saved : [])].filter(isKnownTool)),
-  ].slice(0, RECENT) as AnyToolId[];
+  return [...new Set([id, ...(Array.isArray(saved) ? saved : [])].filter(isKnownTool))].slice(
+    0,
+    RECENT,
+  ) as AnyToolId[];
 }

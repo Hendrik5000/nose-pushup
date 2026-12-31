@@ -14,9 +14,7 @@ test("tools opened from a different app or the hub update the private recent lis
   await page.goto("/tools");
   const list = page.getByRole("navigation", { name: "Alo-Werkzeuge" });
   const recent = list.getByRole("region", { name: "Zuletzt benutzt" });
-  await expect(recent.getByRole("button").first()).toHaveAccessibleName(
-    "Körpermaße wieder öffnen",
-  );
+  await expect(recent.getByRole("button").first()).toHaveAccessibleName("Körpermaße wieder öffnen");
   await list.getByRole("button", { name: "Maximalkraft öffnen", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Maximalkraft" })).toBeVisible();
   await page.keyboard.press("Escape");

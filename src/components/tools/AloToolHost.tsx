@@ -56,11 +56,7 @@ export function AloToolHost({ userId }: { userId: string }) {
   useEffect(() => {
     const onOpen = (event: Event) => {
       const detail = (event as CustomEvent<Partial<OpenAloTool>>).detail;
-      if (
-        !isAloTool(detail?.tool) ||
-        getAloOwner() !== userId ||
-        getAloOwnerEpoch() !== ownerEpoch
-      )
+      if (!isAloTool(detail?.tool) || getAloOwner() !== userId || getAloOwnerEpoch() !== ownerEpoch)
         return;
       const { tool, start } = detail;
       setShown((before) => ({ tool, start, turn: (before?.turn ?? 0) + 1 }));
