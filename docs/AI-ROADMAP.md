@@ -3510,3 +3510,12 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Aktueller Alo-Name, Live-Domain, stabile Paket-ID, 512px-Icon, vier Standard-Shortcuts, Android-SDK und explizite Versionsnummer im wiederholbaren Buildpfad; vier lokale Regressionstests bestanden.
 - [x] Neuer Build verlangt den vorhandenen Upload-Schlüssel oder explizit unsignierten Modus; generierte Pakete und private Schlüssel werden ignoriert. Verifizierter öffentlicher Upload-Zertifikatsfingerabdruck im Asset-Links-Code.
 - [ ] CI, Live-Abnahme der aktualisierten Asset Links, Play Console interner Test und verifiziertes Google Play App-Signing-Zertifikat noch offen.
+
+## Übersicht mit Farbe je Karte (31.12.2026)
+
+- [x] Jede Karte der Übersicht hat einen eigenen Farbton aus der gewählten Farbwelt; Kennzahlen, Spiele-Titelbilder, Gesichter und Battle-Ausgang nutzen die vorhandenen Bausteine.
+- [x] Wochen-Volumen am PC neben dem Zwei-Wochen-Vergleich statt über die volle Breite gestreckt; doppelte Minikurve entfernt.
+- [x] Neue Aufgabe in einer Zeile, das Datum erscheint beim Schreiben.
+- [x] Mira-Knopf in der Kopfzeile; er verdeckt keine Karte mehr.
+- [ ] Einstellungsfenster ändern beim Laden noch ihre Höhe.
+- [ ] Prüfung am echten Gerät und Veröffentlichung durch den Eigentümer.

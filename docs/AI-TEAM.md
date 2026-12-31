@@ -2220,3 +2220,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | AAB-Releases wiederholbar vorbereiten; Upload-Zertifikat verknüpfen | `ANDROID.md`, `.gitignore`, `android/twa-manifest.template.json`, `scripts/build-aab.ps1`, `scripts/prepare-android-twa.mjs`, `src/routes/[.well-known]/assetlinks[.]json.ts`, `tests/android-release.test.ts`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md` · vier lokale Tests grün. Keine Schlüssel im Repository; keine Play-Veröffentlichung, echte Geräteprüfung offen. CI und Live dieses PR noch ausstehend. |
+
+## 2026-12-31 · Übersicht mit Farbe je Karte
+
+| Bearbeiter | Aufgabe | Status |
+| --- | --- | --- |
+| Claude | Karten der Übersicht (`dashboard-cards.css`), Mira-Knopf in der Kopfzeile | Implementiert; Browser-CI, echte Geräte und Live offen. |

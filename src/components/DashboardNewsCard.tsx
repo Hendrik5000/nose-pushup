@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { RemoteOpenButton } from "@/components/alo/RemoteOpenButton";
 import { Newspaper } from "lucide-react";
+import { PersonAvatar } from "@/components/compete/PersonAvatar";
 import { supabase } from "@/integrations/supabase/client";
 import {
   describePostfachItem,
@@ -108,23 +109,33 @@ export function DashboardNewsCard({ userId }: { userId: string }) {
           {shown.map((item) => {
             const { title, body } = describePostfachItem(item);
             return (
-              <li key={item.id} className="rounded-xl border border-border/70 bg-background/40 p-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-                  <span className="max-w-full flex-1 basis-32 break-words text-sm font-semibold">
-                    {isUnread(item) && (
-                      <span
-                        role="img"
-                        aria-label="ungelesen"
-                        className="mr-1 inline-block size-2 rounded-full bg-primary align-middle"
-                      />
-                    )}
-                    {title}
-                  </span>
-                  <span className="shrink-0 rounded-full border border-border/70 px-2 py-0.5 text-xs text-muted-foreground">
-                    {KIND_BADGE[item.kind]}
-                  </span>
+              <li
+                key={item.id}
+                className="flex items-start gap-3 rounded-2xl bg-background/40 p-2.5"
+              >
+                <PersonAvatar
+                  id={item.fromUserId ?? item.fromName}
+                  name={item.fromName}
+                  picture={item.fromAvatarUrl}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                    <span className="max-w-full flex-1 basis-32 break-words text-sm font-semibold">
+                      {isUnread(item) && (
+                        <span
+                          role="img"
+                          aria-label="ungelesen"
+                          className="mr-1 inline-block size-2 rounded-full bg-primary align-middle"
+                        />
+                      )}
+                      {title}
+                    </span>
+                    <span className="shrink-0 rounded-full border border-border/70 px-2 py-0.5 text-xs text-muted-foreground">
+                      {KIND_BADGE[item.kind]}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{body}</p>
                 </div>
-                <p className="mt-0.5 text-xs text-muted-foreground">{body}</p>
               </li>
             );
           })}

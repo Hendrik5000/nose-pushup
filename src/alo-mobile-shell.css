@@ -1007,12 +1007,6 @@ html[data-alo-mobile-shell="true"]
   ) !important;
   min-height: 0 !important;
 }
-html[data-alo-mobile-shell="true"]
-  body
-  .alo-mobile-shell[data-alo-dashboard]
-  .alo-mira-home-launcher {
-  bottom: calc(var(--alo-shell-dock-height) + 0.75rem) !important;
-}
 
 /* Areas such as Training or Health keep the dock; their own labelled tabs sit in
    one compact row directly above it. */

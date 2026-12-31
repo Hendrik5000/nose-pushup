@@ -10,6 +10,9 @@ import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { rowsOrThrow } from "@/lib/page-data";
 import { Swords } from "lucide-react";
+import { BattleRecord, BattleSign } from "@/components/compete/BattleParts";
+import { PersonAvatar } from "@/components/compete/PersonAvatar";
+import { battleResult } from "@/lib/battle-result";
 import { RemoteOpenButton } from "@/components/alo/RemoteOpenButton";
 
 type BattleRow = {
@@ -151,6 +154,10 @@ export function DashboardBattleCard({ userId }: { userId: string }) {
   const activeBattles = battles.filter((b) => b.status === "active");
   const finishedBattles = battles.filter((b) => b.status === "finished");
   const shown = finishedBattles.slice(0, SHOWN_BATTLES);
+  const known =
+    record && record.wins !== null && record.losses !== null && record.rating !== null
+      ? { wins: record.wins, losses: record.losses, rating: record.rating }
+      : null;
 
   return (
     <section
@@ -164,12 +171,6 @@ export function DashboardBattleCard({ userId }: { userId: string }) {
         </h2>
         <div className="flex shrink-0 items-center gap-1.5">
           <RemoteOpenButton route="/battle" />
-          {record && (record.wins !== null || record.losses !== null) && (
-            <span className="text-xs tabular-nums text-muted-foreground">
-              {record.wins ?? 0} S · {record.losses ?? 0} N
-              {record.rating !== null ? ` · ${record.rating} Pkt` : ""}
-            </span>
-          )}
         </div>
       </div>
 
@@ -185,6 +186,8 @@ export function DashboardBattleCard({ userId }: { userId: string }) {
           bei.
         </p>
       )}
+
+      {known && <BattleRecord record={known} />}
 
       {state === "ready" && battles.length > 0 && (
         <div className="mt-3 flex flex-col gap-2">
@@ -213,10 +216,10 @@ export function DashboardBattleCard({ userId }: { userId: string }) {
                       : "Niederlage";
                 const resultClass =
                   b.winner_id === userId
-                    ? "ml-2 font-semibold tabular-nums text-primary"
+                    ? "font-semibold tabular-nums text-primary"
                     : b.winner_id === null
-                      ? "ml-2 tabular-nums text-muted-foreground"
-                      : "ml-2 font-semibold tabular-nums text-destructive";
+                      ? "tabular-nums text-muted-foreground"
+                      : "font-semibold tabular-nums text-destructive";
                 const opponent = b.is_bot
                   ? "Bot-Gegner"
                   : (b.host_id === userId ? b.guest_id : b.host_id) !== null
@@ -224,15 +227,19 @@ export function DashboardBattleCard({ userId }: { userId: string }) {
                       "Unbekannt")
                     : "—";
                 return (
-                  <li
-                    key={b.id}
-                    className="flex items-baseline justify-between gap-2 rounded-xl border border-border/70 bg-background/40 p-3"
-                  >
-                    <span className="min-w-0 truncate text-sm font-semibold">{opponent}</span>
-                    <span className="shrink-0 text-right text-xs text-muted-foreground">
-                      {modeLabel(b.mode)}
-                      <span className={resultClass}>{result}</span>
+                  <li key={b.id} className="dash-row rounded-2xl bg-background/40 p-2.5">
+                    <PersonAvatar
+                      id={(b.host_id === userId ? b.guest_id : b.host_id) ?? b.id}
+                      name={opponent}
+                    />
+                    <span className="min-w-0">
+                      <span className="block break-words text-sm font-semibold">{opponent}</span>
+                      <span className="flex flex-wrap text-xs text-muted-foreground">
+                        <span className="mr-2">{modeLabel(b.mode)}</span>
+                        <span className={resultClass}>{result}</span>
+                      </span>
                     </span>
+                    <BattleSign result={battleResult(b, userId)} />
                   </li>
                 );
               })}
@@ -256,6 +263,7 @@ export function DashboardBattleCard({ userId }: { userId: string }) {
       <div className="mt-3 flex gap-2">
         <Link
           to="/battle"
+          data-main=""
           className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-border px-3 text-sm font-semibold transition hover:bg-accent active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           Duell starten
