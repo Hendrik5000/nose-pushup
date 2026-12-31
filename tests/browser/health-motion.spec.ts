@@ -5,6 +5,11 @@ import { expect, test } from "./fixtures";
 /** A full account without the open battle invitation, whose window lies over every page. */
 async function fill(page: Page) {
   const tables = await fillAccount(page);
+  // Use the fixture’s recorded calendar day, even when CI crosses midnight.
+  // Fixed Date keeps real animation timers running and noon avoids a day boundary.
+  const fixtureDay = String(tables.health_entries[0].day);
+  const noon = await page.evaluate((day) => new Date(`${day}T12:00:00`).getTime(), fixtureDay);
+  await page.clock.setFixedTime(new Date(noon));
   tables.postfach_items = tables.postfach_items.filter(({ kind }) => kind !== "battle_invitation");
 }
 
