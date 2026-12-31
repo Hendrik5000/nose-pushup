@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import {
   MIRA_POWER_FEATURES,
   STYLE_PRESETS,
@@ -9,12 +10,7 @@ import {
   type PersonaMix,
   type StyleId,
 } from "@/lib/mira-power-features";
-import {
-  addMiraMemoryNote,
-  isMiraMemoryEnabled,
-  loadMiraMemoryNotes,
-  setMiraMemoryEnabled,
-} from "@/lib/mira-memory";
+import { isMiraMemoryEnabled, loadMiraMemoryNotes, MIRA_MEMORY_CHANGED } from "@/lib/mira-memory";
 import { MiraMemoryPanel } from "@/components/MiraMemoryPanel";
 import {
   buildMiraWorkbenchPrompt,
@@ -55,6 +51,15 @@ export function MiraPowerPanel({
   const [open, setOpen] = useState(false);
   const [mix, setMix] = useState<PersonaMix>(() => loadPersonaMix(userId));
   const [memQuery, setMemQuery] = useState("");
+  const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
+  const [, setMemoryVersion] = useState(0);
+  const [memoryProposal, setMemoryProposal] = useState<{
+    text: string;
+    userId: string;
+    epoch: number;
+    revision: number;
+  } | null>(null);
+  const memoryEnabled = !!userId && getAloOwner() === userId && isMiraMemoryEnabled(userId);
   const [confirmMulti, setConfirmMulti] = useState<string | null>(null);
   const [workbenchToolId, setWorkbenchToolId] = useState<MiraWorkbenchToolId>("decision_brief");
   const [workbenchSourceId, setWorkbenchSourceId] = useState("");
@@ -68,13 +73,22 @@ export function MiraPowerPanel({
   } | null>(null);
   const pendingRef = useRef<MiraPowerAction | null>(null);
 
-  const notes = useMemo(() => {
-    if (!isMiraMemoryEnabled(userId)) return [];
+  useEffect(() => {
+    setMemoryProposal(null);
+    const refresh = (event: Event) => {
+      if ((event as CustomEvent).detail === userId && getAloOwner() === userId)
+        setMemoryVersion((version) => version + 1);
+    };
+    window.addEventListener(MIRA_MEMORY_CHANGED, refresh);
+    return () => window.removeEventListener(MIRA_MEMORY_CHANGED, refresh);
+  }, [userId, epoch]);
+  const notes = (() => {
+    if (!memoryEnabled) return [];
     const q = memQuery.trim().toLowerCase();
     const all = loadMiraMemoryNotes(userId);
     if (!q) return all.slice(0, 12);
     return all.filter((n) => n.text.toLowerCase().includes(q)).slice(0, 12);
-  }, [userId, memQuery]);
+  })();
 
   const question = (input.trim() || lastUserText || "").trim();
   const answer = (lastAssistantText || "").trim();
@@ -421,19 +435,31 @@ export function MiraPowerPanel({
           <div className="rounded-xl border border-border/70 p-3">
             <div className="text-xs font-semibold">Gedächtnis-Architekt</div>
             <p className="mt-0.5 text-[11px] text-muted-foreground">
-              Durchsuche lokale Notizen. Speichere die letzte Nutzer-Idee mit einem Tippen.
+              Durchsuche lokale Notizen. Prüfe die letzte Nutzer-Idee, bevor du sie speicherst.
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               <button
                 type="button"
                 className="rounded-full border border-border px-2.5 py-1 text-[10px] font-semibold"
-                disabled={!lastUserText || loading}
+                disabled={!lastUserText || loading || !memoryEnabled}
                 onClick={() => {
-                  if (!isMiraMemoryEnabled(userId)) setMiraMemoryEnabled(true, userId);
-                  if (lastUserText) addMiraMemoryNote(lastUserText, userId, "suggested");
+                  if (
+                    !userId ||
+                    !lastUserText ||
+                    !memoryEnabled ||
+                    getAloOwner() !== userId ||
+                    getAloOwnerEpoch() !== epoch
+                  )
+                    return;
+                  setMemoryProposal((prior) => ({
+                    text: lastUserText,
+                    userId,
+                    epoch,
+                    revision: (prior?.revision ?? 0) + 1,
+                  }));
                 }}
               >
-                Letzte Frage merken
+                Letzte Frage als Notiz vorbereiten
               </button>
               <input
                 value={memQuery}
@@ -452,7 +478,7 @@ export function MiraPowerPanel({
               {notes.length === 0 && <li>Keine Treffer / Gedächtnis aus.</li>}
             </ul>
             <div className="mt-2">
-              <MiraMemoryPanel userId={userId} />
+              <MiraMemoryPanel userId={userId} proposal={memoryProposal} />
             </div>
           </div>
 

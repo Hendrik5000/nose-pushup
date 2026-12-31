@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import { LineField } from "@/components/alo/AloLineField";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -6,6 +7,7 @@ import {
   deleteAllMiraMemoryRemote,
   deleteMiraMemoryNoteRemote,
   pushMiraMemoryNote,
+  syncMiraMemoryNotes,
 } from "@/lib/mira-memory-sync";
 import {
   addMiraMemoryNote,
@@ -13,12 +15,41 @@ import {
   clearMiraMemory,
   isMiraMemoryEnabled,
   loadMiraMemoryNotes,
+  MIRA_MEMORY_CHANGED,
   removeMiraMemoryNote,
   setMiraMemoryEnabled,
   type MiraMemoryNote,
 } from "@/lib/mira-memory";
 
-export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
+type MemoryProposal = { text: string; userId: string; epoch: number; revision: number };
+
+export function MiraMemoryPanel({
+  userId,
+  proposal,
+}: {
+  userId?: string | null;
+  proposal?: MemoryProposal | null;
+}) {
+  const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
+  if (!userId || getAloOwner() !== userId) return null;
+  return (
+    <AccountMemoryPanel
+      key={userId + ":" + epoch}
+      userId={userId}
+      epoch={epoch}
+      proposal={proposal}
+    />
+  );
+}
+function AccountMemoryPanel({
+  userId,
+  epoch,
+  proposal,
+}: {
+  userId: string;
+  epoch: number;
+  proposal?: MemoryProposal | null;
+}) {
   const noteInputId = useId();
   const [stateUserId, setStateUserId] = useState(userId);
   const [enabled, setEnabled] = useState(() => isMiraMemoryEnabled(userId));
@@ -26,7 +57,21 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
   const [draft, setDraft] = useState("");
   const [editing, setEditing] = useState<MiraMemoryNote | null>(null);
   const [message, setMessage] = useState("");
-  const currentUserReady = stateUserId === userId;
+  const currentUserReady =
+    stateUserId === userId && getAloOwner() === userId && getAloOwnerEpoch() === epoch;
+  const generation = useRef(0);
+  const handledProposal = useRef<number | null>(null);
+  const current = () => getAloOwner() === userId && getAloOwnerEpoch() === epoch;
+  const cloudStatus = (work: Promise<boolean>, success: string, failure: string) => {
+    const request = ++generation.current;
+    void work
+      .then((ok) => {
+        if (current() && generation.current === request) setMessage(ok ? success : failure);
+      })
+      .catch(() => {
+        if (current() && generation.current === request) setMessage(failure);
+      });
+  };
   const visibleEnabled = currentUserReady && enabled;
   const visibleNotes = currentUserReady ? notes : [];
 
@@ -37,7 +82,44 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
     setNotes(loadMiraMemoryNotes(userId));
     setDraft("");
     setMessage("");
-  }, [userId]);
+    const refreshNotes = (event: Event) => {
+      if (
+        (event as CustomEvent).detail !== userId ||
+        getAloOwner() !== userId ||
+        getAloOwnerEpoch() !== epoch
+      )
+        return;
+      setEnabled(isMiraMemoryEnabled(userId));
+      setNotes(loadMiraMemoryNotes(userId));
+    };
+    window.addEventListener(MIRA_MEMORY_CHANGED, refreshNotes);
+    return () => window.removeEventListener(MIRA_MEMORY_CHANGED, refreshNotes);
+  }, [userId, epoch]);
+
+  useEffect(() => {
+    if (
+      !proposal ||
+      proposal.userId !== userId ||
+      proposal.epoch !== epoch ||
+      handledProposal.current === proposal.revision ||
+      !visibleEnabled ||
+      getAloOwner() !== userId ||
+      getAloOwnerEpoch() !== epoch
+    )
+      return;
+    handledProposal.current = proposal.revision;
+    if (draft.trim() || editing) {
+      setMessage("Bitte schließe zuerst deine offene Notiz ab.");
+      return;
+    }
+    const text = proposal.text.trim();
+    setDraft(text.slice(0, 280));
+    setMessage(
+      text.length > 280
+        ? "Prüfe den gekürzten Text und wähle Merken."
+        : "Prüfe den Text und wähle Merken.",
+    );
+  }, [proposal, userId, epoch, visibleEnabled, draft, editing]);
 
   const refresh = () => setNotes(loadMiraMemoryNotes(userId));
 
@@ -55,9 +137,24 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
         <button
           type="button"
           onClick={() => {
+            if (!current()) return;
+            generation.current += 1;
             const next = !visibleEnabled;
-            setMiraMemoryEnabled(next, userId);
-            setEnabled(next);
+            try {
+              setMiraMemoryEnabled(next, userId);
+              setEnabled(next);
+              setMessage("");
+              if (next)
+                cloudStatus(
+                  syncMiraMemoryNotes(userId, asMiraMemorySupabase(supabase)).then(
+                    (result) => result.status === "synced",
+                  ),
+                  "Gedächtnis mit Konto abgeglichen.",
+                  "Gedächtnis lokal aktiviert; Kontoabgleich nicht bestätigt.",
+                );
+            } catch {
+              setMessage("Gedächtniseinstellung konnte nicht gespeichert werden.");
+            }
           }}
           className={`min-h-11 min-w-11 rounded-full px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
             visibleEnabled
@@ -103,6 +200,7 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
               <button
                 type="button"
                 onClick={() => {
+                  if (!current() || !visibleEnabled) return;
                   if (editing) {
                     try {
                       const updated = editMiraMemoryNote(editing, draft, userId);
@@ -116,20 +214,37 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
                       setDraft("");
                       refresh();
                       setMessage("Lokal aktualisiert.");
-                      void pushMiraMemoryNote(updated, userId, asMiraMemorySupabase(supabase));
+                      cloudStatus(
+                        pushMiraMemoryNote(
+                          updated,
+                          userId,
+                          asMiraMemorySupabase(supabase),
+                          editing.text,
+                        ),
+                        "Notiz im Konto aktualisiert.",
+                        "Lokal aktualisiert. Kontoänderung nicht bestätigt; möglicherweise wurde die Notiz anderswo geändert.",
+                      );
                     } catch {
                       setMessage("Änderung konnte nicht gespeichert werden.");
                     }
                     return;
                   }
-                  const added = addMiraMemoryNote(draft, userId);
-                  if (added) {
-                    setDraft("");
-                    setMessage("");
-                    refresh();
-                    void pushMiraMemoryNote(added, userId, asMiraMemorySupabase(supabase));
-                  } else if (draft.trim()) {
-                    setMessage("Diese Notiz ist bereits gespeichert.");
+                  try {
+                    const added = addMiraMemoryNote(draft, userId);
+                    if (added) {
+                      setDraft("");
+                      setMessage("Lokal gespeichert.");
+                      refresh();
+                      cloudStatus(
+                        pushMiraMemoryNote(added, userId, asMiraMemorySupabase(supabase)),
+                        "Im Konto gespeichert.",
+                        "Lokal gespeichert; Kontoabgleich nicht bestätigt.",
+                      );
+                    } else if (draft.trim()) {
+                      setMessage("Diese Notiz ist bereits gespeichert.");
+                    }
+                  } catch {
+                    setMessage("Notiz konnte nicht gespeichert werden.");
                   }
                 }}
                 className="min-h-11 min-w-11 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
@@ -138,9 +253,6 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
               </button>
             </div>
           </div>
-          <p aria-live="polite" role="status" className="min-h-5 text-xs text-muted-foreground">
-            {message}
-          </p>
           <ul className="max-h-36 space-y-1.5 overflow-y-auto">
             {visibleNotes.length === 0 && (
               <li className="text-xs text-muted-foreground">Noch keine Notizen.</li>
@@ -169,13 +281,24 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
                   className="min-h-11 min-w-11 shrink-0 rounded-lg text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   aria-label={`Notiz löschen: ${n.text}`}
                   onClick={() => {
+                    if (!current()) return;
                     if (editing?.id === n.id) {
                       setEditing(null);
                       setDraft("");
                     }
-                    removeMiraMemoryNote(n.id, userId);
+                    try {
+                      removeMiraMemoryNote(n.id, userId);
+                    } catch {
+                      setMessage("Notiz konnte nicht entfernt werden.");
+                      return;
+                    }
                     refresh();
-                    void deleteMiraMemoryNoteRemote(n.id, userId, asMiraMemorySupabase(supabase));
+                    setMessage("Lokal entfernt.");
+                    cloudStatus(
+                      deleteMiraMemoryNoteRemote(n.id, userId, asMiraMemorySupabase(supabase)),
+                      "Notiz im Konto entfernt.",
+                      "Lokal entfernt; Cloud-Löschung nicht bestätigt.",
+                    );
                   }}
                 >
                   ×
@@ -188,10 +311,21 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
               type="button"
               className="min-h-11 rounded-lg px-2 text-xs text-muted-foreground underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               onClick={() => {
+                if (!current()) return;
                 setEditing(null);
                 setDraft("");
-                clearMiraMemory(userId);
-                void deleteAllMiraMemoryRemote(userId, asMiraMemorySupabase(supabase));
+                try {
+                  clearMiraMemory(userId);
+                } catch {
+                  setMessage("Gedächtnis konnte nicht geleert werden.");
+                  return;
+                }
+                setMessage("Lokales Gedächtnis geleert.");
+                cloudStatus(
+                  deleteAllMiraMemoryRemote(userId, asMiraMemorySupabase(supabase)),
+                  "Gedächtnis im Konto geleert.",
+                  "Lokal geleert; Cloud-Löschung nicht bestätigt.",
+                );
                 setEnabled(false);
                 refresh();
               }}
@@ -200,6 +334,11 @@ export function MiraMemoryPanel({ userId }: { userId?: string | null }) {
             </button>
           )}
         </>
+      )}
+      {message && (
+        <p aria-live="polite" role="status" className="min-h-5 text-xs text-muted-foreground">
+          {message}
+        </p>
       )}
     </div>
   );
