@@ -6,6 +6,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Gamepad2, Store } from "lucide-react";
 import { RemoteOpenButton } from "@/components/alo/RemoteOpenButton";
+import { GameCover } from "@/components/games/GameCover";
 import { ALO_GAMES } from "@/lib/games-catalog";
 
 export function DashboardGamesCard() {
@@ -28,7 +29,7 @@ export function DashboardGamesCard() {
         Echte Alo-Spiele — ein Klick öffnet das Spiel.
       </p>
 
-      <ul className="mt-3 grid gap-2">
+      <ul className="dash-games mt-3">
         {ALO_GAMES.map((entry) => (
           <li key={entry.game}>
             <button
@@ -39,11 +40,12 @@ export function DashboardGamesCard() {
                   search: { game: entry.game },
                 })
               }
-              className="min-h-11 w-full rounded-xl border border-border/70 bg-background/40 p-3 text-left transition hover:bg-accent active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="min-h-11 w-full transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              <span className="block text-sm font-semibold">{entry.title}</span>
-              <span className="mt-0.5 block text-xs text-muted-foreground">
-                {entry.description}
+              <GameCover id={entry.game} />
+              <span className="dash-game-name">
+                {entry.title}
+                <span className="sr-only">, {entry.description}</span>
               </span>
             </button>
           </li>

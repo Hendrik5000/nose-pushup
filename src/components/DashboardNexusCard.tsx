@@ -8,6 +8,7 @@ import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { MessagesSquare } from "lucide-react";
+import { PersonAvatar } from "@/components/compete/PersonAvatar";
 import { RemoteOpenButton } from "@/components/alo/RemoteOpenButton";
 import { aggregateUnread, loadChatPrefs } from "@/lib/chat-extras";
 import { loadMessages, loadRoomsForUser, type LocalRoom } from "@/lib/chat-backend";
@@ -146,17 +147,20 @@ export function DashboardNexusCard({ userId }: { userId: string }) {
           {previews.map((entry) => (
             <li
               key={entry.room.id}
-              className="rounded-xl border border-border/70 bg-background/40 p-3"
+              className="flex items-center gap-3 rounded-2xl bg-background/40 p-2.5"
             >
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-sm font-semibold">{entry.room.name}</span>
-                {entry.unread > 0 && (
-                  <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold tabular-nums text-primary-foreground">
-                    {entry.unread} neu
-                  </span>
-                )}
+              <PersonAvatar id={entry.room.id} name={entry.room.name} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-sm font-semibold">{entry.room.name}</span>
+                  {entry.unread > 0 && (
+                    <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold tabular-nums text-primary-foreground">
+                      {entry.unread} neu
+                    </span>
+                  )}
+                </div>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">{entry.preview}</p>
               </div>
-              <p className="mt-0.5 truncate text-xs text-muted-foreground">{entry.preview}</p>
             </li>
           ))}
         </ul>

@@ -123,7 +123,6 @@ test("Die Karte holt echte Einträge und bleibt in jedem Zustand ehrlich", () =>
     card,
     /title="Beste Woche"\s+value=\{`\$\{bestCompletedReps\.toLocaleString\("de-DE"\)\} Wdh\.`\}/,
   );
-  assert.match(card, /samples: buckets\.map\(\(bucket\) => bucket\.reps\)/);
   const stats = read("src/components/alo/AloStatsCard.tsx");
   assert.match(stats, /<dt className="alo-stat-card-title">/);
   assert.match(stats, /<dd className="alo-stat-card-value">\{value\}<\/dd>/);

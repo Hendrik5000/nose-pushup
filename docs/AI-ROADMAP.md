@@ -3517,3 +3517,12 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Exakte native OAuth-Rückleitung in bestehendem Alo-2027-Projekt ergänzt; alle fünf Web-/Test-Rückleitungen unverändert. OAuth-Start führt zu Google; echter Nutzer-Login noch offen.
 - [x] Native Text-Mira-API mit verifizierter Identität, bestehendem gespeichertem Gemini-Key, gemeinsamer Prozessratenbegrenzung und ohne Provider-/Key-Override; drei synthetische Tests. Native RLS-Datenzugriffe auf bestehende Tabellen. 22 JVM-Protokollassertionen, Java und nativer Gradle-Release kompiliert.
 - [ ] Native CI, tatsächlicher Login, echte Mira-Antwort und Nachrichtenversand mit berechtigten Testkonten nach Installation prüfen; weitere Web-Funktionsparität einschließlich Spiele, Health Connect und Anrufe separat.
+
+## Übersicht mit Farbe je Karte (31.12.2026)
+
+- [x] Jede Karte der Übersicht hat einen eigenen Farbton aus der gewählten Farbwelt; Kennzahlen, Spiele-Titelbilder, Gesichter und Battle-Ausgang nutzen die vorhandenen Bausteine.
+- [x] Wochen-Volumen am PC neben dem Zwei-Wochen-Vergleich statt über die volle Breite gestreckt; doppelte Minikurve entfernt.
+- [x] Neue Aufgabe in einer Zeile, das Datum erscheint beim Schreiben.
+- [x] Mira-Knopf in der Kopfzeile; er verdeckt keine Karte mehr.
+- [ ] Einstellungsfenster ändern beim Laden noch ihre Höhe.
+- [ ] Prüfung am echten Gerät und Veröffentlichung durch den Eigentümer.

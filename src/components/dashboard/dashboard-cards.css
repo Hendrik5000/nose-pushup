@@ -1,0 +1,345 @@
+/* The cards of the overview. Each kind keeps one colour, turned from the chosen colour of Alo:
+   grey colour worlds stay grey. */
+.dashboard-widget-grid > [data-widget-id] {
+  --card-turn: 0;
+  --card-near: light-dark(
+    oklch(from var(--primary) 0.94 min(c, 0.05) calc(h + var(--card-turn))),
+    oklch(from var(--primary) 0.29 min(c, 0.065) calc(h + var(--card-turn)))
+  );
+  --card-far: light-dark(
+    oklch(from var(--primary) 0.965 min(c, 0.03) calc(h + var(--card-turn) + 45)),
+    oklch(from var(--primary) 0.235 min(c, 0.05) calc(h + var(--card-turn) + 45))
+  );
+  --card-tone: light-dark(
+    oklch(from var(--primary) 0.48 min(c, 0.15) calc(h + var(--card-turn))),
+    oklch(from var(--primary) 0.82 min(c, 0.12) calc(h + var(--card-turn)))
+  );
+  --card-deep: light-dark(
+    oklch(from var(--primary) 0.32 min(c, 0.1) calc(h + var(--card-turn))),
+    oklch(from var(--primary) 0.9 min(c, 0.06) calc(h + var(--card-turn)))
+  );
+  --card-on-deep: light-dark(#fff, #10131c);
+  --card-tile: light-dark(rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.08));
+
+  &[data-widget-id="dayStats"] {
+    --card-turn: -160;
+  }
+  &[data-widget-id="battleStats"] {
+    --card-turn: 130;
+  }
+  &[data-widget-id="timetable"] {
+    --card-turn: 45;
+  }
+  &[data-widget-id="tasks"] {
+    --card-turn: -70;
+  }
+  &[data-widget-id="week"] {
+    --card-turn: 15;
+  }
+  &[data-widget-id="suggestions"] {
+    --card-turn: -135;
+  }
+  &[data-widget-id="news"] {
+    --card-turn: 165;
+  }
+  &[data-widget-id="games"] {
+    --card-turn: 80;
+  }
+  &[data-widget-id="nexus"] {
+    --card-turn: -30;
+  }
+}
+html:root
+  body
+  .dashboard-widget-grid
+  > :is(
+    [data-widget-id="dayStats"],
+    [data-widget-id="weeklyVolume"],
+    [data-widget-id="battleStats"],
+    [data-widget-id="timetable"],
+    [data-widget-id="tasks"],
+    [data-widget-id="week"],
+    [data-widget-id="suggestions"],
+    [data-widget-id="news"],
+    [data-widget-id="games"],
+    [data-widget-id="nexus"]
+  )
+  > [data-widget-body] {
+  container-type: inline-size;
+
+  & > section {
+    border: 0;
+    background: linear-gradient(145deg, var(--card-near), var(--card-far));
+  }
+  & > section > .flex:first-child:not(.flex-col) {
+    align-items: center;
+
+    & > a {
+      display: inline-flex;
+      align-items: center;
+    }
+  }
+  /* The sign of the card. */
+  & h2 {
+    gap: 10px;
+    font-size: 1.125rem;
+
+    & > svg,
+    & > span {
+      display: grid;
+      flex: none;
+      place-items: center;
+      inline-size: 32px;
+      block-size: 32px;
+      border-radius: 10px;
+      background: var(--card-deep);
+      color: var(--card-on-deep) !important;
+    }
+    & > span > svg {
+      color: inherit !important;
+    }
+    & > svg {
+      padding: 7px;
+    }
+  }
+  /* What lies on the card is a lighter surface, never a frame inside a frame. */
+  & :is(li, div, p, details, summary, button, a):is(.border, .border-border\/70) {
+    border-color: transparent;
+  }
+  & :is(li, div, p, details, button).bg-background\/40,
+  & :is(div, details).bg-background\/50,
+  & details.bg-secondary\/40,
+  & .alo-stat-card {
+    border-color: transparent;
+    background: var(--card-tile);
+  }
+  & a:is(.border, .border-border) {
+    background: var(--card-tile);
+    color: var(--foreground);
+  }
+  & a[data-main],
+  & .dash-quick > button {
+    background: var(--card-deep);
+    color: var(--card-on-deep);
+  }
+  & [data-fill]:is(.bg-primary, .bg-chart-accent),
+  & [data-grow].bg-primary {
+    background: var(--card-tone);
+  }
+  & .text-muted-foreground {
+    color: light-dark(
+      oklch(from var(--primary) 0.42 min(c, 0.03) h),
+      oklch(from var(--primary) 0.82 min(c, 0.03) h)
+    );
+  }
+
+  & [aria-label="Termine pro Wochentag"] > button {
+    background: var(--card-tile);
+
+    &[aria-pressed="true"] {
+      background: var(--card-deep);
+      color: var(--card-on-deep);
+    }
+  }
+
+  /* ---------- numbers ---------- */
+  & .alo-stat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    @container (max-width: 310px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+
+      & > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+  & .alo-stat-card {
+    padding: 12px 10px;
+    border-radius: 16px;
+  }
+  & .alo-stat-card-title {
+    align-items: center;
+    justify-content: flex-start;
+    flex-direction: row-reverse;
+    gap: 6px;
+    color: var(--card-tone);
+
+    & > span {
+      flex: 1;
+      overflow-wrap: break-word;
+    }
+    @container (min-width: 311px) and (max-width: 420px) {
+      flex-direction: column-reverse;
+      align-items: flex-start;
+    }
+  }
+  & .alo-stat-card-value {
+    font-size: clamp(1.125rem, 5.4cqi, 1.75rem);
+    font-weight: 750;
+    overflow-wrap: break-word;
+  }
+
+  /* ---------- eight weeks ---------- */
+  & .week-volume {
+    display: grid;
+    gap: 16px;
+    margin-block-start: 16px;
+
+    & rect {
+      transform-box: fill-box;
+      fill: color-mix(in oklab, var(--card-tone) 38%, var(--card-near));
+
+      &[data-week="best"] {
+        fill: color-mix(in oklab, var(--card-tone) 72%, var(--card-near));
+      }
+      &[data-week="now"] {
+        fill: var(--card-deep);
+      }
+    }
+    & line.stroke-chart-accent {
+      stroke: var(--card-deep);
+    }
+    & .bg-primary:not([data-fill]) {
+      background: var(--card-deep);
+    }
+    & .bg-chart-accent:not([data-fill]) {
+      background: color-mix(in oklab, var(--card-tone) 72%, var(--card-near));
+    }
+    & .border-chart-accent {
+      border-color: var(--card-deep);
+    }
+    & [data-compare] {
+      border: 0;
+      background: var(--card-tile);
+    }
+    @container (min-width: 760px) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 28px;
+      align-items: center;
+
+      /* The picture is scaled, its numbers keep the size of the text around them. */
+      & svg text {
+        font-size: 10px;
+      }
+    }
+  }
+
+  /* ---------- people ---------- */
+  & .battle-record {
+    margin-block-start: 12px;
+    padding: 0;
+    background: none;
+
+    & dd {
+      font-size: 1.625rem;
+    }
+  }
+  & .dash-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 12px;
+  }
+
+  /* ---------- games ---------- */
+  & .dash-games {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+
+    & > li {
+      grid-column: span 2;
+    }
+    & > li:nth-child(-n + 2) {
+      grid-column: span 3;
+    }
+    & button {
+      position: relative;
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      padding: 0;
+      overflow: hidden;
+      border: 0;
+      border-radius: 18px;
+      background: #10131c;
+      color: #fff;
+      aspect-ratio: 4 / 5;
+      isolation: isolate;
+
+      &:focus-visible {
+        outline: 3px solid var(--card-deep);
+        outline-offset: 2px;
+      }
+    }
+    & > li:nth-child(-n + 2) button {
+      aspect-ratio: 5 / 4;
+    }
+    & .alo-game-cover {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+    }
+    & .dash-game-name {
+      position: absolute;
+      inset: auto 0 0;
+      padding: 36px 10px 10px;
+      background: linear-gradient(transparent, rgb(6 8 16 / 0.66) 45%, rgb(6 8 16 / 0.88));
+      font-size: 0.8125rem;
+      font-weight: 680;
+      line-height: 1.2;
+      text-align: start;
+      overflow-wrap: normal;
+    }
+    @container (max-width: 340px) {
+      & > li:nth-child(n + 3) .dash-game-name {
+        padding-inline: 7px;
+        font-size: 0.6875rem;
+      }
+    }
+    @container (min-width: 480px) {
+      grid-template-columns: repeat(auto-fit, minmax(5.75rem, 1fr));
+
+      & > li:nth-child(n) {
+        grid-column: auto;
+
+        & button {
+          aspect-ratio: 4 / 5;
+        }
+      }
+    }
+  }
+}
+html:is([data-theme="contrast"], [data-alo-contrast])
+  body
+  .dashboard-widget-grid
+  > [data-widget-id]
+  > [data-widget-body]
+  > section {
+  border: 1px solid currentColor;
+  background: var(--card);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .dash-games {
+    & .alo-game-cover {
+      transition: scale var(--alo-state-time) var(--alo-response);
+    }
+    & button:hover .alo-game-cover {
+      scale: 1.06;
+    }
+  }
+}
+
+/* A new task is one line; the day follows as soon as there is something to plan. */
+.dash-quick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 12px;
+
+  & > label:not(:first-child),
+  & > [role="alert"] {
+    grid-column: 1 / -1;
+  }
+}

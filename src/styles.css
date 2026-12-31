@@ -1955,40 +1955,6 @@ main.alo-oneui9-fullscreen-home {
   text-shadow: 0 1px 4px rgb(0 0 0 / 65%);
 }
 
-/* Mira stays in one predictable floating position, immediately above the bottom home bar. */
-.alo-oneui9-fullscreen-home ~ .alo-mira-home-launcher,
-body:has(main.alo-oneui9-fullscreen-home) .alo-mira-home-launcher {
-  position: fixed !important;
-  z-index: 80 !important;
-  right: max(1rem, env(safe-area-inset-right));
-  bottom: calc(var(--homebar-bottom-space, 5rem) + 0.45rem) !important;
-  left: auto !important;
-  display: flex;
-  width: auto;
-  max-width: min(24rem, calc(100vw - 2rem));
-  justify-content: flex-end;
-  margin: 0;
-}
-body:has(main.alo-oneui9-fullscreen-home) .alo-mira-home-launcher-button {
-  display: grid;
-  width: 3.5rem;
-  height: 3.5rem;
-  place-items: center;
-  border: 1px solid rgb(255 255 255 / 24%);
-  border-radius: 999px;
-  background: linear-gradient(145deg, #9b75ff, #5b48ce 62%, #34308d);
-  color: white;
-  box-shadow:
-    0 8px 26px rgb(0 0 0 / 35%),
-    inset 0 1px 0 rgb(255 255 255 / 28%);
-}
-body:has(main.alo-oneui9-fullscreen-home) .alo-mira-home-live-transcript,
-body:has(main.alo-oneui9-fullscreen-home) .alo-mira-home-handoff-actions {
-  position: absolute;
-  right: 4.1rem;
-  bottom: 0.25rem;
-  max-width: min(19rem, calc(100vw - 6rem));
-}
 @media (prefers-reduced-motion: reduce) {
   body:has(main.alo-oneui9-fullscreen-home),
   main.alo-oneui9-fullscreen-home,

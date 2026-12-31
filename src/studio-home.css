@@ -39,7 +39,11 @@ main[data-studio-home].alo-oneui9-fullscreen-home .alo-oneui9-home > .relative.z
   font-weight: 850;
   letter-spacing: -0.075em;
 }
-[data-studio-home] .alo-oneui9-home > .relative.z-10 > [data-studio-header] :is(button, a) {
+[data-studio-home]
+  .alo-oneui9-home
+  > .relative.z-10
+  > [data-studio-header]
+  :is(button, a):not(.alo-mira-home-launcher-button) {
   color: var(--studio-ink);
   border: 1px solid var(--studio-line);
   background: var(--studio-panel);
@@ -207,18 +211,6 @@ html:is([data-theme="contrast"], [data-alo-contrast]) .studio-hero .alo-fog {
   font-size: 1.05rem;
   letter-spacing: -0.03em;
   font-weight: 720;
-}
-.studio-dashboard :is([data-widget-id="dayStats"], [data-widget-id="weeklyVolume"]) dl > div {
-  padding: 6px 0;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  overflow-wrap: break-word;
-}
-.studio-dashboard [data-widget-id="dayStats"] dd {
-  font-size: clamp(1rem, 2.2cqw, 1.75rem);
-  font-weight: 750;
-  letter-spacing: -0.045em;
 }
 @container (min-width: 1040px) {
   [data-studio-home] .studio-dashboard .dashboard-widget-grid > [data-widget-size="sm"] {
