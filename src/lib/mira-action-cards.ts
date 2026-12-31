@@ -174,9 +174,11 @@ export type MiraActionCard =
   | MiraReminderActionCard;
 
 const LOCAL_TASK_PREFIX =
-  /^(?:(?:bitte )?(?:erstelle|erstelle mir|erzeuge|lege an|speichere) (?:eine )?aufgabe|(?:please )?create (?:a )?task|aufgabe|task):[ ]*/i;
+  /^(?:(?:bitte )?(?:erstelle(?: mir)?|erzeuge|speichere|lege an) (?:eine )?aufgabe(?:\s*:\s*|\s+(?:namens|mit dem titel)\s+)|(?:please )?create (?:a )?task(?:\s*:\s*|\s+)|(?:aufgabe|task):[ ]*)/i;
+const LOCAL_CALENDAR_PREFIX =
+  /^(?:(?:bitte )?(?:erstelle|speichere) (?:einen )?termin\s*:\s*|(?:termin|event):\s*)/i;
 const LOCAL_NOTE_PREFIX =
-  /^(?:(?:bitte )?(?:erstelle|erstelle mir|schreibe|speichere) (?:eine )?notiz|(?:please )?(?:create|save) (?:a )?note|notiz|note):[ ]*/i;
+  /^(?:(?:bitte )?(?:notiere|schreib auf)(?:\s*:\s*|\s+)|(?:bitte )?(?:erstelle(?: mir)?|schreibe|speichere) (?:eine )?notiz(?:\s*:\s*|\s+(?:namens|mit dem titel)\s+)|(?:please )?(?:create|save) (?:a )?note(?:\s*:\s*|\s+)|(?:notiz|note):[ ]*)/i;
 
 export function isLocalMiraEntryCommand(input: string): boolean {
   const text = input.trim();
@@ -188,6 +190,7 @@ function isExplicitCommand(text: string): boolean {
     LOCAL_TASK_PREFIX.test(text) ||
     LOCAL_NOTE_PREFIX.test(text) ||
     isCalendarCommand(text) ||
+    LOCAL_CALENDAR_PREFIX.test(text) ||
     isMiraReminderCommand(text) ||
     parseMiraDayCommand(text) !== null
   );
@@ -219,8 +222,14 @@ function parseExplicitEntry(input: string): MiraActionCard | null {
       mode,
       date: calendarDate(),
     };
-  if (isCalendarCommand(source)) {
-    const draft = parseCalendarCommand(source);
+  if (isCalendarCommand(source) || LOCAL_CALENDAR_PREFIX.test(source)) {
+    const relative = LOCAL_CALENDAR_PREFIX.test(source)
+      ? parseMiraReminderCommand("Erinnerung: " + source.replace(LOCAL_CALENDAR_PREFIX, ""))
+      : null;
+    const draft =
+      parseCalendarCommand(source) ??
+      (relative &&
+        validateCalendarDraft({ title: relative.title, date: relative.date, time: relative.time }));
     return draft
       ? { ...draft, type: "createCalendarEntry", schemaVersion: MIRA_ACTION_SCHEMA_VERSION }
       : null;
@@ -539,8 +548,8 @@ function safeCurrency(value: unknown): string | null {
 }
 
 /**
- * Schreibt den Eintrag nur, wenn diese Funktion durch einen ausdruecklichen
- * Nutzerklick in der UI laeuft. Niemals aus automatischen Antwortpfaden aufrufen.
+ * Nur nach ausdruecklicher Freigabe: Kartenklick oder frisch abgeschickter,
+ * lokal gepruefter Eintragsbefehl. Niemals aus Modellantworten oder beim Rendern.
  */
 export function saveMiraActionEntry(
   action: MiraActionCard,
@@ -629,7 +638,7 @@ export const MIRA_ACTION_INSTRUCTIONS = [
   'Lernkarten, auch aus einem Foto oder Text im Chat {"type":"createCards","deck":"...","cards":[{"front":"...","back":"..."}]} (hoechstens 30, kurze Frage und kurze Antwort, nur aus dem Material des Nutzers).',
   'Mehrere Wuensche in einer Nachricht: {"type":"bundle","schemaVersion":1,"actions":[...]} mit 2 bis 6 dieser Objekte, jedes mit eigenem "schemaVersion":1, ohne startTour und startWorkout.',
   "Keine URLs, HTML, JavaScript oder ausfuehrbaren Inhalte. action und visual schliessen sich gegenseitig aus.",
-  "Das Speichern passiert nur nach ausdruecklichem Klick des Nutzers auf der festen Alo-Karte; erwaehne im reply knapp, dass die Bestaetigungskarte bereitsteht.",
+  "Modellvorschlaege bleiben Entwuerfe und werden nur nach Klick auf die feste Alo-Karte gespeichert. Eindeutige lokale Eintragsbefehle werden bereits vor der Modellanfrage ausgefuehrt. Behaupte niemals, dass ein Eintrag gespeichert wurde, nur weil du ein action-Feld ausgegeben hast.",
   "Ohne ausdruecklichen Speicher-, Eintrags-, Trainings-, Wecker-, Erinnerungs-, Einkaufs-, Noten-, Lernkarten-, Notiz- oder Anleitungswunsch der Nutzereingabe kein action-Feld.",
 ].join(" ");
 

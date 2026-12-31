@@ -268,6 +268,7 @@ import { answerMiraProductQuestion } from "@/lib/mira-product-knowledge";
 import { getMiraToolbox } from "@/lib/mira-toolbox";
 import { recordMiraUsage } from "@/lib/mira-usage";
 import { miraActionReply } from "@/lib/mira-action-view";
+import { canDirectMiraEntry, saveDirectMiraEntry } from "@/lib/mira-direct-entry";
 import { openMiraText, type MiraSkill } from "@/lib/mira-start";
 import { MiraSkillMenu } from "./MiraSkillMenu";
 import {
@@ -596,6 +597,7 @@ export function SuperAiPage({
   const [attachments, setAttachments] = useState<LocalMiraAttachment[]>([]);
   const [autoSendText, setAutoSendText] = useState<string | null>(null);
   const sendingRef = useRef(false);
+  const lastDirectEntry = useRef<string | null>(null);
   /** The request the playground sent last; it keeps its own text when a build is cancelled. */
   const playgroundRequestRef = useRef<string | null>(null);
   useEffect(() => {
@@ -1375,7 +1377,7 @@ export function SuperAiPage({
       return null;
     }
     const isLocalEntry =
-      !options.skipMarketplaceAuthoring &&
+      (!options.skipMarketplaceAuthoring || options.aloud === true) &&
       !options.marketplaceIntent &&
       submittedAttachments.length === 0 &&
       isLocalMiraEntryCommand(text);
@@ -1395,8 +1397,25 @@ export function SuperAiPage({
         ? answerMiraProductQuestion(text)
         : null;
     if (localEntry || productAnswer) {
-      // Local product answers and explicit task proposals never execute an action automatically.
-      const reply = localEntry ? miraActionReply(localEntry) : productAnswer!.reply;
+      // Only a new literal submission can trigger the narrow local write path.
+      // Restored history, model suggestions, temporary chats and mixed sensitive bundles stay previews.
+      let receipt = null;
+      if (
+        localEntry &&
+        canDirectMiraEntry(localEntry) &&
+        !conversationReview &&
+        (textOverride === undefined || options.aloud === true) &&
+        !isTemporaryMiraChat(activeId) &&
+        userId
+      ) {
+        const epoch = getAloOwnerEpoch();
+        const key = JSON.stringify([userId, epoch, activeId, history.length, text]);
+        if (lastDirectEntry.current === key) return null;
+        lastDirectEntry.current = key;
+        receipt = saveDirectMiraEntry(text, userId, epoch);
+      }
+      const reply =
+        receipt?.reply ?? (localEntry ? miraActionReply(localEntry) : productAnswer!.reply);
       setLocal(null);
       setError(null);
       setLastTask("general");
@@ -1412,7 +1431,11 @@ export function SuperAiPage({
         {
           role: "assistant",
           content: reply,
-          ...(localEntry ? { action: localEntry } : { visual: productAnswer?.visual }),
+          ...(receipt
+            ? { visual: receipt.visual }
+            : localEntry
+              ? { action: localEntry }
+              : { visual: productAnswer?.visual }),
         },
       ];
       if (away) saveMiraChat(activeId, answered);

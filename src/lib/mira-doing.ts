@@ -1,4 +1,4 @@
-/** Writes what a card proposes, and remembers just enough to take it back. Only a click calls it. */
+/** Writes an approved card or fresh locally validated entry, and remembers enough to undo it. */
 import {
   alarmDays,
   localAlarmDateKey,
