@@ -1,0 +1,65 @@
+import { useEffect, useState } from "react";
+import { NEW_YEAR_START, NEW_YEAR_MIDNIGHT, NEW_YEAR_END, newYearEvent } from "@/lib/new-year-event";
+
+/** A small, dismissible event on Mira's home screen. No accounts, points or requests. */
+export function NewYearEvent() {
+  const [event, setEvent] = useState<ReturnType<typeof newYearEvent>>(null);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function tick() {
+      const now = Date.now();
+      setEvent(newYearEvent(now));
+      if (now < NEW_YEAR_START) {
+        const delay = NEW_YEAR_START - now;
+        if (delay <= 86400000) timer = setTimeout(tick, delay);
+      } else if (now < NEW_YEAR_MIDNIGHT) {
+        timer = setTimeout(tick, 1000 - (now % 1000));
+      } else if (now < NEW_YEAR_END) {
+        timer = setTimeout(tick, NEW_YEAR_END - now);
+      }
+    }
+    tick();
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (!event || dismissed === event.phase) return null;
+  const celebrating = event.phase === "new-year";
+  return (
+    <aside
+      aria-label="Alo Silvester 2027"
+      className="fixed inset-x-3 top-[calc(env(safe-area-inset-top,0px)+72px)] z-30 mx-auto max-w-sm overflow-hidden rounded-2xl border border-amber-400/40 bg-zinc-950 text-white shadow-xl"
+    >
+      <div className="flex items-center gap-3 px-3 py-2">
+        <span aria-hidden="true" className="text-2xl">
+          🎆
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-medium text-amber-200">Alo · Silvester</p>
+          <p role="status" className="text-sm font-semibold">
+            {celebrating ? "Frohes neues Jahr!" : "Gemeinsam ins neue Jahr"}
+          </p>
+        </div>
+        <span
+          className="text-xl font-bold tabular-nums text-amber-100"
+          aria-label={celebrating ? "2027" : "Countdown bis Mitternacht"}
+        >
+          {event.countdown}
+        </span>
+        <button
+          type="button"
+          className="min-h-11 shrink-0 rounded-lg px-2 text-lg text-white/80 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-amber-300"
+          aria-label="Silvester-Hinweis schließen"
+          onClick={() => setDismissed(event.phase)}
+        >
+          ×
+        </button>
+      </div>
+      {celebrating && (
+        <p className="border-t border-amber-400/20 px-3 py-2 text-center text-xs text-amber-100">
+          Schön, dass du mit Alo ins Jahr 2027 startest! ✨
+        </p>
+      )}
+    </aside>
+  );
+}
