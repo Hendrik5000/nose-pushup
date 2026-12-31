@@ -28,6 +28,10 @@ import {
   showIncomingCallNotification,
 } from "@/lib/calls/call-notifications";
 import { ActiveCallOverlay } from "./ActiveCallOverlay";
+import {
+  minimizedAudioCallSummary,
+  type MinimizedAudioCall,
+} from "@/lib/calls/minimized-audio-call";
 import { IncomingCallDialog } from "./IncomingCallDialog";
 
 export type CallPeer = { id: string; name: string; avatarUrl: string | null };
@@ -44,12 +48,16 @@ type CallsContextValue = {
   supported: boolean;
   /** True while a call is ringing or running. */
   inCall: boolean;
+  minimizedCall: MinimizedAudioCall | null;
+  restoreActiveCall: () => void;
   startCall: (peer: CallPeer, kind: CallKind, conversationId?: string | null) => Promise<void>;
 };
 
 const CallsContext = createContext<CallsContextValue>({
   supported: false,
   inCall: false,
+  minimizedCall: null,
+  restoreActiveCall: () => undefined,
   startCall: async () => undefined,
 });
 
@@ -62,14 +70,21 @@ const INCOMING_POLL_MS = 6000;
 export function CallProvider({
   userId,
   isGuest,
+  hasIsland = false,
   children,
 }: {
   userId: string;
   isGuest: boolean;
+  hasIsland?: boolean;
   children: ReactNode;
 }) {
   return (
-    <AccountCallProvider key={`${userId}:${isGuest}`} userId={userId} isGuest={isGuest}>
+    <AccountCallProvider
+      key={`${userId}:${isGuest}`}
+      userId={userId}
+      isGuest={isGuest}
+      hasIsland={hasIsland}
+    >
       {children}
     </AccountCallProvider>
   );
@@ -78,17 +93,27 @@ export function CallProvider({
 function AccountCallProvider({
   userId,
   isGuest,
+  hasIsland,
   children,
 }: {
   userId: string;
   isGuest: boolean;
+  hasIsland: boolean;
   children: ReactNode;
 }) {
   const supported = callsSupported() && !isGuest;
   const [active, setActive] = useState<ActiveCall | null>(null);
+  const [minimized, setMinimized] = useState(false);
+  const restoreActiveCall = useCallback(() => setMinimized(false), []);
+
   const [state, setState] = useState<CallState | null>(null);
   const [incoming, setIncoming] = useState<IncomingCall[]>([]);
   const activeRef = useRef<ActiveCall | null>(null);
+  const minimizeActiveCall = useCallback(() => {
+    const current = activeRef.current;
+    if (current?.kind === "audio" && current.session.getState().phase === "connected")
+      setMinimized(true);
+  }, []);
   const mounted = useRef(false);
   const transitionPending = useRef(false);
   const [pending, setPending] = useState(false);
@@ -130,6 +155,7 @@ function AccountCallProvider({
       });
       const next: ActiveCall = { ...call, session };
       activeRef.current = next;
+      setMinimized(false);
       setActive(next);
       setState(session.getState());
       removeSessionListener.current = session.onChange((s) => {
@@ -143,6 +169,7 @@ function AccountCallProvider({
             removeSessionListener.current = null;
             activeRef.current = null;
             setActive(null);
+            setMinimized(false);
             endTimer.current = null;
           }, 1200);
         }
@@ -327,9 +354,27 @@ function AccountCallProvider({
     };
   }, [answer, supported, userId]);
 
+  const minimizedCall = useMemo(
+    () => (active ? minimizedAudioCallSummary(minimized, active.kind, state) : null),
+    [active, minimized, state],
+  );
+  const minimizedVisible = minimizedCall !== null;
+  useEffect(() => {
+    if (!minimizedVisible) return;
+    const frame = window.requestAnimationFrame(() => {
+      document.querySelector<HTMLButtonElement>("[data-alo-call-restore]")?.focus();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [minimizedVisible, hasIsland]);
   const value = useMemo<CallsContextValue>(
-    () => ({ supported, inCall: active !== null || pending, startCall }),
-    [active, pending, startCall, supported],
+    () => ({
+      supported,
+      inCall: active !== null || pending,
+      startCall,
+      minimizedCall,
+      restoreActiveCall,
+    }),
+    [active, pending, startCall, supported, minimizedCall, restoreActiveCall],
   );
 
   const ringing = active || pending ? null : (incoming[0] ?? null);
@@ -341,7 +386,29 @@ function AccountCallProvider({
         call={ringing}
         onAnswer={(accept) => ringing && void answer(ringing, accept)}
       />
-      {active && state && <ActiveCallOverlay call={active} state={state} />}
+      {minimizedCall && !hasIsland && (
+        <button
+          type="button"
+          data-alo-call-restore
+          className="fixed left-1/2 top-[max(0.5rem,env(safe-area-inset-top))] z-[105] flex min-h-11 max-w-[90vw] -translate-x-1/2 items-center gap-2 rounded-full bg-black px-4 text-sm text-white shadow-lg"
+          onClick={restoreActiveCall}
+          aria-label={`Nexus-Sprachanruf öffnen, Mikrofon ${minimizedCall.microphoneActive ? "aktiv" : "stumm"}`}
+        >
+          <span>Nexus-Anruf</span>
+          <span className="text-xs">
+            {minimizedCall.microphoneActive ? "Mikrofon an" : "Stumm"}
+          </span>
+        </button>
+      )}
+      {active && state && (
+        <ActiveCallOverlay
+          call={active}
+          state={state}
+          minimized={minimized}
+          onMinimize={minimizeActiveCall}
+          onRestore={restoreActiveCall}
+        />
+      )}
     </CallsContext.Provider>
   );
 }

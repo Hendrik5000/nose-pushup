@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Mic, MicOff, PhoneOff, Video, VideoOff } from "lucide-react";
+import { ChevronDown, Mic, MicOff, PhoneOff, Video, VideoOff } from "lucide-react";
 import type { AudioPacketCheck, AudioPacketFlow } from "@/lib/calls/audio-packet-check";
 import type { CallState } from "@/lib/calls/call-session";
 import {
@@ -7,6 +7,7 @@ import {
   type RemotePlaybackState,
 } from "@/lib/calls/remote-playback";
 import type { ActiveCall } from "./CallProvider";
+import { canMinimizeAudioCall } from "@/lib/calls/minimized-audio-call";
 
 function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -39,15 +40,54 @@ function phaseLabel(state: CallState): string {
   }
 }
 
-export function ActiveCallOverlay({ call, state }: { call: ActiveCall; state: CallState }) {
+export function ActiveCallOverlay({
+  call,
+  state,
+  minimized = false,
+  onMinimize,
+  onRestore,
+}: {
+  call: ActiveCall;
+  state: CallState;
+  minimized?: boolean;
+  onMinimize?: () => void;
+  onRestore?: () => void;
+}) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const wasMinimized = useRef(false);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const remoteAudioRef = useRef<HTMLAudioElement>(null);
   const localRef = useRef<HTMLVideoElement>(null);
   const [seconds, setSeconds] = useState(0);
   const [playbackState, setPlaybackState] = useState<RemotePlaybackState>("waiting");
+  const [minimizedPause, setMinimizedPause] = useState(false);
   const [playback] = useState(() => createRemotePlaybackController(setPlaybackState));
   const video = call.kind === "video";
   const over = state.phase === "ended" || state.phase === "failed";
+  const canMinimize =
+    !minimizedPause &&
+    canMinimizeAudioCall(call.kind, state.phase, playbackState, Boolean(state.remoteStream));
+  useEffect(() => {
+    if (minimized && !over && !canMinimize) onRestore?.();
+  }, [minimized, over, canMinimize, onRestore]);
+  useEffect(() => {
+    if (wasMinimized.current && !minimized && !over) panelRef.current?.focus();
+    wasMinimized.current = minimized;
+  }, [minimized, over]);
+  useEffect(() => {
+    // Some mobile browsers pause an off-screen output. Reopen the real call
+    // controls instead of claiming background sound is still playing.
+    if (!minimized) return;
+    const element = remoteAudioRef.current;
+    if (!element) return;
+    const paused = () => {
+      if (call.session.getState().phase !== "connected" || !element.srcObject) return;
+      setMinimizedPause(true);
+      onRestore?.();
+    };
+    element.addEventListener("pause", paused);
+    return () => element.removeEventListener("pause", paused);
+  }, [minimized, call.session, onRestore]);
   const [audioCheck, setAudioCheck] = useState<AudioPacketCheck | null>(null);
   const [checkingAudio, setCheckingAudio] = useState(false);
   const checkTicket = useRef(0);
@@ -95,12 +135,31 @@ export function ActiveCallOverlay({ call, state }: { call: ActiveCall; state: Ca
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Anruf mit ${call.peer.name}`}
+      ref={panelRef}
+      role={minimized ? undefined : "dialog"}
+      aria-modal={minimized ? undefined : true}
+      aria-hidden={minimized || undefined}
+      aria-label={minimized ? undefined : `Anruf mit ${call.peer.name}`}
+      inert={minimized || undefined}
+      tabIndex={-1}
       data-no-module-swipe
-      className="social-call fixed inset-0 z-[110] flex flex-col bg-black text-white"
+      className={
+        minimized
+          ? "pointer-events-none invisible fixed left-0 top-0 h-px w-px overflow-hidden"
+          : "social-call fixed inset-0 z-[110] flex flex-col bg-black text-white"
+      }
     >
+      {canMinimize && onMinimize && (
+        <button
+          type="button"
+          aria-label="Sprachanruf minimieren"
+          title="Sprachanruf minimieren"
+          onClick={onMinimize}
+          className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+        >
+          <ChevronDown aria-hidden="true" />
+        </button>
+      )}
       {/* Exactly one unmuted remote output: an audio element for voice calls, a video
           element for video calls. Playback is checked explicitly instead of assuming autoplay. */}
       {video ? (
@@ -154,20 +213,26 @@ export function ActiveCallOverlay({ call, state }: { call: ActiveCall; state: Ca
       )}
       {!over &&
         Boolean(state.remoteStream) &&
-        (playbackState === "starting" ||
+        (minimizedPause ||
+          playbackState === "starting" ||
           playbackState === "blocked" ||
           playbackState === "failed") && (
           <div className="relative z-10 mx-auto w-[min(90%,24rem)] rounded-2xl bg-black/80 p-3 text-center outline outline-1 outline-white/20">
             <p role="status" className="text-sm text-white/85">
-              {playbackState === "starting"
-                ? "Wiedergabe wird gestartet …"
-                : playbackState === "blocked"
-                  ? "Der Browser hat die automatische Wiedergabe blockiert."
-                  : "Ton oder Bild konnte nicht gestartet werden."}
+              {minimizedPause
+                ? "Die Wiedergabe wurde beim Minimieren angehalten."
+                : playbackState === "starting"
+                  ? "Wiedergabe wird gestartet …"
+                  : playbackState === "blocked"
+                    ? "Der Browser hat die automatische Wiedergabe blockiert."
+                    : "Ton oder Bild konnte nicht gestartet werden."}
             </p>
             <button
               type="button"
-              onClick={() => playback.retry()}
+              onClick={() => {
+                setMinimizedPause(false);
+                playback.retry();
+              }}
               className="mt-2 min-h-11 rounded-full bg-white px-4 text-sm font-medium text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
             >
               {video ? "Ton und Bild starten" : "Ton aktivieren"}

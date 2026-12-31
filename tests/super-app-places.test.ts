@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { islandClock, openDuel, workoutItem } from "../src/lib/island";
+import { islandClock, openDuel, workoutItem, readRunning, readWaiting } from "../src/lib/island";
+import { getAloOwner, setAloOwner } from "../src/lib/alo-store";
 import { DEFAULT_SPACES, parseSpaces, SPACES, spaceAt, spaceScope } from "../src/lib/spaces";
 import { frontTurn, looksAt, nextLook, ORBITS, placeOf, PLANETS, TILT } from "../src/lib/universe";
 import {
@@ -90,4 +91,15 @@ test("a planet gets one look after the other", () => {
   assert.equal(nextLook(1)?.name, "Ring");
   assert.equal(looksAt(6).length, 2);
   assert.equal(nextLook(20), undefined);
+});
+
+test("Island never reads local activity or stale modes for a different account", () => {
+  const before = getAloOwner();
+  try {
+    setAloOwner("current-member");
+    assert.deepEqual(readRunning("other-member", new Set(["agent", "code"] as const)), []);
+    assert.deepEqual(readWaiting("other-member", "2026-12-31"), []);
+  } finally {
+    setAloOwner(before);
+  }
 });
