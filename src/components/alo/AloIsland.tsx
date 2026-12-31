@@ -3,7 +3,8 @@ import { useRouter } from "@tanstack/react-router";
 import { ALO_LISTS_EVENT } from "@/lib/alo-lists";
 import { openAloTool } from "@/lib/alo-tools";
 import { feedbackTap } from "@/lib/feedback";
-import { readRunning, type IslandItem } from "@/lib/island";
+import { readRunning, minimizedCallItem, type IslandItem } from "@/lib/island";
+import { useCalls } from "@/components/calls/CallProvider";
 import { CONTROL_CENTER } from "@/lib/island-events";
 import { getWorkingModes, subscribeWorkingModes } from "@/lib/mira-modes";
 import { ISLAND_ICONS } from "./island-icons";
@@ -44,7 +45,10 @@ function useRunning(userId: string, pathname: string) {
 /** A small island above the page, only there while something goes on. */
 export function AloIsland({ userId, pathname }: { userId: string; pathname: string }) {
   const router = useRouter();
-  const items = useRunning(userId, pathname);
+  const running = useRunning(userId, pathname);
+  const { minimizedCall, restoreActiveCall } = useCalls();
+  const callItem = minimizedCallItem(minimizedCall);
+  const items = callItem ? [callItem, ...running] : running;
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const held = useRef(false);
@@ -58,7 +62,8 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
   }, []);
   const go = ({ go: way }: IslandItem) => {
     setOpen(false);
-    if ("href" in way) void router.navigate({ href: way.href });
+    if ("activeCall" in way) restoreActiveCall();
+    else if ("href" in way) void router.navigate({ href: way.href });
     else if ("tool" in way) openAloTool(way.tool);
     else window.dispatchEvent(new CustomEvent("alo-open", { detail: way.workspace }));
   };
@@ -79,7 +84,12 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
             key={first.id}
             type="button"
             data-kind={first.kind}
-            title="Für das Kontrollzentrum gedrückt halten oder Umschalt+F10"
+            data-alo-call-restore={first.kind === "call" ? "" : undefined}
+            title={
+              first.kind === "call"
+                ? "Sprachanruf öffnen; für Kontrollzentrum gedrückt halten"
+                : "Für das Kontrollzentrum gedrückt halten oder Umschalt+F10"
+            }
             aria-keyshortcuts="Shift+F10"
             onPointerDown={(event) => {
               held.current = false;
@@ -106,7 +116,8 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
             onClick={(event) => {
               // The end of a long press is not a tap.
               if (held.current && event.detail) return void (held.current = false);
-              if (shown.length > 1) setOpen(true);
+              if (first.kind === "call") go(first);
+              else if (shown.length > 1) setOpen(true);
               else go(first);
             }}
           >

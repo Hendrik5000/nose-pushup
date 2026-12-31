@@ -1,4 +1,5 @@
 import { readAloList } from "./alo-lists";
+import { getAloOwner } from "./alo-store";
 import type { AloToolId } from "./alo-tools";
 import { DUEL_ROUNDS, type ArcadeRow } from "./arcade";
 import { bossOf, type BossRow } from "./boss";
@@ -10,16 +11,17 @@ import { parseRaceRun, RACES, RACE_PARTS } from "./race";
 import { historyExercise } from "./workout-history";
 import { isWorkoutNow, readWorkoutSession, type WorkoutSession } from "./workout-session";
 import { scopedStorageKey } from "@/integrations/supabase/backendScope";
+export { minimizedCallItem } from "./calls/minimized-audio-call";
 
 /** Something that goes on or waits, and where a tap leads. */
 export type IslandItem = {
   id: string;
-  kind: "focus" | "workout" | "race" | "agent" | "code" | "capsule" | "duel" | "boss";
+  kind: "focus" | "workout" | "race" | "agent" | "code" | "capsule" | "duel" | "boss" | "call";
   label: string;
   detail: string;
   /** A moment the clock counts from, or down to. */
   clock?: { at: number; down: boolean };
-  go: { href: string } | { tool: AloToolId } | { workspace: "today" };
+  go: { href: string } | { tool: AloToolId } | { workspace: "today" } | { activeCall: true };
 };
 
 export function workoutItem(
@@ -57,6 +59,7 @@ export function readRunning(
   modes: ReadonlySet<MiraMode>,
   now = Date.now(),
 ): IslandItem[] {
+  if (!userId || getAloOwner() !== userId) return [];
   const items: IslandItem[] = [];
   const focus = normalizeFocusState(readLocal<FocusState>("focus", { endsAt: null }), now);
   if (focusRemainingMs(focus, now) > 0)
@@ -121,6 +124,7 @@ export function openDuel(rows: readonly ArcadeRow[], today: string): string[] {
 
 /** What waits until somebody has time for it. It never pushes itself into the island. */
 export function readWaiting(userId: string, today: string): IslandItem[] {
+  if (!userId || getAloOwner() !== userId) return [];
   const items: IslandItem[] = [];
   const capsules = attempt(() => readyCapsules(readAloList("capsule", userId), today), []);
   if (capsules.length)

@@ -4,6 +4,7 @@ import {
   Focus,
   ListChecks,
   Mail,
+  Phone,
   Swords,
   Timer,
   Zap,
@@ -20,4 +21,5 @@ export const ISLAND_ICONS: Record<IslandItem["kind"], LucideIcon> = {
   capsule: Mail,
   duel: Zap,
   boss: Swords,
+  call: Phone,
 };

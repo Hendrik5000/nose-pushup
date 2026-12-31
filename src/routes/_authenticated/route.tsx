@@ -147,7 +147,7 @@ function CurrentAuthenticatedLayout() {
 
   return (
     <PostfachProvider key={user.id} userId={user.id} isGuest={isGuest}>
-      <CallProvider userId={user.id} isGuest={isGuest}>
+      <CallProvider userId={user.id} isGuest={isGuest} hasIsland={useAloDock}>
         <div className="authenticated-shell alo-no-global-header min-h-[100dvh]">
           {useAloDock ? (
             <AloMobileShell key={user.id} userId={user.id} library={library} pathname={pathname}>

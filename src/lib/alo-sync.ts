@@ -102,7 +102,6 @@ export const resetSyncState = engine.resetSyncState;
 export const syncAlo = engine.sync;
 /** Callers must stop automatic sync and confirm the exact destructive operation. */
 export async function eraseCloudWorkspace(id: string) {
-  if (!SUPABASE_BACKEND_SCOPE)
-    throw Error("Cloud-Projekt nicht eindeutig. Löschung abgebrochen.");
+  if (!SUPABASE_BACKEND_SCOPE) throw Error("Cloud-Projekt nicht eindeutig. Löschung abgebrochen.");
   return engine.erase(id);
 }
