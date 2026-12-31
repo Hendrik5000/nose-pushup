@@ -57,9 +57,10 @@ test("buttons and cards give way under the finger without moving their neighbour
   ] as const) {
     if (selector.startsWith("main")) await page.keyboard.press("Escape");
     const target = page.locator(selector).first();
-    await target.scrollIntoViewIfNeeded();
-    const box = (await target.boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    // Wait for the actual target to be stable and receive pointer events; a disappearing
+    // settings-window overlay or an in-flight layout can intercept raw coordinates.
+    await target.hover();
+    await expect.poll(() => target.evaluate((element) => element.matches(":hover"))).toBe(true);
     await page.mouse.down();
     await expect.poll(() => scaleOf(page, selector)).toBeLessThan(0.99);
     expect(await scaleOf(page, selector)).toBeGreaterThan(least);

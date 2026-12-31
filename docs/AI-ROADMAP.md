@@ -3526,3 +3526,10 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Mira-Knopf in der Kopfzeile; er verdeckt keine Karte mehr.
 - [ ] Einstellungsfenster ändern beim Laden noch ihre Höhe.
 - [ ] Prüfung am echten Gerät und Veröffentlichung durch den Eigentümer.
+
+## Seitenleiste neu (31.12.2026)
+
+- [x] Eine farbige Hauptaktion, ruhige Gruppen und nur noch ein Knopf zum Öffnen oder Schließen; gilt für Mira, Nexus, Health und GTA VI.
+- [x] Die letzten vier gespeicherten Mira-Chats öffnen direkt aus dem Menü; temporäre Chats erscheinen dort nicht.
+- [x] Im GTA VI Hub ist nur noch der offene Bereich markiert, nicht mehr sieben zugleich.
+- [ ] Prüfung am echten Gerät und Veröffentlichung durch den Eigentümer.

@@ -2232,3 +2232,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Aufgabe | Status |
 | --- | --- | --- |
 | Claude | Karten der Übersicht (`dashboard-cards.css`), Mira-Knopf in der Kopfzeile | Implementiert; Browser-CI, echte Geräte und Live offen. |
+
+## 2026-12-31 · Seitenleiste neu
+
+| Bearbeiter | Aufgabe | Status |
+| --- | --- | --- |
+| Claude (Anthropic) | Gemeinsame Seitenleiste neu gestaltet, letzte Chats von Mira im Menü. Dateien: `src/components/alo/AloPageSidebar.tsx`, `src/alo-page-sidebar.css`, `src/components/mira/SuperAiPage.tsx`, `src/lib/alo-page-sidebar-navigation.ts`, `tests/browser/page-sidebar.spec.ts`, `tests/sidebar-navigation.test.ts` | Implementiert; echte Geräte und Live offen. Prüfungen stehen im PR. |
