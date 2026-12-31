@@ -3,7 +3,7 @@ import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { ALO_PUBLIC_BACKEND } from "@/integrations/supabase/publicBackendConfig";
-import { neonhainRoomSchema } from "./neonhain-room-api";
+import { neonhainRoomRetrySchema, neonhainRoomSchema } from "./neonhain-room-api";
 import { neonhainPreviewAllowed } from "./neonhain-room-preview";
 import {
   neonhainPoseSchema,
@@ -54,6 +54,8 @@ export const neonhainRoom = createServerFn({ method: "POST" })
     const result = await rpc("neonhain_room_v2", { p_operation: data });
     if (result.error) throw new Error("Neonhain-Raumdienst nicht erreichbar.");
     if (result.data === null) return null;
+    const retry = neonhainRoomRetrySchema.safeParse(result.data);
+    if (retry.success) return retry.data;
     switch (data.action) {
       case "create":
         return neonhainRoomSchema.parse(result.data);

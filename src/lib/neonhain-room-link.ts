@@ -1,4 +1,5 @@
 import {
+  NeonhainRoomRetry,
   NeonhainRoomUnavailable,
   type NeonhainRoomApi,
   type NeonhainRoom,
@@ -112,6 +113,11 @@ export function linkNeonhainRoom({
       if (!current() || error instanceof NeonhainRoomUnavailable) {
         stop();
         onState("closed");
+        return;
+      }
+      if (error instanceof NeonhainRoomRetry) {
+        onState("retrying");
+        delay = error.retryAfterMs;
         return;
       }
       failures += 1;

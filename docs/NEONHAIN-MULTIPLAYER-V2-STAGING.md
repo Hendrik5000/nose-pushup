@@ -16,16 +16,27 @@ eine neue Datenbankspezifikation für einen kontrollierten Test bereit.
   und Einzelspielerstand sind nicht serverautoritativ. Keine gemeinsamen Aufgaben,
   Kollisionen, Inventar, XP oder Wirtschaft. Auch keine Speicherung von Spieldaten
   in der Raumtechnik.
-- Raumcodes verwenden 40 zufällige Bits; maximal acht Beitrittsversuche pro Konto
+- Raumcodes verwenden 40 zufällige Bits; maximal acht Erstellungs-/Beitrittsversuche pro Konto
   je Minute. Nur ein aktiver Raum pro Konto. Jeder explizite erneute Beitritt
   rotiert eine Lease, alte Tabs können damit weder weiter schreiben noch schließen.
 - Die RPC prüft Auth, Nicht-Gaststatus, aktuelle erwartete Konto-ID, erlaubte
   Felder und die Mitglieds-Lease unabhängig vom Client. Keine direkten Tabellenrechte.
-  Der Poll-Takt ist 500 ms, Positionsupdates werden frühestens alle 450 ms
-  akzeptiert, Positionen verschwinden nach acht Sekunden ohne neue Position.
-  Gäste verlieren die Mitgliedschaft nach 45 Sekunden Inaktivität; Räume laufen
-  nach 15 Minuten Leerlauf ab. Die SQL-Bereinigung ist beim nächsten Beitritt bzw.
-  Erstellen begrenzt, noch kein Hintergrundjob.
+  Ein DB-Admission-Gate je Konto erlaubt höchstens einen Sync alle 450 ms;
+  abgelehnte Polls erhalten einen Retry-Hinweis vor jedem Raum-Lock oder Peer-Read.
+  Posenschreibungen werden nach erneutem Zeitvergleich am Raum-Lock begrenzt.
+  Der Client pollt frühestens nach 500 ms seit dem vorigen Request. Die Uhr stammt
+  ausschließlich aus der DB; Positionen werden auf 0,001 m und Winkel auf 0,000001 rad
+  kanonisiert und auf gültige Grenzen geklemmt. Positionen verschwinden nach acht
+  Sekunden ohne neue Position. Nach 45 Sekunden Host-Inaktivität wird der Raum
+  beim nächsten erlaubten Zugriff geschlossen; Gäste können den Host nicht
+  künstlich am Leben halten. Ein inaktiver Gast verliert seine Lease ebenfalls
+  nach 45 Sekunden. Räume laufen spätestens nach 15 Minuten Leerlauf ab.
+  Die SQL-Bereinigung ist begrenzt, noch kein Hintergrundjob.
+- Voraussetzung ist der verifizierte bidirektionale Alo-Block-Guard
+  `public.alo_blocked(uuid,uuid)`. Ein Konflikt verhindert den Beitritt. Blockiert
+  Host oder Gast einander, endet die Mitgliedschaft des Gastes; bestehende
+  blockierte Gastpaare sehen sich gegenseitig nicht. Die RPC verrät keine
+  blockierenden Konten und keine fremden Leases.
 - Der Server-Adapter verwendet das **tatsächlich ausgewählte** `ALO_PUBLIC_BACKEND`,
   nicht einen möglicherweise abweichenden generischen Vite-Wert. Bekannte alte/neue
   Produktionsprojekte, Produktionsbuilds und nicht exakt freigegebene Ursprünge

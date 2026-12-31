@@ -17,6 +17,9 @@ export const neonhainRoomSchema = z
     slot: z.number().int().min(1).max(4),
   })
   .strict();
+export const neonhainRoomRetrySchema = z
+  .object({ retry_after_ms: z.number().int().min(250).max(1000) })
+  .strict();
 export type NeonhainRoom = z.infer<typeof neonhainRoomSchema>;
 export type NeonhainSnapshot = z.infer<typeof neonhainSnapshotSchema>;
 export type NeonhainRoomOperation =
@@ -34,6 +37,14 @@ export class NeonhainRoomUnavailable extends Error {
   }
 }
 
+export class NeonhainRoomRetry extends Error {
+  readonly retryAfterMs: number;
+  constructor(retryAfterMs: number) {
+    super("Bitte warte einen Moment.");
+    this.retryAfterMs = retryAfterMs;
+  }
+}
+
 /** Only an explicit, current account may create, join or sync a room. No token is persisted. */
 export function createNeonhainRoomApi(
   request: NeonhainRoomRequest,
@@ -45,6 +56,8 @@ export function createNeonhainRoomApi(
     const result = await request({ ...operation, expected_owner: owner });
     if (!current()) throw new NeonhainRoomUnavailable();
     if (result === null) throw new NeonhainRoomUnavailable();
+    const retry = neonhainRoomRetrySchema.safeParse(result);
+    if (retry.success) throw new NeonhainRoomRetry(retry.data.retry_after_ms);
     return result;
   }
   return {

@@ -12,6 +12,14 @@ export function neonhainPreviewAllowed(
     const actual = new URL(backend.url);
     const allowed = new URL(allowedUrl);
     const local = actual.hostname === "localhost" || actual.hostname === "127.0.0.1";
+    const projectId = backend.projectId?.toLowerCase() ?? "";
+    if (
+      !local &&
+      (!/^[a-z0-9]{20}$/.test(projectId) ||
+        actual.hostname !== projectId + ".supabase.co" ||
+        actual.port !== "")
+    )
+      return false;
     if (
       PRODUCTION_REFS.some(
         (ref) => actual.hostname.includes(ref) || backend.projectId?.toLowerCase() === ref,
