@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
+import { ALO_PUBLIC_BACKEND } from "../integrations/supabase/publicBackendConfig";
+import { resolvePublicProfileBackend } from "./public-profile-backend";
 
 export type PublicProfile = {
   display_name: string | null;
@@ -19,8 +21,9 @@ export type PublicProfile = {
 export const getPublicProfile = createServerFn({ method: "GET" })
   .inputValidator((input: { slug: string }) => ({ slug: String(input.slug).slice(0, 60) }))
   .handler(async ({ data }): Promise<PublicProfile | null> => {
-    const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-    const url = process.env["SUPABASE_URL"]!;
+    const config = resolvePublicProfileBackend(ALO_PUBLIC_BACKEND);
+    if (!config) return null;
+    const { url, key } = config;
     const client = createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false },
       global: {
