@@ -1,15 +1,17 @@
 import { getRouteApi } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { rowsOrThrow, usePageData } from "@/lib/page-data";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 
 const authenticatedRoute = getRouteApi("/_authenticated");
 
 /** Schalter für das öffentliche Profil + Einladungslink. */
 export function PublicProfileSettings() {
   const { user } = authenticatedRoute.useRouteContext();
+  const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
   const {
     data: stored,
     failed,
@@ -23,7 +25,21 @@ export function PublicProfileSettings() {
         .maybeSingle(),
     ),
   );
-  if (stored) return <PublicProfileForm userId={user.id} stored={stored} />;
+  if (user.is_anonymous)
+    return (
+      <p className="text-sm text-muted-foreground">
+        Für ein öffentliches Profil bitte mit einem regulären Konto anmelden.
+      </p>
+    );
+  if (stored && getAloOwner() === user.id)
+    return (
+      <PublicProfileForm
+        key={user.id + ":" + epoch}
+        userId={user.id}
+        stored={stored}
+        reload={() => void reload()}
+      />
+    );
   // Never a guess here: saving a guessed address would replace the one people already know.
   return failed ? (
     <LoadProblem onRetry={() => void reload()}>
@@ -46,40 +62,77 @@ const suggestedSlug = (name: string | null, userId: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .slice(0, 24)}-${userId.slice(0, 4)}`;
 
-function PublicProfileForm({ userId, stored }: { userId: string; stored: StoredProfile }) {
+function PublicProfileForm({
+  userId,
+  stored,
+  reload,
+}: {
+  userId: string;
+  stored: StoredProfile;
+  reload: () => void;
+}) {
   const [slug, setSlug] = useState(
     () => stored.public_slug ?? suggestedSlug(stored.display_name, userId),
   );
+  const [savedSlug, setSavedSlug] = useState(stored.public_slug);
   const [enabled, setEnabled] = useState(stored.public_enabled ?? false);
   const [hint, setHint] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false);
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const profileUrl = `${origin}/u/${slug}`;
-  const inviteUrl = `${origin}/auth?ref=${encodeURIComponent(slug)}`;
+  const profileUrl = savedSlug ? `${origin}/u/${encodeURIComponent(savedSlug)}` : "";
+  const inviteUrl = savedSlug ? `${origin}/auth?ref=${encodeURIComponent(savedSlug)}` : "";
 
-  const save = async (nextEnabled: boolean) => {
+  const save = async (nextEnabled: boolean, disableOnly = false) => {
     const clean = slug
       .toLowerCase()
       .replace(/[^a-z0-9-]/g, "")
       .slice(0, 40);
-    if (clean.length < 3) {
+    if (!disableOnly && clean.length < 3) {
       setHint("Adresse braucht mindestens 3 Zeichen");
       return;
     }
+    const epoch = getAloOwnerEpoch();
+    const current = () => getAloOwner() === userId && getAloOwnerEpoch() === epoch;
+    if (!current() || inFlight.current) return;
+    inFlight.current = true;
     setSaving(true);
-    const { error } = await supabase
-      .from("profiles")
-      .update({ public_slug: clean, public_enabled: nextEnabled } as never)
-      .eq("id", userId);
-    setSaving(false);
-    if (error) {
-      setHint(error.code === "23505" ? "Adresse ist schon vergeben" : "Speichern fehlgeschlagen");
-      return;
+    try {
+      const { data, error } = await supabase.rpc(
+        "alo_save_public_profile_visibility" as never,
+        {
+          p_expected_user: userId,
+          p_slug: disableOnly ? null : clean,
+          p_enabled: nextEnabled,
+        } as never,
+      );
+      if (!current()) return;
+      if (error) {
+        setHint(error.code === "23505" ? "Adresse ist schon vergeben" : "Speichern fehlgeschlagen");
+        return;
+      }
+      const rows: unknown = data;
+      if (!Array.isArray(rows) || rows.length !== 1) throw Error("Keine Speicherbestätigung.");
+      const row = rows[0] as Partial<StoredProfile> | null;
+      if (
+        !row ||
+        row.public_enabled !== nextEnabled ||
+        !(row.public_slug === null || typeof row.public_slug === "string") ||
+        (!disableOnly && row.public_slug !== clean)
+      )
+        throw Error("Ungültige Speicherbestätigung.");
+      setSavedSlug(row.public_slug);
+      if (row.public_slug !== null) setSlug(row.public_slug);
+      setEnabled(nextEnabled);
+      setHint(nextEnabled ? "Profil ist öffentlich" : "Profil ist privat");
+      reload();
+    } catch {
+      if (current()) setHint("Speichern nicht bestätigt. Bitte erneut prüfen.");
+    } finally {
+      inFlight.current = false;
+      if (current()) setSaving(false);
     }
-    setSlug(clean);
-    setEnabled(nextEnabled);
-    setHint(nextEnabled ? "Profil ist öffentlich" : "Profil ist privat");
   };
 
   const copy = async (text: string, label: string) => {
@@ -107,7 +160,7 @@ function PublicProfileForm({ userId, stored }: { userId: string; stored: StoredP
         </span>
         <Switch
           checked={enabled}
-          onCheckedChange={(next) => void save(next)}
+          onCheckedChange={(next) => void save(next, !next)}
           disabled={saving}
           aria-label="Öffentliches Profil umschalten"
         />
@@ -133,13 +186,14 @@ function PublicProfileForm({ userId, stored }: { userId: string; stored: StoredP
       <div className="mt-3 grid grid-cols-2 gap-2">
         <button
           onClick={() => copy(profileUrl, "Profil-Link")}
-          disabled={!enabled}
+          disabled={!enabled || !savedSlug || saving}
           className="rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-40"
         >
           Profil teilen
         </button>
         <button
           onClick={() => copy(inviteUrl, "Einladungslink")}
+          disabled={!savedSlug || saving}
           className="rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary"
         >
           Freunde einladen
