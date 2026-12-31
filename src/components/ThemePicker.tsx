@@ -68,7 +68,8 @@ function ThemePickerContent({
   );
   const [legacyAvailable, setLegacyAvailable] = useState(false);
   const [hasBackup, setHasBackup] = useState(false);
-  const current = () => !!profileId && getAloOwner() === profileId && getAloOwnerEpoch() === epoch;
+  const matchesOwnerEpoch = () =>
+    !!profileId && getAloOwner() === profileId && getAloOwnerEpoch() === epoch;
   useEffect(() => {
     if (!profileId) return;
     const owner = profileId;
@@ -100,7 +101,7 @@ function ThemePickerContent({
   }, [profileId, epoch, isAnonymous]);
 
   function saveFavorites(next: ThemeId[]) {
-    if (!profileId || !current()) {
+    if (!profileId || !matchesOwnerEpoch()) {
       setMessage("Bitte warte, bis dein Profil geladen ist.");
       return;
     }
@@ -125,7 +126,7 @@ function ThemePickerContent({
   }
 
   function toggleFavorite(id: ThemeId) {
-    if (!profileId || !current()) return;
+    if (!profileId || !matchesOwnerEpoch()) return;
     try {
       const currentFavorites = readThemeFavoritePreference(profileId, window.localStorage) ?? [];
       saveFavorites(
@@ -139,7 +140,7 @@ function ThemePickerContent({
   }
 
   function adoptLegacy() {
-    if (!profileId || !current() || isAnonymous) return;
+    if (!profileId || !matchesOwnerEpoch() || isAnonymous) return;
     try {
       const saved = readThemeFavoritePreference(profileId, window.localStorage);
       if (saved !== null) return;
@@ -267,14 +268,18 @@ function ThemePickerContent({
               <button
                 type="button"
                 className="studio-filter"
-                onClick={() => current() && resolveThemeFavoritesConflict(profileId, true)}
+                onClick={() =>
+                  matchesOwnerEpoch() && resolveThemeFavoritesConflict(profileId, true)
+                }
               >
                 Gerätefavoriten behalten
               </button>
               <button
                 type="button"
                 className="studio-filter"
-                onClick={() => current() && resolveThemeFavoritesConflict(profileId, false)}
+                onClick={() =>
+                  matchesOwnerEpoch() && resolveThemeFavoritesConflict(profileId, false)
+                }
               >
                 Kontofavoriten übernehmen
               </button>
@@ -284,7 +289,7 @@ function ThemePickerContent({
             <button
               type="button"
               className="studio-filter"
-              onClick={() => current() && restoreThemeFavoritesBackup(profileId)}
+              onClick={() => matchesOwnerEpoch() && restoreThemeFavoritesBackup(profileId)}
             >
               Gesicherte Gerätefavoriten wiederherstellen
             </button>
