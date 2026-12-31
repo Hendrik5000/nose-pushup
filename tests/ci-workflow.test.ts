@@ -49,6 +49,7 @@ test("every part of the split tests is started, so none is left out", () => {
   }
   const weights = /PWTEST_SHARD_WEIGHTS: "([\d:]+)"/.exec(job("browser-part"))![1].split(":");
   assert.equal(weights.length, 6);
+  assert.ok(weights.every((weight) => /^\d+$/.test(weight) && Number(weight) > 0));
 });
 
 test("every test file belongs to exactly one of the two groups", () => {
