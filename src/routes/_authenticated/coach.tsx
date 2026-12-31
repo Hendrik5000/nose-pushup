@@ -3,8 +3,6 @@ import { useAutoGrowTextarea } from "@/hooks/useAutoGrowTextarea";
 import { useSavedText } from "@/hooks/useSavedText";
 import { describeFailure } from "@/lib/failure-text";
 import "@/studio-details.css";
-import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
-import { TrainingActionsSidebar } from "@/components/training/TrainingActionsSidebar";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowUp,
@@ -177,12 +175,13 @@ function CoachChatPage({ userId }: { userId: string }) {
   return (
     <main
       data-studio-coach=""
-      className="mx-auto grid fit-layout h-[calc(var(--app-viewport-height,100dvh)-var(--homebar-bottom-space,0px)-12px)] w-full max-w-6xl grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-x-5 overflow-hidden px-5 pt-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-stretch"
+      aria-labelledby="alo-coach-title"
+      className="mx-auto grid fit-layout h-[calc(var(--app-viewport-height,100dvh)-var(--homebar-bottom-space,0px)-12px)] w-full max-w-6xl min-w-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden px-3 pt-1 sm:px-5"
     >
       <AppPageHeader
+        titleId="alo-coach-title"
         title="Health Coach"
         subtitle="Fragen und Training mit Mira"
-        className="lg:col-span-2"
         actions={
           messages.length > 0 && (
             <button
@@ -199,14 +198,15 @@ function CoachChatPage({ userId }: { userId: string }) {
         }
       />
 
-      <HomeAppMenuSidebar
-        ariaLabel="Training"
-        className="mt-5 min-w-0 rounded-2xl border border-border/60 bg-card/60 p-4 lg:col-start-1 lg:row-start-2 lg:sticky lg:top-6"
-      >
-        <TrainingActionsSidebar activePage="coach" />
-      </HomeAppMenuSidebar>
-      <section className="flex min-h-0 min-w-0 flex-col lg:col-start-2 lg:row-start-2">
-        <div ref={scrollRef} data-coach-thread="" className="min-h-0 flex-1 overflow-y-auto">
+      <section className="flex min-h-0 min-w-0 flex-col" aria-label="Coach-Chat">
+        <div
+          ref={scrollRef}
+          data-coach-thread=""
+          role="region"
+          aria-label="Chatverlauf"
+          tabIndex={0}
+          className="min-h-0 flex-1 overflow-y-auto"
+        >
           {messages.length === 0 && (
             <div className="coach-start">
               <div className="coach-hello" data-figure-card="" {...exerciseTone("pushup")}>
