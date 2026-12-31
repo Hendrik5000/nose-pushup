@@ -14,6 +14,7 @@ export const ALO_2027_POST_DRAFT = [
   "20261231073800_nexus_timed_secret_drops.sql",
   "20261231083000_nexus_blind_vote.sql",
   "20261231093000_alo_connect_friend_round.sql",
+  "20261231190521_alo_guest_social_guard.sql",
 ] as const;
 export async function applyAlo2027PostDraft(db: PGlite) {
   for (const name of ALO_2027_POST_DRAFT) {
