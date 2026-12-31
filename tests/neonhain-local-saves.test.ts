@@ -173,25 +173,51 @@ test("Neonhain sichert Geld, Kleidung, Ausrüstung und Hund, alte Stände bleibe
     );
 });
 
-import { vectorSession } from "../src/lib/neonhain-autosave.ts";
+import {
+  INITIAL_RESTORE_GATE_READY,
+  INITIAL_RESTORE_GATE_RELEASE,
+  RESTORE_TIMEOUT_MS,
+  vectorSession,
+  type AutoStatus,
+} from "../src/lib/neonhain-autosave.ts";
 
 function simulation(owner: string, data = new Map<string, string>()) {
   const requests: { action: string; token: string; game?: ReturnType<typeof file> }[] = [];
+  const releases: string[] = [];
   const frame = {
-    postMessage: (command: (typeof requests)[number]) => requests.push(command),
+    postMessage: (command: (typeof requests)[number] & { type: string }) => {
+      if (command.type === INITIAL_RESTORE_GATE_RELEASE) releases.push(command.type);
+      else requests.push(command);
+    },
   } as unknown as Window;
   let failed = false;
+  let status: AutoStatus | undefined;
   const store = {
     getItem: (k: string) => data.get(k) ?? null,
     setItem: (k: string, v: string) => data.set(k, v),
   };
-  const session = vectorSession(owner, frame, store, (state) => (failed = state.error));
+  const session = vectorSession(owner, frame, store, (state) => {
+    failed = state.error;
+    status = state;
+  });
   const send = (payload: unknown, source = frame) =>
     session.receive({ source, origin: "null", data: payload } as MessageEvent);
   const screen = (screen: string) => send({ type: "alo:neonhain:screen:v1", screen });
   const reply = (score: number, ok = true, source = frame) =>
     send({ ...requests.at(-1), type: "alo:neonhain:save-reply:v1", game: file(score), ok }, source);
-  return { frame, requests, session, screen, reply, data, store, failed: () => failed };
+  return {
+    frame,
+    requests,
+    session,
+    screen,
+    reply,
+    data,
+    store,
+    releases,
+    send,
+    failed: () => failed,
+    status: () => status,
+  };
 }
 function timers(t: import("node:test").TestContext) {
   const old = Object.getOwnPropertyDescriptor(globalThis, "window");
@@ -318,4 +344,74 @@ test("campaign checkpoint survives a paused decision and strips extra data", asy
   resumed.screen("intro");
   assert.deepEqual(normalizeNeonhainSave(resumed.requests[0].game)?.saga, game?.saga);
   resumed.reply(0);
+});
+
+test("initial restore waits for the real acknowledgement and tolerates a slow mobile frame", async (t) => {
+  timers(t);
+  const a = simulation("alpha");
+  a.screen("playing");
+  a.reply(123);
+  a.session.dispose();
+  const original = a.data.get("alo:neonhain:auto:v1:alpha");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  // Install mocked timers after the helper so the session sees their deterministic clock.
+  Object.assign(window, { setTimeout, clearTimeout });
+  const b = simulation("alpha", a.data);
+  b.send({ type: INITIAL_RESTORE_GATE_READY }, {} as Window);
+  assert.equal(b.requests.length, 0);
+  b.send({ type: INITIAL_RESTORE_GATE_READY });
+  assert.equal(b.requests[0].action, "restore");
+  assert.equal(b.status()?.restoring, true);
+  assert.equal(b.releases.length, 0);
+  b.screen("intro");
+  assert.equal(b.requests.length, 1, "duplicate intro cannot restart the restore");
+  t.mock.timers.tick(5_000);
+  assert.equal(b.releases.length, 0, "a slow frame still has time to acknowledge");
+  assert.equal(b.status()?.error, false);
+  b.reply(0, true, {} as Window);
+  assert.equal(b.releases.length, 0, "another frame cannot release the gate");
+  b.reply(0);
+  assert.equal(b.releases.length, 1);
+  assert.equal(b.status()?.restoring, undefined);
+  assert.equal(b.status()?.error, false);
+  assert.equal(a.data.get("alo:neonhain:auto:v1:alpha"), original);
+  b.screen("playing");
+  b.reply(456);
+  assert.equal(JSON.parse(a.data.get("alo:neonhain:auto:v1:alpha")!).game.score, 456);
+  b.session.dispose();
+});
+
+test("restore timeout releases the menu without overwriting the protected save", async (t) => {
+  timers(t);
+  const a = simulation("alpha");
+  a.screen("playing");
+  a.reply(123);
+  a.session.dispose();
+  const original = a.data.get("alo:neonhain:auto:v1:alpha");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  Object.assign(window, { setTimeout, clearTimeout });
+  const b = simulation("alpha", a.data);
+  b.screen("intro");
+  t.mock.timers.tick(RESTORE_TIMEOUT_MS);
+  assert.equal(b.status()?.restoreFailed, true);
+  assert.equal(b.status()?.error, true);
+  assert.equal(b.releases.length, 1);
+  b.reply(0);
+  b.screen("playing");
+  assert.equal(await b.session.leave(), false);
+  assert.equal(b.requests.length, 1, "no automatic capture may follow a failed restoration");
+  assert.equal(a.data.get("alo:neonhain:auto:v1:alpha"), original);
+  b.session.dispose();
+});
+
+test("no previous save releases the gate immediately and a repeated readiness signal is safe", (t) => {
+  timers(t);
+  const a = simulation("alpha");
+  a.screen("intro");
+  assert.equal(a.releases.length, 1);
+  assert.equal(a.requests.length, 0);
+  a.send({ type: INITIAL_RESTORE_GATE_READY });
+  assert.equal(a.releases.length, 2);
+  assert.equal(a.requests.length, 0);
+  a.session.dispose();
 });

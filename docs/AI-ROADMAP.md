@@ -3563,3 +3563,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Account-Speicherung erkennt ausschließlich die bereits serverseitig zugelassenen Fine-grained PATs, während temporäre Tab-Verbindungen unverändert bleiben. Typ und sichere Fehlermeldungen werden vor der Speicherung geprüft.
 - [x] Die RPC-Signaturen und Rollenrechte im neuen Supabase wurden ausschließlich anhand von Metadaten kontrolliert. Drei lokale Tests und 554 Browser-Tests auf dem ursprünglichen PR-Stand grün.
 - [ ] Erneute CI auf aktuellem Main-Stand, Live-Freigabe und tatsächlicher erfolgreicher Kontospeichervorgang mit Hendriks eigener Verbindung bleiben getrennt offen; die konkrete Ursache seines bisherigen Fehlers ist nicht nachgewiesen. Keine Zugangsdaten gelesen oder geschrieben. Siehe `docs/roadmap/ALO-CODE-GITHUB-ACCOUNT-DIAGNOSTICS.md`.
+
+## 2026-12-31 · Neonhain Autosave-Ladefehler
+
+- [x] Intro während des sicheren Restore-Handshakes sperren; Frist 20 Sekunden; bei Fehler/Timeout alter Stand unverändert geschützt, bewusster erneuter Ladeversuch.
+- [x] 13 Autosave-/Slot- und 9 Game-Bridge-Tests lokal bestanden; Engine-VM mit synthetischem Stand und Garagenbuchten erfolgreich.
+- [ ] Browser-CI, Veröffentlichung, Hendriks persönlicher Stand und echte Mobilgeräte noch offen. Keine Datenbank- oder Grafikänderung. Details in `docs/roadmap/ALO-NEONHAIN-RESTORE-GATE.md`.

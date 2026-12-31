@@ -747,6 +747,7 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
           srcDoc={currentDocument}
           onLoad={edgeToEdge ? () => publishSoundState(soundOn) : undefined}
           sandbox="allow-scripts"
+          inert={edgeToEdge && autoSave?.restoring === true}
           referrerPolicy="no-referrer"
           className="alo-game-frame block h-full min-h-0 w-full border-0"
         />
@@ -807,6 +808,14 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
           />
         </Suspense>
       )}
+      {edgeToEdge && autoSave?.restoring && !menuOpen && (
+        <p
+          role="status"
+          className="absolute bottom-20 left-1/2 z-[65] w-[min(92vw,24rem)] -translate-x-1/2 rounded-2xl bg-foreground p-3 text-center text-sm text-background"
+        >
+          {autoSave.message} Bitte warte auf deinen gespeicherten Stand.
+        </p>
+      )}
       {edgeToEdge && autoSave?.error && !menuOpen && (
         <button
           className="absolute bottom-20 left-1/2 z-[65] w-[min(92vw,24rem)] -translate-x-1/2 rounded-2xl bg-foreground p-3 text-sm text-background"
@@ -864,7 +873,29 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
                     {autoSave?.message} Lokal alle 10 Sekunden und vor dem Spielwechsel. Beim
                     nächsten Start wird der letzte Stand geladen.
                   </p>
-                  <NeonhainSaveControls key={user.id} userId={user.id} frame={gameFrameRef} />
+                  {autoSave && !autoSave.restoring && (
+                    <NeonhainSaveControls key={user.id} userId={user.id} frame={gameFrameRef} />
+                  )}
+                  {autoSave?.restoreFailed && (
+                    <button
+                      type="button"
+                      className="alo-game-action"
+                      onClick={() => {
+                        if (
+                          screen !== "intro" &&
+                          !window.confirm(
+                            "Der geschützte alte Stand bleibt erhalten. Der aktuelle ungespeicherte Spielverlauf geht beim erneuten Laden verloren. Erneut laden?",
+                          )
+                        ) {
+                          return;
+                        }
+                        closeMenu();
+                        setLoadAttempt((attempt) => attempt + 1);
+                      }}
+                    >
+                      Geschützten Spielstand erneut laden
+                    </button>
+                  )}
                 </>
               )}
               {edgeToEdge && currentDocument && (
