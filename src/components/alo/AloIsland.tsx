@@ -3,7 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import { ALO_LISTS_EVENT } from "@/lib/alo-lists";
 import { openAloTool } from "@/lib/alo-tools";
 import { feedbackTap } from "@/lib/feedback";
-import { readRunning, minimizedCallItem, type IslandItem } from "@/lib/island";
+import { readRunning, minimizedCallItem, isIslandItemOnPage, type IslandItem } from "@/lib/island";
 import { useCalls } from "@/components/calls/CallProvider";
 import { CONTROL_CENTER } from "@/lib/island-events";
 import { getWorkingModes, subscribeWorkingModes } from "@/lib/mira-modes";
@@ -73,7 +73,7 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
     setOpen(true);
   };
   // On the page itself one sees it anyway.
-  const shown = items.filter(({ go: way }) => !("href" in way) || way.href !== pathname);
+  const shown = items.filter((item) => !isIslandItemOnPage(item, pathname));
   const first = shown[0];
   const Icon = first && ISLAND_ICONS[first.kind];
   return (

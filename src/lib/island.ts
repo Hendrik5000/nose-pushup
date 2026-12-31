@@ -35,14 +35,27 @@ export function workoutItem(
   if (plan.reps !== null) search.set("reps", String(plan.reps));
   if (plan.title !== null) search.set("title", plan.title);
   const resting = phase === "rest" && session.restEndsAt! > now;
+  const status =
+    phase === "active"
+      ? "aktiv"
+      : resting
+        ? "Pause"
+        : phase === "rest"
+          ? "Pause beendet"
+          : "angehalten";
   return {
     id: `workout-${exercise}`,
     kind: "workout",
     label: historyExercise(exercise).name,
-    detail: `Satz ${session.currentSet} von ${plan.sets}${resting ? ", Pause" : ", angehalten"}`,
+    detail: `Satz ${session.currentSet} von ${plan.sets}, ${status}`,
     ...(resting ? { clock: { at: session.restEndsAt!, down: true } } : {}),
     go: { href: `/workout/${encodeURIComponent(exercise)}?${search}` },
   };
+}
+
+/** A route's query describes the workout plan, not a second page. */
+export function isIslandItemOnPage({ go }: IslandItem, pathname: string): boolean {
+  return "href" in go && go.href.split(/[?#]/, 1)[0] === pathname;
 }
 
 function attempt<T>(read: () => T, otherwise: T): T {

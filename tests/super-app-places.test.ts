@@ -1,12 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { islandClock, openDuel, workoutItem, readRunning, readWaiting } from "../src/lib/island";
+import {
+  islandClock,
+  openDuel,
+  workoutItem,
+  readRunning,
+  readWaiting,
+  isIslandItemOnPage,
+} from "../src/lib/island";
 import { getAloOwner, setAloOwner } from "../src/lib/alo-store";
 import { DEFAULT_SPACES, parseSpaces, SPACES, spaceAt, spaceScope } from "../src/lib/spaces";
 import { frontTurn, looksAt, nextLook, ORBITS, placeOf, PLANETS, TILT } from "../src/lib/universe";
 import {
   createWorkoutSession,
   finishWorkoutSet,
+  pauseWorkout,
   startWorkoutSet,
 } from "../src/lib/workout-session";
 
@@ -44,14 +52,26 @@ test("the island names the set that is on and counts a break down", () => {
   const plan = { sets: 3, reps: 10, restSeconds: 60, title: "Mein & Plan" };
   const ready = createWorkoutSession(plan, 0, "a");
   assert.equal(workoutItem("pushup", ready, 0), null);
-  const resting = finishWorkoutSet(startWorkoutSet(ready, 1000), 5000);
+  const active = startWorkoutSet(ready, 1000);
+  assert.equal(workoutItem("pushup", active, 2000)?.detail, "Satz 1 von 3, aktiv");
+  assert.equal(
+    workoutItem("pushup", pauseWorkout(active, 3000), 4000)?.detail,
+    "Satz 1 von 3, angehalten",
+  );
+  const resting = finishWorkoutSet(active, 5000);
   const item = workoutItem("pushup", resting, 6000)!;
   assert.equal(item.detail, "Satz 2 von 3, Pause");
   assert.equal(item.clock?.down, true);
   assert.deepEqual(item.go, {
     href: "/workout/pushup?sets=3&rest_s=60&reps=10&title=Mein+%26+Plan",
   });
-  assert.equal(workoutItem("pushup", resting, 10 ** 7)!.clock, undefined);
+  const expired = workoutItem("pushup", resting, 10 ** 7)!;
+  assert.equal(expired.clock, undefined);
+  assert.equal(expired.detail, "Satz 2 von 3, Pause beendet");
+  assert.equal(isIslandItemOnPage(item, "/workout/pushup"), true);
+  assert.equal(isIslandItemOnPage(item, "/workout/squat"), false);
+  assert.equal(isIslandItemOnPage(item, "/ai"), false);
+  assert.equal(isIslandItemOnPage({ ...item, go: { tool: "race" } }, "/workout/pushup"), false);
   assert.equal(islandClock({ at: 61_000, down: true }, 500), "1:01");
   assert.equal(islandClock({ at: 0, down: false }, 3_725_000), "1:02:05");
   assert.equal(islandClock({ at: 0, down: true }, 5000), "0:00");
