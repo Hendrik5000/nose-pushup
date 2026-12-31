@@ -106,3 +106,44 @@ test("unowned and other-account coach chats stay private and unchanged", async (
     ),
   ).toContain("Anderes Konto");
 });
+
+for (const [width, height, design, scheme] of [
+  [320, 620, "soft", "light"],
+  [390, 740, "performance", "dark"],
+  [1280, 900, "soft", "dark"],
+] as const)
+  test(`Coach uses one compact header and keeps the composer visible (${width}px, ${design})`, async ({
+    member: page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await page.addInitScript(
+      ([style, mode]) => {
+        localStorage.setItem("np-design-style", style);
+        localStorage.setItem("alo-theme-mode", mode);
+      },
+      [design, scheme],
+    );
+    await page.setViewportSize({ width, height });
+    await open(page, "/coach");
+    const main = page.locator("main[data-studio-coach]");
+    await expect(main.getByRole("heading", { name: "Health Coach", level: 1 })).toHaveCount(1);
+    await expect(main.getByRole("link", { name: "Zur Alo-Startseite" })).toBeVisible();
+    await expect(main.getByRole("complementary", { name: "Training" })).toHaveCount(0);
+    const thread = main.getByRole("region", { name: "Chatverlauf" });
+    const composer = main.locator(".alo-coach-composer");
+    const field = main.getByRole("textbox", { name: "Nachricht an den Coach" });
+    await expect(field).toBeVisible();
+    const [mainBox, threadBox, composerBox] = await Promise.all([
+      main.boundingBox(),
+      thread.boundingBox(),
+      composer.boundingBox(),
+    ]);
+    expect(threadBox!.width).toBeGreaterThan(mainBox!.width - 48);
+    expect(composerBox!.y + composerBox!.height).toBeLessThanOrEqual(height);
+    expect(composerBox!.x + composerBox!.width).toBeLessThanOrEqual(width);
+    expect(threadBox!.y + threadBox!.height).toBeLessThanOrEqual(composerBox!.y + 1);
+    await main.getByRole("button", { name: "Kniebeugen" }).click();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("Ich habe gerade 10 Kniebeugen gemacht");
+    expect(await problems(page)).toEqual([]);
+  });
