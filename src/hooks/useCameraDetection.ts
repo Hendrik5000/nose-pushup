@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
+import { createSquatWatch, squatPose } from "@/lib/squat-form";
 
 /** Bewertung einer einzelnen Wiederholung. */
 export type RepQuality = {
@@ -7,9 +8,9 @@ export type RepQuality = {
   grade: number;
   /** true = volle Wiederholung, false = halbe (zu wenig Tiefe). */
   full: boolean;
-  /** Kleinster Ellbogenwinkel während der Wiederholung. */
+  /** Kleinster Winkel an Ellbogen oder Knie während der Wiederholung. */
   depth: number;
-  /** Abweichung der Hüftlinie in Grad (0 = perfekt gerade). */
+  /** Abweichung der Hüftlinie in Grad (0 = perfekt gerade), bei Kniebeugen die Vorneigung. */
   hipDeviation: number;
   /** Dauer der Wiederholung in Millisekunden. */
   tempoMs: number;
@@ -19,6 +20,7 @@ export type RepQuality = {
 
 type Args = {
   active: boolean;
+  movement?: "pushup" | "squat";
   onRep: (quality: RepQuality) => void;
   minIntervalMs?: number;
 };
@@ -30,13 +32,18 @@ const TEMPO_FAST = 700; // schneller als das = gerissen
 const TEMPO_SLOW = 4000;
 
 /**
- * KI-Kamera-Erkennung für Push-Ups inkl. Form-Check.
+ * KI-Kamera-Erkennung für Push-Ups und Kniebeugen (`squat-form.ts`) inkl. Form-Check.
  *
  * Bewertet pro Wiederholung Tiefe (Ellbogenwinkel), Hüftlinie
  * (Schulter–Hüfte–Knie) und Tempo und liefert eine Note von 1–5.
  * Läuft vollständig auf dem Gerät.
  */
-export function useCameraDetection({ active, onRep, minIntervalMs = 600 }: Args) {
+export function useCameraDetection({
+  active,
+  movement = "pushup",
+  onRep,
+  minIntervalMs = 600,
+}: Args) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -64,7 +71,7 @@ export function useCameraDetection({ active, onRep, minIntervalMs = 600 }: Args)
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState<string>("Modell wird geladen…");
-  const [elbowAngle, setElbowAngle] = useState<number | null>(null);
+  const [jointAngle, setJointAngle] = useState<number | null>(null);
   const [liveCue, setLiveCue] = useState<string | null>(null);
   const [lastQuality, setLastQuality] = useState<RepQuality | null>(null);
 
@@ -87,7 +94,7 @@ export function useCameraDetection({ active, onRep, minIntervalMs = 600 }: Args)
     hipSumRef.current = 0;
     hipCountRef.current = 0;
     setReady(false);
-    setElbowAngle(null);
+    setJointAngle(null);
     setLiveCue(null);
   }, []);
 
@@ -160,6 +167,7 @@ export function useCameraDetection({ active, onRep, minIntervalMs = 600 }: Args)
         setReady(true);
         setStatus("Positioniere dich: Kamera seitlich aufstellen");
 
+        const watchSquat = createSquatWatch(minIntervalRef.current);
         const sample = () => {
           const l = landmarkerRef.current;
           if (!video || !l || video.readyState < 2) {
@@ -171,7 +179,20 @@ export function useCameraDetection({ active, onRep, minIntervalMs = 600 }: Args)
           const result = l.detectForVideo(video, ts);
           const lm = result.landmarks?.[0];
 
-          if (lm && lm.length > 16) {
+          if (movement === "squat") {
+            const pose = lm && squatPose(lm, video.videoWidth, video.videoHeight);
+            setJointAngle(pose ? Math.round(pose.knee) : null);
+            if (pose) {
+              const { status, cue, rep } = watchSquat(pose, Date.now());
+              setStatus(status);
+              if (cue) setLiveCue(cue);
+              if (rep) {
+                setLastQuality(rep);
+                setLiveCue(rep.cue);
+                onRepRef.current(rep);
+              }
+            } else setStatus("Schulter, Hüfte, Knie und Knöchel müssen zu sehen sein");
+          } else if (lm && lm.length > 16) {
             // ── Landmark indices ──────────────────────────────────────────
             // 11=L-shoulder 12=R-shoulder 13=L-elbow 14=R-elbow
             // 15=L-wrist   16=R-wrist   23=L-hip   24=R-hip
@@ -225,7 +246,7 @@ export function useCameraDetection({ active, onRep, minIntervalMs = 600 }: Args)
               }
               const angle = cnt > 0 ? sum / cnt : 180;
 
-              setElbowAngle(Math.round(angle));
+              setJointAngle(Math.round(angle));
               const now = Date.now();
 
               if (phaseRef.current === "down") {
@@ -344,9 +365,9 @@ export function useCameraDetection({ active, onRep, minIntervalMs = 600 }: Args)
       cancelled = true;
       stop();
     };
-  }, [active, stop]);
+  }, [active, movement, stop]);
 
-  return { videoRef, error, ready, status, elbowAngle, liveCue, lastQuality };
+  return { videoRef, error, ready, status, jointAngle, liveCue, lastQuality };
 }
 
 /** Bewertet eine Wiederholung anhand von Tiefe, Hüftlinie und Tempo. */

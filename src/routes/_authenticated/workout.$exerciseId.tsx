@@ -229,12 +229,14 @@ function WorkoutScreen() {
       : null;
 
   const isPushup = exerciseId === "pushup";
+  /** Exercises whose form the camera can judge. */
+  const canFilm = isPushup || exerciseId === "squat";
   const pushMode: PushMode =
-    isPushup && (search.mode === "nose" || search.mode === "manual" || search.mode === "camera")
+    canFilm && (search.mode === "nose" || search.mode === "manual" || search.mode === "camera")
       ? search.mode
       : "nose";
-  const useCamera = isPushup && pushMode === "camera";
-  const useManual = isPushup && pushMode === "manual";
+  const useCamera = canFilm && pushMode === "camera";
+  const useManual = canFilm && pushMode === "manual";
   const isPlanned = !!(search.sets || search.reps || search.rest_s || search.title);
   const plan = useMemo(
     () => ({
@@ -340,15 +342,12 @@ function WorkoutScreen() {
       </>
     );
   };
-  // Effective detection: for push-ups we honor the mode toggle.
+  // Effective detection: camera and typing take the place of what the exercise uses otherwise.
   const detection = useMemo(() => {
     if (!exercise) return "touch" as const;
-    if (isPushup) {
-      if (useCamera || useManual) return "touch" as const; // driven externally / not at all
-      return exercise.detection_type;
-    }
+    if (useCamera || useManual) return "touch" as const; // driven externally / not at all
     return exercise.detection_type;
-  }, [exercise, isPushup, useCamera, useManual]);
+  }, [exercise, useCamera, useManual]);
 
   const {
     count,
@@ -382,11 +381,12 @@ function WorkoutScreen() {
     error: cameraError,
     ready: cameraReady,
     status: cameraStatus,
-    elbowAngle,
+    jointAngle,
     liveCue,
     lastQuality,
   } = useCameraDetection({
     active: useCamera && active,
+    movement: isPushup ? "pushup" : "squat",
     onRep: cameraBump,
   });
 
@@ -1610,10 +1610,14 @@ function WorkoutScreen() {
       )}
       {cameraReady && (
         <span className="training-session-form">
-          {elbowAngle !== null && (
+          {jointAngle !== null && (
             <span>
-              Ellbogen {elbowAngle}°{" "}
-              {elbowAngle >= 155 ? "oben" : elbowAngle <= 85 ? "unten" : "unterwegs"}
+              {isPushup ? "Ellbogen" : "Knie"} {jointAngle}°{" "}
+              {jointAngle >= 155
+                ? "oben"
+                : jointAngle <= (isPushup ? 85 : 100)
+                  ? "unten"
+                  : "unterwegs"}
             </span>
           )}
           {lastQuality && (
@@ -1821,11 +1825,28 @@ function WorkoutScreen() {
         )}
         <div className="training-session-more">
           {completedSets}
+          {canFilm && !isPushup && !useCamera && !active && !summary && !awaitingRpe && (
+            <button
+              type="button"
+              className="training-session-second"
+              onClick={() =>
+                navigate({
+                  to: "/workout/$exerciseId",
+                  params: { exerciseId },
+                  search: { ...search, mode: "camera" },
+                })
+              }
+            >
+              Mit Kamera zählen und Form prüfen
+            </button>
+          )}
           {useCamera && !active && !summary && (
             <div className="training-session-tip">
-              <strong>Die Kamera zählt mit</strong> Dein Bild bleibt auf diesem Gerät. Schulter,
-              Ellbogen, Handgelenk, Hüfte und Knie müssen zu sehen sein. Die Erkennung kann
-              Wiederholungen übersehen oder falsch zählen.
+              <strong>Die Kamera zählt mit</strong> Dein Bild bleibt auf diesem Gerät.{" "}
+              {isPushup
+                ? "Schulter, Ellbogen, Handgelenk, Hüfte und Knie müssen zu sehen sein."
+                : "Stell das Handy etwa zwei Meter seitlich von dir auf. Schulter, Hüfte, Knie und Knöchel müssen zu sehen sein. Bewertet werden Tiefe, Oberkörper und Tempo."}{" "}
+              Die Erkennung kann Wiederholungen übersehen oder falsch zählen.
               <details>
                 <summary>Was dabei geladen wird</summary>
                 Beim Start lädt Alo die Erkennung von jsDelivr und ihr Modell von Google Cloud, dann

@@ -3490,3 +3490,8 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Kein „+“ mehr vor den Zeilen im Stil „Performance“. Jede Einstellung öffnet ein eigenes Fenster, bei Mira und auf allen anderen Einstellungsseiten; Zurück schließt zuerst das Fenster.
 - [x] Alo Universum: Der Planet eines Freundes öffnet direkt den Chat mit dieser Person.
 - [ ] „Meine Gruppen“ klappt weiter in der Freundesliste auf, weil es die Liste darunter filtert. Echte Handys, Safari und Live-Veröffentlichung offen.
+
+## 2026-12-31 · Form Check für Kniebeugen
+
+- [x] Kamera zählt Kniebeugen und bewertet jede Wiederholung nach Tiefe, Oberkörper und Tempo (`src/lib/squat-form.ts`). Winkel mit gerechneten Körperhaltungen geprüft; vor „Starten“ wird nichts geladen und keine Kamera gefragt. Zählen in der Hosentasche und Liegestütze unverändert.
+- [ ] Mit echter Kamera und echten Menschen noch nicht geprüft; die Schwellen (125°, 100°, Vorneigung 50/60°) dann nachstellen.

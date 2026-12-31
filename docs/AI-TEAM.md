@@ -2213,3 +2213,4 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Aufgabe | Status |
 | --- | --- | --- |
 | Claude | Einstellungen öffnen eigene Fenster (`SettingsFold`), Freundes-Planet öffnet den Chat | Implementiert; Browser-CI, echte Geräte und Live offen. |
+| Claude | Form Check für Kniebeugen (`squat-form.ts`, `useCameraDetection`) | Implementiert; echte Kamera, Browser-CI und Live offen. |
