@@ -22,6 +22,7 @@ import {
   stopFocus,
   type FocusState,
 } from "@/lib/focus-mode";
+import { ISLAND_CHANGED } from "@/lib/island-events";
 import { hasLegacyFocus, readLocal, writeLocal } from "@/lib/local-store";
 
 import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
@@ -46,6 +47,16 @@ export function FocusModeCard({
   useEffect(() => {
     onFilterChange?.(filtered);
   }, [filtered, onFilterChange]);
+
+  useEffect(() => {
+    // Ended or taken back on the island.
+    const look = () => {
+      setFocus(normalizeFocusState(readLocal<FocusState>("focus", { endsAt: null })));
+      setNow(Date.now());
+    };
+    window.addEventListener(ISLAND_CHANGED, look);
+    return () => window.removeEventListener(ISLAND_CHANGED, look);
+  }, []);
 
   const configure = (patch: Partial<FocusOptions>) => {
     if (!sameAccount || ownerEpoch !== getAloOwnerEpoch() || (active && !expired)) return;

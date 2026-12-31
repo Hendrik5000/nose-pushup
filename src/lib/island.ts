@@ -5,7 +5,7 @@ import { DUEL_ROUNDS, type ArcadeRow } from "./arcade";
 import { bossOf, type BossRow } from "./boss";
 import { readyCapsules } from "./capsule";
 import { chessDetail, isChessNow, readChessMatch, type ChessMatch } from "./chess-match";
-import { focusRemainingMs, normalizeFocusState, type FocusState } from "./focus-mode";
+import { focusOptions, focusRemainingMs, normalizeFocusState, type FocusState } from "./focus-mode";
 import { readLocal } from "./local-store";
 import type { MiraMode } from "./mira-modes";
 import { parseRaceRun, RACES, RACE_PARTS } from "./race";
@@ -31,8 +31,10 @@ export type IslandItem = {
     | "chess";
   label: string;
   detail: string;
-  /** A moment the clock counts from, or down to. */
-  clock?: { at: number; down: boolean };
+  /** A moment the clock counts from, or down to; `all` is how long the whole time takes. */
+  clock?: { at: number; down: boolean; all?: number };
+  /** How much is done, from 0 to 1, where something is counted. */
+  done?: number;
   go:
     | { href: string }
     | { tool: AloToolId }
@@ -65,7 +67,10 @@ export function workoutItem(
     kind: "workout",
     label: historyExercise(exercise).name,
     detail: `Satz ${session.currentSet} von ${plan.sets}, ${status}`,
-    ...(resting ? { clock: { at: session.restEndsAt!, down: true } } : {}),
+    ...(resting
+      ? { clock: { at: session.restEndsAt!, down: true, all: plan.restSeconds * 1000 } }
+      : {}),
+    done: session.setReps.length / plan.sets,
     go: { href: `/workout/${encodeURIComponent(exercise)}?${search}` },
   };
 }
@@ -106,7 +111,7 @@ export function readRunning(
       kind: "focus",
       label: "Fokus",
       detail: "Zeit zum Konzentrieren",
-      clock: { at: focus.endsAt!, down: true },
+      clock: { at: focus.endsAt!, down: true, all: focusOptions(focus).duration * 60_000 },
       go: { workspace: "today" },
     });
   const run = attempt(
@@ -120,6 +125,7 @@ export function readRunning(
       label: "Lauf und Kraft",
       detail: `${RACES[run.kind].label}, Teil ${Math.min(run.marks.length + 1, RACE_PARTS)} von ${RACE_PARTS}`,
       clock: { at: run.startedAt, down: false },
+      done: Math.min(1, run.marks.length / RACE_PARTS),
       go: { tool: "race" },
     });
   const start = `np-workout-session:${userId}:`;
@@ -199,6 +205,27 @@ export function readWaiting(userId: string, today: string, now = Date.now()): Is
   const match = attempt(() => readChessMatch(userId), null);
   if (match && !isChessNow(match, now)) items.push(chessItem(match));
   return items;
+}
+
+/** The part of the ring that is drawn; without anything counted there is none. */
+export function islandPart({ clock, done }: IslandItem, now: number): number | null {
+  if (clock?.down && clock.all) return Math.min(1, Math.max(0, (clock.at - now) / clock.all));
+  return done ?? null;
+}
+
+/** What has just come to its end by itself and is worth a word. Only says what is known. */
+export function justEnded(
+  before: readonly IslandItem[],
+  next: readonly IslandItem[],
+  now: number,
+): IslandItem | null {
+  const gone = before.filter(({ id }) => !next.some((item) => item.id === id));
+  // Ended by hand, the focus time would still have some seconds left.
+  const focus = gone.find(({ kind, clock }) => kind === "focus" && clock && clock.at <= now);
+  if (focus)
+    return { ...focus, clock: undefined, label: "Fokuszeit ist um", detail: "Zeit für eine Pause" };
+  const order = gone.find(({ kind }) => kind === "agent" || kind === "code");
+  return order ? { ...order, label: "Auftrag beendet", detail: "Antippen und ansehen" } : null;
 }
 
 export function islandClock({ at, down }: { at: number; down: boolean }, now: number): string {

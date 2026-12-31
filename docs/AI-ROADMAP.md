@@ -3544,3 +3544,10 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 
 - [x] Suchergebnisse für vorhandene App-Einstellungsseiten direkt im Einstellungs-Hub (Mira, Health, Wecker und Spiele). Statischer Katalog, deutsche Suchbegriffe, keine Auswertung persönlicher Daten oder Provider-Schlüssel.
 - [ ] Browser- und Live-Abnahme sowie echte Mobilgeräte getrennt offen.
+
+## Alo-Insel am rechten Rand (31.12.2026)
+
+- [x] Die Insel schiebt keine Seite mehr nach unten: kleiner Knopf rechts mit Ring und Zeit, verschiebbar per Finger, Maus und Pfeiltasten.
+- [x] Antippen klappt auf, was läuft; Fokus beenden (mit Rückgängig) und 30 Sekunden mehr Pause direkt dort.
+- [x] Kurze Meldung, wenn etwas beginnt, sich ändert oder von selbst endet.
+- [ ] Prüfung am echten Gerät und Veröffentlichung durch den Eigentümer.
