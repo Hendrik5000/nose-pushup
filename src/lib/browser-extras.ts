@@ -183,6 +183,25 @@ export function addToReadingList(
   return { ...store, readingList: next };
 }
 
+/** What was saved while its page was still loading only knew the address; now it gets its name. */
+export function nameSavedPage(
+  store: BrowserExtrasStore,
+  url: string,
+  before: string,
+  title: string,
+): BrowserExtrasStore {
+  const name = title.slice(0, MAX_BROWSER_TITLE);
+  const waits = (item: BrowserItem) => item.url === url && item.title === before;
+  if (!name || name === before || ![...store.bookmarks, ...store.readingList].some(waits))
+    return store;
+  const named = (item: BrowserItem) => (waits(item) ? { ...item, title: name } : item);
+  return {
+    ...store,
+    bookmarks: store.bookmarks.map(named),
+    readingList: store.readingList.map(named),
+  };
+}
+
 export function removeBookmark(store: BrowserExtrasStore, id: string): BrowserExtrasStore {
   return {
     ...store,

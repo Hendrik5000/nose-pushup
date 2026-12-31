@@ -221,3 +221,24 @@ test("Mira opens beside the page and is honest when it cannot answer", async ({ 
   await page.getByRole("button", { name: "Senden" }).click();
   await expect(frame(page).getByRole("heading", { name: "Beispiel" })).toBeVisible();
 });
+
+test("a favourite saved while its page still loads gets the name of the page", async ({
+  member: page,
+}) => {
+  await fakeWeb(page);
+  let load = () => {};
+  const loading = new Promise<void>((resolve) => (load = resolve));
+  await page.route(/allorigins\.win|codetabs\.com|corsproxy\.io|r\.jina\.ai/, async (route) => {
+    await loading;
+    await route.fallback();
+  });
+  await page.goto("/browser");
+  await go(page, "example.org");
+  const star = page.getByRole("button", { name: "Als Favorit speichern" });
+  await star.click();
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  load();
+  await expect(frame(page).getByRole("heading", { name: "Beispiel" })).toBeVisible();
+  await menu(page, "Favoriten");
+  await expect(panel(page).getByRole("button", { name: "Beispielseite entfernen" })).toBeVisible();
+});
