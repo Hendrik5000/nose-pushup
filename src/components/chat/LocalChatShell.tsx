@@ -2439,6 +2439,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
               owner={userId}
               peer={dmPeer?.id}
               conversationId={active.kind === "dm" ? active.id : undefined}
+              groupConversationId={mode === "supabase" && activeGroup ? active.id : undefined}
               messages={messages.filter((m) =>
                 active.kind === "room"
                   ? m.room_id === active.id && !m.conversation_id

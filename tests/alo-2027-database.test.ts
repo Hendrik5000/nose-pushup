@@ -581,3 +581,37 @@ test("every health value keeps its own origin, whatever the browser claims", asy
   });
   assert.equal((await as(ben, "select * from my_health_origins()")).length, 0);
 });
+
+test("Blind Vote uses real Nexus group membership and returns only a closed aggregate", async () => {
+  const group = await one<string>(ada, "group_create('Blind Vote test', $1)", [[ben, cem]]);
+  const id = "00000000-0000-4000-8000-000000000124";
+  const before = await own("select count(*) as count from public.messages");
+  assert.equal(
+    await one(ada, "alo_nexus_blind_vote_create($1,$2,$3,$4)", [ada, group, id, "Test?"]),
+    true,
+  );
+  const list = (user: string) =>
+    one<{ yes: number | null; no: number | null; voted: boolean }[]>(
+      user,
+      "alo_nexus_blind_vote_list($1,$2)",
+      [user, group],
+    );
+  await denied(list(dia));
+  await denied(as(ada, "select * from alo_nexus_vote_private.ballots"));
+  for (const [user, choice] of [
+    [ada, true],
+    [ben, false],
+    [cem, true],
+  ] as const) {
+    assert.equal(
+      await one(user, "alo_nexus_blind_vote_cast($1,$2,$3,$4)", [user, group, id, choice]),
+      true,
+    );
+    assert.equal((await list(user))[0].yes, null);
+  }
+  assert.equal(await one(ben, "alo_nexus_blind_vote_close($1,$2,$3)", [ben, group, id]), false);
+  assert.equal(await one(ada, "alo_nexus_blind_vote_close($1,$2,$3)", [ada, group, id]), true);
+  assert.deepEqual([(await list(cem))[0].yes, (await list(cem))[0].no], [2, 1]);
+  assert.equal((await list(cem))[0].voted, false);
+  assert.deepEqual(await own("select count(*) as count from public.messages"), before);
+});

@@ -375,3 +375,85 @@ test("the normal feed works with the older schema and hides additional consent c
   expect(called(calls, "get_activity_summary_choice")).toEqual([]);
   expect(called(calls, "set_activity_summary_share")).toEqual([]);
 });
+
+test("Nexus group Blind Vote confirms one private choice and hides totals until closure", async ({
+  member: page,
+}) => {
+  const id = "00000000-0000-4000-8000-000000000021";
+  let voted = false;
+  let closed = false;
+  let made: string | null = null;
+  const calls = await release(page, {
+    alo_nexus_blind_vote_list: () => [
+      {
+        id,
+        question: "Schach am Samstag?",
+        mine: true,
+        closed,
+        expired: false,
+        voted: !closed && voted,
+        yes: closed ? 2 : null,
+        no: closed ? 1 : null,
+      },
+      ...(made
+        ? [
+            {
+              id: made,
+              question: "Pizza?",
+              mine: true,
+              closed: false,
+              expired: false,
+              voted: false,
+              yes: null,
+              no: null,
+            },
+          ]
+        : []),
+    ],
+    alo_nexus_blind_vote_create: ({ p_id }) => {
+      made = String(p_id);
+      return true;
+    },
+    alo_nexus_blind_vote_cast: () => {
+      voted = true;
+      return true;
+    },
+    alo_nexus_blind_vote_close: () => {
+      closed = true;
+      return true;
+    },
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/chat");
+  await page.getByText("Laufgruppe").first().click();
+  await expect(page.getByText("Mia schreibt …")).toBeVisible();
+  await page.getByText("Mia schreibt …").click();
+  const info = page.getByRole("dialog", { name: /Laufgruppe/ });
+  await info.getByText("Blind Vote · online", { exact: true }).click();
+  await expect(info.getByText("Schach am Samstag?", { exact: true })).toBeVisible();
+  await expect(info.getByText("Ja 2 · Nein 1")).toHaveCount(0);
+  await info.getByRole("button", { name: "Ja", exact: true }).click();
+  expect(called(calls, "alo_nexus_blind_vote_cast")).toEqual([]);
+  await info.getByRole("button", { name: "Stimme bestätigen" }).click();
+  await expect(info.getByText("Deine Stimme wurde gespeichert.")).toBeVisible();
+  expect(called(calls, "alo_nexus_blind_vote_cast")).toEqual([
+    { p_expected_user: me, p_conversation: group, p_id: id, p_choice: true },
+  ]);
+  await expect(info.getByText("Ja 2 · Nein 1")).toHaveCount(0);
+  await info.getByRole("button", { name: "Abstimmung abschließen" }).click();
+  expect(called(calls, "alo_nexus_blind_vote_close")).toEqual([]);
+  await info.getByRole("button", { name: "Abschluss bestätigen" }).click();
+  await expect(info.getByText("Ja 2 · Nein 1")).toBeVisible();
+  expect(called(calls, "alo_nexus_blind_vote_close")).toEqual([
+    { p_expected_user: me, p_conversation: group, p_id: id },
+  ]);
+  const online = info.locator("[data-nexus-blind-vote]");
+  await online.getByLabel("Ja-oder-Nein-Frage", { exact: true }).fill("Pizza?");
+  await online.getByRole("button", { name: "Online-Abstimmung prüfen" }).click();
+  expect(called(calls, "alo_nexus_blind_vote_create")).toEqual([]);
+  await online.getByRole("button", { name: "Abstimmung erstellen", exact: true }).click();
+  await expect(online.getByText("Abstimmung erstellt.")).toBeVisible();
+  expect(called(calls, "alo_nexus_blind_vote_create")).toEqual([
+    { p_expected_user: me, p_conversation: group, p_id: made, p_question: "Pizza?" },
+  ]);
+});
