@@ -84,16 +84,17 @@ test("settings have a single category hub and no repeated sidebar on detail page
   assert.doesNotMatch(page, /Alo \u00b7 Einstellungen/);
 });
 
-test("Alo Trainingsprogramme offer app-specific sidebar actions in both design views", () => {
+test("Alo Trainingsprogramme use one compact header and the shared Training navigation", () => {
   const root = process.cwd();
   const route = readFileSync(resolve(root, "src/routes/_authenticated/programs.tsx"), "utf8");
   const sidebar = readFileSync(
     resolve(root, "src/components/training/TrainingActionsSidebar.tsx"),
     "utf8",
   );
-  assert.equal((route.match(/<HomeAppMenuSidebar/g) ?? []).length, 2);
-  assert.equal((route.match(/<TrainingActionsSidebar activePage="programs" \/>/g) ?? []).length, 2);
-  assert.equal((route.match(/ariaLabel="Training"/g) ?? []).length, 2);
+  const navigation = readFileSync(resolve(root, "src/components/TopNav.tsx"), "utf8");
+  assert.doesNotMatch(route, /HomeAppMenuSidebar|TrainingActionsSidebar|DesignView|SportPageIntro/);
+  assert.equal((route.match(/<AppPageHeader /g) ?? []).length, 1);
+  assert.match(navigation, /tab\("programs", "Programme", CalendarDays, \{ to: "\/programs" \}\)/);
   assert.match(sidebar, /aria-label="Trainingsnavigation"/);
   assert.match(sidebar, /to: "\/training"/);
   assert.match(sidebar, /to: "\/programs"/);

@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { open } from "./checks";
+import { open, problems } from "./checks";
 import { fillAccount } from "./filled-account";
 import { test } from "./fixtures";
 
@@ -101,4 +101,60 @@ test("a new round does not inherit set ticks from the previous round", async ({ 
   await start.click();
   await expect(sets.first()).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("button", { name: /^Noch \d+ s/ })).toHaveCount(0);
+});
+
+for (const [width, design, scheme] of [
+  [320, "soft", "light"],
+  [390, "performance", "dark"],
+  [1280, "soft", "dark"],
+] as const)
+  test(`one compact programme view with active workout first (${width}px, ${design})`, async ({
+    member: page,
+  }) => {
+    const tables = await fillAccount(page);
+    tables.postfach_items = [];
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await page.addInitScript(
+      ([style, mode]) => {
+        localStorage.setItem("np-design-style", style);
+        localStorage.setItem("alo-theme-mode", mode);
+      },
+      [design, scheme],
+    );
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "/programs");
+    const main = page.locator("main:visible");
+    await expect(main.getByRole("heading", { name: "Programme", level: 1 })).toHaveCount(1);
+    await expect(main.getByRole("link", { name: "Zur Alo-Startseite" })).toBeVisible();
+    await expect(main.getByRole("navigation", { name: "Trainingsnavigation" })).toHaveCount(0);
+    const run = main.getByRole("region", { name: "Starter 14, läuft gerade" });
+    const choice = main.locator(".program-choice");
+    await expect(run).toBeVisible();
+    await expect(choice).toBeVisible();
+    const [headerBox, runBox, choiceBox] = await Promise.all([
+      main.locator(".alo-page-header").boundingBox(),
+      run.boundingBox(),
+      choice.boundingBox(),
+    ]);
+    expect(runBox!.y - headerBox!.y - headerBox!.height).toBeLessThan(48);
+    if (width >= 1200) {
+      expect(Math.abs(runBox!.y - choiceBox!.y)).toBeLessThan(8);
+      expect(runBox!.x + runBox!.width).toBeLessThan(choiceBox!.x);
+    } else {
+      expect(choiceBox!.y).toBeGreaterThan(runBox!.y);
+      expect(runBox!.x + runBox!.width).toBeLessThanOrEqual(width);
+    }
+    expect(await problems(page)).toEqual([]);
+  });
+
+test("the programme catalogue reports that it is empty instead of displaying a blank page", async ({
+  member: page,
+}) => {
+  const tables = await fillAccount(page);
+  tables.postfach_items = [];
+  tables.user_programs = [];
+  tables.programs = [];
+  await open(page, "/programs");
+  await expect(page.getByText("Keine Trainingsprogramme verfügbar.")).toBeVisible();
+  await expect(page.locator(".program-run, .program-cards")).toHaveCount(0);
 });

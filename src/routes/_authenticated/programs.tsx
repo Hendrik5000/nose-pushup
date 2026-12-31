@@ -1,10 +1,6 @@
-import { DesignView } from "@/components/DesignView";
-import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
-import { TrainingActionsSidebar } from "@/components/training/TrainingActionsSidebar";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { AloHomeLink } from "@/components/AloHomeLink";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
 import {
@@ -20,7 +16,6 @@ import {
 import { ProgramCards } from "@/components/programs/ProgramCards";
 import { ProgramRun } from "@/components/programs/ProgramRun";
 import { ShareCard } from "@/components/ShareCard";
-import { SportPageIntro } from "@/components/SportPageIntro";
 import { celebrate } from "@/lib/alo-alive";
 import { feedbackSuccess } from "@/lib/feedback";
 import { rowsOrThrow, usePageData } from "@/lib/page-data";
@@ -227,21 +222,21 @@ function ProgramsPage() {
 
   /** In place of the programs while they load or did not load. */
   const loadState = failed ? (
-    <LoadProblem onRetry={() => void reload()} className="lg:col-start-2">
+    <LoadProblem onRetry={() => void reload()}>
       {data
         ? "Der neueste Stand konnte nicht geladen werden."
         : "Deine Programme konnten nicht geladen werden."}
     </LoadProblem>
   ) : (
     !data && (
-      <LoadWaiting shape="cards" onRetry={() => void reload()} className="lg:col-start-2">
+      <LoadWaiting shape="cards" onRetry={() => void reload()}>
         Programme werden geladen …
       </LoadWaiting>
     )
   );
 
   const others = programs.filter(({ id }) => id !== active?.program_id);
-  /** The same content in every design style; only the frame around it differs. */
+  /** The same frame and content in every design style. */
   const content = (
     <>
       {loadState}
@@ -268,6 +263,11 @@ function ProgramsPage() {
           onQuit={() => setQuitting(true)}
         />
       )}
+      {data && !failed && programs.length === 0 && (
+        <p className="py-7 text-center text-sm text-muted-foreground">
+          Keine Trainingsprogramme verfügbar.
+        </p>
+      )}
       {data && others.length > 0 && (
         <section className="program-choice">
           <h2>{active ? "Andere Programme" : "Programm wählen"}</h2>
@@ -288,38 +288,12 @@ function ProgramsPage() {
 
   return (
     <>
-      <DesignView variant="sport">
-        <main className="sport-only relative mx-auto grid fit-layout min-h-[100dvh] w-full max-w-6xl grid-cols-1 content-start gap-5 px-5 py-6 sm:px-8 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start alo-programs-page">
-          <div className="lg:col-span-2">
-            <SportPageIntro
-              eyebrow="TRAININGSBEREICH · 02"
-              title="Trainingsprogramme"
-              description="Ein klarer Plan, ein Tag nach dem anderen. Starte eine Progression oder setze dein laufendes Programm fort."
-            >
-              <AloHomeLink />
-            </SportPageIntro>
-          </div>
-          <HomeAppMenuSidebar
-            ariaLabel="Training"
-            className="min-w-0 rounded-2xl border border-border/60 bg-card/60 p-4 lg:row-start-2 lg:sticky lg:top-6"
-          >
-            <TrainingActionsSidebar activePage="programs" />
-          </HomeAppMenuSidebar>
+      <main className="alo-programs-page relative mx-auto min-h-[100dvh] w-full max-w-6xl px-5 pt-3 sm:px-8">
+        <AppPageHeader title="Programme" />
+        <div className="programs-content grid min-w-0 content-start items-start gap-5">
           {content}
-        </main>
-      </DesignView>
-      <DesignView variant="classic">
-        <main className="classic-only relative mx-auto grid fit-layout min-h-[100dvh] content-start w-full max-w-6xl grid-cols-1 gap-5 px-5 pt-6 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start alo-programs-page">
-          <AppPageHeader title="Programme" className="lg:col-span-2" />
-          <HomeAppMenuSidebar
-            ariaLabel="Training"
-            className="min-w-0 rounded-2xl border border-border/60 bg-card/60 p-4 lg:col-start-1 lg:row-start-2 lg:sticky lg:top-6"
-          >
-            <TrainingActionsSidebar activePage="programs" />
-          </HomeAppMenuSidebar>
-          {content}
-        </main>
-      </DesignView>
+        </div>
+      </main>
       <AlertDialog open={quitting} onOpenChange={setQuitting}>
         <AlertDialogContent>
           <AlertDialogHeader>
