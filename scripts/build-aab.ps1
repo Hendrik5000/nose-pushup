@@ -1,63 +1,60 @@
-# Nosy Push-Up -> Android App Bundle (.aab)
-# Verwendung (Windows PowerShell, im Projektordner):
-#   powershell -ExecutionPolicy Bypass -File scripts\build-aab.ps1
-#
-# Erzeugt/aktualisiert ein Bubblewrap-TWA-Projekt in .\android-build
-# und baut daraus app-release-bundle.aab.
-
+# Alo -> Android App Bundle. Existing release keys are never regenerated.
 param(
-  [string]$SiteUrl = "https://nose-pushup.lovable.app",
-  [string]$WorkDir = "android-build"
+  [Parameter(Mandatory=$true)][int]$VersionCode,
+  [Parameter(Mandatory=$true)][string]$VersionName,
+  [string]$WorkDir = "android-build",
+  [string]$SigningKeyPath,
+  [switch]$Unsigned
 )
 
 $ErrorActionPreference = "Stop"
-
-function Require-Cmd($name, $hint) {
-  if (-not (Get-Command $name -ErrorAction SilentlyContinue)) {
-    throw "'$name' nicht gefunden. $hint"
-  }
+Get-Command node, npx -ErrorAction Stop | Out-Null
+if ($Unsigned -and $SigningKeyPath) {
+  throw "Entweder -Unsigned oder einen bestehenden Upload-Schlüssel angeben."
+}
+if (-not $Unsigned -and (-not $SigningKeyPath -or -not (Test-Path -LiteralPath $SigningKeyPath -PathType Leaf))) {
+  throw "Vorhandenen Alo-Upload-Schlüssel mit -SigningKeyPath angeben. Kein neuer Schlüssel wird erstellt."
 }
 
-Require-Cmd "node" "Node.js LTS installieren: https://nodejs.org"
-Require-Cmd "npm"  "Node.js LTS installieren: https://nodejs.org"
+$prepare = Join-Path $PSScriptRoot "prepare-android-twa.mjs"
+$arguments = @("--work-dir", $WorkDir, "--version-code", "$VersionCode", "--version-name", $VersionName)
+if ($Unsigned) {
+  $arguments += "--unsigned"
+} else {
+  $SigningKeyPath = (Resolve-Path -LiteralPath $SigningKeyPath).Path
+  $arguments += @("--key-path", $SigningKeyPath)
+}
+& node $prepare @arguments
+if ($LASTEXITCODE -ne 0) { throw "Android-Manifest konnte nicht vorbereitet werden." }
 
-if (-not (Get-Command bubblewrap -ErrorAction SilentlyContinue)) {
-  Write-Host "Installiere @bubblewrap/cli global ..." -ForegroundColor Cyan
-  npm install -g @bubblewrap/cli
+function Invoke-Bubblewrap {
+  & npx --yes --package="@bubblewrap/cli@1.28.1" bubblewrap @args
+  if ($LASTEXITCODE -ne 0) { throw "Bubblewrap-Build fehlgeschlagen." }
 }
 
-$manifestUrl = "$SiteUrl/manifest.webmanifest"
-$template = Join-Path $PSScriptRoot "..\android\twa-manifest.template.json"
-
-if (-not (Test-Path $WorkDir)) { New-Item -ItemType Directory -Path $WorkDir | Out-Null }
-Push-Location $WorkDir
-
+Push-Location -LiteralPath $WorkDir
 try {
-  if (Test-Path "twa-manifest.json") {
-    Write-Host "Vorhandenes TWA-Projekt gefunden -> update" -ForegroundColor Cyan
-    bubblewrap update --skipVersionUpgrade=false
+  Invoke-Bubblewrap update --skipVersionUpgrade
+  $started = [DateTime]::UtcNow
+  if ($Unsigned) {
+    Invoke-Bubblewrap build --skipSigning
+    $artifact = "app/build/outputs/bundle/release/app-release.aab"
+  } else {
+    Invoke-Bubblewrap build
+    $artifact = "app-release-bundle.aab"
   }
-  else {
-    Write-Host "Neues TWA-Projekt aus Vorlage anlegen" -ForegroundColor Cyan
-    Copy-Item $template "twa-manifest.json"
-    # Host/URLs an die gewaehlte Domain anpassen
-    $siteHost = ([System.Uri]$SiteUrl).Host
-    (Get-Content "twa-manifest.json") `
-      -replace "nose-pushup\.lovable\.app", $siteHost |
-      Set-Content "twa-manifest.json"
-    bubblewrap init --manifest $manifestUrl --directory .
+  if (-not (Test-Path -LiteralPath $artifact -PathType Leaf)) {
+    throw "Android-Bundle fehlt nach dem Build."
   }
-
-  Write-Host "Baue App Bundle ..." -ForegroundColor Cyan
-  bubblewrap build
-
-  Write-Host ""
-  Write-Host "Fertig. Artefakte in $((Get-Location).Path):" -ForegroundColor Green
-  Get-ChildItem -Filter "app-release*" | ForEach-Object { Write-Host " - $($_.Name)" }
-  Write-Host ""
-  Write-Host "SHA-256 Fingerprint fuer assetlinks.json:" -ForegroundColor Yellow
-  bubblewrap fingerprint list
-}
-finally {
+  $output = Get-Item -LiteralPath $artifact
+  if ($output.Length -le 0 -or $output.LastWriteTimeUtc -lt $started.AddSeconds(-2)) {
+    throw "Android-Bundle wurde nicht neu erzeugt."
+  }
+  if ($Unsigned) {
+    Write-Host "Unsigniertes Bundle: $artifact. Vor Play-Upload signieren."
+  } else {
+    Write-Host "Signiertes Bundle: $artifact"
+  }
+} finally {
   Pop-Location
 }

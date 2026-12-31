@@ -2214,3 +2214,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | --- | --- | --- |
 | Claude | Einstellungen öffnen eigene Fenster (`SettingsFold`), Freundes-Planet öffnet den Chat | Implementiert; Browser-CI, echte Geräte und Live offen. |
 | Claude | Form Check für Kniebeugen (`squat-form.ts`, `useCameraDetection`) | Implementiert; echte Kamera, Browser-CI und Live offen. |
+
+## 2026-12-31 · Android-Releasepfad
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | AAB-Releases wiederholbar vorbereiten; Upload-Zertifikat verknüpfen | `ANDROID.md`, `.gitignore`, `android/twa-manifest.template.json`, `scripts/build-aab.ps1`, `scripts/prepare-android-twa.mjs`, `src/routes/[.well-known]/assetlinks[.]json.ts`, `tests/android-release.test.ts`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md` · vier lokale Tests grün. Keine Schlüssel im Repository; keine Play-Veröffentlichung, echte Geräteprüfung offen. CI und Live dieses PR noch ausstehend. |
