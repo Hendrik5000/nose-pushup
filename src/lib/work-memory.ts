@@ -4,7 +4,7 @@ import { getAloOwner, subscribeAloOwner } from "./alo-store";
     stays here for one visit: it is never written to the device and belongs to one account. */
 export type WorkMode = "agent" | "code";
 export type WorkMemory = {
-  /** The chosen model. Empty means the first free one. */
+  /** The chosen model. Empty follows the account's Mira model. */
   model: string;
   /** What is still in the field. */
   draft: string;

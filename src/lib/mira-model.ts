@@ -26,10 +26,22 @@ export type MiraModelChoice = {
 export const MAX_SHARED_STEPS = 10;
 const MAX_TRIES = 4;
 
-/** What this account can use right now, the free way first. */
+/** Enabled personal Gemini first; the free route remains available explicitly. */
 export function miraModelChoices(userId: string): MiraModelChoice[] {
   const providers = loadProviders(userId);
   const choices: MiraModelChoice[] = [];
+  const google = providers.find(({ id }) => id === "google");
+  if (google && isProviderReady(google))
+    for (const model of google.model === "gemini-3.1-flash-lite"
+      ? (["gemini-3.1-flash-lite", "gemini-4-hydrogen"] as const)
+      : (["gemini-4-hydrogen", "gemini-3.1-flash-lite"] as const))
+      choices.push({
+        id: model,
+        model,
+        name: MODEL_FACTS[model].name,
+        paid: true,
+        provider: { ...google, model },
+      });
   const free = providers.find(({ id }) => id === "openrouter");
   if (free && isProviderReady(free))
     choices.push({
@@ -54,16 +66,6 @@ export function miraModelChoices(userId: string): MiraModelChoice[] {
         model: "openrouter/free",
       },
     });
-  const google = providers.find(({ id }) => id === "google");
-  if (google && isProviderReady(google))
-    for (const model of ["gemini-4-hydrogen", "gemini-3.1-flash-lite"] as const)
-      choices.push({
-        id: model,
-        model,
-        name: MODEL_FACTS[model].name,
-        paid: true,
-        provider: { ...google, model },
-      });
   return choices;
 }
 
