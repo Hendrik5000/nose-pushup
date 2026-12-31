@@ -126,9 +126,9 @@ function AccountMemoryPanel({
   const refresh = () => setNotes(loadMiraMemoryNotes(userId));
 
   return (
-    <div className="space-y-3 rounded-2xl border border-border bg-card/50 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <div>
+    <div className="mira-memory-panel min-w-0 space-y-3 rounded-2xl border border-border bg-card/50 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold">Kontext-Gedächtnis</div>
           <p className="text-[11px] text-muted-foreground">
             Auf diesem Gerät gespeichert; bei Anmeldung und erneuter Verbindung mit dem Konto
@@ -158,7 +158,8 @@ function AccountMemoryPanel({
               setMessage("Gedächtniseinstellung konnte nicht gespeichert werden.");
             }
           }}
-          className={`min-h-11 min-w-11 rounded-full px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+          aria-pressed={visibleEnabled}
+          className={`min-h-11 min-w-11 shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
             visibleEnabled
               ? "bg-primary text-primary-foreground"
               : "border border-border text-muted-foreground"

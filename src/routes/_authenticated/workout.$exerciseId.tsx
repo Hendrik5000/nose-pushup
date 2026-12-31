@@ -30,14 +30,22 @@ import { GhostTrack } from "@/components/training/GhostTrack";
 import { WorkoutRing } from "@/components/training/WorkoutRing";
 import { celebrate } from "@/lib/alo-alive";
 import { createFileRoute, Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AloHomeLink } from "@/components/AloHomeLink";
 import { ChevronLeft, Minus, Pencil, Plus } from "lucide-react";
 import { useExerciseEngine, ensureMotionPermission } from "@/hooks/useExerciseEngine";
 import { useCameraDetection, type RepQuality } from "@/hooks/useCameraDetection";
 import { feedbackRep, feedbackSuccess } from "@/lib/feedback";
-import { saveOrQueue } from "@/lib/offline-queue";
+import { onQueueChange, saveOrQueue } from "@/lib/offline-queue";
 import type { ExerciseMeta } from "@/lib/exercises";
 import { getConfig } from "@/lib/exercises";
 import {
@@ -59,7 +67,17 @@ import {
   type WorkoutSession,
 } from "@/lib/workout-session";
 import { formatDecimal } from "@/lib/format-number";
-import { keepGhost, markRep, readGhost, type Ghost } from "@/lib/ghost";
+import {
+  asGhostCloudClient,
+  cloudGhost,
+  keepGhost,
+  markRep,
+  readGhost,
+  uploadGhost,
+  validWorkoutId,
+  type Ghost,
+} from "@/lib/ghost";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 
 type PushMode = "nose" | "manual" | "camera";
 
@@ -823,8 +841,18 @@ function WorkoutScreen() {
       });
       if (!uiContextStillCurrent) return;
       const set = marks.current;
-      if (canRace && set.length === savedCount && set.at(-1)! > 0)
-        keepGhost(userId, exerciseId, { date: pendingIdentity.createdAt, marks: set });
+      if (canRace && ghostCurrent() && set.length === savedCount && set.at(-1)! > 0) {
+        const candidate = {
+          date: pendingIdentity.createdAt,
+          marks: [...set],
+          ...(validWorkoutId(pendingIdentity.id) ? { workoutId: pendingIdentity.id } : {}),
+        };
+        keepGhost(userId, exerciseId, candidate);
+        // Only a confirmed workout can enter the private cloud history. An offline best is retried
+        // on the next visit/reconnection, after the workout queue has saved it.
+        if (!queued)
+          void uploadGhost(asGhostCloudClient(supabase), userId, candidate, ghostCurrent);
+      }
       try {
         feedbackSuccess();
       } catch {
@@ -877,7 +905,8 @@ function WorkoutScreen() {
 
   const resetAll = () => {
     if (savingRef.current) return;
-    if (canRace && userId) setGhost(readGhost(userId, exerciseId));
+    if (canRace && userId && ghostCurrent())
+      setGhostState({ scope: ghostScope, ghost: readGhost(userId, exerciseId) });
     const draftKey =
       session?.id ??
       unplannedWorkoutDraftKey(
@@ -912,20 +941,82 @@ function WorkoutScreen() {
 
   // The ghost: a set without a plan, counted by Alo, runs against the best one of this exercise.
   const canRace = !isPlanned && !useManual && exercise !== null && exercise.unit !== "seconds";
-  const [ghost, setGhost] = useState<Ghost | null>(null);
+  const ownerEpoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
+  const ghostScope = JSON.stringify([userId, ownerEpoch, exerciseId, canRace]);
+  const ghostScopeRef = useRef(ghostScope);
+  ghostScopeRef.current = ghostScope;
+  const ghostCurrent = () =>
+    !!userId &&
+    getAloOwner() === userId &&
+    getAloOwnerEpoch() === ownerEpoch &&
+    ghostScopeRef.current === ghostScope;
+  const [ghostState, setGhostState] = useState<{ scope: string; ghost: Ghost | null } | null>(null);
+  const ghost = ghostState?.scope === ghostScope && ghostCurrent() ? ghostState.ghost : null;
   const marks = useRef<number[]>([]);
+  const raceActive = useRef(active);
+  raceActive.current = active;
   useEffect(() => {
-    setGhost(canRace && userId ? readGhost(userId, exerciseId) : null);
-  }, [canRace, userId, exerciseId]);
+    marks.current = [];
+    if (!canRace || !userId || getAloOwner() !== userId) {
+      setGhostState(null);
+      return;
+    }
+    const owner = userId;
+    let cancelled = false;
+    let loadingGhost = false;
+    let runAgain = false;
+    const current = () =>
+      !cancelled &&
+      getAloOwner() === owner &&
+      getAloOwnerEpoch() === ownerEpoch &&
+      ghostScopeRef.current === ghostScope;
+    setGhostState({ scope: ghostScope, ghost: readGhost(owner, exerciseId) });
+    const sync = async () => {
+      if (!current() || raceActive.current) return;
+      if (loadingGhost) {
+        runAgain = true;
+        return;
+      }
+      loadingGhost = true;
+      try {
+        const client = asGhostCloudClient(supabase);
+        const local = readGhost(owner, exerciseId);
+        if (local?.workoutId) await uploadGhost(client, owner, local, current);
+        if (!current()) return;
+        const remote = await cloudGhost(client, owner, exerciseId, current);
+        if (!current() || remote === undefined) return;
+        if (remote) keepGhost(owner, exerciseId, remote);
+        // Never change a race's opponent while the current set is in progress.
+        if (!raceActive.current)
+          setGhostState({ scope: ghostScope, ghost: readGhost(owner, exerciseId) });
+      } finally {
+        loadingGhost = false;
+        if (runAgain) {
+          runAgain = false;
+          void sync();
+        }
+      }
+    };
+    void sync();
+    const stopQueue = onQueueChange(() => {
+      if (current() && readGhost(owner, exerciseId)?.workoutId) void sync();
+    });
+    window.addEventListener("online", sync);
+    return () => {
+      cancelled = true;
+      stopQueue();
+      window.removeEventListener("online", sync);
+    };
+  }, [canRace, userId, exerciseId, ownerEpoch, ghostScope]);
   useEffect(() => {
     // Rests and the question about the effort are not part of the time of a set.
-    if (active || count === 0)
+    if (canRace && (active || count === 0))
       marks.current = markRep(
         marks.current,
         count,
         startedAt ? Date.now() - startedAt - waiting.before : 0,
       );
-  }, [active, count, startedAt, waiting.before]);
+  }, [canRace, active, count, startedAt, waiting.before]);
   const pace =
     startedAt && count > 0 && exercise?.unit !== "seconds" ? count / (elapsed / 60000) : 0;
   const latestStatValue =
@@ -1477,6 +1568,13 @@ function WorkoutScreen() {
         <span className="alo-workout-live tabular-nums">
           {formatTime(elapsed)}
           {!isHold && pace ? ` · ${pace.toFixed(0)} /min` : ""}
+        </span>
+      )}
+      {canRace && !active && count === 0 && (
+        <span className="training-session-hint">
+          {ghost
+            ? `Ghost-Modus: Dein bisheriger Satz mit ${ghost.marks.length} Wiederholungen`
+            : "Ghost-Modus: Dein erster gezählter Satz wird zur persönlichen Vergleichszeit."}
         </span>
       )}
       {ghost && active && countdown === null && (
