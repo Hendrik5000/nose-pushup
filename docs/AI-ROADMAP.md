@@ -3544,3 +3544,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 
 - [x] Suchergebnisse für vorhandene App-Einstellungsseiten direkt im Einstellungs-Hub (Mira, Health, Wecker und Spiele). Statischer Katalog, deutsche Suchbegriffe, keine Auswertung persönlicher Daten oder Provider-Schlüssel.
 - [ ] Browser- und Live-Abnahme sowie echte Mobilgeräte getrennt offen.
+
+## 2026-12-31 · Gastzugang Alo 2027
+
+- [x] Vorbereitete eigenständige Schutzmigration: Gäste erhalten keinen Zugriff auf bestehende Online-Chats, Clubs, Wettbewerbe oder Chat-Uploads. Persönliche Trainingsdaten bleiben kontogebunden; reguläre Konto-/Freigaberegeln unverändert. Isolierter PGlite-Test grün.
+- [x] Gast-Anmeldung erscheint in unabhängiger Supabase-Umgebung nur bei aktiver anonymer Anmeldung und vorhandener Schutzmigration; beide Ausfälle werden getestet.
+- [ ] Vollständige Browser-CI, Anwendung der getrennt freigegebenen Migration, Auth-Schalter und Live-Abnahme noch offen.

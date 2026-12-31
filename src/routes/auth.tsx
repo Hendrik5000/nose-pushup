@@ -3,11 +3,13 @@ import { lazyPart } from "@/components/alo/lazy-part";
 import { Dawn } from "@/components/tutorial/Dawn";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { ALO_AUTH_CONFIG, aloOAuthRedirect } from "@/integrations/supabase/authBackend";
+import { ALO_PUBLIC_BACKEND } from "@/integrations/supabase/publicBackendConfig";
+import { canShowGuestSignIn } from "@/lib/guest-auth-availability";
 import { filmSeen, markFilmSeen } from "@/lib/alo-film";
 import { safeNext } from "@/lib/safe-next";
 import "@/components/start/try-alo.css";
@@ -67,6 +69,17 @@ function AuthPage() {
   const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [guestAvailable, setGuestAvailable] = useState(ALO_AUTH_CONFIG.mode === "lovable");
+  useEffect(() => {
+    if (ALO_AUTH_CONFIG.mode !== "supabase") return;
+    const controller = new AbortController();
+    void canShowGuestSignIn(ALO_AUTH_CONFIG.mode, ALO_PUBLIC_BACKEND, controller.signal).then(
+      (available) => {
+        if (!controller.signal.aborted) setGuestAvailable(available);
+      },
+    );
+    return () => controller.abort();
+  }, []);
 
   const [showPassword, setShowPassword] = useState(false);
   // The very first start of Alo on this device begins with the film.
@@ -92,6 +105,8 @@ function AuthPage() {
       return "Passwort zu kurz — mindestens 6 Zeichen.";
     if (m.includes("rate limit") || m.includes("too many"))
       return "Zu viele Versuche. Bitte warte einen Moment.";
+    if (m.includes("anonymous") && m.includes("disabled"))
+      return "Der Gastzugang ist gerade nicht verfügbar.";
     if (m.includes("network") || m.includes("failed to fetch"))
       return "Keine Verbindung — prüfe dein Internet.";
     return raw;
@@ -165,6 +180,7 @@ function AuthPage() {
   };
 
   const handleGuest = async () => {
+    if (!guestAvailable) return;
     setError(null);
     setLoading(true);
     try {
@@ -174,7 +190,8 @@ function AuthPage() {
       if (error) throw error;
       window.location.href = next;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gast-Login fehlgeschlagen");
+      const message = err instanceof Error ? err.message : "Gast-Login fehlgeschlagen";
+      setError(translateAuthError(message));
     } finally {
       setLoading(false);
     }
@@ -209,7 +226,7 @@ function AuthPage() {
           <p className="mt-2 text-sm">
             Mit einem Konto hast du auf allen Geräten Zugriff auf deine Daten.
           </p>
-          {ALO_AUTH_CONFIG.mode === "lovable" && (
+          {guestAvailable && (
             <>
               <button className="studio-guest" onClick={handleGuest} disabled={loading}>
                 Als Gast fortfahren <ArrowRight size={19} aria-hidden />
@@ -220,7 +237,8 @@ function AuthPage() {
                   Training ohne E-Mail starten — später im Profil das Konto sichern. Der Zugang gilt
                   nur in diesem Browser auf diesem Gerät. Wenn du dich abmeldest oder Websitedaten
                   löschst, kannst du den Zugang verlieren. Sichere ihn früh unter{" "}
-                  <strong>Profil → Konto sichern</strong>.
+                  <strong>Profil → Konto sichern</strong>. Online-Chat und Wettbewerbe stehen mit
+                  einem registrierten Konto zur Verfügung.
                 </p>
               </details>
             </>
