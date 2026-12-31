@@ -2280,3 +2280,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Geschützten automatischen Spielstand zusätzlich lokal exportieren | `src/components/NeonhainSaveControls.tsx`, `src/lib/neonhain-auto-backup.ts`, `tests/neonhain-auto-backup.test.ts`, `tests/browser/neonhain-auto-backup.spec.ts`, Team/Roadmap. Zwei isolated Node-Tests mit Original-Validator grün; Owner/Epoch-Schutz und keine Datenmutation. Browser-CI ausstehend; echte Geräte offen. |
+
+## 2026-12-31 · Alo-Insel Fokus-Rückgängig
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Neuere Fokuszeit und Pausen vor veralteten Insel-Aktionen schützen | `src/lib/island-focus-undo.ts`, `src/lib/island-actions.ts`, `tests/island-focus-undo.test.ts`, `tests/browser/island-focus-undo.spec.ts`, Team/Roadmap. Zwei isolierte Tests mit Original-Fokuslogik grün. Browser-Test für echten Undo bei inzwischen neuem Timer vorbereitet; CI und Live ausstehend. Keine DB- oder Timerdatenänderung. |

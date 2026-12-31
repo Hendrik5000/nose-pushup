@@ -3575,3 +3575,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Nutzerinitiierten lokalen Export des eigenen automatischen Spielstands ergänzt: validierte Datei im vorhandenen Importformat; begrenzter unlesbarer Stand als unveränderte Text-Rohsicherung. Keine Änderung des Originals oder anderer Speicherplätze.
 - [x] Zwei isolierte Tests mit dem vorhandenen Spielstand-Validator einschließlich Import in separaten Slot und unveränderter Rohsicherung bestanden.
 - [ ] Browser-Download-Test, vollständige CI und Veröffentlichung noch offen. Keine Cloud-Übertragung oder Datenbankänderung.
+
+## 2026-12-31 · Alo-Insel Fokus-Rückgängig
+
+- [x] Alte Fokus-/Pausenaktionen an ihren angezeigten Zeitpunkt und aktuelle Konto-Epoch binden. Rückgängig stellt nur einen unveränderten, noch nicht abgelaufenen Stop-Zustand wieder her; neu gestartete Fokuszeit und Einstellungen bleiben erhalten.
+- [x] Zwei isolierte Tests mit Original-Fokuslogik bestanden. Keine spätere Zeit oder andere Kontodaten angetastet.
+- [ ] Browser- und Live-Abnahme sowie echte Geräte separat offen.
