@@ -30,11 +30,16 @@ const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
 const exact = (value: Record<string, unknown>, keys: readonly string[]) =>
   Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
+const hasControlCharacters = (value: string) =>
+  Array.from(value).some((character) => {
+    const code = character.charCodeAt(0);
+    return (code < 32 && code !== 9 && code !== 10 && code !== 13) || code === 127;
+  });
 const text = (value: unknown, limit: number) =>
   typeof value === "string" &&
   value.trim().length > 0 &&
   value.length <= limit &&
-  !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)
+  !hasControlCharacters(value)
     ? value
     : null;
 const safeId = (value: unknown) =>
@@ -61,7 +66,7 @@ function normalizedContent(tool: MiraStudioTextTool, value: unknown): string | n
         !lines ||
         method === null ||
         method.length > 6000 ||
-        /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(method) ||
+        hasControlCharacters(method) ||
         typeof data.base !== "number"
       )
         return null;
