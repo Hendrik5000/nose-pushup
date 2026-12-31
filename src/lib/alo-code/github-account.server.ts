@@ -6,6 +6,7 @@ import {
   githubAccountToken,
   scopedGitHubRequest,
   type SavedGitHubConnection,
+  type SaveGitHubConnectionResult,
 } from "./github-account-request";
 
 const owner = (userId: string, sessionId: string) => ({
@@ -54,25 +55,32 @@ export async function saveGitHubConnection(
   repo: string,
   key: string,
   expected: string | null,
-) {
+): Promise<SaveGitHubConnectionResult> {
   const repository = githubAccountRepo(repo);
   const token = githubAccountToken(key);
   // Check availability and the selected repository before committing a sensitive credential.
   const status = await savedGitHubStatus(userId, sessionId);
-  if (!status.available || (status.connection?.connectionId ?? null) !== expected)
-    throw new Error("Der gespeicherte GitHub-Zugang hat sich geändert. Bitte versuche es erneut.");
+  if (!status.available) return { reason: "status-unavailable" };
+  if ((status.connection?.connectionId ?? null) !== expected)
+    return { reason: "connection-changed" };
   // Opening performs GETs only; verify the exact canonical name returned by GitHub.
-  const opened = await new GitHubRepository(repository, token).open(AbortSignal.timeout(30_000));
-  if (opened.fullName.toLowerCase() !== repository)
-    throw new Error("Das Repository stimmt nicht überein.");
-  const next = await rpc("alo_code_github_save", {
-    ...owner(userId, sessionId),
-    p_repository: repository,
-    p_value: token,
-    p_expected_connection: expected,
-  });
-  if (typeof next !== "string") throw new Error("GitHub-Zugang konnte nicht gespeichert werden.");
-  return next;
+  try {
+    const opened = await new GitHubRepository(repository, token).open(AbortSignal.timeout(30_000));
+    if (opened.fullName.toLowerCase() !== repository) return { reason: "github-verification" };
+  } catch {
+    return { reason: "github-verification" };
+  }
+  try {
+    const next = await rpc("alo_code_github_save", {
+      ...owner(userId, sessionId),
+      p_repository: repository,
+      p_value: token,
+      p_expected_connection: expected,
+    });
+    return typeof next === "string" ? next : { reason: "vault-write" };
+  } catch {
+    return { reason: "vault-write" };
+  }
 }
 export async function forgetGitHubConnection(
   userId: string,

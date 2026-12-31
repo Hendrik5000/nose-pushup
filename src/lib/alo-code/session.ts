@@ -32,7 +32,11 @@ import {
   rememberConnection,
   savedConnection,
 } from "./github-account-client";
-import type { SavedGitHubConnection } from "./github-account-request";
+import {
+  githubAccountSaveWarning,
+  isGitHubAccountToken,
+  type SavedGitHubConnection,
+} from "./github-account-request";
 
 export const STEP_LIMITS = [10, 25, 50] as const;
 export const DEFAULT_MODEL = FREE_CODE_MODEL;
@@ -396,36 +400,45 @@ class AloCodeSession {
         return;
       let accountConnection = previousAccount;
       let warning = "";
-      if (input.remember && !own && accountAvailable) {
-        try {
-          const connectionId = await rememberConnection(
-            input.userId,
-            repo.fullName.toLowerCase(),
-            token,
-            previousAccount?.connectionId ?? null,
-            aborter.signal,
-          );
-          if (
-            aborter.signal.aborted ||
-            getAloOwner() !== input.userId ||
-            getAloOwnerEpoch() !== epoch
-          )
-            return;
-          accountConnection = {
-            repository: repo.fullName.toLowerCase(),
-            connectionId,
-            updatedAt: new Date().toISOString(),
-          };
-          github = accountRepository(input.userId, accountConnection);
-        } catch {
-          if (
-            aborter.signal.aborted ||
-            getAloOwner() !== input.userId ||
-            getAloOwnerEpoch() !== epoch
-          )
-            return;
-          warning =
-            "Verbunden, aber der GitHub-Zugang konnte nicht im Konto gespeichert werden. Diese Verbindung gilt nur für den Tab.";
+      if (input.remember && !own) {
+        if (!isGitHubAccountToken(token)) {
+          warning = githubAccountSaveWarning("token-type");
+        } else if (!accountAvailable) {
+          warning = githubAccountSaveWarning("status-unavailable");
+        } else {
+          try {
+            const result = await rememberConnection(
+              input.userId,
+              repo.fullName.toLowerCase(),
+              token,
+              previousAccount?.connectionId ?? null,
+              aborter.signal,
+            );
+            if (
+              aborter.signal.aborted ||
+              getAloOwner() !== input.userId ||
+              getAloOwnerEpoch() !== epoch
+            )
+              return;
+            if (typeof result === "string") {
+              accountConnection = {
+                repository: repo.fullName.toLowerCase(),
+                connectionId: result,
+                updatedAt: new Date().toISOString(),
+              };
+              github = accountRepository(input.userId, accountConnection);
+            } else {
+              warning = githubAccountSaveWarning(result?.reason);
+            }
+          } catch {
+            if (
+              aborter.signal.aborted ||
+              getAloOwner() !== input.userId ||
+              getAloOwnerEpoch() !== epoch
+            )
+              return;
+            warning = githubAccountSaveWarning("request-failed");
+          }
         }
       }
       this.live = {

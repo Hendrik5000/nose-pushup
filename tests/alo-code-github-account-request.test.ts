@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   githubAccountRepo,
+  githubAccountSaveWarning,
   githubAccountToken,
+  isGitHubAccountToken,
   scopedGitHubRequest,
 } from "../src/lib/alo-code/github-account-request";
 const hash = "a".repeat(40),
@@ -106,4 +108,23 @@ test("writes can create separate Alo Code branches but not push main or force", 
       tree: [{ path: "../a", mode: "100644", type: "blob", content: "x" }],
     }),
   );
+});
+
+test("account-save preflight and diagnostics never echo the supplied token or remote error", () => {
+  const valid = "github_pat_AAAAAAAAAAAAAAAAAAAA";
+  const classic = "ghp_classic_fixture";
+  assert.equal(isGitHubAccountToken(valid), true);
+  assert.equal(isGitHubAccountToken(classic), false);
+  assert.equal(isGitHubAccountToken("github_pat_short"), false);
+  assert.equal(isGitHubAccountToken(valid + " "), false);
+  assert.equal(isGitHubAccountToken(null), false);
+  assert.match(githubAccountSaveWarning("token-type"), /Fine-grained GitHub-Token/);
+  assert.match(
+    githubAccountSaveWarning("status-unavailable"),
+    /Kontospeicher konnte nicht erreicht/,
+  );
+  assert.match(githubAccountSaveWarning("connection-changed"), /inzwischen geändert/);
+  assert.match(githubAccountSaveWarning("github-verification"), /serverseitige Prüfung/);
+  assert.match(githubAccountSaveWarning("vault-write"), /Speichern nicht bestätigt/);
+  assert.doesNotMatch(githubAccountSaveWarning(classic), /ghp_classic_fixture/);
 });

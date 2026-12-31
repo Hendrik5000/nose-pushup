@@ -2262,3 +2262,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Gast-Anmeldung im neuen Supabase wieder sicher ermöglichen | `src/routes/auth.tsx`, `src/lib/guest-auth-availability.ts`, `src/routes/_authenticated/chat.tsx`, `supabase/migrations/20261231190521_alo_guest_social_guard.sql`, `tests/guest-auth-availability.test.ts`, `tests/guest-social-guard-db.test.ts`, `tests/browser/guest-auth-guard.spec.ts`, Team/Roadmap. Drei lokale isolierte Tests grün, einschließlich PGlite mit echter RLS und RPCs; Typprüfung des Helpers grün. Produktivmigration, Auth-Schalter, Browser-CI und Live noch offen. |
+
+## 2026-12-31 · GitHub-Kontozugang in Alo Code
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | PR #1024 – sichere und konkrete Hinweise zur GitHub-Speicherung | Konto-/Tab-Verbindung bleibt getrennt; Fine-grained-PAT-Prüfung, sichere Fehlerklassen, keine Lockerung der Vault-/Berechtigungsprüfung. Drei lokale Tests und 554 Browser-Tests auf ursprünglichem PR-Stand grün. Nur RPC-/Rollenmetadaten geprüft, keine Zugangsdaten gelesen oder geschrieben. CI auf aktualisierter Basis, Live und echter Speichernachweis noch offen. Einzelheiten: `docs/roadmap/ALO-CODE-GITHUB-ACCOUNT-DIAGNOSTICS.md`. |
