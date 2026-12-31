@@ -3598,3 +3598,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Offener Lauf und Wecker in der letzten Stunde erscheinen; nächsten Satz starten, Fokus wiederholen, Mira unterbrechen.
 - [x] Zur Seite wischen, beim Lesen von selbst schmal, weicht kleinen Knöpfen aus.
 - [ ] Prüfung am echten Gerät und Veröffentlichung durch den Eigentümer. Timer klingeln nur, solange Alo offen ist.
+
+## 2026-12-31 · Alo-Insel: Heute
+
+- [x] Insel und Kontrollzentrum zeigen Termine, Stundenplan, fällige Aufgaben (abhaken mit Rückgängig), Einkaufsliste, Countdown, Tagesziel, Serie und ungelesene Nachrichten.
+- [x] Was in 30 Minuten beginnt, gerade läuft oder fällig wird, meldet sich von selbst; „Insel immer zeigen“ ist freiwillig und anfangs aus.
+- [ ] Prüfung am echten Gerät und Veröffentlichung durch den Eigentümer.

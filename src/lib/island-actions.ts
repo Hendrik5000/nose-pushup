@@ -1,6 +1,7 @@
 import { getAloOwner, getAloOwnerEpoch } from "./alo-store";
 import { prepareIslandFocusStop, restoreIslandFocus } from "./island-focus-undo";
 import type { IslandItem } from "./island";
+import { finishTask } from "./island-day";
 import { ISLAND_CHANGED } from "./island-events";
 import { focusExpired, normalizeFocusState, startFocus } from "./focus-mode";
 import {
@@ -164,6 +165,20 @@ export function islandActions(item: IslandItem, userId: string): IslandAction[] 
       { label: "Beenden", run: mine(() => putAway(userId, "timer", "Timer beendet")) },
     ];
   }
+  if (item.kind === "task")
+    return [
+      {
+        label: "Erledigt",
+        run: mine(() => {
+          try {
+            finishTask(item, userId);
+          } catch {
+            // Changed elsewhere meanwhile: the island simply shows how it is now.
+            changed();
+          }
+        }),
+      },
+    ];
   if (item.kind === "watch")
     return [
       {

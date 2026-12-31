@@ -13,6 +13,8 @@ import {
 } from "@/lib/feedback";
 import { readWaiting, type IslandItem } from "@/lib/island";
 import { applyThemeMode, getStoredThemeMode, type ThemeMode } from "@/lib/theme";
+import { isIslandAlways, setIslandAlways } from "@/lib/island-events";
+import { IslandDay } from "./IslandDay";
 import { IslandItems, IslandStarts } from "./IslandParts";
 
 const MODES: [ThemeMode, string][] = [
@@ -34,6 +36,7 @@ function Centre({
 }) {
   const [waiting] = useState(() => readWaiting(userId, calendarDate()));
   const [mode, setMode] = useState(getStoredThemeMode);
+  const [always, setAlways] = useState(isIslandAlways);
   const [sound, setSound] = useState(isSoundEnabled);
   const [haptics, setHaptics] = useState(isHapticsEnabled);
   useEffect(() => {
@@ -51,6 +54,20 @@ function Centre({
           <p>Gerade läuft nichts. Timer, Workouts und Aufträge an Mira erscheinen hier.</p>
         )}
         <IslandStarts items={running} userId={userId} />
+      </section>
+      <section aria-labelledby="alo-control-day">
+        <h3 id="alo-control-day">Heute</h3>
+        <IslandDay userId={userId} go={go} hide={running} />
+        <label>
+          Insel immer zeigen
+          <Switch
+            checked={always}
+            onCheckedChange={(on) => {
+              setIslandAlways(on);
+              setAlways(isIslandAlways());
+            }}
+          />
+        </label>
       </section>
       {waiting.length > 0 && (
         <section aria-labelledby="alo-control-waiting">

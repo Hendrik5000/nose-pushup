@@ -7,6 +7,8 @@
   --alo-page-time: 260ms;
   --alo-launch-time: 320ms;
   --alo-response: cubic-bezier(0.25, 1.15, 0.45, 1);
+  /* One body that grows and swings in; only for shapes, never for text. */
+  --alo-spring: linear(0, 0.36 12%, 0.77 24%, 1.02 37%, 1.09 47%, 1.06 58%, 1.01 73%, 0.995 86%, 1);
   --alo-launch-scale: 0.84;
   --alo-slide: 4%;
 }
@@ -23,4 +25,5 @@ html[data-alo-motion="subtle"] {
   --alo-page-time: 140ms;
   --alo-dock-time: 180ms;
   --alo-response: ease-out;
+  --alo-spring: ease-out;
 }
