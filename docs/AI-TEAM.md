@@ -2202,4 +2202,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Aufgabe | Status |
 | --- | --- | --- |
 | Jarvis | Privater Dock-Abgleich mit Ordnern, Geräteprofilen, lokalen Sicherungen und CAS | Implementiert; 28 lokale Tests grün, CI/Migration/Live/Mehrgeräteabnahme offen. |
+## 2026-12-31 · Spieleinstellungen im Konto
+
+| Bearbeiter | Aufgabe | Status |
+| --- | --- | --- |
+| Jarvis | Hinweise und Menübewegung für sechs Spiele separat in eigenen Kontoschlüsseln speichern; Gerätegrafik und Eingabe belassen | Implementiert; 32 lokale Tests grün, CI/Migration/Live/Mehrgeräteabnahme offen. |
 

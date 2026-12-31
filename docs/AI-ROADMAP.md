@@ -3480,4 +3480,7 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 ## 2026-12-31 · Dock-Profile und Ordner im Konto
 
 - [ ] Elfter typisierter Kontopräferenzbereich: Dock-Positionen, Ordner, benannte und getrennte Geräteprofile mit streng begrenzten App-IDs. Kein Zugriff auf Inhalte, Rollen oder andere Daten; die automatische Standardbelegung überschreibt kein bestehendes Kontodock. Bei Erstgerätekonflikten lokale Auswahl behalten und explizite Übernahme mit lokaler Sicherung ermöglichen. Abgleich wartet auf Ende der Bearbeitung. 28 gezielte lokale Tests grün, inklusive fünf isolierter DB-Tests und simuliertem Gerätewechsel. Vollständige CI, Migration, Veröffentlichung und reale Mehrgeräteabnahme offen.
+## 2026-12-31 · Spieleinstellungen im Konto
+
+- [ ] Steuerungs-/Finish-Hinweise und reduzierte Menüanimation pro tatsächlich vorhandenem Spiel kontogebunden synchronisieren. Sechs unabhängige CAS-Schlüssel, nur zwei boolesche Werte je Spiel; Grafikqualität und Lenkung bleiben bewusst gerätebezogen. Bestehende abweichende lokale Werte bleiben bei Konflikt erhalten, lokale Sicherung und sichtbarer Status. 32 gezielte lokale Tests grün (sechs isolierte DB-Tests); Geräte-/Synchronisierungstest und neuer 320px Browser-Test. Vollständige CI, Migration, Live und echte Mehrgeräteabnahme offen.
 

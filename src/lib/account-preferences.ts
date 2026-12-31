@@ -1,4 +1,10 @@
 import {
+  GAME_CONTROL_KEYS,
+  isGameControlKey,
+  validGameAccountControls,
+  type GameAccountControls,
+} from "./game-account-controls";
+import {
   validDockAccountSnapshot,
   sameDockAccountSnapshot,
   type DockAccountSnapshot,
@@ -24,6 +30,7 @@ export const ACCOUNT_PREFERENCE_KEYS = [
   "space-schedule",
   "dashboard-layout",
   "dock-layout",
+  ...GAME_CONTROL_KEYS,
 ] as const;
 export type PreferenceKey = (typeof ACCOUNT_PREFERENCE_KEYS)[number];
 export type MiraModel = "auto" | "gemini-4-hydrogen" | "gemini-3.1-flash-lite" | "openrouter/free";
@@ -43,6 +50,7 @@ export type PreferenceValue =
   | SpaceSchedulePreference
   | DashboardAccountSnapshot
   | DockAccountSnapshot
+  | GameAccountControls
   | string
   | MarketplaceInterestPreference[];
 export const DEFAULT_PROFILE_LOOK: ProfileLook = {
@@ -142,6 +150,7 @@ export function validAccountPreference(
   if (key === "space-schedule") return isSpaceSchedulePreference(value);
   if (key === "dashboard-layout") return validDashboardAccountSnapshot(value);
   if (key === "dock-layout") return validDockAccountSnapshot(value);
+  if (isGameControlKey(key)) return validGameAccountControls(value);
   if (!isObject(value)) return false;
   if (key === "life-look")
     return only(value, ["frame", "badge"]) && validFrame(value.frame) && validBadge(value.badge);
