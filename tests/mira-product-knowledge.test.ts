@@ -5,6 +5,7 @@ import { validateMiraVisualAnswer } from "../src/lib/mira-visual-answer";
 import { ALO_APP_REGISTRY } from "../src/lib/app-registry";
 import { ALO_GAMES } from "../src/lib/games-catalog";
 import { ALO_WORKSPACE_TOOLS } from "../src/lib/home-app-menus";
+import { ALO_TOOL_CATALOG } from "../src/lib/alo-tool-catalog";
 import {
   ALO_PRODUCT_AREAS,
   getMiraProductKnowledge,
@@ -22,6 +23,15 @@ test("includes every central app route and only verified route-tree entries", ()
   for (const tool of ALO_WORKSPACE_TOOLS) assert.ok(overview.includes(tool.label), tool.label);
   for (const route of ["/coach", "/postfach", "/areas", "/mira-devices"])
     assert.ok(overview.includes(route));
+});
+
+test("the local tool question covers all 42 real tools without a model", () => {
+  const response = answerMiraProductQuestion("Welche Werkzeuge gibt es in Alo?")!;
+  assert.match(response.reply, /42 Werkzeuge/);
+  assert.ok(validateMiraVisualAnswer(response.visual));
+  for (const tool of ALO_TOOL_CATALOG) assert.ok(response.reply.includes(tool.title), tool.title);
+  assert.doesNotMatch(response.reply, /Admin-Dart/);
+  assert.equal(answerMiraProductQuestion("Öffne das PDF-Studio"), null);
 });
 
 test("targeted questions receive relevant capability and operational limits", () => {
