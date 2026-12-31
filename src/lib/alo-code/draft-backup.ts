@@ -24,7 +24,10 @@ const exactly = (x: Record<string, unknown>, keys: string[]) =>
 const isSha = (x: unknown): x is string =>
   typeof x === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(x);
 const simpleText = (x: unknown, limit: number): x is string =>
-  typeof x === "string" && x.length > 0 && x.length <= limit && !/[\x00-\x1f\x7f]/.test(x);
+  typeof x === "string" &&
+  x.length > 0 &&
+  x.length <= limit &&
+  ![...x].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127);
 
 const invalid = (): never => {
   throw new Error("Die Datei ist kein gültiger Alo-Code-Entwurf.");
