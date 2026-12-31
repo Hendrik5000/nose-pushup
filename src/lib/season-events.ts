@@ -1,12 +1,6 @@
 /** Recurring seasonal events use Berlin civil dates, independent of the device timezone. */
 export type SeasonId =
-  | "easter"
-  | "christmas"
-  | "new-year"
-  | "valentine"
-  | "community"
-  | "summer"
-  | "halloween";
+  "easter" | "christmas" | "new-year" | "valentine" | "community" | "summer" | "halloween";
 export type SeasonEvent = {
   id: SeasonId;
   year: number;
