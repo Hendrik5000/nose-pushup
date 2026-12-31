@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import {
   CENTRAL_PREFERENCE_CONFLICT_KEYS,
+  getAccountPreferenceReadPhase,
   getAccountPreferenceStatus,
   getCentralPreferenceConflict,
   hasCentralPreferenceBackup,
+  requestAccountPreferenceSync,
   resolveCentralPreferenceConflict,
   restoreCentralPreferenceBackup,
   subscribeAccountPreference,
+  subscribeAccountPreferenceReadPhase,
   type CentralConflictKey,
 } from "@/lib/account-preferences-sync";
 import {
@@ -107,6 +110,7 @@ export function AccountPreferenceConflicts({ owner }: { owner: string }) {
     const stop = ACCOUNT_PREFERENCE_KEYS.map((key) =>
       subscribeAccountPreference(owner, key, changed, true),
     );
+    stop.push(subscribeAccountPreferenceReadPhase(owner, changed));
     changed();
     return () => stop.forEach((unsubscribe) => unsubscribe());
   }, [owner]);
@@ -120,6 +124,13 @@ export function AccountPreferenceConflicts({ owner }: { owner: string }) {
   const overview = summarizeAccountPreferenceStatus((key) =>
     getAccountPreferenceStatus(owner, key),
   );
+  const readPhase = getAccountPreferenceReadPhase(owner);
+  const readLabels = {
+    idle: "Cloud-Verbindung noch nicht geprüft.",
+    checking: "Cloud-Daten werden abgerufen …",
+    checked: "Cloud-Daten abgerufen. Speicherstatus siehe unten.",
+    unavailable: "Cloud-Daten konnten nicht abgerufen werden. Lokale Änderungen bleiben erhalten.",
+  };
   const actionClass = "min-h-11 rounded-xl border border-border px-3 py-2 text-sm font-medium";
   return (
     <div className="space-y-3">
@@ -136,6 +147,28 @@ export function AccountPreferenceConflicts({ owner }: { owner: string }) {
           dieser Sitzung noch keinen erfolgreichen Abgleich nachweisen kann. API-Schlüssel werden
           separat in Mira verwaltet.
         </p>
+        <div className="mb-3 space-y-2">
+          <p role="status" className="text-sm text-muted-foreground">
+            {readLabels[readPhase]}
+          </p>
+          <button
+            type="button"
+            className={actionClass + " w-full disabled:opacity-50"}
+            disabled={readPhase === "checking"}
+            onClick={() => {
+              const result = requestAccountPreferenceSync(owner);
+              setMessage(
+                result === "requested"
+                  ? "Abgleich angefordert. Konflikte bleiben unverändert."
+                  : result === "offline"
+                    ? "Gerade offline. Alo versucht es bei Wiederverbindung erneut."
+                    : "Der Kontenabgleich ist in dieser Sitzung nicht aktiv.",
+              );
+            }}
+          >
+            Jetzt abgleichen
+          </button>
+        </div>
         <dl aria-label="Cloud-Status der Einstellungen" className="divide-y divide-border">
           {overview.rows.map((row) => (
             <div

@@ -87,6 +87,36 @@ async function api() {
 const dirtyEvent = "alo-account-preference-dirty";
 const changedEvent = "alo-account-preference-changed";
 const changedStatusEvent = "alo-account-preference-status";
+const readStatusEvent = "alo-account-preference-read-status";
+const manualSyncEvent = "alo-account-preference-manual-sync";
+type CloudReadPhase = "idle" | "checking" | "checked" | "unavailable";
+const cloudReads = new Map<string, { epoch: number; phase: CloudReadPhase }>();
+
+/** This status concerns reading the account, not successful writes of every preference. */
+export function getAccountPreferenceReadPhase(owner: string): CloudReadPhase {
+  const state = cloudReads.get(owner);
+  return cloudEnabled(owner) && state?.epoch === getAloOwnerEpoch() ? state.phase : "idle";
+}
+
+export function subscribeAccountPreferenceReadPhase(owner: string, callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const listener = (event: Event) => {
+    if ((event as CustomEvent<string>).detail === owner && getAloOwner() === owner) callback();
+  };
+  window.addEventListener(readStatusEvent, listener);
+  return () => window.removeEventListener(readStatusEvent, listener);
+}
+
+/** Retry through the existing guarded sync loop. Never change a conflict decision or queue a value. */
+export function requestAccountPreferenceSync(
+  owner: string,
+): "requested" | "offline" | "unavailable" {
+  if (!cloudEnabled(owner) || cloudReads.get(owner)?.epoch !== getAloOwnerEpoch())
+    return "unavailable";
+  if (!navigator.onLine || document.visibilityState === "hidden") return "offline";
+  window.dispatchEvent(new CustomEvent(manualSyncEvent, { detail: owner }));
+  return "requested";
+}
 type SyncStatus = "local" | "pending" | "synced" | "conflict";
 const status = new Map<string, SyncStatus>();
 const identity = (owner: string, key: PreferenceKey) =>
@@ -771,12 +801,19 @@ export function startAccountPreferenceSync(
 ): () => void {
   if (!cloudEnabled(owner)) return () => {};
   const epoch = getAloOwnerEpoch();
+  const readState: { epoch: number; phase: CloudReadPhase } = { epoch, phase: "idle" };
+  cloudReads.set(owner, readState);
   let stopped = false,
     running = false,
     repeat = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let dashboardCaptureQueued = false;
   const current = () => !stopped && cloudEnabled(owner) && getAloOwnerEpoch() === epoch;
+  const setReadPhase = (phase: CloudReadPhase) => {
+    if (!current() || cloudReads.get(owner) !== readState || readState.phase === phase) return;
+    readState.phase = phase;
+    window.dispatchEvent(new CustomEvent(readStatusEvent, { detail: owner }));
+  };
   const sync = async () => {
     if (!current() || !navigator.onLine || document.visibilityState === "hidden") return;
     if (running) {
@@ -784,16 +821,23 @@ export function startAccountPreferenceSync(
       return;
     }
     running = true;
+    let readConfirmed = false;
     try {
+      setReadPhase("checking");
       const client = await getClient();
       if (!current()) return;
       const response = await client
         .from("alo_account_preferences")
         .select("key,value,revision")
         .eq("user_id", owner);
-      if (!current() || response.error) return;
-      const rows = parseCloudPreferenceRows(response.data);
-      if (!rows) return;
+      if (!current()) return;
+      const rows = response.error ? null : parseCloudPreferenceRows(response.data);
+      if (!rows) {
+        setReadPhase("unavailable");
+        return;
+      }
+      readConfirmed = true;
+      setReadPhase("checked");
       for (const key of ACCOUNT_PREFERENCE_KEYS) {
         if (!current()) return;
         const remote = rows.find((row) => row.key === key) ?? null;
@@ -1021,6 +1065,7 @@ export function startAccountPreferenceSync(
         }
       }
     } catch {
+      if (!readConfirmed) setReadPhase("unavailable");
       /* Local choices and pending edits survive unavailable storage/network. */
     } finally {
       running = false;
@@ -1068,6 +1113,11 @@ export function startAccountPreferenceSync(
       setStatus(owner, "dock-layout", "conflict");
     }
   }
+  function manualSync(event: Event) {
+    if ((event as CustomEvent<string>).detail === owner && cloudReads.get(owner) === readState)
+      schedule();
+  }
+  window.addEventListener(manualSyncEvent, manualSync);
   window.addEventListener(DOCK_ACCOUNT_LOCAL_CHANGE, dockChanged);
   window.addEventListener(DASHBOARD_ACCOUNT_LOCAL_CHANGE, dashboardChanged);
   window.addEventListener(dirtyEvent, schedule);
@@ -1079,6 +1129,8 @@ export function startAccountPreferenceSync(
   schedule();
   return () => {
     stopped = true;
+    if (cloudReads.get(owner) === readState) cloudReads.delete(owner);
+    window.removeEventListener(manualSyncEvent, manualSync);
     if (timer !== null) clearTimeout(timer);
     clearInterval(poll);
     window.removeEventListener(DOCK_ACCOUNT_LOCAL_CHANGE, dockChanged);

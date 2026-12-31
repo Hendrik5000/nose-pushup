@@ -7,7 +7,10 @@ test("repository sync imports only the previous verified slug, resolves conflict
   const { setAloOwner } = await import("../src/lib/alo-store");
   const {
     startAccountPreferenceSync,
+    getAccountPreferenceReadPhase,
     getAccountPreferenceStatus,
+    requestAccountPreferenceSync,
+    subscribeAccountPreferenceReadPhase,
     saveAccountPreference,
     resolveCodeRepositoryConflict,
     readAccountPreference,
@@ -49,13 +52,18 @@ test("repository sync imports only the previous verified slug, resolves conflict
     [b, { value: "Other/Repo", revision: 1 }],
   ]);
   const writes: unknown[] = [];
+  let reads = 0;
+  let readFails = false;
   const getClient = async () => ({
     from: () => ({
       select: () => ({
-        eq: async (_col: string, owner: string) => ({
-          data: remote.has(owner) ? [{ key: "alo-code-repository", ...remote.get(owner)! }] : [],
-          error: null,
-        }),
+        eq: async (_col: string, owner: string) => {
+          reads += 1;
+          return {
+            data: remote.has(owner) ? [{ key: "alo-code-repository", ...remote.get(owner)! }] : [],
+            error: readFails ? new Error("synthetic read failure") : null,
+          };
+        },
       }),
     }),
     rpc: async (
@@ -92,6 +100,34 @@ test("repository sync imports only the previous verified slug, resolves conflict
     await wait(() => getAccountPreferenceStatus(a, "alo-code-repository") === "conflict");
     assert.equal(readAccountPreference(a, "alo-code-repository"), "MyName/Previous");
     assert.deepEqual(writes, []);
+    assert.equal(getAccountPreferenceReadPhase(a), "checked");
+    assert.equal(requestAccountPreferenceSync(b), "unavailable");
+    assert.equal(getAccountPreferenceReadPhase(b), "idle");
+    const phases: string[] = [];
+    const unsubscribe = subscribeAccountPreferenceReadPhase(a, () =>
+      phases.push(getAccountPreferenceReadPhase(a)),
+    );
+    try {
+      const initialReads = reads;
+      network.onLine = false;
+      assert.equal(requestAccountPreferenceSync(a), "offline");
+      assert.equal(reads, initialReads);
+      network.onLine = true;
+      readFails = true;
+      assert.equal(requestAccountPreferenceSync(a), "requested");
+      await wait(() => getAccountPreferenceReadPhase(a) === "unavailable");
+      assert.equal(getAccountPreferenceStatus(a, "alo-code-repository"), "conflict");
+      assert.deepEqual(writes, []);
+      readFails = false;
+      assert.equal(requestAccountPreferenceSync(a), "requested");
+      await wait(() => getAccountPreferenceReadPhase(a) === "checked");
+      assert.deepEqual(phases, ["checking", "unavailable", "checking", "checked"]);
+      assert.equal(reads, initialReads + 2);
+      assert.equal(getAccountPreferenceStatus(a, "alo-code-repository"), "conflict");
+      assert.deepEqual(writes, []);
+    } finally {
+      unsubscribe();
+    }
     assert.equal(resolveCodeRepositoryConflict(a, true), true);
     await wait(
       () =>
@@ -109,6 +145,8 @@ test("repository sync imports only the previous verified slug, resolves conflict
     await wait(() => getAccountPreferenceStatus(a, "alo-code-repository") === "synced");
     assert.equal(data.get(codeRepositoryKey(a)), "MyName/Remote");
     stop();
+    assert.equal(getAccountPreferenceReadPhase(a), "idle");
+    assert.equal(requestAccountPreferenceSync(a), "unavailable");
     data.delete(codeRepositoryKey(a));
     data.delete(legacy);
     setAloOwner(b);
