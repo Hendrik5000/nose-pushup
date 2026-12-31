@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   CircleCheck,
   ExternalLink,
@@ -8,6 +8,7 @@ import {
   Server,
   type LucideIcon,
 } from "lucide-react";
+import { RepositoryAccountStatus, useRepositoryAccount } from "./RepositoryAccountStatus";
 import { MiraMark } from "@/components/mira/MiraMark";
 import { MiraModelField, useMiraModels } from "@/components/mira/MiraModelField";
 import { taskForAloCode } from "@/lib/alo-code/handoff";
@@ -137,11 +138,17 @@ export function AloCodeSetup({ state, userId }: { state: AloCodeState; userId: s
   const { choice } = useMiraModels(userId, "");
   const [baseUrl, setBaseUrl] = useState(saved.baseUrl);
   const [repository, setRepository] = useState(saved.repository);
+  const repositoryEdited = useRef(false);
+  const accountRepository = useRepositoryAccount(userId);
   const [apiKey, setApiKey] = useState("");
   const [githubToken, setGithubToken] = useState("");
   const id = useId();
   const busy = state.busy !== null;
   const task = taskForAloCode(userId);
+  useEffect(() => {
+    if (!busy && !repositoryEdited.current && accountRepository.value !== null)
+      setRepository(accountRepository.value);
+  }, [accountRepository.value, busy]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -218,13 +225,27 @@ export function AloCodeSetup({ state, userId }: { state: AloCodeState; userId: s
           id={`${id}-repo`}
           className="work-field"
           value={repository}
-          onChange={(event) => setRepository(event.target.value)}
+          onChange={(event) => {
+            repositoryEdited.current = true;
+            setRepository(event.target.value);
+          }}
           placeholder="name/repository"
           autoCapitalize="none"
           spellCheck={false}
           required
           disabled={busy}
         />
+        <RepositoryAccountStatus
+          owner={userId}
+          allowForget
+          onAccountChoice={() => {
+            repositoryEdited.current = false;
+          }}
+        />
+        <p className="code-hint">
+          Nur die Repository-Adresse wird im Konto gespeichert. Der GitHub-Token bleibt weiterhin
+          nur in dieser Sitzung; du musst den Zugriff erneut bestätigen.
+        </p>
         <label className="work-label" htmlFor={`${id}-token`}>
           GitHub-Token
         </label>

@@ -1,3 +1,4 @@
+import { RepositoryAccountStatus } from "./RepositoryAccountStatus";
 import { Link } from "@tanstack/react-router";
 import { FolderGit2, LogOut, MessageCircle } from "lucide-react";
 import { useId, useState, useSyncExternalStore } from "react";
@@ -71,6 +72,7 @@ function Connected({
             {state.tokens > 0 && ` · ${state.tokens.toLocaleString("de-DE")} Tokens`}
           </p>
         </div>
+        <RepositoryAccountStatus owner={userId} active={connection.repository} />
         {connection.incomplete && (
           <p className="code-hint">
             Dieses Repository ist sehr groß. GitHub liefert nicht alle Dateien, der Agent sieht nur

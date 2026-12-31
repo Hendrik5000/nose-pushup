@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { KeyRound } from "lucide-react";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { getProviderMemoryRevision, subscribeProviderMemory } from "@/lib/ai-provider-memory";
 import { miraModelChoices, type MiraModelChoice } from "@/lib/mira-model";
@@ -77,10 +76,9 @@ export function MiraModelField({
         search={{ from: "/ai" }}
         hash="access"
         data-closes-window
-        className="inline-flex min-h-11 items-center gap-2 font-semibold text-foreground underline"
+        className="inline-flex min-h-11 items-center font-semibold text-foreground underline"
       >
-        <KeyRound size={16} aria-hidden="true" className="shrink-0 opacity-100" /> KI-Zugang
-        einrichten
+        KI-Zugang einrichten
       </Link>
     </div>
   );
