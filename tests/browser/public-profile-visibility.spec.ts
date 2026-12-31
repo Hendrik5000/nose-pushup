@@ -6,6 +6,18 @@ test("a private-profile switch revokes sharing even with an invalid unsaved addr
   member: page,
 }) => {
   const tables = await fillAccount(page);
+  tables.postfach_items = tables.postfach_items.filter((item) => item.kind !== "battle_invitation");
+  // The full synthetic account normally has a pending battle invite and opens a modal.
+  // This settings-only scenario does not test invitations.
+  await page.route("**/rest/v1/rpc/get_my_pending_battle_invitations", async (route) => {
+    const headers = {
+      "access-control-allow-origin": "*",
+      "access-control-allow-headers": "*",
+      "access-control-allow-methods": "*",
+    };
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    await route.fulfill({ json: [], headers });
+  });
   const own = tables.profiles.find(
     (profile) => profile.id === "00000000-0000-4000-8000-000000000001",
   );
