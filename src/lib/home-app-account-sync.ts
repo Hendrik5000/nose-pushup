@@ -366,7 +366,7 @@ export async function synchronizeHomeAppAccount(
         pending: plan.writes.length,
       };
     const result = await backend.write(value, expectedRevision);
-    if (!isActive())
+    if (!(await current()))
       return { cancelled: true, changed: settingsChanged || installsChanged, pending: 1 };
     if (result === null) {
       pending += 1;

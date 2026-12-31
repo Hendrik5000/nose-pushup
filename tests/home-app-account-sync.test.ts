@@ -509,3 +509,40 @@ test("remote apply preserves unrelated local fields updated after the planner sn
   await synchronizeHomeAppAccount(storage, USER, cloud.backend);
   assert.equal(cloud.rows.get("home_name:nexus")?.name, "Parallel lokal");
 });
+
+test("late acknowledgement after session change leaves old account baseline untouched", async () => {
+  const storage = new MemoryStorage(),
+    cloud = server([name("Alt")]);
+  await synchronizeHomeAppAccount(storage, USER, cloud.backend);
+  saveHomeAppHubSettings(storage, USER, setHomeAppName(local(storage).settings, "mira", "Neu"));
+  const baseline = storage.getItem(homeAppSyncBaselineStorageKey(USER));
+  let sameSession = true;
+  const result = await synchronizeHomeAppAccount(storage, USER, {
+    ...cloud.backend,
+    checkIdentity: async () => sameSession,
+    write: async (value, revision) => {
+      const result = await cloud.backend.write(value, revision);
+      sameSession = false;
+      return result;
+    },
+  });
+  assert.equal(result.cancelled, true);
+  assert.equal(storage.getItem(homeAppSyncBaselineStorageKey(USER)), baseline);
+  assert.equal(local(storage).settings.nameOverrides.mira, "Neu");
+  await synchronizeHomeAppAccount(storage, USER, cloud.backend);
+  assert.equal(cloud.rows.get("home_name:mira")?.revision, 2);
+});
+
+test("updated home sync passes expected owner and guards its epoch and post-write session", () => {
+  const hook = readFileSync("src/hooks/use-home-app-account-sync.ts", "utf8");
+  assert.match(
+    hook,
+    /useSyncExternalStore\(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch\)/,
+  );
+  assert.match(hook, /getAloOwner\(\) === userId && getAloOwnerEpoch\(\) === epoch/);
+  assert.match(
+    hook,
+    /"write_home_app_sync_record_for_owner" as never,\s*\{\s*p_expected_user: userId/,
+  );
+  assert.match(hook, /\[enabled, userId, epoch\]/);
+});
