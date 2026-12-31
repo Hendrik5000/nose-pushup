@@ -1,12 +1,18 @@
 import type { FileChange, RepoFile, Repository } from "./github";
+import {
+  MAX_DRAFT_FILE_CHARS,
+  MAX_DRAFT_FILES,
+  readDraftBackup,
+  type DraftBackup,
+} from "./draft-backup";
 
 /** Files whose contents must never be sent to a model. */
 const SECRET_FILE =
   /^(\.env(\..*)?|\.npmrc|\.netrc|\.pypirc|\.git-credentials|id_(rsa|dsa|ecdsa|ed25519)|authorized_keys|known_hosts|credentials(\..*)?|secrets?(\.(json|ya?ml|toml|txt|env))?|service[-_]?account.*\.json|.*\.(pem|key|p12|pfx|jks|keystore|asc|cer|crt))$/i;
 const EXAMPLE_FILE = /^\.env\.(example|sample|template)$/i;
 const SECRET_FOLDER = /^(\.git|\.ssh|\.aws|\.gnupg)$/i;
-const MAX_CONTENT = 400_000;
-const MAX_CHANGED_FILES = 60;
+const MAX_CONTENT = MAX_DRAFT_FILE_CHARS;
+const MAX_CHANGED_FILES = MAX_DRAFT_FILES;
 const MAX_SEARCHED_FILES = 150;
 const MAX_FOUND_LINES = 120;
 const PARALLEL_READS = 8;
@@ -83,6 +89,67 @@ export class Workspace {
 
   fileChanges(): FileChange[] {
     return this.changes().map(({ path, mode, after }) => ({ path, mode, content: after }));
+  }
+
+  /** The resulting text of changed files only, plus the original trusted blob IDs. */
+  draftBackup(): DraftBackup {
+    if (this.repo.incomplete) throw new Error("Das Repository-Verzeichnis ist unvollständig.");
+    return readDraftBackup({
+      format: "alo-code-draft-v1",
+      repository: this.repo.fullName,
+      baseBranch: this.repo.baseBranch,
+      baseSha: this.repo.baseSha,
+      files: this.changes().map(({ path, mode, after }) => ({
+        path,
+        sourceSha: this.files.get(path)?.sha ?? null,
+        mode,
+        content: after,
+      })),
+    });
+  }
+
+  /** Verify every file against the connected repository before changing the current draft. */
+  async restoreDraftBackup(input: unknown, signal?: AbortSignal): Promise<void> {
+    signal?.throwIfAborted();
+    if (this.staged.size)
+      throw new Error("Es gibt bereits Entwürfe. Sichere oder verwerfe sie zuerst.");
+    if (this.repo.incomplete) throw new Error("Das Repository-Verzeichnis ist unvollständig.");
+    const backup = readDraftBackup(input);
+    if (
+      backup.repository.toLowerCase() !== this.repo.fullName.toLowerCase() ||
+      backup.baseBranch !== this.repo.baseBranch
+    )
+      throw new Error("Der Entwurf gehört zu einem anderen Repository oder Branch.");
+
+    // A newer base is safe only when every touched original blob/mode is unchanged.
+    for (const file of backup.files) {
+      if (
+        normalizePath(file.path) !== file.path ||
+        isSecretPath(file.path) ||
+        isProtectedFromWriting(file.path)
+      )
+        throw new Error("Der Entwurf enthält einen nicht erlaubten Dateipfad.");
+      const source = this.files.get(file.path);
+      if ((source?.sha ?? null) !== file.sourceSha || (source?.mode ?? "100644") !== file.mode)
+        throw new Error(
+          "Mindestens eine Ausgangsdatei hat sich geändert. Entwurf nicht übernommen.",
+        );
+    }
+
+    // Work on an isolated workspace. If any path, read, size or content fails, nothing is staged.
+    const copy = new Workspace(this.repo, this.source);
+    const ordered = [...backup.files].sort(
+      (a, b) => Number(b.content === null) - Number(a.content === null),
+    );
+    for (const file of ordered) {
+      signal?.throwIfAborted();
+      await copy.write(file.path, file.content, signal);
+    }
+    signal?.throwIfAborted();
+    if (copy.staged.size !== backup.files.length || this.staged.size)
+      throw new Error("Der Entwurf ist nicht vollständig anwendbar.");
+    for (const [path, content] of copy.originals) this.originals.set(path, content);
+    for (const [path, file] of copy.staged) this.staged.set(path, file);
   }
 
   async read(path: string, signal?: AbortSignal): Promise<string> {

@@ -1,4 +1,4 @@
-import { Check, FolderGit2, GraduationCap, Settings2 } from "lucide-react";
+import { Check, FolderGit2, GraduationCap, Settings2, HardDriveDownload } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CityLand } from "@/components/alo/HorizonScenes";
 import { MiraAnswerText } from "@/components/mira/MiraAnswerText";
@@ -14,6 +14,7 @@ import { allowedSteps } from "@/lib/mira-model";
 import { useWorkMemory } from "@/lib/use-work-memory";
 import { keepWork } from "@/lib/work-memory";
 import { AloCodeChanges } from "./AloCodeChanges";
+import { AloCodeDraftBackup } from "./AloCodeDraftBackup";
 import { AloCodeChecks, AloCodePublish } from "./AloCodePublish";
 import { AloCodeSkills } from "./AloCodeSkills";
 import { hasUnsavedWork } from "./unsaved";
@@ -36,6 +37,7 @@ export function AloCodePage({ userId }: { userId: string }) {
   const [asking, setAsking] = useState<string | null>(null);
   const [skills, setSkills] = useState<string[]>([]);
   const [choosing, setChoosing] = useState(false);
+  const [showBackup, setShowBackup] = useState(false);
   const turns = useMemo(() => codeTurns(state.log), [state.log]);
   const running = state.busy === "running";
   const steps = own ? maxSteps : allowedSteps(choice, maxSteps);
@@ -137,6 +139,18 @@ export function AloCodePage({ userId }: { userId: string }) {
             >
               <GraduationCap aria-hidden="true" /> Skills vorgeben
             </button>
+            {connection && (
+              <button
+                type="button"
+                disabled={state.busy !== null}
+                onClick={() => {
+                  close();
+                  setShowBackup(true);
+                }}
+              >
+                <HardDriveDownload aria-hidden="true" /> Entwurf sichern / öffnen
+              </button>
+            )}
             <WorkSettingsLink mode="code">
               <Settings2 aria-hidden="true" /> Repository und Modell
             </WorkSettingsLink>
@@ -253,6 +267,9 @@ export function AloCodePage({ userId }: { userId: string }) {
             )}
           </>
         )}
+        {connection && showBackup && (
+          <AloCodeDraftBackup userId={userId} state={state} onClose={() => setShowBackup(false)} />
+        )}
         {connection && state.error && (
           <p role="alert" className="work-error">
             {state.error}
@@ -273,6 +290,15 @@ export function AloCodePage({ userId }: { userId: string }) {
                   : "Du kannst den bisherigen Auftrag mit einem neuen bestätigten Schrittbudget fortsetzen."}{" "}
               Alo wechselt nicht automatisch und sendet nichts ohne deine Bestätigung.
             </p>
+            {state.changes.length > 0 && !showBackup && (
+              <button
+                type="button"
+                className="min-h-11 rounded-xl border border-border px-3 py-2 text-sm font-medium"
+                onClick={() => setShowBackup(true)}
+              >
+                Entwurf als Datei sichern
+              </button>
+            )}
             {state.interruption === "repair" ? null : !draft.trim() ? (
               <button
                 type="button"

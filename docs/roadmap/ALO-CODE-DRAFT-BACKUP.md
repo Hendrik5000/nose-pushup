@@ -1,0 +1,11 @@
+# Alo Code: private Entwurfsdatei
+
+31.12.2026 · Jarvis, Modell unbekannt / OpenAI.
+
+The owner previously hit a Gemini limit and wanted to resume the work. The existing session remains in memory, but a reload or sign-out loses its staged edits. A private, explicit file backup now allows the owner to keep file edits without publishing a partial pull request.
+
+- The connected idle code session exposes a download/open action in the composer menu; an interrupted run with staged files also has a shortcut. The JSON file contains only modified file results, deletion markers, paths, modes, repository, branch, base and original blob IDs. No original file contents beyond what is inside the resulting modified file, model conversations, access tokens, provider configuration or CI logs. The download warns that resulting source code may still be confidential. Browser-generated local download only.
+- Import previews the repository and file list before explicit adoption into an otherwise empty working area. It validates the exact schema, bounds, unique paths, repository/branch and every original blob/mode, including original absence for new files. A newer unrelated main commit is acceptable only if all changed file origins match. Incomplete trees, existing drafts, protected paths, conflicting files and malformed/oversize archives are rejected. Reading original files from the connected repository happens only after adoption. An isolated workspace validates all edits first; failures and account/session aborts never partially apply.
+- Import creates only a reviewable in-memory draft, never runs code, calls an AI provider, publishes or creates a GitHub PR. Actual user consent for future provider access stays separate. Credential-free draft files are not account cloud backups. The previous working conversation is not restored; the user can ask a new task after reviewing the restored edits.
+
+Four isolated workspace/archive tests passed (round trip, changed source, invalid paths/fields, no partial write, cancellation) and strict subset TypeScript/TSX syntax/Prettier. Added real browser fixture test for downloading after a simulated provider limit, disconnecting/reconnecting, explicit import, preserved edits, unchanged model request/GitHub-write counts. Full GitHub CI and live release separate. No native Android files or production data changed.

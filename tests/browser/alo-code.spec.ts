@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import { open, problems } from "./checks";
 import { connectMira } from "./filled-mira";
 import { expect, test } from "./fixtures";
@@ -382,6 +383,59 @@ test("a provider limit keeps the working draft and requires renewed consent to r
   expect(bodies).toHaveLength(5);
   expect(bodies.every((body) => body.model === bodies[0].model)).toBe(true);
   expect(JSON.stringify(bodies[3].messages)).toContain("Begrüße höflicher");
+  expect(writes).toEqual([]);
+  await fits(page);
+});
+
+test("a private draft file restores edits after disconnect without a model call or GitHub push", async ({
+  member: page,
+}) => {
+  const { writes, bodies } = await services(page, true);
+  await open(page, "/alo-code");
+  await page.getByRole("link", { name: "Repository verbinden" }).click();
+  await connect(page, "omni-key");
+  await page.getByRole("link", { name: "Zum Chat" }).click();
+  await page.getByLabel("Was soll Alo Code machen?").fill("Begrüße höflicher");
+  await page.getByRole("button", { name: "Auftrag starten" }).click();
+  await page
+    .getByRole("region", { name: "Dateien für diesen Auftrag freigeben?" })
+    .getByRole("button", { name: "Erlauben und starten" })
+    .click();
+  await expect(page.getByRole("alert")).toContainText("Kontingent");
+  await page.getByRole("button", { name: "Entwurf als Datei sichern" }).click();
+  const backupCard = page.getByRole("region", { name: "Private Entwurfsdatei" });
+  await expect(backupCard).toBeVisible();
+  const download = page.waitForEvent("download");
+  await backupCard.getByRole("button", { name: "Entwurf herunterladen" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("alo-code-alex-app-entwurf.json");
+  const buffer = await readFile(await file.path());
+  const text = buffer.toString("utf8");
+  expect(text).toContain("Guten Tag");
+  expect(text).not.toContain("omni-key");
+  expect(text).not.toContain("gh-token");
+  expect(JSON.parse(text).files).toHaveLength(1);
+  await backupCard.getByRole("button", { name: "Schließen" }).click();
+
+  await toSettings(page);
+  await page.getByRole("button", { name: "Trennen" }).click();
+  await page.getByRole("button", { name: "Entwürfe verwerfen" }).click();
+  await connect(page, "omni-key");
+  await page.getByRole("link", { name: "Zum Chat" }).click();
+  await page.getByLabel("Mehr zum Auftrag", { exact: true }).first().click();
+  await page.getByRole("button", { name: "Entwurf sichern / öffnen" }).click();
+  await backupCard
+    .getByLabel("Entwurfsdatei auswählen")
+    .setInputFiles({ name: "entwurf.json", mimeType: "application/json", buffer });
+  await expect(backupCard.getByText("src/hallo.ts · geändert")).toBeVisible();
+  expect(bodies).toHaveLength(3);
+  await backupCard.getByRole("button", { name: "Entwurf übernehmen" }).click();
+  await expect(page.getByText("Lokalen Entwurf wiederhergestellt", { exact: true })).toBeVisible();
+  await page.getByLabel("1 Zeile dazu, 1 Zeile weg").click();
+  await expect(page.getByRole("region", { name: "Änderungen in src/hallo.ts" })).toContainText(
+    '+ export const text = "Guten Tag";',
+  );
+  expect(bodies).toHaveLength(3);
   expect(writes).toEqual([]);
   await fits(page);
 });
