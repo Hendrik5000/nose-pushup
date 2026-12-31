@@ -485,7 +485,7 @@ function RootComponent() {
         <Outlet />
       </div>
       <GlobalAlarmMonitor />
-      {pathname === "/chat" && <NewYearEvent />}
+      {(pathname === "/" || pathname === "/ai") && <NewYearEvent />}
       <MiraPointerOverlay />
       {installable && !standalone && (
         <aside
