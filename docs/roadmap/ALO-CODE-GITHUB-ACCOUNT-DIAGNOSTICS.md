@@ -1,0 +1,11 @@
+# Alo Code – Diagnose der GitHub-Kontospeicherung (31.12.2026)
+
+- Bearbeitung: Jarvis, Modell unbekannt / OpenAI.
+- Nutzer meldet: Repository im Konto gespeichert; GitHub-Zugang nur im aktuellen Tab.
+- Bestätigte Abgrenzung: Die Repository-Auswahl und der verschlüsselte Zugang sind getrennte Funktionen. Die vier vorhandenen Vault-RPCs haben die erwarteten Dienstrollen-Freigaben; im geprüften Supabase-Projekt waren zum Zeitpunkt der Prüfung keine gespeicherten GitHub-Verbindungen vorhanden. Es wurden ausschließlich Metadaten/Anzahlen gelesen, keine Schlüssel oder Sessions. Die konkrete Ursache des individuellen Fehlers wurde nicht durch einen echten Tokenversuch verifiziert.
+- Der direkte GitHub-Zugang kann auch andere Tokenformate verwenden. Die serverseitige Kontospeicherung verlangt ausdrücklich ein Fine-grained Personal Access Token. Zuvor verlor der Browser den präzisen Fehlergrund im allgemeinen Fallback. Jetzt wird das Tokenformat vor dem Speicheraufruf geprüft; andere Token bleiben im Tab, werden nicht an den Alo-Speicherdienst gesendet und das Formular erläutert die notwendige Tokenart.
+- Die serverseitige Speicheroperation meldet nur feste Fehlerstufen (Kontospeicher nicht erreichbar, zwischenzeitliche Änderung, GitHub-Prüfung, Vault-Schreibbestätigung). Keine Rohfehler, Schlüssel oder fremden Verbindungsdaten werden ausgegeben. Ein erfolgreicher direkter Tab-Zugriff wird nicht als erfolgreiche Kontospeicherung bezeichnet. Die bestehende Repo-/Sitzungs-/Einwilligungsprüfung, GitHub-API-Beschränkung, Vault-Berechtigungen und das erfolgreiche Wiederverbinden bleiben unverändert.
+- Lokale Abnahme: 3/3 Account-Request-Tests, Prettier für alle sechs geänderten TS/TSX-Dateien, TS/TSX-Syntaxprüfung bestanden. Zwei neue synthetische Browser-Tests für den klassischen Token ohne Ablage-RPC und eine erfolglose serverseitige Prüfung; Remote-CI und echte Geräte-/Token-Abnahme getrennt ausstehend.
+- Keine Migration, Konfigurations- oder Nutzeränderung. Keine kostenpflichtigen KI-Aufrufe oder GitHub-Schreibaufrufe zum Testen.
+
+Betroffene Pfade: `src/lib/alo-code/github-account-request.ts`, `src/lib/alo-code/github-account.server.ts`, `src/lib/alo-code/session.ts`, `src/components/alo-code/AloCodeSetup.tsx`, `tests/alo-code-github-account-request.test.ts`, `tests/browser/alo-code.spec.ts`.
