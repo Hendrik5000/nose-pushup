@@ -1,4 +1,6 @@
-import { getAloOwner, subscribeAloOwner } from "@/lib/alo-store";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
+import { readAccountPreference, saveAccountPreference } from "@/lib/account-preferences-sync";
+import { validCodeRepository } from "@/lib/alo-code-repository-preference";
 import { setModeWorking } from "@/lib/mira-modes";
 import { keepWork, workMemory } from "@/lib/work-memory";
 import { allowedSteps, askMiraModel, miraModelChoices } from "@/lib/mira-model";
@@ -97,12 +99,13 @@ export function readSetup(userId: string): AloCodeSetup {
     maxSteps: 25,
     thorough: false,
   };
+  if (getAloOwner() !== userId) return setup;
   try {
     const saved = JSON.parse(localStorage.getItem(setupKey(userId)) ?? "{}") as Record<
       string,
       unknown
     > | null;
-    for (const key of ["baseUrl", "repository"] as const) {
+    for (const key of ["baseUrl"] as const) {
       const value = saved?.[key];
       if (typeof value === "string" && value) setup[key] = value;
     }
@@ -114,10 +117,17 @@ export function readSetup(userId: string): AloCodeSetup {
   } catch {
     // Without storage the form simply starts with its defaults.
   }
+  const repository = readAccountPreference(userId, "alo-code-repository");
+  if (validCodeRepository(repository)) setup.repository = repository;
   return setup;
 }
 
 export function saveSetup(userId: string, change: Partial<AloCodeSetup>): void {
+  if (getAloOwner() !== userId) return;
+  if (change.repository !== undefined) {
+    if (!validCodeRepository(change.repository)) return;
+    saveAccountPreference(userId, "alo-code-repository", change.repository);
+  }
   try {
     localStorage.setItem(setupKey(userId), JSON.stringify({ ...readSetup(userId), ...change }));
   } catch {
@@ -157,7 +167,8 @@ class AloCodeSession {
 
   constructor() {
     subscribeAloOwner(() => {
-      if (this.owner && getAloOwner() !== this.owner) this.end();
+      // Session invalidation is also an account boundary, even if the ID is unchanged.
+      if (this.owner) this.end();
     });
   }
 
@@ -207,6 +218,7 @@ class AloCodeSession {
     if (this.state.busy || !input.userId || getAloOwner() !== input.userId) return;
     this.end();
     const aborter = new AbortController();
+    const epoch = getAloOwnerEpoch();
     this.aborter = aborter;
     this.owner = input.userId;
     this.set({ busy: "connecting" });
@@ -226,7 +238,8 @@ class AloCodeSession {
         omniroute ? listModels(omniroute, fetch, aborter.signal) : [],
         github.open(aborter.signal),
       ]);
-      if (aborter.signal.aborted) return;
+      if (aborter.signal.aborted || getAloOwner() !== input.userId || getAloOwnerEpoch() !== epoch)
+        return;
       this.live = {
         omniroute,
         github,
@@ -234,7 +247,11 @@ class AloCodeSession {
         messages: [{ role: "system", content: systemPrompt(repo.fullName) }],
         reverted: [],
       };
-      saveSetup(input.userId, { ai: input.ai, repository: name, ...(own ? { baseUrl } : {}) });
+      saveSetup(input.userId, {
+        ai: input.ai,
+        repository: repo.fullName,
+        ...(own ? { baseUrl } : {}),
+      });
       this.set({
         busy: null,
         connection: {
