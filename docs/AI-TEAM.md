@@ -2275,6 +2275,12 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Geschützten Spielstand zuverlässig vor Spielstart laden | `src/lib/neonhain-autosave.ts`, `src/lib/private-game-menu-bridge.ts`, `src/routes/_authenticated/games.tsx`, `tests/neonhain-local-saves.test.ts`, `tests/private-game-menu-bridge-dec27.test.ts`, `tests/browser/neonhain-restore-gate.spec.ts`, `docs/roadmap/ALO-NEONHAIN-RESTORE-GATE.md`, Register/Roadmap. 22 isolierte Slot-/Bridge-Tests auf Originaldokumenten grün; Engine-VM-Restore mit synthetischem Stand erfolgreich. Browser-CI und Hendriks persönlicher Stand offen. Keine Spielwerte oder DB verändert. |
 
+## 2026-12-31 · Neonhain Autosave-Datei
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Geschützten automatischen Spielstand zusätzlich lokal exportieren | `src/components/NeonhainSaveControls.tsx`, `src/lib/neonhain-auto-backup.ts`, `tests/neonhain-auto-backup.test.ts`, `tests/browser/neonhain-auto-backup.spec.ts`, Team/Roadmap. Zwei isolated Node-Tests mit Original-Validator grün; Owner/Epoch-Schutz und keine Datenmutation. Browser-CI ausstehend; echte Geräte offen. |
+
 
 ### 31.12.2026 · Neonhain private Mehrspieler-Vorschau v2 (Jarvis)
 

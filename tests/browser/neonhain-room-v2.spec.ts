@@ -87,12 +87,18 @@ test("two isolated Neonhain WebGL contexts draw actual peer poses over v2 SQL", 
       frames: Frame[] = [];
     for (const [width, height] of [
       [844, 390],
-      [1120, 680],
+      [960, 540],
     ]) {
       const context = await browser.newContext({
         viewport: { width, height },
         reducedMotion: "reduce",
+        // The opaque sandbox itself already forbids service workers. Avoid
+        // Playwright's injected blocker touching navigator.serviceWorker there.
+        serviceWorkers: "allow",
       });
+      // Only the explicit synthetic page route can be served; no external game
+      // resources, network, service workers or user accounts are involved.
+      await context.route("**/*", (route) => route.abort());
       contexts.push(context);
       const page = await context.newPage();
       pages.push(page);
@@ -142,16 +148,21 @@ test("two isolated Neonhain WebGL contexts draw actual peer poses over v2 SQL", 
       const game = page.frameLocator("#game");
       // Existing real game; this must not silently skip when software WebGL is unavailable.
       await expect(game.locator("#start-button")).toBeEnabled({ timeout: 60_000 });
-      await game.locator("#start-button").click({ timeout: 60_000 });
       const frame = page.frames().find((f) => f.parentFrame());
       assert.ok(frame);
       frames.push(frame);
-      await frame.evaluate("stepGame(2)");
+      // A real, supported native graphics setting avoids costly full-resolution
+      // software-GPU effects while still executing the actual WebGL renderer.
+      await frame.evaluate('qualitySelect.value="0.6";applyQuality()');
+      await game.locator("#start-button").click({ timeout: 60_000 });
+      await frame.evaluate("stepGame(1)");
+      console.info("Neonhain fixture: actual WebGL game started", pages.length);
       assert.equal(
         await page.evaluate(() => (window as unknown as { lastPose: Pose | null }).lastPose),
         null,
       );
     }
+    console.info("Neonhain fixture: creating two isolated SQL memberships");
     const a = neonhainRoomSchema.parse(await rpc(1, { action: "create" }));
     const b = neonhainRoomSchema.parse(await rpc(2, { action: "join", code: a.code }));
     const rooms = [a, b];
@@ -208,7 +219,7 @@ test("two isolated Neonhain WebGL contexts draw actual peer poses over v2 SQL", 
       await page.bringToFront();
       await send(page, true, await sync(i));
       await frames[i].evaluate(
-        `Object.assign(state,{x:roadCenters[CENTRAL_ROAD]+${i * 8},z:roadCenters[CENTRAL_ROAD],heading:0,speed:0,vx:0,vz:0});stepGame(2)`,
+        `Object.assign(state,{x:roadCenters[CENTRAL_ROAD]+${i * 8},z:roadCenters[CENTRAL_ROAD],heading:0,speed:0,vx:0,vz:0});stepGame(1,600)`,
       );
       await expect
         .poll(() =>
@@ -220,9 +231,14 @@ test("two isolated Neonhain WebGL contexts draw actual peer poses over v2 SQL", 
       page.evaluate(() => (window as unknown as { lastPose: Pose }).lastPose);
     const prior = await current(pages[0]);
     await pages[0].bringToFront();
+    await send(pages[0], true, await sync(0));
+    await frames[0].waitForFunction("roomVisual.isActive()", undefined, { polling: 100 });
     await frames[0].locator("#scene").focus();
     await pages[0].keyboard.down("ArrowUp");
-    await frames[0].evaluate("stepGame(12,50)");
+    // Advance the actual native car physics under a real keyboard press,
+    // rendering once to publish the resulting native state. Do not spend a
+    // dozen full software-GPU world renders on physics-only intermediate ticks.
+    await frames[0].evaluate("for(let i=0;i<12;i++)updateCar(.05);stepGame(1,600)");
     await pages[0].keyboard.up("ArrowUp");
     await expect
       .poll(async () => {
@@ -230,6 +246,7 @@ test("two isolated Neonhain WebGL contexts draw actual peer poses over v2 SQL", 
         return Math.hypot(p.x - prior.x, p.z - prior.z);
       })
       .toBeGreaterThan(0.1);
+    console.info("Neonhain fixture: actual car movement received from first frame");
     for (const [i, page] of pages.entries()) {
       // The game is intentionally frame-stepped, not running freely between
       // assertions. Republish the latest actually emitted positions before
@@ -241,7 +258,7 @@ test("two isolated Neonhain WebGL contexts draw actual peer poses over v2 SQL", 
       await page.bringToFront();
       await send(page, true, await sync(i));
       const frame = frames[i];
-      await frame.waitForFunction("roomVisual.peers.size===1");
+      await frame.waitForFunction("roomVisual.peers.size===1", undefined, { polling: 100 });
       const observed = (await frame.evaluate(`(() => {
         const peer=roomVisual.peers.values().next().value, slot=peer.target.slot;
         const mesh=parkedPlayerMesh("kaito",roomSlotColors[slot-1]);
@@ -250,7 +267,7 @@ test("two isolated Neonhain WebGL contexts draw actual peer poses over v2 SQL", 
           if(m===mesh&&Math.hypot(matrix[12]-peer.x,matrix[14]-peer.z)<.01) draws++;
           return original(m,matrix,distance);
         };
-        try{stepGame(8);}finally{drawCar=original;}
+        try{for(let i=0;i<3 && !(draws>0 && mesh.vertices);i++)stepGame(1);}finally{drawCar=original;}
         return {target:peer.target,draws,meshReady:!!mesh.vertices,error:gl.getError()};
       })()`)) as { target: Pose; draws: number; meshReady: boolean; error: number };
       assert.ok(Math.abs(observed.target.x - other.x) <= 0.000501);
@@ -258,17 +275,24 @@ test("two isolated Neonhain WebGL contexts draw actual peer poses over v2 SQL", 
       assert.equal(observed.target.mode, "car");
       assert.ok(observed.draws > 0 && observed.meshReady);
       assert.equal(observed.error, 0);
+      console.info("Neonhain fixture: actual WebGL peer vehicle drawn", i + 1);
     }
 
     // Walking state is genuine native state, not a parent-generated peer pose.
     await pages[1].bringToFront();
-    await frames[1].evaluate("toggleVehicle();stepGame(12,50)");
+    await send(pages[1], true, await sync(1));
+    await frames[1].waitForFunction("roomVisual.isActive()", undefined, { polling: 100 });
+    await frames[1].evaluate("toggleVehicle();stepGame(1,600)");
     await expect.poll(async () => (await current(pages[1])).mode).toBe("foot");
     const foot = await current(pages[1]);
     await sync(1, foot);
     await pages[0].bringToFront();
     await send(pages[0], true, await sync(0));
-    await frames[0].waitForFunction("roomVisual.peers.values().next().value?.target.mode==='foot'");
+    await frames[0].waitForFunction(
+      "roomVisual.peers.values().next().value?.target.mode==='foot'",
+      undefined,
+      { polling: 100 },
+    );
     const walking = (await frames[0].evaluate(`(() => {
       const peer=roomVisual.peers.values().next().value,slot=peer.target.slot;
       const meshes=pedestrianMeshes[(slot-1)%pedestrianMeshes.length];
@@ -277,22 +301,24 @@ test("two isolated Neonhain WebGL contexts draw actual peer poses over v2 SQL", 
         if(meshes.includes(mesh)&&Math.hypot(matrix[12]-peer.x,matrix[14]-peer.z)<.01) draws++;
         return original(mesh,matrix);
       };
-      try{stepGame(4);}finally{drawMesh=original;}
+      try{for(let i=0;i<3 && !draws;i++)stepGame(1);}finally{drawMesh=original;}
       return {target:peer.target,draws,error:gl.getError()};
     })()`)) as { target: Pose; draws: number; error: number };
     assert.ok(Math.abs(walking.target.x - foot.x) <= 0.000501);
     assert.ok(Math.abs(walking.target.z - foot.z) <= 0.000501);
     assert.ok(walking.draws > 0);
     assert.equal(walking.error, 0);
+    console.info("Neonhain fixture: actual WebGL peer pedestrian drawn");
 
     await stopHeartbeat();
     assert.equal(await rpc(1, { action: "leave", room: a.id, lease: a.lease }), true);
     assert.equal(await rpc(2, { action: "sync", room: b.id, lease: b.lease }), null);
     for (const [i, page] of pages.entries()) {
       await send(page, false, { peers: [], version: 0 });
-      await frames[i].waitForFunction("roomVisual.peers.size===0");
+      await frames[i].waitForFunction("roomVisual.peers.size===0", undefined, { polling: 100 });
     }
     assert.deepEqual(pageErrors, []);
+    console.info("Neonhain fixture: host closure and peer cleanup verified");
   } finally {
     if (keepAlive !== undefined) clearInterval(keepAlive);
     await heartbeat;
