@@ -163,7 +163,7 @@ function CurrentRoomPanel({
           )}
           <p role="status" className="text-sm">
             {connection === "online"
-              ? `Server bestätigt · ${peerCount} andere Fahrer mit aktueller Position`
+              ? `Server bestätigt · ${peerCount} andere Spieler mit aktueller Position`
               : connection === "connecting"
                 ? "Raum wird verbunden …"
                 : "Verbindung unterbrochen · erneuter Versuch …"}

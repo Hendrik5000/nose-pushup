@@ -89,7 +89,9 @@ test("two actual SQL clients exchange poses while membership is isolated", async
     await assert.rejects(
       () =>
         db.transaction(async (tx) => {
-          await tx.exec("set local role authenticated; select * from neonhain_room_private_v2.sync_gate;");
+          await tx.exec(
+            "set local role authenticated; select * from neonhain_room_private_v2.sync_gate;",
+          );
         }),
       /permission denied/,
     );

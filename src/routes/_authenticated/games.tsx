@@ -2,7 +2,6 @@ import { useNeonhainAutosave } from "@/lib/use-neonhain-autosave";
 import { gameShelf, shelves } from "@/lib/alo-day";
 import { PrivateGameSettingsBridge } from "@/components/settings/PrivateGameSettingsBridge";
 import { NeonhainSaveControls } from "@/components/NeonhainSaveControls";
-import { NeonhainRoomPanel } from "@/components/NeonhainRoomPanel";
 import { neonhainPreviewAllowed } from "@/lib/neonhain-room-preview";
 import type { NeonhainRoomRequest } from "@/lib/neonhain-room-api";
 import { ALO_PUBLIC_BACKEND } from "@/integrations/supabase/publicBackendConfig";
@@ -27,7 +26,15 @@ import { useQuickMenu } from "@/components/alo/AloQuickMenu";
 import { AloMobileShell } from "@/components/alo/AloMobileShell";
 import { createNeonhainAudio, readNeonhainAudio } from "@/lib/neonhain-audio";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   CarFront,
@@ -108,6 +115,11 @@ const neonhainRoomPreviewEnabled = neonhainPreviewAllowed(
   import.meta.env.VITE_NEONHAIN_MULTIPLAYER_STAGING_URL,
   import.meta.env.VITE_NEONHAIN_MULTIPLAYER_PREVIEW,
   !import.meta.env.DEV,
+);
+const NeonhainRoomPanel = lazy(() =>
+  import("@/components/NeonhainRoomPanel").then((module) => ({
+    default: module.NeonhainRoomPanel,
+  })),
 );
 const ChessPhotoAnalysis = lazy(() =>
   import("@/components/chess/ChessPhotoAnalysis").then((module) => ({
@@ -795,15 +807,17 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
         <NeonhainPhotoExport key={user.id} frame={gameFrameRef} />
       )}
       {edgeToEdge && hasAccess && neonhainRoomPreviewEnabled && (
-        <NeonhainRoomPanel
-          owner={user.id}
-          guest={user.is_anonymous !== false}
-          enabled={neonhainRoomPreviewEnabled}
-          target={roomMenuTarget}
-          request={requestNeonhainRoom}
-          getFrame={getRoomFrame}
-          getFrameEpoch={getRoomFrameEpoch}
-        />
+        <Suspense fallback={null}>
+          <NeonhainRoomPanel
+            owner={user.id}
+            guest={user.is_anonymous !== false}
+            enabled={neonhainRoomPreviewEnabled}
+            target={roomMenuTarget}
+            request={requestNeonhainRoom}
+            getFrame={getRoomFrame}
+            getFrameEpoch={getRoomFrameEpoch}
+          />
+        </Suspense>
       )}
       <div className="alo-game-tools">
         <button

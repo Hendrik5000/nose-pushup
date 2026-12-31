@@ -31862,7 +31862,8 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
       function localNeonhainRoomPose(mapModalOpen) {
         if (document.hidden || mapModalOpen || state.phase !== "running" ||
           vectorFlight || airFlight || state.cruise || (state.onFoot && (
-            activeRoof || roofLift || cableDeck || inHotel() || arcadeAbove ||
+            activeRoof || roofLift || cableDeck || inHotel() || inSunArcade() ||
+            isCafeInterior(state.x, state.z) || oldTownInteriorAt(state.x, state.z) ||
             eastVenueAt(state.x, state.z)
           )) || (!state.onFoot && isNeonBike(state.carId))) return null;
         return { x: state.x, z: state.z, heading: state.heading, mode: state.onFoot ? "foot" : "car" };
@@ -32668,6 +32669,7 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         } else if (!state.cruise && !airFlight) {
           drawDrivenCar(vehicle);
         }
+        drawNeonhainRoomPeers();
         for (const t of renderedTraffic) {
           const tm = mat4Transform(t.x, 0, t.z, t.heading, 0.95);
           if (t.bruises) setBruises(t.bruises);
@@ -32675,7 +32677,6 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
           if (t.bruises) setBruises(null);
           if (t === state.arcadeAlert?.patrol) drawMesh(patrolMarker, tm);
         }
-        drawNeonhainRoomPeers();
         // Runde 20: parkende Autos zeichnen
         for (let i = 0; i < visibleParked.length; i += 1) {
           const bruises = visibleParked[i].bruises;

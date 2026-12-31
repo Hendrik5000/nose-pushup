@@ -52,10 +52,12 @@ nicht automatisch ausgeführt.
    dokumentierter Freigabe und Metadatenprüfung den SQL-Entwurf
    `staging/neonhain-room-v2.sql` dort anwenden. Nicht in die automatische
    Migration kopieren und nicht auf Produktion ausführen.
-2. Nur im lokalen Testbetrieb `NEONHAIN_MULTIPLAYER_PREVIEW=true` und
-   `NEONHAIN_MULTIPLAYER_STAGING_URL` explizit auf den tatsächlich ausgewählten
-   Testursprung setzen. Der Runtime-Adapter muss weiterhin die echte Kontositzung
-   verwenden. Im aktuellen Hauptbranch bleibt die Vorschau aus.
+2. Nur im lokalen Testbetrieb die serverseitigen Variablen
+   `NEONHAIN_MULTIPLAYER_PREVIEW=true` und `NEONHAIN_MULTIPLAYER_STAGING_URL`
+   sowie die entsprechenden Client-Werte `VITE_NEONHAIN_MULTIPLAYER_PREVIEW=true`
+   und `VITE_NEONHAIN_MULTIPLAYER_STAGING_URL` explizit auf den tatsächlich
+   ausgewählten Testursprung setzen. Der Runtime-Adapter muss weiterhin die echte
+   Kontositzung verwenden. Im Hauptbranch und in Produktionsbuilds bleibt die Vorschau aus.
 3. Die Spielintegration nutzt einen dauerhaft montierten Raumcontroller mit
    Menü-Portal, eine Besitzer-/Epoch-gebundene authentifizierte Serverfunktion
    und einen monotonen Frame-Epoch inklusive Neuladen desselben WindowProxy.

@@ -18,7 +18,11 @@ test("actual Neonhain frame validates, interpolates, expires and clears remote a
     html.slice(start, end) + "\nreturn makeNeonhainPeerVisuals();",
   ) as () => {
     accept: (message: unknown, now: number) => boolean;
-    step: (now: number, dt: number, local: unknown) => { channel: string; pose: { heading: number; sequence: number } } | null;
+    step: (
+      now: number,
+      dt: number,
+      local: unknown,
+    ) => { channel: string; pose: { heading: number; sequence: number } } | null;
     peers: Map<number, { x: number; heading: number }>;
     isActive: () => boolean;
   };

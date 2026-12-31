@@ -86,11 +86,30 @@ test("actual resolved production backend and production build are never staging-
   assert.equal(neonhainPreviewAllowed(clean, clean.url, "true", true), false);
   assert.equal(neonhainPreviewAllowed(clean, clean.url, "false", false), false);
   assert.equal(neonhainPreviewAllowed(clean, "http://localhost:54322", "true", false), false);
-  const remote = { projectId: "abcdefghijklmnopqrst", url: "https://abcdefghijklmnopqrst.supabase.co" };
+  const remote = {
+    projectId: "abcdefghijklmnopqrst",
+    url: "https://abcdefghijklmnopqrst.supabase.co",
+  };
   assert.equal(neonhainPreviewAllowed(remote, remote.url, "true", false), true);
   assert.equal(neonhainPreviewAllowed({ url: remote.url }, remote.url, "true", false), false);
-  assert.equal(neonhainPreviewAllowed({ ...remote, projectId: "bcdefghijklmnopqrstu" }, remote.url, "true", false), false);
-  assert.equal(neonhainPreviewAllowed({ ...remote, url: "https://alias.invalid" }, "https://alias.invalid", "true", false), false);
+  assert.equal(
+    neonhainPreviewAllowed(
+      { ...remote, projectId: "bcdefghijklmnopqrstu" },
+      remote.url,
+      "true",
+      false,
+    ),
+    false,
+  );
+  assert.equal(
+    neonhainPreviewAllowed(
+      { ...remote, url: "https://alias.invalid" },
+      "https://alias.invalid",
+      "true",
+      false,
+    ),
+    false,
+  );
   assert.equal(
     neonhainPreviewAllowed({ url: "http://localhost:54321/?x=1" }, clean.url, "true", false),
     false,
