@@ -1,6 +1,5 @@
 // Alo 1.274: Wochenblick-Widget — echte kommende Termine + Aufgaben-Status
-// auf einen Blick. Ehrlich: lokal auf diesem Gerät gespeichert (user-scoped),
-// keine Cloud-Synchronisation und keine erfundenen Termine oder Zahlen.
+// auf einen Blick. Eigener lokaler Stundenplan plus die gemeinsamen Aufgaben.
 
 import { LoadPlace } from "@/components/alo/LoadProblem";
 import { useEffect, useMemo, useState } from "react";
@@ -23,12 +22,12 @@ import {
   type TimetableEntry,
 } from "@/lib/timetable";
 import { formatAloCalendarDayLabel } from "@/lib/alo-calendar-day";
+import { readDashboardTaskViews, subscribeDashboardTasks } from "@/lib/dashboard-workspace-tasks";
 import {
   countTasksDoneOn,
   countTasksDoneSince,
   countTasksDue,
   countTasksDueUntil,
-  readTasks,
   taskCounts,
   type DashboardTask,
 } from "@/lib/tasks";
@@ -55,18 +54,22 @@ function AccountWeekCard({ userId }: { userId: string }) {
   }, []);
 
   useEffect(() => {
-    try {
-      const storage = window.localStorage;
-      const nextEntries = readTimetable(storage, userId);
-      const nextTasks = readTasks(storage, userId);
-      setEntries(nextEntries);
-      setTasks(nextTasks);
-      setReadState("ready");
-    } catch {
-      setEntries([]);
-      setTasks([]);
-      setReadState("error");
-    }
+    const refresh = () => {
+      try {
+        const storage = window.localStorage;
+        const nextEntries = readTimetable(storage, userId);
+        const nextTasks = readDashboardTaskViews(userId);
+        setEntries(nextEntries);
+        setTasks(nextTasks);
+        setReadState("ready");
+      } catch {
+        setEntries([]);
+        setTasks([]);
+        setReadState("error");
+      }
+    };
+    refresh();
+    return subscribeDashboardTasks(refresh);
   }, [userId, retry]);
 
   // Alo 1.294: Ehrliches Aufklappen — der versteckte Rest ist echte Vorschau,
@@ -515,7 +518,8 @@ function AccountWeekCard({ userId }: { userId: string }) {
       )}
 
       <p className="mt-1 text-[11px] text-muted-foreground">
-        Lokal auf diesem Gerät gespeichert — Stundenplan & Aufgaben, keine Cloud-Synchronisation.
+        Stundenplan: Lokal auf diesem Gerät gespeichert, keine Cloud-Synchronisation. Aufgaben:
+        lokale Liste und Alo-Arbeitsbereich, ohne importierte Duplikate.
       </p>
     </section>
   );
