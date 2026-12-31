@@ -14,6 +14,9 @@ import { EXERCISE_CONFIG } from "@/lib/exercises";
 import { PROFILE_SETTINGS_CATEGORIES } from "@/lib/profile-settings";
 import { listMiraMarketplaceDrafts } from "@/lib/mira-marketplace-drafts";
 import { HOME_OTHER_AREAS, type AloWorkspaceToolId } from "@/lib/home-app-menus";
+import { ALO_TOOL_CATALOG } from "@/lib/alo-tool-catalog";
+import { openAloTool, type AloToolId } from "@/lib/alo-tools";
+import type { Tool } from "@/lib/studio";
 import type { PrivateGameId } from "@/lib/private-game-policy";
 import {
   MARKETPLACE_CATALOG,
@@ -49,6 +52,8 @@ type Hit = {
   messageId?: string;
   gameId?: PrivateGameId;
   toolId?: AloWorkspaceToolId;
+  smallToolId?: AloToolId;
+  studioId?: Tool;
   exerciseId?: string;
   leagueId?: string;
   settingsCategory?: string;
@@ -98,6 +103,22 @@ const APP_HITS: Hit[] = MARKETPLACE_CATALOG.map<Hit>((plugin) => ({
   gameId: plugin.action.type === "open-game" ? plugin.action.gameId : undefined,
   toolId: plugin.action.type === "open-tool" ? plugin.action.toolId : undefined,
 })).filter((hit) => hit.id !== "alo-football");
+// The six workspace tools already have stable Marketplace search/favorite identities.
+const TOOL_HITS: Hit[] = ALO_TOOL_CATALOG.filter(
+  (tool) => tool.kind !== "workspace" || !APP_HITS.some((hit) => hit.toolId === tool.id),
+).map<Hit>((tool) => ({
+  id: `alo-tool-${tool.id}`,
+  title: tool.title,
+  text: tool.description,
+  searchText: `${tool.id} ${tool.group} ${tool.aliases}`,
+  source: "Alo · Werkzeug",
+  path: "/tools",
+  ...(tool.kind === "small"
+    ? { smallToolId: tool.id }
+    : tool.kind === "studio"
+      ? { studioId: tool.id }
+      : { toolId: tool.id }),
+}));
 const FOOTBALL_LEAGUE_HITS: Hit[] = FOOTBALL_LEAGUES.map((league) => ({
   id: league.id,
   leagueId: league.id,
@@ -155,6 +176,7 @@ const PUBLIC_HITS: Hit[] = [
   ...SETTINGS_CATEGORY_HITS,
   ...APP_SETTINGS_HITS,
   ...APP_HITS,
+  ...TOOL_HITS,
   ...FOOTBALL_LEAGUE_HITS,
   ...SPORT_AREA_HITS,
   ...EXERCISE_HITS,
@@ -681,8 +703,42 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo }: GlobalSearchProp
               <button className="alo-btn" onClick={() => onOpenAlo(h.aloTab!)}>
                 Quelle öffnen
               </button>
+            ) : h.smallToolId ? (
+              <button
+                type="button"
+                className="alo-btn"
+                onClick={() => {
+                  if (!userId || getAloOwner() !== userId || getAloOwnerEpoch() !== favoriteEpoch)
+                    return;
+                  onNavigate();
+                  openAloTool(h.smallToolId!);
+                }}
+              >
+                Werkzeug öffnen
+              </button>
+            ) : h.studioId ? (
+              <Link
+                to="/tools"
+                search={{ studio: h.studioId }}
+                className="text-sm font-semibold text-primary"
+                onClick={(event) => {
+                  if (!userId || getAloOwner() !== userId || getAloOwnerEpoch() !== favoriteEpoch) {
+                    event.preventDefault();
+                    return;
+                  }
+                  onNavigate();
+                }}
+              >
+                Werkzeug öffnen
+              </Link>
             ) : h.toolId ? (
-              <button className="alo-btn" onClick={() => onOpenAlo(h.toolId!)}>
+              <button
+                className="alo-btn"
+                onClick={() => {
+                  if (userId && getAloOwner() === userId && getAloOwnerEpoch() === favoriteEpoch)
+                    onOpenAlo(h.toolId!);
+                }}
+              >
                 Werkzeug öffnen
               </button>
             ) : h.appSettingsId ? (

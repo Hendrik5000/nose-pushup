@@ -1,6 +1,8 @@
 import { ALO_APP_REGISTRY } from "./app-registry";
 import { ALO_GAMES } from "./games-catalog";
 import { ALO_WORKSPACE_TOOLS } from "./home-app-menus";
+import { ALO_TOOL_CATALOG } from "./alo-tool-catalog";
+import { TOOL_GROUPS } from "./tool-groups";
 import { PROFILE_SETTINGS_CATEGORIES } from "./profile-settings";
 import { answerMiraSupportHelp } from "./mira-support-help";
 
@@ -305,7 +307,7 @@ export function getMiraProductKnowledge(userMessage: string): string | null {
     "Existenz einer Ansicht bedeutet nicht, dass ihr Backend gerade funktioniert oder der Nutzer Zugriff hat. Unbekanntes offen benennen. Diese Übersicht erteilt keine Berechtigung und löst keine Aktion aus.",
     `Apps/Ansichten: ${ALO_PRODUCT_AREAS.map((entry) => `${entry.title} (${entry.route})`).join("; ")}.`,
     `Spiele (/games): ${ALO_GAMES.map((game) => `${game.title} (${game.description})`).join("; ")}.`,
-    `Werkzeuge: ${ALO_WORKSPACE_TOOLS.map((tool) => tool.label).join("; ")}.`,
+    `Werkzeuge: ${ALO_TOOL_CATALOG.length} eingebaute Werkzeuge; ${ALO_WORKSPACE_TOOLS.map((tool) => tool.label).join("; ")}. Alle Namen bei gezielter Nachfrage.`,
     `Einstellungskategorien: ${PROFILE_SETTINGS_CATEGORIES.map((item) => item.title).join("; ")}.`,
     "Mira kann registrierte Ansichten auf Nutzerwunsch öffnen, validierte persönliche Mini-Apps entwerfen und bestätigungspflichtige Aufgaben-/Notiz-/Dokument-Aktionen anbieten. Keine freie Systemsteuerung oder automatische Freigabe.",
   ];
@@ -319,6 +321,8 @@ export function getMiraProductKnowledge(userMessage: string): string | null {
   }
   if (hits.some((entry) => entry.id === "tools")) {
     lines.push(ALO_WORKSPACE_TOOLS.map((tool) => `${tool.label}: ${tool.description}`).join(" "));
+    const names = ALO_TOOL_CATALOG.map((tool) => tool.title).join("; ");
+    if (lines.join("\n").length + names.length + 20 < 5000) lines.push(`Alle Werkzeuge: ${names}.`);
   }
   return lines.join("\n");
 }
@@ -348,13 +352,30 @@ export function answerMiraProductQuestion(userMessage: string): MiraLocalProduct
   const supportHelp = answerMiraSupportHelp(clean);
   if (supportHelp) return supportHelp;
   const query = words(clean).trim();
+  if (/^(?:bitte )?(?:welche|was für) (?:alo )?werkzeuge (?:hat alo|gibt es in alo|gibt es bei alo|sind in alo verfügbar)(?: bitte)?$/.test(query)) {
+    return {
+      reply: `Alo verfügt im eingebauten Katalog über ${ALO_TOOL_CATALOG.length} Werkzeuge. Sie lassen sich über die Werkzeugübersicht oder die globale Suche finden. ${ALO_TOOL_CATALOG.map((tool) => tool.title).join(" · ")}. Diese lokale Übersicht bestätigt weder persönliche Berechtigungen noch Live-Verfügbarkeit.`,
+      visual: {
+        type: "list",
+        schemaVersion: 1,
+        title: "Alo-Werkzeuge",
+        items: TOOL_GROUPS.map((group) => {
+          const entries = ALO_TOOL_CATALOG.filter((tool) => tool.group === group.label);
+          return {
+            label: group.label,
+            detail: `${entries.length} · ${entries.slice(0, 3).map((tool) => tool.title).join(" · ")}`,
+          };
+        }),
+      },
+    };
+  }
   const overview =
     /^(?:bitte )?(?:welche apps (?:hat alo|gibt es in alo|gibt es bei alo|sind in alo verfügbar)|(?:welche|was für) funktionen hat alo|was ist alo|was kann alo|was kann mira in alo|was kannst du in alo|was gibt es in alo|was kann ich in alo machen)(?: bitte)?$/.test(
       query,
     );
   if (overview) {
     return {
-      reply: `Alo hat im eingebauten Katalog ${ALO_PRODUCT_AREAS.length} registrierte Ansichten, ${ALO_GAMES.length} Spiele und ${ALO_WORKSPACE_TOOLS.length} Werkzeuge. Diese lokale Übersicht stammt direkt aus der App und benötigt keinen KI-Anbieter. Sie bestätigt nicht, ob dein Konto Zugriff hat oder alle Server erreichbar sind.`,
+      reply: `Alo hat im eingebauten Katalog ${ALO_PRODUCT_AREAS.length} registrierte Ansichten, ${ALO_GAMES.length} Spiele und ${ALO_TOOL_CATALOG.length} Werkzeuge. Diese lokale Übersicht stammt direkt aus der App und benötigt keinen KI-Anbieter. Sie bestätigt nicht, ob dein Konto Zugriff hat oder alle Server erreichbar sind.`,
       visual: {
         type: "list",
         schemaVersion: 1,
