@@ -1,9 +1,4 @@
-import {
-  isValidFocusState,
-  normalizeFocusState,
-  stopFocus,
-  type FocusState,
-} from "./focus-mode";
+import { isValidFocusState, normalizeFocusState, stopFocus, type FocusState } from "./focus-mode";
 
 export type IslandFocusStop = { before: FocusState; stopped: FocusState };
 

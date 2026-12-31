@@ -2,7 +2,9 @@ import { open } from "./checks";
 import { fillAccount } from "./filled-account";
 import { expect, test } from "./fixtures";
 
-test("undoing an Island focus stop never replaces a newer focus timer", async ({ member: page }) => {
+test("undoing an Island focus stop never replaces a newer focus timer", async ({
+  member: page,
+}) => {
   (await fillAccount(page)).postfach_items = [];
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 780 });
