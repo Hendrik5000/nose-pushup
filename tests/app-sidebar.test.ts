@@ -149,10 +149,7 @@ test("Alo Coach is a compact chat with one header and no duplicated training men
   assert.equal((route.match(/<AppPageHeader/g) ?? []).length, 1);
   assert.match(route, /grid-cols-1 grid-rows-\[auto_minmax\(0,1fr\)\]/);
   assert.match(route, /className="flex min-h-0 min-w-0 flex-col"/);
-  assert.match(
-    route,
-    /data-coach-thread=""[\s\S]*?className="min-h-0 flex-1 overflow-y-auto"/,
-  );
+  assert.match(route, /data-coach-thread=""[\s\S]*?className="min-h-0 flex-1 overflow-y-auto"/);
   // The field for writing stays above the dock instead of below the end of the window.
   assert.match(
     route,

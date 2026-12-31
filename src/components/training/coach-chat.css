@@ -226,6 +226,9 @@ html:root body .alo-coach-composer {
 
 /* A short mobile greeting leaves space for actions and the fixed composer. */
 @media (max-width: 420px) {
+  html:root:root:root body main[data-studio-coach] {
+    padding-inline: 0.75rem !important;
+  }
   html:root body .coach-hello {
     flex-wrap: nowrap;
     gap: 0.75rem;

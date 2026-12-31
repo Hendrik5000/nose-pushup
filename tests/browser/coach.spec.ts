@@ -138,7 +138,18 @@ for (const [width, height, design, scheme] of [
       thread.boundingBox(),
       composer.boundingBox(),
     ]);
-    expect(threadBox!.width).toBeGreaterThan(mainBox!.width - 48);
+    // Respect Alo's existing readable desktop conversation cap and actual theme padding.
+    // The mobile Coach owns its narrow 12px edge, rather than a second navigation column.
+    const expectedWidth = await main.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const inner =
+        element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const cap = 64 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+      return window.innerWidth >= 1200 ? Math.min(inner, cap) : inner;
+    });
+    expect(Math.abs(threadBox!.width - expectedWidth)).toBeLessThan(3);
+    expect(Math.abs(threadBox!.width - composerBox!.width)).toBeLessThan(3);
+    if (width <= 420) expect(threadBox!.width).toBeGreaterThanOrEqual(mainBox!.width - 26);
     expect(composerBox!.y + composerBox!.height).toBeLessThanOrEqual(height);
     expect(composerBox!.x + composerBox!.width).toBeLessThanOrEqual(width);
     expect(threadBox!.y + threadBox!.height).toBeLessThanOrEqual(composerBox!.y + 1);
