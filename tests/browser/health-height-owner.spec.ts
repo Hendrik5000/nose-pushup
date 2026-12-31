@@ -25,8 +25,7 @@ test("Health never loads somebody else's height and only changes the current loc
       );
     }
   });
-  await open(page, "/health");
-  await page.getByRole("tab", { name: "Fitness", exact: true }).click();
+  await open(page, "/health#health-fitness");
   const region = page.getByRole("region", { name: "BMI (lokal)" });
   const height = region.getByRole("spinbutton", { name: "Körpergröße in Zentimetern" });
   await expect(height).toHaveValue("");
@@ -34,7 +33,6 @@ test("Health never loads somebody else's height and only changes the current loc
   await region.getByRole("button", { name: "Speichern" }).click();
   await expect(region).toContainText("Körpergröße für dein Konto lokal gespeichert");
   await page.reload();
-  await page.getByRole("tab", { name: "Fitness", exact: true }).click();
   await expect(height).toHaveValue("165");
   const saved = await page.evaluate(() => ({
     legacy: localStorage.getItem("alo-health-height-cm"),
