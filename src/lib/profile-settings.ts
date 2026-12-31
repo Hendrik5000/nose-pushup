@@ -3,7 +3,15 @@ export const PROFILE_SETTINGS_CATEGORIES = [
     id: "profile",
     title: "Profil & Konto",
     subtitle: "Name, Foto, Konto und Fortschritt",
-    keywords: ["Anzeigename", "Avatar", "E-Mail", "Fortschritt sichern"],
+    keywords: [
+      "Anzeigename",
+      "Avatar",
+      "E-Mail",
+      "Fortschritt sichern",
+      "Cloud",
+      "Synchronisieren",
+      "Konflikte",
+    ],
   },
   {
     id: "apps",
