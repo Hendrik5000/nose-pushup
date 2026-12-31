@@ -317,7 +317,7 @@ html:root:root body [data-preferences] .preferences-tours {
 }
 @keyframes settings-fold-in {
   from {
-    opacity: 0;
+    /* Controls are already readable while the row moves into place. */
     translate: 0 -0.5rem;
   }
 }
