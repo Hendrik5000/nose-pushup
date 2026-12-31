@@ -9,12 +9,18 @@ import { TravelDiary } from "@/components/alo/TravelDiary";
 import { DartsMiniGame } from "@/components/DartsMiniGame";
 import { STUDIO_ICONS } from "@/components/studio/studio-icons";
 import { TOOL_ICONS } from "@/components/tools/tool-icons";
-import { scopedStorageKey } from "@/integrations/supabase/backendScope";
+import { getAloOwnerEpoch } from "@/lib/alo-store";
+import {
+  readRecentToolHistory,
+  RECENT_TOOL_CHANGE,
+  recentToolHistoryKey,
+  rememberRecentTool,
+} from "@/lib/recent-tool-history";
 import { getAdminAreaAccess } from "@/lib/admin.functions";
 import { ALO_TOOLS, isAloTool, openAloTool, type AloToolId } from "@/lib/alo-tools";
 import { ALO_WORKSPACE_MENU_ORDER, ALO_WORKSPACE_TOOLS } from "@/lib/home-app-menus";
 import { isStudio, studios, type Tool } from "@/lib/studio";
-import { recentTools, TOOL_GROUPS, toolTurn, type AnyToolId } from "@/lib/tool-groups";
+import { TOOL_GROUPS, toolTurn, type AnyToolId } from "@/lib/tool-groups";
 import { matchesWorkspaceTool } from "@/lib/workspace-tool-search";
 
 const Studio = lazyPart(() => import("@/components/studio/Studio").then((m) => m.Studio));
@@ -76,27 +82,35 @@ function AloToolsPage() {
   const [studio, setStudio] = useState<Tool | null>(inAddress ?? null);
   const openedHere = useRef(false);
   useEffect(() => setStudio(inAddress ?? null), [inAddress]);
-  const recentKey = scopedStorageKey("alo-recent-tools", user.id);
-  const [recent, setRecent] = useState(() => recentTools(stored(recentKey)));
+  const [recentOwnerEpoch] = useState(getAloOwnerEpoch);
+  const recentKey = recentToolHistoryKey(user.id);
+  const [recent, setRecent] = useState(() => readRecentToolHistory(user.id, recentOwnerEpoch));
+  useEffect(() => {
+    const refresh = () => setRecent(readRecentToolHistory(user.id, recentOwnerEpoch));
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === recentKey || event.key === null) refresh();
+    };
+    refresh();
+    window.addEventListener(RECENT_TOOL_CHANGE, refresh);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(RECENT_TOOL_CHANGE, refresh);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [user.id, recentOwnerEpoch, recentKey]);
+  useEffect(() => {
+    if (studio) rememberRecentTool(user.id, recentOwnerEpoch, studio);
+  }, [studio, user.id, recentOwnerEpoch]);
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const clearSearch = () => {
     setQuery("");
     search.current?.focus();
   };
-  const remember = (id: AnyToolId) => {
-    try {
-      const next = recentTools(stored(recentKey), id);
-      localStorage.setItem(recentKey, JSON.stringify(next));
-    } catch {
-      // Without storage there is simply no list of the last tools.
-    }
-  };
   const openTool = (toolId: (typeof orderedTools)[number]["id"]) => {
     window.dispatchEvent(new CustomEvent("alo-open", { detail: toolId }));
   };
   const open = (id: AnyToolId) => {
-    remember(id);
     if (isAloTool(id)) return openAloTool(id);
     if (!isStudio(id)) return openTool(id);
     openedHere.current = true;
@@ -105,7 +119,6 @@ function AloToolsPage() {
   };
   const closeStudio = () => {
     setStudio(null);
-    setRecent(recentTools(stored(recentKey)));
     if (openedHere.current) window.history.back();
     else void navigate({ search: {}, replace: true });
     openedHere.current = false;
@@ -246,14 +259,6 @@ function AloToolsPage() {
       </nav>
     </main>
   );
-}
-
-function stored(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
 }
 
 function Shelf({

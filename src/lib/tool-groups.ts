@@ -64,6 +64,11 @@ export const TOOL_GROUPS = [
 export const toolTurn = (id: AnyToolId): number =>
   TOOL_GROUPS.find(({ tools }) => (tools as readonly string[]).includes(id))?.turn ?? 0;
 
+const KNOWN_TOOLS = new Set<unknown>(
+  TOOL_GROUPS.flatMap(({ tools }) => tools as readonly string[]),
+);
+export const isKnownTool = (id: unknown): id is AnyToolId => KNOWN_TOOLS.has(id);
+
 const RECENT = 4;
 /** The tools used last, newest first. Unknown and doubled entries are dropped. */
 export function recentTools(raw: string | null, id?: AnyToolId): AnyToolId[] {
@@ -73,8 +78,7 @@ export function recentTools(raw: string | null, id?: AnyToolId): AnyToolId[] {
   } catch {
     saved = [];
   }
-  const known = new Set<unknown>(TOOL_GROUPS.flatMap(({ tools }) => tools as readonly string[]));
   return [
-    ...new Set([id, ...(Array.isArray(saved) ? saved : [])].filter((one) => known.has(one))),
+    ...new Set([id, ...(Array.isArray(saved) ? saved : [])].filter(isKnownTool)),
   ].slice(0, RECENT) as AnyToolId[];
 }

@@ -3,7 +3,8 @@ import { UndoBar } from "@/components/alo/UndoBar";
 import { lazyPart } from "@/components/alo/lazy-part";
 import { ToolIntro } from "@/components/film/FeatureIntro";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { getAloOwner } from "@/lib/alo-store";
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
+import { rememberRecentTool } from "@/lib/recent-tool-history";
 import {
   ALO_TOOLS,
   isAloTool,
@@ -51,17 +52,24 @@ export function AloToolHost({ userId }: { userId: string }) {
   const [shown, setShown] = useState<(OpenAloTool & { turn: number }) | null>(null);
   const [open, setOpen] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
+  const [ownerEpoch] = useState(getAloOwnerEpoch);
   useEffect(() => {
     const onOpen = (event: Event) => {
       const detail = (event as CustomEvent<Partial<OpenAloTool>>).detail;
-      if (!isAloTool(detail?.tool) || getAloOwner() !== userId) return;
+      if (
+        !isAloTool(detail?.tool) ||
+        getAloOwner() !== userId ||
+        getAloOwnerEpoch() !== ownerEpoch
+      )
+        return;
       const { tool, start } = detail;
       setShown((before) => ({ tool, start, turn: (before?.turn ?? 0) + 1 }));
       setOpen(true);
+      rememberRecentTool(userId, ownerEpoch, tool);
     };
     window.addEventListener(OPEN_ALO_TOOL, onOpen);
     return () => window.removeEventListener(OPEN_ALO_TOOL, onOpen);
-  }, [userId]);
+  }, [userId, ownerEpoch]);
   if (!shown) return null;
   const { name, hint, area } = ALO_TOOLS[shown.tool];
   const Icon = TOOL_ICONS[shown.tool];
