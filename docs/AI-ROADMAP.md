@@ -3591,3 +3591,10 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 ### ALO-187 · Neonhain Pilot-Freigabe (31.12.2026)
 
 **PR offen, produktiv aus.** Die echte private WebGL-Vorschau aus #1027 ist nachgewiesen. Begrenzter Produktionspilot als additive alternative SQL und expliziter App-/Server-/DB-Gate; isolierte Testkonten/Device-Abnahme, Quota-Preflight und getrennte Freigaben bleiben Pflicht.
+
+## 2026-12-31 · Alo-Insel: mehr Funktionen
+
+- [x] Timer (1 bis 20 Minuten, +1 Minute, anhalten, noch einmal) und Stoppuhr direkt auf der Insel und im Kontrollzentrum; bleiben nach dem Neuladen.
+- [x] Offener Lauf und Wecker in der letzten Stunde erscheinen; nächsten Satz starten, Fokus wiederholen, Mira unterbrechen.
+- [x] Zur Seite wischen, beim Lesen von selbst schmal, weicht kleinen Knöpfen aus.
+- [ ] Prüfung am echten Gerät und Veröffentlichung durch den Eigentümer. Timer klingeln nur, solange Alo offen ist.
