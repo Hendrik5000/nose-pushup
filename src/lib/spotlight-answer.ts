@@ -152,8 +152,9 @@ function convert(input: string): { value: number; unit: string } | null {
   let base = value * from.scale + (from.offset ?? 0);
   if (!valid(base)) return null;
   if (from.dimension === "temperature") {
-    // A sub-nanokelvin error may occur when converting exactly absolute zero from Fahrenheit.
-    if (base < -1e-9) return null;
+    const minimum = from.label === "°C" ? -273.15 : from.label === "°F" ? -459.67 : 0;
+    if (value < minimum) return null;
+    // Only roundoff for a valid absolute temperature may be clamped here.
     base = Math.max(0, base);
   }
   const result = (base - (to.offset ?? 0)) / to.scale;
