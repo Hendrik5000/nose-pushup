@@ -3,7 +3,7 @@ import test from "node:test";
 import { ALO_TOOLS } from "../src/lib/alo-tools.ts";
 import { ALO_WORKSPACE_MENU_ORDER } from "../src/lib/home-app-menus.ts";
 import { cropTo, studios } from "../src/lib/studio.ts";
-import { recentTools, TOOL_GROUPS, toolTurn } from "../src/lib/tool-groups.ts";
+import { isKnownTool, recentTools, TOOL_GROUPS, toolTurn } from "../src/lib/tool-groups.ts";
 
 test("every tool stands in exactly one group", () => {
   const grouped = TOOL_GROUPS.flatMap(({ tools }) => [...tools]).sort();
@@ -14,6 +14,9 @@ test("every tool stands in exactly one group", () => {
   ].sort();
   assert.deepEqual(grouped, all);
   assert.equal(new Set(grouped).size, grouped.length);
+  assert.ok(grouped.every(isKnownTool));
+  assert.equal(isKnownTool("darts"), false);
+  assert.equal(isKnownTool("unknown"), false);
   assert.equal(toolTurn("qr"), toolTurn("pdf"));
   assert.notEqual(toolTurn("qr"), toolTurn("study"));
 });

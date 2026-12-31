@@ -10,10 +10,17 @@ test("the built-in public tool catalogue covers all existing tools once with a r
   const ids = ALO_TOOL_CATALOG.map((entry) => entry.id);
   assert.deepEqual(
     [...ids].sort(),
-    [...Object.keys(ALO_TOOLS), ...ALO_WORKSPACE_TOOLS.map((tool) => tool.id), ...Object.keys(studios)].sort(),
+    [
+      ...Object.keys(ALO_TOOLS),
+      ...ALO_WORKSPACE_TOOLS.map((tool) => tool.id),
+      ...Object.keys(studios),
+    ].sort(),
   );
   assert.equal(new Set(ids).size, ids.length);
-  assert.equal(ids.some((id) => String(id) === "darts"), false);
+  assert.equal(
+    ids.some((id) => String(id) === "darts"),
+    false,
+  );
   assert.equal(ALO_TOOL_CATALOG.filter((tool) => tool.kind === "small").length, 24);
   assert.equal(ALO_TOOL_CATALOG.filter((tool) => tool.kind === "workspace").length, 6);
   assert.equal(ALO_TOOL_CATALOG.filter((tool) => tool.kind === "studio").length, 12);

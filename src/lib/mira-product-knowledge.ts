@@ -352,7 +352,11 @@ export function answerMiraProductQuestion(userMessage: string): MiraLocalProduct
   const supportHelp = answerMiraSupportHelp(clean);
   if (supportHelp) return supportHelp;
   const query = words(clean).trim();
-  if (/^(?:bitte )?(?:welche|was für) (?:alo )?werkzeuge (?:hat alo|gibt es in alo|gibt es bei alo|sind in alo verfügbar)(?: bitte)?$/.test(query)) {
+  if (
+    /^(?:bitte )?(?:welche|was für) (?:alo )?werkzeuge (?:hat alo|gibt es in alo|gibt es bei alo|sind in alo verfügbar)(?: bitte)?$/.test(
+      query,
+    )
+  ) {
     return {
       reply: `Alo verfügt im eingebauten Katalog über ${ALO_TOOL_CATALOG.length} Werkzeuge. Sie lassen sich über die Werkzeugübersicht oder die globale Suche finden. ${ALO_TOOL_CATALOG.map((tool) => tool.title).join(" · ")}. Diese lokale Übersicht bestätigt weder persönliche Berechtigungen noch Live-Verfügbarkeit.`,
       visual: {
@@ -363,7 +367,10 @@ export function answerMiraProductQuestion(userMessage: string): MiraLocalProduct
           const entries = ALO_TOOL_CATALOG.filter((tool) => tool.group === group.label);
           return {
             label: group.label,
-            detail: `${entries.length} · ${entries.slice(0, 3).map((tool) => tool.title).join(" · ")}`,
+            detail: `${entries.length} · ${entries
+              .slice(0, 3)
+              .map((tool) => tool.title)
+              .join(" · ")}`,
           };
         }),
       },
