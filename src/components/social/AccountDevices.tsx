@@ -1,11 +1,30 @@
+import { useMemo, useSyncExternalStore } from "react";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
+import { createAccountDeviceLease } from "@/lib/account-device-lease";
 import { callSocial, deviceName, type DeviceSession } from "@/lib/social";
 import { ConfirmButton, SocialState, useSocial } from "./parts";
 
-const load = () => callSocial<DeviceSession[]>("my_sessions");
 const when = (iso: string) =>
   new Date(iso).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" });
 
 export function AccountDevices() {
+  const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
+  const owner = getAloOwner();
+  if (!owner) return <p className="text-sm text-muted-foreground">Konto wird geladen …</p>;
+  return <AccountDeviceList key={owner + ":" + epoch} owner={owner} epoch={epoch} />;
+}
+
+function AccountDeviceList({ owner, epoch }: { owner: string; epoch: number }) {
+  const lease = useMemo(
+    () =>
+      createAccountDeviceLease(
+        owner,
+        () => getAloOwner() === owner && getAloOwnerEpoch() === epoch,
+        callSocial,
+      ),
+    [owner, epoch],
+  );
+  const load = useMemo(() => () => lease.read<DeviceSession[]>(), [lease]);
   const { data, failed, status, busy, reload, act } = useSocial<DeviceSession[]>(load);
   if (!data) return <SocialState failed={failed} onRetry={() => void reload()} />;
   return (
@@ -28,7 +47,7 @@ export function AccountDevices() {
                 disabled={busy}
                 onConfirm={() =>
                   void act(async () => {
-                    if (!(await callSocial<boolean>("end_session", { p_session: one.id })))
+                    if (!(await lease.end(one.id)))
                       throw new Error("Dieses Gerät war schon abgemeldet.");
                   }, "Abgemeldet. Bis das Gerät es merkt, kann es bis zu einer Stunde dauern.")
                 }
