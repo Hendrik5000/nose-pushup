@@ -2244,3 +2244,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Health-Tabs mit stabilen Deep-Links und Tastaturbedienung | `src/routes/_authenticated/health.tsx`, `src/alo-health-compact.css`, `tests/health-tabs.test.ts`, `tests/browser/health-navigation.spec.ts`, Team/Roadmap. Fünf statische Assertionsets lokal bestanden; Browser-CI für 320/390/1280 px vorbereitet, echte Geräteprüfung und Live noch offen. Keine Datenänderung. |
+
+## 2026-12-31 · App-Einstellungen suchen
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Direkte App-Suche im Einstellungs-Hub | `src/lib/profile-settings.ts`, `src/lib/app-settings.ts`, `src/components/settings/AppsSettingsList.tsx`, `src/routes/_authenticated/profile-page-impl.tsx`, `tests/settings-hub.test.ts`, `tests/browser/settings-app-search.spec.ts`, Team/Roadmap. Zwölf statische Suchfälle mit extrahierter reiner Logik geprüft; CI, echte Geräte und Live offen. Keine Schlüssel oder Daten gelesen. |

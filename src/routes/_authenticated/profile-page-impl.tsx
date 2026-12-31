@@ -67,6 +67,7 @@ import { NotificationSettings } from "@/components/NotificationSettings";
 import { RemoteControlPanel } from "@/components/alo/RemoteControlPanel";
 import { PublicProfileSettings } from "@/components/PublicProfileSettings";
 import { AppsSettingsList } from "@/components/settings/AppsSettingsList";
+import { filterAppSettingsSearch } from "@/lib/app-settings";
 import { MenuAccentPicker } from "@/components/settings/MenuAccentPicker";
 import { SettingsCategoryRow } from "@/components/settings/SettingsCategoryRow";
 import {
@@ -686,7 +687,8 @@ function SettingsCategoryGroups({
   const searchId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
   const groups = filterProfileSettingsGroups(query);
-  const count = groups.reduce((sum, group) => sum + group.categories.length, 0);
+  const appMatches = filterAppSettingsSearch(query);
+  const count = groups.reduce((sum, group) => sum + group.categories.length, 0) + appMatches.length;
 
   return (
     <div className="space-y-5">
@@ -701,6 +703,7 @@ function SettingsCategoryGroups({
             id={searchId}
             type="search"
             value={query}
+            maxLength={200}
             onChange={(event) => onQueryChange(event.target.value)}
             placeholder="In Einstellungen suchen"
             autoComplete="off"
@@ -712,12 +715,18 @@ function SettingsCategoryGroups({
           <span aria-live="polite">
             {query.trim()
               ? count === 1
-                ? "Ein Bereich gefunden"
-                : `${count} Bereiche gefunden`
-              : "Suche nach Namen oder Kurzbeschreibung."}
+                ? "Ein Treffer gefunden"
+                : `${count} Treffer gefunden`
+              : "Suche nach Einstellung, App oder Kurzbeschreibung."}
           </span>
         </p>
       </div>
+      {appMatches.length > 0 && (
+        <section aria-label="Passende App-Einstellungen">
+          <h2 className="settings-compact-group-title">App-Einstellungen</h2>
+          <AppsSettingsList only={appMatches} />
+        </section>
+      )}
       {groups.length > 0 ? (
         <nav
           aria-label="Einstellungsbereiche"
@@ -745,7 +754,7 @@ function SettingsCategoryGroups({
             );
           })}
         </nav>
-      ) : (
+      ) : appMatches.length === 0 ? (
         <p className="px-2 py-4 text-sm text-muted-foreground" role="status">
           Keine passenden Einstellungsbereiche.{" "}
           <button
@@ -759,7 +768,7 @@ function SettingsCategoryGroups({
             Suche zurücksetzen
           </button>
         </p>
-      )}
+      ) : null}
     </div>
   );
 }
