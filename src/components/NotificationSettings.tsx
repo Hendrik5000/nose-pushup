@@ -416,7 +416,7 @@ export function NotificationSettings() {
             : pushStatus === "unregistered"
               ? "Für dieses Konto neu einschalten"
               : pushEnabled || isPushVapidKeyConfigured()
-                ? "Nexus, Anrufe und Battles, auch wenn Alo zu ist"
+                ? "Nexus und Battles, auch wenn Alo zu ist"
                 : "Bei Alo noch nicht eingerichtet";
 
   const devicePermission = notificationPermissionStatus(permission);

@@ -89,16 +89,21 @@ test("the global Nexus call lock preserves history and writing but never starts 
   await expect(past(page).getByText("Verpasster Anruf")).toBeVisible();
   await expect(past(page).getByRole("button", { name: "Schreiben" }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Zurückrufen" })).toHaveCount(0);
+  const mediaProbe = () =>
+    page.evaluate(
+      () =>
+        (window as Window & { __nexusCallProbe?: { media: number; peer: number } })
+          .__nexusCallProbe,
+    );
+  expect(await mediaProbe()).toEqual({ media: 0, peer: 0 });
   await open(page, "/chat");
   await expect(page.getByRole("complementary", { name: "Chats und Räume" })).toBeVisible();
   await expect(page.locator("[data-social-call], [data-alo-call-restore]")).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: /eingehender.*anruf/i })).toHaveCount(0);
-  expect(
-    await page.evaluate(
-      () =>
-        (window as Window & { __nexusCallProbe?: { media: number; peer: number } })
-          .__nexusCallProbe,
-    ),
-  ).toEqual({ media: 0, peer: 0 });
+  expect(await mediaProbe()).toEqual({ media: 0, peer: 0 });
+  await open(page, "/settings/notifications");
+  await expect(page.getByText("Nexus-Anrufe", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Netzwerk prüfen" })).toHaveCount(0);
+  expect(await mediaProbe()).toEqual({ media: 0, peer: 0 });
   expect(calls).toEqual([]);
 });

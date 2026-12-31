@@ -71,9 +71,7 @@ function Centre({
         {running.length ? (
           <Items items={running} go={go} />
         ) : (
-          <p>
-            Gerade läuft nichts. Timer, Workouts, Nexus-Anrufe und Aufträge an Mira erscheinen hier.
-          </p>
+          <p>Gerade läuft nichts. Timer, Workouts und Aufträge an Mira erscheinen hier.</p>
         )}
       </section>
       {waiting.length > 0 && (

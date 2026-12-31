@@ -30,4 +30,8 @@ test("Nexus calls fail closed at provider, media, relay, and push entrypoints", 
     /if \(!NEXUS_CALLS_ENABLED && payload.kind === "alo-incoming-call"\) return;/,
   );
   assert.match(file("public/sw.js"), /const NEXUS_CALLS_ENABLED = false;/);
+  assert.match(
+    file("src/components/CallNetworkCheck.tsx"),
+    /if \(!NEXUS_CALLS_ENABLED\)[\s\S]*?title="Nexus-Anrufe" state="Deaktiviert"/,
+  );
 });
