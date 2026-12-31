@@ -3,6 +3,7 @@ import { Check, CodeXml, Copy, ExternalLink, NotebookPen } from "lucide-react";
 import { useState } from "react";
 import { MiraActionCard } from "@/components/mira/MiraActionCard";
 import { MiraAnswerText } from "@/components/mira/MiraAnswerText";
+import { MiraBrowserPanel } from "./MiraBrowserPanel";
 import { WorkNow } from "@/components/work/WorkNow";
 import { WorkSteps } from "@/components/work/WorkSteps";
 import { handTaskToAloCode } from "@/lib/alo-code/handoff";
@@ -37,6 +38,7 @@ export function AgentTurnView({
           {plan && <Plan plan={plan} working />}
         </WorkNow>
       )}
+      {turn.browser && <MiraBrowserPanel snapshot={turn.browser} />}
       {turn.error && (
         <p role="alert" className="work-error">
           {turn.error}
