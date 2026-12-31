@@ -11,7 +11,7 @@
   & > div {
     position: absolute;
     /* Below the head of a page, until somebody puts it elsewhere. */
-    inset-block-start: 72px;
+    inset-block-start: var(--island-top, 72px);
     inset-inline-end: 0;
     inline-size: max-content;
     display: grid;
@@ -26,6 +26,38 @@
     pointer-events: auto;
     -webkit-touch-callout: none;
     user-select: none;
+  }
+}
+/* Laid aside or while reading: a narrow grip in the colour of what goes on. */
+.alo-island > div > .alo-island-tab {
+  translate: var(--island-pull, 0) 0;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block: 14px;
+    inset-inline-start: 6px;
+    inline-size: 4px;
+    border-radius: 4px;
+    background: var(--island);
+    opacity: 0;
+  }
+  [data-small] & {
+    translate: calc(100% - 16px + var(--island-pull, 0px)) 0;
+
+    &::before {
+      opacity: 1;
+    }
+    /* Still easy to hit. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 -12px;
+      inline-size: 28px;
+    }
+    & > * {
+      opacity: 0;
+    }
   }
 }
 .alo-island-tab {
@@ -162,7 +194,7 @@
   &:is([data-kind="focus"], [data-kind="capsule"], [data-kind="chess"]) {
     --island: #b7a5ff;
   }
-  &:is([data-kind="workout"], [data-kind="race"]) {
+  &:is([data-kind="workout"], [data-kind="race"], [data-kind="run"]) {
     --island: #7be495;
   }
   &:is([data-kind="agent"], [data-kind="code"], [data-kind="talk"]) {
@@ -185,12 +217,19 @@ html:root body [data-radix-popper-content-wrapper] .alo-island-panel {
   background: #000;
   color: #fff;
 }
-.alo-island-centre {
+.alo-island-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+}
+.alo-island-foot > button,
+.alo-island-starts > button {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-block-size: 44px;
+  padding-inline: 10px;
   border-radius: 18px;
   color: #fff;
   font-size: 0.875rem;
@@ -213,7 +252,7 @@ html:root body [data-radix-popper-content-wrapper] .alo-island-panel {
     background: #1b1b1f;
     color: #fff;
   }
-  & > li > button:first-child {
+  & .alo-running-row {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -224,7 +263,7 @@ html:root body [data-radix-popper-content-wrapper] .alo-island-panel {
     text-align: start;
     transition: scale var(--alo-press-time);
 
-    &:active {
+    &:is(button):active {
       scale: 0.98;
     }
     & > span:not(.alo-island-sign) {
@@ -255,20 +294,72 @@ html:root body [data-radix-popper-content-wrapper] .alo-island-panel {
     opacity: 0.86;
   }
 }
-.alo-running-action {
-  display: block;
-  inline-size: calc(100% - 20px);
-  min-block-size: 44px;
-  margin: 0 10px 10px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--island) 24%, #1b1b1f);
-  color: #fff;
-  font-size: 0.875rem;
-  font-weight: 650;
-  transition: scale var(--alo-press-time);
+.alo-running-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 10px 10px;
 
-  &:active {
-    scale: 0.98;
+  & > button {
+    flex: 1 1 auto;
+    min-block-size: 44px;
+    padding-inline: 10px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--island) 24%, #1b1b1f);
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 650;
+    transition: scale var(--alo-press-time);
+
+    &:active {
+      scale: 0.96;
+    }
+  }
+}
+/* Black like the island, also in the light control centre. */
+.alo-island-starts {
+  --island: #ffb45c;
+  display: grid;
+  margin-block-start: 8px;
+  padding: 6px;
+  border-radius: 20px;
+  background: #1b1b1f;
+  color: #fff;
+
+  .alo-island-panel & {
+    margin: 0;
+  }
+  & > div {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+
+    & > span {
+      padding-inline: 8px 4px;
+      font-size: 0.875rem;
+      font-weight: 650;
+    }
+    & > button {
+      flex: 1;
+      min-inline-size: 0;
+      min-block-size: 44px;
+      border-radius: 14px;
+      background: color-mix(in srgb, var(--island) 20%, #1b1b1f);
+      font-size: 0.9375rem;
+      font-weight: 700;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      transition: scale var(--alo-press-time);
+
+      &:active {
+        scale: 0.94;
+      }
+      & > small {
+        display: block;
+        font-size: 0.6875rem;
+        font-weight: 500;
+      }
+    }
   }
 }
 .alo-control-dialog {
@@ -374,6 +465,39 @@ html:root body [data-radix-popper-content-wrapper] .alo-island-panel {
         opacity var(--alo-page-time),
         visibility var(--alo-launch-time);
     }
+    & .alo-island > div {
+      transition: inset-block-start var(--alo-dock-time) var(--alo-response);
+    }
+    & .alo-island > div > .alo-island-tab {
+      transition:
+        translate var(--alo-page-time) var(--alo-response),
+        scale var(--alo-press-time);
+
+      &::before,
+      & > :not(.alo-island-words) {
+        transition: opacity var(--alo-state-time);
+      }
+    }
+    /* Under the finger there is no delay. */
+    & .alo-island[data-held] > div,
+    & .alo-island[data-held] > div > .alo-island-tab {
+      transition: none;
+    }
+    /* Over: a wave of light leaves the island three times. */
+    & .alo-island-sign[data-over]::after {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      border-radius: 50%;
+      animation: island-over 900ms ease-out 3;
+    }
+    & .alo-island-sign[data-over] > svg {
+      animation: island-shake 450ms ease-in-out 6;
+    }
+    & :is(.alo-island, .alo-running) time[data-soon] {
+      display: inline-block;
+      animation: island-beat 1s ease-out infinite;
+    }
     & .alo-island-sign circle {
       transition: stroke-dashoffset 1s linear;
     }
@@ -422,6 +546,27 @@ html:root body [data-radix-popper-content-wrapper] .alo-island-panel {
 @keyframes island-sign {
   0% {
     scale: 0.4;
+  }
+}
+@keyframes island-over {
+  0% {
+    box-shadow: 0 0 0 0 var(--island);
+  }
+  100% {
+    box-shadow: 0 0 0 26px transparent;
+  }
+}
+@keyframes island-shake {
+  25% {
+    rotate: -14deg;
+  }
+  75% {
+    rotate: 14deg;
+  }
+}
+@keyframes island-beat {
+  15% {
+    scale: 1.18;
   }
 }
 @keyframes island-turn {

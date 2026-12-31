@@ -144,3 +144,30 @@ html:root[data-theme="contrast"] body main.alo-compact-list .alo-tool-shelves.al
     background: none;
   }
 }
+
+/* Editing is explicit; ordinary tool tiles keep their existing compact appearance. */
+html:root body main.alo-compact-list .alo-tool-favorites-toggle[aria-pressed="true"] {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+html:root:root body main.alo-compact-list .alo-tool-shelves .alo-compact-list-row[data-favorite-mode] {
+  position: relative;
+  padding-inline-end: 30px;
+}
+html:root:root body main.alo-compact-list .alo-tool-shelves .alo-compact-list-row[data-favorite-mode][aria-pressed="true"] {
+  outline: 1px solid var(--foreground);
+  outline-offset: -1px;
+}
+html:root:root body main.alo-compact-list .alo-tool-shelves .alo-tool-favorite-star {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--foreground);
+}
+@media (max-width: 699.98px) {
+  html:root:root body main.alo-compact-list .alo-tool-shelves:not([data-searching]) .alo-compact-list-row[data-favorite-mode] {
+    padding-inline: 4px;
+  }
+}
