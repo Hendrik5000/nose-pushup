@@ -1,4 +1,13 @@
 import {
+  applyGameAccountControls,
+  gameForControlKey,
+  isGameControlKey,
+  isDefaultGameControls,
+  readGameAccountControls,
+  validGameAccountControls,
+  type GameControlPreferenceKey,
+} from "./game-account-controls";
+import {
   captureDockAccountSnapshot,
   dockLocalStorageKey,
   dockSnapshotToStorage,
@@ -186,6 +195,8 @@ function readStored(owner: string, key: PreferenceKey): PreferenceValue | null {
       v = readDashboard(owner);
     } else if (key === "dock-layout") {
       v = readDock(owner);
+    } else if (isGameControlKey(key)) {
+      v = readGameAccountControls(owner, gameForControlKey(key)!, window.localStorage);
     } else v = window.localStorage.getItem(mascotKey(owner)) ?? previous("alo-mira-mascot", owner);
     return validAccountPreference(key, v) ? v : null;
   } catch {
@@ -243,6 +254,10 @@ function writeStored(owner: string, key: PreferenceKey, value: PreferenceValue) 
       throw Error("Dock-Anordnung ungültig.");
     // One account-scoped blob, one local write, with the existing default marker preserved.
     window.localStorage.setItem(dockLocalStorageKey(owner), dockSnapshotToStorage(value));
+  } else if (isGameControlKey(key)) {
+    if (getAloOwner() !== owner || !validGameAccountControls(value))
+      throw Error("Ungültige Spieleinstellung.");
+    applyGameAccountControls(owner, gameForControlKey(key)!, value, window.localStorage);
   } else window.localStorage.setItem(mascotKey(owner), String(value));
 }
 function notify(owner: string, key: PreferenceKey) {
@@ -395,6 +410,56 @@ export function restoreDockLocalBackup(owner: string): boolean {
   }
 }
 
+const gameControlBackupKey = (owner: string, key: GameControlPreferenceKey) =>
+  scopedStorageKey("alo-game-controls-backup", owner) + ":" + key;
+export function resolveGameControlConflict(
+  owner: string,
+  key: GameControlPreferenceKey,
+  useLocal: boolean,
+): boolean {
+  if (
+    !cloudEnabled(owner) ||
+    !isGameControlKey(key) ||
+    getAccountPreferenceStatus(owner, key) !== "conflict"
+  )
+    return false;
+  try {
+    const local = readGameAccountControls(owner, gameForControlKey(key)!, window.localStorage);
+    if (!local || readRevision(owner, key) === null) return false;
+    if (useLocal) queuePreference(owner, key, local);
+    else {
+      window.localStorage.setItem(gameControlBackupKey(owner, key), JSON.stringify(local));
+      window.localStorage.removeItem(dirty(owner, key));
+      setStatus(owner, key, "pending");
+      window.dispatchEvent(new Event(dirtyEvent));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function hasGameControlBackup(owner: string, key: GameControlPreferenceKey): boolean {
+  if (typeof window === "undefined" || getAloOwner() !== owner || !isGameControlKey(key))
+    return false;
+  try {
+    return validGameAccountControls(
+      parse(window.localStorage.getItem(gameControlBackupKey(owner, key))),
+    );
+  } catch {
+    return false;
+  }
+}
+export function restoreGameControlBackup(owner: string, key: GameControlPreferenceKey): boolean {
+  if (typeof window === "undefined" || getAloOwner() !== owner || !isGameControlKey(key))
+    return false;
+  try {
+    const backup = parse(window.localStorage.getItem(gameControlBackupKey(owner, key)));
+    return validGameAccountControls(backup) && saveAccountPreference(owner, key, backup);
+  } catch {
+    return false;
+  }
+}
+
 export function saveAccountPreference(owner: string, key: PreferenceKey, value: unknown): boolean {
   if (
     typeof window === "undefined" ||
@@ -496,6 +561,33 @@ export function startAccountPreferenceSync(
             !pending &&
             validDockAccountSnapshot(local) &&
             validDockAccountSnapshot(remote?.value) &&
+            previousRevision === null &&
+            !samePreference(local, remote.value)
+          ) {
+            pending = { value: local, baseRevision: null };
+            window.localStorage.setItem(dirty(owner, key), JSON.stringify(pending));
+          }
+        } else if (isGameControlKey(key)) {
+          try {
+            local = readGameAccountControls(owner, gameForControlKey(key)!, window.localStorage);
+          } catch {
+            setStatus(owner, key, "conflict");
+            continue;
+          }
+          const previousRevision = readRevision(owner, key);
+          // A graphics-only local save creates default hints, not an explicit
+          // choice to overwrite the account's existing game controls.
+          if (
+            !pending &&
+            validGameAccountControls(local) &&
+            isDefaultGameControls(local) &&
+            (previousRevision === null || previousRevision === 0)
+          )
+            local = null;
+          if (
+            !pending &&
+            validGameAccountControls(local) &&
+            validGameAccountControls(remote?.value) &&
             previousRevision === null &&
             !samePreference(local, remote.value)
           ) {
