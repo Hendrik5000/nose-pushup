@@ -98,7 +98,7 @@ test("every selectable model states abilities and possible costs", () => {
     if (model !== "auto") assert.ok(MODEL_FACTS[model]?.can && MODEL_FACTS[model].cost, model);
 });
 
-test("the draft is no migration, and the app asks only for functions it brings", () => {
+test("the draft stays separate, and the app asks only for explicitly provided functions", () => {
   const draft = readFileSync("docs/security/alo-2027/draft.sql", "utf8");
   const files = [
     "lib/social.ts",
@@ -119,8 +119,21 @@ test("the draft is no migration, and the app asks only for functions it brings",
     ].map((match) => match[1]),
   );
   assert.ok(new Set(names).size >= 25, String(new Set(names).size));
+  const guardedGameSaves = readFileSync(
+    "supabase/migrations/20261231031300_game_save_expected_owner.sql",
+    "utf8",
+  );
   for (const name of new Set(names)) {
-    assert.match(draft, new RegExp(`FUNCTION public\\.${name}\\(`), name);
-    assert.ok(draft.includes(`'${name}'`), `${name} is not granted`);
+    if (name === "game_save_read_for_owner" || name === "game_save_write_for_owner") {
+      assert.match(guardedGameSaves, new RegExp(`create function public\\.${name}\\(`, "i"), name);
+      assert.match(
+        guardedGameSaves,
+        new RegExp(`grant execute on function public\\.${name}\\([^)]*\\) to authenticated;`, "i"),
+        `${name} is not granted`,
+      );
+    } else {
+      assert.match(draft, new RegExp(`FUNCTION public\\.${name}\\(`), name);
+      assert.ok(draft.includes(`'${name}'`), `${name} is not granted`);
+    }
   }
 });

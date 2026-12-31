@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, Request } from "@playwright/test";
 import { open, problems } from "./checks";
 import { fillAccount } from "./filled-account";
 import { expect, test } from "./fixtures";
@@ -54,23 +54,30 @@ test("pulling a page down reads it again", async ({ member: page }) => {
   await page.setViewportSize({ width: 390, height: 780 });
   await open(page, "/season", async () => {
     let reads = 0;
-    page.on("request", (request) => {
-      if (request.url().includes("/rest/v1/")) reads++;
-    });
-    const title = page.getByRole("heading", { level: 1 }).first();
-    const box = (await title.boundingBox())!;
-    const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    await (
-      await finger(page, start, 0, 60)
-    )();
-    await page.waitForTimeout(400);
-    expect(reads).toBe(0);
-    const lift = await finger(page, start, 0, 260);
-    await expect(page.locator(".pull-refresh")).toHaveAttribute("data-armed", "");
-    if (shots) await page.screenshot({ path: `${shots}pull.png` });
-    await lift();
-    await expect.poll(() => reads).toBeGreaterThan(0);
-    await expect(page.locator(".pull-refresh")).not.toHaveAttribute("data-busy", "true");
+    // The global account sync can read its own tables independently of this gesture.
+    // Count the season page's actual loader, not unrelated background requests.
+    const observeSeason = (request: Request) => {
+      if (new URL(request.url()).pathname === "/rest/v1/seasons") reads++;
+    };
+    page.on("request", observeSeason);
+    try {
+      const title = page.getByRole("heading", { level: 1 }).first();
+      const box = (await title.boundingBox())!;
+      const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await (
+        await finger(page, start, 0, 60)
+      )();
+      await page.waitForTimeout(400);
+      expect(reads).toBe(0);
+      const lift = await finger(page, start, 0, 260);
+      await expect(page.locator(".pull-refresh")).toHaveAttribute("data-armed", "");
+      if (shots) await page.screenshot({ path: `${shots}pull.png` });
+      await lift();
+      await expect.poll(() => reads).toBeGreaterThan(0);
+      await expect(page.locator(".pull-refresh")).not.toHaveAttribute("data-busy", "true");
+    } finally {
+      page.off("request", observeSeason);
+    }
   });
 });
 
