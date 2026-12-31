@@ -1,6 +1,6 @@
 /* Shared shell for app-specific navigation; all accents follow the user's theme tokens. */
 .alo-page-sidebar-provider {
-  --sidebar-width: clamp(12rem, 16vw, 16rem);
+  --sidebar-width: clamp(13.5rem, 20vw, 17rem);
   position: relative;
   min-width: 0;
   color: var(--foreground);
@@ -377,12 +377,27 @@ html:root body .alo-page-sidebar-nav[data-app] {
   --side-text: light-dark(#191919, #f5f5f5);
   --side-secondary: light-dark(#595959, #b3b3b3);
   --side-icon: light-dark(#545454, #bdbdbd);
+  --side-line: light-dark(#e4e4e4, #202020);
+  --side-near: var(--alo-area-near, var(--side-rest));
+  --side-far: var(--alo-area-far, var(--side-rest));
   width: 100%;
   height: 100%;
   min-height: 0;
   overflow: hidden;
   color: var(--side-text) !important;
   background: var(--side-surface) !important;
+}
+/* A menu colour of one's own replaces the palette, as in the dock. */
+html:root[data-alo-menu-accent]:not([data-alo-menu-accent="mono"])
+  body
+  .alo-page-sidebar-nav[data-app] {
+  --side-near: color-mix(in srgb, var(--menu-accent) 38%, light-dark(#fff, #000));
+  --side-far: color-mix(in srgb, var(--menu-accent) 22%, light-dark(#fff, #000));
+}
+html:root:is([data-theme="contrast"], [data-alo-contrast]) body .alo-page-sidebar-nav[data-app] {
+  --side-near: var(--side-selected);
+  --side-far: var(--side-selected);
+  --side-line: currentColor;
 }
 html:root body .alo-page-sidebar-drawer[data-mobile="true"] {
   width: min(85vw, 21rem);
@@ -404,7 +419,7 @@ html:root
 html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-header {
   align-items: center;
   gap: 0.5rem;
-  padding: 0.55rem 0.72rem 0.48rem;
+  padding: 0.6rem 0.6rem 0.6rem 0.85rem;
 }
 html:root body .alo-page-sidebar-drawer .alo-page-sidebar-nav[data-app] .alo-page-sidebar-header {
   padding-top: max(0.55rem, env(safe-area-inset-top, 0px));
@@ -413,11 +428,11 @@ html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-brand {
   gap: 0.55rem;
 }
 html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-mark {
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border: 0;
-  border-radius: 0.65rem;
-  background: var(--side-rest) !important;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--side-near), var(--side-far)) !important;
   color: var(--side-text) !important;
   box-shadow: none;
 }
@@ -440,7 +455,7 @@ html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-brand-copy smal
 html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-close {
   display: grid;
   border: 0;
-  border-radius: 0.65rem;
+  border-radius: 50%;
   background: transparent;
   color: var(--side-secondary);
 }
@@ -451,7 +466,7 @@ html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-scroll {
   overscroll-behavior: contain;
 }
 html:root body .alo-page-sidebar-nav[data-app] [data-sidebar="group"] {
-  padding: 0.42rem 0;
+  padding: 0.3rem 0 0.85rem;
 }
 html:root body .alo-page-sidebar-nav[data-app] [data-sidebar="group-label"] {
   height: auto;
@@ -490,8 +505,59 @@ html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-link svg {
   flex: 0 0 auto;
   color: var(--side-icon);
 }
+/* The first action is the main one and carries the colour of the area; others stay quiet. */
 html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-quick-action {
-  background: var(--side-rest);
+  border-radius: 1.4rem;
+  padding-inline: 0.9rem;
+  box-shadow: inset 0 0 0 1px var(--side-line);
+}
+html:root body .alo-page-sidebar-nav[data-app] li:first-child > .alo-page-sidebar-quick-action {
+  background: linear-gradient(120deg, var(--side-near), var(--side-far));
+  box-shadow: none;
+  font-weight: 660;
+
+  & svg {
+    color: var(--side-text);
+  }
+}
+html:root body .alo-page-sidebar-nav[data-app] li + li > .alo-page-sidebar-quick-action {
+  margin-top: 0.25rem;
+}
+html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-recent {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.6rem;
+  border: 0;
+  border-radius: 0.64rem;
+  background: transparent;
+  color: var(--side-secondary);
+  font-size: 0.84rem;
+  text-align: start;
+  cursor: pointer;
+
+  & > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &[aria-current] {
+    color: var(--side-text);
+    font-weight: 660;
+  }
+  &[aria-current]::before {
+    width: 0.4rem;
+    height: 0.4rem;
+    flex: none;
+    border-radius: 50%;
+    background: var(--menu-accent-text);
+    content: "";
+  }
+  @media (hover: hover) and (pointer: fine) {
+    min-height: 36px;
+  }
 }
 html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-link[data-active="true"] {
   background: var(--side-selected);
@@ -499,15 +565,17 @@ html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-link[data-activ
   font-weight: 660;
 }
 html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-link[data-active="true"] svg {
-  color: var(--side-text);
+  color: var(--menu-accent-text);
 }
 html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-footer {
-  display: grid;
+  display: flex;
+  flex-flow: row wrap;
   gap: 0.2rem;
-  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
-  padding: 0.3rem 0.63rem max(0.55rem, env(safe-area-inset-bottom, 0px));
+  padding: 0.4rem 0.58rem max(0.4rem, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--side-line);
 }
 html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-footer a {
+  flex: 1 1 auto;
   justify-content: flex-start;
   padding-inline: 0.4rem;
   border: 0;
@@ -520,7 +588,9 @@ html:root body .alo-page-sidebar-nav[data-app] .alo-page-sidebar-footer a {
     body
     .alo-page-sidebar-nav[data-app]
     :is(
-      .alo-page-sidebar-link:not([data-active="true"]),
+      .alo-page-sidebar-link:not([data-active="true"], .alo-page-sidebar-quick-action),
+      li + li > .alo-page-sidebar-quick-action,
+      .alo-page-sidebar-recent,
       .alo-page-sidebar-close,
       .alo-page-sidebar-footer a
     ):hover {
@@ -539,5 +609,10 @@ html:root body .alo-page-sidebar-drawer[data-mobile="true"] {
   z-index: 110;
 }
 html:root body:has(.alo-page-sidebar-drawer[data-mobile="true"]) .alo-shell-dock {
+  visibility: hidden;
+}
+
+/* While the menu is open its own button closes it. The strip keeps its place, so nothing jumps. */
+.alo-page-sidebar-provider > .studio-desktop-sidebar-toggle[aria-expanded="true"] {
   visibility: hidden;
 }

@@ -5,6 +5,7 @@ import {
   Car,
   CodeXml,
   HeartPulse,
+  History,
   House,
   ListChecks,
   Map,
@@ -14,6 +15,7 @@ import {
   MonitorSmartphone,
   Moon,
   Newspaper,
+  PanelLeftClose,
   Percent,
   Plus,
   Search,
@@ -71,17 +73,32 @@ type AloSidebarCommand =
   | "nexus-export-current";
 
 export type AloPageSidebarCommands = Partial<Record<AloSidebarCommand, () => void>>;
-type SidebarCommandRegistration = (commands: AloPageSidebarCommands, activeItem?: string) => void;
+/** A saved chat that can be opened straight from the menu. */
+export type AloPageSidebarRecent = {
+  id: string;
+  title: string;
+  current: boolean;
+  open: () => void;
+};
+type SidebarCommandRegistration = (
+  commands: AloPageSidebarCommands,
+  activeItem?: string,
+  recent?: AloPageSidebarRecent[],
+) => void;
 
 const SidebarCommandContext = createContext<SidebarCommandRegistration | null>(null);
 
-export function useAloPageSidebarCommands(commands: AloPageSidebarCommands, activeItem?: string) {
+export function useAloPageSidebarCommands(
+  commands: AloPageSidebarCommands,
+  activeItem?: string,
+  recent?: AloPageSidebarRecent[],
+) {
   const register = useContext(SidebarCommandContext);
   useEffect(() => {
     if (!register) return;
-    register(commands, activeItem);
+    register(commands, activeItem, recent);
     return () => register({}, undefined);
-  }, [register, commands, activeItem]);
+  }, [register, commands, activeItem, recent]);
 }
 
 type MenuEntry = {
@@ -96,6 +113,9 @@ type AppMenu = {
   groupLabel: string;
   Icon: LucideIcon;
   items: MenuEntry[];
+  /** Follows the saved chats of this app, so the way to all of them sits right below. */
+  history?: MenuEntry;
+  more?: MenuEntry[];
   quickActions: MenuEntry[];
 };
 
@@ -103,7 +123,7 @@ const appMenus: Record<AloPageSection, AppMenu> = {
   mira: {
     name: "Mira",
     subtitle: "Alo · KI für Alltag und Ideen",
-    groupLabel: "Mira-Bereiche",
+    groupLabel: "Bereiche",
     Icon: Bot,
     quickActions: [
       { id: "mira-new-chat", label: "Neuer Chat", Icon: Plus, command: "mira-new-chat" },
@@ -122,12 +142,6 @@ const appMenus: Record<AloPageSection, AppMenu> = {
         command: "mira-view-chat",
       },
       {
-        id: "mira-view-devices",
-        label: "Geräte",
-        Icon: MonitorSmartphone,
-        href: "/mira-devices",
-      },
-      {
         id: "mira-view-agent",
         label: "Agent",
         Icon: ListChecks,
@@ -140,11 +154,19 @@ const appMenus: Record<AloPageSection, AppMenu> = {
         href: "/alo-code",
       },
       {
-        id: "mira-view-history",
-        label: "Gesprächsverlauf",
-        Icon: Activity,
-        command: "mira-view-history",
+        id: "mira-view-devices",
+        label: "Geräte",
+        Icon: MonitorSmartphone,
+        href: "/mira-devices",
       },
+    ],
+    history: {
+      id: "mira-view-history",
+      label: "Gesprächsverlauf",
+      Icon: History,
+      command: "mira-view-history",
+    },
+    more: [
       {
         id: "mira-view-tasks",
         label: "Aufgaben & Beispiele",
@@ -259,10 +281,12 @@ type AloPageSidebarProps = {
 
 export function AloPageSidebar({ active, children }: AloPageSidebarProps) {
   const [activeItem, setActiveItem] = useState<string>();
+  const [recent, setRecent] = useState<AloPageSidebarRecent[]>();
   const commandsRef = useRef<AloPageSidebarCommands>({});
-  const registerCommands = useCallback<SidebarCommandRegistration>((commands, selected) => {
+  const registerCommands = useCallback<SidebarCommandRegistration>((commands, selected, chats) => {
     commandsRef.current = commands;
     setActiveItem(selected);
+    setRecent(chats);
   }, []);
 
   return (
@@ -270,9 +294,14 @@ export function AloPageSidebar({ active, children }: AloPageSidebarProps) {
       <SidebarProvider
         defaultOpen={false}
         className="alo-page-sidebar-provider"
-        style={{ "--sidebar-width": "clamp(12rem, 16vw, 16rem)" } as CSSProperties}
+        style={{ "--sidebar-width": "clamp(13.5rem, 20vw, 17rem)" } as CSSProperties}
       >
-        <AloPageMenu active={active} activeItem={activeItem} commandsRef={commandsRef} />
+        <AloPageMenu
+          active={active}
+          activeItem={activeItem}
+          recent={recent}
+          commandsRef={commandsRef}
+        />
         <div className="alo-page-sidebar-content">{children}</div>
       </SidebarProvider>
     </SidebarCommandContext.Provider>
@@ -282,10 +311,12 @@ export function AloPageSidebar({ active, children }: AloPageSidebarProps) {
 function AloPageMenu({
   active,
   activeItem,
+  recent = [],
   commandsRef,
 }: {
   active: AloPageSection;
   activeItem?: string;
+  recent?: AloPageSidebarRecent[];
   commandsRef: { current: AloPageSidebarCommands };
 }) {
   const { setOpenMobile, setOpen, open, isMobile } = useSidebar();
@@ -297,12 +328,29 @@ function AloPageMenu({
       ? {
           ...appMenus.mira,
           quickActions: [],
+          history: undefined,
+          more: undefined,
           items: [
             { id: "mira-view-chat", label: "Mira-Chat", Icon: MessageCircle, href: "/ai" },
             ...appMenus.mira.items.filter((item) => item.href && miraPages.has(item.href)),
           ],
         }
       : appMenus[active];
+
+  const navRef = useRef<HTMLElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(open);
+
+  // Only one of the two buttons shows at a time, so the keyboard moves along with it.
+  useEffect(() => {
+    if (wasOpen.current === open) return;
+    wasOpen.current = open;
+    if (isMobile) return;
+    const trigger = document.querySelector<HTMLElement>(".studio-desktop-sidebar-toggle");
+    const focused = document.activeElement;
+    if (open && focused === trigger) closeRef.current?.focus({ preventScroll: true });
+    else if (!open && navRef.current?.contains(focused)) trigger?.focus({ preventScroll: true });
+  }, [open, isMobile]);
 
   const runCommand = useCallback(
     (id: AloSidebarCommand) => {
@@ -322,10 +370,17 @@ function AloPageMenu({
     return () => window.removeEventListener("alo-page-sidebar-command", onAppTabCommand);
   }, [commandsRef, runCommand]);
 
+  const partOpen = menu.items.some(
+    ({ href }) => href === `${currentPathname}#${currentHash.replace(/^#/, "")}`,
+  );
+  const CloseIcon = isMobile ? X : PanelLeftClose;
+
   const renderEntries = (entries: MenuEntry[], quick = false) =>
     entries.map(({ id, label, Icon, command, href }) => {
       const isCurrentDestination =
         href !== undefined &&
+        // The page itself steps back while one of its parts is open.
+        !(href === currentPathname && partOpen) &&
         isAloSidebarLinkCurrent(
           href,
           currentPathname,
@@ -381,6 +436,7 @@ function AloPageMenu({
         mobileContentClassName="alo-page-sidebar-drawer"
       >
         <nav
+          ref={navRef}
           inert={!isMobile && !open}
           id="alo-page-sidebar-navigation"
           aria-label={`${menu.name}-Menü`}
@@ -403,25 +459,57 @@ function AloPageMenu({
               </span>
             </Link>
             <button
+              ref={closeRef}
               type="button"
               className="alo-page-sidebar-close"
               aria-label="Bereichsmenü schließen"
               onClick={() => (isMobile ? setOpenMobile(false) : setOpen(false))}
             >
-              <X aria-hidden="true" />
+              <CloseIcon aria-hidden="true" />
             </button>
           </SidebarHeader>
           <SidebarContent className="alo-page-sidebar-scroll">
             {menu.quickActions.length > 0 && (
               <SidebarGroup>
-                <SidebarGroupLabel>Schnellzugriff</SidebarGroupLabel>
-                <SidebarMenu>{renderEntries(menu.quickActions, true)}</SidebarMenu>
+                <SidebarMenu aria-label="Schnellzugriff">
+                  {renderEntries(menu.quickActions, true)}
+                </SidebarMenu>
               </SidebarGroup>
             )}
             <SidebarGroup>
               <SidebarGroupLabel>{menu.groupLabel}</SidebarGroupLabel>
               <SidebarMenu>{renderEntries(menu.items)}</SidebarMenu>
             </SidebarGroup>
+            {menu.history && (
+              <SidebarGroup>
+                <SidebarGroupLabel>Letzte Chats</SidebarGroupLabel>
+                <SidebarMenu>
+                  {recent.map((chat) => (
+                    <SidebarMenuItem key={chat.id}>
+                      <button
+                        type="button"
+                        className="alo-page-sidebar-recent"
+                        aria-current={chat.current || undefined}
+                        title={chat.title}
+                        onClick={() => {
+                          chat.open();
+                          setOpenMobile(false);
+                        }}
+                      >
+                        <span>{chat.title}</span>
+                      </button>
+                    </SidebarMenuItem>
+                  ))}
+                  {renderEntries([menu.history])}
+                </SidebarMenu>
+              </SidebarGroup>
+            )}
+            {menu.more && (
+              <SidebarGroup>
+                <SidebarGroupLabel>Mehr</SidebarGroupLabel>
+                <SidebarMenu>{renderEntries(menu.more)}</SidebarMenu>
+              </SidebarGroup>
+            )}
           </SidebarContent>
           <SidebarFooter className="alo-page-sidebar-footer">
             <Link to="/areas" onClick={() => setOpenMobile(false)}>
