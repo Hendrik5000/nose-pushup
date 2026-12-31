@@ -1,6 +1,6 @@
 import { Bell, Gamepad2, HeartPulse, Sparkles } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { APP_SETTINGS_ENTRIES } from "@/lib/app-settings";
+import { APP_SETTINGS_ENTRIES, type SearchableAppSettingsId } from "@/lib/app-settings";
 import { SettingsPlace } from "./SettingsPieces";
 
 const APPS = {
@@ -9,10 +9,10 @@ const APPS = {
   alarm: { icon: Bell, turn: -160 },
 } as const;
 
-export function AppsSettingsList() {
+export function AppsSettingsList({ only }: { only?: readonly SearchableAppSettingsId[] } = {}) {
   return (
     <nav aria-label="Apps mit eigenen Einstellungen">
-      {APP_SETTINGS_ENTRIES.map((entry) => {
+      {APP_SETTINGS_ENTRIES.filter((entry) => !only || only.includes(entry.id)).map((entry) => {
         const row = (
           <SettingsPlace {...APPS[entry.id]} title={entry.title}>
             {entry.description}
@@ -40,17 +40,19 @@ export function AppsSettingsList() {
           </Link>
         );
       })}
-      <Link
-        to="/settings/apps/$appId"
-        params={{ appId: "games" }}
-        search={{ from: "/settings/apps" }}
-        className="settings-place"
-        aria-label="Spieleinstellungen öffnen"
-      >
-        <SettingsPlace icon={Gamepad2} turn={170} title="Spiele">
-          Darstellung und Steuerung je Spiel
-        </SettingsPlace>
-      </Link>
+      {(!only || only.includes("games")) && (
+        <Link
+          to="/settings/apps/$appId"
+          params={{ appId: "games" }}
+          search={{ from: "/settings/apps" }}
+          className="settings-place"
+          aria-label="Spieleinstellungen öffnen"
+        >
+          <SettingsPlace icon={Gamepad2} turn={170} title="Spiele">
+            Darstellung und Steuerung je Spiel
+          </SettingsPlace>
+        </Link>
+      )}
     </nav>
   );
 }

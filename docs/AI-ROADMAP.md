@@ -3539,3 +3539,8 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Health-Tabs in beiden Designvarianten aktualisieren die URL-Auswahl ohne zusätzliche History-Einträge; vorhandene Router-Metadaten bleiben erhalten.
 - [x] Ein Tabstopp, Home/End, Pfeiltasten und sichtbarer Fokus; unbekannte Hashwerte werden nicht als gültige Bereiche interpretiert. Fünf statische Prüfungen bestanden.
 - [ ] Browser-Abnahme (320/390/1280 px), echte Mobilgeräte und Veröffentlichung noch getrennt offen.
+
+## 2026-12-31 · App-Einstellungen suchen
+
+- [x] Suchergebnisse für vorhandene App-Einstellungsseiten direkt im Einstellungs-Hub (Mira, Health, Wecker und Spiele). Statischer Katalog, deutsche Suchbegriffe, keine Auswertung persönlicher Daten oder Provider-Schlüssel.
+- [ ] Browser- und Live-Abnahme sowie echte Mobilgeräte getrennt offen.

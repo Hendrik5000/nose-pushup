@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { filterAppSettingsSearch } from "../src/lib/app-settings";
 import {
   filterProfileSettingsGroups,
   PROFILE_SETTINGS_CATEGORIES,
@@ -111,4 +112,17 @@ test("the overview opens with who I am and leaves loading and errors to one line
   // Unknown workouts are no streak of zero.
   assert.match(overview, /streak=\{workoutsLoading \|\| workoutsError \? null : streak\}/);
   assert.match(overview, /showSubtitle=\{Boolean\(query.trim\(\)\)\}/);
+});
+
+test("app settings search finds only existing routes and handles German synonyms", () => {
+  for (const query of ["Gemini API-Schlüssel", "API Schluessel", "Modell OpenRouter", "MIRA"]) {
+    assert.deepEqual(filterAppSettingsSearch(query), ["mira"]);
+  }
+  assert.deepEqual(filterAppSettingsSearch("Smartwatch"), ["health"]);
+  assert.deepEqual(filterAppSettingsSearch("Weckton"), ["alarm"]);
+  assert.deepEqual(filterAppSettingsSearch("Spiel Steuerung"), ["games"]);
+  for (const query of ["", " ", "kein Treffer", "x".repeat(201), "Gemini Smartwatch"]) {
+    assert.deepEqual(filterAppSettingsSearch(query), []);
+  }
+  assert.match(profile, /<AppsSettingsList only=\{appMatches\} \/>/);
 });

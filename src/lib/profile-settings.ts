@@ -117,24 +117,38 @@ function normalizeSettingsSearch(value: string, germanTransliteration = false) {
   return expanded.normalize("NFKD").replace(/\p{M}/gu, "");
 }
 
+function normalizedSearchTerms(query: string) {
+  return query
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((term) => [normalizeSettingsSearch(term), normalizeSettingsSearch(term, true)]);
+}
+
+function matchesSettingsTerms(text: string, terms: string[][]) {
+  const variants = [normalizeSettingsSearch(text), normalizeSettingsSearch(text, true)];
+  return terms.every((termVariants) =>
+    termVariants.some((term) => variants.some((variant) => variant.includes(term))),
+  );
+}
+
+/** Only nonempty, bounded searches produce matches in an additional result group. */
+export function matchesSettingsSearch(text: string, query: string) {
+  if (!query.trim() || query.length > 200) return false;
+  return matchesSettingsTerms(text, normalizedSearchTerms(query));
+}
+
 /** Match every term against one existing category, regardless of word order. */
 export function filterProfileSettingsGroups(query: string) {
   if (query.length > 200) return [];
-  const terms = query.trim().split(/\s+/).filter(Boolean);
-  const normalizedTerms = terms.map((term) => [
-    normalizeSettingsSearch(term),
-    normalizeSettingsSearch(term, true),
-  ]);
+  const terms = normalizedSearchTerms(query);
   const groups = PROFILE_SETTINGS_GROUPS.map((group) => ({
     title: group.title,
     categories: group.categories.filter((categoryId) => {
       const category = getProfileSettingsCategory(categoryId);
       if (!category) return false;
       const text = `${category.title} ${category.subtitle} ${"keywords" in category ? category.keywords.join(" ") : ""}`;
-      const variants = [normalizeSettingsSearch(text), normalizeSettingsSearch(text, true)];
-      return normalizedTerms.every((termVariants) =>
-        termVariants.some((term) => variants.some((variant) => variant.includes(term))),
-      );
+      return matchesSettingsTerms(text, terms);
     }),
   }));
   return groups.filter((group) => group.categories.length > 0);
