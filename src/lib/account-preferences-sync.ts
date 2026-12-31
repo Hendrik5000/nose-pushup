@@ -1,6 +1,7 @@
 import { ALO_PUBLIC_BACKEND } from "../integrations/supabase/publicBackendConfig";
 import { scopedStorageKey } from "../integrations/supabase/backendScope";
 import { getAloOwner, getAloOwnerEpoch } from "./alo-store";
+import { spaceScheduleFromState, spaceScheduleToState } from "./space-schedule";
 import {
   ACCOUNT_PREFERENCE_KEYS,
   choosePreferenceSync,
@@ -53,6 +54,7 @@ const mascotKey = (owner: string) => scopedStorageKey("alo-mira-mascot", owner);
 const voiceKey = (owner: string) => scopedStorageKey("alo-mira-voice", owner);
 const interestsKey = (owner: string) => scopedStorageKey("alo-marketplace-interests-v1", owner);
 const lifeLookKey = (owner: string) => scopedStorageKey("alo-life-look-v1", owner);
+const spaceScheduleKey = (owner: string) => scopedStorageKey("alo-spaces-v1", owner);
 // Only the reviewed Lovable-to-Supabase transition keeps the same regular account UUIDs.
 // Read no old backend unless current authenticated owner is the known target.
 const previous = (prefix: string, owner: string) =>
@@ -116,6 +118,9 @@ function readStored(owner: string, key: PreferenceKey): PreferenceValue | null {
     } else if (key === "life-look") {
       // Introduced after the backend switch. Only read this verified account namespace.
       v = parse(window.localStorage.getItem(lifeLookKey(owner)));
+    } else if (key === "space-schedule") {
+      // Only a valid explicit existing selection for the current account; no legacy scope.
+      v = spaceScheduleFromState(parse(window.localStorage.getItem(spaceScheduleKey(owner))));
     } else v = window.localStorage.getItem(mascotKey(owner)) ?? previous("alo-mira-mascot", owner);
     return validAccountPreference(key, v) ? v : null;
   } catch {
@@ -150,12 +155,17 @@ function writeStored(owner: string, key: PreferenceKey, value: PreferenceValue) 
     window.localStorage.setItem(interestsKey(owner), JSON.stringify(value));
   } else if (key === "life-look") {
     window.localStorage.setItem(lifeLookKey(owner), JSON.stringify(value));
+  } else if (key === "space-schedule") {
+    const state = spaceScheduleToState(value);
+    if (!state) throw Error("Ungültige Space-Einstellung.");
+    window.localStorage.setItem(spaceScheduleKey(owner), JSON.stringify(state));
   } else window.localStorage.setItem(mascotKey(owner), String(value));
 }
 function notify(owner: string, key: PreferenceKey) {
   try {
     window.dispatchEvent(new CustomEvent(changedEvent, { detail: identity(owner, key) }));
     if (key === "mira-tempo") window.dispatchEvent(new Event("alo-mira-voice-changed"));
+    if (key === "space-schedule") window.dispatchEvent(new Event("alo-spaces"));
   } catch {
     /* optional UI notification */
   }

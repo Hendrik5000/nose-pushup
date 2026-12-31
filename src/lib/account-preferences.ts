@@ -1,5 +1,6 @@
 import { normalizeMiraReplyPreferences, type MiraReplyPreferences } from "./mira-reply-preferences";
 import { SKILL_IDS } from "./life-rpg";
+import { isSpaceSchedulePreference, type SpaceSchedulePreference } from "./space-schedule";
 
 export const ACCOUNT_PREFERENCE_KEYS = [
   "profile-look",
@@ -10,6 +11,7 @@ export const ACCOUNT_PREFERENCE_KEYS = [
   "mira-tempo",
   "marketplace-interests",
   "life-look",
+  "space-schedule",
 ] as const;
 export type PreferenceKey = (typeof ACCOUNT_PREFERENCE_KEYS)[number];
 export type MiraModel = "auto" | "gemini-4-hydrogen" | "gemini-3.1-flash-lite" | "openrouter/free";
@@ -26,6 +28,7 @@ export type PreferenceValue =
   | MiraModel
   | MiraReplyPreferences
   | LifeLook
+  | SpaceSchedulePreference
   | string
   | MarketplaceInterestPreference[];
 export const DEFAULT_PROFILE_LOOK: ProfileLook = {
@@ -122,6 +125,7 @@ export function validAccountPreference(
       value.every((item) => ["fitness", "games", "organize", "connect"].includes(item))
     );
   }
+  if (key === "space-schedule") return isSpaceSchedulePreference(value);
   if (!isObject(value)) return false;
   if (key === "life-look")
     return only(value, ["frame", "badge"]) && validFrame(value.frame) && validBadge(value.badge);
