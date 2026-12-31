@@ -2,6 +2,7 @@ import { ALO_TOOLS, type AloToolId } from "./alo-tools";
 import { rankAloSearch } from "./alo-search-ranking";
 import type { AloWorkspaceToolId } from "./home-app-menus";
 import { validateMiraActionCard, type MiraActionCard } from "./mira-action-cards";
+import { BPM } from "./training-tools";
 
 /** Something the search does itself instead of only showing where it is. */
 export type SearchCommand = { id: string; label: string } & (
@@ -122,7 +123,7 @@ function spoken(text: string): SearchCommand[] {
     });
   }
   match = /^(?:metronom|takt|tempo)\s+(\d{2,3})(?:\s*bpm)?$/i.exec(text);
-  if (match)
+  if (match && Number(match[1]) >= BPM.min && Number(match[1]) <= BPM.max)
     return [
       {
         id: "say-metronome",
