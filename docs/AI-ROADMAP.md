@@ -3466,3 +3466,7 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 
 - [x] Vorlagen aus #969 und Schnellwahl aus #970 verwenden einen gemeinsamen Satz vorhandener Widgets und identische kontospezifische Layout-IDs. Bereits angelegte zufällige Seiten-IDs werden anhand des exakten Vorlagennamens respektiert; keine vorhandenen Anordnungen überschrieben. Bei getrennten Bildschirmgrößen bleibt die jeweilige Anordnung getrennt. Acht lokale Verhaltenstests sowie strikte Helper-TS und TSX-Syntax grün.
 - [ ] Vollständige kombinierte Browser-CI sowie echte Geräteabnahme und Cloud-Synchronisierung der Spaces offen.
+
+## 2026-12-31 · Private Life RPG-Auswahl im Konto
+
+- [ ] Achter typisierter Kontopräferenzbereich: ausschließlich bekannte IDs für den eigenen getragenen Charakterrahmen und das Abzeichen. Profildesign zeigt lokalen/Cloud-/Konfliktstatus und erlaubt beide wieder abzulegen. Keine Fähigkeiten, Aktivitäten, XP, Ranglisten oder Secrets werden übertragen. Identische kontoübergreifende RLS-, CAS- und Guest-Grenzen, vorhandene Daten erhalten; additive SQL-Constraint vorbereitet, 8 lokale Tests inkl. PGlite grün. CI, Produktivanwendung und echte geräteübergreifende Nutzung offen.

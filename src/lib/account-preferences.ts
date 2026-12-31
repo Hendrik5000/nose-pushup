@@ -1,4 +1,5 @@
 import { normalizeMiraReplyPreferences, type MiraReplyPreferences } from "./mira-reply-preferences";
+import { SKILL_IDS } from "./life-rpg";
 
 export const ACCOUNT_PREFERENCE_KEYS = [
   "profile-look",
@@ -8,6 +9,7 @@ export const ACCOUNT_PREFERENCE_KEYS = [
   "mira-mascot",
   "mira-tempo",
   "marketplace-interests",
+  "life-look",
 ] as const;
 export type PreferenceKey = (typeof ACCOUNT_PREFERENCE_KEYS)[number];
 export type MiraModel = "auto" | "gemini-4-hydrogen" | "gemini-3.1-flash-lite" | "openrouter/free";
@@ -17,9 +19,15 @@ export type ProfileLook = {
   place: number;
   picture: string;
 };
+export type LifeLook = { frame: string; badge: string };
 export type MarketplaceInterestPreference = "fitness" | "games" | "organize" | "connect";
 export type PreferenceValue =
-  ProfileLook | MiraModel | MiraReplyPreferences | string | MarketplaceInterestPreference[];
+  | ProfileLook
+  | MiraModel
+  | MiraReplyPreferences
+  | LifeLook
+  | string
+  | MarketplaceInterestPreference[];
 export const DEFAULT_PROFILE_LOOK: ProfileLook = {
   banner: 0,
   frame: false,
@@ -78,6 +86,25 @@ export function normalizeProfileLook(value: unknown): ProfileLook {
   };
 }
 
+const lifeFrames = ["", "frame-all", ...SKILL_IDS.map((id) => "frame-" + id)];
+const lifeBadges = [
+  "",
+  ...SKILL_IDS.flatMap((id) => [1, 2, 3].map((tier) => "badge-" + id + "-" + tier)),
+];
+const validFrame = (value: unknown): value is string =>
+  typeof value === "string" && lifeFrames.includes(value);
+const validBadge = (value: unknown): value is string =>
+  typeof value === "string" && lifeBadges.includes(value);
+
+/** Only the equipped cosmetic IDs; never sync skill points, activity facts or competitive rewards. */
+export function normalizeLifeLook(value: unknown): LifeLook {
+  const x = isObject(value) ? value : {};
+  return {
+    frame: validFrame(x.frame) ? x.frame : "",
+    badge: validBadge(x.badge) ? x.badge : "",
+  };
+}
+
 /** Whitelist exact JSON shapes. Never copy arbitrary localStorage or provider objects. */
 export function validAccountPreference(
   key: PreferenceKey,
@@ -96,6 +123,8 @@ export function validAccountPreference(
     );
   }
   if (!isObject(value)) return false;
+  if (key === "life-look")
+    return only(value, ["frame", "badge"]) && validFrame(value.frame) && validBadge(value.badge);
   if (key === "profile-look") {
     return (
       only(value, ["banner", "frame", "place", "picture"]) &&
@@ -132,6 +161,24 @@ export type PendingPreference = { value: PreferenceValue; baseRevision: number |
 export type CloudPreference = { key: PreferenceKey; value: PreferenceValue; revision: number };
 export function validRevision(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+/** Clients with a smaller known key set can still restore known preferences. */
+export function parseCloudPreferenceRows(value: unknown): CloudPreference[] | null {
+  if (!Array.isArray(value)) return null;
+  const rows: CloudPreference[] = [];
+  for (const raw of value) {
+    if (!isObject(raw) || typeof raw.key !== "string") return null;
+    if (!isPreferenceKey(raw.key)) continue;
+    if (
+      !validAccountPreference(raw.key, raw.value) ||
+      !validRevision(raw.revision) ||
+      raw.revision === 0 ||
+      rows.some((row) => row.key === raw.key)
+    )
+      return null;
+    rows.push({ key: raw.key, value: raw.value, revision: raw.revision });
+  }
+  return rows;
 }
 export function samePreference(a: PreferenceValue, b: PreferenceValue): boolean {
   if (Array.isArray(a) || Array.isArray(b)) {

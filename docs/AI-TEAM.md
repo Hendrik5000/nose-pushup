@@ -2180,3 +2180,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
 | --- | --- | --- | --- | --- |
 | Jarvis | OpenAI, Modell unbekannt | Schnellwahl/Zeiten aus #970 mit den bestehenden Vorlagen auf #969 verbinden; vorhandene Layouts und Gerätewahl erhalten | Acht lokale Tests und Helper-TS/TSX-Syntax grün; vollständige CI offen | `src/lib/home-spaces.ts`, `home-widget-pages.ts`, `spaces.ts`, `src/components/home/HomeWidgetPages.tsx`, `HomeDashboard.tsx`, `tests/home-spaces.test.ts`, `tests/browser/widget-pages.spec.ts`. Die UI-/Kontrastkorrekturen von Claude sind unverändert erhalten. |
+
+## 2026-12-31 · Private Life RPG-Profilauswahl im Konto
+
+| Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
+| --- | --- | --- | --- | --- |
+| Jarvis | OpenAI, Modell unbekannt | Rahmen und Abzeichen geräteübergreifend für das eigene Konto speichern, separate private Auswahl ohne Vergabe von XP oder Fähigkeiten | Lokal geprüft; CI, Migration und Live offen | `src/lib/account-preferences.ts`, `account-preferences-sync.ts`, `life-look.ts`, `src/components/profile/ProfileHero.tsx`, `supabase/migrations/20261230233100_account_preferences_life_look.sql`, `tests/account-preferences-sync.test.ts`, `tests/account-preferences-db.test.ts`, `tests/browser/life-look-sync.spec.ts`. Acht gezielte Tests (darunter echte isolierte PGlite-RLS/CAS), strikte Helper-TS und TSX-Syntax grün. Unbekannte zukünftige Präferenzkeys blockieren bekannte nicht. Keine Produktionsdaten oder Werte geprüft. |
