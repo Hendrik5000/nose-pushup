@@ -1,11 +1,5 @@
-import { AloHomeLink } from "@/components/AloHomeLink";
-import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { LoadProblem, LoadWaiting } from "@/components/alo/LoadProblem";
-import { DesignView } from "@/components/DesignView";
-import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
-import { SportPageIntro } from "@/components/SportPageIntro";
 import { ExerciseLibrary } from "@/components/training/ExerciseLibrary";
-import { TrainingActionsSidebar } from "@/components/training/TrainingActionsSidebar";
 import { createFileRoute } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import type { ExerciseMeta } from "@/lib/exercises";
@@ -72,41 +66,10 @@ function ExercisesPage() {
   ) : (
     <p className="py-7 text-center text-sm text-muted-foreground">Keine Übungen verfügbar.</p>
   );
-  const sidebar = (
-    <HomeAppMenuSidebar
-      ariaLabel="Training"
-      className="min-w-0 rounded-2xl border border-border/60 bg-card/60 p-4 lg:sticky lg:top-6"
-    >
-      <TrainingActionsSidebar activePage="exercises" />
-    </HomeAppMenuSidebar>
-  );
-  const page =
-    "alo-tablet-training alo-exercises-page mx-auto grid fit-layout min-h-[100dvh] content-start w-full max-w-6xl grid-cols-1 gap-x-7 gap-y-4 px-5 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start";
-
   return (
-    <>
-      <DesignView variant="sport">
-        <main className={`sport-only ${page} py-6 sm:px-8`}>
-          <div className="lg:col-span-2">
-            <SportPageIntro
-              eyebrow="Training"
-              title="Übungen"
-              description="Such dir eine Bewegung aus und leg los."
-            >
-              <AloHomeLink />
-            </SportPageIntro>
-          </div>
-          {sidebar}
-          <div className="lg:col-start-2">{library}</div>
-        </main>
-      </DesignView>
-      <DesignView variant="classic">
-        <main className={`classic-only ${page} pt-6`}>
-          <AppPageHeader title="Übungen" className="lg:col-span-2" />
-          {sidebar}
-          <div className="lg:col-start-2">{library}</div>
-        </main>
-      </DesignView>
-    </>
+    <main className="alo-tablet-training alo-exercises-page mx-auto fit-layout min-h-[100dvh] w-full max-w-6xl px-5 pt-3 sm:px-8">
+      <h1 className="sr-only">Übungen</h1>
+      {library}
+    </main>
   );
 }

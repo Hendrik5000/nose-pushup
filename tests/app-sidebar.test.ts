@@ -104,22 +104,24 @@ test("Alo Trainingsprogramme offer app-specific sidebar actions in both design v
   assert.match(sidebar, /min-h-11/);
 });
 
-test("Alo Übungen share active training navigation and one library across Classic and Sport layouts", () => {
+test("Alo Übungen opens directly into one library with shared Training dock navigation", () => {
   const root = process.cwd();
   const route = readFileSync(resolve(root, "src/routes/_authenticated/exercises.tsx"), "utf8");
   const library = readFileSync(
     resolve(root, "src/components/training/ExerciseLibrary.tsx"),
     "utf8",
   );
-  assert.match(route, /<HomeAppMenuSidebar\s+ariaLabel="Training"/);
-  assert.match(route, /<TrainingActionsSidebar activePage="exercises" \/>/);
-  // Navigation and content are written once and stand in both layouts.
-  assert.equal((route.match(/\{sidebar\}/g) ?? []).length, 2);
-  assert.equal(
-    (route.match(/<div className="lg:col-start-2">\{library\}<\/div>/g) ?? []).length,
-    2,
+  const navigation = readFileSync(resolve(root, "src/components/TopNav.tsx"), "utf8");
+  const dock = readFileSync(resolve(root, "src/lib/alo-area-dock.ts"), "utf8");
+  assert.doesNotMatch(
+    route,
+    /HomeAppMenuSidebar|TrainingActionsSidebar|SportPageIntro|AppPageHeader|AloHomeLink|DesignView/,
   );
-  assert.match(route, /max-w-6xl[^"]*lg:grid-cols-\[210px_minmax\(0,1fr\)\]/);
+  assert.match(route, /<h1 className="sr-only">Übungen<\/h1>\s+\{library\}/);
+  assert.equal((route.match(/<ExerciseLibrary /g) ?? []).length, 1);
+  assert.doesNotMatch(route, /lg:grid-cols-\[/);
+  assert.match(navigation, /tab\("exercises", "Übungen", Dumbbell, \{ to: "\/exercises" \}\)/);
+  assert.match(dock, /"\/exercises"/);
   assert.match(library, /Übungen durchsuchen/);
   assert.match(library, /to="\/calisthenics"/);
 });

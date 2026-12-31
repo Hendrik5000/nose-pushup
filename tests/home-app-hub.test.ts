@@ -364,7 +364,6 @@ test("every primary app offers a visible route back to the Alo home screen", () 
       /to="\/"[\s\S]*?Startseite|aria-label="Zur Alo-Startseite"/,
     ],
     ["src/components/chat/NexusChatInfo.tsx", /aria-label="Zur Alo-Startseite"[\s\S]*?Startseite/],
-    ["src/routes/_authenticated/exercises.tsx", /<AloHomeLink \/>/],
     [
       "src/routes/_authenticated/profile-page-impl.tsx",
       /<AppPageHeader[\s\S]*?back=\{\s*sectionId \?[\s\S]*?: undefined\s*\}/,
@@ -381,7 +380,6 @@ test("every authenticated section keeps a clearly named route to Alo Home", () =
   const homeSources = [
     ["Mira", "src/components/mira/SuperAiPage.tsx", /mira-chat-home-action|<AloHomeLink/],
     ["Nexus Chat", "src/components/chat/NexusChatInfo.tsx", /aria-label="Zur Alo-Startseite"/],
-    ["Übungen", "src/routes/_authenticated/exercises.tsx", home],
     ["Profil", "src/routes/_authenticated/profile-page-impl.tsx", home],
     ["Smart Coach", "src/routes/_authenticated/coach.tsx", home],
     ["Health", "src/routes/_authenticated/health.tsx", home],
@@ -402,6 +400,13 @@ test("every authenticated section keeps a clearly named route to Alo Home", () =
     assert.match(source, homePattern, `${section} should expose a clearly named Home action`);
   }
 
+  // The compact exercises screen intentionally uses only Alo's existing app dock.
+  const exercises = readFileSync(resolve(root, "src/routes/_authenticated/exercises.tsx"), "utf8");
+  const dock = readFileSync(resolve(root, "src/lib/alo-area-dock.ts"), "utf8");
+  const shell = readFileSync(resolve(root, "src/components/alo/AloMobileShell.tsx"), "utf8");
+  assert.doesNotMatch(exercises, /AloHomeLink|AppPageHeader/);
+  assert.match(dock, /"\/exercises"/);
+  assert.match(shell, /aria-label="Alo-Dock"/);
   const appNavigation = readFileSync(resolve(root, "src/components/TopNav.tsx"), "utf8");
   assert.match(appNavigation, /to: "\/areas", label: "Apps", icon: Grid2X2/);
   assert.match(

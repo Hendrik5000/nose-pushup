@@ -4,21 +4,40 @@ import { expect, test } from "./fixtures";
 
 const shots = process.env.ALO_SHOTS;
 
-for (const [width, scheme] of [
-  [320, "light"],
-  [390, "dark"],
-  [1280, "light"],
+for (const [width, scheme, design] of [
+  [320, "light", "soft"],
+  [390, "dark", "soft"],
+  [1280, "light", "soft"],
+  [390, "dark", "performance"],
 ] as const)
-  test(`the exercises fit, can be read and lead on (${width}px, ${scheme})`, async ({
+  test(`the exercises fit, can be read and lead on (${width}px, ${scheme}, ${design})`, async ({
     member: page,
   }) => {
     (await fillAccount(page)).postfach_items = [];
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
-    await page.addInitScript((mode) => localStorage.setItem("alo-theme-mode", mode), scheme);
+    await page.addInitScript(
+      ([mode, style]) => {
+        localStorage.setItem("alo-theme-mode", mode);
+        localStorage.setItem("np-design-style", style);
+      },
+      [scheme, design],
+    );
     // Tall enough on the desktop that the calisthenics are not behind the bar at the bottom.
     await page.setViewportSize({ width, height: width === 1280 ? 1200 : 844 });
     await open(page, "/exercises");
     const main = page.locator("main");
+    const search = main.getByRole("searchbox", { name: "Übungen durchsuchen" });
+    await expect(search).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Übungen", level: 1 })).toHaveClass("sr-only");
+    await expect(main.getByRole("navigation", { name: "Trainingsnavigation" })).toHaveCount(0);
+    await expect(main.getByRole("link", { name: "Zur Alo-Startseite" })).toHaveCount(0);
+    await expect(main.getByText("Such dir eine Bewegung aus und leg los.")).toHaveCount(0);
+    // The search is the first visible content rather than being pushed down by a page header.
+    const topGap = await search.evaluate(
+      (input) =>
+        input.getBoundingClientRect().top - input.closest("main")!.getBoundingClientRect().top,
+    );
+    expect(topGap).toBeLessThan(48);
     const next = main.getByRole("link", { name: /Weiter mit/ });
     await expect(next).toContainText("Push-Ups");
     await expect(next).toContainText("Zuletzt heute");
