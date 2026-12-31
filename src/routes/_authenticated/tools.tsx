@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Search, Target, X, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, Star, Target, X, type LucideIcon } from "lucide-react";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import "@/alo-compact-list.css";
 import "@/alo-tool-shelves.css";
@@ -16,6 +16,13 @@ import {
   recentToolHistoryKey,
   rememberRecentTool,
 } from "@/lib/recent-tool-history";
+import {
+  MAX_TOOL_FAVORITES,
+  readToolFavorites,
+  toggleToolFavorite,
+  TOOL_FAVORITES_CHANGE,
+  toolFavoritesKey,
+} from "@/lib/tool-favorites";
 import { getAdminAreaAccess } from "@/lib/admin.functions";
 import { ALO_TOOLS, isAloTool, openAloTool, type AloToolId } from "@/lib/alo-tools";
 import { ALO_WORKSPACE_MENU_ORDER, ALO_WORKSPACE_TOOLS } from "@/lib/home-app-menus";
@@ -101,6 +108,30 @@ function AloToolsPage() {
   useEffect(() => {
     if (studio) rememberRecentTool(user.id, recentOwnerEpoch, studio);
   }, [studio, user.id, recentOwnerEpoch]);
+  const [favorites, setFavorites] = useState(() => readToolFavorites(user.id, recentOwnerEpoch));
+  const [editingFavorites, setEditingFavorites] = useState(false);
+  const [favoriteError, setFavoriteError] = useState("");
+  useEffect(() => {
+    const refresh = () => setFavorites(readToolFavorites(user.id, recentOwnerEpoch));
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === toolFavoritesKey(user.id) || event.key === null) refresh();
+    };
+    refresh();
+    window.addEventListener(TOOL_FAVORITES_CHANGE, refresh);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(TOOL_FAVORITES_CHANGE, refresh);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [user.id, recentOwnerEpoch]);
+  const toggleFavorite = (id: AnyToolId) => {
+    try {
+      setFavorites(toggleToolFavorite(user.id, recentOwnerEpoch, id));
+      setFavoriteError("");
+    } catch (error) {
+      setFavoriteError(error instanceof Error ? error.message : "Favoriten nicht gespeichert.");
+    }
+  };
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const clearSearch = () => {
@@ -154,12 +185,17 @@ function AloToolsPage() {
     const [label, description] = studios[id];
     found.set(id, { id, label, description, Icon: STUDIO_ICONS[id], dialog: false });
   }
-  const showDarts = dartsAllowed && matchesWorkspaceTool(DARTS_TOOL, query);
+  const showDarts = !editingFavorites && dartsAllowed && matchesWorkspaceTool(DARTS_TOOL, query);
   const diary =
+    !editingFavorites &&
     !user.is_anonymous &&
     "reisetagebuch ort erinnerungen foto reisejahr".includes(query.trim().toLowerCase());
   const resultCount = found.size + (showDarts ? 1 : 0) + (diary ? 1 : 0);
-  const last = searching ? [] : recent.filter((id) => found.has(id));
+  const pinned = searching || editingFavorites ? [] : favorites.filter((id) => found.has(id));
+  const last =
+    searching || editingFavorites
+      ? []
+      : recent.filter((id) => found.has(id) && !favorites.includes(id));
   return (
     <main className="alo-compact-list" aria-labelledby="alo-tools-title">
       <header className="alo-compact-list-header">
@@ -167,6 +203,22 @@ function AloToolsPage() {
           <ChevronLeft aria-hidden="true" />
         </Link>
         <h1 id="alo-tools-title">Werkzeuge</h1>
+        <button
+          type="button"
+          className="alo-tool-favorites-toggle"
+          aria-label={
+            editingFavorites
+              ? "Werkzeugfavoriten fertig bearbeiten"
+              : "Werkzeugfavoriten bearbeiten"
+          }
+          aria-pressed={editingFavorites}
+          onClick={() => {
+            setEditingFavorites((value) => !value);
+            setFavoriteError("");
+          }}
+        >
+          <Star fill={editingFavorites ? "currentColor" : "none"} aria-hidden="true" />
+        </button>
       </header>
       <form
         role="search"
@@ -201,6 +253,17 @@ function AloToolsPage() {
           </output>
         )}
       </form>
+      {editingFavorites && (
+        <p className="alo-tools-search-result" role="status">
+          Werkzeug antippen, um es anzuheften oder zu entfernen · {favorites.length} von{" "}
+          {MAX_TOOL_FAVORITES}
+        </p>
+      )}
+      {favoriteError && (
+        <p role="alert" className="alo-tools-search-result">
+          {favoriteError}
+        </p>
+      )}
       {resultCount === 0 && (
         <div className="alo-compact-list-empty">
           <p>Keine passenden Werkzeuge.</p>
@@ -214,6 +277,15 @@ function AloToolsPage() {
         aria-label="Alo-Werkzeuge"
         data-searching={searching || undefined}
       >
+        {pinned.length > 0 && (
+          <Shelf id="favorites" label="Favoriten" turn={0}>
+            {pinned.map((id) => (
+              <li key={id}>
+                <ToolButton entry={found.get(id)!} open={open} favorite />
+              </li>
+            ))}
+          </Shelf>
+        )}
         {last.length > 0 && (
           <Shelf id="recent" label="Zuletzt benutzt" turn={0}>
             {last.map((id) => (
@@ -230,7 +302,12 @@ function AloToolsPage() {
             <Shelf key={group} id={group} label={label} turn={turn}>
               {inside.map((id) => (
                 <li key={id}>
-                  <ToolButton entry={found.get(id)!} open={open} />
+                  <ToolButton
+                    entry={found.get(id)!}
+                    open={open}
+                    selected={favorites.includes(id)}
+                    onToggle={editingFavorites ? () => toggleFavorite(id) : undefined}
+                  />
                 </li>
               ))}
             </Shelf>
@@ -288,21 +365,33 @@ function ToolButton({
   entry: { id, label, description, Icon, dialog },
   open,
   again = false,
+  favorite = false,
+  selected = false,
+  onToggle,
 }: {
   entry: Entry;
   open: (id: AnyToolId) => void;
   /** The same tool stands in its group as well. */
   again?: boolean;
+  favorite?: boolean;
+  selected?: boolean;
+  onToggle?: () => void;
 }) {
-  const about = `alo-tool-${again ? "recent-" : ""}${id}`;
+  const about = `alo-tool-${favorite ? "favorite-" : again ? "recent-" : ""}${id}`;
   return (
     <button
-      data-tool={again ? undefined : id}
+      data-tool={again || favorite ? undefined : id}
       type="button"
-      onClick={() => open(id)}
+      onClick={onToggle ?? (() => open(id))}
       className="alo-compact-list-row"
-      aria-haspopup={dialog ? "dialog" : undefined}
-      aria-label={`${label} ${again ? "wieder " : ""}öffnen`}
+      data-favorite-mode={onToggle ? true : undefined}
+      aria-pressed={onToggle ? selected : undefined}
+      aria-haspopup={!onToggle && dialog ? "dialog" : undefined}
+      aria-label={
+        onToggle
+          ? `${label} ${selected ? "von Werkzeugfavoriten lösen" : "als Werkzeugfavorit anheften"}`
+          : `${label} ${favorite ? "aus Favoriten " : again ? "wieder " : ""}öffnen`
+      }
       aria-describedby={about}
     >
       <AppIcon id={id} Icon={Icon} turn={toolTurn(id)} />
@@ -310,7 +399,15 @@ function ToolButton({
         <strong>{label}</strong>
         <small id={about}>{description}</small>
       </span>
-      <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
+      {onToggle ? (
+        <Star
+          className="alo-tool-favorite-star"
+          fill={selected ? "currentColor" : "none"}
+          aria-hidden="true"
+        />
+      ) : (
+        <ChevronRight className="alo-compact-list-arrow" aria-hidden="true" />
+      )}
     </button>
   );
 }

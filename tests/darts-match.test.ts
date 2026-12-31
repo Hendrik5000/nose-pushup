@@ -116,7 +116,7 @@ test("the Dart game is visible only to admins and direct game URLs fail closed",
   assert.match(source, /const dartsAllowed = canPlayDarts && dartsAdminAccountId === user.id/);
   assert.match(
     source,
-    /const showDarts = dartsAllowed && matchesWorkspaceTool\(DARTS_TOOL, query\)/,
+    /const showDarts = !editingFavorites && dartsAllowed && matchesWorkspaceTool\(DARTS_TOOL, query\)/,
   );
   assert.match(
     source,
