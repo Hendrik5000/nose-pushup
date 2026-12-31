@@ -14,7 +14,11 @@ test("tools and games share one page head without altering existing tool actions
   assert.match(tools, /className="alo-compact-list-row"/);
   assert.match(tools, /ref=\{search\}/);
   assert.match(tools, /search\.current\?\.focus\(\)/);
-  assert.match(tools, /onClick=\{\(\) => open\(id\)\}/);
+  assert.match(tools, /onClick=\{onToggle \?\? \(\(\) => open\(id\)\)\}/);
+  assert.match(
+    tools,
+    /onToggle=\{editingFavorites \? \(\) => toggleFavorite\(id\) : undefined\}/,
+  );
   assert.match(tools, /if \(!isStudio\(id\)\) return openTool\(id\);/);
   assert.match(tools, /new CustomEvent\("alo-open", \{ detail: toolId \}\)/);
   assert.match(read("alo-compact-list.css"), /min-height: 52px/);

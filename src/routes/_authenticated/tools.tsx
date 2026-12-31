@@ -207,7 +207,9 @@ function AloToolsPage() {
           type="button"
           className="alo-tool-favorites-toggle"
           aria-label={
-            editingFavorites ? "Werkzeugfavoriten fertig bearbeiten" : "Werkzeugfavoriten bearbeiten"
+            editingFavorites
+              ? "Werkzeugfavoriten fertig bearbeiten"
+              : "Werkzeugfavoriten bearbeiten"
           }
           aria-pressed={editingFavorites}
           onClick={() => {

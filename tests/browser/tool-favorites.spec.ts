@@ -8,7 +8,14 @@ test("six chosen tools stay at the top after reload, without pinning admin or ot
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto("/tools");
   await page.getByRole("button", { name: "Werkzeugfavoriten bearbeiten" }).click();
-  const names = ["Maximalkraft", "PDF-Studio", "Kochbuch", "QR und Barcode", "Lernraum", "Aufwärmen"];
+  const names = [
+    "Maximalkraft",
+    "PDF-Studio",
+    "Kochbuch",
+    "QR und Barcode",
+    "Lernraum",
+    "Aufwärmen",
+  ];
   for (const name of names) {
     await page.getByRole("button", { name: `${name} als Werkzeugfavorit anheften` }).click();
   }

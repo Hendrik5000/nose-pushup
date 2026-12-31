@@ -7,7 +7,10 @@ import {
 } from "../src/lib/tool-favorites";
 
 test("only six real tools can be pinned, unknown/admin IDs and duplicates are rejected", () => {
-  assert.deepEqual(normalizeToolFavorites(["max", "max", "darts", "unknown", "pdf"]), ["max", "pdf"]);
+  assert.deepEqual(normalizeToolFavorites(["max", "max", "darts", "unknown", "pdf"]), [
+    "max",
+    "pdf",
+  ]);
   assert.deepEqual(normalizeToolFavorites({ max: true }), []);
   const six = ["max", "pdf", "body", "qr", "study", "food"];
   assert.equal(MAX_TOOL_FAVORITES, six.length);

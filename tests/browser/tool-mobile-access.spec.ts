@@ -32,5 +32,7 @@ test("the 390px library exposes a visible search entry without a keyboard shortc
   });
   await pdf.getByRole("link", { name: "Werkzeug öffnen" }).click();
   await expect(page).toHaveURL(/\/tools\?studio=pdf/);
-  await expect(page.getByRole("heading", { name: "PDF-Studio", exact: true, level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "PDF-Studio", exact: true, level: 1 }),
+  ).toBeVisible();
 });
