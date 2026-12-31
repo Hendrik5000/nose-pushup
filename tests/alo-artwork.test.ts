@@ -47,10 +47,7 @@ test("library artwork and the separate Mira dock mark preserve app navigation", 
   assert.match(games, /search=\{\{ game: entry.game \}\}/);
   assert.match(tools, /<AppIcon id=\{id\} Icon=\{Icon\}/);
   assert.match(tools, /onClick=\{onToggle \?\? \(\(\) => open\(id\)\)\}/);
-  assert.match(
-    tools,
-    /onToggle=\{editingFavorites \? \(\) => toggleFavorite\(id\) : undefined\}/,
-  );
+  assert.match(tools, /onToggle=\{editingFavorites \? \(\) => toggleFavorite\(id\) : undefined\}/);
 });
 
 test("settings and marketplace use illustrations without changing official actions or custom icons", () => {
