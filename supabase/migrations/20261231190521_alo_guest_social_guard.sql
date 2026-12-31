@@ -278,13 +278,13 @@ END $function$;
 -- A public, side-effect-free release marker. The frontend additionally checks the auth setting.
 CREATE FUNCTION public.alo_guest_access_ready()
 RETURNS boolean LANGUAGE sql STABLE SET search_path = ''
-AS $
+AS $guest_ready$
   SELECT count(*) = 23 FROM pg_catalog.pg_policies
   WHERE permissive = 'RESTRICTIVE'
     AND ((schemaname = 'public' AND policyname = 'alo_registered_social_guard')
       OR (schemaname = 'storage' AND tablename = 'objects'
         AND policyname = 'alo_registered_chat_upload_guard'))
-$;
+$guest_ready$;
 REVOKE ALL ON FUNCTION public.alo_guest_access_ready() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.alo_guest_access_ready() TO anon, authenticated;
 
