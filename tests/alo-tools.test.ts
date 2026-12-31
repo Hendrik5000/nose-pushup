@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseLocalMiraEntry, validateMiraActionCard } from "../src/lib/mira-action-cards.ts";
+import { ALO_TOOL_CATALOG } from "../src/lib/alo-tool-catalog.ts";
 import { parseMiraCommand } from "../src/lib/mira-command.ts";
 import { daysUntil } from "../src/lib/countdown.ts";
 import {
@@ -160,6 +161,22 @@ test("Mira opens a tool with its first value, but only when it is meant", () => 
   assert.equal(at("Was ist ein Metronom?"), null);
 });
 
+test("all 42 regular tools can be prepared from an explicit natural command", () => {
+  for (const entry of ALO_TOOL_CATALOG) {
+    const card = at(`Öffne ${entry.title}`);
+    assert.deepEqual(card, { type: "openTool", tool: entry.id }, entry.title);
+    assert.ok(validateMiraActionCard({ type: "openTool", schemaVersion: 1, tool: entry.id }));
+  }
+  assert.equal(ALO_TOOL_CATALOG.length, 42);
+  assert.equal(at("Was ist PDF-Studio?"), null);
+  assert.equal(at("Öffne Dart-Duell"), null);
+  assert.equal(validateMiraActionCard({ type: "openTool", schemaVersion: 1, tool: "darts" }), null);
+  assert.equal(
+    validateMiraActionCard({ type: "openTool", schemaVersion: 1, tool: "pdf", start: "private" }),
+    null,
+  );
+});
+
 test("a confirmed card writes its rows once and takes back only untouched ones", async () => {
   const storage = new Map<string, string>();
   const localStorage = {
@@ -188,4 +205,41 @@ test("a confirmed card writes its rows once and takes back only untouched ones",
     readAloList("shopping", OWNER).map(({ name }) => name),
     ["Milch"],
   );
+});
+
+test("catalogue tool dispatch is current-owner scoped and cannot open an admin tool", async () => {
+  const storage = new Map<string, string>();
+  const localStorage = {
+    get length() {
+      return storage.size;
+    },
+    key: (index: number) => [...storage.keys()][index] ?? null,
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => void storage.set(key, value),
+    removeItem: (key: string) => storage.delete(key),
+  };
+  Object.assign(globalThis, {
+    window: Object.assign(new EventTarget(), { localStorage }),
+    localStorage,
+  });
+  const { setAloOwner, getAloOwnerEpoch } = await import("../src/lib/alo-store.ts");
+  const { openMiraCatalogueTool } = await import("../src/lib/mira-tool-access.ts");
+  setAloOwner(OWNER);
+  const epoch = getAloOwnerEpoch();
+  const studios: string[] = [];
+  const rooms: unknown[] = [];
+  const opened = (event: Event) => rooms.push((event as CustomEvent).detail);
+  window.addEventListener("alo-open-workspace", opened);
+  try {
+    assert.equal(openMiraCatalogueTool("pdf", OWNER, epoch, (id) => studios.push(id)), true);
+    assert.deepEqual(studios, ["pdf"]);
+    assert.equal(openMiraCatalogueTool("today", OWNER, epoch, () => {}), true);
+    assert.deepEqual(rooms, [{ userId: OWNER, tab: "today" }]);
+    assert.equal(openMiraCatalogueTool("darts", OWNER, epoch, () => {}), false);
+    assert.equal(openMiraCatalogueTool("pdf", OWNER, epoch + 1, () => {}), false);
+    setAloOwner("another-tools-owner");
+    assert.equal(openMiraCatalogueTool("pdf", OWNER, epoch, () => {}), false);
+  } finally {
+    window.removeEventListener("alo-open-workspace", opened);
+  }
 });

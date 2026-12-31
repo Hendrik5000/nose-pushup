@@ -1,5 +1,6 @@
 /** Questions for each page and everything that "/" offers in Mira's field. */
 import type { AloToolId } from "./alo-tools";
+import { ALO_TOOL_CATALOG, type AloToolEntry } from "./alo-tool-catalog";
 
 export type MiraIdeaIcon =
   | "sleep"
@@ -91,6 +92,7 @@ export type MiraSkill = {
   text?: string;
   open?: "image" | "app" | "voice" | "gallery";
   tool?: AloToolId;
+  catalogue?: AloToolEntry;
 };
 export const MIRA_SKILLS: readonly MiraSkill[] = [
   {
@@ -269,12 +271,56 @@ const plain = (text: string) =>
     .replace(/ö/g, "oe")
     .replace(/ü/g, "ue")
     .replace(/ß/g, "ss");
-/** Null while the field is not a "/" command. Names come before other fitting words. */
-export function findMiraSkills(input: string): MiraSkill[] | null {
+const TOOL_PICKER: MiraSkill = {
+  id: "werkzeug",
+  name: "Werkzeuge",
+  hint: "Alle Alo-Werkzeuge finden",
+  words: "werkzeug rechner studio",
+  icon: "app",
+  text: "/werkzeug |",
+};
+const comparable = (value: string) => plain(value).replace(/[-–—]+/g, " ").trim();
+
+function toolSkills(query: string): MiraSkill[] {
+  const typed = comparable(query);
+  const words = typed.split(/\s+/).filter(Boolean);
+  return ALO_TOOL_CATALOG.filter((entry) => {
+    const all = comparable(`${entry.title} ${entry.description} ${entry.aliases}`);
+    return words.every((word) => all.includes(word));
+  })
+    .sort((a, b) => {
+      const rank = (entry: AloToolEntry) =>
+        comparable(entry.title) === typed ? 0 : comparable(entry.title).startsWith(typed) ? 1 : 2;
+      return rank(a) - rank(b);
+    })
+    .map<MiraSkill>((entry) => ({
+      id: `alo-tool-${entry.id}`,
+      name: entry.title,
+      hint: entry.description,
+      words: entry.aliases,
+      icon: "app",
+      catalogue: entry,
+    }));
+}
+
+/** Null during ordinary text or an argument of another slash command. */
+export function findMiraSkills(input: string, catalogueEnabled = true): MiraSkill[] | null {
+  const toolQuery = /^\/werkzeug(?:e)?(?: ([\p{L}\p{N} -]{0,80}))?$/iu;
+  const tools = catalogueEnabled && toolQuery.exec(input);
+  if (tools) return toolSkills(tools[1] ?? "");
   const match = /^\/([\p{L}]*)$/u.exec(input);
   if (!match) return null;
   const typed = plain(match[1]);
   const rank = ({ name, words }: MiraSkill) =>
     plain(name).startsWith(typed) ? 0 : plain(`${name} ${words}`).includes(typed) ? 1 : 2;
-  return MIRA_SKILLS.filter((skill) => rank(skill) < 2).sort((a, b) => rank(a) - rank(b));
+  const base = catalogueEnabled ? [...MIRA_SKILLS, TOOL_PICKER] : MIRA_SKILLS;
+  const skills = base.filter((skill) => rank(skill) < 2).sort((a, b) => rank(a) - rank(b));
+  if (!catalogueEnabled || typed.length < 3) return skills;
+  const known = new Set(skills.map((skill) => skill.tool).filter(Boolean));
+  return [
+    ...skills,
+    ...toolSkills(match[1])
+      .filter((skill) => !known.has(skill.catalogue?.id as AloToolId))
+      .slice(0, 8),
+  ];
 }

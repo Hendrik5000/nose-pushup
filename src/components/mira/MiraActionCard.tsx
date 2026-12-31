@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
   AlarmClock,
   Bell,
@@ -20,7 +20,8 @@ import {
   WalletCards,
   Wrench,
 } from "lucide-react";
-import { openAloTool } from "@/lib/alo-tools";
+import { isStudio } from "@/lib/studio";
+import { openMiraCatalogueTool } from "@/lib/mira-tool-access";
 import { flyToDock } from "@/lib/alo-alive";
 import { getAloOwnerEpoch } from "@/lib/alo-store";
 import { feedbackLose, feedbackSuccess } from "@/lib/feedback";
@@ -90,7 +91,7 @@ export function MiraActionCard({
   if (parsed.type === "startTour")
     return <MiraTourCard key={key} tutorialId={parsed.tutorialId} userId={userId} />;
   if (parsed.type === "startWorkout") return <MiraWorkoutCard key={key} parsed={parsed} />;
-  if (parsed.type === "openTool") return <MiraToolCard key={key} parsed={parsed} />;
+  if (parsed.type === "openTool") return <MiraToolCard key={key} parsed={parsed} userId={userId} />;
   const card = place && `${place}:${shortKey(key)}`;
   return <MiraSaveCard key={card || key} parsed={parsed} userId={userId} card={card} />;
 }
@@ -155,10 +156,20 @@ function Frame({
 }
 
 function OpenPlace({ place, userId }: { place: MiraPlace; userId: string }) {
+  const navigate = useNavigate();
+  const [epoch] = useState(getAloOwnerEpoch);
   if ("to" in place) return <Link to={place.to}>{place.label} öffnen</Link>;
   if ("tool" in place)
     return (
-      <button type="button" aria-haspopup="dialog" onClick={() => openAloTool(place.tool)}>
+      <button
+        type="button"
+        aria-haspopup={isStudio(place.tool) ? undefined : "dialog"}
+        onClick={() =>
+          openMiraCatalogueTool(place.tool, userId, epoch, (studio) => {
+            void navigate({ to: "/tools", search: { studio } });
+          })
+        }
+      >
         {place.label} öffnen
       </button>
     );
@@ -373,16 +384,26 @@ function MiraSaveCard({
   );
 }
 
-function MiraToolCard({ parsed }: { parsed: MiraToolActionCard }) {
+function MiraToolCard({ parsed, userId }: { parsed: MiraToolActionCard; userId: string }) {
   const view = viewMiraAction(parsed);
+  const navigate = useNavigate();
+  const [epoch] = useState(getAloOwnerEpoch);
   return (
     <Frame {...view}>
       <div className="mira-card-actions">
         <button
           type="button"
           className="mira-card-save"
-          aria-haspopup="dialog"
-          onClick={() => openAloTool(parsed.tool, parsed.start)}
+          aria-haspopup={isStudio(parsed.tool) ? undefined : "dialog"}
+          onClick={() =>
+            openMiraCatalogueTool(
+              parsed.tool,
+              userId,
+              epoch,
+              (studio) => void navigate({ to: "/tools", search: { studio } }),
+              parsed.start,
+            )
+          }
         >
           {view.save}
         </button>
