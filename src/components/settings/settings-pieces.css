@@ -144,15 +144,15 @@ html:root:root body .settings-place {
   text-align: start;
   text-decoration: none;
 }
-/* A note inside a row that is already open needs no box of its own. */
-html:root:root body .settings-fold-body .alo-fold {
+/* A note inside a window needs no box of its own. */
+html:root:root body .settings-window-body .alo-fold {
   padding-inline: 0;
   border: 0;
   background: none;
   box-shadow: none;
 }
-html:root:root body .settings-fold-body details.alo-fold > summary,
-html:root:root body .settings-fold-body details > summary.alo-disclosure-summary {
+html:root:root body .settings-window-body details.alo-fold > summary,
+html:root:root body .settings-window-body details > summary.alo-disclosure-summary {
   padding-inline: 0;
   font-size: 0.9375rem;
 }

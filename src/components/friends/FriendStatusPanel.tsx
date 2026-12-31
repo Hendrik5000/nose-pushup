@@ -1,5 +1,5 @@
 import { MessageCircleMore } from "lucide-react";
-import { SettingsPlace } from "@/components/settings/SettingsPieces";
+import { SettingsFold } from "@/components/settings/SettingsFold";
 import { useEffect, useRef, useState } from "react";
 import { FieldLeft, LineField } from "@/components/alo/AloLineField";
 import { supabase } from "@/integrations/supabase/client";
@@ -111,98 +111,90 @@ export function FriendStatusPanel({ userId, friends }: { userId: string; friends
   }
 
   return (
-    <section className="settings-fold space-y-2" data-open={open || undefined}>
+    <SettingsFold
+      icon={MessageCircleMore}
+      turn={140}
+      title="Freundesstatus"
+      state="Sag Freunden, was du gerade machst"
+      onOpenChange={setOpen}
+    >
+      <p className="text-xs text-muted-foreground">
+        Nur bestätigte Freunde sehen deinen Status bis zum Ablauf. Kein automatischer Versand.
+      </p>
       <button
         type="button"
-        className="settings-place"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        disabled={busy}
+        className="text-sm underline"
+        onClick={() => void run("refresh")}
       >
-        <SettingsPlace icon={MessageCircleMore} turn={140} title="Freundesstatus">
-          Sag Freunden, was du gerade machst
-        </SettingsPlace>
+        Status aktualisieren
       </button>
-      {open && (
+      {error && (
+        <p role="status" className="text-xs text-muted-foreground">
+          {error}
+        </p>
+      )}
+      {loaded && (
         <>
-          <p className="text-xs text-muted-foreground">
-            Nur bestätigte Freunde sehen deinen Status bis zum Ablauf. Kein automatischer Versand.
-          </p>
+          {rows
+            .filter(
+              (r) =>
+                Date.parse(r.expires_at) > now &&
+                (r.user_id === userId || friends.some((f) => f.id === r.user_id)),
+            )
+            .map((r) => (
+              <p key={r.user_id} className="break-words text-sm">
+                <strong>
+                  {r.user_id === userId
+                    ? "Du"
+                    : friends.find((f) => f.id === r.user_id)?.displayName}
+                  :
+                </strong>{" "}
+                {r.body}
+              </p>
+            ))}
+          <label className="block text-xs">
+            Neuer Status
+            <LineField
+              maxLength={120}
+              className="block w-full rounded-xl border border-border bg-background p-2 text-sm"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+          </label>
+          <FieldLeft value={text} max={120} />
+          <label className="block text-xs">
+            Sichtbar für
+            <select
+              className="ml-2 bg-background p-2"
+              value={duration}
+              onChange={(e) => setDuration(Number(e.target.value))}
+            >
+              <option value={1}>1 Stunde</option>
+              <option value={4}>4 Stunden</option>
+              <option value={24}>24 Stunden</option>
+            </select>
+          </label>
           <button
             type="button"
-            disabled={busy}
-            className="text-sm underline"
-            onClick={() => void run("refresh")}
+            className="rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+            disabled={busy || !text.trim()}
+            onClick={() => void run("publish")}
           >
-            Status aktualisieren
+            Für bestätigte Freunde veröffentlichen
           </button>
-          {error && (
-            <p role="status" className="text-xs text-muted-foreground">
-              {error}
-            </p>
-          )}
-          {loaded && (
-            <>
-              {rows
-                .filter(
-                  (r) =>
-                    Date.parse(r.expires_at) > now &&
-                    (r.user_id === userId || friends.some((f) => f.id === r.user_id)),
-                )
-                .map((r) => (
-                  <p key={r.user_id} className="break-words text-sm">
-                    <strong>
-                      {r.user_id === userId
-                        ? "Du"
-                        : friends.find((f) => f.id === r.user_id)?.displayName}
-                      :
-                    </strong>{" "}
-                    {r.body}
-                  </p>
-                ))}
-              <label className="block text-xs">
-                Neuer Status
-                <LineField
-                  maxLength={120}
-                  className="block w-full rounded-xl border border-border bg-background p-2 text-sm"
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                />
-              </label>
-              <FieldLeft value={text} max={120} />
-              <label className="block text-xs">
-                Sichtbar für
-                <select
-                  className="ml-2 bg-background p-2"
-                  value={duration}
-                  onChange={(e) => setDuration(Number(e.target.value))}
-                >
-                  <option value={1}>1 Stunde</option>
-                  <option value={4}>4 Stunden</option>
-                  <option value={24}>24 Stunden</option>
-                </select>
-              </label>
-              <button
-                type="button"
-                className="rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
-                disabled={busy || !text.trim()}
-                onClick={() => void run("publish")}
-              >
-                Für bestätigte Freunde veröffentlichen
-              </button>
-              {rows.some((r) => r.user_id === userId) && (
-                <button
-                  type="button"
-                  className="block text-sm underline"
-                  disabled={busy}
-                  onClick={() => void run("delete")}
-                >
-                  Eigenen Status löschen (auch abgelaufenen)
-                </button>
-              )}
-            </>
+          {rows.some((r) => r.user_id === userId) && (
+            <button
+              type="button"
+              className="block text-sm underline"
+              disabled={busy}
+              onClick={() => void run("delete")}
+            >
+              Eigenen Status löschen (auch abgelaufenen)
+            </button>
           )}
         </>
       )}
-    </section>
+    </SettingsFold>
   );
 }

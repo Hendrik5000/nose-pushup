@@ -99,6 +99,27 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
+test("a friend's planet leads straight to the chat with this person", async ({ member: page }) => {
+  const dm = "10000000-0000-4000-8000-000000000001";
+  (await fillAccount(page)).postfach_items = [];
+  const asked: unknown[] = [];
+  await page.route("**/rest/v1/rpc/get_or_create_dm", (route) => {
+    if (route.request().method() !== "OPTIONS") asked.push(route.request().postDataJSON());
+    return route.fulfill({
+      json: dm,
+      headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" },
+    });
+  });
+  await open(page, "/tools?tool=universe");
+  const tool = page.getByRole("dialog", { name: "Alo Universum" });
+  await tool.locator("[data-friend]").first().focus();
+  await page.keyboard.press("Enter");
+  expect(asked).toEqual([]);
+  await tool.getByRole("button", { name: /schreiben$/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/chat\\?dm=${dm}`));
+  expect(asked).toHaveLength(1);
+});
+
 // Pages that fill the height on their own keep their lower edge above the dock.
 for (const path of ["/ai", "/chat", "/areas", "/training", "/profile", "/dashboard"])
   test(`the island takes its own row on ${path}`, async ({ member: page }) => {

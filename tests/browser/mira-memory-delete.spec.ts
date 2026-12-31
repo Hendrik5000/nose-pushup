@@ -92,11 +92,10 @@ test("Mira retries an explicitly removed memory but never restores it from the a
 
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "/settings/apps/mira");
-  const fold = page
-    .locator(".settings-fold")
-    .filter({ has: page.getByText("Mira-Gedächtnis", { exact: true }) });
-  await fold.locator("summary").click();
-  await expect(fold.getByText("Kontext-Gedächtnis")).toBeVisible();
+  await page.getByRole("button", { name: /^Mira-Gedächtnis/ }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Mira-Gedächtnis" }).getByText("Kontext-Gedächtnis"),
+  ).toBeVisible();
   const remove = page.getByRole("button", { name: "Notiz löschen: Meine Testnotiz" });
   await expect(remove).toBeVisible();
   await remove.click();
@@ -114,10 +113,10 @@ test("Mira retries an explicitly removed memory but never restores it from the a
   expect(recreateAttempts).toBe(0);
   await page.getByRole("button", { name: "Gedächtnis leeren", exact: true }).click();
   await expect(page.getByRole("button", { name: "Ja, Gedächtnis leeren" })).toBeVisible();
-  await fold.getByRole("button", { name: "Abbrechen", exact: true }).click();
+  await page.getByRole("button", { name: "Abbrechen", exact: true }).click();
   await expect(page.getByRole("button", { name: "Ja, Gedächtnis leeren" })).toHaveCount(0);
-  await fold.getByLabel("Neue Gedächtnisnotiz").fill("Meine neue Erinnerung");
-  await fold.getByRole("button", { name: "Merken", exact: true }).click();
-  await expect(fold.getByText("Im Konto gespeichert.", { exact: true })).toBeVisible();
+  await page.getByLabel("Neue Gedächtnisnotiz").fill("Meine neue Erinnerung");
+  await page.getByRole("button", { name: "Merken", exact: true }).click();
+  await expect(page.getByText("Im Konto gespeichert.", { exact: true })).toBeVisible();
   expect([...rows.values()].map((row) => row.text)).toContain("Meine neue Erinnerung");
 });

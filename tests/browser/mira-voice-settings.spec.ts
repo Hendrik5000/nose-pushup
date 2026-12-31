@@ -20,7 +20,7 @@ for (const [width, height, scheme] of [
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     const device = await giveVoices(page, voices);
     await open(page, "/settings/apps/mira");
-    await page.locator("summary", { hasText: "Miras Stimme" }).click();
+    await page.locator(".settings-fold", { hasText: "Miras Stimme" }).click();
     const settings = page.getByRole("region", { name: "Miras Stimme" });
     const voice = settings.getByRole("combobox", { name: "Stimme" });
     await expect(voice.locator("option")).toHaveText([
@@ -60,7 +60,7 @@ test("Die gewählte Stimme liest auch Antworten im Chat vor, Satz für Satz", as
   );
   const device = await giveVoices(page, voices);
   await open(page, "/settings/apps/mira");
-  await page.locator("summary", { hasText: "Miras Stimme" }).click();
+  await page.locator(".settings-fold", { hasText: "Miras Stimme" }).click();
   const settings = page.getByRole("region", { name: "Miras Stimme" });
   await settings.getByRole("combobox", { name: "Stimme" }).selectOption({ label: "Eddy" });
   await settings.getByRole("radio", { name: "Ruhig" }).check();

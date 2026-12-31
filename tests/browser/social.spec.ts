@@ -162,6 +162,7 @@ test("contacts, sharing and devices are managed in one place", async ({ member: 
   await page.getByText("Sichtbarkeit & Kontakte").click();
   await expect(page.getByText("Störenfried")).toBeVisible();
   await expect(page.getByText(/Eisenhart/)).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByText("Geräte & Sitzungen").click();
   await expect(page.getByText("Firefox · Windows")).toBeVisible();
   await page

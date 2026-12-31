@@ -3484,3 +3484,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 
 - [ ] Steuerungs-/Finish-Hinweise und reduzierte Menüanimation pro tatsächlich vorhandenem Spiel kontogebunden synchronisieren. Sechs unabhängige CAS-Schlüssel, nur zwei boolesche Werte je Spiel; Grafikqualität und Lenkung bleiben bewusst gerätebezogen. Bestehende abweichende lokale Werte bleiben bei Konflikt erhalten, lokale Sicherung und sichtbarer Status. 32 gezielte lokale Tests grün (sechs isolierte DB-Tests); Geräte-/Synchronisierungstest und neuer 320px Browser-Test. Vollständige CI, Migration, Live und echte Mehrgeräteabnahme offen.
 
+
+## 2026-12-31 · Einstellungen in eigenen Fenstern
+
+- [x] Kein „+“ mehr vor den Zeilen im Stil „Performance“. Jede Einstellung öffnet ein eigenes Fenster, bei Mira und auf allen anderen Einstellungsseiten; Zurück schließt zuerst das Fenster.
+- [x] Alo Universum: Der Planet eines Freundes öffnet direkt den Chat mit dieser Person.
+- [ ] „Meine Gruppen“ klappt weiter in der Freundesliste auf, weil es die Liste darunter filtert. Echte Handys, Safari und Live-Veröffentlichung offen.

@@ -852,7 +852,6 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               turn={0}
               title="Profil bearbeiten"
               state={profile ? profile.display_name?.trim() || "Noch kein Name" : "Name und Bild"}
-              startOpen
             >
               <Field
                 label="Anzeigename"
@@ -916,7 +915,6 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
                 turn={-60}
                 title="Fortschritt sichern"
                 state="Noch kein Konto"
-                startOpen
               >
                 <p className="text-sm text-muted-foreground">
                   Erstelle ein Konto, um XP, Trainingsserien und Bestwerte zu behalten.
@@ -1242,7 +1240,6 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
               turn={0}
               title="Tutorials"
               state={`${ALL_TUTORIALS.length} kurze Touren`}
-              startOpen
             >
               {profile && <IntroSettings userId={profile.id} />}
               <TutorialDirectory onStartTutorial={props.onStartTutorial} />
@@ -1351,6 +1348,7 @@ function TutorialDirectory({ onStartTutorial }: { onStartTutorial: (id: string) 
           <li hidden={short && index >= SHORT_TUTORIALS} key={tutorial.id}>
             <button
               type="button"
+              data-closes-window
               onClick={() => onStartTutorial(tutorial.id)}
               className="settings-place"
               {...settingsTone(TUTORIAL_LOOKS[tutorial.id]?.turn ?? 0)}

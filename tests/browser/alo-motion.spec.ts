@@ -9,7 +9,7 @@ for (const width of [320, 390, 1024]) {
     });
     await page.goto("/settings/alo-lokal");
     await page
-      .locator(".settings-fold > summary")
+      .locator("button.settings-fold")
       .filter({ hasText: "Bewegung" })
       .click({ timeout: 60_000 });
     const group = page.getByRole("group", { name: "Bewegung", exact: true });

@@ -35,6 +35,7 @@ test("the help shows a few tours first, all on request and any by search", async
   member: page,
 }) => {
   await open(page, "/settings/support");
+  await page.getByRole("button", { name: /^Tutorials/ }).click();
   const tours = page.locator(".preferences-tours > li:visible");
   await expect(tours).toHaveCount(4);
   await page.getByRole("searchbox", { name: "Tutorials durchsuchen" }).fill("Marketplace");
@@ -56,7 +57,7 @@ test("the security centre leads everywhere and explains the export on request", 
     [/Meine Alo-Daten/, /\/settings\/alo-lokal/],
   ] as const)
     await expect(page.locator("main").getByRole("link", { name })).toHaveAttribute("href", href);
-  await page.locator("summary").filter({ hasText: "Konto-Daten exportieren" }).click();
+  await page.locator(".settings-fold", { hasText: "Konto-Daten exportieren" }).click();
   const limits = page.getByText(/keine vollständige Kontosicherung/);
   await expect(limits).toBeHidden();
   await page.getByText("Was die Datei enthält").click();

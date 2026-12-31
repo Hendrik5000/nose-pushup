@@ -43,17 +43,19 @@ test("buttons and cards give way under the finger without moving their neighbour
 }) => {
   await moving(page);
   await open(page, "/settings/alo-lokal");
-  await page.locator(".settings-fold > summary").filter({ hasText: "Bewegung" }).click();
+  await page.locator("button.settings-fold").filter({ hasText: "Bewegung" }).click();
   await expect(page.locator('[aria-label="Bewegung"] button').first()).toBeVisible();
-  // The row unfolds with a movement of its own, which has to be over before anything is measured.
+  // The window comes in with a movement of its own, which has to be over before anything is measured.
   await page
-    .locator(".settings-fold[open] > .settings-fold-body")
-    .evaluate((body) => Promise.all(body.getAnimations().map((one) => one.finished)));
-  const still = await places(page, "main button, main a");
+    .locator(".settings-window")
+    .evaluate((window) => Promise.all(window.getAnimations().map((one) => one.finished)));
+  const all = "main button, main a, .settings-window button";
+  const still = await places(page, all);
   for (const [selector, least] of [
     ['[aria-label="Bewegung"] button', 0.95],
     ["main a[class]", 0.97],
   ] as const) {
+    if (selector.startsWith("main")) await page.keyboard.press("Escape");
     const target = page.locator(selector).first();
     await target.scrollIntoViewIfNeeded();
     const box = (await target.boundingBox())!;
@@ -61,12 +63,15 @@ test("buttons and cards give way under the finger without moving their neighbour
     await page.mouse.down();
     await expect.poll(() => scaleOf(page, selector)).toBeLessThan(0.99);
     expect(await scaleOf(page, selector)).toBeGreaterThan(least);
-    expect(await places(page, "main button, main a")).toEqual(still);
+    expect(await places(page, all)).toEqual(
+      selector.startsWith("main") ? still.slice(0, await page.locator(all).count()) : still,
+    );
     await page.mouse.move(2, 2);
     await page.mouse.up();
     await expect.poll(() => scaleOf(page, selector)).toBe(1);
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator("button.settings-fold").filter({ hasText: "Bewegung" }).click();
   await page.locator('[aria-label="Bewegung"] button').first().hover();
   await page.mouse.down();
   expect(await scaleOf(page, '[aria-label="Bewegung"] button')).toBe(1);

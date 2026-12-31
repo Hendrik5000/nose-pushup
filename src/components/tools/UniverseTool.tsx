@@ -25,6 +25,7 @@ import { aloAppTurn } from "@/lib/alo-app-sections";
 import { feedbackTap } from "@/lib/feedback";
 import type { FriendEntry } from "@/lib/friends/friends-client";
 import { loadFriendEntries } from "@/lib/friends/supabase-friends";
+import { openCloudDm } from "@/lib/nexus-cloud";
 import { lifeLevel, SKILLS } from "@/lib/life-rpg";
 import {
   FRIEND_ORBIT,
@@ -111,13 +112,23 @@ export function UniverseTool({ userId, close }: ToolProps) {
     "app" in body ? (known?.find(({ id }) => id === body.app.skill)?.level ?? 1) : 1;
   const own = known && lifeLevel(known);
   const shown = bodies.find(({ id }) => id === chosen);
-  const visit = (body: Body) => {
+  const [opening, setOpening] = useState(false);
+  const visit = async (body: Body) => {
+    if (opening) return;
+    if ("app" in body) {
+      close();
+      void navigate({ href: body.app.href });
+      return;
+    }
+    setOpening(true);
+    // Where the chat with this person cannot be opened, Nexus still shows all of them.
+    const dm = await openCloudDm(body.friend.id).catch(() => undefined);
     close();
-    void navigate({ href: "app" in body ? body.app.href : "/chat" });
+    void navigate({ to: "/chat", search: { dm } });
   };
   const choose = (body: Body) => {
     feedbackTap();
-    if (chosen === body.id) return visit(body);
+    if (chosen === body.id) return void visit(body);
     setChosen(body.id);
     turnTo(frontTurn(body.at));
   };
@@ -239,8 +250,17 @@ export function UniverseTool({ userId, close }: ToolProps) {
         )}
       </div>
       {shown && (
-        <button type="button" className="tool-main" onClick={() => visit(shown)}>
-          {"friend" in shown ? "Nexus öffnen" : `${shown.name} öffnen`}
+        <button
+          type="button"
+          className="tool-main"
+          disabled={opening}
+          onClick={() => void visit(shown)}
+        >
+          {"friend" in shown
+            ? opening
+              ? "Chat wird geöffnet …"
+              : `${shown.name} schreiben`
+            : `${shown.name} öffnen`}
         </button>
       )}
       {more > 0 && (

@@ -8,7 +8,7 @@ const colour = (page: Page) =>
 const dock = (page: Page) =>
   page.locator(".alo-dock-glider").evaluate((place) => getComputedStyle(place).backgroundImage);
 const row = (page: Page, name: string) =>
-  page.locator(".settings-fold > summary").filter({ hasText: name });
+  page.locator("button.settings-fold").filter({ hasText: name });
 
 test("a colour world shows at once, also over an own accent, and is still there later", async ({
   member: page,
@@ -28,6 +28,7 @@ test("a colour world shows at once, also over an own accent, and is still there 
   expect(red).not.toBe("#12abcf");
   expect(await dock(page)).not.toBe(before);
 
+  await page.keyboard.press("Escape");
   // Away and back: what the page still remembers of the account is older than the choice.
   await page.getByRole("link", { name: "Zurück zu Einstellungen" }).click();
   await page.getByRole("link", { name: /^Darstellung/ }).click();

@@ -41,6 +41,8 @@ export function MiraModelField({
           to="/settings/apps/$appId"
           params={{ appId: "mira" }}
           search={{ from: "/ai" }}
+          hash="access"
+          data-closes-window
           className="inline-flex min-h-11 items-center gap-2 font-semibold text-foreground underline"
         >
           <KeyRound size={16} aria-hidden="true" className="shrink-0 opacity-100" /> KI-Zugang

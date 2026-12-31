@@ -1,5 +1,5 @@
 import { Gamepad2 } from "lucide-react";
-import { SettingsPlace } from "@/components/settings/SettingsPieces";
+import { SettingsFold } from "@/components/settings/SettingsFold";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { FriendEntry } from "@/lib/friends/friends-client";
@@ -236,181 +236,173 @@ export function FriendMinigamePanel({
     if (round && !busy) void sync({ round, changes });
   };
   return (
-    <section className="settings-fold space-y-3" data-open={open || undefined}>
-      <button
-        type="button"
-        className="settings-place"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        <SettingsPlace icon={Gamepad2} turn={170} title="Gemeinsam spielen">
-          Drei gewinnt mit deinen Freunden
-        </SettingsPlace>
+    <SettingsFold
+      icon={Gamepad2}
+      turn={170}
+      title="Gemeinsam spielen"
+      state="Drei gewinnt mit deinen Freunden"
+      onOpenChange={setOpen}
+    >
+      <p className="text-xs text-muted-foreground">
+        Drei gewinnt. Private Runden mit bestätigten Freunden, ohne XP oder Rangliste.
+      </p>
+      {invitations &&
+        [...invitations]
+          .reverse()
+          .slice(0, 20)
+          .map((key) => (
+            <button
+              type="button"
+              key={key}
+              className="alo-btn"
+              disabled={busy}
+              onClick={() => void openInvitation(key)}
+            >
+              Spieleabend öffnen · {key.slice(0, 8)}
+            </button>
+          ))}
+      <button type="button" className="text-sm underline" onClick={() => void sync()}>
+        Runden aktualisieren
       </button>
-      {open && (
+      {message && (
+        <p role="status" className="text-xs text-muted-foreground">
+          {message}
+        </p>
+      )}
+      {loaded && (
         <>
-          <p className="text-xs text-muted-foreground">
-            Drei gewinnt. Private Runden mit bestätigten Freunden, ohne XP oder Rangliste.
-          </p>
-          {invitations &&
-            [...invitations]
-              .reverse()
-              .slice(0, 20)
-              .map((key) => (
+          <label className="block text-xs">
+            Freund auswählen
+            <select
+              className="block w-full rounded-xl border border-border bg-background p-2 text-sm"
+              value={selectedFriend}
+              onChange={(e) => setSelectedFriend(e.target.value)}
+            >
+              <option value="">Auswählen</option>
+              {friends.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.displayName}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            disabled={busy || !selectedFriend || !friendIdSet.has(selectedFriend)}
+            className="rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+            onClick={() => void sync({ guest: selectedFriend })}
+          >
+            Einladung erstellen
+          </button>
+          {rounds.length === 0 && (
+            <p className="text-xs text-muted-foreground">Noch keine Runden.</p>
+          )}
+          <ul className="space-y-1">
+            {rounds.filter(visible).map((r) => (
+              <li key={r.id}>
                 <button
                   type="button"
-                  key={key}
-                  className="alo-btn"
-                  disabled={busy}
-                  onClick={() => void openInvitation(key)}
+                  aria-pressed={selectedRound === r.id}
+                  onClick={() => {
+                    requested.current = r.id;
+                    setSelectedRound(r.id);
+                  }}
+                  className="w-full rounded-xl border border-border p-2 text-left text-sm"
                 >
-                  Spieleabend öffnen · {key.slice(0, 8)}
+                  {name(r.host_id === userId ? r.guest_id : r.host_id)} ·{" "}
+                  {r.phase === "pending"
+                    ? r.guest_id === userId
+                      ? "Einladung erhalten"
+                      : "Wartet auf Annahme"
+                    : r.phase === "active"
+                      ? "Läuft"
+                      : r.phase === "finished"
+                        ? "Beendet"
+                        : "Abgebrochen"}
                 </button>
-              ))}
-          <button type="button" className="text-sm underline" onClick={() => void sync()}>
-            Runden aktualisieren
-          </button>
-          {message && (
-            <p role="status" className="text-xs text-muted-foreground">
-              {message}
-            </p>
-          )}
-          {loaded && (
+              </li>
+            ))}
+          </ul>
+          {round && (
             <>
-              <label className="block text-xs">
-                Freund auswählen
-                <select
-                  className="block w-full rounded-xl border border-border bg-background p-2 text-sm"
-                  value={selectedFriend}
-                  onChange={(e) => setSelectedFriend(e.target.value)}
+              {onInvite &&
+                round.host_id === userId &&
+                ["pending", "active"].includes(round.phase) &&
+                !invitations?.has(round.id) && (
+                  <button
+                    type="button"
+                    className="alo-btn"
+                    disabled={busy}
+                    onClick={() => onInvite(round.id)}
+                  >
+                    Diese Runde im Chat teilen
+                  </button>
+                )}
+              <p role="status" className="text-sm">
+                {round.phase === "finished"
+                  ? round.winner === "draw"
+                    ? "Unentschieden"
+                    : round.winner === myMark(round, userId)
+                      ? "Gewonnen!"
+                      : "Dein Freund hat gewonnen."
+                  : round.phase === "active"
+                    ? canMove(round, userId)
+                      ? "Du bist dran"
+                      : "Dein Freund ist dran"
+                    : round.phase === "pending"
+                      ? "Einladung noch nicht angenommen"
+                      : "Runde abgebrochen"}
+              </p>
+              {round.phase === "pending" && round.guest_id === userId && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground"
+                  onClick={() => update({ phase: "active" })}
                 >
-                  <option value="">Auswählen</option>
-                  {friends.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.displayName}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="button"
-                disabled={busy || !selectedFriend || !friendIdSet.has(selectedFriend)}
-                className="rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
-                onClick={() => void sync({ guest: selectedFriend })}
-              >
-                Einladung erstellen
-              </button>
-              {rounds.length === 0 && (
-                <p className="text-xs text-muted-foreground">Noch keine Runden.</p>
+                  Annehmen
+                </button>
               )}
-              <ul className="space-y-1">
-                {rounds.filter(visible).map((r) => (
-                  <li key={r.id}>
+              {(round.phase === "active" || round.phase === "finished") && (
+                <div
+                  className="grid max-w-64 grid-cols-3 gap-2"
+                  aria-label="Drei gewinnt Spielfeld"
+                >
+                  {[...round.board].map((mark, i) => (
                     <button
+                      key={i}
                       type="button"
-                      aria-pressed={selectedRound === r.id}
-                      onClick={() => {
-                        requested.current = r.id;
-                        setSelectedRound(r.id);
-                      }}
-                      className="w-full rounded-xl border border-border p-2 text-left text-sm"
+                      aria-label={`Feld ${i + 1}: ${mark === "." ? "frei" : mark}`}
+                      disabled={busy || mark !== "." || !canMove(round, userId)}
+                      className="aspect-square rounded-xl border border-border text-2xl font-semibold disabled:opacity-60"
+                      onClick={() =>
+                        update({
+                          board:
+                            round.board.slice(0, i) +
+                            myMark(round, userId) +
+                            round.board.slice(i + 1),
+                        })
+                      }
                     >
-                      {name(r.host_id === userId ? r.guest_id : r.host_id)} ·{" "}
-                      {r.phase === "pending"
-                        ? r.guest_id === userId
-                          ? "Einladung erhalten"
-                          : "Wartet auf Annahme"
-                        : r.phase === "active"
-                          ? "Läuft"
-                          : r.phase === "finished"
-                            ? "Beendet"
-                            : "Abgebrochen"}
+                      {mark === "." ? "" : mark}
                     </button>
-                  </li>
-                ))}
-              </ul>
-              {round && (
-                <>
-                  {onInvite &&
-                    round.host_id === userId &&
-                    ["pending", "active"].includes(round.phase) &&
-                    !invitations?.has(round.id) && (
-                      <button
-                        type="button"
-                        className="alo-btn"
-                        disabled={busy}
-                        onClick={() => onInvite(round.id)}
-                      >
-                        Diese Runde im Chat teilen
-                      </button>
-                    )}
-                  <p role="status" className="text-sm">
-                    {round.phase === "finished"
-                      ? round.winner === "draw"
-                        ? "Unentschieden"
-                        : round.winner === myMark(round, userId)
-                          ? "Gewonnen!"
-                          : "Dein Freund hat gewonnen."
-                      : round.phase === "active"
-                        ? canMove(round, userId)
-                          ? "Du bist dran"
-                          : "Dein Freund ist dran"
-                        : round.phase === "pending"
-                          ? "Einladung noch nicht angenommen"
-                          : "Runde abgebrochen"}
-                  </p>
-                  {round.phase === "pending" && round.guest_id === userId && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      className="rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground"
-                      onClick={() => update({ phase: "active" })}
-                    >
-                      Annehmen
-                    </button>
-                  )}
-                  {(round.phase === "active" || round.phase === "finished") && (
-                    <div
-                      className="grid max-w-64 grid-cols-3 gap-2"
-                      aria-label="Drei gewinnt Spielfeld"
-                    >
-                      {[...round.board].map((mark, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          aria-label={`Feld ${i + 1}: ${mark === "." ? "frei" : mark}`}
-                          disabled={busy || mark !== "." || !canMove(round, userId)}
-                          className="aspect-square rounded-xl border border-border text-2xl font-semibold disabled:opacity-60"
-                          onClick={() =>
-                            update({
-                              board:
-                                round.board.slice(0, i) +
-                                myMark(round, userId) +
-                                round.board.slice(i + 1),
-                            })
-                          }
-                        >
-                          {mark === "." ? "" : mark}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {(round.phase === "pending" || round.phase === "active") && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      className="text-sm underline"
-                      onClick={() => update({ phase: "cancelled" })}
-                    >
-                      Runde abbrechen
-                    </button>
-                  )}
-                </>
+                  ))}
+                </div>
+              )}
+              {(round.phase === "pending" || round.phase === "active") && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="text-sm underline"
+                  onClick={() => update({ phase: "cancelled" })}
+                >
+                  Runde abbrechen
+                </button>
               )}
             </>
           )}
         </>
       )}
-    </section>
+    </SettingsFold>
   );
 }

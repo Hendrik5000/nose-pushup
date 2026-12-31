@@ -13,9 +13,13 @@ test("the menu colours share one line and every look stays selectable", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "/settings/appearance");
-  const rows = page.locator(".settings-fold > summary");
-  await expect(rows).toHaveCount(4);
-  for (const row of await rows.all()) await row.click();
+  await expect(page.locator("button.settings-fold")).toHaveCount(4);
+  const show = async (name: string) => {
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+    await expect(page.getByRole("dialog", { name })).toBeVisible();
+  };
+  await show("Menüfarbe");
   const colours = page.getByRole("group", { name: "Menü-Akzentfarbe wählen" }).getByRole("button");
   await expect(colours).toHaveCount(5);
   const tops = await colours.evaluateAll((all) =>
@@ -25,14 +29,18 @@ test("the menu colours share one line and every look stays selectable", async ({
   await colours.nth(1).click();
   await expect(colours.nth(1)).toHaveAttribute("aria-pressed", "true");
 
-  const palettes = page.getByRole("group", { name: "Design auswählen" });
-  await expect(palettes.locator(".studio-palette")).toHaveCount(14);
+  await show("Designstil");
   await expect(
     page.getByRole("group", { name: "Designstil auswählen" }).getByRole("button"),
   ).toHaveCount(6);
+  await show("Homebar & Navigation");
   await expect(
     page.getByRole("group", { name: "Homebar auswählen" }).getByRole("button"),
   ).toHaveCount(4);
+
+  await show("Farbwelt");
+  const palettes = page.getByRole("group", { name: "Design auswählen" });
+  await expect(palettes.locator(".studio-palette")).toHaveCount(14);
 
   // The favourites filter appears with the first favourite.
   await expect(page.getByRole("button", { name: /Nur Favoriten/ })).toHaveCount(0);
