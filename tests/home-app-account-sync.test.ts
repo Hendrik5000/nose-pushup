@@ -416,11 +416,18 @@ test("Home and Marketplace use guarded event-driven reconciliation, not polling 
   assert.match(hook, /onAuthStateChange/);
   assert.doesNotMatch(hook, /setInterval|\.getUser\(/);
   for (const source of [home, marketplace]) {
-    assert.match(source, /useHomeAppAccountSync/);
+    assert.doesNotMatch(source, /useHomeAppAccountSync\(/);
     assert.match(source, /HOME_APP_SYNC_APPLIED/);
     assert.match(source, /requestHomeAppAccountSync/);
     assert.match(source, /activeUserIdRef\.current/);
   }
+  const root = readFileSync("src/routes/_authenticated/route.tsx", "utf8");
+  const parts = readFileSync("src/components/alo/background-parts.ts", "utf8");
+  const bridge = readFileSync("src/components/alo/HomeAppAccountSyncBridge.tsx", "utf8");
+  assert.match(root, /!isGuest && <HomeAppAccountSync userId=\{user.id\}/);
+  assert.match(parts, /HomeAppAccountSync = backgroundPart\(/);
+  assert.match(bridge, /useHomeAppAccountSync\(userId\)/);
+  assert.match(marketplace, /useHomeAppSyncStatus\(userId\)/);
   const viewer = readFileSync(
     "src/components/marketplace/MarketplacePublishedAppViewer.tsx",
     "utf8",

@@ -162,7 +162,7 @@ export function useHomeAppAccountSync(userId: string, enabled = true) {
     let conflictRetries = 0;
     const backend = createHomeAppSyncBackend(userId, epoch);
     const run = async () => {
-      if (!current()) return;
+      if (!current() || !navigator.onLine || document.visibilityState === "hidden") return;
       if (running) {
         queued = true;
         return;

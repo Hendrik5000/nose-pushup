@@ -90,6 +90,7 @@ test("home app-name sync submits only the expected account and preserves its ack
     await route.fulfill({ json: records, headers: cors });
   });
   await open(page, "/");
+  await expect(page).toHaveURL(/\/ai$/);
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]).toEqual({
     p_expected_user: owner,
