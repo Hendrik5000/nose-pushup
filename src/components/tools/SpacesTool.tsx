@@ -10,11 +10,10 @@ const clock = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
 export function SpacesTool({ userId, close }: ToolProps) {
-  const { state, space, save } = useSpaces(userId);
+  const { state, space, save, sync, stored } = useSpaces(userId);
   const [failed, setFailed] = useState(false);
   const navigate = useNavigate();
-  const start = (id: SpaceId, minutes: number) =>
-    setFailed(!save({ starts: { ...state.starts, [id]: minutes } }));
+  const start = (id: SpaceId, minutes: number) => setFailed(!save({ starts: { [id]: minutes } }));
   return (
     <>
       <SpaceSwitch userId={userId} />
@@ -66,6 +65,18 @@ export function SpacesTool({ userId, close }: ToolProps) {
         </div>
       )}
       {failed && <p role="alert">Das konnte auf diesem Gerät nicht gespeichert werden.</p>}
+      <p className="tool-note" aria-live="polite">
+        {sync === "synced"
+          ? "Auswahl und Startzeiten sind im Konto gespeichert."
+          : sync === "pending"
+            ? "Lokal gespeichert. Konto-Synchronisierung ausstehend."
+            : sync === "conflict"
+              ? "Auf einem anderen Gerät geändert. Wähle erneut, um deine Auswahl zu übernehmen."
+              : stored
+                ? "Auswahl und Startzeiten sind auf diesem Gerät gespeichert."
+                : "Noch keine persönliche Auswahl gespeichert."}{" "}
+        Die Uhrzeit richtet sich nach dem jeweiligen Gerät; Widget-Anordnungen bleiben lokal.
+      </p>
       <button
         type="button"
         className="tool-main"

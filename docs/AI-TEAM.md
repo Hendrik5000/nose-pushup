@@ -2186,3 +2186,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
 | --- | --- | --- | --- | --- |
 | Jarvis | OpenAI, Modell unbekannt | Rahmen und Abzeichen geräteübergreifend für das eigene Konto speichern, separate private Auswahl ohne Vergabe von XP oder Fähigkeiten | Lokal geprüft; CI, Migration und Live offen | `src/lib/account-preferences.ts`, `account-preferences-sync.ts`, `life-look.ts`, `src/components/profile/ProfileHero.tsx`, `supabase/migrations/20261230233100_account_preferences_life_look.sql`, `tests/account-preferences-sync.test.ts`, `tests/account-preferences-db.test.ts`, `tests/browser/life-look-sync.spec.ts`. Acht gezielte Tests (darunter echte isolierte PGlite-RLS/CAS), strikte Helper-TS und TSX-Syntax grün. Unbekannte zukünftige Präferenzkeys blockieren bekannte nicht. Keine Produktionsdaten oder Werte geprüft. |
+
+## 2026-12-31 · Alo Spaces: Kontogebundener Zeitplan
+
+| Bearbeiter | Modell/Provider | Aufgabe | Status | Hinweise |
+| --- | --- | --- | --- | --- |
+| Jarvis | OpenAI, Modell unbekannt | Auswahl und freiwilligen Tageszeitplan auf anderen Geräten erhalten | Lokal geprüft; CI, Migration und Live offen | `src/lib/space-schedule.ts`, `spaces.ts`, `account-preferences.ts`, `account-preferences-sync.ts`, `src/components/tools/SpacesTool.tsx`, `tests/space-schedule-cloud.test.ts`, `supabase/migrations/20261231000200_account_preferences_space_schedule.sql`. Zwölf gezielte Tests inkl. drei isolierte PGlite-Tests grün; Helper-Typprüfung und TSX-Syntax bestanden. Nur sechs erlaubte primitive Werte, CAS und bestehende RLS. Keine Gerätestandorte, Zeitzone, Widget-Inhalte oder Layouts exportiert. |
