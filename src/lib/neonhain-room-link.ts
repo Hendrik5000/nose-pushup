@@ -1,4 +1,5 @@
 import {
+  NeonhainRoomRetry,
   NeonhainRoomUnavailable,
   type NeonhainRoomApi,
   type NeonhainRoom,
@@ -32,6 +33,16 @@ export function linkNeonhainRoom({
   let pose: NeonhainPose | undefined;
   let poseSource: WindowProxy | null = null;
   let poseEpoch = -1;
+  let frameChannel = "";
+  let lastChannel = "";
+  const bindFrame = (target: WindowProxy | null, epoch: number) => {
+    if (poseSource === target && poseEpoch === epoch) return;
+    poseSource = target;
+    poseEpoch = epoch;
+    frameChannel = crypto.randomUUID();
+    frameSequence = -1;
+    pose = undefined;
+  };
   let lastTarget: WindowProxy | null = null;
   let frameSequence = -1;
   let lastSent = -1;
@@ -40,15 +51,9 @@ export function linkNeonhainRoom({
   let disconnected = false;
   const onMessage = (event: MessageEvent) => {
     const source = frame();
-    const next = readFramePose(event, source);
-    if (!next || stopped || !current()) return;
-    const epoch = frameEpoch();
-    if (poseSource !== source || poseEpoch !== epoch) {
-      poseSource = source;
-      poseEpoch = epoch;
-      frameSequence = -1;
-      pose = undefined;
-    }
+    if (stopped || !current() || poseSource !== source || poseEpoch !== frameEpoch()) return;
+    const next = readFramePose(event, source, frameChannel);
+    if (!next) return;
     if (next.sequence > frameSequence) {
       frameSequence = next.sequence;
       pose = next;
@@ -56,14 +61,20 @@ export function linkNeonhainRoom({
   };
   host.addEventListener("message", onMessage);
 
-  const emit = (snapshot: NeonhainSnapshot, target = frame(), active = true) => {
+  const emit = (
+    snapshot: NeonhainSnapshot,
+    target = frame(),
+    active = true,
+    channel = frameChannel,
+  ) => {
     onSnapshot(snapshot);
     // srcDoc intentionally has opaque origin: target the exact frame window,
     // and only pass visible peer poses. No room IDs, codes, identity or auth.
-    if (target) {
+    if (target && channel) {
       lastTarget = target;
+      lastChannel = channel;
       try {
-        target.postMessage({ type: "neonhain:peers:v1", active, snapshot }, "*");
+        target.postMessage({ type: "neonhain:peers:v1", channel, active, snapshot }, "*");
       } catch {
         // A removed/reloading frame is not a room connection failure.
       }
@@ -75,7 +86,7 @@ export function linkNeonhainRoom({
     stopped = true;
     if (timeout !== undefined) host.clearTimeout(timeout);
     host.removeEventListener("message", onMessage);
-    emit(EMPTY, current() ? frame() : lastTarget, false);
+    emit(EMPTY, lastTarget, false, lastChannel);
   }
 
   async function tick() {
@@ -86,6 +97,7 @@ export function linkNeonhainRoom({
     }
     const target = frame();
     const epoch = frameEpoch();
+    bindFrame(target, epoch);
     const queued = poseSource === target && poseEpoch === epoch ? pose : undefined;
     // The parent owns wire sequence across frame reloads.
     const outbound = queued ? { ...queued, sequence: lastSent + 1 } : undefined;
@@ -114,10 +126,15 @@ export function linkNeonhainRoom({
         onState("closed");
         return;
       }
+      if (error instanceof NeonhainRoomRetry) {
+        onState("retrying");
+        delay = error.retryAfterMs;
+        return;
+      }
       failures += 1;
       if (!disconnected) {
         disconnected = true;
-        emit(EMPTY, frame(), false);
+        emit(EMPTY, lastTarget, false, lastChannel);
       }
       onState("retrying");
       delay = Math.min(8000, NEONHAIN_UPDATE_MS * 2 ** failures);

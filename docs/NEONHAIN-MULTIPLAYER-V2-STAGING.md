@@ -4,28 +4,43 @@
 
 Die frühere Umsetzung aus PR #564 wurde in der Hauptversion ausdrücklich archiviert.
 Dort ist aktuell weder die Raumkomponente noch ein aktiver Raum-RPC eingebunden.
-Dieser PR ersetzt nicht die alte Archivdatei und verspricht **keinen bereits spielbaren
-Online-Modus**. Er stellt eine eigenständige Raumtechnik, ein isoliertes UI-Bauteil und
-eine neue Datenbankspezifikation für einen kontrollierten Test bereit.
+Dieser PR ersetzt nicht die alte Archivdatei und verspricht **keinen bereits live
+spielbaren Online-Modus**. Er verbindet die neue Raumtechnik mit dem tatsächlichen
+Neonhain-Spiel im explizit isolierten Entwicklungsmodus. Im Produktionsbuild
+bleiben die Raumsteuerung und RPC abgeschaltet. Die Datenbankspezifikation wird
+nicht automatisch ausgeführt.
 
 - Das Spiel bleibt ein netzloses, sandboxed srcDoc-Iframe. Keine Tokens, Raumcodes,
   Konto-IDs, Leases oder Netzwerkzugriffe im Spiel. Der Elternframe übergibt nur
-  begrenzte aktuelle Positionen und anonyme Slots.
+  begrenzte aktuelle Positionen, anonyme Slots und einen zufälligen, rein lokalen
+  Frame-Kanal zur Abweisung alter Nachrichten nach einem Reload. Dieser Kanal
+  berechtigt zu keinerlei Datenbankzugriff.
 - Die Datenbank ist für Mitgliedschaft, private Einladung, Kapazität (vier Konten),
   Lease-Gültigkeit, Sichtbarkeit und Veröffentlichungssequenz zuständig. Fahrphysik
   und Einzelspielerstand sind nicht serverautoritativ. Keine gemeinsamen Aufgaben,
   Kollisionen, Inventar, XP oder Wirtschaft. Auch keine Speicherung von Spieldaten
   in der Raumtechnik.
-- Raumcodes verwenden 40 zufällige Bits; maximal acht Beitrittsversuche pro Konto
+- Raumcodes verwenden 40 zufällige Bits; maximal acht Erstellungs-/Beitrittsversuche pro Konto
   je Minute. Nur ein aktiver Raum pro Konto. Jeder explizite erneute Beitritt
   rotiert eine Lease, alte Tabs können damit weder weiter schreiben noch schließen.
 - Die RPC prüft Auth, Nicht-Gaststatus, aktuelle erwartete Konto-ID, erlaubte
   Felder und die Mitglieds-Lease unabhängig vom Client. Keine direkten Tabellenrechte.
-  Der Poll-Takt ist 500 ms, Positionsupdates werden frühestens alle 450 ms
-  akzeptiert, Positionen verschwinden nach acht Sekunden ohne neue Position.
-  Gäste verlieren die Mitgliedschaft nach 45 Sekunden Inaktivität; Räume laufen
-  nach 15 Minuten Leerlauf ab. Die SQL-Bereinigung ist beim nächsten Beitritt bzw.
-  Erstellen begrenzt, noch kein Hintergrundjob.
+  Ein DB-Admission-Gate je Konto erlaubt höchstens einen Sync alle 450 ms;
+  abgelehnte Polls erhalten einen Retry-Hinweis vor jedem Raum-Lock oder Peer-Read.
+  Posenschreibungen werden nach erneutem Zeitvergleich am Raum-Lock begrenzt.
+  Der Client pollt frühestens nach 500 ms seit dem vorigen Request. Die Uhr stammt
+  ausschließlich aus der DB; Positionen werden auf 0,001 m und Winkel auf 0,000001 rad
+  kanonisiert und auf gültige Grenzen geklemmt. Positionen verschwinden nach acht
+  Sekunden ohne neue Position. Nach 45 Sekunden Host-Inaktivität wird der Raum
+  beim nächsten erlaubten Zugriff geschlossen; Gäste können den Host nicht
+  künstlich am Leben halten. Ein inaktiver Gast verliert seine Lease ebenfalls
+  nach 45 Sekunden. Räume laufen spätestens nach 15 Minuten Leerlauf ab.
+  Die SQL-Bereinigung ist begrenzt, noch kein Hintergrundjob.
+- Voraussetzung ist der verifizierte bidirektionale Alo-Block-Guard
+  `public.alo_blocked(uuid,uuid)`. Ein Konflikt verhindert den Beitritt. Blockiert
+  Host oder Gast einander, endet die Mitgliedschaft des Gastes; bestehende
+  blockierte Gastpaare sehen sich gegenseitig nicht. Die RPC verrät keine
+  blockierenden Konten und keine fremden Leases.
 - Der Server-Adapter verwendet das **tatsächlich ausgewählte** `ALO_PUBLIC_BACKEND`,
   nicht einen möglicherweise abweichenden generischen Vite-Wert. Bekannte alte/neue
   Produktionsprojekte, Produktionsbuilds und nicht exakt freigegebene Ursprünge
@@ -41,13 +56,16 @@ eine neue Datenbankspezifikation für einen kontrollierten Test bereit.
    `NEONHAIN_MULTIPLAYER_STAGING_URL` explizit auf den tatsächlich ausgewählten
    Testursprung setzen. Der Runtime-Adapter muss weiterhin die echte Kontositzung
    verwenden. Im aktuellen Hauptbranch bleibt die Vorschau aus.
-3. `NeonhainRoomPanel` nach dem laufenden Autosave-Fix getrennt in die Spielansicht
-   integrieren. Der Elternframe stellt einen monotonen `getFrameEpoch` bereit
-   (inklusive Neuladen desselben WindowProxy), eine stabile Frame-Referenz und
-   eine Besitzer-/Epoch-gebundene authentifizierte Serverfunktion. Das isolierte
-   Spiel muss die validierte Pose publizieren und die autoritativen Peer-Snapshots
-   rendern. Sobald ein Slot fehlt, seine Darstellung entfernen und bei wieder
-   belegtem Slot neu aufbauen. Keine Simulation als Online-Fahrer ausgeben.
+3. Die Spielintegration nutzt einen dauerhaft montierten Raumcontroller mit
+   Menü-Portal, eine Besitzer-/Epoch-gebundene authentifizierte Serverfunktion
+   und einen monotonen Frame-Epoch inklusive Neuladen desselben WindowProxy.
+   Nur die laufende Fahrt oder Fußbewegung auf normalem Bodenniveau wird
+   mitgeteilt. Keine Positionsfreigabe in Menüs, im Hintergrund, Flug, Boot,
+   Fahrrad, Hoch-/Innenbereichen. Echte Peer-Snapshots werden als farblich
+   markierte Kaito-Fahrzeuge und Fußgänger im Welt-/Minimap-Renderer dargestellt;
+   keine NPC-Einfügung, Kollision, Belohnung oder Änderung am Save-System.
+   Sobald ein Slot fehlt oder seine Pose abläuft, verschwindet er.
+   Das Staging-Panel zeigt die eingeschränkte Funktion ausdrücklich an.
 4. Zwei separate Browserprofile mit zwei regulären synthetischen Konten: A erstellt,
    B tritt ein, beide sehen die tatsächlich gemessene Bewegung des anderen. Fahrer
    und Fußgänger, Reload, Pause, Reconnect, Hintergrund, Gastblock, falscher Code,
@@ -58,3 +76,10 @@ eine neue Datenbankspezifikation für einen kontrollierten Test bereit.
 5. Erst nach dieser isolierten Abnahme kann ein eigener geprüfter
    Produktionsmigrations-/Aktivierungs-PR vorbereitet und separat freigegeben werden.
    Vorher kein Produktionsschalter, keine Änderungen an echten Spielständen.
+
+## Automatisierte Abnahme (noch zu prüfen)
+
+- `tests/neonhain-room-v2-db.test.ts`: tatsächliche isolierte SQL-RPC mit synthetischen Konten, Blockierungen, Host-Ausfall, RLS und direktem Admission-Bypass-Test.
+- `tests/neonhain-room-v2-link.test.ts`: Kontowechsel, Retry, Frame-Herkunft, Reload-Epoch und alter Frame-Kanal.
+- `tests/neonhain-room-native.test.ts`: die tatsächliche Spiel-Rendererfunktion wird aus dem eingebetteten HTML getestet.
+- `tests/browser/neonhain-room-v2.spec.ts`: zwei isolierte Chromium/WebGL-Frames mit der tatsächlichen Spielphysik und PGlite-RPC. Diese Test-Fixture routet nur lokale synthetische Daten; sie ist keine Produktionsfreigabe und kein realer Netzwerk-/Gerätetest.

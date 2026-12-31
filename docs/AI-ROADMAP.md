@@ -3545,6 +3545,13 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Suchergebnisse für vorhandene App-Einstellungsseiten direkt im Einstellungs-Hub (Mira, Health, Wecker und Spiele). Statischer Katalog, deutsche Suchbegriffe, keine Auswertung persönlicher Daten oder Provider-Schlüssel.
 - [ ] Browser- und Live-Abnahme sowie echte Mobilgeräte getrennt offen.
 
+## Alo-Insel am rechten Rand (31.12.2026)
+
+- [x] Die Insel schiebt keine Seite mehr nach unten: kleiner Knopf rechts mit Ring und Zeit, verschiebbar per Finger, Maus und Pfeiltasten.
+- [x] Antippen klappt auf, was läuft; Fokus beenden (mit Rückgängig) und 30 Sekunden mehr Pause direkt dort.
+- [x] Kurze Meldung, wenn etwas beginnt, sich ändert oder von selbst endet.
+- [ ] Prüfung am echten Gerät und Veröffentlichung durch den Eigentümer.
+
 ## 2026-12-31 · Gastzugang Alo 2027
 
 - [x] Vorbereitete eigenständige Schutzmigration: Gäste erhalten keinen Zugriff auf bestehende Online-Chats, Clubs, Wettbewerbe oder Chat-Uploads. Persönliche Trainingsdaten bleiben kontogebunden; reguläre Konto-/Freigaberegeln unverändert. Isolierter PGlite-Test grün.
@@ -3557,8 +3564,13 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Die RPC-Signaturen und Rollenrechte im neuen Supabase wurden ausschließlich anhand von Metadaten kontrolliert. Drei lokale Tests und 554 Browser-Tests auf dem ursprünglichen PR-Stand grün.
 - [ ] Erneute CI auf aktuellem Main-Stand, Live-Freigabe und tatsächlicher erfolgreicher Kontospeichervorgang mit Hendriks eigener Verbindung bleiben getrennt offen; die konkrete Ursache seines bisherigen Fehlers ist nicht nachgewiesen. Keine Zugangsdaten gelesen oder geschrieben. Siehe `docs/roadmap/ALO-CODE-GITHUB-ACCOUNT-DIAGNOSTICS.md`.
 
-## 2026-12-31 · Neonhain-Mehrspieler-Testtechnik v2
+## 2026-12-31 · Neonhain Autosave-Ladefehler
 
-- [x] Archiv von PR #564 geprüft: keine aktive Raumtechnik im aktuellen Hauptbranch.
-- [ ] Neue getrennte Staging-Spezifikation und Raumclient: Besitzer-/Lease-Grenzen, maximal vier reguläre Konten, eine Mitgliedschaft, Server-Sequenz, keine Spielstands-/XP-Rechte. CI-Abnahme ausstehend.
-- [ ] Integration nach Autosave-Reparatur, isolierte echte Zwei-Konten-WebGL-Abnahme und separate Produktionsfreigabe. Kein Multiplayer-Live-Nachweis. Siehe `docs/NEONHAIN-MULTIPLAYER-V2-STAGING.md`.
+- [x] Intro während des sicheren Restore-Handshakes sperren; Frist 20 Sekunden; bei Fehler/Timeout alter Stand unverändert geschützt, bewusster erneuter Ladeversuch.
+- [x] 13 Autosave-/Slot- und 9 Game-Bridge-Tests lokal bestanden; Engine-VM mit synthetischem Stand und Garagenbuchten erfolgreich.
+- [ ] Browser-CI, Veröffentlichung, Hendriks persönlicher Stand und echte Mobilgeräte noch offen. Keine Datenbank- oder Grafikänderung. Details in `docs/roadmap/ALO-NEONHAIN-RESTORE-GATE.md`.
+
+
+### 31.12.2026 · ALO-187 / Neonhain Multiplayer v2 (Jarvis)
+
+**PR offen, nur Staging.** Einladungscode, vier Plätze, Lease/Owner/Block-Prüfung, DB-Admission, Hostablauf, native Fahrzeug-/Fußgänger-Darstellung, strikt abgegrenzte Spielmodi. Unveränderte Einzelspieler-Saves; keine gemeinsamen XP oder Missionen. Isolierter SQL-/Browser-Test in PR #1027, Produktionsfreigabe und echte Geräteabnahme ausdrücklich offen.

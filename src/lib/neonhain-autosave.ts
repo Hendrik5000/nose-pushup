@@ -6,8 +6,16 @@ import {
 } from "./neonhain-local-saves";
 import { readNeonhainScreen } from "./neonhain-screen";
 
-export type AutoStatus = { message: string; error: boolean };
+export type AutoStatus = {
+  message: string;
+  error: boolean;
+  restoring?: boolean;
+  restoreFailed?: boolean;
+};
 export const SAVE_INTERVAL_MS = 10_000;
+export const RESTORE_TIMEOUT_MS = 20_000;
+export const INITIAL_RESTORE_GATE_READY = "alo:neonhain:restore-gate-ready:v1";
+export const INITIAL_RESTORE_GATE_RELEASE = "alo:neonhain:restore-gate-release:v1";
 type StoragePort = Pick<Storage, "getItem" | "setItem">;
 type Pending = {
   token: string;
@@ -31,25 +39,45 @@ export function vectorSession(
     disposed = false,
     initialized = false,
     protectedSave = false,
+    initialResolved = false,
     playing = false;
   let lastGame = "";
-  const report = (message: string, error = false) => {
-    if (!disposed) notify({ message, error });
+  const report = (state: AutoStatus) => {
+    if (!disposed) notify(state);
   };
-  function complete(ok: boolean) {
+  // The trusted sandbox gates its intro until the initial restore has a definite outcome.
+  function releaseInitialGate() {
+    initialResolved = true;
+    if (disposed) return;
+    try {
+      frame.postMessage({ type: INITIAL_RESTORE_GATE_RELEASE }, "*");
+    } catch {
+      // A detached frame cannot use this session. Its bounded gate is only a fallback.
+    }
+  }
+  function complete(ok: boolean, timedOut = false) {
     const job = pending;
     if (!job) return;
     window.clearTimeout(job.timer);
     pending = null;
     if (job.action === "restore") {
       protectedSave = !ok;
-      report(
-        ok
+      report({
+        message: ok
           ? "Automatischer Spielstand geladen."
-          : "Laden fehlgeschlagen. Der alte Stand bleibt geschützt.",
-        !ok,
-      );
-    } else if (!ok) report("Speichern fehlgeschlagen. Bitte einen manuellen Platz nutzen.", true);
+          : timedOut
+            ? "Das Spiel hat nicht rechtzeitig geantwortet. Der alte Stand bleibt geschützt."
+            : "Das Spiel konnte den Stand nicht wiederherstellen. Der alte Stand bleibt geschützt.",
+        error: !ok,
+        restoreFailed: !ok,
+      });
+      releaseInitialGate();
+    } else if (!ok) {
+      report({
+        message: "Speichern fehlgeschlagen. Bitte einen manuellen Platz nutzen.",
+        error: true,
+      });
+    }
     job.finish(ok);
   }
   function request(action: Pending["action"], game?: NeonhainSave) {
@@ -65,7 +93,10 @@ export function vectorSession(
       token,
       result,
       finish: done,
-      timer: window.setTimeout(() => complete(false), 2500),
+      timer: window.setTimeout(
+        () => complete(false, true),
+        action === "restore" ? RESTORE_TIMEOUT_MS : 2500,
+      ),
     };
 
     try {
@@ -82,7 +113,8 @@ export function vectorSession(
       if (!storage || !/^[-\w]{1,128}$/.test(userId)) throw Error();
       previous = storage.getItem(key);
       if (previous === null) {
-        report("Automatisches Speichern bereit.");
+        report({ message: "Automatisches Speichern bereit.", error: false });
+        releaseInitialGate();
         return;
       }
       if (previous.length > NEONHAIN_SAVE_MAX) throw Error();
@@ -90,11 +122,16 @@ export function vectorSession(
       if (!game || active) throw Error();
       lastGame = JSON.stringify(game);
       protectedSave = true;
-      report("Spielstand wird geladen …");
+      report({ message: "Spielstand wird geladen …", error: false, restoring: true });
       void request("restore", game);
     } catch {
       protectedSave = true;
-      report("Automatischer Speicher nicht verfügbar. Bitte manuell sichern.", true);
+      report({
+        message: "Automatischer Speicher nicht verfügbar. Bitte manuell sichern.",
+        error: true,
+        restoreFailed: true,
+      });
+      releaseInitialGate();
     }
   }
   function capture() {
@@ -103,6 +140,17 @@ export function vectorSession(
   }
   function receive(event: MessageEvent) {
     if (disposed) return;
+    if (
+      event.source === frame &&
+      event.origin === "null" &&
+      event.data?.type === INITIAL_RESTORE_GATE_READY
+    ) {
+      // The gate is installed after the game initializes. Recover a missed intro event,
+      // and repeat a previously sent release if the frame registered its listener late.
+      if (initialResolved) releaseInitialGate();
+      else ready();
+      return;
+    }
     if (
       event.source === frame &&
       event.origin === "null" &&
@@ -137,8 +185,11 @@ export function vectorSession(
         storage.setItem(key, next);
         previous = next;
         lastGame = content;
-        report("Automatisch gespeichert · " + savedAt.toLocaleTimeString("de-DE"));
-      } else report("Spielstand ist aktuell.");
+        report({
+          message: "Automatisch gespeichert · " + savedAt.toLocaleTimeString("de-DE"),
+          error: false,
+        });
+      } else report({ message: "Spielstand ist aktuell.", error: false });
       complete(true);
     } catch {
       complete(false);

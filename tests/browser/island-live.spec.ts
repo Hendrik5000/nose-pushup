@@ -53,6 +53,10 @@ for (const [width, height, scheme] of sizes) {
     expect(await problems(page)).toEqual([]);
     await shot(page, `chess-${width}`);
     await island.click();
+    await page
+      .getByRole("dialog", { name: "Läuft gerade" })
+      .getByRole("button", { name: /Schach gegen Mira/ })
+      .click();
     await expect(page).toHaveURL(/\/games\?game=chess/);
     await expect(game.locator("#history")).toHaveText(history!);
     await expect(game.locator("#opponent")).toHaveValue("mira");

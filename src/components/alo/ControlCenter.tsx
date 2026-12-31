@@ -13,36 +13,13 @@ import {
 } from "@/lib/feedback";
 import { readWaiting, type IslandItem } from "@/lib/island";
 import { applyThemeMode, getStoredThemeMode, type ThemeMode } from "@/lib/theme";
-import { ISLAND_ICONS } from "./island-icons";
-import { IslandClock } from "./IslandParts";
+import { IslandItems } from "./IslandParts";
 
 const MODES: [ThemeMode, string][] = [
   ["light", "Hell"],
   ["dark", "Dunkel"],
   ["system", "Automatisch"],
 ];
-
-function Items({ items, go }: { items: IslandItem[]; go: (item: IslandItem) => void }) {
-  return (
-    <ul>
-      {items.map((item) => {
-        const Icon = ISLAND_ICONS[item.kind];
-        return (
-          <li key={item.id}>
-            <button type="button" data-kind={item.kind} onClick={() => go(item)}>
-              <Icon aria-hidden="true" />
-              <span>
-                <strong>{item.label}</strong>
-                <small>{item.detail}</small>
-              </span>
-              {item.clock ? <IslandClock {...item.clock} /> : <ChevronRight aria-hidden="true" />}
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 function Centre({
   userId,
@@ -69,7 +46,7 @@ function Centre({
       <section aria-labelledby="alo-control-running">
         <h3 id="alo-control-running">Läuft gerade</h3>
         {running.length ? (
-          <Items items={running} go={go} />
+          <IslandItems items={running} userId={userId} go={go} />
         ) : (
           <p>Gerade läuft nichts. Timer, Workouts und Aufträge an Mira erscheinen hier.</p>
         )}
@@ -77,7 +54,7 @@ function Centre({
       {waiting.length > 0 && (
         <section aria-labelledby="alo-control-waiting">
           <h3 id="alo-control-waiting">Wartet auf dich</h3>
-          <Items items={waiting} go={go} />
+          <IslandItems items={waiting} userId={userId} go={go} />
         </section>
       )}
       <section aria-labelledby="alo-control-space">

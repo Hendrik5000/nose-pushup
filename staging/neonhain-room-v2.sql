@@ -1,7 +1,12 @@
 -- Review/test only: do not run on a production database or place in automatic migrations.
 begin;
+do $$ begin
+  if to_regprocedure('public.alo_blocked(uuid,uuid)') is null then
+    raise exception 'Neonhain requires the verified Alo blocked-contact guard';
+  end if;
+end $$;
 create schema neonhain_room_private_v2;
-revoke all on schema neonhain_room_private_v2 from public, anon, authenticated;
+revoke all on schema neonhain_room_private_v2 from public, anon, authenticated, service_role;
 grant usage on schema neonhain_room_private_v2 to authenticated;
 
 create table neonhain_room_private_v2.rooms (
@@ -28,10 +33,15 @@ create table neonhain_room_private_v2.join_limit (
   started_at timestamptz not null,
   attempts integer not null
 );
+create table neonhain_room_private_v2.sync_gate (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  next_at timestamptz not null
+);
+alter table neonhain_room_private_v2.sync_gate enable row level security;
 alter table neonhain_room_private_v2.rooms enable row level security;
 alter table neonhain_room_private_v2.members enable row level security;
 alter table neonhain_room_private_v2.join_limit enable row level security;
-revoke all on all tables in schema neonhain_room_private_v2 from public, anon, authenticated;
+revoke all on all tables in schema neonhain_room_private_v2 from public, anon, authenticated, service_role;
 
 create function neonhain_room_private_v2.run(op jsonb) returns jsonb
 language plpgsql security definer set search_path = pg_catalog
@@ -64,15 +74,55 @@ begin
       else array['action','expected_owner','room','lease']::text[]
       end) <> '{}'::jsonb then return null; end if;
 
+  -- One in-flight operation per account, before any room row lock. Leave waits for
+  -- the bounded SQL transaction so it can reliably close the caller's own lease.
+  if verb='leave' then
+    perform pg_advisory_xact_lock(hashtextextended(actor::text,701));
+  elsif not pg_try_advisory_xact_lock(hashtextextended(actor::text,701)) then
+    return jsonb_build_object('retry_after_ms',500);
+  end if;
+  at_time := clock_timestamp();
+  if verb in ('sync','leave') then
+    if coalesce(op->>'room','') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      or coalesce(op->>'lease','') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      then return null; end if;
+    requested_room := (op->>'room')::uuid;
+    requested_lease := (op->>'lease')::uuid;
+  end if;
+  if verb='sync' then
+    -- Hard admission: a rejected poll reads only its own tiny indexed gate row;
+    -- it cannot take the room lock, read peers, update heartbeat or write a pose.
+    if exists (select 1 from neonhain_room_private_v2.sync_gate g
+      where g.user_id=actor and g.next_at>at_time) then
+      return jsonb_build_object('retry_after_ms',500);
+    end if;
+    insert into neonhain_room_private_v2.sync_gate(user_id,next_at)
+      values(actor,at_time+interval '450 milliseconds')
+      on conflict (user_id) do update set next_at=excluded.next_at;
+  end if;
+
   if verb in ('create','join') then
-    -- Serialise room membership changes by account: one active membership per account.
-    perform pg_advisory_xact_lock(hashtextextended(actor::text, 701));
+    -- Reject exhausted control callers before cleanup or room locks.
+    if exists (select 1 from neonhain_room_private_v2.join_limit l where l.user_id=actor
+      and l.started_at>at_time-interval '1 minute' and l.attempts>=8) then return null; end if;
+    insert into neonhain_room_private_v2.join_limit as l(user_id,started_at,attempts)
+      values(actor,at_time,1)
+      on conflict (user_id) do update set
+        attempts=case when l.started_at<=at_time-interval '1 minute' then 1
+                      else least(l.attempts+1,9) end,
+        started_at=case when l.started_at<=at_time-interval '1 minute' then at_time
+                        else l.started_at end
+      returning attempts into attempt_count;
+    if attempt_count>8 then return null; end if;
     delete from neonhain_room_private_v2.rooms
     where id in (select r.id from neonhain_room_private_v2.rooms r
       where r.expires_at <= at_time order by r.expires_at for update skip locked limit 20);
     delete from neonhain_room_private_v2.join_limit
     where user_id in (select j.user_id from neonhain_room_private_v2.join_limit j
       where j.started_at < at_time - interval '1 day' for update skip locked limit 20);
+    delete from neonhain_room_private_v2.sync_gate
+    where user_id in (select g.user_id from neonhain_room_private_v2.sync_gate g
+      where g.next_at<at_time-interval '1 day' for update skip locked limit 20);
     -- A disconnected guest may restart after 45 seconds without revoking a host's room.
     delete from neonhain_room_private_v2.members m
       using neonhain_room_private_v2.rooms r
@@ -85,7 +135,14 @@ begin
 
   if verb = 'create' then
     select r.* into room from neonhain_room_private_v2.rooms r where r.owner_id=actor for update;
-    if found then
+    at_time := clock_timestamp();
+    if room.id is not null and (room.expires_at<=at_time or not exists
+      (select 1 from neonhain_room_private_v2.members m where m.room_id=room.id
+        and m.user_id=actor and m.heartbeat>at_time-interval '45 seconds')) then
+      delete from neonhain_room_private_v2.rooms where id=room.id;
+      room := null;
+    end if;
+    if room.id is not null then
       -- Explicit reconnect obtains a new lease; a stale tab can no longer sync or close.
       update neonhain_room_private_v2.members set lease=gen_random_uuid(),
         heartbeat=at_time, pose=null, last_pose_at=null
@@ -116,20 +173,29 @@ begin
   end if;
 
   if verb = 'join' then
-    insert into neonhain_room_private_v2.join_limit as l(user_id,started_at,attempts)
-      values(actor,at_time,1)
-      on conflict (user_id) do update set
-        attempts=case when l.started_at<=at_time-interval '1 minute' then 1
-                      else least(l.attempts+1,9) end,
-        started_at=case when l.started_at<=at_time-interval '1 minute' then at_time
-                        else l.started_at end
-      returning attempts into attempt_count;
-    if attempt_count>8 then return null; end if;
     invite := op->>'code';
     if invite is null or invite !~ '^[A-HJ-NP-Z2-9]{8}$' then return null; end if;
     select * into room from neonhain_room_private_v2.rooms r
       where r.code=invite and r.expires_at>at_time for update;
     if not found or room.owner_id=actor then return null; end if;
+    at_time := clock_timestamp();
+    if room.expires_at<=at_time or not exists
+      (select 1 from neonhain_room_private_v2.members m where m.room_id=room.id
+        and m.user_id=room.owner_id and m.heartbeat>at_time-interval '45 seconds') then
+      delete from neonhain_room_private_v2.rooms where id=room.id;
+      return null;
+    end if;
+    delete from neonhain_room_private_v2.members m where m.room_id=room.id
+      and m.user_id<>room.owner_id and (m.heartbeat<=at_time-interval '45 seconds'
+        or coalesce(public.alo_blocked(room.owner_id,m.user_id),true));
+    if found then
+      room.version:=room.version+1;
+      update neonhain_room_private_v2.rooms set version=room.version where id=room.id;
+    end if;
+    if exists (select 1 from neonhain_room_private_v2.members m where m.room_id=room.id
+      and m.user_id<>actor and coalesce(public.alo_blocked(actor,m.user_id),true)) then
+      return null;
+    end if;
     select * into member from neonhain_room_private_v2.members m where m.user_id=actor;
     if found then
       if member.room_id<>room.id then return null; end if;
@@ -139,8 +205,6 @@ begin
         expires_at=at_time+interval '15 minutes' where id=room.id;
       return jsonb_build_object('id',room.id,'slot',member.slot,'lease',member.lease);
     end if;
-    delete from neonhain_room_private_v2.members
-      where room_id=room.id and user_id<>room.owner_id and heartbeat<=at_time-interval '45 seconds';
     select n::smallint into free_slot from generate_series(2,4) n
       where not exists (select 1 from neonhain_room_private_v2.members m
         where m.room_id=room.id and m.slot=n) order by n limit 1;
@@ -152,17 +216,26 @@ begin
     return jsonb_build_object('id',room.id,'slot',free_slot,'lease',member.lease);
   end if;
 
-  if coalesce(op->>'room','') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-    or coalesce(op->>'lease','') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-    then return null; end if;
-  requested_room := (op->>'room')::uuid;
-  requested_lease := (op->>'lease')::uuid;
   select r.* into room from neonhain_room_private_v2.rooms r
     join neonhain_room_private_v2.members m on r.id=m.room_id
       and m.user_id=actor and m.lease=requested_lease
     where r.id=requested_room and r.expires_at>at_time for update of r;
   if not found then return null; end if;
   at_time := clock_timestamp();
+  if room.expires_at<=at_time or not exists
+    (select 1 from neonhain_room_private_v2.members m where m.room_id=room.id
+      and m.user_id=room.owner_id and m.heartbeat>at_time-interval '45 seconds') then
+    delete from neonhain_room_private_v2.rooms where id=room.id;
+    return null;
+  end if;
+  -- Host blocks either direction remove the guest's membership. Other blocked
+  -- guest pairs remain mutually invisible, without revealing which person blocked.
+  delete from neonhain_room_private_v2.members m where m.room_id=room.id
+    and m.user_id<>room.owner_id and coalesce(public.alo_blocked(room.owner_id,m.user_id),true);
+  if found then
+    room.version:=room.version+1;
+    update neonhain_room_private_v2.rooms set version=room.version where id=room.id;
+  end if;
   select * into member from neonhain_room_private_v2.members
     where room_id=room.id and user_id=actor and lease=requested_lease for update;
   if not found or room.expires_at<=at_time then return null; end if;
@@ -187,14 +260,22 @@ begin
       or jsonb_typeof(incoming_pose->'sequence') is distinct from 'number'
       or coalesce(incoming_pose->>'mode','') not in ('car','foot') then return null; end if;
     if abs((incoming_pose->>'x')::numeric)>1500 or abs((incoming_pose->>'z')::numeric)>1500
-      or abs((incoming_pose->>'heading')::numeric)>pi()
+      or abs((incoming_pose->>'heading')::numeric)>3.141592653589793
       or (incoming_pose->>'sequence')::numeric not between 0 and 2000000000
       or (incoming_pose->>'sequence')::numeric<>trunc((incoming_pose->>'sequence')::numeric)
       then return null; end if;
     if member.last_pose_at is null or member.last_pose_at<=at_time-interval '450 milliseconds' then
       -- Server publication sequence, not a client-provided authority.
-      incoming_pose := jsonb_set(incoming_pose,'{sequence}',
-        to_jsonb(least(room.version+1,2000000000)));
+      -- Canonical fixed precision; clamp angle after rounding so a valid Math.PI
+      -- never turns into an out-of-range value in the JS renderer.
+      incoming_pose := jsonb_build_object(
+        'x',round((incoming_pose->>'x')::numeric,3),
+        'z',round((incoming_pose->>'z')::numeric,3),
+        'heading',greatest(-3.141592653589793::numeric,
+          least(3.141592653589793::numeric,round((incoming_pose->>'heading')::numeric,6))),
+        'mode',incoming_pose->>'mode',
+        'sequence',least(room.version+1,2000000000));
+
       update neonhain_room_private_v2.members set pose=incoming_pose,last_pose_at=at_time
         where room_id=room.id and user_id=actor;
       room.version := room.version+1;
@@ -212,15 +293,16 @@ begin
       from neonhain_room_private_v2.members m
       where m.room_id=room.id and m.user_id<>actor and m.pose is not null
         and m.heartbeat>at_time-interval '8 seconds'
-        and m.last_pose_at>at_time-interval '8 seconds'),'[]'::jsonb));
+        and m.last_pose_at>at_time-interval '8 seconds'
+        and not coalesce(public.alo_blocked(actor,m.user_id),true)),'[]'::jsonb));
 end;
 $$;
-revoke all on function neonhain_room_private_v2.run(jsonb) from public, anon, authenticated;
+revoke all on function neonhain_room_private_v2.run(jsonb) from public, anon, authenticated, service_role;
 grant execute on function neonhain_room_private_v2.run(jsonb) to authenticated;
 
 create function public.neonhain_room_v2(p_operation jsonb) returns jsonb
 language sql security invoker set search_path = pg_catalog
 as $$ select neonhain_room_private_v2.run(p_operation); $$;
-revoke all on function public.neonhain_room_v2(jsonb) from public, anon, authenticated;
+revoke all on function public.neonhain_room_v2(jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.neonhain_room_v2(jsonb) to authenticated;
 commit;

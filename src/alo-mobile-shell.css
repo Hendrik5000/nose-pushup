@@ -139,8 +139,7 @@ html:root body .alo-mobile-shell[data-alo-mira] {
   --alo-mira-content-height: max(
     0px,
     calc(
-      var(--alo-mira-viewport-height) - env(safe-area-inset-top, 0px) - var(--alo-shell-dock-height) -
-        var(--alo-island-space, 0px)
+      var(--alo-mira-viewport-height) - env(safe-area-inset-top, 0px) - var(--alo-shell-dock-height)
     )
   );
   height: calc(var(--alo-mira-viewport-height) - env(safe-area-inset-top, 0px));
@@ -870,8 +869,7 @@ html:root body .alo-mobile-shell[data-alo-nexus] {
   --alo-nexus-content-height: max(
     0px,
     calc(
-      var(--alo-nexus-viewport-height) - env(safe-area-inset-top, 0px) - var(--alo-shell-dock-height) -
-        var(--alo-island-space, 0px)
+      var(--alo-nexus-viewport-height) - env(safe-area-inset-top, 0px) - var(--alo-shell-dock-height)
     )
   );
   --alo-shell-surface: light-dark(#fff, #000);
@@ -999,12 +997,10 @@ html[data-alo-mobile-shell="true"]
   body
   .alo-mobile-shell[data-alo-dashboard]
   main.alo-oneui9-fullscreen-home {
-  top: var(--alo-island-space, 0px) !important;
+  top: 0 !important;
   bottom: auto !important;
   max-width: none !important;
-  height: calc(
-    100dvh - var(--alo-shell-dock-height) - var(--alo-island-space, 0px)
-  ) !important;
+  height: calc(100dvh - var(--alo-shell-dock-height)) !important;
   min-height: 0 !important;
 }
 

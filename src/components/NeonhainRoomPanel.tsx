@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import {
   createNeonhainRoomApi,
@@ -13,13 +14,13 @@ type Props = {
   owner: string;
   guest: boolean;
   enabled: boolean;
-  shown: boolean;
+  target: HTMLElement | null;
   request: NeonhainRoomRequest;
   getFrame: () => WindowProxy | null;
   getFrameEpoch: () => number;
 };
 
-/** Prepared for the isolated game preview only; not mounted in the current production route. */
+/** Stable room controller; the menu portal may disappear while the game continues. */
 export function NeonhainRoomPanel(props: Props) {
   const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
   if (!props.enabled || props.guest || getAloOwner() !== props.owner) return null;
@@ -33,7 +34,7 @@ function CurrentRoomPanel({
   owner,
   epoch,
   request,
-  shown,
+  target,
   getFrame,
   getFrameEpoch,
 }: Props & { epoch: number }) {
@@ -145,8 +146,9 @@ function CurrentRoomPanel({
     void enter("join");
   };
 
-  return (
-    <section hidden={!shown} className="space-y-3 rounded-xl border border-border p-3">
+  if (!target) return null;
+  return createPortal(
+    <section className="space-y-3 rounded-xl border border-border p-3">
       <h3 className="font-semibold">Privater Mehrspielerraum · Testvorschau</h3>
       <p className="text-sm text-muted-foreground">
         Bis zu vier Konten. Nur Fahrzeug- und Figurenpositionen; keine gemeinsamen Spielstände,
@@ -205,6 +207,7 @@ function CurrentRoomPanel({
           {message}
         </p>
       )}
-    </section>
+    </section>,
+    target,
   );
 }

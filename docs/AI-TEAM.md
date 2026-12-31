@@ -2251,6 +2251,12 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Direkte App-Suche im Einstellungs-Hub | `src/lib/profile-settings.ts`, `src/lib/app-settings.ts`, `src/components/settings/AppsSettingsList.tsx`, `src/routes/_authenticated/profile-page-impl.tsx`, `tests/settings-hub.test.ts`, `tests/browser/settings-app-search.spec.ts`, Team/Roadmap. Zwölf statische Suchfälle mit extrahierter reiner Logik geprüft; CI, echte Geräte und Live offen. Keine Schlüssel oder Daten gelesen. |
 
+## 2026-12-31 · Alo-Insel am rechten Rand
+
+| Bearbeiter | Aufgabe | Status |
+| --- | --- | --- |
+| Claude | Kompakte, verschiebbare Insel mit Aktionen (`AloIsland`, `IslandParts`, `island-actions.ts`) | Implementiert; Browser-CI, echte Geräte und Live offen. |
+
 ## 2026-12-31 · Gastzugang Alo 2027
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
@@ -2263,8 +2269,14 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | PR #1024 – sichere und konkrete Hinweise zur GitHub-Speicherung | Konto-/Tab-Verbindung bleibt getrennt; Fine-grained-PAT-Prüfung, sichere Fehlerklassen, keine Lockerung der Vault-/Berechtigungsprüfung. Drei lokale Tests und 554 Browser-Tests auf ursprünglichem PR-Stand grün. Nur RPC-/Rollenmetadaten geprüft, keine Zugangsdaten gelesen oder geschrieben. CI auf aktualisierter Basis, Live und echter Speichernachweis noch offen. Einzelheiten: `docs/roadmap/ALO-CODE-GITHUB-ACCOUNT-DIAGNOSTICS.md`. |
 
-## 2026-12-31 · Neonhain-Mehrspieler-Testtechnik v2
+## 2026-12-31 · Neonhain Autosave-Ladefehler
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
-| Jarvis | unbekannt / OpenAI | Wiederaufbau der archivierten Neonhain-Raumtechnik, ohne Autosave-/Spieländerungen | `src/lib/neonhain-room-{api,link,protocol,preview}.ts`, `src/lib/neonhain-room.functions.ts`, `src/components/NeonhainRoomPanel.tsx`, `staging/neonhain-room-v2.sql`, `tests/neonhain-room-v2-{db,link}.test.ts`, `docs/NEONHAIN-MULTIPLAYER-V2-STAGING.md`, Register/Roadmap. Sieben TS-Syntaxprüfungen und sechs Guards im lokalen Node-Prozess grün, vollständige CI und echte Test-Welt noch offen; keine Produktionsmigration, keine Aktivierung und keine fremden Spielstände. |
+| Jarvis | unbekannt / OpenAI | Geschützten Spielstand zuverlässig vor Spielstart laden | `src/lib/neonhain-autosave.ts`, `src/lib/private-game-menu-bridge.ts`, `src/routes/_authenticated/games.tsx`, `tests/neonhain-local-saves.test.ts`, `tests/private-game-menu-bridge-dec27.test.ts`, `tests/browser/neonhain-restore-gate.spec.ts`, `docs/roadmap/ALO-NEONHAIN-RESTORE-GATE.md`, Register/Roadmap. 22 isolierte Slot-/Bridge-Tests auf Originaldokumenten grün; Engine-VM-Restore mit synthetischem Stand erfolgreich. Browser-CI und Hendriks persönlicher Stand offen. Keine Spielwerte oder DB verändert. |
+
+
+### 31.12.2026 · Neonhain private Mehrspieler-Vorschau v2 (Jarvis)
+
+- PR #1027: archivierte alten Endpunkte nicht reaktiviert; isolierte, neue Räume bis vier Konten mit Leases, Blockkontakten, hartem DB-Takt und Hostablauf. Server- und Frame-Grenzen geprüft; echte Fahr-/Fußpositionen über isolierten Renderer angeschlossen.
+- Ausschließlich explizite Testumgebung: keine Produktionsmigration, keine Produktionsaktivierung, keine XP, Wirtschaft oder Änderungen an bestehenden Saves. Vollständige CI und reale Zwei-Geräte-Abnahme vor Freigabe ausstehend.

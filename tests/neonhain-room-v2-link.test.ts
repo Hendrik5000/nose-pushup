@@ -23,6 +23,7 @@ const flush = () => new Promise<void>((ok) => setImmediate(ok));
 function harness() {
   let listener: ((e: MessageEvent) => void) | null = null;
   let next: (() => void) | null = null;
+  let delay = 0;
   const posted: unknown[] = [];
   let epoch = 0;
   const frame = {
@@ -37,8 +38,9 @@ function harness() {
     removeEventListener() {
       listener = null;
     },
-    setTimeout(task: () => void) {
+    setTimeout(task: () => void, ms: number) {
       next = task;
+      delay = ms;
       return 1;
     },
     clearTimeout() {
@@ -53,8 +55,17 @@ function harness() {
     reload() {
       epoch++;
     },
-    emit(source: WindowProxy, origin: string, p: NeonhainPose) {
-      listener?.({ source, origin, data: { type: "neonhain:pose:v1", pose: p } } as MessageEvent);
+    channel: () => (posted.at(-1) as { channel?: string } | undefined)?.channel ?? "",
+    emit(source: WindowProxy, origin: string, p: NeonhainPose, channel?: string) {
+      listener?.({
+        source,
+        origin,
+        data: {
+          type: "neonhain:pose:v1",
+          channel: channel ?? (posted.at(-1) as { channel?: string } | undefined)?.channel,
+          pose: p,
+        },
+      } as MessageEvent);
     },
     async step() {
       const task = next;
@@ -65,6 +76,7 @@ function harness() {
     },
     listening: () => !!listener,
     scheduled: () => !!next,
+    delay: () => delay,
   };
 }
 
@@ -74,6 +86,11 @@ test("actual resolved production backend and production build are never staging-
   assert.equal(neonhainPreviewAllowed(clean, clean.url, "true", true), false);
   assert.equal(neonhainPreviewAllowed(clean, clean.url, "false", false), false);
   assert.equal(neonhainPreviewAllowed(clean, "http://localhost:54322", "true", false), false);
+  const remote = { projectId: "abcdefghijklmnopqrst", url: "https://abcdefghijklmnopqrst.supabase.co" };
+  assert.equal(neonhainPreviewAllowed(remote, remote.url, "true", false), true);
+  assert.equal(neonhainPreviewAllowed({ url: remote.url }, remote.url, "true", false), false);
+  assert.equal(neonhainPreviewAllowed({ ...remote, projectId: "bcdefghijklmnopqrstu" }, remote.url, "true", false), false);
+  assert.equal(neonhainPreviewAllowed({ ...remote, url: "https://alias.invalid" }, "https://alias.invalid", "true", false), false);
   assert.equal(
     neonhainPreviewAllowed({ url: "http://localhost:54321/?x=1" }, clean.url, "true", false),
     false,
@@ -118,12 +135,14 @@ test("room transport rejects other frames, handles reload and clears on logout",
   const h = harness();
   let active = true;
   let fail = false;
+  let throttled = false;
   const calls: Parameters<NeonhainRoomRequest>[0][] = [];
   const states: string[] = [];
   const api = createNeonhainRoomApi(
     async (op) => {
       calls.push(op);
       if (fail) throw new Error("offline");
+      if (throttled) return { retry_after_ms: 750 };
       return { peers: [{ ...pose, slot: 2 }], version: calls.length };
     },
     owner,
@@ -149,17 +168,35 @@ test("room transport rejects other frames, handles reload and clears on logout",
   h.emit(h.frame(), "null", pose);
   await h.step();
   assert.equal((calls.at(-1) as { pose: NeonhainPose }).pose.sequence, 0);
+  const beforeReload = h.channel();
   h.reload();
+  h.emit(h.frame(), "null", { ...pose, sequence: 999, x: 99 }, beforeReload);
+  await h.step();
+  assert.equal((calls.at(-1) as { pose?: unknown }).pose, undefined);
+  assert.notEqual(h.channel(), beforeReload);
+  h.emit(h.frame(), "null", { ...pose, sequence: 999, x: 99 }, beforeReload);
   h.emit(h.frame(), "null", { ...pose, sequence: 0, x: 5 });
   await h.step();
   assert.equal((calls.at(-1) as { pose: NeonhainPose }).pose.x, 5);
   assert.equal((calls.at(-1) as { pose: NeonhainPose }).pose.sequence, 1);
+
+  throttled = true;
+  const beforeRetry = h.posted.length;
+  await h.step();
+  assert.equal(states.at(-1), "retrying");
+  assert.equal(h.delay(), 750);
+  assert.equal(h.listening(), true);
+  assert.equal(h.posted.length, beforeRetry);
+  throttled = false;
+  await h.step();
+  assert.equal(states.at(-1), "online");
 
   fail = true;
   await h.step();
   assert.equal(states.at(-1), "retrying");
   assert.deepEqual(h.posted.at(-1), {
     type: "neonhain:peers:v1",
+    channel: h.channel(),
     active: false,
     snapshot: { peers: [], version: 0 },
   });
@@ -182,9 +219,10 @@ test("room transport rejects other frames, handles reload and clears on logout",
       {
         source: h.frame(),
         origin: "null",
-        data: { type: "neonhain:pose:v1", pose: { ...pose, x: NaN } },
+        data: { type: "neonhain:pose:v1", channel: h.channel(), pose: { ...pose, x: NaN } },
       } as MessageEvent,
       h.frame(),
+      h.channel(),
     ),
     null,
   );

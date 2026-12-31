@@ -44,10 +44,18 @@ export const neonhainSnapshotSchema = z
   .strict()
   .refine(({ peers }) => new Set(peers.map(({ slot }) => slot)).size === peers.length);
 
-export function readFramePose(event: MessageEvent, expectedSource: WindowProxy | null) {
+export function readFramePose(
+  event: MessageEvent,
+  expectedSource: WindowProxy | null,
+  expectedChannel: string,
+) {
   if (!expectedSource || event.source !== expectedSource || event.origin !== "null") return null;
   const message = z
-    .object({ type: z.literal("neonhain:pose:v1"), pose: neonhainPoseSchema })
+    .object({
+      type: z.literal("neonhain:pose:v1"),
+      channel: z.literal(expectedChannel),
+      pose: neonhainPoseSchema,
+    })
     .strict()
     .safeParse(event.data);
   return message.success ? message.data.pose : null;
