@@ -1,3 +1,4 @@
+import { validCodeRepository } from "./alo-code-repository-preference";
 import { validWeightUnit } from "./weight-units";
 import { validThemeFavorites, type ThemeFavorites } from "./theme-account-favorites";
 import { validGameFavoritePreference, type GameFavoritePreference } from "./game-account-favorites";
@@ -36,6 +37,7 @@ export const ACCOUNT_PREFERENCE_KEYS = [
   "game-favorites",
   "theme-favorites",
   "weight-unit",
+  "alo-code-repository",
   ...GAME_CONTROL_KEYS,
 ] as const;
 export type PreferenceKey = (typeof ACCOUNT_PREFERENCE_KEYS)[number];
@@ -161,6 +163,7 @@ export function validAccountPreference(
   if (key === "game-favorites") return validGameFavoritePreference(value);
   if (key === "theme-favorites") return validThemeFavorites(value);
   if (key === "weight-unit") return validWeightUnit(value);
+  if (key === "alo-code-repository") return validCodeRepository(value);
   if (isGameControlKey(key)) return validGameAccountControls(value);
   if (!isObject(value)) return false;
   if (key === "life-look")

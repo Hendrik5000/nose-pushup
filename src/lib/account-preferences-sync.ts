@@ -1,4 +1,9 @@
 import {
+  readCodeRepository,
+  validCodeRepository,
+  writeCodeRepository,
+} from "./alo-code-repository-preference";
+import {
   readWeightUnitPreference,
   validWeightUnit,
   writeWeightUnitPreference,
@@ -216,6 +221,8 @@ function readStored(owner: string, key: PreferenceKey): PreferenceValue | null {
       v = readThemeFavoritePreference(owner, window.localStorage);
     } else if (key === "weight-unit") {
       v = readWeightUnitPreference(owner, window.localStorage);
+    } else if (key === "alo-code-repository") {
+      v = readCodeRepository(owner, window.localStorage);
     } else if (isGameControlKey(key)) {
       v = readGameAccountControls(owner, gameForControlKey(key)!, window.localStorage);
     } else v = window.localStorage.getItem(mascotKey(owner)) ?? previous("alo-mira-mascot", owner);
@@ -285,6 +292,9 @@ function writeStored(owner: string, key: PreferenceKey, value: PreferenceValue) 
   } else if (key === "weight-unit") {
     if (getAloOwner() !== owner) throw Error("Konto hat gewechselt.");
     writeWeightUnitPreference(owner, value, window.localStorage);
+  } else if (key === "alo-code-repository") {
+    if (getAloOwner() !== owner) throw Error("Konto hat gewechselt.");
+    writeCodeRepository(owner, value, window.localStorage);
   } else if (isGameControlKey(key)) {
     if (getAloOwner() !== owner || !validGameAccountControls(value))
       throw Error("Ungültige Spieleinstellung.");
@@ -590,6 +600,25 @@ export function resolveWeightUnitConflict(owner: string, useLocal: boolean): boo
   }
 }
 
+/** Resolve an explicit first-device or concurrent repository preference conflict. */
+export function resolveCodeRepositoryConflict(owner: string, useLocal: boolean): boolean {
+  const key = "alo-code-repository";
+  if (!cloudEnabled(owner) || getAccountPreferenceStatus(owner, key) !== "conflict") return false;
+  try {
+    const local = readCodeRepository(owner, window.localStorage);
+    if (!validCodeRepository(local) || readRevision(owner, key) === null) return false;
+    if (useLocal) queuePreference(owner, key, local);
+    else {
+      window.localStorage.removeItem(dirty(owner, key));
+      setStatus(owner, key, "pending");
+      window.dispatchEvent(new Event(dirtyEvent));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function saveAccountPreference(owner: string, key: PreferenceKey, value: unknown): boolean {
   if (
     typeof window === "undefined" ||
@@ -744,6 +773,23 @@ export function startAccountPreferenceSync(
             !pending &&
             validWeightUnit(local) &&
             validWeightUnit(remote?.value) &&
+            readRevision(owner, key) === null &&
+            local !== remote.value
+          ) {
+            pending = { value: local, baseRevision: null };
+            window.localStorage.setItem(dirty(owner, key), JSON.stringify(pending));
+          }
+        } else if (key === "alo-code-repository") {
+          try {
+            local = readCodeRepository(owner, window.localStorage);
+          } catch {
+            setStatus(owner, key, "conflict");
+            continue;
+          }
+          if (
+            !pending &&
+            validCodeRepository(local) &&
+            validCodeRepository(remote?.value) &&
             readRevision(owner, key) === null &&
             local !== remote.value
           ) {
