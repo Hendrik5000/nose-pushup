@@ -243,6 +243,7 @@ import {
   stopMiraVoice,
   subscribeMiraVoice,
 } from "@/lib/mira-voice-session";
+import { preparePocketLive, speakPocketLive } from "@/lib/mira-pocket/live-voice";
 import {
   MiraComposerPressAndHold,
   MiraInlineDictationController,
@@ -2130,30 +2131,34 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
   const startVoiceConversation = () => {
     const recognitionFactory = createBrowserSpeechRecognitionFactory();
     const browserSynthesis = "speechSynthesis" in window ? window.speechSynthesis : null;
-    startMiraVoice(
-      () =>
-        new MiraVoiceConversationController({
-          language: userId ? readMiraReplyPreferences(userId).language : "de",
-          voiceChoice: () => readMiraVoiceChoice(userId),
-          createRecognition: () => recognitionFactory?.() ?? null,
-          speechSynthesis: browserSynthesis
-            ? {
-                getVoices: () => browserSynthesis.getVoices(),
-                speak: (utterance) => browserSynthesis.speak(utterance as SpeechSynthesisUtterance),
-                cancel: () => browserSynthesis.cancel(),
-                resume: () => browserSynthesis.resume(),
-              }
-            : null,
-          createUtterance: (text) =>
-            new SpeechSynthesisUtterance(text) as unknown as MiraSpeechUtteranceLike,
-          sendTranscript: askMiraByVoice,
-          onPhaseChange: setMiraVoicePhase,
-          onTranscriptChange: miraVoiceTranscript.hear,
-          onLine: miraVoiceTranscript.add,
-          onSpokenTo: miraVoiceTranscript.say,
-          onErrorChange: setMiraVoiceError,
-        }),
-    );
+    startMiraVoice(() => {
+      if (userId) preparePocketLive(userId);
+      return new MiraVoiceConversationController({
+        language: userId ? readMiraReplyPreferences(userId).language : "de",
+        voiceChoice: () => readMiraVoiceChoice(userId),
+        localSpeech:
+          userId && readMiraReplyPreferences(userId).language === "de"
+            ? (text, rate, callbacks) => speakPocketLive(userId, text, rate, callbacks)
+            : undefined,
+        createRecognition: () => recognitionFactory?.() ?? null,
+        speechSynthesis: browserSynthesis
+          ? {
+              getVoices: () => browserSynthesis.getVoices(),
+              speak: (utterance) => browserSynthesis.speak(utterance as SpeechSynthesisUtterance),
+              cancel: () => browserSynthesis.cancel(),
+              resume: () => browserSynthesis.resume(),
+            }
+          : null,
+        createUtterance: (text) =>
+          new SpeechSynthesisUtterance(text) as unknown as MiraSpeechUtteranceLike,
+        sendTranscript: askMiraByVoice,
+        onPhaseChange: setMiraVoicePhase,
+        onTranscriptChange: miraVoiceTranscript.hear,
+        onLine: miraVoiceTranscript.add,
+        onSpokenTo: miraVoiceTranscript.say,
+        onErrorChange: setMiraVoiceError,
+      });
+    });
   };
 
   /** Opens the conversation and listens at once; the tap is the wish to speak. */
@@ -4623,6 +4628,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
         </Suspense>
       )}
       <MiraVoiceConversationDialog
+        owner={userId}
         open={voice.open && !voice.small}
         phase={voice.phase}
         transcript={miraVoiceTranscript}
