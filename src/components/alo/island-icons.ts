@@ -1,4 +1,6 @@
 import {
+  AudioLines,
+  Castle,
   CodeXml,
   Dumbbell,
   Focus,
@@ -22,4 +24,6 @@ export const ISLAND_ICONS: Record<IslandItem["kind"], LucideIcon> = {
   duel: Zap,
   boss: Swords,
   call: Phone,
+  talk: AudioLines,
+  chess: Castle,
 };

@@ -3,7 +3,6 @@ import { Send, Swords } from "lucide-react";
 import { CountUp } from "@/components/alo/CountUp";
 import { PersonAvatar } from "@/components/compete/PersonAvatar";
 import { Standings } from "@/components/compete/Standings";
-import { supabase } from "@/integrations/supabase/client";
 import { celebrate } from "@/lib/alo-alive";
 import { calendarDate } from "@/lib/alo-calendar";
 import {
@@ -19,7 +18,9 @@ import {
   type ArcadeRow,
 } from "@/lib/arcade";
 import { feedbackSuccess, feedbackWin } from "@/lib/feedback";
+import { ownName, sendToFriends } from "@/lib/friend-message";
 import { GAME_PARTS } from "./arcade-parts";
+import { FriendPaste } from "./FriendPaste";
 import { RemoveButton, shortDate, type ToolProps } from "./ToolKit";
 import { useAloList } from "./use-alo-list";
 import "./arcade.css";
@@ -170,7 +171,6 @@ function Friends({
   kind: ArcadeRow["kind"];
   day: string;
 }) {
-  const [pasted, setPasted] = useState("");
   const [note, setNote] = useState("");
   const ranking = rankOf(list.rows, kind, day);
   const own = ranking.find((row) => !row.who);
@@ -178,22 +178,13 @@ function Friends({
   const others = ranking.filter((row) => row.who);
   const send = async () => {
     if (!own) return;
-    const { data } = await supabase
-      .from("profiles")
-      .select("display_name")
-      .eq("id", userId)
-      .maybeSingle();
-    const code = resultCode({ ...own, who: data?.display_name ?? "Alo" });
+    const code = resultCode({ ...own, who: await ownName(userId) });
     const what = kind === "duel" ? "Tagesduell" : `„${ARCADE_GAMES[gameOfDay(day)].name}“`;
-    const text = `Meine Punkte im ${what} vom ${shortDate(day)}: ${totalOf(own)}. Spiel in Alo dagegen und füge diese Nachricht dort ein: ${code}`;
-    if (typeof navigator.share === "function")
-      return navigator.share({ text }).catch(() => undefined);
-    try {
-      await navigator.clipboard.writeText(text);
-      setNote("Kopiert. Füge es bei deinem Freund in Nexus ein.");
-    } catch {
-      setNote(text);
-    }
+    setNote(
+      await sendToFriends(
+        `Meine Punkte im ${what} vom ${shortDate(day)}: ${totalOf(own)}. Spiel in Alo dagegen und füge diese Nachricht dort ein: ${code}`,
+      ),
+    );
   };
   return (
     <section className="arcade-friends">
@@ -228,42 +219,26 @@ function Friends({
           Ergebnis an Freunde schicken
         </button>
       )}
-      <form
-        className="tool-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const found = readResult(pasted);
-          if (!found) return setNote("In diesem Text steckt kein Ergebnis aus Alo.");
-          if (found.day !== day || found.kind !== kind)
-            return setNote(
-              found.kind !== kind
-                ? "Das Ergebnis gehört zum anderen Spiel."
-                : `Das Ergebnis ist vom ${shortDate(found.day)}, nicht von heute.`,
+      <FriendPaste
+        onText={(text) => {
+          const found = readResult(text);
+          if (!found) setNote("In diesem Text steckt kein Ergebnis aus Alo.");
+          else if (found.kind !== kind) setNote("Das Ergebnis gehört zum anderen Spiel.");
+          else if (found.day !== day)
+            setNote(`Das Ergebnis ist vom ${shortDate(found.day)}, nicht von heute.`);
+          else {
+            const before = list.rows.find(
+              (row) => row.kind === kind && row.day === day && row.who === found.who,
             );
-          const before = list.rows.find(
-            (row) => row.kind === kind && row.day === day && row.who === found.who,
-          );
-          const saved = before ? list.change(before.id, { scores: found.scores }) : list.add(found);
-          if (!saved) return;
-          feedbackSuccess();
-          setPasted("");
-          setNote(`${found.who} ist dabei.`);
+            if (before ? !list.change(before.id, { scores: found.scores }) : !list.add(found))
+              return false;
+            feedbackSuccess();
+            setNote(`${found.who} ist dabei.`);
+            return true;
+          }
+          return false;
         }}
-      >
-        <label className="tool-field">
-          Nachricht von einem Freund einfügen
-          <textarea
-            rows={2}
-            maxLength={1000}
-            value={pasted}
-            placeholder="ALO …"
-            onChange={(event) => setPasted(event.target.value)}
-          />
-        </label>
-        <button type="submit" disabled={!pasted.trim()}>
-          Übernehmen
-        </button>
-      </form>
+      />
       {note && <p role="status">{note}</p>}
       {others.length > 0 && (
         <details>

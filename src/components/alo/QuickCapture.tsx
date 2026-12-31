@@ -1,3 +1,4 @@
+import { endMiraVoice } from "@/lib/mira-voice-session";
 import { LineField } from "@/components/alo/AloLineField";
 import { RecordingPlayback, VoiceLevel } from "./VoiceLevel";
 import { useEffect, useRef, useState } from "react";
@@ -90,6 +91,7 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
     setStatus("Mikrofonfreigabe wird angefragt …");
     let requestedStream: MediaStream | null = null;
     try {
+      endMiraVoice();
       const media = await navigator.mediaDevices.getUserMedia({ audio: true });
       requestedStream = media;
       if (!isCurrent(token)) {

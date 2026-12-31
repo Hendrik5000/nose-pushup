@@ -3448,7 +3448,8 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Alo Insel: zeigt oben laufende Timer, Workouts und Aufträge an Mira Agent und Alo Code in einer eigenen Zeile, ohne Titel zu verdecken. Halten, Umschalt+F10 oder der Eintrag in den Schnellaktionen öffnet das Kontrollzentrum.
 - [x] Spaces: vier Fassungen des Dashboards mit eigenen Widgets, auf Wunsch nach Uhrzeit. Die eigene Übersicht bleibt unverändert. Mit den Seitenvorlagen aus #969 verknüpft: Schnellwahl und vorhandene benannte Vorlage nutzen dieselbe gerätepassende Widget-Anordnung, keine zweite Kopie.
 - [x] Alo Universum: Apps und Freunde als Planeten, mit Regler und Tastatur bedienbar. Ring, Mond und Leuchten kommen mit den Fähigkeiten.
-- [ ] Schachpartien, Sprachgespräche und Freundesräume erscheinen noch nicht auf der Insel: Schach meldet seinen Stand nicht, Gespräche enden mit der Seite, Räume gehören zu Codex' Hälfte.
+- [x] Schachpartien und Sprachgespräche erscheinen auf der Insel (siehe „Schach, Gespräch und gemeinsamer Boss“).
+- [ ] Freundesräume erscheinen noch nicht auf der Insel; sie gehören zu Codex' Hälfte.
 - [ ] Echte Handys, Safari und Live-Veröffentlichung offen.
 
 ## 2026-12-31 · Alo Spaces – erster nutzbarer Schritt
@@ -3495,3 +3496,10 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 
 - [x] Kamera zählt Kniebeugen und bewertet jede Wiederholung nach Tiefe, Oberkörper und Tempo (`src/lib/squat-form.ts`). Winkel mit gerechneten Körperhaltungen geprüft; vor „Starten“ wird nichts geladen und keine Kamera gefragt. Zählen in der Hosentasche und Liegestütze unverändert.
 - [ ] Mit echter Kamera und echten Menschen noch nicht geprüft; die Schwellen (125°, 100°, Vorneigung 50/60°) dann nachstellen.
+
+## 2026-12-31 · Schach, Gespräch und gemeinsamer Boss
+
+- [x] Schach: Die Partie wird je Konto auf dem Gerät gemerkt, steht auf der Insel und geht beim Öffnen genau dort weiter (`src/lib/chess-match.ts`). Nur legale Züge werden nachgespielt.
+- [x] Sprachgespräch mit Mira: Verkleinern lässt es auf anderen Seiten weiterlaufen (`src/lib/mira-voice-session.ts`). Die Insel zeigt, ob das Mikrofon an ist, und beendet es mit einem Tipp. Verlässt man Alo, geht das Mikrofon aus.
+- [x] Boss-Kampf mit Freunden: Treffer gehen als Textcode von Hand hin und her und zählen zusammen (`src/lib/boss.ts`). Kein Server, zählt auf Vertrauen.
+- [ ] Echtes Mikrofon, echte Handys, Safari und Live-Veröffentlichung offen. Automatischer Abgleich beim Boss bräuchte die Datenbank.

@@ -225,10 +225,23 @@ import { createMiraChatTitle } from "@/apps/mira/mira-chat-title";
 import {
   createBrowserSpeechRecognitionFactory,
   MiraVoiceConversationController,
-  type MiraVoiceConversationPhase,
   type MiraSpeechUtteranceLike,
 } from "@/lib/mira-voice-conversation";
-import { createMiraVoiceTranscript } from "@/lib/mira-voice-transcript";
+import {
+  answerMiraVoice,
+  askMiraByVoice,
+  endMiraVoice,
+  getMiraVoice,
+  interruptMiraVoice,
+  makeMiraVoiceSmall,
+  miraVoiceTranscript,
+  openMiraVoice,
+  setMiraVoiceError,
+  setMiraVoicePhase,
+  startMiraVoice,
+  stopMiraVoice,
+  subscribeMiraVoice,
+} from "@/lib/mira-voice-session";
 import {
   MiraComposerPressAndHold,
   MiraInlineDictationController,
@@ -329,6 +342,10 @@ type MiraSubmitOptions = {
   includeAttachments?: boolean;
   preserveComposer?: boolean;
   skipMarketplaceAuthoring?: boolean;
+  /** Mira reads the answer out, also when its chat is no longer on the screen. */
+  aloud?: boolean;
+  /** This page was left; the chat is only written to. */
+  away?: boolean;
 };
 type LocalMarketplaceMiraDraft = MarketplaceMiraDraft & { draftId: string; sessionId: string };
 // Legacy MIRA_CONTEXT_KEY (alo-mira-context-enabled) is deliberately not migrated: consent defaults off per account.
@@ -677,11 +694,7 @@ export function SuperAiPage({
   const [dictationInterim, setDictationInterim] = useState("");
   const [dictationElapsed, setDictationElapsed] = useState(0);
   const [dictationStartedAt, setDictationStartedAt] = useState<number | null>(null);
-  const [voiceConversationOpen, setVoiceConversationOpen] = useState(false);
-  const [voiceConversationPhase, setVoiceConversationPhase] =
-    useState<MiraVoiceConversationPhase>("idle");
-  const [voiceTranscript] = useState(createMiraVoiceTranscript);
-  const [voiceConversationError, setVoiceConversationError] = useState<string | null>(null);
+  const voice = useSyncExternalStore(subscribeMiraVoice, getMiraVoice, getMiraVoice);
   const [speakingMessage, setSpeakingMessage] = useState<number | null>(null);
   const [lastTask, setLastTask] = useState<AiTask | null>(null);
   const [sportAiView, setSportAiView] = useState<SportAiView>("chat");
@@ -778,10 +791,11 @@ export function SuperAiPage({
       () => dictationCancelActionRef.current(),
     );
   }
-  const voiceConversationControllerRef = useRef<MiraVoiceConversationController | null>(null);
   const silenceMiraRef = useRef<(() => void) | null>(null);
   const startInlineDictation = useCallback(() => {
     if (dictationOpenRef.current) return;
+    // Two listeners would take the microphone from each other.
+    endMiraVoice();
     dictationOpenRef.current = true;
     draftBeforeDictationRef.current = inputRef.current;
     setDictationOpen(true);
@@ -885,12 +899,6 @@ export function SuperAiPage({
   }, []);
   // Browsers look for their voices only once asked; so the first answer already has the best one.
   useEffect(() => void deviceSpeech()?.getVoices(), []);
-  const stopVoiceConversation = useCallback(() => {
-    voiceConversationControllerRef.current?.stop();
-    voiceConversationControllerRef.current = null;
-    setVoiceConversationPhase("idle");
-    setVoiceConversationError(null);
-  }, []);
   useEffect(
     () => () => {
       generationRef.current += 1;
@@ -901,8 +909,8 @@ export function SuperAiPage({
       }
       silenceMiraRef.current?.();
       silenceMiraRef.current = null;
-      if (typeof window !== "undefined" && "speechSynthesis" in window)
-        window.speechSynthesis.cancel();
+      // A conversation that goes on in small keeps its voice.
+      if ("speechSynthesis" in window && !getMiraVoice().small) window.speechSynthesis.cancel();
       setSpeakingMessage(null);
     },
     [sportAiView],
@@ -918,18 +926,8 @@ export function SuperAiPage({
     [],
   );
   useEffect(() => {
-    if (sportAiView !== "chat" && voiceConversationOpen) {
-      stopVoiceConversation();
-      setVoiceConversationOpen(false);
-    }
-  }, [sportAiView, voiceConversationOpen, stopVoiceConversation]);
-  useEffect(
-    () => () => {
-      voiceConversationControllerRef.current?.dispose();
-      voiceConversationControllerRef.current = null;
-    },
-    [],
-  );
+    if (sportAiView !== "chat") endMiraVoice();
+  }, [sportAiView]);
 
   const activeTitle = useMemo(() => {
     const s = sessions.find((x) => x.id === activeId);
@@ -1046,6 +1044,8 @@ export function SuperAiPage({
       if (selected) window.sessionStorage.removeItem("alo-open-mira");
       // A temporary chat is in no list, so another device's changes must not close it.
       if (!selected && isTemporaryMiraChat(activeId)) return "";
+      const talking = getMiraVoice().chatId;
+      if (selected && talking && selected !== talking) endMiraVoice();
       const session = all.find((s) => s.id === (selected || activeId));
       let draftSessionId = session?.id ?? activeId;
       if (selected) {
@@ -1060,7 +1060,8 @@ export function SuperAiPage({
           setInput(readMiraDraft(session.id));
           setSportAiView("chat");
         } else {
-          const id = newSessionId();
+          // Nothing was said yet in the chat of a conversation that comes back.
+          const id = selected === talking ? selected : newSessionId();
           draftSessionId = id;
           setMessages([]);
           setActiveId(id);
@@ -1085,7 +1086,7 @@ export function SuperAiPage({
     };
     window.addEventListener(ALO_REMOTE_EVENT, refresh);
     // Back from another app: the question that is being answered comes first.
-    const waiting = returningRef.current ? openMiraRun() : null;
+    const waiting = returningRef.current ? getMiraVoice().chatId || openMiraRun() : null;
     returningRef.current = false;
     if (waiting && !window.sessionStorage.getItem("alo-open-mira"))
       window.sessionStorage.setItem("alo-open-mira", waiting);
@@ -1196,10 +1197,9 @@ export function SuperAiPage({
     stopTemporaryMiraChat(activeId);
     foundMessageRef.current = messageIndex < 0 ? null : messageIndex;
     setPendingUserMessage(null);
-    stopVoiceConversation();
+    endMiraVoice();
     stopMiraSpeech();
     cancelInlineDictation(false);
-    setVoiceConversationOpen(false);
     setLoading(false);
     saveDraft();
     const s = loadSessions().find((x) => x.id === id);
@@ -1217,10 +1217,9 @@ export function SuperAiPage({
       stopTemporaryMiraChat(activeIdRef.current);
       foundMessageRef.current = null;
       setPendingUserMessage(null);
-      stopVoiceConversation();
+      endMiraVoice();
       stopMiraSpeech();
       cancelInlineDictation(false);
-      setVoiceConversationOpen(false);
       setLoading(false);
       saveDraft();
       setActiveId(id);
@@ -1231,7 +1230,7 @@ export function SuperAiPage({
       setError(null);
       setSportAiView("chat");
     },
-    [cancelInlineDictation, saveDraft, setActiveId, showRun, stopMiraSpeech, stopVoiceConversation],
+    [cancelInlineDictation, saveDraft, setActiveId, showRun, stopMiraSpeech],
   );
 
   const startNewSession = useCallback(() => openNewSession(newSessionId()), [openNewSession]);
@@ -1324,9 +1323,11 @@ export function SuperAiPage({
       setError("Entferne Anhänge vor einer Gesprächsauswertung.");
       return null;
     }
-    if ((!text && !submittedAttachments.length) || loading || sendingRef.current) return null;
+    const away = options.away === true;
+    if (!text && !submittedAttachments.length) return null;
+    if (!away && (loading || sendingRef.current)) return null;
     const codeTask = readCodeCommand(text);
-    if (codeTask !== null && userId) {
+    if (codeTask !== null && userId && !away) {
       if (submittedAttachments.length) {
         setError("Alo Code nimmt nur Text an. Entferne die Anhänge.");
         return null;
@@ -1381,14 +1382,16 @@ export function SuperAiPage({
       setPendingUserMessage(null);
       const nextMessages: Msg[] = [...history, { role: "user", content: text }];
       setReplyAnimation({ sessionId: activeId, index: nextMessages.length });
-      setMessages([
+      const answered: Msg[] = [
         ...nextMessages,
         {
           role: "assistant",
           content: reply,
           ...(localEntry ? { action: localEntry } : { visual: productAnswer?.visual }),
         },
-      ]);
+      ];
+      if (away) saveMiraChat(activeId, answered);
+      else setMessages(answered);
       const submittedComposerText = captureMiraComposerTextForSubmission(
         input,
         textOverride,
@@ -1411,7 +1414,9 @@ export function SuperAiPage({
         ? null
         : buildLocalMiraAppTemplate(text);
     const intent =
-      options.marketplaceIntent || conversationReview ? null : (localIntent(text) ?? local?.mode);
+      options.marketplaceIntent || conversationReview || away
+        ? null
+        : (localIntent(text) ?? local?.mode);
     if (intent && !localTemplate) {
       if (submittedAttachments.length) {
         setError("Lokale Aktionen verwenden keine Anhänge. Entferne die Anhänge zuerst.");
@@ -1765,9 +1770,9 @@ export function SuperAiPage({
       }
     }
     try {
-      run = startMiraRun(submissionSessionId, history, userMessage, messages);
+      run = startMiraRun(submissionSessionId, history, userMessage, away ? history : messages);
       const wanted = isMiraRunWanted.bind(null, run);
-      const watched = () => generation === generationRef.current;
+      const watched = () => !away && generation === generationRef.current;
       assertMiraAttachmentProvider(
         provider.id,
         submittedAttachments.map(({ file }) => ({ mime: checkMiraFile(file) })),
@@ -1966,8 +1971,8 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
         },
       };
       if (!watching) {
-        announceLater(run, { answer: assistantMessage });
-        return null;
+        announceLater(run, { answer: assistantMessage }, options.aloud);
+        return options.aloud ? assistantPresentation.reply : null;
       }
       endMiraRun(run);
       setReplyAnimation({ sessionId: activeId, index: nextMsgs.length });
@@ -1978,7 +1983,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
     } catch (e) {
       if (run && !isMiraRunWanted(run)) return null;
       const msg = describeMiraFailure(e, navigator.onLine !== false);
-      if (generation !== generationRef.current) {
+      if (away || generation !== generationRef.current) {
         if (run) announceLater(run, { problem: msg });
         return null;
       }
@@ -2021,8 +2026,11 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
   const announceLater = (
     run: ReturnType<typeof startMiraRun>,
     result: Parameters<typeof finishMiraRun>[1],
+    aloud = false,
   ) => {
     if (finishMiraRun(run, result) !== "waiting") return;
+    // Whoever is still talking to her hears it.
+    if (aloud && getMiraVoice().chatId === run.sessionId) return;
     const action = {
       label: "Ansehen",
       onClick: () => {
@@ -2073,64 +2081,66 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
     void submitRef.current(text, messagesRef.current, { includeAttachments: false });
   }, [autoSendText]);
 
-  const handleVoiceConversationOpenChange = (open: boolean) => {
-    setVoiceConversationOpen(open);
-    if (open) {
-      setSportAiView("chat");
-      voiceConversationControllerRef.current?.stop();
-      voiceConversationControllerRef.current = null;
-      cancelInlineDictation(false);
-      voiceTranscript.clear();
-      setVoiceConversationError(null);
-      stopMiraSpeech();
-    } else {
-      stopVoiceConversation();
-    }
-  };
+  /** False once the page was left; a conversation made small then goes on without it. */
+  const shownRef = useRef(false);
+  const answerByVoice = useCallback((transcript: string) => {
+    const options = { includeAttachments: false, preserveComposer: true, aloud: true };
+    if (shownRef.current) return submitRef.current(transcript, messagesRef.current, options);
+    const chat = loadSessions().find((session) => session.id === activeIdRef.current);
+    return submitRef.current(transcript, chat?.messages ?? [], {
+      ...options,
+      away: true,
+      skipMarketplaceAuthoring: true,
+    });
+  }, []);
+  useEffect(() => {
+    shownRef.current = true;
+    answerMiraVoice(answerByVoice);
+    return () => {
+      shownRef.current = false;
+      // A temporary chat ends with its page, and what is on the whole screen as well.
+      if (!getMiraVoice().small || isTemporaryMiraChat(activeIdRef.current)) endMiraVoice();
+    };
+  }, [answerByVoice]);
 
   const startVoiceConversation = () => {
-    if (typeof window === "undefined") return;
-    voiceConversationControllerRef.current?.stop();
-    setVoiceConversationError(null);
     const recognitionFactory = createBrowserSpeechRecognitionFactory();
     const browserSynthesis = "speechSynthesis" in window ? window.speechSynthesis : null;
-    const controller = new MiraVoiceConversationController({
-      language: userId ? readMiraReplyPreferences(userId).language : "de",
-      voiceChoice: () => readMiraVoiceChoice(userId),
-      createRecognition: () => recognitionFactory?.() ?? null,
-      speechSynthesis: browserSynthesis
-        ? {
-            getVoices: () => browserSynthesis.getVoices(),
-            speak: (utterance) => browserSynthesis.speak(utterance as SpeechSynthesisUtterance),
-            cancel: () => browserSynthesis.cancel(),
-            resume: () => browserSynthesis.resume(),
-          }
-        : null,
-      createUtterance: (text) =>
-        new SpeechSynthesisUtterance(text) as unknown as MiraSpeechUtteranceLike,
-      sendTranscript: (transcript) =>
-        submitRef.current(transcript, messagesRef.current, {
-          includeAttachments: false,
-          preserveComposer: true,
+    startMiraVoice(
+      () =>
+        new MiraVoiceConversationController({
+          language: userId ? readMiraReplyPreferences(userId).language : "de",
+          voiceChoice: () => readMiraVoiceChoice(userId),
+          createRecognition: () => recognitionFactory?.() ?? null,
+          speechSynthesis: browserSynthesis
+            ? {
+                getVoices: () => browserSynthesis.getVoices(),
+                speak: (utterance) => browserSynthesis.speak(utterance as SpeechSynthesisUtterance),
+                cancel: () => browserSynthesis.cancel(),
+                resume: () => browserSynthesis.resume(),
+              }
+            : null,
+          createUtterance: (text) =>
+            new SpeechSynthesisUtterance(text) as unknown as MiraSpeechUtteranceLike,
+          sendTranscript: askMiraByVoice,
+          onPhaseChange: setMiraVoicePhase,
+          onTranscriptChange: miraVoiceTranscript.hear,
+          onLine: miraVoiceTranscript.add,
+          onSpokenTo: miraVoiceTranscript.say,
+          onErrorChange: setMiraVoiceError,
         }),
-      onPhaseChange: setVoiceConversationPhase,
-      onTranscriptChange: voiceTranscript.hear,
-      onLine: voiceTranscript.add,
-      onSpokenTo: voiceTranscript.say,
-      onErrorChange: setVoiceConversationError,
-    });
-    voiceConversationControllerRef.current = controller;
-    controller.start();
+    );
   };
 
   /** Opens the conversation and listens at once; the tap is the wish to speak. */
   const talkToMira = () => {
-    handleVoiceConversationOpenChange(true);
+    if (voice.open) return makeMiraVoiceSmall(false);
+    setSportAiView("chat");
+    cancelInlineDictation(false);
+    stopMiraSpeech();
+    openMiraVoice(activeId, answerByVoice);
     startVoiceConversation();
   };
-
-  const interruptVoiceConversationSpeech = () =>
-    voiceConversationControllerRef.current?.interruptSpeech();
 
   const regenerate = () => {
     if (attachments.length) {
@@ -2222,6 +2232,8 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
       return;
     }
 
+    // Otherwise Mira would hear herself.
+    endMiraVoice();
     stopMiraSpeech();
     const finish = () => {
       silenceMiraRef.current = null;
@@ -4587,14 +4599,17 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
         </Suspense>
       )}
       <MiraVoiceConversationDialog
-        open={voiceConversationOpen}
-        phase={voiceConversationPhase}
-        transcript={voiceTranscript}
-        error={voiceConversationError}
-        onOpenChange={handleVoiceConversationOpenChange}
+        open={voice.open && !voice.small}
+        phase={voice.phase}
+        transcript={miraVoiceTranscript}
+        error={voice.error}
+        onOpenChange={(open) => {
+          if (!open) endMiraVoice();
+        }}
         onStart={startVoiceConversation}
-        onStop={stopVoiceConversation}
-        onInterruptSpeech={interruptVoiceConversationSpeech}
+        onStop={stopMiraVoice}
+        onInterruptSpeech={interruptMiraVoice}
+        onSmall={() => makeMiraVoiceSmall(true)}
       />
       {picturesOpen && (
         <Suspense fallback={null}>

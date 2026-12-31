@@ -173,6 +173,26 @@
     color: var(--foreground);
   }
 }
+.boss-team {
+  display: grid;
+  gap: 14px;
+
+  & h3 {
+    margin: 0;
+  }
+  & summary {
+    display: flex;
+    align-items: center;
+    min-block-size: 44px;
+    cursor: pointer;
+  }
+}
+.boss-people > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-alo-motion="reduced"]) {
     & .boss-stage[data-hit] > .boss-art {

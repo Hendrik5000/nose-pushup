@@ -61,6 +61,7 @@ import {
   startGameSession,
   type GameExtrasStore,
 } from "@/lib/extras-stores";
+import { useChessMatch } from "@/lib/chess-match";
 import { useKupferkernProgress } from "@/lib/kupferkern-progress";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import {
@@ -457,6 +458,7 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
     menuOpen,
   );
   useKupferkernProgress(user.id, selectedGame === "kupferkern" && !!currentDocument, gameFrameRef);
+  useChessMatch(user.id, selectedGame === "chess" && !!currentDocument, gameFrameRef);
 
   // The dock belongs to menus only: during a drive a stray tap must not end it.
   const [screen, setScreen] = useState<NeonhainScreen>("intro");

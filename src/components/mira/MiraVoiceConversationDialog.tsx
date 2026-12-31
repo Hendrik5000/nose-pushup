@@ -1,5 +1,5 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { Captions, Mic, MicOff, Square, X } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
+import { Captions, ChevronDown, Mic, MicOff, Square, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { MiraVoiceOrb } from "@/components/mira/MiraVoiceOrb";
 import { MiraVoiceTranscript } from "@/components/mira/MiraVoiceTranscript";
@@ -16,6 +16,7 @@ type MiraVoiceConversationDialogProps = {
   onStart: () => void;
   onStop: () => void;
   onInterruptSpeech: () => void;
+  onSmall: () => void;
 };
 
 const STATUS: Record<MiraVoiceConversationPhase, string> = {
@@ -37,6 +38,7 @@ export function MiraVoiceConversationDialog({
   onStart,
   onStop,
   onInterruptSpeech,
+  onSmall,
 }: MiraVoiceConversationDialogProps) {
   const { beat, lines, said, ...now } = useSyncExternalStore(
     transcript.subscribe,
@@ -44,18 +46,6 @@ export function MiraVoiceConversationDialog({
     transcript.get,
   );
   const [textVisible, setTextVisible] = useState(true);
-  useEffect(() => {
-    if (!open) return;
-    const stopWhenHidden = () => {
-      if (document.visibilityState === "hidden") onStop();
-    };
-    document.addEventListener("visibilitychange", stopWhenHidden);
-    window.addEventListener("pagehide", onStop);
-    return () => {
-      document.removeEventListener("visibilitychange", stopWhenHidden);
-      window.removeEventListener("pagehide", onStop);
-    };
-  }, [open, onStop]);
 
   const active = phase !== "idle" && phase !== "error";
   // Words that were not sent before the microphone went off are not part of the conversation.
@@ -84,6 +74,15 @@ export function MiraVoiceConversationDialog({
           Textchat zurückkehren.
         </DialogDescription>
 
+        <button
+          type="button"
+          className="mira-voice-small"
+          aria-label="Gespräch verkleinern und weiter sprechen"
+          title="Gespräch verkleinern und weiter sprechen"
+          onClick={onSmall}
+        >
+          <ChevronDown aria-hidden="true" />
+        </button>
         <div className="mira-voice-face">
           <MiraVoiceOrb phase={phase} beat={beat} />
           <p className="mira-voice-status" aria-live="polite">

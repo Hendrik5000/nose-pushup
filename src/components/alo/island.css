@@ -8,8 +8,10 @@
   position: fixed;
   z-index: 82;
   inset: env(safe-area-inset-top, 0px) 0 auto;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   block-size: 48px;
   pointer-events: none;
 
@@ -62,17 +64,32 @@
     }
   }
 }
+/* Beside a conversation: one tap and the microphone is off. */
+.alo-island > button.alo-island-end {
+  justify-content: center;
+  inline-size: 38px;
+  min-inline-size: 38px;
+  padding: 0;
+  background: #b3261e;
+
+  &::after {
+    inset: -5px;
+  }
+  & > svg {
+    color: #fff;
+  }
+}
 .alo-island > button,
 .alo-control [data-kind] {
   --island: #ffb45c;
 
-  &:is([data-kind="focus"], [data-kind="capsule"]) {
+  &:is([data-kind="focus"], [data-kind="capsule"], [data-kind="chess"]) {
     --island: #b7a5ff;
   }
   &:is([data-kind="workout"], [data-kind="race"]) {
     --island: #7be495;
   }
-  &:is([data-kind="agent"], [data-kind="code"]) {
+  &:is([data-kind="agent"], [data-kind="code"], [data-kind="talk"]) {
     --island: #7cc7ff;
   }
 }

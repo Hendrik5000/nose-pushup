@@ -126,6 +126,7 @@ import {
   MiraComposerPressAndHold,
   MiraInlineDictationController,
 } from "@/lib/mira-inline-dictation";
+import { endMiraVoice } from "@/lib/mira-voice-session";
 import { currentMiraSession, handoffToMira, readMiraDraft } from "@/lib/mira-handoff";
 import "@/mira-home-overlay.css";
 
@@ -2638,6 +2639,7 @@ function MiraOverlayLauncher() {
     recognitionRef.current = recognition;
     setListening(true);
     try {
+      endMiraVoice();
       recognition.start();
     } catch {
       recognitionRef.current = null;
@@ -2731,6 +2733,7 @@ function MiraOverlayLauncher() {
         applyVoiceError(null);
         applyTranscript("");
         setInterimTranscript("");
+        endMiraVoice();
         inlineDictation.start();
       },
       () => {

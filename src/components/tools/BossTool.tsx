@@ -1,14 +1,29 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
-import { Check, Dumbbell, LockKeyhole } from "lucide-react";
+import { Check, Dumbbell, LockKeyhole, Send } from "lucide-react";
 import { LoadProblem } from "@/components/alo/LoadProblem";
+import { PersonAvatar } from "@/components/compete/PersonAvatar";
+import { Standings } from "@/components/compete/Standings";
 import { useWorkoutRows } from "@/hooks/useWorkoutRows";
 import { celebrate } from "@/lib/alo-alive";
-import { bossFight, bossOf, BOSSES, openBosses, type BossRow } from "@/lib/boss";
+import {
+  bossFight,
+  bossMark,
+  bossOf,
+  BOSSES,
+  hitCode,
+  joinHits,
+  newBossTeam,
+  openBosses,
+  type BossRow,
+} from "@/lib/boss";
 import { feedbackSuccess, feedbackTap } from "@/lib/feedback";
+import { offerUndo } from "@/lib/undo";
+import { ownName, sendToFriends } from "@/lib/friend-message";
 import type { HistoryWorkout } from "@/lib/workout-history";
 import { BossArt } from "./BossArt";
-import type { ToolProps } from "./ToolKit";
+import { FriendPaste } from "./FriendPaste";
+import { RemoveButton, type ToolProps } from "./ToolKit";
 import { useAloList } from "./use-alo-list";
 import "./boss.css";
 
@@ -19,6 +34,24 @@ export function BossTool({ userId, close }: ToolProps) {
   const list = useAloList("boss", userId);
   const { rows, retry } = useWorkoutRows(userId, 366);
   const [won, setWon] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const paste = (text: string) => {
+    const joined = joinHits(list.rows, text, userId, new Date().toISOString());
+    if ("problem" in joined) {
+      setNote(joined.problem);
+      return false;
+    }
+    const saved =
+      "start" in joined ? list.add(joined.start) : list.change(joined.id, joined.change);
+    if (!saved) return false;
+    feedbackSuccess();
+    setNote(
+      `${joined.names.join(", ")} ${joined.names.length === 1 ? "kämpft" : "kämpfen"} mit dir.${
+        "start" in joined ? " Deine Treffer zählen ab jetzt." : ""
+      }`,
+    );
+    return true;
+  };
   const running = list.rows.find((row) => !row.beaten || row.id === won);
   if (running)
     return rows === "failed" ? (
@@ -26,6 +59,7 @@ export function BossTool({ userId, close }: ToolProps) {
     ) : (
       <Fight
         key={running.id}
+        userId={userId}
         row={running}
         rows={rows}
         close={close}
@@ -36,7 +70,11 @@ export function BossTool({ userId, close }: ToolProps) {
         onLeave={() => {
           if (running.beaten) setWon(null);
           else list.remove([running.id], "Kampf");
+          setNote("");
         }}
+        paste={paste}
+        note={note || list.error}
+        onNote={setNote}
       />
     );
   const open = openBosses(list.rows);
@@ -87,23 +125,36 @@ export function BossTool({ userId, close }: ToolProps) {
           );
         })}
       </ul>
+      <section className="boss-team">
+        <h3>Bei einem Freund mitkämpfen</h3>
+        <FriendPaste onText={paste} />
+        {note && <p role="status">{note}</p>}
+      </section>
       {list.error && <p role="alert">{list.error}</p>}
     </>
   );
 }
 
 function Fight({
+  userId,
   row,
   rows,
   close,
   onChange,
   onLeave,
+  paste,
+  note,
+  onNote,
 }: {
+  userId: string;
   row: BossRow;
   rows: HistoryWorkout[] | null;
   close: () => void;
   onChange: (values: Partial<BossRow>) => void;
   onLeave: () => void;
+  paste: (text: string) => boolean;
+  note: string;
+  onNote: (note: string) => void;
 }) {
   const boss = bossOf(row.boss);
   const fight = bossFight(row, rows ?? []);
@@ -141,6 +192,22 @@ function Fight({
     },
     [],
   );
+  const friends = row.friends ?? [];
+  const send = async () => {
+    const team = row.team ?? newBossTeam();
+    if (!row.team) onChange({ team });
+    const who = await ownName(userId);
+    const code = hitCode({ boss: boss.id, team, by: bossMark(userId), who, damage: fight.own });
+    onNote(
+      await sendToFriends(
+        `${
+          fight.own
+            ? `Ich habe ${boss.name} in Alo schon ${number(fight.own)} Leben genommen.`
+            : `Ich kämpfe in Alo gegen ${boss.name}.`
+        } Kämpf mit: Öffne in Alo den Boss-Kampf und füge diese Nachricht dort ein: ${code}`,
+      ),
+    );
+  };
   const left = boss.hp - Math.min(boss.hp, shown);
   return (
     <>
@@ -198,6 +265,55 @@ function Fight({
           </button>
         </>
       )}
+      <section className="boss-team">
+        <h3>Gemeinsam kämpfen</h3>
+        {friends.length > 0 && (
+          <Standings
+            me="me"
+            unit={["Treffer", "Treffer"]}
+            people={[
+              { id: "me", name: "Du", value: fight.own },
+              ...friends.map((one) => ({ id: one.by, name: one.who, value: one.damage })),
+            ].sort((a, b) => b.value - a.value)}
+            own="deine Treffer"
+          />
+        )}
+        <button type="button" className="tool-go" disabled={!ready} onClick={() => void send()}>
+          <Send aria-hidden="true" />
+          {friends.length || row.team ? "Neuen Stand schicken" : "Freunde dazuholen"}
+        </button>
+        {!row.beaten && <FriendPaste onText={paste} />}
+        {note && <p role="status">{note}</p>}
+        {friends.length > 0 && !row.beaten && (
+          <details>
+            <summary>Wer mitkämpft</summary>
+            <ul className="boss-people">
+              {friends.map((one) => (
+                <li key={one.by}>
+                  <PersonAvatar id={one.by} name={one.who} />
+                  <span>{one.who}</span>
+                  <RemoveButton
+                    label={`Treffer von ${one.who}`}
+                    onClick={() => {
+                      onChange({
+                        friends: friends.filter((other) => other.by !== one.by),
+                        seen: Math.max(0, row.seen - one.damage),
+                      });
+                      offerUndo(`Treffer von ${one.who} gelöscht`, () =>
+                        onChange({ friends, seen: row.seen }),
+                      );
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        <p className="tool-note">
+          Alo verschickt nichts von selbst. Neue Treffer zählen erst, wenn ihr euch wieder eine
+          Nachricht schickt, und sie zählen auf Vertrauen.
+        </p>
+      </section>
       {fight.hits.length > 0 && (
         <section>
           <h3>Deine Treffer</h3>

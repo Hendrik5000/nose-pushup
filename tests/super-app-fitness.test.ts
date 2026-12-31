@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bodyFrom } from "../src/lib/body-model";
-import { bossFight, BOSSES, damageOf, openBosses } from "../src/lib/boss";
+import { isAloRow } from "../src/lib/alo-lists";
+import {
+  bossFight,
+  bossMark,
+  BOSSES,
+  damageOf,
+  hitCode,
+  joinHits,
+  openBosses,
+  type BossRow,
+} from "../src/lib/boss";
 import { capsuleDate, capsuleState } from "../src/lib/capsule";
 import { ghostAt, ghostText, isBetterGhost, isGhost, markRep } from "../src/lib/ghost";
 import { parseLifeLook } from "../src/lib/life-look";
@@ -190,4 +200,57 @@ test("a capsule opens on its day and not before", () => {
   assert.equal(capsuleState(row, "2027-04-30").text, "Noch 1 Tag");
   assert.equal(capsuleState(row, "2027-05-01").id, "ready");
   assert.equal(capsuleState({ ...row, opened: "2027-05-02" }, "2027-05-02").id, "opened");
+});
+
+const now = "2026-05-02T10:00:00.000Z";
+const mia = { boss: "sofa", team: "aaaaaa", by: "miamia", who: "Mia 🦊", damage: 20 } as const;
+
+test("friends' hits count in the same fight, and an old message takes nothing away", () => {
+  const joined = joinHits([], `Kämpf mit: ${hitCode(mia)}`, "me", now);
+  assert.ok("start" in joined);
+  assert.deepEqual(joined.names, ["Mia 🦊"]);
+  const row = { ...joined.start, id: "1" };
+  assert.ok(isAloRow("boss", row));
+  const fight = bossFight(row, [{ id: "a", exercise_id: "pushup", count: 15, created_at: now }]);
+  assert.deepEqual([fight.own, fight.damage, fight.beaten], [15, 35, false]);
+  const later = joinHits([row], hitCode({ ...mia, damage: 45 }), "me", now);
+  assert.ok("change" in later);
+  assert.equal(later.change.friends?.length, 1);
+  const again = joinHits([{ ...row, ...later.change }], hitCode(mia), "me", now);
+  assert.equal("change" in again && again.change.friends?.[0].damage, 45);
+  // Two people of the same name, both from one pasted chat.
+  const twin = hitCode({ ...mia, by: "twin00", damage: 5 });
+  const both = joinHits([row], `${hitCode(mia)}\n${twin}`, "me", now);
+  assert.equal("change" in both && both.change.friends?.length, 2);
+});
+
+test("messages of another fight, of oneself and with mistakes change nothing", () => {
+  const start = joinHits([], hitCode(mia), "me", now);
+  assert.ok("start" in start);
+  const row = { ...start.start, id: "1" };
+  const problem = (rows: BossRow[], text: string) => {
+    const result = joinHits(rows, text, "me", now);
+    return "problem" in result ? result.problem : "";
+  };
+  assert.match(problem([], "Hallo"), /keine Treffer/);
+  assert.match(problem([], hitCode(mia).replace("-20-", "-90-")), /keine Treffer/);
+  assert.match(problem([], hitCode({ ...mia, by: bossMark("me") })), /eigene/);
+  assert.match(problem([row], hitCode({ ...mia, boss: "golem" })), /Ausreden-Golem/);
+  assert.match(problem([row], hitCode({ ...mia, team: "bbbbbb" })), /anderen gemeinsamen/);
+  assert.match(problem([{ ...row, beaten: now }], hitCode(mia)), /schon gewonnen/);
+});
+
+test("two who invite each other at the same time end up in one fight", () => {
+  const own = (team: string) => ({
+    id: "1",
+    boss: "sofa" as const,
+    since: now,
+    seen: 0,
+    beaten: "",
+    team,
+  });
+  const a = joinHits([own("aaaaaa")], hitCode({ ...mia, team: "bbbbbb" }), "me", now);
+  const b = joinHits([own("bbbbbb")], hitCode({ ...mia, team: "aaaaaa" }), "me", now);
+  assert.ok("change" in a && "change" in b);
+  assert.equal(a.change.team, b.change.team);
 });

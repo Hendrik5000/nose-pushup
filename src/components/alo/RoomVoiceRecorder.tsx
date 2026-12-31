@@ -1,3 +1,4 @@
+import { endMiraVoice } from "@/lib/mira-voice-session";
 import { RecordingPlayback, VoiceLevel } from "./VoiceLevel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -59,6 +60,7 @@ export function RoomVoiceRecorder({ disabled, current, onSelect }: Props) {
     setError("");
     setPhase("permission");
     try {
+      endMiraVoice();
       const media = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
       if (!valid()) {
         stopNexusVoiceTracks(media);
