@@ -2,7 +2,9 @@ import { expect, test } from "./fixtures";
 import { open } from "./checks";
 
 for (const width of [320, 1280]) {
-  test(`Settings search finds real app settings directly (${width}px)`, async ({ member: page }) => {
+  test(`Settings search finds real app settings directly (${width}px)`, async ({
+    member: page,
+  }) => {
     await page.setViewportSize({ width, height: 900 });
     await open(page, "/profile");
     const search = page.getByRole("searchbox", { name: "Einstellungsbereiche durchsuchen" });
@@ -13,7 +15,9 @@ for (const width of [320, 1280]) {
     await expect(results.getByRole("link", { name: "Mira-Einstellungen öffnen" })).toBeVisible();
     await search.fill("Smartwatch");
     await expect(results.getByRole("link")).toHaveCount(1);
-    await expect(results.getByRole("link", { name: "Alo Health-Einstellungen öffnen" })).toBeVisible();
+    await expect(
+      results.getByRole("link", { name: "Alo Health-Einstellungen öffnen" }),
+    ).toBeVisible();
     await search.fill("kein Treffer");
     await expect(results).toHaveCount(0);
     await page.getByRole("button", { name: "Suche zurücksetzen" }).click();
