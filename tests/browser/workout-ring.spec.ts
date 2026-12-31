@@ -28,12 +28,15 @@ for (const scheme of ["light", "dark"] as const)
     }
     // The last repetition ends the set by itself and starts the pause.
     await page.waitForTimeout(700);
+    // The full workout is already on screen; the Island must not repeat it above the ring.
+    await expect(page.locator(".alo-island")).toHaveCount(0);
     expect(await problems(page)).toEqual([]);
     await page.screenshot({ path: info.outputPath("active.png") });
     await ring.click();
     await expect(ring).toHaveAttribute("data-kind", "rest");
     await expect(ring).toContainText(/0:(30|2\d)/);
     await expect(menu).toBeVisible();
+    await expect(page.locator(".alo-island")).toHaveCount(0);
     expect(await problems(page)).toEqual([]);
     await page.screenshot({ path: info.outputPath("rest.png") });
 
