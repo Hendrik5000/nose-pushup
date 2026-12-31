@@ -2221,6 +2221,12 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | AAB-Releases wiederholbar vorbereiten; Upload-Zertifikat verknüpfen | `ANDROID.md`, `.gitignore`, `android/twa-manifest.template.json`, `scripts/build-aab.ps1`, `scripts/prepare-android-twa.mjs`, `src/routes/[.well-known]/assetlinks[.]json.ts`, `tests/android-release.test.ts`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md` · vier lokale Tests grün. Keine Schlüssel im Repository; keine Play-Veröffentlichung, echte Geräteprüfung offen. CI und Live dieses PR noch ausstehend. |
 
+## 2026-12-31 · Nativer Android-Port von Alo
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Nutzerkorrektur: echte native Android-App, keine TWA | `android-alo/`, `.github/workflows/android-native.yml`, `scripts/test-native-android.sh`, `scripts/build-aab.ps1`, `scripts/build-twa-aab.ps1`, `ANDROID.md`, `src/server.ts`, `src/lib/native-mira-transport.ts`, `src/lib/native-mira.server.ts`, `src/lib/mira-rate-limit.server.ts`, `src/lib/super-ai.functions.ts`, `tests/native-mira-transport.test.ts`, Team/Roadmap. Java-Kompilierung, 22 JVM-Protokollassertionen, 3 isolierte native-Mira-Tests und lokaler nativer Gradle-Release erfolgreich; keine privaten Schlüssel, Tests ohne echte KI-Aufrufe oder Nachrichten. Echte Nutzer-/Geräteabnahme, Web-Funktionsparität, CI und Veröffentlichung noch getrennt offen. |
+
 ## 2026-12-31 · Übersicht mit Farbe je Karte
 
 | Bearbeiter | Aufgabe | Status |

@@ -62,6 +62,10 @@ export default {
           leitstelleChatRunner(localIsolatedChatConfig(), ADMIN_ROLE_MANAGER_USER_ID),
         );
       }
+      if (new URL(request.url).pathname === "/native/mira") {
+        const { nativeMira } = await import("./lib/native-mira.server");
+        return await nativeMira(request);
+      }
       if (new URL(request.url).pathname === "/api/studio/mail") {
         const { agentMail } = await import("./lib/studio-mail.server");
         return agentMail(request);
