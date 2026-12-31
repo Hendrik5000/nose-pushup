@@ -139,7 +139,7 @@ export function MiraNewsResearch({
     try {
       const result = await researchAloNews(topic, controller.signal, {
         current: valid,
-        search: miraWebSearch,
+        search: (topic) => miraWebSearch(topic, { strictReturnedUrls: true }),
         read: miraReadPage,
         onStage: (stage, sourceCount) => {
           if (valid()) {
