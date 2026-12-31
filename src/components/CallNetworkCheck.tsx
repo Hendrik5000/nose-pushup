@@ -8,9 +8,20 @@ import {
 } from "@/lib/calls/ice-diagnostic";
 import { hasTurn, type IceEnv } from "@/lib/calls/ice";
 import { getCallRelayAvailability } from "@/lib/calls/turn-credentials.functions";
+import { NEXUS_CALLS_DISABLED_MESSAGE, NEXUS_CALLS_ENABLED } from "@/lib/calls/nexus-call-policy";
 import "./call-network-check.css";
 
 export function CallNetworkCheck() {
+  if (!NEXUS_CALLS_ENABLED)
+    return (
+      <SettingsFold icon={RadioTower} turn={40} title="Nexus-Anrufe" state="Deaktiviert">
+        <p className="alo-call-check-hint">{NEXUS_CALLS_DISABLED_MESSAGE}</p>
+      </SettingsFold>
+    );
+  return <CallNetworkCheckActive />;
+}
+
+function CallNetworkCheckActive() {
   const [result, setResult] = useState<IceDiagnostic | null>(null);
   const [running, setRunning] = useState(false);
   const busy = useRef<AbortController | null>(null);

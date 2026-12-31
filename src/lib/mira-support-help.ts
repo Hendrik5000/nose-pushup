@@ -1,4 +1,5 @@
 import type { MiraLocalProductAnswer } from "./mira-product-knowledge";
+import { NEXUS_CALLS_DISABLED_MESSAGE, NEXUS_CALLS_ENABLED } from "./calls/nexus-call-policy";
 
 const callQuestions = [
   "warum höre ich nichts beim nexus anruf",
@@ -18,6 +19,20 @@ const callQuestions = [
 ];
 
 function callSupport(): MiraLocalProductAnswer {
+  if (!NEXUS_CALLS_ENABLED)
+    return {
+      reply: `${NEXUS_CALLS_DISABLED_MESSAGE} Das gilt auch für eingehende Anrufe. Chats, Sprachnachrichten und Miras Sprachmodus bleiben unverändert.`,
+      visual: {
+        type: "list",
+        schemaVersion: 1,
+        title: "Nexus-Anrufe gesperrt",
+        items: [
+          { label: "Anrufe", detail: "Keine Sprach- oder Videoanrufe möglich." },
+          { label: "Nachrichten", detail: "Chat und Sprachnachrichten bleiben verfügbar." },
+          { label: "Mira", detail: "Miras Sprachmodus bleibt unverändert." },
+        ],
+      },
+    };
   return {
     reply:
       "Öffne in Nexus den Direktchat und schau beim Anruf auf den tatsächlichen Status. Wenn er bei 'Verbinde…' hängen bleibt, wurde die Medienverbindung noch nicht bestätigt. Bei 'Verbunden' kann der Ton trotzdem fehlen. Prüfe Mikrofonfreigabe, Stummschaltung, Ausgabe und Bluetooth. Wenn im Anruf 'Kein Ton?' angezeigt wird, kannst du die Verbindung lokal auf gesendete und empfangene Tonpakete prüfen und die Wiedergabe erneut starten. Datenpakete beweisen keine hörbare Sprache. Ich kann weder dein aktuelles Netzwerk noch den Ton aus dieser Hilfe beurteilen und ändere nichts automatisch.",
@@ -195,7 +210,7 @@ export function answerMiraSupportHelp(raw: string): MiraLocalProductAnswer | nul
         },
         {
           label: "Push-Nachrichten",
-          detail: "Nexus, Anrufe und Battle-Hinweise; eingeschaltet heißt noch nicht zugestellt.",
+          detail: "Nexus und Battle-Hinweise; eingeschaltet heißt noch nicht zugestellt.",
         },
         { label: "Aufgaben", detail: "Fällige Aufgaben, solange Alo läuft." },
         {

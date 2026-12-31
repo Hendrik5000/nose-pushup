@@ -11,6 +11,7 @@ import type { CallTransport } from "./call-session";
 import { buildIceServers } from "./ice";
 import { getCallRelay } from "./turn-credentials.functions";
 import { withRelay } from "./turn-browser";
+import { NEXUS_CALLS_DISABLED_MESSAGE, NEXUS_CALLS_ENABLED } from "./nexus-call-policy";
 
 export const callsClient = createCallsClient(supabase as unknown as RpcGateway);
 
@@ -47,6 +48,7 @@ export function createSupabaseCallTransport(myUserId: string): CallTransport {
     sendSignal: (callId: string, type: CallSignalType, payload: unknown) =>
       callsClient.sendSignal(callId, type, payload),
     async fetchSignals(callId: string, afterId: number): Promise<CallSignal[]> {
+      if (!NEXUS_CALLS_ENABLED) return [];
       const { data, error } = await loose
         .from("call_signals")
         .select("id, call_id, sender_id, type, payload")
@@ -58,6 +60,7 @@ export function createSupabaseCallTransport(myUserId: string): CallTransport {
       return parseCallSignals(data);
     },
     async fetchStatus(callId: string): Promise<string | null> {
+      if (!NEXUS_CALLS_ENABLED) return "ended";
       const { data, error } = await loose
         .from("calls")
         .select("status")
@@ -69,6 +72,7 @@ export function createSupabaseCallTransport(myUserId: string): CallTransport {
     },
     end: (callId: string, failed: boolean) => callsClient.end(callId, failed),
     subscribe(callId: string, onChange: () => void) {
+      if (!NEXUS_CALLS_ENABLED) return () => undefined;
       const channel = supabase
         .channel(`call-${callId}`)
         .on(
@@ -95,10 +99,12 @@ export function createSupabaseCallTransport(myUserId: string): CallTransport {
 }
 
 export function createBrowserPeer(): RTCPeerConnection {
+  if (!NEXUS_CALLS_ENABLED) throw new Error(NEXUS_CALLS_DISABLED_MESSAGE);
   return new RTCPeerConnection({ iceServers: buildIceServers(import.meta.env as never) });
 }
 
 export async function prepareBrowserPeer(peer: RTCPeerConnection, callId: string) {
+  if (!NEXUS_CALLS_ENABLED) return;
   const base = buildIceServers(import.meta.env as never);
   const servers = await withRelay(base, () => getCallRelay({ data: { callId } }));
   if (peer.signalingState !== "closed")
@@ -106,6 +112,7 @@ export async function prepareBrowserPeer(peer: RTCPeerConnection, callId: string
 }
 
 export function getCallMedia(kind: "audio" | "video"): Promise<MediaStream> {
+  if (!NEXUS_CALLS_ENABLED) return Promise.reject(new Error(NEXUS_CALLS_DISABLED_MESSAGE));
   return navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: true, noiseSuppression: true },
     video:
@@ -117,6 +124,7 @@ export function getCallMedia(kind: "audio" | "video"): Promise<MediaStream> {
 
 export function callsSupported(): boolean {
   return (
+    NEXUS_CALLS_ENABLED &&
     typeof window !== "undefined" &&
     typeof RTCPeerConnection !== "undefined" &&
     !!navigator.mediaDevices?.getUserMedia

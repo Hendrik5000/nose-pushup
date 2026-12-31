@@ -67,7 +67,7 @@ test("failed push delivery never causes the existing ringing call to fail or sta
   assert.equal(starts, 1);
 });
 
-function worker() {
+function worker(enabled = false) {
   const listeners = new Map<string, (event: unknown) => void>();
   const shown: unknown[] = [];
   const messages: unknown[] = [];
@@ -98,7 +98,16 @@ function worker() {
       },
     },
   };
-  vm.runInNewContext(readFileSync("public/sw.js", "utf8"), ctx);
+  const sourceCode = readFileSync("public/sw.js", "utf8");
+  vm.runInNewContext(
+    enabled
+      ? sourceCode.replace(
+          "const NEXUS_CALLS_ENABLED = false;",
+          "const NEXUS_CALLS_ENABLED = true;",
+        )
+      : sourceCode,
+    ctx,
+  );
   const data = {
     kind: "alo-incoming-call",
     ownerId: TO,
@@ -115,7 +124,7 @@ function worker() {
 }
 
 test("server push exposes call actions; closed-app accept waits for the exact newly opened authenticated client", async () => {
-  const f = worker();
+  const f = worker(true);
   await f.fire("push", { data: { json: () => f.data } });
   const shown = f.shown[0] as [string, { actions: { action: string }[]; data: unknown }];
   assert.deepEqual(
@@ -148,7 +157,7 @@ test("server push exposes call actions; closed-app accept waits for the exact ne
 });
 
 test("wrong account cannot retrieve a pending accept; malformed call push is ignored", async () => {
-  const f = worker();
+  const f = worker(true);
   await f.fire("push", { data: { json: () => ({ ...f.data, ownerId: "bad" }) } });
   assert.deepEqual(f.shown, []);
   await f.fire("notificationclick", {
@@ -164,4 +173,24 @@ test("wrong account cannot retrieve a pending accept; malformed call push is ign
     data: { type: "alo-call-action-ready", ownerId: TO },
   });
   assert.deepEqual(f.messages, []);
+});
+
+test("locked worker ignores valid call pushes and old actions, not ordinary Alo push", async () => {
+  const f = worker();
+  await f.fire("push", { data: { json: () => f.data } });
+  assert.deepEqual(f.shown, []);
+  await f.fire("notificationclick", {
+    action: "accept",
+    notification: { data: f.data, tag: f.data.tag, close: () => {} },
+  });
+  await f.fire("message", {
+    source: f.source,
+    data: { type: "alo-call-action-ready", ownerId: TO },
+  });
+  assert.deepEqual(f.messages, []);
+  assert.deepEqual(f.opens, []);
+  await f.fire("push", {
+    data: { json: () => ({ title: "Test", body: "Neue Nachricht", url: "/chat" }) },
+  });
+  assert.equal(f.shown.length, 1);
 });

@@ -7,6 +7,8 @@ import {
   type RpcGateway,
 } from "../friends/rpc";
 
+import { NEXUS_CALLS_DISABLED_MESSAGE, NEXUS_CALLS_ENABLED } from "./nexus-call-policy";
+
 export type CallKind = "audio" | "video";
 export type CallStatus =
   "ringing" | "accepted" | "declined" | "cancelled" | "missed" | "ended" | "failed";
@@ -115,13 +117,16 @@ export function describeEndReason(
   }
 }
 
-export function createCallsClient(gateway: RpcGateway) {
+/** Runtime guard; only isolated tests exercise the dormant protocol with enabled=true. */
+export function createCallsClient(gateway: RpcGateway, enabled: boolean = NEXUS_CALLS_ENABLED) {
   return {
     async start(
       calleeId: string,
       kind: CallKind,
       conversationId?: string | null,
     ): Promise<StartCallResult> {
+      if (!enabled)
+        return { ok: false, status: "unavailable", message: NEXUS_CALLS_DISABLED_MESSAGE };
       if (!isUuid(calleeId)) throw new FriendFeatureError("Ungültiger Kontakt.");
       const data = asRecord(
         unwrapRpc(
@@ -147,6 +152,7 @@ export function createCallsClient(gateway: RpcGateway) {
       callId: string,
       accept: boolean,
     ): Promise<"accepted" | "declined" | "missed" | "stale"> {
+      if (!enabled) return "stale";
       if (!isUuid(callId)) throw new FriendFeatureError("Ungültiger Anruf.");
       const data = unwrapRpc(
         await gateway.rpc("respond_to_call", { p_call_id: callId, p_accept: accept }),
@@ -156,6 +162,7 @@ export function createCallsClient(gateway: RpcGateway) {
     },
 
     async end(callId: string, failed = false): Promise<string> {
+      if (!enabled) return "ended";
       if (!isUuid(callId)) return "stale";
       const data = unwrapRpc(
         await gateway.rpc("end_call", { p_call_id: callId, p_failed: failed }),
@@ -165,6 +172,7 @@ export function createCallsClient(gateway: RpcGateway) {
     },
 
     async sendSignal(callId: string, type: CallSignalType, payload: unknown): Promise<boolean> {
+      if (!enabled) return false;
       if (!isUuid(callId) || !SIGNAL_TYPES.includes(type)) return false;
       const data = unwrapRpc(
         await gateway.rpc("send_call_signal", {
@@ -178,6 +186,7 @@ export function createCallsClient(gateway: RpcGateway) {
     },
 
     async listIncoming(): Promise<IncomingCall[]> {
+      if (!enabled) return [];
       return parseIncomingCalls(
         unwrapRpc(
           await gateway.rpc("get_my_incoming_calls"),

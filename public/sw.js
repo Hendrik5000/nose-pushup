@@ -1,3 +1,5 @@
+// Global Nexus call pause; keep aligned with src/lib/calls/nexus-call-policy.ts.
+const NEXUS_CALLS_ENABLED = false;
 const incomingCallActions = new Map();
 const callUuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 // Keep this classic worker rule aligned with src/lib/safe-next.ts.
@@ -52,6 +54,7 @@ self.addEventListener("push", function (event) {
       return;
     }
     if (!data || typeof data !== "object") return;
+    if (!NEXUS_CALLS_ENABLED && data.kind === "alo-incoming-call") return;
     if (validCallNotification(data, data.tag)) {
       event.waitUntil(
         self.registration.showNotification(
@@ -102,6 +105,7 @@ self.addEventListener("notificationclick", function (event) {
   event.notification.close();
   const data = event.notification.data || {};
   if (data.kind === "alo-incoming-call") {
+    if (!NEXUS_CALLS_ENABLED) return;
     const valid = validCallNotification(data, event.notification.tag);
     const action = event.action;
     event.waitUntil(
@@ -158,6 +162,7 @@ self.addEventListener("notificationclick", function (event) {
 });
 
 self.addEventListener("message", (event) => {
+  if (!NEXUS_CALLS_ENABLED) return;
   const request = event.data;
   const source = event.source;
   if (
@@ -187,7 +192,22 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(clients.claim());
+  event.waitUntil(
+    (async () => {
+      await clients.claim();
+      if (!NEXUS_CALLS_ENABLED && self.registration.getNotifications) {
+        // Clear only old call notifications; ordinary Alo notifications remain untouched.
+        try {
+          const notifications = await self.registration.getNotifications();
+          for (const notification of notifications) {
+            if (notification.data?.kind === "alo-incoming-call") notification.close();
+          }
+        } catch {
+          // Browsers may deny access to their notification list.
+        }
+      }
+    })(),
+  );
 });
 
 const offlineDocument = `<!doctype html>

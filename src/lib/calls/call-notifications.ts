@@ -1,5 +1,6 @@
 import { isUuid } from "../friends/rpc";
 import type { IncomingCall } from "./calls-client";
+import { NEXUS_CALLS_ENABLED } from "./nexus-call-policy";
 
 export const CALL_NOTIFICATION_KIND = "alo-incoming-call";
 export const CALL_NOTIFICATION_ACTION = "alo-call-notification-action";
@@ -54,6 +55,7 @@ export async function showIncomingCallNotification(
   call: IncomingCall,
   ownerId: string,
 ): Promise<boolean> {
+  if (!NEXUS_CALLS_ENABLED) return false;
   const descriptor = incomingCallNotificationOptions(call, ownerId);
   if (
     !descriptor ||

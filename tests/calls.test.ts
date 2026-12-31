@@ -43,7 +43,7 @@ test("calls client maps start_call answers", async () => {
   };
   let key = "ringing";
   const gw: RpcGateway = { rpc: async () => ({ data: answers[key], error: null }) };
-  const client = createCallsClient(gw);
+  const client = createCallsClient(gw, true);
   assert.deepEqual(await client.start(OTHER, "audio"), { ok: true, callId: CALL });
   key = "callee_busy";
   const busy = await client.start(OTHER, "video");
@@ -51,6 +51,19 @@ test("calls client maps start_call answers", async () => {
   key = "nonsense";
   const unknown = await client.start(OTHER, "video");
   assert.equal(!unknown.ok && unknown.status, "unavailable");
+});
+
+test("locked runtime RPC adapter does not touch the gateway for any call operation", async () => {
+  const client = createCallsClient({ rpc: async () => assert.fail("call RPC reached") });
+  const unavailable = await client.start(OTHER, "audio");
+  assert.equal(unavailable.ok, false);
+  assert.equal(!unavailable.ok && unavailable.status, "unavailable");
+  assert.equal((await client.start(OTHER, "video")).ok, false);
+  assert.equal(await client.respond(CALL, true), "stale");
+  assert.equal(await client.respond(CALL, false), "stale");
+  assert.equal(await client.sendSignal(CALL, "offer", {}), false);
+  assert.equal(await client.end(CALL), "ended");
+  assert.deepEqual(await client.listIncoming(), []);
 });
 
 test("signals and incoming calls are parsed defensively and ordered", () => {

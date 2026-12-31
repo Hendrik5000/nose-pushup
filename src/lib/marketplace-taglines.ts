@@ -3,7 +3,7 @@ import type { MarketplacePluginManifest } from "./marketplace";
 
 const TAGLINES: Readonly<Record<string, string>> = {
   "alo-mira": "Fragen, planen und eigene Apps bauen",
-  "alo-nexus-chat": "Chats, Gruppen und Anrufe",
+  "alo-nexus-chat": "Chats, Gruppen und Sprachnachrichten",
   "alo-health-app": "Gesundheitswerte und Schlaf im Blick",
   "alo-settings": "Profil, Aussehen und Konto",
   "alo-training": "Heutiges Training, Pläne und Fortschritt",

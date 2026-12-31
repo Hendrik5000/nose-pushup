@@ -330,7 +330,7 @@ export function PostfachPage() {
   const header = (
     <AppPageHeader
       title="Postfach"
-      subtitle="Einladungen, Anrufe, Updates und Aufgaben"
+      subtitle="Einladungen, verpasste Anrufe, Updates und Aufgaben"
       actions={
         <Link
           to="/settings/$category"

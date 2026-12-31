@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
+import { NEXUS_CALLS_ENABLED } from "@/lib/calls/nexus-call-policy";
 import { supabase } from "@/integrations/supabase/client";
 import { CallSession, type CallState } from "@/lib/calls/call-session";
 import type { CallKind, IncomingCall } from "@/lib/calls/calls-client";
@@ -53,13 +54,15 @@ type CallsContextValue = {
   startCall: (peer: CallPeer, kind: CallKind, conversationId?: string | null) => Promise<void>;
 };
 
-const CallsContext = createContext<CallsContextValue>({
+const DISABLED_CALLS: CallsContextValue = {
   supported: false,
   inCall: false,
   minimizedCall: null,
   restoreActiveCall: () => undefined,
   startCall: async () => undefined,
-});
+};
+
+const CallsContext = createContext<CallsContextValue>(DISABLED_CALLS);
 
 export function useCalls(): CallsContextValue {
   return useContext(CallsContext);
@@ -78,6 +81,11 @@ export function CallProvider({
   hasIsland?: boolean;
   children: ReactNode;
 }) {
+  // Do not mount the call lifecycle while locked: no subscriptions, polling, media,
+  // incoming dialog or active call restoration (even for admins).
+  if (!NEXUS_CALLS_ENABLED)
+    return <CallsContext.Provider value={DISABLED_CALLS}>{children}</CallsContext.Provider>;
+
   return (
     <AccountCallProvider
       key={`${userId}:${isGuest}`}
