@@ -2251,6 +2251,12 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Direkte App-Suche im Einstellungs-Hub | `src/lib/profile-settings.ts`, `src/lib/app-settings.ts`, `src/components/settings/AppsSettingsList.tsx`, `src/routes/_authenticated/profile-page-impl.tsx`, `tests/settings-hub.test.ts`, `tests/browser/settings-app-search.spec.ts`, Team/Roadmap. Zwölf statische Suchfälle mit extrahierter reiner Logik geprüft; CI, echte Geräte und Live offen. Keine Schlüssel oder Daten gelesen. |
 
+## 2026-12-31 · Alo-Insel am rechten Rand
+
+| Bearbeiter | Aufgabe | Status |
+| --- | --- | --- |
+| Claude | Kompakte, verschiebbare Insel mit Aktionen (`AloIsland`, `IslandParts`, `island-actions.ts`) | Implementiert; Browser-CI, echte Geräte und Live offen. |
+
 ## 2026-12-31 · Gastzugang Alo 2027
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |

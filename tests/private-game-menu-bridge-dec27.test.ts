@@ -251,8 +251,10 @@ test("Neonhain uses actual supported graphics/steering selectors in both directi
 });
 
 test("Neonhain intro cannot start until its own parent resolves the initial restore", () => {
-  const script = preparePrivateGameMenuDocument("neonhain-city-drive", "<html><body></body></html>")
-    .match(/<script id="alo-game-menu-bridge">([\s\S]*?)<\/script>/)?.[1];
+  const script = preparePrivateGameMenuDocument(
+    "neonhain-city-drive",
+    "<html><body></body></html>",
+  ).match(/<script id="alo-game-menu-bridge">([\s\S]*?)<\/script>/)?.[1];
   assert.ok(script);
   for (const variant of ["reply", "timeout", "paused"] as const) {
     const mode = variant === "paused" ? "paused" : "intro";
@@ -303,7 +305,10 @@ test("Neonhain intro cannot start until its own parent resolves the initial rest
     });
     if (mode === "paused") {
       assert.equal(overlay.inert, false);
-      assert.equal(posts.some((p) => p.type === INITIAL_RESTORE_GATE_READY), false);
+      assert.equal(
+        posts.some((p) => p.type === INITIAL_RESTORE_GATE_READY),
+        false,
+      );
       continue;
     }
     assert.equal(overlay.inert, true);
@@ -320,7 +325,8 @@ test("Neonhain intro cannot start until its own parent resolves the initial rest
     assert.equal(stopped, 2);
     message({ source: {}, data: { type: INITIAL_RESTORE_GATE_RELEASE } });
     assert.equal(overlay.inert, true);
-    if (variant === "reply") message({ source: parent, data: { type: INITIAL_RESTORE_GATE_RELEASE } });
+    if (variant === "reply")
+      message({ source: parent, data: { type: INITIAL_RESTORE_GATE_RELEASE } });
     else {
       assert.ok(fallback);
       (fallback as () => void)();

@@ -71,7 +71,9 @@ test("Neonhain protects the start menu until the saved game is restored", async 
   await expect(inner.locator("body")).toHaveAttribute("data-restore-received", "true");
   await expect(inner.locator("#overlay")).toHaveAttribute("inert", "");
   await expect(frame).toHaveAttribute("inert", "");
-  await expect(page.getByRole("status").filter({ hasText: "Spielstand wird geladen" })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Spielstand wird geladen" }),
+  ).toBeVisible();
   expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(saved);
   await frame.evaluate((el: HTMLIFrameElement) =>
     el.contentWindow?.postMessage({ type: "fixture-ack" }, "*"),
