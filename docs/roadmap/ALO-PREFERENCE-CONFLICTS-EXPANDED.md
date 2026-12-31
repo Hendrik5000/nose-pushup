@@ -1,0 +1,9 @@
+# Kontoeinstellungen abgleichen: vier weitere Gruppen
+
+31.12.2026 · Jarvis, Modell unbekannt / OpenAI.
+
+The central account conflict review now includes supported game favorites, color-theme favorites, weight unit (not measured health values), and the validated Alo Code repository identifier (not credentials). Existing per-feature controls remain available. The review labels explicit empty selections, preserves typed local backups and retains owner/revision/value guards. The existing profile banner comparison now shows its two validated private image previews and crop positions rather than two indistinguishable labels. No new data destinations, storage keys outside the existing typed backup scope, server permissions, dependencies or migrations.
+
+Synthetic regression exercises first-device differences for all four added groups, including an empty theme/repository choice; both banner versions are rendered with distinct crop positions, no pre-confirmation writes, explicit CAS resolution, storage of backups, restoring each backup, preserved game counts/retired favorites and isolation after switching accounts. Existing central conflict regression still passes. The UI markup is tested with the real component and local synthetic account state. A subset strict TypeScript check passes with the production sync client injected and a test-only Supabase import stub. Full required GitHub CI, browser and live acceptance are separate.
+
+Only the central settings component, existing typed-sync allowlist, new synthetic test and this focused record change. No native Android files; Codex owns the native visual port. The shared team/roadmap docs are concurrently edited and too large for a safe complete connector round trip, so this focused record and existing Notion task record preserve the exact scope without replacing those files.

@@ -8,7 +8,8 @@ import {
   subscribeAccountPreference,
   type CentralConflictKey,
 } from "@/lib/account-preferences-sync";
-import type { PreferenceValue } from "@/lib/account-preferences";
+import { isBannerPicture, type PreferenceValue } from "@/lib/account-preferences";
+import { THEMES } from "@/lib/theme";
 
 const LABELS: Record<CentralConflictKey, string> = {
   "profile-look": "Profilbanner und Rahmen",
@@ -20,9 +21,15 @@ const LABELS: Record<CentralConflictKey, string> = {
   "marketplace-interests": "Marketplace-Interessen",
   "life-look": "Life-RPG-Darstellung",
   "space-schedule": "Alo Spaces",
+  "game-favorites": "Spielfavoriten",
+  "theme-favorites": "Farbwelt-Favoriten",
+  "weight-unit": "Gewichtseinheit",
+  "alo-code-repository": "Alo Code Repository",
 };
 
 function describe(key: CentralConflictKey, value: PreferenceValue): string {
+  if (key === "alo-code-repository" && typeof value === "string") return value || "Kein Repository";
+  if (key === "weight-unit") return value === "kg" ? "Kilogramm (kg)" : "Pfund (lb)";
   if (typeof value === "string") {
     const known: Record<string, string> = {
       auto: "Automatisch",
@@ -32,11 +39,32 @@ function describe(key: CentralConflictKey, value: PreferenceValue): string {
     };
     return known[value] ?? value;
   }
-  if (Array.isArray(value)) return value.length ? value.join(", ") : "Keine Interessen";
+  if (Array.isArray(value)) {
+    if (key === "game-favorites") {
+      const names: Record<string, string> = {
+        "grid-defense": "Grid Defense",
+        kupferkern: "Kupferkern",
+        "neon-starfighter": "Neon Starfighter",
+        chess: "Schach",
+        "neonhain-city-drive": "Neonhain",
+      };
+      return value.length
+        ? value.map((game) => names[game] ?? game).join(", ")
+        : "Keine Spielfavoriten";
+    }
+    if (key === "theme-favorites")
+      return value.length
+        ? value.map((id) => THEMES.find((theme) => theme.id === id)?.label ?? id).join(", ")
+        : "Keine Farbwelt-Favoriten";
+    return value.length ? value.join(", ") : "Keine Interessen";
+  }
   if (key === "profile-look" && "banner" in value)
     return (
       (value.banner === "own" ? "Eigenes Bild" : "Banner " + (Number(value.banner) + 1)) +
-      (value.frame ? " · Rahmen an" : " · Rahmen aus")
+      (value.frame ? " · Rahmen an" : " · Rahmen aus") +
+      " · Position " +
+      value.place +
+      "%"
     );
   if (key === "mira-reply" && "length" in value)
     return [value.length, value.language, value.address, value.tone].filter(Boolean).join(" · ");
@@ -54,6 +82,26 @@ function describe(key: CentralConflictKey, value: PreferenceValue): string {
     ].join(" · ");
   }
   return "Abweichende persönliche Konfiguration";
+}
+
+function BannerPreview({ value, label }: { value: PreferenceValue; label: string }) {
+  if (
+    typeof value !== "object" ||
+    Array.isArray(value) ||
+    !("banner" in value) ||
+    value.banner !== "own" ||
+    !isBannerPicture(value.picture) ||
+    !value.picture
+  )
+    return null;
+  return (
+    <img
+      src={value.picture}
+      alt={label}
+      className="h-20 w-full rounded-lg object-cover"
+      style={{ objectPosition: `center ${value.place}%` }}
+    />
+  );
 }
 
 /** The account-only typed preferences, never credentials or arbitrary device storage. */
@@ -88,15 +136,25 @@ export function AccountPreferenceConflicts({ owner }: { owner: string }) {
         </p>
       )}
       {conflicts.map((item) => (
-        <div key={item.key} className="space-y-2 rounded-xl border border-border p-3">
+        <section
+          key={item.key}
+          aria-label={LABELS[item.key]}
+          className="space-y-2 rounded-xl border border-border p-3"
+        >
           <h3 className="text-sm font-semibold">{LABELS[item.key]}</h3>
-          <p className="text-sm">
+          <p className="break-words text-sm">
             <span className="text-muted-foreground">Dieses Gerät:</span>{" "}
             {describe(item.key, item.local)}
           </p>
-          <p className="text-sm">
+          {item.key === "profile-look" && (
+            <BannerPreview value={item.local} label="Profilbanner dieses Geräts" />
+          )}
+          <p className="break-words text-sm">
             <span className="text-muted-foreground">Konto:</span> {describe(item.key, item.remote)}
           </p>
+          {item.key === "profile-look" && (
+            <BannerPreview value={item.remote} label="Profilbanner der Kontoversion" />
+          )}
           <div className="flex flex-wrap gap-2">
             {([true, false] as const).map((useLocal) => (
               <button
@@ -117,7 +175,7 @@ export function AccountPreferenceConflicts({ owner }: { owner: string }) {
               </button>
             ))}
           </div>
-        </div>
+        </section>
       ))}
       {backups.map((key) => (
         <button
