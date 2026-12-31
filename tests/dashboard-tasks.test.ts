@@ -109,7 +109,7 @@ test("Alo 1.273: Verdrahtung — Widget im Katalog, Union, Standard und beiden D
   assert.match(layout, /"tasks"/, "WidgetId-Union enthält tasks");
   assert.match(
     layout,
-    /id: "tasks",\s*\n\s*label: "Aufgaben",\s*\n\s*description: "Eigene To-dos anlegen und abhaken \(lokal gespeichert\)",/,
+    /id: "tasks",\s*\n\s*label: "Aufgaben",\s*\n\s*description: "Aufgaben aus Dashboard und Arbeitsbereich",/,
     "Katalog-Eintrag",
   );
   assert.match(layout, /\{ id: "tasks", size: "md" \}/, "DEFAULT_LAYOUT enthält tasks");
@@ -136,11 +136,14 @@ test("Alo 1.273: Verdrahtung — Widget im Katalog, Union, Standard und beiden D
   );
 });
 
-test("Alo 1.273: Das Widget bleibt ehrlich — keine Cloud-Sync-Behauptung, echte Aktionen", () => {
+test("Alo 1.273: Das Widget bleibt ehrlich — Cloud-Abgleich nur nach Freigabe, echte Aktionen", () => {
   const card = read("src/components/DashboardTasksCard.tsx");
-  // Ehrlicher Rahmen im Widget-Text
+  // Ehrlicher Rahmen im Widget-Text und gemeinsamer Speichervorgang
   assert.match(card, /Lokal auf diesem Gerät gespeichert/);
   assert.match(card, /keine Cloud-Synchronisation/);
+  assert.match(card, /Cloud-Abgleich aktiviert/);
+  assert.match(card, /saveDashboardTaskChanges\(userId, epoch, tasks, next\)/);
+  assert.match(card, /Übernahme bestätigen/);
   // Aktionen sind echt verdrahtet, nicht dekorativ
   assert.match(card, /persist\(toggleTask\(tasks, task\.id\)\)/);
   assert.match(card, /persist\(removeTask\(tasks, task\.id\)\)/);

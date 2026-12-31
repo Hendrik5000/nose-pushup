@@ -1,10 +1,10 @@
 // Alo 1.273: Aufgaben-Widget — anlegen, abhaken, entfernen.
-// Ehrlich: lokal auf diesem Gerät gespeichert (user-scoped), keine Cloud-
-// Synchronisation und keine erfundenen Aufgaben.
+// Neue Aufgaben verwenden den gemeinsamen Alo-Arbeitsbereich. Ältere lokale
+// Aufgaben bleiben sichtbar, bis sie ausdrücklich übernommen werden.
 
 import { LineField } from "@/components/alo/AloLineField";
 import { LoadPlace } from "@/components/alo/LoadProblem";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, ChevronDown, ListTodo, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   addTask,
@@ -27,7 +27,6 @@ import {
   doneDayChips,
   formatDoneTimeLocal,
   formatDueLong,
-  loadTasks,
   oldestOverdueAgeDays,
   longestDoneStreak,
   nextDueTask,
@@ -35,13 +34,20 @@ import {
   removeDoneTasks,
   removeTask,
   renameTask,
-  saveTasks,
   sortTasksForDisplay,
   taskStreak,
   toggleTask,
   type DashboardTask,
 } from "@/lib/tasks";
 import { formatDayKey } from "@/lib/timetable";
+import { cloudEnabled, getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
+import {
+  importDashboardTasks,
+  readDashboardTaskViews,
+  saveDashboardTaskChanges,
+  subscribeDashboardTasks,
+  type DashboardTaskView,
+} from "@/lib/dashboard-workspace-tasks";
 
 const INPUT_CLASS =
   "min-h-11 rounded-xl border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -56,17 +62,31 @@ const TASK_FILTERS = [
 type TaskFilter = (typeof TASK_FILTERS)[number]["id"];
 
 export function DashboardTasksCard({ userId }: { userId: string }) {
-  const [tasks, setTasks] = useState<DashboardTask[]>([]);
+  return <AccountTasksCard key={userId} userId={userId} />;
+}
+
+function AccountTasksCard({ userId }: { userId: string }) {
+  const [tasks, setTasks] = useState<DashboardTaskView[]>([]);
+  const [epoch, setEpoch] = useState(-1);
+  const [cloud, setCloud] = useState(false);
+  const [readError, setReadError] = useState<string | null>(null);
+  const [importSelection, setImportSelection] = useState<DashboardTaskView[] | null>(null);
+  const [importCloud, setImportCloud] = useState(false);
+  const observedEpoch = useRef(-1);
+  const [cleanupSelection, setCleanupSelection] = useState<DashboardTaskView[] | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
   const [filter, setFilter] = useState<TaskFilter>("all");
+  const [visibleLimit, setVisibleLimit] = useState(50);
   // Alo 1.278: Inline-Umbenennen — nur eine Aufgabe gleichzeitig, ehrlich
   // abgebrochen (Escape/leerer Titel ändert nichts).
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
+  const [editingStamp, setEditingStamp] = useState<string | null>(null);
   // Echtes heutiges Datum (YYYY-MM-DD, lokal) für ehrliche Fälligkeits-Anzeige.
   const [today, setToday] = useState("");
   useEffect(() => {
@@ -102,9 +122,49 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
   }, []);
 
   useEffect(() => {
-    setTasks(loadTasks(window.localStorage, userId));
-    setLoaded(true);
+    const refresh = () => {
+      if (getAloOwner() !== userId) {
+        observedEpoch.current = -1;
+        setTasks([]);
+        setLoaded(false);
+        setEpoch(-1);
+        setCloud(false);
+        setImportSelection(null);
+        setCleanupSelection(null);
+        setEditingId(null);
+        setEditingTitle("");
+        setEditingStamp(null);
+        setStatus(null);
+        setError(null);
+        return;
+      }
+      try {
+        const currentEpoch = getAloOwnerEpoch();
+        if (observedEpoch.current !== currentEpoch) {
+          observedEpoch.current = currentEpoch;
+          setImportSelection(null);
+          setCleanupSelection(null);
+          setEditingId(null);
+          setEditingTitle("");
+          setEditingStamp(null);
+        }
+        setTasks(readDashboardTaskViews(userId));
+        setCloud(cloudEnabled(userId));
+        setEpoch(currentEpoch);
+        setReadError(null);
+      } catch {
+        setTasks([]);
+        setReadError("Aufgaben nicht lesbar. Keine vorhandenen Daten werden überschrieben.");
+      }
+      setLoaded(true);
+    };
+    refresh();
+    return subscribeDashboardTasks(refresh);
   }, [userId]);
+
+  const legacyTasks = tasks.filter((task) => task.origin === "legacy");
+  const conflictIds = new Set(tasks.filter((task) => task.conflicted).map((task) => task.id));
+  const workspaceDone = tasks.some((task) => task.origin === "workspace" && task.done);
 
   const open = useMemo(() => tasks.filter((task) => !task.done).length, [tasks]);
   const done = useMemo(() => tasks.filter((task) => task.done).length, [tasks]);
@@ -175,31 +235,87 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
   );
   // Alo 1.300–1.302: Ehrliche Anzeige-Reihenfolge (reine Optik), Überfällig-
   // Vorschau und echte Best-Serie.
-  const displayTasks = useMemo(() => sortTasksForDisplay(filtered), [filtered]);
+  const orderedTasks = useMemo(() => sortTasksForDisplay(filtered), [filtered]);
+  const displayTasks = orderedTasks.slice(0, visibleLimit);
   const overdue = useMemo(() => overdueTitles(tasks, today), [tasks, today]);
   const bestStreak = useMemo(() => longestDoneStreak(tasks, today), [tasks, today]);
 
   const persist = (next: DashboardTask[]) => {
+    if (!loaded || readError) return false;
     try {
-      setTasks(saveTasks(window.localStorage, userId, next));
+      saveDashboardTaskChanges(userId, epoch, tasks, next);
+      setTasks(readDashboardTaskViews(userId));
       setError(null);
-    } catch {
-      setError("Aufgaben konnten nicht lokal gespeichert werden.");
+      return true;
+    } catch (problem) {
+      setError(
+        problem instanceof Error ? problem.message : "Aufgaben konnten nicht gespeichert werden.",
+      );
+      try {
+        setTasks(readDashboardTaskViews(userId));
+      } catch {
+        // Keep the explicit failure visible; never overwrite unreadable storage.
+      }
+      return false;
     }
+  };
+
+  const confirmImport = () => {
+    if (!importSelection || readError || !loaded) return;
+    try {
+      if (cloudEnabled(userId) !== importCloud)
+        throw Error("Cloud-Abgleich wurde geändert. Bitte Übernahme erneut bestätigen.");
+      importDashboardTasks(userId, epoch, importSelection);
+      setTasks(readDashboardTaskViews(userId));
+      setStatus("Aufgaben in den Alo-Arbeitsbereich übernommen.");
+      setError(null);
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "Übernahme nicht abgeschlossen.");
+      try {
+        setTasks(readDashboardTaskViews(userId));
+      } catch {
+        // No recovery write for an unreadable store.
+      }
+    } finally {
+      setImportSelection(null);
+    }
+  };
+
+  const requestCleanup = () => setCleanupSelection(tasks.filter((task) => task.done));
+
+  const confirmCleanup = () => {
+    if (!cleanupSelection) return;
+    const selected = new Map(cleanupSelection.map((task) => [task.id, task.stamp]));
+    if (
+      cleanupSelection.some(
+        (task) => tasks.find((current) => current.id === task.id)?.stamp !== task.stamp,
+      )
+    ) {
+      setError("Aufgaben haben sich geändert. Bitte nochmals prüfen.");
+    } else {
+      persist(tasks.filter((task) => !selected.has(task.id)));
+    }
+    setCleanupSelection(null);
   };
 
   const startEdit = (task: DashboardTask) => {
     setEditingId(task.id);
     setEditingTitle(task.title);
+    setEditingStamp(tasks.find((view) => view.id === task.id)?.stamp ?? null);
   };
 
   const cancelEdit = () => {
     setEditingId(null);
     setEditingTitle("");
+    setEditingStamp(null);
   };
 
   const saveEdit = () => {
     if (!editingId) return;
+    if (tasks.find((task) => task.id === editingId)?.stamp !== editingStamp) {
+      setError("Aufgabe hat sich inzwischen geändert. Bitte neu öffnen.");
+      return;
+    }
     const { tasks: next, renamed } = renameTask(tasks, editingId, editingTitle);
     if (!renamed) {
       // Leerer/ungeänderter Titel ändert nichts — ehrlich abbrechen statt
@@ -207,8 +323,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
       cancelEdit();
       return;
     }
-    persist(next);
-    cancelEdit();
+    if (persist(next)) cancelEdit();
   };
 
   const submit = () => {
@@ -222,9 +337,10 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
       return;
     }
     setFormError(null);
-    setTitle("");
-    setDue("");
-    persist(next);
+    if (persist(next)) {
+      setTitle("");
+      setDue("");
+    }
   };
 
   return (
@@ -238,7 +354,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
           Aufgaben
         </h2>
         <span className="rounded-full border border-border/70 bg-background/60 px-2.5 py-1 text-xs font-medium tabular-nums text-muted-foreground">
-          {open} offen
+          {readError ? "Nicht verfügbar" : loaded ? `${open} offen` : "Lädt …"}
         </span>
       </div>
       {loaded && <p className="sr-only">{tasksSummary}</p>}
@@ -465,12 +581,40 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
       {loaded && done > 0 && (
         <button
           type="button"
-          onClick={() => persist(removeDoneTasks(tasks))}
+          onClick={() => {
+            if (workspaceDone) requestCleanup();
+            else persist(removeDoneTasks(tasks));
+          }}
           aria-label={`${done} erledigte Aufgaben aus der Liste entfernen`}
           className="mt-2 inline-flex min-h-11 items-center rounded-full border border-border/70 px-3 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           Erledigte aufräumen ({done})
         </button>
+      )}
+
+      {cleanupSelection && (
+        <div className="mt-2 rounded-xl border border-border p-3 text-xs">
+          <p>
+            Auch erledigte Aufgaben im Arbeitsbereich werden gelöscht. Bei aktivem Cloud-Abgleich
+            gilt dies geräteübergreifend.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="min-h-11 rounded-lg border px-3 text-destructive"
+              onClick={confirmCleanup}
+            >
+              {cleanupSelection.length} Aufgaben löschen
+            </button>
+            <button
+              type="button"
+              className="min-h-11 rounded-lg border px-3"
+              onClick={() => setCleanupSelection(null)}
+            >
+              Abbrechen
+            </button>
+          </div>
+        </div>
       )}
 
       {loaded && dueChipsTotal > 0 && (
@@ -592,9 +736,68 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         </p>
       )}
 
+      {readError && (
+        <p role="alert" className="mt-3 text-sm text-destructive">
+          {readError}
+        </p>
+      )}
+      {status && (
+        <p role="status" className="mt-3 text-xs text-muted-foreground">
+          {status}
+        </p>
+      )}
+
       {!loaded && <LoadPlace count={2}>Lade Aufgaben…</LoadPlace>}
 
-      {loaded && tasks.length === 0 && (
+      {loaded && legacyTasks.length > 0 && !readError && (
+        <div className="mt-3 rounded-xl border border-border/70 p-3 text-xs">
+          <p className="font-semibold">
+            {legacyTasks.length} bisher nur lokal gespeicherte Aufgaben
+          </p>
+          <p className="mt-1 text-muted-foreground">
+            Du kannst sie bewusst in den gemeinsamen Arbeitsbereich verschieben. Ohne Bestätigung
+            bleiben sie auf diesem Gerät.
+          </p>
+          {importSelection ? (
+            <>
+              <p className="mt-2 text-muted-foreground">
+                {importCloud
+                  ? "Dein Cloud-Abgleich ist aktiviert: Titel, Fälligkeit und Erledigungsstatus werden dadurch in deinem Konto gespeichert."
+                  : "Dein Cloud-Abgleich ist aus. Die übernommenen Aufgaben bleiben zunächst auf diesem Gerät."}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={confirmImport}
+                  className="min-h-11 rounded-lg border px-3 font-semibold"
+                >
+                  Übernahme bestätigen ({importSelection.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setImportSelection(null)}
+                  className="min-h-11 rounded-lg border px-3"
+                >
+                  Abbrechen
+                </button>
+              </div>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setImportCloud(cloud);
+                setImportSelection(legacyTasks);
+              }}
+              className="mt-2 min-h-11 rounded-lg border px-3 font-semibold"
+            >
+              In Arbeitsbereich übernehmen
+            </button>
+          )}
+        </div>
+      )}
+
+      {loaded && !readError && tasks.length === 0 && (
         <p className="mt-3 text-sm text-muted-foreground">
           Noch keine Aufgabe. Trage unten etwas ein, das du erledigen willst — abhaken inklusive.
         </p>
@@ -622,7 +825,10 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                 // Alo 1.346: Echte Anzahl im zugänglichen Namen.
                 `${option.label} (${option.id === "all" ? tasks.length : option.id === "open" ? open : done} ${option.id === "done" ? "erledigte" : "Aufgaben"})`
               }
-              onClick={() => setFilter(option.id)}
+              onClick={() => {
+                setFilter(option.id);
+                setVisibleLimit(50);
+              }}
               className={
                 filter === option.id
                   ? "inline-flex min-h-11 items-center rounded-full border border-primary bg-primary/10 px-3 text-xs font-semibold text-primary transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
@@ -665,6 +871,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                   <input
                     type="checkbox"
                     checked={task.done}
+                    disabled={conflictIds.has(task.id)}
                     onChange={() => persist(toggleTask(tasks, task.id))}
                     aria-label={`Aufgabe "${task.title}" als ${task.done ? "offen" : "erledigt"} markieren`}
                     className="size-5 shrink-0 accent-primary"
@@ -706,11 +913,15 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                     <span
                       className={
                         task.done
-                          ? "block text-sm text-muted-foreground line-through"
-                          : "block text-sm font-semibold"
+                          ? "block break-words text-sm text-muted-foreground line-through"
+                          : "block break-words text-sm font-semibold"
                       }
                     >
                       {task.title}
+                    </span>
+                    <span className="block text-[11px] text-muted-foreground">
+                      {task.id.startsWith("legacy:") ? "Nur dieses Gerät" : "Arbeitsbereich"}
+                      {conflictIds.has(task.id) ? " · Konflikt, in Privatsphäre prüfen" : ""}
                     </span>
                     {task.done ? (
                       <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
@@ -742,7 +953,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                         {dueLabelForTask(task, today)}
                       </span>
                     ) : null}
-                    {!task.done && editingId === null ? (
+                    {!task.done && editingId === null && !conflictIds.has(task.id) ? (
                       <button
                         type="button"
                         onClick={() => startEdit(task)}
@@ -768,6 +979,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
                   <button
                     type="button"
                     onClick={() => persist(removeTask(tasks, task.id))}
+                    disabled={conflictIds.has(task.id)}
                     aria-label={`Aufgabe "${task.title}" entfernen`}
                     className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border/70 text-muted-foreground transition hover:bg-accent hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
@@ -778,6 +990,16 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {orderedTasks.length > displayTasks.length && (
+        <button
+          type="button"
+          className="mt-3 min-h-11 w-full rounded-xl border border-border px-3 text-xs font-medium"
+          onClick={() => setVisibleLimit((limit) => limit + 50)}
+        >
+          Weitere Aufgaben anzeigen ({orderedTasks.length - displayTasks.length})
+        </button>
       )}
 
       <div className="mt-4 rounded-xl border border-border/70 bg-background/40 p-3">
@@ -814,6 +1036,7 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
         <button
           type="button"
           onClick={submit}
+          disabled={!loaded || !!readError}
           className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold transition hover:bg-accent active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <Plus aria-hidden="true" className="size-4" />
@@ -822,7 +1045,10 @@ export function DashboardTasksCard({ userId }: { userId: string }) {
       </div>
 
       <p className="mt-1 text-[11px] text-muted-foreground">
-        Lokal auf diesem Gerät gespeichert — keine Cloud-Synchronisation.
+        Neue Aufgaben erscheinen auch im Alo-Arbeitsbereich.{" "}
+        {cloud
+          ? "Cloud-Abgleich aktiviert; den tatsächlichen Status findest du in Privatsphäre."
+          : "Lokal auf diesem Gerät gespeichert — keine Cloud-Synchronisation."}
       </p>
     </section>
   );

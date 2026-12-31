@@ -129,13 +129,14 @@ test("Alo 1.274: Aufgaben-Widget hat ehrliche Filter mit aria-pressed und leeren
   assert.match(card, /const filtered = useMemo\(/);
 });
 
-test("Alo 1.274: Wochenblick-Widget bleibt ehrlich — keine Cloud-Sync-Behauptung, echte Datenquellen", () => {
+test("Alo 1.274: Wochenblick-Widget bleibt ehrlich — lokaler Stundenplan und gemeinsame Aufgaben", () => {
   const card = read("src/components/DashboardWeekCard.tsx");
   assert.match(card, /Lokal auf diesem Gerät gespeichert/);
   assert.match(card, /keine Cloud-Synchronisation/);
   // Beide echten Quellen sind verdrahtet, nichts wird geschätzt
   assert.match(card, /readTimetable\(storage, userId\)/);
-  assert.match(card, /readTasks\(storage, userId\)/);
+  assert.match(card, /readDashboardTaskViews\(userId\)/);
+  assert.match(card, /subscribeDashboardTasks\(refresh\)/);
   assert.match(card, /taskCounts\(tasks\)/);
   assert.match(card, /hidden/, "+X weitere wird ehrlich benannt statt still zu schneiden");
 });

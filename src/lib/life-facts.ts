@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { getAloOwner, getAloOwnerEpoch, listAlo } from "./alo-store";
+import { getAloOwner, getAloOwnerEpoch, readRecords } from "./alo-store";
 import { readAloList, type AloListName } from "./alo-lists";
 import { gameOfDay, type ArcadeRow } from "./arcade";
 import { readFlashcards } from "./alo-personal-tools";
@@ -11,6 +11,7 @@ import type { LifeFacts } from "./life-rpg";
 import { readLocal } from "./local-store";
 import { readEngagement } from "./private-engagement";
 import { readTasks } from "./tasks";
+import { combineDashboardTasks } from "./dashboard-workspace-tasks";
 
 /** A part that is damaged or missing counts nothing and takes none of the others away. */
 function local(read: () => number): number {
@@ -22,9 +23,29 @@ function local(read: () => number): number {
 }
 const sum = (values: readonly number[]) => values.reduce((all, value) => all + value, 0);
 
+function completedTasks(userId: string) {
+  // A damaged source must not hide valid records from the other source.
+  const legacy = (() => {
+    try {
+      return readTasks(window.localStorage, userId);
+    } catch {
+      return [];
+    }
+  })();
+  const records = (() => {
+    try {
+      return readRecords(userId);
+    } catch {
+      return [];
+    }
+  })();
+  return combineDashboardTasks(legacy, records).filter((task) => task.done).length;
+}
+
 /** Everything Alo already knows about what was done. Only read, never written. */
 export async function loadLifeFacts(userId: string): Promise<LifeFacts> {
   if (getAloOwner() !== userId) throw new Error("Konto gewechselt. Bitte neu öffnen.");
+  const epoch = getAloOwnerEpoch();
   const count = (name: AloListName) => local(() => readAloList(name, userId).length);
   const played = (fits: (row: ArcadeRow) => boolean) =>
     local(() => readAloList("arcade", userId).filter((row) => !row.who && fits(row)).length);
@@ -47,9 +68,7 @@ export async function loadLifeFacts(userId: string): Promise<LifeFacts> {
     ownApps: local(() => listMiraPersonalApps(userId).length),
     diaryDays: count("diary"),
     capsules: count("capsule"),
-    tasksDone:
-      local(() => readTasks(window.localStorage, userId).filter((task) => task.done).length) +
-      local(() => listAlo("task", userId).filter((task) => task.body.done).length),
+    tasksDone: local(() => completedTasks(userId)),
     habitDays: local(() =>
       sum(Object.values(readLocal("habits", emptyHabitStore()).checks).map((days) => days.length)),
     ),
@@ -63,6 +82,8 @@ export async function loadLifeFacts(userId: string): Promise<LifeFacts> {
       .maybeSingle(),
     loadFriendEntries(userId).catch(() => null),
   ]);
+  if (getAloOwner() !== userId || getAloOwnerEpoch() !== epoch)
+    throw Error("Konto gewechselt. Bitte neu öffnen.");
   return {
     ...here,
     workouts: trainings.error ? null : (trainings.count ?? 0),

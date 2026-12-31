@@ -187,7 +187,7 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
   {
     id: "tasks",
     label: "Aufgaben",
-    description: "Eigene To-dos anlegen und abhaken (lokal gespeichert)",
+    description: "Aufgaben aus Dashboard und Arbeitsbereich",
     defaultSize: "md",
   },
   {
