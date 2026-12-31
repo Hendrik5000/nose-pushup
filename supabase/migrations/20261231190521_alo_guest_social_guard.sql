@@ -72,15 +72,27 @@ CREATE POLICY alo_registered_social_guard ON public.friend_app_shares
   USING ((SELECT public.is_registered_user()))
   WITH CHECK ((SELECT public.is_registered_user()));
 
-CREATE POLICY alo_registered_social_guard ON public.friend_statuses
-  AS RESTRICTIVE FOR ALL TO authenticated
-  USING ((SELECT public.is_registered_user()))
-  WITH CHECK ((SELECT public.is_registered_user()));
+-- This optional feature is installed separately on the standalone project.
+DO $guard$
+BEGIN
+  IF to_regclass('public.friend_statuses') IS NOT NULL THEN
+    CREATE POLICY alo_registered_social_guard ON public.friend_statuses
+      AS RESTRICTIVE FOR ALL TO authenticated
+      USING ((SELECT public.is_registered_user()))
+      WITH CHECK ((SELECT public.is_registered_user()));
+  END IF;
+END $guard$;
 
-CREATE POLICY alo_registered_social_guard ON public.friend_minigame_rounds
-  AS RESTRICTIVE FOR ALL TO authenticated
-  USING ((SELECT public.is_registered_user()))
-  WITH CHECK ((SELECT public.is_registered_user()));
+-- This optional feature is installed separately on the standalone project.
+DO $guard$
+BEGIN
+  IF to_regclass('public.friend_minigame_rounds') IS NOT NULL THEN
+    CREATE POLICY alo_registered_social_guard ON public.friend_minigame_rounds
+      AS RESTRICTIVE FOR ALL TO authenticated
+      USING ((SELECT public.is_registered_user()))
+      WITH CHECK ((SELECT public.is_registered_user()));
+  END IF;
+END $guard$;
 
 CREATE POLICY alo_registered_social_guard ON public.calls
   AS RESTRICTIVE FOR ALL TO authenticated
@@ -266,7 +278,13 @@ END $function$;
 -- A public, side-effect-free release marker. The frontend additionally checks the auth setting.
 CREATE FUNCTION public.alo_guest_access_ready()
 RETURNS boolean LANGUAGE sql STABLE SET search_path = ''
-AS $$ SELECT true $$;
+AS $
+  SELECT count(*) = 23 FROM pg_catalog.pg_policies
+  WHERE permissive = 'RESTRICTIVE'
+    AND ((schemaname = 'public' AND policyname = 'alo_registered_social_guard')
+      OR (schemaname = 'storage' AND tablename = 'objects'
+        AND policyname = 'alo_registered_chat_upload_guard'))
+$;
 REVOKE ALL ON FUNCTION public.alo_guest_access_ready() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.alo_guest_access_ready() TO anon, authenticated;
 
