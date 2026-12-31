@@ -384,6 +384,8 @@ export function AppNavigation({ docked = false }: { docked?: boolean } = {}) {
   }, [docked, pathname, hash, contextVisible]);
 
   if (contextVisible && context) {
+    const unknownHealthHash =
+      context.id === "health" && !context.tabs.some((tab) => tab.hash === hash);
     return (
       <>
         <nav
@@ -394,12 +396,13 @@ export function AppNavigation({ docked = false }: { docked?: boolean } = {}) {
           <ul ref={tabsRef} className="ah-segment homebar-items alo-context-tab-items">
             {context.tabs.map((item) => {
               const targetHash = item.hash;
+              const defaultToday = item.id === "today" && (!hash || unknownHealthHash);
               const active = item.to
                 ? target === item.to ||
                   target.startsWith(`${item.to}/`) ||
                   (item.to === "/football" && target.startsWith("/match/"))
                 : targetHash
-                  ? hash === targetHash || (!hash && item.id === "today")
+                  ? hash === targetHash || defaultToday
                   : false;
               const className = `homebar-link ${active ? "is-active" : ""}`;
               const content = (
@@ -416,6 +419,22 @@ export function AppNavigation({ docked = false }: { docked?: boolean } = {}) {
                       aria-current={active ? "page" : undefined}
                       className={className}
                       onClick={(event) => {
+                        if (context.id === "health") {
+                          // The requested section may be in a hidden panel. Notify Health
+                          // before scrolling, including when a closed form is opened again.
+                          event.preventDefault();
+                          window.history.replaceState(window.history.state, "", `#${targetHash}`);
+                          window.dispatchEvent(new HashChangeEvent("hashchange"));
+                          window.requestAnimationFrame(() => {
+                            const section = document.getElementById(targetHash);
+                            if (targetHash === "health-entry")
+                              section?.querySelector("summary")?.focus({ preventScroll: true });
+                            else if (section?.tabIndex === -1)
+                              section.focus({ preventScroll: true });
+                            section?.scrollIntoView({ behavior: scrollMotion(), block: "start" });
+                          });
+                          return;
+                        }
                         const target = Array.from(
                           document.querySelectorAll<HTMLElement>("[id], [data-nav-target]"),
                         ).find((element) => {

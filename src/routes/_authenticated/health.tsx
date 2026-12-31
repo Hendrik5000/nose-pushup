@@ -272,6 +272,7 @@ function HealthPage() {
     if (sectionId === "health-entry") setEntryOpen(true);
     if (typeof window !== "undefined" && window.location.hash !== `#${sectionId}`) {
       window.history.replaceState(window.history.state, "", `#${sectionId}`);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
     }
   };
 

@@ -6,48 +6,41 @@ for (const { width, style } of [
   { width: 390, style: "performance" },
   { width: 1280, style: "hig" },
 ]) {
-  test(`Health tabs preserve their selection and keyboard focus (${width}, ${style})`, async ({
+  test(`Health dock and visible section stay aligned (${width}, ${style})`, async ({
     member: page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.addInitScript((value) => localStorage.setItem("np-design-style", value), style);
-    const tabs = page.getByRole("tablist", { name: "Gesundheitsbereiche" });
+    const tabs = page.locator("nav.alo-context-tabbar");
+    const active = tabs.locator('[aria-current="page"]');
     await open(page, "/health#health-sleep", async () => {
-      await expect(tabs.getByRole("tab", { name: "Schlaf" })).toHaveAttribute(
-        "aria-selected",
-        "true",
-      );
+      await expect(active).toHaveText("Schlaf");
     });
-    await expect(
-      page.locator(
-        style === "performance" ? "main.sport-health-page" : "main.health-classic-dashboard",
-      ),
-    ).toBeVisible();
-    const sleep = tabs.getByRole("tab", { name: "Schlaf" });
-    const sources = tabs.getByRole("tab", { name: "Quellen" });
-    const today = tabs.getByRole("tab", { name: "Heute" });
-    await expect(tabs.locator('[tabindex="0"]')).toHaveCount(1);
-    await sleep.focus();
-    await sleep.press("End");
-    await expect(sources).toBeFocused();
-    await expect(sources).toHaveAttribute("aria-selected", "true");
-    await expect(page).toHaveURL(/#health-sources$/);
-    await sources.press("ArrowRight");
-    await expect(today).toBeFocused();
-    await expect(today).toHaveAttribute("aria-selected", "true");
-    await expect(page).toHaveURL(/#health-today$/);
-    await tabs.getByRole("tab", { name: "Aktivität" }).click();
+    await expect(page.locator("#health-panel-schlaf")).toBeVisible();
+    await expect(page.locator(".health-category-nav:visible")).toHaveCount(0);
+    await tabs.getByRole("link", { name: "Aktivität" }).click();
     await expect(page).toHaveURL(/#health-activity$/);
+    await expect(active).toHaveText("Aktivität");
     await page.reload();
-    await expect(tabs.getByRole("tab", { name: "Aktivität" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await expect(active).toHaveText("Aktivität");
     await expect(page.locator("#health-panel-aktivitaet")).toBeVisible();
+    await tabs.getByRole("link", { name: "Heute" }).focus();
+    await tabs.getByRole("link", { name: "Heute" }).press("Enter");
+    await expect(active).toHaveText("Heute");
+    await expect(page.locator("#health-panel-heute")).toBeVisible();
+    await page.getByRole("button", { name: "Werte erfassen", exact: true }).click();
+    const entry = page.locator("#health-entry");
+    await expect(entry).toHaveAttribute("open", "");
+    await expect(active).toHaveText("Erfassen");
+    await entry.locator("summary").click();
+    await expect(entry).not.toHaveAttribute("open", "");
+    await tabs.getByRole("link", { name: "Erfassen" }).click();
+    await expect(entry).toHaveAttribute("open", "");
+    await expect(active).toHaveText("Erfassen");
     await page.evaluate(() => {
       window.location.hash = "constructor";
     });
-    await expect(today).toHaveAttribute("aria-selected", "true");
+    await expect(active).toHaveText("Heute");
     await expect(page.locator("#health-panel-heute")).toBeVisible();
   });
 }
