@@ -42,5 +42,8 @@ test("tools, design and places are found by everyday words, Mira comes last", ()
 test("metronome shortcuts only promise valid tempos", () => {
   assert.equal(searchCommands("metronom 112")[0].id, "say-metronome");
   for (const query of ["metronom 29", "metronom 241", "metronom 999"])
-    assert.ok(searchCommands(query).every(({ id }) => id !== "say-metronome"), query);
+    assert.ok(
+      searchCommands(query).every(({ id }) => id !== "say-metronome"),
+      query,
+    );
 });
