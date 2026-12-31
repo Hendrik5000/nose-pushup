@@ -32,7 +32,7 @@ test("restored chat motion respects reduced-motion preferences and preserves mod
   assert.match(page, /MiraVoiceConversationDialog/);
   assert.match(voiceDialog, /Mira unterbrechen und weiter zuhören/);
   assert.match(page, /sendTranscript: askMiraByVoice/);
-  assert.match(page, /openMiraVoice\(activeId, answerByVoice\)/);
+  assert.match(page, /openMiraVoice\(userId, activeId, answerByVoice\)/);
   assert.match(page, /const answerByVoice = [\s\S]*?submitRef\.current\(transcript/);
 });
 

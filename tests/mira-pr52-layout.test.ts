@@ -110,7 +110,7 @@ test("capsule prioritizes Plus, text, dictation and explicit submit while retain
   assert.match(sport, /\{!sketchLayout && userId && <MiraSources userId=\{userId\} \/>\}/);
   assert.doesNotMatch(sport, /Anhänge bleiben lokal, bis du sendest · Dateilimits/);
   assert.match(page, /sendTranscript: askMiraByVoice/);
-  assert.match(page, /openMiraVoice\(activeId, answerByVoice\)/);
+  assert.match(page, /openMiraVoice\(userId, activeId, answerByVoice\)/);
   assert.match(page, /const answerByVoice = [\s\S]*?submitRef\.current\(transcript/);
 });
 
