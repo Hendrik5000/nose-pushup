@@ -3550,3 +3550,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Vorbereitete eigenständige Schutzmigration: Gäste erhalten keinen Zugriff auf bestehende Online-Chats, Clubs, Wettbewerbe oder Chat-Uploads. Persönliche Trainingsdaten bleiben kontogebunden; reguläre Konto-/Freigaberegeln unverändert. Isolierter PGlite-Test grün.
 - [x] Gast-Anmeldung erscheint in unabhängiger Supabase-Umgebung nur bei aktiver anonymer Anmeldung und vorhandener Schutzmigration; beide Ausfälle werden getestet.
 - [ ] Vollständige Browser-CI, Anwendung der getrennt freigegebenen Migration, Auth-Schalter und Live-Abnahme noch offen.
+
+## 2026-12-31 · Alo Code: GitHub-Zugang im Konto
+
+- [x] Account-Speicherung erkennt ausschließlich die bereits serverseitig zugelassenen Fine-grained PATs, während temporäre Tab-Verbindungen unverändert bleiben. Typ und sichere Fehlermeldungen werden vor der Speicherung geprüft.
+- [x] Die RPC-Signaturen und Rollenrechte im neuen Supabase wurden ausschließlich anhand von Metadaten kontrolliert. Drei lokale Tests und 554 Browser-Tests auf dem ursprünglichen PR-Stand grün.
+- [ ] Erneute CI auf aktuellem Main-Stand, Live-Freigabe und tatsächlicher erfolgreicher Kontospeichervorgang mit Hendriks eigener Verbindung bleiben getrennt offen; die konkrete Ursache seines bisherigen Fehlers ist nicht nachgewiesen. Keine Zugangsdaten gelesen oder geschrieben. Siehe `docs/roadmap/ALO-CODE-GITHUB-ACCOUNT-DIAGNOSTICS.md`.

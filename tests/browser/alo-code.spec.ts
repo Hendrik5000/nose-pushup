@@ -666,3 +666,80 @@ test("remembered GitHub connection opens on reload without a token prompt, model
   expect(writes).toEqual([]);
   expect(bodies).toEqual([]);
 });
+
+test("classic token is explained before tab-only connection and never sent to account storage", async ({
+  member: page,
+}) => {
+  const { writes, bodies } = await services(page);
+  let saves = 0;
+  const token = "ghp_classic_fixture";
+  await page.route("**/_serverFn/**", async (route) => {
+    const body = route.request().postData();
+    const sent =
+      body &&
+      (fromJSON(JSON.parse(body) as SerovalJSON) as {
+        data?: { operation?: string; token?: string };
+      });
+    if (sent && sent.data?.operation === "alo-code-github-save") {
+      saves++;
+      return route.fulfill({ json: { result: { reason: "vault-write" }, context: {} } });
+    }
+    return route.fallback();
+  });
+  await open(page, "/alo-code");
+  await page.getByRole("link", { name: "Repository verbinden" }).click();
+  await page.getByLabel("Repository", { exact: true }).fill("alex/app");
+  await page.getByLabel("GitHub-Token", { exact: true }).fill(token);
+  await page.getByRole("switch", { name: /Automatisch wieder verbinden/ }).check();
+  await expect(page.getByText(/Dieses Token kann nur im aktuellen Tab/)).toBeVisible();
+  await page.getByRole("button", { name: "Verbinden", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("Fine-grained GitHub-Token");
+  await expect(page.getByRole("link", { name: "Zum Chat" })).toBeVisible();
+  expect(saves).toBe(0);
+  expect(writes).toEqual([]);
+  expect(bodies).toEqual([]);
+  expect(
+    await page.evaluate(
+      () => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }),
+    ),
+  ).not.toContain(token);
+});
+
+test("failed account save shows the safe server-side verification reason without claiming storage", async ({
+  member: page,
+}) => {
+  const { writes, bodies } = await services(page);
+  let saves = 0;
+  const token = "github_pat_AAAAAAAAAAAAAAAAAAAAAAAAA";
+  await page.route("**/_serverFn/**", async (route) => {
+    const body = route.request().postData();
+    const sent =
+      body &&
+      (fromJSON(JSON.parse(body) as SerovalJSON) as {
+        data?: { operation?: string; token?: string };
+      });
+    if (sent && sent.data?.operation === "alo-code-github-save") {
+      expect(sent.data.token).toBe(token);
+      saves++;
+      return route.fulfill({ json: { result: { reason: "github-verification" }, context: {} } });
+    }
+    return route.fallback();
+  });
+  await open(page, "/alo-code");
+  await page.getByRole("link", { name: "Repository verbinden" }).click();
+  await page.getByLabel("Repository", { exact: true }).fill("alex/app");
+  await page.getByLabel("GitHub-Token", { exact: true }).fill(token);
+  await page.getByRole("switch", { name: /Automatisch wieder verbinden/ }).check();
+  await page.getByRole("button", { name: "Verbinden", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("serverseitige Prüfung");
+  await expect(page.getByRole("link", { name: "Zum Chat" })).toBeVisible();
+  await expect(page.getByText(/^GitHub-Zugang im Konto gespeichert:/)).toHaveCount(0);
+  expect(saves).toBe(1);
+  expect(writes).toEqual([]);
+  expect(bodies).toEqual([]);
+  expect(
+    await page.evaluate(
+      () => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }),
+    ),
+  ).not.toContain(token);
+});

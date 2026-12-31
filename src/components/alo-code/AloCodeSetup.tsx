@@ -14,6 +14,7 @@ import { MiraMark } from "@/components/mira/MiraMark";
 import { MiraModelField, useMiraModels } from "@/components/mira/MiraModelField";
 import { taskForAloCode } from "@/lib/alo-code/handoff";
 import { tokenLink } from "@/lib/alo-code/github";
+import { isGitHubAccountToken } from "@/lib/alo-code/github-account-request";
 import {
   aloCodeSession,
   readSetup,
@@ -297,6 +298,16 @@ export function AloCodeSetup({ state, userId }: { state: AloCodeState; userId: s
             />
           </label>
         )}
+        {ai === "mira" &&
+          remember &&
+          githubToken.trim() &&
+          !isGitHubAccountToken(githubToken.trim()) && (
+            <p role="status" className="code-hint">
+              Dieses Token kann nur im aktuellen Tab verwendet werden. Für die Kontospeicherung
+              brauchst du ein Fine-grained GitHub-Token (github_pat_…). Erstelle es unten bei
+              GitHub.
+            </p>
+          )}
         {state.accountConnection && (
           <div className="work-card">
             <p>Gespeicherter GitHub-Zugang: {state.accountConnection.repository}</p>

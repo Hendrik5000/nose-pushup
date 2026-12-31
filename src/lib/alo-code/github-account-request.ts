@@ -12,11 +12,43 @@ export const githubAccountRepo = (value: unknown) => {
   if (name !== value) throw new Error("Ein Repository muss als name/repository vorliegen.");
   return name.toLowerCase();
 };
+/** Same predicate on the form, server and vault. Other token types stay tab-only. */
+export function isGitHubAccountToken(value: unknown): value is string {
+  return typeof value === "string" && /^github_pat_[A-Za-z0-9_]{20,250}$/.test(value);
+}
+
 export function githubAccountToken(value: unknown): string {
-  if (typeof value !== "string" || !/^github_pat_[A-Za-z0-9_]{20,250}$/.test(value))
+  if (!isGitHubAccountToken(value))
     throw new Error("Für den Kontozugriff ist ein Fine-grained GitHub-Token erforderlich.");
   return value;
 }
+export type SaveGitHubConnectionFailure =
+  | "token-type"
+  | "status-unavailable"
+  | "connection-changed"
+  | "github-verification"
+  | "vault-write"
+  | "request-failed";
+
+export type SaveGitHubConnectionResult = string | { reason: SaveGitHubConnectionFailure };
+
+/** Only fixed messages cross the trust boundary; never render a remote error or token. */
+export function githubAccountSaveWarning(reason: unknown): string {
+  const hint =
+    reason === "token-type"
+      ? "Für die Kontospeicherung brauchst du ein Fine-grained GitHub-Token (github_pat_…). Erstelle eines bei GitHub, wähle nur dieses Repository aus und verbinde es erneut."
+      : reason === "status-unavailable"
+        ? "Der sichere Kontospeicher konnte nicht erreicht werden. Verbinde das Repository später erneut."
+        : reason === "connection-changed"
+          ? "Der gespeicherte Zugang hat sich inzwischen geändert. Lade Alo neu und verbinde das Repository erneut."
+          : reason === "github-verification"
+            ? "GitHub hat die serverseitige Prüfung des Zugangs nicht bestätigt. Prüfe Token, Berechtigung und Repository."
+            : reason === "vault-write"
+              ? "Der sichere Kontospeicher hat das Speichern nicht bestätigt. Verbinde das Repository später erneut."
+              : "Der sichere Kontospeicher hat die Anfrage nicht bestätigt. Verbinde das Repository später erneut.";
+  return "Verbunden, aber der GitHub-Zugang ist nur in diesem Tab aktiv. " + hint;
+}
+
 const sha = (v: unknown) => typeof v === "string" && /^[a-f0-9]{40}$/i.test(v);
 const branch = (v: unknown) =>
   typeof v === "string" && /^alo-code\/[a-z0-9-]{1,40}-[a-f0-9]{8}$/.test(v);
