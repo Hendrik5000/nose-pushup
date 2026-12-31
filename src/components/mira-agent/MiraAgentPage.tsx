@@ -27,15 +27,18 @@ export function MiraAgentPage({ userId }: { userId: string }) {
     miraAgentSession.getState,
   );
   const { model, draft } = useWorkMemory(userId, "agent");
-  const { choice } = useMiraModels(userId, model);
+  const { choice, choices, unavailable } = useMiraModels(userId, model);
   const [access] = useState(() => readAccess(userId));
   const [wantedSteps] = useState(() => agentSteps(readAgentSteps(userId)));
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [due, setDue] = useState(() => dueToday(userId));
   const steps = allowedSteps(choice, wantedSteps);
   const navigate = useNavigate();
-  const service = choice?.paid ? "Google" : "OpenRouter";
+  const service = choice?.provider.id === "google" ? "Google Gemini" : "OpenRouter";
+  const onlyFree =
+    choice?.provider.id === "openrouter" &&
+    !choices.some((entry) => entry.provider.id === "google");
 
   useEffect(() => {
     if (!running) return;
@@ -47,10 +50,11 @@ export function MiraAgentPage({ userId }: { userId: string }) {
   const write = (text: string) => {
     keepWork(userId, "agent", { draft: text });
     // A yes belongs to the task it was asked for.
-    setAsking(false);
+    setAsking(null);
   };
   const start = (paid: boolean) => {
-    if (!choice || running || !draft.trim()) return;
+    if (!choice || running || !draft.trim() || (choice.paid && (!paid || asking !== choice.id)))
+      return;
     void miraAgentSession
       .run(userId, draft, { choiceId: choice.id, paid, maxSteps: wantedSteps, access })
       .then((ended) => {
@@ -67,7 +71,10 @@ export function MiraAgentPage({ userId }: { userId: string }) {
       <WorkChat
         mode="agent"
         className="mira-agent"
-        info={choice?.name ?? "Noch kein Zugang zur KI"}
+        info={
+          choice?.name ??
+          (unavailable ? unavailable + " nicht verfügbar" : "Noch kein Zugang zur KI")
+        }
         picture={<PeakLand />}
         greeting="Was soll ich erledigen?"
         welcome={
@@ -84,6 +91,7 @@ export function MiraAgentPage({ userId }: { userId: string }) {
             <MiraModelField
               id="agent-model"
               choices={[]}
+              unavailable={unavailable}
               choice={undefined}
               disabled
               className="work-select"
@@ -98,7 +106,7 @@ export function MiraAgentPage({ userId }: { userId: string }) {
         placeholder={running ? "Schon mal aufschreiben …" : "Nenne mir ein Ziel …"}
         canSend={Boolean(draft.trim() && choice)}
         onDraft={write}
-        onSend={() => (choice?.paid ? setAsking(true) : start(false))}
+        onSend={() => (choice?.paid ? setAsking(choice.id) : start(false))}
         onStop={miraAgentSession.stop}
         onNew={turns.length > 0 && !running ? miraAgentSession.end : undefined}
         menu={(close) => (
@@ -118,13 +126,13 @@ export function MiraAgentPage({ userId }: { userId: string }) {
           </>
         )}
         above={
-          asking &&
-          choice && (
+          choice &&
+          asking === choice.id && (
             <WorkAsk
               title={`Mit ${choice.name} starten?`}
               yes="Ja, starten"
               onYes={() => start(true)}
-              onNo={() => setAsking(false)}
+              onNo={() => setAsking(null)}
             >
               <p>
                 Mögliche Kosten für <strong>{choice.name}</strong> trägst du selbst. Es sind bis zu{" "}
@@ -138,7 +146,7 @@ export function MiraAgentPage({ userId }: { userId: string }) {
             ? "Läuft weiter, während du in Alo etwas anderes ansiehst. Nur nicht neu laden."
             : turns.length === 0 &&
               choice &&
-              `Dein Auftrag und was Mira dafür liest${access.data ? ", auch aus deinen Alo-Daten" : ""}, geht über Alo an ${service}.`
+              `Dein Auftrag und was Mira dafür liest${access.data ? ", auch aus deinen Alo-Daten" : ""}, geht über Alo an ${service}.${onlyFree ? " Gemini ist momentan nicht aktiv." : ""}`
         }
       >
         {turns.length > 0 && (
