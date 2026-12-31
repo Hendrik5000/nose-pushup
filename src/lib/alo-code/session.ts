@@ -63,6 +63,8 @@ export type AloCodeState = {
   requests: number;
   limit: number;
   error: string;
+  /** Only work interruption, not connection/publish/check errors. In-memory for this visit. */
+  interruption: "error" | "limit" | "stopped" | "repair" | null;
 };
 export type AloCodeSetup = {
   ai: AiSource;
@@ -86,6 +88,7 @@ const EMPTY: AloCodeState = {
   requests: 0,
   limit: 0,
   error: "",
+  interruption: null,
 };
 const setupKey = (userId: string) => `alo-code-setup:${userId}`;
 
@@ -307,7 +310,7 @@ class AloCodeSession {
         : wanted,
     });
     this.log("task", shown.trim());
-    this.set({ busy: "running", requests: 0, limit: steps, error: "" });
+    this.set({ busy: "running", requests: 0, limit: steps, error: "", interruption: null });
     const onWait = (seconds: number) => {
       if (this.live === live && !signal.aborted)
         this.log("note", `Der KI-Anbieter ist beschäftigt. Neuer Versuch in ${seconds} s.`);
@@ -339,16 +342,17 @@ class AloCodeSession {
             this.set({ tokens: this.state.tokens + tokens });
         },
       });
-      if (this.live === live && !signal.aborted && end === "limit")
-        this.log(
-          "note",
-          `Schrittgrenze erreicht (${steps}). Schreib „mach weiter“, um fortzusetzen.`,
-        );
+      if (this.live === live && !signal.aborted && end === "limit") {
+        this.set({ interruption: "limit" });
+        this.log("note", `Schrittgrenze erreicht (${steps}). Bisherige Entwürfe bleiben erhalten.`);
+      }
     } catch (error) {
       // After `end()` this session no longer exists, so nothing may be written to it.
       if (this.live !== live) return;
-      if (signal.aborted) this.log("note", "Angehalten. Bisherige Entwürfe bleiben erhalten.");
-      else this.set({ error: messageOf(error) });
+      if (signal.aborted) {
+        this.set({ interruption: "stopped" });
+        this.log("note", "Angehalten. Bisherige Entwürfe bleiben erhalten.");
+      } else this.set({ error: messageOf(error), interruption: "error" });
     } finally {
       if (this.live === live) {
         this.refreshChanges(live);
@@ -462,7 +466,12 @@ class AloCodeSession {
     } finally {
       // Approval applies only to this repair. Keep staged file edits, not a log-bearing transcript
       // that could be forwarded to a different provider on the next task.
-      if (before && this.live === live) live.messages.splice(0, live.messages.length, ...before);
+      if (before && this.live === live) {
+        live.messages.splice(0, live.messages.length, ...before);
+        // Log-bearing repair context was intentionally dropped. A generic resume must not
+        // pretend that the repair transcript is still available or resend it implicitly.
+        if (this.state.interruption) this.set({ interruption: "repair" });
+      }
     }
   }
 }
