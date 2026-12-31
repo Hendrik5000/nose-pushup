@@ -1,0 +1,44 @@
+name: Native Alo Android
+on:
+  pull_request:
+    paths:
+      - "android-alo/**"
+      - "scripts/test-native-android.sh"
+      - "src/lib/native-mira*"
+      - "src/lib/mira-rate-limit.server.ts"
+      - "src/lib/super-ai.functions.ts"
+      - "src/server.ts"
+      - ".github/workflows/android-native.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    name: Native Android build and protocol tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-36 build-tools;35.0.0
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Native OAuth and account protocol tests
+        run: bash scripts/test-native-android.sh
+      - name: Build native APK and unsigned AAB
+        working-directory: android-alo
+        run: gradle :app:assembleDebug :app:bundleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alo-native-unsigned-release
+          path: android-alo/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 7
