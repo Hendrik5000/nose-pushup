@@ -2,7 +2,14 @@ import { useState, useSyncExternalStore } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useSeasonClock } from "@/hooks/use-season-events";
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
-import { seasonAt, seasonCountdown, seasonRange, upcomingSeasons } from "@/lib/season-events";
+import {
+  SEASON_DESCRIPTIONS,
+  SEASON_ACCENTS,
+  seasonAt,
+  seasonCountdown,
+  seasonRange,
+  upcomingSeasons,
+} from "@/lib/season-events";
 import { SeasonActivities } from "./SeasonActivities";
 
 export function SeasonEventsPanel() {
@@ -20,7 +27,7 @@ export function SeasonEventsPanel() {
       <h2 className="px-1 text-lg font-bold">Alo-Events</h2>
       {event ? (
         <div className="overflow-hidden rounded-3xl border border-border bg-card text-foreground">
-          <div className="bg-gradient-to-br from-amber-500/10 via-transparent to-fuchsia-500/10 p-4">
+          <div className={`bg-gradient-to-br p-4 ${SEASON_ACCENTS[event.id]}`}>
             <div className="flex items-center gap-3">
               <span className="text-4xl" aria-hidden="true">
                 {event.emoji}
@@ -31,13 +38,9 @@ export function SeasonEventsPanel() {
                 </p>
                 <h3 className="text-xl font-bold">{event.title}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {event.id === "easter"
-                    ? "Sammle sechs versteckte Eier."
-                    : event.id === "christmas"
-                      ? "24 Türchen mit kleinen Tagesideen."
-                      : now >= (event.midnight ?? Infinity)
-                        ? "Neujahrsquiz und Feuerwerk."
-                        : `Countdown: ${seasonCountdown(now, event)}`}
+                  {event.id === "new-year" && now < (event.midnight ?? Infinity)
+                    ? `Countdown: ${seasonCountdown(now, event)}`
+                    : SEASON_DESCRIPTIONS[event.id]}
                 </p>
               </div>
             </div>

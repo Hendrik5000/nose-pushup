@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { summerMemory } from "../../src/lib/season-events";
 import { open } from "./checks";
 import { expect, test } from "./fixtures";
 
@@ -85,4 +86,67 @@ test("Advent calendar opens only doors released on the Berlin date", async ({ gu
   await dialog.getByRole("button", { name: "Türchen 5", exact: true }).click();
   await expect(dialog).toContainText("1/24 geöffnet");
   await expect(dialog).toContainText("Winterlichter");
+});
+
+for (const [date, title, first, total] of [
+  [
+    "2027-02-14T12:00:00+01:00",
+    "Valentinswoche 2027",
+    "Mach jemandem ein ehrliches Kompliment.",
+    "9",
+  ],
+  [
+    "2027-05-02T12:00:00+02:00",
+    "Alo-Community-Woche 2027",
+    "Überlege dir ein gemeinsames Spiel mit Freunden.",
+    "7",
+  ],
+]) {
+  test(`${title} offers a real reversible personal checklist`, async ({ guest }) => {
+    await atSeason(guest, date);
+    await open(guest, "/season");
+    await guest.getByRole("button", { name: "Event spielen" }).click();
+    const dialog = guest.getByRole("dialog");
+    await expect(dialog).toContainText(title);
+    const task = dialog.getByRole("button", { name: first });
+    await task.click();
+    await expect(task).toHaveAttribute("aria-pressed", "true");
+    await expect(dialog).toContainText(`1/${total} erledigt`);
+    await task.click();
+    await expect(task).toHaveAttribute("aria-pressed", "false");
+    await expect(dialog).toContainText(`0/${total} erledigt`);
+  });
+}
+
+test("Alo summer memory matches six actual pairs and remembers them", async ({ guest }) => {
+  await atSeason(guest, "2027-07-14T12:00:00+02:00");
+  await open(guest, "/season");
+  await guest.getByRole("button", { name: "Event spielen" }).click();
+  const dialog = guest.getByRole("dialog");
+  await expect(dialog).toContainText("Alo-Sommerfest 2027");
+  const board = summerMemory(2027);
+  for (const motif of new Set(board)) {
+    for (const [index, cell] of board.entries()) {
+      if (cell === motif)
+        await dialog
+          .getByRole("button", { name: `Karte ${index + 1}, verdeckt`, exact: true })
+          .click();
+    }
+  }
+  await expect(dialog).toContainText("6/6 Paare");
+  await expect(dialog).toContainText("Sonnensucher");
+  await dialog.getByRole("button", { name: "Schließen" }).click();
+  await open(guest, "/season");
+  await guest.getByRole("button", { name: "Event spielen" }).click();
+  await expect(dialog).toContainText("6/6 Paare");
+});
+
+test("Halloween is a separate event with its own quiz", async ({ guest }) => {
+  await atSeason(guest, "2027-10-31T12:00:00+01:00");
+  await open(guest, "/season");
+  await guest.getByRole("button", { name: "Event spielen" }).click();
+  const dialog = guest.getByRole("dialog");
+  await expect(dialog).toContainText("Halloween 2027");
+  await dialog.getByRole("button", { name: "31. Oktober", exact: true }).click();
+  await expect(dialog).toContainText("1/5 gelöst");
 });

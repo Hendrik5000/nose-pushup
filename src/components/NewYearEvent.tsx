@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useSeasonClock } from "@/hooks/use-season-events";
-import { seasonAt, seasonCountdown, seasonRange } from "@/lib/season-events";
+import { SEASON_DESCRIPTIONS, seasonAt, seasonCountdown, seasonRange } from "@/lib/season-events";
 
 /** The existing Alo home hint now follows the recurring event calendar. */
 export function NewYearEvent() {
@@ -17,9 +17,7 @@ export function NewYearEvent() {
       ? celebrating
         ? "Frohes neues Jahr!"
         : "Gemeinsam ins neue Jahr"
-      : event.id === "easter"
-        ? "Finde die versteckten Ostereier"
-        : "Entdecke den Adventskalender";
+      : SEASON_DESCRIPTIONS[event.id];
   return (
     <aside
       aria-label={`Alo ${event.title}`}

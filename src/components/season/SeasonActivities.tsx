@@ -6,6 +6,7 @@ import {
   eggPositions,
   normalizeSeasonProgress,
   seasonAt,
+  summerMemory,
   type SeasonEvent,
 } from "@/lib/season-events";
 
@@ -56,11 +57,74 @@ const QUIZ = [
   },
 ];
 
+const HALLOWEEN_QUIZ = [
+  {
+    question: "An welchem Datum ist Halloween?",
+    options: ["31. Oktober", "24. Dezember", "1. Mai"],
+    correct: 0,
+  },
+  {
+    question: "Welches Gemüse wird oft als Laterne verwendet?",
+    options: ["Gurke", "Kürbis", "Karotte"],
+    correct: 1,
+  },
+  {
+    question: "Welches Tier fliegt nachts?",
+    options: ["Fledermaus", "Kaninchen", "Delfin"],
+    correct: 0,
+  },
+  {
+    question: "Welche Farbe passt typisch zu einem Halloween-Kürbis?",
+    options: ["Blau", "Lila", "Orange"],
+    correct: 2,
+  },
+  {
+    question: "Was heißt „trick or treat“ ungefähr?",
+    options: ["Süßes oder Saures", "Guten Morgen", "Bis bald"],
+    correct: 0,
+  },
+];
+const KINDNESS = [
+  "Mach jemandem ein ehrliches Kompliment.",
+  "Plane eine kleine nette Geste.",
+  "Frag jemanden, wie es ihm geht.",
+  "Nimm dir bewusst Zeit für eine Person.",
+  "Schreib eine freundliche Nachricht als Entwurf.",
+  "Hilf jemandem bei einer kleinen Aufgabe.",
+  "Bedanke dich für etwas Schönes.",
+  "Tu dir selbst etwas Gutes.",
+  "Erinnere dich an ein gemeinsames Highlight.",
+];
+const COMMUNITY = [
+  "Überlege dir ein gemeinsames Spiel mit Freunden.",
+  "Plane eine freiwillige gemeinsame Aktivität.",
+  "Sammle eine Idee für Alo, die anderen helfen könnte.",
+  "Frag einen Freund, wie sein Tag war.",
+  "Teile eine schöne Erinnerung, wenn du möchtest.",
+  "Hilf jemandem bei einer kleinen Sache.",
+  "Nimm dir Zeit für Menschen, die dir wichtig sind.",
+];
+
 const storageKey = (owner: string, event: SeasonEvent) =>
   scopedStorageKey(`alo-season-progress-${event.key}`, owner);
 
 function limit(event: SeasonEvent) {
-  return event.id === "easter" ? 16 : event.id === "christmas" ? ADVENT.length : QUIZ.length;
+  switch (event.id) {
+    case "easter":
+      return 16;
+    case "christmas":
+      return ADVENT.length;
+    case "summer":
+      return 12;
+    case "valentine":
+      return KINDNESS.length;
+    case "community":
+      return COMMUNITY.length;
+    case "halloween":
+      return HALLOWEEN_QUIZ.length;
+    case "new-year":
+      return QUIZ.length;
+  }
 }
 
 function read(owner: string | null, event: SeasonEvent): number[] {
@@ -90,8 +154,9 @@ export function SeasonActivities({
   const [selected, setSelected] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [fireworks, setFireworks] = useState(0);
+  const [flipped, setFlipped] = useState<number[]>([]);
 
-  const mark = (index: number) => {
+  const save = (update: (current: number[]) => number[]) => {
     if (
       !owner ||
       getAloOwner() !== owner ||
@@ -104,7 +169,7 @@ export function SeasonActivities({
     try {
       // Merge an already opened card or egg from another tab, without awarding any XP.
       const current = read(owner, event);
-      const next = normalizeSeasonProgress([...current, ...progress, index], limit(event));
+      const next = normalizeSeasonProgress(update(current), limit(event));
       localStorage.setItem(storageKey(owner, event), JSON.stringify(next));
       setProgress(next);
       setMessage("");
@@ -115,13 +180,22 @@ export function SeasonActivities({
     }
   };
 
+  const mark = (...indices: number[]) => save((current) => [...current, ...progress, ...indices]);
+  const toggle = (index: number) =>
+    save((current) =>
+      current.includes(index) ? current.filter((value) => value !== index) : [...current, index],
+    );
+
   if (!owner)
     return <p className="text-sm text-muted-foreground">Melde dich an, um mitzuspielen.</p>;
   const eggs = eggPositions(event.year);
   const found = progress.filter((index) => eggs.includes(index)).length;
   const unlocked = adventUnlocked(now, event);
-  const questionIndex = QUIZ.findIndex((_, index) => !progress.includes(index));
-  const question = QUIZ[questionIndex];
+  const quiz = event.id === "halloween" ? HALLOWEEN_QUIZ : QUIZ;
+  const questionIndex = quiz.findIndex((_, index) => !progress.includes(index));
+  const question = quiz[questionIndex];
+  const challenges = event.id === "valentine" ? KINDNESS : COMMUNITY;
+  const memory = summerMemory(event.year);
 
   return (
     <section className="space-y-3">
@@ -202,12 +276,14 @@ export function SeasonActivities({
           )}
         </>
       )}
-      {event.id === "new-year" && (
+      {(event.id === "new-year" || event.id === "halloween") && (
         <>
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-semibold">Neujahrsquiz</h3>
+            <h3 className="font-semibold">
+              {event.id === "halloween" ? "Spukquiz" : "Neujahrsquiz"}
+            </h3>
             <p className="text-sm tabular-nums" role="status">
-              {progress.length}/5 gelöst
+              {progress.length}/{quiz.length} gelöst
             </p>
           </div>
           {question ? (
@@ -230,23 +306,112 @@ export function SeasonActivities({
             </div>
           ) : (
             <p role="status" className="rounded-xl bg-muted p-3 font-semibold">
-              Alle Fragen gelöst! 🎉 Event-Abzeichen: Jahresstarter
+              Alle Fragen gelöst! 🎉 Event-Abzeichen:{" "}
+              {event.id === "halloween" ? "Spukmeister" : "Jahresstarter"}
             </p>
           )}
-          <button
-            type="button"
-            onClick={() => setFireworks((previous) => previous + 1)}
-            className="min-h-11 w-full rounded-xl border border-border bg-muted px-3 font-medium hover:bg-accent"
-          >
-            🎆 Feuerwerk starten
-          </button>
-          {fireworks > 0 && (
+          {event.id === "new-year" && (
+            <button
+              type="button"
+              onClick={() => setFireworks((previous) => previous + 1)}
+              className="min-h-11 w-full rounded-xl border border-border bg-muted px-3 font-medium hover:bg-accent"
+            >
+              🎆 Feuerwerk starten
+            </button>
+          )}
+          {event.id === "new-year" && fireworks > 0 && (
             <p
               key={fireworks}
               aria-hidden="true"
               className="text-center text-3xl motion-safe:animate-[bounce_0.8s_ease-in-out_3]"
             >
               🎆✨🎇✨🎆
+            </p>
+          )}
+        </>
+      )}
+      {(event.id === "valentine" || event.id === "community") && (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-semibold">
+              {event.id === "valentine" ? "Freundlichkeits-Bingo" : "Alo gemeinsam"}
+            </h3>
+            <p role="status" className="text-sm tabular-nums">
+              {progress.length}/{challenges.length} erledigt
+            </p>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Freiwillige Ideen für den Alltag. Markiere nur, was du selbst erledigt hast.
+          </p>
+          <div className="space-y-2">
+            {challenges.map((challenge, index) => (
+              <button
+                key={challenge}
+                type="button"
+                aria-pressed={progress.includes(index)}
+                className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border bg-muted p-3 text-left text-sm hover:bg-accent"
+                onClick={() => toggle(index)}
+              >
+                <span aria-hidden="true">{progress.includes(index) ? "✓" : "○"}</span>
+                {challenge}
+              </button>
+            ))}
+          </div>
+          {progress.length === challenges.length && (
+            <p role="status" className="rounded-xl bg-muted p-3 font-semibold">
+              Event-Abzeichen: {event.id === "valentine" ? "Herz aus Gold" : "Teamgeist"} ✨
+            </p>
+          )}
+        </>
+      )}
+      {event.id === "summer" && (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-semibold">Sommer-Memory</h3>
+            <p role="status" className="text-sm tabular-nums">
+              {Math.floor(progress.length / 2)}/6 Paare
+            </p>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Drehe zwei Karten um und merke dir ihre Motive. Finde alle sechs Paare.
+          </p>
+          <div className="grid grid-cols-4 gap-2">
+            {memory.map((motif, index) => {
+              const matched = progress.includes(index);
+              const visible = matched || flipped.includes(index);
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  disabled={matched}
+                  aria-label={`Karte ${index + 1}, ${visible ? motif : "verdeckt"}${matched ? ", gefunden" : ""}`}
+                  className="aspect-square min-h-11 rounded-xl border border-border bg-muted text-xl hover:bg-accent disabled:opacity-70"
+                  onClick={() => {
+                    if (flipped.includes(index)) return;
+                    if (flipped.length !== 1) {
+                      setFlipped([index]);
+                      setMessage("");
+                    } else {
+                      const first = flipped[0];
+                      if (memory[first] === motif && mark(first, index)) {
+                        setFlipped([]);
+                        setMessage("Paar gefunden!");
+                      } else {
+                        setFlipped([first, index]);
+                        if (memory[first] !== motif)
+                          setMessage("Kein Paar. Wähle eine neue Karte.");
+                      }
+                    }
+                  }}
+                >
+                  {visible ? motif : "❔"}
+                </button>
+              );
+            })}
+          </div>
+          {progress.length === memory.length && (
+            <p role="status" className="rounded-xl bg-muted p-3 font-semibold">
+              Alle Paare gefunden! Event-Abzeichen: Sonnensucher ☀️
             </p>
           )}
         </>

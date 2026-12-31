@@ -1,5 +1,12 @@
 /** Recurring seasonal events use Berlin civil dates, independent of the device timezone. */
-export type SeasonId = "easter" | "christmas" | "new-year";
+export type SeasonId =
+  | "easter"
+  | "christmas"
+  | "new-year"
+  | "valentine"
+  | "community"
+  | "summer"
+  | "halloween";
 export type SeasonEvent = {
   id: SeasonId;
   year: number;
@@ -99,6 +106,42 @@ export function seasonsForYear(year: number): SeasonEvent[] {
       starts: berlinMidnight(year, 12, 1),
       ends: berlinMidnight(year, 12, 27),
     },
+    {
+      id: "valentine",
+      key: `valentine-${year}`,
+      year,
+      title: `Valentinswoche ${year}`,
+      emoji: "💖",
+      starts: berlinMidnight(year, 2, 8),
+      ends: berlinMidnight(year, 2, 15),
+    },
+    {
+      id: "community",
+      key: `community-${year}`,
+      year,
+      title: `Alo-Community-Woche ${year}`,
+      emoji: "🤝",
+      starts: berlinMidnight(year, 5, 1),
+      ends: berlinMidnight(year, 5, 8),
+    },
+    {
+      id: "summer",
+      key: `summer-${year}`,
+      year,
+      title: `Alo-Sommerfest ${year}`,
+      emoji: "☀️",
+      starts: berlinMidnight(year, 7, 1),
+      ends: berlinMidnight(year, 8, 16),
+    },
+    {
+      id: "halloween",
+      key: `halloween-${year}`,
+      year,
+      title: `Halloween ${year}`,
+      emoji: "🎃",
+      starts: berlinMidnight(year, 10, 25),
+      ends: berlinMidnight(year, 11, 2),
+    },
   ];
   if (cache.size >= 8) cache.clear();
   cache.set(year, events);
@@ -121,7 +164,7 @@ export function upcomingSeasons(now: number): SeasonEvent[] {
   return [...seasonsForYear(year), ...seasonsForYear(year + 1)]
     .filter(({ starts }) => starts > now)
     .sort((a, b) => a.starts - b.starts)
-    .slice(0, 3);
+    .slice(0, 7);
 }
 
 export function adventUnlocked(now: number, event: SeasonEvent): number {
@@ -180,3 +223,37 @@ export function normalizeSeasonProgress(value: unknown, limit: number): number[]
     ...new Set(value.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < limit)),
   ].sort((a, b) => a - b);
 }
+
+/** A deterministic 6-pair memory board for each summer event. */
+export function summerMemory(year: number): string[] {
+  const motifs = ["🍉", "🌻", "🏖️", "🍦", "🦋", "🐚"];
+  const board = [...motifs, ...motifs];
+  let seed = (year + 17) >>> 0;
+  for (let i = board.length - 1; i > 0; i--) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const j = seed % (i + 1);
+    [board[i], board[j]] = [board[j], board[i]];
+  }
+  return board;
+}
+
+export const SEASON_DESCRIPTIONS: Record<SeasonId, string> = {
+  "new-year": "Neujahrsquiz und Feuerwerk",
+  easter: "Suche nach sechs versteckten Eiern",
+  christmas: "24 Türchen mit kleinen Tagesideen",
+  valentine: "Neun kleine freundliche Aktionen",
+  community: "Sieben freiwillige gemeinsame Ideen",
+  summer: "Finde sechs Sommer-Memory-Paare",
+  halloween: "Löse das Halloween-Quiz",
+};
+
+/** Decorative colors only: text and controls retain Alo theme contrast. */
+export const SEASON_ACCENTS: Record<SeasonId, string> = {
+  "new-year": "from-amber-500/10 via-transparent to-fuchsia-500/10",
+  easter: "from-emerald-500/15 via-transparent to-lime-500/10",
+  christmas: "from-red-500/10 via-transparent to-emerald-500/15",
+  valentine: "from-pink-500/15 via-transparent to-rose-500/10",
+  community: "from-blue-500/10 via-transparent to-cyan-500/15",
+  summer: "from-orange-500/15 via-transparent to-yellow-500/10",
+  halloween: "from-orange-500/15 via-transparent to-violet-500/15",
+};

@@ -10,6 +10,7 @@ import {
   seasonCountdown,
   seasonRefreshDelay,
   seasonsForYear,
+  summerMemory,
   upcomingSeasons,
 } from "../src/lib/season-events";
 
@@ -33,7 +34,15 @@ test("Berlin calendar has recurring, non-overlapping seasonal windows including 
   assert.equal(berlinMidnight(2027, 3, 29), Date.parse("2027-03-29T00:00:00+02:00"));
   assert.deepEqual(
     upcomingSeasons(newYear.ends).map(({ key }) => key),
-    ["easter-2027", "christmas-2027", "new-year-2028"],
+    [
+      "valentine-2027",
+      "easter-2027",
+      "community-2027",
+      "summer-2027",
+      "halloween-2027",
+      "christmas-2027",
+      "new-year-2028",
+    ],
   );
 });
 
@@ -59,4 +68,27 @@ test("Egg hunt is stable per year, six distinct valid fields; progress cannot ex
   assert.deepEqual(eggPositions(2027), eggs);
   assert.notDeepEqual(eggPositions(2028), eggs);
   assert.deepEqual(normalizeSeasonProgress([1, 1, -1, 12, "2", 3.5, 0], 5), [0, 1]);
+});
+
+test("Seven events every year; added event windows do not overlap and memory has exactly six pairs", () => {
+  for (let year = 2027; year <= 2035; year++) {
+    const events = [...seasonsForYear(year)].sort((a, b) => a.starts - b.starts);
+    assert.equal(events.length, 7);
+    for (let i = 0; i < events.length; i++) {
+      const current = events[i];
+      assert.equal(seasonAt(current.starts)?.key, current.key);
+      assert.equal(seasonAt(current.ends - 1)?.key, current.key);
+      if (i > 0) assert.ok(events[i - 1].ends <= current.starts);
+    }
+  }
+  assert.equal(seasonAt(Date.parse("2027-02-14T12:00:00+01:00"))?.id, "valentine");
+  assert.equal(seasonAt(Date.parse("2027-05-02T12:00:00+02:00"))?.id, "community");
+  assert.equal(seasonAt(Date.parse("2027-07-14T12:00:00+02:00"))?.id, "summer");
+  assert.equal(seasonAt(Date.parse("2027-10-31T12:00:00+01:00"))?.id, "halloween");
+  const board = summerMemory(2027);
+  assert.equal(board.length, 12);
+  assert.equal(new Set(board).size, 6);
+  for (const motif of new Set(board)) assert.equal(board.filter((m) => m === motif).length, 2);
+  assert.deepEqual(board, summerMemory(2027));
+  assert.notDeepEqual(board, summerMemory(2028));
 });
