@@ -142,6 +142,8 @@ export function AloCodeSetup({ state, userId }: { state: AloCodeState; userId: s
   const accountRepository = useRepositoryAccount(userId);
   const [apiKey, setApiKey] = useState("");
   const [githubToken, setGithubToken] = useState("");
+  const [remember, setRemember] = useState(false);
+  const [confirmForget, setConfirmForget] = useState(false);
   const id = useId();
   const busy = state.busy !== null;
   const task = taskForAloCode(userId);
@@ -152,7 +154,15 @@ export function AloCodeSetup({ state, userId }: { state: AloCodeState; userId: s
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    void aloCodeSession.connect({ userId, ai, baseUrl, apiKey, repository, githubToken });
+    void aloCodeSession.connect({
+      userId,
+      ai,
+      baseUrl,
+      apiKey,
+      repository,
+      githubToken,
+      remember: remember && ai === "mira",
+    });
   };
 
   return (
@@ -237,14 +247,15 @@ export function AloCodeSetup({ state, userId }: { state: AloCodeState; userId: s
         />
         <RepositoryAccountStatus
           owner={userId}
-          allowForget
+          allowForget={!state.accountConnection}
           onAccountChoice={() => {
             repositoryEdited.current = false;
           }}
         />
         <p className="code-hint">
-          Nur die Repository-Adresse wird im Konto gespeichert. Der GitHub-Token bleibt weiterhin
-          nur in dieser Sitzung; du musst den Zugriff erneut bestätigen.
+          Die Repository-Adresse wird im Konto gespeichert. Für automatische Verbindung kannst du
+          den GitHub-Zugang ausdrücklich verschlüsselt im Konto speichern; sonst bleibt er nur in
+          diesem Tab.
         </p>
         <label className="work-label" htmlFor={`${id}-token`}>
           GitHub-Token
@@ -260,6 +271,54 @@ export function AloCodeSetup({ state, userId }: { state: AloCodeState; userId: s
           required
           disabled={busy}
         />
+        {ai === "mira" && state.accountAvailable && (
+          <label className="work-switch">
+            <span>
+              Automatisch wieder verbinden
+              <small>
+                Fine-grained GitHub-Token für dieses eine Repository verschlüsselt im Alo-Konto
+                speichern. Jederzeit entfernbar.
+              </small>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={remember}
+              disabled={busy}
+              onChange={(event) => setRemember(event.target.checked)}
+            />
+          </label>
+        )}
+        {state.accountConnection && (
+          <div className="work-card">
+            <p>Gespeicherter GitHub-Zugang: {state.accountConnection.repository}</p>
+            {confirmForget ? (
+              <div className="work-buttons">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (await aloCodeSession.forgetSaved(userId)) setConfirmForget(false);
+                  }}
+                >
+                  Gespeicherten Zugang löschen
+                </button>
+                <button type="button" onClick={() => setConfirmForget(false)}>
+                  Abbrechen
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={busy}
+                className="code-link"
+                onClick={() => setConfirmForget(true)}
+              >
+                Gespeicherten Zugang entfernen
+              </button>
+            )}
+          </div>
+        )}
         <div className="code-token">
           <p id={`${id}-token-help`}>
             <strong>Noch kein Token?</strong> Der Knopf öffnet GitHub mit den nötigen Rechten und 30
@@ -302,7 +361,9 @@ export function AloCodeSetup({ state, userId }: { state: AloCodeState; userId: s
           <LockKeyhole aria-hidden="true" />
           <span>
             {ai === "mira"
-              ? "Dein Browser spricht direkt mit GitHub. Das Token bleibt nur in diesem Tab, geht nicht an Alo und ist nach dem Neuladen oder Abmelden weg."
+              ? remember
+                ? "Alo speichert den GitHub-Zugang verschlüsselt im Konto. Automatisch wird nur das Repository geöffnet; Aufträge und Pull Requests brauchen weiterhin deine Bestätigung."
+                : "Ohne Kontospeicherung bleibt das Token nur in diesem Tab und ist nach dem Neuladen oder Abmelden weg."
               : "Dein Browser spricht direkt mit OmniRoute und GitHub. Beide Schlüssel bleiben nur in diesem Tab, gehen nicht an Alo und sind nach dem Neuladen oder Abmelden weg."}
           </span>
         </p>

@@ -26,6 +26,13 @@ import {
 import { withSkills } from "./skills";
 import { Workspace, type StagedFile } from "./workspace";
 import type { DraftBackup } from "./draft-backup";
+import {
+  accountRepository,
+  forgetConnection,
+  rememberConnection,
+  savedConnection,
+} from "./github-account-client";
+import type { SavedGitHubConnection } from "./github-account-request";
 
 export const STEP_LIMITS = [10, 25, 50] as const;
 export const DEFAULT_MODEL = FREE_CODE_MODEL;
@@ -51,6 +58,8 @@ export type AloCodeState = {
     /** What OmniRoute offers. Mira's models depend on her settings and may change meanwhile. */
     models: string[];
   };
+  accountAvailable: boolean;
+  accountConnection: SavedGitHubConnection | null;
   busy: null | "connecting" | "running" | "publishing" | "checking" | "restoring";
   log: LogEntry[];
   changes: StagedFile[];
@@ -79,6 +88,8 @@ export type AloCodeSetup = {
 
 const EMPTY: AloCodeState = {
   connection: null,
+  accountAvailable: false,
+  accountConnection: null,
   busy: null,
   log: [],
   changes: [],
@@ -167,11 +178,13 @@ class AloCodeSession {
   private aborter: AbortController | null = null;
   private owner: string | null = null;
   private nextId = 1;
+  private autoAttempt: { userId: string; epoch: number } | null = null;
   private readonly listeners = new Set<() => void>();
 
   constructor() {
     subscribeAloOwner(() => {
       // Session invalidation is also an account boundary, even if the ID is unchanged.
+      this.autoAttempt = null;
       if (this.owner) this.end();
     });
   }
@@ -198,7 +211,9 @@ class AloCodeSession {
   }
 
   private log(kind: LogEntry["kind"], text: string) {
-    this.set({ log: [...this.state.log, { id: this.nextId++, kind, text, at: Date.now() }] });
+    this.set({
+      log: [...this.state.log, { id: this.nextId++, kind, text, at: Date.now() }],
+    });
   }
 
   /** Forgets keys, repository contents and unpublished changes. */
@@ -211,6 +226,115 @@ class AloCodeSession {
     this.set(EMPTY);
   };
 
+  /** One attempt per authenticated tab/epoch. No model or GitHub write is requested. */
+  async autoConnect(userId: string): Promise<void> {
+    const epoch = getAloOwnerEpoch();
+    if (
+      !userId ||
+      getAloOwner() !== userId ||
+      this.state.busy ||
+      this.live ||
+      (this.autoAttempt?.userId === userId && this.autoAttempt.epoch === epoch)
+    )
+      return;
+    this.autoAttempt = { userId, epoch };
+    this.owner = userId;
+    const aborter = new AbortController();
+    this.aborter = aborter;
+    const current = () =>
+      this.owner === userId &&
+      getAloOwner() === userId &&
+      getAloOwnerEpoch() === epoch &&
+      !aborter.signal.aborted;
+    this.set({ busy: "connecting", error: "" });
+    try {
+      const status = await savedConnection(
+        userId,
+        AbortSignal.any([aborter.signal, AbortSignal.timeout(5000)]),
+      ).catch(() => ({ available: false, connection: null }));
+
+      if (!current()) return;
+      this.set({
+        accountAvailable: status.available,
+        accountConnection: status.connection,
+      });
+      const saved = status.connection;
+      const selection = readSetup(userId);
+      // OmniRoute still needs an independently supplied key. Don't change a chosen provider.
+      if (!saved || selection.ai !== "mira") return;
+      if (selection.repository && selection.repository.toLowerCase() !== saved.repository) {
+        this.set({
+          error:
+            "Deine gespeicherte Kontoauswahl und der GitHub-Zugang unterscheiden sich. Verbinde das gewünschte Repository erneut.",
+        });
+        return;
+      }
+      const github = accountRepository(userId, saved);
+      const repo = await github.open(aborter.signal);
+      if (!current()) return;
+      if (repo.fullName.toLowerCase() !== saved.repository)
+        throw new Error("Das gespeicherte Repository hat sich geändert.");
+      this.live = {
+        omniroute: null,
+        github,
+        workspace: new Workspace(repo, github),
+        messages: [{ role: "system", content: systemPrompt(repo.fullName) }],
+        reverted: [],
+      };
+      this.set({
+        connection: {
+          ai: "mira",
+          host: "",
+          repository: repo.fullName,
+          baseBranch: repo.baseBranch,
+          incomplete: repo.incomplete,
+          models: [],
+        },
+      });
+    } catch (error) {
+      if (current()) this.set({ error: messageOf(error) });
+    } finally {
+      if (current()) this.set({ busy: null });
+    }
+  }
+
+  /** Explicitly remove the stored access; signing out merely drops this tab's session. */
+  async forgetSaved(userId: string): Promise<boolean> {
+    const saved = this.state.accountConnection;
+    if (!saved || this.state.busy || getAloOwner() !== userId || this.owner !== userId)
+      return false;
+    const epoch = getAloOwnerEpoch(),
+      aborter = new AbortController();
+    this.aborter = aborter;
+    const current = () =>
+      this.owner === userId &&
+      getAloOwner() === userId &&
+      getAloOwnerEpoch() === epoch &&
+      !aborter.signal.aborted;
+    this.set({ busy: "connecting", error: "" });
+    try {
+      if (!(await forgetConnection(userId, saved.connectionId, aborter.signal)))
+        throw new Error("Der GitHub-Zugang hat sich inzwischen geändert.");
+      if (!current()) return false;
+      this.set({ accountConnection: null });
+      return true;
+    } catch (error) {
+      if (current()) this.set({ error: messageOf(error) });
+      return false;
+    } finally {
+      if (current()) this.set({ busy: null });
+    }
+  }
+
+  async disconnect(userId: string): Promise<void> {
+    if (getAloOwner() !== userId || this.owner !== userId || this.state.busy) return;
+    const available = this.state.accountAvailable;
+    if (this.state.accountConnection && !(await this.forgetSaved(userId))) return;
+    if (this.owner !== userId || getAloOwner() !== userId) return;
+    this.end();
+    this.set({ accountAvailable: available });
+  }
+
   async connect(input: {
     userId: string;
     ai: AiSource;
@@ -218,14 +342,22 @@ class AloCodeSession {
     apiKey: string;
     repository: string;
     githubToken: string;
+    remember?: boolean;
   }): Promise<void> {
     if (this.state.busy || !input.userId || getAloOwner() !== input.userId) return;
+    const previousAccount = this.state.accountConnection;
+    const accountAvailable = this.state.accountAvailable;
     this.end();
     const aborter = new AbortController();
     const epoch = getAloOwnerEpoch();
+    this.autoAttempt = { userId: input.userId, epoch };
     this.aborter = aborter;
     this.owner = input.userId;
-    this.set({ busy: "connecting" });
+    this.set({
+      busy: "connecting",
+      accountAvailable,
+      accountConnection: previousAccount,
+    });
     try {
       const own = input.ai === "omniroute";
       const baseUrl = own ? normalizeOmniRouteUrl(input.baseUrl) : "";
@@ -237,13 +369,47 @@ class AloCodeSession {
       if (/[^\x21-\x7e]/.test(apiKey + token))
         throw new Error("API-Key oder GitHub-Token enthält ungültige Zeichen.");
       const omniroute = own ? { baseUrl, apiKey } : null;
-      const github = new GitHubRepository(name, token);
+      let github = new GitHubRepository(name, token);
       const [models, repo] = await Promise.all([
         omniroute ? listModels(omniroute, fetch, aborter.signal) : [],
         github.open(aborter.signal),
       ]);
       if (aborter.signal.aborted || getAloOwner() !== input.userId || getAloOwnerEpoch() !== epoch)
         return;
+      let accountConnection = previousAccount;
+      let warning = "";
+      if (input.remember && !own && accountAvailable) {
+        try {
+          const connectionId = await rememberConnection(
+            input.userId,
+            repo.fullName.toLowerCase(),
+            token,
+            previousAccount?.connectionId ?? null,
+            aborter.signal,
+          );
+          if (
+            aborter.signal.aborted ||
+            getAloOwner() !== input.userId ||
+            getAloOwnerEpoch() !== epoch
+          )
+            return;
+          accountConnection = {
+            repository: repo.fullName.toLowerCase(),
+            connectionId,
+            updatedAt: new Date().toISOString(),
+          };
+          github = accountRepository(input.userId, accountConnection);
+        } catch {
+          if (
+            aborter.signal.aborted ||
+            getAloOwner() !== input.userId ||
+            getAloOwnerEpoch() !== epoch
+          )
+            return;
+          warning =
+            "Verbunden, aber der GitHub-Zugang konnte nicht im Konto gespeichert werden. Diese Verbindung gilt nur für den Tab.";
+        }
+      }
       this.live = {
         omniroute,
         github,
@@ -258,6 +424,8 @@ class AloCodeSession {
       });
       this.set({
         busy: null,
+        accountConnection,
+        error: warning,
         connection: {
           ai: input.ai,
           host: own ? new URL(baseUrl).host : "",
@@ -311,7 +479,13 @@ class AloCodeSession {
         : wanted,
     });
     this.log("task", shown.trim());
-    this.set({ busy: "running", requests: 0, limit: steps, error: "", interruption: null });
+    this.set({
+      busy: "running",
+      requests: 0,
+      limit: steps,
+      error: "",
+      interruption: null,
+    });
     const onWait = (seconds: number) => {
       if (this.live === live && !signal.aborted)
         this.log("note", `Der KI-Anbieter ist beschäftigt. Neuer Versuch in ${seconds} s.`);
@@ -319,9 +493,20 @@ class AloCodeSession {
     const ask = (messages: ChatMessage[], abort: AbortSignal): Promise<Completion> => {
       if (this.live === live && !abort.aborted) this.set({ requests: this.state.requests + 1 });
       if (choice)
-        return askMiraModel({ userId, purpose: "code", choice, messages, signal: abort, onWait });
+        return askMiraModel({
+          userId,
+          purpose: "code",
+          choice,
+          messages,
+          signal: abort,
+          onWait,
+        });
       if (!omniroute) throw new Error("Es ist kein Modell verbunden.");
-      return complete(omniroute, model, messages, TOOLS, abort, { thorough, paid, onWait });
+      return complete(omniroute, model, messages, TOOLS, abort, {
+        thorough,
+        paid,
+        onWait,
+      });
     };
     try {
       const end = await runAgent({
