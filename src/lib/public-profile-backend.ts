@@ -32,3 +32,10 @@ export function resolvePublicProfileBackend(config: Readonly<AloPublicBackend>) 
     return null;
   return { url, key };
 }
+
+/** Reject an invalid address; never truncate it into a different public profile. */
+export function publicProfileSlug(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  return trimmed.length > 0 && trimmed.length <= 60 ? trimmed : "";
+}

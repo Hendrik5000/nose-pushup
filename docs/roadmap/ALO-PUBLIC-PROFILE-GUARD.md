@@ -17,6 +17,6 @@ dafür, dass ein privates Profil veröffentlicht wurde.
   kein Service-Role-/Secret-Key für diese öffentliche Route.
 - Keine Änderung an Profilfreigaben, vorhandenen Profilwerten oder Datenbankzeilen.
 
-Abnahme: drei isolierte Tests mit synthetischen Profilen, echten
+Abnahme: vier isolierte Tests mit synthetischen Profilen, echten
 Postgres-Rollen/RLS und Schlüsselarten. Vollständige CI, Migration und Live
 gesondert prüfen; Produktionsprofile nicht öffnen oder verändern.

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { ALO_PUBLIC_BACKEND } from "../integrations/supabase/publicBackendConfig";
-import { resolvePublicProfileBackend } from "./public-profile-backend";
+import { publicProfileSlug, resolvePublicProfileBackend } from "./public-profile-backend";
 
 export type PublicProfile = {
   display_name: string | null;
@@ -19,8 +19,9 @@ export type PublicProfile = {
  * Liest nur die vom Nutzer freigegebenen Felder über eine geprüfte DB-Funktion.
  */
 export const getPublicProfile = createServerFn({ method: "GET" })
-  .inputValidator((input: { slug: string }) => ({ slug: String(input.slug).slice(0, 60) }))
+  .inputValidator((input: { slug: string }) => ({ slug: publicProfileSlug(input.slug) }))
   .handler(async ({ data }): Promise<PublicProfile | null> => {
+    if (!data.slug) return null;
     const config = resolvePublicProfileBackend(ALO_PUBLIC_BACKEND);
     if (!config) return null;
     const { url, key } = config;

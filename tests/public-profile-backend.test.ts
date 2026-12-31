@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { resolvePublicProfileBackend } from "../src/lib/public-profile-backend";
+import { publicProfileSlug, resolvePublicProfileBackend } from "../src/lib/public-profile-backend";
 import { resolveAloPublicBackend } from "../src/integrations/supabase/publicBackendConfig";
 
 const config = {
@@ -47,4 +47,12 @@ test("only the exact existing browser fixture may use the synthetic non-key", ()
   };
   assert.deepEqual(resolvePublicProfileBackend(fixture), { url: fixture.url, key: fixture.key });
   assert.equal(resolvePublicProfileBackend({ ...fixture, url: "https://other.invalid" }), null);
+});
+
+test("invalid addresses never truncate into a different public profile", () => {
+  assert.equal(publicProfileSlug("  Visible  "), "Visible");
+  assert.equal(publicProfileSlug(""), "");
+  assert.equal(publicProfileSlug("x".repeat(61)), "");
+  assert.equal(publicProfileSlug({ slug: "visible" }), "");
+  assert.equal(publicProfileSlug("x".repeat(60)), "x".repeat(60));
 });
