@@ -5,12 +5,14 @@ import { replay, activities, checkIn, streak, duoEntry } from "@/lib/nexus-toget
 import { NexusHangout, type DraftAction } from "./NexusHangout";
 import { LocalGathering } from "./LocalGathering";
 import { NexusSecretDrop } from "./NexusSecretDrop";
+import { NexusBlindVote } from "./NexusBlindVote";
 import "../alo-activities.css";
 type Props = DraftAction & {
   messages: LocalMessage[];
   owner: string;
   peer?: string;
   conversationId?: string;
+  groupConversationId?: string;
   onMedia: () => void;
   onJump: (id: string) => void;
   complete: boolean;
@@ -162,6 +164,14 @@ export function NexusTogether(props: Props) {
           owner={props.owner}
           peer={props.peer}
           conversation={props.conversationId}
+          draftNotice={props.draft}
+          blocked={props.blocked}
+        />
+      )}
+      {props.groupConversationId && (
+        <NexusBlindVote
+          owner={props.owner}
+          conversation={props.groupConversationId}
           draftNotice={props.draft}
           blocked={props.blocked}
         />
