@@ -10,7 +10,9 @@ test("Mira's real computer inspector is reachable without an active task", async
   await page.getByRole("button", { name: "Arbeitscomputer" }).click();
   const computer = page.getByRole("dialog", { name: "Miras Arbeitscomputer" });
   await expect(computer).toBeVisible();
-  await expect(computer.getByText("Mira hat noch keinen Arbeitsauftrag im Computer.")).toBeVisible();
+  await expect(
+    computer.getByText("Mira hat noch keinen Arbeitsauftrag im Computer."),
+  ).toBeVisible();
   await expect(computer.getByRole("button", { name: "Als Text speichern" })).toHaveCount(0);
   await computer.getByRole("button", { name: "Schließen" }).click();
   await expect(computer).not.toBeVisible();
