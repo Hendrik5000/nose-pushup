@@ -525,6 +525,67 @@ test("devices: only own sessions, and never the one in use", async () => {
   assert.equal((await own("select id from auth.sessions")).length, 2);
 });
 
+test("device owner RPCs reject account switches and expired or absent caller sessions", async () => {
+  const [here, there, foreign, expired] = Array.from({ length: 4 }, () => crypto.randomUUID());
+  await db.exec(`insert into auth.sessions(id,user_id,user_agent,not_after) values
+    ('${here}','${cem}','Hier',null), ('${there}','${cem}','Dort',null),
+    ('${foreign}','${ben}','Fremd',null), ('${expired}','${cem}','Abgelaufen',now()-interval '1 second')`);
+  const claims = { session_id: here };
+  const rows = await as<{ id: string; current: boolean }>(
+    cem,
+    "select * from public.account_devices_read_for_owner($1)",
+    [cem],
+    claims,
+  );
+  assert.deepEqual(
+    rows.map((one) => [one.id, one.current]),
+    [
+      [here, true],
+      [there, false],
+    ],
+  );
+  await denied(as(cem, "select * from public.account_devices_read_for_owner($1)", [ben], claims));
+  await denied(as(cem, "select * from public.account_devices_read_for_owner($1)", [cem], {}));
+  await denied(
+    as(cem, "select * from public.account_devices_read_for_owner($1)", [cem], {
+      session_id: expired,
+    }),
+  );
+  await denied(
+    as(cem, "select * from public.account_devices_read_for_owner($1)", [cem], {
+      session_id: foreign,
+    }),
+  );
+  await denied(one(cem, "account_device_end_for_owner($1,$2)", [ben, there], claims));
+  await denied(
+    one(cem, "account_device_end_for_owner($1,$2)", [cem, there], { session_id: expired }),
+  );
+  await denied(
+    one(cem, "account_device_end_for_owner($1,$2)", [cem, there], {
+      ...claims,
+      is_anonymous: true,
+    }),
+  );
+  assert.equal(
+    await one(cem, "account_device_end_for_owner($1,$2)", [cem, foreign], claims),
+    false,
+  );
+  assert.equal(await one(cem, "account_device_end_for_owner($1,$2)", [cem, here], claims), false);
+  assert.equal(await one(cem, "account_device_end_for_owner($1,$2)", [cem, there], claims), true);
+  assert.deepEqual(
+    (
+      await db.query("select id from auth.sessions where id=any($1::uuid[]) order by id", [
+        [here, there, foreign, expired],
+      ])
+    ).rows.map((row) => row.id),
+    [here, foreign, expired].sort(),
+  );
+  const open = await own(`select proname from pg_proc where pronamespace='public'::regnamespace
+    and proname in ('my_sessions','end_session','account_devices_read_for_owner','account_device_end_for_owner')
+    and (prosecdef or has_function_privilege('anon', oid, 'execute'))`);
+  assert.deepEqual(open, []);
+});
+
 test("blocking ends contact in both directions until it is lifted", async () => {
   const dm = await one<string>(ada, "get_or_create_dm($1)", [ben]);
   await one(ada, "set_block($1, true)", [ben]);

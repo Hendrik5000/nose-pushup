@@ -52,7 +52,7 @@ async function release(page: Page, more: Record<string, (input: Input) => unknow
       activities: 2,
       lists: 1,
     }),
-    my_sessions: () => [
+    account_devices_read_for_owner: () => [
       {
         id: "s1",
         device: "Mozilla/5.0 (Linux; Android 15) Chrome/140.0",
@@ -68,7 +68,7 @@ async function release(page: Page, more: Record<string, (input: Input) => unknow
         current: false,
       },
     ],
-    end_session: () => true,
+    account_device_end_for_owner: () => true,
     my_groups: () => [
       {
         conversation_id: group,
@@ -164,13 +164,16 @@ test("contacts, sharing and devices are managed in one place", async ({ member: 
   await expect(page.getByText(/Eisenhart/)).toBeVisible();
   await page.getByText("Geräte & Sitzungen").click();
   await expect(page.getByText("Firefox · Windows")).toBeVisible();
+  expect(called(calls, "account_devices_read_for_owner")).toContainEqual({ p_expected_user: me });
   await page
     .getByRole("button", { name: /^Abmelden/ })
     .first()
     .click();
-  expect(called(calls, "end_session")).toEqual([]);
+  expect(called(calls, "account_device_end_for_owner")).toEqual([]);
   await page.getByRole("button", { name: /^Ja/ }).click();
-  await expect.poll(() => called(calls, "end_session")).toEqual([{ p_session: "s2" }]);
+  await expect
+    .poll(() => called(calls, "account_device_end_for_owner"))
+    .toEqual([{ p_expected_user: me, p_session: "s2" }]);
   expect(await problems(page)).toEqual([]);
 });
 

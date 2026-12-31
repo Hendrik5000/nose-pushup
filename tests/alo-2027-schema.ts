@@ -10,6 +10,7 @@ const NOT_HERE = ["20260808165102_", "20261101152100_"];
 // exactly as they do on the authorized standalone production database.
 export const ALO_2027_POST_DRAFT = [
   "20261231031300_game_save_expected_owner.sql",
+  "20261231050600_account_devices_expected_owner.sql",
   "20261231073800_nexus_timed_secret_drops.sql",
   "20261231083000_nexus_blind_vote.sql",
 ] as const;
