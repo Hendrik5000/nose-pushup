@@ -4,6 +4,7 @@ import { SKILL_ICONS, skillTone } from "@/components/profile/life-skills";
 import { useLife } from "@/hooks/useLife";
 import { lifeLevel, MAX_SKILL, SKILLS, type LifeSkill, type SkillId } from "@/lib/life-rpg";
 import { skyAt, WORLD, WORLD_THINGS, worldOf, worldReach, type WorldThing } from "@/lib/world";
+import { LifeSourceNotice } from "./LifeSourceNotice";
 import type { ToolProps } from "./ToolKit";
 import "./life.css";
 import "./world.css";
@@ -121,6 +122,7 @@ export function WorldTool({ userId }: ToolProps) {
   return (
     <>
       <Island skills={skills} chosen={chosen} />
+      <LifeSourceNotice skills={skills} retry={retry} />
       <div className="world-parts" role="group" aria-label="Was wächst wodurch?">
         {skills.map(({ id, level }) => {
           const Icon = SKILL_ICONS[id];
