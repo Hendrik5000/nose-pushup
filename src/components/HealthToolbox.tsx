@@ -7,7 +7,8 @@
  * 4. kg/lb-Einheiten-Umschalter
  * 5. Schlaf-Insights
  */
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import { Download, Ruler, Trophy, Scale, Moon } from "lucide-react";
 import { buildHealthCsv, downloadHealthCsv, type HealthExportEntry } from "@/lib/health-export";
 import {
@@ -32,10 +33,32 @@ const cardClass = "rounded-3xl border border-border bg-card/60 p-4 backdrop-blur
 const labelClass = "text-xs text-muted-foreground";
 
 export function HealthToolbox({ entries }: { entries: HealthExportEntry[] }) {
-  const [heightCm, setHeightCm] = useState<number | null>(() => getStoredHeightCm());
-  const [heightInput, setHeightInput] = useState<string>(() =>
-    getStoredHeightCm() != null ? String(getStoredHeightCm()) : "",
+  const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
+  const owner = getAloOwner();
+  return (
+    <AccountHealthToolbox
+      key={(owner ?? "none") + ":" + epoch}
+      owner={owner}
+      epoch={epoch}
+      entries={entries}
+    />
   );
+}
+
+function AccountHealthToolbox({
+  entries,
+  owner,
+  epoch,
+}: {
+  entries: HealthExportEntry[];
+  owner: string | null;
+  epoch: number;
+}) {
+  const [heightCm, setHeightCm] = useState<number | null>(() => getStoredHeightCm(owner));
+  const [heightInput, setHeightInput] = useState<string>(() => {
+    const value = getStoredHeightCm(owner);
+    return value == null ? "" : String(value);
+  });
   const [heightMsg, setHeightMsg] = useState<string | null>(null);
   const [unit, setUnit] = useState<WeightUnit>(() => getPreferredWeightUnit());
   const [convertInput, setConvertInput] = useState<string>("");
@@ -57,19 +80,30 @@ export function HealthToolbox({ entries }: { entries: HealthExportEntry[] }) {
   const sleep = useMemo(() => summarizeSleep(entries), [entries]);
 
   const saveHeight = () => {
+    if (!owner || getAloOwner() !== owner || getAloOwnerEpoch() !== epoch) {
+      setHeightMsg("Bitte öffne deinen Gesundheitsbereich erneut.");
+      return;
+    }
     const value = Number(heightInput.replace(",", "."));
     if (heightInput.trim() === "") {
-      setStoredHeightCm(null);
+      if (!setStoredHeightCm(owner, null)) {
+        setHeightMsg("Körpergröße konnte nicht entfernt werden.");
+        return;
+      }
       setHeightCm(null);
       setHeightMsg("Körpergröße entfernt.");
       return;
     }
-    if (!setStoredHeightCm(value)) {
+    if (!Number.isFinite(value) || value < 80 || value > 250) {
       setHeightMsg("Bitte eine Größe zwischen 80 und 250 cm eingeben.");
       return;
     }
+    if (!setStoredHeightCm(owner, value)) {
+      setHeightMsg("Körpergröße konnte nicht sicher gespeichert werden.");
+      return;
+    }
     setHeightCm(value);
-    setHeightMsg("Körpergröße lokal gespeichert (nicht in der Datenbank).");
+    setHeightMsg("Körpergröße für dein Konto lokal gespeichert (nicht in der Datenbank).");
   };
 
   const runExport = () => {
@@ -128,7 +162,8 @@ export function HealthToolbox({ entries }: { entries: HealthExportEntry[] }) {
           </h3>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
-          Körpergröße bleibt auf diesem Gerät gespeichert und wird nicht hochgeladen.
+          Körpergröße bleibt auf diesem Gerät, getrennt für jedes Konto. Alte Gerätewerte ohne
+          Kontozuordnung werden nicht angezeigt. Bitte gib deine eigene Größe ein, wenn sie fehlt.
         </p>
         <div className="mt-3 flex gap-2">
           <label className="sr-only" htmlFor="alo-health-height-input">

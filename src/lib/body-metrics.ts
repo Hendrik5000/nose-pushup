@@ -3,7 +3,13 @@
  * Die Größe bleibt gerätelokal (localStorage) und wird nicht in die Datenbank geschrieben.
  */
 
+import { scopedStorageKey } from "@/integrations/supabase/backendScope";
+
 const HEIGHT_KEY = "alo-health-height-cm";
+type HeightStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+// The old unscoped key is intentionally neither read nor changed. Its owner is unknown.
+const heightKey = (owner: string) => scopedStorageKey(HEIGHT_KEY, owner);
 
 export function calculateBmi(weightKg: number, heightCm: number): number | null {
   if (!Number.isFinite(weightKg) || !Number.isFinite(heightCm)) return null;
@@ -22,9 +28,10 @@ export function bmiCategory(bmi: number): BmiCategory {
   return { label: "Adipositas", tone: "alert" };
 }
 
-export function getStoredHeightCm(): number | null {
+export function getStoredHeightCm(owner: string | null, storage?: HeightStorage): number | null {
+  if (!owner) return null;
   try {
-    const raw = window.localStorage.getItem(HEIGHT_KEY);
+    const raw = (storage ?? window.localStorage).getItem(heightKey(owner));
     if (raw == null) return null;
     const value = Number(raw);
     if (!Number.isFinite(value) || value < 80 || value > 250) return null;
@@ -34,14 +41,20 @@ export function getStoredHeightCm(): number | null {
   }
 }
 
-export function setStoredHeightCm(cm: number | null): boolean {
+export function setStoredHeightCm(
+  owner: string | null,
+  cm: number | null,
+  storage?: HeightStorage,
+): boolean {
+  if (!owner) return false;
   try {
+    const target = storage ?? window.localStorage;
     if (cm == null) {
-      window.localStorage.removeItem(HEIGHT_KEY);
+      target.removeItem(heightKey(owner));
       return true;
     }
     if (!Number.isFinite(cm) || cm < 80 || cm > 250) return false;
-    window.localStorage.setItem(HEIGHT_KEY, String(cm));
+    target.setItem(heightKey(owner), String(cm));
     return true;
   } catch {
     return false;
