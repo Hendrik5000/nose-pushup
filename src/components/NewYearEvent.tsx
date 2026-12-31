@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { NEW_YEAR_START, NEW_YEAR_MIDNIGHT, NEW_YEAR_END, newYearEvent } from "@/lib/new-year-event";
+import {
+  NEW_YEAR_START,
+  NEW_YEAR_MIDNIGHT,
+  NEW_YEAR_END,
+  newYearEvent,
+} from "@/lib/new-year-event";
 
 /** A small, dismissible event on Mira's home screen. No accounts, points or requests. */
 export function NewYearEvent() {
