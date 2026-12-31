@@ -60,6 +60,8 @@ export type AloCodeState = {
   };
   accountAvailable: boolean;
   accountConnection: SavedGitHubConnection | null;
+  /** A failed read-only connection can be explicitly retried without another token. */
+  accountRetry: "status" | "repository" | null;
   busy: null | "connecting" | "running" | "publishing" | "checking" | "restoring";
   log: LogEntry[];
   changes: StagedFile[];
@@ -90,6 +92,7 @@ const EMPTY: AloCodeState = {
   connection: null,
   accountAvailable: false,
   accountConnection: null,
+  accountRetry: null,
   busy: null,
   log: [],
   changes: [],
@@ -226,15 +229,17 @@ class AloCodeSession {
     this.set(EMPTY);
   };
 
-  /** One attempt per authenticated tab/epoch. No model or GitHub write is requested. */
-  async autoConnect(userId: string): Promise<void> {
+  /** One automatic attempt per authenticated tab/epoch. No model or GitHub write is requested. */
+  async autoConnect(userId: string, retry = false): Promise<void> {
     const epoch = getAloOwnerEpoch();
     if (
       !userId ||
       getAloOwner() !== userId ||
       this.state.busy ||
       this.live ||
-      (this.autoAttempt?.userId === userId && this.autoAttempt.epoch === epoch)
+      (retry
+        ? !this.state.accountRetry || this.owner !== userId
+        : this.autoAttempt?.userId === userId && this.autoAttempt.epoch === epoch)
     )
       return;
     this.autoAttempt = { userId, epoch };
@@ -246,22 +251,24 @@ class AloCodeSession {
       getAloOwner() === userId &&
       getAloOwnerEpoch() === epoch &&
       !aborter.signal.aborted;
-    this.set({ busy: "connecting", error: "" });
+    this.set({ busy: "connecting", error: "", accountRetry: null });
+    let openingRepository = false;
     try {
       const status = await savedConnection(
         userId,
         AbortSignal.any([aborter.signal, AbortSignal.timeout(5000)]),
-      ).catch(() => ({ available: false, connection: null }));
+      );
 
       if (!current()) return;
       this.set({
         accountAvailable: status.available,
         accountConnection: status.connection,
+        accountRetry: status.available ? null : "status",
       });
       const saved = status.connection;
       const selection = readSetup(userId);
       // OmniRoute still needs an independently supplied key. Don't change a chosen provider.
-      if (!saved || selection.ai !== "mira") return;
+      if (!status.available || !saved || selection.ai !== "mira") return;
       if (selection.repository && selection.repository.toLowerCase() !== saved.repository) {
         this.set({
           error:
@@ -269,6 +276,7 @@ class AloCodeSession {
         });
         return;
       }
+      openingRepository = true;
       const github = accountRepository(userId, saved);
       const repo = await github.open(aborter.signal);
       if (!current()) return;
@@ -292,10 +300,20 @@ class AloCodeSession {
         },
       });
     } catch (error) {
-      if (current()) this.set({ error: messageOf(error) });
+      if (current())
+        this.set(
+          openingRepository
+            ? { error: messageOf(error), accountRetry: "repository" }
+            : { accountAvailable: false, accountRetry: "status" },
+        );
     } finally {
       if (current()) this.set({ busy: null });
     }
+  }
+
+  /** Explicit retry, never a new consent or a change to the stored token. */
+  retrySavedConnection(userId: string) {
+    return this.autoConnect(userId, true);
   }
 
   /** Explicitly remove the stored access; signing out merely drops this tab's session. */
@@ -316,7 +334,7 @@ class AloCodeSession {
       if (!(await forgetConnection(userId, saved.connectionId, aborter.signal)))
         throw new Error("Der GitHub-Zugang hat sich inzwischen geändert.");
       if (!current()) return false;
-      this.set({ accountConnection: null });
+      this.set({ accountConnection: null, accountRetry: null });
       return true;
     } catch (error) {
       if (current()) this.set({ error: messageOf(error) });

@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { RepositoryAccountStatus, useRepositoryAccount } from "./RepositoryAccountStatus";
+import { AloCodeConnectionRetry } from "./AloCodeConnectionRetry";
 import { MiraMark } from "@/components/mira/MiraMark";
 import { MiraModelField, useMiraModels } from "@/components/mira/MiraModelField";
 import { taskForAloCode } from "@/lib/alo-code/handoff";
@@ -257,6 +258,13 @@ export function AloCodeSetup({ state, userId }: { state: AloCodeState; userId: s
           den GitHub-Zugang ausdrücklich verschlüsselt im Konto speichern; sonst bleibt er nur in
           diesem Tab.
         </p>
+        {ai === "mira" && saved.ai === "mira" && (
+          <AloCodeConnectionRetry
+            state={state}
+            userId={userId}
+            disabled={repositoryEdited.current || !!githubToken || !!apiKey}
+          />
+        )}
         <label className="work-label" htmlFor={`${id}-token`}>
           GitHub-Token
         </label>

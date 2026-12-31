@@ -525,6 +525,8 @@ test("remembered GitHub connection opens on reload without a token prompt, model
   } | null = null;
   let saves = 0,
     deletes = 0;
+  let statusUnavailable = false;
+  let repositoryUnavailable = false;
   const requests: string[] = [];
   const id = "00000000-0000-4000-8000-000000000001";
   const token = "github_pat_AAAAAAAAAAAAAAAAAAAAAAAAA";
@@ -548,7 +550,11 @@ test("remembered GitHub connection opens on reload without a token prompt, model
     const respond = (result: unknown) => route.fulfill({ json: { result, context: {} } });
     if (!data?.operation?.startsWith("alo-code-github-")) return route.fallback();
     if (data.operation === "alo-code-github-status")
-      return respond({ available: true, connection: saved });
+      return respond(
+        statusUnavailable
+          ? { available: false, connection: null }
+          : { available: true, connection: saved },
+      );
     if (data.operation === "alo-code-github-save") {
       expect(data.token).toBe(token);
       expect(data.consent).toBe(true);
@@ -572,6 +578,7 @@ test("remembered GitHub connection opens on reload without a token prompt, model
     expect(data.connectionId).toBe(id);
     expect(data.method).toBe("GET");
     requests.push(data.path ?? "");
+    if (repositoryUnavailable) return respond({ status: 503, rateLimited: false, body: "{}" });
     const json =
       data.path === "/repos/alex/app"
         ? { default_branch: "main", full_name: "alex/app" }
@@ -616,13 +623,46 @@ test("remembered GitHub connection opens on reload without a token prompt, model
     () => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }),
   );
   expect(stored).not.toContain(token);
+
+  // The account check can fail temporarily after a reload; retry it without
+  // entering the token again or making any model/GitHub write request.
+  statusUnavailable = true;
+  await page.reload();
+  const retry = page.getByRole("button", { name: "Gespeicherten Zugang erneut prüfen" });
+  await expect(retry).toBeVisible();
+  expect(requests).toHaveLength(3);
+  statusUnavailable = false;
+  await retry.click();
+  await expect.poll(() => requests.length).toBe(6);
+  await expect(page.locator("main.alo-code-page .alo-mira-sketch-provider")).toContainText(
+    "alex/app",
+  );
+  await expect(retry).toHaveCount(0);
+
+  // A stored credential can be valid while GitHub itself is temporarily unavailable.
+  repositoryUnavailable = true;
+  await page.reload();
+  await expect(retry).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("GitHub meldet Fehler 503");
+  expect(requests).toHaveLength(7);
   await toSettings(page);
+  await expect(retry).toBeVisible();
+  repositoryUnavailable = false;
+  await retry.click();
+  await expect(page.getByRole("heading", { name: "alex/app" })).toBeVisible();
+  expect(requests).toHaveLength(10);
+  expect(saves).toBe(1);
+  expect(deletes).toBe(0);
+  expect(bodies).toEqual([]);
+  expect(writes).toEqual([]);
+
   await page.getByRole("button", { name: "Trennen und Konto-Zugang entfernen" }).click();
   await expect(page.getByLabel("GitHub-Token", { exact: true })).toBeVisible();
   expect(deletes).toBe(1);
   await page.reload();
   await expect(page.getByLabel("GitHub-Token", { exact: true })).toBeVisible();
-  expect(requests).toHaveLength(3);
+  expect(requests).toHaveLength(10);
+  await expect(retry).toHaveCount(0);
   expect(writes).toEqual([]);
   expect(bodies).toEqual([]);
 });
