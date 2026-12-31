@@ -1,9 +1,12 @@
 import {
+  AlarmClock,
   AudioLines,
   Castle,
   CodeXml,
   Dumbbell,
   Focus,
+  Footprints,
+  Hourglass,
   ListChecks,
   Mail,
   Phone,
@@ -26,4 +29,8 @@ export const ISLAND_ICONS: Record<IslandItem["kind"], LucideIcon> = {
   call: Phone,
   talk: AudioLines,
   chess: Castle,
+  timer: Hourglass,
+  watch: Timer,
+  run: Footprints,
+  alarm: AlarmClock,
 };

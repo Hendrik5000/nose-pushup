@@ -2297,3 +2297,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 ### 31.12.2026 · Neonhain begrenzter Produktionspilot (Jarvis)
 
 - Separater PR nach #1027: alternative review-only SQL mit leerer Allowlist, Default AUS, DB-Kill-Switch, genau zwei freizugebenden Testkonten, einem Raum, 15-Minuten-Cap, höchstens 4000 Syncs, Generation-Rotation sowie eigenem App-/Server-Zugangsflag. Isolierter SQL-/WebGL-Test; keine Produktionsmigration, kein echtes Konto, keine Freischaltung.
+
+## 2026-12-31 · Alo-Insel: mehr Funktionen
+
+| Bearbeiter | Aufgabe | Status |
+| --- | --- | --- |
+| Claude | Timer, Stoppuhr, Lauf, Wecker und Wischen (`quick-timer.ts`, `island.ts`, `island-actions.ts`, `AloIsland`, `IslandParts`) | Implementiert; Browser-CI, echte Geräte und Live offen. |
