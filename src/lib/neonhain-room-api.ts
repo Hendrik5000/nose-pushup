@@ -10,7 +10,10 @@ export const neonhainRoomSchema = z
   .object({
     id: uuid,
     lease: uuid,
-    code: z.string().refine((value) => parseNeonhainRoomCode(value) === value).optional(),
+    code: z
+      .string()
+      .refine((value) => parseNeonhainRoomCode(value) === value)
+      .optional(),
     slot: z.number().int().min(1).max(4),
   })
   .strict();

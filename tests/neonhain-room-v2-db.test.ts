@@ -32,10 +32,10 @@ test("two actual SQL clients exchange poses while membership is isolated", async
     async function act(n: number, body: Record<string, unknown>, anonymous = false) {
       return db.transaction(async (tx) => {
         await tx.exec("set local role authenticated;");
-        await tx.query(
-          "select set_config('app.uid',$1,true),set_config('app.jwt',$2,true)",
-          [id(n), JSON.stringify({ is_anonymous: anonymous })],
-        );
+        await tx.query("select set_config('app.uid',$1,true),set_config('app.jwt',$2,true)", [
+          id(n),
+          JSON.stringify({ is_anonymous: anonymous }),
+        ]);
         const result = await tx.query<{ result: unknown }>(
           "select public.neonhain_room_v2($1::jsonb) as result",
           [JSON.stringify({ expected_owner: id(n), ...body })],
@@ -51,10 +51,7 @@ test("two actual SQL clients exchange poses while membership is isolated", async
         }),
       /permission denied/,
     );
-    await assert.rejects(
-      () => act(8, { action: "create" }, true),
-      /Sign-in required/,
-    );
+    await assert.rejects(() => act(8, { action: "create" }, true), /Sign-in required/);
     await assert.rejects(
       () =>
         db.transaction(async (tx) => {
@@ -67,8 +64,16 @@ test("two actual SQL clients exchange poses while membership is isolated", async
     assert.equal(await act(1, { action: "create", expected_owner: id(2) }), null);
     assert.equal(await act(1, { action: "create", score: 9 }), null);
 
-    const a = createNeonhainRoomApi((op) => act(1, op), id(1), () => true);
-    const b = createNeonhainRoomApi((op) => act(2, op), id(2), () => true);
+    const a = createNeonhainRoomApi(
+      (op) => act(1, op),
+      id(1),
+      () => true,
+    );
+    const b = createNeonhainRoomApi(
+      (op) => act(2, op),
+      id(2),
+      () => true,
+    );
     const host = await a.create();
     assert.match(host.code!, /^[A-HJ-NP-Z2-9]{8}$/);
     const guest = await b.join(host.code!);
