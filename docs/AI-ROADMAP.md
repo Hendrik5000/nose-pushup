@@ -3569,3 +3569,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Intro während des sicheren Restore-Handshakes sperren; Frist 20 Sekunden; bei Fehler/Timeout alter Stand unverändert geschützt, bewusster erneuter Ladeversuch.
 - [x] 13 Autosave-/Slot- und 9 Game-Bridge-Tests lokal bestanden; Engine-VM mit synthetischem Stand und Garagenbuchten erfolgreich.
 - [ ] Browser-CI, Veröffentlichung, Hendriks persönlicher Stand und echte Mobilgeräte noch offen. Keine Datenbank- oder Grafikänderung. Details in `docs/roadmap/ALO-NEONHAIN-RESTORE-GATE.md`.
+
+## 2026-12-31 · Neonhain Autosave als Datei
+
+- [x] Nutzerinitiierten lokalen Export des eigenen automatischen Spielstands ergänzt: validierte Datei im vorhandenen Importformat; begrenzter unlesbarer Stand als unveränderte Text-Rohsicherung. Keine Änderung des Originals oder anderer Speicherplätze.
+- [x] Zwei isolierte Tests mit dem vorhandenen Spielstand-Validator einschließlich Import in separaten Slot und unveränderter Rohsicherung bestanden.
+- [ ] Browser-Download-Test, vollständige CI und Veröffentlichung noch offen. Keine Cloud-Übertragung oder Datenbankänderung.
