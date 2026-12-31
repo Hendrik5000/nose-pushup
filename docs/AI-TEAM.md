@@ -2262,3 +2262,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | PR #1024 – sichere und konkrete Hinweise zur GitHub-Speicherung | Konto-/Tab-Verbindung bleibt getrennt; Fine-grained-PAT-Prüfung, sichere Fehlerklassen, keine Lockerung der Vault-/Berechtigungsprüfung. Drei lokale Tests und 554 Browser-Tests auf ursprünglichem PR-Stand grün. Nur RPC-/Rollenmetadaten geprüft, keine Zugangsdaten gelesen oder geschrieben. CI auf aktualisierter Basis, Live und echter Speichernachweis noch offen. Einzelheiten: `docs/roadmap/ALO-CODE-GITHUB-ACCOUNT-DIAGNOSTICS.md`. |
+
+## 2026-12-31 · Neonhain-Mehrspieler-Testtechnik v2
+
+| Assistent | Modell / Provider | Aufgabe | Ergebnis |
+| --- | --- | --- | --- |
+| Jarvis | unbekannt / OpenAI | Wiederaufbau der archivierten Neonhain-Raumtechnik, ohne Autosave-/Spieländerungen | `src/lib/neonhain-room-{api,link,protocol,preview}.ts`, `src/lib/neonhain-room.functions.ts`, `src/components/NeonhainRoomPanel.tsx`, `staging/neonhain-room-v2.sql`, `tests/neonhain-room-v2-{db,link}.test.ts`, `docs/NEONHAIN-MULTIPLAYER-V2-STAGING.md`, Register/Roadmap. Sieben TS-Syntaxprüfungen und sechs Guards im lokalen Node-Prozess grün, vollständige CI und echte Test-Welt noch offen; keine Produktionsmigration, keine Aktivierung und keine fremden Spielstände. |

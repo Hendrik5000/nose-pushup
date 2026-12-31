@@ -3556,3 +3556,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Account-Speicherung erkennt ausschließlich die bereits serverseitig zugelassenen Fine-grained PATs, während temporäre Tab-Verbindungen unverändert bleiben. Typ und sichere Fehlermeldungen werden vor der Speicherung geprüft.
 - [x] Die RPC-Signaturen und Rollenrechte im neuen Supabase wurden ausschließlich anhand von Metadaten kontrolliert. Drei lokale Tests und 554 Browser-Tests auf dem ursprünglichen PR-Stand grün.
 - [ ] Erneute CI auf aktuellem Main-Stand, Live-Freigabe und tatsächlicher erfolgreicher Kontospeichervorgang mit Hendriks eigener Verbindung bleiben getrennt offen; die konkrete Ursache seines bisherigen Fehlers ist nicht nachgewiesen. Keine Zugangsdaten gelesen oder geschrieben. Siehe `docs/roadmap/ALO-CODE-GITHUB-ACCOUNT-DIAGNOSTICS.md`.
+
+## 2026-12-31 · Neonhain-Mehrspieler-Testtechnik v2
+
+- [x] Archiv von PR #564 geprüft: keine aktive Raumtechnik im aktuellen Hauptbranch.
+- [ ] Neue getrennte Staging-Spezifikation und Raumclient: Besitzer-/Lease-Grenzen, maximal vier reguläre Konten, eine Mitgliedschaft, Server-Sequenz, keine Spielstands-/XP-Rechte. CI-Abnahme ausstehend.
+- [ ] Integration nach Autosave-Reparatur, isolierte echte Zwei-Konten-WebGL-Abnahme und separate Produktionsfreigabe. Kein Multiplayer-Live-Nachweis. Siehe `docs/NEONHAIN-MULTIPLAYER-V2-STAGING.md`.
