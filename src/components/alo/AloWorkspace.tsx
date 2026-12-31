@@ -56,6 +56,7 @@ import {
   type AloRecord,
 } from "@/lib/alo-store";
 import { getSyncState, SYNC_EVENT, syncAlo } from "@/lib/alo-sync";
+import { rememberRecentTool } from "@/lib/recent-tool-history";
 import {
   applyRemoteOpenCommand,
   getRemoteDeviceId,
@@ -199,6 +200,10 @@ export function AloWorkspace({ userId }: { userId: string }) {
   }, []);
   const [taskTarget, setTaskTarget] = useState<TaskOpenRequest | null>(null);
   const [tab, setTab] = useState<Tab>("menu");
+  const [recentOwnerEpoch] = useState(getAloOwnerEpoch);
+  useEffect(() => {
+    if (open) rememberRecentTool(userId, recentOwnerEpoch, tab);
+  }, [open, tab, userId, recentOwnerEpoch]);
   useEffect(() => {
     const request = (id: string) => {
       if (getAloOwner() !== userId) return;
