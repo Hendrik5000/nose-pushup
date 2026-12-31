@@ -193,7 +193,7 @@ type GlobalSearchProps = {
   onNavigate: () => void;
   onPrivacy: () => void;
   onOpenAlo: (tab: AloWorkspaceToolId) => void;
-  onOpenTool: (id: AloToolId) => void;
+  onOpenTool: (id: AloToolId, start?: string) => void;
 };
 export function GlobalSearch(props: GlobalSearchProps) {
   return <AccountGlobalSearch key={props.userId + ":" + getAloOwnerEpoch()} {...props} />;
@@ -314,6 +314,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
       setBusy(false);
       return;
     }
+    if (getAloOwnerEpoch() !== favoriteEpoch) return;
     if (!userId || getAloOwner() !== userId) {
       setHits(rankAloSearch(PUBLIC_HITS, q));
       setBusy(false);
@@ -403,6 +404,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
         data: { session },
       } = await supabase.auth.getSession();
       if (token !== request.current) return;
+      if (getAloOwnerEpoch() !== favoriteEpoch) return;
       if (session?.user.id && session.user.id !== userId) {
         setHits([]);
         setBusy(false);
@@ -415,6 +417,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
         .select("id,title,description")
         .limit(200);
       if (token !== request.current) return;
+      if (getAloOwnerEpoch() !== favoriteEpoch) return;
       if (error) warnings.push("Trainingsprogramme nicht erreichbar");
       for (const p of data ?? [])
         all.push({
@@ -431,6 +434,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
         .order("week_start", { ascending: false })
         .limit(100);
       if (token !== request.current) return;
+      if (getAloOwnerEpoch() !== favoriteEpoch) return;
       if (plans.error) warnings.push("Gespeicherte Wochenpläne nicht erreichbar");
       for (const p of plans.data ?? [])
         all.push({
@@ -442,9 +446,11 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
         });
       const mode = await detectChatMode();
       if (token !== request.current) return;
+      if (getAloOwnerEpoch() !== favoriteEpoch) return;
       if (mode !== "local") {
         const rooms = await loadRoomsForUser(userId);
         if (token !== request.current) return;
+        if (getAloOwnerEpoch() !== favoriteEpoch) return;
         // Query via ordinary authenticated REST and existing RLS, never a definer search bypass.
         const term = q.split(/\s+/)[0].replace(/[\\%_]/g, "\\$&");
         const msgs = await supabase
@@ -454,6 +460,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
           .order("created_at", { ascending: false })
           .limit(100);
         if (token !== request.current) return;
+        if (getAloOwnerEpoch() !== favoriteEpoch) return;
         if (msgs.error) warnings.push("Nexus Cloud-Suche fehlgeschlagen");
         for (const m of (msgs.data ?? []) as unknown as Array<{
           id: string;
@@ -474,6 +481,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
       }
       const { data: finalAuth } = await supabase.auth.getSession();
       if (token !== request.current) return;
+      if (getAloOwnerEpoch() !== favoriteEpoch) return;
       if (finalAuth.session?.user.id !== userId) {
         all.splice(localCount);
         warnings.push("Kontositzung nicht mehr bestätigt; Cloud-Ergebnisse entfernt");
@@ -483,6 +491,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
       warnings.push("Netzwerkdaten nicht vollständig geladen");
     }
     if (token !== request.current) return;
+    if (getAloOwnerEpoch() !== favoriteEpoch) return;
     if (getAloOwner() !== userId) {
       setHits([]);
       setBusy(false);
@@ -510,7 +519,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
   const visibleHits = (
     showingPins
       ? pinnedHits
-      : submitted && getAloOwner() === userId
+      : submitted && getAloOwner() === userId && getAloOwnerEpoch() === favoriteEpoch
         ? hits
         : rankAloSearch(PUBLIC_HITS, query)
   )
@@ -540,7 +549,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
             setSubmitted(false);
             setStatus("Soforttreffer aus dem Alo-Katalog. Persönliche Inhalte erst nach Suchen.");
           }}
-          placeholder="Training, Mira, Nexus, Apps, Spiele …"
+          placeholder="Apps, Inhalte, Aufgaben, 10 km in m …"
         />
         <button type="submit" className="alo-btn-primary" disabled={busy || !query.trim()}>
           {busy ? "Sucht …" : "Suchen"}
@@ -581,7 +590,15 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
         query={query}
         onNavigate={onNavigate}
         onOpenAlo={onOpenAlo}
-        onDone={() => setQuery("")}
+        onOpenTool={onOpenTool}
+        onDone={() => {
+          request.current += 1;
+          setQuery("");
+          setHits([]);
+          setBusy(false);
+          setSubmitted(false);
+          setStatus("Soforttreffer aus dem Alo-Katalog. Persönliche Inhalte erst nach Suchen.");
+        }}
       />
       <label className="ws-scope">
         Bereich
