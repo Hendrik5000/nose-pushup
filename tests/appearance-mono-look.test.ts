@@ -19,7 +19,7 @@ test("the preset is an explicit choice and does not replace independent settings
   assert.match(source, /onClick=\{\(\) => selectPreset\("hig", "mono", "floating"\)\}/);
   const preset = source.slice(
     source.indexOf("const selectPreset"),
-    source.indexOf("const current"),
+    source.indexOf("const current = THEMES", source.indexOf("const selectPreset")),
   );
   assert.match(preset, /if \(savingRef.current\) return;/);
   assert.doesNotMatch(preset, /applyCustomAccent|applyThemeMode|applyMenuAccent/);

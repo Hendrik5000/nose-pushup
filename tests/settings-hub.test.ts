@@ -90,7 +90,7 @@ test("menu accent appears on navigation and app-menu surfaces while the app them
   assert.match(topNav, /label: "Einstellungen"/);
   assert.match(
     profile,
-    /<ThemePicker profileId=\{profile\?\.id\} initialTheme=\{profile\?\.theme \?\? null\} \/>/,
+    /<ThemePicker\s+profileId=\{profile\?\.id\}\s+initialTheme=\{profile\?\.theme \?\? null\}\s+isAnonymous=\{props\.isAnonymous\}\s+\/>/,
   );
 });
 

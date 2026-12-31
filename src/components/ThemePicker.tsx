@@ -1,4 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
+import {
+  getAccountPreferenceStatus,
+  subscribeAccountPreference,
+  saveAccountPreference,
+  resolveThemeFavoritesConflict,
+  hasThemeFavoritesBackup,
+  restoreThemeFavoritesBackup,
+} from "@/lib/account-preferences-sync";
+import {
+  readLegacyThemeFavorites,
+  readThemeFavoritePreference,
+  writeThemeFavoritePreference,
+} from "@/lib/theme-account-favorites";
 import { Check, Star } from "lucide-react";
 import { applyAccountTheme, chooseTheme } from "@/lib/theme-choice";
 import { applyDesignStyle, type DesignStyleId } from "@/lib/design-style";
@@ -14,24 +28,32 @@ import {
   type ThemeId,
 } from "@/lib/theme";
 
-const favoritesKey = "alo-theme-favorites";
-
 export function readThemeFavorites(): ThemeId[] {
   try {
-    const stored: unknown = JSON.parse(window.localStorage.getItem(favoritesKey) ?? "[]");
-    return Array.isArray(stored) ? [...new Set(stored.filter(isThemeId))] : [];
+    return typeof window === "undefined" ? [] : readLegacyThemeFavorites(window.localStorage);
   } catch {
     return [];
   }
 }
 
-export function ThemePicker({
+type ThemePickerProps = { profileId?: string; initialTheme?: string | null; isAnonymous?: boolean };
+export function ThemePicker(props: ThemePickerProps) {
+  const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
+  return (
+    <ThemePickerContent
+      key={(props.profileId ?? "unloaded") + ":" + epoch}
+      {...props}
+      epoch={epoch}
+    />
+  );
+}
+
+function ThemePickerContent({
   profileId,
   initialTheme,
-}: {
-  profileId?: string;
-  initialTheme?: string | null;
-}) {
+  isAnonymous = false,
+  epoch,
+}: ThemePickerProps & { epoch: number }) {
   const [active, setActive] = useState<ThemeId>(DEFAULT_THEME);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -41,21 +63,91 @@ export function ThemePicker({
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const filterRef = useRef<HTMLButtonElement>(null);
 
+  const [favoriteStatus, setFavoriteStatus] = useState<"local" | "pending" | "synced" | "conflict">(
+    "local",
+  );
+  const [legacyAvailable, setLegacyAvailable] = useState(false);
+  const [hasBackup, setHasBackup] = useState(false);
+  const matchesOwnerEpoch = () =>
+    !!profileId && getAloOwner() === profileId && getAloOwnerEpoch() === epoch;
   useEffect(() => {
-    setFavorites(readThemeFavorites());
-  }, []);
+    if (!profileId) return;
+    const owner = profileId;
+    const refresh = () => {
+      if (getAloOwner() !== owner || getAloOwnerEpoch() !== epoch) return;
+      try {
+        const saved = readThemeFavoritePreference(owner, window.localStorage);
+        setFavorites(saved ?? []);
+        if (!saved?.length) setOnlyFavorites(false);
+        setLegacyAvailable(!isAnonymous && saved === null && readThemeFavorites().length > 0);
+        setHasBackup(!isAnonymous && hasThemeFavoritesBackup(owner));
+        setFavoriteStatus(
+          isAnonymous ? "local" : getAccountPreferenceStatus(owner, "theme-favorites"),
+        );
+      } catch {
+        setFavoriteStatus("conflict");
+        setLegacyAvailable(false);
+      }
+    };
+    refresh();
+    const unsubscribe = subscribeAccountPreference(owner, "theme-favorites", refresh, true);
+    window.addEventListener("storage", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [profileId, epoch, isAnonymous]);
+
+  function saveFavorites(next: ThemeId[]) {
+    if (!profileId || !matchesOwnerEpoch()) {
+      setMessage("Bitte warte, bis dein Profil geladen ist.");
+      return;
+    }
+    if (!isAnonymous && getAccountPreferenceStatus(profileId, "theme-favorites") === "conflict") {
+      setMessage("Bitte zuerst zwischen Konto- und Gerätefavoriten wählen.");
+      return;
+    }
+    try {
+      if (isAnonymous) writeThemeFavoritePreference(profileId, next, window.localStorage);
+      else if (!saveAccountPreference(profileId, "theme-favorites", next))
+        throw Error("Nicht bestätigt");
+      setFavorites(next);
+      setLegacyAvailable(false);
+      if (!next.length) setOnlyFavorites(false);
+      else if (onlyFavorites) filterRef.current?.focus();
+      setFavoriteStatus(
+        isAnonymous ? "local" : getAccountPreferenceStatus(profileId, "theme-favorites"),
+      );
+    } catch {
+      setMessage("Favoriten konnten nicht sicher gespeichert werden.");
+    }
+  }
 
   function toggleFavorite(id: ThemeId) {
-    const next = favorites.includes(id)
-      ? favorites.filter((item) => item !== id)
-      : [...favorites, id];
-    setFavorites(next);
-    if (!next.length) setOnlyFavorites(false);
-    else if (onlyFavorites) filterRef.current?.focus();
+    if (!profileId || !matchesOwnerEpoch()) return;
     try {
-      window.localStorage.setItem(favoritesKey, JSON.stringify(next));
+      const currentFavorites = readThemeFavoritePreference(profileId, window.localStorage) ?? [];
+      saveFavorites(
+        currentFavorites.includes(id)
+          ? currentFavorites.filter((item) => item !== id)
+          : [...currentFavorites, id],
+      );
     } catch {
-      setMessage("Favoriten konnten auf diesem Gerät nicht gespeichert werden.");
+      setMessage("Favoriten konnten nicht sicher gespeichert werden.");
+    }
+  }
+
+  function adoptLegacy() {
+    if (!profileId || !matchesOwnerEpoch() || isAnonymous) return;
+    try {
+      const saved = readThemeFavoritePreference(profileId, window.localStorage);
+      if (saved !== null) return;
+      const previous = readThemeFavorites();
+      if (previous.length) saveFavorites(previous);
+    } catch {
+      setMessage("Bisherige Favoriten konnten nicht übernommen werden.");
     }
   }
 
@@ -154,6 +246,56 @@ export function ThemePicker({
         bleiben separat.
         {accent && " Wählst du eine Farbwelt, ersetzt sie deine eigene Akzentfarbe."}
       </p>
+      {profileId && (
+        <div className="mb-3 space-y-2 text-xs text-muted-foreground" aria-live="polite">
+          <p>
+            Farbwelt-Favoriten ·{" "}
+            {favoriteStatus === "synced"
+              ? "Im Konto gespeichert"
+              : favoriteStatus === "pending"
+                ? "Warten auf Kontoabgleich"
+                : favoriteStatus === "conflict"
+                  ? "Konto und Gerät unterscheiden sich"
+                  : "Nur auf diesem Gerät bestätigt"}
+          </p>
+          {legacyAvailable && (
+            <button type="button" className="studio-filter" onClick={adoptLegacy}>
+              Bisherige Gerätefavoriten übernehmen
+            </button>
+          )}
+          {favoriteStatus === "conflict" && !isAnonymous && (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="studio-filter"
+                onClick={() =>
+                  matchesOwnerEpoch() && resolveThemeFavoritesConflict(profileId, true)
+                }
+              >
+                Gerätefavoriten behalten
+              </button>
+              <button
+                type="button"
+                className="studio-filter"
+                onClick={() =>
+                  matchesOwnerEpoch() && resolveThemeFavoritesConflict(profileId, false)
+                }
+              >
+                Kontofavoriten übernehmen
+              </button>
+            </div>
+          )}
+          {hasBackup && favoriteStatus !== "conflict" && (
+            <button
+              type="button"
+              className="studio-filter"
+              onClick={() => matchesOwnerEpoch() && restoreThemeFavoritesBackup(profileId)}
+            >
+              Gesicherte Gerätefavoriten wiederherstellen
+            </button>
+          )}
+        </div>
+      )}
       {favorites.length > 0 && (
         <button
           type="button"

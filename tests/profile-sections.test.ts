@@ -70,7 +70,6 @@ test("keeps the existing profile summary and real settings features available", 
   for (const component of [
     "<AppsSettingsList />",
     "<MenuAccentPicker />",
-    "<ThemePicker profileId={profile?.id} initialTheme={profile?.theme ?? null} />",
     "<DesignStylePicker />",
     "<NavigationLayoutPicker />",
     "<CoachPanel",
@@ -83,6 +82,10 @@ test("keeps the existing profile summary and real settings features available", 
   ]) {
     assert.ok(profile.includes(component), `existing settings feature is missing: ${component}`);
   }
+  assert.match(
+    profile,
+    /<ThemePicker\s+profileId=\{profile\?\.id\}\s+initialTheme=\{profile\?\.theme \?\? null\}\s+isAnonymous=\{props\.isAnonymous\}\s+\/>/,
+  );
   assert.match(profile, /aria-label="Athletenprofil"/);
   assert.match(profile, /<ProfileHero/);
   assert.match(hero, /role="progressbar"\s+aria-label="Fortschritt zum nächsten Level"/);
