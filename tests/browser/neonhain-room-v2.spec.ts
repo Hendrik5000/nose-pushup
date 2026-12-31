@@ -11,7 +11,7 @@ test.use({
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 type Pose = { x: number; z: number; heading: number; mode: "car" | "foot"; sequence: number };
 
-test("two isolated Neonhain WebGL contexts draw actual peer poses over v2 SQL", async ({
+test("two isolated Neonhain WebGL contexts draw actual peer poses over the pilot SQL", async ({
   browser,
 }) => {
   test.setTimeout(360_000);
@@ -43,7 +43,7 @@ test("two isolated Neonhain WebGL contexts draw actual peer poses over v2 SQL", 
         select current_setting('app.jwt',true)::jsonb $$;
     `);
     await db.exec(
-      await readFile(new URL("../../staging/neonhain-room-v2.sql", import.meta.url), "utf8"),
+      await readFile(new URL("../../staging/neonhain-room-v2-production-pilot.sql", import.meta.url), "utf8"),
     );
     for (let n = 1; n <= 3; n++) await db.query("insert into auth.users values($1)", [id(n)]);
     // Real per-client cadence and serialized transactions. Software WebGL steps
@@ -163,6 +163,18 @@ test("two isolated Neonhain WebGL contexts draw actual peer poses over v2 SQL", 
       );
     }
     console.info("Neonhain fixture: creating two isolated SQL memberships");
+    assert.equal(await rpc(1, { action: "status" }), false);
+    await db.query("insert into neonhain_room_private_v2.pilot_members values(1,$1),(2,$2)", [
+      id(1),
+      id(2),
+    ]);
+    // This is an in-memory PGlite instance with synthetic users only.
+    await db.exec(
+      "update neonhain_room_private_v2.pilot_config set enabled=true,activated_at=clock_timestamp(),enabled_until=clock_timestamp()+interval '14 minutes',sync_budget_left=4000",
+    );
+    assert.equal(await rpc(1, { action: "status" }), true);
+    assert.equal(await rpc(2, { action: "status" }), true);
+    assert.equal(await rpc(3, { action: "status" }), false);
     const a = neonhainRoomSchema.parse(await rpc(1, { action: "create" }));
     const b = neonhainRoomSchema.parse(await rpc(2, { action: "join", code: a.code }));
     const rooms = [a, b];
@@ -317,8 +329,10 @@ test("two isolated Neonhain WebGL contexts draw actual peer poses over v2 SQL", 
       await send(page, false, { peers: [], version: 0 });
       await frames[i].waitForFunction("roomVisual.peers.size===0", undefined, { polling: 100 });
     }
+    await db.exec("update neonhain_room_private_v2.pilot_config set enabled=false,sync_budget_left=0");
+    assert.equal(await rpc(1, { action: "status" }), false);
     assert.deepEqual(pageErrors, []);
-    console.info("Neonhain fixture: host closure and peer cleanup verified");
+    console.info("Neonhain fixture: host closure, peer cleanup and pilot rollback verified");
   } finally {
     if (keepAlive !== undefined) clearInterval(keepAlive);
     await heartbeat;

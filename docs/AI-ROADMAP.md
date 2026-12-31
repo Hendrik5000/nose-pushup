@@ -3580,3 +3580,8 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 ### 31.12.2026 · ALO-187 / Neonhain Multiplayer v2 (Jarvis)
 
 **PR offen, nur Staging.** Einladungscode, vier Plätze, Lease/Owner/Block-Prüfung, DB-Admission, Hostablauf, native Fahrzeug-/Fußgänger-Darstellung, strikt abgegrenzte Spielmodi. Unveränderte Einzelspieler-Saves; keine gemeinsamen XP oder Missionen. Isolierter SQL-/Browser-Test in PR #1027, Produktionsfreigabe und echte Geräteabnahme ausdrücklich offen.
+
+
+### ALO-187 · Neonhain Pilot-Freigabe (31.12.2026)
+
+**PR offen, produktiv aus.** Die echte private WebGL-Vorschau aus #1027 ist nachgewiesen. Begrenzter Produktionspilot als additive alternative SQL und expliziter App-/Server-/DB-Gate; isolierte Testkonten/Device-Abnahme, Quota-Preflight und getrennte Freigaben bleiben Pflicht.

@@ -2,7 +2,7 @@ import { useNeonhainAutosave } from "@/lib/use-neonhain-autosave";
 import { gameShelf, shelves } from "@/lib/alo-day";
 import { PrivateGameSettingsBridge } from "@/components/settings/PrivateGameSettingsBridge";
 import { NeonhainSaveControls } from "@/components/NeonhainSaveControls";
-import { neonhainPreviewAllowed } from "@/lib/neonhain-room-preview";
+import { neonhainPreviewAllowed, neonhainProductionAllowed } from "@/lib/neonhain-room-preview";
 import type { NeonhainRoomRequest } from "@/lib/neonhain-room-api";
 import { ALO_PUBLIC_BACKEND } from "@/integrations/supabase/publicBackendConfig";
 import { NeonhainPhotoExport } from "@/components/NeonhainPhotoExport";
@@ -110,6 +110,15 @@ const requestNeonhainRoom: NeonhainRoomRequest = async (data) => {
   const { neonhainRoom } = await import("@/lib/neonhain-room.functions");
   return neonhainRoom({ data });
 };
+const requestNeonhainPilotAvailability = async (owner: string) => {
+  const { neonhainPilotAvailability } = await import("@/lib/neonhain-room.functions");
+  return neonhainPilotAvailability({ data: { expected_owner: owner } });
+};
+const neonhainRoomPilotEnabled = neonhainProductionAllowed(
+  ALO_PUBLIC_BACKEND,
+  import.meta.env.VITE_NEONHAIN_MULTIPLAYER_ENABLED,
+  import.meta.env.PROD,
+);
 const neonhainRoomPreviewEnabled = neonhainPreviewAllowed(
   ALO_PUBLIC_BACKEND,
   import.meta.env.VITE_NEONHAIN_MULTIPLAYER_STAGING_URL,
@@ -806,12 +815,14 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
       {edgeToEdge && currentDocument && hasAccess && (
         <NeonhainPhotoExport key={user.id} frame={gameFrameRef} />
       )}
-      {edgeToEdge && hasAccess && neonhainRoomPreviewEnabled && (
+      {edgeToEdge && hasAccess && (neonhainRoomPreviewEnabled || neonhainRoomPilotEnabled) && (
         <Suspense fallback={null}>
           <NeonhainRoomPanel
             owner={user.id}
             guest={user.is_anonymous !== false}
-            enabled={neonhainRoomPreviewEnabled}
+            enabled={neonhainRoomPreviewEnabled || neonhainRoomPilotEnabled}
+            pilot={neonhainRoomPilotEnabled}
+            availability={neonhainRoomPilotEnabled ? requestNeonhainPilotAvailability : undefined}
             target={roomMenuTarget}
             request={requestNeonhainRoom}
             getFrame={getRoomFrame}
@@ -926,7 +937,7 @@ function GamesPlayer({ selectedGame }: { selectedGame: PrivateGameId }) {
                   {autoSave && !autoSave.restoring && (
                     <NeonhainSaveControls key={user.id} userId={user.id} frame={gameFrameRef} />
                   )}
-                  {neonhainRoomPreviewEnabled &&
+                  {(neonhainRoomPreviewEnabled || neonhainRoomPilotEnabled) &&
                     user.is_anonymous === false &&
                     autoSave &&
                     !autoSave.restoring &&

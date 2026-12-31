@@ -2286,3 +2286,8 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 
 - PR #1027: archivierte alten Endpunkte nicht reaktiviert; isolierte, neue Räume bis vier Konten mit Leases, Blockkontakten, hartem DB-Takt und Hostablauf. Server- und Frame-Grenzen geprüft; echte Fahr-/Fußpositionen über isolierten Renderer angeschlossen.
 - Ausschließlich explizite Testumgebung: keine Produktionsmigration, keine Produktionsaktivierung, keine XP, Wirtschaft oder Änderungen an bestehenden Saves. Vollständige CI und reale Zwei-Geräte-Abnahme vor Freigabe ausstehend.
+
+
+### 31.12.2026 · Neonhain begrenzter Produktionspilot (Jarvis)
+
+- Separater PR nach #1027: alternative review-only SQL mit leerer Allowlist, Default AUS, DB-Kill-Switch, genau zwei freizugebenden Testkonten, einem Raum, 15-Minuten-Cap, höchstens 4000 Syncs, Generation-Rotation sowie eigenem App-/Server-Zugangsflag. Isolierter SQL-/WebGL-Test; keine Produktionsmigration, kein echtes Konto, keine Freischaltung.
