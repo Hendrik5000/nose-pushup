@@ -10,6 +10,33 @@ const headers = {
   "access-control-allow-methods": "*",
 };
 
+const formattedAnswer = [
+  "### Ergebnis",
+  "",
+  "Die **Begrüßung** ist geändert.",
+  "* Datei: `src/hallo.ts`",
+  "* PR #7",
+  "",
+  "```ts",
+  'const text = "#7";',
+  "```",
+].join("\n");
+
+async function expectFormattedResult(page: Page) {
+  const result = page.getByRole("region", { name: "Ergebnis", exact: true });
+  await expect(result.getByRole("heading", { name: "Ergebnis" })).toBeVisible();
+  await expect(result.locator("strong", { hasText: "Begrüßung" })).toBeVisible();
+  await expect(
+    result.getByRole("listitem").filter({ hasText: "Datei: src/hallo.ts" }),
+  ).toBeVisible();
+  await expect(result.getByRole("listitem").filter({ hasText: "PR #7" })).toBeVisible();
+  await expect(result.getByLabel("Codeblock 1", { exact: true })).toContainText(
+    'const text = "#7";',
+  );
+  await expect(result).not.toContainText("### Ergebnis");
+  await expect(result).not.toContainText("**Begrüßung**");
+}
+
 const ended = (conclusion: string) => ({ status: "completed", conclusion });
 
 async function shot(page: Page, name: string) {
@@ -49,7 +76,7 @@ async function services(page: Page) {
     const message = [
       tool("read_file", { path: "src/hallo.ts" }),
       tool("edit_file", { path: "src/hallo.ts", old_text: "Hallo", new_text: "Guten Tag" }),
-      { content: "Die Begrüßung ist geändert." },
+      { content: formattedAnswer },
       tool("edit_file", { path: "src/hallo.ts", old_text: "Tag", new_text: "Morgen" }),
       { content: "Der Test passt wieder." },
     ][asked++];
@@ -179,7 +206,7 @@ for (const scheme of ["light", "dark"] as const)
     await fits(page);
     await shot(page, `code-ask-${scheme}`);
     await ask.getByRole("button", { name: "Erlauben und starten" }).click();
-    await expect(page.getByText("Die Begrüßung ist geändert.")).toBeVisible();
+    await expectFormattedResult(page);
     const stages = page.getByRole("list", { name: "Wie weit die Änderung ist" });
     const stage = stages.locator("[aria-current=step]");
     await expect(stage).toContainText("Pull Request");
@@ -204,7 +231,7 @@ for (const scheme of ["light", "dark"] as const)
     await page.evaluate(() => window.dispatchEvent(new PopStateEvent("popstate")));
     await expect(diff).toHaveCount(0);
     await page.goBack();
-    await expect(page.getByText("Die Begrüßung ist geändert.")).toBeVisible();
+    await expectFormattedResult(page);
 
     await page.getByRole("button", { name: "Pull Request erstellen" }).click();
     await expect(page.getByRole("link", { name: "Pull Request öffnen" })).toHaveAttribute(
@@ -253,11 +280,12 @@ test("Alo Code works with a normal model of Mira", async ({ member: page }) => {
   const { writes, bodies } = await services(page);
   const work = await answerWork(page, [
     { tool: "read_file", args: { path: "src/hallo.ts" } },
+    { text: "Ich habe die Datei gesehen und würde sie nun bearbeiten." },
     {
       tool: "edit_file",
       args: { path: "src/hallo.ts", old_text: "Hallo", new_text: "Guten Tag" },
     },
-    { text: "Die Begrüßung ist geändert." },
+    { text: formattedAnswer },
   ]);
   await open(page, "/alo-code");
   await connectMira(page);
@@ -279,7 +307,7 @@ test("Alo Code works with a normal model of Mira", async ({ member: page }) => {
   await page.getByLabel("Was soll Alo Code machen?").fill("Begrüße höflicher");
   expect(await problems(page)).toEqual([]);
   await shot(page, `code-mira`);
-  work.hold(2);
+  work.hold(3);
   await page.getByRole("button", { name: "Auftrag starten" }).click();
   await page.getByRole("button", { name: "Erlauben und starten" }).click();
   // The changed file is there to see while Alo Code is still working.
@@ -293,9 +321,13 @@ test("Alo Code works with a normal model of Mira", async ({ member: page }) => {
   expect(await problems(page)).toEqual([]);
   await shot(page, `code-working`);
   work.go();
-  await expect(page.getByText("Die Begrüßung ist geändert.")).toBeVisible();
+  await expectFormattedResult(page);
   await expect(now).toHaveCount(0);
-  expect(work.requests.map(({ purpose }) => purpose)).toEqual(["code", "code", "code"]);
+  expect(work.requests.map(({ purpose }) => purpose)).toEqual(["code", "code", "code", "code"]);
+  expect(work.requests[2].conversation).toContain("Interne Abschlussprüfung");
+  await expect(page.getByRole("region", { name: "Ergebnis", exact: true })).not.toContainText(
+    "würde sie nun bearbeiten",
+  );
   // The token for GitHub stays in the browser, and the own server is not asked at all.
   expect(JSON.stringify(work.requests)).not.toContain("gh-token");
   expect(bodies).toEqual([]);

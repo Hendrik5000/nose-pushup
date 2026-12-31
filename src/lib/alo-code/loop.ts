@@ -54,6 +54,7 @@ export async function runSteps({
   onStep,
   onText,
   onTokens,
+  reviewCodeCompletion,
 }: {
   messages: ChatMessage[];
   /** `label` is what the person sees of this step. Without one it stays unmentioned. */
@@ -65,23 +66,50 @@ export async function runSteps({
   /** `last` tells the answer from what a model says while it is still working. */
   onText: (text: string, last: boolean) => void;
   onTokens: (tokens: number) => void;
+  /** Alo Code alone can check whether this task produced a real draft change. */
+  reviewCodeCompletion?: () => boolean;
 }): Promise<AgentEnd> {
+  let reviews = 0;
+  let toolsSinceReview = false;
+  let failedSinceReview = false;
   for (let step = 0; step < maxSteps; step++) {
     signal.throwIfAborted();
     messages.splice(0, messages.length, ...shortenConversation(messages));
     const { message, tokens, cutOff } = await ask(messages, signal);
     signal.throwIfAborted();
     onTokens(tokens);
-    if (message.content?.trim())
-      onText(message.content.trim(), !message.tool_calls?.length && !cutOff);
     if (!message.tool_calls?.length) {
       if (!message.content?.trim())
         throw new Error("Das Modell hat leer geantwortet. Wähle ein Modell mit Werkzeug-Nutzung.");
+      // A plan-only response or a failed tool is not evidence that a coding task is finished.
+      // Review at most twice, and never repeat a review with no new tool work between reviews.
+      const review =
+        !cutOff &&
+        reviewCodeCompletion !== undefined &&
+        step + 1 < maxSteps &&
+        reviews < 2 &&
+        (reviews === 0 || toolsSinceReview) &&
+        (failedSinceReview || reviewCodeCompletion());
+      onText(message.content.trim(), !cutOff && !review);
       messages.push(message);
+      if (review) {
+        reviews += 1;
+        toolsSinceReview = false;
+        failedSinceReview = false;
+        onStep("Prüfe, ob der Auftrag wirklich fertig ist.", false);
+        messages.push({
+          role: "user",
+          content:
+            "[Interne Abschlussprüfung des laufenden Auftrags, keine neue Freigabe.] Vergleiche deinen Zwischenstand mit dem ursprünglichen Auftrag und den tatsächlichen Werkzeugergebnissen. Wenn Änderungen verlangt wurden, aber noch fehlen, führe sie jetzt mit passenden Werkzeugen aus. Bei einem Fehler prüfe die Ursache und wähle einen anderen zulässigen Weg statt denselben Versuch blind zu wiederholen. Keine Änderungen erfinden: Bei reinen Fragen oder tatsächlich fertiger Arbeit antworte abschließend. Wenn eine fehlende Berechtigung, ein Limit oder ein echter unlösbarer Blocker übrig bleibt, benenne ihn konkret. Halte die bestehende Dateifreigabe ein, umgehe keine Sperren, veröffentliche nichts und behaupte keine ausgeführten Tests.",
+        });
+        continue;
+      }
       if (!cutOff) return "done";
       messages.push({ role: "user", content: "Deine Antwort wurde abgeschnitten. Mach weiter." });
       continue;
     }
+    if (message.content?.trim()) onText(message.content.trim(), false);
+    toolsSinceReview = true;
     const results: ChatMessage[] = [];
     for (const call of message.tool_calls) {
       let output: string;
@@ -92,7 +120,11 @@ export async function runSteps({
       } catch (error) {
         signal.throwIfAborted();
         const reason = error instanceof Error ? error.message : "Unbekannter Fehler.";
+        failedSinceReview = true;
         output = `Fehler: ${reason}`;
+        if (reviewCodeCompletion)
+          output +=
+            "\nPrüfe die Ursache und nutze, wenn möglich, einen anderen zulässigen Weg. Umgehe keine Berechtigungen oder gesperrten Dateien.";
         onStep(`${call.function.name}: ${reason}`, true);
       }
       results.push({ role: "tool", tool_call_id: call.id, content: output });

@@ -127,9 +127,14 @@ export function parseMiraAnswer(text: string): MiraAnswerBlock[] {
       continue;
     }
 
-    const heading = /^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+    const heading = /^\s{0,3}(#{1,6})\s+(.+)$/.exec(line);
     if (heading) {
-      blocks.push({ type: "heading", level: heading[1]!.length, text: heading[2]!.trim() });
+      // Closing heading markers require separating whitespace. C#, F# and other literal suffixes stay intact.
+      blocks.push({
+        type: "heading",
+        level: heading[1]!.length,
+        text: heading[2]!.replace(/\s+#+\s*$/, "").trim(),
+      });
       index += 1;
       continue;
     }

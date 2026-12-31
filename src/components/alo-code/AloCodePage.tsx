@@ -1,6 +1,7 @@
 import { Check, FolderGit2, GraduationCap, Settings2 } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CityLand } from "@/components/alo/HorizonScenes";
+import { MiraAnswerText } from "@/components/mira/MiraAnswerText";
 import { MiraModelField } from "@/components/mira/MiraModelField";
 import { WorkAsk, WorkChat, WorkSettingsLink } from "@/components/work/WorkChat";
 import { WorkNow } from "@/components/work/WorkNow";
@@ -191,7 +192,7 @@ export function AloCodePage({ userId }: { userId: string }) {
                     <>
                       {turn.answer && (
                         <section className="work-answer" aria-label="Ergebnis">
-                          <p>{turn.answer}</p>
+                          <MiraAnswerText text={turn.answer} />
                         </section>
                       )}
                       {turn.closing && <p className="work-closing">{turn.closing}</p>}
