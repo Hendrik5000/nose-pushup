@@ -3575,3 +3575,8 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Nutzerinitiierten lokalen Export des eigenen automatischen Spielstands ergänzt: validierte Datei im vorhandenen Importformat; begrenzter unlesbarer Stand als unveränderte Text-Rohsicherung. Keine Änderung des Originals oder anderer Speicherplätze.
 - [x] Zwei isolierte Tests mit dem vorhandenen Spielstand-Validator einschließlich Import in separaten Slot und unveränderter Rohsicherung bestanden.
 - [ ] Browser-Download-Test, vollständige CI und Veröffentlichung noch offen. Keine Cloud-Übertragung oder Datenbankänderung.
+
+
+### 31.12.2026 · ALO-187 / Neonhain Multiplayer v2 (Jarvis)
+
+**PR offen, nur Staging.** Einladungscode, vier Plätze, Lease/Owner/Block-Prüfung, DB-Admission, Hostablauf, native Fahrzeug-/Fußgänger-Darstellung, strikt abgegrenzte Spielmodi. Unveränderte Einzelspieler-Saves; keine gemeinsamen XP oder Missionen. Isolierter SQL-/Browser-Test in PR #1027, Produktionsfreigabe und echte Geräteabnahme ausdrücklich offen.

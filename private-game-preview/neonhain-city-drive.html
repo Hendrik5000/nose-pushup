@@ -28811,6 +28811,7 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         }
         for (const t of trafficCars) dot(t.x, t.z, 3, "#9aa4b5");
         for (const t of eastTraffic) dot(t.x, t.z, 3, "#9aa4b5");
+        for (const peer of roomVisual.peers.values()) dot(peer.x, peer.z, 4, roomSlotColors[peer.target.slot-1]);
         const vehicle = trackedFinderVehicle();
         if (mapLayerState.own) {
           drawPersonalMapPin(mapCtx, toMap, toMapZ);
@@ -31766,6 +31767,136 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         event.stopPropagation();
       });
 
+      // Staging-only candidate for the embedded Neonhain frame. No networking or storage.
+      function makeNeonhainPeerVisuals() {
+        const peers = new Map(), expired = new Map();
+        let channel = "", active = false, version = -1, lastSnapshot = -Infinity, lastSent = -Infinity, sequence = 0;
+        const finite = (n, limit) => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= limit;
+        const wrap = (angle) => ((angle + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+        const valid = (p) => p && finite(p.x, 1500) && finite(p.z, 1500) &&
+          finite(p.heading, Math.PI) && (p.mode === "car" || p.mode === "foot") &&
+          Number.isSafeInteger(p.sequence) && p.sequence >= 0 && p.sequence <= 2e9;
+        const exactKeys = (value, names) => value && typeof value === "object" &&
+          Object.keys(value).length === names.length && names.every((k) => Object.hasOwn(value, k));
+        function clear() {
+          active = false;
+          version = -1;
+          lastSnapshot = lastSent = -Infinity;
+          peers.clear();
+          expired.clear();
+          // Keep local sequence monotonic: a reconnect within this same frame is not a reload.
+        }
+        function accept(message, now) {
+          if (!exactKeys(message, ["type", "channel", "active", "snapshot"]) || message.type !== "neonhain:peers:v1") return false;
+          if (typeof message.channel !== "string" ||
+              !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(message.channel)) return false;
+          if (message.active === false) {
+            if (message.channel !== channel) return false;
+            clear();
+            return true;
+          }
+          const s = message.snapshot;
+          if (message.active !== true || !exactKeys(s, ["version", "peers"]) ||
+              !Number.isSafeInteger(s.version) || s.version < 0 || (message.channel === channel && s.version < version) ||
+              !Array.isArray(s.peers) || s.peers.length > 3 || !Number.isFinite(now)) return false;
+          const slots = new Set();
+          for (const p of s.peers) {
+            if (!exactKeys(p, ["x","z","heading","mode","sequence","slot"]) ||
+                !valid(p) || !Number.isInteger(p.slot) || p.slot < 1 || p.slot > 4 || slots.has(p.slot)) return false;
+            slots.add(p.slot);
+          }
+          if (message.channel !== channel) { clear(); channel = message.channel; }
+          active = true;
+          version = s.version;
+          lastSnapshot = now;
+          for (const slot of peers.keys()) if (!slots.has(slot)) peers.delete(slot);
+          for (const slot of expired.keys()) if (!slots.has(slot)) expired.delete(slot);
+          for (const p of s.peers) {
+            const previous = peers.get(p.slot);
+            const oldSequence = previous?.target.sequence ?? expired.get(p.slot) ?? -1;
+            if (p.sequence <= oldSequence) continue;
+            const target = { x: p.x, z:p.z, heading:p.heading, mode:p.mode, sequence:p.sequence, slot:p.slot };
+            if (previous) { previous.target = target; previous.updatedAt = now; }
+            else {
+              expired.delete(p.slot);
+              peers.set(p.slot,{ x:p.x,z:p.z,heading:p.heading,target,updatedAt:now,walkPhase:0,moving:false });
+            }
+          }
+          return true;
+        }
+        function step(now, dt, local) {
+          if (!active) return null;
+          if (!Number.isFinite(now) || now-lastSnapshot >= 8000) { clear(); return null; }
+          const blend = 1-Math.exp(-14*Math.max(0,Math.min(0.05, Number.isFinite(dt)?dt:0)));
+          for (const [slot, peer] of peers) {
+            if (now-peer.updatedAt >= 8000) {
+              expired.set(slot, peer.target.sequence);
+              peers.delete(slot);
+              continue;
+            }
+            const p=peer.target, distance=Math.hypot(p.x-peer.x,p.z-peer.z);
+            if(distance>40) { peer.x=p.x;peer.z=p.z;peer.heading=p.heading;peer.moving=false; }
+            else {
+              peer.x+=(p.x-peer.x)*blend;
+              peer.z+=(p.z-peer.z)*blend;
+              peer.heading=wrap(peer.heading+wrap(p.heading-peer.heading)*blend);
+              peer.moving=distance>0.08 && blend>0;
+              if(peer.moving) peer.walkPhase=(peer.walkPhase+distance*blend*6)%(Math.PI*2);
+            }
+          }
+          if (!local || now-lastSent<500 || sequence>2e9) return null;
+          const pose={x:local.x,z:local.z,heading:wrap(local.heading),mode:local.mode,sequence};
+          if (!valid(pose)) return null;
+          lastSent=now;
+          sequence++;
+          return { type:"neonhain:pose:v1",channel,pose };
+        }
+        return { accept, step, clear, peers, isActive: () => active };
+      }
+      const roomVisual = makeNeonhainPeerVisuals();
+      const roomSlotColors = ["#45dfe4", "#d88bff", "#91f7a9", "#ffd07a"];
+      const roomMarkers = new Map();
+      if (window.parent !== window) window.addEventListener("message", (event) => {
+        if (event.source === window.parent) roomVisual.accept(event.data, performance.now());
+      });
+      function localNeonhainRoomPose(mapModalOpen) {
+        if (document.hidden || mapModalOpen || state.phase !== "running" ||
+          vectorFlight || airFlight || state.cruise || (state.onFoot && (
+            activeRoof || roofLift || cableDeck || inHotel() || inSunArcade() ||
+            isCafeInterior(state.x, state.z) || oldTownInteriorAt(state.x, state.z) ||
+            eastVenueAt(state.x, state.z)
+          )) || (!state.onFoot && isNeonBike(state.carId))) return null;
+        return { x: state.x, z: state.z, heading: state.heading, mode: state.onFoot ? "foot" : "car" };
+      }
+      function roomPeerMarker(slot) {
+        if (!roomMarkers.has(slot)) {
+          const a = [];
+          pushBox(a,0,0,0,.24,.31,.24,roomSlotColors[slot-1],7);
+          roomMarkers.set(slot, makeBuffer(a));
+        }
+        return roomMarkers.get(slot);
+      }
+      function drawNeonhainRoomPeers() {
+        for (const peer of roomVisual.peers.values()) {
+          const distance = Math.hypot(peer.x-camera.pos[0],peer.z-camera.pos[2]);
+          if (distance > 120) continue;
+          const slot=peer.target.slot;
+          let height=groundHeight(peer.x,peer.z);
+          if (peer.target.mode==="foot") {
+            height+=oldTownWalkHeight(peer.x,peer.z);
+            const mesh=pedestrianMeshes[(slot-1)%pedestrianMeshes.length][walkFrame(peer.walkPhase,peer.moving)];
+            drawMesh(mesh,mat4Transform(peer.x,height,peer.z,peer.heading,1));
+          } else {
+            const slope=terrainPose(peer.x,peer.z,peer.heading);
+            height=slope.height;
+            drawCar(parkedPlayerMesh("kaito",roomSlotColors[slot-1]),
+              mat4Tilt(peer.x,height,peer.z,peer.heading,slope.roll,slope.pitch,1),distance);
+          }
+          const marker=roomPeerMarker(slot);
+          if(marker) drawMesh(marker,mat4Transform(peer.x,height+2.55,peer.z,Math.PI/4,1));
+        }
+      }
+
       function frame(now) {
         if (!gl || graphicsLost) return;
         renderFrameRequest = requestAnimationFrame(frame);
@@ -31829,6 +31960,10 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
           }
         }
 
+        if (roomVisual.isActive()) {
+          const roomPoseMessage = roomVisual.step(now, dt, localNeonhainRoomPose(mapModalOpen));
+          if (roomPoseMessage && window.parent !== window) window.parent.postMessage(roomPoseMessage, "*");
+        }
         dispatchNeonhainSound(now, mapModalOpen);
         worldView = null; // small previews and the shadow map look at the plain grid
         const benchmark = stepGraphicsTrial(now);
@@ -32534,6 +32669,7 @@ Deine Stadt|0|Vater · Archiv|Wenn ihr beide das hier gemeinsam seht, habt ihr e
         } else if (!state.cruise && !airFlight) {
           drawDrivenCar(vehicle);
         }
+        drawNeonhainRoomPeers();
         for (const t of renderedTraffic) {
           const tm = mat4Transform(t.x, 0, t.z, t.heading, 0.95);
           if (t.bruises) setBruises(t.bruises);
