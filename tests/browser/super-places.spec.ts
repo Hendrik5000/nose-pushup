@@ -243,7 +243,7 @@ for (const scheme of ["light", "dark"] as const)
     await expect(panel).toContainText("Satz 2 von 4, Pause");
     expect(await problems(page)).toEqual([]);
     await shot(page, `island-two-${scheme}`);
-    await panel.getByRole("button", { name: "30 Sekunden mehr Pause" }).click();
+    await panel.getByRole("button", { name: "+30 Sekunden" }).click();
     await expect(panel.locator("[data-kind=workout] time")).toHaveText(/1:[12]\d/);
     await panel.getByRole("button", { name: "Fokus beenden" }).click();
     await expect(panel).not.toContainText("Zeit zum Konzentrieren");
@@ -256,3 +256,111 @@ for (const scheme of ["light", "dark"] as const)
     await expect(island).toHaveAttribute("data-wide", "true");
     await shot(page, `island-over-${scheme}`);
   });
+
+for (const [width, scheme] of [
+  [320, "dark"],
+  [390, "light"],
+] as const)
+  test(`timer and stopwatch run on the island (${width}px)`, async ({ member: page }) => {
+    test.slow();
+    (await fillAccount(page)).postfach_items = [];
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width, height: 780 });
+    await open(page, "/profile");
+    await page.evaluate(() => dispatchEvent(new Event("alo-control-center")));
+    const centre = page.getByRole("dialog", { name: "Kontrollzentrum" });
+    await expect(centre).toContainText("Gerade läuft nichts");
+    await page.waitForTimeout(500);
+    expect(await problems(page)).toEqual([]);
+    await shot(page, `timer-start-${width}`);
+    await centre.getByRole("button", { name: "3 Min. Timer starten" }).click();
+    await centre.getByRole("button", { name: "Stoppuhr starten" }).click();
+    await expect(centre).toContainText("3 Minuten");
+    await page.keyboard.press("Escape");
+    await expect(centre).toHaveCount(0);
+
+    const island = page.locator(".alo-island-tab");
+    await expect(island).toContainText("1 weitere");
+    await expect(island).not.toHaveAttribute("data-wide");
+    // It hides none of the small buttons at the edge.
+    const box = (await island.boundingBox())!;
+    const camera = (await page
+      .getByRole("button", { name: /Banner|Titelbild/ })
+      .first()
+      .boundingBox())!;
+    expect(box.y >= camera.y + camera.height || box.y + box.height <= camera.y).toBe(true);
+    await island.click();
+    const panel = page.getByRole("dialog", { name: "Läuft gerade" });
+    const row = panel.locator("li[data-kind=timer]");
+    await row.getByRole("button", { name: "+1 Minute" }).click();
+    await expect(row).toContainText("4 Minuten");
+    await row.getByRole("button", { name: "Anhalten" }).click();
+    await expect(row).toContainText(/Angehalten bei 3:\d\d/);
+    await page.waitForTimeout(400);
+    expect(await problems(page)).toEqual([]);
+    await shot(page, `timer-panel-${width}`);
+    await row.getByRole("button", { name: "Weiter" }).click();
+    await panel.locator("li[data-kind=watch]").getByRole("button", { name: "Beenden" }).click();
+    await expect(panel.locator("li[data-kind=watch]")).toHaveCount(0);
+
+    // Kept over a reload; when it is over it rings until somebody puts it away.
+    await page.evaluate(() => {
+      const key = Object.keys(localStorage).find((name) => name.includes("alo-quick-times"))!;
+      const times = JSON.parse(localStorage.getItem(key)!);
+      times.timer.endsAt = Date.now() + 9_000;
+      localStorage.setItem(key, JSON.stringify(times));
+    });
+    await page.reload();
+    await expect(island.locator("time")).toHaveAttribute("data-soon", "true");
+    await expect(island).toContainText("Timer ist um", { timeout: 15_000 });
+    await expect(island).toHaveAttribute("data-wide", "true");
+    await page.waitForTimeout(450);
+    await shot(page, `timer-over-${width}`);
+    await island.click();
+    await panel.getByRole("button", { name: "Noch einmal" }).click();
+    await expect(row).toContainText("4 Minuten");
+    await row.getByRole("button", { name: "Beenden" }).click();
+    await expect(island).toHaveCount(0);
+  });
+
+test("the island can be laid aside and makes room for reading", async ({ member: page }) => {
+  (await fillAccount(page)).postfach_items = [];
+  await page.setViewportSize({ width: 390, height: 780 });
+  await open(page, "/dashboard");
+  await page.evaluate(() => dispatchEvent(new Event("alo-control-center")));
+  await page.getByRole("button", { name: "10 Min. Timer starten" }).click();
+  await page.keyboard.press("Escape");
+  const island = page.locator(".alo-island-tab");
+  await expect(island).toHaveAttribute("data-wide", "true");
+  await expect(island).not.toHaveAttribute("data-wide");
+  await page.waitForTimeout(400);
+  const left = async () => (await island.boundingBox())!.x;
+  const whole = await left();
+  const wipe = async (way: number) => {
+    const box = (await island.boundingBox())!;
+    const [x, y] = [Math.min(box.x + 10, 384), box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + way, y + 2, { steps: 5 });
+    await page.mouse.up();
+  };
+  await wipe(30);
+  await expect.poll(left).toBeGreaterThan(368);
+  expect(await problems(page)).toEqual([]);
+  await shot(page, "island-aside");
+  await wipe(-30);
+  await expect.poll(left).toBeCloseTo(whole, 0);
+  await island.press("ArrowRight");
+  await expect.poll(left).toBeGreaterThan(368);
+  await island.press("ArrowLeft");
+  await expect.poll(left).toBeCloseTo(whole, 0);
+
+  await open(page, "/areas");
+  await expect(island).not.toHaveAttribute("data-wide");
+  await page.mouse.move(150, 400);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(left).toBeGreaterThan(368);
+  await shot(page, "island-reading");
+  await page.mouse.wheel(0, -600);
+  await expect.poll(left).toBeLessThan(350);
+});

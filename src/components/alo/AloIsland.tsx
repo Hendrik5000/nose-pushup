@@ -15,6 +15,7 @@ import {
   isIslandItemOnPage,
   justEnded,
   minimizedCallItem,
+  nextEnd,
   readRunning,
   type IslandItem,
 } from "@/lib/island";
@@ -26,11 +27,11 @@ import {
   miraVoiceItem,
   subscribeMiraVoice,
 } from "@/lib/mira-voice-session";
-import { SlidersHorizontal, X } from "lucide-react";
+import { PanelRightClose, PanelRightOpen, SlidersHorizontal, X } from "lucide-react";
 import { useCalls } from "@/components/calls/CallProvider";
 import { CONTROL_CENTER, ISLAND_CHANGED } from "@/lib/island-events";
 import { getWorkingModes, subscribeWorkingModes } from "@/lib/mira-modes";
-import { IslandClock, IslandItems, IslandSign } from "./IslandParts";
+import { IslandClock, IslandItems, IslandSign, IslandStarts } from "./IslandParts";
 import { lazyPart } from "./lazy-part";
 import "./island.css";
 
@@ -40,26 +41,38 @@ const ControlCenter = lazyPart(() => import("./ControlCenter").then((part) => pa
 
 const TOLD_TIME = 3_600;
 const ENDED_TIME = 9_000;
+const FIRST_SPOT = 72;
 
 /** What goes on, looked up again whenever it can have changed. */
-function useRunning(userId: string, pathname: string) {
+function useRunning(userId: string, pathname: string, stay: boolean) {
   const modes = useSyncExternalStore(subscribeWorkingModes, getWorkingModes, getWorkingModes);
   const [items, setItems] = useState<IslandItem[]>([]);
   const [ended, setEnded] = useState<IslandItem | null>(null);
   const last = useRef<{ userId: string; items: IslandItem[] }>({ userId, items: [] });
   useEffect(() => {
-    if (!ended) return;
+    if (!ended || stay) return;
     const timer = window.setTimeout(() => setEnded(null), ENDED_TIME);
     return () => window.clearTimeout(timer);
-  }, [ended]);
+  }, [ended, stay]);
   useEffect(() => {
-    const look = () => {
-      if (document.hidden) return;
+    let end: number | undefined;
+    const look = (event?: Event | "end") => {
+      // Only the end of a time is worth a look at a page nobody sees.
+      if (document.hidden && event !== "end") return;
       const next = readRunning(userId, modes);
       const over =
         last.current.userId === userId ? justEnded(last.current.items, next, Date.now()) : null;
       if (last.current.userId !== userId) setEnded(null);
+      const rings = next.some(
+        ({ id, over: done }) =>
+          done && last.current.items.some((item) => item.id === id && item.clock),
+      );
       last.current = { userId, items: next };
+      if (rings) ring();
+      window.clearTimeout(end);
+      const at = nextEnd(next, Date.now());
+      if (at)
+        end = window.setTimeout(() => look("end"), Math.min(at - Date.now() + 40, 86_400_000));
       if (over) {
         feedbackSuccess();
         setEnded(over);
@@ -68,13 +81,14 @@ function useRunning(userId: string, pathname: string) {
     };
     look();
     // A timer started in one of the tools does not announce itself.
-    const timer = window.setInterval(look, 2_000);
+    const timer = window.setInterval(() => look(), 2_000);
     window.addEventListener(ALO_LISTS_EVENT, look);
     window.addEventListener("storage", look);
     window.addEventListener(ISLAND_CHANGED, look);
     document.addEventListener("visibilitychange", look);
     return () => {
       window.clearInterval(timer);
+      window.clearTimeout(end);
       window.removeEventListener(ALO_LISTS_EVENT, look);
       window.removeEventListener("storage", look);
       window.removeEventListener(ISLAND_CHANGED, look);
@@ -82,6 +96,74 @@ function useRunning(userId: string, pathname: string) {
     };
   }, [userId, pathname, modes]);
   return { items, ended };
+}
+
+/** Three times, and never louder or longer than any other sound of Alo. */
+function ring() {
+  for (const wait of [0, 900, 1_800]) window.setTimeout(feedbackSuccess, wait);
+}
+
+/** Whoever reads on needs the page. Back at the top, or on the way there, it is whole again. */
+function useReading(pathname: string) {
+  const [reading, setReading] = useState(false);
+  useEffect(() => {
+    setReading(false);
+    const tops = new WeakMap<EventTarget, number>();
+    // A page that puts itself in place is not somebody who reads.
+    let moved = -Infinity;
+    const touch = () => (moved = performance.now());
+    const look = ({ target }: Event) => {
+      const box = target instanceof Document ? target.scrollingElement : (target as Element | null);
+      if (!box || box.scrollHeight - box.clientHeight < 80 || box.clientHeight < 240) return;
+      const top = box.scrollTop;
+      const before = tops.get(box) ?? 0;
+      if (Math.abs(top - before) < 12 && top > 8) return;
+      tops.set(box, top);
+      if (top <= 60 || top < before) setReading(false);
+      else if (performance.now() - moved < 700) setReading(true);
+    };
+    document.addEventListener("scroll", look, { capture: true, passive: true });
+    const ways = ["wheel", "touchmove", "keydown"] as const;
+    for (const way of ways) document.addEventListener(way, touch, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener("scroll", look, { capture: true });
+      for (const way of ways) document.removeEventListener(way, touch, { capture: true });
+    };
+  }, [pathname]);
+  return reading;
+}
+
+/**
+ * Until somebody chooses a place, it stands where it hides no small button: the first free spot
+ * below the head of the page.
+ */
+function useFreeSpot(on: boolean, pathname: string) {
+  const [spot, setSpot] = useState(FIRST_SPOT);
+  useEffect(() => {
+    if (!on) return;
+    const look = () => {
+      const from = window.innerWidth - 60;
+      const taken = [...document.querySelectorAll("main :is(button, a, input, select, summary)")]
+        .map((element) => element.getBoundingClientRect())
+        .filter(
+          ({ right, width, height }) =>
+            right > from && width > 0 && height > 0 && width < window.innerWidth * 0.5,
+        );
+      const free = (top: number) =>
+        taken.every((box) => box.bottom < top + 12 || box.top > top + 74);
+      let next = FIRST_SPOT;
+      while (next < window.innerHeight * 0.6 && !free(next)) next += 8;
+      setSpot(free(next) ? next : FIRST_SPOT);
+    };
+    // Pages bring their content a little later.
+    const timers = [120, 900].map((wait) => window.setTimeout(look, wait));
+    window.addEventListener("resize", look);
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      window.removeEventListener("resize", look);
+    };
+  }, [on, pathname]);
+  return spot;
 }
 
 /** Where the island stands at the edge, from 0 (top) to 1 (just above the dock). */
@@ -102,7 +184,10 @@ function useIslandPlace() {
 function useNews(items: IslandItem[]) {
   const [told, setTold] = useState<string | null>(null);
   const known = useRef(new Map<string, string>());
-  const now = items.map(({ id, kind, detail }) => [id, kind === "talk" ? "" : detail]);
+  const now = items.map(({ id, kind, detail, over }) => [
+    id,
+    kind === "talk" ? "" : over ? `${detail}, um` : detail,
+  ]);
   const key = JSON.stringify(now);
   useEffect(() => {
     const next = new Map(JSON.parse(key) as [string, string][]);
@@ -124,21 +209,31 @@ function useNews(items: IslandItem[]) {
  */
 export function AloIsland({ userId, pathname }: { userId: string; pathname: string }) {
   const router = useRouter();
-  const { items: running, ended } = useRunning(userId, pathname);
+  const [panel, setPanel] = useState(false);
+  const { items: running, ended } = useRunning(userId, pathname, panel);
   const { inCall, minimizedCall, restoreActiveCall } = useCalls();
   const voice = useSyncExternalStore(subscribeMiraVoice, getMiraVoice, getMiraVoice);
   const live = minimizedCallItem(minimizedCall) ?? miraVoiceItem(voice);
   const items: IslandItem[] = live ? [live, ...running] : running;
   const [open, setOpen] = useState(false);
-  const [panel, setPanel] = useState(false);
+  const [aside, setAside] = useState(false);
+  // Taken out while reading, it stays out on this page.
+  const [seen, setSeen] = useState<string | null>(null);
+  const reading = useReading(pathname);
   const [place, move] = useIslandPlace();
   const edge = useRef<HTMLElement>(null);
   const timer = useRef<number | undefined>(undefined);
   // The end of a long press or of a push is not a tap.
   const held = useRef(false);
-  const push = useRef<{ y: number; from: number; room: number; at: number; moved: boolean } | null>(
-    null,
-  );
+  const push = useRef<{
+    x: number;
+    y: number;
+    from: number;
+    room: number;
+    at: number;
+    way: "up" | "side" | null;
+    pull: number;
+  } | null>(null);
   useEffect(() => {
     const show = () => setOpen(true);
     window.addEventListener(CONTROL_CENTER, show);
@@ -166,6 +261,7 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
       } else makeMiraVoiceSmall(false);
     } else if ("href" in way) void router.navigate({ href: way.href });
     else if ("tool" in way) openAloTool(way.tool);
+    else if ("here" in way) setPanel(true);
     else window.dispatchEvent(new CustomEvent("alo-open", { detail: way.workspace }));
   };
   const hold = () => {
@@ -185,30 +281,62 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
   const drag = (event: PointerEvent<HTMLButtonElement>) => {
     const now = push.current;
     if (!now) return;
-    const way = event.clientY - now.y;
-    if (!now.moved && Math.abs(way) < 7) return;
-    if (!now.moved) {
-      now.moved = held.current = true;
+    const [x, y] = [event.clientX - now.x, event.clientY - now.y];
+    if (!now.way) {
+      if (Math.max(Math.abs(x), Math.abs(y)) < 7) return;
+      now.way = Math.abs(x) > Math.abs(y) ? "side" : "up";
+      held.current = true;
       window.clearTimeout(timer.current);
       event.currentTarget.setPointerCapture(event.pointerId);
-      setPanel(false);
+      edge.current!.dataset.held = "";
+      if (now.way === "up") setPanel(false);
     }
-    now.at = now.from + way / now.room;
-    move(now.at, false);
+    if (now.way === "up") {
+      now.at = now.from + y / now.room;
+      move(now.at, false);
+    } else {
+      // It follows the finger, but only gives way a little to the left.
+      now.pull = x;
+      edge.current!.style.setProperty("--island-pull", `${x > 0 ? x : x / 4}px`);
+    }
   };
   const drop = () => {
     window.clearTimeout(timer.current);
-    // Not what was drawn last: that can be a finger's width behind.
-    if (push.current?.moved) move(push.current.at, true);
+    const now = push.current;
     push.current = null;
+    if (edge.current) {
+      delete edge.current.dataset.held;
+      edge.current.style.removeProperty("--island-pull");
+    }
+    // Not what was drawn last: that can be a finger's width behind.
+    if (now?.way === "up") move(now.at, true);
+    else if (now?.way === "side" && Math.abs(now.pull) > 16) {
+      feedbackTap();
+      if (now.pull > 0) lay(true);
+      else if (small) lay(false);
+      else if (lead === live) go(lead);
+      else setPanel(true);
+    }
+  };
+  /** Laid aside, only a narrow grip is left at the edge. */
+  const lay = (away: boolean) => {
+    setPanel(false);
+    setAside(away);
+    setSeen(away ? null : pathname);
   };
   // On the page itself one sees it anyway.
   const all = ended && !items.some(({ id }) => id === ended.id) ? [...items, ended] : items;
   const shown = all.filter((item) => !isIslandItemOnPage(item, pathname));
   const told = useNews(shown);
-  const lead = shown.find(({ id }) => id === told || id === ended?.id) ?? shown[0];
+  const lead =
+    shown.find(({ over }) => over) ??
+    shown.find(({ id }) => id === told || id === ended?.id) ??
+    shown[0];
   const wide = Boolean(lead) && !panel && (told === lead.id || ended?.id === lead.id);
   const more = shown.length - 1;
+  // With an open microphone it always stays in full view.
+  const small = !live && !wide && !panel && (aside || (reading && seen !== pathname));
+  const spot = useFreeSpot(Boolean(lead) && place === null, pathname);
   return (
     <>
       {lead && (
@@ -217,7 +345,10 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
           className="alo-island"
           aria-label="Läuft gerade"
           data-moved={place === null ? undefined : ""}
-          style={place === null ? undefined : ({ "--island-at": place } as CSSProperties)}
+          data-small={small || undefined}
+          style={
+            { "--island-top": `${spot}px`, "--island-at": place ?? undefined } as CSSProperties
+          }
         >
           <div>
             <Popover open={panel} onOpenChange={setPanel}>
@@ -233,12 +364,19 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
                       ? "Gespräch öffnen; gedrückt halten für das Kontrollzentrum, ziehen zum Verschieben"
                       : "Gedrückt halten für das Kontrollzentrum, ziehen oder Pfeiltasten zum Verschieben"
                   }
-                  aria-keyshortcuts="Shift+F10 ArrowUp ArrowDown"
+                  aria-keyshortcuts="Shift+F10 ArrowUp ArrowDown ArrowLeft ArrowRight"
                   onPointerDown={(event) => {
                     held.current = false;
                     if (event.button !== 0) return;
                     const now = stand(event.currentTarget);
-                    push.current = { ...now, at: now.from, y: event.clientY, moved: false };
+                    push.current = {
+                      ...now,
+                      at: now.from,
+                      x: event.clientX,
+                      y: event.clientY,
+                      way: null,
+                      pull: 0,
+                    };
                     window.clearTimeout(timer.current);
                     timer.current = window.setTimeout(() => {
                       held.current = true;
@@ -249,7 +387,7 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
                   onPointerUp={drop}
                   onPointerCancel={drop}
                   onPointerLeave={() => {
-                    if (!push.current?.moved) window.clearTimeout(timer.current);
+                    if (!push.current?.way) window.clearTimeout(timer.current);
                   }}
                   onContextMenu={(event) => {
                     event.preventDefault();
@@ -264,13 +402,16 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
                       event.preventDefault();
                       const { from } = stand(event.currentTarget);
                       move(from + (event.key === "ArrowUp" ? -0.05 : 0.05), true);
+                    } else if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+                      event.preventDefault();
+                      lay(event.key === "ArrowRight");
                     }
                   }}
                   onClick={(event) => {
                     if (held.current && event.detail) {
                       held.current = false;
                       event.preventDefault();
-                    } else if (lead === live || lead === ended) {
+                    } else if (lead === live || (lead === ended && lead.kind !== "focus")) {
                       event.preventDefault();
                       go(lead);
                     } else feedbackTap();
@@ -301,10 +442,23 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
                 aria-label="Läuft gerade"
               >
                 <IslandItems items={shown} userId={userId} go={go} />
-                <button type="button" className="alo-island-centre" onClick={hold}>
-                  <SlidersHorizontal aria-hidden="true" />
-                  Kontrollzentrum
-                </button>
+                <IslandStarts items={items} userId={userId} />
+                <div className="alo-island-foot">
+                  <button type="button" onClick={hold}>
+                    <SlidersHorizontal aria-hidden="true" />
+                    Kontrollzentrum
+                  </button>
+                  {!live && (
+                    <button type="button" onClick={() => lay(!aside)}>
+                      {aside ? (
+                        <PanelRightOpen aria-hidden="true" />
+                      ) : (
+                        <PanelRightClose aria-hidden="true" />
+                      )}
+                      {aside ? "Wieder zeigen" : "Zur Seite"}
+                    </button>
+                  )}
+                </div>
               </PopoverContent>
             </Popover>
             {live?.kind === "talk" && (
