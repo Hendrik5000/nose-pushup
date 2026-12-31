@@ -7,6 +7,7 @@ import { WorkAsk, WorkChat, WorkSettingsLink } from "@/components/work/WorkChat"
 import { WorkNow } from "@/components/work/WorkNow";
 import { PathText, WorkSteps } from "@/components/work/WorkSteps";
 import { aloCodeSession, readSetup, type AloCodeState } from "@/lib/alo-code/session";
+import { ALO_CODE_CONTINUE_TASK } from "@/lib/alo-code/resume";
 import { CODE_SKILLS } from "@/lib/alo-code/skills";
 import { CODE_STAGES, codeStage, codeTurns } from "@/lib/alo-code/turns";
 import { allowedSteps } from "@/lib/mira-model";
@@ -52,6 +53,12 @@ export function AloCodePage({ userId }: { userId: string }) {
     keepWork(userId, "code", { draft: text });
     // A yes belongs to the task it was asked for.
     setAsking(null);
+  };
+  const prepareResume = () => {
+    if (!connection || state.busy || !state.interruption || draft.trim()) return;
+    write(ALO_CODE_CONTINUE_TASK);
+    // Never call a provider here. Explicit file/model consent is required again.
+    if (available) setAsking(model);
   };
   const start = () => {
     if (!draft.trim() || state.busy || !available || asking !== model) return;
@@ -154,6 +161,13 @@ export function AloCodePage({ userId }: { userId: string }) {
                   . Typische Schlüsseldateien sind gesperrt, Geheimnisse mitten im Code erkennt Alo
                   nicht sicher. GitHub ändert sich erst nach deiner Bestätigung.
                 </p>
+                {turns.length > 0 && (
+                  <p>
+                    Bei einem weiteren Auftrag werden auch der bisherige Arbeitsverlauf und bereits
+                    gelesene Dateiausschnitte an den jetzt gewählten Anbieter übertragen. Vorhandene
+                    Entwürfe bleiben erhalten; ein neues bestätigtes Schrittbudget gilt.
+                  </p>
+                )}
                 {paidModel ? (
                   <p>
                     Mögliche Kosten für <strong>{paidModel}</strong> trägst du selbst. Es sind bis
@@ -191,7 +205,14 @@ export function AloCodePage({ userId }: { userId: string }) {
                   ) : (
                     <>
                       {turn.answer && (
-                        <section className="work-answer" aria-label="Ergebnis">
+                        <section
+                          className="work-answer"
+                          aria-label={
+                            state.interruption && index === turns.length - 1
+                              ? "Zwischenstand"
+                              : "Ergebnis"
+                          }
+                        >
                           <MiraAnswerText text={turn.answer} headingStartLevel={2} />
                         </section>
                       )}
@@ -230,8 +251,39 @@ export function AloCodePage({ userId }: { userId: string }) {
             {state.error}
           </p>
         )}
+        {connection && !state.busy && state.interruption && turns.length > 0 && (
+          <section className="work-card space-y-3" aria-label="Auftrag fortsetzen">
+            <h2>Auftrag unterbrochen</h2>
+            <p className="text-sm text-muted-foreground">
+              {state.requests} von {state.limit} Modellschritten versucht. Der Arbeitsverlauf und
+              vorhandene Entwürfe bleiben in dieser geöffneten Sitzung erhalten.
+            </p>
+            <p className="text-sm">
+              {state.interruption === "error"
+                ? "Bei einem Anbieterlimit warte, bis wieder Anfragen möglich sind, oder wähle selbst ein anderes verfügbares Modell."
+                : "Du kannst den bisherigen Auftrag mit einem neuen bestätigten Schrittbudget fortsetzen."}{" "}
+              Alo wechselt nicht automatisch und sendet nichts ohne deine Bestätigung.
+            </p>
+            {!draft.trim() ? (
+              <button
+                type="button"
+                className="min-h-11 rounded-xl border border-border px-3 py-2 text-sm font-medium"
+                onClick={prepareResume}
+              >
+                Auftrag fortsetzen
+              </button>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Der Text im Eingabefeld bleibt erhalten. Du kannst ihn absenden und den Auftrag
+                bestätigen oder ändern.
+              </p>
+            )}
+          </section>
+        )}
         <p role="status" className="sr-only">
-          {!running && turns.length > 0 && "Der Auftrag ist zu Ende."}
+          {!running &&
+            turns.length > 0 &&
+            (state.interruption ? "Der Auftrag ist unterbrochen." : "Der Auftrag ist zu Ende.")}
         </p>
       </WorkChat>
       {choosing && (
