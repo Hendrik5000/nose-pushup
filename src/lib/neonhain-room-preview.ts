@@ -37,3 +37,27 @@ export function neonhainPreviewAllowed(
     return false;
   }
 }
+
+/** A separate explicit pilot switch cannot widen or reuse the staging preview guard. */
+export function neonhainProductionAllowed(
+  backend: { url?: string; projectId?: string },
+  flag: string | undefined,
+  production: boolean,
+): boolean {
+  const pilotRef = "brbysefwzeokuelybkro";
+  if (!production || flag !== "true" || backend.projectId !== pilotRef || !backend.url)
+    return false;
+  try {
+    const url = new URL(backend.url);
+    return (
+      url.origin === `https://${pilotRef}.supabase.co` &&
+      url.pathname === "/" &&
+      !url.search &&
+      !url.hash &&
+      !url.username &&
+      !url.password
+    );
+  } catch {
+    return false;
+  }
+}

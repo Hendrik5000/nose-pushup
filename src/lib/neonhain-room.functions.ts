@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { ALO_PUBLIC_BACKEND } from "@/integrations/supabase/publicBackendConfig";
 import { neonhainRoomRetrySchema, neonhainRoomSchema } from "./neonhain-room-api";
-import { neonhainPreviewAllowed } from "./neonhain-room-preview";
+import { neonhainPreviewAllowed, neonhainProductionAllowed } from "./neonhain-room-preview";
 import {
   neonhainPoseSchema,
   neonhainSnapshotSchema,
@@ -29,7 +29,7 @@ const request = z.discriminatedUnion("action", [
   z.object({ action: z.literal("leave"), ...membership }).strict(),
 ]);
 
-/** This preview is not an activated production feature. */
+/** Staging or explicitly flagged pilot only; real production RPC also checks its DB gate. */
 export const neonhainRoom = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((value) => request.parse(value))
@@ -38,11 +38,18 @@ export const neonhainRoom = createServerFn({ method: "POST" })
     if (
       context.claims.is_anonymous !== false ||
       context.userId !== data.expected_owner ||
-      !neonhainPreviewAllowed(
-        ALO_PUBLIC_BACKEND,
-        process.env.NEONHAIN_MULTIPLAYER_STAGING_URL,
-        process.env.NEONHAIN_MULTIPLAYER_PREVIEW,
-        import.meta.env.PROD || process.env.NODE_ENV === "production",
+      !(
+        neonhainPreviewAllowed(
+          ALO_PUBLIC_BACKEND,
+          process.env.NEONHAIN_MULTIPLAYER_STAGING_URL,
+          process.env.NEONHAIN_MULTIPLAYER_PREVIEW,
+          import.meta.env.PROD || process.env.NODE_ENV === "production",
+        ) ||
+        neonhainProductionAllowed(
+          ALO_PUBLIC_BACKEND,
+          process.env.NEONHAIN_MULTIPLAYER_ENABLED,
+          import.meta.env.PROD,
+        )
       )
     ) {
       throw new Error("Neonhain-Multiplayer ist für diese Umgebung nicht freigegeben.");
@@ -66,4 +73,31 @@ export const neonhainRoom = createServerFn({ method: "POST" })
       case "leave":
         return z.literal(true).parse(result.data);
     }
+  });
+
+/** Per-account pilot availability; never queries a room or returns IDs or configuration. */
+export const neonhainPilotAvailability = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((value) => z.object({ expected_owner }).strict().parse(value))
+  .handler(async ({ data, context }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    if (
+      context.claims.is_anonymous !== false ||
+      context.userId !== data.expected_owner ||
+      !neonhainProductionAllowed(
+        ALO_PUBLIC_BACKEND,
+        process.env.NEONHAIN_MULTIPLAYER_ENABLED,
+        import.meta.env.PROD,
+      )
+    ) {
+      return false;
+    }
+    const rpc = context.supabase.rpc.bind(context.supabase) as unknown as (
+      name: "neonhain_room_v2",
+      args: { p_operation: { action: "status"; expected_owner: string } },
+    ) => PromiseLike<{ data: unknown; error: unknown }>;
+    const result = await rpc("neonhain_room_v2", {
+      p_operation: { action: "status", expected_owner: context.userId },
+    });
+    return !result.error && result.data === true;
   });

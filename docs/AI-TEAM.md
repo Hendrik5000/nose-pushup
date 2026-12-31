@@ -2292,3 +2292,8 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Neuere Fokuszeit und Pausen vor veralteten Insel-Aktionen schützen | `src/lib/island-focus-undo.ts`, `src/lib/island-actions.ts`, `tests/island-focus-undo.test.ts`, `tests/browser/island-focus-undo.spec.ts`, Team/Roadmap. Zwei isolierte Tests mit Original-Fokuslogik grün. Browser-Test für echten Undo bei inzwischen neuem Timer vorbereitet; CI und Live ausstehend. Keine DB- oder Timerdatenänderung. |
+
+
+### 31.12.2026 · Neonhain begrenzter Produktionspilot (Jarvis)
+
+- Separater PR nach #1027: alternative review-only SQL mit leerer Allowlist, Default AUS, DB-Kill-Switch, genau zwei freizugebenden Testkonten, einem Raum, 15-Minuten-Cap, höchstens 4000 Syncs, Generation-Rotation sowie eigenem App-/Server-Zugangsflag. Isolierter SQL-/WebGL-Test; keine Produktionsmigration, kein echtes Konto, keine Freischaltung.

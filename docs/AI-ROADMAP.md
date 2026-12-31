@@ -3586,3 +3586,8 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Alte Fokus-/Pausenaktionen an ihren angezeigten Zeitpunkt und aktuelle Konto-Epoch binden. Rückgängig stellt nur einen unveränderten, noch nicht abgelaufenen Stop-Zustand wieder her; neu gestartete Fokuszeit und Einstellungen bleiben erhalten.
 - [x] Zwei isolierte Tests mit Original-Fokuslogik bestanden. Keine spätere Zeit oder andere Kontodaten angetastet.
 - [ ] Browser- und Live-Abnahme sowie echte Geräte separat offen.
+
+
+### ALO-187 · Neonhain Pilot-Freigabe (31.12.2026)
+
+**PR offen, produktiv aus.** Die echte private WebGL-Vorschau aus #1027 ist nachgewiesen. Begrenzter Produktionspilot als additive alternative SQL und expliziter App-/Server-/DB-Gate; isolierte Testkonten/Device-Abnahme, Quota-Preflight und getrennte Freigaben bleiben Pflicht.
