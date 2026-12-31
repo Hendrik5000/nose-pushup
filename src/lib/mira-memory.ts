@@ -7,6 +7,15 @@ const ENABLED_KEY = "alo-mira-memory-enabled-v1";
 const NOTES_KEY = "alo-mira-memory-notes-v1";
 const MAX_NOTES = 40;
 const MAX_NOTE_LEN = 280;
+export const MIRA_MEMORY_CHANGED = "alo-mira-memory-changed";
+
+function announceMemoryChange(userId?: string | null) {
+  try {
+    window.dispatchEvent(new CustomEvent(MIRA_MEMORY_CHANGED, { detail: userId }));
+  } catch {
+    /* optional UI notification */
+  }
+}
 
 export type MiraMemoryNote = {
   id: string;
@@ -25,12 +34,17 @@ function scoped(key: string, userId?: string | null) {
 
 export function isMiraMemoryEnabled(userId?: string | null): boolean {
   if (typeof window === "undefined") return false;
-  return window.localStorage.getItem(scoped(ENABLED_KEY, userId)) === "1";
+  try {
+    return window.localStorage.getItem(scoped(ENABLED_KEY, userId)) === "1";
+  } catch {
+    return false;
+  }
 }
 
 export function setMiraMemoryEnabled(on: boolean, userId?: string | null) {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(scoped(ENABLED_KEY, userId), on ? "1" : "0");
+  announceMemoryChange(userId);
 }
 
 export function loadMiraMemoryNotes(userId?: string | null): MiraMemoryNote[] {
@@ -47,6 +61,7 @@ export function loadMiraMemoryNotes(userId?: string | null): MiraMemoryNote[] {
 
 function saveNotes(notes: MiraMemoryNote[], userId?: string | null) {
   window.localStorage.setItem(scoped(NOTES_KEY, userId), JSON.stringify(notes.slice(0, MAX_NOTES)));
+  announceMemoryChange(userId);
 }
 
 export function addMiraMemoryNote(
@@ -82,6 +97,7 @@ export function clearMiraMemory(userId?: string | null) {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(scoped(NOTES_KEY, userId));
   window.localStorage.removeItem(scoped(ENABLED_KEY, userId));
+  announceMemoryChange(userId);
 }
 
 /** Block for system prompt — only when enabled and notes exist. */
