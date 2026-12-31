@@ -16,8 +16,15 @@ const dashboardStart = home.indexOf("function Dashboard", artworkStart);
 const hub = home.slice(hubStart, artworkStart);
 const tileBuilder = home.slice(tileBuilderStart, hubStart);
 
-test("Home keeps account sync active without rendering the explanatory status paragraph", () => {
-  assert.match(home, /useHomeAppAccountSync\(user\.id\);/);
+test("The authenticated layout keeps account sync active without a Home status paragraph", () => {
+  const layout = readFileSync(resolve(root, "src/routes/_authenticated/route.tsx"), "utf8");
+  const bridge = readFileSync(
+    resolve(root, "src/components/alo/HomeAppAccountSyncBridge.tsx"),
+    "utf8",
+  );
+  assert.match(layout, /!isGuest && <HomeAppAccountSync userId=\{user\.id\}/);
+  assert.match(bridge, /useHomeAppAccountSync\(userId\)/);
+  assert.doesNotMatch(home, /useHomeAppAccountSync\(/);
   assert.doesNotMatch(
     home,
     /accountSyncMessage|data-home-account-sync|Reihenfolge, Hintergründe und Aktionsfreigaben bleiben auf diesem Gerät/,
