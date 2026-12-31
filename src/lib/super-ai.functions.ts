@@ -1,3 +1,4 @@
+import { checkUserRateLimit } from "@/lib/mira-rate-limit.server";
 import {
   miraReplyPreferenceInstruction,
   normalizeMiraReplyPreferences,
@@ -59,31 +60,12 @@ type SuperAiResult = {
   sharedRemaining?: number;
 };
 
-const rateBuckets = new Map<string, number[]>();
-const RATE_WINDOW_MS = 60_000;
-const RATE_MAX_PER_WINDOW = 20;
 const MAX_INPUT_CHARS = 12_000;
 const MAX_API_KEY_CHARS = 500;
 const OPENROUTER_MODEL = "openrouter/free";
 
 function assertOpenRouterModelAllowed(model: string) {
   if (model !== OPENROUTER_MODEL) throw new Error("Modell nicht erlaubt.");
-}
-
-function checkUserRateLimit(userId: string) {
-  const now = Date.now();
-  const prev = rateBuckets.get(userId) ?? [];
-  const recent = prev.filter((time) => now - time < RATE_WINDOW_MS);
-  if (recent.length >= RATE_MAX_PER_WINDOW) {
-    throw new Error("Rate limit — bitte kurz warten (max. 20 Anfragen / Minute).");
-  }
-  recent.push(now);
-  rateBuckets.set(userId, recent);
-  if (rateBuckets.size > 5000) {
-    for (const [key, values] of rateBuckets) {
-      if (!values.some((time) => now - time < RATE_WINDOW_MS)) rateBuckets.delete(key);
-    }
-  }
 }
 
 async function callOpenAICompat(

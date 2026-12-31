@@ -3510,3 +3510,10 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Aktueller Alo-Name, Live-Domain, stabile Paket-ID, 512px-Icon, vier Standard-Shortcuts, Android-SDK und explizite Versionsnummer im wiederholbaren Buildpfad; vier lokale Regressionstests bestanden.
 - [x] Neuer Build verlangt den vorhandenen Upload-Schlüssel oder explizit unsignierten Modus; generierte Pakete und private Schlüssel werden ignoriert. Verifizierter öffentlicher Upload-Zertifikatsfingerabdruck im Asset-Links-Code.
 - [ ] CI, Live-Abnahme der aktualisierten Asset Links, Play Console interner Test und verifiziertes Google Play App-Signing-Zertifikat noch offen.
+
+## Nachtrag 2026-12-31 – Alo Native Android (Nutzerkorrektur: ohne Website-Hülle)
+
+- [x] Android-Views für Mira, Nexus-Direktchats, Training, Health und Konto in eigenem nativen Projekt; registrierter Supabase-Login mit PKCE/Systembrowser und verschlüsselter Gerätesitzung. Kein WebView/TWA.
+- [x] Exakte native OAuth-Rückleitung in bestehendem Alo-2027-Projekt ergänzt; alle fünf Web-/Test-Rückleitungen unverändert. OAuth-Start führt zu Google; echter Nutzer-Login noch offen.
+- [x] Native Text-Mira-API mit verifizierter Identität, bestehendem gespeichertem Gemini-Key, gemeinsamer Prozessratenbegrenzung und ohne Provider-/Key-Override; drei synthetische Tests. Native RLS-Datenzugriffe auf bestehende Tabellen. 22 JVM-Protokollassertionen, Java und nativer Gradle-Release kompiliert.
+- [ ] Native CI, tatsächlicher Login, echte Mira-Antwort und Nachrichtenversand mit berechtigten Testkonten nach Installation prüfen; weitere Web-Funktionsparität einschließlich Spiele, Health Connect und Anrufe separat.

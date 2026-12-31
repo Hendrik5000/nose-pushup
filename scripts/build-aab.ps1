@@ -1,60 +1,37 @@
-# Alo -> Android App Bundle. Existing release keys are never regenerated.
+# Build the genuine native Alo Android app. The legacy TWA is build-twa-aab.ps1.
 param(
   [Parameter(Mandatory=$true)][int]$VersionCode,
   [Parameter(Mandatory=$true)][string]$VersionName,
-  [string]$WorkDir = "android-build",
   [string]$SigningKeyPath,
   [switch]$Unsigned
 )
-
 $ErrorActionPreference = "Stop"
-Get-Command node, npx -ErrorAction Stop | Out-Null
-if ($Unsigned -and $SigningKeyPath) {
-  throw "Entweder -Unsigned oder einen bestehenden Upload-Schlüssel angeben."
+if ($VersionCode -lt 20261232 -or $VersionCode -gt 2100000000 -or $VersionName -notmatch '^\d{1,4}(\.\d{1,4}){1,3}$') {
+  throw "Gültige, explizite Android-Version ab 20261232 angeben."
 }
+if ($Unsigned -and $SigningKeyPath) { throw "Entweder -Unsigned oder bestehender Schlüssel." }
 if (-not $Unsigned -and (-not $SigningKeyPath -or -not (Test-Path -LiteralPath $SigningKeyPath -PathType Leaf))) {
-  throw "Vorhandenen Alo-Upload-Schlüssel mit -SigningKeyPath angeben. Kein neuer Schlüssel wird erstellt."
+  throw "Vorhandenen Alo-Upload-Schlüssel angeben. Kein neuer Schlüssel wird erstellt."
 }
-
-$prepare = Join-Path $PSScriptRoot "prepare-android-twa.mjs"
-$arguments = @("--work-dir", $WorkDir, "--version-code", "$VersionCode", "--version-name", $VersionName)
-if ($Unsigned) {
-  $arguments += "--unsigned"
-} else {
+if (-not $Unsigned) {
   $SigningKeyPath = (Resolve-Path -LiteralPath $SigningKeyPath).Path
-  $arguments += @("--key-path", $SigningKeyPath)
+  Get-Command jarsigner -ErrorAction Stop | Out-Null
 }
-& node $prepare @arguments
-if ($LASTEXITCODE -ne 0) { throw "Android-Manifest konnte nicht vorbereitet werden." }
-
-function Invoke-Bubblewrap {
-  & npx --yes --package="@bubblewrap/cli@1.28.1" bubblewrap @args
-  if ($LASTEXITCODE -ne 0) { throw "Bubblewrap-Build fehlgeschlagen." }
-}
-
-Push-Location -LiteralPath $WorkDir
+$project = Join-Path $PSScriptRoot "..\android-alo"
+Push-Location -LiteralPath $project
 try {
-  Invoke-Bubblewrap update --skipVersionUpgrade
-  $started = [DateTime]::UtcNow
-  if ($Unsigned) {
-    Invoke-Bubblewrap build --skipSigning
-    $artifact = "app/build/outputs/bundle/release/app-release.aab"
-  } else {
-    Invoke-Bubblewrap build
-    $artifact = "app-release-bundle.aab"
+  & .\gradlew.bat ":app:bundleRelease" "-PaloVersionCode=$VersionCode" "-PaloVersionName=$VersionName" --no-daemon
+  if ($LASTEXITCODE -ne 0) { throw "Native Android-Build fehlgeschlagen." }
+  $unsignedBundle = "app/build/outputs/bundle/release/app-release.aab"
+  if (-not (Test-Path -LiteralPath $unsignedBundle -PathType Leaf) -or (Get-Item $unsignedBundle).Length -le 0) {
+    throw "Android-Bundle fehlt."
   }
-  if (-not (Test-Path -LiteralPath $artifact -PathType Leaf)) {
-    throw "Android-Bundle fehlt nach dem Build."
-  }
-  $output = Get-Item -LiteralPath $artifact
-  if ($output.Length -le 0 -or $output.LastWriteTimeUtc -lt $started.AddSeconds(-2)) {
-    throw "Android-Bundle wurde nicht neu erzeugt."
-  }
-  if ($Unsigned) {
-    Write-Host "Unsigniertes Bundle: $artifact. Vor Play-Upload signieren."
-  } else {
-    Write-Host "Signiertes Bundle: $artifact"
-  }
-} finally {
-  Pop-Location
-}
+  if ($Unsigned) { Write-Host "Unsigniertes natives Bundle: $unsignedBundle"; return }
+  $signedBundle = "app/build/outputs/bundle/release/Alo-Native-$VersionName.aab"
+  if (Test-Path -LiteralPath $signedBundle) { throw "Signiertes Bundle existiert bereits. Sichere es zuerst außerhalb des Build-Ordners." }
+  & jarsigner -keystore $SigningKeyPath -storetype PKCS12 -digestalg SHA-256 -sigalg SHA256withRSA -signedjar $signedBundle $unsignedBundle alo-upload
+  if ($LASTEXITCODE -ne 0) { throw "Upload-Signatur fehlgeschlagen." }
+  & jarsigner -verify $signedBundle
+  if ($LASTEXITCODE -ne 0) { throw "Upload-Signatur nicht bestätigt." }
+  Write-Host "Signiertes natives Alo-Bundle: $signedBundle"
+} finally { Pop-Location }
