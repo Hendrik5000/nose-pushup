@@ -1,9 +1,12 @@
 import { open } from "./checks";
+import { fillAccount } from "./filled-account";
 import { expect, test } from "./fixtures";
 
 test("Mira retries an explicitly removed memory but never restores it from the account", async ({
   member: page,
 }) => {
+  const account = await fillAccount(page);
+  account.postfach_items = [];
   const owner = "00000000-0000-4000-8000-000000000001";
   const note = {
     id: "local-note",
@@ -34,6 +37,8 @@ test("Mira retries an explicitly removed memory but never restores it from the a
     route.fulfill({ json: [...rows.values()], headers: cors }),
   );
   await page.route("**/rest/v1/rpc/mira_memory_deleted_ids_for_owner", (route) => {
+    if (route.request().method() === "OPTIONS")
+      return route.fulfill({ status: 204, headers: cors });
     const body = route.request().postDataJSON() as { p_expected_user: string; p_ids: string[] };
     expect(body.p_expected_user).toBe(owner);
     return route.fulfill({
@@ -42,12 +47,29 @@ test("Mira retries an explicitly removed memory but never restores it from the a
     });
   });
   await page.route("**/rest/v1/rpc/mira_memory_save_for_owner", (route) => {
-    const body = route.request().postDataJSON() as { p_expected_user: string; p_id: string };
+    if (route.request().method() === "OPTIONS")
+      return route.fulfill({ status: 204, headers: cors });
+    const body = route.request().postDataJSON() as {
+      p_expected_user: string;
+      p_id: string;
+      p_text: string;
+      p_source: string;
+      p_created_at: string;
+    };
     expect(body.p_expected_user).toBe(owner);
     if (deleted.has(body.p_id)) recreateAttempts += 1;
+    else
+      rows.set(body.p_id, {
+        id: body.p_id,
+        text: body.p_text,
+        created_at: body.p_created_at,
+        source: body.p_source,
+      });
     return route.fulfill({ json: !deleted.has(body.p_id), headers: cors });
   });
   await page.route("**/rest/v1/rpc/mira_memory_delete_for_owner", (route) => {
+    if (route.request().method() === "OPTIONS")
+      return route.fulfill({ status: 204, headers: cors });
     const body = route.request().postDataJSON() as {
       p_expected_user: string;
       p_ids: string[];
@@ -69,9 +91,12 @@ test("Mira retries an explicitly removed memory but never restores it from the a
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await open(page, "/ai");
-  await page.getByText("Gesprächsoptionen & Datenschutz", { exact: true }).click();
-  await page.getByRole("button", { name: /Mira-Werkzeuge/ }).click();
+  await open(page, "/settings/apps/mira");
+  const fold = page
+    .locator(".settings-fold")
+    .filter({ has: page.getByText("Mira-Gedächtnis", { exact: true }) });
+  await fold.locator("summary").click();
+  await expect(fold.getByText("Kontext-Gedächtnis")).toBeVisible();
   const remove = page.getByRole("button", { name: "Notiz löschen: Meine Testnotiz" });
   await expect(remove).toBeVisible();
   await remove.click();
@@ -89,6 +114,10 @@ test("Mira retries an explicitly removed memory but never restores it from the a
   expect(recreateAttempts).toBe(0);
   await page.getByRole("button", { name: "Gedächtnis leeren", exact: true }).click();
   await expect(page.getByRole("button", { name: "Ja, Gedächtnis leeren" })).toBeVisible();
-  await page.getByRole("button", { name: "Abbrechen", exact: true }).last().click();
+  await fold.getByRole("button", { name: "Abbrechen", exact: true }).click();
   await expect(page.getByRole("button", { name: "Ja, Gedächtnis leeren" })).toHaveCount(0);
+  await fold.getByLabel("Neue Gedächtnisnotiz").fill("Meine neue Erinnerung");
+  await fold.getByRole("button", { name: "Merken", exact: true }).click();
+  await expect(fold.getByText("Im Konto gespeichert.", { exact: true })).toBeVisible();
+  expect([...rows.values()].map((row) => row.text)).toContain("Meine neue Erinnerung");
 });
