@@ -14,6 +14,8 @@ type Props = {
   owner: string;
   guest: boolean;
   enabled: boolean;
+  pilot?: boolean;
+  availability?: (owner: string) => Promise<boolean>;
   target: HTMLElement | null;
   request: NeonhainRoomRequest;
   getFrame: () => WindowProxy | null;
@@ -24,7 +26,52 @@ type Props = {
 export function NeonhainRoomPanel(props: Props) {
   const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
   if (!props.enabled || props.guest || getAloOwner() !== props.owner) return null;
-  return <CurrentRoomPanel key={props.owner + ":" + epoch} {...props} epoch={epoch} />;
+  const key = props.owner + ":" + epoch;
+  return props.pilot ? (
+    <PilotRoomGate key={key} {...props} epoch={epoch} />
+  ) : (
+    <CurrentRoomPanel key={key} {...props} epoch={epoch} />
+  );
+}
+
+/** Default off until the authenticated server AND private DB gate approve this owner. */
+function PilotRoomGate(props: Props & { epoch: number }) {
+  const { owner, epoch, availability, target } = props;
+  const [allowed, setAllowed] = useState(false);
+  const [requested, setRequested] = useState(false);
+  const menuOpen = useRef(Boolean(target));
+  menuOpen.current = Boolean(target);
+  useEffect(() => {
+    if (target) setRequested(true);
+  }, [target]);
+  useEffect(() => {
+    if (!requested) return;
+    let disposed = false;
+    let timer: number | undefined;
+    const current = () => !disposed && getAloOwner() === owner && getAloOwnerEpoch() === epoch;
+    async function check() {
+      if (!current() || !availability) return;
+      let approved = false;
+      try {
+        approved = (await availability(owner)) === true;
+      } catch {
+        // Fail closed on network/backend errors as well as a disabled pilot.
+      }
+      if (!current()) return;
+      setAllowed(approved);
+      if (approved || menuOpen.current) {
+        timer = window.setTimeout(() => void check(), 15_000);
+      } else {
+        setRequested(false);
+      }
+    }
+    void check();
+    return () => {
+      disposed = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [availability, owner, epoch, requested]);
+  return allowed ? <CurrentRoomPanel {...props} /> : null;
 }
 
 const control =
@@ -35,6 +82,7 @@ function CurrentRoomPanel({
   epoch,
   request,
   target,
+  pilot,
   getFrame,
   getFrameEpoch,
 }: Props & { epoch: number }) {
@@ -149,10 +197,15 @@ function CurrentRoomPanel({
   if (!target) return null;
   return createPortal(
     <section className="space-y-3 rounded-xl border border-border p-3">
-      <h3 className="font-semibold">Privater Mehrspielerraum · Testvorschau</h3>
+      <h3 className="font-semibold">
+        Privater Mehrspielerraum · {pilot ? "begrenzter Pilot" : "Testvorschau"}
+      </h3>
       <p className="text-sm text-muted-foreground">
-        Bis zu vier Konten. Nur Fahrzeug- und Figurenpositionen; keine gemeinsamen Spielstände,
-        Missionen, Belohnungen oder Kollisionen.
+        {pilot
+          ? "Zwei freigegebene Konten, ein Raum für höchstens 15 Minuten."
+          : "Bis zu vier Konten."}{" "}
+        Nur Fahrzeug- und Figurenpositionen; keine gemeinsamen Spielstände, Missionen, Belohnungen
+        oder Kollisionen.
       </p>
       {room ? (
         <div className="space-y-2">
