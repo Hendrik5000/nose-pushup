@@ -176,6 +176,9 @@ for (const colorScheme of ["light", "dark"] as const)
     });
     await open(page, "/ai");
     await page.getByRole("button", { name: /KI-Zugang einrichten/ }).click();
+    // The missing access is open already, media lies in the row below it.
+    await expect(page.getByRole("dialog", { name: "KI-Anbieter" })).toBeVisible();
+    await page.keyboard.press("Escape");
     await page
       .getByRole("button", { name: /Text und Medien/ })
       .first()

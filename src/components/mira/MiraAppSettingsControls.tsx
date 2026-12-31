@@ -183,6 +183,7 @@ export function MiraAppSettingsControls({
       <section aria-label="Zugang zur KI">
         <h2>Zugang zur KI</h2>
         <SettingsFold
+          id="access"
           icon={KeyRound}
           turn={70}
           title="KI-Anbieter"

@@ -16,7 +16,7 @@ test("standalone Mira moves tools behind one accessible Plus disclosure, speakin
   assert.equal((page.match(/onStart=\{talkToMira\}/g) ?? []).length, 2);
   assert.match(
     page,
-    /const talkToMira = \(\) => \{\s*handleVoiceConversationOpenChange\(true\);\s*startVoiceConversation\(\);/,
+    /const talkToMira = \(\) => \{[\s\S]{0,260}?openMiraVoice\(userId, activeId, answerByVoice\);\s*startVoiceConversation\(\);/,
   );
   assert.doesNotMatch(page, /Freisprechen mit Mira|Freisprechgespräch mit Mira öffnen/);
   assert.match(picker, /"Anhänge und Werkzeuge öffnen" : "Foto oder Datei hinzufügen"/);

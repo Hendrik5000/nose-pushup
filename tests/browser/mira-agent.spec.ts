@@ -211,14 +211,19 @@ test("what the agent may see is set in Mira's settings and holds in the chat", a
   await expect(page.getByText(/geht über Alo an Google/)).not.toContainText("Alo-Daten");
   await page.getByLabel("Dein Auftrag").fill("Plane meine Woche");
   await page.getByRole("link", { name: "Einstellungen vom Agent öffnen" }).click();
-  // The row is open already, nobody has to look for it.
+  // The window is open already, nobody has to look for it.
   const data = page.getByRole("switch", { name: /^Alo-Daten/ });
   await expect(data).not.toBeChecked();
   await data.check();
-  await expect(page.getByText("Darf ins Internet und in deine Alo-Daten sehen")).toBeVisible();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Agent" })
+      .getByText("Darf ins Internet und in deine Alo-Daten sehen"),
+  ).toBeVisible();
   await page.getByLabel("Höchstens so viele Anfragen je Auftrag").selectOption("8");
   await fits(page);
   await shot(page, "agent-settings");
+  await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Zurück zum Agent" }).click();
   await expect(page.getByText(/geht über Alo an Google/)).toContainText("Alo-Daten");
   // What was already written is still in the field.

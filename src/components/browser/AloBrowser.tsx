@@ -51,6 +51,7 @@ import {
   emptyBrowserExtras,
   MAX_BROWSER_TABS,
   normalizeBrowserExtras,
+  nameSavedPage,
   recordBrowserVisit,
   removeBookmark,
   saveBrowserTabs,
@@ -601,11 +602,12 @@ export default function AloBrowser() {
 
     let title = browserHost(targetUrl);
     const visited = () => {
-      if (pushHistory && isCurrent())
-        changeExtras(
-          (store) => recordBrowserVisit(store, { kind: "url", value: targetUrl, title }),
-          true,
-        );
+      changeExtras((store) => {
+        const named = nameSavedPage(store, targetUrl, browserHost(targetUrl), title);
+        if (pushHistory && isCurrent())
+          return recordBrowserVisit(named, { kind: "url", value: targetUrl, title });
+        return named === store ? "" : named;
+      }, true);
     };
 
     setTabs((prev) =>

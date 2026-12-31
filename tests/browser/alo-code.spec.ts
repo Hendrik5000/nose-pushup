@@ -155,6 +155,7 @@ for (const scheme of ["light", "dark"] as const)
     // A stronger model needs its own consent, which names the model and the number of requests.
     await toSettings(page);
     await model.selectOption("test/gpt-9");
+    await page.keyboard.press("Escape");
     await page.getByRole("link", { name: "Zurück zu Alo Code" }).click();
     await expect(ask).toHaveCount(0);
 
@@ -271,7 +272,9 @@ test("Alo Code works with a normal model of Mira", async ({ member: page }) => {
   await page.getByLabel("GitHub-Token").fill("gh-token");
   await page.getByRole("button", { name: "Verbinden", exact: true }).click();
   await expect(page.getByText(/KI über Mira/)).toBeVisible();
-  await expect(page.getByText("Verbunden mit alex/app")).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "Alo Code" }).getByText("Verbunden mit alex/app"),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Zum Chat" }).click();
   await page.getByLabel("Was soll Alo Code machen?").fill("Begrüße höflicher");
   expect(await problems(page)).toEqual([]);
@@ -302,5 +305,7 @@ test("Alo Code works with a normal model of Mira", async ({ member: page }) => {
   await toSettings(page);
   await page.getByRole("button", { name: "Trennen" }).click();
   await page.getByRole("button", { name: "Entwürfe verwerfen" }).click();
-  await expect(page.getByText("Noch kein Repository verbunden")).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "Alo Code" }).getByText("Noch kein Repository verbunden"),
+  ).toBeVisible();
 });

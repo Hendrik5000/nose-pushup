@@ -87,7 +87,10 @@ class FakeElement {
   }
 }
 
-function bootChessPage() {
+/** The page runs in a world of its own, whose objects are never strictly equal to ours. */
+const plain = (value: unknown) => JSON.parse(JSON.stringify(value)) as unknown;
+
+function bootChessPage(parent?: { postMessage(message: unknown): void }) {
   assert.equal(
     scriptBlocks.length,
     2,
@@ -142,10 +145,22 @@ function bootChessPage() {
       timers.push(callback);
     },
   };
+  let receive = (_event: { source: unknown; data: unknown }) => {};
+  if (parent)
+    Object.assign(window, {
+      parent,
+      addEventListener: (_name: string, listener: typeof receive) => (receive = listener),
+    });
   const context = { document, window };
   runInNewContext(scriptBlocks[0], context);
   runInNewContext(scriptBlocks[1], context);
-  return { elements, timers, window };
+  return {
+    elements,
+    timers,
+    window,
+    resume: (match: unknown, source: unknown = parent) =>
+      receive({ source, data: { type: "alo:chess:resume:v1", match } }),
+  };
 }
 
 test("Alo chess remains registered in the authenticated games hub for every account", () => {
@@ -384,4 +399,47 @@ test("pause invalidates the queued Mira turn and resumes exactly once", () => {
   timers.shift()!();
   assert.equal(elements.get("move-count")!.textContent, "2 Halbzüge");
   assert.equal(timers.length, 0);
+});
+
+test("a game goes on where it was left, and every move after that is told", () => {
+  type Told = { type: string; moves?: string[]; mode?: string; color?: string; over?: boolean };
+  const told: Told[] = [];
+  const parent = { postMessage: (message: unknown) => void told.push(message as Told) };
+  const { elements, timers, resume } = bootChessPage(parent);
+  assert.deepEqual(
+    told.map(({ type }) => type),
+    ["alo:chess:ready:v1"],
+  );
+  const moves = ["e2e4", "e7e5", "g1f3"];
+  resume({ mode: "mira", color: "w", moves }, {});
+  assert.equal(told.length, 1, "only Alo itself may put a game back");
+  resume({ mode: "mira", color: "w", moves });
+  assert.equal(elements.get("opponent")!.value, "mira");
+  assert.deepEqual(plain(told.at(-1)), {
+    type: "alo:chess:match:v1",
+    mode: "mira",
+    color: "w",
+    moves,
+    over: false,
+  });
+  timers.shift()!();
+  assert.equal(told.at(-1)!.moves!.length, 4, "Mira answers the move that was still open");
+  resume({ mode: "local", color: "w", moves: ["a2a3"] });
+  assert.equal(told.at(-1)!.moves!.length, 4, "a game that goes on is never replaced");
+  elements.get("undo")!.dispatch("click");
+  assert.equal(told.at(-1)!.moves!.length, 2);
+});
+
+test("an illegal or damaged game is not put on the board", () => {
+  for (const match of [
+    { mode: "mira", color: "w", moves: ["e2e4", "e2e5"] },
+    { mode: "mira", color: "w", moves: "e2e4" },
+    { mode: "else", color: "w", moves: ["e2e4"] },
+    null,
+  ]) {
+    const { elements, resume } = bootChessPage({ postMessage() {} });
+    resume(match);
+    assert.equal(elements.get("history")!.textContent, "Noch keine Züge gespielt.");
+    assert.equal(elements.get("opponent")!.value, "local");
+  }
 });

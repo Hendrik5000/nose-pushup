@@ -109,7 +109,9 @@ test("capsule prioritizes Plus, text, dictation and explicit submit while retain
   assert.match(composer, /compact=\{sketchLayout\}/);
   assert.match(sport, /\{!sketchLayout && userId && <MiraSources userId=\{userId\} \/>\}/);
   assert.doesNotMatch(sport, /Anhänge bleiben lokal, bis du sendest · Dateilimits/);
-  assert.match(page, /sendTranscript: \(transcript\) =>[\s\S]*?submitRef.current\(transcript/);
+  assert.match(page, /sendTranscript: askMiraByVoice/);
+  assert.match(page, /openMiraVoice\(userId, activeId, answerByVoice\)/);
+  assert.match(page, /const answerByVoice = [\s\S]*?submitRef\.current\(transcript/);
 });
 
 test("compact attachment picker uses Plus only for unified tools and retains file-picker semantics", () => {

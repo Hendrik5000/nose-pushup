@@ -59,7 +59,7 @@ test("the choice in the settings works at once and stays", async ({ member: page
   await runOn(page, 1);
   await open(page, "/settings/alo-lokal");
   const effects = page.getByRole("group", { name: "Effekte" });
-  const row = page.locator(".settings-fold > summary").filter({ hasText: "Effekte" });
+  const row = page.locator("button.settings-fold").filter({ hasText: "Effekte" });
   await row.click();
   await expect(effects.getByRole("button", { name: "Automatisch" })).toHaveAttribute(
     "aria-pressed",

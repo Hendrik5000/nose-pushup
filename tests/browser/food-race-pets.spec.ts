@@ -92,7 +92,7 @@ for (const [width, scheme] of [
     await page.setViewportSize({ width, height: 844 });
     await page.addInitScript((mode) => localStorage.setItem("alo-theme-mode", mode), scheme);
     await open(page, "/settings/apps/mira");
-    await page.locator(".settings-fold").filter({ hasText: "Alo Pets" }).locator("summary").click();
+    await page.locator(".settings-fold").filter({ hasText: "Alo Pets" }).click();
     const card = page.locator(".pet-card");
     await expect(card.locator(".pet-way")).toBeVisible();
     // 96 trainings: everyone but the last one is there, and how many are missing is said.

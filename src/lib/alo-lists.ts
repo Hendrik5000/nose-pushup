@@ -3,7 +3,7 @@ import { isScores, type ArcadeRow } from "./arcade";
 import { scopedStorageKey } from "../integrations/supabase/backendScope";
 import { validateCalendarDraft } from "./alo-calendar";
 import { getAloOwner } from "./alo-store";
-import { isBossId, type BossRow } from "./boss";
+import { isBossFriends, isBossId, isBossTeam, type BossRow } from "./boss";
 import type { MoodLevel } from "./extra-features";
 import { isRaceKind, isRaceMarks, RACE_PARTS, type RaceKind } from "./race";
 
@@ -102,7 +102,9 @@ const CHECKS: { [K in AloListName]: (row: Partial<AloLists[K]>) => boolean } = {
     isBossId(row.boss) &&
     moment(row.since) &&
     between(row.seen, 0, 100_000) &&
-    (row.beaten === "" || moment(row.beaten)),
+    (row.beaten === "" || moment(row.beaten)) &&
+    (row.team === undefined || isBossTeam(row.team)) &&
+    (row.friends === undefined || isBossFriends(row.friends)),
   arcade: (row) =>
     (row.kind === "game" || row.kind === "duel") &&
     day(row.day) &&

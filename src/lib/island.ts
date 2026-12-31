@@ -4,6 +4,7 @@ import type { AloToolId } from "./alo-tools";
 import { DUEL_ROUNDS, type ArcadeRow } from "./arcade";
 import { bossOf, type BossRow } from "./boss";
 import { readyCapsules } from "./capsule";
+import { chessDetail, isChessNow, readChessMatch, type ChessMatch } from "./chess-match";
 import { focusRemainingMs, normalizeFocusState, type FocusState } from "./focus-mode";
 import { readLocal } from "./local-store";
 import type { MiraMode } from "./mira-modes";
@@ -16,12 +17,28 @@ export { minimizedCallItem } from "./calls/minimized-audio-call";
 /** Something that goes on or waits, and where a tap leads. */
 export type IslandItem = {
   id: string;
-  kind: "focus" | "workout" | "race" | "agent" | "code" | "capsule" | "duel" | "boss" | "call";
+  kind:
+    | "focus"
+    | "workout"
+    | "race"
+    | "agent"
+    | "code"
+    | "capsule"
+    | "duel"
+    | "boss"
+    | "call"
+    | "talk"
+    | "chess";
   label: string;
   detail: string;
   /** A moment the clock counts from, or down to. */
   clock?: { at: number; down: boolean };
-  go: { href: string } | { tool: AloToolId } | { workspace: "today" } | { activeCall: true };
+  go:
+    | { href: string }
+    | { tool: AloToolId }
+    | { workspace: "today" }
+    | { activeCall: true }
+    | { talk: true };
 };
 
 export function workoutItem(
@@ -52,6 +69,14 @@ export function workoutItem(
     go: { href: `/workout/${encodeURIComponent(exercise)}?${search}` },
   };
 }
+
+const chessItem = (match: ChessMatch): IslandItem => ({
+  id: "chess",
+  kind: "chess",
+  label: match.mode === "mira" ? "Schach gegen Mira" : "Schachpartie",
+  detail: chessDetail(match),
+  go: { href: "/games?game=chess" },
+});
 
 /** A route's query describes the workout plan, not a second page. */
 export function isIslandItemOnPage({ go }: IslandItem, pathname: string): boolean {
@@ -110,6 +135,8 @@ export function readRunning(
       if (item) items.push(item);
     }
   }, undefined);
+  const match = attempt(() => readChessMatch(userId), null);
+  if (match && isChessNow(match, now)) items.push(chessItem(match));
   if (modes.has("agent"))
     items.push({
       id: "agent",
@@ -136,7 +163,7 @@ export function openDuel(rows: readonly ArcadeRow[], today: string): string[] {
 }
 
 /** What waits until somebody has time for it. It never pushes itself into the island. */
-export function readWaiting(userId: string, today: string): IslandItem[] {
+export function readWaiting(userId: string, today: string, now = Date.now()): IslandItem[] {
   if (!userId || getAloOwner() !== userId) return [];
   const items: IslandItem[] = [];
   const capsules = attempt(() => readyCapsules(readAloList("capsule", userId), today), []);
@@ -169,6 +196,8 @@ export function readWaiting(userId: string, today: string): IslandItem[] {
       detail: "Der Kampf läuft noch",
       go: { tool: "boss" },
     });
+  const match = attempt(() => readChessMatch(userId), null);
+  if (match && !isChessNow(match, now)) items.push(chessItem(match));
   return items;
 }
 

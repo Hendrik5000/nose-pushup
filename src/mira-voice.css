@@ -52,6 +52,32 @@ html:root:root body .mira-voice-dialog {
     grid-template-rows: auto minmax(0, 1fr) auto;
   }
 }
+html:root:root body .mira-voice-dialog > .mira-voice-small {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: max(1rem, env(safe-area-inset-top));
+  inset-inline-start: max(1rem, env(safe-area-inset-left));
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  min-inline-size: 0;
+  block-size: 2.75rem;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--voice-ink);
+  background: color-mix(in srgb, var(--voice-ink) 10%, transparent);
+
+  & > svg {
+    inline-size: 1.375rem;
+    block-size: 1.375rem;
+  }
+  &:focus-visible {
+    outline: 3px solid var(--voice-ink);
+    outline-offset: 3px;
+  }
+}
 .mira-voice-face {
   display: grid;
   align-content: center;

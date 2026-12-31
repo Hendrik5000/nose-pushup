@@ -4,6 +4,14 @@ import { ALO_LISTS_EVENT } from "@/lib/alo-lists";
 import { openAloTool } from "@/lib/alo-tools";
 import { feedbackTap } from "@/lib/feedback";
 import { readRunning, minimizedCallItem, isIslandItemOnPage, type IslandItem } from "@/lib/island";
+import {
+  endMiraVoice,
+  getMiraVoice,
+  makeMiraVoiceSmall,
+  miraVoiceItem,
+  subscribeMiraVoice,
+} from "@/lib/mira-voice-session";
+import { X } from "lucide-react";
 import { useCalls } from "@/components/calls/CallProvider";
 import { CONTROL_CENTER } from "@/lib/island-events";
 import { getWorkingModes, subscribeWorkingModes } from "@/lib/mira-modes";
@@ -46,9 +54,10 @@ function useRunning(userId: string, pathname: string) {
 export function AloIsland({ userId, pathname }: { userId: string; pathname: string }) {
   const router = useRouter();
   const running = useRunning(userId, pathname);
-  const { minimizedCall, restoreActiveCall } = useCalls();
-  const callItem = minimizedCallItem(minimizedCall);
-  const items = callItem ? [callItem, ...running] : running;
+  const { inCall, minimizedCall, restoreActiveCall } = useCalls();
+  const voice = useSyncExternalStore(subscribeMiraVoice, getMiraVoice, getMiraVoice);
+  const live = minimizedCallItem(minimizedCall) ?? miraVoiceItem(voice);
+  const items: IslandItem[] = live ? [live, ...running] : running;
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const held = useRef(false);
@@ -60,10 +69,23 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
       window.clearTimeout(timer.current);
     };
   }, []);
+  // Mira never listens in on a call, and never without this island above the page.
+  useEffect(() => {
+    if (inCall) endMiraVoice();
+  }, [inCall]);
+  useEffect(() => endMiraVoice, [userId]);
   const go = ({ go: way }: IslandItem) => {
     setOpen(false);
     if ("activeCall" in way) restoreActiveCall();
-    else if ("href" in way) void router.navigate({ href: way.href });
+    else if ("talk" in way) {
+      if (pathname !== "/ai") {
+        // It stays on the island until the page that shows it is really there.
+        window.sessionStorage.setItem("alo-open-mira", voice.chatId);
+        void router.navigate({ to: "/ai" }).then(() => {
+          if (router.state.location.pathname === "/ai") makeMiraVoiceSmall(false);
+        });
+      } else makeMiraVoiceSmall(false);
+    } else if ("href" in way) void router.navigate({ href: way.href });
     else if ("tool" in way) openAloTool(way.tool);
     else window.dispatchEvent(new CustomEvent("alo-open", { detail: way.workspace }));
   };
@@ -86,8 +108,8 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
             data-kind={first.kind}
             data-alo-call-restore={first.kind === "call" ? "" : undefined}
             title={
-              first.kind === "call"
-                ? "Sprachanruf öffnen; für Kontrollzentrum gedrückt halten"
+              first === live
+                ? "Gespräch öffnen; für Kontrollzentrum gedrückt halten"
                 : "Für das Kontrollzentrum gedrückt halten oder Umschalt+F10"
             }
             aria-keyshortcuts="Shift+F10"
@@ -116,7 +138,7 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
             onClick={(event) => {
               // The end of a long press is not a tap.
               if (held.current && event.detail) return void (held.current = false);
-              if (first.kind === "call") go(first);
+              if (first === live) go(first);
               else if (shown.length > 1) setOpen(true);
               else go(first);
             }}
@@ -132,6 +154,20 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
               </b>
             )}
           </button>
+          {first.kind === "talk" && (
+            <button
+              type="button"
+              className="alo-island-end"
+              aria-label="Gespräch mit Mira beenden"
+              title="Gespräch mit Mira beenden"
+              onClick={() => {
+                feedbackTap();
+                endMiraVoice();
+              }}
+            >
+              <X aria-hidden="true" />
+            </button>
+          )}
         </aside>
       )}
       <ControlCenter userId={userId} running={items} open={open} onOpenChange={setOpen} go={go} />

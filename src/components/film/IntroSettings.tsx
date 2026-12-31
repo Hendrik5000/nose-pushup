@@ -13,6 +13,7 @@ export function IntroSettings({ userId }: { userId: string }) {
     <div className="mb-3">
       <button
         type="button"
+        data-closes-window
         onClick={() => window.dispatchEvent(new CustomEvent(ALO_FILM_EVENT))}
         className="settings-place"
       >

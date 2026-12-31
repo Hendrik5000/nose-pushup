@@ -1,3 +1,6 @@
+import { chance, isSealed, nameFromCode, nameToCode, sealCode } from "./friend-code";
+export { chance };
+
 /** One small game a day, the same for everybody, and a duel of four rounds. */
 export const ARCADE_GAMES = {
   react: { name: "Blitzstart", hint: "Tippe, sobald die Fläche hell wird" },
@@ -21,17 +24,6 @@ export const DUEL_NAMES = {
   timing: "Geschick",
 } as const;
 
-/** Repeatable chance: the same text gives the same numbers on every device. */
-export function chance(seed: string): () => number {
-  let state = 2166136261;
-  for (let i = 0; i < seed.length; i++) state = Math.imul(state ^ seed.charCodeAt(i), 16777619);
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-  };
-}
 const below = (next: () => number, end: number) => Math.floor(next() * end);
 export function shuffled<T>(items: readonly T[], next: () => number): T[] {
   const all = [...items];
@@ -218,47 +210,26 @@ export const isScores = (kind: unknown, scores: unknown): scores is number[] =>
   scores.every((value) => Number.isInteger(value) && value >= 0 && value <= 100);
 
 const MARK = /ALO([GD])-(\d{8})-((?:\d{1,3}\.){0,3}\d{1,3})-([\w-]{1,80})-([0-9a-z]{1,7})/;
-const check = (text: string) => {
-  const next = chance(text);
-  return Math.floor(next() * 36 ** 4).toString(36);
-};
-const toName = (name: string) =>
-  btoa(String.fromCharCode(...new TextEncoder().encode(name)))
-    .replaceAll("+", "_")
-    .replaceAll("/", "-")
-    .replace(/=+$/, "");
 /**
  * A result as text, to be sent by hand. The last part only finds typing mistakes: whoever wants
  * to cheat can, so a result counts among friends and nowhere else.
  */
 export function resultCode(row: Omit<ArcadeRow, "id">): string {
-  const name = Array.from(row.who.trim() || "Alo")
-    .slice(0, 14)
-    .join("");
-  const body = `ALO${row.kind === "duel" ? "D" : "G"}-${row.day.replaceAll("-", "")}-${row.scores.join(".")}-${toName(name)}`;
-  return `${body}-${check(body)}`;
+  return sealCode(
+    `ALO${row.kind === "duel" ? "D" : "G"}-${row.day.replaceAll("-", "")}-${row.scores.join(".")}-${nameToCode(row.who)}`,
+  );
 }
 export function readResult(message: string): Omit<ArcadeRow, "id"> | null {
   const found = MARK.exec(message);
   if (!found) return null;
   const [code, kind, date, list, name] = found;
-  if (check(code.slice(0, code.lastIndexOf("-"))) !== code.slice(code.lastIndexOf("-") + 1))
-    return null;
+  if (!isSealed(code)) return null;
   const day = `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6)}`;
   const scores = list.split(".").map(Number);
   const row = { kind: kind === "D" ? "duel" : "game", day, scores } as const;
   if (!Number.isFinite(Date.parse(`${day}T00:00:00Z`)) || !isScores(row.kind, scores)) return null;
-  try {
-    const bytes = atob(name.replaceAll("-", "/").replaceAll("_", "+"));
-    const who = new TextDecoder("utf-8", { fatal: true })
-      .decode(Uint8Array.from(bytes, (letter) => letter.charCodeAt(0)))
-      // eslint-disable-next-line no-control-regex
-      .replace(/[\u0000-\u001f\u200e\u200f\u202a-\u202e]/g, "")
-      .trim();
-    return who ? { ...row, who } : null;
-  } catch {
-    return null;
-  }
+  const who = nameFromCode(name);
+  return who ? { ...row, who } : null;
 }
 
 /** The best result of everybody on that day, one's own with an empty name, the best first. */

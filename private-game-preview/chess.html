@@ -3521,6 +3521,7 @@ function drawPiece(piece){
 }
 
 let selected=null,legal=[],last=null,flipped=false,pending=null,mode='local',humanColor='w',botThinking=false,gameEpoch=0,paused=false;
+let alo=null,told=null;
 let boardCursor='e2',reviewPly=null,reviewOptionsKey='';
 const historySelect=document.getElementById('history-select'),historyReview=document.getElementById('history-review'),historyReviewLabel=document.getElementById('history-review-label');
 const pieceValues={p:100,n:320,b:335,r:500,q:900,k:0};
@@ -3610,6 +3611,7 @@ function render(focusSquare){
   updateStatus();
   if(reviewing){turn.textContent='VERLAUF';status.textContent='Historische Stellung';description.textContent='Nur Ansicht. Hier kannst du keine Züge ändern. Miras laufender Zug kann noch fertig werden.'}
   if(paused){turn.textContent='PAUSIERT';status.textContent='Partie pausiert';description.textContent='Deine Stellung bleibt unverändert.'}
+  tellAlo();
 }
 
 function clearSelection(){selected=null;legal=[];pending=null;promotion.hidden=true}
@@ -3647,4 +3649,28 @@ function resumeGame(){if(!paused)return;paused=false;render();scheduleBotMove()}
 document.getElementById('pause').addEventListener('click',pauseGame);
 document.getElementById('resume').addEventListener('click',()=>pauseDialog.close());
 pauseDialog.addEventListener('close',resumeGame);
+// Alo keeps the game outside of this frame, so that it is still there after leaving the page.
+alo=window.parent;
+function tellAlo(){
+  if(told===null)return;
+  const moves=game.history({verbose:true}).map(move=>move.from+move.to+(move.promotion||'')),over=game.isGameOver();
+  const next=[mode,humanColor,over,...moves].join(' ');
+  if(next===told)return;
+  told=next;alo.postMessage({type:'alo:chess:match:v1',mode,color:humanColor,moves,over},'*');
+}
+function resumeMatch(match){
+  if(!match||game.history().length||!Array.isArray(match.moves)||(match.mode!=='mira'&&match.mode!=='local')||(match.color!=='w'&&match.color!=='b'))return;
+  const kept=new Chess();
+  try{for(const text of match.moves)if(!kept.move({from:text.slice(0,2),to:text.slice(2,4),promotion:text[4]||'q'}))return}catch{return}
+  gameEpoch++;botThinking=false;reviewPly=null;mode=match.mode;humanColor=match.color;clearSelection();
+  for(const move of kept.history({verbose:true})){game.move({from:move.from,to:move.to,promotion:move.promotion||'q'});last={from:move.from,to:move.to}}
+  syncMatchSettings();notice.textContent='Deine Partie geht weiter.';render();scheduleBotMove();
+}
+if(alo&&alo!==window&&window.addEventListener){
+  window.addEventListener('message',event=>{
+    if(event.source!==alo||told!==null||!event.data||event.data.type!=='alo:chess:resume:v1')return;
+    resumeMatch(event.data.match);told='';tellAlo();
+  });
+  alo.postMessage({type:'alo:chess:ready:v1'},'*');
+}
 render();})();</script></body></html>

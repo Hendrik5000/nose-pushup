@@ -74,6 +74,8 @@ export function MiraModelField({
         to="/settings/apps/$appId"
         params={{ appId: "mira" }}
         search={{ from: "/ai" }}
+        hash="access"
+        data-closes-window
         className="inline-flex min-h-11 items-center font-semibold text-foreground underline"
       >
         KI-Zugang einrichten

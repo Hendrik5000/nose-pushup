@@ -2208,3 +2208,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | --- | --- | --- |
 | Jarvis | Hinweise und Menübewegung für sechs Spiele separat in eigenen Kontoschlüsseln speichern; Gerätegrafik und Eingabe belassen | Implementiert; 32 lokale Tests grün, CI/Migration/Live/Mehrgeräteabnahme offen. |
 
+## 2026-12-31 · Einstellungen in eigenen Fenstern
+
+| Bearbeiter | Aufgabe | Status |
+| --- | --- | --- |
+| Claude | Einstellungen öffnen eigene Fenster (`SettingsFold`), Freundes-Planet öffnet den Chat | Implementiert; Browser-CI, echte Geräte und Live offen. |
+| Claude | Form Check für Kniebeugen (`squat-form.ts`, `useCameraDetection`) | Implementiert; echte Kamera, Browser-CI und Live offen. |

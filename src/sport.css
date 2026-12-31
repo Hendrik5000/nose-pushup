@@ -87,7 +87,9 @@ html[data-design-style="performance"] summary {
   align-items: center;
   gap: 0.5rem;
 }
-html[data-design-style="performance"] summary::before {
+/* Rows that carry their own arrow get no second sign. */
+html[data-design-style="performance"]
+  summary:not(.settings-place, .alo-disclosure-summary, .alo-fold > summary)::before {
   content: "+";
   color: var(--accent-text);
   font-size: 1.15rem;

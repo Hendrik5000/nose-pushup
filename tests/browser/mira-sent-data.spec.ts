@@ -14,7 +14,7 @@ test("what goes along with a question is told in Mira's settings, not in the cha
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await open(page, "/settings/apps/mira");
-    await page.locator("summary", { hasText: NAME }).click();
+    await page.locator(".settings-fold", { hasText: NAME }).click();
     const told = page.getByRole("region", { name: NAME });
     // Nothing is shared until someone allows it.
     await expect(told.getByRole("status")).toHaveText(

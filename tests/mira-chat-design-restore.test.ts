@@ -31,7 +31,9 @@ test("restored chat motion respects reduced-motion preferences and preserves mod
   assert.doesNotMatch(chatCss, /alo-mira-generating-dot/);
   assert.match(page, /MiraVoiceConversationDialog/);
   assert.match(voiceDialog, /Mira unterbrechen und weiter zuhören/);
-  assert.match(page, /sendTranscript: \(transcript\) =>[\s\S]*?submitRef\.current\(transcript/);
+  assert.match(page, /sendTranscript: askMiraByVoice/);
+  assert.match(page, /openMiraVoice\(userId, activeId, answerByVoice\)/);
+  assert.match(page, /const answerByVoice = [\s\S]*?submitRef\.current\(transcript/);
 });
 
 test("session titles use the short German topic title rather than truncating mid-sentence", () => {

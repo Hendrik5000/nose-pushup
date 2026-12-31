@@ -1,3 +1,4 @@
+import { endMiraVoice } from "@/lib/mira-voice-session";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Mic, Volume2, Wifi, WifiOff, type LucideIcon } from "lucide-react";
 import type { Panel } from "./Studio";
@@ -69,6 +70,7 @@ export function Connection(p: Panel) {
     setMic("Freigabe wird geprüft …");
     let stream: MediaStream | undefined, context: AudioContext | undefined;
     try {
+      endMiraVoice();
       stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
       if (current !== ticket.current || document.hidden) {
         stream.getTracks().forEach((t) => t.stop());

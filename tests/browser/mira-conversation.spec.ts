@@ -51,8 +51,8 @@ for (const [width, height, scheme] of [
           return { top, bottom, left, right };
         }),
       );
-      // The view, the microphone and the way out: three buttons, and one of them closes.
-      expect(boxes).toHaveLength(3);
+      // Making it small, the text, the microphone and the way out: one of them closes.
+      expect(boxes).toHaveLength(4);
       for (const box of boxes) {
         expect(box.bottom).toBeLessThanOrEqual(height - 16);
         expect(box.left).toBeGreaterThanOrEqual(0);
