@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import { supabase } from "@/integrations/supabase/client";
 import { homeAppHubSettingsStorageKey } from "@/lib/home-app-hub";
 import {
@@ -22,17 +23,23 @@ function object(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function createHomeAppSyncBackend(userId: string): HomeAppSyncBackend {
+export function createHomeAppSyncBackend(
+  userId: string,
+  epoch = getAloOwnerEpoch(),
+): HomeAppSyncBackend {
+  const current = () => getAloOwner() === userId && getAloOwnerEpoch() === epoch;
   const checkIdentity = async () => {
+    if (!current()) return false;
     const { data, error } = await supabase.auth.getSession();
     if (error) throw new Error("Anmeldung ist für den Kontoabgleich gerade nicht erreichbar.");
     if (data.session?.user.is_anonymous)
       throw new Error("Für den Geräteabgleich bitte mit einem Konto anmelden.");
-    return data.session?.user.id === userId;
+    return current() && data.session?.user.id === userId;
   };
   return {
     checkIdentity,
     read: async () => {
+      if (!current()) throw new Error("Konto hat gewechselt.");
       const [remote, owned] = await Promise.all([
         supabase
           .from("home_app_sync_records" as never)
@@ -46,6 +53,7 @@ export function createHomeAppSyncBackend(userId: string): HomeAppSyncBackend {
           .eq("status", "published")
           .limit(513),
       ]);
+      if (!current()) throw new Error("Konto hat gewechselt.");
       if (remote.error || owned.error)
         throw new Error("App-Kontoabgleich ist gerade nicht erreichbar.");
       const records = parseHomeAppSyncRecords(remote.data);
@@ -74,6 +82,7 @@ export function createHomeAppSyncBackend(userId: string): HomeAppSyncBackend {
           .select("app_id,version,manifest_name:manifest->>name,icon:manifest->>icon")
           .or(filters)
           .limit(101);
+        if (!current()) throw new Error("Konto hat gewechselt.");
         if (result.error || !Array.isArray(result.data))
           throw new Error("App-Namen konnten nicht sicher geladen werden.");
         const requested = new Set(
@@ -113,9 +122,11 @@ export function createHomeAppSyncBackend(userId: string): HomeAppSyncBackend {
       return { records, ownedAppIds, metadata };
     },
     write: async (value, expectedRevision) => {
+      if (!current()) throw new Error("Konto hat gewechselt.");
       const { data, error } = await supabase.rpc(
-        "write_home_app_sync_record" as never,
+        "write_home_app_sync_record_for_owner" as never,
         {
+          p_expected_user: userId,
           p_kind: value.kind,
           p_app_key: value.app_key,
           p_name: value.name,
@@ -125,6 +136,7 @@ export function createHomeAppSyncBackend(userId: string): HomeAppSyncBackend {
           p_expected_revision: expectedRevision,
         } as never,
       );
+      if (!current()) throw new Error("Konto hat gewechselt.");
       if (error)
         throw new Error("Änderung bleibt lokal gespeichert; Kontoabgleich noch ausstehend.");
       const rows = parseHomeAppSyncRecords(data);
@@ -136,6 +148,7 @@ export function createHomeAppSyncBackend(userId: string): HomeAppSyncBackend {
 
 /** Mount/focus/online/save only. No timer, provider, background AI or automatic action execution. */
 export function useHomeAppAccountSync(userId: string, enabled = true) {
+  const epoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
   const [message, setMessage] = useState("App-Kontoabgleich wird vorbereitet …");
   useEffect(() => {
     if (!enabled) {
@@ -143,12 +156,13 @@ export function useHomeAppAccountSync(userId: string, enabled = true) {
       return;
     }
     let active = true;
+    const current = () => active && getAloOwner() === userId && getAloOwnerEpoch() === epoch;
     let running = false;
     let queued = false;
     let conflictRetries = 0;
-    const backend = createHomeAppSyncBackend(userId);
+    const backend = createHomeAppSyncBackend(userId, epoch);
     const run = async () => {
-      if (!active) return;
+      if (!current() || !navigator.onLine || document.visibilityState === "hidden") return;
       if (running) {
         queued = true;
         return;
@@ -160,9 +174,9 @@ export function useHomeAppAccountSync(userId: string, enabled = true) {
           window.localStorage,
           userId,
           backend,
-          () => active,
+          current,
         );
-        if (!active) return;
+        if (!current()) return;
         if (result.cancelled)
           setMessage("Kontoabgleich pausiert. Deine Änderungen bleiben lokal erhalten.");
         else if (result.pending > 0) {
@@ -176,15 +190,15 @@ export function useHomeAppAccountSync(userId: string, enabled = true) {
           setMessage("App-Namen und eigene Apps sind mit deinem Konto abgeglichen.");
         }
       } catch {
-        if (active)
+        if (current())
           setMessage(
             "Kontoabgleich gerade nicht verfügbar. Änderungen bleiben lokal; erneuter Versuch beim Öffnen, Zurückkehren oder Online-Wechsel.",
           );
       } finally {
-        if (active)
+        if (current())
           window.dispatchEvent(new CustomEvent(HOME_APP_SYNC_APPLIED, { detail: { userId } }));
         running = false;
-        if (queued && active) {
+        if (queued && current()) {
           queued = false;
           void run();
         }
@@ -227,6 +241,6 @@ export function useHomeAppAccountSync(userId: string, enabled = true) {
       window.removeEventListener("online", request);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [enabled, userId]);
+  }, [enabled, userId, epoch]);
   return message;
 }

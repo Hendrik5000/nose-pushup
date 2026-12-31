@@ -36,3 +36,12 @@ export const TutorialOverlay = backgroundPart(
   () => import("@/components/tutorial/TutorialOverlay").then((part) => part.TutorialOverlay),
   { [MIRA_TUTORIAL_EVENT]: repeatEvent, [ALO_FILM_EVENT]: repeatEvent },
 );
+
+/** App-name and private installation sync is loaded quietly once per signed-in layout. */
+export const HomeAppAccountSync = backgroundPart(
+  () =>
+    import("@/components/alo/HomeAppAccountSyncBridge").then(
+      (part) => part.HomeAppAccountSyncBridge,
+    ),
+  { "alo-home-app-account-sync-request": repeatEvent },
+);

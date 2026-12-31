@@ -29,7 +29,6 @@ import {
 } from "@/lib/admin-access-notice";
 import type { PrivateGameId } from "@/lib/private-game-policy";
 import { HOME_OTHER_AREAS } from "@/lib/home-app-menus";
-import { useHomeAppAccountSync } from "@/hooks/use-home-app-account-sync";
 import {
   HOME_APP_SYNC_APPLIED,
   mergeHomeAppLocalEdit,
@@ -421,7 +420,6 @@ function HomeAppHub({
   avatarUrl: string | null | undefined;
 }) {
   const { user } = authenticatedRoute.useRouteContext();
-  useHomeAppAccountSync(user.id);
   const activeUserIdRef = useRef<string | null>(user.id);
   activeUserIdRef.current = user.id;
   useEffect(() => {

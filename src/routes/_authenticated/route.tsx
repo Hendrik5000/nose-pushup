@@ -22,7 +22,11 @@ import { recordAccountAppVisit } from "@/lib/account-app-usage";
 import { getAloStartRedirect } from "@/lib/alo-start-page";
 import { hasAloDock } from "@/lib/alo-area-dock";
 import { safeNext } from "@/lib/safe-next";
-import { AloWorkspace, TutorialOverlay } from "@/components/alo/background-parts";
+import {
+  AloWorkspace,
+  TutorialOverlay,
+  HomeAppAccountSync,
+} from "@/components/alo/background-parts";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
 import { asMiraMemorySupabase, syncMiraMemoryNotes } from "@/lib/mira-memory-sync";
 import { PostfachProvider } from "@/components/postfach/PostfachProvider";
@@ -160,6 +164,7 @@ function CurrentAuthenticatedLayout() {
             </>
           )}
           <AloWorkspace userId={user.id} />
+          {!isGuest && <HomeAppAccountSync userId={user.id} />}
           <TutorialOverlay userId={user.id} autoStart />
         </div>
       </CallProvider>

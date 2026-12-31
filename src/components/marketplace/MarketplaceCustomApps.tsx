@@ -1,7 +1,7 @@
 import { MarketplaceAppTrial } from "@/components/marketplace/MarketplaceAppTrial";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
-import { useHomeAppAccountSync } from "@/hooks/use-home-app-account-sync";
+import { useHomeAppSyncStatus } from "@/lib/home-app-sync-status";
 import {
   HOME_APP_SYNC_APPLIED,
   mergeMarketplaceLocalEdit,
@@ -80,7 +80,8 @@ function AuthoredPermissionList({ manifest }: { manifest: MarketplaceAuthoredMan
 }
 
 export function MarketplaceCustomApps({ userId, isAdmin }: { userId: string; isAdmin: boolean }) {
-  const accountSyncMessage = useHomeAppAccountSync(userId, isAdmin);
+  const accountSyncStatus = useHomeAppSyncStatus(userId);
+  const accountSyncMessage = isAdmin ? accountSyncStatus : "";
   const activeUserIdRef = useRef<string | null>(userId);
   activeUserIdRef.current = userId;
   useEffect(() => {
