@@ -35,6 +35,7 @@ import {
   Lock,
   Mail,
   MessageCircle,
+  Newspaper,
   PanelBottom,
   PersonStanding,
   Plus,
@@ -532,6 +533,10 @@ function AccountAloMobileShell({
   );
   const sections = groupAloApps(visible.filter((app) => !app.adminOnly));
   const adminApps = visible.filter((app) => app.adminOnly);
+  // News is a read-only destination, not a dock pin: adding a pin would require
+  // a coordinated update to the existing account/database allowlist.
+  const showNews =
+    !editing && matchesLibraryQuery(filter, "Alo News", "Neuigkeiten Updates Events Meldungen");
   const showAdmin =
     canSeeAdmin && matchesLibraryQuery(filter, "Admin", "Alo Verwaltung Adminzugriffe");
   const showLeitstelle =
@@ -735,6 +740,19 @@ function AccountAloMobileShell({
                   <span>Überall suchen</span>
                 </button>
               )}
+              {showNews && (
+                <Link
+                  to="/news"
+                  className="flex min-h-11 w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2 text-left text-foreground hover:bg-secondary"
+                >
+                  <Newspaper className="size-5 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">Alo News</span>
+                    <span className="block text-xs text-muted-foreground">Updates und Events</span>
+                  </span>
+                  <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+                </Link>
+              )}
               <AloDay
                 key={userId}
                 userId={userId}
@@ -790,7 +808,7 @@ function AccountAloMobileShell({
                       </div>
                     </section>
                   )}
-                  {visible.length === 0 && !showAdmin && !showLeitstelle && (
+                  {visible.length === 0 && !showNews && !showAdmin && !showLeitstelle && (
                     <p role="status">
                       {libraryAccess === "pending"
                         ? "Weitere Apps werden geprüft …"

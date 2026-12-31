@@ -260,6 +260,16 @@ const PAGE_INTROS: Readonly<Record<string, FeatureIntro>> = {
     scene: "inbox",
     hue: 210,
   },
+  "/news": {
+    id: "news",
+    title: "Alo News",
+    points: [
+      "Lies offizielle Alo-Mitteilungen und belegte Code-Updates.",
+      "Öffne die Saison-Übersicht direkt von hier.",
+    ],
+    scene: "page",
+    hue: 210,
+  },
   "/dashboard": {
     id: "dashboard",
     title: "Dein Dashboard",

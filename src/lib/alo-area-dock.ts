@@ -36,6 +36,7 @@ export function hasAloAreaDock(pathname: string, gameOpen = false): boolean {
     hasAloAreaTabs(path) ||
     path === "/games" ||
     path === "/run" ||
+    path === "/news" ||
     path === "/profile" ||
     path.startsWith("/settings/")
   );
