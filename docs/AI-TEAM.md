@@ -2281,6 +2281,12 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | --- | --- | --- | --- |
 | Jarvis | unbekannt / OpenAI | Geschützten automatischen Spielstand zusätzlich lokal exportieren | `src/components/NeonhainSaveControls.tsx`, `src/lib/neonhain-auto-backup.ts`, `tests/neonhain-auto-backup.test.ts`, `tests/browser/neonhain-auto-backup.spec.ts`, Team/Roadmap. Zwei isolated Node-Tests mit Original-Validator grün; Owner/Epoch-Schutz und keine Datenmutation. Browser-CI ausstehend; echte Geräte offen. |
 
+
+### 31.12.2026 · Neonhain private Mehrspieler-Vorschau v2 (Jarvis)
+
+- PR #1027: archivierte alten Endpunkte nicht reaktiviert; isolierte, neue Räume bis vier Konten mit Leases, Blockkontakten, hartem DB-Takt und Hostablauf. Server- und Frame-Grenzen geprüft; echte Fahr-/Fußpositionen über isolierten Renderer angeschlossen.
+- Ausschließlich explizite Testumgebung: keine Produktionsmigration, keine Produktionsaktivierung, keine XP, Wirtschaft oder Änderungen an bestehenden Saves. Vollständige CI und reale Zwei-Geräte-Abnahme vor Freigabe ausstehend.
+
 ## 2026-12-31 · Alo-Insel Fokus-Rückgängig
 
 | Assistent | Modell / Provider | Aufgabe | Ergebnis |
