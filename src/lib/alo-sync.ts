@@ -3,138 +3,105 @@ import { SUPABASE_BACKEND_SCOPE } from "../integrations/supabase/backendScope";
 import {
   cloudEnabled,
   getAloOwner,
-  mergeRemote,
+  getAloOwnerEpoch,
   readRecords,
   writeRecords,
   type CloudRecord,
 } from "@/lib/alo-store";
-export type SyncState = {
-  phase: "local" | "syncing" | "saved" | "offline" | "error" | "conflict";
-  message: string;
-  at?: string;
-};
+import { createWorkspaceSyncEngine, parseWorkspaceCloudRecord } from "./alo-sync-engine";
+export type { SyncState } from "./alo-sync-engine";
 export const SYNC_EVENT = "alo-sync-state";
-let status: SyncState = { phase: "local", message: "Lokal · nur dieses Gerät" };
-let running: Promise<void> | null = null;
-export function getSyncState() {
-  return status;
-}
-function report(next: SyncState) {
-  status = next;
-  window.dispatchEvent(new Event(SYNC_EVENT));
-}
-export function resetSyncState() {
-  report({ phase: "local", message: "Lokal · nur dieses Gerät" });
-}
-async function pull(id: string) {
+
+async function pull(id: string, current: () => boolean) {
   const rows: CloudRecord[] = [];
-  // Supabase defaults to a 1000-row cap. Explicit pagination must include tombstones.
+  const seen = new Set<string>();
+  // Supabase defaults to a 1000-row cap. Explicit pagination includes tombstones.
   for (let start = 0; ; start += 500) {
+    if (!current()) throw Error("Konto geändert. Abgleich abgebrochen.");
     const { data, error } = await supabase
       .from("alo_records" as never)
-      .select("id,kind,body,revision,deleted,updated_at")
+      .select("user_id,id,kind,body,revision,deleted,updated_at")
       .eq("user_id", id)
       .order("id")
       .range(start, start + 499);
+    if (!current()) throw Error("Konto geändert. Abgleich abgebrochen.");
     if (error)
-      throw new Error(
+      throw Error(
         "Cloud nicht verfügbar. Alo-Datenbankmigration prüfen; lokale Daten bleiben erhalten.",
       );
-    const page = (data ?? []) as unknown as CloudRecord[];
-    rows.push(...page);
+    const page: unknown = data ?? [];
+    if (!Array.isArray(page)) throw Error("Ungültige Cloud-Daten. Lokale Daten bleiben erhalten.");
+    for (const raw of page) {
+      const row = parseWorkspaceCloudRecord(raw, id);
+      if (!row || seen.has(row.id))
+        throw Error("Ungültige Cloud-Daten. Lokale Daten bleiben erhalten.");
+      seen.add(row.id);
+      rows.push(row);
+    }
     if (page.length < 500) break;
   }
   return rows;
 }
-export async function syncAlo(id: string): Promise<void> {
-  if (!SUPABASE_BACKEND_SCOPE || !cloudEnabled(id) || id !== getAloOwner()) {
-    resetSyncState();
-    return;
-  }
-  if (running) return running;
-  running = (async () => {
-    if (!navigator.onLine) {
-      report({ phase: "offline", message: "Offline · Änderungen nur lokal vorgemerkt" });
-      return;
-    }
-    report({ phase: "syncing", message: "Cloud-Abgleich läuft …" });
-    try {
-      // The account signed in here; the database checks the token of every request itself.
-      const { data: auth, error: authError } = await supabase.auth.getSession();
-      if (authError) throw new Error("Cloud nicht erreichbar. Lokale Daten bleiben erhalten.");
-      if (auth.session?.user.id !== id) throw new Error("Konto geändert. Abgleich abgebrochen.");
-      const allowed = () => cloudEnabled(id) && id === getAloOwner();
-      const remote = await pull(id);
-      if (!allowed()) return;
-      writeRecords(id, mergeRemote(readRecords(id), remote), true);
-      for (const candidate of readRecords(id).filter((r) => r.dirty && !r.conflict)) {
-        if (!allowed()) return;
-        const { data, error } = await supabase.rpc(
-          "alo_sync_record" as never,
-          {
-            p_id: candidate.id,
-            p_kind: candidate.kind,
-            p_body: candidate.body,
-            p_deleted: candidate.deleted,
-            p_revision: candidate.revision,
-          } as never,
-        );
-        if (error)
-          throw new Error("Cloud-Speichern fehlgeschlagen. Änderungen bleiben lokal vorgemerkt.");
-        if (!allowed()) return;
-        const saved = (data as unknown as CloudRecord[] | null)?.[0];
-        if (!saved) {
-          const latest = await pull(id);
-          if (allowed()) writeRecords(id, mergeRemote(readRecords(id), latest), true);
-          continue;
-        }
-        // A user may have typed while the network request was in flight. Acknowledge
-        // only the exact submitted version; retain subsequent edits as dirty.
-        const all = readRecords(id).map((current) => {
-          if (current.id !== candidate.id) return current;
-          const same =
-            current.updatedAt === candidate.updatedAt &&
-            current.deleted === candidate.deleted &&
-            JSON.stringify(current.body) === JSON.stringify(candidate.body);
-          return { ...current, revision: saved.revision, dirty: !same, conflict: undefined };
-        });
-        writeRecords(id, all, true);
-      }
-      if (!allowed()) return;
-      const records = readRecords(id);
-      const conflicts = records.filter((r) => r.conflict).length;
-      report(
-        conflicts
-          ? {
-              phase: "conflict",
-              message: `${conflicts} Konflikt(e) · Version in Privatsphäre auswählen`,
-            }
-          : records.some((r) => r.dirty)
-            ? { phase: "offline", message: "Weitere lokale Änderungen warten auf Abgleich" }
-            : {
-                phase: "saved",
-                message: "Synchronisiert · Cloud + lokales Gerät",
-                at: new Date().toISOString(),
-              },
-      );
-    } catch (e) {
-      report({
-        phase: "error",
-        message: e instanceof Error ? e.message : "Abgleich fehlgeschlagen. Lokal erhalten.",
-      });
-    }
-  })().finally(() => {
-    running = null;
-  });
-  return running;
-}
+const engine = createWorkspaceSyncEngine({
+  owner: getAloOwner,
+  epoch: getAloOwnerEpoch,
+  enabled: (id) => {
+    if (!SUPABASE_BACKEND_SCOPE || !cloudEnabled(id)) return false;
+    return id === getAloOwner();
+  },
+  online: () => navigator.onLine,
+  session: async () => {
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw Error("Cloud nicht erreichbar. Lokale Daten bleiben erhalten.");
+    const user = data.session?.user;
+    return user ? { id: user.id, registered: user.is_anonymous !== true } : null;
+  },
+  verifiedUser: async () => {
+    const { data, error } = await supabase.auth.getUser();
+    if (error) throw Error("Konto konnte nicht bestätigt werden. Löschung abgebrochen.");
+    return data.user ? { id: data.user.id, registered: data.user.is_anonymous !== true } : null;
+  },
+  pull,
+  push: async (expectedOwner, candidate) => {
+    const { data, error } = await supabase.rpc(
+      "alo_sync_record_for_owner" as never,
+      {
+        p_expected_user: expectedOwner,
+        p_id: candidate.id,
+        p_kind: candidate.kind,
+        p_body: candidate.body,
+        p_deleted: candidate.deleted,
+        p_revision: candidate.revision,
+      } as never,
+    );
+    if (error) throw Error("Cloud-Speichern fehlgeschlagen. Änderungen bleiben lokal vorgemerkt.");
+    if (data === null) return null;
+    const returned: unknown = data;
+    if (!Array.isArray(returned) || returned.length > 1)
+      throw Error("Cloud-Bestätigung ungültig. Lokal erhalten.");
+    if (returned.length === 0) return null;
+    const row = parseWorkspaceCloudRecord(returned[0], expectedOwner);
+    if (!row) throw Error("Cloud-Bestätigung ungültig. Lokal erhalten.");
+    return row;
+  },
+  erase: async (expectedOwner) => {
+    const { error } = await supabase.rpc(
+      "alo_erase_workspace_for_owner" as never,
+      { p_expected_user: expectedOwner } as never,
+    );
+    if (error) throw Error("Cloud-Löschung nicht bestätigt; lokale Daten wurden nicht gelöscht.");
+  },
+  read: readRecords,
+  write: (id, records) => writeRecords(id, records, true),
+  notify: () => {
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(SYNC_EVENT));
+  },
+});
+export const getSyncState = engine.getSyncState;
+export const resetSyncState = engine.resetSyncState;
+export const syncAlo = engine.sync;
+/** Callers must stop automatic sync and confirm the exact destructive operation. */
 export async function eraseCloudWorkspace(id: string) {
-  // Caller stops automatic sync first and presents an explicit destructive confirmation.
-  if (running) await running;
-  const { data } = await supabase.auth.getUser();
-  if (data.user?.id !== id) throw new Error("Konto geändert. Löschen abgebrochen.");
-  const { error } = await supabase.rpc("alo_erase_workspace" as never);
-  if (error) throw new Error("Cloud-Löschung fehlgeschlagen; lokale Daten wurden nicht gelöscht.");
-  const rows = await pull(id);
-  writeRecords(id, mergeRemote([], rows), true);
+  if (!SUPABASE_BACKEND_SCOPE) throw Error("Cloud-Projekt nicht eindeutig. Löschung abgebrochen.");
+  return engine.erase(id);
 }
