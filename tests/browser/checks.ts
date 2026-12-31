@@ -60,16 +60,16 @@ async function faintIcons(page: Page) {
         return `${left} ${top}`;
       }),
     );
-  let picture = "";
-  // A part that loads while the picture is taken would be looked for where it is not drawn yet.
+  let findings: string[] = [];
+  // A part that loads while the picture is taken or read would be looked for where it is not drawn.
   await expect(async () => {
     const before = await places();
     // Judged is the look at rest, not a tile that is still fading in.
-    picture = (await page.screenshot({ animations: "disabled" })).toString("base64");
+    const picture = (await page.screenshot({ animations: "disabled" })).toString("base64");
+    ({ findings } = await page.evaluate(inspectIconScreenshot, { picture }));
     expect(await places()).toEqual(before);
   }).toPass({ timeout: 10_000 });
-  const result = await page.evaluate(inspectIconScreenshot, { picture });
-  return result.findings;
+  return findings;
 }
 
 /** Controls whose first visible words are missing in their name, so voice control misses them. */
