@@ -35,12 +35,25 @@ function Invoke-Bubblewrap {
 Push-Location -LiteralPath $WorkDir
 try {
   Invoke-Bubblewrap update --skipVersionUpgrade
+  $started = [DateTime]::UtcNow
   if ($Unsigned) {
     Invoke-Bubblewrap build --skipSigning
-    Write-Host "Unsigniertes Bundle: vor Play-Upload mit dem vorhandenen Schlüssel signieren."
+    $artifact = "app/build/outputs/bundle/release/app-release.aab"
   } else {
     Invoke-Bubblewrap build
-    Write-Host "Signiertes Bundle: app-release-bundle.aab"
+    $artifact = "app-release-bundle.aab"
+  }
+  if (-not (Test-Path -LiteralPath $artifact -PathType Leaf)) {
+    throw "Android-Bundle fehlt nach dem Build."
+  }
+  $output = Get-Item -LiteralPath $artifact
+  if ($output.Length -le 0 -or $output.LastWriteTimeUtc -lt $started.AddSeconds(-2)) {
+    throw "Android-Bundle wurde nicht neu erzeugt."
+  }
+  if ($Unsigned) {
+    Write-Host "Unsigniertes Bundle: $artifact. Vor Play-Upload signieren."
+  } else {
+    Write-Host "Signiertes Bundle: $artifact"
   }
 } finally {
   Pop-Location
