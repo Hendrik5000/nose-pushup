@@ -743,7 +743,7 @@ function AccountAloMobileShell({
               {showNews && (
                 <Link
                   to="/news"
-                  className="flex min-h-11 w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2 text-left text-foreground hover:bg-secondary"
+                  className="flex min-h-11 w-full min-w-0 max-w-md items-center gap-3 rounded-xl px-3 py-2 text-left text-foreground hover:bg-secondary"
                 >
                   <Newspaper className="size-5 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1">

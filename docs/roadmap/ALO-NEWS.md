@@ -9,7 +9,10 @@
 - Neue offizielle Mitteilungen erscheinen durch den bereits vorhandenen Postfach-Mechanismus. Neue Code-Archiv-Einträge müssen mit belegtem Merge in `src/lib/alo-news.ts` ergänzt werden. Es gibt keinen automatischen GitHub-Livefeed.
 - Die Saison-Seite ist direkt verlinkt; neue noch offene Event-PRs werden nicht als verfügbar behauptet. Keine Veränderung an Saison-, Belohnungs- oder Event-Logik.
 - Suche und Filter bleiben in Komponenten-Zustand; keine Speicherung, keine externe Suche oder KI-Anfrage. Keine API-Schlüssel, Nutzerdaten oder Produktionsmigration.
+- Mira-Recherche: ein ausdrücklich ausgewählter kostenloser OpenRouter-Zugang, keine automatische Umstellung von Gemini. Öffentliche Themen werden erst durch den Klick an die bestehende Websuche gesendet. Bis zu drei validierte HTTPS-Quellen werden gelesen; falls nur echte Suchauszüge verfügbar sind, werden sie entsprechend markiert. Genau eine Mira-Anfrage mit Thema, nummerierten öffentlichen Auszügen und Anweisung, diese ausschließlich als Belege zu behandeln. Strenge Ausgabevalidierung, echte Quelllinks aus Suchergebnissen, keine erfundenen Links. Artikel bleiben lokal in der aktuellen Ansicht, kein Versand oder Speichern. Abbruch und Kontowechsel stoppen weitere Arbeit; schon abgeschickte Anfrage kann nicht zurückgenommen werden.
 
 ## Abnahme
 
 `tests/alo-news.test.ts`: Datenisolierung, Ablehnung nicht bestätigter/fremder Einträge, keine ausgelesenen Referenzen oder Senderdaten, Quellen, Berliner Datumswechsel und Filter. `tests/browser/alo-news.spec.ts`: synthetisches Konto, Library-Einstieg, echte Ansicht, Filter, Quell- und Saisonlinks, leere Treffer, 320/390 px und keine Postfach-Schreibzugriffe. Bestehende Desktop- und Accessibility-Suites prüfen die neue Seite. Vollständige GitHub-CI und echte Geräte-/Live-Abnahme bleiben bis zum bestätigten Ergebnis getrennt.
+
+`tests/alo-news-research.test.ts` und zusätzlicher Browser-Test: öffentliche Quellen, echte Stufen, Auswahl Free ohne Google-Fallback, keine privaten Themen/URLs, ungültige Quell-IDs verworfen, Abbruch und Kontowechsel ohne Modellanfrage.

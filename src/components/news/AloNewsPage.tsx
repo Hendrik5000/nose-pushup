@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from "react";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronRight, Newspaper, Search } from "lucide-react";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
+import { MiraNewsResearch } from "./MiraNewsResearch";
 import { usePostfach } from "@/components/postfach/PostfachProvider";
 import { isAloRouteSessionCurrent } from "@/lib/alo-auth-session";
 import { getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
@@ -131,6 +132,14 @@ export function AloNewsPage({ userId, ownerEpoch }: { userId: string; ownerEpoch
           </Link>
         </div>
       </section>
+      {scopeCurrent && (
+        <MiraNewsResearch
+          key={ownerEpoch}
+          userId={userId}
+          ownerEpoch={ownerEpoch}
+          guest={postfach.isGuest}
+        />
+      )}
       <section className="space-y-3" aria-labelledby="alo-news-feed-title">
         <h2 id="alo-news-feed-title" className="text-lg font-semibold">
           Beiträge
