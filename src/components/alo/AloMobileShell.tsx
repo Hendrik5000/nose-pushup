@@ -55,6 +55,10 @@ import { ALARM_SETTINGS_EVENT, readSavedAlarmSettings, type AlarmSettings } from
 import { scopedStorageKey } from "@/integrations/supabase/backendScope";
 import { recentApps, visibleShortcuts } from "@/lib/alo-day";
 import { browserGta6Storage } from "@/lib/gta6-progress";
+import { getAloOwner } from "@/lib/alo-store";
+import { DOCK_ACCOUNT_LOCAL_CHANGE, DOCK_ACCOUNT_RESTORED } from "@/lib/dock-account-snapshot";
+import { setDockEditingActive } from "@/lib/account-preferences-sync";
+import { DockAccountCloudStatus } from "./DockAccountCloudStatus";
 import { getAdminAreaAccessStatus } from "@/lib/admin.functions";
 import { resolveLibraryAdminAccess, type AdminAccessStatus } from "@/lib/admin-access-status";
 import { HOME_OTHER_AREAS } from "@/lib/home-app-menus";
@@ -344,6 +348,23 @@ function AccountAloMobileShell({
     y: number;
     active: boolean;
   } | null>(null);
+  useEffect(() => {
+    setDockEditingActive(userId, library && editing);
+    return () => setDockEditingActive(userId, false);
+  }, [userId, library, editing]);
+
+  useEffect(() => {
+    const refresh = () => {
+      if (getAloOwner() !== userId) return;
+      const next = readAloDockReleaseState(storage, allowed).layout;
+      setBaseLayout(next);
+      setProfiles(readDockProfiles(storage, next, allowed));
+      setReplacement(null);
+      setOpenFolderId(null);
+    };
+    window.addEventListener(DOCK_ACCOUNT_RESTORED, refresh);
+    return () => window.removeEventListener(DOCK_ACCOUNT_RESTORED, refresh);
+  }, [userId, storage]);
 
   useEffect(() => {
     document.documentElement.dataset.aloMobileShell = "true";
@@ -381,12 +402,20 @@ function AccountAloMobileShell({
   }, [notice]);
 
   function persist(nextBase: AloDockLayout, nextProfiles: DockProfiles, label: string) {
+    if (getAloOwner() !== userId) return;
     setBaseLayout(nextBase);
     setProfiles(nextProfiles);
     try {
       const json = serializeDockWithProfiles(nextBase, nextProfiles);
       storage?.setItem(ALO_DOCK_FOLDERS_KEY, json);
       if (storage?.getItem(ALO_DOCK_FOLDERS_KEY) !== json) throw new Error();
+      try {
+        window.dispatchEvent(
+          new CustomEvent(DOCK_ACCOUNT_LOCAL_CHANGE, { detail: { owner: userId } }),
+        );
+      } catch {
+        /* local write succeeded */
+      }
       setNotice(label);
     } catch {
       setNotice(label + " Nur für diese Sitzung.");
@@ -461,6 +490,7 @@ function AccountAloMobileShell({
 
   function grab(e: PointerEvent<HTMLButtonElement>, id: string) {
     if (e.button !== 0 || !e.isPrimary) return;
+    setDockEditingActive(userId, true);
     drag.current = { id, pointer: e.pointerId, x: e.clientX, y: e.clientY, active: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   }
@@ -486,10 +516,12 @@ function AccountAloMobileShell({
     }
     drag.current = null;
     setDragged(null);
+    if (!library || !editing) setDockEditingActive(userId, false);
   }
   function cancelDrag() {
     drag.current = null;
     setDragged(null);
+    if (!library || !editing) setDockEditingActive(userId, false);
   }
   const libraryAccess = resolveLibraryAdminAccess(userId, adminAccess);
   const canSeeAdmin = library && libraryAccess === "granted";
@@ -830,6 +862,7 @@ function AccountAloMobileShell({
               {currentReplacement ? "Abbrechen" : "Fertig"}
             </button>
           </header>
+          {!currentReplacement && <DockAccountCloudStatus owner={userId} />}
           {currentReplacement ? (
             <div className="alo-shell-replace">
               {currentReplacement.pins.map((id) => (

@@ -3477,4 +3477,7 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 ## 2026-12-31 · Private Dashboard-Anordnungen
 
 - [ ] Zehnter typisierter Kontopräferenzbereich: persönliche Widget-Seiten, archivierte Seiten, die vier Spaces und getrennte kleine/breite Anordnungen. Strikte Daten- und Kontogrenzen, keine Widget-Inhalte, keine fremden Konten, keine Änderung an XP/Training; bestehende Layouts bei Erstgeräte-Konflikt behalten, lokales Sicherungsabbild bei ausdrücklicher Kontoübernahme. 21 gezielte lokale Tests inkl. PGlite und simuliertem Sync grün. Vollständige CI, Produktivmigration, Veröffentlichung und reale Mehrgeräteabnahme offen.
+## 2026-12-31 · Dock-Profile und Ordner im Konto
+
+- [ ] Elfter typisierter Kontopräferenzbereich: Dock-Positionen, Ordner, benannte und getrennte Geräteprofile mit streng begrenzten App-IDs. Kein Zugriff auf Inhalte, Rollen oder andere Daten; die automatische Standardbelegung überschreibt kein bestehendes Kontodock. Bei Erstgerätekonflikten lokale Auswahl behalten und explizite Übernahme mit lokaler Sicherung ermöglichen. Abgleich wartet auf Ende der Bearbeitung. 28 gezielte lokale Tests grün, inklusive fünf isolierter DB-Tests und simuliertem Gerätewechsel. Vollständige CI, Migration, Veröffentlichung und reale Mehrgeräteabnahme offen.
 

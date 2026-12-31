@@ -1,3 +1,8 @@
+import {
+  validDockAccountSnapshot,
+  sameDockAccountSnapshot,
+  type DockAccountSnapshot,
+} from "./dock-account-snapshot";
 import { normalizeMiraReplyPreferences, type MiraReplyPreferences } from "./mira-reply-preferences";
 import { SKILL_IDS } from "./life-rpg";
 import { isSpaceSchedulePreference, type SpaceSchedulePreference } from "./space-schedule";
@@ -18,6 +23,7 @@ export const ACCOUNT_PREFERENCE_KEYS = [
   "life-look",
   "space-schedule",
   "dashboard-layout",
+  "dock-layout",
 ] as const;
 export type PreferenceKey = (typeof ACCOUNT_PREFERENCE_KEYS)[number];
 export type MiraModel = "auto" | "gemini-4-hydrogen" | "gemini-3.1-flash-lite" | "openrouter/free";
@@ -36,6 +42,7 @@ export type PreferenceValue =
   | LifeLook
   | SpaceSchedulePreference
   | DashboardAccountSnapshot
+  | DockAccountSnapshot
   | string
   | MarketplaceInterestPreference[];
 export const DEFAULT_PROFILE_LOOK: ProfileLook = {
@@ -134,6 +141,7 @@ export function validAccountPreference(
   }
   if (key === "space-schedule") return isSpaceSchedulePreference(value);
   if (key === "dashboard-layout") return validDashboardAccountSnapshot(value);
+  if (key === "dock-layout") return validDockAccountSnapshot(value);
   if (!isObject(value)) return false;
   if (key === "life-look")
     return only(value, ["frame", "badge"]) && validFrame(value.frame) && validBadge(value.badge);
@@ -200,6 +208,10 @@ export function parseCloudPreferenceRows(value: unknown): CloudPreference[] | nu
   return rows;
 }
 export function samePreference(a: PreferenceValue, b: PreferenceValue): boolean {
+  if (validDockAccountSnapshot(a) || validDockAccountSnapshot(b))
+    return (
+      validDockAccountSnapshot(a) && validDockAccountSnapshot(b) && sameDockAccountSnapshot(a, b)
+    );
   if (validDashboardAccountSnapshot(a) || validDashboardAccountSnapshot(b))
     return (
       validDashboardAccountSnapshot(a) &&

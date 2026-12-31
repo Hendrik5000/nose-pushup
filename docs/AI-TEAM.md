@@ -2197,4 +2197,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Aufgabe | Status |
 | --- | --- | --- |
 | Jarvis | Widget-Seiten und Anordnungen gemeinsam im Konto synchronisieren, Konflikte ohne stillen Datenverlust, RLS/CAS und Speicherrollback | Implementiert; 21 lokale Tests grün. Vollständige CI, Migration, Live und echte Mehrgeräteabnahme offen. |
+## 2026-12-31 · Dock-Profile und Ordner im Konto
+
+| Bearbeiter | Aufgabe | Status |
+| --- | --- | --- |
+| Jarvis | Privater Dock-Abgleich mit Ordnern, Geräteprofilen, lokalen Sicherungen und CAS | Implementiert; 28 lokale Tests grün, CI/Migration/Live/Mehrgeräteabnahme offen. |
 
