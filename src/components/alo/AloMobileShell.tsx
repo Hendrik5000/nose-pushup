@@ -732,7 +732,7 @@ function AccountAloMobileShell({
                   }}
                 >
                   <Search size={18} aria-hidden="true" />
-                  <span>Überall suchen · Apps, Werkzeuge, Inhalte</span>
+                  <span>Überall suchen</span>
                 </button>
               )}
               <AloDay
