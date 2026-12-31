@@ -73,7 +73,7 @@ before(async () => {
   assert.deepEqual(
     await state(),
     untouched,
-    "Die nachgelagerte Spielstandmigration ändert keine Leistungen.",
+    "Nachgelagerte Migrationen ändern keine vorhandenen Leistungen.",
   );
   await befriend(ada, ben);
 });
@@ -104,10 +104,53 @@ test("no new table can be read or written directly, and nobody signed out can ca
   const open =
     await own(`select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace
     and has_function_privilege('anon', p.oid, 'execute') and p.proname in ('alo_2027_features','my_sessions',
-    'end_session','set_block','withdraw_message','social_overview','micro_challenge_sync','my_xp_history')`);
+    'end_session','set_block','withdraw_message','social_overview','micro_challenge_sync','my_xp_history',
+    'alo_nexus_secret_drop_create','alo_nexus_secret_drop_list','alo_nexus_secret_drop_remove')`);
   assert.deepEqual(open, []);
+  await denied(as(ada, "select * from alo_nexus_drop_private.drops"));
   await denied(as(ada, `select public.alo_name('${ben}')`));
   await denied(one(ada, "my_groups()", [], {}).then(() => one("", "set_block($1, true)", [ben])));
+});
+
+test("Secret Drops respect real Nexus membership and server release, without sending a regular message", async () => {
+  const dm = await one<string>(ada, "get_or_create_dm($1)", [ben]);
+  const id = "00000000-0000-4000-8000-000000000123";
+  const opens = new Date(Date.now() + 3600000).toISOString();
+  const before = await own("select count(*) as count from public.messages");
+  assert.equal(
+    await one<boolean>(ada, "alo_nexus_secret_drop_create($1,$2,$3,$4,$5)", [
+      ada,
+      dm,
+      id,
+      opens,
+      "Private test drop",
+    ]),
+    true,
+  );
+  const list = (user: string) =>
+    one<{ body: string | null; released: boolean }[]>(user, "alo_nexus_secret_drop_list($1,$2)", [
+      user,
+      dm,
+    ]);
+  assert.equal((await list(ada))[0].body, null);
+  assert.equal((await list(ben))[0].body, null);
+  await denied(list(cem));
+  await db.query(
+    "update alo_nexus_drop_private.drops set created_at=now()-interval '2 hours',opens_at=now()-interval '1 hour' where id=$1",
+    [id],
+  );
+  assert.equal((await list(ben))[0].body, "Private test drop");
+  assert.equal((await list(ben))[0].released, true);
+  assert.equal(
+    await one<boolean>(ben, "alo_nexus_secret_drop_remove($1,$2,$3)", [ben, dm, id]),
+    false,
+  );
+  assert.equal(
+    await one<boolean>(ada, "alo_nexus_secret_drop_remove($1,$2,$3)", [ada, dm, id]),
+    true,
+  );
+  assert.deepEqual(await list(ben), []);
+  assert.deepEqual(await own("select count(*) as count from public.messages"), before);
 });
 
 test("XP history names amount, balance and reason; the stored total stays the start", async () => {
