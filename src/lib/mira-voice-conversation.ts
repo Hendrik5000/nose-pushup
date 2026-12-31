@@ -457,7 +457,7 @@ export class MiraVoiceConversationController {
       this.setPhase("speaking");
     };
     let usedSystem = false;
-    const useSystemVoice = () => {
+    const playSystemVoice = () => {
       if (!speaking() || usedSystem) return;
       usedSystem = true;
       if (!synthesis) {
@@ -489,10 +489,10 @@ export class MiraVoiceConversationController {
         onEnd: (failed) => {
           if (!usedSystem) finish(failed);
         },
-        onFallback: useSystemVoice,
+        onFallback: playSystemVoice,
       });
       if (local) silence = local;
-      else useSystemVoice();
+      else playSystemVoice();
       if (!this.recognition) this.startRecognition(session);
     } catch {
       finish(true);

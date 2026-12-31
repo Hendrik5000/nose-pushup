@@ -91,6 +91,13 @@ test("new page structures are shared across training, health, community, account
       assert.match(source, /<ClubFold title="Mitglieder diese Woche"/);
       continue;
     }
+    if (page === "_authenticated/exercises.tsx") {
+      // The compact exercise library is the same in every design style.
+      assert.match(source, /<h1 className="sr-only">Übungen<\/h1>/);
+      assert.match(source, /<ExerciseLibrary /);
+      assert.doesNotMatch(source, /SportPageIntro|classic-only|sport-only|DesignView/);
+      continue;
+    }
     if (page === "_authenticated/run.tsx") {
       assert.match(source, /<AppPageHeader\s+title="Laufen"/);
       assert.equal((source.match(/\{runHeader\}/g) ?? []).length, 2);
