@@ -260,6 +260,7 @@ function TournamentBody({ owner, epoch }: { owner: string; epoch: number }) {
             Neues Turnier · Alo Connect
           </summary>
           <AloConnect
+            owner={owner}
             challenge={challenge}
             setChallenge={setChallenge}
             apply={setName}
