@@ -404,12 +404,22 @@ function MiraAnswerTable({ block }: { block: Extract<MiraAnswerBlock, { type: "t
   );
 }
 
-export function MiraAnswerText({ text, flow }: { text: string; flow?: MiraAnswerFlow }) {
+export function MiraAnswerText({
+  text,
+  flow,
+  headingStartLevel,
+}: {
+  text: string;
+  flow?: MiraAnswerFlow;
+  /** Work views start under an h1, even when a model starts with a level-three Markdown heading. */
+  headingStartLevel?: 2 | 3;
+}) {
   const blocks = parseMiraAnswer(text);
   // A growing paragraph or list is not re-animated; only what mounts new glides in.
   const inline = (value: string, staggered = false) => renderInline(value, true, flow, staggered);
   let codeNumber = 0;
   let quoteNumber = 0;
+  const headingStack: { source: number; level: number }[] = [];
   return (
     <div
       className="mira-answer-content min-w-0 max-w-full break-words"
@@ -418,7 +428,15 @@ export function MiraAnswerText({ text, flow }: { text: string; flow?: MiraAnswer
     >
       {blocks.map((block, index) => {
         if (block.type === "heading") {
-          const Heading = block.level === 1 ? "h3" : block.level === 2 ? "h4" : "h5";
+          let level = block.level === 1 ? 3 : block.level === 2 ? 4 : 5;
+          if (headingStartLevel !== undefined) {
+            // Compress skipped Markdown levels into a navigable outline without altering the visual depth.
+            while (headingStack.length && headingStack.at(-1)!.source >= block.level)
+              headingStack.pop();
+            level = Math.min(5, (headingStack.at(-1)?.level ?? headingStartLevel - 1) + 1);
+            headingStack.push({ source: block.level, level });
+          }
+          const Heading = level === 2 ? "h2" : level === 3 ? "h3" : level === 4 ? "h4" : "h5";
           return (
             <Heading key={index} data-level={block.level}>
               {inline(block.text, true)}

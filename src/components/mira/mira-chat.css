@@ -302,16 +302,16 @@
   & > * + * {
     margin-top: 0.85em;
   }
-  & > :is(h3, h4, h5) {
+  & > :is(h2, h3, h4, h5) {
     font-weight: 650;
     letter-spacing: -0.015em;
     line-height: 1.3;
     text-wrap: balance;
   }
-  & > * + :is(h3, h4, h5) {
+  & > * + :is(h2, h3, h4, h5) {
     margin-top: 1.5em;
   }
-  & > :is(h3, h4, h5) + * {
+  & > :is(h2, h3, h4, h5) + * {
     margin-top: 0.5em;
   }
   & strong {
@@ -339,7 +339,8 @@
   }
 }
 /* Alo sizes headings app-wide per design; inside an answer they stay part of the text. */
-:is(.mira-answer-content, #mi) > :is(h3, h4, h5) {
+:is(.mira-answer-content, #mi) > :is(h3, h4, h5),
+.mira-answer-content > h2 {
   font-size: 1.05em;
 
   &[data-level="1"] {

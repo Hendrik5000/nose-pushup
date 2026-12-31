@@ -704,3 +704,94 @@ test("the agent loads a skill, learns from a wrong name, and a person can insist
   assert.ok(wanted.startsWith("Auftrag\n"));
   assert.equal(wanted.match(/^## /gm)?.length, MAX_PINNED_SKILLS);
 });
+
+test("Alo Code continues a plan-only result and tries another path after a failure", async () => {
+  const space = workspace();
+  // A preexisting draft is not proof that this new task is done.
+  await space.write("run.sh", "old draft\n");
+  const { end, messages, steps } = run(space, [
+    answer(null, call("read_file", { path: "src/missing.ts" })),
+    answer("Ich würde nun die Datei ändern."),
+    answer(null, call("search_code", { phrase: "two" })),
+    answer("Ich habe eine Datei gefunden."),
+    answer(null, call("edit_file", { path: "src/a.ts", old_text: "two", new_text: "changed" })),
+    answer("Fertig."),
+  ]);
+  assert.equal(await end, "done");
+  assert.equal(
+    space.changes().find((file) => file.path === "src/a.ts")?.after,
+    "one\nchanged\nthree\n",
+  );
+  assert.equal(space.changes().find((file) => file.path === "run.sh")?.after, "old draft\n");
+  assert.equal(steps.filter((step) => step.includes("Auftrag wirklich fertig")).length, 2);
+  assert.match(JSON.stringify(messages), /anderen zulässigen Weg/);
+  assert.equal(
+    messages.filter((m) => m.role === "user" && m.content.includes("Interne Abschlussprüfung"))
+      .length,
+    2,
+  );
+  assert.equal(messages.filter((m) => m.role === "tool").length, 3);
+});
+
+test("read-only answers remain read-only after one review; a limit and provider denial are respected", async () => {
+  const readOnly = workspace();
+  const question = run(readOnly, [answer("Eine Erklärung."), answer("Die Erklärung ist fertig.")]);
+  assert.equal(await question.end, "done");
+  assert.equal(question.steps.filter((step) => step.includes("Auftrag wirklich fertig")).length, 1);
+  assert.deepEqual(readOnly.changes(), []);
+  const atLimit = run(
+    workspace(),
+    [answer(null, call("read_file", { path: "src/a.ts" })), answer("Später.")],
+    1,
+  );
+  assert.equal(await atLimit.end, "limit");
+  assert.equal(atLimit.messages.filter((m) => m.role === "user").length, 1);
+  const controller = new AbortController();
+  const deniedMessages: ChatMessage[] = [{ role: "user", content: "Auftrag" }];
+  let requests = 0;
+  await assert.rejects(
+    runAgent({
+      messages: deniedMessages,
+      workspace: workspace(),
+      maxSteps: 10,
+      signal: controller.signal,
+      ask: async () => {
+        requests++;
+        throw new Error("Quota erschöpft");
+      },
+      onStep: () => {},
+      onText: () => {},
+      onTokens: () => {},
+    }),
+    /Quota erschöpft/,
+  );
+  assert.equal(requests, 1);
+});
+
+test("a manual stop during the additional review cannot execute later tool calls", async () => {
+  const space = workspace();
+  const aborter = new AbortController();
+  let requests = 0;
+  const messages: ChatMessage[] = [{ role: "user", content: "Auftrag" }];
+  await assert.rejects(
+    runAgent({
+      messages,
+      workspace: space,
+      maxSteps: 10,
+      signal: aborter.signal,
+      ask: async () => {
+        if (++requests === 1) return answer("Ich plane die Änderung.");
+        aborter.abort();
+        return answer(
+          null,
+          call("write_file", { path: "src/a.ts", content: "not allowed after stop" }),
+        );
+      },
+      onStep: () => {},
+      onText: () => {},
+      onTokens: () => {},
+    }),
+  );
+  assert.equal(requests, 2);
+  assert.deepEqual(space.changes(), []);
+});
