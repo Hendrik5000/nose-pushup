@@ -24,8 +24,8 @@ test("two actual SQL clients exchange poses while membership is isolated", async
       create table auth.users(id uuid primary key);
       create table public.user_blocks(blocker_id uuid, blocked_id uuid, primary key(blocker_id,blocked_id));
       create function public.alo_blocked(a uuid,b uuid) returns boolean language sql stable security definer
-        set search_path=pg_catalog,public as $
-          select exists(select 1 from public.user_blocks where (blocker_id=a and blocked_id=b) or (blocker_id=b and blocked_id=a)) $;
+        set search_path=pg_catalog,public as $blocked$
+          select exists(select 1 from public.user_blocks where (blocker_id=a and blocked_id=b) or (blocker_id=b and blocked_id=a)) $blocked$;
       revoke all on function public.alo_blocked(uuid,uuid) from public,anon,authenticated,service_role;
       create function auth.uid() returns uuid language sql stable as $$
         select nullif(current_setting('app.uid',true),'')::uuid
