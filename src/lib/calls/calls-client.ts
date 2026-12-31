@@ -11,25 +11,13 @@ import { NEXUS_CALLS_DISABLED_MESSAGE, NEXUS_CALLS_ENABLED } from "./nexus-call-
 
 export type CallKind = "audio" | "video";
 export type CallStatus =
-  | "ringing"
-  | "accepted"
-  | "declined"
-  | "cancelled"
-  | "missed"
-  | "ended"
-  | "failed";
+  "ringing" | "accepted" | "declined" | "cancelled" | "missed" | "ended" | "failed";
 
 export type StartCallStatus =
-  | "ringing"
-  | "callee_busy"
-  | "already_in_call"
-  | "not_friends"
-  | "invalid_kind"
-  | "unavailable";
+  "ringing" | "callee_busy" | "already_in_call" | "not_friends" | "invalid_kind" | "unavailable";
 
 export type StartCallResult =
-  | { ok: true; callId: string }
-  | { ok: false; status: StartCallStatus; message: string };
+  { ok: true; callId: string } | { ok: false; status: StartCallStatus; message: string };
 
 export const START_CALL_MESSAGES: Record<Exclude<StartCallStatus, "ringing">, string> = {
   callee_busy: "Dein Freund ist gerade in einem anderen Anruf.",

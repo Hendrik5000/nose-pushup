@@ -1,7 +1,7 @@
 import { RepositoryAccountStatus } from "./RepositoryAccountStatus";
 import { Link } from "@tanstack/react-router";
 import { FolderGit2, LogOut, MessageCircle } from "lucide-react";
-import { useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { MiraModelField } from "@/components/mira/MiraModelField";
 import { PathText } from "@/components/work/WorkSteps";
 import {
@@ -26,6 +26,9 @@ export function AloCodeSettings({ userId }: { userId: string }) {
     aloCodeSession.getState,
     aloCodeSession.getState,
   );
+  useEffect(() => {
+    void aloCodeSession.autoConnect(userId);
+  }, [userId]);
   return (
     <div className="work-page alo-code-page work-setup">
       {state.connection ? (
@@ -73,6 +76,17 @@ function Connected({
           </p>
         </div>
         <RepositoryAccountStatus owner={userId} active={connection.repository} />
+        {state.accountConnection && (
+          <p role="status" className="code-hint">
+            GitHub-Zugang im Konto gespeichert: {state.accountConnection.repository}. Alo Code
+            verbindet sich beim nächsten Öffnen automatisch, wenn der Zugang gültig ist.
+          </p>
+        )}
+        {state.error && (
+          <p role="alert" className="work-error">
+            {state.error}
+          </p>
+        )}
         {connection.incomplete && (
           <p className="code-hint">
             Dieses Repository ist sehr groß. GitHub liefert nicht alle Dateien, der Agent sieht nur
@@ -82,7 +96,11 @@ function Connected({
         <div className="work-buttons" data-wide="">
           {confirmEnd ? (
             <>
-              <button type="button" onClick={() => aloCodeSession.end()}>
+              <button
+                type="button"
+                disabled={state.busy !== null}
+                onClick={() => void aloCodeSession.disconnect(userId)}
+              >
                 Entwürfe verwerfen
               </button>
               <button type="button" onClick={() => setConfirmEnd(false)}>
@@ -96,9 +114,15 @@ function Connected({
               </Link>
               <button
                 type="button"
-                onClick={() => (hasUnsavedWork(state) ? setConfirmEnd(true) : aloCodeSession.end())}
+                disabled={state.busy !== null}
+                onClick={() =>
+                  hasUnsavedWork(state)
+                    ? setConfirmEnd(true)
+                    : void aloCodeSession.disconnect(userId)
+                }
               >
-                <LogOut aria-hidden="true" /> Trennen
+                <LogOut aria-hidden="true" />{" "}
+                {state.accountConnection ? "Trennen und Konto-Zugang entfernen" : "Trennen"}
               </button>
             </>
           )}
