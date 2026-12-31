@@ -14,6 +14,7 @@ import { allowedSteps } from "@/lib/mira-model";
 import { useWorkMemory } from "@/lib/use-work-memory";
 import { keepWork } from "@/lib/work-memory";
 import { AloCodeChanges } from "./AloCodeChanges";
+import { AloCodeConnectionRetry } from "./AloCodeConnectionRetry";
 import { AloCodeDraftBackup } from "./AloCodeDraftBackup";
 import { AloCodeChecks, AloCodePublish } from "./AloCodePublish";
 import { AloCodeSkills } from "./AloCodeSkills";
@@ -111,9 +112,14 @@ export function AloCodePage({ userId }: { userId: string }) {
           !connection && state.busy === "connecting" ? (
             <p role="status">Gespeicherten GitHub-Zugang prüfen …</p>
           ) : !connection ? (
-            <WorkSettingsLink mode="code" className="work-hint">
-              <FolderGit2 aria-hidden="true" /> Repository verbinden
-            </WorkSettingsLink>
+            <>
+              {readSetup(userId).ai === "mira" && (
+                <AloCodeConnectionRetry state={state} userId={userId} />
+              )}
+              <WorkSettingsLink mode="code" className="work-hint">
+                <FolderGit2 aria-hidden="true" /> Repository verbinden
+              </WorkSettingsLink>
+            </>
           ) : (
             !available &&
             (own ? (
