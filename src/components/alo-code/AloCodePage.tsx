@@ -45,6 +45,10 @@ export function AloCodePage({ userId }: { userId: string }) {
   const pinned = CODE_SKILLS.filter((skill) => skills.includes(skill.id));
 
   useEffect(() => {
+    void aloCodeSession.autoConnect(userId);
+  }, [userId]);
+
+  useEffect(() => {
     if (!unsaved) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
@@ -71,7 +75,14 @@ export function AloCodePage({ userId }: { userId: string }) {
   };
   const start = () => {
     if (!draft.trim() || state.busy || !available || asking !== model) return;
-    void aloCodeSession.run(draft, { model, maxSteps, thorough, confirmed: true, paid, skills });
+    void aloCodeSession.run(draft, {
+      model,
+      maxSteps,
+      thorough,
+      confirmed: true,
+      paid,
+      skills,
+    });
     write("");
     setSkills([]);
   };
@@ -88,6 +99,8 @@ export function AloCodePage({ userId }: { userId: string }) {
               {connection.repository}
               {name && ` · ${name}`}
             </>
+          ) : state.busy === "connecting" ? (
+            "Verbinde Repository …"
           ) : (
             "Noch nicht verbunden"
           )
@@ -95,7 +108,9 @@ export function AloCodePage({ userId }: { userId: string }) {
         picture={<CityLand />}
         greeting="Woran arbeiten wir?"
         welcome={
-          !connection ? (
+          !connection && state.busy === "connecting" ? (
+            <p role="status">Gespeicherten GitHub-Zugang prüfen …</p>
+          ) : !connection ? (
             <WorkSettingsLink mode="code" className="work-hint">
               <FolderGit2 aria-hidden="true" /> Repository verbinden
             </WorkSettingsLink>
@@ -259,7 +274,14 @@ export function AloCodePage({ userId }: { userId: string }) {
                 maxSteps={steps}
                 onRepair={(includeLogs) =>
                   void aloCodeSession.repair(
-                    { model, maxSteps, thorough, confirmed: true, paid, skills: ["ci"] },
+                    {
+                      model,
+                      maxSteps,
+                      thorough,
+                      confirmed: true,
+                      paid,
+                      skills: ["ci"],
+                    },
                     includeLogs,
                   )
                 }
@@ -270,7 +292,7 @@ export function AloCodePage({ userId }: { userId: string }) {
         {connection && showBackup && (
           <AloCodeDraftBackup userId={userId} state={state} onClose={() => setShowBackup(false)} />
         )}
-        {connection && state.error && (
+        {state.error && (
           <p role="alert" className="work-error">
             {state.error}
           </p>
