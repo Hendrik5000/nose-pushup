@@ -63,6 +63,7 @@ function createHarness(
   responses: string[] = ["Hallo! Ich höre dich."],
   autoStart = true,
   language: "de" | "en" = "de",
+  localSpeech?: ConstructorParameters<typeof MiraVoiceConversationController>[0]["localSpeech"],
 ): Harness {
   const harness = {
     controller: null as unknown as MiraVoiceConversationController,
@@ -88,6 +89,7 @@ function createHarness(
   };
   harness.controller = new MiraVoiceConversationController({
     language,
+    localSpeech,
     createRecognition: () => {
       const recognition = new FakeRecognition();
       recognition.autoStart = autoStart;
@@ -350,6 +352,62 @@ test("English profile applies to recognition and spoken response", async () => {
     await sendOneTurn(harness, "Hello Mira");
     assert.equal(harness.utterances[0].lang, "en-US");
     assert.equal(harness.recognitions[1].lang, "en-US");
+  } finally {
+    harness.controller.stop();
+  }
+});
+
+test("local Mira Live voice can speak and retains normal interruption and stale event protections", async () => {
+  type LocalSpeech = NonNullable<
+    ConstructorParameters<typeof MiraVoiceConversationController>[0]["localSpeech"]
+  >;
+  const callbacks: Parameters<LocalSpeech>[2][] = [];
+  let stopped = 0;
+  const harness = createHarness(["Hallo Mira."], true, "de", (text, rate, callback) => {
+    assert.equal(text, "Hallo Mira.");
+    assert.equal(rate, 0.96);
+    callbacks.push(callback);
+    return () => {
+      stopped += 1;
+    };
+  });
+  harness.controller.start();
+  try {
+    await sendOneTurn(harness, "Hallo");
+    assert.equal(harness.phases.at(-1), "preparing");
+    assert.deepEqual(harness.spokenTexts, []);
+    callbacks[0].onStart();
+    assert.equal(harness.phases.at(-1), "speaking");
+    harness.controller.interruptSpeech();
+    assert.equal(stopped, 1);
+    assert.equal(harness.phases.at(-1), "listening");
+    callbacks[0].onFallback();
+    callbacks[0].onEnd(true);
+    assert.deepEqual(harness.spokenTexts, []);
+    assert.equal(harness.phases.at(-1), "listening");
+  } finally {
+    harness.controller.stop();
+  }
+});
+
+test("local voice unavailable before playback falls back once to the device voice", async () => {
+  type LocalSpeech = NonNullable<
+    ConstructorParameters<typeof MiraVoiceConversationController>[0]["localSpeech"]
+  >;
+  const callbacks: Parameters<LocalSpeech>[2][] = [];
+  const harness = createHarness(["Hallo Mira."], true, "de", (_text, _rate, callback) => {
+    callbacks.push(callback);
+    return () => undefined;
+  });
+  harness.controller.start();
+  try {
+    await sendOneTurn(harness, "Hallo");
+    assert.equal(harness.phases.at(-1), "preparing");
+    callbacks[0].onFallback();
+    assert.deepEqual(harness.spokenTexts, ["Hallo Mira."]);
+    assert.equal(harness.phases.at(-1), "speaking");
+    harness.utterances[0].onend?.();
+    assert.equal(harness.phases.at(-1), "listening");
   } finally {
     harness.controller.stop();
   }

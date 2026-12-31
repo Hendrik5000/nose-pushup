@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { Captions, ChevronDown, Mic, MicOff, Square, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { MiraPocketVoiceControl } from "@/components/mira/MiraPocketVoiceControl";
 import { MiraVoiceOrb } from "@/components/mira/MiraVoiceOrb";
 import { MiraVoiceTranscript } from "@/components/mira/MiraVoiceTranscript";
 import type { MiraVoiceConversationPhase } from "@/lib/mira-voice-conversation";
@@ -8,6 +9,7 @@ import type { MiraVoiceTranscriptStore } from "@/lib/mira-voice-transcript";
 import "@/mira-voice.css";
 
 type MiraVoiceConversationDialogProps = {
+  owner?: string;
   open: boolean;
   phase: MiraVoiceConversationPhase;
   transcript: MiraVoiceTranscriptStore;
@@ -30,6 +32,7 @@ const STATUS: Record<MiraVoiceConversationPhase, string> = {
 };
 
 export function MiraVoiceConversationDialog({
+  owner,
   open,
   phase,
   transcript,
@@ -88,6 +91,7 @@ export function MiraVoiceConversationDialog({
           <p className="mira-voice-status" aria-live="polite">
             {phase === "listening" && !started ? "Ich höre zu. Sprich einfach los." : STATUS[phase]}
           </p>
+          {owner && open && <MiraPocketVoiceControl owner={owner} />}
           {error && (
             <p role="alert" className="mira-voice-error">
               {error}

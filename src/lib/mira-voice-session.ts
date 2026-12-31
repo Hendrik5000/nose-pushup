@@ -1,6 +1,7 @@
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "./alo-store";
 import type { MiraVoiceConversationPhase } from "./mira-voice-conversation";
 import { createMiraVoiceTranscript } from "./mira-voice-transcript";
+import { closePocketVoice } from "./mira-pocket/live-voice";
 
 /**
  * The one conversation by voice. It lives outside of the page, so it can go on in small above the
@@ -49,8 +50,13 @@ export function subscribeMiraVoice(listener: () => void): () => void {
 
 /** Out of sight means the microphone is off: another app, a locked phone, a closed tab. */
 const stopWhenHidden = () => {
-  if (document.visibilityState === "hidden") stopMiraVoice();
+  if (document.visibilityState === "hidden") stopAndCloseLocalVoice();
 };
+
+function stopAndCloseLocalVoice() {
+  stopMiraVoice();
+  closePocketVoice();
+}
 
 export function openMiraVoice(expectedOwner: string, chatId: string, answer: Ask) {
   if (!expectedOwner || getAloOwner() !== expectedOwner || !chatId) return;
@@ -60,7 +66,7 @@ export function openMiraVoice(expectedOwner: string, chatId: string, answer: Ask
   ask = answer;
   miraVoiceTranscript.clear();
   document.addEventListener("visibilitychange", stopWhenHidden);
-  window.addEventListener("pagehide", stopMiraVoice);
+  window.addEventListener("pagehide", stopAndCloseLocalVoice);
   set({ ...CLOSED, open: true, chatId });
 }
 /** The microphone goes on. Only ever called by a tap. */
@@ -102,14 +108,14 @@ export function makeMiraVoiceSmall(small: boolean) {
 }
 export function endMiraVoice() {
   generation += 1;
-  stopMiraVoice();
+  stopAndCloseLocalVoice();
   ask = null;
   owner = null;
   epoch = -1;
   miraVoiceTranscript.clear();
   if (!state.open) return;
   document.removeEventListener("visibilitychange", stopWhenHidden);
-  window.removeEventListener("pagehide", stopMiraVoice);
+  window.removeEventListener("pagehide", stopAndCloseLocalVoice);
   set(CLOSED);
 }
 

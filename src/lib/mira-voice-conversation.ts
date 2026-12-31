@@ -58,6 +58,12 @@ export type MiraVoiceConversationControllerOptions = {
   language?: "de" | "en";
   /** The voice and tempo to speak with, asked before every answer. */
   voiceChoice?: () => MiraVoiceChoice;
+  /** A ready, local voice may take over. Returning null uses the existing device voice. */
+  localSpeech?: (
+    text: string,
+    rate: number,
+    callbacks: { onStart: () => void; onEnd: (failed: boolean) => void; onFallback: () => void },
+  ) => (() => void) | null;
   createRecognition: () => MiraSpeechRecognitionLike | null;
   speechSynthesis: MiraSpeechSynthesisLike | null;
   createUtterance: (text: string) => MiraSpeechUtteranceLike;
@@ -399,7 +405,7 @@ export class MiraVoiceConversationController {
   private speak(reply: string, session: number): void {
     const synthesis = this.options.speechSynthesis;
     const text = prepareMiraSpeechText(reply, this.options.language);
-    if (!synthesis || !text) {
+    if (!text) {
       this.fail("Miras Antwort enthält keinen vorlesbaren Text. Nutze bitte den Textchat.");
       return;
     }
@@ -414,9 +420,13 @@ export class MiraVoiceConversationController {
       if (this.speechStartTimer !== null) clearTimeout(this.speechStartTimer);
       this.speechStartTimer = null;
     };
-    this.speechStartTimer = setTimeout(() => {
-      if (speaking()) this.fail("Die Sprachausgabe startet nicht. Bitte prüfe die Audioausgabe.");
-    }, BROWSER_START_TIMEOUT_MS);
+    const waitForSpeech = () => {
+      clearSpeechStart();
+      this.speechStartTimer = setTimeout(() => {
+        if (speaking()) this.fail("Die Sprachausgabe startet nicht. Bitte prüfe die Audioausgabe.");
+      }, BROWSER_START_TIMEOUT_MS);
+    };
+    waitForSpeech();
     const finish = (failed: boolean) => {
       if (!speaking()) return;
       clearSpeechStart();
@@ -436,26 +446,53 @@ export class MiraVoiceConversationController {
       silence();
     };
 
+    const settings = getMiraSpeechSettings(
+      synthesis?.getVoices() ?? [],
+      this.options.language,
+      this.options.voiceChoice?.(),
+    );
+    const started = () => {
+      if (!speaking()) return;
+      clearSpeechStart();
+      this.setPhase("speaking");
+    };
+    let usedSystem = false;
+    const playSystemVoice = () => {
+      if (!speaking() || usedSystem) return;
+      usedSystem = true;
+      if (!synthesis) {
+        this.fail("Keine passende Sprachausgabe verfügbar. Nutze bitte den Textchat.");
+        return;
+      }
+      waitForSpeech();
+      try {
+        silence = speakMiraText({
+          text,
+          settings,
+          createUtterance: this.options.createUtterance,
+          synthesis,
+          onStart: started,
+          onWord: (charIndex) => {
+            if (speaking()) this.options.onSpokenTo?.(charIndex);
+          },
+          onEnd: finish,
+        });
+      } catch {
+        finish(true);
+      }
+    };
     try {
-      silence = speakMiraText({
-        text,
-        settings: getMiraSpeechSettings(
-          synthesis.getVoices(),
-          this.options.language,
-          this.options.voiceChoice?.(),
-        ),
-        createUtterance: this.options.createUtterance,
-        synthesis,
+      const local = this.options.localSpeech?.(text, settings.rate, {
         onStart: () => {
-          if (!speaking()) return;
-          clearSpeechStart();
-          this.setPhase("speaking");
+          if (!usedSystem) started();
         },
-        onWord: (charIndex) => {
-          if (speaking()) this.options.onSpokenTo?.(charIndex);
+        onEnd: (failed) => {
+          if (!usedSystem) finish(failed);
         },
-        onEnd: finish,
+        onFallback: playSystemVoice,
       });
+      if (local) silence = local;
+      else playSystemVoice();
       if (!this.recognition) this.startRecognition(session);
     } catch {
       finish(true);
