@@ -29,7 +29,10 @@ const game = {
 test("a valid automatic backup exports the manual import format without writing anything", () => {
   const key = "alo:neonhain:auto:v1:alpha";
   const raw = JSON.stringify({ savedAt: "2026-12-31T12:00:00Z", game });
-  const data = new Map([[key, raw], ["alo:neonhain:auto:v1:beta", "other"]]);
+  const data = new Map([
+    [key, raw],
+    ["alo:neonhain:auto:v1:beta", "other"],
+  ]);
   const store = { getItem: (key: string) => data.get(key) ?? null };
   const backup = readNeonhainAutoBackup(store, "alpha");
   assert.ok(backup?.valid);
