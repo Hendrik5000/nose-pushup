@@ -1,3 +1,4 @@
+import { preferenceBaseAfterOwnWrite, preferenceEditBase } from "./preference-edit-base";
 import {
   readCodeRepository,
   validCodeRepository,
@@ -360,14 +361,133 @@ function readRevision(owner: string, key: PreferenceKey): number | null {
   const x = parse(window.localStorage.getItem(meta(owner, key)));
   return validRevision(x) ? x : null;
 }
-function queuePreference(owner: string, key: PreferenceKey, value: PreferenceValue) {
-  const baseRevision = readRevision(owner, key);
+function queuePreference(
+  owner: string,
+  key: PreferenceKey,
+  value: PreferenceValue,
+  explicitResolution = false,
+) {
+  const baseRevision = preferenceEditBase(
+    readPending(owner, key),
+    readRevision(owner, key),
+    explicitResolution,
+  );
   window.localStorage.setItem(dirty(owner, key), JSON.stringify({ value, baseRevision }));
   setStatus(owner, key, "pending");
   try {
     window.dispatchEvent(new Event(dirtyEvent));
   } catch {
     /* polling still retries */
+  }
+}
+
+const CENTRAL_CONFLICT_KEYS = [
+  "profile-look",
+  "mira-model",
+  "mira-gemini-mode",
+  "mira-reply",
+  "mira-mascot",
+  "mira-tempo",
+  "marketplace-interests",
+  "life-look",
+  "space-schedule",
+] as const;
+export type CentralConflictKey = (typeof CENTRAL_CONFLICT_KEYS)[number];
+export const CENTRAL_PREFERENCE_CONFLICT_KEYS = CENTRAL_CONFLICT_KEYS;
+type CentralConflict = { epoch: number; revision: number; remote: PreferenceValue };
+const centralConflicts = new Map<string, CentralConflict>();
+const centralBackup = (owner: string, key: CentralConflictKey) =>
+  identity(owner, key) + ":conflict-backup";
+function isCentralConflictKey(key: PreferenceKey): key is CentralConflictKey {
+  return CENTRAL_CONFLICT_KEYS.some((candidate) => candidate === key);
+}
+
+export type CentralConflictPreview = {
+  key: CentralConflictKey;
+  epoch: number;
+  revision: number;
+  local: PreferenceValue;
+  remote: PreferenceValue;
+};
+export function getCentralPreferenceConflict(
+  owner: string,
+  key: CentralConflictKey,
+): CentralConflictPreview | null {
+  if (!cloudEnabled(owner) || !isCentralConflictKey(key)) return null;
+  try {
+    const record = centralConflicts.get(identity(owner, key));
+    const pending = readPending(owner, key);
+    if (
+      !record ||
+      record.epoch !== getAloOwnerEpoch() ||
+      !pending ||
+      getAccountPreferenceStatus(owner, key) !== "conflict" ||
+      readRevision(owner, key) !== record.revision
+    )
+      return null;
+    return {
+      key,
+      epoch: record.epoch,
+      revision: record.revision,
+      local: pending.value,
+      remote: record.remote,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Only an explicit decision about the displayed versions may rebase an edit. */
+export function resolveCentralPreferenceConflict(
+  owner: string,
+  preview: CentralConflictPreview,
+  useLocal: boolean,
+): boolean {
+  const current = getCentralPreferenceConflict(owner, preview.key);
+  if (
+    !current ||
+    current.epoch !== preview.epoch ||
+    current.revision !== preview.revision ||
+    !samePreference(current.local, preview.local) ||
+    !samePreference(current.remote, preview.remote)
+  )
+    return false;
+  try {
+    if (useLocal) queuePreference(owner, current.key, current.local, true);
+    else {
+      // Retain a typed private copy before using the already observed account value.
+      window.localStorage.setItem(centralBackup(owner, current.key), JSON.stringify(current.local));
+      writeStored(owner, current.key, current.remote);
+      window.localStorage.removeItem(dirty(owner, current.key));
+      setStatus(owner, current.key, "pending");
+      notify(owner, current.key);
+      window.dispatchEvent(new Event(dirtyEvent));
+    }
+    centralConflicts.delete(identity(owner, current.key));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function hasCentralPreferenceBackup(owner: string, key: CentralConflictKey): boolean {
+  if (!cloudEnabled(owner) || !isCentralConflictKey(key)) return false;
+  try {
+    return validAccountPreference(
+      key,
+      parse(window.localStorage.getItem(centralBackup(owner, key))),
+    );
+  } catch {
+    return false;
+  }
+}
+export function restoreCentralPreferenceBackup(owner: string, key: CentralConflictKey): boolean {
+  if (!cloudEnabled(owner) || !isCentralConflictKey(key)) return false;
+  try {
+    const value = parse(window.localStorage.getItem(centralBackup(owner, key)));
+    return validAccountPreference(key, value) && saveAccountPreference(owner, key, value);
+  } catch {
+    return false;
   }
 }
 
@@ -379,7 +499,7 @@ export function resolveDashboardAccountConflict(owner: string, useLocal: boolean
   try {
     const local = readDashboard(owner);
     if (!local || readRevision(owner, "dashboard-layout") === null) return false;
-    if (useLocal) queuePreference(owner, "dashboard-layout", local);
+    if (useLocal) queuePreference(owner, "dashboard-layout", local, true);
     else {
       window.localStorage.setItem(dashboardBackupKey(owner), JSON.stringify(local));
       window.localStorage.removeItem(dirty(owner, "dashboard-layout"));
@@ -421,7 +541,7 @@ export function resolveDockAccountConflict(owner: string, useLocal: boolean): bo
   try {
     const local = readDock(owner);
     if (!local || readRevision(owner, "dock-layout") === null) return false;
-    if (useLocal) queuePreference(owner, "dock-layout", local);
+    if (useLocal) queuePreference(owner, "dock-layout", local, true);
     else {
       window.localStorage.setItem(dockBackupKey(owner), JSON.stringify(local));
       window.localStorage.removeItem(dirty(owner, "dock-layout"));
@@ -467,7 +587,7 @@ export function resolveGameControlConflict(
   try {
     const local = readGameAccountControls(owner, gameForControlKey(key)!, window.localStorage);
     if (!local || readRevision(owner, key) === null) return false;
-    if (useLocal) queuePreference(owner, key, local);
+    if (useLocal) queuePreference(owner, key, local, true);
     else {
       window.localStorage.setItem(gameControlBackupKey(owner, key), JSON.stringify(local));
       window.localStorage.removeItem(dirty(owner, key));
@@ -509,7 +629,7 @@ export function resolveGameFavoritesConflict(owner: string, useLocal: boolean): 
   try {
     const local = readGameFavoritePreference(owner, window.localStorage);
     if (!local || readRevision(owner, key) === null) return false;
-    if (useLocal) queuePreference(owner, key, local);
+    if (useLocal) queuePreference(owner, key, local, true);
     else {
       window.localStorage.setItem(gameFavoritesBackupKey(owner), JSON.stringify(local));
       window.localStorage.removeItem(dirty(owner, key));
@@ -551,7 +671,7 @@ export function resolveThemeFavoritesConflict(owner: string, useLocal: boolean):
   try {
     const local = readThemeFavoritePreference(owner, window.localStorage);
     if (!local || readRevision(owner, key) === null) return false;
-    if (useLocal) queuePreference(owner, key, local);
+    if (useLocal) queuePreference(owner, key, local, true);
     else {
       window.localStorage.setItem(themeFavoritesBackupKey(owner), JSON.stringify(local));
       window.localStorage.removeItem(dirty(owner, key));
@@ -588,7 +708,7 @@ export function resolveWeightUnitConflict(owner: string, useLocal: boolean): boo
   try {
     const local = readWeightUnitPreference(owner, window.localStorage);
     if (!local || readRevision(owner, key) === null) return false;
-    if (useLocal) queuePreference(owner, key, local);
+    if (useLocal) queuePreference(owner, key, local, true);
     else {
       window.localStorage.removeItem(dirty(owner, key));
       setStatus(owner, key, "pending");
@@ -607,7 +727,7 @@ export function resolveCodeRepositoryConflict(owner: string, useLocal: boolean):
   try {
     const local = readCodeRepository(owner, window.localStorage);
     if (!validCodeRepository(local) || readRevision(owner, key) === null) return false;
-    if (useLocal) queuePreference(owner, key, local);
+    if (useLocal) queuePreference(owner, key, local, true);
     else {
       window.localStorage.removeItem(dirty(owner, key));
       setStatus(owner, key, "pending");
@@ -825,12 +945,26 @@ export function startAccountPreferenceSync(
           }
         } else local = readStored(owner, key);
         const action = choosePreferenceSync(remote, pending, local !== null);
-        // Keep remote revision as the next explicit edit's base; do not silently overwrite it after conflict.
+        // Record the latest observed version, but only explicit conflict resolution may rebase a pending edit.
         window.localStorage.setItem(meta(owner, key), JSON.stringify(remote?.revision ?? 0));
         if (action === "conflict") {
+          if (isCentralConflictKey(key) && remote && pending) {
+            const previousConflict = centralConflicts.get(identity(owner, key));
+            centralConflicts.set(identity(owner, key), {
+              epoch,
+              revision: remote.revision,
+              remote: remote.value,
+            });
+            if (previousConflict?.revision !== remote.revision) {
+              window.dispatchEvent(
+                new CustomEvent(changedStatusEvent, { detail: identity(owner, key) }),
+              );
+            }
+          } else centralConflicts.delete(identity(owner, key));
           setStatus(owner, key, "conflict");
           continue;
         }
+        centralConflicts.delete(identity(owner, key));
         if (action === "unchanged") continue;
         if (action === "download" && remote) {
           if (!local || !samePreference(local, remote.value)) {
@@ -869,7 +1003,15 @@ export function startAccountPreferenceSync(
         } else if (latest) {
           window.localStorage.setItem(
             dirty(owner, key),
-            JSON.stringify({ ...latest, baseRevision: result.data }),
+            JSON.stringify({
+              ...latest,
+              baseRevision: preferenceBaseAfterOwnWrite(
+                latest.baseRevision,
+                pending,
+                remote?.revision ?? 0,
+                result.data,
+              ),
+            }),
           );
           repeat = true;
         }
@@ -943,7 +1085,10 @@ export function startAccountPreferenceSync(
     window.removeEventListener("focus", schedule);
     window.removeEventListener("storage", schedule);
     document.removeEventListener("visibilitychange", schedule);
-    for (const key of ACCOUNT_PREFERENCE_KEYS) status.delete(identity(owner, key));
+    for (const key of ACCOUNT_PREFERENCE_KEYS) {
+      status.delete(identity(owner, key));
+      centralConflicts.delete(identity(owner, key));
+    }
     for (const scope of dashboardDrag)
       if (isAccountDashboardScope(owner, scope)) dashboardDrag.delete(scope);
   };

@@ -80,6 +80,7 @@ import { notificationPermission } from "@/lib/notifications";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { LocalDataPanel } from "@/components/settings/LocalDataPanel";
+import { AccountPreferenceConflicts } from "@/components/settings/AccountPreferenceConflicts";
 import { SecurityCenterPanel } from "@/components/settings/SecurityCenterPanel";
 import { IntroSettings } from "@/components/film/IntroSettings";
 import { ALL_TUTORIALS } from "@/lib/tutorials";
@@ -909,6 +910,16 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
             </SettingsFold>
           </SettingsBlock>
           <SettingsBlock title="Dein Konto">
+            {props.accountId && !props.isAnonymous && (
+              <SettingsFold
+                icon={Database}
+                turn={35}
+                title="Kontoeinstellungen abgleichen"
+                state="Gerät und Cloud vergleichen"
+              >
+                <AccountPreferenceConflicts key={props.accountId} owner={props.accountId} />
+              </SettingsFold>
+            )}
             {props.isAnonymous && (
               <SettingsFold
                 icon={ShieldCheck}
