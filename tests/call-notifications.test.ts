@@ -5,6 +5,7 @@ import vm from "node:vm";
 import {
   incomingCallNotificationOptions,
   parseCallNotificationAction,
+  showIncomingCallNotification,
 } from "../src/lib/calls/call-notifications";
 
 const OWNER = "11111111-1111-4111-8111-111111111111";
@@ -54,7 +55,7 @@ test("incoming notification has actual accept and decline actions without media 
   }
 });
 
-function workerFixture(windowAvailable: boolean) {
+function workerFixture(windowAvailable: boolean, enabled = false) {
   const listeners = new Map<string, (event: unknown) => void>();
   const messages: unknown[] = [];
   const opened: string[] = [];
@@ -83,7 +84,13 @@ function workerFixture(windowAvailable: boolean) {
       },
     },
   };
-  vm.runInNewContext(readFileSync("public/sw.js", "utf8"), ctx);
+  const source = readFileSync("public/sw.js", "utf8");
+  vm.runInNewContext(
+    enabled
+      ? source.replace("const NEXUS_CALLS_ENABLED = false;", "const NEXUS_CALLS_ENABLED = true;")
+      : source,
+    ctx,
+  );
   async function click(action: string, data: unknown, tag = `alo-call-${CALL}`) {
     const promises: Promise<unknown>[] = [];
     listeners.get("notificationclick")!({
@@ -103,7 +110,7 @@ function workerFixture(windowAvailable: boolean) {
 }
 
 test("service worker delivers a verified click only to one controlled Alo window", async () => {
-  const f = workerFixture(true);
+  const f = workerFixture(true, true);
   await f.click("accept", {
     kind: "alo-incoming-call",
     ownerId: OWNER,
@@ -121,13 +128,38 @@ test("service worker delivers a verified click only to one controlled Alo window
 });
 
 test("closed windows and malformed or nonaction clicks reopen inbox without accepting", async () => {
-  const f = workerFixture(false);
+  const f = workerFixture(false, true);
   await f.click("accept", { kind: "alo-incoming-call", ownerId: OWNER, callId: CALL });
   assert.deepEqual(f.opened, ["/postfach"]);
   assert.deepEqual(f.messages, []);
-  const g = workerFixture(true);
+  const g = workerFixture(true, true);
   await g.click("accept", { kind: "alo-incoming-call", ownerId: OWNER, callId: CALL }, "wrong-tag");
   await g.click("", { kind: "alo-incoming-call", ownerId: OWNER, callId: CALL });
   assert.deepEqual(g.opened, ["/postfach", "/postfach"]);
   assert.deepEqual(g.messages, []);
+});
+
+test("locked runtime closes old call alerts without focusing or reopening Alo", async () => {
+  const f = workerFixture(true);
+  await f.click("accept", { kind: "alo-incoming-call", ownerId: OWNER, callId: CALL });
+  await f.click("decline", { kind: "alo-incoming-call", ownerId: OWNER, callId: CALL });
+  assert.equal(f.closed(), 2);
+  assert.equal(f.focused(), 0);
+  assert.deepEqual(f.messages, []);
+  assert.deepEqual(f.opened, []);
+  assert.equal(
+    await showIncomingCallNotification(
+      {
+        callId: CALL,
+        callerId: OTHER,
+        callerName: "Test",
+        callerAvatarUrl: null,
+        kind: "audio",
+        conversationId: null,
+        createdAt: "",
+      },
+      OWNER,
+    ),
+    false,
+  );
 });

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { NEXUS_CALLS_ENABLED } from "./nexus-call-policy";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Treat old string-shaped anonymous claims defensively without widening the JWT type.
@@ -16,6 +17,7 @@ export const getCallRelay = createServerFn({ method: "POST" })
     return { callId: v.callId };
   })
   .handler(async ({ data, context }) => {
+    if (!NEXUS_CALLS_ENABLED) return [];
     const { relayConfig, canIssueRelay, makeRelay } = await import("./turn-credentials.server");
     const { hasTurnix, turnixRelay } = await import("./turnix-turn.server");
     const turnixEnv = readTurnixEnv();
@@ -67,6 +69,7 @@ function readTurnixEnv() {
 export const getCallRelayAvailability = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    if (!NEXUS_CALLS_ENABLED) return false;
     if (isAnonymousClaim(context.claims.is_anonymous)) return false;
     const { relayConfig } = await import("./turn-credentials.server");
     const { hasTurnix } = await import("./turnix-turn.server");

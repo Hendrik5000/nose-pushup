@@ -1,5 +1,6 @@
 import webpush from "web-push";
 import { safeNext } from "./safe-next";
+import { NEXUS_CALLS_ENABLED } from "./calls/nexus-call-policy";
 import { supabaseAdmin as supabase } from "@/integrations/supabase/client.server";
 
 const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY?.trim() ?? "";
@@ -29,6 +30,7 @@ export async function sendPushNotification(
   },
   delivery?: { ttl: number; timeoutMs: number },
 ) {
+  if (!NEXUS_CALLS_ENABLED && payload.kind === "alo-incoming-call") return;
   if (!vapidConfigured) return;
 
   const { data: subscriptions, error } = await supabase

@@ -24,7 +24,7 @@ test("Alo notification questions use a local visual troubleshooting checklist wi
   }
 });
 
-test("Nexus call problems distinguish setup, playback and RTP without claiming live audibility", () => {
+test("Nexus call questions honestly report the global lock without changing Mira voice", () => {
   for (const question of [
     "Warum höre ich nichts beim Nexus-Anruf?",
     "Warum verbindet sich der Anruf in Alo nicht?",
@@ -33,15 +33,14 @@ test("Nexus call problems distinguish setup, playback and RTP without claiming l
   ]) {
     const answer = answerMiraSupportHelp(question);
     assert.ok(answer);
-    assert.equal(answer.visual.title, "Nexus-Anrufcheck");
+    assert.equal(answer.visual.title, "Nexus-Anrufe gesperrt");
     assert.deepEqual(
       answer.visual.items.map((row) => row.label),
-      ["Verbindungsstatus", "Mikrofon", "Ausgabe", "Kein Ton?", "Netzwerk"],
+      ["Anrufe", "Nachrichten", "Mira"],
     );
-    assert.match(answer.reply, /Verbinde…/);
-    assert.match(answer.reply, /Datenpakete beweisen keine hörbare Sprache/);
-    assert.match(answer.reply, /Wenn im Anruf 'Kein Ton\?' angezeigt wird/);
-    assert.match(answer.reply, /ändere nichts automatisch/);
+    assert.match(answer.reply, /vorübergehend deaktiviert/);
+    assert.match(answer.reply, /eingehende Anrufe/);
+    assert.match(answer.reply, /Sprachmodus bleiben unverändert/);
     assert.ok(answer.visual.items.every((row) => row.detail && row.detail.length <= 120));
   }
 });
@@ -71,7 +70,7 @@ test("existing local product answer invokes support help only after the mixed-co
   );
   assert.match(source, /\/settings\/notifications/);
   assert.match(source, /Push-Registrierung beweisen keine Zustellung/);
-  assert.match(source, /Verbindung und hörbarer Ton sind getrennt zu prüfen/);
+  assert.match(source, /Keine Sprach- oder Videoanrufe möglich/);
   assert.match(
     source,
     /if \(!clean \|\| clean.length > 200[\s\S]+const supportHelp = answerMiraSupportHelp\(clean\)/,
