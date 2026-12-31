@@ -808,7 +808,7 @@ function AccountAloMobileShell({
                       </div>
                     </section>
                   )}
-                  {visible.length === 0 && !showNews && !showAdmin && !showLeitstelle && (
+                  {visible.length === 0 && !showAdmin && !showLeitstelle && !showNews && (
                     <p role="status">
                       {libraryAccess === "pending"
                         ? "Weitere Apps werden geprüft …"
