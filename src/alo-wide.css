@@ -287,20 +287,13 @@
       align-items: start;
     }
 
-    /* A programme that is running beside the others. */
-    & main.alo-programs-page:has(> section + section) {
-      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) !important;
+    /* A running programme and the alternatives sit side by side, without a navigation column. */
+    & main.alo-programs-page > .programs-content:has(> .program-run):has(> .program-choice) {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
       column-gap: var(--alo-wide-gap);
 
-      & > :not(section) {
-        grid-column: 1 / -1 !important;
-      }
-      & > section {
-        grid-column: 1 !important;
-        margin-block-start: 1.25rem;
-      }
-      & > section + section {
-        grid-column: 2 !important;
+      & > :not(.program-run, .program-choice) {
+        grid-column: 1 / -1;
       }
     }
 
