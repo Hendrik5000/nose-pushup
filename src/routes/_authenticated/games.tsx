@@ -23,7 +23,7 @@ import { useQuickMenu } from "@/components/alo/AloQuickMenu";
 import { AloMobileShell } from "@/components/alo/AloMobileShell";
 import { createNeonhainAudio, readNeonhainAudio } from "@/lib/neonhain-audio";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import {
   CarFront,
@@ -62,7 +62,19 @@ import {
   type GameExtrasStore,
 } from "@/lib/extras-stores";
 import { useKupferkernProgress } from "@/lib/kupferkern-progress";
-import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
+import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
+import {
+  getAccountPreferenceStatus,
+  saveAccountPreference,
+  subscribeAccountPreference,
+  resolveGameFavoritesConflict,
+  hasGameFavoritesBackup,
+  restoreGameFavoritesBackup,
+} from "@/lib/account-preferences-sync";
+import {
+  readGameFavoritePreference,
+  validGameFavoritePreference,
+} from "@/lib/game-account-favorites";
 import { readEngagement, writeEngagement, hasLegacyEngagement } from "@/lib/private-engagement";
 
 type GameLoadState =
@@ -101,7 +113,8 @@ export const Route = createFileRoute("/_authenticated/games")({
 function GamesHub() {
   const { game: selectedGame } = Route.useSearch();
   const { user } = Route.useRouteContext();
-  if (!selectedGame) return <GamesCatalog />;
+  const ownerEpoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
+  if (!selectedGame) return <GamesCatalog key={user.id + ":" + ownerEpoch} />;
   return <GamesPlayer key={user.id} selectedGame={selectedGame} />;
 }
 
@@ -116,10 +129,30 @@ const catalogIcons = {
 function GamesCatalog() {
   const { user } = Route.useRouteContext();
   const ownerEpoch = getAloOwnerEpoch();
-  const accountId = user.is_anonymous ? null : user.id;
+  const accountId = user.is_anonymous || getAloOwner() !== user.id ? null : user.id;
   const available = GAMES.map((entry) => entry.game);
   const [gameExtras, setGameExtras] = useState(() => readEngagement("game-extras", accountId));
   const [favoriteMessage, setFavoriteMessage] = useState("");
+  const [favoriteSync, setFavoriteSync] = useState(() =>
+    accountId ? getAccountPreferenceStatus(accountId, "game-favorites") : "local",
+  );
+  useEffect(() => {
+    if (!accountId) return;
+    const refresh = () => {
+      if (getAloOwner() !== accountId || getAloOwnerEpoch() !== ownerEpoch) return;
+      setGameExtras(readEngagement("game-extras", accountId));
+      setFavoriteSync(getAccountPreferenceStatus(accountId, "game-favorites"));
+    };
+    refresh();
+    const unsubscribe = subscribeAccountPreference(accountId, "game-favorites", refresh, true);
+    window.addEventListener("storage", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [accountId, ownerEpoch]);
   const [inputFilter, setInputFilter] = useState<GameInputFilter>("all");
   const [detailsGame, setDetailsGame] = useState<PrivateGameId | null>(null);
   const latest = lastAvailableGame(gameExtras, available);
@@ -142,13 +175,26 @@ function GamesCatalog() {
       return;
     }
     if (getAloOwner() !== accountId || getAloOwnerEpoch() !== ownerEpoch) return;
-    const next = toggleGameFavorite(readEngagement("game-extras", accountId), game, available);
-    if (!next || !writeEngagement("game-extras", accountId, next)) {
-      setFavoriteMessage("Favoriten konnten nicht gespeichert werden.");
+    if (getAccountPreferenceStatus(accountId, "game-favorites") === "conflict") {
+      setFavoriteMessage("Bitte zuerst zwischen Konto- und Gerätefavoriten wählen.");
       return;
     }
-    setGameExtras(next);
-    setFavoriteMessage("");
+    try {
+      const current = readGameFavoritePreference(accountId, window.localStorage) ?? [];
+      const next = toggleGameFavorite(
+        { ...emptyGameExtras(), favorites: current },
+        game,
+        available,
+      );
+      if (!next || !validGameFavoritePreference(next.favorites))
+        throw Error("Ungültige Spielfavoriten.");
+      const saved = saveAccountPreference(accountId, "game-favorites", next.favorites);
+      setGameExtras(readEngagement("game-extras", accountId));
+      setFavoriteSync(getAccountPreferenceStatus(accountId, "game-favorites"));
+      setFavoriteMessage(saved ? "" : "Konto-Speicherung nicht bestätigt. Bitte prüfen.");
+    } catch {
+      setFavoriteMessage("Favoriten nicht gespeichert. Vorhandene Daten bleiben erhalten.");
+    }
   };
   return (
     <main className="alo-games-catalog alo-compact-list" aria-labelledby="alo-games-catalog-title">
@@ -218,6 +264,64 @@ function GamesCatalog() {
             {ordered.length} {ordered.length === 1 ? "Spiel" : "Spiele"}
             {!ordered.length && " · Wähle eine andere Sammlung oder Steuerung."}
           </p>
+          {accountId && (shelf === "favorites" || favoriteSync !== "local") && (
+            <div className="px-2 py-1 text-xs text-muted-foreground">
+              <p role="status">
+                {favoriteSync === "synced"
+                  ? "Spielfavoriten im Konto gespeichert"
+                  : favoriteSync === "pending"
+                    ? "Spielfavoriten · Abgleich ausstehend"
+                    : favoriteSync === "conflict"
+                      ? "Spielfavoriten: Geräte- oder Kontostand prüfen."
+                      : "Spielfavoriten · bisher lokal bestätigt"}
+              </p>
+              {favoriteSync === "conflict" && (
+                <div className="mt-1 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="min-h-11 rounded-xl border px-3"
+                    onClick={() =>
+                      setFavoriteMessage(
+                        resolveGameFavoritesConflict(accountId, true)
+                          ? ""
+                          : "Gerätefavoriten nicht übernommen.",
+                      )
+                    }
+                  >
+                    Gerätefavoriten behalten
+                  </button>
+                  <button
+                    type="button"
+                    className="min-h-11 rounded-xl border px-3"
+                    onClick={() =>
+                      setFavoriteMessage(
+                        resolveGameFavoritesConflict(accountId, false)
+                          ? ""
+                          : "Kontofavoriten nicht geladen.",
+                      )
+                    }
+                  >
+                    Kontofavoriten laden
+                  </button>
+                </div>
+              )}
+              {hasGameFavoritesBackup(accountId) && favoriteSync !== "pending" && (
+                <button
+                  type="button"
+                  className="mt-1 min-h-11 rounded-xl border px-3"
+                  onClick={() =>
+                    setFavoriteMessage(
+                      restoreGameFavoritesBackup(accountId)
+                        ? "Lokale Favoritensicherung wiederhergestellt."
+                        : "Sicherung nicht wiederhergestellt.",
+                    )
+                  }
+                >
+                  Favoritensicherung wiederherstellen
+                </button>
+              )}
+            </div>
+          )}
           {favoriteMessage && (
             <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
               {favoriteMessage}
