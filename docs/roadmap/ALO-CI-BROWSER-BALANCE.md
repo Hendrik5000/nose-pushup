@@ -47,3 +47,17 @@ Gruppensummen: 882–886 statt 762–940 Sekunden. Die volle Testabdeckung,
 Runner, Worker, Installationsschritte und Pflichtaggregate bleiben gleich.
 Bei erneut fehlendem Laufzeitvorteil keine Beschleunigung behaupten und
 keine schlechtere Verteilung übernehmen.
+
+## Ergebnis und Entscheidung
+
+Der zweite Versuch (CI 52882906198) bestand ebenfalls alle 475 eindeutigen
+Browserprüfungen, ohne Auslassungen oder Duplikate. Die Browser-Schrittzeiten
+waren 223, 261, 388, 312, 438 und 365 Sekunden. Das Maximum von 438 Sekunden
+liegt über dem alten Median und über dem unmittelbar vorherigen Lauf.
+Eine beschleunigte Verteilung ist damit nicht belegt.
+
+Die vorherigen Gewichte `31:113:52:105:76:54` bleiben im produktiven Workflow
+unverändert. Dieser PR dokumentiert die Ergebnisse und prüft zusätzlich, dass
+alle sechs Gewichtungen positive ganze Zahlen sind. Nächster sinnvoller
+Versuch: den Aufwand innerhalb der wiederholten Barrierefreiheits- und
+Kontrastprüfungen messen und ohne Weglassen von Prüfungen reduzieren.
