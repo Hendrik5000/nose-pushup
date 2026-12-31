@@ -9,3 +9,5 @@ The owner supplied a screenshot of a task with 15 tool steps in 16 seconds and t
 - Interruptions count as unsaved even with no staged edit, so the existing disconnect and active-tab close guard warn before the working history is lost. No claim of persistence across a tab reload or session/account change.
 
 Two focused local tests and TSX syntax pass. A new complete browser scenario uses a synthetic OmniRoute 429, verifies no extra model requests before renewed confirmation, keeps the prior draft, continues to a second edit with the same model, and verifies no GitHub write. Real Gemini quota is not consumed. Full CI and production release remain separate.
+
+Log-bearing CI repairs still discard their private log transcript after the approved repair, even if interrupted. The UI explicitly explains this and does not offer misleading generic resume for that case; existing staged edits remain.

@@ -64,7 +64,7 @@ export type AloCodeState = {
   limit: number;
   error: string;
   /** Only work interruption, not connection/publish/check errors. In-memory for this visit. */
-  interruption: "error" | "limit" | "stopped" | null;
+  interruption: "error" | "limit" | "stopped" | "repair" | null;
 };
 export type AloCodeSetup = {
   ai: AiSource;
@@ -466,7 +466,12 @@ class AloCodeSession {
     } finally {
       // Approval applies only to this repair. Keep staged file edits, not a log-bearing transcript
       // that could be forwarded to a different provider on the next task.
-      if (before && this.live === live) live.messages.splice(0, live.messages.length, ...before);
+      if (before && this.live === live) {
+        live.messages.splice(0, live.messages.length, ...before);
+        // Log-bearing repair context was intentionally dropped. A generic resume must not
+        // pretend that the repair transcript is still available or resend it implicitly.
+        if (this.state.interruption) this.set({ interruption: "repair" });
+      }
     }
   }
 }

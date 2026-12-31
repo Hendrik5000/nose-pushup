@@ -14,7 +14,7 @@ test("interrupted work remains unsaved even when no file edit was staged yet", (
   } as const;
   const empty = { ...clean, changes: [] };
   assert.equal(hasUnsavedWork(empty), false);
-  for (const interruption of ["limit", "error", "stopped"] as const)
+  for (const interruption of ["limit", "error", "stopped", "repair"] as const)
     assert.equal(hasUnsavedWork({ ...empty, interruption }), true);
   assert.equal(hasUnsavedWork({ ...empty, busy: "running" }), true);
 });
@@ -27,6 +27,7 @@ test("resuming only prepares a composer draft; file and provider consent are req
   );
   const prepare = page.slice(page.indexOf("const prepareResume"), page.indexOf("const start"));
   assert.match(prepare, /draft.trim\(\)/);
+  assert.match(prepare, /state.interruption === "repair"/);
   assert.match(prepare, /write\(ALO_CODE_CONTINUE_TASK\)/);
   assert.match(prepare, /if \(available\) setAsking\(model\)/);
   assert.doesNotMatch(prepare, /\.run\(|askMiraModel|complete\(|fetch\(/);
@@ -35,5 +36,6 @@ test("resuming only prepares a composer draft; file and provider consent are req
   assert.match(session, /interruption: "error"/);
   assert.match(session, /interruption: "limit"/);
   assert.match(session, /interruption: "stopped"/);
+  assert.match(session, /if \(before && this.live === live\) [\s\S]*interruption: "repair"/);
   assert.match(session, /interruption: null/);
 });

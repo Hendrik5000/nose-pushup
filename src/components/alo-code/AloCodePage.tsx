@@ -55,7 +55,14 @@ export function AloCodePage({ userId }: { userId: string }) {
     setAsking(null);
   };
   const prepareResume = () => {
-    if (!connection || state.busy || !state.interruption || draft.trim()) return;
+    if (
+      !connection ||
+      state.busy ||
+      !state.interruption ||
+      state.interruption === "repair" ||
+      draft.trim()
+    )
+      return;
     write(ALO_CODE_CONTINUE_TASK);
     // Never call a provider here. Explicit file/model consent is required again.
     if (available) setAsking(model);
@@ -259,12 +266,14 @@ export function AloCodePage({ userId }: { userId: string }) {
               vorhandene Entwürfe bleiben in dieser geöffneten Sitzung erhalten.
             </p>
             <p className="text-sm">
-              {state.interruption === "error"
-                ? "Bei einem Anbieterlimit warte, bis wieder Anfragen möglich sind, oder wähle selbst ein anderes verfügbares Modell."
-                : "Du kannst den bisherigen Auftrag mit einem neuen bestätigten Schrittbudget fortsetzen."}{" "}
+              {state.interruption === "repair"
+                ? "Die vertraulichen Prüfprotokolle der abgebrochenen Reparatur wurden wie vorgesehen verworfen. Entwürfe bleiben erhalten; beschreibe den nächsten Reparaturschritt oder gib die Prüfprotokolle erneut frei."
+                : state.interruption === "error"
+                  ? "Bei einem Anbieterlimit warte, bis wieder Anfragen möglich sind, oder wähle selbst ein anderes verfügbares Modell."
+                  : "Du kannst den bisherigen Auftrag mit einem neuen bestätigten Schrittbudget fortsetzen."}{" "}
               Alo wechselt nicht automatisch und sendet nichts ohne deine Bestätigung.
             </p>
-            {!draft.trim() ? (
+            {state.interruption === "repair" ? null : !draft.trim() ? (
               <button
                 type="button"
                 className="min-h-11 rounded-xl border border-border px-3 py-2 text-sm font-medium"
