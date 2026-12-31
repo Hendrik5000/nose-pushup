@@ -1002,10 +1002,8 @@ function AccountTasksCard({ userId }: { userId: string }) {
         </button>
       )}
 
-      <div className="mt-4 rounded-xl border border-border/70 bg-background/40 p-3">
-        <p className="text-xs font-semibold">Aufgabe eintragen</p>
-        <label className="mt-2 flex flex-col gap-1 text-xs text-muted-foreground">
-          Titel
+      <div className="dash-quick">
+        <label className="min-w-0">
           <LineField
             value={title}
             onChange={(event) => setTitle(event.target.value)}
@@ -1013,35 +1011,38 @@ function AccountTasksCard({ userId }: { userId: string }) {
               if (event.key === "Enter") submit();
             }}
             maxLength={80}
-            className={INPUT_CLASS}
-            placeholder="z. B. Mathe-Hausaufgabe, Laufplan prüfen"
+            className={`${INPUT_CLASS} w-full`}
+            placeholder="Neue Aufgabe"
             aria-label="Titel der Aufgabe"
           />
         </label>
-        <label className="mt-2 flex flex-col gap-1 text-xs text-muted-foreground">
-          Fällig am (optional)
-          <input
-            type="date"
-            value={due}
-            onChange={(event) => setDue(event.target.value)}
-            className={INPUT_CLASS}
-            aria-label="Fälligkeitsdatum der Aufgabe (optional)"
-          />
-        </label>
-        {formError && (
-          <p role="alert" className="mt-2 text-xs text-destructive">
-            {formError}
-          </p>
-        )}
         <button
           type="button"
           onClick={submit}
           disabled={!loaded || !!readError}
-          className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold transition hover:bg-accent active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          aria-label="Eintragen"
+          title="Eintragen"
+          className="inline-flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground transition active:scale-[0.98] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          <Plus aria-hidden="true" className="size-4" />
-          Eintragen
+          <Plus aria-hidden="true" className="size-5" />
         </button>
+        {(title.trim() || due) && (
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            Fällig am (optional)
+            <input
+              type="date"
+              value={due}
+              onChange={(event) => setDue(event.target.value)}
+              className={INPUT_CLASS}
+              aria-label="Fälligkeitsdatum der Aufgabe (optional)"
+            />
+          </label>
+        )}
+        {formError && (
+          <p role="alert" className="text-xs text-destructive">
+            {formError}
+          </p>
+        )}
       </div>
 
       <p className="mt-1 text-[11px] text-muted-foreground">

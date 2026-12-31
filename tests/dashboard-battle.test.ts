@@ -31,7 +31,7 @@ test("Battle-Ergebnisse nutzen semantische Theme-Farben, Texte bleiben erkennbar
   const card = read("src/components/DashboardBattleCard.tsx");
   assert.match(
     card,
-    /const resultClass =\s*b\.winner_id === userId\s*\?\s*"ml-2 font-semibold tabular-nums text-primary"\s*:\s*b\.winner_id === null\s*\?\s*"ml-2 tabular-nums text-muted-foreground"\s*:\s*"ml-2 font-semibold tabular-nums text-destructive"/,
+    /const resultClass =\s*b\.winner_id === userId\s*\?\s*"font-semibold tabular-nums text-primary"\s*:\s*b\.winner_id === null\s*\?\s*"tabular-nums text-muted-foreground"\s*:\s*"font-semibold tabular-nums text-destructive"/,
   );
   assert.match(card, /className=\{resultClass\}/);
   assert.match(card, /\{result\}/);

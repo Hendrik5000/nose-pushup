@@ -193,6 +193,7 @@ export function DashboardSuggestionsCard({ userId }: { userId: string }) {
               </span>
               <Link
                 to={suggestion.to}
+                data-main=""
                 className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-border px-3 text-xs font-semibold transition hover:bg-accent active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 {suggestion.linkLabel}

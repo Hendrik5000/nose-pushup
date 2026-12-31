@@ -1,55 +1,41 @@
+/* Mira's button stands in the header of the overview, so it never lies on a card. */
 .alo-mira-home-launcher {
-  position: fixed;
+  position: relative;
   z-index: 40;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
-  left: 50%;
-  width: 3.5rem;
-  transform: translateX(-50%);
+  flex: none;
 }
 
-html[data-navigation-visible="true"][data-navigation-expanded="true"]:is(
-    [data-navigation-layout="bottom"],
-    [data-navigation-layout="floating"]
-  )
-  .alo-mira-home-launcher {
-  bottom: calc(5rem + env(safe-area-inset-bottom, 0px) + 0.75rem);
-}
-
-.alo-mira-home-launcher.has-handoff {
-  width: min(19rem, calc(100vw - 2rem));
-}
-
-.alo-mira-home-launcher-button {
+html:root body [data-studio-header] .alo-mira-home-launcher .alo-mira-home-launcher-button {
   display: grid;
-  width: 3.5rem;
-  min-width: 3.5rem;
-  height: 3.5rem;
-  min-height: 3.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   place-items: center;
   padding: 0;
-  border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border));
+  border: 0;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--card) 94%, var(--background));
-  color: var(--foreground);
-  box-shadow: 0 10px 32px color-mix(in srgb, #000 28%, transparent);
-  font: inherit;
+  background: linear-gradient(145deg, #8a63f5, #5b48ce 62%, #34308d);
+  color: #fff;
   cursor: pointer;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+}
+
+/* The narrowest phones keep the name of the app; the dock leads to the profile as well. */
+@media (max-width: 359px) {
+  [data-studio-header] a[href="/profile"] {
+    display: none;
+  }
 }
 
 .alo-mira-home-live-transcript {
   position: absolute;
-  bottom: calc(100% + 0.75rem);
-  left: 50%;
-  width: min(20rem, calc(100vw - 2rem));
+  top: calc(100% + 0.5rem);
+  right: 0;
+  width: min(17rem, calc(100vw - 8rem));
   max-height: min(35dvh, 12rem);
   overflow-y: auto;
-  transform: translateX(-50%);
   border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
   border-radius: 1rem;
   background: color-mix(in srgb, var(--card) 96%, var(--background));
@@ -61,13 +47,8 @@ html[data-navigation-visible="true"][data-navigation-expanded="true"]:is(
 }
 
 .alo-mira-home-launcher-button > svg {
-  width: 1.65rem;
-  height: 1.65rem;
-}
-
-.alo-mira-home-launcher-button:hover {
-  border-color: color-mix(in srgb, var(--primary) 55%, var(--accent));
-  background: color-mix(in srgb, var(--card) 86%, var(--primary));
+  width: 1.4rem;
+  height: 1.4rem;
 }
 
 .alo-mira-home-launcher-button:focus-visible,
@@ -78,6 +59,10 @@ html[data-navigation-visible="true"][data-navigation-expanded="true"]:is(
 }
 
 .alo-mira-home-handoff-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(17rem, calc(100vw - 8rem));
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -118,10 +103,9 @@ html[data-navigation-visible="true"][data-navigation-expanded="true"]:is(
 
 .alo-mira-home-handoff-actions [role="status"] {
   position: absolute;
-  bottom: calc(100% + 0.5rem);
-  left: 50%;
-  width: min(19rem, calc(100vw - 2rem));
-  transform: translateX(-50%);
+  top: calc(100% + 0.5rem);
+  right: 0;
+  width: 100%;
   border: 1px solid var(--border);
   border-radius: 0.75rem;
   background: var(--card);

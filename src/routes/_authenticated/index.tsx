@@ -10,6 +10,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from "react";
 import {
   AlertDialog,
@@ -416,7 +417,10 @@ function homeTileGroupId(tile: HomeHubTile): HomeAppGroupId {
 function HomeAppHub({
   displayName,
   avatarUrl,
+  mira,
 }: {
+  /** Mira's button; in the header it never lies on a card. */
+  mira: ReactNode;
   displayName: string | null | undefined;
   avatarUrl: string | null | undefined;
 }) {
@@ -1488,6 +1492,7 @@ function HomeAppHub({
               >
                 <Search className="h-5 w-5" aria-hidden="true" />
               </button>
+              {mira}
               <PostfachBell />
               <Link
                 to="/profile"
@@ -2920,8 +2925,12 @@ function Dashboard() {
       data-studio-home=""
       className="alo-tablet-home-page alo-visual-refresh alo-oneui9-fullscreen-home relative flex h-[100dvh] min-h-[100dvh] w-full max-w-none flex-col overflow-hidden p-0"
     >
-      <HomeAppHub key={user.id} displayName={displayName} avatarUrl={avatarUrl} />
-      <MiraOverlayLauncher />
+      <HomeAppHub
+        key={user.id}
+        displayName={displayName}
+        avatarUrl={avatarUrl}
+        mira={<MiraOverlayLauncher />}
+      />
     </main>
   );
 }

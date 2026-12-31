@@ -42,7 +42,7 @@ test("start page and training count the same push-ups towards the daily goal", a
   const weekly = page.locator('dl[aria-label="Wochen-Kennzahlen"]');
   await expect(weekly.locator(".alo-stat-card")).toHaveCount(3);
   await expect(weekly.locator(".alo-stat-card").first()).toContainText("12 Wdh.");
-  await expect(weekly.getByRole("img", { name: /Verlauf der letzten acht Wochen/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Wochen-Volumen: 12 Wiederholungen/ })).toBeVisible();
 
   await open(page, "/training");
   await expect(

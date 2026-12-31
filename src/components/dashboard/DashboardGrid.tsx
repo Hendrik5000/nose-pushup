@@ -3,6 +3,7 @@ import { HomeLayoutCloudStatus } from "@/components/home/HomeLayoutCloudStatus";
 import { getAloOwner } from "@/lib/alo-store";
 import { isAccountDashboardScope, setDashboardDragActive } from "@/lib/account-preferences-sync";
 import { LayoutBackup } from "./LayoutBackup";
+import "./dashboard-cards.css";
 import { SportSectionLabel } from "@/components/SportPageIntro";
 import { Layers, LayoutList } from "lucide-react";
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from "react";

@@ -12,7 +12,7 @@ const launcherStart = home.indexOf("function MiraOverlayLauncher");
 const launcherEnd = home.indexOf("\nfunction Dashboard", launcherStart);
 const launcher = home.slice(launcherStart, launcherEnd);
 
-test("Home restores the historical bottom-center Mira launcher and voice dialog", () => {
+test("Home keeps the Mira launcher in the header, where it covers no card, and voice dialog", () => {
   assert.notEqual(launcherStart, -1, "the historical launcher component should exist");
   assert.match(home, /<HomeAppHub[\s\S]*?<MiraOverlayLauncher \/>/);
   assert.match(launcher, /aria-label="Mira öffnen oder halten, um eine Frage zu diktieren"/);
@@ -33,18 +33,13 @@ test("Home restores the historical bottom-center Mira launcher and voice dialog"
   );
   assert.match(launcher, /aria-describedby="home-mira-hold-disclosure"/);
   assert.match(launcher, /holdTriggeredRef/);
-  assert.match(styles, /position:\s*fixed/);
-  assert.match(styles, /bottom:\s*calc\(env\(safe-area-inset-bottom/);
-  assert.match(styles, /left:\s*50%/);
-  assert.match(styles, /transform:\s*translateX\(-50%\)/);
-  assert.match(styles, /data-navigation-expanded="true"/);
-  assert.match(styles, /data-navigation-layout="bottom"/);
-  assert.match(styles, /data-navigation-layout="floating"/);
-  assert.match(styles, /bottom:\s*calc\(5rem \+ env\(safe-area-inset-bottom, 0px\) \+ 0\.75rem\)/);
+  assert.match(home, /mira=\{<MiraOverlayLauncher \/>\}/);
+  assert.match(home, /\{mira\}\s*<PostfachBell \/>/);
+  assert.doesNotMatch(styles, /position:\s*fixed/);
   assert.match(styles, /touch-action:\s*none/);
   assert.match(
     styles,
-    /\.alo-mira-home-live-transcript\s*\{[\s\S]*position:\s*absolute;[\s\S]*bottom:\s*calc\(100% \+ 0\.75rem\)/,
+    /\.alo-mira-home-live-transcript\s*\{[\s\S]*position:\s*absolute;[\s\S]*top:\s*calc\(100% \+ 0\.5rem\)/,
   );
 });
 

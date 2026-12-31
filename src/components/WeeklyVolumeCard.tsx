@@ -4,7 +4,7 @@
 // Wochen: Wochen ohne Einträge bleiben ehrlich bei 0.
 
 import { LoadPlace } from "@/components/alo/LoadProblem";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Activity, BarChart3, Trophy } from "lucide-react";
 import { AloStatsCard } from "@/components/alo/AloStatsCard";
 import { supabase } from "@/integrations/supabase/client";
@@ -143,10 +143,6 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
               value={`${runningWeek.reps.toLocaleString("de-DE")} Wdh.`}
               detail={`${runningWeek.sessions} ${runningWeek.sessions === 1 ? "Eintrag" : "Einträge"}`}
               icon={BarChart3}
-              trend={{
-                samples: buckets.map((bucket) => bucket.reps),
-                label: `Verlauf der letzten acht Wochen: ${buckets.map((bucket) => `${bucket.label}: ${bucket.reps}`).join(", ")}`,
-              }}
             />
             <AloStatsCard
               title="8-Wochen-Ø"
@@ -157,228 +153,240 @@ export function WeeklyVolumeCard({ userId }: { userId: string }) {
             <AloStatsCard
               title="Beste Woche"
               value={`${bestCompletedReps.toLocaleString("de-DE")} Wdh.`}
-              detail="Abgeschlossen"
+              detail="Bisher"
               icon={Trophy}
             />
           </dl>
-          <svg
-            className="mt-4 w-full"
-            viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-            role="img"
-            aria-label={`Wochen-Volumen: ${totalReps} Wiederholungen in ${WEEKS_SHOWN} Wochen, im Durchschnitt ${average} pro Woche. Die gestrichelte Linie zeigt diesen Durchschnitt. Hervorgehobene Balken markieren die stärksten abgeschlossenen Wochen; die laufende Woche ist vollfarbig. Die Skalenwerte links zeigen Wiederholungen.`}
-          >
-            {maxReps > 0 && (
-              <>
+          <div className="week-volume">
+            <div>
+              <svg
+                className="w-full"
+                viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+                role="img"
+                aria-label={`Wochen-Volumen: ${totalReps} Wiederholungen in ${WEEKS_SHOWN} Wochen, im Durchschnitt ${average} pro Woche. Die gestrichelte Linie zeigt diesen Durchschnitt. Hervorgehobene Balken markieren die stärksten abgeschlossenen Wochen; die laufende Woche ist vollfarbig. Die Skalenwerte links zeigen Wiederholungen.`}
+              >
+                {maxReps > 0 && (
+                  <>
+                    <line
+                      x1={CHART_LEFT}
+                      y1={CHART_TOP}
+                      x2={CHART_WIDTH}
+                      y2={CHART_TOP}
+                      className="stroke-border/50"
+                      strokeWidth="1"
+                    />
+                    <line
+                      x1={CHART_LEFT}
+                      y1={middleScaleY}
+                      x2={CHART_WIDTH}
+                      y2={middleScaleY}
+                      className="stroke-border/50"
+                      strokeWidth="1"
+                    />
+                    <text
+                      x={CHART_LEFT - 6}
+                      y={CHART_TOP + 3}
+                      textAnchor="end"
+                      className="fill-muted-foreground"
+                      fontSize="18"
+                      aria-hidden="true"
+                    >
+                      {maxReps}
+                    </text>
+                    {maxReps > 1 && (
+                      <text
+                        x={CHART_LEFT - 6}
+                        y={middleScaleY + 3}
+                        textAnchor="end"
+                        className="fill-muted-foreground"
+                        fontSize="18"
+                        aria-hidden="true"
+                      >
+                        {middleScaleReps}
+                      </text>
+                    )}
+                  </>
+                )}
                 <line
                   x1={CHART_LEFT}
-                  y1={CHART_TOP}
+                  y1={CHART_BASELINE}
                   x2={CHART_WIDTH}
-                  y2={CHART_TOP}
-                  className="stroke-border/50"
-                  strokeWidth="1"
-                />
-                <line
-                  x1={CHART_LEFT}
-                  y1={middleScaleY}
-                  x2={CHART_WIDTH}
-                  y2={middleScaleY}
-                  className="stroke-border/50"
+                  y2={CHART_BASELINE}
+                  className="stroke-border"
                   strokeWidth="1"
                 />
                 <text
                   x={CHART_LEFT - 6}
-                  y={CHART_TOP + 3}
+                  y={CHART_BASELINE + 3}
                   textAnchor="end"
                   className="fill-muted-foreground"
                   fontSize="18"
                   aria-hidden="true"
                 >
-                  {maxReps}
+                  0
                 </text>
-                {maxReps > 1 && (
-                  <text
-                    x={CHART_LEFT - 6}
-                    y={middleScaleY + 3}
-                    textAnchor="end"
-                    className="fill-muted-foreground"
-                    fontSize="18"
-                    aria-hidden="true"
-                  >
-                    {middleScaleReps}
-                  </text>
-                )}
-              </>
-            )}
-            <line
-              x1={CHART_LEFT}
-              y1={CHART_BASELINE}
-              x2={CHART_WIDTH}
-              y2={CHART_BASELINE}
-              className="stroke-border"
-              strokeWidth="1"
-            />
-            <text
-              x={CHART_LEFT - 6}
-              y={CHART_BASELINE + 3}
-              textAnchor="end"
-              className="fill-muted-foreground"
-              fontSize="18"
-              aria-hidden="true"
-            >
-              0
-            </text>
-            {buckets.map((bucket, index) => {
-              const slotWidth = CHART_PLOT_WIDTH / buckets.length;
-              const barWidth = slotWidth - BAR_GAP;
-              const x = CHART_LEFT + index * slotWidth + BAR_GAP / 2;
-              const isRunningWeek = index === runningWeekIndex;
-              const isBestCompletedWeek =
-                !isRunningWeek && bestCompletedReps > 0 && bucket.reps === bestCompletedReps;
-              const height =
-                bucket.reps > 0
-                  ? Math.max(6, Math.round((bucket.reps / maxReps) * CHART_PLOT_HEIGHT))
-                  : 2;
-              return (
-                <g key={bucket.startDay}>
-                  <title>
-                    {bucketBarTitle(bucket)}
-                    {isRunningWeek
-                      ? " · laufende Woche"
-                      : isBestCompletedWeek
-                        ? " · stärkster abgeschlossener Wochenwert"
-                        : ""}
-                  </title>
-                  <rect
-                    x={x}
-                    y={CHART_BASELINE - height}
-                    width={barWidth}
-                    height={height}
-                    rx="4"
-                    className={
-                      isRunningWeek
-                        ? "fill-primary"
-                        : isBestCompletedWeek
-                          ? "fill-chart-accent"
-                          : "fill-primary/45"
-                    }
-                  />
-                </g>
-              );
-            })}
-            <line
-              x1={CHART_LEFT}
-              y1={averageY}
-              x2={CHART_WIDTH}
-              y2={averageY}
-              className="stroke-chart-accent"
-              strokeWidth="2"
-              strokeDasharray="4 4"
-            />
-          </svg>
-          {/* A table never gets narrower than its words, so a box around it has to hide it. */}
-          <div className="sr-only">
-            <table>
-              <caption>
-                Wochenwerte: Wiederholungen und gespeicherte Einträge je Woche. Der Durchschnitt von{" "}
-                {average} Wiederholungen zählt Nullwochen mit.
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Woche</th>
-                  <th scope="col">Wiederholungen</th>
-                  <th scope="col">Einträge</th>
-                  <th scope="col">Status</th>
-                </tr>
-              </thead>
-              <tbody>
                 {buckets.map((bucket, index) => {
+                  const slotWidth = CHART_PLOT_WIDTH / buckets.length;
+                  const barWidth = slotWidth - BAR_GAP;
+                  const x = CHART_LEFT + index * slotWidth + BAR_GAP / 2;
                   const isRunningWeek = index === runningWeekIndex;
                   const isBestCompletedWeek =
                     !isRunningWeek && bestCompletedReps > 0 && bucket.reps === bestCompletedReps;
+                  const height =
+                    bucket.reps > 0
+                      ? Math.max(6, Math.round((bucket.reps / maxReps) * CHART_PLOT_HEIGHT))
+                      : 2;
                   return (
-                    <tr key={bucket.startDay}>
-                      <th scope="row">{bucket.label}</th>
-                      <td>{bucket.reps}</td>
-                      <td>{bucket.sessions}</td>
-                      <td>
+                    <g key={bucket.startDay}>
+                      <title>
+                        {bucketBarTitle(bucket)}
                         {isRunningWeek
-                          ? "Laufende Woche"
+                          ? " · laufende Woche"
                           : isBestCompletedWeek
-                            ? "Stärkster abgeschlossener Wochenwert"
-                            : "Abgeschlossene Woche"}
-                      </td>
-                    </tr>
+                            ? " · stärkster abgeschlossener Wochenwert"
+                            : ""}
+                      </title>
+                      <rect
+                        x={x}
+                        y={CHART_BASELINE - height}
+                        width={barWidth}
+                        height={height}
+                        rx="4"
+                        data-grow=""
+                        data-week={isRunningWeek ? "now" : isBestCompletedWeek ? "best" : undefined}
+                        style={{ "--order": index } as CSSProperties}
+                        className={
+                          isRunningWeek
+                            ? "fill-primary"
+                            : isBestCompletedWeek
+                              ? "fill-chart-accent"
+                              : "fill-primary/45"
+                        }
+                      />
+                    </g>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-          <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 text-xs">
-            <span className="text-muted-foreground">{buckets[0]?.label}</span>
-            <span className="text-muted-foreground">{buckets[buckets.length - 1]?.label}</span>
-          </div>
-          {comparison && (
-            <div
-              role="group"
-              aria-label={`Vergleich der letzten abgeschlossenen Wochen: ${comparison.earlier.label}, ${comparison.earlier.reps} Wiederholungen; ${comparison.latest.label}, ${comparison.latest.reps} Wiederholungen`}
-              className="mt-3 rounded-2xl border border-chart-accent/25 bg-chart-accent/5 p-3"
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-xs font-semibold">Letzte abgeschlossene Wochen</h3>
-                <span className="text-[11px] font-semibold tabular-nums text-foreground">
-                  {comparisonDeltaLabel}
-                </span>
+                <line
+                  x1={CHART_LEFT}
+                  y1={averageY}
+                  x2={CHART_WIDTH}
+                  y2={averageY}
+                  className="stroke-chart-accent"
+                  strokeWidth="2"
+                  strokeDasharray="4 4"
+                />
+              </svg>
+              {/* A table never gets narrower than its words, so a box around it has to hide it. */}
+              <div className="sr-only">
+                <table>
+                  <caption>
+                    Wochenwerte: Wiederholungen und gespeicherte Einträge je Woche. Der Durchschnitt
+                    von {average} Wiederholungen zählt Nullwochen mit.
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Woche</th>
+                      <th scope="col">Wiederholungen</th>
+                      <th scope="col">Einträge</th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {buckets.map((bucket, index) => {
+                      const isRunningWeek = index === runningWeekIndex;
+                      const isBestCompletedWeek =
+                        !isRunningWeek &&
+                        bestCompletedReps > 0 &&
+                        bucket.reps === bestCompletedReps;
+                      return (
+                        <tr key={bucket.startDay}>
+                          <th scope="row">{bucket.label}</th>
+                          <td>{bucket.reps}</td>
+                          <td>{bucket.sessions}</td>
+                          <td>
+                            {isRunningWeek
+                              ? "Laufende Woche"
+                              : isBestCompletedWeek
+                                ? "Stärkster abgeschlossener Wochenwert"
+                                : "Abgeschlossene Woche"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-              <div className="mt-2 space-y-1.5">
-                {[
-                  { bucket: comparison.earlier, caption: "Davor", color: "bg-chart-accent" },
-                  { bucket: comparison.latest, caption: "Zuletzt", color: "bg-primary" },
-                ].map(({ bucket, caption, color }) => (
-                  <div
-                    key={bucket.label}
-                    className="grid grid-cols-[60px_minmax(0,1fr)_56px] items-center gap-2 text-[10px]"
-                    title={bucket.label}
-                  >
-                    <span className="text-muted-foreground">{caption}</span>
-                    <span aria-hidden="true" className="h-1.5 rounded-full bg-muted/70">
-                      <span
-                        data-fill
-                        className={`block h-full rounded-full ${color}`}
-                        style={{
-                          width: `${Math.max(0, Math.min(100, (bucket.reps / comparisonMaxReps) * 100))}%`,
-                        }}
-                      />
-                    </span>
-                    <span className="text-right font-semibold tabular-nums">
-                      {bucket.reps.toLocaleString("de-DE")} Wdh.
-                    </span>
-                  </div>
-                ))}
+              <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                <span className="text-muted-foreground">{buckets[0]?.label}</span>
+                <span className="text-muted-foreground">{buckets[buckets.length - 1]?.label}</span>
               </div>
             </div>
-          )}
-          <div
-            role="group"
-            aria-label="Diagrammlegende"
-            className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-2 rounded-sm bg-primary" />
-              Laufende Woche
-            </span>
-            {bestCompletedReps > 0 && (
-              <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden="true" className="size-2 rounded-sm bg-chart-accent" />
-                Stärkster abgeschlossener Wochenwert
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className="w-5 shrink-0 border-t-2 border-dashed border-chart-accent"
-              />
-              Ø {average} Wdh. pro Woche
-            </span>
+            <div>
+              {comparison && (
+                <div
+                  data-compare=""
+                  role="group"
+                  aria-label={`Vergleich der letzten abgeschlossenen Wochen: ${comparison.earlier.label}, ${comparison.earlier.reps} Wiederholungen; ${comparison.latest.label}, ${comparison.latest.reps} Wiederholungen`}
+                  className="rounded-2xl border border-chart-accent/25 bg-chart-accent/5 p-3"
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="text-xs font-semibold">Letzte abgeschlossene Wochen</h3>
+                    <span className="text-[11px] font-semibold tabular-nums text-foreground">
+                      {comparisonDeltaLabel}
+                    </span>
+                  </div>
+                  <div className="mt-2 space-y-1.5">
+                    {[
+                      { bucket: comparison.earlier, caption: "Davor", color: "bg-chart-accent" },
+                      { bucket: comparison.latest, caption: "Zuletzt", color: "bg-primary" },
+                    ].map(({ bucket, caption, color }) => (
+                      <div
+                        key={bucket.label}
+                        className="grid grid-cols-[60px_minmax(0,1fr)_56px] items-center gap-2 text-[10px]"
+                        title={bucket.label}
+                      >
+                        <span className="text-muted-foreground">{caption}</span>
+                        <span aria-hidden="true" className="h-1.5 rounded-full bg-muted/70">
+                          <span
+                            data-fill
+                            className={`block h-full rounded-full ${color}`}
+                            style={{
+                              width: `${Math.max(0, Math.min(100, (bucket.reps / comparisonMaxReps) * 100))}%`,
+                            }}
+                          />
+                        </span>
+                        <span className="text-right font-semibold tabular-nums">
+                          {bucket.reps.toLocaleString("de-DE")} Wdh.
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div
+                role="group"
+                aria-label="Diagrammlegende"
+                className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <span aria-hidden="true" className="size-2 rounded-sm bg-primary" />
+                  Laufende Woche
+                </span>
+                {bestCompletedReps > 0 && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span aria-hidden="true" className="size-2 rounded-sm bg-chart-accent" />
+                    Stärkster abgeschlossener Wochenwert
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="w-5 shrink-0 border-t-2 border-dashed border-chart-accent"
+                  />
+                  Ø {average} Wdh. pro Woche
+                </span>
+              </div>
+            </div>
           </div>
         </>
       )}
