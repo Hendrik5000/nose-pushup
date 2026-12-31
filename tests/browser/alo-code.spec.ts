@@ -430,7 +430,7 @@ test("a private draft file restores edits after disconnect without a model call 
   await expect(backupCard.getByText("src/hallo.ts · geändert")).toBeVisible();
   expect(bodies).toHaveLength(3);
   await backupCard.getByRole("button", { name: "Entwurf übernehmen" }).click();
-  await expect(page.getByText("Lokalen Entwurf wiederhergestellt")).toBeVisible();
+  await expect(page.getByText("Lokalen Entwurf wiederhergestellt", { exact: true })).toBeVisible();
   await page.getByLabel("1 Zeile dazu, 1 Zeile weg").click();
   await expect(page.getByRole("region", { name: "Änderungen in src/hallo.ts" })).toContainText(
     '+ export const text = "Guten Tag";',
