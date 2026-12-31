@@ -24,7 +24,7 @@ export function AloDockProfiles({
       </summary>
       <p className="text-xs text-muted-foreground">
         Profile speichern die Reihenfolge deiner Apps und Ordner. Ordnerinhalte bleiben gemeinsam.
-        Alles ist auf diesem Gerät für dein Konto gespeichert.
+        Der Kontoabgleich umfasst die persönliche Reihenfolge, Ordner und Geräteprofile.
       </p>
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input

@@ -1,3 +1,12 @@
+import {
+  captureDockAccountSnapshot,
+  dockLocalStorageKey,
+  dockSnapshotToStorage,
+  isFreshDockSnapshot,
+  validDockAccountSnapshot,
+  DOCK_ACCOUNT_LOCAL_CHANGE,
+  DOCK_ACCOUNT_RESTORED,
+} from "./dock-account-snapshot";
 import { ALO_PUBLIC_BACKEND } from "../integrations/supabase/publicBackendConfig";
 import { scopedStorageKey } from "../integrations/supabase/backendScope";
 import { getAloOwner, getAloOwnerEpoch } from "./alo-store";
@@ -67,6 +76,22 @@ const dashboardKey = (owner: string) => scopedStorageKey("alo-home-widget-pages"
 const dashboardBackupKey = (owner: string) =>
   scopedStorageKey("alo-dashboard-account-backup", owner);
 const dashboardDrag = new Set<string>();
+const dockEditing = new Set<string>();
+const dockBackupKey = (owner: string) => scopedStorageKey("alo-dock-account-backup", owner);
+const readDock = (owner: string) => captureDockAccountSnapshot(owner, window.localStorage);
+/** While arranging the dock, don't replace the underlying folder or pin draft. */
+export function setDockEditingActive(owner: string, active: boolean) {
+  if (typeof window === "undefined" || !owner) return;
+  if (active && getAloOwner() === owner) dockEditing.add(owner);
+  if (!active && dockEditing.delete(owner)) {
+    try {
+      window.dispatchEvent(new Event(dirtyEvent));
+    } catch {
+      /* poll retries */
+    }
+  }
+}
+
 export function isAccountDashboardScope(owner: string | null, scope: string) {
   return (
     !!owner &&
@@ -159,6 +184,8 @@ function readStored(owner: string, key: PreferenceKey): PreferenceValue | null {
       v = spaceScheduleFromState(parse(window.localStorage.getItem(spaceScheduleKey(owner))));
     } else if (key === "dashboard-layout") {
       v = readDashboard(owner);
+    } else if (key === "dock-layout") {
+      v = readDock(owner);
     } else v = window.localStorage.getItem(mascotKey(owner)) ?? previous("alo-mira-mascot", owner);
     return validAccountPreference(key, v) ? v : null;
   } catch {
@@ -211,6 +238,11 @@ function writeStored(owner: string, key: PreferenceKey, value: PreferenceValue) 
       ) !== "saved"
     )
       throw Error("Dashboard-Anordnung konnte nicht sicher gespeichert werden.");
+  } else if (key === "dock-layout") {
+    if (getAloOwner() !== owner || !validDockAccountSnapshot(value))
+      throw Error("Dock-Anordnung ungültig.");
+    // One account-scoped blob, one local write, with the existing default marker preserved.
+    window.localStorage.setItem(dockLocalStorageKey(owner), dockSnapshotToStorage(value));
   } else window.localStorage.setItem(mascotKey(owner), String(value));
 }
 function notify(owner: string, key: PreferenceKey) {
@@ -222,6 +254,7 @@ function notify(owner: string, key: PreferenceKey) {
       window.dispatchEvent(new Event("alo-home-widget-pages-change"));
       window.dispatchEvent(new Event(DASHBOARD_ACCOUNT_RESTORED));
     }
+    if (key === "dock-layout") window.dispatchEvent(new Event(DOCK_ACCOUNT_RESTORED));
   } catch {
     /* optional UI notification */
   }
@@ -325,6 +358,43 @@ export function restoreDashboardLocalBackup(owner: string): boolean {
   }
 }
 
+/** Explicitly choose between differing cloud and device Dock configurations. */
+export function resolveDockAccountConflict(owner: string, useLocal: boolean): boolean {
+  if (!cloudEnabled(owner) || getAccountPreferenceStatus(owner, "dock-layout") !== "conflict")
+    return false;
+  try {
+    const local = readDock(owner);
+    if (!local || readRevision(owner, "dock-layout") === null) return false;
+    if (useLocal) queuePreference(owner, "dock-layout", local);
+    else {
+      window.localStorage.setItem(dockBackupKey(owner), JSON.stringify(local));
+      window.localStorage.removeItem(dirty(owner, "dock-layout"));
+      setStatus(owner, "dock-layout", "pending");
+      window.dispatchEvent(new Event(dirtyEvent));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function hasDockLocalBackup(owner: string): boolean {
+  if (typeof window === "undefined" || getAloOwner() !== owner) return false;
+  try {
+    return validDockAccountSnapshot(parse(window.localStorage.getItem(dockBackupKey(owner))));
+  } catch {
+    return false;
+  }
+}
+export function restoreDockLocalBackup(owner: string): boolean {
+  if (typeof window === "undefined" || getAloOwner() !== owner) return false;
+  try {
+    const backup = parse(window.localStorage.getItem(dockBackupKey(owner)));
+    return validDockAccountSnapshot(backup) && saveAccountPreference(owner, "dock-layout", backup);
+  } catch {
+    return false;
+  }
+}
+
 export function saveAccountPreference(owner: string, key: PreferenceKey, value: unknown): boolean {
   if (
     typeof window === "undefined" ||
@@ -399,6 +469,35 @@ export function startAccountPreferenceSync(
             validDashboardAccountSnapshot(local) &&
             validDashboardAccountSnapshot(remote?.value) &&
             dashboardFirstDeviceConflict(local, remote.value, readRevision(owner, key))
+          ) {
+            pending = { value: local, baseRevision: null };
+            window.localStorage.setItem(dirty(owner, key), JSON.stringify(pending));
+          }
+        } else if (key === "dock-layout") {
+          if (dockEditing.has(owner)) continue;
+          try {
+            local = readDock(owner);
+          } catch {
+            // A malformed local dock is never an empty/default account.
+            setStatus(owner, key, "conflict");
+            continue;
+          }
+          const previousRevision = readRevision(owner, key);
+          // The approved release reset writes the default automatically. It is not
+          // an explicit user choice and must not overwrite an existing account.
+          if (
+            !pending &&
+            validDockAccountSnapshot(local) &&
+            isFreshDockSnapshot(local) &&
+            (previousRevision === null || previousRevision === 0)
+          )
+            local = null;
+          if (
+            !pending &&
+            validDockAccountSnapshot(local) &&
+            validDockAccountSnapshot(remote?.value) &&
+            previousRevision === null &&
+            !samePreference(local, remote.value)
           ) {
             pending = { value: local, baseRevision: null };
             window.localStorage.setItem(dirty(owner, key), JSON.stringify(pending));
@@ -493,6 +592,16 @@ export function startAccountPreferenceSync(
       }
     });
   }
+  function dockChanged(event: Event) {
+    if (!current() || (event as CustomEvent<{ owner?: string }>).detail?.owner !== owner) return;
+    try {
+      const snapshot = readDock(owner);
+      if (snapshot) queuePreference(owner, "dock-layout", snapshot);
+    } catch {
+      setStatus(owner, "dock-layout", "conflict");
+    }
+  }
+  window.addEventListener(DOCK_ACCOUNT_LOCAL_CHANGE, dockChanged);
   window.addEventListener(DASHBOARD_ACCOUNT_LOCAL_CHANGE, dashboardChanged);
   window.addEventListener(dirtyEvent, schedule);
   window.addEventListener("online", schedule);
@@ -505,6 +614,8 @@ export function startAccountPreferenceSync(
     stopped = true;
     if (timer !== null) clearTimeout(timer);
     clearInterval(poll);
+    window.removeEventListener(DOCK_ACCOUNT_LOCAL_CHANGE, dockChanged);
+    dockEditing.delete(owner);
     window.removeEventListener(DASHBOARD_ACCOUNT_LOCAL_CHANGE, dashboardChanged);
     window.removeEventListener(dirtyEvent, schedule);
     window.removeEventListener("online", schedule);

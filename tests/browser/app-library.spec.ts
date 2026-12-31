@@ -37,6 +37,9 @@ test("arranging the dock gives every app a sign to add it", async ({ member: pag
   await open(page, "/areas");
   await page.getByRole("button", { name: "Dock bearbeiten" }).click();
   const tile = group(page, "Training & Gesundheit");
+  await expect(page.getByRole("region", { name: "Dock-Kontoabgleich" })).toContainText(
+    "auf diesem Gerät gespeichert",
+  );
   await expect(tile.getByRole("button")).toHaveCount(7);
   await tile.getByRole("button", { name: /Gesundheit/ }).press("Enter");
   await page.getByRole("button", { name: "Neonhain ersetzen" }).click();
@@ -45,6 +48,16 @@ test("arranging the dock gives every app a sign to add it", async ({ member: pag
   ).toBeVisible();
   await page.getByRole("button", { name: "Fertig" }).click();
   await expect(tile.getByRole("button")).toHaveCount(0);
+  await page.setViewportSize({ width: 320, height: 844 });
+  await open(page, "/areas");
+  await expect(
+    page.locator(".alo-shell-dock").getByRole("link", { name: "Gesundheit" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Dock bearbeiten" }).click();
+  await expect(page.getByRole("region", { name: "Dock-Kontoabgleich" })).toBeVisible();
+  expect(
+    await page.locator(".alo-shell-edit").evaluate((one) => one.scrollWidth - one.clientWidth),
+  ).toBe(0);
 });
 
 test("admins find their pages in one group at the end", async ({ member: page }) => {

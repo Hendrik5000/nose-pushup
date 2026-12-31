@@ -91,8 +91,17 @@ export function readAloDockReleaseState(
   try {
     saved = JSON.parse(raw ?? "null");
   } catch {
-    saved = null;
+    // Don't automatically replace an unreadable stored arrangement with defaults.
+    return { layout: standard, resetPending: false };
   }
+  if (
+    raw !== null &&
+    (!saved ||
+      typeof saved !== "object" ||
+      !Array.isArray((saved as AloDockLayout).pins) ||
+      !Array.isArray((saved as AloDockLayout).folders))
+  )
+    return { layout: standard, resetPending: false };
   if (
     saved &&
     typeof saved === "object" &&
