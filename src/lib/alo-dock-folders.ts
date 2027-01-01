@@ -67,6 +67,43 @@ export function readAloDockLayout(
   return { pins: sanitizeAloDock(ALO_DOCK_DEFAULTS, apps), folders: [] };
 }
 
+/** Two apps become a folder where the second one was; an app dropped on a folder goes inside. */
+export function meltDockPins(
+  layout: AloDockLayout,
+  from: string,
+  onto: string,
+  label: (id: string) => string,
+): AloDockLayout | null {
+  const { pins, folders } = layout;
+  const held = folders.find((folder) => folder.id === from);
+  const waiting = folders.find((folder) => folder.id === onto);
+  if (from === onto || (held && waiting) || !pins.includes(from) || !pins.includes(onto))
+    return null;
+  const without = pins.filter((id) => id !== from);
+  const old = held ?? waiting;
+  if (old) {
+    const grown = { ...old, apps: [...new Set([...old.apps, held ? onto : from])] };
+    return {
+      folders: folders.map((folder) => (folder === old ? grown : folder)),
+      pins: without.map((id) => (id === onto ? old.id : id)),
+    };
+  }
+  if (folders.length >= ALO_FOLDER_LIMIT) return null;
+  let n = 1;
+  while (folders.some((folder) => folder.id === `folder:${n}`)) n++;
+  const both = `${label(onto)} & ${label(from)}`;
+  const folder = {
+    id: `folder:${n}`,
+    // A name cut in the middle of a word would be worse than a plain one.
+    label: both.length <= ALO_FOLDER_NAME_LIMIT ? both : "Neuer Ordner",
+    apps: [onto, from],
+  };
+  return {
+    folders: [...folders, folder],
+    pins: without.map((id) => (id === onto ? folder.id : id)),
+  };
+}
+
 /** One-time rollout reset. Store the marker atomically with the new layout. */
 export const ALO_DOCK_DEFAULT_VERSION = 1;
 

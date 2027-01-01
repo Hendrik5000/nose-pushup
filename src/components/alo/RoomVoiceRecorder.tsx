@@ -145,7 +145,7 @@ export function RoomVoiceRecorder({ disabled, current, onSelect }: Props) {
         </button>
       )}
       {phase === "permission" && <p role="status">Mikrofonfreigabe wird angefragt …</p>}
-      {phase === "recording" && <VoiceLevel stream={stream} />}
+      {phase === "recording" && <VoiceLevel stream={stream} glow />}
       {phase === "recording" && (
         <button
           className="alo-btn-primary"

@@ -44,6 +44,7 @@ import { MiraProgressiveAnswer } from "@/components/mira/MiraProgressiveAnswer";
 import { MiraAnswerActions } from "@/components/mira/MiraAnswerActions";
 import "@/components/mira/mira-creating.css";
 import { MiraGeneratingIndicator } from "@/components/mira/MiraGeneratingIndicator";
+import { BorderBeam, ThinkingOrbs, VoiceGlow } from "@/components/alo/CraftLight";
 import { MiraSpark } from "@/components/mira/MiraSpark";
 import { playgroundPartsOf, sketchPlaygroundParts } from "@/lib/mira-playground";
 import { MiraQuestion, MiraTurn } from "@/components/mira/MiraTurn";
@@ -437,11 +438,7 @@ function MiraInlineDictationControls({
         <X className="h-5 w-5" aria-hidden="true" />
       </button>
       <span className="mira-inline-dictation-status">
-        <span className="mira-inline-dictation-wave" aria-hidden="true">
-          {Array.from({ length: 10 }, (_, index) => (
-            <span key={index} />
-          ))}
-        </span>
+        {listening && <ThinkingOrbs doing="listen" />}
         <span aria-hidden="true">{formatDictationElapsed(elapsed)}</span>
       </span>
       <span className="sr-only" role="status" aria-live="polite">
@@ -464,6 +461,7 @@ function MiraInlineDictationPreview({ draft, interim }: { draft: string; interim
   const transcript = [draft.trim(), interim.trim()].filter(Boolean).join(" ");
   return (
     <div className="mira-inline-dictation-preview" aria-label="Erkannter Text" aria-live="polite">
+      <VoiceGlow beat={interim} />
       <span className="mira-inline-dictation-preview-label">Diktat</span>
       <span className="mira-inline-dictation-preview-text">{transcript || "Ich höre zu …"}</span>
     </div>
@@ -3236,6 +3234,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               data-working={loading || undefined}
               className={`mira-classic-composer-form relative flex items-end gap-2 ${sketchLayout ? "alo-mira-capsule-composer" : ""} ${dictationOpen ? "mira-inline-dictation-active" : ""}`}
             >
+              {loading && <BorderBeam />}
               {dictationOpen ? (
                 <MiraInlineDictationControls
                   listening={listening}
@@ -4585,6 +4584,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   data-working={loading || undefined}
                   className={`sport-chat-composer relative flex items-end gap-2 rounded-[1.5rem] border border-border/70 bg-card/85 p-3 shadow-lg ${sketchLayout ? "alo-mira-capsule-composer" : ""} ${dictationOpen ? "mira-inline-dictation-active" : ""}`}
                 >
+                  {loading && <BorderBeam />}
                   {dictationOpen ? (
                     <MiraInlineDictationControls
                       listening={listening}

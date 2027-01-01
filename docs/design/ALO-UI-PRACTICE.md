@@ -100,6 +100,10 @@ Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Ein
 | Lichtwelle, kurzes Vibrieren und Sprung beim Einschalten | `src/lib/alo-alive.ts` (`installTouch`), `src/alo-alive.css` | Gilt für jeden Knopf, Link und Schalter von selbst. Nichts Eigenes bauen. Was ruhig bleiben muss, trägt `data-alo-still`. |
 | Farbfunken bei einem Erfolg | `src/lib/alo-alive.ts` (`celebrate`) | Nur für wirklich Erreichtes, nie für einen bloßen Klick. |
 | Farbe je Bereich | `aloArea()` und `--alo-area-*` in `src/alo-alive.css` | Aus der gewählten Farbwelt gedreht. Graue Farbwelten bleiben grau, hoher Kontrast bleibt ohne Farbglanz. |
+| Licht um ein Eingabefeld, Denkpunkte, Stimmlicht, mitgleitende Markierung, Metallrand | `src/components/alo/CraftLight.tsx`, `src/alo-craft.css` | Nur bei echter Arbeit, offenem Mikrofon oder unter dem Finger. `ThinkingOrbs` bekommt die Tätigkeit, die wirklich gemeldet wurde. `VoiceGlow` folgt dem gemessenen Pegel, sonst nur erkannten Wörtern. |
+| Vorher und nachher vergleichen | `src/components/alo/CompareSlider.tsx` | Ein Regler, auch mit Pfeiltasten. Nur wenn es wirklich zwei Fassungen desselben Bildes gibt. |
+| Zwei Symbole zu einem Ordner verschmelzen | `src/components/alo/dock-melt.ts`, `meltDockPins` | Immer mit „Rückgängig“ und dem Ordner-Editor als Weg ohne Ziehen. |
+| Welle nach einem ausgeführten Ja | `waveOver` in `src/lib/alo-alive.ts` | Erst nach erfolgreichem Speichern aufrufen, nie schon beim Klick. |
 | Mira erstellt etwas | `src/components/mira/MiraCreating.tsx`, `mira-creating.css` | Läuft nur, solange der Auftrag läuft oder ein Bild noch lädt. Gemessene Sekunden, nie eine Prozentzahl. |
 | Werte aus der Adresse | `validateSearch` der Route | Jeden Wert nennen, auch als `undefined`. Fehlt er im Ergebnis, reicht der Router den ungeprüften Text aus der Adresse durch. |
 | Links mit Adresse aus Daten | `src/hooks/useAloAppLink.ts` | `onClick={openApp}` an ein echtes `<a href>`; sonst lädt Alo komplett neu. |

@@ -176,6 +176,53 @@ export function celebrate(origin?: Element | null) {
   if (last) leave(sky, last);
 }
 
+/**
+ * After a yes that was really carried out, a shimmering wave runs from the button over the card
+ * and bends what it passes. Underneath, the card already shows that it is done.
+ */
+export function waveOver(card?: HTMLElement | null, origin?: Element | null) {
+  if (!card || document.hidden) return;
+  const how = moving();
+  if (how === "off" || how === "calm") return;
+  const box = card.getBoundingClientRect();
+  const from = (origin ?? card).getBoundingClientRect();
+  const sky = layer("alo-wave");
+  const { style } = sky;
+  style.left = `${box.left}px`;
+  style.top = `${box.top}px`;
+  style.width = `${box.width}px`;
+  style.height = `${box.height}px`;
+  style.borderRadius = getComputedStyle(card).borderRadius;
+  style.setProperty("--x", `${from.left + from.width / 2 - box.left}px`);
+  style.setProperty("--y", `${from.top + from.height / 2 - box.top}px`);
+  const ring = document.createElement("i");
+  ring.style.setProperty("--reach", `${2.3 * Math.hypot(box.width, box.height)}px`);
+  sky.append(ring);
+  const wave = ring.animate(
+    [
+      { transform: "scale(0)", opacity: 1 },
+      { opacity: 1, offset: 0.7 },
+      { transform: "scale(1)", opacity: 0 },
+    ],
+    { duration: 950, easing: "cubic-bezier(0.25, 0.5, 0.4, 1)" },
+  );
+  leave(sky, wave);
+  if (how !== "full") return;
+  const water = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  water.innerHTML =
+    '<filter id="alo-wave-bend"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="1"/><feDisplacementMap in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>';
+  sky.append(water);
+  const bend = water.querySelector("feDisplacementMap");
+  card.style.filter = "url(#alo-wave-bend)";
+  const swell = () => {
+    const at = Number(wave.currentTime ?? 950) / 950;
+    if (at >= 1 || !sky.isConnected) return void card.style.removeProperty("filter");
+    bend?.setAttribute("scale", String(Math.round(26 * Math.sin(Math.PI * at) * (1 - at))));
+    requestAnimationFrame(swell);
+  };
+  swell();
+}
+
 /** Each part of Alo has its own turn of the chosen colour (`alo-alive.css`). */
 const AREAS: [RegExp, string][] = [
   [/^\/(settings|profile|alarm)/, "settings"],

@@ -112,7 +112,7 @@ html:root[data-design-style] .sport-ai-chat-mode .sport-chat-composer .mira-atta
   text-align: left;
   font-size: 14px;
 }
-.mira-attachment-menu button:hover {
+.mira-attachment-menu:not([data-glide]) button:hover {
   background: var(--secondary);
 }
 .mira-attachment-preview {
@@ -263,7 +263,7 @@ html:root[data-design-style]
   body
   .alo-mira-sketch-page
   .alo-mira-unified-picker
-  .mira-attachment-menu
+  .mira-attachment-menu:not([data-glide])
   :is(button, select):hover {
   background: light-dark(#e8e8e8, #292929);
 }

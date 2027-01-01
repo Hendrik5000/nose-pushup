@@ -103,6 +103,24 @@ html:root:root body .mira-skills {
       object-fit: cover;
     }
   }
+  /* The newest ones stand side by side as strips; the one pointed at opens, the others give way. */
+  & > .mira-gallery-strips {
+    display: flex;
+    block-size: clamp(11rem, 34dvh, 19rem);
+
+    & > li {
+      flex: 1 1 0;
+      min-inline-size: 44px;
+    }
+    & > li[data-open] {
+      flex-grow: 6;
+    }
+    & button {
+      block-size: 100%;
+      aspect-ratio: auto;
+      border-radius: 22px;
+    }
+  }
   & > figure {
     display: grid;
     gap: 12px;
@@ -142,6 +160,11 @@ html:root:root body .mira-skills {
         block-size: 18px;
       }
     }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-alo-motion="reduced"]) .mira-gallery-strips > li {
+    transition: flex-grow calc(var(--alo-launch-time) * 1.6) var(--alo-spring);
   }
 }
 .mira-gallery-empty {

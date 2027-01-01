@@ -1,3 +1,4 @@
+import { BorderBeam, GlideMark } from "@/components/alo/CraftLight";
 import { Link } from "@tanstack/react-router";
 import { ArrowUp, MessageSquarePlus, Plus, Settings2, Square } from "lucide-react";
 import {
@@ -190,6 +191,7 @@ export function WorkChat({
           data-working={running || undefined}
           className="mira-classic-composer-form alo-mira-capsule-composer"
         >
+          {running && <BorderBeam />}
           <WorkMenu>{menu}</WorkMenu>
           <textarea
             rows={1}
@@ -245,7 +247,13 @@ function WorkMenu({ children }: { children: (close: () => void) => ReactNode }) 
       <summary aria-label="Mehr zum Auftrag">
         <Plus aria-hidden="true" className="alo-mira-attachment-icon" />
       </summary>
-      <div className="mira-attachment-menu" role="group" aria-label="Mehr zum Auftrag">
+      <div
+        className="mira-attachment-menu"
+        role="group"
+        aria-label="Mehr zum Auftrag"
+        data-glide=""
+      >
+        <GlideMark />
         {children(close)}
       </div>
     </details>

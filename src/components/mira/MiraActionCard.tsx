@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { isStudio } from "@/lib/studio";
 import { openMiraCatalogueTool } from "@/lib/mira-tool-access";
-import { flyToDock } from "@/lib/alo-alive";
+import { flyToDock, waveOver } from "@/lib/alo-alive";
 import { getAloOwnerEpoch } from "@/lib/alo-store";
 import { feedbackLose, feedbackSuccess } from "@/lib/feedback";
 import {
@@ -276,6 +276,10 @@ function MiraSaveCard({
     }
     feedbackSuccess();
     const picture = root.current?.querySelector(".mira-card-picture");
+    waveOver(
+      root.current?.querySelector(".mira-card"),
+      root.current?.querySelector(".mira-card-save"),
+    );
     if (picture) flyToDock(picture, "to" in view.place ? view.place.to : undefined);
     setMessage(null);
     setSaved({ ...entry, steps, ...(card ? { card } : {}) });

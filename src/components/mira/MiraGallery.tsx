@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Download, MessageCircle, ChevronLeft } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { miraPictures, type MiraPicture } from "@/lib/mira-pictures";
@@ -16,6 +16,11 @@ export function MiraGallery({
   const [expired, setExpired] = useState<ReadonlySet<string>>(new Set());
   const [shown, setShown] = useState<MiraPicture | null>(null);
   const kept = pictures.filter(({ url }) => !expired.has(url));
+  // Each closed strip stays wide enough for a finger, so a narrow screen shows fewer.
+  const [most] = useState(() => (window.innerWidth < 480 ? 4 : 6));
+  const strips = kept.length >= 3 ? Math.min(kept.length, most) : 0;
+  const [front, setFront] = useState(0);
+  const waiting = useRef(false);
   const gone = (url: string) => setExpired((before) => new Set(before).add(url));
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -42,25 +47,49 @@ export function MiraGallery({
             </div>
           </figure>
         ) : kept.length ? (
-          <ul>
-            {kept.map((picture) => (
-              <li key={picture.url}>
-                <button
-                  type="button"
-                  aria-label={`Bild öffnen: ${picture.prompt.slice(0, 120)}`}
-                  onClick={() => setShown(picture)}
-                >
-                  <img
-                    src={picture.url}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    onError={() => gone(picture.url)}
-                  />
-                </button>
-              </li>
-            ))}
-          </ul>
+          <>
+            {strips > 0 && (
+              <ul className="mira-gallery-strips" aria-label="Neueste Bilder">
+                {kept.slice(0, strips).map((picture, index) => (
+                  <li key={picture.url} data-open={index === front || undefined}>
+                    <button
+                      type="button"
+                      aria-label={`Bild öffnen: ${picture.prompt.slice(0, 120)}`}
+                      onPointerEnter={(event) => event.pointerType === "mouse" && setFront(index)}
+                      onPointerDown={() => (waiting.current = index !== front)}
+                      onFocus={() => setFront(index)}
+                      onClick={(event) => {
+                        // The first tap on a narrow strip only makes room for it.
+                        if (event.detail > 0 && waiting.current) setFront(index);
+                        else setShown(picture);
+                      }}
+                    >
+                      <img src={picture.url} alt="" onError={() => gone(picture.url)} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <ul>
+              {kept.slice(strips).map((picture) => (
+                <li key={picture.url}>
+                  <button
+                    type="button"
+                    aria-label={`Bild öffnen: ${picture.prompt.slice(0, 120)}`}
+                    onClick={() => setShown(picture)}
+                  >
+                    <img
+                      src={picture.url}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      onError={() => gone(picture.url)}
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
         ) : (
           <p className="mira-gallery-empty">
             {pictures.length

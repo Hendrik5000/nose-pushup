@@ -74,45 +74,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.mira-inline-dictation-wave {
-  display: flex;
-  height: 1.25rem;
-  align-items: center;
-  gap: 3px;
-}
-
-.mira-inline-dictation-wave span {
-  width: 3px;
-  height: 0.55rem;
-  border-radius: 999px;
-  background: currentColor;
-  animation: mira-inline-dictation-pulse 0.8s ease-in-out infinite alternate;
-}
-
-.mira-inline-dictation-wave span:nth-child(3n + 1) {
-  animation-delay: -0.5s;
-}
-
-.mira-inline-dictation-wave span:nth-child(3n + 2) {
-  animation-delay: -0.25s;
-}
-
-.mira-inline-dictation-controls:not([data-listening="true"]) .mira-inline-dictation-wave span {
-  animation: none;
-  opacity: 0.55;
-}
-
-@keyframes mira-inline-dictation-pulse {
-  from {
-    height: 0.35rem;
-    opacity: 0.55;
-  }
-  to {
-    height: 1rem;
-    opacity: 1;
-  }
-}
-
 html:root[data-design-style]
   .sport-ai-chat-mode
   .sport-chat-composer
@@ -135,10 +96,4 @@ html:root[data-design-style] .sport-ai-chat-mode .sport-chat-composer.mira-inlin
   grid-column: auto;
   justify-content: space-between;
   width: 100%;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mira-inline-dictation-wave span {
-    animation: none !important;
-  }
 }
