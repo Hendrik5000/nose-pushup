@@ -445,7 +445,7 @@ html:root:root body .global-search {
   }
 }
 /* Two wide tiles: the longest name fits in every font, and no word is split. */
-@media (max-width: 359px) {
+@media (max-width: 379px) {
   html:root:root body .global-search .search-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -455,7 +455,7 @@ html:root:root body .global-search {
     padding-inline-start: 10px;
 
     & h4 {
-      font-size: 0.9375rem;
+      font-size: 0.875rem;
     }
     /* The whole row opens the hit; its words need the room of the arrow. */
     & .search-open {

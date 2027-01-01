@@ -136,7 +136,8 @@ for (const width of [320, 360, 390])
     ]);
     // Other devices have wider letters than this one.
     await page.addStyleTag({
-      content: ".global-search :is(h3, h4, small, button) { letter-spacing: 0.035em !important }",
+      content:
+        ".global-search :is(h3, h4, small, button) { font-family: 'DejaVu Sans', sans-serif !important; letter-spacing: 0.035em !important }",
     });
     await page.waitForTimeout(shots ? 500 : 0);
     if (shots) await page.screenshot({ path: `${shots}/long-${width}.png` });
