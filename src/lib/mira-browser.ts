@@ -122,7 +122,10 @@ async function fetchWithTimeout(url: string, init: RequestInit | undefined, time
 
 export const MIRA_WEB_TIMEOUT_MS = 10_000;
 
-export async function miraWebSearch(query: string): Promise<MiraWebResult[]> {
+export async function miraWebSearch(
+  query: string,
+  options: { strictReturnedUrls?: boolean } = {},
+): Promise<MiraWebResult[]> {
   if (containsPrivateBrowserAddress(query)) return [];
   try {
     const res = await fetchWithTimeout(
@@ -145,11 +148,19 @@ export async function miraWebSearch(query: string): Promise<MiraWebResult[]> {
       MIRA_WEB_TIMEOUT_MS,
     );
     const w = (await res.json()) as [string, string[], string[], string[]];
-    return (w[1] || []).map((title, i) => ({
-      title,
-      snippet: w[2]?.[i] || "Wikipedia-Artikel",
-      url: w[3]?.[i] || `https://de.m.wikipedia.org/wiki/${encodeURIComponent(title)}`,
-    }));
+    return (w[1] || []).flatMap((title, i) => {
+      const actualUrl = w[3]?.[i];
+      // News may cite only URLs returned by the search response.
+      if (options.strictReturnedUrls && (typeof actualUrl !== "string" || !actualUrl.trim()))
+        return [];
+      return [
+        {
+          title,
+          snippet: w[2]?.[i] || "Wikipedia-Artikel",
+          url: actualUrl || `https://de.m.wikipedia.org/wiki/${encodeURIComponent(title)}`,
+        },
+      ];
+    });
   } catch {
     return [];
   }

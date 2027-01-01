@@ -183,3 +183,28 @@ test("Mira site actions and server-reader adapter decline private addresses befo
     setMiraBrowserFetchForTests(undefined);
   }
 });
+
+test("News strict search does not synthesize missing Wikipedia source URLs", async () => {
+  setMiraBrowserFetchForTests(async (url) => {
+    if (url.includes("s.jina.ai")) return new Response("Keine Ergebnisse", { status: 200 });
+    return new Response(
+      JSON.stringify([
+        "Raumfahrt",
+        ["Raumfahrt", "Astronomie"],
+        ["Raumfahrtbeschreibung", "Astronomiebeschreibung"],
+        ["", "https://de.wikipedia.org/wiki/Astronomie"],
+      ]),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  });
+  try {
+    assert.equal((await miraWebSearch("Raumfahrt")).length, 2);
+    const results = await miraWebSearch("Raumfahrt", { strictReturnedUrls: true });
+    assert.deepEqual(
+      results.map((result) => result.url),
+      ["https://de.wikipedia.org/wiki/Astronomie"],
+    );
+  } finally {
+    setMiraBrowserFetchForTests(undefined);
+  }
+});
