@@ -83,3 +83,48 @@ single external POST on confirmation, no automatic fallback, ordinary
 Gemini/OpenRouter and agent/automation policies unchanged. Browser tests must show
 the explicit preview and confirmation, no send on model selection or key storage,
 and no result after account switch. Never make a real paid API request in tests.
+
+## Implemented staged boundary (1 January 2027)
+
+- `src/lib/mira-paid-quote.server.ts`: strict text-only envelope (4,000 UTF-8 bytes,
+  maximum 1,024 output tokens), synthetic or reviewed server tariff only, 24-hour
+  maximum review lifetime, integer round-up in USD millionths, per-request user cap
+  and hard USD 2.00 provider charge cap. HMAC-SHA256 binds the exact text, account,
+  verified auth session, provider/model, limits, cap, full tariff and revision.
+  It never stores or returns the text in the quote; a strong random 32-byte
+  server-only hex digest key is required. The claim consumes a one-time quote only
+  after explicit boolean confirmation and revalidation.
+- `src/lib/mira-paid-quote-store.server.ts`: adapter for the independent Supabase
+  backend with a default-off env flag, empty immutable tariff register and opt-in
+  reader that always returns false. Therefore **paid requests remain unavailable
+  even if the flag is accidentally activated**.
+- `docs/security/supabase-cutover/mira-paid-quotes.sql`: separate staged additive
+  candidate, never applied. Private tables store only HMAC digest and bounded quote
+  metadata, have RLS and no direct grants. Service-role-only issue and claim
+  procedures recheck active owner/session and opt-in. SQL sets a two-minute TTL and
+  consumes the exact row atomically; session deletion cascades. Both issue/consume
+  serialize by account, and issue cleans expired records and bounds retained
+  quote rows. The opt-in table is empty and has no write RPC until UI/Vault
+  integration is approved. No existing free/provider schema is changed.
+- Synthetic unit tests exercise the quote, revalidation, expiry, cap, explicit
+  confirmation and concurrent claim. PGlite executes the exact staged SQL against
+  the existing keyring/session SQL and synthetic accounts to verify grants,
+  guest/foreign/revoked-session isolation, opt-in and one-time consumption. These
+  are not tests of production Supabase, Vault encryption or provider billing.
+
+Official provider pricing references consulted (not enabled prices):
+[Anthropic Claude model overview](https://platform.claude.com/docs/en/models/overview),
+[Claude Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/overview),
+[Claude Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/overview),
+[Claude Fable 5.2](https://platform.claude.com/docs/en/models/fable-5-2/overview),
+[OpenAI GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra).
+Public list prices, account terms and token-count estimates alone do not prove
+a hard bill ceiling. No real tariff is shipped in this core.
+
+**Not implemented**: provider-specific dispatch, paid account key management,
+production account opt-in RPC/UI, trustworthy per-model maximum billed token and
+tariff verification, storage-ledger/credential rotation binding at dispatch,
+display of billing exclusions (e.g. taxes/account terms), actual usage receipt,
+real provider access and production migration. Keep paid actions unavailable until
+these items are reviewed. No direct or implied cost consent from ordinary Mira
+selection, no automatic inference/fallback, and no use of subscription credits.
