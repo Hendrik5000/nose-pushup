@@ -1,3 +1,12 @@
+import Svg, { Defs, RadialGradient, Stop, Rect } from "react-native-svg";
+import TreePalm from "lucide-react-native/icons/tree-palm";
+import Goal from "lucide-react-native/icons/goal";
+import Medal from "lucide-react-native/icons/medal";
+import Shield from "lucide-react-native/icons/shield";
+import Swords from "lucide-react-native/icons/swords";
+import GraduationCap from "lucide-react-native/icons/graduation-cap";
+import BicepsFlexed from "lucide-react-native/icons/biceps-flexed";
+import Footprints from "lucide-react-native/icons/footprints";
 import {
   View,
   Text,
@@ -51,16 +60,29 @@ const sections = [
       ["Health", Health],
       ["Übungen", Exercises],
       ["Programme", Programs],
+      ["Laufen", Footprints],
+      ["Calisthenics", BicepsFlexed],
+      ["Coach", GraduationCap],
     ],
   ],
   [
     "Wettkampf & Sport",
     [
+      ["Wettkampf", Swords],
+      ["Battle-Liga", Shield],
       ["Rangliste", Rank],
+      ["Saison", Medal],
       ["Clubs", Clubs],
+      ["Alo Sports", Goal],
     ],
   ],
-  ["Spiele", [["Spiele", Games]]],
+  [
+    "Spiele",
+    [
+      ["Spiele", Games],
+      ["GTA VI Hub", TreePalm],
+    ],
+  ],
   [
     "Alltag & Einstellungen",
     [
@@ -158,7 +180,16 @@ function Action({ label, press, Icon, disabled, selected, round = false }) {
       {Icon ? (
         <Tint icon={Icon} color="white" size={20} />
       ) : (
-        <Text style={{ ...ink, fontSize: 13, color: "#badcff" }}>{label}</Text>
+        <Text
+          style={{
+            ...ink,
+            fontSize: label === "Bearbeiten" ? 14 : 13,
+            fontWeight: label === "Bearbeiten" ? "400" : "600",
+            color: label === "Bearbeiten" ? "white" : "#badcff",
+          }}
+        >
+          {label}
+        </Text>
       )}
     </Pressable>
   );
@@ -752,6 +783,7 @@ export function Library({ dock, go, controls, spotlightAccount, onAskMira }) {
         gap: 10,
       }}
     >
+      <LibraryGlow />
       <ScrollView
         ref={list}
         keyboardShouldPersistTaps="handled"
@@ -762,7 +794,7 @@ export function Library({ dock, go, controls, spotlightAccount, onAskMira }) {
           <Text style={{ ...ink, fontSize: 20 }}>Alo-Apps</Text>
           <View style={{ ...row, gap: 6 }}>
             {controls && <Action label="Kontrollzentrum" Icon={Sliders} round press={controls} />}
-            <Action label="Einstellungen" Icon={Settings} round press={() => go("Profil")} />
+            <Action label="Einstellungen" Icon={Settings} round press={() => go("Einstellungen")} />
           </View>
         </View>
         {!editing && spotlightCurrent() && (
@@ -832,13 +864,12 @@ export function Library({ dock, go, controls, spotlightAccount, onAskMira }) {
       <View
         style={{
           ...row,
-          backgroundColor: "#303030",
+          backgroundColor: "#191919",
           borderRadius: 26,
           minHeight: 50,
           paddingLeft: 14,
           paddingRight: 6,
-          borderWidth: 1,
-          borderColor: "#474747",
+          borderWidth: 0,
           gap: width < 360 ? 2 : 6,
         }}
       >
@@ -1094,6 +1125,30 @@ export function Dock({ dock, active, go }) {
           </View>
         </Modal>
       )}
+    </View>
+  );
+}
+
+function LibraryGlow() {
+  const { light } = useTheme();
+  if (light) return null;
+  return (
+    <View
+      pointerEvents="none"
+      style={{ position: "absolute", top: 0, left: 0, right: 0, height: 260 }}
+    >
+      <Svg width="100%" height="100%" viewBox="0 0 390 260" preserveAspectRatio="none">
+        <Defs>
+          {["#007aba", "#735ac5"].map((c, i) => (
+            <RadialGradient key={i} id={"glow" + i} cx="50%" cy="50%" rx="50%" ry="50%">
+              <Stop offset="0" stopColor={c} stopOpacity={0.38} />
+              <Stop offset="1" stopColor={c} stopOpacity={0} />
+            </RadialGradient>
+          ))}
+        </Defs>
+        <Rect x={-190} y={0} width={510} height={230} fill="url(#glow0)" />
+        <Rect x={52} y={4} width={570} height={252} fill="url(#glow1)" />
+      </Svg>
     </View>
   );
 }

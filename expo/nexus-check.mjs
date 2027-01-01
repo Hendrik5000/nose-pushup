@@ -126,3 +126,53 @@ await assert.rejects(startConversation(friendDb, uid, contacts, [id], "  "));
 await assert.rejects(startConversation(friendDb, "other", contacts, [id], null));
 assert.equal(calls, 2);
 console.log("Friend and group checks passed");
+import { inboxWithPreviews } from "./nexus-data.js";
+const previewDb = {
+  ...db,
+  auth: { getSession: async () => ({ data: { session: { user: { id: uid } } } }) },
+  from(table) {
+    if (table !== "messages") return db.from(table);
+    return {
+      select() {
+        return this;
+      },
+      eq() {
+        return this;
+      },
+      is() {
+        return this;
+      },
+      order() {
+        return this;
+      },
+      limit: async () => ({ data: [first] }),
+    };
+  },
+};
+const inbox = await inboxWithPreviews(previewDb, uid);
+for (const p of inbox.data) if (p.kind !== "room") assert.equal(p.preview, undefined);
+await assert.rejects(inboxWithPreviews(previewDb, id), /Konto/);
+assert.equal(inbox.data.find((p) => p.kind === "room").preview, "Du: Hallo");
+const batched = {
+  ...previewDb,
+  from(table) {
+    const q = db.from(table);
+    q.neq = () => q;
+    q.limit = () => q;
+    q.in = async () => ({
+      data: [
+        {
+          id,
+          latest: [{ content: table, created_at: "2027-01-03T00:00:00Z" }],
+          unread: [{ created_at: "2027-01-01T00:00:00Z" }, { created_at: "2027-01-03T00:00:00Z" }],
+        },
+      ],
+    });
+    return q;
+  },
+};
+const batch = await inboxWithPreviews(batched, uid, { ["room_id." + id]: "2027-01-02T00:00:00Z" });
+assert.equal(batch.data.find((x) => x.kind === "room").unread, 1);
+assert.equal(batch.data.find((x) => x.kind === "dm").unread, 2);
+assert.equal(batch.data.find((x) => x.kind === "dm").preview, "conversations");
+console.log("Nexus preview isolation, fallback and read boundaries passed");

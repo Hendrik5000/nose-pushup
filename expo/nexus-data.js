@@ -186,3 +186,97 @@ export async function startConversation(db, uid, contacts, selected, title) {
   target(peer);
   return peer;
 }
+
+// Fetch only the most recent visible message in each authorized conversation.
+// Partial failures keep the conversation itself accessible.
+export async function inboxWithPreviews(db, uid, marks = {}) {
+  const result = await conversations(db);
+  const current = async () => {
+    const { data, error } = await db.auth.getSession();
+    if (error || data?.session?.user?.id !== uid) throw Error("Konto gewechselt");
+  };
+  await current();
+  const queue = [];
+  function describe(peer, m) {
+    peer.last_message_at = m.created_at;
+    peer.preview =
+      (m.user_id === uid ? "Du: " : "") +
+      (m.content?.trim() || (m.attachment_url ? "Anhang" : "Nachricht zurückgezogen"));
+  }
+  async function embedded(room) {
+    const table = room ? "rooms" : "conversations",
+      key = "messages!messages_" + (room ? "room" : "conversation") + "_id_fkey";
+    const rows = result.data.filter((x) => target(x).room === room);
+    for (let offset = 0; offset < rows.length; offset += 50) {
+      const batch = rows.slice(offset, offset + 50);
+      try {
+        const { data, error } = await db
+          .from(table)
+          .select(
+            "id,latest:" +
+              key +
+              "(content,created_at,user_id,attachment_url),unread:" +
+              key +
+              "(created_at)",
+          )
+          .order("created_at", { referencedTable: "latest", ascending: false })
+          .limit(1, { referencedTable: "latest" })
+          .neq("unread.user_id", uid)
+          .order("created_at", { referencedTable: "unread", ascending: false })
+          .limit(100, { referencedTable: "unread" })
+          .in(
+            "id",
+            batch.map((p) => target(p).id),
+          );
+        if (error || !Array.isArray(data)) throw Error();
+        const byId = new Map(data.map((r) => [r.id, r]));
+        for (const p of batch) {
+          const t = target(p),
+            r = byId.get(t.id);
+          if (!Array.isArray(r?.latest)) {
+            queue.push(p);
+            continue;
+          }
+          if (r.latest[0]) describe(p, r.latest[0]);
+          const since = marks[t.column + "." + t.id];
+          if (Array.isArray(r.unread))
+            p.unread = r.unread.filter(
+              (m) => !since || Date.parse(m.created_at) > Date.parse(since),
+            ).length;
+        }
+      } catch {
+        queue.push(...batch);
+      }
+    }
+  }
+  await Promise.all([embedded(true), embedded(false)]);
+  await current();
+  async function next() {
+    while (queue.length) {
+      const peer = queue.shift(),
+        t = target(peer);
+      try {
+        const { data, error } = await db
+          .from("messages")
+          .select("room_id,conversation_id,content,user_id,created_at,attachment_url")
+          .eq(t.column, t.id)
+          .is(t.other, null)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(1);
+        if (error) {
+          peer.previewFailed = true;
+          continue;
+        }
+        if (data?.[0] && matches(peer, data[0])) {
+          describe(peer, data[0]);
+        }
+      } catch {
+        peer.previewFailed = true;
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: 4 }, next));
+  await current();
+  return result;
+}

@@ -1135,8 +1135,8 @@ for (const p of PLANETS.filter((p) => load("./Library").dockIcons[p.name])) {
   findButton(tree, p.name).props.onPress();
 }
 react.useState = originalState;
-assert.equal(visits, 7);
-console.log("Seven selected planet destinations passed");
+assert.equal(visits, 9);
+console.log("Nine selected planet destinations passed");
 const themed = load("./Theme");
 const { morning } = load("./palette");
 const input = {
@@ -1277,6 +1277,57 @@ for (const [query, expected] of [
 }
 react.useState = savedState;
 console.log("Native games shelf, four covers and search sections passed");
+const { NexusInbox } = load("./NexusInbox");
+const { Account } = load("./Preferences");
+const { MorePages, morePages } = load("./MorePages");
+const { dockIcons } = load("./Library");
+const webSections = "../src/lib/alo-app-sections.ts";
+if (fs.existsSync(webSections)) {
+  const { aloAppTurn } = load("../src/lib/alo-app-sections");
+  const { nativeAppTurn, NATIVE_APP_WEB_IDS } = load("./app-icon-colors");
+  for (const [id, web] of Object.entries(NATIVE_APP_WEB_IDS)) {
+    assert(dockIcons[id], id);
+    assert.equal(nativeAppTurn(id), aloAppTurn(web), id);
+  }
+}
+for (const light of [false, true])
+  for (const width of [320, 390]) {
+    appearance = { light, haptic: true, sound: true };
+    cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+    const ui = JSON.stringify(
+      Account({ uid: "u", profile: { display_name: "Test", xp: 380 }, control: appearance }),
+    );
+    for (const category of load("./profile-settings").PROFILE_SETTINGS_CATEGORIES)
+      assert(ui.includes(category.title), category.title);
+    const inbox = JSON.stringify(
+      NexusInbox({
+        uid: "u",
+        items: [
+          { kind: "room", room_id: "demo", other_name: "Alo Freunde", preview: "Hallo!" },
+          { kind: "dm", conversation_id: "test", other_name: "Leo" },
+        ],
+      }),
+    );
+    for (const label of [
+      "Chats",
+      "Nexus · Online · Cloud",
+      "Favoriten",
+      "Mira",
+      "Räume",
+      "Hallo!",
+      "Direktnachrichten",
+      "Leo",
+    ])
+      assert(inbox.includes(label), label);
+    assert.equal(morePages.length, 8);
+    for (const page of morePages) {
+      assert(dockIcons[page]);
+      assert(MorePages({ uid: "u", page }));
+    }
+  }
+console.log(
+  "Native settings, 22 library destinations, eight additional screens and Nexus at 320/390 in both modes passed",
+);
 dockStorageTest().catch((error) => {
   console.error(error);
   process.exitCode = 1;
