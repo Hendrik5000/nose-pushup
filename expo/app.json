@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Alo",
+    "slug": "alo-native",
+    "version": "1.0.15",
+    "scheme": "app.lovable.nosypushup",
+    "icon": "./icon.png",
+    "newArchEnabled": false,
+    "android": {
+      "package": "app.lovable.nosypushup",
+      "versionCode": 20261248,
+      "allowBackup": false,
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "plugins": ["./withFog.cjs", "expo-secure-store", "expo-speech-recognition"]
+  }
+}
