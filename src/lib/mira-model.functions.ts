@@ -61,7 +61,10 @@ export const askMiraWorkModel = createServerFn({ method: "POST" })
     const tools =
       purpose === "code"
         ? (await import("@/lib/alo-code/agent")).TOOLS
-        : (await import("@/lib/mira-agent/definitions")).AGENT_TOOLS;
+        : [
+            ...(await import("@/lib/mira-agent/definitions")).AGENT_TOOLS,
+            (await import("@/lib/mira-agent/browser-tool-definition")).MIRA_BROWSER_TOOL,
+          ];
     const completion = await requestMiraModel({ model, apiKey, messages, tools });
     return {
       state: "answer",
