@@ -8,6 +8,7 @@ const BLOCKED_PERMISSIONS = Object.freeze([
   "android.permission.RECORD_AUDIO",
   "android.permission.CAMERA",
   "android.permission.POST_NOTIFICATIONS",
+  "android.permission.POST_PROMOTED_NOTIFICATIONS",
   "android.permission.ACCESS_FINE_LOCATION",
   "android.permission.ACCESS_COARSE_LOCATION",
   "android.permission.READ_MEDIA_IMAGES",
@@ -277,8 +278,12 @@ function isolateEmulatorExternalNavigation(sources) {
         : file === "NativeTrainingExtras.js"
           ? body.replace(/NativeModules\.AloMetronome\.(?:start|configure|stop)\(/g, "(")
           : body;
-    if (/\bNativeModules\b(?!\s*\.\s*(?:AloTextPicker|AloHealth)\b)/.test(reviewed))
-      throw Error("Review direct native module: " + file);
+    // The timer adapter has an independent, narrowly scoped native bridge.
+    const permittedNative =
+      file === "NativeLiveRestTimer.js"
+        ? /\bNativeModules\b(?!\s*\.\s*AloLiveTimer\b)/
+        : /\bNativeModules\b(?!\s*\.\s*(?:AloTextPicker|AloHealth)\b)/;
+    if (permittedNative.test(reviewed)) throw Error("Review direct native module: " + file);
   }
   return output;
 }

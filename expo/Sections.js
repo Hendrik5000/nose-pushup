@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Alert, Vibration } from "react-native";
 import { suggestRest, adjustRestSeconds, formatRest } from "./rest-timer";
 import { db } from "./client";
+import { NativeLiveRestTimer } from "./NativeLiveRestTimer";
 const text = { fontSize: 16, color: "white", paddingVertical: 12 };
 function Action({ name, act }) {
   return (
@@ -80,6 +81,7 @@ export function Daily({ uid, refresh }) {
           }}
         />
       </View>
+      {!!end && <NativeLiveRestTimer key={uid} deadline={end} />}
     </View>
   );
 }

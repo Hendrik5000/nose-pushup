@@ -12,6 +12,7 @@ function install(src, root) {
   fs.copyFileSync(path.join(__dirname, "HealthBridge.kt"), path.join(dir, "HealthBridge.kt"));
   fs.copyFileSync(path.join(__dirname, "Metronome.kt"), path.join(dir, "Metronome.kt"));
   fs.copyFileSync(path.join(__dirname, "TextPicker.kt"), path.join(dir, "TextPicker.kt"));
+  fs.copyFileSync(path.join(__dirname, "LiveTimerBridge.kt"), path.join(dir, "LiveTimerBridge.kt"));
   const anchor = "PackageList(this).packages.apply {";
   if (!src.includes(anchor)) throw Error("Expo Android package registration changed");
   return src.includes("add(FogPackage())")
@@ -24,7 +25,11 @@ const permissions = ["STEPS", "ACTIVE_CALORIES_BURNED", "SLEEP"].map(
 const activityName = ".HealthUsageActivity";
 function addHealth(doc) {
   const uses = (doc["uses-permission"] ??= []);
-  for (const name of permissions)
+  for (const name of [
+    ...permissions,
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.POST_PROMOTED_NOTIFICATIONS",
+  ])
     if (!uses.some((item) => item.$["android:name"] === name))
       uses.push({ $: { "android:name": name } });
   const activities = doc.application[0].activity;

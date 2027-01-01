@@ -34,7 +34,7 @@ E: manifest
 GOOD_BUNDLE = b"offline-test " + verify.OUTBOUND_GUARD_MARKER.encode()
 
 
-def fixture_zip(abi="x86_64", bundle=GOOD_BUNDLE, dex=b"AloLiveFog AloHealth AloTextPicker"):
+def fixture_zip(abi="x86_64", bundle=GOOD_BUNDLE, dex=b"AloLiveFog AloHealth AloTextPicker AloLiveTimer"):
     file = io.BytesIO()
     with ZipFile(file, "w") as archive:
         archive.writestr("assets/index.android.bundle", bundle)
@@ -60,6 +60,8 @@ class APKGuardTest(unittest.TestCase):
         verify.check_permissions(good, verify.MANDATORY_BLOCKED)
         with self.assertRaises(AssertionError):
             verify.check_permissions(good + "\nuses-permission: name='android.permission.INTERNET'", verify.MANDATORY_BLOCKED)
+        with self.assertRaises(AssertionError):
+            verify.check_permissions(good + "\nuses-permission: name='android.permission.POST_PROMOTED_NOTIFICATIONS'", verify.MANDATORY_BLOCKED)
         with self.assertRaises(AssertionError):
             verify.check_permissions(good.replace(".emulator", ""), verify.MANDATORY_BLOCKED)
 
