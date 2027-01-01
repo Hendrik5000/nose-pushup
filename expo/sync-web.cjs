@@ -28,6 +28,8 @@ const modules = [
   "mira-race-operation",
   "training-tools",
   "mira-strength-operation",
+  "mira-local-metric",
+  "mira-visual-answer",
   "season-events",
 ];
 const read = (name) => fs.readFileSync(path.join(root, name + ".ts"), "utf8");

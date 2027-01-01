@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, Pressable } from "./Theme";
-import { NATIVE_MIRA_LOCAL_EXAMPLES } from "./mira-local-turn";
+import { useWindowDimensions } from "react-native";
+import { NATIVE_MIRA_LOCAL_EXAMPLES, nativeMiraLocalMetricForPair } from "./mira-local-turn";
 
 const label = { color: "#b9b9b9", fontSize: 12, lineHeight: 18 };
 
@@ -46,6 +47,79 @@ export function NativeMiraLocalExamples({ pick, disabled }) {
           )}
         </Pressable>
       ))}
+    </View>
+  );
+}
+
+/** Same two-column metric card as Web, from an exact local result only. */
+export function NativeMiraLocalMetricCard({ previous, message, account, owner }) {
+  const { width, fontScale = 1 } = useWindowDimensions();
+  const visual = nativeMiraLocalMetricForPair(previous, message, account, owner);
+  if (!visual) return null;
+  const columns = width < 300 || fontScale > 1.25 ? 1 : 2;
+  const rows = [];
+  for (let index = 0; index < visual.items.length; index += columns)
+    rows.push(visual.items.slice(index, index + columns));
+  const cell = {
+    flex: 1,
+    minWidth: 0,
+    padding: 12,
+    backgroundColor: "#000",
+    borderRadius: 16,
+    gap: 4,
+  };
+  return (
+    <View
+      testID="mira-local-metric-card"
+      style={{
+        alignSelf: "stretch",
+        minWidth: 0,
+        padding: 16,
+        marginTop: 4,
+        borderRadius: 24,
+        backgroundColor: "#181818",
+        gap: 12,
+      }}
+    >
+      <Text
+        accessibilityRole="header"
+        accessibilityLabel={"Visualisierte Antwort: " + visual.title}
+        style={{ color: "#fafafa", fontSize: 14, fontWeight: "600" }}
+      >
+        {visual.title}
+      </Text>
+      {rows.map((items, row) => (
+        <View key={row} style={{ flexDirection: "row", minWidth: 0, gap: 8 }}>
+          {items.map((item, index) => (
+            <View key={index} style={cell}>
+              <Text selectable style={{ color: "#b9b9b9", fontSize: 11, flexShrink: 1 }}>
+                {item.label}
+              </Text>
+              <Text
+                selectable
+                style={{ color: "#fafafa", fontSize: 16, fontWeight: "600", flexShrink: 1 }}
+              >
+                {item.value}
+              </Text>
+              {!!item.detail && (
+                <Text selectable style={{ color: "#b9b9b9", fontSize: 10, flexShrink: 1 }}>
+                  {item.detail}
+                </Text>
+              )}
+            </View>
+          ))}
+          {items.length < columns && (
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{ flex: 1, minWidth: 0 }}
+            />
+          )}
+        </View>
+      ))}
+      <Text style={{ color: "#b9b9b9", fontSize: 10, lineHeight: 15 }}>
+        Nur eine Darstellung der Antwort – keine Live-Abfrage.
+      </Text>
     </View>
   );
 }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { answerMiraLocalTool } from "../src/lib/mira-local-tool-answers.ts";
 import { validateMiraVisualAnswer } from "../src/lib/mira-visual-answer.ts";
+import { answerMiraCalculationCommand } from "../src/lib/mira-local-metric.ts";
 
 test("Mira uses real shared calculator and conversion results, without a provider", () => {
   for (const [command, expected] of [
@@ -32,4 +33,31 @@ test("recipe answers preserve unsupported quantities and explain the scaling bou
     "Rezept von 1 auf 2 Portionen:\n" + "9".repeat(400) + " g Reis",
   );
   assert.match(excessive!.reply, /maximal 120 Zeichen/);
+});
+
+test("shared local calculator metric retains exact Web reply, labels and details", () => {
+  for (const [command, title, value] of [
+    ["Berechne 17 * 24", "Taschenrechner", "408"],
+    ["Was ist 2,5 km in m?", "Einheitenumrechnung", "2500 m"],
+  ]) {
+    const expected = {
+      reply: `Ergebnis: ${value}. Lokal berechnet.`,
+      visual: {
+        type: "metricGrid",
+        schemaVersion: 1,
+        title,
+        items: [
+          { label: "Ergebnis", value, detail: "Lokal berechnet." },
+          { label: "Quelle", value: "Alo-Werkzeug" },
+        ],
+      },
+    };
+    assert.deepEqual(answerMiraLocalTool(command), expected);
+    assert.deepEqual(answerMiraCalculationCommand(command), expected);
+    assert.deepEqual(validateMiraVisualAnswer(expected.visual), expected.visual);
+  }
+  for (const command of ["1/3", "Was ist 20% von 150?", "90 min in h"])
+    assert.deepEqual(answerMiraLocalTool(command), answerMiraCalculationCommand(command));
+  assert.equal(answerMiraCalculationCommand("Berechne 1/0"), null);
+  assert.equal(answerMiraCalculationCommand("Text zählen: A B"), null);
 });

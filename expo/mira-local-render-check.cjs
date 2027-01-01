@@ -12,6 +12,7 @@ const React = {
 React.default = React;
 const cache = {
   react: React,
+  "react-native": { useWindowDimensions: () => ({ width: 390, fontScale: 1 }) },
   "./Theme": { View: "View", Text: "Text", Pressable: "Pressable" },
 };
 function load(name) {
@@ -60,6 +61,10 @@ assert.ok(picked.every((prompt) => answerNativeMiraLocal(prompt) !== null));
 const shell = fs.readFileSync(path.join(__dirname, "index.js"), "utf8");
 assert.match(shell, /<NativeMiraLocalExamples/);
 assert.match(shell, /m\.localTool === true && <NativeMiraLocalBadge/);
+assert.match(
+  shell,
+  /<NativeMiraLocalMetricCard\s+previous={history\[i - 1\]}\s+message={m}\s+account={spotlightAccount}\s+owner={uid}/,
+);
 assert.equal(shell.match(/await runMira\(content, controller\)/g)?.length, 2);
 assert.equal(shell.match(/await askMira\(/g)?.length ?? 0, 0);
 assert.match(shell, /provider: \(text, providerHistory\) =>\s+askMira\(/);
