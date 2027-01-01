@@ -1143,8 +1143,9 @@ for (const p of PLANETS.filter((p) => load("./Library").dockIcons[p.name])) {
   findButton(tree, p.name).props.onPress();
 }
 react.useState = originalState;
-assert.equal(visits, 9);
-console.log("Nine selected planet destinations passed");
+assert(PLANETS.some((p) => p.name === "Werkzeuge" && load("./Library").dockIcons[p.name]));
+assert.equal(visits, 10);
+console.log("Ten selected planet destinations including the real Tools app passed");
 const themed = load("./Theme");
 const { morning } = load("./palette");
 const input = {
@@ -1425,7 +1426,7 @@ for (const light of [false, true])
     }
   }
 console.log(
-  "Native settings, 22 library destinations, eight additional screens and Nexus at 320/390 in both modes passed",
+  "Native settings, 23 library destinations, eight additional screens and Nexus at 320/390 in both modes passed",
 );
 
 async function verifyMiraAnswerCopy() {

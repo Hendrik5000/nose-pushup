@@ -3645,3 +3645,10 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Kontogebundene ausschließlich lesende Profil-/Workout-Abfragen mit Owner-/Routen-/Epochenschutz; fehlende Werte bleiben unbekannt. Die native manuelle Satzlogik und bestehende XP-Regeln bleiben unverändert.
 - [x] Lokale echte JSX-Controller- und Datenprüfungen in 320/390/768/1024, 13 Native-Node-Skripte und zehn isolierte Surface-Guards grün. Web-Harness benutzt den tatsächlich beobachteten Settings-Header statt mehrdeutiger Links. Gemeinsames synthetisches Beispiel für echte spätere Gerätebilder.
 - [ ] Vollständige GitHub-CI, normaler Merge und tatsächlicher Web-/Android-Screenshotvergleich; Farbstile außer Standard, Favoriten-Cloudsync und echte Kameras-/Sensorzählung bleiben offen. Keine vollständige 1:1-Zusage.
+
+### 2027-01-01 · Native Werkzeuge-App: Katalog und erste lokale Werkzeuge (WT / DE)
+
+- [x] Eigenständiges Bibliotheks-/Dock-/Spotlight-Ziel mit 42 IDs und sechs Gruppen aus der Web-Registry, Suche, gerätelokale kontoabhängige Favoriten und letzte Werkzeuge.
+- [x] Native Hantelscheiben, geführtes Aufwärmen und Text-/Zwischenablagewerkzeug, Maximalkraft-Rechner mit Teilergebnis; 38 weitere Werkzeuge bleiben ausdrücklich nicht verfügbar. Kein Anbieter, keine Datenbankänderung.
+- [x] Lokale JSX-Prüfungen 320/390/768 Hell/Dunkel, echte Operationen und Zeitgeber, Kopieren/Löschen und Such-/Routenlogik.
+- [ ] Vollständige GitHub-CI, Merge, realer Web-/Android-Screenshotvergleich, 38 Werkzeuge, Maximalkraft-Verlauf/Rang, Cloud-Favoriten und weitere Mira-Werkzeugoperationen.

@@ -39,6 +39,7 @@ const modules = [
   "mira-visual-answer",
   "season-events",
   "exercise-catalog",
+  "workspace-tool-search",
 ];
 const read = (name) => fs.readFileSync(path.join(root, name + ".ts"), "utf8");
 const sources = modules.map((name) => [name + ".ts", read(name)]);
@@ -100,6 +101,23 @@ sources.push([
     "export const ALO_NEWS_ARCHIVE_AS_OF = ALO_CODE_NEWS[0].date;",
   ].join("\n"),
 ]);
+// Only static Web tool metadata; no browser runtime, storage or external actions.
+function nativeToolRegistry() {
+  const small = between(read("alo-tools"), "export const ALO_TOOLS", "export type AloToolId");
+  const studio = between(read("studio"), "export const studios", "export type Tool");
+  const workspace =
+    between(
+      read("home-app-menus"),
+      "export const ALO_WORKSPACE_TOOLS",
+      " as const satisfies readonly {",
+    ).replace(/^    icon: [A-Za-z]+,\n/gm, "") + " as const;\n";
+  const type =
+    'type AnyToolId = keyof typeof ALO_TOOLS | keyof typeof studios | (typeof ALO_WORKSPACE_TOOLS)[number]["id"];';
+  const groups = between(read("tool-groups"), "export const TOOL_GROUPS", "export const toolTurn");
+  if (workspace.includes("icon:")) throw Error("Review native tool catalog icons");
+  return [small, studio, workspace, type, groups].join("\n");
+}
+sources.push(["tool-registry.ts", nativeToolRegistry()]);
 // Copy only game rules and path data, never the HTML or browser runtime.
 sources.push([
   "cali-paths.ts",
