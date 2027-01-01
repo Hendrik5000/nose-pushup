@@ -106,7 +106,9 @@ export function NewsDockAccountPanel({
   return (
     <section className="rounded-xl border border-border p-3 text-xs" aria-label="News-Dock-Konto">
       {!enabled ? (
-        <p>Geräteübergreifendes News-Dock noch nicht verfügbar. Deine Anordnungen bleiben erhalten.</p>
+        <p>
+          Geräteübergreifendes News-Dock noch nicht verfügbar. Deine Anordnungen bleiben erhalten.
+        </p>
       ) : (
         <>
           <p>Das neue Konto-Dock ist getrennt von deinem bisherigen Konto-Dock.</p>

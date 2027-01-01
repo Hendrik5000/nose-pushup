@@ -38,7 +38,10 @@ test("versioned News-Dock migration preserves old clients and rows, validates st
         await fs.readFile(new URL("../supabase/migrations/" + name, import.meta.url), "utf8"),
       );
     assert.ok(migrations.includes("20261231093600_account_preferences_code_repository.sql"));
-    assert.equal(migrations.some((name) => name.includes("news_dock_v2")), false);
+    assert.equal(
+      migrations.some((name) => name.includes("news_dock_v2")),
+      false,
+    );
     for (const name of migrations) await migrate(name);
     const owner = (id: string, guest = false) =>
       db.exec(

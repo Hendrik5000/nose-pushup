@@ -27,7 +27,10 @@ export type NewsDockClient = {
   auth: { getUser(): PromiseLike<UserResult> };
   from(table: "alo_account_preferences"): {
     select(columns: "user_id,key,value,revision"): {
-      eq(column: "user_id", owner: string): {
+      eq(
+        column: "user_id",
+        owner: string,
+      ): {
         in(column: "key", keys: readonly string[]): PromiseLike<Result>;
       };
     };
