@@ -18,6 +18,8 @@ const react = {
     if (!(i in values)) values[i] = initial;
     return [values[i], (v) => (values[i] = v)];
   },
+  Fragment: "group",
+  useId: () => "id",
   useEffect() {},
   useRef: (current) => ({ current }),
 };
@@ -40,6 +42,11 @@ const cache = {
       },
     },
   },
+  "react-native-svg": Object.fromEntries(
+    "G ClipPath Path LinearGradient RadialGradient Stop Ellipse Circle Defs Mask Rect"
+      .split(" ")
+      .map((key) => [key, key]),
+  ),
   "expo-linear-gradient": { LinearGradient: "LinearGradient" },
   "react-native-safe-area-context": { SafeAreaView: "SafeAreaView" },
 };
@@ -68,6 +75,16 @@ function find(node, label) {
     : find(node.props?.children, label) || find(node.children, label);
 }
 const { News } = load("./News");
+const { MiraMark } = load("./Art");
+const { nativeMiraMarkStops } = load("./app-icon-colors");
+function pathData(node) {
+  if (Array.isArray(node)) return node.flatMap(pathData);
+  if (!node || typeof node !== "object") return [];
+  return [
+    ...(node.type === "Path" ? [node.props.d] : []),
+    ...pathData(node.children?.length ? node.children : node.props?.children),
+  ];
+}
 const { nativeSeasonSnapshot } = load("./native-season-clock");
 const { createSpotlightAccountScope } = load("./spotlight-scope");
 const scope = createSpotlightAccountScope();
@@ -106,7 +123,12 @@ for (const light of [false, true]) {
     );
     assert(!json.includes("Artikel erstellen lassen") && !json.includes("Event spielen"));
     assert(json.includes("#303064") && json.includes("#27274e") && json.includes("#124052"));
-    assert.equal(json.includes("#c0c4ff"), width === 390 && fontScale <= 1.25);
+    const decorated = width === 390 && fontScale <= 1.25;
+    assert.equal(json.includes("#c0c4ff"), decorated);
+    const canonicalPaths = pathData(MiraMark({ size: 19 }));
+    assert.ok(canonicalPaths.length >= 2);
+    for (const path of canonicalPaths) assert.equal(json.includes(path), decorated, path);
+    if (decorated) for (const stop of nativeMiraMarkStops(light)) assert(json.includes(stop), stop);
     assert(
       json.includes("Jetzt aktiv") &&
         json.includes("27. Dezember – 1. Januar") &&

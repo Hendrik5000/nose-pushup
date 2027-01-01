@@ -3669,7 +3669,11 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               </div>
             )}
             {showActiveCompanionStatus && (
-              <MiraCompanionStatus mascot={mascotPreference.mascot} emotion={companionEmotion}>
+              <MiraCompanionStatus
+                mascot={mascotPreference.mascot}
+                emotion={companionEmotion}
+                showMascot={!sketchLayout}
+              >
                 {loading && <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />}
               </MiraCompanionStatus>
             )}
@@ -4507,6 +4511,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                     <MiraCompanionStatus
                       mascot={mascotPreference.mascot}
                       emotion={companionEmotion}
+                      showMascot={!sketchLayout}
                     >
                       {loading && (
                         <MiraGeneratingIndicator label={marketplaceProgress ?? undefined} />
