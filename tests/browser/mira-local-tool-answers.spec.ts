@@ -42,3 +42,29 @@ test("Mira runs Zwischenablage formatting without opening it or calling AI", asy
   await expect(source).toHaveValue("Apfel\nBirne");
   expect(requests).toHaveLength(0);
 });
+
+test("Mira evaluates explicitly supplied Lauf und Kraft times without starting or saving a race", async ({
+  member,
+}) => {
+  const requests = await fillMira(member);
+  await open(member, "/ai");
+  const field = member.getByRole("textbox", { name: "Deine Frage an Mira" });
+  await field.fill("Lauf und Kraft auswerten: ohne Geräte | 2:00, 0:45, 2:02");
+  await member.getByRole("button", { name: "Nachricht senden" }).click();
+  await expect(
+    member.getByText("3 von 16 Abschnitte angegeben.", { exact: false }).first(),
+  ).toBeVisible();
+  await expect(
+    member.getByText("Summe der angegebenen Zeiten: 4:47.", { exact: false }).first(),
+  ).toBeVisible();
+  await expect(
+    member.getByText("Laufen: 4:02. Stationen: 0:45.", { exact: false }).first(),
+  ).toBeVisible();
+  await expect(
+    member
+      .getByText("Keine Stoppuhr gestartet, nichts gespeichert, keine XP.", { exact: false })
+      .first(),
+  ).toBeVisible();
+  expect(new URL(member.url()).pathname).toBe("/ai");
+  expect(requests).toHaveLength(0);
+});

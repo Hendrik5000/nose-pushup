@@ -2,6 +2,7 @@ import { spotlightAnswer } from "./spotlight-answer";
 import { oneRepMax, platesFor, WARMUPS } from "./training-tools";
 import { ingredients } from "./studio";
 import { answerStudioTextCommand } from "./studio-text";
+import { answerMiraRaceCommand } from "./mira-race-operation";
 import type { MiraVisualAnswer } from "./mira-visual-answer";
 
 export type MiraLocalToolAnswer = { reply: string; visual?: MiraVisualAnswer };
@@ -30,6 +31,8 @@ export function answerMiraLocalTool(input: string): MiraLocalToolAnswer | null {
   // Explicit text commands are local even when their supplied text is invalid or too long.
   const studioText = answerStudioTextCommand(input);
   if (studioText !== null) return { reply: studioText };
+  const race = answerMiraRaceCommand(input);
+  if (race !== null) return { reply: race };
   const clean = input.trim();
   if (!clean || clean.length > 2000) return null;
   const question = clean.replace(/\?$/, "").trim();
