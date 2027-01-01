@@ -9,7 +9,7 @@ import { expect, test } from "./fixtures";
 
 const PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1";
 const EXERCISE_FIXTURE = "pushup-best20-last10";
-const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "open Exercises from Library"];
+const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg"];
 const READ_RPC = new Set([
   "has_global_role", "get_my_dms", "my_groups", "get_chat_display_names",
   "get_my_friend_code", "get_friend_public_profiles", "get_my_incoming_calls",
@@ -52,6 +52,7 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   await page.addInitScript(() => localStorage.setItem("alo-theme-mode", "dark"));
   const tables = await fillAccount(page);
   tables.postfach_items = [];
+  tables.friendships = [];
   tables.alo_account_preferences = [{ user_id: UID, key: "profile-look", revision: 1,
     value: { banner: 2, frame: true, place: 17, picture: "" } }];
   // Reuse the native isolated fixture's public synthetic room/identity values.
@@ -92,6 +93,7 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   const initialAccountData = accountReadSnapshot();
 
   let providerRequests = 0;
+  let preferenceReads = 0;
   // Later routes run first. Never send provider traffic, local mutations,
   // real backend traffic or external writes. Fallback only to the existing
   // member fixture for the exact made-up backend and allowlisted read RPCs.
@@ -111,7 +113,16 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
       } });
     }
     const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z0-9_]+)$/)?.[1];
-    if (rpc && method === "POST" && READ_RPC.has(rpc)) return route.fallback();
+    if (rpc && method === "POST" && READ_RPC.has(rpc)) {
+      if (rpc === "get_my_dms" || rpc === "my_groups" || rpc === "get_my_pending_battle_invitations")
+        return route.fulfill({ json: [], headers: { "access-control-allow-origin": "*" } });
+      return route.fallback();
+    }
+    if (method === "GET" && url.pathname === "/rest/v1/alo_account_preferences") {
+      expect(url.searchParams.get("user_id")).toBe("eq." + UID);
+      expect(url.searchParams.get("select")).toBe("key,value,revision");
+      preferenceReads++;
+    }
     if (!rpc && (method === "GET" || method === "HEAD") &&
         (url.pathname === "/auth/v1/user" || url.pathname.startsWith("/rest/v1/")))
       return route.fallback();
@@ -159,6 +170,7 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   await expect(page.getByPlaceholder("In Einstellungen suchen")).toBeAttached();
   // Wait for the real account preference sync (not a localStorage seed).
   await expect(page.locator(".alo-profile-top > .alo-profile-banner")).toHaveAttribute("data-banner", "2");
+  expect(preferenceReads).toBeGreaterThan(0);
   await expect(page.locator(".alo-profile-hero")).toHaveAttribute("data-frame", "true");
   await shot("settings");
 
@@ -171,6 +183,22 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   await expect(page.getByRole("heading", {name: "Alle Übungen"})).toBeVisible();
   await expect(page.locator(".alo-exercise-card").filter({hasText:"Push-Ups"}).getByText("20",{exact:true})).toBeVisible();
   await shot("exercises");
+
+  const forTools = await library();
+  await forTools.getByRole("navigation", { name: "Alle Alo-Apps" }).getByRole("link", { name: "Werkzeuge", exact: true }).click();
+  await expect(page).toHaveURL(/\/tools$/);
+  await expect(page.getByRole("heading", {name: "Werkzeuge", exact:true})).toBeVisible();
+  const toolSearch = page.getByRole("searchbox", {name: "Werkzeuge filtern"});
+  await expect(toolSearch).toBeVisible();
+  await expect(page.getByRole("heading", {name: "Spielen und wachsen"})).toBeVisible();
+  await shot("tools");
+  await toolSearch.fill("Maximalkraft");
+  await page.getByRole("button", {name: "Maximalkraft öffnen", exact:true}).click();
+  const strength = page.getByRole("dialog", {name: "Maximalkraft"});
+  await expect(strength).toBeVisible();
+  await expect(strength.getByText("70 kg", {exact:true})).toBeVisible();
+  await expect(strength.getByText("geschätztes Maximum für eine Wiederholung", {exact:true})).toBeVisible();
+  await shot("tools-strength");
 
   expect(providerRequests).toBe(0);
   expect(accountReadSnapshot()).toBe(initialAccountData);

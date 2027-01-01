@@ -1,7 +1,16 @@
 import React, { useState } from "react";
 import { Avatar } from "./Preferences";
 import { Alert } from "react-native";
-import { ScrollView, View, Text, TextInput, Pressable, Tint, useTheme } from "./Theme";
+import {
+  ScrollView,
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  Tint,
+  useTheme,
+  LinearGradient,
+} from "./Theme";
 import Panel from "lucide-react-native/icons/panel-left";
 import Plus from "lucide-react-native/icons/message-circle-plus";
 import Bell from "lucide-react-native/icons/bell";
@@ -32,7 +41,8 @@ function when(date) {
 export function NexusInbox({ uid, items, go, select, state, refresh }) {
   const [query, search] = useState(""),
     [filter, pick] = useState("all"),
-    [adding, show] = useState(false);
+    [adding, show] = useState(false),
+    [focused, focus] = useState(false);
   const [stars, save, ready] = useLocal(
     "nexus.stars." + uid,
     [],
@@ -52,21 +62,28 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
         Number(stars.includes(key(b))) - Number(stars.includes(key(a))) ||
         String(b.last_message_at || "").localeCompare(String(a.last_message_at || "")),
     );
+  const accent = light ? "#24556d" : "#a4dfff";
+  const raised = light ? "#ebebeb" : "#1e1e1e";
   function icon(I, label, press, strong = false) {
     return (
       <Pressable
+        accessibilityRole="button"
         accessibilityLabel={label}
         onPress={press}
         style={{
           width: 44,
           height: 44,
-          borderRadius: 22,
+          borderRadius: I === Panel ? 16 : 22,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: strong ? "#fafafa" : "transparent",
+          backgroundColor: I === Panel ? "#1e1e1e" : "transparent",
         }}
       >
-        <Tint icon={I} color={strong ? "#101010" : "white"} size={22} />
+        {strong ? (
+          <I color={accent} strokeWidth={1.8} size={21} />
+        ) : (
+          <Tint icon={I} color="white" size={21} strokeWidth={1.8} />
+        )}
       </Pressable>
     );
   }
@@ -101,15 +118,21 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
         {avatar ? (
           <Avatar name={name} url={avatar} />
         ) : (
-          <View
+          <LinearGradient
             originalColors
+            colors={
+              light
+                ? [`hsl(${h},80%,90%)`, `hsl(${(h + 34) % 360},70%,82%)`]
+                : [`hsl(${h},42%,32%)`, `hsl(${(h + 34) % 360},46%,19%)`]
+            }
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
             style={{
               width: 48,
               height: 48,
               borderRadius: 24,
               justifyContent: "center",
               alignItems: "center",
-              backgroundColor: "hsl(" + h + ",40%," + (light ? 89 : 22) + "%)",
             }}
           >
             <Text
@@ -117,7 +140,7 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
               style={{
                 fontWeight: "700",
                 fontSize: 15,
-                color: "hsl(" + h + ",65%," + (light ? 26 : 86) + "%)",
+                color: "hsl(" + h + "," + (light ? 55 : 85) + "%," + (light ? 26 : 86) + "%)",
               }}
             >
               {name
@@ -128,7 +151,7 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
                 .join("")
                 .toUpperCase()}
             </Text>
-          </View>
+          </LinearGradient>
         )}
         <View style={{ flex: 1, gap: 4 }}>
           <View style={row}>
@@ -137,7 +160,15 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
             </Text>
             {fav && <Tint icon={Star} size={13} color="#badcff" />}
             {!!x.last_message_at && (
-              <Text style={{ ...soft, fontSize: 12, marginLeft: "auto" }}>
+              <Text
+                originalColors={x.unread > 0}
+                style={{
+                  ...soft,
+                  fontSize: 12,
+                  marginLeft: "auto",
+                  ...(x.unread > 0 ? { color: accent, fontWeight: "600" } : {}),
+                }}
+              >
                 {when(x.last_message_at)}
               </Text>
             )}
@@ -181,7 +212,7 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
           paddingTop: 14,
           paddingLeft: 14,
           paddingRight: 10,
-          paddingBottom: 12,
+          paddingBottom: 4,
         }}
       >
         {icon(Panel, "Apps", () => go("Apps"))}
@@ -190,8 +221,8 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
             style={{
               ...title,
               fontWeight: "700",
-              fontSize: 28,
-              lineHeight: 31,
+              fontSize: 30,
+              lineHeight: 33,
               letterSpacing: -0.98,
             }}
           >
@@ -204,20 +235,26 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
       </View>
 
       <View
+        originalColors
         style={{
           ...row,
+          marginTop: 8,
           marginHorizontal: 14,
           height: 44,
           paddingHorizontal: 14,
           gap: 10,
           borderRadius: 22,
-          backgroundColor: "#202023",
+          backgroundColor: raised,
+          borderWidth: 2,
+          borderColor: focused ? accent : "transparent",
         }}
       >
         <Tint icon={Search} color="#bbb" size={18} />
         <TextInput
           value={query}
           onChangeText={search}
+          onFocus={() => focus(true)}
+          onBlur={() => focus(false)}
           accessibilityLabel="Nexus Chats durchsuchen"
           placeholder="Chats durchsuchen"
           placeholderTextColor="#aaa"
@@ -245,18 +282,20 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
             style={{ minHeight: 44, justifyContent: "center" }}
           >
             <View
+              originalColors
               style={{
                 borderRadius: 16,
-                backgroundColor: filter === id ? "#294765" : "#202023",
+                backgroundColor: filter === id ? (light ? "#dbe9ef" : "#233038") : raised,
                 paddingHorizontal: 13,
                 paddingVertical: 7,
               }}
             >
               <Text
+                originalColors
                 style={{
                   fontSize: 13.6,
                   fontWeight: "600",
-                  color: filter === id ? "#badcff" : "#bbb",
+                  color: filter === id ? accent : light ? "#555" : "#aaa",
                 }}
               >
                 {label}
@@ -282,7 +321,7 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
                 width: 48,
                 height: 48,
                 borderRadius: 24,
-                backgroundColor: "#172735",
+                backgroundColor: "#000",
                 alignItems: "center",
                 justifyContent: "center",
               }}

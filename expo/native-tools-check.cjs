@@ -76,7 +76,15 @@ const native = {
     },
   },
 };
+const storage = new Map();
+const dailyVault = {
+  getItemAsync: async (key) => storage.get(key) ?? null,
+  setItemAsync: async (key, value) => {
+    storage.set(key, value);
+  },
+};
 const cache = {
+  "expo-secure-store": dailyVault,
   react,
   "react-native": native,
   "react-native-safe-area-context": { SafeAreaView: "SafeAreaView" },
@@ -159,7 +167,7 @@ async function run() {
       .filter((t) => catalog.supportedTool(t.id))
       .map((t) => t.id)
       .sort(),
-    ["clip", "max", "plates", "warmup"],
+    ["clip", "countdown", "max", "plates", "recipes", "shopping", "warmup"],
   );
   assert.equal(catalog.nativeTool("max").status, "partial");
   assert.equal(catalog.nativeTool("pdf").status, "unavailable");
@@ -300,6 +308,156 @@ async function run() {
     global.setInterval = prev.set;
     global.clearInterval = prev.clear;
   }
+  // Actual daily panels and serialized device storage, with synthetic owners only.
+  const { ShoppingPanel, CountdownPanel, RecipePanel } = load("./NativeDailyToolPanels");
+  const daily = load("./native-daily-tools");
+  const scope = { tone, uid: "synthetic-daily", current: () => true };
+  for (const mode of [false, true])
+    for (const width of [320, 390, 768]) {
+      light = mode;
+      dimensions = { width, height: 800, fontScale: 1.3 };
+      const props = {
+        ...scope,
+        tone: nativeToolColors(130, light),
+        uid: "layout-" + width + "-" + mode,
+      };
+      reset();
+      assert(text(render(ShoppingPanel, props)).includes("Gerätedaten werden geladen"));
+      reset();
+      assert(text(render(CountdownPanel, props)).includes("Countdown hinzufügen"));
+      reset();
+      assert(text(render(RecipePanel, props)).includes("Portionen umrechnen"));
+    }
+  light = false;
+  dimensions = { width: 390, height: 800, fontScale: 1 };
+
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  reset();
+  tool = render(ShoppingPanel, scope);
+  await settle();
+  tool = render(ShoppingPanel, scope);
+  field(tool, "Was fehlt?", "Milch, 6 Eier und Brot");
+  tool = render(ShoppingPanel, scope);
+  press(tool, "Hinzufügen");
+  await settle();
+  tool = render(ShoppingPanel, scope);
+  assert(text(tool).includes("Kühlregal") && text(tool).includes("Brot & Gebäck"));
+  press(tool, "Milch");
+  await settle();
+  tool = render(ShoppingPanel, scope);
+  assert(text(tool).includes("Im Wagen"));
+  press(tool, "Einkauf abschließen");
+  await settle();
+  tool = render(ShoppingPanel, scope);
+  assert(!text(tool).includes("Milch"));
+  press(tool, "Rückgängig");
+  await settle();
+  tool = render(ShoppingPanel, scope);
+  assert(text(tool).includes("Milch"));
+  reset();
+  tool = render(ShoppingPanel, scope);
+  await settle();
+  assert(text(render(ShoppingPanel, scope)).includes("Milch"));
+  reset();
+  tool = render(ShoppingPanel, { ...scope, uid: "other-daily" });
+  await settle();
+  assert(!text(render(ShoppingPanel, { ...scope, uid: "other-daily" })).includes("Milch"));
+  reset();
+  tool = render(CountdownPanel, scope);
+  await settle();
+  tool = render(CountdownPanel, scope);
+  field(tool, "Name des Countdowns", "Ferien");
+  field(tool, "Datum (JJJJ-MM-TT)", "2028-02-30");
+  tool = render(CountdownPanel, scope);
+  assert(text(tool).includes("gültiges Datum"));
+  field(tool, "Datum (JJJJ-MM-TT)", "2028-02-29");
+  tool = render(CountdownPanel, scope);
+  press(tool, "Countdown hinzufügen");
+  await settle();
+  tool = render(CountdownPanel, scope);
+  assert(text(tool).includes("29.02.2028"));
+  press(tool, "Ferien entfernen");
+  await settle();
+  tool = render(CountdownPanel, scope);
+  assert(!text(tool).includes("29.02.2028"));
+  press(tool, "Rückgängig");
+  await settle();
+  tool = render(CountdownPanel, scope);
+  assert(text(tool).includes("29.02.2028"));
+  reset();
+  tool = render(RecipePanel, scope);
+  field(tool, "Zutaten", "200 g Reis\n1 Paprika");
+  tool = render(RecipePanel, scope);
+  assert(text(tool).includes("400 g Reis") && text(tool).includes("2 Paprika"));
+  field(tool, "Zielportionen", "0");
+  tool = render(RecipePanel, scope);
+  assert(!text(tool).includes("400 g Reis"));
+  assert.equal(daily.daysUntil("2027-03-29", "2027-03-27"), 2);
+  assert.equal(daily.validDay("2027-02-29"), false);
+  assert.deepEqual(
+    daily
+      .sortedCountdowns(
+        [
+          { title: "gestern", date: "2027-01-01" },
+          { title: "morgen", date: "2027-01-03" },
+        ],
+        "2027-01-02",
+      )
+      .map((r) => r.title),
+    ["morgen", "gestern"],
+  );
+  const store = daily.createNativeDailyStore(dailyVault),
+    ok = () => true;
+  await Promise.all([
+    store.change("queue-owner", "shopping", ok, (r) => daily.addShopping(r, "Milch")),
+    store.change("queue-owner", "shopping", ok, (r) => daily.addShopping(r, "Brot")),
+  ]);
+  assert.equal((await store.read("queue-owner", "shopping", ok)).length, 2);
+  await assert.rejects(
+    store.change(
+      "queue-owner",
+      "shopping",
+      () => false,
+      (r) => daily.addShopping(r, "Kakao"),
+    ),
+    /gewechselt/,
+  );
+  assert.equal((await store.read("queue-owner", "shopping", ok)).length, 2);
+  assert.deepEqual(await store.read("separate-owner", "shopping", ok), []);
+  storage.set("tools.daily.shopping.broken-owner", "{invalid");
+  await assert.rejects(
+    store.change("broken-owner", "shopping", ok, (r) => daily.addShopping(r, "Brot")),
+  );
+  assert.equal(storage.get("tools.daily.shopping.broken-owner"), "{invalid");
+  let release,
+    active = true,
+    entered = false,
+    writes = 0;
+  const delayed = daily.createNativeDailyStore({
+    getItemAsync: async () => {
+      entered = true;
+      return new Promise((resolve) => {
+        release = resolve;
+      });
+    },
+    setItemAsync: async () => {
+      writes++;
+    },
+  });
+  const pendingWrite = delayed.change(
+    "late-owner",
+    "shopping",
+    () => active,
+    (r) => daily.addShopping(r, "Kakao"),
+  );
+  await settle();
+  assert(entered);
+  active = false;
+  release(null);
+  await assert.rejects(pendingWrite, /gewechselt/);
+  assert.equal(writes, 0);
+
+  reset();
   const source = fs.readFileSync(path.join(__dirname, "index.js"), "utf8");
   assert(
     source.includes('page === "Werkzeuge" && (') &&
@@ -307,7 +465,7 @@ async function run() {
       source.includes('routeNow.current === "Werkzeuge"'),
   );
   console.log(
-    "42 unique Web registry entries, truthful availability, actual native catalog 320/390/768 both themes, local calculations, text copy and warmup clock/pause passed",
+    "42 Web IDs, actual native 320/390/768 themes, calculation, clipboard, warmup, shopping/countdown/recipe and owner-isolated serialized local persistence passed",
   );
 }
 run().catch((e) => {

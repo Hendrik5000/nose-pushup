@@ -50,8 +50,8 @@ const sections = [
     [
       ["Mira", MiraMark],
       ["Nexus", Nexus],
-      ["Postfach", Mail],
       ["Alo News", Newspaper],
+      ["Postfach", Mail],
     ],
   ],
   [
@@ -162,7 +162,7 @@ const field = {
   borderRadius: 14,
   backgroundColor: "#303030",
 };
-function Action({ label, press, Icon, disabled, selected, round = false }) {
+function Action({ label, press, Icon, disabled, selected, round = false, secondary }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -170,13 +170,25 @@ function Action({ label, press, Icon, disabled, selected, round = false }) {
       disabled={disabled}
       accessibilityState={{ disabled: !!disabled, selected: !!selected }}
       onPress={press}
+      onLongPress={secondary}
+      accessibilityHint={secondary ? "Zum Kontrollzentrum gedrückt halten" : undefined}
+      accessibilityActions={
+        secondary ? [{ name: "controlCenter", label: "Kontrollzentrum öffnen" }] : undefined
+      }
+      onAccessibilityAction={
+        secondary
+          ? (event) => {
+              if (event.nativeEvent.actionName === "controlCenter") secondary();
+            }
+          : undefined
+      }
       style={({ pressed }) => ({
         ...center,
         minWidth: 44,
         minHeight: 44,
         paddingHorizontal: Icon ? 0 : 10,
         borderRadius: 24,
-        backgroundColor: selected ? "#264260" : round ? "#303030" : "transparent",
+        backgroundColor: selected ? "#264260" : round ? "#191919" : "transparent",
         opacity: disabled ? 0.28 : pressed ? 0.55 : 1,
       })}
     >
@@ -187,8 +199,8 @@ function Action({ label, press, Icon, disabled, selected, round = false }) {
           style={{
             ...ink,
             fontSize: label === "Bearbeiten" ? 14 : 13,
-            fontWeight: label === "Bearbeiten" ? "400" : "600",
-            color: label === "Bearbeiten" ? "white" : "#badcff",
+            fontWeight: label === "Bearbeiten" || label === "Leeren" ? "400" : "600",
+            color: label === "Bearbeiten" ? "white" : label === "Leeren" ? "#b9b9b9" : "#badcff",
           }}
         >
           {label}
@@ -336,7 +348,9 @@ function Tiles({ title, items, width, go, dock, place, clear }) {
   );
   return (
     <View style={{ ...panel, paddingHorizontal: 2, paddingBottom: 8 }}>
-      <Text style={{ ...ink, fontSize: 15, paddingHorizontal: 14 }}>{title}</Text>
+      <Text style={{ ...ink, fontSize: 15, fontWeight: "700", paddingHorizontal: 14 }}>
+        {title}
+      </Text>
       {clear && (
         <View style={{ position: "absolute", right: 6, top: 2 }}>
           <Action label="Leeren" press={clear} />
@@ -364,7 +378,7 @@ function Tiles({ title, items, width, go, dock, place, clear }) {
                 <Text
                   style={{
                     ...ink,
-                    fontWeight: "500",
+                    fontWeight: "600",
                     fontSize: 12,
                     lineHeight: 15,
                     letterSpacing: -0.24,
@@ -792,12 +806,20 @@ export function Library({ dock, go, controls, spotlightAccount, onAskMira }) {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ gap: 12, paddingBottom: 12 }}
       >
-        <View style={{ ...row, justifyContent: "space-between", marginBottom: 12 }}>
+        <View style={{ ...row, justifyContent: "space-between", marginBottom: 4 }}>
           <Action label="Zurück zu Mira" Icon={Left} round press={() => go("Mira")} />
-          <Text style={{ ...ink, fontSize: 20 }}>Alo-Apps</Text>
+          <Text style={{ ...ink, fontSize: 20, fontWeight: "700" }}>Alo-Apps</Text>
           <View style={{ ...row, gap: 6 }}>
-            {controls && <Action label="Kontrollzentrum" Icon={Sliders} round press={controls} />}
-            <Action label="Einstellungen" Icon={Settings} round press={() => go("Einstellungen")} />
+            {editing && controls && (
+              <Action label="Kontrollzentrum" Icon={Sliders} round press={controls} />
+            )}
+            <Action
+              label="Einstellungen"
+              Icon={Settings}
+              round
+              press={() => go("Einstellungen")}
+              secondary={controls}
+            />
           </View>
         </View>
         {!editing && spotlightCurrent() && (

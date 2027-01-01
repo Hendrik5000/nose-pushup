@@ -15,6 +15,9 @@ const availability: Readonly<Record<string, NativeToolAvailability>> = {
   plates: "available",
   warmup: "available",
   clip: "available",
+  shopping: "partial",
+  countdown: "partial",
+  recipes: "partial",
 };
 
 export const nativeToolGroups = TOOL_GROUPS.map(({ id, label, turn, tools }) => ({

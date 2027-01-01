@@ -3652,3 +3652,11 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Native Hantelscheiben, geführtes Aufwärmen und Text-/Zwischenablagewerkzeug, Maximalkraft-Rechner mit Teilergebnis; 38 weitere Werkzeuge bleiben ausdrücklich nicht verfügbar. Kein Anbieter, keine Datenbankänderung.
 - [x] Lokale JSX-Prüfungen 320/390/768 Hell/Dunkel, echte Operationen und Zeitgeber, Kopieren/Löschen und Such-/Routenlogik.
 - [ ] Vollständige GitHub-CI, Merge, realer Web-/Android-Screenshotvergleich, 38 Werkzeuge, Maximalkraft-Verlauf/Rang, Cloud-Favoriten und weitere Mira-Werkzeugoperationen.
+
+### 2027-01-01 · Native Alltagstools und sichtbarer UI-Abgleich (WT / DE)
+
+- [x] Einkaufsliste mit separater Gerätespeicherung pro Konto, gemeinsamer Web-Abteilungssortierung, Abhaken, Einkauf abschließen und Rückgängig; Countdowns mit gemeinsamer DST-unabhängiger Tageslogik, Farbkarten und Rückgängig. Schreibaktionen werden pro Konto und Werkzeug serialisiert, aus dem neuesten Zustand abgeleitet und erst nach erfolgreicher Speicherung angezeigt.
+- [x] Kochbuch-Teilfunktion: echte gemeinsame Portionsrechnung, keine erdachte gespeicherte Rezeptsammlung. Insgesamt sieben verfügbare/teilverfügbare Werkzeuge, 35 ausdrücklich noch nicht verfügbar; Kontosynchronisierung der Alltagstools bleibt offen.
+- [x] Aus tatsächlichem Build-151-Vergleich Bibliothekskopf, Reihenfolge News/Postfach und Schriftgewichte, Nexus-Plus/Avatar-/Filtergestaltung an Web-Quellwerte angenähert. Kontrollzentrum bleibt per langem Druck und TalkBack-Aktion im Bibliothekskopf und in Mira erreichbar; keine neuen toten App-Icons.
+- [x] Lokale echte JSX- und Controller-Prüfung inklusive Kontotrennung, konkurrierender Writes, Abbruch, fehlerhaftem Speicher, Layout 320/390/768 Hell/Dunkel. Reale AVD/Web-Fixture #24 zeigte Native Übungen, Web scheiterte am isolierten Lovable-Modus. Separater synthetischer Supabase-Testkonfigurationswechsel und zusätzliche Tools/1RM-Paare vorbereitet, kein Produktionswechsel.
+- [ ] Vollständige GitHub-CI, Merge und neue echte Gerätebilder. Weitere Tools und Designs, Web-Kontosynchronisierung, Rezept speichern/Einkauf übertragen, Native Datumsauswahl und Rang/Verlauf bleiben offen.
