@@ -1,5 +1,12 @@
 // Mirror src/lib/native-mira-transport.ts. Keep the latest complete pairs that fit.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  confirmNativeMiraResponse,
+  NATIVE_MIRA_MODEL,
+  NATIVE_MIRA_PROVIDER,
+  type NativeMiraAccountScope,
+  type NativeMiraReceipt,
+} from "./mira-native-model.ts";
 
 type HistoryMessage = { role: string; content: string };
 
@@ -38,14 +45,31 @@ export async function askMira(
   content: string,
   signal: AbortSignal,
   post = fetch,
+  receipt?: {
+    account: NativeMiraAccountScope;
+    onReceipt: (value: NativeMiraReceipt) => void;
+  },
 ) {
+  const ownerEpoch = receipt?.account.epoch;
+  function assertCurrent() {
+    if (
+      signal.aborted ||
+      (receipt &&
+        (receipt.account.owner !== uid ||
+          receipt.account.epoch !== ownerEpoch ||
+          !receipt.account.current()))
+    )
+      throw Error("Bitte melde dich erneut an.");
+  }
+  assertCurrent();
   const body = miraBody(uid, history, content);
   const {
     data: { session },
   } = await db.auth.getSession();
   let current = session;
   for (let attempt = 0; attempt < 2; attempt++) {
-    if (signal.aborted || current?.user.id !== uid) throw Error("Bitte melde dich erneut an.");
+    assertCurrent();
+    if (current?.user.id !== uid) throw Error("Bitte melde dich erneut an.");
     const r = await post("https://alo-web.lovable.app/native/mira", {
       signal,
       method: "POST",
@@ -57,8 +81,10 @@ export async function askMira(
     }).catch(() => {
       throw Error("Verbindung unterbrochen. Bitte versuche es erneut.");
     });
+    assertCurrent();
     if (r.status === 401 && !attempt && !signal.aborted) {
       const latest = (await db.auth.getSession()).data.session;
+      assertCurrent();
       if (latest?.user.id !== uid) throw Error("Bitte melde dich erneut an.");
       current =
         latest.access_token === current.access_token
@@ -76,9 +102,19 @@ export async function askMira(
               ? "Bitte melde dich erneut an."
               : "Mira konnte die Nachricht nicht verarbeiten.",
       );
-    const { reply } = await r.json();
-    if (typeof reply !== "string" || !reply.trim()) throw Error("Keine Antwort erhalten.");
-    return reply;
+    const response = await r.json();
+    assertCurrent();
+    if (response?.provider !== NATIVE_MIRA_PROVIDER || response.model !== NATIVE_MIRA_MODEL)
+      throw Error("Antwortmodell konnte nicht bestätigt werden.");
+    if (typeof response.reply !== "string" || !response.reply.trim())
+      throw Error("Keine Antwort erhalten.");
+    if (receipt) {
+      const confirmed = confirmNativeMiraResponse(receipt.account, response);
+      if (!confirmed) throw Error("Antwortmodell konnte nicht bestätigt werden.");
+      assertCurrent();
+      receipt.onReceipt(confirmed);
+    }
+    return response.reply as string;
   }
   throw Error("Bitte melde dich erneut an.");
 }
