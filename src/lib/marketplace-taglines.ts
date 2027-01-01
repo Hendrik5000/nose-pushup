@@ -12,6 +12,7 @@ const TAGLINES: Readonly<Record<string, string>> = {
   "alo-workspace-tools": "Alle Alo-Werkzeuge",
   "alo-marketplace": "Apps und Spiele entdecken",
   "alo-smart-coach": "Fragen zu Training und Übungen",
+  "alo-news": "Neuigkeiten, Updates und Recherche mit Mira",
   "alo-postfach": "Einladungen und verpasste Anrufe",
   "alo-sports": "Fußball, Tabellen und Lieblingsteams",
   "alo-today": "Aufgaben und Gespeichertes für heute",

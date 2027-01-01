@@ -322,6 +322,7 @@ test("the authoring action allowlist is derived from first-party entries and exc
   assert.ok(Object.isFrozen(MARKETPLACE_AUTHOR_ACTIONS));
   assert.ok(MARKETPLACE_AUTHOR_ACTIONS.every((entry) => typeof entry.action === "object"));
   assert.ok(MARKETPLACE_AUTHOR_ACTIONS.every((entry) => entry.id !== "route:/marketplace"));
+  assert.ok(MARKETPLACE_AUTHOR_ACTIONS.every((entry) => entry.id !== "route:/news"));
   assert.ok(MARKETPLACE_AUTHOR_ACTIONS.some((entry) => entry.id === "route:/admin"));
   assert.ok(MARKETPLACE_AUTHOR_ACTIONS.some((entry) => entry.id === "game:grid-defense"));
   assert.ok(MARKETPLACE_AUTHOR_ACTIONS.some((entry) => entry.id === "tool:privacy"));

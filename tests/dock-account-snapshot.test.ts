@@ -8,6 +8,7 @@ import {
   sameDockAccountSnapshot,
   validDockAccountSnapshot,
   DOCK_ACCOUNT_APP_IDS,
+  LOCAL_ONLY_DOCK_APP_IDS,
   type DockAccountSnapshot,
 } from "../src/lib/dock-account-snapshot";
 import { ALO_DOCK_DEFAULTS } from "../src/lib/alo-dock";
@@ -101,5 +102,7 @@ test("allowlist matches the actual Dock catalog, with no arbitrary route or role
   const parsed = [...shellSection.matchAll(/\bid:\s*"([^"]+)"/g)]
     .map((m) => m[1])
     .concat([...menuSection.matchAll(/\bto:\s*"\/([^"]+)"/g)].map((m) => m[1]));
-  assert.deepEqual([...DOCK_ACCOUNT_APP_IDS].sort(), parsed.sort());
+  assert.deepEqual([...DOCK_ACCOUNT_APP_IDS, ...LOCAL_ONLY_DOCK_APP_IDS].sort(), parsed.sort());
+  assert.deepEqual(LOCAL_ONLY_DOCK_APP_IDS, ["news"]);
+  assert.equal(validDockAccountSnapshot({ ...fresh, pins: ["news"] }), false);
 });

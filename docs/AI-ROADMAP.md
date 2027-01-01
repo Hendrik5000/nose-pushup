@@ -3605,3 +3605,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Insel und Kontrollzentrum zeigen Termine, Stundenplan, fällige Aufgaben (abhaken mit Rückgängig), Einkaufsliste, Countdown, Tagesziel, Serie und ungelesene Nachrichten.
 - [x] Was in 30 Minuten beginnt, gerade läuft oder fällig wird, meldet sich von selbst; „Insel immer zeigen“ ist freiwillig und anfangs aus.
 - [ ] Prüfung am echten Gerät und Veröffentlichung durch den Eigentümer.
+
+## 2027-01-01 · Alo News als eigenständige App
+
+- [x] Eigene News-App mit normalem Katalogsymbol, Home-Favorit, Spotlight-Deep-Link und Dock-Auswahl.
+- [x] News-haltige Dock-Anordnungen lokal nach Konto und Backend getrennt; bestehende Cloud-Anordnung erhalten, kein automatisches Zurücksetzen.
+- [ ] Browser-CI und Live-Abnahme. Cloud-Synchronisierung der neuen Dock-ID bleibt bis zur gesonderten V2-Migrationsfreigabe offen (siehe `docs/roadmap/ALO-NEWS-APP.md`).

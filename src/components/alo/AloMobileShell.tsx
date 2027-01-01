@@ -56,9 +56,20 @@ import { ALARM_SETTINGS_EVENT, readSavedAlarmSettings, type AlarmSettings } from
 import { scopedStorageKey } from "@/integrations/supabase/backendScope";
 import { recentApps, visibleShortcuts } from "@/lib/alo-day";
 import { browserGta6Storage } from "@/lib/gta6-progress";
-import { getAloOwner } from "@/lib/alo-store";
-import { DOCK_ACCOUNT_LOCAL_CHANGE, DOCK_ACCOUNT_RESTORED } from "@/lib/dock-account-snapshot";
-import { setDockEditingActive } from "@/lib/account-preferences-sync";
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
+import {
+  DOCK_ACCOUNT_APP_IDS,
+  DOCK_ACCOUNT_LOCAL_CHANGE,
+  DOCK_ACCOUNT_RESTORED,
+  validDockAccountSnapshot,
+} from "@/lib/dock-account-snapshot";
+import {
+  clearNewsLocalDock,
+  readNewsLocalDock,
+  usesLocalOnlyDockApps,
+  writeNewsLocalDock,
+} from "@/lib/news-local-dock";
+import { saveAccountPreference, setDockEditingActive } from "@/lib/account-preferences-sync";
 import { DockAccountCloudStatus } from "./DockAccountCloudStatus";
 import { getAdminAreaAccessStatus } from "@/lib/admin.functions";
 import { resolveLibraryAdminAccess, type AdminAccessStatus } from "@/lib/admin-access-status";
@@ -219,6 +230,13 @@ const apps: readonly App[] = [
     description: "Programmier-Agent für dein GitHub",
   },
   { id: "postfach", label: "Postfach", href: "/postfach", Icon: Mail },
+  {
+    id: "news",
+    label: "Alo News",
+    href: "/news",
+    Icon: Newspaper,
+    description: "Neuigkeiten, Nachrichten, Updates, Events und Mira-Recherche",
+  },
   { id: "settings", label: "Einstellungen", href: "/profile", Icon: Settings2 },
   ...HOME_OTHER_AREAS.map(({ to, label, icon, description }) => ({
     id: to.slice(1),
@@ -232,6 +250,7 @@ const apps: readonly App[] = [
 const CHATS_WITH_MIRA = new Set(["/ai", "/mira-agent", "/alo-code"]);
 const byId = new Map(apps.map((app) => [app.id, app]));
 const allowed = new Set(byId.keys());
+const accountAllowed = new Set<string>(DOCK_ACCOUNT_APP_IDS);
 
 export function AloMobileShell(props: {
   userId: string;
@@ -253,10 +272,18 @@ function AccountAloMobileShell({
   children: ReactNode;
 }) {
   const [storage] = useState(() => browserGta6Storage(userId));
-  const [baseLayout, setBaseLayout] = useState(
-    () => readAloDockReleaseState(storage, allowed).layout,
+  const [dockEpoch] = useState(getAloOwnerEpoch);
+  const [initialLocalDock] = useState(() => readNewsLocalDock(userId, dockEpoch));
+  const [localOnlyDock, setLocalOnlyDock] = useState(Boolean(initialLocalDock));
+  const [confirmLocalDiscard, setConfirmLocalDiscard] = useState(false);
+  const [baseLayout, setBaseLayout] = useState<AloDockLayout>(() =>
+    initialLocalDock
+      ? { pins: initialLocalDock.pins, folders: initialLocalDock.folders }
+      : readAloDockReleaseState(storage, accountAllowed).layout,
   );
-  const [profiles, setProfiles] = useState(() => readDockProfiles(storage, baseLayout, allowed));
+  const [profiles, setProfiles] = useState(
+    () => initialLocalDock?.profiles ?? readDockProfiles(storage, baseLayout, accountAllowed),
+  );
   const [viewport, setViewport] = useState<DockViewport>("phone");
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
@@ -276,9 +303,10 @@ function AccountAloMobileShell({
   );
   const { pins, folders } = layout;
   useEffect(() => {
-    const migrated = migrateAloDockDefaults(storage, allowed);
+    if (initialLocalDock) return;
+    const migrated = migrateAloDockDefaults(storage, accountAllowed);
     if (migrated) setBaseLayout(migrated);
-  }, [storage]);
+  }, [storage, initialLocalDock]);
   const openApp = useAloAppLink();
   const router = useRouter();
   /** Where a tap is leading: the marker moves at once, while the page is still loading. */
@@ -356,16 +384,23 @@ function AccountAloMobileShell({
 
   useEffect(() => {
     const refresh = () => {
-      if (getAloOwner() !== userId) return;
-      const next = readAloDockReleaseState(storage, allowed).layout;
-      setBaseLayout(next);
-      setProfiles(readDockProfiles(storage, next, allowed));
+      if (getAloOwner() !== userId || getAloOwnerEpoch() !== dockEpoch) return;
+      const personal = readNewsLocalDock(userId, dockEpoch);
+      if (personal) {
+        setBaseLayout({ pins: personal.pins, folders: personal.folders });
+        setProfiles(personal.profiles);
+        setLocalOnlyDock(true);
+      } else if (!localOnlyDock) {
+        const next = readAloDockReleaseState(storage, accountAllowed).layout;
+        setBaseLayout(next);
+        setProfiles(readDockProfiles(storage, next, accountAllowed));
+      }
       setReplacement(null);
       setOpenFolderId(null);
     };
     window.addEventListener(DOCK_ACCOUNT_RESTORED, refresh);
     return () => window.removeEventListener(DOCK_ACCOUNT_RESTORED, refresh);
-  }, [userId, storage]);
+  }, [userId, storage, dockEpoch, localOnlyDock]);
 
   useEffect(() => {
     document.documentElement.dataset.aloMobileShell = "true";
@@ -403,9 +438,16 @@ function AccountAloMobileShell({
   }, [notice]);
 
   function persist(nextBase: AloDockLayout, nextProfiles: DockProfiles, label: string) {
-    if (getAloOwner() !== userId) return;
+    if (getAloOwner() !== userId || getAloOwnerEpoch() !== dockEpoch) return;
     setBaseLayout(nextBase);
     setProfiles(nextProfiles);
+    const snapshot = { ...nextBase, profiles: nextProfiles };
+    if (localOnlyDock || usesLocalOnlyDockApps(snapshot)) {
+      setLocalOnlyDock(true);
+      const saved = writeNewsLocalDock(userId, dockEpoch, snapshot);
+      setNotice(label + (saved ? " Nur auf diesem Gerät." : " Nur für diese Sitzung."));
+      return;
+    }
     try {
       const json = serializeDockWithProfiles(nextBase, nextProfiles);
       storage?.setItem(ALO_DOCK_FOLDERS_KEY, json);
@@ -421,6 +463,35 @@ function AccountAloMobileShell({
     } catch {
       setNotice(label + " Nur für diese Sitzung.");
     }
+  }
+
+  function returnToAccountDock(copyLocal: boolean) {
+    if (getAloOwner() !== userId || getAloOwnerEpoch() !== dockEpoch) return;
+    const snapshot = { ...baseLayout, profiles };
+    if (
+      copyLocal &&
+      (!validDockAccountSnapshot(snapshot) ||
+        !saveAccountPreference(userId, "dock-layout", snapshot))
+    ) {
+      setNotice("Anordnung konnte nicht zum Konto übernommen werden.");
+      return;
+    }
+    if (!clearNewsLocalDock(userId, dockEpoch)) {
+      setNotice("Lokale News-Anordnung konnte nicht sicher entfernt werden.");
+      return;
+    }
+    const next = readAloDockReleaseState(storage, accountAllowed).layout;
+    setBaseLayout(next);
+    setProfiles(readDockProfiles(storage, next, accountAllowed));
+    setLocalOnlyDock(false);
+    setConfirmLocalDiscard(false);
+    setReplacement(null);
+    setOpenFolderId(null);
+    setNotice(
+      copyLocal
+        ? "Anordnung für das Konto-Dock übernommen."
+        : "Bisheriges Konto-Dock wieder aktiv.",
+    );
   }
 
   function save(next: AloDockLayout, label: string) {
@@ -533,10 +604,6 @@ function AccountAloMobileShell({
   );
   const sections = groupAloApps(visible.filter((app) => !app.adminOnly));
   const adminApps = visible.filter((app) => app.adminOnly);
-  // News is a read-only destination, not a dock pin: adding a pin would require
-  // a coordinated update to the existing account/database allowlist.
-  const showNews =
-    !editing && matchesLibraryQuery(filter, "Alo News", "Neuigkeiten Updates Events Meldungen");
   const showAdmin =
     canSeeAdmin && matchesLibraryQuery(filter, "Admin", "Alo Verwaltung Adminzugriffe");
   const showLeitstelle =
@@ -740,19 +807,6 @@ function AccountAloMobileShell({
                   <span>Überall suchen</span>
                 </button>
               )}
-              {showNews && (
-                <Link
-                  to="/news"
-                  className="flex min-h-11 w-full min-w-0 max-w-md items-center gap-3 rounded-xl px-3 py-2 text-left text-foreground hover:bg-secondary"
-                >
-                  <Newspaper className="size-5 shrink-0" aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">Alo News</span>
-                    <span className="block text-xs text-muted-foreground">Updates und Events</span>
-                  </span>
-                  <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
-                </Link>
-              )}
               <AloDay
                 key={userId}
                 userId={userId}
@@ -808,7 +862,7 @@ function AccountAloMobileShell({
                       </div>
                     </section>
                   )}
-                  {visible.length === 0 && !showAdmin && !showLeitstelle && !showNews && (
+                  {visible.length === 0 && !showAdmin && !showLeitstelle && (
                     <p role="status">
                       {libraryAccess === "pending"
                         ? "Weitere Apps werden geprüft …"
@@ -895,7 +949,57 @@ function AccountAloMobileShell({
               {currentReplacement ? "Abbrechen" : "Fertig"}
             </button>
           </header>
-          {!currentReplacement && <DockAccountCloudStatus owner={userId} />}
+          {!currentReplacement &&
+            (localOnlyDock ? (
+              <section
+                className="rounded-xl border border-border p-3 text-xs"
+                aria-label="Dock-Kontoabgleich"
+              >
+                <p role="status">
+                  Diese separate Dock-Anordnung bleibt auf diesem Gerät. Dein bisheriges Konto-Dock
+                  bleibt erhalten. Alo News ist im Konto-Dock noch nicht verfügbar.
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {!usesLocalOnlyDockApps({ ...baseLayout, profiles }) && (
+                    <button
+                      type="button"
+                      className="min-h-11 rounded-xl border border-border px-3"
+                      onClick={() => returnToAccountDock(true)}
+                    >
+                      Diese Anordnung im Konto verwenden
+                    </button>
+                  )}
+                  {confirmLocalDiscard ? (
+                    <>
+                      <button
+                        type="button"
+                        className="min-h-11 rounded-xl border border-border px-3"
+                        onClick={() => returnToAccountDock(false)}
+                      >
+                        Lokale Anordnung verwerfen und Konto-Dock nutzen
+                      </button>
+                      <button
+                        type="button"
+                        className="min-h-11 rounded-xl px-3"
+                        onClick={() => setConfirmLocalDiscard(false)}
+                      >
+                        Nicht verwerfen
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="min-h-11 rounded-xl border border-border px-3"
+                      onClick={() => setConfirmLocalDiscard(true)}
+                    >
+                      Bisheriges Konto-Dock wieder nutzen
+                    </button>
+                  )}
+                </div>
+              </section>
+            ) : (
+              <DockAccountCloudStatus owner={userId} />
+            ))}
           {currentReplacement ? (
             <div className="alo-shell-replace">
               {currentReplacement.pins.map((id) => (

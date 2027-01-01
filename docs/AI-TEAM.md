@@ -2315,3 +2315,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Aufgabe | Status |
 | --- | --- | --- |
 | Claude | Suchseite neu aufgebaut (`GlobalSearch`, `HitPicture`, `global-search.css`), Suchlogik unverändert | Implementiert; Browser-CI, echte Geräte und Live offen. |
+
+## 2027-01-01 · Alo News als eigenständige App
+
+| Bearbeiter | Aufgabe | Status |
+| --- | --- | --- |
+| Jarvis | News im App-Katalog, im Homescreen, in Spotlight, Favoriten und lokalem Dock (`ALO-NEWS-APP.md`) | Implementiert; gezielte Tests bestanden, Browser-CI und Live offen. News-Dock-Cloudformat separat, nicht produktiv. |

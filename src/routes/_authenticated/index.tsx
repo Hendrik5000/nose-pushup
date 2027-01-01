@@ -160,6 +160,7 @@ type HubAppRoute =
   | "/gta6"
   | "/coach"
   | "/postfach"
+  | "/news"
   | "/mira-devices"
   | "/mira-agent"
   | "/alo-code"
@@ -297,6 +298,7 @@ function buildHomeHubTiles(
     { kind: "standard", id: "browser", title: "Browser", artwork: "browser", to: "/browser" },
     { kind: "standard", id: "gta6", title: "GTA VI Hub", artwork: "gta6", to: "/gta6" },
     { kind: "standard", id: "postfach", title: "Postfach", artwork: "nexus", to: "/postfach" },
+    { kind: "standard", id: "news", title: "Alo News", artwork: "news", to: "/news" },
     {
       kind: "standard",
       id: "mira-devices",
@@ -376,6 +378,7 @@ const HOME_ROUTE_GROUPS: Record<string, HomeAppGroupId> = {
   "/ai": "intelligence",
   "/chat": "communication",
   "/postfach": "communication",
+  "/news": "communication",
   "/mira-devices": "intelligence",
   "/mira-agent": "intelligence",
   "/alo-code": "intelligence",
@@ -2141,6 +2144,7 @@ type HubArtworkKind =
   | "training"
   | "tools"
   | "marketplace"
+  | "news"
   | "browser";
 
 const HUB_APP_ICON_CLASS_NAME =
@@ -2235,6 +2239,23 @@ function HubArtwork({ kind }: { kind: HubArtworkKind }) {
         <path d="M0 34h64v14H0z" fill="#dc6195" />
         <path d="M0 41h64M0 46h64" stroke="#26234b" strokeWidth="2" />
         <path d="M13 21l10 23 10-23M43 21v23" stroke="white" fill="none" strokeWidth="5" />
+      </svg>
+    );
+  if (kind === "news")
+    return (
+      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" className="h-full w-full">
+        <rect width="64" height="64" rx="15" fill="#243247" />
+        <g
+          stroke="#dbeafe"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        >
+          <path d="M14 15h34v31a4 4 0 0 1-4 4H20a6 6 0 0 1-6-6z" />
+          <path d="M22 23h18M22 38h18M22 44h18M33 29h7M33 33h7" />
+          <rect x="22" y="29" width="7" height="6" rx="1" fill="#93c5fd" stroke="none" />
+        </g>
       </svg>
     );
   const palettes = {
