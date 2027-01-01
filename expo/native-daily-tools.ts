@@ -17,7 +17,10 @@ const clean = (v: unknown, length: number): v is string =>
   v.trim() === v &&
   !!v &&
   v.length <= length &&
-  !/[\x00-\x1f\x7f]/.test(v);
+  !Array.from(v).some((char) => {
+    const code = char.charCodeAt(0);
+    return code < 32 || code === 127;
+  });
 const shoppingKey = (name: string) => name.toLocaleLowerCase("de");
 const countdownKey = (row: CountdownRow) => row.title + "\n" + row.date;
 export function validShopping(rows: unknown): rows is ShoppingRow[] {

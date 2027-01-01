@@ -394,6 +394,12 @@ async function run() {
   assert(!text(tool).includes("400 g Reis"));
   assert.equal(daily.daysUntil("2027-03-29", "2027-03-27"), 2);
   assert.equal(daily.validDay("2027-02-29"), false);
+  for (const code of [0, 1, 31, 127])
+    assert.equal(
+      daily.validShopping([{ name: "A" + String.fromCharCode(code) + "B", done: false }]),
+      false,
+    );
+  assert.equal(daily.validShopping([{ name: "Äpfel", done: false }]), true);
   assert.deepEqual(
     daily
       .sortedCountdowns(
