@@ -6,6 +6,7 @@ import { useNexusUnread } from "@/hooks/useNexusUnread";
 import { ALO_CALENDAR_CHANGED, calendarDate } from "@/lib/alo-calendar";
 import { ALO_LISTS_EVENT } from "@/lib/alo-lists";
 import { subscribeDashboardTasks } from "@/lib/dashboard-workspace-tasks";
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 import { feedbackSuccess } from "@/lib/feedback";
 import { readWaiting, type IslandItem } from "@/lib/island";
 import { finishTask, readIslandDay } from "@/lib/island-day";
@@ -93,13 +94,16 @@ export function IslandDay({
   hide: readonly IslandItem[];
   waiting?: boolean;
 }) {
+  const [ownerEpoch] = useState(getAloOwnerEpoch);
   const { rows: day, events, tasks } = useDay(userId);
   const [waits] = useState(() => (waiting ? readWaiting(userId, calendarDate()) : []));
   const rows = [...day, ...waits].filter(({ id }) => !hide.some((item) => item.id === id));
+  const current = getAloOwner() === userId && getAloOwnerEpoch() === ownerEpoch;
   const more = [
     ...(events > 3 ? [`${events - 3} weitere Termine`] : []),
     ...(tasks > 3 ? [`${tasks - 3} weitere Aufgaben`] : []),
   ].join(", ");
+  if (!current) return null;
   return (
     <div
       className="alo-day"
@@ -123,14 +127,14 @@ export function IslandDay({
                   item.kind !== "task" && <ChevronRight aria-hidden="true" />
                 )}
               </button>
-              {item.kind === "task" && (
+              {item.kind === "task" && item.taskStamp && (
                 <button
                   type="button"
                   className="alo-day-done"
                   aria-label={`${item.label} erledigt`}
                   onClick={() => {
                     try {
-                      finishTask(item, userId);
+                      finishTask(item, userId, ownerEpoch);
                       feedbackSuccess();
                     } catch (error) {
                       toast.error(error instanceof Error ? error.message : "Das ging nicht.");

@@ -50,6 +50,8 @@ export type IslandItem = {
   done?: number;
   /** The set that can be started after the break. */
   nextSet?: number;
+  /** Exact local task snapshot used by the completion action. */
+  taskStamp?: string;
   /** It is over and says so until somebody puts it away. */
   over?: boolean;
   go:

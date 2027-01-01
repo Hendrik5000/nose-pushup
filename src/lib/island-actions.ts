@@ -165,13 +165,13 @@ export function islandActions(item: IslandItem, userId: string): IslandAction[] 
       { label: "Beenden", run: mine(() => putAway(userId, "timer", "Timer beendet")) },
     ];
   }
-  if (item.kind === "task")
+  if (item.kind === "task" && item.taskStamp)
     return [
       {
         label: "Erledigt",
         run: mine(() => {
           try {
-            finishTask(item, userId);
+            finishTask(item, userId, epoch);
           } catch {
             // Changed elsewhere meanwhile: the island simply shows how it is now.
             changed();

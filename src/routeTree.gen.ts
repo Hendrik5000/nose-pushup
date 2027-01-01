@@ -38,6 +38,7 @@ import { Route as AuthenticatedHealthRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
 import { Route as AuthenticatedMiraAgentRouteImport } from './routes/_authenticated/mira-agent'
 import { Route as AuthenticatedMiraDevicesRouteImport } from './routes/_authenticated/mira-devices'
+import { Route as AuthenticatedNewsRouteImport } from './routes/_authenticated/news'
 import { Route as AuthenticatedPostfachRouteImport } from './routes/_authenticated/postfach'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedProgramsRouteImport } from './routes/_authenticated/programs'
@@ -208,6 +209,11 @@ const AuthenticatedMiraDevicesRoute =
     path: '/mira-devices',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedNewsRoute = AuthenticatedNewsRouteImport.update({
+  id: '/news',
+  path: '/news',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedPostfachRoute = AuthenticatedPostfachRouteImport.update({
   id: '/postfach',
   path: '/postfach',
@@ -334,6 +340,7 @@ export interface FileRoutesByFullPath {
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/mira-agent': typeof AuthenticatedMiraAgentRoute
   '/mira-devices': typeof AuthenticatedMiraDevicesRoute
+  '/news': typeof AuthenticatedNewsRoute
   '/postfach': typeof AuthenticatedPostfachRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/programs': typeof AuthenticatedProgramsRoute
@@ -381,6 +388,7 @@ export interface FileRoutesByTo {
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/mira-agent': typeof AuthenticatedMiraAgentRoute
   '/mira-devices': typeof AuthenticatedMiraDevicesRoute
+  '/news': typeof AuthenticatedNewsRoute
   '/postfach': typeof AuthenticatedPostfachRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/programs': typeof AuthenticatedProgramsRoute
@@ -431,6 +439,7 @@ export interface FileRoutesById {
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/_authenticated/mira-agent': typeof AuthenticatedMiraAgentRoute
   '/_authenticated/mira-devices': typeof AuthenticatedMiraDevicesRoute
+  '/_authenticated/news': typeof AuthenticatedNewsRoute
   '/_authenticated/postfach': typeof AuthenticatedPostfachRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/programs': typeof AuthenticatedProgramsRoute
@@ -482,6 +491,7 @@ export interface FileRouteTypes {
     | '/leaderboard'
     | '/mira-agent'
     | '/mira-devices'
+    | '/news'
     | '/postfach'
     | '/profile'
     | '/programs'
@@ -529,6 +539,7 @@ export interface FileRouteTypes {
     | '/leaderboard'
     | '/mira-agent'
     | '/mira-devices'
+    | '/news'
     | '/postfach'
     | '/profile'
     | '/programs'
@@ -578,6 +589,7 @@ export interface FileRouteTypes {
     | '/_authenticated/leaderboard'
     | '/_authenticated/mira-agent'
     | '/_authenticated/mira-devices'
+    | '/_authenticated/news'
     | '/_authenticated/postfach'
     | '/_authenticated/profile'
     | '/_authenticated/programs'
@@ -820,6 +832,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMiraDevicesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/news': {
+      id: '/_authenticated/news'
+      path: '/news'
+      fullPath: '/news'
+      preLoaderRoute: typeof AuthenticatedNewsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/postfach': {
       id: '/_authenticated/postfach'
       path: '/postfach'
@@ -969,6 +988,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
   AuthenticatedMiraAgentRoute: typeof AuthenticatedMiraAgentRoute
   AuthenticatedMiraDevicesRoute: typeof AuthenticatedMiraDevicesRoute
+  AuthenticatedNewsRoute: typeof AuthenticatedNewsRoute
   AuthenticatedPostfachRoute: typeof AuthenticatedPostfachRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedProgramsRoute: typeof AuthenticatedProgramsRoute
@@ -1006,6 +1026,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
   AuthenticatedMiraAgentRoute: AuthenticatedMiraAgentRoute,
   AuthenticatedMiraDevicesRoute: AuthenticatedMiraDevicesRoute,
+  AuthenticatedNewsRoute: AuthenticatedNewsRoute,
   AuthenticatedPostfachRoute: AuthenticatedPostfachRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedProgramsRoute: AuthenticatedProgramsRoute,

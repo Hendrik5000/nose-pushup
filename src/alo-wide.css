@@ -20,6 +20,7 @@
       .alo-calisthenics-page,
       .alo-programs-page,
       .alo-postfach-page,
+      .alo-news-page,
       .alo-site-directory-page,
       .alo-leaderboard-page,
       .alo-battle-league-page,
@@ -71,6 +72,14 @@
       & > h2 {
         grid-column: 1 / -1;
       }
+    }
+    & main.alo-news-page .alo-news-articles {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+      gap: var(--alo-wide-gap);
+      align-items: start;
+    }
+    & main.alo-news-page .alo-news-links {
+      max-inline-size: 64rem;
     }
     & main.alo-site-directory-page .alo-marketplace-search {
       max-inline-size: 60rem;

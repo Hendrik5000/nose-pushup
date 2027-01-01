@@ -3,6 +3,8 @@ import { ChevronRight, Orbit } from "lucide-react";
 import { SpaceSwitch } from "@/components/home/SpaceSwitch";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
+import { getAloOwnerEpoch } from "@/lib/alo-store";
+import { toast } from "sonner";
 import { calendarDate } from "@/lib/alo-calendar";
 import { openAloTool } from "@/lib/alo-tools";
 import {
@@ -36,7 +38,8 @@ function Centre({
 }) {
   const [waiting] = useState(() => readWaiting(userId, calendarDate()));
   const [mode, setMode] = useState(getStoredThemeMode);
-  const [always, setAlways] = useState(isIslandAlways);
+  const [ownerEpoch] = useState(getAloOwnerEpoch);
+  const [always, setAlways] = useState(() => isIslandAlways(userId, ownerEpoch));
   const [sound, setSound] = useState(isSoundEnabled);
   const [haptics, setHaptics] = useState(isHapticsEnabled);
   useEffect(() => {
@@ -63,8 +66,11 @@ function Centre({
           <Switch
             checked={always}
             onCheckedChange={(on) => {
-              setIslandAlways(on);
-              setAlways(isIslandAlways());
+              if (!setIslandAlways(userId, ownerEpoch, on)) {
+                toast.error("Einstellung konnte nicht gespeichert werden.");
+                return;
+              }
+              setAlways(isIslandAlways(userId, ownerEpoch));
             }}
           />
         </label>

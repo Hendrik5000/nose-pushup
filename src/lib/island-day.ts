@@ -95,11 +95,14 @@ function eventItem({ id, title, from, to, room }: DayEvent, now: number): Island
 
 /** What begins within half an hour, is going on, or is due then. */
 export function readSoon(userId: string, now: number): IslandItem[] {
+  if (!userId || getAloOwner() !== userId) return [];
+  const day = calendarDate(new Date(now));
   const events = readEvents(userId, now)
     .filter(({ from }) => from - now <= SOON)
     .map((event) => eventItem(event, now));
   const tasks = attempt(() => readRecords(userId), []).flatMap((row) => {
-    if (row.kind !== "task" || row.deleted || row.body.done) return [];
+    if (row.kind !== "task" || row.deleted || row.body.done || isTaskWaiting(row.body, day))
+      return [];
     // A day alone is no moment that one could count down to.
     if (!String(row.body.notificationReminder ?? row.body.due ?? "").includes("T")) return [];
     const moment = taskReminderTime(row.body);
@@ -108,6 +111,7 @@ export function readSoon(userId: string, now: number): IslandItem[] {
       {
         id: `task-workspace:${row.id}`,
         kind: "task" as const,
+        taskStamp: row.conflict ? undefined : JSON.stringify(row),
         label: String(row.body.title ?? "").trim() || "Aufgabe ohne Titel",
         detail: `Um ${clockTime(moment)} Uhr`,
         clock: { at: moment, down: true, all: SOON },
@@ -148,6 +152,7 @@ export function readIslandDay(userId: string, now = Date.now()): IslandDay {
     rows.push({
       id: `task-${task.id}`,
       kind: "task",
+      taskStamp: task.conflicted ? undefined : task.stamp,
       label: task.title,
       detail:
         task.due === day
@@ -197,22 +202,37 @@ export function dayItem({ events, tasks }: IslandDay): IslandItem {
   };
 }
 
-function setDone(userId: string, epoch: number, id: string, done: boolean) {
-  const view = readDashboardTaskViews(userId).find((task) => task.id === id);
-  if (!view || view.done === done) throw new Error("Die Aufgabe hat sich inzwischen geändert.");
-  saveDashboardTaskChanges(
-    userId,
-    epoch,
-    [view],
-    [{ ...view, done, doneAt: done ? new Date().toISOString() : undefined }],
-  );
-  window.dispatchEvent(new Event(ISLAND_CHANGED));
+/** Complete the exact shown task, then return an undo bound to that saved snapshot. */
+export function completeIslandTask(item: IslandItem, userId: string, epoch: number): () => void {
+  if (!userId || getAloOwner() !== userId || getAloOwnerEpoch() !== epoch)
+    throw Error("Konto gewechselt.");
+  if (item.kind !== "task" || !item.id.startsWith("task-") || !item.taskStamp)
+    throw Error("Diese Aufgabe kann hier nicht erledigt werden.");
+  const task = item.id.slice("task-".length);
+  const view = readDashboardTaskViews(userId).find((row) => row.id === task);
+  if (!view || view.done || view.conflicted || view.stamp !== item.taskStamp)
+    throw Error("Die Aufgabe hat sich inzwischen geändert.");
+  const doneAt = new Date().toISOString();
+  saveDashboardTaskChanges(userId, epoch, [view], [{ ...view, done: true, doneAt }]);
+  const saved = readDashboardTaskViews(userId).find((row) => row.id === task);
+  if (!saved || !saved.done || saved.doneAt !== doneAt || saved.conflicted)
+    throw Error("Gespeicherten Aufgabenstand bitte prüfen.");
+  return () => {
+    // The existing writer compares the full stamp against the live record. Never
+    // use a freshly read version: a later completion/edit belongs to the user.
+    saveDashboardTaskChanges(
+      userId,
+      epoch,
+      [saved],
+      [{ ...saved, done: false, doneAt: undefined }],
+    );
+    window.dispatchEvent(new Event(ISLAND_CHANGED));
+  };
 }
 
 /** Ticks off exactly this task and can take it back. */
-export function finishTask({ id, label }: IslandItem, userId: string) {
-  const epoch = getAloOwnerEpoch();
-  const task = id.slice("task-".length);
-  setDone(userId, epoch, task, true);
-  offerUndo(`${label} erledigt`, () => setDone(userId, epoch, task, false));
+export function finishTask(item: IslandItem, userId: string, epoch: number) {
+  const undo = completeIslandTask(item, userId, epoch);
+  window.dispatchEvent(new Event(ISLAND_CHANGED));
+  offerUndo(`${item.label} erledigt`, undo);
 }

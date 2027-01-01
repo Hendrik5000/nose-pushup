@@ -69,6 +69,17 @@ for (const [width, look] of [
     await page.getByRole("button", { name: "Eingabe leeren" }).click();
     await expect(input).toHaveValue("");
 
+    // Enter on a local calculation keeps the answer, without starting a personal search.
+    await input.fill("1+1=");
+    const answer = page.getByRole("region", { name: "Sofortergebnis" });
+    await expect(answer.getByText("= 2", { exact: true })).toBeVisible();
+    await input.press("Enter");
+    await expect(answer.getByText("= 2", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Auch in deinen Inhalten suchen/ })).toHaveCount(
+      0,
+    );
+    await expect(page.getByText("Noch kein passender Treffer.")).toHaveCount(0);
+
     // Typing: hits at once, the personal search on a tap.
     await input.fill("Training");
     await expect(page.getByRole("heading", { name: "In Alo" })).toBeVisible();

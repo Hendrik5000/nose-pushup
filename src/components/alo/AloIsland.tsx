@@ -29,6 +29,7 @@ import {
 } from "@/lib/mira-voice-session";
 import { ChevronUp, PanelRightClose, PanelRightOpen, SlidersHorizontal, X } from "lucide-react";
 import { useCalls } from "@/components/calls/CallProvider";
+import { getAloOwnerEpoch } from "@/lib/alo-store";
 import { dayItem, readIslandDay } from "@/lib/island-day";
 import { CONTROL_CENTER, ISLAND_CHANGED, isIslandAlways } from "@/lib/island-events";
 import { getWorkingModes, subscribeWorkingModes } from "@/lib/mira-modes";
@@ -56,6 +57,7 @@ function useRunning(userId: string, pathname: string, stay: boolean) {
   const [items, setItems] = useState<IslandItem[]>([]);
   const [ended, setEnded] = useState<IslandItem | null>(null);
   const [day, setDay] = useState<IslandItem | null>(null);
+  const [ownerEpoch] = useState(getAloOwnerEpoch);
   const last = useRef<{ userId: string; items: IslandItem[] }>({ userId, items: [] });
   useEffect(() => {
     if (!ended || stay) return;
@@ -86,7 +88,7 @@ function useRunning(userId: string, pathname: string, stay: boolean) {
         setEnded(over);
       }
       setItems((before) => (JSON.stringify(before) === JSON.stringify(next) ? before : next));
-      const quiet = userId && isIslandAlways() ? dayItem(readIslandDay(userId)) : null;
+      const quiet = isIslandAlways(userId, ownerEpoch) ? dayItem(readIslandDay(userId)) : null;
       setDay((before) => (before?.detail === quiet?.detail ? before : quiet));
     };
     look();
@@ -104,7 +106,7 @@ function useRunning(userId: string, pathname: string, stay: boolean) {
       window.removeEventListener(ISLAND_CHANGED, look);
       document.removeEventListener("visibilitychange", look);
     };
-  }, [userId, pathname, modes]);
+  }, [userId, pathname, modes, ownerEpoch]);
   return { items, ended, day };
 }
 

@@ -27,6 +27,7 @@ import {
 import { ContentActions } from "./ContentActions";
 import { AloEmptyState } from "./AloEmptyState";
 import { SearchCommands } from "./SearchCommands";
+import { spotlightAnswer } from "@/lib/spotlight-answer";
 import {
   taskPins,
   taskPinsKey,
@@ -266,8 +267,9 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
   const [revealed, setRevealed] = useState<Hit[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [favoriteError, setFavoriteError] = useState("");
-  const favoritesCurrent =
+  const current = () =>
     Boolean(userId) && getAloOwner() === userId && getAloOwnerEpoch() === favoriteEpoch;
+  const favoritesCurrent = current();
   useEffect(() => {
     if (!userId) return;
     const refresh = () => {
@@ -352,11 +354,12 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
   };
   const request = useRef(0);
   useEffect(() => {
-    if (userId) setRecent(loadRecentSearches(window.localStorage, userId));
+    if (userId && getAloOwner() === userId && getAloOwnerEpoch() === favoriteEpoch)
+      setRecent(loadRecentSearches(window.localStorage, userId));
     return () => {
       request.current += 1;
     };
-  }, [userId]);
+  }, [userId, favoriteEpoch]);
   const run = async (searchValue?: string) => {
     const q = (searchValue ?? query).trim();
     setRevealed([]);
@@ -579,6 +582,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
     .filter((h) => area === "all" || searchArea(h.source) === area)
     .slice(0, showingPins ? pinnedHits.length : submitted ? 100 : 6);
   const typed = Boolean(query.trim());
+  const localAnswer = spotlightAnswer(query) !== null;
   const quick = typed || !favoritesCurrent ? [] : quickHits(userId, favoriteEpoch);
   const change = (value: string) => {
     request.current += 1;
@@ -593,7 +597,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
   const [more, setMore] = useState("");
   const row = (h: Hit, tile = false) => {
     const key = `${h.source}:${h.id}`;
-    const found = typed && submitted && getAloOwner() === userId;
+    const found = typed && submitted && favoritesCurrent;
     const pins = (
       <>
         {" "}
@@ -665,7 +669,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
             <button
               className="search-open"
               onClick={() => {
-                if (getAloOwner() !== userId) return;
+                if (!current()) return;
                 const event = new CustomEvent("alo-open-task", {
                   cancelable: true,
                   detail: { userId, id: h.taskId },
@@ -676,7 +680,12 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
               <Opens>Aufgabe öffnen</Opens>
             </button>
           ) : h.aloTab ? (
-            <button className="search-open" onClick={() => onOpenAlo(h.aloTab!)}>
+            <button
+              className="search-open"
+              onClick={() => {
+                if (current()) onOpenAlo(h.aloTab!);
+              }}
+            >
               <Opens>Quelle öffnen</Opens>
             </button>
           ) : h.smallToolId ? (
@@ -766,7 +775,11 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
             <Link
               to={h.path}
               className="search-open"
-              onClick={() => {
+              onClick={(event) => {
+                if ((h.sessionId || h.roomId) && !current()) {
+                  event.preventDefault();
+                  return;
+                }
                 if (h.sessionId) window.sessionStorage.setItem("alo-open-mira", h.sessionId);
                 if (h.roomId)
                   window.sessionStorage.setItem(
@@ -825,7 +838,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
         data-busy={busy || undefined}
         onSubmit={(e) => {
           e.preventDefault();
-          void run();
+          if (!localAnswer) void run();
         }}
       >
         <Search aria-hidden="true" />
@@ -870,8 +883,8 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
           ))}
         </div>
       )}
-      {!submitted && commands}
-      {typed && !submitted && favoritesCurrent && (
+      {commands}
+      {typed && !localAnswer && !submitted && favoritesCurrent && (
         <button type="button" className="search-deep" onClick={() => void run()}>
           <span aria-hidden="true">
             <Search />
@@ -883,7 +896,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
           <ChevronRight aria-hidden="true" />
         </button>
       )}
-      {query.trim() && submitted && !busy && visibleHits.length === 0 && (
+      {query.trim() && !localAnswer && submitted && !busy && visibleHits.length === 0 && (
         <AloEmptyState
           illustration="search"
           title="Noch kein passender Treffer."
@@ -924,7 +937,6 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
           )}
         </section>
       )}
-      {submitted && !busy && commands}
       {favoritesCurrent && !typed && savedTasks.length > 0 && (
         <button type="button" className="search-deep" onClick={revealTasks}>
           <span aria-hidden="true">
@@ -934,7 +946,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
           <ChevronRight aria-hidden="true" />
         </button>
       )}
-      {!typed && recent.length > 0 && (
+      {!typed && favoritesCurrent && recent.length > 0 && (
         <section className="search-block">
           <header>
             <h3>Zuletzt gesucht</h3>
@@ -942,6 +954,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
               type="button"
               aria-label="Vergessen: zuletzt gesuchte Begriffe"
               onClick={() => {
+                if (!current()) return;
                 forgetRecentSearches(window.localStorage, userId);
                 setRecent([]);
               }}
@@ -956,8 +969,9 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
                 type="button"
                 aria-label={`Nach ${entry} suchen`}
                 onClick={() => {
-                  setQuery(entry);
-                  void run(entry);
+                  if (!current()) return;
+                  change(entry);
+                  if (!spotlightAnswer(entry)) void run(entry);
                 }}
               >
                 <History aria-hidden="true" />
