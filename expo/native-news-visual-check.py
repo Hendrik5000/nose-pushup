@@ -197,10 +197,85 @@ class NewsGuardTests(unittest.TestCase):
              self.assertRaises(RuntimeError):
             news.require_news_runner(visual)
 
+    def test_preflight_once_and_same_process_consumption_without_kvm_reopen(self):
+        env = {
+            "GITHUB_ACTIONS": "true", "ALO_VISUAL_EVENT_NAME": "workflow_dispatch",
+            "RUNNER_OS": "Linux", "RUNNER_ARCH": "X64",
+            "ALO_VISUAL_RUNNER_ENVIRONMENT": "github-hosted",
+        }
+        with patch.object(news, "_preflight_issued", False), \
+             patch.object(news, "_pending_preflight", None), \
+             patch.dict(visual.os.environ, env, clear=True), redirect_stdout(io.StringIO()):
+            with patch.object(visual.os, "access", return_value=True) as access:
+                permit = news.preflight_news(visual)
+            access.assert_called_once_with("/dev/kvm", visual.os.R_OK | visual.os.W_OK)
+            with patch.object(visual.os, "access", return_value=False) as access:
+                news.consume_news_preflight(visual, permit)
+            access.assert_not_called()
+            with self.assertRaises(RuntimeError):
+                news.consume_news_preflight(visual, permit)
+            with self.assertRaises(RuntimeError):
+                news.preflight_news(visual)
+
+    def test_preflight_refuses_invalid_token_or_changed_context(self):
+        env = {
+            "GITHUB_ACTIONS": "true", "ALO_VISUAL_EVENT_NAME": "workflow_dispatch",
+            "RUNNER_OS": "Linux", "RUNNER_ARCH": "X64",
+            "ALO_VISUAL_RUNNER_ENVIRONMENT": "github-hosted",
+        }
+        for invalid_token in (True, False):
+            with patch.object(news, "_preflight_issued", False), \
+                 patch.object(news, "_pending_preflight", None), \
+                 patch.dict(visual.os.environ, env, clear=True), \
+                 patch.object(visual.os, "access", return_value=True), redirect_stdout(io.StringIO()):
+                permit = news.preflight_news(visual)
+                with patch.dict(visual.os.environ, {"ALO_VISUAL_RUNNER_ENVIRONMENT": "self-hosted"}), \
+                     self.assertRaises(RuntimeError):
+                    news.consume_news_preflight(visual, object() if invalid_token else permit)
+                with self.assertRaises(RuntimeError):
+                    news.consume_news_preflight(visual, permit)
+
+    def test_continuation_rejects_bad_baseline_and_offline_readback(self):
+        class Proof:
+            def __init__(self, value):
+                self.value = value
+
+            def __truediv__(self, name):
+                self.assert_name = name
+                return self
+
+            def read_text(self):
+                return json.dumps(self.value)
+
+        env = {
+            "GITHUB_ACTIONS": "true", "ALO_VISUAL_EVENT_NAME": "workflow_dispatch",
+            "RUNNER_OS": "Linux", "RUNNER_ARCH": "X64",
+            "ALO_VISUAL_RUNNER_ENVIRONMENT": "github-hosted",
+        }
+        baseline = {
+            "package": visual.APP_ID, "actualEmulator": visual.SERIAL, "offline": True,
+            "syntheticFixture": True, "logicalDisplay": [390, 800],
+            "pixelDisplay": list(visual.PIXELS), "parityClaim": False,
+            "observed": ["open Spotlight", "2+2 = 4", "native clipboard confirmation", "open Training"],
+        }
+        for proof in ({**baseline, "observed": []}, baseline):
+            with patch.object(news, "_preflight_issued", False), \
+                 patch.object(news, "_pending_preflight", None), \
+                 patch.dict(visual.os.environ, env, clear=True), \
+                 patch.object(visual.os, "access", return_value=True), redirect_stdout(io.StringIO()):
+                permit = news.preflight_news(visual)
+                with patch.object(visual, "wait_boot") as boot, \
+                     patch.object(visual, "shell", return_value="0"), \
+                     patch.object(visual, "expect_label") as label, \
+                     self.assertRaises(RuntimeError):
+                    news.capture_news(visual, Proof(proof), permit)
+                self.assertEqual(boot.call_count, 1 if proof is baseline else 0)
+                label.assert_not_called()
+
     def test_capture_is_not_a_local_device_entrypoint(self):
         with patch.dict(visual.os.environ, {"GITHUB_ACTIONS": "false"}, clear=True):
             with self.assertRaisesRegex(RuntimeError, "no local device"):
-                news.capture_news(visual, Path("unused"))
+                news.capture_news(visual, Path("unused"), None)
 
 
 if __name__ == "__main__":

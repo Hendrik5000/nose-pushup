@@ -11,6 +11,7 @@ test("the public tools actually execute using their existing calculations", () =
     ["warmup", { exercise: "pushup" }, /Arme kreisen/],
     ["grade_average", { system: "grades", values: [2, 4], weights: [1, 1] }, /3/],
     ["needed_grade", { system: "grades", values: [3], weights: [1], goal: 2, weight: 1 }, /1/],
+    ["race_splits", { kind: "home", partSeconds: [120, 45, 122] }, /4:47/],
     ["countdown", { date: "2027-01-03", today: "2026-12-31" }, /3 Tage/],
     ["recipe_scale", { raw: "100 g Reis", from: 2, to: 4 }, /200 g Reis/],
     [
