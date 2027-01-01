@@ -430,7 +430,10 @@ def main():
     optional = parser.add_mutually_exclusive_group()
     optional.add_argument("--include-news", action="store_true", help="Also capture or compare News in the same isolated run")
     optional.add_argument("--include-mira-metric", action="store_true", help="Also capture one local Mira metric card in the same isolated run")
+    parser.add_argument("--include-mira-read-aloud", action="store_true", help="Explicitly test native read-aloud callbacks after the synthetic metric and copy")
     args = parser.parse_args()
+    if args.include_mira_read_aloud and not args.include_mira_metric:
+        parser.error("Read-aloud requires explicit metric capture")
     if (args.include_news or args.include_mira_metric) and args.mode == "verify":
         parser.error("Optional captures are only for capture or compare")
     if args.mode == "verify":
@@ -448,13 +451,20 @@ def main():
         if args.include_news:
             news.capture_news(sys.modules[__name__], args.other, permit)
         elif metric is not None:
-            metric.capture_metric(sys.modules[__name__], args.other, news, permit)
+            if args.include_mira_read_aloud:
+                metric.capture_metric(sys.modules[__name__], args.other, news, permit,
+                                      include_read_aloud=True)
+            else:
+                metric.capture_metric(sys.modules[__name__], args.other, news, permit)
     else:
         compare(args.root)
         if args.include_news:
             load_news_helper().compare_news(sys.modules[__name__], args.root)
         elif args.include_mira_metric:
-            load_metric_helper().compare_metric(sys.modules[__name__], args.root)
+            metric = load_metric_helper()
+            metric.compare_metric(sys.modules[__name__], args.root)
+            if args.include_mira_read_aloud:
+                metric.compare_read_aloud(sys.modules[__name__], args.root)
 
 
 if __name__ == "__main__":

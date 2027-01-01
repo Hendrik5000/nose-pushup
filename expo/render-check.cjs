@@ -1597,12 +1597,55 @@ async function verifyMiraAnswerReader() {
     assert.equal(f.calls.length, 1);
     f.mode("ok");
     await f.a.start(m, () => true);
-    assert.equal(f.reports.at(-1), null);
+    assert.equal(f.reports.at(-1).phase, "stopped");
     f.a.start(reply("Neu"), () => true);
     await flush();
     assert.equal(f.calls.length, 2);
     f.calls[1].options.onError();
     assert.equal(f.reports.at(-1).phase, "error");
+  }
+
+  // User stop is confirmed only after the actual native stop completes, even
+  // when onStopped fires while stop() is pending. A new turn clears the receipt.
+  {
+    const f = fixture();
+    const m = reply("Stopp");
+    f.a.start(m, () => true);
+    await flush();
+    f.calls[0].options.onStart();
+    f.mode("delay");
+    const stop = f.a.start(m, () => true);
+    assert.equal(f.reports.at(-1).phase, "stopping");
+    await flush();
+    f.calls[0].options.onStopped();
+    assert.equal(f.reports.at(-1).phase, "stopping");
+    f.speech.resolveStop();
+    await stop;
+    assert.equal(f.reports.at(-1).phase, "stopped");
+    f.a.start(m, () => true);
+    await flush();
+    f.mode("delay");
+    const stale = f.a.start(m, () => true);
+    await flush();
+    f.a.stop();
+    f.speech.resolveStop();
+    await stale;
+    await flush();
+    assert.equal(f.reports.at(-1), null);
+    // Exclusive Live takeover also invalidates a pending stop receipt.
+    f.mode("ok");
+    f.a.start(m, () => true);
+    await flush();
+    f.mode("delay");
+    const interrupted = f.a.start(m, () => true);
+    await flush();
+    const live = f.a.claim("live");
+    assert.equal(f.reports.at(-1), null);
+    f.speech.resolveStop();
+    await interrupted;
+    assert.equal(await live.ready, true);
+    assert.equal(f.reports.at(-1), null);
+    await live.release();
   }
 
   // Unsupported text and disposed owner never call the real native engine.
@@ -1648,6 +1691,26 @@ async function verifyMiraAnswerReader() {
         assert(stop && stop.props.accessibilityState.selected);
         stop.props.onPress();
         assert.equal(calls.at(-1), message);
+        assert(JSON.stringify(active).includes("Mira liest vor"));
+        for (const [phase, label] of [
+          ["starting", "Vorlesen wird vorbereitet"],
+          ["stopping", "Vorlesen wird gestoppt"],
+          ["stopped", "Vorlesen gestoppt"],
+          ["done", "Vorlesen beendet"],
+          ["error", "Vorlesen nicht verfügbar"],
+        ]) {
+          const status = NativeMiraAnswerActions({
+            message,
+            account,
+            owner,
+            reader,
+            reading: { message, phase },
+          });
+          assert(JSON.stringify(status).includes(label));
+          assert.equal(JSON.stringify(status).includes("Mira liest vor"), false);
+          if (phase === "stopping")
+            assert(findSpotlightButton(status, "Miras Antwort stoppen").props.disabled);
+        }
         const disabled = NativeMiraAnswerActions({
           message,
           account,

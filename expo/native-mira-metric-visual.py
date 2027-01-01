@@ -466,7 +466,7 @@ def record_dismissal_observation(visual, shots, baseline, restored=None):
     }, indent=2) + "\n")
 
 
-def capture_metric(visual, shots, guard, permit):
+def capture_metric(visual, shots, guard, permit, include_read_aloud=False):
     # Reuse the genuine existing one-use optional capture capability, only
     # issued before baseline by the mutually exclusive explicit manual flag.
     guard.consume_news_preflight(visual, permit)
@@ -593,6 +593,142 @@ def capture_metric(visual, shots, guard, permit):
         "dismissal": dismissal, "localBadge": BADGE,
         "metric": result, "nativeAnswerCopyConfirmed": copy_received, "parityClaim": False,
     }, ensure_ascii=False, indent=2) + "\n")
+    if include_read_aloud:
+        capture_read_aloud(visual, shots, guard, result)
+
+
+READ = "Miras Antwort vorlesen"
+STOP = "Miras Antwort stoppen"
+READ_PHASES = {
+    "starting": "Vorlesen wird vorbereitet", "speaking": "Mira liest vor",
+    "stopping": "Vorlesen wird gestoppt", "stopped": "Vorlesen gestoppt",
+    "done": "Vorlesen beendet",
+    "error": "Vorlesen nicht verfügbar. Prüfe die Sprachausgabe deines Geräts.",
+    "stop-error": "Stoppen fehlgeschlagen. Tippe erneut auf Stoppen.",
+}
+
+
+def read_state(visual, guard, result):
+    xml = visual.ui_xml()
+    packages = {node.attrib.get("package") for node in visual.nodes(xml)
+                if visual.point(node) is not None and node.attrib.get("visible-to-user") != "false"}
+    visual.insist(visual.APP_ID in packages and packages <= {
+        visual.APP_ID, "android", "com.android.systemui"
+    }, "Unexpected visible package during read-aloud evidence")
+    visible = guard.app_visible(visual, xml)
+    visual.insist(metric_readback(visible) == result, "Current local metric changed during read-aloud")
+    labels = [label for label, _, _ in visible]
+    phases = [phase for phase, label in READ_PHASES.items() if label in labels]
+    visual.insist(len(phases) <= 1 and all(labels.count(READ_PHASES[p]) == 1 for p in phases),
+                  "Ambiguous read-aloud phase")
+    phase = phases[0] if phases else "idle"
+    control = STOP if phase in ("starting", "speaking", "stop-error") else READ
+    if phase == "stopping":
+        # A pending native stop is not a successful receipt.
+        visual.insist(labels.count(STOP) == 1 and READ not in labels, "Invalid pending stop control")
+        return phase, None
+    visual.insist((STOP if control == READ else READ) not in labels, "Ambiguous read-aloud control")
+    return phase, unique_click(visual, visible, control)
+
+
+def capture_read_aloud(visual, shots, guard, result):
+    # Same exact already-tested synthetic message, no arbitrary text/voice
+    # injection, no audio recording. AOSP runner deliberately uses -no-audio;
+    # an onStart callback proves engine progress, never acoustic playback.
+    same_device(visual)
+    visual.insist(visual.stable_ime_visibility(expected=False) is False,
+                  "Keyboard reopened before read-aloud")
+    phase, point = read_state(visual, guard, result)
+    visual.insist(phase == "idle", "Read-aloud already active before explicit test")
+    visual.shell("input", "tap", *map(str, point))
+    phases = []
+    clicked_stop = False
+    status = "start-not-observed"
+    for attempt in range(8):
+        phase, point = read_state(visual, guard, result)
+        if phase not in phases:
+            phases.append(phase)
+        if phase == "speaking":
+            # Click once only on the newly read native onStart phase, not on
+            # "starting". Never tap arbitrary coordinates or retry a race.
+            visual.shell("input", "tap", *map(str, point))
+            clicked_stop = True
+            status = "stop-not-confirmed"
+            break
+        if phase in ("error", "done", "stopped", "stop-error"):
+            status = "engine-error" if phase == "error" else "start-not-observed"
+            break
+        time.sleep(0.35)
+    if clicked_stop:
+        for attempt in range(8):
+            phase, _ = read_state(visual, guard, result)
+            if phase not in phases:
+                phases.append(phase)
+            if phase == "stopped":
+                status = "native-start-stop-confirmed"
+                break
+            if phase in ("stop-error", "error", "done", "starting"):
+                status = "stop-not-confirmed"
+                break
+            time.sleep(0.35)
+    same_device(visual)
+    phase, _ = read_state(visual, guard, result)
+    if phase not in phases:
+        phases.append(phase)
+    if clicked_stop:
+        status = "native-start-stop-confirmed" if phase == "stopped" else "stop-not-confirmed"
+    elif phase == "error":
+        status = "engine-error"
+    elif "speaking" in phases:
+        status = "late-start-not-stopped"
+    else:
+        status = "start-not-observed"
+    data = visual.adb("exec-out", "screencap", "-p")
+    visual.insist(visual.png_size(data) == visual.PIXELS and len(data) <= 8_000_000,
+                  "Unexpected native read-aloud screenshot dimensions")
+    (shots / "native-mira-read-aloud.png").write_bytes(data)
+    proof = {
+        "syntheticFixture": True, "actualEmulator": visual.SERIAL, "offline": True,
+        "typedCommand": PROMPT, "readClicked": True, "stopClicked": clicked_stop,
+        "observedPhases": phases, "finalPhase": phase, "status": status,
+        "audiblePlaybackVerified": False, "parityClaim": False,
+    }
+    (shots / "native-mira-read-aloud-actions.json").write_text(json.dumps(proof, indent=2) + "\n")
+    print("Native read-aloud engine callback evidence: " + status + "; audio not verified")
+
+
+def compare_read_aloud(visual, shots):
+    proof = json.loads((shots / "native-mira-read-aloud-actions.json").read_text())
+    visual.insist(proof.get("syntheticFixture") is True and proof.get("actualEmulator") == visual.SERIAL
+                  and proof.get("offline") is True and proof.get("typedCommand") == PROMPT
+                  and proof.get("readClicked") is True and type(proof.get("stopClicked")) is bool
+                  and proof.get("audiblePlaybackVerified") is False and proof.get("parityClaim") is False,
+                  "Invalid isolated read-aloud receipt")
+    phases, status, final = proof.get("observedPhases"), proof.get("status"), proof.get("finalPhase")
+    visual.insist(isinstance(phases, list) and bool(phases) and all(
+        p in ("idle", *READ_PHASES) for p in phases) and len(phases) == len(set(phases))
+        and final in phases, "Invalid observed read-aloud phases")
+    if status == "native-start-stop-confirmed":
+        visual.insist(proof["stopClicked"] and "speaking" in phases and final == "stopped"
+                      and phases.index("speaking") < phases.index("stopped"),
+                      "No actual ordered native onStart/stop receipt")
+    elif status == "engine-error":
+        visual.insist(not proof["stopClicked"] and final == "error", "No actual engine error receipt")
+    elif status == "start-not-observed":
+        visual.insist(not proof["stopClicked"] and "speaking" not in phases
+                      and final != "error", "Unexpected start or explicit error receipt")
+    elif status == "late-start-not-stopped":
+        visual.insist(not proof["stopClicked"] and "speaking" in phases,
+                      "Invalid late start observation")
+    elif status == "stop-not-confirmed":
+        visual.insist(proof["stopClicked"] and "speaking" in phases and final != "stopped",
+                      "Invalid unconfirmed stop observation")
+    else:
+        raise RuntimeError("Unknown read-aloud result")
+    image = shots / "native-mira-read-aloud.png"
+    visual.insist(image.is_file() and visual.png_size(image.read_bytes()) == visual.PIXELS,
+                  "Missing actual read-aloud screenshot")
+    print("Read-aloud diagnostic: " + status + " (no audible playback or parity claim)")
 
 
 def compare_metric(visual, shots):

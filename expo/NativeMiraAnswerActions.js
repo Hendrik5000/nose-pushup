@@ -38,9 +38,17 @@ export function NativeMiraAnswerActions({
     typeof NativeModules.AloTextPicker?.copyMiraAnswer === "function";
   const result = receipt?.message === message ? receipt.status : "";
   const phase = reading?.message === message ? reading.phase : null;
-  const active = phase === "starting" || phase === "speaking" || phase === "stop-error";
+  const active =
+    phase === "starting" || phase === "speaking" || phase === "stopping" || phase === "stop-error";
+  const phaseLabel = {
+    starting: "Vorlesen wird vorbereitet",
+    speaking: "Mira liest vor",
+    stopping: "Vorlesen wird gestoppt",
+    stopped: "Vorlesen gestoppt",
+    done: "Vorlesen beendet",
+  }[phase];
   const canRead = text.length <= MAX_MIRA_READ_LENGTH && !text.includes("\0");
-  const disabled = !canRead || Boolean(readDisabled && !active);
+  const disabled = !canRead || phase === "stopping" || Boolean(readDisabled && !active);
   async function copy() {
     if (!current() || !supported) return;
     try {
@@ -97,6 +105,11 @@ export function NativeMiraAnswerActions({
           </Text>
         )}
       </View>
+      {reader && phaseLabel && (
+        <Text accessibilityLiveRegion="polite" style={{ color: "#badcff", fontSize: 12 }}>
+          {phaseLabel}
+        </Text>
+      )}
       {reader &&
         (!canRead || phase === "unsupported" || phase === "error" || phase === "stop-error") && (
           <Text accessibilityLiveRegion="polite" style={{ color: "#b9b9b9", fontSize: 12 }}>

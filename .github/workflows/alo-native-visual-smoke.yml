@@ -20,6 +20,11 @@ on:
         required: false
         default: false
         type: boolean
+      include_mira_read_aloud:
+        description: "Test native read-aloud engine callbacks (requires Mira metric; no audible playback proof)"
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: read
   actions: read
@@ -38,6 +43,7 @@ jobs:
       BUILD_HEAD: ${{ inputs.build_head_sha }}
       INCLUDE_NEWS: ${{ inputs.include_news }}
       INCLUDE_MIRA_METRIC: ${{ inputs.include_mira_metric }}
+      INCLUDE_MIRA_READ_ALOUD: ${{ inputs.include_mira_read_aloud }}
       EXPO_NO_TELEMETRY: "1"
       TZ: UTC
     steps:
@@ -61,6 +67,8 @@ jobs:
           [[ "$INCLUDE_NEWS" == true || "$INCLUDE_NEWS" == false ]] || exit 1
           [[ "$INCLUDE_MIRA_METRIC" == true || "$INCLUDE_MIRA_METRIC" == false ]] || exit 1
           [[ "$INCLUDE_NEWS" != true || "$INCLUDE_MIRA_METRIC" != true ]] || { echo "::error::Select at most one optional visual area"; exit 1; }
+          [[ "$INCLUDE_MIRA_READ_ALOUD" == true || "$INCLUDE_MIRA_READ_ALOUD" == false ]] || exit 1
+          [[ "$INCLUDE_MIRA_READ_ALOUD" != true || "$INCLUDE_MIRA_METRIC" == true ]] || { echo "::error::Read-aloud requires explicit Mira metric capture"; exit 1; }
           mkdir -p "$REVIEW_DIR"/{apk,shots}
           printf 'REVIEW_DIR=%s\n' "$REVIEW_DIR" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
@@ -129,6 +137,7 @@ jobs:
           extra=()
           if [[ "$INCLUDE_NEWS" == true ]]; then extra+=(--include-news); fi
           if [[ "$INCLUDE_MIRA_METRIC" == true ]]; then extra+=(--include-mira-metric); fi
+          if [[ "$INCLUDE_MIRA_READ_ALOUD" == true ]]; then extra+=(--include-mira-read-aloud); fi
           python3 expo/native-visual-smoke.py capture "$REVIEW_DIR/apk" "$REVIEW_DIR/shots" "${extra[@]}"
       - uses: actions/checkout@v4
         with:
@@ -162,6 +171,7 @@ jobs:
           extra=()
           if [[ "$INCLUDE_NEWS" == true ]]; then extra+=(--include-news); fi
           if [[ "$INCLUDE_MIRA_METRIC" == true ]]; then extra+=(--include-mira-metric); fi
+          if [[ "$INCLUDE_MIRA_READ_ALOUD" == true ]]; then extra+=(--include-mira-read-aloud); fi
           python3 expo/native-visual-smoke.py compare "$REVIEW_DIR/shots" "${extra[@]}"
       - uses: actions/upload-artifact@v4
         if: always()

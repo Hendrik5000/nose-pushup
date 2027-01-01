@@ -85,7 +85,11 @@ export function createMiraSpeechCoordinator(speech) {
     if (readValid(turn)) return true;
     const wasCurrent = reading === turn;
     if (wasCurrent) reading = null;
-    if ((wasCurrent || !reading) && turn.owner.last?.message === turn.message)
+    if (
+      (wasCurrent || !reading) &&
+      turn.owner.last?.message === turn.message &&
+      ["starting", "speaking"].includes(turn.owner.last.phase)
+    )
       publish(turn.owner, null);
     return false;
   }
@@ -137,6 +141,7 @@ export function createMiraSpeechCoordinator(speech) {
   function claim(owner, mode) {
     if (!owner.valid() || (exclusive && exclusive.owner.valid())) return null;
     if (exclusive) exclusive.release();
+    if (owner.last?.phase === "stopping") publish(owner, null);
     // Invalidate a queued reader before awaiting its native stop.
     const stopped = cancelReader();
     const lease = {
@@ -242,8 +247,16 @@ export function createMiraSpeechCoordinator(speech) {
                 engine.owner === owner &&
                 engine.message === message))
           ) {
-            publish(owner, null);
-            return cancelReader(owner, true);
+            const pending = cancelReader(owner, true);
+            publish(owner, message, "stopping");
+            const receipt = owner.last;
+            return pending.then((stopped) => {
+              // Explicit stop receipt only; a route, new turn or account change
+              // clears this exact marker before the pending native stop settles.
+              if (owner.last === receipt && owner.valid() && allowed() && !exclusive)
+                publish(owner, message, stopped ? "stopped" : "stop-error");
+              return stopped;
+            });
           }
           const chunks = miraReadChunks(message?.content, speech.maxSpeechInputLength);
           const stopped = cancelReader();
