@@ -1299,6 +1299,45 @@ for (const light of [false, true])
     );
     for (const category of load("./profile-settings").PROFILE_SETTINGS_CATEGORIES)
       assert(ui.includes(category.title), category.title);
+    let section = null;
+    const changes = [];
+    const settings = () =>
+      Account({
+        uid: "u",
+        profile: { display_name: "Test", xp: 380, share_activity: false },
+        control: { ...appearance, ready: true, save: (patch) => changes.push(patch) },
+        section,
+        openSection: (id) => (section = id),
+      });
+    const overview = settings();
+    for (const category of load("./profile-settings").PROFILE_SETTINGS_CATEGORIES) {
+      const target = metricNodes(
+        overview,
+        (node) => node.props?.accessibilityLabel === category.title + " öffnen",
+      );
+      assert.equal(target.length, 1);
+      target[0].props.onPress();
+      assert.equal(section, category.id);
+      const screen = settings();
+      assert(!JSON.stringify(screen).includes("In Einstellungen suchen"));
+      if (section === "controls") {
+        const switches = metricNodes(screen, (node) => node.props?.accessibilityRole === "switch");
+        assert.equal(switches.length, 2);
+        switches.forEach((node) => node.props.onPress());
+        assert.deepEqual(changes, [{ sound: false }, { haptic: false }]);
+      }
+      if (section === "profile")
+        assert.equal(
+          metricNodes(screen, (node) => node.props?.accessibilityLabel === "Anzeigename")[0].props
+            .value,
+          "Test",
+        );
+    }
+    const nexusTree = NexusInbox({ uid: "u", items: [] });
+    const lists = metricNodes(nexusTree, (node) => node.type === "ScrollView");
+    assert.equal(lists.length, 1);
+    assert(!JSON.stringify(lists[0]).includes("Chats durchsuchen"));
+    assert(JSON.stringify(nexusTree).includes("Chats durchsuchen"));
     const inbox = JSON.stringify(
       NexusInbox({
         uid: "u",

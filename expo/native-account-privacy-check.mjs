@@ -92,3 +92,70 @@ assert.equal(writes, 2);
 console.log(
   "Native account privacy: owner, epoch, stale dialog, session race, receipt race, guest refusal and one-shot confirmation passed",
 );
+
+const { saveDisplayName } = await import("./native-account-privacy.js");
+guest = false;
+let stored = null,
+  nameWrites = 0,
+  afterWrite;
+const names = {
+  auth: db.auth,
+  from(table) {
+    assert.equal(table, "profiles");
+    return {
+      update(patch) {
+        assert.deepEqual(Object.keys(patch), ["display_name"]);
+        const constraints = [];
+        return {
+          eq(key, v) {
+            constraints.push([key, v]);
+            return this;
+          },
+          is(key, v) {
+            assert.equal(v, null);
+            return this.eq(key, v);
+          },
+          select(fields) {
+            assert.equal(fields, "id,display_name");
+            return this;
+          },
+          async maybeSingle() {
+            assert.deepEqual(constraints[0], ["id", uid]);
+            assert.equal(constraints[1][0], "display_name");
+            if (constraints[1][1] !== stored) return { data: null };
+            nameWrites++;
+            stored = patch.display_name;
+            afterWrite?.();
+            return { data: { id: uid, display_name: stored } };
+          },
+        };
+      },
+    };
+  },
+};
+owner = uid;
+onCheck = null;
+const rename = (prior, value, account = lease()) =>
+  saveDisplayName(names, account, uid, prior, value);
+assert.equal(await rename(null, "  Alo  "), "saved");
+assert.equal(stored, "Alo");
+assert.equal(await rename("Alo", " Alo "), "unchanged");
+assert.equal(await rename("Alo", "x".repeat(61)), "invalid");
+assert.equal(await rename(null, "Stale"), "conflict");
+const expired = lease();
+epoch++;
+assert.equal(await rename("Alo", "Test", expired), "stale");
+guest = true;
+assert.equal(await rename("Alo", "Guest"), "stale");
+guest = false;
+owner = other;
+assert.equal(await rename("Alo", "Other", { owner: uid, current: () => true }), "stale");
+owner = uid;
+assert.equal(nameWrites, 1);
+afterWrite = () => epoch++;
+assert.equal(await rename("Alo", "  "), "stale");
+assert.equal(stored, null);
+assert.equal(nameWrites, 2);
+console.log(
+  "Native display name: scoped writes, nulls, conflict, length, owner and receipt guards passed",
+);

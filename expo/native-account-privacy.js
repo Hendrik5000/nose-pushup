@@ -36,3 +36,29 @@ export function createActivityPrivacyConfirmation(db, account, uid, value) {
     }
   };
 }
+
+// Compare the value the editor opened with, including SQL NULL, before writing.
+export async function saveDisplayName(db, account, uid, previous, input) {
+  if (!currentOwner(account, uid)) return "stale";
+  if (
+    (previous !== null && typeof previous !== "string") ||
+    typeof input !== "string" ||
+    input.length > 60
+  )
+    return "invalid";
+  const name = input.trim() || null;
+  if (name === (previous?.trim() || null)) return "unchanged";
+  try {
+    if (!(await currentSession(db, account, uid)) || !currentOwner(account, uid)) return "stale";
+    const update = db.from("profiles").update({ display_name: name }).eq("id", uid);
+    const guarded =
+      previous === null ? update.is("display_name", null) : update.eq("display_name", previous);
+    const { data, error } = await guarded.select("id,display_name").maybeSingle();
+    if (!(await currentSession(db, account, uid)) || !currentOwner(account, uid)) return "stale";
+    if (error) return "failed";
+    if (!data) return "conflict";
+    return data.id === uid && data.display_name === name ? "saved" : "failed";
+  } catch {
+    return currentOwner(account, uid) ? "failed" : "stale";
+  }
+}
