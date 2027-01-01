@@ -120,7 +120,9 @@ for (const file of ["Answer.js", "News.js", "Health.js"])
 for (const file of ["Mira.js", "Program.js"])
   assert(guarded[file].includes('import { Share } from "./emulator-external-navigation";'));
 assert(
-  guarded["index.js"].includes('import { WebBrowser as Browser } from "./emulator-external-navigation";'),
+  guarded["index.js"].includes(
+    'import { WebBrowser as Browser } from "./emulator-external-navigation";',
+  ),
 );
 assert(!guarded["index.js"].includes("openAuthSessionAsync("));
 assert(guarded["News.js"].includes("Linking.openURL(codeNewsSource(item.pr))"));

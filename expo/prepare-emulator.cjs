@@ -210,8 +210,7 @@ function isolateEmulatorExternalNavigation(sources) {
                     putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/plain","text/markdown","text/csv","text/tab-separated-values","application/json"))
                 }
                 requireNotNull(context.currentActivity).startActivityForResult(intent,48312)`;
-        if (body.split(picker).length !== 2)
-          throw Error("Review native document picker: " + file);
+        if (body.split(picker).length !== 2) throw Error("Review native document picker: " + file);
         body = body.replace(picker, "");
       }
       if (
@@ -231,7 +230,9 @@ function isolateEmulatorExternalNavigation(sources) {
         source,
       ) ||
       /\b(?:require|import)\s*\(\s*["']react-native["']\s*\)/.test(source) ||
-      /\b(?:requireNativeModule|requireOptionalNativeModule)\b|\bwindow\s*\.\s*open\s*\(/.test(source)
+      /\b(?:requireNativeModule|requireOptionalNativeModule)\b|\bwindow\s*\.\s*open\s*\(/.test(
+        source,
+      )
     )
       throw Error("Review external navigation module: " + file);
     const imports = /\b(?:import|export)\s*([^;]*?)\s*from\s*["']react-native["']\s*;?/g;

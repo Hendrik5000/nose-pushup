@@ -1,6 +1,8 @@
 // Imported only by the disposable emulator overlay. No native outbound modules are loaded.
 const unavailable = async () => {
-  throw new Error("Offline-UI-Test: Externe Aktionen deaktiviert. ALO_EMULATOR_EXTERNAL_NAVIGATION_BLOCKED");
+  throw new Error(
+    "Offline-UI-Test: Externe Aktionen deaktiviert. ALO_EMULATOR_EXTERNAL_NAVIGATION_BLOCKED",
+  );
 };
 const canceled = async () => ({ type: "cancel" });
 
