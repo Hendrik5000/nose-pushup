@@ -8,6 +8,12 @@ export function prefersReducedMotion(): boolean {
   );
 }
 
+/** A time from `alo-motion-tokens.css` in milliseconds. A build may write "260ms" as ".26s". */
+export function motionTime(time: string): number {
+  const value = Number.parseFloat(time) || 0;
+  return /\dms\s*$/.test(time) ? value : value * 1000;
+}
+
 /** For `scrollIntoView` and `scrollTo`, whose smooth movement no stylesheet can switch off. */
 export function scrollMotion(): ScrollBehavior {
   return prefersReducedMotion() ? "instant" : "smooth";

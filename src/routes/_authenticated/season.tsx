@@ -318,25 +318,29 @@ function SeasonPage() {
             )}
           </section>
 
-          {shop}
+          <div className="alo-season-side">
+            {shop}
 
-          {/* Rangliste */}
-          <details className="alo-fold" open>
-            <summary>Saison-Rangliste ({scores.length})</summary>
-            {scores.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Noch keine bestätigten Saisonpunkte.</p>
-            ) : (
-              <Standings
-                people={scores.map((score) => ({
-                  id: score.user_id,
-                  name: names[score.user_id] ?? "Athlet",
-                  value: score.points,
-                }))}
-                me={userId}
-                unit={["Punkt", "Punkte"]}
-              />
-            )}
-          </details>
+            {/* Rangliste */}
+            <details className="alo-fold" open>
+              <summary>Saison-Rangliste ({scores.length})</summary>
+              {scores.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Noch keine bestätigten Saisonpunkte.
+                </p>
+              ) : (
+                <Standings
+                  people={scores.map((score) => ({
+                    id: score.user_id,
+                    name: names[score.user_id] ?? "Athlet",
+                    value: score.points,
+                  }))}
+                  me={userId}
+                  unit={["Punkt", "Punkte"]}
+                />
+              )}
+            </details>
+          </div>
 
           <VerifiedSeasonPass key={userId + ":" + season.id} owner={userId} seasonId={season.id} />
         </>

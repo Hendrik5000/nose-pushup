@@ -3622,3 +3622,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Umlaufendes Licht am Mira-Feld, Denkpunkte je Tätigkeit, Stimmlicht, Stimmring, wachsendes Plus-Menü und Metallrand.
 - [x] Bildstreifen in „Deine Bilder“, Vorher/Nachher-Regler mit Helligkeit, Kontrast und Farbe in der Bildwerkstatt, Verschmelzen von Dock-Symbolen zu Ordnern, Welle nach dem Speichern.
 - [ ] Browser-CI, echte Geräte und Live-Abnahme.
+
+## 2027-01-01 · Ruhige Einstellungsfenster, Rangliste und Saison am Computer
+
+- [x] Einstellungsfenster springen nicht mehr, wenn Inhalte nachkommen; Mira-Fenster werden vorab geladen.
+- [x] Rangliste mit eigenen Werten je Wertung und größerem Podium, Saison in zwei gefüllten Spalten.
+- [ ] Browser-CI, echte Geräte und Live-Abnahme.

@@ -104,6 +104,7 @@ Am 27.12.2026 über das öffentliche UI Skills MCP gelesen: Katalog mit 1027 Ein
 | Vorher und nachher vergleichen | `src/components/alo/CompareSlider.tsx` | Ein Regler, auch mit Pfeiltasten. Nur wenn es wirklich zwei Fassungen desselben Bildes gibt. |
 | Zwei Symbole zu einem Ordner verschmelzen | `src/components/alo/dock-melt.ts`, `meltDockPins` | Immer mit „Rückgängig“ und dem Ordner-Editor als Weg ohne Ziehen. |
 | Welle nach einem ausgeführten Ja | `waveOver` in `src/lib/alo-alive.ts` | Erst nach erfolgreichem Speichern aufrufen, nie schon beim Klick. |
+| Fenster, dessen Inhalt später kommt | `useGlidingHeight` in `src/lib/use-gliding-height.ts` | Die Höhe gleitet statt zu springen. Zeiten aus den Motion-Tokens in TypeScript immer über `motionTime` lesen. |
 | Mira erstellt etwas | `src/components/mira/MiraCreating.tsx`, `mira-creating.css` | Läuft nur, solange der Auftrag läuft oder ein Bild noch lädt. Gemessene Sekunden, nie eine Prozentzahl. |
 | Werte aus der Adresse | `validateSearch` der Route | Jeden Wert nennen, auch als `undefined`. Fehlt er im Ergebnis, reicht der Router den ungeprüften Text aus der Adresse durch. |
 | Links mit Adresse aus Daten | `src/hooks/useAloAppLink.ts` | `onClick={openApp}` an ein echtes `<a href>`; sonst lädt Alo komplett neu. |

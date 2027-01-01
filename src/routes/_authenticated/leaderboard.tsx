@@ -58,6 +58,8 @@ function LeaderboardPage() {
     rows: PublicProfile[];
     error: boolean;
   } | null>(null);
+  /** My own numbers stay beside the choice while another ranking loads. */
+  const [mine, setMine] = useState<PublicProfile | null>(null);
   const requestKey = `${userId ?? ""}:${scope}:${metric}:${retry}`;
   const memorySlot = `leaderboard:${userId ?? ""}:${scope}:${metric}`;
 
@@ -120,7 +122,9 @@ function LeaderboardPage() {
         if (error) throw error;
         const rows = (data ?? []) as unknown as PublicProfile[];
         keep(rows);
-        if (current) setResult({ key: requestKey, rows, error: false });
+        if (!current) return;
+        setResult({ key: requestKey, rows, error: false });
+        setMine((before) => rows.find(({ id }) => id === userId) ?? before);
       } catch {
         if (current) setResult({ key: requestKey, rows: [], error: true });
       }
@@ -135,6 +139,7 @@ function LeaderboardPage() {
   const remembered = selected || !userId ? null : recallPage<PublicProfile[]>(memorySlot);
   const rows = selected?.rows ?? remembered ?? [];
   const loading = userId === undefined || (userId !== null && !selected && !remembered);
+  const own = rows.find(({ id }) => id === userId) ?? (mine?.id === userId ? mine : null);
   const unit = METRIC_UNIT[metric];
   const people = rows.map((row) => ({
     id: row.id,
@@ -219,6 +224,7 @@ function LeaderboardPage() {
             {(Object.keys(METRIC_LABEL) as Metric[]).map((m) => (
               <Tab key={m} active={metric === m} onClick={() => setMetric(m)}>
                 {METRIC_LABEL[m]}
+                {own && <small>{own[m]?.toLocaleString("de-DE") ?? "–"}</small>}
               </Tab>
             ))}
           </div>

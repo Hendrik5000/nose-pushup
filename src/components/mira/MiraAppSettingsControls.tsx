@@ -13,7 +13,7 @@ import {
   Send,
   ShieldCheck,
 } from "lucide-react";
-import { lazyPart } from "@/components/alo/lazy-part";
+import { lazyPart, useWarmParts } from "@/components/alo/lazy-part";
 import { AiProviderSettings } from "@/components/AiProviderSettings";
 import { MiraContextControls } from "@/components/alo/MiraContextControls";
 import { MiraSentData } from "@/components/alo/MiraSentData";
@@ -69,6 +69,9 @@ const AgentSettings = lazyPart(() =>
 const AloCodeSettings = lazyPart(() =>
   import("@/components/alo-code/AloCodeSettings").then((part) => part.AloCodeSettings),
 );
+
+/** Fetched while the page is idle, so that their windows open complete. */
+const WINDOWS = [AgentSettings, AloCodeSettings, MemorySettings];
 
 function readFacts(userId: string): Omit<MiraSettingsFacts, "voiceName"> {
   const providers = loadProviders(userId).filter(({ id }) => isSupportedProvider(id));
@@ -140,6 +143,7 @@ export function MiraAppSettingsControls({
   onProviderSaved?: () => void;
   onMedia?: () => void;
 }) {
+  useWarmParts(WINDOWS);
   const state = useMiraSettingsState(userId);
   const memoryEnabled = useSyncExternalStore(
     subscribeMemory,

@@ -39,3 +39,44 @@ for (const [path, least] of [
       await expect(window).toHaveCount(0);
     }
   });
+
+// What arrives later moves the window to its new height instead of making it jump.
+test("a settings window glides when its content arrives", async ({ member: page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await fillAccount(page).then((tables) => {
+    tables.postfach_items = [];
+  });
+  await open(page, "/settings/community");
+  const row = page.getByRole("button", { name: /Gemeinsam spielen/ });
+  await expect(row).toBeVisible();
+  let arrive = () => {};
+  const later = new Promise<void>((done) => (arrive = done));
+  await page.route(/\/rest\/v1\//, async (route) => {
+    await later;
+    await route.fallback();
+  });
+  // Every height the window is drawn with, from the moment it opens.
+  await page.evaluate(() => {
+    const seen: number[] = [];
+    Object.assign(window, { seen });
+    const look = () => {
+      const height = document.querySelector<HTMLElement>(".settings-window")?.offsetHeight;
+      if (height && seen.at(-1) !== height) seen.push(height);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await row.click();
+  const box = page.locator(".settings-window");
+  await expect(box).toBeVisible();
+  arrive();
+  await page.waitForTimeout(1500);
+  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+  expect(seen.at(-1)!).toBeGreaterThan(seen[0] + 50);
+  // Steps in between, and at the end exactly the height the content needs.
+  expect(seen.length).toBeGreaterThan(4);
+  const moving = () =>
+    box.evaluate((one) => one.getAnimations().filter((m) => m.playState === "running").length);
+  await expect.poll(moving).toBe(0);
+  expect(await box.evaluate((one: HTMLElement) => one.style.height)).toBe("");
+});

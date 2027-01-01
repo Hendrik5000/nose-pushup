@@ -2333,3 +2333,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Aufgabe | Status |
 | --- | --- | --- |
 | Claude | Licht, Denkpunkte, Stimmlicht, Plus-Menü, Bildstreifen, Vorher/Nachher, Verschmelzen und Bestätigungswelle (`CraftLight`, `CompareSlider`, `dock-melt`, `alo-craft.css`) | Implementiert; Browser-CI, echte Geräte und Live offen. |
+
+## 2027-01-01 · Ruhige Einstellungsfenster, Rangliste und Saison am Computer
+
+| Bearbeiter | Aufgabe | Status |
+| --- | --- | --- |
+| Claude | Fensterhöhe gleitet (`use-gliding-height.ts`, `SettingsFold`), eigene Werte in der Rangliste, zwei Spalten in der Saison (`alo-wide.css`, `standings.css`) | Implementiert; Browser-CI, echte Geräte und Live offen. |

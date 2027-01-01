@@ -8,6 +8,10 @@ html:root body main.alo-season-page.alo-season-compact {
   align-content: start;
   gap: 8px;
 }
+/* A column of its own on a computer, see alo-wide.css; elsewhere everything stands in one. */
+.alo-season-side {
+  display: contents;
+}
 .alo-season-progress,
 .alo-season-status {
   min-width: 0;
