@@ -1,0 +1,329 @@
+.alo-news-research-hero {
+  color: #f7f9ff;
+  background-color: #22264b;
+  background-image: linear-gradient(126deg, #303064 0%, #27274e 50%, #124052 100%);
+  border-radius: 1.5rem;
+  padding: clamp(0.875rem, 3.5vw, 1.25rem);
+  min-inline-size: 0;
+  display: grid;
+  gap: 0.75rem;
+  color-scheme: dark;
+}
+
+.alo-news-hero-lead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+
+/* Static, original editorial pictogram. It does not compete with the action or block any text. */
+.alo-news-hero-art {
+  position: relative;
+  inline-size: 4.5rem;
+  block-size: 3.875rem;
+  flex: none;
+  pointer-events: none;
+}
+
+.alo-news-art-paper,
+.alo-news-art-spark {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+
+.alo-news-art-paper {
+  inset: 0.45rem 0.95rem 0.2rem 0.1rem;
+  border-radius: 0.8rem;
+  background: linear-gradient(135deg, #c0c4ff, #a4efff);
+  color: #1d285b;
+  transform: rotate(-8deg);
+  box-shadow: 0 0.4rem 1rem #11103950;
+}
+
+.alo-news-art-paper svg {
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+
+.alo-news-art-spark {
+  inset: 0 0 auto auto;
+  border-radius: 50%;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  background: #e9daff;
+  color: #443071;
+}
+
+.alo-news-art-spark svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.alo-news-hero-form {
+  display: grid;
+  min-inline-size: 0;
+  gap: 0.5rem;
+}
+
+.alo-news-hero-topic,
+.alo-news-hero-model select {
+  display: flex;
+  min-block-size: 2.75rem;
+  min-inline-size: 0;
+  border-radius: 0.85rem;
+  background: #151a34;
+  color: #f7f9ff;
+  box-shadow: inset 0 0 0 1px #ffffff38;
+}
+
+.alo-news-hero-topic {
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 0.75rem;
+}
+
+.alo-news-hero-topic input {
+  outline: none;
+}
+
+.alo-news-hero-topic input::placeholder {
+  color: #c4cce5;
+}
+
+.alo-news-hero-topic:focus-within,
+.alo-news-research-hero :is(button, select, summary, a):focus-visible {
+  outline: 2px solid #b1f3ff;
+  outline-offset: 3px;
+}
+
+.alo-news-hero-model {
+  min-inline-size: 0;
+}
+
+.alo-news-hero-model select {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+}
+
+.alo-news-hero-model option {
+  background: #151a34;
+  color: #f7f9ff;
+}
+
+.alo-news-hero-sharing,
+.alo-news-hero-missing {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: #e2e8ff;
+}
+
+.alo-news-hero-missing {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+}
+
+.alo-news-hero-missing a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: #b7f3ff;
+  text-decoration: underline;
+  font-weight: 600;
+}
+
+.alo-news-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.alo-news-hero-primary,
+.alo-news-hero-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  min-inline-size: 0;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.alo-news-hero-primary {
+  background: #b7f3ff;
+  color: #152840;
+  flex: 1 1 10rem;
+}
+
+.alo-news-hero-primary:disabled {
+  background: #a4afca;
+  color: #263650;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.alo-news-hero-cancel {
+  background: #151a34;
+  color: #f7f9ff;
+}
+
+.alo-news-hero-details {
+  font-size: 0.75rem;
+  color: #e2e8ff;
+  line-height: 1.5;
+}
+
+.alo-news-hero-details summary {
+  display: list-item;
+  min-block-size: 2.75rem;
+  padding-block: 0.75rem;
+  cursor: pointer;
+  inline-size: fit-content;
+}
+
+.alo-news-hero-details p {
+  max-inline-size: 48rem;
+  margin-block-end: 0.25rem;
+}
+
+.alo-news-category-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 0.85rem;
+  flex: none;
+  background: #263b78;
+  color: #e7efff;
+}
+
+.alo-news-category-icon[data-category="event"] {
+  background: #635020;
+  color: #fff3bd;
+}
+
+.alo-news-category-icon[data-category="announcement"] {
+  background: #48326d;
+  color: #f5eaff;
+}
+
+.alo-news-category-icon[data-category="improvement"] {
+  background: #205b52;
+  color: #dcfff1;
+}
+
+@media (min-width: 48rem) {
+  .alo-news-research-hero {
+    padding: 1.25rem 1.5rem;
+  }
+
+  .alo-news-hero-art {
+    inline-size: 6rem;
+    block-size: 5rem;
+  }
+
+  .alo-news-hero-form {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 0.5rem 0.75rem;
+  }
+
+  .alo-news-hero-form > :not(.alo-news-hero-topic, .alo-news-hero-model) {
+    grid-column: 1 / -1;
+  }
+
+  .alo-news-hero-primary {
+    flex: 0 1 auto;
+  }
+}
+
+/* Like the exercise library, the hero owns its controls. The global design styles otherwise
+   give every input a page-coloured fill and a second border, including inside the dark hero. */
+html:root:root body main.alo-news-page .alo-news-hero-topic input {
+  min-block-size: 2.75rem;
+  padding: 0 !important;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  color: #f7f9ff;
+  box-shadow: none;
+  outline: none;
+}
+
+html:root:root body main.alo-news-page .alo-news-hero-model select {
+  min-block-size: 2.75rem;
+  padding-block: 0.3rem;
+  padding-inline-start: 0.75rem;
+  border: 0;
+  border-radius: 0.85rem;
+  background: #151a34;
+  color: #f7f9ff;
+  box-shadow: inset 0 0 0 1px #ffffff38;
+}
+
+html:root:root body main.alo-news-page .alo-news-hero-model select:focus-visible,
+html:root:root body main.alo-news-page .alo-news-hero-actions button:focus-visible {
+  outline: 2px solid #b1f3ff;
+  outline-offset: 3px;
+}
+
+html:root:root body main.alo-news-page .alo-news-hero-actions button {
+  border-radius: 999px;
+}
+
+html:root:root body main.alo-news-page .alo-news-hero-primary {
+  background: #b7f3ff;
+  color: #152840;
+}
+
+html:root:root body main.alo-news-page .alo-news-hero-primary:disabled {
+  background: #a4afca;
+  color: #263650;
+  opacity: 1;
+}
+
+html:root:root body main.alo-news-page .alo-news-feed-search input {
+  min-block-size: 2.75rem;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+}
+
+.alo-news-feed-search:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@supports (appearance: base-select) {
+  html:root:root body main.alo-news-page .alo-news-hero-model select::picker(select) {
+    background: #151a34;
+    color: #f7f9ff;
+    border-color: #586381;
+  }
+
+  html:root:root body main.alo-news-page .alo-news-hero-model option {
+    color: #f7f9ff;
+    background: transparent;
+  }
+
+  html:root:root body main.alo-news-page .alo-news-hero-model option:is(:hover, :focus-visible) {
+    background: #344363;
+  }
+
+  html:root:root body main.alo-news-page .alo-news-hero-model option:checked {
+    color: #b7f3ff;
+    background: #283e5b;
+  }
+}

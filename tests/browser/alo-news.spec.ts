@@ -208,3 +208,46 @@ test("Mira News generates an article only after explicitly choosing Free, with r
   expect(stored[0].body.text).toBe(copied);
   expect(await problems(page)).toEqual([]);
 });
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`News puts the main action and first update above the dock on compact ${scheme} screens`, async ({
+    member: page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await page.addInitScript((mode) => localStorage.setItem("alo-theme-mode", mode), scheme);
+    await fillAccount(page);
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await open(page, "/news");
+      const action = page.getByRole("button", { name: "Artikel erstellen" });
+      await expect(action).toBeVisible();
+      const model = page.getByLabel("Kostenfreies Artikel-Modell");
+      await expect(model).toBeVisible();
+      await expect(model).toHaveValue("");
+      const firstUpdate = page.locator("[data-news-entry]").first();
+      await expect(firstUpdate).toBeVisible();
+      const actionBox = await action.boundingBox();
+      const firstBox = await firstUpdate.boundingBox();
+      expect(actionBox!.y + actionBox!.height).toBeLessThan(630);
+      expect(firstBox!.y).toBeLessThan(760);
+      const shortcuts = page.getByRole("navigation", { name: "News-Schnellzugriff" });
+      const eventLink = await shortcuts
+        .getByRole("link", { name: /^Saison & Alo-Events/ })
+        .boundingBox();
+      const inboxLink = await shortcuts
+        .getByRole("link", { name: "Postfach", exact: true })
+        .boundingBox();
+      expect(Math.abs(eventLink!.y - inboxLink!.y)).toBeLessThan(2);
+      const details = page.locator("details.alo-news-hero-details");
+      await expect(details).not.toHaveAttribute("open", "");
+      await details.locator("summary").click();
+      await expect(details.getByText(/Kein kostenpflichtiger Fallback/i)).toBeVisible();
+      await details.locator("summary").click();
+      await expect(details).not.toHaveAttribute("open", "");
+      expect(await problems(page)).toEqual([]);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      ).toBeLessThanOrEqual(0);
+    }
+  });
+}
