@@ -34,21 +34,19 @@
   color: light-dark(#754d08, #ffe29b);
   font-variant-numeric: tabular-nums;
 }
-/* Override the sitewide header background shorthand without changing its base color. */
-html[data-design-style]
+/* Mobile and tablet shells intentionally reset the whole background with !important.
+   Override only the image during New Year, preserving each shell's original surface. */
+html:root[data-design-style]
+  .alo-mira-sketch-page
+  .alo-mira-sketch-header:has(.mira-season-accent[data-season="new-year"]),
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-mira]
   .alo-mira-sketch-page
   .alo-mira-sketch-header:has(.mira-season-accent[data-season="new-year"]) {
   background-image:
-    radial-gradient(
-      ellipse at 42% 0,
-      light-dark(rgb(245 158 11 / 7%), rgb(250 204 21 / 10%)),
-      transparent 55%
-    ),
-    radial-gradient(
-      ellipse at 63% 0,
-      light-dark(rgb(109 40 217 / 6%), rgb(139 92 246 / 10%)),
-      transparent 60%
-    );
+    radial-gradient(ellipse at 42% 0, rgb(245 170 20 / 8%), transparent 55%),
+    radial-gradient(ellipse at 63% 0, rgb(139 92 246 / 8%), transparent 60%) !important;
 }
 .alo-mira-sketch-header:has(.mira-season-accent[data-season="new-year"])
   .alo-mira-companion-header
