@@ -121,7 +121,6 @@
   color: #f7f9ff;
 }
 
-.alo-news-hero-sharing,
 .alo-news-hero-missing {
   font-size: 0.75rem;
   line-height: 1.35;
@@ -195,6 +194,7 @@
   padding-block: 0.75rem;
   cursor: pointer;
   inline-size: fit-content;
+  max-inline-size: 100%;
 }
 
 .alo-news-hero-details p {

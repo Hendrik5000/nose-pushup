@@ -53,6 +53,7 @@ test("Alo News is discoverable, filters actual news, links to season and never r
     "href",
     "/season",
   );
+  await page.getByRole("button", { name: "Beiträge filtern" }).click();
   await page.getByRole("button", { name: "Mitteilungen", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Alo Test-Mitteilung" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Silvester in Alo" })).toHaveCount(0);
@@ -237,6 +238,9 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(firstUpdate).toBeVisible();
       const actionBox = await action.boundingBox();
       const firstBox = await firstUpdate.boundingBox();
+      console.info(
+        `Alo News ${width}px ${scheme}: action bottom ${Math.round(actionBox!.y + actionBox!.height)}px, first update ${Math.round(firstBox!.y)}px`,
+      );
       expect(actionBox!.y + actionBox!.height).toBeLessThan(630);
       expect(firstBox!.y).toBeLessThan(760);
       const shortcuts = page.getByRole("navigation", { name: "News-Schnellzugriff" });
@@ -247,6 +251,21 @@ for (const scheme of ["light", "dark"] as const) {
         .getByRole("link", { name: "Postfach", exact: true })
         .boundingBox();
       expect(Math.abs(eventLink!.y - inboxLink!.y)).toBeLessThan(2);
+      const filterButton = page.getByRole("button", { name: "Beiträge filtern" });
+      const archiveSearch = page.getByRole("searchbox", { name: "News durchsuchen" });
+      await expect(filterButton).toHaveAttribute("aria-expanded", "false");
+      await expect(archiveSearch).not.toBeVisible();
+      await filterButton.focus();
+      await page.keyboard.press("Enter");
+      await expect(filterButton).toHaveAttribute("aria-expanded", "true");
+      await expect(archiveSearch).toBeVisible();
+      await page.keyboard.press("Tab");
+      await expect(archiveSearch).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(filterButton).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(filterButton).toHaveAttribute("aria-expanded", "false");
+      await expect(archiveSearch).not.toBeVisible();
       const details = page.locator("details.alo-news-hero-details");
       await expect(details).not.toHaveAttribute("open", "");
       await details.locator("summary").click();

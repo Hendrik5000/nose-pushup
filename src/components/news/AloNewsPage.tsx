@@ -6,6 +6,7 @@ import {
   Megaphone,
   Newspaper,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Zap,
 } from "lucide-react";
@@ -100,6 +101,7 @@ export function AloNewsPage({ userId, ownerEpoch }: { userId: string; ownerEpoch
   const currentEpoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
   const scopeCurrent = currentEpoch === ownerEpoch && isAloRouteSessionCurrent(userId, ownerEpoch);
   const [filter, setFilter] = useState<NewsFilter>("all");
+  const [filterOpen, setFilterOpen] = useState(false);
   const [query, setQuery] = useState("");
   const confirmed = Boolean(postfach.syncStatus.lastConfirmed);
   const accountNews = officialNews(postfach.items, {
@@ -142,33 +144,53 @@ export function AloNewsPage({ userId, ownerEpoch }: { userId: string; ownerEpoch
         </Link>
       </nav>
       <section className="space-y-2.5" aria-labelledby="alo-news-feed-title">
-        <h2 id="alo-news-feed-title" className="text-lg font-semibold">
-          Neues von Alo
-        </h2>
-        <label className="alo-news-feed-search flex min-h-11 items-center gap-2 rounded-full bg-muted/60 px-3">
-          <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="sr-only">News durchsuchen</span>
-          <input
-            type="search"
-            className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-            placeholder="News durchsuchen"
-            maxLength={ALO_NEWS_QUERY_MAX}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-        <div className="flex flex-wrap gap-1" role="group" aria-label="News-Kategorie">
-          {NEWS_FILTERS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={filter === id}
-              className={`min-h-11 rounded-full px-2.5 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${filter === id ? "bg-foreground text-background" : "bg-muted/50 text-foreground hover:bg-muted"}`}
-              onClick={() => setFilter(id)}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="alo-news-feed-title" className="text-lg font-semibold">
+            Neues von Alo
+          </h2>
+          <button
+            type="button"
+            aria-label="Beiträge filtern"
+            aria-expanded={filterOpen}
+            aria-controls="alo-news-filter-controls"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-muted/50 px-3 text-sm font-medium hover:bg-muted"
+            onClick={() => setFilterOpen((value) => !value)}
+          >
+            <SlidersHorizontal className="size-4" aria-hidden="true" />
+            Filter
+            {(filter !== "all" || query.trim()) && (
+              <span className="rounded-full bg-foreground px-1.5 text-xs text-background">
+                aktiv
+              </span>
+            )}
+          </button>
+        </div>
+        <div id="alo-news-filter-controls" hidden={!filterOpen} className="space-y-2">
+          <label className="alo-news-feed-search flex min-h-11 items-center gap-2 rounded-full bg-muted/60 px-3">
+            <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="sr-only">News durchsuchen</span>
+            <input
+              type="search"
+              className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+              placeholder="News durchsuchen"
+              maxLength={ALO_NEWS_QUERY_MAX}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <div className="flex flex-wrap gap-1" role="group" aria-label="News-Kategorie">
+            {NEWS_FILTERS.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={filter === id}
+                className={`min-h-11 rounded-full px-2.5 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${filter === id ? "bg-foreground text-background" : "bg-muted/50 text-foreground hover:bg-muted"}`}
+                onClick={() => setFilter(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
         {(filter === "all" || filter === "announcement") &&
           (!scopeCurrent ||

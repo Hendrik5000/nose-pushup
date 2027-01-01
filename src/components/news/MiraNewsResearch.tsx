@@ -335,17 +335,9 @@ export function MiraNewsResearch({
               ))}
             </select>
           </div>
-          <p id="mira-news-sharing" className="alo-news-hero-sharing">
-            Öffentliche Themen · Websuche &amp; Mira Free
-            {choice?.sharedRemaining !== undefined && (
-              <span> · {choice.sharedRemaining} Free-Anfragen heute</span>
-            )}
-          </p>
           {(guest || !available.length) && (
             <div className="alo-news-hero-missing">
-              <span>
-                {guest ? "Registriertes Konto nötig." : "Free-Zugang fehlt oder Limit erreicht."}
-              </span>
+              <span>{guest ? "Registriertes Konto nötig." : "Free fehlt / Limit erreicht."}</span>
               <Link
                 to="/settings/apps/$appId"
                 params={{ appId: "mira" }}
@@ -372,7 +364,13 @@ export function MiraNewsResearch({
             )}
           </div>
           <details className="alo-news-hero-details">
-            <summary>Free &amp; Datenschutz</summary>
+            <summary id="mira-news-sharing">
+              Öffentliche Themen · Websuche &amp; Mira Free
+              {choice?.sharedRemaining !== undefined && (
+                <span> · {choice.sharedRemaining} Free-Anfragen heute</span>
+              )}
+              <span className="sr-only"> · Free &amp; Datenschutz</span>
+            </summary>
             <p>
               Dein normales Mira-Modell bleibt unverändert. Gemini kann je nach Tarif Kosten
               verursachen; für diesen Artikel wählst du ausdrücklich OpenRouter Free. Das Thema wird
