@@ -51,6 +51,23 @@ export type AloNewsItem = CodeNews | Announcement;
  */
 export const ALO_CODE_NEWS: readonly CodeNews[] = [
   {
+    id: "pr-1042",
+    source: "code",
+    category: "event",
+    title: "Sieben Events im Alo-Saisonkalender",
+    summary: "Saisonale Aktivitäten kehren jährlich zurück und haben eigene Zeitfenster.",
+    date: "2027-01-01T00:01:11Z",
+    pr: 1042,
+    commit: "07a439b5192aaf16311bc9a7c79ceac440a37192",
+    details: [
+      "Silvester, Valentinswoche, Ostern, Community-Woche, Sommerfest, Halloween und Weihnachten.",
+      "Eigene Aktivitäten wie Eiersuche, Adventskalender, Quiz und Memory gehören zum jeweiligen Event.",
+      "Die Zeitfenster folgen Berliner Ortszeit. Persönliche Event-Abzeichen bleiben lokal, ohne XP- oder Münzvergabe.",
+    ],
+    route: "/season",
+    routeLabel: "Alo-Events ansehen",
+  },
+  {
     id: "pr-1036",
     source: "code",
     category: "feature",
@@ -78,7 +95,7 @@ export const ALO_CODE_NEWS: readonly CodeNews[] = [
     commit: "077e9b13f0862fd9a48a95a37f300b3187300ea7",
     details: [
       "Der Countdown richtet sich nach Berliner Ortszeit.",
-      "Das zeitlich begrenzte Event läuft bis 2. Januar 2027, 00:00 Uhr (Berlin) und lässt sich schließen.",
+      "Der damals eingeführte Event-Hinweis lief bis 2. Januar 2027, 00:00 Uhr (Berlin) und ließ sich schließen.",
     ],
     route: "/ai",
     routeLabel: "Mira öffnen",

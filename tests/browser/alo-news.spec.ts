@@ -130,6 +130,7 @@ test("Mira News generates an article only after explicitly choosing Free, with r
     expect(sent.data.provider?.model).toBe("openrouter/free");
     const prompt = JSON.parse(sent.data.messages[0].content);
     expect(prompt.topic).toBe("Raumfahrt");
+    expect(prompt.request).toContain("gültiges JSON");
     expect(prompt.sources).toHaveLength(1);
     expect(prompt.sources[0].excerpt).toContain("Raumfahrtprojekt");
     return route.fulfill({

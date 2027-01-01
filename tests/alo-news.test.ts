@@ -16,7 +16,7 @@ const raw = {
   kind: "feature_release",
   from_user_id: null,
   ref_id: releaseId,
-  created_at: "2026-12-31T23:35:00Z",
+  created_at: "2027-01-01T00:02:00Z",
   payload: { title: "Testmeldung", body: "Eine offizielle Meldung." },
 };
 const release = parsePostfachItem(raw)!;
@@ -62,8 +62,8 @@ test("news selects only valid official releases in a confirmed owner scope, with
 
 test("curated code archive has unique public evidence, actual date order and local filters", () => {
   assert.equal(new Set(ALO_CODE_NEWS.map((item) => item.id)).size, ALO_CODE_NEWS.length);
-  assert.ok(ALO_CODE_NEWS.length >= 7);
-  assert.equal(ALO_CODE_NEWS[0].pr, 1036);
+  assert.ok(ALO_CODE_NEWS.length >= 8);
+  assert.equal(ALO_CODE_NEWS[0].pr, 1042);
   for (const item of ALO_CODE_NEWS) {
     assert.match(item.commit, /^[a-f0-9]{40}$/);
     assert.equal(
@@ -76,7 +76,7 @@ test("curated code archive has unique public evidence, actual date order and loc
   assert.equal(formatAloNewsDate("2026-12-31T23:20:10Z"), "1. Januar 2027");
   assert.deepEqual(
     filterAloNews(ALO_CODE_NEWS, "event", "").map((entry) => entry.id),
-    ["pr-1041"],
+    ["pr-1042", "pr-1041"],
   );
   assert.deepEqual(
     filterAloNews(ALO_CODE_NEWS, "feature", "FAVORITEN").map((entry) => entry.id),

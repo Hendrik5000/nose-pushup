@@ -42,6 +42,7 @@ test("research uses only actual bounded public sources and labels snippets, no i
     compose: async (prompt) => {
       const payload = JSON.parse(prompt);
       assert.equal(payload.topic, "Raumfahrt");
+      assert.equal(payload.request, NEWS_ARTICLE_SYSTEM);
       assert.deepEqual(
         payload.sources.map((source: ResearchSource) => source.kind),
         ["page", "snippet"],

@@ -180,6 +180,7 @@ export async function researchAloNews(
   deps.onStage("compose", sources.length);
   verify();
   const prompt = JSON.stringify({
+    request: NEWS_ARTICLE_SYSTEM,
     topic,
     sources: sources.map(({ id, title, kind, excerpt }) => ({ id, title, kind, excerpt })),
   });
