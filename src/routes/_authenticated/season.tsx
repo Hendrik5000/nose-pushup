@@ -5,6 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { rowsOrThrow, usePageData } from "@/lib/page-data";
 import { VerifiedSeasonPass } from "@/components/alo/VerifiedSeasonPass";
+import { SeasonEventsPanel } from "@/components/season/SeasonEventsPanel";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { ShareCard } from "@/components/ShareCard";
 import { Coins, Medal } from "lucide-react";
@@ -201,6 +202,7 @@ function SeasonPage() {
         title="Saison"
         subtitle={!loading && !loadError && season ? season.name : "Training und Liga"}
       />
+      <SeasonEventsPanel />
       {loading && (
         <div className="mt-6 rounded-2xl border border-border bg-card/40 p-6 text-center text-sm text-muted-foreground">
           Lade…
