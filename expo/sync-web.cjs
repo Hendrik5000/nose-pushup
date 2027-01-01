@@ -1,0 +1,173 @@
+// Run in the Expo directory. Only explicitly shared, platform-neutral modules are copied.
+const fs = require("node:fs");
+const path = require("node:path");
+const root = path.join(__dirname, "../src/lib");
+const modules = [
+  "marketplace-search",
+  "marketplace-collections",
+  "marketplace-calculator",
+  "conversation-layout",
+  "space-schedule",
+  "universe",
+  "mira-history-search",
+  "mira-session-activity",
+  "mira-voice-transcript",
+  "alo-calendar-day",
+  "nexus-images",
+  "rest-timer",
+  "mira-reveal-plan",
+  "mira-answer-markdown",
+  "foods",
+  "level",
+  "programs",
+  "profile-settings",
+];
+const read = (name) => fs.readFileSync(path.join(root, name + ".ts"), "utf8");
+const sources = modules.map((name) => [name + ".ts", read(name)]);
+// Hermes does not support lookbehind. Capture the first sentence delimiter instead.
+const title = read("../apps/mira/mira-chat-title").replace(
+  String.raw`normalized.split(/(?<=[!?])\s+|(?<=\.)\s+(?=\p{Lu})/u, 1)[0] ?? normalized`,
+  String.raw`normalized.replace(/([!?])\s+[\s\S]*|(\.)\s+(?=\p{Lu})[\s\S]*/u, (_, a, b) => a || b)`,
+);
+if (title.includes("(?<=")) throw Error("Review native title parser");
+sources.push(["mira-chat-title.ts", title]);
+const health = fs.readFileSync(path.join(__dirname, "health-data.ts"), "utf8");
+const start = health.indexOf("export function localDay(");
+const days = read("health-days");
+const header = days.indexOf("export type HealthDayEntry");
+const sleep = read("sleep-log").match(/^export const SLEEP_GOAL_HOURS\s*=\s*\d+(?:\.\d+)?;/m);
+if (start < 0 || header < 0 || !sleep)
+  throw Error("Health exports changed. Check the native adapter.");
+sources.push([
+  "health-data.ts",
+  ["format-number", "health-entry", "health-glance"].map(read).join("") +
+    sleep[0] +
+    "\n\n" +
+    days.slice(header) +
+    "\n" +
+    health.slice(start),
+]);
+const skies = Object.fromEntries(
+  ["dawn", "forest", "ocean", "aurora"].map((name) => [
+    name,
+    fs.readFileSync(path.join(root, "../../public/home-backgrounds", name + ".svg"), "utf8"),
+  ]),
+);
+sources.push(["skies.json", JSON.stringify(skies, null, 2) + "\n"]);
+function between(src, first, last) {
+  const a = src.indexOf(first),
+    b = src.indexOf(last, a + first.length);
+  if (a < 0 || b < 0) throw Error("Check Marketplace source: " + first);
+  return src.slice(a, b);
+}
+// Copy only game rules and path data, never the HTML or browser runtime.
+const chess = fs.readFileSync(path.join(__dirname, "../private-game-preview/chess.html"), "utf8");
+const logic = between(chess, "const pieceValues=", "window.AloChessBot")
+  .replace("function chooseBotMove(", "export function* botCandidates(")
+  .replace(
+    "for(const candidate of moves){if(!applyCandidate(chess,candidate))continue;const score=",
+    "for(const candidate of moves){yield; if(!applyCandidate(chess,candidate))continue;const score=",
+  );
+if (!logic.includes("yield;") || /document|window/.test(logic))
+  throw Error("Review native chess engine");
+sources.push([
+  "chess-web.js",
+  [
+    "export " + between(chess, "const pieceArt=", "function drawPiece"),
+    logic,
+    "export " +
+      between(read("chess-practice"), "const PRACTICE_PUZZLES", "const other").replace(
+        ": readonly PracticePuzzle[]",
+        "",
+      ),
+  ].join("\n"),
+]);
+const market = read("marketplace"),
+  interest = read("marketplace-interests");
+const tags = read("marketplace-taglines");
+const component = (file) =>
+  fs.readFileSync(path.join(root, "../components", file + ".tsx"), "utf8");
+const icons = component("marketplace/MarketplaceAppCatalog");
+sources.push([
+  "catalog.ts",
+  [
+    "export " +
+      between(market, "const BUNDLED_MARKETPLACE_CATALOG", " as const satisfies") +
+      " as const;",
+    "export " + between(tags, "const TAGLINES:", ";\n") + ";",
+    "export " + between(icons, "const officialArtwork:", ";\n") + ";",
+    between(
+      interest,
+      "export const MARKETPLACE_INTERESTS",
+      "export function marketplaceInterestsKey",
+    ),
+    interest.slice(interest.indexOf("export function toggleMarketplaceInterest")),
+  ].join("\n"),
+]);
+const gameSource = read("games-catalog");
+const gameList = between(
+  gameSource,
+  "export const ALO_GAMES",
+  '    game: "neonhain-city-drive"',
+).trimEnd();
+if (!gameList.endsWith("{")) throw Error("Review native game list");
+sources.push([
+  "games.js",
+  gameList.slice(0, -1).trimEnd().replace("ALO_GAMES: readonly AloGameEntry[]", "games") +
+    "\n]);\n",
+]);
+const day = read("alo-day");
+sources.push([
+  "game-shelf.ts",
+  [
+    between(gameSource, "export const GAME_INPUT_OPTIONS", "/**"),
+    between(gameSource, "export type AloGameEntry", "export const ALO_GAMES").replace(
+      "PrivateGameId",
+      "string",
+    ),
+    gameSource.slice(gameSource.indexOf("export function filterGamesByInput")),
+    day.slice(day.indexOf("export const shelves")),
+  ].join("\n"),
+]);
+const drawing = between(
+  component("alo/AloArtwork"),
+  "function drawing",
+  "export function AloArtwork",
+).replace(/    case "neonhain-city-drive":[\s\S]*?(?=    case )/, "");
+const cover = component("games/GameCover");
+const art = [
+  'import React,{useId,type ReactNode} from "react";',
+  'import Svg,{Circle,Ellipse,Path,Rect,G,LinearGradient,Stop,Defs} from "react-native-svg";',
+  drawing,
+  'export function Illustration({id,color,size=48}:{id:string;color:string;size?:number}){const art=drawing(id);return <Svg width={size} height={size*40/48} viewBox="0 0 48 40" color={color} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{art??drawing("tools")}</Svg>}',
+  "const SCENES: Record<string,{sky:string[],art:ReactNode}>={",
+  between(cover, '  "neon-starfighter": {', "  gta6: {"),
+  "};",
+  cover
+    .slice(cover.indexOf("export function GameCover"))
+    .replace("const sky = useId();", 'const sky = "s"+useId().replace(/[^a-z0-9]/gi,"");')
+    .replace(/return <span.*?span>;/, "return null;")
+    .replace('className="alo-game-cover"', 'width="100%" height="100%"')
+    .replace('aria-hidden="true"', "")
+    .replace('focusable="false"', "")
+    .replace("<linearGradient", "<Defs><linearGradient")
+    .replace("</linearGradient>", "</linearGradient></Defs>"),
+]
+  .join("\n")
+  .replace(
+    /<(\/?)(svg|circle|ellipse|path|rect|g|linearGradient|stop)\b/g,
+    (_, slash, id) => "<" + slash + id[0].toUpperCase() + id.slice(1),
+  );
+sources.push(["MarketArt.tsx", art]);
+const write = process.argv.includes("--write");
+let stale = false;
+for (const [file, source] of sources) {
+  if (/\b(?:neonhain|city-drive)\b/i.test(source)) throw Error("Excluded content in " + file);
+  const target = path.join(__dirname, file);
+  if (fs.existsSync(target) && fs.readFileSync(target, "utf8") === source) continue;
+  stale = true;
+  console.log((write ? "Sync " : "Check ") + file);
+  if (write) fs.writeFileSync(target, source);
+}
+if (stale && !write) process.exitCode = 1;
+else console.log("Shared web modules checked");

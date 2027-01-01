@@ -1,0 +1,444 @@
+import { View, Text, Pressable, TextInput, ScrollView, SafeAreaView } from "./Theme";
+import React, { useEffect, useRef, useState } from "react";
+import { Modal, Alert, AppState } from "react-native";
+
+import Svg, { Circle } from "react-native-svg";
+import * as vault from "expo-secure-store";
+import { randomUUID } from "expo-crypto";
+import { db } from "./client";
+import { Figure } from "./Figure";
+import {
+  createWorkoutSession,
+  startWorkoutSet,
+  finishWorkoutSet,
+  pauseWorkout,
+  extendWorkoutRest,
+  summarizeWorkout,
+  validateWorkoutSearch,
+  correctCompletedWorkoutSet,
+} from "./workout-session";
+import { formatRest } from "./rest-timer";
+export const accent = "#b9daff";
+export const copy = { fontSize: 16, color: "white" };
+export const row = { flexDirection: "row", alignItems: "center", gap: 10 };
+export function Button({ title, onPress, primary = false, disabled = false }) {
+  return (
+    <Pressable
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
+        backgroundColor: primary ? accent : "#242529",
+        borderRadius: 28,
+        minHeight: 48,
+        paddingHorizontal: 17,
+        justifyContent: "center",
+        alignItems: "center",
+      })}
+    >
+      <Text style={{ fontWeight: "600", color: primary ? "#101824" : "white", fontSize: 15 }}>
+        {title}
+      </Text>
+    </Pressable>
+  );
+}
+export function useClock(on) {
+  const [now, set] = useState(Date.now);
+  useEffect(() => {
+    if (!on) return;
+    set(Date.now());
+    const t = setInterval(() => set(Date.now()), 250);
+    return () => clearInterval(t);
+  }, [on]);
+  return now;
+}
+function NumberBox({ title, value, change }) {
+  return (
+    <View style={{ flex: 1, gap: 6 }}>
+      <Text style={{ ...copy, fontSize: 13, color: "#bbb" }}>{title}</Text>
+      <TextInput
+        accessibilityLabel={title}
+        inputMode="numeric"
+        maxLength={4}
+        value={value}
+        onChangeText={(x) => change(x.replace(/[^0-9]/g, ""))}
+        style={{
+          ...copy,
+          backgroundColor: "#1e2025",
+          height: 48,
+          borderRadius: 14,
+          textAlign: "center",
+        }}
+      />
+    </View>
+  );
+}
+const draftWrites = new Map();
+function enqueue(key, value) {
+  const prior = draftWrites.get(key) || Promise.resolve();
+  const next = prior
+    .catch(() => {})
+    .then(() =>
+      value ? vault.setItemAsync(key, JSON.stringify(value)) : vault.deleteItemAsync(key),
+    );
+  draftWrites.set(key, next);
+  const done = () => {
+    if (draftWrites.get(key) === next) draftWrites.delete(key);
+  };
+  next.then(done, done);
+  return next;
+}
+export function Workout({ exercise, uid, close, saved }) {
+  const key =
+    "workout." + uid + "." + encodeURIComponent(exercise.id).replace(/[^a-zA-Z0-9_.-]/g, "_");
+  const hold = exercise.unit === "seconds";
+  const [session, S] = useState(null),
+    [sets, N] = useState("1"),
+    [target, T] = useState(hold ? "30" : "10"),
+    [rest, R] = useState("60");
+  const [ready, L] = useState(false),
+    [busy, B] = useState(false),
+    [rpe, E] = useState(null),
+    [pending, P] = useState(null);
+  const lock = useRef(false),
+    cleared = useRef(false);
+  const phase = session?.phase;
+  const now = useClock(phase === "active" || phase === "rest");
+  const summary = session && summarizeWorkout(session, now);
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        await draftWrites.get(key);
+        const raw = await vault.getItemAsync(key);
+        if (!alive) return;
+        if (raw) {
+          const data = JSON.parse(raw);
+          S(pauseWorkout(data.session, data.time));
+          P(data.pending);
+          E(data.rpe);
+        }
+        L(true);
+      } catch {
+        if (alive) Alert.alert("Trainingsentwurf konnte nicht gelesen werden.");
+      }
+    })();
+    const listener = AppState.addEventListener("change", (state) => {
+      if (state !== "active") S((s) => (s ? pauseWorkout(s) : null));
+    });
+    return () => {
+      alive = false;
+      listener.remove();
+    };
+  }, [key]);
+  useEffect(() => {
+    if (!ready || !session || cleared.current) return;
+    enqueue(key, { session, pending, rpe, time: Date.now() }).catch(() =>
+      Alert.alert("Trainingsentwurf konnte nicht gespeichert werden."),
+    );
+  }, [session, ready, pending, rpe]);
+  function start() {
+    const plan = validateWorkoutSearch({ sets, reps: target, rest_s: rest });
+    if (!plan.sets || !plan.reps || plan.rest_s === undefined)
+      return Alert.alert(
+        "Plan prüfen",
+        "1–20 Sätze, 1–100 pro Satz, maximal 1.000 insgesamt und 0–600 Sekunden Pause.",
+      );
+    S(
+      startWorkoutSet(
+        createWorkoutSession(
+          { sets: plan.sets, reps: plan.reps, restSeconds: plan.rest_s, title: exercise.name },
+          Date.now(),
+          randomUUID(),
+        ),
+      ),
+    );
+  }
+  function leave() {
+    if (lock.current) return;
+    if (!session) return close();
+    const paused = pauseWorkout(session);
+    S(paused);
+    enqueue(key, { session: paused, pending, rpe, time: Date.now() }).then(close, () =>
+      Alert.alert("Entwurf konnte nicht gesichert werden."),
+    );
+  }
+  async function remove() {
+    cleared.current = true;
+    try {
+      await enqueue(key, null);
+      close();
+    } catch {
+      cleared.current = false;
+      Alert.alert("Entwurf konnte nicht entfernt werden.");
+    }
+  }
+  async function save() {
+    if (
+      lock.current ||
+      phase !== "completed" ||
+      summary.actualReps < 1 ||
+      summary.actualReps > 1000
+    )
+      return;
+    lock.current = true;
+    B(true);
+    const payload = pending || {
+      id: session.id,
+      user_id: uid,
+      exercise_id: exercise.id,
+      count: summary.actualReps,
+      duration_ms: summary.actualDurationMs,
+      rpe,
+      form_score: null,
+      clean_reps: null,
+      created_at: new Date().toISOString(),
+    };
+    try {
+      P(payload);
+      await enqueue(key, { session, pending: payload, rpe, time: Date.now() });
+      const { data } = await db.auth.getSession();
+      if (
+        data.session?.user.id !== uid ||
+        payload.user_id !== uid ||
+        payload.exercise_id !== exercise.id
+      )
+        throw Error();
+      const { error } = await db.from("workouts").insert(payload);
+      if (error) {
+        const found = await db
+          .from("workouts")
+          .select("id,count,exercise_id")
+          .eq("id", payload.id)
+          .eq("user_id", uid)
+          .maybeSingle();
+        if (
+          found.error ||
+          found.data?.count !== payload.count ||
+          found.data?.exercise_id !== exercise.id
+        )
+          throw error;
+      }
+      await remove();
+      saved();
+    } catch {
+      Alert.alert(
+        "Speichern nicht bestätigt",
+        "Der Entwurf bleibt erhalten. Erneut versuchen verwendet dieselbe Trainings-ID.",
+      );
+    } finally {
+      lock.current = false;
+      B(false);
+    }
+  }
+  const resting = phase === "rest",
+    finished = phase === "completed";
+  const number = resting
+    ? Math.max(0, Math.ceil((session.restEndsAt - now) / 1000))
+    : finished
+      ? summary.actualReps
+      : session?.currentReps;
+  const fraction = session
+    ? Math.min(
+        1,
+        finished ? 1 : number / Math.max(1, resting ? session.plan.restSeconds : session.plan.reps),
+      )
+    : 0;
+  return (
+    <Modal visible animationType="slide" onRequestClose={leave}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#000" }}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ padding: 20, gap: 18 }}
+        >
+          <View style={{ ...row, justifyContent: "space-between" }}>
+            <Button title="Zurück" onPress={leave} disabled={busy} />
+            <Text style={{ ...copy, color: accent }}>
+              {session ? formatRest(Math.floor(summary.actualDurationMs / 1000)) : "Manuell"}
+            </Text>
+          </View>
+          <Text style={{ ...copy, fontSize: 28, fontWeight: "700", letterSpacing: -1 }}>
+            {exercise.name}
+          </Text>
+          {!session ? (
+            <>
+              <View style={{ alignItems: "center", padding: 20 }}>
+                <Figure id={exercise.id} width={205} />
+              </View>
+              <Text style={{ ...copy, lineHeight: 23, color: "#c4c6cc" }}>
+                {exercise.description}
+              </Text>
+              <View style={row}>
+                <NumberBox title="Sätze" value={sets} change={N} />
+                <NumberBox title={hold ? "Sekunden" : "Wdh."} value={target} change={T} />
+                <NumberBox title="Pause (s)" value={rest} change={R} />
+              </View>
+              <Button title="Training starten" primary disabled={!ready} onPress={start} />
+            </>
+          ) : (
+            <>
+              <View style={{ alignItems: "center", gap: 10 }}>
+                <Text style={{ ...copy, color: accent }}>
+                  {finished
+                    ? "Training abgeschlossen"
+                    : resting
+                      ? "Satzpause"
+                      : "Satz " + session.currentSet + " von " + session.plan.sets}
+                </Text>
+                {phase === "active" && !number && <Figure id={exercise.id} moving width={114} />}
+                <Pressable
+                  accessibilityLabel="Zähler"
+                  disabled={phase !== "active"}
+                  onPress={() =>
+                    S((s) =>
+                      summarizeWorkout(s).actualReps < 1000
+                        ? { ...s, currentReps: s.currentReps + 1 }
+                        : s,
+                    )
+                  }
+                  style={{
+                    width: 218,
+                    height: 218,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Svg width={218} height={218} style={{ position: "absolute" }}>
+                    <Circle
+                      cx={109}
+                      cy={109}
+                      r={98}
+                      stroke="#20252c"
+                      strokeWidth={12}
+                      fill="none"
+                    />
+                    <Circle
+                      cx={109}
+                      cy={109}
+                      r={98}
+                      stroke={accent}
+                      strokeWidth={12}
+                      fill="none"
+                      strokeLinecap="round"
+                      strokeDasharray={[616, 616]}
+                      strokeDashoffset={616 * (1 - fraction)}
+                      rotation={-90}
+                      origin="109,109"
+                    />
+                  </Svg>
+                  <Text style={{ ...copy, fontSize: 54, fontWeight: "700" }}>
+                    {resting ? formatRest(number) : number}
+                  </Text>
+                  <Text style={{ ...copy, color: "#bbb" }}>
+                    {resting
+                      ? "Pause"
+                      : (finished ? "Gesamt" : "Ziel " + session.plan.reps) +
+                        " · " +
+                        (hold ? "Sek." : "Wdh.")}
+                  </Text>
+                </Pressable>
+              </View>
+              {phase === "active" && (
+                <>
+                  <View style={row}>
+                    <Button
+                      title="−1"
+                      onPress={() =>
+                        S((s) => ({ ...s, currentReps: Math.max(0, s.currentReps - 1) }))
+                      }
+                    />
+                    <NumberBox
+                      title={hold ? "Sekunden eintragen" : "Wiederholungen"}
+                      value={number ? String(number) : ""}
+                      change={(x) =>
+                        S((s) => ({
+                          ...s,
+                          currentReps: Math.min(
+                            Number(x),
+                            1000 - s.setReps.reduce((a, b) => a + b, 0),
+                          ),
+                        }))
+                      }
+                    />
+                    <Button title="Pause" onPress={() => S(pauseWorkout(session))} />
+                  </View>
+                  <Button
+                    title="Satz abschließen"
+                    primary
+                    disabled={!number}
+                    onPress={() => S(finishWorkoutSet(session))}
+                  />
+                </>
+              )}
+              {resting && (
+                <Button title="+30 Sekunden" onPress={() => S(extendWorkoutRest(session))} />
+              )}
+              {(resting || phase === "paused") && (
+                <Button
+                  title={resting ? "Nächster Satz" : "Fortsetzen"}
+                  primary
+                  onPress={() => S(startWorkoutSet(session))}
+                />
+              )}
+              {session.setReps.map((v, i) => (
+                <View key={i} style={row}>
+                  <Text style={{ ...copy, flex: 1 }}>
+                    Satz {i + 1} · {v}
+                  </Text>
+                  <Button
+                    title="−"
+                    disabled={!!pending || v <= 1}
+                    onPress={() => S(correctCompletedWorkoutSet(session, i, v - 1))}
+                  />
+                  <Button
+                    title="+"
+                    disabled={!!pending || summary.actualReps >= 1000}
+                    onPress={() => S(correctCompletedWorkoutSet(session, i, v + 1))}
+                  />
+                </View>
+              ))}
+              {finished && (
+                <>
+                  <Text style={copy}>Wie anstrengend war es? · {rpe ?? "Optional"}</Text>
+                  <View style={{ ...row, flexWrap: "wrap" }}>
+                    {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                      <Button
+                        title={String(n)}
+                        key={n}
+                        disabled={!!pending}
+                        primary={rpe === n}
+                        onPress={() => E(n === rpe ? null : n)}
+                      />
+                    ))}
+                  </View>
+                  <Button
+                    title={
+                      busy ? "Speichert …" : pending ? "Erneut versuchen" : "Training speichern"
+                    }
+                    primary
+                    disabled={busy}
+                    onPress={save}
+                  />
+                </>
+              )}
+              <Button
+                title="Entwurf verwerfen"
+                disabled={busy}
+                onPress={() =>
+                  Alert.alert(
+                    "Lokalen Entwurf verwerfen?",
+                    "Bereits gespeicherte Einheiten bleiben erhalten.",
+                    [
+                      { text: "Abbrechen" },
+                      { text: "Verwerfen", style: "destructive", onPress: remove },
+                    ],
+                  )
+                }
+              />
+            </>
+          )}
+        </ScrollView>
+      </SafeAreaView>
+    </Modal>
+  );
+}

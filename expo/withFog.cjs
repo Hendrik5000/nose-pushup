@@ -1,0 +1,78 @@
+const {
+  withAndroidManifest,
+  withAppBuildGradle,
+  withMainApplication,
+} = require("expo/config-plugins");
+const fs = require("node:fs"),
+  path = require("node:path");
+function install(src, root) {
+  const dir = path.join(root, "app/src/main/java/app/lovable/nosypushup");
+  fs.copyFileSync(path.join(__dirname, "FogPackage.kt"), path.join(dir, "FogPackage.kt"));
+  fs.copyFileSync(path.join(__dirname, "HealthBridge.kt"), path.join(dir, "HealthBridge.kt"));
+  fs.copyFileSync(path.join(__dirname, "TextPicker.kt"), path.join(dir, "TextPicker.kt"));
+  const anchor = "PackageList(this).packages.apply {";
+  if (!src.includes(anchor)) throw Error("Expo Android package registration changed");
+  return src.includes("add(FogPackage())")
+    ? src
+    : src.replace(anchor, anchor + "\n              add(FogPackage())");
+}
+function armOnly(src) {
+  const marker = "defaultConfig {";
+  const filter = 'ndk { abiFilters "arm64-v8a" }';
+  if (!src.includes(marker)) throw Error("Android defaultConfig not found");
+  return src.includes(filter) ? src : src.replace(marker, marker + "\n        " + filter);
+}
+const permissions = ["STEPS", "ACTIVE_CALORIES_BURNED", "SLEEP"].map(
+  (n) => "android.permission.health.READ_" + n,
+);
+const activityName = ".HealthUsageActivity";
+function addHealth(doc) {
+  const uses = (doc["uses-permission"] ??= []);
+  for (const name of permissions)
+    if (!uses.some((item) => item.$["android:name"] === name))
+      uses.push({ $: { "android:name": name } });
+  const activities = doc.application[0].activity;
+  if (!activities.some((item) => item.$["android:name"] === activityName))
+    activities.push({
+      $: {
+        "android:name": activityName,
+        "android:exported": "true",
+        "android:permission": "android.permission.START_VIEW_PERMISSION_USAGE",
+      },
+      "intent-filter": [
+        {
+          action: [{ $: { "android:name": "android.intent.action.VIEW_PERMISSION_USAGE" } }],
+          category: [{ $: { "android:name": "android.intent.category.HEALTH_PERMISSIONS" } }],
+        },
+      ],
+    });
+  return doc;
+}
+module.exports = (config) => {
+  config = withAndroidManifest(config, (mod) => {
+    addHealth(mod.modResults.manifest);
+    return mod;
+  });
+  config = withAppBuildGradle(config, (mod) => {
+    mod.modResults.contents = armOnly(mod.modResults.contents);
+    return mod;
+  });
+  return withMainApplication(config, (mod) => {
+    mod.modResults.contents = install(mod.modResults.contents, mod.modRequest.platformProjectRoot);
+    return mod;
+  });
+};
+if (require.main === module) {
+  const manifest = "android/app/src/main/AndroidManifest.xml";
+  const xml = require("xml2js");
+  const parsed = new xml.Parser();
+  parsed.parseString(fs.readFileSync(manifest, "utf8"), (error, data) => {
+    if (error) throw error;
+    addHealth(data.manifest);
+    fs.writeFileSync(manifest, new xml.Builder({ headless: true }).buildObject(data) + "\n");
+  });
+  const app = "android/app/build.gradle";
+  fs.writeFileSync(app, armOnly(fs.readFileSync(app, "utf8")));
+  const main = "android/app/src/main/java/app/lovable/nosypushup/MainApplication.kt";
+  fs.writeFileSync(main, install(fs.readFileSync(main, "utf8"), "android"));
+}

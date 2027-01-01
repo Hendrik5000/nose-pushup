@@ -1,0 +1,76 @@
+name: Alo Expo Android
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "private-game-preview/chess.html", "public/**", "expo/**", "supabase/migrations/**", ".github/workflows/alo-expo-android.yml"]
+  pull_request:
+    paths: ["src/**", "private-game-preview/chess.html", "public/**", "expo/**", "supabase/migrations/**", ".github/workflows/alo-expo-android.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: alo-expo-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: expo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: expo/package-lock.json
+      - name: Check shared code and list screens for native review
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          node sync-web.cjs --write
+          node sync-web.cjs
+          if [[ ! "$BASE" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            BASE=$(git rev-parse HEAD^)
+          fi
+          git diff --name-only "$BASE" HEAD -- ../src ../private-game-preview/chess.html ../public ../supabase/migrations > web-changes.txt
+          echo "Web files for native review: $(wc -l < web-changes.txt)" >> "$GITHUB_STEP_SUMMARY"
+          echo "See web-changes.txt in the artifact. Verify screens on Android before release." >> "$GITHUB_STEP_SUMMARY"
+      - name: Install and test native components
+        run: |
+          npm ci --no-audit --no-fund
+          for test in *-check.cjs *-check.mjs; do node --experimental-strip-types "$test"; done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.1.12297006 cmake;3.22.1"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build ARM64 test packages
+        env:
+          NODE_ENV: production
+          EXPO_NO_TELEMETRY: "1"
+        run: |
+          node -e 'const fs=require("node:fs"),a=require("./app.json"); a.expo.android.versionCode=30000000+Number(process.env.GITHUB_RUN_NUMBER); fs.writeFileSync("app.json",JSON.stringify(a,null,2))'
+          npx --no-install expo prebuild --platform android --no-install
+          cd android
+          ./gradlew --no-daemon -PreactNativeArchitectures=arm64-v8a :app:assembleRelease :app:bundleRelease
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app/build/outputs/apk/release/app-release.apk
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab
+          cd ..
+          python3 verify-packages.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Alo-ARM64-test-${{ github.run_number }}
+          path: |
+            expo/web-changes.txt
+            expo/android/app/build/outputs/apk/release/app-release.apk
+            expo/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 7
