@@ -1,0 +1,90 @@
+"""Pure parser/ZIP tests: no SDK, ADB, device or real APK needed."""
+import importlib.util
+import io
+from pathlib import Path
+import unittest
+from zipfile import ZipFile
+
+spec = importlib.util.spec_from_file_location("verify_emulator_apk", Path(__file__).with_name("verify-emulator-apk.py"))
+verify = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(verify)
+
+GOOD_BADGING = (
+    "package: name='app.lovable.nosypushup.emulator' versionCode='40000123' "
+    "versionName='1.0.15-emulator.123'\nnative-code: 'x86_64'\n"
+)
+GOOD_MANIFEST = """
+E: manifest
+  E: queries
+    E: intent
+      E: category
+        A: android:name(0x01010003)="android.intent.category.BROWSABLE"
+      E: data
+        A: android:scheme(0x01010027)="https"
+  E: application
+    E: activity
+      E: intent-filter
+        E: action
+          A: android:name(0x01010003)="android.intent.action.MAIN"
+        E: category
+          A: android:name(0x01010003)="android.intent.category.LAUNCHER"
+"""
+
+
+def fixture_zip(abi="x86_64", bundle=b"offline-test", dex=b"AloLiveFog AloHealth AloTextPicker"):
+    file = io.BytesIO()
+    with ZipFile(file, "w") as archive:
+        archive.writestr("assets/index.android.bundle", bundle)
+        archive.writestr("lib/" + abi + "/libexpo-modules-core.so", b"x")
+        archive.writestr("classes.dex", dex)
+    file.seek(0)
+    return file
+
+
+class APKGuardTest(unittest.TestCase):
+    def test_badging(self):
+        verify.check_badging(GOOD_BADGING, "1.0.15-emulator.123", 40000123)
+        for invalid in [
+            GOOD_BADGING.replace(".emulator'", "'"),
+            GOOD_BADGING.replace("x86_64", "arm64-v8a"),
+            GOOD_BADGING.replace("40000123", "30000123"),
+        ]:
+            with self.assertRaises(AssertionError):
+                verify.check_badging(invalid, "1.0.15-emulator.123", 40000123)
+
+    def test_permissions(self):
+        good = "package: app.lovable.nosypushup.emulator\nuses-permission: name='android.permission.VIBRATE'"
+        verify.check_permissions(good, verify.MANDATORY_BLOCKED)
+        with self.assertRaises(AssertionError):
+            verify.check_permissions(good + "\nuses-permission: name='android.permission.INTERNET'", verify.MANDATORY_BLOCKED)
+        with self.assertRaises(AssertionError):
+            verify.check_permissions(good.replace(".emulator", ""), verify.MANDATORY_BLOCKED)
+
+    def test_manifest(self):
+        verify.check_activity_deeplinks(GOOD_MANIFEST)
+        for added in [
+            '      E: intent-filter\n        E: category\n          A: android:name(0x01010003)="android.intent.category.BROWSABLE"\n',
+            '      E: intent-filter\n        E: data\n          A: android:scheme(0x01010027)="alo"\n',
+            '      E: intent-filter\n        E: action\n          A: android:name(0x01010003)="android.intent.action.VIEW"\n',
+        ]:
+            with self.assertRaises(AssertionError):
+                verify.check_activity_deeplinks(GOOD_MANIFEST + added)
+        with self.assertRaises(AssertionError):
+            verify.check_activity_deeplinks(GOOD_MANIFEST.replace("android.intent.category.LAUNCHER", "not.launcher"))
+
+    def test_zip(self):
+        verify.check_zip(fixture_zip(), b"offline-test")
+        with self.assertRaises(AssertionError):
+            verify.check_zip(fixture_zip("arm64-v8a"), b"offline-test")
+        with self.assertRaises(AssertionError):
+            verify.check_zip(fixture_zip(bundle=b"/native/mira"), b"/native/mira")
+        with self.assertRaises(AssertionError):
+            verify.check_zip(fixture_zip(bundle=b"neonhain"), b"neonhain")
+        with self.assertRaises(AssertionError):
+            verify.check_zip(fixture_zip(dex=b"none"), b"offline-test")
+        with self.assertRaises(AssertionError):
+            verify.check_zip(fixture_zip(), b"mismatched")
+
+
+if __name__ == "__main__":
+    unittest.main()

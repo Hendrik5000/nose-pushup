@@ -1,0 +1,105 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const {
+  APP_ID,
+  EMULATOR_PROFILE,
+  getAndroidBuildProfile,
+  configureAndroidGradle,
+} = require("./android-build-profile.cjs");
+const {
+  BLOCKED_PERMISSIONS,
+  prepareEmulatorOverlay,
+  isolateEmulatorManifest,
+} = require("./prepare-emulator.cjs");
+
+const gradle = [
+  "android {",
+  '    namespace "app.lovable.nosypushup"',
+  "    defaultConfig {",
+  "        applicationId 'app.lovable.nosypushup'",
+  "        versionCode 1",
+  "    }",
+  "    signingConfigs { debug { keyAlias 'androiddebugkey' } }",
+  "}",
+].join("\n");
+const arm = getAndroidBuildProfile("arm64");
+const emulator = getAndroidBuildProfile(EMULATOR_PROFILE);
+const oldOutput = gradle.replace(
+  "defaultConfig {",
+  'defaultConfig {\n        ndk { abiFilters "arm64-v8a" }',
+);
+assert.equal(configureAndroidGradle(gradle, arm), oldOutput, "ARM64 path is byte-identical");
+assert.equal(configureAndroidGradle(oldOutput, arm), oldOutput);
+const x86 = configureAndroidGradle(gradle, emulator);
+assert.match(x86, /namespace "app\.lovable\.nosypushup"/);
+assert.match(x86, /applicationId 'app\.lovable\.nosypushup\.emulator'/);
+assert.match(x86, /abiFilters "x86_64"/);
+assert.doesNotMatch(x86, /arm64-v8a/);
+assert.match(x86, /keyAlias 'androiddebugkey'/);
+assert.equal(configureAndroidGradle(x86, emulator), x86);
+assert.throws(() => configureAndroidGradle(oldOutput, emulator));
+assert.throws(() => configureAndroidGradle(x86, arm));
+assert.throws(() => configureAndroidGradle(gradle.replace("namespace", "missing"), emulator));
+assert.throws(() => configureAndroidGradle(gradle.replace("applicationId", "missing"), emulator));
+assert.throws(() => getAndroidBuildProfile("typo"));
+
+const read = (file) => fs.readFileSync(path.join(__dirname, file), "utf8");
+const config = JSON.parse(read("app.json"));
+const index = read("index.js");
+const mira = read("mira-request.ts");
+const before = JSON.stringify(config);
+const overlay = prepareEmulatorOverlay(config, index, mira, 123);
+assert.equal(JSON.stringify(config), before, "Never mutate the production app config");
+assert.equal(config.expo.android.package, APP_ID);
+assert.equal(overlay.config.expo.android.package, APP_ID, "Kotlin namespace stays original");
+assert.equal(overlay.config.expo.scheme, emulator.appId);
+assert.equal(overlay.config.expo.android.versionCode, 40000123);
+assert.equal(overlay.config.expo.version, config.expo.version + "-emulator.123");
+for (const permission of BLOCKED_PERMISSIONS)
+  assert(overlay.config.expo.android.blockedPermissions.includes(permission));
+assert(overlay.index.includes("<Shell "));
+assert(overlay.index.includes("uid={REVIEW_UID}"));
+assert(overlay.index.includes("Offline-UI-Vorschau öffnen"));
+assert(!overlay.index.includes("signInWithOAuth("));
+assert(!overlay.index.includes("openAuthSessionAsync("));
+assert(!overlay.index.includes("db.auth[mode]("));
+assert(!overlay.index.includes("registerRootComponent(App);"));
+assert(overlay.index.includes("registerRootComponent(EmulatorReviewApp);"));
+assert(!overlay.mira.includes("/native/mira"));
+assert(!overlay.mira.includes("Authorization:"));
+assert(overlay.mira.includes("Keine KI-Anfragen"));
+assert(overlay.client.includes("createReviewDb"));
+assert(!overlay.client.includes("supabase"));
+assert.throws(() => prepareEmulatorOverlay(overlay.config, index, mira, 123));
+assert.throws(() => prepareEmulatorOverlay(config, index, mira, "123;ls"));
+assert.throws(() =>
+  prepareEmulatorOverlay(config, index.replace("registerRootComponent(App);", ""), mira, 123),
+);
+
+const intent = (action, categories, data = undefined) => ({
+  action: [{ $: { "android:name": action } }],
+  category: categories.map((name) => ({ $: { "android:name": name } })),
+  ...(data ? { data: [{ $: { "android:scheme": data } }] } : {}),
+});
+const launcher = intent("android.intent.action.MAIN", ["android.intent.category.LAUNCHER"]);
+const view = intent(
+  "android.intent.action.VIEW",
+  ["android.intent.category.BROWSABLE"],
+  emulator.appId,
+);
+const fixture = {
+  manifest: { application: [{ activity: [{ "intent-filter": [launcher, view] }] }] },
+};
+assert.deepEqual(
+  isolateEmulatorManifest(fixture).manifest.application[0].activity[0]["intent-filter"],
+  [launcher],
+);
+assert.throws(() =>
+  isolateEmulatorManifest({
+    manifest: { application: [{ activity: [{ "intent-filter": [view] }] }] },
+  }),
+);
+console.log(
+  "ARM64 unchanged, isolated emulator ABI/ID, no real login/provider, and launcher-only review overlay passed",
+);

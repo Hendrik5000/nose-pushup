@@ -1,0 +1,285 @@
+// Build-only offline fixture for the isolated emulator package. Never imported by production client.js.
+const REVIEW_UID = "00000000-0000-4000-8000-000000000001";
+const FRIEND_UID = "00000000-0000-4000-8000-000000000002";
+const ROOM_ID = "00000000-0000-4000-8000-000000000003";
+const blocked = () => ({
+  data: null,
+  error: { message: "Offline-UI-Test: Diese Aktion ist deaktiviert." },
+});
+const ok = (data) => ({ data, error: null });
+const copy = (value) => JSON.parse(JSON.stringify(value));
+
+function fixtureDay() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+function fixtureRows(day) {
+  const at = (hours) => day + "T" + hours + ":00:00Z";
+  return {
+    profiles: [
+      {
+        id: REVIEW_UID,
+        display_name: "Alo Test",
+        avatar_url: null,
+        level: 4,
+        xp: 450,
+        current_streak: 5,
+        daily_goal: 100,
+      },
+    ],
+    public_profiles: [
+      {
+        id: REVIEW_UID,
+        display_name: "Alo Test",
+        xp: 450,
+        level: 4,
+        current_streak: 5,
+        best_count: 40,
+        battle_wins: 2,
+      },
+      {
+        id: FRIEND_UID,
+        display_name: "Testkontakt",
+        xp: 300,
+        level: 3,
+        current_streak: 2,
+        best_count: 25,
+        battle_wins: 0,
+      },
+    ],
+    rooms: [
+      {
+        id: ROOM_ID,
+        name: "Test-Lounge",
+        description: "Synthetischer Testraum",
+        created_at: at("09"),
+      },
+    ],
+    messages: [
+      {
+        id: "00000000-0000-4000-8000-000000000004",
+        room_id: ROOM_ID,
+        conversation_id: null,
+        user_id: FRIEND_UID,
+        content: "Willkommen im Offline-Test.",
+        created_at: at("09"),
+        edited_at: null,
+        reply_to_id: null,
+        attachment_url: null,
+        attachment_type: null,
+        attachment_name: null,
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000005",
+        room_id: ROOM_ID,
+        conversation_id: null,
+        user_id: REVIEW_UID,
+        content: "Das sind ausschließlich synthetische Nachrichten.",
+        created_at: at("10"),
+        edited_at: null,
+        reply_to_id: null,
+        attachment_url: null,
+        attachment_type: null,
+        attachment_name: null,
+      },
+    ],
+    message_reactions: [],
+    friendships: [],
+    daily_stats: [{ user_id: REVIEW_UID, day, sessions: 2, total_reps: 40 }],
+    exercises: [
+      {
+        id: "00000000-0000-4000-8000-000000000006",
+        icon: "💪",
+        name: "Liegestütze",
+        description: "Klassische Kraftübung",
+        unit: "reps",
+        sort_order: 1,
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000007",
+        icon: "🏃",
+        name: "Kniebeugen",
+        description: "Beine und Rumpf",
+        unit: "reps",
+        sort_order: 2,
+      },
+    ],
+    workouts: [
+      {
+        user_id: REVIEW_UID,
+        count: 20,
+        duration_ms: 45000,
+        created_at: at("11"),
+        exercises: { name: "Liegestütze" },
+      },
+      {
+        user_id: REVIEW_UID,
+        count: 20,
+        duration_ms: 50000,
+        created_at: at("10"),
+        exercises: { name: "Kniebeugen" },
+      },
+    ],
+    health_entries: [
+      {
+        user_id: REVIEW_UID,
+        day,
+        steps: 6200,
+        active_kcal: 300,
+        weight_kg: null,
+        sleep_min: 420,
+        source: "manual",
+      },
+    ],
+    postfach_items: [],
+    alo_records: [],
+    friend_app_shares: [],
+    programs: [],
+    program_days: [],
+    user_programs: [],
+    user_program_days: [],
+  };
+}
+
+class FixtureQuery {
+  constructor(rows) {
+    this.rows = rows;
+    this.failed = !Array.isArray(rows);
+    this.filters = [];
+    this.orders = [];
+    this.start = 0;
+    this.end = undefined;
+    this.singular = null;
+  }
+  select() {
+    return this;
+  }
+  eq(key, value) {
+    this.filters.push((row) => row[key] === value);
+    return this;
+  }
+  is(key, value) {
+    return this.eq(key, value);
+  }
+  in(key, values) {
+    if (!Array.isArray(values)) return this.deny();
+    this.filters.push((row) => values.includes(row[key]));
+    return this;
+  }
+  or() {
+    // All relation lists are empty; do not pretend to implement a general PostgREST filter.
+    if (this.rows?.length) return this.deny();
+    return this;
+  }
+  order(key, { ascending = true } = {}) {
+    this.orders.push({ key, ascending });
+    return this;
+  }
+  limit(n) {
+    this.end = Number.isSafeInteger(n) && n >= 0 ? this.start + n : 0;
+    return this;
+  }
+  range(start, end) {
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start)
+      return this.deny();
+    this.start = start;
+    this.end = end + 1;
+    return this;
+  }
+  single() {
+    this.singular = "single";
+    return this;
+  }
+  maybeSingle() {
+    this.singular = "maybe";
+    return this;
+  }
+  deny() {
+    this.failed = true;
+    return this;
+  }
+  insert() {
+    return this.deny();
+  }
+  update() {
+    return this.deny();
+  }
+  upsert() {
+    return this.deny();
+  }
+  delete() {
+    return this.deny();
+  }
+  then(resolve, reject) {
+    if (this.failed) return Promise.resolve(blocked()).then(resolve, reject);
+    const rows = this.rows.filter((row) => this.filters.every((match) => match(row)));
+    rows.sort((a, b) => {
+      for (const { key, ascending } of this.orders) {
+        const sign = a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0;
+        if (sign) return ascending ? sign : -sign;
+      }
+      return 0;
+    });
+    const data = copy(rows.slice(this.start, this.end));
+    const result = this.singular
+      ? data.length === 1 || (this.singular === "maybe" && data.length === 0)
+        ? ok(data[0] ?? null)
+        : blocked()
+      : ok(data);
+    return Promise.resolve(result).then(resolve, reject);
+  }
+  catch(reject) {
+    return this.then(undefined, reject);
+  }
+}
+
+function createReviewDb(day = fixtureDay()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw Error("Invalid fixture day");
+  const rows = fixtureRows(day);
+  const emptyRpcs = new Set([
+    "get_my_dms",
+    "my_groups",
+    "club_league",
+    "list_marketplace_current_apps",
+  ]);
+  const names = [
+    { user_id: REVIEW_UID, display_name: "Alo Test" },
+    { user_id: FRIEND_UID, display_name: "Testkontakt" },
+  ];
+  const forbidden = async () => blocked();
+  const inertChannel = () => {
+    const channel = { on: () => channel, subscribe: () => channel };
+    return channel;
+  };
+  return {
+    from: (table) =>
+      new FixtureQuery(Object.prototype.hasOwnProperty.call(rows, table) ? rows[table] : null),
+    rpc: async (name) =>
+      emptyRpcs.has(name)
+        ? ok([])
+        : name === "get_chat_display_names"
+          ? ok(copy(names))
+          : name === "has_global_role"
+            ? ok(false)
+            : blocked(),
+    channel: inertChannel,
+    removeChannel: async () => "ok",
+    storage: { from: () => ({ createSignedUrl: forbidden }) },
+    auth: {
+      getSession: async () =>
+        ok({ session: { user: { id: REVIEW_UID, is_anonymous: false }, access_token: "" } }),
+      refreshSession: forbidden,
+      signInWithOAuth: forbidden,
+      signInWithPassword: forbidden,
+      signUp: forbidden,
+      signOut: forbidden,
+      exchangeCodeForSession: forbidden,
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+      startAutoRefresh() {},
+      stopAutoRefresh() {},
+    },
+  };
+}
+
+export { REVIEW_UID, FRIEND_UID, ROOM_ID, createReviewDb };
