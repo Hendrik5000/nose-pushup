@@ -39,6 +39,14 @@ const react = {
 };
 react.default = react;
 const cache = {
+  "react-native-svg": {
+    __esModule: true,
+    default: "Svg",
+    Defs: "Defs",
+    RadialGradient: "RadialGradient",
+    Stop: "Stop",
+    Rect: "Rect",
+  },
   react,
   "react-native": {
     View: "View",
