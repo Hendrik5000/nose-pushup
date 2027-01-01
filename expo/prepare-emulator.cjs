@@ -83,7 +83,7 @@ function EmulatorReviewApp() {
 registerRootComponent(EmulatorReviewApp);
 `;
 
-function prepareEmulatorOverlay(app, source, miraRequest, runNumber) {
+function prepareEmulatorOverlay(app, source, miraRequest, runNumber, preferencesSource) {
   const n = Number(runNumber);
   if (!/^\d+$/.test(String(runNumber)) || !Number.isSafeInteger(n) || n < 1 || n > 9999999)
     throw Error("Invalid emulator build run number");
@@ -124,7 +124,26 @@ function prepareEmulatorOverlay(app, source, miraRequest, runNumber) {
     '\nexport async function askMira(..._args: unknown[]) {\n  throw new Error("Offline-UI-Test: Keine KI-Anfragen.");\n}\n';
   const client =
     'import { createReviewDb } from "./emulator-review-db";\nexport const db = createReviewDb();\n';
-  return { config, index, mira, client };
+  // The actual APK guard found the profile avatar's production storage URL.
+  // Synthetic review accounts have no remote avatars. Keep their initials and
+  // remove the complete remote Image branch in the disposable overlay only.
+  const avatarStart = "function Avatar({ name, url }) {";
+  const fallback = "  return (";
+  if (typeof preferencesSource !== "string") throw Error("Native avatar source required");
+  const avatarAt = preferencesSource.indexOf(avatarStart);
+  const fallbackAt = preferencesSource.indexOf(fallback, avatarAt + avatarStart.length);
+  if (
+    avatarAt < 0 ||
+    fallbackAt < 0 ||
+    preferencesSource.split(avatarStart).length !== 2 ||
+    !preferencesSource.slice(avatarAt, fallbackAt).includes("supabase.co/storage/v1/object/public/")
+  )
+    throw Error("Review native avatar rendering before generating an emulator package");
+  const preferences =
+    preferencesSource.slice(0, avatarAt) +
+    "function Avatar({ name }) {\n" +
+    preferencesSource.slice(fallbackAt);
+  return { config, index, mira, client, preferences };
 }
 
 // Expo may add app schemes during prebuild. Remove all activity/alias/receiver
@@ -170,6 +189,7 @@ async function main(mode) {
   const appPath = path.join(__dirname, "app.json");
   const indexPath = path.join(__dirname, "index.js");
   const miraPath = path.join(__dirname, "mira-request.ts");
+  const preferencesPath = path.join(__dirname, "Preferences.js");
   const android = path.join(__dirname, "android");
   const app = JSON.parse(fs.readFileSync(appPath, "utf8"));
   if (mode === "prepare") {
@@ -180,10 +200,12 @@ async function main(mode) {
       fs.readFileSync(indexPath, "utf8"),
       fs.readFileSync(miraPath, "utf8"),
       process.env.GITHUB_RUN_NUMBER,
+      fs.readFileSync(preferencesPath, "utf8"),
     );
     fs.writeFileSync(appPath, JSON.stringify(result.config, null, 2) + "\n");
     fs.writeFileSync(indexPath, result.index);
     fs.writeFileSync(miraPath, result.mira);
+    fs.writeFileSync(preferencesPath, result.preferences);
     fs.writeFileSync(path.join(__dirname, "client.js"), result.client);
     return;
   }

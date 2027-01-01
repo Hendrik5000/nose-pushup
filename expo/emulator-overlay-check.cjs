@@ -48,8 +48,9 @@ const read = (file) => fs.readFileSync(path.join(__dirname, file), "utf8");
 const config = JSON.parse(read("app.json"));
 const index = read("index.js");
 const mira = read("mira-request.ts");
+const preferences = read("Preferences.js");
 const before = JSON.stringify(config);
-const overlay = prepareEmulatorOverlay(config, index, mira, 123);
+const overlay = prepareEmulatorOverlay(config, index, mira, 123, preferences);
 assert.equal(JSON.stringify(config), before, "Never mutate the production app config");
 assert.equal(config.expo.android.package, APP_ID);
 assert.equal(overlay.config.expo.android.package, APP_ID, "Kotlin namespace stays original");
@@ -71,10 +72,29 @@ assert(!overlay.mira.includes("Authorization:"));
 assert(overlay.mira.includes("Keine KI-Anfragen"));
 assert(overlay.client.includes("createReviewDb"));
 assert(!overlay.client.includes("supabase"));
-assert.throws(() => prepareEmulatorOverlay(overlay.config, index, mira, 123));
-assert.throws(() => prepareEmulatorOverlay(config, index, mira, "123;ls"));
+assert(!overlay.preferences.includes("supabase.co/storage/"));
+assert(!overlay.preferences.includes("source={{ uri: url }}"));
+assert(overlay.preferences.includes("function Avatar({ name })"));
+assert(overlay.preferences.includes('Array.from(name || "A")[0].toUpperCase()'));
 assert.throws(() =>
-  prepareEmulatorOverlay(config, index.replace("registerRootComponent(App);", ""), mira, 123),
+  prepareEmulatorOverlay(
+    config,
+    index,
+    mira,
+    123,
+    preferences.replace("function Avatar", "function Renamed"),
+  ),
+);
+assert.throws(() => prepareEmulatorOverlay(overlay.config, index, mira, 123, preferences));
+assert.throws(() => prepareEmulatorOverlay(config, index, mira, "123;ls", preferences));
+assert.throws(() =>
+  prepareEmulatorOverlay(
+    config,
+    index.replace("registerRootComponent(App);", ""),
+    mira,
+    123,
+    preferences,
+  ),
 );
 
 const intent = (action, categories, data = undefined) => ({
