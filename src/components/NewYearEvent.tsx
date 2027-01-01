@@ -16,18 +16,19 @@ export function MiraSeasonAccent() {
       ? "Frohes neues Jahr!"
       : `Countdown bis Mitternacht: ${countdown}`
     : seasonRange(event);
+  const visibleLabel = newYear ? `Silvester · ${countdown}` : event.title;
   return (
     <Link
       to="/season"
       className="mira-season-accent"
       data-season={event.id}
       data-season-phase={celebrating ? "celebrating" : newYear ? "countdown" : "active"}
-      aria-label={`Zum Event: Alo ${event.title} · ${phase}`}
+      aria-label={`${visibleLabel} · Zum Event: Alo ${event.title} · ${phase}`}
     >
       <span aria-hidden="true" className="mira-season-spark">
         {newYear ? "✦" : event.emoji}
       </span>
-      <span>{newYear ? `Silvester · ${countdown}` : event.title}</span>
+      <span>{visibleLabel}</span>
     </Link>
   );
 }

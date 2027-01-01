@@ -77,6 +77,9 @@ for (const [width, design, scheme, gold, violet] of [
     await changeDate("2026-12-31T23:59:50+01:00");
     await expect(hint(page)).toHaveAttribute("data-season-phase", "countdown");
     await expect(hint(page)).toContainText("Silvester · 00:10");
+    await expect(hint(page)).toHaveAccessibleName(
+      /^Silvester · 00:10 · Zum Event: Alo Silvester 2027/,
+    );
     await expect
       .poll(() => markColors(page))
       .toEqual([gold, scheme === "dark" ? "rgb(250, 207, 101)" : "rgb(149, 88, 11)", violet]);
@@ -108,7 +111,9 @@ for (const [width, design, scheme, gold, violet] of [
 
     await changeDate("2027-01-01T00:00:00+01:00");
     await expect(hint(page)).toHaveAttribute("data-season-phase", "celebrating");
-    await expect(hint(page)).toHaveAccessibleName(/Frohes neues Jahr!/);
+    await expect(hint(page)).toHaveAccessibleName(
+      /^Silvester · 2027 · Zum Event: Alo Silvester 2027 · Frohes neues Jahr!$/,
+    );
     await expect(hint(page)).toContainText("Silvester · 2027");
     await expectSeasonHeader(page);
 
