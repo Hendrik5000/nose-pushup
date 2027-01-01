@@ -1,6 +1,8 @@
 import {
   AlarmClock,
   AudioLines,
+  CalendarClock,
+  CalendarHeart,
   Castle,
   CodeXml,
   Dumbbell,
@@ -10,6 +12,9 @@ import {
   ListChecks,
   Mail,
   Phone,
+  ShoppingCart,
+  SquareCheck,
+  Sun,
   Swords,
   Timer,
   Zap,
@@ -33,4 +38,9 @@ export const ISLAND_ICONS: Record<IslandItem["kind"], LucideIcon> = {
   watch: Timer,
   run: Footprints,
   alarm: AlarmClock,
+  event: CalendarClock,
+  task: SquareCheck,
+  shopping: ShoppingCart,
+  countdown: CalendarHeart,
+  day: Sun,
 };

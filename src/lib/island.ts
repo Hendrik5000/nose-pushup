@@ -7,6 +7,7 @@ import { bossOf, type BossRow } from "./boss";
 import { readyCapsules } from "./capsule";
 import { chessDetail, isChessNow, readChessMatch, type ChessMatch } from "./chess-match";
 import { focusOptions, focusRemainingMs, normalizeFocusState, type FocusState } from "./focus-mode";
+import { readSoon } from "./island-day";
 import { readLocal } from "./local-store";
 import type { MiraMode } from "./mira-modes";
 import { isTimerOver, readQuickTimes, watchTime, type QuickTimes } from "./quick-timer";
@@ -35,7 +36,12 @@ export type IslandItem = {
     | "timer"
     | "watch"
     | "run"
-    | "alarm";
+    | "alarm"
+    | "event"
+    | "task"
+    | "shopping"
+    | "countdown"
+    | "day";
   label: string;
   detail: string;
   /** A moment the clock counts from, or down to; `all` is how long the whole time takes. */
@@ -44,6 +50,8 @@ export type IslandItem = {
   done?: number;
   /** The set that can be started after the break. */
   nextSet?: number;
+  /** Exact local task snapshot used by the completion action. */
+  taskStamp?: string;
   /** It is over and says so until somebody puts it away. */
   over?: boolean;
   go:
@@ -230,6 +238,7 @@ export function readRunning(
   }, undefined);
   const alarm = attempt(() => alarmItem(readSavedAlarmSettings(userId), now), null);
   if (alarm) items.push(alarm);
+  items.push(...readSoon(userId, now));
   const match = attempt(() => readChessMatch(userId), null);
   if (match && isChessNow(match, now)) items.push(chessItem(match));
   if (modes.has("agent"))

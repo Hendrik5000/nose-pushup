@@ -27,27 +27,37 @@ import {
   miraVoiceItem,
   subscribeMiraVoice,
 } from "@/lib/mira-voice-session";
-import { PanelRightClose, PanelRightOpen, SlidersHorizontal, X } from "lucide-react";
+import { ChevronUp, PanelRightClose, PanelRightOpen, SlidersHorizontal, X } from "lucide-react";
 import { useCalls } from "@/components/calls/CallProvider";
-import { CONTROL_CENTER, ISLAND_CHANGED } from "@/lib/island-events";
+import { getAloOwnerEpoch } from "@/lib/alo-store";
+import { dayItem, readIslandDay } from "@/lib/island-day";
+import { CONTROL_CENTER, ISLAND_CHANGED, isIslandAlways } from "@/lib/island-events";
 import { getWorkingModes, subscribeWorkingModes } from "@/lib/mira-modes";
 import { IslandClock, IslandItems, IslandSign, IslandStarts } from "./IslandParts";
-import { lazyPart } from "./lazy-part";
+import { lazyPart, whenQuiet } from "./lazy-part";
 import "./island.css";
 
 const ControlCenter = lazyPart(() => import("./ControlCenter").then((part) => part.ControlCenter), {
   when: ({ open }) => open,
 });
 
+const IslandDay = lazyPart(() => import("./IslandDay").then((part) => part.IslandDay), {
+  fallback: () => <div className="alo-day-numbers" aria-hidden="true" />,
+});
+
 const TOLD_TIME = 3_600;
 const ENDED_TIME = 9_000;
 const FIRST_SPOT = 72;
+/** As high as the capsule in `island.css`: opened, the card grows out of exactly this place. */
+const CAPSULE = 44;
 
 /** What goes on, looked up again whenever it can have changed. */
 function useRunning(userId: string, pathname: string, stay: boolean) {
   const modes = useSyncExternalStore(subscribeWorkingModes, getWorkingModes, getWorkingModes);
   const [items, setItems] = useState<IslandItem[]>([]);
   const [ended, setEnded] = useState<IslandItem | null>(null);
+  const [day, setDay] = useState<IslandItem | null>(null);
+  const [ownerEpoch] = useState(getAloOwnerEpoch);
   const last = useRef<{ userId: string; items: IslandItem[] }>({ userId, items: [] });
   useEffect(() => {
     if (!ended || stay) return;
@@ -78,6 +88,8 @@ function useRunning(userId: string, pathname: string, stay: boolean) {
         setEnded(over);
       }
       setItems((before) => (JSON.stringify(before) === JSON.stringify(next) ? before : next));
+      const quiet = isIslandAlways(userId, ownerEpoch) ? dayItem(readIslandDay(userId)) : null;
+      setDay((before) => (before?.detail === quiet?.detail ? before : quiet));
     };
     look();
     // A timer started in one of the tools does not announce itself.
@@ -94,8 +106,8 @@ function useRunning(userId: string, pathname: string, stay: boolean) {
       window.removeEventListener(ISLAND_CHANGED, look);
       document.removeEventListener("visibilitychange", look);
     };
-  }, [userId, pathname, modes]);
-  return { items, ended };
+  }, [userId, pathname, modes, ownerEpoch]);
+  return { items, ended, day };
 }
 
 /** Three times, and never louder or longer than any other sound of Alo. */
@@ -142,7 +154,7 @@ function useFreeSpot(on: boolean, pathname: string) {
   useEffect(() => {
     if (!on) return;
     const look = () => {
-      const from = window.innerWidth - 60;
+      const from = window.innerWidth - 112;
       const taken = [...document.querySelectorAll("main :is(button, a, input, select, summary)")]
         .map((element) => element.getBoundingClientRect())
         .filter(
@@ -150,7 +162,7 @@ function useFreeSpot(on: boolean, pathname: string) {
             right > from && width > 0 && height > 0 && width < window.innerWidth * 0.5,
         );
       const free = (top: number) =>
-        taken.every((box) => box.bottom < top + 12 || box.top > top + 74);
+        taken.every((box) => box.bottom < top + 6 || box.top > top + CAPSULE + 12);
       let next = FIRST_SPOT;
       while (next < window.innerHeight * 0.6 && !free(next)) next += 8;
       setSpot(free(next) ? next : FIRST_SPOT);
@@ -210,7 +222,7 @@ function useNews(items: IslandItem[]) {
 export function AloIsland({ userId, pathname }: { userId: string; pathname: string }) {
   const router = useRouter();
   const [panel, setPanel] = useState(false);
-  const { items: running, ended } = useRunning(userId, pathname, panel);
+  const { items: running, ended, day } = useRunning(userId, pathname, panel);
   const { inCall, minimizedCall, restoreActiveCall } = useCalls();
   const voice = useSyncExternalStore(subscribeMiraVoice, getMiraVoice, getMiraVoice);
   const live = minimizedCallItem(minimizedCall) ?? miraVoiceItem(voice);
@@ -326,16 +338,24 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
   };
   // On the page itself one sees it anyway.
   const all = ended && !items.some(({ id }) => id === ended.id) ? [...items, ended] : items;
-  const shown = all.filter((item) => !isIslandItemOnPage(item, pathname));
-  const told = useNews(shown);
+  const news = all.filter((item) => !isIslandItemOnPage(item, pathname));
+  const told = useNews(news);
+  // Only where nothing else is shown, and it never announces itself.
+  const shown = day && !news.length ? [day] : news;
   const lead =
     shown.find(({ over }) => over) ??
     shown.find(({ id }) => id === told || id === ended?.id) ??
     shown[0];
   const wide = Boolean(lead) && !panel && (told === lead.id || ended?.id === lead.id);
   const more = shown.length - 1;
+  // What goes on beside it splits off as a small drop of its own.
+  const second = shown.find((item) => item !== lead);
+  const name = lead?.kind === "day" ? "Dein Tag" : "Läuft gerade";
   // With an open microphone it always stays in full view.
   const small = !live && !wide && !panel && (aside || (reading && seen !== pathname));
+  const there = Boolean(lead);
+  // Already here when somebody opens the island.
+  useEffect(() => (there ? whenQuiet(() => void IslandDay.preload()) : undefined), [there]);
   const spot = useFreeSpot(Boolean(lead) && place === null, pathname);
   return (
     <>
@@ -343,7 +363,7 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
         <aside
           ref={edge}
           className="alo-island"
-          aria-label="Läuft gerade"
+          aria-label={name}
           data-moved={place === null ? undefined : ""}
           data-small={small || undefined}
           style={
@@ -417,31 +437,41 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
                     } else feedbackTap();
                   }}
                 >
-                  <span className="alo-island-small" key={lead.id}>
+                  <span className="alo-island-lead" key={`sign ${lead.id}`}>
                     <IslandSign item={lead} />
-                    {lead.clock && <IslandClock {...lead.clock} />}
                   </span>
                   <span className="alo-island-words" aria-hidden="true">
-                    <span>
+                    <span key={lead.id + lead.detail}>
                       <strong>{lead.label}</strong>
                       <small>{lead.detail}</small>
                     </span>
                   </span>
+                  {lead.clock && (
+                    <span className="alo-island-time" key={`time ${lead.id}`}>
+                      <IslandClock {...lead.clock} />
+                    </span>
+                  )}
                   <span className="sr-only">
                     {lead.label}, {lead.detail}
                     {more > 0 && `, ${more} weitere`}
                   </span>
-                  {more > 0 && <b aria-hidden="true">+{more}</b>}
+                  {second && (
+                    <b aria-hidden="true" data-kind={second.kind} key={second.id}>
+                      <IslandSign item={second} />
+                      {more > 1 && <small>{more}</small>}
+                    </b>
+                  )}
                 </button>
               </PopoverTrigger>
               <PopoverContent
                 className="alo-island-panel"
                 align="end"
                 side="bottom"
-                sideOffset={8}
-                aria-label="Läuft gerade"
+                sideOffset={-CAPSULE}
+                aria-label={name}
               >
-                <IslandItems items={shown} userId={userId} go={go} />
+                {news.length > 0 && <IslandItems items={news} userId={userId} go={go} />}
+                <IslandDay userId={userId} go={go} hide={news} waiting />
                 <IslandStarts items={items} userId={userId} />
                 <div className="alo-island-foot">
                   <button type="button" onClick={hold}>
@@ -449,15 +479,27 @@ export function AloIsland({ userId, pathname }: { userId: string; pathname: stri
                     Kontrollzentrum
                   </button>
                   {!live && (
-                    <button type="button" onClick={() => lay(!aside)}>
+                    <button
+                      type="button"
+                      aria-label={aside ? "Wieder zeigen" : "Zur Seite"}
+                      title={aside ? "Wieder zeigen" : "Zur Seite"}
+                      onClick={() => lay(!aside)}
+                    >
                       {aside ? (
                         <PanelRightOpen aria-hidden="true" />
                       ) : (
                         <PanelRightClose aria-hidden="true" />
                       )}
-                      {aside ? "Wieder zeigen" : "Zur Seite"}
                     </button>
                   )}
+                  <button
+                    type="button"
+                    aria-label="Insel schließen"
+                    title="Insel schließen"
+                    onClick={() => setPanel(false)}
+                  >
+                    <ChevronUp aria-hidden="true" />
+                  </button>
                 </div>
               </PopoverContent>
             </Popover>

@@ -38,7 +38,7 @@ test("Ctrl+K before the plus menu is loaded opens its search", async ({ member: 
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   release();
-  await expect(page.getByRole("searchbox", { name: "��berall suchen" })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "Überall suchen" })).toBeVisible();
 });
 
 const settingsFile = /\/components\/mira\/MiraAiSettingsScreen\.tsx/;
@@ -116,13 +116,18 @@ test("a cold desktop game URL initially hides the stable dock and hydrates witho
   const errors = hydrationErrors(page);
   const release = await holdBack(page, /\/(?:src|node_modules|@[\w-]+)\/(?!.*\.css)/);
   try {
-    await page.goto("/games?game=unbekannt", { waitUntil: "commit" });
+    // A real game ID is necessary: the route intentionally treats unknown IDs as catalogue URLs.
+    await page.goto("/games?game=grid-defense", { waitUntil: "commit" });
     await expect(page.locator(".alo-start-dock")).toHaveCount(1);
     await expect(page.locator("html")).toHaveAttribute("data-alo-start-dock", "hidden");
     await expect(page.locator(".alo-start-dock")).not.toBeVisible();
   } finally {
     release();
   }
+  await expect(page.locator(".alo-start-dock")).toHaveCount(0);
+  const overview = page.getByRole("link", { name: "Zur Spieleübersicht" });
+  await expect(overview).toBeVisible();
+  await overview.click();
   await expect(page.getByRole("heading", { level: 1, name: "Spiele" })).toBeVisible();
   await expect(dock(page)).toBeVisible();
   expect(errors).toEqual([]);
