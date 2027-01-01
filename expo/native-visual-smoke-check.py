@@ -267,30 +267,48 @@ class VisualGuards(unittest.TestCase):
             original.assert_called_once()
             helper.assert_not_called()
 
-    def test_explicit_news_runs_only_after_baseline(self):
-        for args, base, news_mode, base_args in [
-            (["capture", "apk", "shots", "--include-news"], "capture", "capture_news",
-             (Path("apk"), Path("shots"))),
-            (["compare", "shots", "--include-news"], "compare", "compare_news", (Path("shots"),)),
-        ]:
-            events = []
-            helper = Mock()
-            getattr(helper, news_mode).side_effect = lambda *a: events.append("news")
-            with patch.object(sys, "argv", ["visual"] + args), \
-                 patch.dict(sys.modules, {visual.__name__: visual}), \
-                 patch.object(visual, base, side_effect=lambda *a: events.append("baseline")) as original, \
-                 patch.object(visual, "load_news_helper", return_value=helper):
-                visual.main()
-            original.assert_called_once_with(*base_args)
-            getattr(helper, news_mode).assert_called_once_with(visual, Path("shots"))
-            self.assertEqual(events, ["baseline", "news"])
-
-    def test_news_not_started_if_baseline_fails(self):
+    def test_explicit_news_preflight_capture_and_comparison_order(self):
+        permit = object()
+        helper = Mock()
+        events = []
+        helper.preflight_news.side_effect = lambda *a: events.append("preflight") or permit
+        helper.capture_news.side_effect = lambda *a: events.append("news")
         with patch.object(sys, "argv", ["visual", "capture", "apk", "shots", "--include-news"]), \
-             patch.object(visual, "capture", side_effect=RuntimeError("baseline failed")), \
-             patch.object(visual, "load_news_helper") as helper, self.assertRaises(RuntimeError):
+             patch.dict(sys.modules, {visual.__name__: visual}), \
+             patch.object(visual, "capture", side_effect=lambda *a: events.append("baseline")) as base, \
+             patch.object(visual, "load_news_helper", return_value=helper):
             visual.main()
-        helper.assert_not_called()
+        base.assert_called_once_with(Path("apk"), Path("shots"))
+        helper.preflight_news.assert_called_once_with(visual)
+        helper.capture_news.assert_called_once_with(visual, Path("shots"), permit)
+        self.assertEqual(events, ["preflight", "baseline", "news"])
+
+        helper = Mock()
+        events = []
+        helper.compare_news.side_effect = lambda *a: events.append("news")
+        with patch.object(sys, "argv", ["visual", "compare", "shots", "--include-news"]), \
+             patch.dict(sys.modules, {visual.__name__: visual}), \
+             patch.object(visual, "compare", side_effect=lambda *a: events.append("baseline")) as base, \
+             patch.object(visual, "load_news_helper", return_value=helper):
+            visual.main()
+        base.assert_called_once_with(Path("shots"))
+        helper.preflight_news.assert_not_called()
+        helper.compare_news.assert_called_once_with(visual, Path("shots"))
+        self.assertEqual(events, ["baseline", "news"])
+
+    def test_news_not_started_if_preflight_or_baseline_fails(self):
+        for fail_preflight in (True, False):
+            helper = Mock()
+            if fail_preflight:
+                helper.preflight_news.side_effect = RuntimeError("preflight failed")
+            with patch.object(sys, "argv", ["visual", "capture", "apk", "shots", "--include-news"]), \
+                 patch.dict(sys.modules, {visual.__name__: visual}), \
+                 patch.object(visual, "capture", side_effect=RuntimeError("baseline failed")) as base, \
+                 patch.object(visual, "load_news_helper", return_value=helper), self.assertRaises(RuntimeError):
+                visual.main()
+            helper.preflight_news.assert_called_once_with(visual)
+            helper.capture_news.assert_not_called()
+            self.assertEqual(base.call_count, 0 if fail_preflight else 1)
 
     def test_news_cannot_change_artifact_verifier_mode(self):
         with patch.object(sys, "argv", ["visual", "verify", "apk", "tools", "--include-news"]), \

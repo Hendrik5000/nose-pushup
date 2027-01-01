@@ -119,7 +119,11 @@ def epoch_seconds(visual):
     return epoch
 
 
-def require_news_runner(visual):
+_preflight_issued = False
+_pending_preflight = None
+
+
+def require_news_runner(visual, check_kvm=True):
     # The capture step binds trusted Actions contexts explicitly. Do not rely on
     # shell-only defaults being exported identically to the Python subprocess.
     env = visual.os.environ
@@ -129,24 +133,54 @@ def require_news_runner(visual):
         "linux": env.get("RUNNER_OS") == "Linux",
         "x64": env.get("RUNNER_ARCH") == "X64",
         "hosted": env.get("ALO_VISUAL_RUNNER_ENVIRONMENT") == "github-hosted",
-        "kvm": visual.os.access("/dev/kvm", visual.os.R_OK | visual.os.W_OK),
     }
+    if check_kvm:
+        checks["kvm"] = visual.os.access("/dev/kvm", visual.os.R_OK | visual.os.W_OK)
     # Never print the environment or any raw variable values.
-    print("News runner guard: " + ", ".join(
+    phase = "preflight" if check_kvm else "continuation (KVM preflight already validated)"
+    print("News runner guard " + phase + ": " + ", ".join(
         name + "=" + ("matched" if matched else "unmatched") for name, matched in checks.items()
     ))
     visual.insist(all(checks.values()),
                   "News requires the existing ephemeral CI KVM run; no local device")
 
 
-def capture_news(visual, shots):
-    """Called from existing guarded capture while the same fresh emulator is running."""
+def preflight_news(visual):
+    """One-use capability; verify actual KVM access before baseline boot/capture."""
+    global _preflight_issued, _pending_preflight
+    visual.insist(not _preflight_issued, "News preflight may only be issued once per process")
     require_news_runner(visual)
+    _preflight_issued = True
+    permit = object()
+    _pending_preflight = (permit, visual)
+    return permit
+
+
+def consume_news_preflight(visual, permit):
+    global _pending_preflight
+    pending = _pending_preflight
+    _pending_preflight = None
+    visual.insist(
+        pending is not None and permit is pending[0] and visual is pending[1],
+        "Missing valid one-use News preflight; no local device",
+    )
+    # We continue the already booted KVM-backed emulator in this same process.
+    # Do NOT reopen KVM, adjust ACLs or claim current host KVM access. All
+    # non-KVM context checks still apply; live device/package/offline and
+    # successful baseline evidence are checked again below.
+    require_news_runner(visual, check_kvm=False)
+
+
+def capture_news(visual, shots, permit):
+    """Called from existing guarded capture while the same fresh emulator is running."""
+    consume_news_preflight(visual, permit)
     proof = json.loads((shots / "native-actions.json").read_text())
     visual.insist(
         proof.get("package") == visual.APP_ID and proof.get("actualEmulator") == visual.SERIAL
         and proof.get("offline") is True and proof.get("syntheticFixture") is True
-        and proof.get("logicalDisplay") == [390, 800] and proof.get("parityClaim") is False,
+        and proof.get("logicalDisplay") == [390, 800] and proof.get("pixelDisplay") == list(visual.PIXELS)
+        and proof.get("observed") == ["open Spotlight", "2+2 = 4", "native clipboard confirmation", "open Training"]
+        and proof.get("parityClaim") is False,
         "Need verified same-run Spotlight native evidence before News",
     )
     visual.wait_boot()  # require same single emulator, QEMU, x86_64

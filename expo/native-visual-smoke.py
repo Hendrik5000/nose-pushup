@@ -398,9 +398,14 @@ def main():
         verify(args.root, args.other)
     elif args.mode == "capture":
         insist(args.other is not None, "Screenshot directory required")
+        # The existing shell has already verified the standard host/KVM and
+        # launched the isolated AVD; this optional preflight runs before the
+        # baseline wait_boot/capture while KVM access is still available.
+        news = load_news_helper() if args.include_news else None
+        permit = news.preflight_news(sys.modules[__name__]) if news is not None else None
         capture(args.root, args.other)
-        if args.include_news:
-            load_news_helper().capture_news(sys.modules[__name__], args.other)
+        if news is not None:
+            news.capture_news(sys.modules[__name__], args.other, permit)
     else:
         compare(args.root)
         if args.include_news:
