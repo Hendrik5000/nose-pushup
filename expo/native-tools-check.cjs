@@ -1014,6 +1014,49 @@ async function run() {
   assert.equal(providerCalls, 1);
   assert.equal((await shared.read(account.owner, "shopping", () => true)).length, 2);
   reset();
+  {
+    const { NativeHealthExtra } = load("./NativeHealthExtra");
+    const { localDay } = load("./health-data");
+    const day = localDay();
+    let liveHealth = true;
+    const owner = { owner: "health-owner", epoch: 1, current: () => liveHealth };
+    let requested = [],
+      readCalls = [];
+    native.Platform.Version = 34;
+    native.PermissionsAndroid = {
+      requestMultiple: async (names) => {
+        requested.push(names);
+        return Object.fromEntries(names.map((name) => [name, "granted"]));
+      },
+    };
+    native.NativeModules.AloHealth = {
+      readExtendedToday: async (ids) => {
+        readCalls.push(ids);
+        return { day, heart_bpm: 72, distance_m: 2500 };
+      },
+    };
+    const props = { uid: owner.owner, account: owner, day };
+    let health = render(NativeHealthExtra, props);
+    assert(text(health).includes("Weitere Gesundheitswerte"));
+    assert.deepEqual(requested, []);
+    press(health, "Durchschnittlicher Puls");
+    health = render(NativeHealthExtra, props);
+    press(health, "Ausgewählte Werte laden");
+    await settle();
+    health = render(NativeHealthExtra, props);
+    assert(text(health).includes("72 bpm"));
+    assert(!text(health).includes("2,5 km"));
+    assert.deepEqual(requested, [["android.permission.health.READ_HEART_RATE"]]);
+    assert.deepEqual(readCalls, [["HEART_RATE"]]);
+    press(health, "Vorschau ausblenden");
+    assert(!text(render(NativeHealthExtra, props)).includes("72 bpm"));
+    liveHealth = false;
+    assert.equal(render(NativeHealthExtra, props), null);
+    reset();
+    delete native.Platform.Version;
+    delete native.NativeModules.AloHealth;
+    delete native.PermissionsAndroid;
+  }
   const source = fs.readFileSync(path.join(__dirname, "index.js"), "utf8");
   assert(
     source.includes('page === "Werkzeuge" && (') &&

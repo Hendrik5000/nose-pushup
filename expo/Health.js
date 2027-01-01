@@ -1,3 +1,4 @@
+import { NativeHealthExtra } from "./NativeHealthExtra";
 import { Text, View, ScrollView, TextInput, Pressable, LinearGradient, Tint } from "./Theme";
 import React, { useEffect, useRef, useState, useId } from "react";
 import {
@@ -665,7 +666,7 @@ const tabs = [
   ["Fitness", Fitness],
   ["Quellen", Watch],
 ];
-export function Health({ uid, go }) {
+export function Health({ uid, go, account }) {
   const [tab, pick] = useState(0),
     [entries, set] = useState([]),
     [status, info] = useState("Deine Werte werden geladen …"),
@@ -923,6 +924,7 @@ export function Health({ uid, go }) {
               reload();
             }}
           />
+          <NativeHealthExtra key={day} uid={uid} account={account} day={day} />
           <View style={panel}>
             <Text style={heading}>Datenquellen</Text>
             {[...new Set(entries.map((e) => healthSource(e.source) || "Manuell"))].map((source) => {

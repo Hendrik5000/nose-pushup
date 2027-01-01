@@ -161,6 +161,8 @@ assert(
 assert(!guarded["more-data.js"].includes("./sports-fetch"));
 assert.equal(guarded["Theme.js"], sources["Theme.js"]);
 assert(BLOCKED_PERMISSIONS.includes("android.permission.POST_PROMOTED_NOTIFICATIONS"));
+for (const type of ["HEART_RATE", "DISTANCE", "EXERCISE", "WEIGHT"])
+  assert(BLOCKED_PERMISSIONS.includes("android.permission.health.READ_" + type));
 assert(guarded["LiveTimerBridge.kt"].includes('!context.packageName.endsWith(".emulator")'));
 assert(guarded["NativeLiveRestTimer.js"].includes("NativeModules.AloLiveTimer"));
 assert.throws(() =>

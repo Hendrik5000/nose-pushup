@@ -19,9 +19,15 @@ function install(src, root) {
     ? src
     : src.replace(anchor, anchor + "\n              add(FogPackage())");
 }
-const permissions = ["STEPS", "ACTIVE_CALORIES_BURNED", "SLEEP"].map(
-  (n) => "android.permission.health.READ_" + n,
-);
+const permissions = [
+  "STEPS",
+  "ACTIVE_CALORIES_BURNED",
+  "SLEEP",
+  "HEART_RATE",
+  "DISTANCE",
+  "EXERCISE",
+  "WEIGHT",
+].map((n) => "android.permission.health.READ_" + n);
 const activityName = ".HealthUsageActivity";
 function addHealth(doc) {
   const uses = (doc["uses-permission"] ??= []);
