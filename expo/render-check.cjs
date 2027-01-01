@@ -1701,6 +1701,69 @@ async function verifyMiraAnswerReader() {
   );
 }
 
+// Real banner markup built from the same Berlin snapshot: no guessed events.
+function verifyMiraSeasonBanner() {
+  const { NativeSeasonBannerView, nativeSeasonBannerData } = load("./NativeSeasonBanner");
+  const { nativeSeasonSnapshot } = load("./native-season-clock");
+  const scope = createSpotlightAccountScope();
+  scope.update("season-banner-probe");
+  const account = scope.capture("season-banner-probe");
+  const pre = nativeSeasonSnapshot(Date.parse("2026-12-31T23:59:50+01:00"));
+  const post = nativeSeasonSnapshot(Date.parse("2027-01-01T00:00:00+01:00"));
+  const quiet = nativeSeasonSnapshot(Date.parse("2027-01-03T00:00:00+01:00"));
+  assert.equal(nativeSeasonBannerData(pre, null).countdown, "00:10");
+  assert.equal(nativeSeasonBannerData(post, null).subtitle, "Frohes neues Jahr!");
+  assert.equal(nativeSeasonBannerData(post, null).countdown, "2027");
+  assert.equal(nativeSeasonBannerData(pre, pre.active.key), null);
+  assert(
+    nativeSeasonBannerData(post, pre.active.key),
+    "New year phase is not dismissed by countdown",
+  );
+  assert.equal(nativeSeasonBannerData(quiet, null), null);
+  for (const light of [false, true]) {
+    appearance = { light, haptic: true, sound: true };
+    for (const width of [320, 390]) {
+      for (const fontScale of [1, 1.35]) {
+        cache["react-native"].useWindowDimensions = () => ({ width, height: 800, fontScale });
+        let chosen = "",
+          navigations = 0;
+        const ui = NativeSeasonBannerView({
+          snapshot: post,
+          dismissed: null,
+          account,
+          onDismiss: (key) => (chosen = key),
+          onOpen: () => navigations++,
+        });
+        assert(JSON.stringify(ui).includes("Frohes neues Jahr!"));
+        const box = metricNodes(ui, (node) => node.props?.testID === "mira-season-banner")[0];
+        assert(box.props.style.width <= width - 24);
+        const dismiss = findSpotlightButton(ui, "Silvester-Hinweis schließen");
+        const open = findSpotlightButton(ui, "Zum Event-Kalender");
+        assert(dismiss && open);
+        dismiss.props.onPress();
+        open.props.onPress();
+        assert.equal(chosen, post.active.key + "-celebrating");
+        assert.equal(navigations, 1);
+      }
+    }
+  }
+  const stale = NativeSeasonBannerView({
+    snapshot: post,
+    dismissed: null,
+    account,
+    onDismiss: () => assert.fail("stale dismissal"),
+    onOpen: () => assert.fail("stale event navigation"),
+  });
+  scope.update("other");
+  scope.update("season-banner-probe");
+  findSpotlightButton(stale, "Silvester-Hinweis schließen").props.onPress();
+  findSpotlightButton(stale, "Zum Event-Kalender").props.onPress();
+  assert.equal(NativeSeasonBannerView({ snapshot: post, account }), null);
+  console.log(
+    "Native Mira recurring event banner, 320/390 dark/light large font and owner guards passed",
+  );
+}
+verifyMiraSeasonBanner();
 verifyMiraAnswerCopy()
   .then(verifyMiraAnswerReader)
   .then(dockStorageTest)
