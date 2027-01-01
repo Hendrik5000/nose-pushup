@@ -1,8 +1,10 @@
-import { getAloOwner, getMiraGrants, subscribeAloOwner } from "@/lib/alo-store";
+import { getAloOwner, getAloOwnerEpoch, getMiraGrants, subscribeAloOwner } from "@/lib/alo-store";
 import { runSteps } from "@/lib/alo-code/loop";
 import type { ChatMessage } from "@/lib/alo-code/omniroute";
 import type { MiraActionCard } from "@/lib/mira-action-cards";
 import { miraMemorySystemBlock } from "@/lib/mira-memory";
+import { MiraBrowserWorkspace, type MiraBrowserSnapshot } from "./browser-workspace";
+import { MIRA_BROWSER_PROMPT } from "./browser-tool-definition";
 import { setModeWorking } from "@/lib/mira-modes";
 import { allowedSteps, askMiraModel, miraModelChoices } from "@/lib/mira-model";
 import {
@@ -34,6 +36,7 @@ export type AgentTurn = {
   sources: AgentSource[];
   proposals: MiraActionCard[];
   codeTask: string;
+  browser?: MiraBrowserSnapshot;
   report: string;
   requests: number;
   /** The most requests this task may use. */
@@ -64,12 +67,14 @@ class MiraAgentSession {
   private historyScope: AgentHistoryScope | null = null;
   private aborter: AbortController | null = null;
   private owner: string | null = null;
+  private ownerEpoch = -1;
   private nextId = 1;
   private readonly listeners = new Set<() => void>();
 
   constructor() {
     subscribeAloOwner(() => {
-      if (this.owner && getAloOwner() !== this.owner) this.end();
+      if (this.owner && (getAloOwner() !== this.owner || getAloOwnerEpoch() !== this.ownerEpoch))
+        this.end();
     });
   }
 
@@ -99,6 +104,7 @@ class MiraAgentSession {
     this.aborter?.abort();
     this.aborter = null;
     this.owner = null;
+    this.ownerEpoch = -1;
     this.messages = [];
     this.known = new Set();
     this.historyScope = null;
@@ -116,6 +122,7 @@ class MiraAgentSession {
     if (!AGENT_STEP_LIMITS.some((limit) => limit === setup.maxSteps)) return false;
     if (this.owner !== userId) this.end();
     this.owner = userId;
+    this.ownerEpoch = getAloOwnerEpoch();
 
     const aborter = new AbortController();
     this.aborter = aborter;
@@ -140,7 +147,11 @@ class MiraAgentSession {
     // Fresh every time: the hour and what is allowed may have changed since the last task.
     const memory = access.data ? (miraMemorySystemBlock(userId) ?? "") : "";
     this.messages = [
-      { role: "system", content: agentPrompt(access, new Date(), memory) },
+      {
+        role: "system",
+        content:
+          agentPrompt(access, new Date(), memory) + (access.web ? `\n${MIRA_BROWSER_PROMPT}` : ""),
+      },
       ...history.messages,
       { role: "user", content: wanted },
     ];
@@ -174,6 +185,19 @@ class MiraAgentSession {
     const step = (kind: AgentStep["kind"], text: string) =>
       change(({ steps }) => ({ steps: [...steps, { id: this.nextId++, kind, text }] }));
 
+    const browser = new MiraBrowserWorkspace({
+      userId,
+      web: access.web,
+      known,
+      active,
+      onChange: (snapshot) => change(() => ({ browser: snapshot })),
+      onStep: (label) => step("read", label),
+      onSource: (source) =>
+        change(({ sources }) =>
+          sources.some(({ url }) => url === source.url) ? {} : { sources: [...sources, source] },
+        ),
+    });
+
     try {
       const end = await runSteps({
         messages,
@@ -191,27 +215,29 @@ class MiraAgentSession {
           });
         },
         runTool: (call, abort) =>
-          runAgentTool(
-            call,
-            {
-              userId,
-              access,
-              known,
-              onPlan: (plan) => change(() => ({ plan })),
-              onStep: step,
-              onSource: (source) =>
-                change(({ sources }) =>
-                  sources.some(({ url }) => url === source.url)
-                    ? {}
-                    : { sources: [...sources, source] },
-                ),
-              proposals: () => this.state.turns.find((turn) => turn.id === id)?.proposals ?? [],
-              onProposal: (card) =>
-                change(({ proposals }) => ({ proposals: [...proposals, card] })),
-              onCodeTask: (codeTask) => change(() => ({ codeTask })),
-            },
-            abort,
-          ),
+          call.function.name === "mira_browser"
+            ? browser.run(call, abort)
+            : runAgentTool(
+                call,
+                {
+                  userId,
+                  access,
+                  known,
+                  onPlan: (plan) => change(() => ({ plan })),
+                  onStep: step,
+                  onSource: (source) =>
+                    change(({ sources }) =>
+                      sources.some(({ url }) => url === source.url)
+                        ? {}
+                        : { sources: [...sources, source] },
+                    ),
+                  proposals: () => this.state.turns.find((turn) => turn.id === id)?.proposals ?? [],
+                  onProposal: (card) =>
+                    change(({ proposals }) => ({ proposals: [...proposals, card] })),
+                  onCodeTask: (codeTask) => change(() => ({ codeTask })),
+                },
+                abort,
+              ),
         onStep: (label, failed) => {
           // The person need not know what the tools are called.
           if (failed) step("failed", label.replace(/^[a-z_]+: /, ""));
