@@ -94,6 +94,28 @@ class SurfaceGuards(unittest.TestCase):
         self.assertFalse(helper.exercise_sample_observed(rows + rows[:1]))
         self.assertFalse(helper.exercise_sample_observed([(label.replace("Bestwert 20", "Bestwert 30"), y, n) for label, y, n in rows]))
 
+    def test_settings_search_requires_unique_editable_field(self):
+        node = ET.Element("node", {"class": "android.widget.EditText", "enabled": "true",
+                                   "bounds": "[30,300][730,388]"})
+        rows = [(helper.SETTINGS_SEARCH, 350, node)]
+        self.assertTrue(helper.settings_search_observed(rows))
+        self.assertFalse(helper.settings_search_observed(rows + rows))
+        self.assertFalse(helper.settings_search_observed([(helper.SETTINGS_SEARCH, 350,
+                          ET.Element("node", {"class": "android.widget.EditText", "bounds": "[30,300][730,325]"}))]))
+        self.assertFalse(helper.settings_search_observed([(helper.SETTINGS_SEARCH, 350,
+                          ET.Element("node", {"class": "android.widget.TextView"}))]))
+        self.assertFalse(helper.settings_search_observed([(helper.SETTINGS_SEARCH, 350,
+                          ET.Element("node", {"class": "android.widget.EditText", "enabled": "false"}))]))
+
+    def test_settings_search_missing_after_bounded_scroll_fails(self):
+        ns = types.SimpleNamespace(app_visible=Mock(return_value=[]),
+                                   scroll_bounds=Mock(return_value=(0, 40, 780, 1400)))
+        xml = self.library_xml()
+        with patch.object(visual, "ui_xml", return_value=xml), patch.object(visual, "shell") as shell, patch.object(helper.time, "sleep"):
+            with self.assertRaisesRegex(RuntimeError, "Settings search not observed"):
+                helper.scroll_settings_search(visual, ns)
+        self.assertEqual(shell.call_count, 6)
+
     def test_exact_observed_labels(self):
         visible = [("Alo-Apps", 1, None), ("Apps suchen", 2, None)]
         self.assertTrue(helper.labels(visible, ("Alo-Apps", "Apps suchen")))

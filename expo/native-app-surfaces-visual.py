@@ -4,8 +4,8 @@ import json
 import re
 import time
 
-SCREENS = ("library", "nexus", "settings", "exercises", "tools", "tools-strength")
-OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg"]
+SCREENS = ("library", "nexus", "settings", "settings-search", "exercises", "tools", "tools-strength")
+OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg"]
 PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1"
 EXERCISE_FIXTURE = "pushup-best20-last10"
 BASELINE = ["open Spotlight", "2+2 = 4", "native clipboard confirmation", "open Training"]
@@ -30,6 +30,42 @@ def same_run(visual, proof):
 def labels(visible, required):
     values = {label for label, _, _ in visible}
     return all(label in values for label in required)
+
+
+SETTINGS_SEARCH = "In Einstellungen suchen"
+
+
+def settings_search_observed(visible):
+    fields = [node for label, _, node in visible
+              if label == SETTINGS_SEARCH and node.attrib.get("class") == "android.widget.EditText"
+              and node.attrib.get("enabled") != "false"]
+    if len(fields) != 1:
+        return False
+    value = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", fields[0].attrib.get("bounds", ""))
+    if not value:
+        return False
+    left, top, right, bottom = map(int, value.groups())
+    # At 2x density the 44 dp input is 88 pixels high. Reject a clipped
+    # sliver instead of calling an offscreen field visible.
+    return right - left >= 200 and bottom - top >= 80
+
+
+def scroll_settings_search(visual, news):
+    """Observe the top profile first, then move inside its real scroll area to the search."""
+    for attempt in range(7):
+        xml = visual.ui_xml()
+        visual.insist(visible_canvas(visual, xml), "Expected isolated settings canvas")
+        if settings_search_observed(news.app_visible(visual, xml)):
+            return
+        if attempt == 6:
+            break
+        left, top, right, bottom = news.scroll_bounds(visual, xml)
+        x = (left + right) // 2
+        y = top + (bottom - top) * 3 // 4
+        distance = min((bottom - top) // 3, 360)
+        visual.shell("input", "swipe", str(x), str(y), str(x), str(y - distance), "350")
+        time.sleep(0.35)
+    raise RuntimeError("Settings search not observed in bounded scrolling")
 
 
 def exercise_sample_observed(visible):
@@ -188,10 +224,12 @@ def capture_surfaces(visual, shots, news, permit):
                   "Unexpected native surface viewport")
     digests = {}
 
-    def shot(name, required):
+    def shot(name, required, extra=None):
         visual.insist(not visual.stable_ime_visibility(), "IME must be hidden before surface capture")
         xml = visual.ui_xml()
-        visual.insist(visible_canvas(visual, xml) and labels(news.app_visible(visual, xml), required),
+        visible = news.app_visible(visual, xml)
+        visual.insist(visible_canvas(visual, xml) and labels(visible, required)
+                      and (extra is None or extra(visible)),
                       "Expected isolated visible surface before capture")
         visual.insist(visual.shell("settings", "get", "global", "airplane_mode_on") == "1",
                       "Emulator no longer offline")
@@ -215,9 +253,13 @@ def capture_surfaces(visual, shots, news, permit):
 
         library_top(visual, news, require_settings=True)
         tap_library_settings(visual, news)
-        settings_labels = ("Alo Test", "Banner · im Konto gespeichert", "In Einstellungen suchen")
+        settings_labels = ("Alo Test", "Banner · im Konto gespeichert", "Profil gestalten")
         wait_surface(visual, news, settings_labels)
         shot("settings", settings_labels)
+        # The profile header and search do not fit simultaneously at 390 × 800.
+        # Keep the header proof, then require a separate visible genuine edit field.
+        scroll_settings_search(visual, news)
+        shot("settings-search", (SETTINGS_SEARCH,), settings_search_observed)
 
         library_top(visual, news)
         news.scroll_until(visual, lambda nodes: news.label_present(nodes, "Übungen öffnen"))
@@ -298,6 +340,6 @@ def compare_surfaces(visual, shots):
     (shots / "surfaces-comparison.json").write_text(json.dumps({
         "pairs": list(SCREENS), "sourceHead": source_head(shots),
         "logicalOuterViewport": [390, 800], "pixelSizeEach": list(visual.PIXELS),
-        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
+        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the actual settings search is separately visible after bounded scrolling; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
         "samePrivateData": False, "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE, "parityClaim": False,
     }, ensure_ascii=False, indent=2) + "\n")

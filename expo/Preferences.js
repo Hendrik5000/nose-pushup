@@ -518,6 +518,7 @@ function Overview({
         <Tint icon={Search} size={19} color="#ccc" />
         <TextInput
           style={{ flex: 1, minHeight: 44, color: "white", fontSize: 16 }}
+          accessibilityLabel="In Einstellungen suchen"
           placeholder="In Einstellungen suchen"
           placeholderTextColor="#aaa"
           value={query}
