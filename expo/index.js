@@ -40,6 +40,7 @@ import {
   BackHandler,
   Alert,
   Animated,
+  KeyboardAvoidingView,
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -660,7 +661,13 @@ function Shell({ uid, spotlightAccount }) {
     <Theme.Provider value={control}>
       <SafeAreaView style={{ flex: 1, backgroundColor: "#000" }}>
         <StatusBar barStyle={control.light ? "dark-content" : "light-content"} />
-        <View style={{ flex: 1 }}>
+        {/* Edge-to-edge Android delivers the IME inset even when adjustResize
+            does not shrink the window. Keep this frame and its input mounted. */}
+        <KeyboardAvoidingView
+          behavior="padding"
+          enabled={ai || (chat && writable(peer))}
+          style={{ flex: 1 }}
+        >
           {empty && !busy && scene && (
             <Horizon light={control.light} bottom={height > 650 ? 62 : 66} />
           )}
@@ -1153,7 +1160,7 @@ function Shell({ uid, spotlightAccount }) {
             </>
           )}
           <Dock dock={dock} go={go} active={activeTab} />
-        </View>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Theme.Provider>
   );

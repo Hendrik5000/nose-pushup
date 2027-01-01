@@ -1,10 +1,12 @@
 """One explicitly opted-in real local Mira metric screenshot; isolated runner only."""
 import json
+import re
 import time
 
 PROMPT = "1RM 100 kg x 5"
 FIELD = "Frag Mira …"
 BADGE = "Lokal bearbeitet, keine KI-Anfrage"
+IME_PACKAGE = "com.android.inputmethod.latin"
 METRIC = {
     "title": "Visualisierte Antwort: Maximalkraft",
     "label": "Geschätztes 1RM",
@@ -17,15 +19,19 @@ METRIC = {
 OBSERVED = ["typed explicit 1RM command", "local metric card"]
 
 
-def unique_click(visual, visible, label):
+def unique_click_node(visual, visible, label):
     matches = {id(node): node for value, _, node in visible
                if value == label and node.attrib.get("clickable") == "true"
                and node.attrib.get("enabled") != "false"}
     visual.insist(len(matches) == 1, "Missing or ambiguous exact Mira control: " + label)
-    return visual.point(next(iter(matches.values())))
+    return next(iter(matches.values()))
 
 
-def composer_field(visual, visible, expected):
+def unique_click(visual, visible, label):
+    return visual.point(unique_click_node(visual, visible, label))
+
+
+def composer_node(visual, visible, expected):
     fields = {id(node): node for _, _, node in visible
               if node.attrib.get("class") == "android.widget.EditText"
               and node.attrib.get("enabled") != "false"}
@@ -37,7 +43,91 @@ def composer_field(visual, visible, expected):
         expected == FIELD and not actual and node.attrib.get("content-desc") == FIELD
     ):
         return None
-    return visual.point(node)
+    return node
+
+
+def composer_field(visual, visible, expected):
+    node = composer_node(visual, visible, expected)
+    return visual.point(node) if node is not None else None
+
+
+def node_bounds(visual, node):
+    if node is None or visual.point(node) is None:
+        return None
+    return tuple(map(int, re.findall(r"\d+", node.attrib["bounds"])))
+
+
+def valid_keyboard_geometry(visual, item):
+    if not isinstance(item, dict) or set(item) != {"imePackage", "imeBounds", "composerBounds", "sendBounds"}:
+        return False
+    if item["imePackage"] != IME_PACKAGE:
+        return False
+    def bounded(rect):
+        return (isinstance(rect, (list, tuple)) and len(rect) == 4
+                and all(type(value) is int for value in rect)
+                and 0 <= rect[0] < rect[2] <= visual.PIXELS[0]
+                and 0 <= rect[1] < rect[3] <= visual.PIXELS[1])
+    ime, field, send = (item[key] for key in ("imeBounds", "composerBounds", "sendBounds"))
+    if not all(bounded(rect) for rect in (ime, field, send)):
+        return False
+    # Full, docked keyboard only. These are validity checks, not inferred
+    # bounds: every coordinate comes from observed package-scoped UI nodes.
+    return (ime[1] > 0 and ime[2] - ime[0] >= visual.PIXELS[0] * 0.8
+            and ime[3] - ime[1] >= visual.PIXELS[1] * 0.15
+            and ime[3] >= visual.PIXELS[1] * 0.9
+            and field[3] <= ime[1] and send[3] <= ime[1])
+
+
+def keyboard_geometry(visual, guard, xml):
+    """Use a unique actual full AOSP IME hierarchy root; never guess its top."""
+    hierarchy = visual.ET.fromstring(xml)
+    all_ime_nodes, roots = [], []
+    packages = set()
+    def visit(node, parent_package=None):
+        package = node.attrib.get("package")
+        rect = node_bounds(visual, node) if node.attrib.get("visible-to-user") != "false" else None
+        if rect is not None:
+            packages.add(package)
+            if package == IME_PACKAGE:
+                all_ime_nodes.append(rect)
+                if parent_package != IME_PACKAGE:
+                    roots.append(rect)
+        for child in node:
+            visit(child, package)
+    visit(hierarchy)
+    visual.insist(visual.APP_ID in packages and packages <= {
+        visual.APP_ID, "android", "com.android.systemui", IME_PACKAGE
+    }, "Unexpected visible package during keyboard evidence")
+    visual.insist(len(roots) == 1 and len(all_ime_nodes) >= 2,
+                  "Full AOSP IME root unavailable or ambiguous; no keyboard acceptance")
+    ime = roots[0]
+    visual.insist(all(ime[0] <= r[0] < r[2] <= ime[2] and
+                      ime[1] <= r[1] < r[3] <= ime[3] for r in all_ime_nodes),
+                  "AOSP IME descendant lies outside observed root")
+    visible = guard.app_visible(visual, xml)
+    field = composer_node(visual, visible, PROMPT)
+    visual.insist(field is not None, "Exact typed composer absent in keyboard-open snapshot")
+    send = unique_click_node(visual, visible, "Senden")
+    evidence = {"imePackage": IME_PACKAGE, "imeBounds": list(ime),
+                "composerBounds": list(node_bounds(visual, field)),
+                "sendBounds": list(node_bounds(visual, send))}
+    visual.insist(valid_keyboard_geometry(visual, evidence),
+                  "Composer or send overlaps the actual keyboard, or root is not a full docked IME")
+    return evidence
+
+
+def capture_keyboard(visual, guard, shots):
+    # Same already installed isolated device, no external packages or real
+    # contacts. APK verifier blocks INTERNET, RECORD_AUDIO and READ_CONTACTS.
+    same_device(visual)
+    visual.insist(visual.stable_ime_visibility(expected=True) is True,
+                  "Actual software IME must be shown for keyboard evidence")
+    evidence = keyboard_geometry(visual, guard, visual.ui_xml())
+    data = visual.adb("exec-out", "screencap", "-p")
+    visual.insist(visual.png_size(data) == visual.PIXELS and len(data) <= 8_000_000,
+                  "Unexpected keyboard screenshot dimensions")
+    (shots / "native-mira-keyboard.png").write_bytes(data)
+    return evidence
 
 
 def wait_state(visual, guard, condition, message, attempts=8):
@@ -126,6 +216,16 @@ def capture_metric(visual, shots, guard, permit):
         visual.shell("input", "text", "1RM%s100%skg%sx%s5")
         wait_state(visual, guard, lambda nodes: composer_field(visual, nodes, PROMPT),
                    "Exact synthetic 1RM command not observed before send")
+        # The #14 diagnostic showed the real keyboard obscuring the composer.
+        # Require a full observed keyboard-open layout before hiding it; a
+        # hidden-keyboard send alone does not establish keyboard usability.
+        keyboard = capture_keyboard(visual, guard, shots)
+        # Re-read immediately before Back; the IME may already have hidden.
+        if visual.stable_ime_visibility():
+            visual.shell("input", "keyevent", "4")
+            visual.stable_ime_visibility(expected=False)
+        wait_state(visual, guard, lambda nodes: composer_field(visual, nodes, PROMPT),
+                   "Exact synthetic draft not observed after keyboard check")
         visible = guard.app_visible(visual, visual.ui_xml())
         visual.insist(composer_field(visual, visible, PROMPT) is not None,
                       "Mira composer changed before send")
@@ -156,11 +256,15 @@ def capture_metric(visual, shots, guard, permit):
     (shots / "native-mira-metric-actions.json").write_text(json.dumps({
         "syntheticFixture": True, "actualEmulator": visual.SERIAL, "offline": True,
         "typedCommand": PROMPT, "logicalDisplay": [390, 800],
-        "observed": OBSERVED, "localBadge": BADGE, "metric": result, "parityClaim": False,
+        "observed": OBSERVED, "keyboard": keyboard, "localBadge": BADGE,
+        "metric": result, "parityClaim": False,
     }, ensure_ascii=False, indent=2) + "\n")
 
 
 def compare_metric(visual, shots):
+    keyboard_shot = shots / "native-mira-keyboard.png"
+    visual.insist(keyboard_shot.is_file() and visual.png_size(keyboard_shot.read_bytes()) == visual.PIXELS,
+                  "Missing actual native keyboard-open screenshot")
     for side in ("native", "web"):
         path = shots / f"{side}-mira-metric.png"
         visual.insist(path.is_file() and visual.png_size(path.read_bytes()) == visual.PIXELS,
@@ -172,7 +276,8 @@ def compare_metric(visual, shots):
                       and item.get("observed") == OBSERVED and item.get("metric") == METRIC
                       and item.get("parityClaim") is False, "Missing actual matching local metric evidence")
     visual.insist(native.get("actualEmulator") == visual.SERIAL and native.get("offline") is True
-                  and native.get("logicalDisplay") == [390, 800] and native.get("localBadge") == BADGE,
+                  and native.get("logicalDisplay") == [390, 800] and native.get("localBadge") == BADGE
+                  and valid_keyboard_geometry(visual, native.get("keyboard")),
                   "Missing isolated native metric or local badge evidence")
     visual.insist(web.get("realAccount") is False and web.get("providerRequests") == 0
                   and type(web.get("providerRequests")) is int
@@ -181,6 +286,8 @@ def compare_metric(visual, shots):
     (shots / "mira-metric-comparison.json").write_text(json.dumps({
         "pair": "local 1RM metric card", "pixelSizeEach": list(visual.PIXELS),
         "matchingMetric": native["metric"], "nativeLocalBadgeObserved": True,
+        "nativeKeyboardGeometry": native["keyboard"],
+        "nativeOnlyKeyboardScreenshot": "native-mira-keyboard.png",
         "webProviderRequests": 0, "samePrivateData": False, "parityClaim": False,
         "meaning": "Real typed deterministic 1RM estimate in both isolated UIs, not pixel parity or a measured personal best.",
     }, ensure_ascii=False, indent=2) + "\n")
