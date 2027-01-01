@@ -62,6 +62,28 @@ function between(src, first, last) {
   if (a < 0 || b < 0) throw Error("Check Marketplace source: " + first);
   return src.slice(a, b);
 }
+// Read only curated code-news records. Preserve the existing package exclusion gate:
+// omit whole excluded records, never change the verifier or disguise their strings.
+const webNews = between(
+  read("alo-news"),
+  "export const ALO_CODE_NEWS",
+  "export const ALO_NEWS_ARCHIVE_AS_OF",
+);
+const newsPrefix = "export const ALO_CODE_NEWS: readonly CodeNews[] = [\n";
+const newsBlocks = webNews.match(/^  \{[\s\S]*?^  \},$/gm) ?? [];
+if (!newsBlocks.length || webNews.trim() !== (newsPrefix + newsBlocks.join("\n") + "\n];").trim())
+  throw Error("Review native News archive source format");
+const nativeNews = newsBlocks.filter((entry) => !/\b(?:neonhain|city-drive)\b/i.test(entry));
+if (!nativeNews.length) throw Error("No supported Native News archive entries");
+sources.push([
+  "news-archive.ts",
+  [
+    "// Generated from the web News archive. Do not edit by hand.",
+    'import type { CodeNews } from "./news-data";',
+    newsPrefix + nativeNews.join("\n") + "\n];",
+    "export const ALO_NEWS_ARCHIVE_AS_OF = ALO_CODE_NEWS[0].date;",
+  ].join("\n"),
+]);
 // Copy only game rules and path data, never the HTML or browser runtime.
 const chess = fs.readFileSync(path.join(__dirname, "../private-game-preview/chess.html"), "utf8");
 const logic = between(chess, "const pieceValues=", "window.AloChessBot")

@@ -1,6 +1,7 @@
 import { View, Text, Pressable, TextInput, LinearGradient, ScrollView, Tint } from "./Theme";
 import Sliders from "lucide-react-native/icons/sliders-horizontal";
 import Mail from "lucide-react-native/icons/mail";
+import Newspaper from "lucide-react-native/icons/newspaper";
 import Home from "lucide-react-native/icons/layout-dashboard";
 import Clubs from "lucide-react-native/icons/users";
 import Rank from "lucide-react-native/icons/chart-no-axes-column";
@@ -30,6 +31,7 @@ const sections = [
       ["Mira", MiraMark],
       ["Nexus", Nexus],
       ["Postfach", Mail],
+      ["Alo News", Newspaper],
     ],
   ],
   [
@@ -95,6 +97,7 @@ const catalog = sections.flatMap(([section, items], i) =>
     turn: [0, 150, 95, 55, -75][i] + 9 * (i === 4 ? [0, 4, 5][j] : i === 2 ? [2, 4][j] : j),
     description: {
       Dashboard: "Widgets, Tageswerte und Aufgaben",
+      "Alo News": "Alo-Updates, Nachrichten, Mitteilungen und Quellen",
       Health: "Health Gesundheit und Wohlbefinden",
       Programme: "Trainingsprogramme und Pläne",
       Rangliste: "Punkte und Bestenlisten",
@@ -105,6 +108,7 @@ const catalog = sections.flatMap(([section, items], i) =>
 const lookup = new Map(catalog.map((app) => [app.id, app]));
 const shortcuts = {
   postfach: "Postfach",
+  news: "Alo News",
   dashboard: "Dashboard",
   training: "Training",
   exercises: "Übungen",
@@ -328,6 +332,7 @@ function Tiles({ title, items, width, go, dock, place, clear }) {
             <View key={id} style={{ width: 100 / cols + "%" }}>
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel={dock.label(id) + " öffnen"}
                 onPress={() => go(id)}
                 style={({ pressed }) => ({
                   paddingVertical: 6,
