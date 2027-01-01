@@ -116,39 +116,35 @@ class NewsGuardTests(unittest.TestCase):
             nodes.append(row("Alo News öffnen", 220, 320, **{"clickable": "true"}))
         return hierarchy(*nodes)
 
-    def test_retained_training_filter_is_cleared_and_real_news_selected(self):
+    def test_retained_training_filter_is_cleared_and_visible_news_selected(self):
         dock = hierarchy(row("App-Bibliothek", 1480, 1550, **{"clickable": "true"}))
         training = self.library_xml("Training", clear=True)
         blank = self.library_xml("")
-        focused = self.library_xml("", focused=True)
-        news_view = self.library_xml("Alo News", focused=True, clear=True, target=True)
+        # Actual diagnostic: target remains visible despite IME hiding the editor.
+        news_view = hierarchy(row("Alo News öffnen", 220, 320, **{"clickable": "true"}))
         with patch.object(visual, "ui_xml", side_effect=[
-            dock, training, training, blank, focused, news_view, news_view
+            dock, training, training, blank, news_view, news_view
         ]), patch.object(visual, "expect_label") as expect, \
              patch.object(visual, "shell") as shell, patch.object(news.time, "sleep"):
             news.open_news_from_library(visual)
         self.assertEqual([call.args for call in shell.call_args_list], [
             ("input", "tap", "300", "1515"), ("input", "tap", "300", "1480"),
-            ("input", "tap", "300", "1395"), ("input", "text", "Alo%sNews"),
             ("input", "tap", "300", "270"),
         ])
-        self.assertEqual([call.args for call in expect.call_args_list],
-                         [("App-Bibliothek",), ("Alo News öffnen",)])
+        expect.assert_called_once_with("App-Bibliothek")
 
-    def test_unfiltered_library_does_not_invent_reset_action(self):
+    def test_unfiltered_library_does_not_invent_reset_or_type(self):
         dock = hierarchy(row("App-Bibliothek", 1480, 1550, **{"clickable": "true"}))
         blank = self.library_xml("")
-        focused = self.library_xml("", focused=True)
-        result = self.library_xml("Alo News", focused=True, clear=True, target=True)
-        with patch.object(visual, "ui_xml", side_effect=[dock, blank, focused, result, result]), \
+        result = self.library_xml("", target=True)
+        with patch.object(visual, "ui_xml", side_effect=[dock, blank, result, result]), \
              patch.object(visual, "expect_label"), patch.object(visual, "shell") as shell:
             news.open_news_from_library(visual)
         self.assertEqual([call.args for call in shell.call_args_list], [
-            ("input", "tap", "300", "1515"), ("input", "tap", "300", "1395"),
-            ("input", "text", "Alo%sNews"), ("input", "tap", "300", "270"),
+            ("input", "tap", "300", "1515"), ("input", "tap", "300", "270"),
         ])
 
-    def test_wrong_library_field_or_missing_clear_fails_before_typing(self):
+    def test_wrong_library_field_or_missing_clear_fails_before_navigation(self):
         dock = hierarchy(row("App-Bibliothek", 1480, 1550, **{"clickable": "true"}))
         for bad in (
             self.library_xml("Wrong query", clear=True),
@@ -164,31 +160,67 @@ class NewsGuardTests(unittest.TestCase):
                 news.open_news_from_library(visual)
             shell.assert_called_once_with("input", "tap", "300", "1515")
 
-    def test_library_never_types_when_verified_field_has_no_focus(self):
+    def test_retained_filter_must_be_verified_cleared_before_scroll(self):
         dock = hierarchy(row("App-Bibliothek", 1480, 1550, **{"clickable": "true"}))
-        blank = self.library_xml("")
-        with patch.object(visual, "ui_xml", side_effect=[dock] + [blank] * 9), \
+        training = self.library_xml("Training", clear=True, target=True)
+        with patch.object(visual, "ui_xml", side_effect=[dock] + [training] * 10), \
              patch.object(visual, "expect_label"), patch.object(visual, "shell") as shell, \
              patch.object(news.time, "sleep"), self.assertRaises(RuntimeError):
             news.open_news_from_library(visual)
         self.assertEqual([call.args for call in shell.call_args_list],
-                         [("input", "tap", "300", "1515"), ("input", "tap", "300", "1395")])
+                         [("input", "tap", "300", "1515"), ("input", "tap", "300", "1480")])
 
-    def test_library_requires_query_readback_and_exact_target(self):
+    def test_direct_news_target_is_found_only_within_observed_scroll_area(self):
         dock = hierarchy(row("App-Bibliothek", 1480, 1550, **{"clickable": "true"}))
         blank = self.library_xml("")
-        focused = self.library_xml("", focused=True)
-        for missing_target in (False, True):
-            invalid = (self.library_xml("Alo News", focused=True, clear=True)
-                       if missing_target else self.library_xml("different", focused=True, clear=True))
-            with patch.object(visual, "ui_xml", side_effect=[dock, blank, focused] + [invalid] * 8), \
-                 patch.object(visual, "expect_label"), patch.object(visual, "shell") as shell, \
-                 patch.object(news.time, "sleep"), self.assertRaises(RuntimeError):
-                news.open_news_from_library(visual)
-            self.assertEqual([call.args for call in shell.call_args_list], [
-                ("input", "tap", "300", "1515"), ("input", "tap", "300", "1395"),
-                ("input", "text", "Alo%sNews"),
-            ])
+        scroll = row("", 100, 1300, **{"scrollable": "true", "class": "android.widget.ScrollView"})
+        missing = hierarchy(scroll, row("Alo News öffnen", 220, 320, "other"))
+        result = hierarchy(scroll, row("Alo News öffnen", 220, 320, **{"clickable": "true"}))
+        with patch.object(visual, "ui_xml", side_effect=[dock, blank, missing, result, result]), \
+             patch.object(visual, "expect_label"), patch.object(visual, "shell") as shell, \
+             patch.object(news.time, "sleep"):
+            news.open_news_from_library(visual)
+        self.assertEqual([call.args for call in shell.call_args_list], [
+            ("input", "tap", "300", "1515"), ("input", "swipe", "300", "1000", "300", "640", "350"),
+            ("input", "tap", "300", "270"),
+        ])
+        with patch.object(visual, "ui_xml", side_effect=[dock, blank] + [missing] * 7), \
+             patch.object(visual, "expect_label"), patch.object(visual, "shell") as shell, \
+             patch.object(news.time, "sleep"), self.assertRaises(RuntimeError):
+            news.open_news_from_library(visual)
+        self.assertEqual(shell.call_count, 7)  # dock tap and at most six observed swipes
+        self.assertTrue(all(call.args[1] == "swipe" for call in shell.call_args_list[1:]))
+
+    def test_direct_news_target_is_rejected_if_ambiguous(self):
+        dock = hierarchy(row("App-Bibliothek", 1480, 1550, **{"clickable": "true"}))
+        blank = self.library_xml("")
+        result = hierarchy(
+            row("Alo News öffnen", 220, 320, **{"clickable": "true"}),
+            row("Alo News öffnen", 420, 520, **{"clickable": "true"}),
+        )
+        with patch.object(visual, "ui_xml", side_effect=[dock, blank, result, result]), \
+             patch.object(visual, "expect_label"), patch.object(visual, "shell") as shell, \
+             self.assertRaises(RuntimeError):
+            news.open_news_from_library(visual)
+        shell.assert_called_once_with("input", "tap", "300", "1515")
+
+    def test_news_canvas_hides_only_observed_ime_and_rechecks_hero(self):
+        for shown in (False, True):
+            with patch.object(visual, "expect_label") as expect, \
+                 patch.object(visual, "stable_ime_visibility", side_effect=[shown, False] if shown else [False]) as ime, \
+                 patch.object(visual, "shell") as shell:
+                news.prepare_news_canvas(visual)
+            self.assertEqual([call.args for call in expect.call_args_list], [(news.HERO,), (news.HERO,)])
+            if shown:
+                shell.assert_called_once_with("input", "keyevent", "4")
+                self.assertEqual(ime.call_args_list[1].kwargs, {"expected": False})
+            else:
+                shell.assert_not_called()
+        with patch.object(visual, "expect_label"), \
+             patch.object(visual, "stable_ime_visibility", side_effect=RuntimeError("unknown")), \
+             patch.object(visual, "shell") as shell, self.assertRaises(RuntimeError):
+            news.prepare_news_canvas(visual)
+        shell.assert_not_called()
 
     def test_news_diagnostic_is_not_a_paired_screenshot(self):
         from unittest.mock import MagicMock
