@@ -19,6 +19,16 @@ import {
 } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({
+  head: () => ({
+    meta: [
+      { title: "Administration — Alo" },
+      {
+        name: "description",
+        content: "Verwaltung und berechtigter Zugriff auf die Alo-Leitstelle.",
+      },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   ssr: false,
   beforeLoad: async () => {
     if (!(await getAdminAreaAccess())) {

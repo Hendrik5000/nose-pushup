@@ -3,6 +3,12 @@ import { AloPageSidebar } from "@/components/alo/AloPageSidebar";
 import { Gta6Hub } from "@/components/gta/Gta6Hub";
 
 export const Route = createFileRoute("/_authenticated/gta6")({
+  head: () => ({
+    meta: [
+      { title: "GTA VI Hub — Alo" },
+      { name: "description", content: "Deine Übersicht für Karten, Fahrzeuge und Spielnotizen." },
+    ],
+  }),
   component: Gta6Page,
 });
 
