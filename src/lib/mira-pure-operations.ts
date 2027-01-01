@@ -5,6 +5,7 @@ import { gradeAverage, neededGrade, freeSpans, parseCards, type GradeSystem } fr
 import { daysUntil } from "./countdown";
 import { byAisle } from "./shopping";
 import { isStudioTextOperation, runStudioTextOperation, MIRA_TEXT_LIMIT } from "./studio-text";
+import { evaluateMiraRace } from "./mira-race-operation";
 
 export const MIRA_PURE_OPERATIONS = [
   { id: "calculate", title: "Rechner und Einheiten", arguments: "{expression: string}" },
@@ -26,6 +27,12 @@ export const MIRA_PURE_OPERATIONS = [
     title: "Benötigte Note",
     arguments:
       "{system: grades|points, values: number[], weights: number[], goal: number, weight: number}",
+  },
+  {
+    id: "race_splits",
+    title: "Lauf und Kraft: angegebene Abschnittszeiten auswerten",
+    arguments:
+      "{kind: home|gym, partSeconds: integer[] (1–16 positive Sekundenwerte, Summe <= 86400, Lauf/Station im Wechsel)}",
   },
   { id: "countdown", title: "Countdown", arguments: "{date: YYYY-MM-DD, today: YYYY-MM-DD}" },
   {
@@ -179,6 +186,11 @@ export function runMiraPureOperation(code: unknown, raw: unknown): MiraPureResul
             ? "nicht erreichbar"
             : "bereits sicher";
       return result(`Benötigter Wert: ${format(needed.value)} (${status}).`, needed);
+    }
+    case "race_splits": {
+      if (!exact(args, ["kind", "partSeconds"])) return bad();
+      const value = evaluateMiraRace(args.kind, args.partSeconds);
+      return result(value.output, value.data);
     }
     case "countdown": {
       if (!exact(args, ["date", "today"]) || !date(args.date) || !date(args.today)) return bad();
