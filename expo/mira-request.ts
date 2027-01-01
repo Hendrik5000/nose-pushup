@@ -1,9 +1,9 @@
 // Mirror src/lib/native-mira-transport.ts. Keep the latest complete pairs that fit.
-export function miraBody(
-  expectedUserId: string,
-  history: { role: string; content: string }[],
-  content: string,
-) {
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+type HistoryMessage = { role: string; content: string };
+
+export function miraBody(expectedUserId: string, history: HistoryMessage[], content: string) {
   const messages = [{ role: "user", content }];
   let length = content.length;
   function encode() {
@@ -32,9 +32,9 @@ export function miraBody(
   return body;
 }
 export async function askMira(
-  db: any,
+  db: SupabaseClient,
   uid: string,
-  history: any[],
+  history: HistoryMessage[],
   content: string,
   signal: AbortSignal,
   post = fetch,

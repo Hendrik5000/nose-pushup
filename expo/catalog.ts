@@ -468,7 +468,6 @@ export function normalizeMarketplaceInterests(value: unknown): MarketplaceIntere
     : [];
 }
 
-
 export function toggleMarketplaceInterest(
   values: readonly MarketplaceInterest[],
   id: MarketplaceInterest,

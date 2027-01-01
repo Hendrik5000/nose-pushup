@@ -23,5 +23,8 @@
   "scripts": {
     "android": "expo run:android",
     "ios": "expo run:ios"
+  },
+  "devDependencies": {
+    "prettier": "3.9.10"
   }
 }

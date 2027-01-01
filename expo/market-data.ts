@@ -1,9 +1,14 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+type DataObject = Record<string, unknown>;
+type Friend = { id: string; display_name?: string };
+const object = (v: unknown): v is DataObject => v !== null && typeof v === "object";
 const text = (v: unknown, n = 1000): v is string =>
   typeof v === "string" && v.trim().length > 0 && v.length <= n;
-const array = (v: any, n: number, check: (x: any) => boolean) =>
+const array = (v: unknown, n: number, check: (x: unknown) => boolean): v is unknown[] =>
   Array.isArray(v) && v.length > 0 && v.length <= n && v.every(check);
-export function supportedBlock(b: any) {
-  if (!b || typeof b !== "object") return false;
+export function supportedBlock(b: unknown): b is DataObject {
+  if (!object(b)) return false;
   switch (b.type) {
     case "divider":
       return true;
@@ -14,9 +19,15 @@ export function supportedBlock(b: any) {
     case "checklist":
       return (b.type === "list" || text(b.title)) && array(b.items, 100, (x) => text(x));
     case "stats":
-      return array(b.items, 24, (x) => text(x?.label) && text(x?.value));
+      return array(b.items, 24, (x) => object(x) && text(x.label) && text(x.value));
     case "timer":
-      return text(b.title) && Number.isInteger(b.seconds) && b.seconds > 0 && b.seconds <= 86400;
+      return (
+        text(b.title) &&
+        typeof b.seconds === "number" &&
+        Number.isInteger(b.seconds) &&
+        b.seconds > 0 &&
+        b.seconds <= 86400
+      );
     case "calculator":
       return (
         text(b.title) &&
@@ -24,7 +35,8 @@ export function supportedBlock(b: any) {
           b.inputs,
           12,
           (x) =>
-            text(x?.id, 60) &&
+            object(x) &&
+            text(x.id, 60) &&
             /^[a-zA-Z][a-zA-Z0-9_]*$/.test(x.id) &&
             text(x.label) &&
             typeof x.unit === "string",
@@ -33,8 +45,10 @@ export function supportedBlock(b: any) {
           b.results,
           12,
           (x) =>
-            text(x?.label) &&
+            object(x) &&
+            text(x.label) &&
             typeof x.unit === "string" &&
+            typeof x.decimals === "number" &&
             Number.isInteger(x.decimals) &&
             x.decimals >= 0 &&
             x.decimals <= 10,
@@ -44,15 +58,24 @@ export function supportedBlock(b: any) {
       return (
         text(b.title) &&
         text(b.submitLabel) &&
-        array(b.fields, 5, (f) => text(f?.label) && ["date", "number", "text"].includes(f.type))
+        array(
+          b.fields,
+          5,
+          (f) =>
+            object(f) &&
+            text(f.label) &&
+            typeof f.type === "string" &&
+            ["date", "number", "text"].includes(f.type),
+        )
       );
     default:
       return false;
   }
 }
-export function readManifest(m: any) {
+export function readManifest(m: unknown) {
   if (
-    !m ||
+    !object(m) ||
+    typeof m.schemaVersion !== "number" ||
     ![1, 2, 3, 4].includes(m.schemaVersion) ||
     !text(m.name, 150) ||
     !text(m.description, 2000) ||
@@ -63,14 +86,17 @@ export function readManifest(m: any) {
     return null;
   const quiz = m.game;
   const validQuiz =
-    quiz?.type === "quiz" &&
+    object(quiz) &&
+    quiz.type === "quiz" &&
     text(quiz.title) &&
     array(
       quiz.questions,
       12,
       (q) =>
-        text(q?.prompt) &&
+        object(q) &&
+        text(q.prompt) &&
         array(q.choices, 4, (x) => text(x)) &&
+        typeof q.correctIndex === "number" &&
         Number.isInteger(q.correctIndex) &&
         q.correctIndex >= 0 &&
         q.correctIndex < q.choices.length,
@@ -78,11 +104,16 @@ export function readManifest(m: any) {
   return {
     name: m.name,
     description: m.description,
-    blocks: m.blocks.map((b: any) => (supportedBlock(b) ? b : null)),
+    blocks: m.blocks.map((b: unknown) => (supportedBlock(b) ? b : null)),
     quiz: validQuiz ? quiz : null,
   };
 }
-export async function marketRemote(db: any, uid: string, shared: boolean, loadFriends: any) {
+export async function marketRemote(
+  db: SupabaseClient,
+  uid: string,
+  shared: boolean,
+  loadFriends: (db: SupabaseClient, uid: string) => Promise<Friend[]>,
+) {
   async function verify() {
     const {
       data: { session },
@@ -92,7 +123,7 @@ export async function marketRemote(db: any, uid: string, shared: boolean, loadFr
   }
   await verify();
   let result,
-    contacts: any[] = [];
+    contacts: Friend[] = [];
   if (shared) {
     [result, contacts] = await Promise.all([
       db
@@ -111,8 +142,10 @@ export async function marketRemote(db: any, uid: string, shared: boolean, loadFr
   if (result.error || !Array.isArray(result.data)) throw Error("Laden fehlgeschlagen");
   await verify();
   const items = [];
-  for (const r of result.data) {
-    const id = shared ? r?.id : r?.app_id;
+  for (const raw of result.data as unknown[]) {
+    if (!object(raw)) continue;
+    const r = raw;
+    const id = shared ? r.id : r.app_id;
     if (!text(id, 64) || !/^[a-z0-9-]+$/i.test(id)) continue;
     const friend = shared && contacts.find((c) => c.id === r.sharer_id && c.id !== uid);
     if (shared && !friend) continue;
@@ -121,7 +154,7 @@ export async function marketRemote(db: any, uid: string, shared: boolean, loadFr
     items.push({
       ...manifest,
       id: (shared ? "share." : "admin.") + id,
-      publisher: shared ? friend.display_name || "ein Freund" : "Alo",
+      publisher: friend ? friend.display_name || "ein Freund" : "Alo",
       version: shared ? null : r.version,
       shared,
     });

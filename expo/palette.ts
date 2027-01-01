@@ -61,10 +61,11 @@ export function surface(value: string) {
   if (/^#ffffff[\da-f]{2}$/i.test(value)) return "#000000" + value.slice(-2);
   return surfaces[value] ?? value;
 }
-export function lightStyle(style: any): any {
+export function lightStyle(style: unknown): unknown {
   if (Array.isArray(style)) return style.map(lightStyle);
   if (!style || typeof style !== "object") return style;
-  let copy = style;
+  const source = style as Record<string, unknown>;
+  let copy = source;
   for (const key of [
     "color",
     "backgroundColor",
@@ -75,11 +76,11 @@ export function lightStyle(style: any): any {
     "borderRightColor",
     "textDecorationColor",
   ]) {
-    const v = style[key];
+    const v = source[key];
     if (typeof v !== "string") continue;
     const next = key === "color" || key === "textDecorationColor" ? foreground(v) : surface(v);
     if (next !== v) {
-      if (copy === style) copy = { ...style };
+      if (copy === source) copy = { ...source };
       copy[key] = next;
     }
   }

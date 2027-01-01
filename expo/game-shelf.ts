@@ -8,7 +8,6 @@ export const GAME_INPUT_OPTIONS = [
 export type GameInputFilter = (typeof GAME_INPUT_OPTIONS)[number]["id"];
 export type GameInput = Exclude<GameInputFilter, "all">;
 
-
 export type AloGameEntry = Readonly<{
   game: string;
   title: string;
@@ -17,7 +16,6 @@ export type AloGameEntry = Readonly<{
   instructions: string;
   modes: string;
 }>;
-
 
 export function filterGamesByInput(
   entries: readonly AloGameEntry[],

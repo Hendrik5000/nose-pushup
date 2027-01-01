@@ -177,6 +177,11 @@ export function localDay(date = new Date()) {
     String(date.getDate()).padStart(2, "0"),
   ].join("-");
 }
+type HealthDatabase = import("@supabase/supabase-js").SupabaseClient;
+
+// The client handles defaultToNull for sparse upserts; keep the existing option.
+const sparseUpsertOptions = { onConflict: "user_id,day", defaultToNull: false };
+
 export function normalizedDay(value: string) {
   const key = value.trim().replace(/^(\d{2})\.(\d{2})\.(\d{4})$/, "$3-$2-$1");
   const date = new Date(key + "T12:00:00Z");
@@ -212,17 +217,19 @@ export function healthPatch(draft: HealthMetricsDraft) {
     ...(clean.weight && { weight_kg: merged.weight_kg }),
   };
 }
-export async function saveHealth(db: any, uid: string, date: string, draft: HealthMetricsDraft) {
+export async function saveHealth(
+  db: HealthDatabase,
+  uid: string,
+  date: string,
+  draft: HealthMetricsDraft,
+) {
   const day = normalizedDay(date),
     patch = healthPatch(draft);
   const session = await db.auth.getSession();
   if (session.error || session.data.session?.user.id !== uid) throw new Error();
   const result = await db
     .from("health_entries")
-    .upsert(
-      { user_id: uid, day, source: "manual", ...patch },
-      { onConflict: "user_id,day", defaultToNull: false },
-    )
+    .upsert({ user_id: uid, day, source: "manual", ...patch }, sparseUpsertOptions)
     .select("day,steps,active_kcal,weight_kg,sleep_min,source")
     .single();
   if (result.error || result.data?.day !== day) throw new Error();
@@ -242,7 +249,7 @@ export async function saveHealth(db: any, uid: string, date: string, draft: Heal
   }
   return { entry: result.data, profileSaved };
 }
-export async function loadHealth(db: any, uid: string, active: () => boolean) {
+export async function loadHealth(db: HealthDatabase, uid: string, active: () => boolean) {
   const all: HealthDayEntry[] = [];
   for (let start = 0; active(); start += 500) {
     const { data, error } = await db
@@ -273,7 +280,7 @@ export function importPatch(preview: Record<string, unknown>, selected: string[]
   return patch;
 }
 export async function saveImport(
-  db: any,
+  db: HealthDatabase,
   uid: string,
   preview: Record<string, unknown>,
   selected: string[],
@@ -285,7 +292,7 @@ export async function saveImport(
     .from("health_entries")
     .upsert(
       { user_id: uid, day: preview.day, source: "health_connect", ...patch },
-      { onConflict: "user_id,day", defaultToNull: false },
+      sparseUpsertOptions,
     )
     .select("day,steps,active_kcal,weight_kg,sleep_min,source")
     .single();

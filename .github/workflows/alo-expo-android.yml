@@ -2,9 +2,25 @@ name: Alo Expo Android
 on:
   push:
     branches: [main]
-    paths: ["src/**", "private-game-preview/chess.html", "public/**", "expo/**", "supabase/migrations/**", ".github/workflows/alo-expo-android.yml"]
+    paths:
+      [
+        "src/**",
+        "private-game-preview/chess.html",
+        "public/**",
+        "expo/**",
+        "supabase/migrations/**",
+        ".github/workflows/alo-expo-android.yml",
+      ]
   pull_request:
-    paths: ["src/**", "private-game-preview/chess.html", "public/**", "expo/**", "supabase/migrations/**", ".github/workflows/alo-expo-android.yml"]
+    paths:
+      [
+        "src/**",
+        "private-game-preview/chess.html",
+        "public/**",
+        "expo/**",
+        "supabase/migrations/**",
+        ".github/workflows/alo-expo-android.yml",
+      ]
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,6 +44,8 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: expo/package-lock.json
+      - name: Install native dependencies
+        run: npm ci --no-audit --no-fund
       - name: Check shared code and list screens for native review
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -40,9 +58,8 @@ jobs:
           git diff --name-only "$BASE" HEAD -- ../src ../private-game-preview/chess.html ../public ../supabase/migrations > web-changes.txt
           echo "Web files for native review: $(wc -l < web-changes.txt)" >> "$GITHUB_STEP_SUMMARY"
           echo "See web-changes.txt in the artifact. Verify screens on Android before release." >> "$GITHUB_STEP_SUMMARY"
-      - name: Install and test native components
+      - name: Test native components
         run: |
-          npm ci --no-audit --no-fund
           for test in *-check.cjs *-check.mjs; do node --experimental-strip-types "$test"; done
       - uses: actions/setup-java@v4
         with:

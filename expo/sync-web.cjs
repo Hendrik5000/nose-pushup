@@ -1,6 +1,7 @@
 // Run in the Expo directory. Only explicitly shared, platform-neutral modules are copied.
 const fs = require("node:fs");
 const path = require("node:path");
+const prettier = require("prettier");
 const root = path.join(__dirname, "../src/lib");
 const modules = [
   "marketplace-search",
@@ -80,7 +81,9 @@ sources.push([
         ": readonly PracticePuzzle[]",
         "",
       ),
-  ].join("\n").trimEnd() + "\n",
+  ]
+    .join("\n")
+    .trimEnd() + "\n",
 ]);
 const market = read("marketplace"),
   interest = read("marketplace-interests");
@@ -159,15 +162,25 @@ const art = [
     (_, slash, id) => "<" + slash + id[0].toUpperCase() + id.slice(1),
   );
 sources.push(["MarketArt.tsx", art.replace(/ +$/gm, "")]);
-const write = process.argv.includes("--write");
-let stale = false;
-for (const [file, source] of sources) {
-  if (/\b(?:neonhain|city-drive)\b/i.test(source)) throw Error("Excluded content in " + file);
-  const target = path.join(__dirname, file);
-  if (fs.existsSync(target) && fs.readFileSync(target, "utf8") === source) continue;
-  stale = true;
-  console.log((write ? "Sync " : "Check ") + file);
-  if (write) fs.writeFileSync(target, source);
+// Produce the same canonical bytes both during generation and lint. The Expo
+// dev dependency is pinned to the web formatter's version.
+async function sync() {
+  const write = process.argv.includes("--write");
+  let stale = false;
+  for (const [file, raw] of sources) {
+    if (/\b(?:neonhain|city-drive)\b/i.test(raw)) throw Error("Excluded content in " + file);
+    const target = path.join(__dirname, file);
+    const config = await prettier.resolveConfig(target);
+    const source = await prettier.format(raw, { ...config, filepath: target });
+    if (fs.existsSync(target) && fs.readFileSync(target, "utf8") === source) continue;
+    stale = true;
+    console.log((write ? "Sync " : "Check ") + file);
+    if (write) fs.writeFileSync(target, source);
+  }
+  if (stale && !write) process.exitCode = 1;
+  else console.log("Shared web modules checked");
 }
-if (stale && !write) process.exitCode = 1;
-else console.log("Shared web modules checked");
+sync().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

@@ -1,51 +1,128 @@
-import assert from 'node:assert/strict'
-import {conversations,deliver,matches,target,transcript,validImage,writable} from './nexus-data.js'
-const id='11111111-1111-4111-8111-111111111111'
-const uid='22222222-2222-4222-8222-222222222222'
-const room={room_id:id,kind:'room'},dm={conversation_id:id,kind:'dm',is_friend:true}
-const group={conversation_id:id,kind:'group',role:'member'}
-const first={id:'a',content:'Hallo',room_id:id,conversation_id:null,user_id:uid,attachment_url:uid+'/room-'+id+'/'+uid+'.jpg'}
-const second={...first,id:'b',reply_to_id:'a',content:'Hi'}
-assert.ok(validImage(room,first))
-assert.ok(!validImage(dm,first))
-assert.ok(!validImage(room,{...first,user_id:id}))
-assert.ok(!validImage(room,{...first,attachment_url:'https://example.invalid/x.jpg'}))
-assert.ok(writable(group))
-assert.ok(!writable({...group,role:'other'}))
-assert.ok(!writable({...dm,is_friend:false}))
-assert.ok(!matches(dm,first))
-assert.throws(()=>target({...dm,room_id:id}))
-const db={
- rpc:async(name)=>({data:{my_groups:[group,{...group,role:'invalid'}],get_my_dms:[dm],get_chat_display_names:[{user_id:uid,display_name:'Ada'}]}[name]}),
- from(name){
- const data={rooms:[{id,name:'Sport'}],messages:[second,first,{...first,room_id:null,conversation_id:id}],message_reactions:[{message_id:'b',emoji:'👏',user_id:uid}]}[name]
- return {data,select(){return this},eq(){return this},order(){return this},is(){return this},in(){return this},limit(){return this},insert:async()=>({error:Error('Lost response')}),maybeSingle:async()=>({data:first})}
- }}
-const chats=await conversations(db)
-assert.deepEqual(chats.data.map(c=>c.kind),['dm','group','room'])
-const messages=await transcript(db,room)
-assert.equal(messages.data.length,2)
-assert.equal(messages.data[0].quote,'Hallo')
-assert.equal(messages.data[0].name,'Ada')
-assert.equal(messages.data[0].reactions[0].emoji,'👏')
-await deliver(db,room,first)
-await assert.rejects(deliver(db,room,{...first,content:'changed'}))
-await assert.rejects(deliver(db,dm,first))
-console.log('Nexus checks passed')
-import {friends,startConversation} from './nexus-data.js'
-let calls=0
-const friendDb={
- auth:{getSession:async()=>({data:{session:{user:{id:uid}}}})},
- from(){return {select(){return this},or(){return this},eq(){return {data:[{status:'accepted',requester_id:uid,addressee_id:id},{status:'pending',requester_id:uid,addressee_id:'ignored'}]}},in(column,ids){assert.deepEqual(ids,[id]);return {data:[{id,display_name:'Ada'}]}}}},
- rpc:async(name,args)=>{calls++;assert.ok(name==='create_group'?args.p_members[0]===id:args.p_other===id);return {data:id}}
-}
-const contacts=await friends(friendDb,uid)
-assert.equal(contacts.length,1)
-assert.equal((await startConversation(friendDb,uid,contacts,[id],null)).kind,'dm')
-assert.equal((await startConversation(friendDb,uid,contacts,[id,id],'Team')).members,2)
-await assert.rejects(startConversation(friendDb,uid,contacts,[uid],'Team'))
-await assert.rejects(startConversation(friendDb,uid,contacts,['ignored'],'Team'))
-await assert.rejects(startConversation(friendDb,uid,contacts,[id],'  '))
-await assert.rejects(startConversation(friendDb,'other',contacts,[id],null))
-assert.equal(calls,2)
-console.log('Friend and group checks passed')
+import assert from "node:assert/strict";
+import {
+  conversations,
+  deliver,
+  matches,
+  target,
+  transcript,
+  validImage,
+  writable,
+} from "./nexus-data.js";
+const id = "11111111-1111-4111-8111-111111111111";
+const uid = "22222222-2222-4222-8222-222222222222";
+const room = { room_id: id, kind: "room" },
+  dm = { conversation_id: id, kind: "dm", is_friend: true };
+const group = { conversation_id: id, kind: "group", role: "member" };
+const first = {
+  id: "a",
+  content: "Hallo",
+  room_id: id,
+  conversation_id: null,
+  user_id: uid,
+  attachment_url: uid + "/room-" + id + "/" + uid + ".jpg",
+};
+const second = { ...first, id: "b", reply_to_id: "a", content: "Hi" };
+assert.ok(validImage(room, first));
+assert.ok(!validImage(dm, first));
+assert.ok(!validImage(room, { ...first, user_id: id }));
+assert.ok(!validImage(room, { ...first, attachment_url: "https://example.invalid/x.jpg" }));
+assert.ok(writable(group));
+assert.ok(!writable({ ...group, role: "other" }));
+assert.ok(!writable({ ...dm, is_friend: false }));
+assert.ok(!matches(dm, first));
+assert.throws(() => target({ ...dm, room_id: id }));
+const db = {
+  rpc: async (name) => ({
+    data: {
+      my_groups: [group, { ...group, role: "invalid" }],
+      get_my_dms: [dm],
+      get_chat_display_names: [{ user_id: uid, display_name: "Ada" }],
+    }[name],
+  }),
+  from(name) {
+    const data = {
+      rooms: [{ id, name: "Sport" }],
+      messages: [second, first, { ...first, room_id: null, conversation_id: id }],
+      message_reactions: [{ message_id: "b", emoji: "👏", user_id: uid }],
+    }[name];
+    return {
+      data,
+      select() {
+        return this;
+      },
+      eq() {
+        return this;
+      },
+      order() {
+        return this;
+      },
+      is() {
+        return this;
+      },
+      in() {
+        return this;
+      },
+      limit() {
+        return this;
+      },
+      insert: async () => ({ error: Error("Lost response") }),
+      maybeSingle: async () => ({ data: first }),
+    };
+  },
+};
+const chats = await conversations(db);
+assert.deepEqual(
+  chats.data.map((c) => c.kind),
+  ["dm", "group", "room"],
+);
+const messages = await transcript(db, room);
+assert.equal(messages.data.length, 2);
+assert.equal(messages.data[0].quote, "Hallo");
+assert.equal(messages.data[0].name, "Ada");
+assert.equal(messages.data[0].reactions[0].emoji, "👏");
+await deliver(db, room, first);
+await assert.rejects(deliver(db, room, { ...first, content: "changed" }));
+await assert.rejects(deliver(db, dm, first));
+console.log("Nexus checks passed");
+import { friends, startConversation } from "./nexus-data.js";
+let calls = 0;
+const friendDb = {
+  auth: { getSession: async () => ({ data: { session: { user: { id: uid } } } }) },
+  from() {
+    return {
+      select() {
+        return this;
+      },
+      or() {
+        return this;
+      },
+      eq() {
+        return {
+          data: [
+            { status: "accepted", requester_id: uid, addressee_id: id },
+            { status: "pending", requester_id: uid, addressee_id: "ignored" },
+          ],
+        };
+      },
+      in(column, ids) {
+        assert.deepEqual(ids, [id]);
+        return { data: [{ id, display_name: "Ada" }] };
+      },
+    };
+  },
+  rpc: async (name, args) => {
+    calls++;
+    assert.ok(name === "create_group" ? args.p_members[0] === id : args.p_other === id);
+    return { data: id };
+  },
+};
+const contacts = await friends(friendDb, uid);
+assert.equal(contacts.length, 1);
+assert.equal((await startConversation(friendDb, uid, contacts, [id], null)).kind, "dm");
+assert.equal((await startConversation(friendDb, uid, contacts, [id, id], "Team")).members, 2);
+await assert.rejects(startConversation(friendDb, uid, contacts, [uid], "Team"));
+await assert.rejects(startConversation(friendDb, uid, contacts, ["ignored"], "Team"));
+await assert.rejects(startConversation(friendDb, uid, contacts, [id], "  "));
+await assert.rejects(startConversation(friendDb, "other", contacts, [id], null));
+assert.equal(calls, 2);
+console.log("Friend and group checks passed");

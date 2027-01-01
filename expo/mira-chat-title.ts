@@ -94,7 +94,10 @@ export function createMiraChatTitle(input: string): string {
   const normalized = input.replace(/\s+/gu, " ").trim();
   if (!normalized) return "Neuer Chat";
 
-  const firstSentence = normalized.replace(/([!?])\s+[\s\S]*|(\.)\s+(?=\p{Lu})[\s\S]*/u, (_, a, b) => a || b);
+  const firstSentence = normalized.replace(
+    /([!?])\s+[\s\S]*|(\.)\s+(?=\p{Lu})[\s\S]*/u,
+    (_, a, b) => a || b,
+  );
   let candidate = firstSentence.replace(/[.!?]+$/u, "").trim();
 
   if (APP_REQUEST.test(candidate))

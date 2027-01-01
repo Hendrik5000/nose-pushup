@@ -1,5 +1,5 @@
-import React,{useId,type ReactNode} from "react";
-import Svg,{Circle,Ellipse,Path,Rect,G,LinearGradient,Stop,Defs} from "react-native-svg";
+import React, { useId, type ReactNode } from "react";
+import Svg, { Circle, Ellipse, Path, Rect, G, LinearGradient, Stop, Defs } from "react-native-svg";
 function drawing(id: string): ReactNode {
   switch (id) {
     case "mira":
@@ -342,9 +342,33 @@ function drawing(id: string): ReactNode {
   }
 }
 
-
-export function Illustration({id,color,size=48}:{id:string;color:string;size?:number}){const art=drawing(id);return <Svg width={size} height={size*40/48} viewBox="0 0 48 40" color={color} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{art??drawing("tools")}</Svg>}
-const SCENES: Record<string,{sky:string[],art:ReactNode}>={
+export function Illustration({
+  id,
+  color,
+  size = 48,
+}: {
+  id: string;
+  color: string;
+  size?: number;
+}) {
+  const art = drawing(id);
+  return (
+    <Svg
+      width={size}
+      height={(size * 40) / 48}
+      viewBox="0 0 48 40"
+      color={color}
+      fill="none"
+      stroke={color}
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {art ?? drawing("tools")}
+    </Svg>
+  );
+}
+const SCENES: Record<string, { sky: string[]; art: ReactNode }> = {
   "neon-starfighter": {
     sky: ["#050a2a", "#14246b", "#5b2a9d"],
     art: (
@@ -451,26 +475,27 @@ const SCENES: Record<string,{sky:string[],art:ReactNode}>={
       </>
     ),
   },
-
 };
 export function GameCover({ id, fallback }: { id: string; fallback?: ReactNode }) {
-  const sky = "s"+useId().replace(/[^a-z0-9]/gi,"");
+  const sky = "s" + useId().replace(/[^a-z0-9]/gi, "");
   const scene = SCENES[id];
   if (!scene) return null;
   return (
     <Svg
-      width="100%" height="100%"
+      width="100%"
+      height="100%"
       viewBox="0 0 160 200"
       preserveAspectRatio="xMidYMid slice"
 
-
       fill="none"
     >
-      <Defs><LinearGradient id={sky} x1="0" y1="0" x2="0" y2="1">
-        <Stop offset="0" stopColor={scene.sky[0]} />
-        <Stop offset=".45" stopColor={scene.sky[1]} />
-        <Stop offset=".8" stopColor={scene.sky[2]} />
-      </LinearGradient></Defs>
+      <Defs>
+        <LinearGradient id={sky} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={scene.sky[0]} />
+          <Stop offset=".45" stopColor={scene.sky[1]} />
+          <Stop offset=".8" stopColor={scene.sky[2]} />
+        </LinearGradient>
+      </Defs>
       <Path d="M0 0h160v200H0Z" fill={`url(#${sky})`} />
       {scene.art}
     </Svg>
