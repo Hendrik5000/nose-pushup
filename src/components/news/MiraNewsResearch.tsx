@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { BookOpen, Check, Search, Sparkles } from "lucide-react";
+import { BookOpen, Check, Copy, NotebookPen, Search, Sparkles } from "lucide-react";
+import { copyMiraText } from "@/apps/mira/mira-copy";
+import { newsArticleCopyText, saveNewsArticleCopy } from "@/lib/alo-news-article-actions";
 import { useMiraModels } from "@/components/mira/MiraModelField";
 import { getProviderVaultStatus, setProviderVaultStatus } from "@/lib/ai-provider-memory";
 import { toPayload } from "@/lib/ai-providers";
@@ -24,7 +26,72 @@ const stages: { id: ResearchStage; label: string }[] = [
   { id: "compose", label: "Artikel schreiben" },
 ];
 
-function Article({ article }: { article: ResearchArticle }) {
+function ArticleActions({
+  article,
+  userId,
+  ownerEpoch,
+}: {
+  article: ResearchArticle;
+  userId: string;
+  ownerEpoch: number;
+}) {
+  const requestId = useRef<string | null>(null);
+  const [notice, setNotice] = useState("");
+  const current = () => isAloRouteSessionCurrent(userId, ownerEpoch);
+  const copy = async () => {
+    if (!current()) return;
+    const result = await copyMiraText(newsArticleCopyText(article), navigator.clipboard);
+    if (current())
+      setNotice(result === "copied" ? "Artikel mit Quellen kopiert." : "Kopieren nicht möglich.");
+  };
+  const save = () => {
+    if (!current()) return;
+    try {
+      requestId.current ??= crypto.randomUUID();
+      saveNewsArticleCopy(article, { userId, ownerEpoch }, requestId.current);
+      setNotice(
+        "In deiner Alo-Schnellablage gespeichert. Cloud nur bei aktivierter Synchronisierung.",
+      );
+    } catch {
+      setNotice("Artikel nicht gespeichert. Prüfe deinen Gerätespeicher.");
+    }
+  };
+  return (
+    <div className="space-y-2 border-t border-border pt-3">
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 text-sm font-medium hover:bg-muted"
+          onClick={() => void copy()}
+        >
+          <Copy className="size-4" aria-hidden="true" />
+          Artikel kopieren
+        </button>
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-foreground px-3 text-sm font-medium text-background"
+          onClick={save}
+        >
+          <NotebookPen className="size-4" aria-hidden="true" />
+          In Alo-Notizen speichern
+        </button>
+      </div>
+      <p role="status" className="text-sm text-muted-foreground">
+        {notice}
+      </p>
+    </div>
+  );
+}
+
+function Article({
+  article,
+  userId,
+  ownerEpoch,
+}: {
+  article: ResearchArticle;
+  userId: string;
+  ownerEpoch: number;
+}) {
   return (
     <article
       className="min-w-0 space-y-4 rounded-2xl border border-border bg-background p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
@@ -88,6 +155,7 @@ function Article({ article }: { article: ResearchArticle }) {
           ))}
         </ol>
       </section>
+      <ArticleActions article={article} userId={userId} ownerEpoch={ownerEpoch} />
     </article>
   );
 }
@@ -353,7 +421,7 @@ export function MiraNewsResearch({
           {error}
         </p>
       )}
-      {article && <Article article={article} />}
+      {article && <Article article={article} userId={userId} ownerEpoch={ownerEpoch} />}
     </section>
   );
 }

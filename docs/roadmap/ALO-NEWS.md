@@ -16,3 +16,7 @@
 `tests/alo-news.test.ts`: Datenisolierung, Ablehnung nicht bestätigter/fremder Einträge, keine ausgelesenen Referenzen oder Senderdaten, Quellen, Berliner Datumswechsel und Filter. `tests/browser/alo-news.spec.ts`: synthetisches Konto, Library-Einstieg, echte Ansicht, Filter, Quell- und Saisonlinks, leere Treffer, 320/390 px und keine Postfach-Schreibzugriffe. Bestehende Desktop- und Accessibility-Suites prüfen die neue Seite. Vollständige GitHub-CI und echte Geräte-/Live-Abnahme bleiben bis zum bestätigten Ergebnis getrennt.
 
 `tests/alo-news-research.test.ts` und zusätzlicher Browser-Test: öffentliche Quellen, echte Stufen, Auswahl Free ohne Google-Fallback, keine privaten Themen/URLs, ungültige Quell-IDs verworfen, Abbruch und Kontowechsel ohne Modellanfrage.
+
+## Artikel-Aktionen
+
+Fertige Mira-Artikel lassen sich ausdrücklich kopieren oder als kontogebundene Kopie in Alo-Notizen (Schnellablage) sichern. Die Kopie enthält den KI-Hinweis, Artikeltext, nummerierte echte Quellenlinks und Auszugsart; keine rohen Quellenauszüge. Ein je Artikel stabiler Request-ID verhindert Doppelspeicherung. Aktuelles Konto und Konto-Epoche müssen übereinstimmen, auch nach erneutem Login ins gleiche Konto. Kein automatischer Schreibzugriff; Cloud-Synchronisierung folgt ausschließlich der bestehenden Workspace-Einstellung. Tests: `tests/alo-news-article-actions.test.ts` und erweiterter Browser-Ablauf mit Clipboard, explizitem Speichern und Wiederholung ohne Duplikate.
