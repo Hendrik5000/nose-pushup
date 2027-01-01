@@ -1431,6 +1431,13 @@ for (const light of [false, true])
         openSection: (id) => (section = id),
       });
     const overview = settings();
+    const searchFields = metricNodes(
+      overview,
+      (node) => node.props?.accessibilityLabel === "In Einstellungen suchen",
+    );
+    assert.equal(searchFields.length, 1);
+    assert.equal(searchFields[0].props.placeholder, "In Einstellungen suchen");
+
     for (const category of load("./profile-settings").PROFILE_SETTINGS_CATEGORIES) {
       const target = metricNodes(
         overview,
