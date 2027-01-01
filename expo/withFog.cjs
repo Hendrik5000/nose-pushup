@@ -3,6 +3,7 @@ const {
   withAppBuildGradle,
   withMainApplication,
 } = require("expo/config-plugins");
+const { configureAndroidGradle } = require("./android-build-profile.cjs");
 const fs = require("node:fs"),
   path = require("node:path");
 function install(src, root) {
@@ -15,12 +16,6 @@ function install(src, root) {
   return src.includes("add(FogPackage())")
     ? src
     : src.replace(anchor, anchor + "\n              add(FogPackage())");
-}
-function armOnly(src) {
-  const marker = "defaultConfig {";
-  const filter = 'ndk { abiFilters "arm64-v8a" }';
-  if (!src.includes(marker)) throw Error("Android defaultConfig not found");
-  return src.includes(filter) ? src : src.replace(marker, marker + "\n        " + filter);
 }
 const permissions = ["STEPS", "ACTIVE_CALORIES_BURNED", "SLEEP"].map(
   (n) => "android.permission.health.READ_" + n,
@@ -54,7 +49,7 @@ module.exports = (config) => {
     return mod;
   });
   config = withAppBuildGradle(config, (mod) => {
-    mod.modResults.contents = armOnly(mod.modResults.contents);
+    mod.modResults.contents = configureAndroidGradle(mod.modResults.contents);
     return mod;
   });
   return withMainApplication(config, (mod) => {
@@ -72,7 +67,7 @@ if (require.main === module) {
     fs.writeFileSync(manifest, new xml.Builder({ headless: true }).buildObject(data) + "\n");
   });
   const app = "android/app/build.gradle";
-  fs.writeFileSync(app, armOnly(fs.readFileSync(app, "utf8")));
+  fs.writeFileSync(app, configureAndroidGradle(fs.readFileSync(app, "utf8")));
   const main = "android/app/src/main/java/app/lovable/nosypushup/MainApplication.kt";
   fs.writeFileSync(main, install(fs.readFileSync(main, "utf8"), "android"));
 }

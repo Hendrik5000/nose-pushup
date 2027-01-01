@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import { REVIEW_UID, FRIEND_UID, ROOM_ID, createReviewDb } from "./emulator-review-db.js";
+
+const db = createReviewDb("2027-01-01");
+const {
+  data: { session },
+} = await db.auth.getSession();
+assert.equal(session.user.id, REVIEW_UID);
+assert.equal(session.access_token, "");
+const profiles = await db.from("profiles").select("*").eq("id", REVIEW_UID).single();
+assert.equal(profiles.data.display_name, "Alo Test");
+assert.equal((await db.from("profiles").eq("id", FRIEND_UID).maybeSingle()).data, null);
+assert.equal(
+  (
+    await db
+      .from("messages")
+      .eq("room_id", ROOM_ID)
+      .is("conversation_id", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
+  ).data[0].user_id,
+  REVIEW_UID,
+);
+const first = await db.from("health_entries").eq("day", "2027-01-01").single();
+first.data.steps = 99999;
+assert.equal((await db.from("health_entries").single()).data.steps, 6200, "Read data is a copy");
+for (const write of ["insert", "update", "upsert", "delete"]) {
+  const result = await db
+    .from("profiles")
+    [write]({ xp: 999999 })
+    .eq("id", REVIEW_UID)
+    .select("*")
+    .single();
+  assert(result.error, write + " is blocked");
+}
+assert.equal((await db.from("profiles").single()).data.xp, 450);
+for (const rpc of ["create_group", "get_or_create_dm", "send_friend_request_by_code", "claim_xp"])
+  assert((await db.rpc(rpc)).error);
+assert.equal((await db.rpc("has_global_role")).data, false);
+assert((await db.auth.signInWithOAuth({})).error);
+assert((await db.auth.signInWithPassword({})).error);
+assert((await db.auth.signUp({})).error);
+assert((await db.auth.exchangeCodeForSession("dummy")).error);
+assert((await db.storage.from("private").createSignedUrl("secret")).error);
+assert((await db.from("unknown")).error);
+assert.deepEqual((await db.from("programs")).data, []);
+assert.deepEqual(
+  (await db.from("daily_stats").eq("user_id", REVIEW_UID).eq("day", "2027-01-01")).data.map(
+    (row) => row.total_reps,
+  ),
+  [40],
+);
+assert.deepEqual(
+  (await createReviewDb("2027-01-01").from("messages")).data,
+  (await db.from("messages")).data,
+);
+const channel = db
+  .channel("fixture")
+  .on("postgres_changes", {}, () => {
+    throw Error("No live callbacks");
+  })
+  .subscribe();
+assert.equal(await db.removeChannel(channel), "ok");
+console.log(
+  "Deterministic synthetic account, actual local read/query behavior and all writes/auth/storage refused",
+);

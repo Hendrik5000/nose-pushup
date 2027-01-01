@@ -1,0 +1,232 @@
+// Called only in the disposable x86_64 GitHub build, never in the ARM64 workflow.
+const fs = require("node:fs");
+const path = require("node:path");
+const { APP_ID, EMULATOR_PROFILE, getAndroidBuildProfile } = require("./android-build-profile.cjs");
+
+const BLOCKED_PERMISSIONS = Object.freeze([
+  "android.permission.INTERNET",
+  "android.permission.RECORD_AUDIO",
+  "android.permission.CAMERA",
+  "android.permission.POST_NOTIFICATIONS",
+  "android.permission.ACCESS_FINE_LOCATION",
+  "android.permission.ACCESS_COARSE_LOCATION",
+  "android.permission.READ_MEDIA_IMAGES",
+  "android.permission.READ_MEDIA_VIDEO",
+  "android.permission.READ_MEDIA_AUDIO",
+  "android.permission.READ_EXTERNAL_STORAGE",
+  "android.permission.WRITE_EXTERNAL_STORAGE",
+  "android.permission.READ_CONTACTS",
+  "android.permission.GET_ACCOUNTS",
+  "android.permission.BLUETOOTH_CONNECT",
+  "android.permission.BLUETOOTH_SCAN",
+  "android.permission.health.READ_STEPS",
+  "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+  "android.permission.health.READ_SLEEP",
+]);
+
+const reviewEntrypoint = `
+import { REVIEW_UID } from "./emulator-review-db";
+function EmulatorReviewApp() {
+  const [target, setTarget] = useState("menu");
+  const [showBadge, setShowBadge] = useState(true);
+  const route = useRef("menu");
+  const generation = useRef(0);
+  function open(next) {
+    route.current = next;
+    generation.current++;
+    setShowBadge(true);
+    setTarget(next);
+  }
+  const issued = generation.current;
+  const lease = {
+    owner: REVIEW_UID,
+    epoch: issued,
+    current: () => route.current === "fixture" && generation.current === issued,
+  };
+  if (target === "menu") {
+    return (
+      <SafeAreaProvider>
+        <SafeAreaView style={{ flex: 1, backgroundColor: "#000", padding: 20, justifyContent: "center" }}>
+          <StatusBar barStyle="light-content" />
+          <T size={24} bold>Alo Emulator-Test</T>
+          <T color="#b9b9b9">Keine echten Konten, keine Verbindung, ausschließlich synthetische Daten.</T>
+          <Btn onPress={() => open("login")}>Anmeldung anzeigen (nur Optik)</Btn>
+          <Btn onPress={() => open("fixture")}>Offline-UI-Vorschau öffnen</Btn>
+        </SafeAreaView>
+      </SafeAreaProvider>
+    );
+  }
+  return (
+    <SafeAreaProvider>
+      <View style={{ flex: 1, backgroundColor: "#000" }}>
+        {target === "fixture" ? (
+          <Shell key={"review:" + issued} uid={REVIEW_UID} spotlightAccount={lease} />
+        ) : (
+          <SafeAreaView style={{ flex: 1, backgroundColor: "#000" }}>
+            <StatusBar barStyle="light-content" />
+            <Login />
+          </SafeAreaView>
+        )}
+        {showBadge && (
+          <View style={{ position: "absolute", bottom: 86, left: 8, right: 8, zIndex: 100, backgroundColor: "#191a20", borderRadius: 16, padding: 8 }}>
+            <T size={12} color="#b9b9b9">Offline-UI-Test · keine echten Daten</T>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              <Btn onPress={() => open("menu")}>Testmenü</Btn>
+              <Btn onPress={() => setShowBadge(false)}>Markierung für Screenshot ausblenden</Btn>
+            </View>
+          </View>
+        )}
+      </View>
+    </SafeAreaProvider>
+  );
+}
+registerRootComponent(EmulatorReviewApp);
+`;
+
+function prepareEmulatorOverlay(app, source, miraRequest, runNumber, preferencesSource) {
+  const n = Number(runNumber);
+  if (!/^\d+$/.test(String(runNumber)) || !Number.isSafeInteger(n) || n < 1 || n > 9999999)
+    throw Error("Invalid emulator build run number");
+  if (
+    app.expo?.android?.package !== APP_ID ||
+    app.expo?.scheme !== APP_ID ||
+    !/^\d+\.\d+\.\d+$/.test(app.expo?.version || "")
+  )
+    throw Error("Expected fresh original Alo Expo config");
+  const profile = getAndroidBuildProfile(EMULATOR_PROFILE);
+  const config = structuredClone(app);
+  config.expo.name = "Alo Emulator-Test";
+  config.expo.scheme = profile.appId;
+  // Keep the original Android namespace; the plugin changes only applicationId.
+  config.expo.android.versionCode = 40000000 + n;
+  config.expo.version = app.expo.version + "-emulator." + n;
+  config.expo.android.blockedPermissions = [
+    ...new Set([...(config.expo.android.blockedPermissions || []), ...BLOCKED_PERMISSIONS]),
+  ];
+
+  const login = "  async function login(mode, name) {";
+  const welcome = "  return <Welcome {...{ login, email, password, E, P, busy }} />;";
+  const registration = "registerRootComponent(App);";
+  const from = source.indexOf(login);
+  const until = source.indexOf(welcome, from + login.length);
+  if (from < 0 || until < 0 || source.split(registration).length !== 2)
+    throw Error("Review native login/entrypoint before generating an emulator package");
+  const index =
+    source.slice(0, from) +
+    '  async function login() {\n    P("");\n    Alert.alert("Alo Emulator-Test", "Anmeldung und Registrierung sind in diesem Offline-Paket deaktiviert.");\n  }\n' +
+    source.slice(until).replace(registration, reviewEntrypoint);
+  const marker = "\nexport async function askMira(";
+  const at = miraRequest.indexOf(marker);
+  if (at < 0 || miraRequest.indexOf(marker, at + marker.length) !== -1)
+    throw Error("Review native Mira provider before generating an emulator package");
+  const mira =
+    miraRequest.slice(0, at) +
+    '\nexport async function askMira(..._args: unknown[]) {\n  throw new Error("Offline-UI-Test: Keine KI-Anfragen.");\n}\n';
+  const client =
+    'import { createReviewDb } from "./emulator-review-db";\nexport const db = createReviewDb();\n';
+  // The actual APK guard found the profile avatar's production storage URL.
+  // Synthetic review accounts have no remote avatars. Keep their initials and
+  // remove the complete remote Image branch in the disposable overlay only.
+  const avatarStart = "function Avatar({ name, url }) {";
+  const fallback = "  return (";
+  if (typeof preferencesSource !== "string") throw Error("Native avatar source required");
+  const avatarAt = preferencesSource.indexOf(avatarStart);
+  const fallbackAt = preferencesSource.indexOf(fallback, avatarAt + avatarStart.length);
+  if (
+    avatarAt < 0 ||
+    fallbackAt < 0 ||
+    preferencesSource.split(avatarStart).length !== 2 ||
+    !preferencesSource.slice(avatarAt, fallbackAt).includes("supabase.co/storage/v1/object/public/")
+  )
+    throw Error("Review native avatar rendering before generating an emulator package");
+  const preferences =
+    preferencesSource.slice(0, avatarAt) +
+    "function Avatar({ name }) {\n" +
+    preferencesSource.slice(fallbackAt);
+  return { config, index, mira, client, preferences };
+}
+
+// Expo may add app schemes during prebuild. Remove all activity/alias/receiver
+// deep-link filters in the final generated test manifest, retaining its launcher.
+function isolateEmulatorManifest(doc) {
+  const app = doc?.manifest?.application;
+  if (!Array.isArray(app) || app.length !== 1) throw Error("Unexpected generated Android manifest");
+  let launcher = false;
+  for (const kind of ["activity", "activity-alias", "receiver", "service"]) {
+    for (const item of app[0][kind] || []) {
+      if (!Array.isArray(item["intent-filter"])) continue;
+      item["intent-filter"] = item["intent-filter"].filter((filter) => {
+        const actions = (filter.action || []).map((a) => a.$?.["android:name"]);
+        const categories = (filter.category || []).map((a) => a.$?.["android:name"]);
+        const keep =
+          !actions.includes("android.intent.action.VIEW") &&
+          !categories.includes("android.intent.category.BROWSABLE") &&
+          !(filter.data || []).some((d) => d.$?.["android:scheme"]);
+        if (
+          keep &&
+          actions.includes("android.intent.action.MAIN") &&
+          categories.includes("android.intent.category.LAUNCHER")
+        )
+          launcher = true;
+        return keep;
+      });
+    }
+  }
+  if (!launcher) throw Error("Generated emulator manifest lost its launcher");
+  return doc;
+}
+
+function requireCiProfile() {
+  if (
+    process.env.GITHUB_ACTIONS !== "true" ||
+    process.env.ALO_ANDROID_BUILD_PROFILE !== EMULATOR_PROFILE
+  )
+    throw Error("Use a fresh dedicated GitHub emulator workflow, not a local production checkout");
+}
+
+async function main(mode) {
+  requireCiProfile();
+  const appPath = path.join(__dirname, "app.json");
+  const indexPath = path.join(__dirname, "index.js");
+  const miraPath = path.join(__dirname, "mira-request.ts");
+  const preferencesPath = path.join(__dirname, "Preferences.js");
+  const android = path.join(__dirname, "android");
+  const app = JSON.parse(fs.readFileSync(appPath, "utf8"));
+  if (mode === "prepare") {
+    if (fs.existsSync(android))
+      throw Error("Emulator preparation requires a fresh checkout without Android output");
+    const result = prepareEmulatorOverlay(
+      app,
+      fs.readFileSync(indexPath, "utf8"),
+      fs.readFileSync(miraPath, "utf8"),
+      process.env.GITHUB_RUN_NUMBER,
+      fs.readFileSync(preferencesPath, "utf8"),
+    );
+    fs.writeFileSync(appPath, JSON.stringify(result.config, null, 2) + "\n");
+    fs.writeFileSync(indexPath, result.index);
+    fs.writeFileSync(miraPath, result.mira);
+    fs.writeFileSync(preferencesPath, result.preferences);
+    fs.writeFileSync(path.join(__dirname, "client.js"), result.client);
+    return;
+  }
+  if (
+    mode !== "manifest" ||
+    app.expo?.scheme !== APP_ID + ".emulator" ||
+    app.expo?.name !== "Alo Emulator-Test" ||
+    app.expo?.android?.package !== APP_ID
+  )
+    throw Error("Emulator manifest isolation requires the prepared test overlay");
+  const manifest = path.join(android, "app/src/main/AndroidManifest.xml");
+  const xml = require("xml2js");
+  const doc = await new xml.Parser().parseStringPromise(fs.readFileSync(manifest, "utf8"));
+  fs.writeFileSync(
+    manifest,
+    new xml.Builder({ headless: true }).buildObject(isolateEmulatorManifest(doc)) + "\n",
+  );
+}
+module.exports = { BLOCKED_PERMISSIONS, prepareEmulatorOverlay, isolateEmulatorManifest };
+if (require.main === module)
+  main(process.argv[2]).catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
