@@ -3,6 +3,7 @@ import { Check, CodeXml, Copy, ExternalLink, NotebookPen } from "lucide-react";
 import { useState } from "react";
 import { MiraActionCard } from "@/components/mira/MiraActionCard";
 import { MiraAnswerText } from "@/components/mira/MiraAnswerText";
+import { MiraBrowserPanel } from "./MiraBrowserPanel";
 import { WorkNow } from "@/components/work/WorkNow";
 import { WorkSteps } from "@/components/work/WorkSteps";
 import { handTaskToAloCode } from "@/lib/alo-code/handoff";
@@ -48,6 +49,7 @@ export function AgentTurnView({
           <ReportButtons turn={turn} userId={userId} />
         </section>
       )}
+      {turn.browser && <MiraBrowserPanel snapshot={turn.browser} />}
       {closing && <p className="work-closing">{closing}</p>}
       {proposals.length > 0 && (
         <section className="mira-agent-proposals" aria-label="Zur Bestätigung">
