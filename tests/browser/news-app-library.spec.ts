@@ -52,6 +52,7 @@ for (const width of [320, 390])
     await page.reload();
     await expect(dock.getByRole("link", { name: "Alo News", exact: true })).toBeVisible();
     expect(await canonical()).toBe(before);
+    await open(page, "/health");
     await page.keyboard.press("Control+k");
     const search = page.getByRole("searchbox", { name: "Überall suchen" });
     await search.fill("Alo News");
@@ -64,8 +65,11 @@ for (const width of [320, 390])
     await expect(
       hit.getByRole("button", { name: "Alo News von Suchfavoriten lösen" }),
     ).toBeVisible();
-    await hit.getByRole("link", { name: "Quelle öffnen" }).click();
+    await expect(hit.getByRole("link", { name: "Quelle öffnen" })).toHaveAttribute("href", "/news");
+    // Spotlight deliberately uses the complete row as its touch target at 320px.
+    await hit.click({ position: { x: 20, y: 20 } });
     await expect(page).toHaveURL(/\/news$/);
+    await expect(search).toHaveCount(0);
     await page.goto("/areas");
     await page.getByRole("button", { name: "Dock bearbeiten" }).click();
     await page.getByRole("button", { name: "Bisheriges Konto-Dock wieder nutzen" }).click();
@@ -77,6 +81,15 @@ for (const width of [320, 390])
       .click();
     await expect(dock.getByRole("link", { name: "Neonhain", exact: true })).toBeVisible();
     await expect(dock.getByRole("link", { name: "Alo News", exact: true })).toHaveCount(0);
+    const feedback = page
+      .getByRole("status")
+      .filter({ hasText: "Bisheriges Konto-Dock wieder aktiv." });
+    await expect(feedback).toBeVisible();
+    const statusBox = await feedback.boundingBox();
+    const backBox = await page.getByRole("link", { name: "Zurück zu Mira" }).boundingBox();
+    expect(statusBox).not.toBeNull();
+    expect(backBox).not.toBeNull();
+    expect(statusBox!.y).toBeGreaterThanOrEqual(backBox!.y + backBox!.height);
     expect(await canonical()).toBe(before);
     expect(newsCloudWrites).toBe(0);
     expect(await problems(page)).toEqual([]);

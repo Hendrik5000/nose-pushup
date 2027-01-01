@@ -1,6 +1,16 @@
 import { useState, useSyncExternalStore } from "react";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, ChevronRight, Newspaper, Search } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronRight,
+  Megaphone,
+  Newspaper,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  Zap,
+} from "lucide-react";
+import "./alo-news-design.css";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { MiraNewsResearch } from "./MiraNewsResearch";
 import { usePostfach } from "@/components/postfach/PostfachProvider";
@@ -17,26 +27,42 @@ import {
   formatAloNewsDate,
   officialNews,
   type AloNewsItem,
+  type NewsCategory,
   type NewsFilter,
 } from "@/lib/alo-news";
 
+const categoryIcons: Record<NewsCategory, typeof Newspaper> = {
+  announcement: Megaphone,
+  event: CalendarDays,
+  feature: Sparkles,
+  improvement: Zap,
+};
+
 function NewsArticle({ item }: { item: AloNewsItem }) {
+  const Icon = categoryIcons[item.category];
   return (
-    <article className="min-w-0 space-y-3 rounded-2xl border border-border bg-card px-4 py-4">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        <span className="rounded-full bg-muted px-2.5 py-1 font-semibold text-foreground">
-          {NEWS_CATEGORY_LABEL[item.category]}
+    <article data-news-entry="" className="min-w-0 space-y-2 rounded-2xl bg-card px-3 py-3.5">
+      <div className="flex items-start gap-3">
+        <span className="alo-news-category-icon" data-category={item.category} aria-hidden="true">
+          <Icon className="size-5" />
         </span>
-        <time dateTime={item.date}>{formatAloNewsDate(item.date)}</time>
-        <span>
-          {item.source === "postfach" ? "Offizielle Alo-Mitteilung" : "In main aufgenommen"}
-        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span className="font-semibold">{NEWS_CATEGORY_LABEL[item.category]}</span>
+            <time dateTime={item.date}>{formatAloNewsDate(item.date)}</time>
+          </div>
+          <h3 className="mt-1 break-words text-base font-semibold leading-snug">{item.title}</h3>
+        </div>
       </div>
-      <h3 className="break-words text-lg font-semibold leading-snug">{item.title}</h3>
-      <p className="break-words text-sm leading-6 text-muted-foreground">{item.summary}</p>
+      <p className="break-words text-sm leading-5 text-muted-foreground">{item.summary}</p>
+      <p className="text-xs text-muted-foreground">
+        {item.source === "postfach"
+          ? "Offizielle Alo-Mitteilung"
+          : "Code-Merge · kein Live-Nachweis"}
+      </p>
       {item.source === "code" && (
         <details className="alo-fold">
-          <summary className="min-h-11 cursor-pointer">
+          <summary className="min-h-11 cursor-pointer text-sm font-medium">
             Mehr erfahren<span className="sr-only">: {item.title}</span>
           </summary>
           <div className="space-y-3 pt-2">
@@ -75,6 +101,7 @@ export function AloNewsPage({ userId, ownerEpoch }: { userId: string; ownerEpoch
   const currentEpoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
   const scopeCurrent = currentEpoch === ownerEpoch && isAloRouteSessionCurrent(userId, ownerEpoch);
   const [filter, setFilter] = useState<NewsFilter>("all");
+  const [filterOpen, setFilterOpen] = useState(false);
   const [query, setQuery] = useState("");
   const confirmed = Boolean(postfach.syncStatus.lastConfirmed);
   const accountNews = officialNews(postfach.items, {
@@ -85,53 +112,11 @@ export function AloNewsPage({ userId, ownerEpoch }: { userId: string; ownerEpoch
   const entries = filterAloNews([...accountNews, ...ALO_CODE_NEWS], filter, query);
   return (
     <main
-      className="alo-news-page mx-auto w-full max-w-3xl space-y-5 px-4 py-4"
+      className="alo-news-page mx-auto w-full max-w-3xl space-y-3 px-4 py-3"
       aria-labelledby="alo-news-title"
       data-alo-menu-surface="true"
     >
       <AppPageHeader titleId="alo-news-title" title="Alo News" subtitle="Updates & Events" />
-      <section className="space-y-3" aria-labelledby="alo-news-discovery-title">
-        <div className="flex items-start gap-3">
-          <Newspaper className="mt-1 size-6 shrink-0" aria-hidden="true" />
-          <div className="min-w-0">
-            <h2 id="alo-news-discovery-title" className="text-xl font-bold">
-              Was gibt es Neues?
-            </h2>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Offizielle Mitteilungen und ausgewählte, belegte Änderungen an Alo. Private
-              Postfach-Aktivitäten bleiben im Postfach.
-            </p>
-          </div>
-        </div>
-        <div className="alo-news-links grid gap-2 sm:grid-cols-2">
-          <Link
-            to="/season"
-            className="flex min-h-11 min-w-0 items-center gap-3 rounded-xl border border-border px-3 py-3 hover:bg-muted"
-          >
-            <CalendarDays className="size-5 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold">Saison &amp; Alo-Events</span>
-              <span className="block text-xs text-muted-foreground">
-                Zur bestehenden Saison-Übersicht
-              </span>
-            </span>
-            <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
-          </Link>
-          <Link
-            to="/postfach"
-            className="flex min-h-11 min-w-0 items-center gap-3 rounded-xl border border-border px-3 py-3 hover:bg-muted"
-          >
-            <Newspaper className="size-5 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold">Postfach</span>
-              <span className="block text-xs text-muted-foreground">
-                Offizielle Meldungen und persönliche Aktivitäten
-              </span>
-            </span>
-            <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
       {scopeCurrent && (
         <MiraNewsResearch
           key={ownerEpoch}
@@ -140,57 +125,95 @@ export function AloNewsPage({ userId, ownerEpoch }: { userId: string; ownerEpoch
           guest={postfach.isGuest}
         />
       )}
-      <section className="space-y-3" aria-labelledby="alo-news-feed-title">
-        <h2 id="alo-news-feed-title" className="text-lg font-semibold">
-          Beiträge
-        </h2>
-        <label className="flex min-h-11 items-center gap-2 rounded-xl border border-border bg-background px-3">
-          <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="sr-only">News durchsuchen</span>
-          <input
-            type="search"
-            className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-            placeholder="News durchsuchen"
-            maxLength={ALO_NEWS_QUERY_MAX}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="News-Kategorie">
-          {NEWS_FILTERS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={filter === id}
-              className={`min-h-11 rounded-full border border-border px-3 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${filter === id ? "bg-foreground text-background" : "bg-background text-foreground hover:bg-muted"}`}
-              onClick={() => setFilter(id)}
-            >
-              {label}
-            </button>
-          ))}
+      <nav className="alo-news-links grid grid-cols-2 gap-2" aria-label="News-Schnellzugriff">
+        <Link
+          to="/season"
+          className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl bg-muted/50 px-3 py-2 text-sm font-semibold hover:bg-muted"
+        >
+          <CalendarDays className="size-5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1">Saison &amp; Alo-Events</span>
+          <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+        </Link>
+        <Link
+          to="/postfach"
+          className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl bg-muted/50 px-3 py-2 text-sm font-semibold hover:bg-muted"
+        >
+          <Newspaper className="size-5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1">Postfach</span>
+          <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+        </Link>
+      </nav>
+      <section className="space-y-2.5" aria-labelledby="alo-news-feed-title">
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="alo-news-feed-title" className="text-lg font-semibold">
+            Neues von Alo
+          </h2>
+          <button
+            type="button"
+            aria-label="Beiträge filtern"
+            aria-expanded={filterOpen}
+            aria-controls="alo-news-filter-controls"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-muted/50 px-3 text-sm font-medium hover:bg-muted"
+            onClick={() => setFilterOpen((value) => !value)}
+          >
+            <SlidersHorizontal className="size-4" aria-hidden="true" />
+            Filter
+            {(filter !== "all" || query.trim()) && (
+              <span className="rounded-full bg-foreground px-1.5 text-xs text-background">
+                aktiv
+              </span>
+            )}
+          </button>
         </div>
-        {(filter === "all" || filter === "announcement") && (
-          <p role="status" className="text-sm leading-6 text-muted-foreground">
-            {!scopeCurrent
-              ? "Konto wird aktualisiert …"
-              : postfach.isGuest
-                ? "Offizielle Postfach-Mitteilungen stehen registrierten Konten zur Verfügung."
-                : postfach.loading && !confirmed
-                  ? "Offizielle Mitteilungen werden geladen …"
-                  : !postfach.available || postfach.syncStatus.failed
-                    ? confirmed && postfach.available
-                      ? "Mitteilungen: letzter bestätigter Stand. Die Aktualisierung war gerade nicht möglich."
-                      : "Offizielle Mitteilungen sind gerade nicht verfügbar."
-                    : accountNews.length
-                      ? "Offizielle Mitteilungen stammen aus deinem Postfach."
-                      : "Es sind keine offiziellen Mitteilungen im geladenen Postfach."}
-          </p>
-        )}
-        <p className="text-xs leading-5 text-muted-foreground">
-          Code-Archiv: Stand {formatAloNewsDate(ALO_NEWS_ARCHIVE_AS_OF)} · Die Datumsangaben
-          bezeichnen den Merge in main, nicht die Live-Veröffentlichung.
-        </p>
-        <p role="status" className="text-sm font-medium">
+        <div id="alo-news-filter-controls" hidden={!filterOpen} className="space-y-2">
+          <label className="alo-news-feed-search flex min-h-11 items-center gap-2 rounded-full bg-muted/60 px-3">
+            <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="sr-only">News durchsuchen</span>
+            <input
+              type="search"
+              className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+              placeholder="News durchsuchen"
+              maxLength={ALO_NEWS_QUERY_MAX}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <div className="flex flex-wrap gap-1" role="group" aria-label="News-Kategorie">
+            {NEWS_FILTERS.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={filter === id}
+                className={`min-h-11 rounded-full px-2.5 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${filter === id ? "bg-foreground text-background" : "bg-muted/50 text-foreground hover:bg-muted"}`}
+                onClick={() => setFilter(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {(filter === "all" || filter === "announcement") &&
+          (!scopeCurrent ||
+            postfach.isGuest ||
+            (postfach.loading && !confirmed) ||
+            !postfach.available ||
+            postfach.syncStatus.failed ||
+            (filter === "announcement" && !accountNews.length)) && (
+            <p role="status" className="text-xs leading-5 text-muted-foreground">
+              {!scopeCurrent
+                ? "Konto wird aktualisiert …"
+                : postfach.isGuest
+                  ? "Offizielle Mitteilungen gibt es für registrierte Konten."
+                  : postfach.loading && !confirmed
+                    ? "Offizielle Mitteilungen werden geladen …"
+                    : !postfach.available || postfach.syncStatus.failed
+                      ? confirmed && postfach.available
+                        ? "Mitteilungen: letzter bestätigter Stand. Aktualisierung nicht möglich."
+                        : "Offizielle Mitteilungen sind gerade nicht verfügbar."
+                      : "Keine offiziellen Mitteilungen im geladenen Postfach."}
+            </p>
+          )}
+        <p role="status" className="sr-only">
           {entries.length} {entries.length === 1 ? "Beitrag" : "Beiträge"}
         </p>
         {entries.length > 0 ? (
@@ -204,6 +227,16 @@ export function AloNewsPage({ userId, ownerEpoch }: { userId: string; ownerEpoch
             Keine passenden Beiträge. Wähle eine andere Kategorie oder ändere deine Suche.
           </p>
         )}
+        <details className="text-xs leading-5 text-muted-foreground">
+          <summary className="min-h-11 cursor-pointer py-3 font-medium">
+            Quellen &amp; Archivstand
+          </summary>
+          <p>
+            Code-Archiv: Stand {formatAloNewsDate(ALO_NEWS_ARCHIVE_AS_OF)} · Die Datumsangaben
+            bezeichnen den Merge in main, nicht die Live-Veröffentlichung. Offizielle Mitteilungen
+            stammen ausschließlich aus deinem Postfach; private Aktivitäten bleiben dort.
+          </p>
+        </details>
       </section>
     </main>
   );

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { BookOpen, Check, Copy, NotebookPen, Search, Sparkles } from "lucide-react";
+import { BookOpen, Check, Copy, Newspaper, NotebookPen, Search, Sparkles } from "lucide-react";
 import { copyMiraText } from "@/apps/mira/mira-copy";
 import { newsArticleCopyText, saveNewsArticleCopy } from "@/lib/alo-news-article-actions";
 import { useMiraModels } from "@/components/mira/MiraModelField";
@@ -94,7 +94,7 @@ function Article({
 }) {
   return (
     <article
-      className="min-w-0 space-y-4 rounded-2xl border border-border bg-background p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
+      className="min-w-0 space-y-4 rounded-2xl bg-card p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
       aria-labelledby="mira-news-article"
     >
       <div>
@@ -276,111 +276,111 @@ export function MiraNewsResearch({
   }
 
   return (
-    <section
-      className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4"
-      aria-labelledby="mira-news-heading"
-    >
-      <div className="flex items-start gap-3">
-        <div className="rounded-xl bg-muted p-2">
-          <Sparkles className="size-6" aria-hidden="true" />
+    <section className="alo-news-research min-w-0 space-y-3" aria-labelledby="mira-news-heading">
+      <div className="alo-news-research-hero">
+        <div className="alo-news-hero-lead">
+          <div className="min-w-0">
+            <h2 id="mira-news-heading" className="text-xl font-bold leading-tight">
+              Entdecke mit Mira
+            </h2>
+            <p className="mt-1 text-sm leading-5 text-[#e2e8ff]">Dein Thema. Dein Artikel.</p>
+          </div>
+          <div className="alo-news-hero-art" aria-hidden="true">
+            <div className="alo-news-art-paper">
+              <Newspaper />
+            </div>
+            <div className="alo-news-art-spark">
+              <Sparkles />
+            </div>
+          </div>
         </div>
-        <div className="min-w-0 flex-1">
-          <h2 id="mira-news-heading" className="text-lg font-semibold">
-            Mit Mira recherchieren
-          </h2>
-          <p className="mt-1 text-sm leading-5 text-muted-foreground">
-            Suche ein öffentliches Thema. Mira liest verfügbare Quellen und erstellt einen lokalen
-            Artikel. Nichts wird automatisch veröffentlicht.
-          </p>
-        </div>
-      </div>
-      <form
-        className="space-y-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void start();
-        }}
-      >
-        <label className="block text-sm font-medium" htmlFor="mira-news-topic">
-          Thema für Mira
-        </label>
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-background px-3">
-          <Search className="size-4 shrink-0" aria-hidden="true" />
-          <input
-            id="mira-news-topic"
-            type="search"
-            maxLength={NEWS_TOPIC_MAX}
-            value={topic}
-            disabled={busy || guest}
-            onChange={(event) => setTopic(event.target.value)}
-            placeholder="Zum Beispiel: Raumfahrt"
-            className="min-h-11 min-w-0 flex-1 bg-transparent text-base"
-          />
-        </div>
-        <label className="block text-sm font-medium" htmlFor="mira-news-model">
-          Kostenfreies Artikel-Modell
-        </label>
-        <select
-          id="mira-news-model"
-          disabled={busy || guest}
-          value={choice?.id ?? ""}
-          onChange={(event) => setSelected(event.target.value)}
-          className="min-h-11 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-sm text-foreground"
+        <form
+          className="alo-news-hero-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void start();
+          }}
         >
-          <option value="">Free-Zugang ausdrücklich auswählen</option>
-          {available.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.name}
-            </option>
-          ))}
-        </select>
-        <p className="text-xs leading-5 text-muted-foreground">
-          Normales Mira-Modell bleibt unverändert. Gemini kann je nach Tarif Kosten verursachen; für
-          diesen Artikel ist nur ein ausdrücklicher OpenRouter-Free-Zugang möglich. Das Thema geht
-          an die Websuche, die Auszüge anschließend in einer Anfrage an Mira Free. Keine privaten
-          Alo-Daten und kein kostenpflichtiger Fallback.
-        </p>
-        {choice?.sharedRemaining !== undefined && (
-          <p className="text-xs text-muted-foreground">
-            Noch {choice.sharedRemaining} gemeinsame Free-Anfragen heute.
-          </p>
-        )}
-        {(guest || !available.length) && (
-          <p className="text-sm text-muted-foreground">
-            {guest
-              ? "Artikel können mit einem registrierten Alo-Konto erstellt werden."
-              : "Kein verfügbarer Free-Zugang. Prüfe deinen Zugang oder das Tageslimit."}{" "}
-            <Link
-              to="/settings/apps/$appId"
-              params={{ appId: "mira" }}
-              search={{ from: "/ai" }}
-              hash="access"
-              className="inline-flex min-h-11 items-center underline"
+          <label className="alo-news-hero-topic" htmlFor="mira-news-topic">
+            <Search className="size-5 shrink-0" aria-hidden="true" />
+            <span className="sr-only">Thema für Mira</span>
+            <input
+              id="mira-news-topic"
+              type="search"
+              maxLength={NEWS_TOPIC_MAX}
+              value={topic}
+              disabled={busy || guest}
+              onChange={(event) => setTopic(event.target.value)}
+              placeholder="Thema suchen, z. B. Raumfahrt"
+              className="min-h-11 min-w-0 flex-1 bg-transparent text-base"
+              aria-describedby="mira-news-sharing"
+            />
+          </label>
+          <div className="alo-news-hero-model">
+            <label className="sr-only" htmlFor="mira-news-model">
+              Kostenfreies Artikel-Modell
+            </label>
+            <select
+              id="mira-news-model"
+              disabled={busy || guest}
+              value={choice?.id ?? ""}
+              onChange={(event) => setSelected(event.target.value)}
+              aria-describedby="mira-news-sharing"
             >
-              Mira-Einstellungen
-            </Link>
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="submit"
-            disabled={busy || guest || !choice || !normalizeNewsTopic(topic)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-foreground px-4 py-2 text-sm font-semibold text-background disabled:opacity-50"
-          >
-            <BookOpen className="size-4" aria-hidden="true" />
-            Artikel erstellen
-          </button>
-          {busy && (
-            <button
-              type="button"
-              onClick={cancel}
-              className="min-h-11 rounded-xl border px-3 text-sm"
-            >
-              Abbrechen
-            </button>
+              <option value="">Free-Zugang wählen</option>
+              {available.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          {(guest || !available.length) && (
+            <div className="alo-news-hero-missing">
+              <span>{guest ? "Registriertes Konto nötig." : "Free fehlt / Limit erreicht."}</span>
+              <Link
+                to="/settings/apps/$appId"
+                params={{ appId: "mira" }}
+                search={{ from: "/ai" }}
+                hash="access"
+              >
+                Mira-Einstellungen
+              </Link>
+            </div>
           )}
-        </div>
-      </form>
+          <div className="alo-news-hero-actions">
+            <button
+              type="submit"
+              disabled={busy || guest || !choice || !normalizeNewsTopic(topic)}
+              className="alo-news-hero-primary"
+            >
+              <BookOpen className="size-5" aria-hidden="true" />
+              Artikel erstellen
+            </button>
+            {busy && (
+              <button type="button" onClick={cancel} className="alo-news-hero-cancel">
+                Abbrechen
+              </button>
+            )}
+          </div>
+          <details className="alo-news-hero-details">
+            <summary id="mira-news-sharing">
+              Öffentliche Themen · Websuche &amp; Mira Free
+              {choice?.sharedRemaining !== undefined && (
+                <span> · {choice.sharedRemaining} Free-Anfragen heute</span>
+              )}
+              <span className="sr-only"> · Free &amp; Datenschutz</span>
+            </summary>
+            <p>
+              Dein normales Mira-Modell bleibt unverändert. Gemini kann je nach Tarif Kosten
+              verursachen; für diesen Artikel wählst du ausdrücklich OpenRouter Free. Das Thema wird
+              an die Websuche geschickt, die Auszüge anschließend in einer Anfrage an Mira Free.
+              Keine privaten Alo-Daten und kein kostenpflichtiger Fallback. Der Artikel bleibt in
+              dieser Ansicht; du entscheidest, ob du ihn speicherst oder kopierst.
+            </p>
+          </details>
+        </form>
+      </div>
       {(busy || state === "done") && (
         <ol aria-label="Recherche-Fortschritt" className="grid gap-2 sm:grid-cols-3">
           {stages.map((stage, index) => (
@@ -403,7 +403,12 @@ export function MiraNewsResearch({
           ))}
         </ol>
       )}
-      <p role="status" className="text-sm text-muted-foreground">
+      <p
+        role="status"
+        className={
+          state === "idle" || state === "error" ? "sr-only" : "text-sm text-muted-foreground"
+        }
+      >
         {state === "search"
           ? "Mira sucht nach öffentlichen Quellen …"
           : state === "sources"

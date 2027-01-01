@@ -793,6 +793,18 @@ function AccountAloMobileShell({
                 </Link>
               </header>
               {!editing && (
+                <p
+                  className={
+                    notice
+                      ? "my-2 break-words rounded-xl bg-secondary px-3 py-1.5 text-sm text-foreground"
+                      : undefined
+                  }
+                  role="status"
+                >
+                  {notice}
+                </p>
+              )}
+              {!editing && (
                 <button
                   type="button"
                   className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
@@ -949,6 +961,16 @@ function AccountAloMobileShell({
               {currentReplacement ? "Abbrechen" : "Fertig"}
             </button>
           </header>
+          <p
+            className={
+              notice
+                ? "my-2 break-words rounded-xl bg-secondary px-3 py-1.5 text-sm text-foreground"
+                : undefined
+            }
+            role="status"
+          >
+            {notice}
+          </p>
           {!currentReplacement &&
             (localOnlyDock ? (
               <section
@@ -1211,9 +1233,11 @@ function AccountAloMobileShell({
           </ul>
         </dialog>
       )}
-      <p className="alo-shell-notice" role="status">
-        {notice}
-      </p>
+      {!library && (
+        <p className="alo-shell-notice" role="status">
+          {notice}
+        </p>
+      )}
     </div>
   );
 }
