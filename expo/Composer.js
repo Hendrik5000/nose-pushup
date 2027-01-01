@@ -18,7 +18,6 @@ import {
   ExpoSpeechRecognitionModule as Voice,
   useSpeechRecognitionEvent,
 } from "expo-speech-recognition";
-import * as Speech from "expo-speech";
 import { LinearGradient } from "expo-linear-gradient";
 import { MiraMark } from "./Art";
 import File from "lucide-react-native/icons/file-plus-2";
@@ -197,7 +196,17 @@ function MiraVoiceMark({ size, phase, beat }) {
     </Animated.View>
   );
 }
-export function Conversation({ send, cancel, close, small, minimize, restore, controls, report }) {
+export function Conversation({
+  audio,
+  send,
+  cancel,
+  close,
+  small,
+  minimize,
+  restore,
+  controls,
+  report,
+}) {
   const { width, height } = useWindowDimensions();
   const [phase, set] = useState("connecting"),
     [error, fail] = useState(""),
@@ -225,17 +234,21 @@ export function Conversation({ send, cancel, close, small, minimize, restore, co
     change(message ? "error" : "idle");
     fail(message);
     hear("");
-    Voice.abort();
+    if (audio.owns()) Voice.abort();
     cancel();
-    Speech.stop();
+    void audio.stop();
   }
   async function start() {
+    if (!audio.current()) return;
     const id = ++ticket.current;
     change("connecting");
     fail("");
     try {
+      const stopped = await audio.stop();
+      if (id !== ticket.current || !audio.current()) return;
+      if (!stopped) return stop("Sprachausgabe konnte nicht beendet werden.");
       const permission = await Voice.requestPermissionsAsync();
-      if (id !== ticket.current) return;
+      if (id !== ticket.current || !audio.current()) return;
       if (!permission.granted) return stop("Mikrofonzugriff erforderlich.");
       if (AppState.currentState !== "active") return stop();
       Voice.start({ lang: "de-DE", interimResults: true, continuous: false });
@@ -264,26 +277,30 @@ export function Conversation({ send, cancel, close, small, minimize, restore, co
       ticket.current++;
       state.current = "idle";
       clearTimeout(timer.current);
-      Voice.abort();
+      if (audio.owns()) Voice.abort();
       cancel();
-      Speech.stop();
+      void audio.stop();
     };
   }, []);
   useSpeechRecognitionEvent("start", () => {
-    if (state.current === "connecting") {
+    if (audio.current() && state.current === "connecting") {
       clearTimeout(timer.current);
       change("listening");
     }
   });
   useSpeechRecognitionEvent("end", () => {
-    if (state.current === "listening") stop();
+    if (audio.current() && state.current === "listening") stop();
   });
   useSpeechRecognitionEvent("error", (e) => {
-    if (["listening", "connecting"].includes(state.current) && e.error !== "aborted")
+    if (
+      audio.current() &&
+      ["listening", "connecting"].includes(state.current) &&
+      e.error !== "aborted"
+    )
       stop(e.error === "no-speech" ? "" : "Spracherkennung nicht verfügbar.");
   });
   useSpeechRecognitionEvent("result", async (e) => {
-    if (state.current !== "listening") return;
+    if (!audio.current() || state.current !== "listening") return;
     const q = e.results[0]?.transcript?.trim();
     if (!q) return;
     pulse((n) => n + 1);
@@ -296,19 +313,19 @@ export function Conversation({ send, cancel, close, small, minimize, restore, co
     Voice.stop();
     try {
       const value = await latest.current(q);
-      if (ticket.current !== id) return;
+      if (ticket.current !== id || !audio.current()) return;
       if (!value) return stop("Keine Antwort erhalten.");
       add((a) => [...a, { who: "Mira", value }]);
       change("speaking");
       const chunks = value.match(/[\s\S]{1,3000}(?:\s|$)|[\s\S]{1,3000}/g);
       let offset = 0;
       function speak() {
-        if (ticket.current !== id) return;
+        if (ticket.current !== id || !audio.current()) return;
         const part = chunks.shift();
         if (!part) return again(id);
         const start = offset;
         offset += part.length;
-        Speech.speak(part, {
+        void audio.speak(part, {
           language: "de-DE",
           onBoundary: (event) => {
             if (ticket.current !== id) return;

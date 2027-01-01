@@ -3,10 +3,20 @@ import { NativeModules } from "react-native";
 import { Pressable, Text, Tint, View } from "./Theme";
 import Copy from "lucide-react-native/icons/copy";
 import Check from "lucide-react-native/icons/check";
+import Volume2 from "lucide-react-native/icons/volume-2";
+import VolumeX from "lucide-react-native/icons/volume-x";
+import { MAX_MIRA_READ_LENGTH } from "./mira-answer-reader";
 
 const MAX_COPY_LENGTH = 32_000;
 
-export function NativeMiraAnswerActions({ message, account, owner }) {
+export function NativeMiraAnswerActions({
+  message,
+  account,
+  owner,
+  reader,
+  reading,
+  readDisabled,
+}) {
   const [receipt, setReceipt] = useState(null);
   const mounted = useRef(true);
   const latest = useRef(message);
@@ -27,6 +37,10 @@ export function NativeMiraAnswerActions({ message, account, owner }) {
     !text.includes("\0") &&
     typeof NativeModules.AloTextPicker?.copyMiraAnswer === "function";
   const result = receipt?.message === message ? receipt.status : "";
+  const phase = reading?.message === message ? reading.phase : null;
+  const active = phase === "starting" || phase === "speaking" || phase === "stop-error";
+  const canRead = text.length <= MAX_MIRA_READ_LENGTH && !text.includes("\0");
+  const disabled = !canRead || Boolean(readDisabled && !active);
   async function copy() {
     if (!current() || !supported) return;
     try {
@@ -56,12 +70,43 @@ export function NativeMiraAnswerActions({ message, account, owner }) {
         >
           <Tint icon={result === "copied" ? Check : Copy} size={19} color="#badcff" />
         </Pressable>
+        {reader && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={active ? "Miras Antwort stoppen" : "Miras Antwort vorlesen"}
+            accessibilityState={{ disabled, selected: active }}
+            disabled={disabled}
+            onPress={() => {
+              if (current() && !disabled) reader(message);
+            }}
+            style={({ pressed }) => ({
+              minHeight: 44,
+              minWidth: 44,
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: 12,
+              opacity: disabled ? 0.45 : pressed ? 0.6 : 1,
+            })}
+          >
+            <Tint icon={active ? VolumeX : Volume2} size={19} color="#badcff" />
+          </Pressable>
+        )}
         {result === "copied" && (
           <Text accessibilityLiveRegion="polite" style={{ color: "#badcff", fontSize: 12 }}>
             Kopiert
           </Text>
         )}
       </View>
+      {reader &&
+        (!canRead || phase === "unsupported" || phase === "error" || phase === "stop-error") && (
+          <Text accessibilityLiveRegion="polite" style={{ color: "#b9b9b9", fontSize: 12 }}>
+            {!canRead || phase === "unsupported"
+              ? "Vorlesen nur für gültige Antworten bis 32.000 Zeichen verfügbar."
+              : phase === "stop-error"
+                ? "Stoppen fehlgeschlagen. Tippe erneut auf Stoppen."
+                : "Vorlesen nicht verfügbar. Prüfe die Sprachausgabe deines Geräts."}
+          </Text>
+        )}
       {(!supported || result === "failed") && (
         <Text accessibilityLiveRegion="polite" style={{ color: "#b9b9b9", fontSize: 12 }}>
           Kopieren nicht verfügbar. Du kannst den Antworttext markieren.
