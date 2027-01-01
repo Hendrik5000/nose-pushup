@@ -6,6 +6,7 @@ import {
   NATIVE_MIRA_LOCAL_EXAMPLES,
   nativeMiraProviderHistory,
   nativeMiraLocalMetricForPair,
+  nativeMiraLocalRecipeListForPair,
   nativeMiraTurnMessages,
   runNativeMiraTurn,
 } from "./mira-local-turn.ts";
@@ -16,6 +17,7 @@ import { answerMiraRecipeCommand } from "./mira-recipe-operation.ts";
 import { ingredients } from "./studio-recipe.ts";
 import { oneRepMax, platesFor } from "./training-tools.ts";
 import { answerMiraCalculationCommand } from "./mira-local-metric.ts";
+import { validateMiraVisualAnswer } from "./mira-visual-answer.ts";
 
 test("native Mira uses exact local calculation and text engine", () => {
   for (const [command, expected] of [
@@ -484,6 +486,84 @@ test("metrics reject missing/mismatched/untagged pairs, malformed input, and sta
     return true;
   };
   assert.equal(nativeMiraLocalMetricForPair(user, answer, moving, "owner-a"), null);
+  f.depart();
+  assert.equal(derive(user, answer), null);
+  assert.equal(f.calls.length, 0);
+});
+
+test("recipe cards reproduce exact validated Web list labels and order after reload", async () => {
+  const f = fixture();
+  const cases = [
+    "Rezept von 2 auf 4 Portionen:\n100 g Mehl\n200 ml Wasser",
+    "Rezept von 4 auf 2 Portionen:\n1,5 EL Öl\n2.5 TL Salz\n1/2 Zitrone\nSalz nach Geschmack",
+    "Rezept von 1 auf 2 Portionen:\n" +
+      Array.from({ length: 8 }, (_, i) => "1 " + String(i) + "x".repeat(56)).join("\n"),
+  ];
+  const webPath = new URL("../src/lib/mira-recipe-operation.ts", import.meta.url);
+  const web = existsSync(webPath) ? await import(webPath.href) : null;
+  for (const command of cases) {
+    const expected = answerMiraRecipeCommand(command);
+    if (web) assert.deepEqual(expected, web.answerMiraRecipeCommand(command));
+    const saved = JSON.parse(JSON.stringify(nativeMiraTurnMessages(await f.run(command))));
+    const visual = nativeMiraLocalRecipeListForPair(saved[0], saved[1], f.account, "owner-a");
+    assert.deepEqual(visual, validateMiraVisualAnswer(expected.visual));
+    assert.equal(visual.type, "list");
+    assert.equal(saved[1].content, expected.reply);
+    assert.deepEqual(Object.keys(saved[1]).sort(), ["content", "localTool", "role"]);
+    assert.deepEqual(nativeMiraProviderHistory(saved), []);
+    assert.equal(nativeMiraLocalMetricForPair(saved[0], saved[1], f.account, "owner-a"), null);
+  }
+  assert.equal(f.calls.length, 0);
+});
+
+test("recipe card fails closed for altered, untagged, out-of-bounds and stale results", async () => {
+  const f = fixture();
+  const command = "Rezept von 2 auf 4 Portionen:\n100 g Mehl\n200 ml Wasser";
+  const [user, answer] = nativeMiraTurnMessages(await f.run(command));
+  const derive = (a, b, owner = "owner-a") =>
+    nativeMiraLocalRecipeListForPair(a, b, f.account, owner);
+  for (const [a, b] of [
+    [null, answer],
+    [user, null],
+    [{ ...user, localTool: undefined }, answer],
+    [user, { ...answer, localTool: undefined }],
+    [user, { ...answer, content: "Falsch" }],
+    [user, { ...answer, content: "x".repeat(801) }],
+    [answer, user],
+    [{ ...user, content: command.replace("2 auf 4", "2 auf 3") }, answer],
+    [{ ...user, content: " ".repeat(2001) + command }, answer],
+  ])
+    assert.equal(derive(a, b), null);
+  const forged = {
+    ...answer,
+    visual: {
+      type: "list",
+      schemaVersion: 1,
+      title: "Falsche Zutaten",
+      items: [{ label: "Falscher Eintrag" }, { label: "Falsch" }],
+    },
+  };
+  assert.deepEqual(derive(user, forged), derive(user, answer));
+  assert.equal(derive(user, answer, "owner-b"), null);
+  for (const input of [
+    "Rezept von 1 auf 2 Portionen:\n1 g Mehl",
+    "Rezept von 1 auf 2 Portionen:\n" + Array(9).fill("1 g Mehl").join("\n"),
+    "Rezept von 1 auf 2 Portionen:\n1 g Mehl\n1 " + "x".repeat(59),
+    "Rezept von 1 auf 2 Portionen:\n1 g <Mehl>\n1 g Salz",
+    "Rezept von 1 auf 2 Portionen:\n1 g https://example.invalid\n1 g Salz",
+    "Rezept von 0 auf 2 Portionen:\n1 g Mehl\n1 g Salz",
+    "1RM 100 kg x 5",
+  ]) {
+    const [a, b] = nativeMiraTurnMessages(await f.run(input));
+    assert.equal(derive(a, b), null, input);
+  }
+  const moving = { owner: "owner-a", epoch: 1, current: () => true };
+  let checks = 0;
+  moving.current = () => {
+    if (++checks === 2) moving.epoch++;
+    return true;
+  };
+  assert.equal(nativeMiraLocalRecipeListForPair(user, answer, moving, "owner-a"), null);
   f.depart();
   assert.equal(derive(user, answer), null);
   assert.equal(f.calls.length, 0);

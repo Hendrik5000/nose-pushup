@@ -3,6 +3,10 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import ts from "typescript";
+import {
+  composerKeyboardAvoidanceEnabled,
+  observeAndroidKeyboardVisibility,
+} from "../expo/composer-keyboard.ts";
 
 const text = readFileSync(new URL("../expo/index.js", import.meta.url), "utf8");
 const source = ts.createSourceFile(
@@ -50,7 +54,18 @@ test("native Shell's IME frame surrounds both controlled chat composers and dock
   assert.equal(tag(frame.parent), "SafeAreaView");
   assert.equal(attr(frame, "style"), "{{ flex: 1 }}");
   assert.equal(attr(frame, "behavior"), '"padding"');
-  assert.equal(attr(frame, "enabled"), "{ai || (chat && writable(peer))}");
+  assert.match(
+    attr(frame, "enabled") ?? "",
+    /composerKeyboardAvoidanceEnabled\(\s*ai \|\| \(chat && writable\(peer\)\),\s*Platform\.OS,\s*androidKeyboardVisible,?\s*\)/,
+  );
+  assert.match(
+    shell.getText(source),
+    /useState\(\s*\(\) => Platform\.OS === "android" && Keyboard\.isVisible\(\),?\s*\)/,
+  );
+  assert.match(
+    shell.getText(source),
+    /useEffect\(\(\) => \{\s*if \(Platform\.OS === "android"\)\s*return observeAndroidKeyboardVisibility\(Keyboard, setAndroidKeyboardVisible\);\s*\}, \[\]\)/,
+  );
   assert.equal(attr(frame, "key"), undefined);
   assert.equal(attr(frame, "keyboardVerticalOffset"), undefined);
 
@@ -131,4 +146,119 @@ test("IME inset model covers the #14 390×800 screenshot, smaller portrait, resi
   assert.equal(small.bottom, 327);
   const composerBottom = small.bottom - 66;
   assert(composerBottom - 64 > 24 + 78);
+});
+
+type IMEEvent = "keyboardDidShow" | "keyboardDidHide";
+function keyboardFixture(
+  initial: boolean,
+  afterSubscribe?: (event: IMEEvent, setVisible: (next: boolean) => void) => void,
+) {
+  let visible = initial;
+  const callbacks = {
+    keyboardDidShow: new Set<() => void>(),
+    keyboardDidHide: new Set<() => void>(),
+  };
+  const removals: IMEEvent[] = [];
+  const keyboard = {
+    isVisible: () => visible,
+    addListener(event: IMEEvent, callback: () => void) {
+      callbacks[event].add(callback);
+      afterSubscribe?.(event, (next) => (visible = next));
+      return {
+        remove() {
+          callbacks[event].delete(callback);
+          removals.push(event);
+        },
+      };
+    },
+  };
+  return {
+    keyboard,
+    callbacks,
+    removals,
+    emit(event: IMEEvent) {
+      visible = event === "keyboardDidShow";
+      for (const callback of callbacks[event]) callback();
+    },
+  };
+}
+
+test("Android observer samples a keyboard already open, then records actual hide and reopening events", () => {
+  const fixture = keyboardFixture(true);
+  const seen: boolean[] = [];
+  const stop = observeAndroidKeyboardVisibility(fixture.keyboard, (visible) => seen.push(visible));
+  assert.deepEqual(seen, [true], "mount while open");
+  fixture.emit("keyboardDidHide");
+  fixture.emit("keyboardDidShow");
+  fixture.emit("keyboardDidHide");
+  assert.deepEqual(seen, [true, false, true, false]);
+  stop();
+  assert.deepEqual(fixture.removals, ["keyboardDidShow", "keyboardDidHide"]);
+});
+
+test("resampling after both subscriptions closes the render-to-effect visibility race", () => {
+  const fixture = keyboardFixture(false, (event, update) => {
+    // The IME became visible before the component finished subscribing.
+    if (event === "keyboardDidHide") update(true);
+  });
+  const seen: boolean[] = [];
+  const stop = observeAndroidKeyboardVisibility(fixture.keyboard, (visible) => seen.push(visible));
+  assert.deepEqual(seen, [true]);
+  fixture.emit("keyboardDidHide");
+  assert.deepEqual(seen, [true, false]);
+  stop();
+});
+
+test("observer cleanup rejects stale native callbacks after an account remount", () => {
+  const fixture = keyboardFixture(false);
+  const previous: boolean[] = [];
+  const stop = observeAndroidKeyboardVisibility(fixture.keyboard, (visible) =>
+    previous.push(visible),
+  );
+  const queuedShow = [...fixture.callbacks.keyboardDidShow][0];
+  const queuedHide = [...fixture.callbacks.keyboardDidHide][0];
+  stop();
+  const next: boolean[] = [];
+  const stopNext = observeAndroidKeyboardVisibility(fixture.keyboard, (visible) =>
+    next.push(visible),
+  );
+  queuedShow();
+  queuedHide();
+  fixture.emit("keyboardDidShow");
+  fixture.emit("keyboardDidHide");
+  assert.deepEqual(previous, [false]);
+  assert.deepEqual(next, [false, true, false]);
+  stopNext();
+});
+
+test("route changes never reserve hidden Android IME space and iOS keeps native avoidance", () => {
+  const fixture = keyboardFixture(true);
+  let keyboardVisible = false;
+  const stop = observeAndroidKeyboardVisibility(
+    fixture.keyboard,
+    (visible) => (keyboardVisible = visible),
+  );
+  assert.equal(composerKeyboardAvoidanceEnabled(true, "android", keyboardVisible), true);
+  assert.equal(composerKeyboardAvoidanceEnabled(false, "android", keyboardVisible), false);
+  assert.equal(composerKeyboardAvoidanceEnabled(true, "android", keyboardVisible), true);
+  fixture.emit("keyboardDidHide");
+  assert.equal(composerKeyboardAvoidanceEnabled(true, "android", keyboardVisible), false);
+  assert.equal(composerKeyboardAvoidanceEnabled(false, "android", keyboardVisible), false);
+  fixture.emit("keyboardDidShow");
+  assert.equal(composerKeyboardAvoidanceEnabled(true, "android", keyboardVisible), true);
+  stop();
+  for (const visible of [true, false]) {
+    assert.equal(composerKeyboardAvoidanceEnabled(true, "ios", visible), true);
+    assert.equal(composerKeyboardAvoidanceEnabled(false, "ios", visible), false);
+  }
+});
+
+test("hidden-frame residual of the observed #17 size cannot influence the Android layout", () => {
+  // Analytical model only: #17 visually leaves a 32 dp gap before the system bar.
+  // The actual hidden event's coordinates were not captured in that run.
+  const baselineBottom = 752;
+  const hiddenFrameModel = remainingBottom(24, baselineBottom, 720);
+  assert.deepEqual(hiddenFrameModel, { overlap: 32, bottom: 720 });
+  const enabled = composerKeyboardAvoidanceEnabled(true, "android", false);
+  assert.equal(baselineBottom - (enabled ? hiddenFrameModel.overlap : 0), baselineBottom);
 });
