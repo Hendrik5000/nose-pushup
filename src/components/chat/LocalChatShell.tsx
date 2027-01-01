@@ -1857,7 +1857,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             title="Mira"
             label="Mira in Nexus öffnen"
             preview="Assistentin, direkt hier fragen"
-            avatar={<MiraMark onLight />}
+            avatar={<MiraMark />}
             tone="mira"
             current={miraOpen}
             onOpen={() => {
@@ -1996,7 +1996,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             {miraOpen ? (
               <span className="nx-head-title">
                 <span className="nx-avatar" data-tone="mira" aria-hidden="true">
-                  <MiraMark onLight />
+                  <MiraMark />
                 </span>
                 <span>
                   <strong>Mira</strong>

@@ -2913,7 +2913,7 @@ function MiraOverlayLauncher() {
               handleOpenChange(true);
             }}
           >
-            <MiraSpark onDark />
+            <MiraSpark />
           </button>
         )}
       </div>

@@ -16,7 +16,7 @@ test("Home keeps the Mira launcher in the header, where it covers no card, and v
   assert.notEqual(launcherStart, -1, "the historical launcher component should exist");
   assert.match(home, /<HomeAppHub[\s\S]*?<MiraOverlayLauncher \/>/);
   assert.match(launcher, /aria-label="Mira öffnen oder halten, um eine Frage zu diktieren"/);
-  assert.match(launcher, /<MiraSpark onDark \/>/);
+  assert.match(launcher, /<MiraSpark \/>/);
   assert.match(launcher, /<MiraVoiceChatDialog/);
   assert.match(launcher, /createBrowserSpeechRecognitionFactory/);
   assert.match(launcher, /new MiraComposerPressAndHold/);
@@ -37,6 +37,10 @@ test("Home keeps the Mira launcher in the header, where it covers no card, and v
   assert.match(home, /\{mira\}\s*<PostfachBell \/>/);
   assert.doesNotMatch(styles, /position:\s*fixed/);
   assert.match(styles, /touch-action:\s*none/);
+  assert.match(
+    styles,
+    /\.alo-mira-home-launcher-button\s*\{[^}]*background: light-dark\(#fff, #000\)/,
+  );
   assert.match(
     styles,
     /\.alo-mira-home-live-transcript\s*\{[\s\S]*position:\s*absolute;[\s\S]*top:\s*calc\(100% \+ 0\.5rem\)/,
