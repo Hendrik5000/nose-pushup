@@ -15,6 +15,7 @@ MANDATORY_BLOCKED = {
     "android.permission.RECORD_AUDIO",
     "android.permission.CAMERA",
     "android.permission.POST_NOTIFICATIONS",
+    "android.permission.POST_PROMOTED_NOTIFICATIONS",
     "android.permission.ACCESS_FINE_LOCATION",
     "android.permission.ACCESS_COARSE_LOCATION",
     "android.permission.READ_MEDIA_IMAGES",
@@ -95,8 +96,8 @@ def check_zip(apk, bundle):
             for word in ("neonhain", "city-drive"):
                 assert word not in filename.lower() and word.encode() not in data and word.encode("utf-16le") not in data, filename
             if filename.endswith(".dex"):
-                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker"] if x in data)
-        assert len(found) == 3, "Native health/fog/text modules missing"
+                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer"] if x in data)
+        assert len(found) == 4, "Native health/fog/text/live timer modules missing"
 
 
 def run_aapt(aapt, *args):

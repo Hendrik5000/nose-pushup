@@ -23,8 +23,8 @@ for suffix, prefix in [("apk", ""), ("bundle", "base/")]:
             for word in ("neonhain", "city-drive"):
                 assert word not in file.lower() and word.encode() not in data and word.encode("utf-16le") not in data, file
             if file.endswith(".dex"):
-                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker"] if x in data)
+                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer"] if x in data)
                 spotlight_copy_found |= b"copyresult" in data
-        assert len(found) == 3, "Native health or fog module missing"
+        assert len(found) == 4, "Native health/fog/text/live timer modules missing"
         assert spotlight_copy_found, "Native Spotlight clipboard method missing"
         print(path.name, "verified")

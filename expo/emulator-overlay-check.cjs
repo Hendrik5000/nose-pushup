@@ -160,6 +160,29 @@ assert(
 );
 assert(!guarded["more-data.js"].includes("./sports-fetch"));
 assert.equal(guarded["Theme.js"], sources["Theme.js"]);
+assert(BLOCKED_PERMISSIONS.includes("android.permission.POST_PROMOTED_NOTIFICATIONS"));
+assert(guarded["LiveTimerBridge.kt"].includes('!context.packageName.endsWith(".emulator")'));
+assert(guarded["NativeLiveRestTimer.js"].includes("NativeModules.AloLiveTimer"));
+assert.throws(() =>
+  isolateEmulatorExternalNavigation({
+    ...offlineSources,
+    "unreviewed.js":
+      'import { NativeModules } from "react-native"; NativeModules.AloLiveTimer.showCountdown("other", 100);',
+  }),
+);
+
+assert.throws(() =>
+  isolateEmulatorExternalNavigation({
+    ...offlineSources,
+    "Workout.js": 'NativeModules.AloLiveTimer.showCountdown("other", 100);',
+  }),
+);
+assert.throws(() =>
+  isolateEmulatorExternalNavigation({
+    ...offlineSources,
+    "NativeLiveRestTimer.js": 'NativeModules.AloWorkoutMotion.start("other", 3);',
+  }),
+);
 assert.equal(guarded["TextPicker.kt"], sources["TextPicker.kt"]);
 assert.equal(guarded["Library.js"], sources["Library.js"]);
 assert.equal(sources["News.js"], read("News.js"));
@@ -184,6 +207,14 @@ assert.throws(() =>
     "NativeTrainingExtras.js": "NativeModules.AloMetronome.openURL()",
   }),
 );
+for (const [file, command] of [
+  ["NativeTrainingExtras.js", 'NativeModules.AloLiveTimer.showCountdown("other", 100);'],
+  ["NativeLiveRestTimer.js", 'NativeModules.AloMetronome.start("other", 90, 4);'],
+  ["Workout.js", 'NativeModules.AloMetronome.start("other", 90, 4);'],
+  ["NativeTrainingExtras.js", 'NativeModules.AloWorkoutMotion.start("other", 3);'],
+  ["Other.js", 'NativeModules.AloMetronome.start("other", 90, 4);'],
+])
+  assert.throws(() => isolateEmulatorExternalNavigation({ ...offlineSources, [file]: command }));
 for (const unreviewed of [
   'NativeModules.AloWorkoutMotion.start("other",3);',
   'import { Linking as L } from "react-native";',

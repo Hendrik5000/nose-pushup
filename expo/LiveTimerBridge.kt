@@ -1,0 +1,96 @@
+package app.lovable.nosypushup
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+
+/** A user-requested, local-only countdown. No service, alarm, data, network or wake lock. */
+class LiveTimerBridge(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
+    override fun getName() = "AloLiveTimer"
+    private val channelId = "alo_live_rest"
+    private val notificationId = 48127
+    private var activeToken: String? = null
+    private var activeDeadline: Long = 0
+    private val tokens = Regex("^[A-Za-z0-9_-]{16,80}$")
+    private val manager get() = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    private fun available(): Boolean =
+        Build.VERSION.SDK_INT >= 26 && !context.packageName.endsWith(".emulator")
+    private fun allowed(): Boolean =
+        available() && manager.areNotificationsEnabled() &&
+        (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+
+    @ReactMethod
+    @Synchronized
+    fun showCountdown(token: String, deadlineMs: Double, promise: Promise) {
+        try {
+            if (!available()) { promise.resolve("unsupported"); return }
+            if (!tokens.matches(token) || !deadlineMs.isFinite()) { promise.resolve("invalid"); return }
+            val deadline = deadlineMs.toLong()
+            val remaining = deadline - System.currentTimeMillis()
+            if (remaining <= 0 || remaining > 600_000L) { promise.resolve("expired"); return }
+            if (activeToken != null && activeToken != token && activeDeadline > System.currentTimeMillis()) {
+                promise.resolve("busy"); return
+            }
+            if (!allowed()) { promise.resolve("denied"); return }
+            val channel = NotificationChannel(channelId, "Alo Live-Timer", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Auf Wunsch sichtbare laufende Alo-Trainingspausen"
+                setShowBadge(false)
+            }
+            manager.createNotificationChannel(channel)
+            if (manager.getNotificationChannel(channelId)?.importance == NotificationManager.IMPORTANCE_NONE) {
+                promise.resolve("denied"); return
+            }
+            val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                ?: run { promise.resolve("unsupported"); return }
+            if (launch.component?.packageName != context.packageName) { promise.resolve("unsupported"); return }
+            val tap = PendingIntent.getActivity(context, notificationId, launch,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val builder = Notification.Builder(context, channelId)
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle("Alo · Satzpause")
+                .setContentText("Laufender Timer")
+                .setContentIntent(tap)
+                .setCategory(Notification.CATEGORY_ALARM)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setWhen(deadline)
+                .setShowWhen(true)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .setTimeoutAfter(remaining)
+            // Official Android extra for requesting promoted Live Updates.
+            // Older versions/OEMs may ignore it. Never claim that it was promoted.
+            if (Build.VERSION.SDK_INT >= 36) builder.addExtras(Bundle().apply {
+                putBoolean("android.requestPromotedOngoing", true)
+            })
+            manager.notify(notificationId, builder.build())
+            activeToken = token
+            activeDeadline = deadline
+            promise.resolve("posted")
+        } catch (_: Exception) { promise.resolve("failed") }
+    }
+
+    @ReactMethod
+    @Synchronized
+    fun cancelCountdown(token: String, promise: Promise) {
+        try {
+            if (activeToken == token) {
+                manager.cancel(notificationId)
+                activeToken = null
+                activeDeadline = 0
+            }
+            promise.resolve(true)
+        } catch (_: Exception) { promise.resolve(false) }
+    }
+}
