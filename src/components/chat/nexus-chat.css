@@ -154,8 +154,13 @@
   );
 
   &[data-tone="mira"] {
-    color: #08201d;
-    background: linear-gradient(140deg, #78e6de, #a3e8c2 48%, #e9ed9b);
+    color: var(--nx-ink);
+    background: light-dark(#fff, #000);
+
+    & .mira-mark {
+      width: 62%;
+      height: 62%;
+    }
   }
   & svg {
     width: 46%;

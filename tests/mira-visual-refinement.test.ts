@@ -4,6 +4,7 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MiraSpark } from "../src/components/mira/MiraSpark.tsx";
+import { MiraMark } from "../src/components/mira/MiraMark.tsx";
 
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 const page = read("components/mira/SuperAiPage.tsx");
@@ -15,16 +16,21 @@ const miraSketchDesign = read("mira-pr52-design.css");
 const responsive = read("ai-responsive.css");
 const replyActions = read("components/mira/MiraAnswerActions.tsx");
 
-test("Mira uses a decorative four-point spark with unique gradients, not a provider logo", () => {
+test("Mira uses the exact Dock face and spark, with unique gradients and masks", () => {
   const markup = renderToStaticMarkup(
-    createElement("div", null, createElement(MiraSpark), createElement(MiraSpark)),
+    createElement("div", null, createElement(MiraMark), createElement(MiraSpark)),
   );
   assert.equal((markup.match(/aria-hidden="true"/g) ?? []).length, 2);
-  assert.equal((markup.match(/<path /g) ?? []).length, 2);
+  assert.equal((markup.match(/data-mira-dock-mark="true"/g) ?? []).length, 2);
+  assert.equal((markup.match(/<rect /g) ?? []).length, 4);
   const ids = [...markup.matchAll(/<linearGradient id="([^"]+)"/g)].map((match) => match[1]);
+  const masks = [...markup.matchAll(/<mask id="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, 2);
-  for (const color of ["#78e6de", "#a3e8c2", "#e9ed9b"]) assert.ok(markup.includes(color));
-  assert.doesNotMatch(markup, /gemini|google|<script|<image/i);
+  assert.equal(new Set(masks).size, 2);
+  assert.equal((markup.match(/M11\.8 3\.6c6\.1 0 8\.9 2\.6/g) ?? []).length, 2);
+  assert.match(read("styles.css"), /@import "\.\/components\/mira\/mira-mark\.css"/);
+  assert.match(read("components/mira/mira-mark.css"), /light-dark\(/);
+  assert.doesNotMatch(markup, /#78e6de|#a3e8c2|#e9ed9b|gemini|google|<script|<image/i);
 });
 
 test("Mira takes its colors from the chosen look and day or night, not from a fixed palette", () => {

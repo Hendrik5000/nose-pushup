@@ -913,7 +913,7 @@ html:root[data-design-style] :is(.mi-pg-field, #mi) textarea {
       & .mi-stage-glow {
         animation: mi-breathe 2.6s ease-in-out infinite alternate;
       }
-      & .mi-phone-icon svg {
+      & .mi-phone-icon .mira-mark-spark {
         animation: mi-turn-spark 3.2s cubic-bezier(0.6, 0, 0.3, 1) infinite;
       }
       & .mi-wire {

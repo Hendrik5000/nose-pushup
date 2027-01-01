@@ -11,10 +11,10 @@ html:root body [data-studio-header] .alo-mira-home-launcher .alo-mira-home-launc
   height: 2.75rem;
   place-items: center;
   padding: 0;
-  border: 0;
+  border: 1px solid var(--border);
   border-radius: 50%;
-  background: linear-gradient(145deg, #8a63f5, #5b48ce 62%, #34308d);
-  color: #fff;
+  background: light-dark(#fff, #000);
+  color: var(--foreground);
   cursor: pointer;
   touch-action: none;
   user-select: none;
@@ -47,8 +47,8 @@ html:root body [data-studio-header] .alo-mira-home-launcher .alo-mira-home-launc
 }
 
 .alo-mira-home-launcher-button > svg {
-  width: 1.4rem;
-  height: 1.4rem;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .alo-mira-home-launcher-button:focus-visible,

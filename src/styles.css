@@ -2,6 +2,7 @@
 @source "../src";
 @import "tw-animate-css";
 @import "./alo-motion-tokens.css";
+@import "./components/mira/mira-mark.css";
 
 @custom-variant dark (&:is(.dark *));
 

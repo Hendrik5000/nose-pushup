@@ -11,7 +11,7 @@ export function AppIcon({
   turn = aloAppTurn(id),
 }: {
   id: string;
-  Icon: LucideIcon;
+  Icon: LucideIcon | typeof MiraMark;
   turn?: number | null;
 }) {
   return (

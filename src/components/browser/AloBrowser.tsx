@@ -1,3 +1,4 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 /**
  * Alo-Browser – ursprünglich aus Monicas Entwurf (Notion, 15.11.2026).
  * Sicherheit: Webseiten laufen in einem sandboxed iframe ohne allow-same-origin;
@@ -92,7 +93,6 @@ import {
   RotateCw,
   Settings2,
   Share,
-  Sparkles,
   Star,
   X,
 } from "lucide-react";
@@ -1518,7 +1518,7 @@ export default function AloBrowser() {
             className="alo-browser-icon alo-browser-mira-toggle alo-browser-wide-action"
             title="Mira"
           >
-            <Sparkles aria-hidden="true" />
+            <MiraMark />
             <span>Mira</span>
           </button>
           <details className="alo-browser-tools" ref={toolsRef}>
@@ -1670,7 +1670,7 @@ export default function AloBrowser() {
               {activeTab.aiOverview ? (
                 <div className="alo-browser-answer">
                   <h2>
-                    <Sparkles aria-hidden="true" /> Kurz beantwortet
+                    <MiraMark /> Kurz beantwortet
                   </h2>
                   <p>{activeTab.aiOverview}</p>
                   <small>Von einer KI geschrieben. Prüfe Wichtiges in den Treffern.</small>

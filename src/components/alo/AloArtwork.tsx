@@ -1,21 +1,10 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import type { ReactNode } from "react";
 import "./alo-artwork.css";
 
 /** Small original editorial illustrations, decorative only. No remote assets. */
 function drawing(id: string): ReactNode {
   switch (id) {
-    case "mira":
-      return (
-        <>
-          <circle cx="24" cy="20" r="13" fill="currentColor" opacity=".12" />
-          <path d="M24 7c1 9 4 12 13 13-9 1-12 4-13 13-1-9-4-12-13-13 9-1 12-4 13-13Z" />
-          <path
-            d="m36 5 1 4 4 1-4 1-1 4-1-4-4-1 4-1 1-4ZM11 29l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3Z"
-            fill="currentColor"
-            stroke="none"
-          />
-        </>
-      );
     case "nexus":
       return (
         <>
@@ -362,14 +351,17 @@ export function AloArtwork({
   fallback: ReactNode;
   className?: string;
 }) {
-  const art = drawing(id);
+  const mira = id === "mira";
+  const art = mira ? null : drawing(id);
   return (
     <span
       className={["alo-artwork", className].filter(Boolean).join(" ")}
       aria-hidden="true"
-      data-artwork={art ? id : "icon"}
+      data-artwork={mira || art ? id : "icon"}
     >
-      {art ? (
+      {mira ? (
+        <MiraMark />
+      ) : art ? (
         <svg
           viewBox="0 0 48 40"
           fill="none"
