@@ -1,3 +1,5 @@
+import { getAloStartRedirect } from "./alo-start-page";
+
 /** Areas that keep the Alo dock and show their own tabs directly above it. */
 const TABBED_AREAS = new Set([
   "/training",
@@ -59,4 +61,9 @@ const DOCK_PAGES = new Set([
 /** Whether a page of the signed-in area shows the Alo dock at the lower edge. */
 export function hasAloDock(pathname: string, gameOpen = false): boolean {
   return DOCK_PAGES.has(pathname) || hasAloAreaDock(pathname, gameOpen);
+}
+
+/** The first picture shows the dock of the target of an ordinary root visit. */
+export function hasAloStartDock(pathname: string, gameOpen = false): boolean {
+  return hasAloDock(getAloStartRedirect(pathname) ?? pathname, gameOpen);
 }
