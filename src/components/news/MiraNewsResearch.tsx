@@ -375,10 +375,10 @@ export function MiraNewsResearch({
               Dein normales Mira-Modell bleibt unverändert. Gemini kann je nach Tarif Kosten
               verursachen; für diesen Artikel wählst du ausdrücklich OpenRouter Free. Das Thema wird
               an die Websuche geschickt, die Auszüge anschließend in einer Anfrage an Mira Free.
-              Keine privaten Alo-Daten und kein kostenpflichtiger Modell-Fallback. Vom API-Anbieter
-              erzwungene Zusatzfunktionen und deren mögliche Kosten sind nicht durch Alo überprüft.
-              Der Artikel bleibt in dieser Ansicht; du entscheidest, ob du ihn speicherst oder
-              kopierst.
+              Keine privaten Alo-Daten und kein kostenpflichtiger Fallback auf ein anderes Modell.
+              Vom API-Anbieter erzwungene Zusatzfunktionen und deren mögliche Kosten sind nicht
+              durch Alo überprüft. Der Artikel bleibt in dieser Ansicht; du entscheidest, ob du ihn
+              speicherst oder kopierst.
             </p>
           </details>
         </form>
