@@ -103,12 +103,28 @@ test("Alo-Browser: l\u00e4dt \u00fcber die parallele Proxy-Race-Schicht mit Cach
 });
 
 test("Alo-Browser: zeigt HTML und Reader-Text bereits bei ihrem jeweiligen Eintreffen", () => {
-  assert.match(component, /loadBrowserPageInParallel\([\s\S]*\(html\)\s*=>/);
-  assert.match(
-    component,
-    /htmlDoc:\s*buildSafeSrcDoc\(html,\s*targetUrl,\s*frameToken\),\s*frameToken,\s*mode:\s*"web"/,
+  const parallelStart = component.indexOf("const pagePromise = loadBrowserPageInParallel(");
+  const parallelEnd = component.indexOf(
+    "const [page, servedPage] = await Promise.all",
+    parallelStart,
   );
-  assert.match(component, /readerText:\s*reader,\s*mode:\s*"reader"/);
+  assert.ok(parallelStart >= 0 && parallelEnd > parallelStart);
+  const parallel = component.slice(parallelStart, parallelEnd);
+  const htmlStart = parallel.indexOf("(html) => {");
+  const readerStart = parallel.indexOf("(reader) => {");
+  assert.ok(htmlStart >= 0 && readerStart > htmlStart);
+  const html = parallel.slice(htmlStart, readerStart);
+  const reader = parallel.slice(readerStart);
+  assert.match(html, /if\s*\(isCurrent\(\)\s*&&\s*!looksLikeJsShell\(html\)\)/);
+  assert.match(
+    html,
+    /const htmlDoc = buildSafeSrcDoc\(html,\s*targetUrl,\s*frameToken\);[\s\S]*?visited\(\);[\s\S]*?updateTab\(tabId,\s*\{\s*htmlDoc,\s*frameToken,\s*mode:\s*"web"\s*\},\s*isCurrent\)/,
+  );
+  assert.match(reader, /if\s*\(!isCurrent\(\)\) return;/);
+  assert.match(
+    reader,
+    /if\s*\(!hasUsableHtml\)\s*\{[\s\S]*?visited\(\);\s*\}[\s\S]*?readerText:\s*reader,\s*mode:\s*"reader"/,
+  );
   assert.match(component, /activeTab\.loading\s*&&[\s\S]*activeTab\.readerText/);
   assert.match(component, /htmlDoc:\s*"",\s*frameToken:\s*"",\s*readerText:\s*""/);
 });
