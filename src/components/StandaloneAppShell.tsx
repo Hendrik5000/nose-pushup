@@ -1,12 +1,7 @@
 import type { ReactNode } from "react";
 import { AloErrorBoundary } from "@/components/AloErrorBoundary";
-import { backgroundPart } from "@/components/alo/lazy-part";
+import { PublicIntro } from "@/components/film/PublicIntro";
 import { AppNavigation } from "@/components/TopNav";
-
-const PublicIntro = backgroundPart(
-  () => import("@/components/film/PublicIntro").then((part) => part.PublicIntro),
-  {},
-);
 
 /** Gives public, standalone app routes the same app-specific navigation shell as authenticated routes. */
 export function StandaloneAppShell({ children }: { children: ReactNode }) {
@@ -15,9 +10,9 @@ export function StandaloneAppShell({ children }: { children: ReactNode }) {
       <AppNavigation />
       {/* Oeffentliche Apps stuerzen nicht die ganze Seite ab — ehrlicher Fallback statt weißer Seite Seite. */}
       <div className="alo-module-surface">
+        <PublicIntro />
         <AloErrorBoundary section="Diese Seite">{children}</AloErrorBoundary>
       </div>
-      <PublicIntro />
     </div>
   );
 }

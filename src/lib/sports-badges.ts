@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
+import { SPORTS_DB_TEAM_LEAGUES } from "./sportsdb-policy";
 
 /**
  * Vereinswappen für Alo Sports. Zuerst zählt das Bild, das die Quelle zum Spiel mitliefert.
@@ -85,20 +86,9 @@ export function parseSportsDbTeams(value: unknown): { names: string[]; badge: st
 }
 
 /** Ligen, zu denen TheSportsDB eine Vereinsliste mit Wappen führt. */
-const TEAM_LISTS: Record<string, string> = {
-  bl1: "German Bundesliga",
-  bl2: "German 2. Bundesliga",
-  dfb: "DFB-Pokal",
-  pl: "English Premier League",
-  ucl: "UEFA Champions League",
-  uel: "UEFA Europa League",
-  laliga: "Spanish La Liga",
-  seriea: "Italian Serie A",
-  ligue1: "French Ligue 1",
-};
 export const sportsTeamListPath = (competitionId: string) =>
-  TEAM_LISTS[competitionId]
-    ? `search_all_teams.php?l=${encodeURIComponent(TEAM_LISTS[competitionId])}`
+  Object.hasOwn(SPORTS_DB_TEAM_LEAGUES, competitionId)
+    ? `search_all_teams.php?l=${encodeURIComponent(SPORTS_DB_TEAM_LEAGUES[competitionId])}`
     : undefined;
 
 type Named = { name: string; icon?: string | null };

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { nationalApiUrl } from "../src/lib/football";
+import { setSportsDbTransportForTests } from "../src/lib/sportsdb-client";
 import {
   parseSportsDbMatchStats,
   groupFootballMatchStatistics,
@@ -81,6 +83,10 @@ test("conflicting duplicate provider rows are omitted, identical aliases may coa
 
 test("abort rejects promptly even when mocked fetch never settles", async () => {
   const original = globalThis.fetch;
+  setSportsDbTransportForTests(async (path, signal) => {
+    const response = await fetch(nationalApiUrl(path), { signal });
+    return response.ok ? response.json() : null;
+  });
   globalThis.fetch = () => new Promise(() => {});
   try {
     const controller = new AbortController();
@@ -88,16 +94,22 @@ test("abort rejects promptly even when mocked fetch never settles", async () => 
     controller.abort();
     await assert.rejects(result, /Stats cancelled/);
   } finally {
+    setSportsDbTransportForTests();
     globalThis.fetch = original;
   }
 });
 
 test("malformed stats response does not masquerade as an empty successful result", async () => {
   const original = globalThis.fetch;
+  setSportsDbTransportForTests(async (path, signal) => {
+    const response = await fetch(nationalApiUrl(path), { signal });
+    return response.ok ? response.json() : null;
+  });
   globalThis.fetch = async () => new Response(JSON.stringify({ error: "invalid" }));
   try {
     await assert.rejects(loadSportsDbMatchStats("101"), /Stats response invalid/);
   } finally {
+    setSportsDbTransportForTests();
     globalThis.fetch = original;
   }
 });

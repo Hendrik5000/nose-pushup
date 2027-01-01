@@ -276,8 +276,10 @@ export function SportsSources({ children }: { children?: ReactNode }) {
         Fehlende Werte bleiben leer. Die Wappen gehören den jeweiligen Vereinen.
       </p>
       <p>
-        Spieldaten und Wappen lädt dein Browser direkt bei den Quellen. Lieblingsteams sind in
-        deinem Konto auf diesem Gerät gespeichert, ohne Cloud-Synchronisierung.
+        OpenLigaDB-Daten und Wappen lädt dein Browser direkt. TheSportsDB-Daten kommen über Alo mit
+        dem öffentlichen Gratiszugang und können begrenzt oder vorübergehend nicht verfügbar sein.
+        Lieblingsteams sind in deinem Konto auf diesem Gerät gespeichert, ohne
+        Cloud-Synchronisierung.
       </p>
     </details>
   );

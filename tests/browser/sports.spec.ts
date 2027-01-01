@@ -1,5 +1,7 @@
 import type { Page, Route } from "@playwright/test";
+import { fromJSON, type SerovalJSON } from "seroval";
 import { expect, test } from "./fixtures";
+import { open } from "./checks";
 
 /** Feste Uhrzeit: Montag, 28. Dezember 2026, 16:00 Uhr in Deutschland. */
 const NOW = new Date("2026-12-28T15:00:00Z");
@@ -45,7 +47,17 @@ const match = (
 
 async function sportsSources(
   page: Page,
-  { icons = {}, reachable = () => true }: { icons?: Icons; reachable?: () => boolean } = {},
+  {
+    icons = {},
+    reachable = () => true,
+    sportsDbMatch = false,
+    sportsDbAvailable = true,
+  }: {
+    icons?: Icons;
+    reachable?: () => boolean;
+    sportsDbMatch?: boolean;
+    sportsDbAvailable?: boolean;
+  } = {},
 ) {
   const requests: string[] = [];
   await page.clock.setFixedTime(NOW);
@@ -77,27 +89,64 @@ async function sportsSources(
         : plan;
     }),
   );
-  await page.route(
-    "https://www.thesportsdb.com/**",
-    answer(({ pathname }) =>
-      pathname.endsWith("/search_all_teams.php")
+  // No direct JSON request to TheSportsDB may leave the browser. Mock the real same-origin
+  // server function transport instead, just like the other TanStack server-function fixtures.
+  await page.route("https://www.thesportsdb.com/api/**", (route) => {
+    requests.push("DIRECT:" + route.request().url());
+    return route.abort();
+  });
+  await page.route("**/_serverFn/**", async (route) => {
+    const body = route.request().postData();
+    let data: { path?: string } | undefined;
+    try {
+      data = body
+        ? (fromJSON(JSON.parse(body) as SerovalJSON) as { data?: { path?: string } }).data
+        : undefined;
+    } catch {
+      return route.fallback();
+    }
+    const path = data?.path;
+    if (
+      typeof path !== "string" ||
+      !/^(?:eventsnextleague|eventspastleague|lookuptable|search_all_teams|lookupevent|lookupeventstats)\.php\?/.test(
+        path,
+      )
+    )
+      return route.fallback();
+    requests.push("/api/v1/json/123/" + path);
+    if (!reachable() || !sportsDbAvailable)
+      return route.fulfill({ json: { result: null, context: {} } });
+    const result = path.startsWith("search_all_teams.php")
+      ? {
+          teams: [
+            {
+              strTeam: "FC Köln",
+              strTeamAlternate: "1. FC Köln",
+              strBadge: "https://r2.thesportsdb.com/images/media/team/badge/koeln.png",
+            },
+            {
+              strTeam: "Freiburg",
+              strTeamAlternate: "SC Freiburg",
+              strBadge: "https://r2.thesportsdb.com/images/media/team/badge/freiburg.png",
+            },
+          ],
+        }
+      : sportsDbMatch && path === "eventsnextleague.php?id=4335"
         ? {
-            teams: [
+            events: [
               {
-                strTeam: "FC Köln",
-                strTeamAlternate: "1. FC Köln",
-                strBadge: "https://r2.thesportsdb.com/images/media/team/badge/koeln.png",
-              },
-              {
-                strTeam: "Freiburg",
-                strTeamAlternate: "SC Freiburg",
-                strBadge: "https://r2.thesportsdb.com/images/media/team/badge/freiburg.png",
+                idEvent: "99001",
+                strHomeTeam: "Test Heim",
+                strAwayTeam: "Test Gast",
+                strLeague: "La Liga",
+                strTimestamp: "2026-12-28T17:00:00Z",
+                strStatus: "NS",
               },
             ],
           }
-        : { events: null, table: null },
-    ),
-  );
+        : { events: null, table: null, eventstats: null };
+    return route.fulfill({ json: { result, context: {} } });
+  });
   await page.route("https://r2.thesportsdb.com/**", (route) =>
     route.fulfill({ contentType: "image/svg+xml", body: crest, headers }),
   );
@@ -134,7 +183,9 @@ test("an empty day leads to the closest matches", async ({ member: page }) => {
   await sportsSources(page);
   await page.goto("/sports?tag=2027-01-02");
   await expect(
-    page.getByRole("heading", { name: "Samstag, 2. Januar 2027 ist kein Spiel angesetzt" }),
+    page.getByRole("heading", {
+      name: "Samstag, 2. Januar 2027: keine bestätigten Spiele in den verfügbaren Spielplänen",
+    }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Danach: Sa 9. Jan. 2027" }).click();
   await expect(card(page, "Bundesliga 16. Spieltag").getByRole("link")).toHaveCount(2);
@@ -196,4 +247,70 @@ test("unreachable sources are named and can be tried again", async ({ member: pa
   await page.getByRole("button", { name: "Erneut versuchen" }).click();
   await expect(card(page, "Bundesliga 15. Spieltag")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("TheSportsDB results arrive through the same-origin server function, never direct browser JSON", async ({
+  member: page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const requests = await sportsSources(page, { sportsDbMatch: true });
+  await open(page, "/sports");
+  await expect(
+    card(page, "La Liga").getByRole("link", { name: /Test Heim .*Test Gast/ }),
+  ).toBeVisible();
+  expect(requests.some((url) => url.includes("eventsnextleague.php?id=4335"))).toBe(true);
+  expect(requests.filter((url) => url.startsWith("DIRECT:"))).toHaveLength(0);
+});
+
+test("incomplete provider results are clearly labelled, not asserted as no match", async ({
+  member: page,
+}) => {
+  await sportsSources(page, { sportsDbAvailable: false });
+  await open(page, "/sports?tag=2027-01-02");
+  await expect(
+    page.getByRole("heading", { name: /keine bestätigten Spiele in den verfügbaren Spielplänen/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("Gerade nicht vollständig erreichbar");
+});
+
+test.describe("public first visit", () => {
+  test.use({ newcomer: true });
+  test("Sports and Marketplace keep their introduction voluntary and never block the page", async ({
+    guest: page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => localStorage.setItem("alo-film-seen-v1", "1"));
+    await sportsSources(page);
+    await open(page, "/sports");
+    const sportsIntro = page.getByRole("region", { name: "Alo Sports kurz erklärt" });
+    await expect(sportsIntro).toBeVisible();
+    await expect(day(page).locator("[aria-current]")).toHaveText("Heute");
+    await page.waitForTimeout(1200);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await day(page).getByRole("button", { name: "Gestern" }).click();
+    await expect(page).toHaveURL(/tag=2026-12-27$/);
+    await sportsIntro.getByText("Alo Sports kurz erklärt", { exact: true }).click();
+    await expect(sportsIntro.getByText("Spiele, Ergebnisse und Tabellen.")).toBeVisible();
+    await sportsIntro.getByRole("button", { name: "Verstanden" }).click();
+    await expect(sportsIntro).toHaveCount(0);
+    await page.reload();
+    await expect(day(page)).toBeVisible();
+    await expect(sportsIntro).toHaveCount(0);
+
+    await open(page, "/football");
+    const footballIntro = page.getByRole("region", { name: "Fußball kurz erklärt" });
+    await expect(footballIntro).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await open(page, "/marketplace");
+    const marketIntro = page.getByRole("region", { name: "Marketplace kurz erklärt" });
+    await expect(marketIntro).toBeVisible();
+    await page.waitForTimeout(1200);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await marketIntro.getByText("Marketplace kurz erklärt", { exact: true }).click();
+    await expect(marketIntro.getByText("Entdecke Apps und füge sie Alo hinzu.")).toBeVisible();
+    await marketIntro.getByRole("button", { name: "Verstanden" }).click();
+    await expect(marketIntro).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Zur Anmeldung" })).toBeVisible();
+  });
 });
