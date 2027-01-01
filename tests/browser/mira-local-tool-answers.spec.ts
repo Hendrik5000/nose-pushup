@@ -22,3 +22,23 @@ test("Mira actually calculates and scales locally, with no paid or free provider
   ).toBeVisible();
   expect(requests).toHaveLength(0);
 });
+
+test("Mira runs Zwischenablage formatting without opening it or calling AI", async ({ member }) => {
+  const requests = await fillMira(member);
+  await open(member, "/ai");
+  const field = member.getByRole("textbox", { name: "Deine Frage an Mira" });
+  await field.fill("Doppelte Zeilen entfernen:\nApfel\nBirne\nApfel");
+  await member.getByRole("button", { name: "Nachricht senden" }).click();
+  await expect(
+    member.getByText("Doppelte Zeilen entfernen: lokal bearbeitet.", { exact: false }).first(),
+  ).toBeVisible();
+  await expect(member.locator("pre").last()).toHaveText("Apfel\nBirne");
+  expect(new URL(member.url()).pathname).toBe("/ai");
+  expect(requests).toHaveLength(0);
+  await open(member, "/tools?studio=clip");
+  const source = member.getByLabel("Text einfügen");
+  await source.fill("Apfel\nBirne\nApfel");
+  await member.getByRole("button", { name: "Doppelte Zeilen entfernen" }).click();
+  await expect(source).toHaveValue("Apfel\nBirne");
+  expect(requests).toHaveLength(0);
+});

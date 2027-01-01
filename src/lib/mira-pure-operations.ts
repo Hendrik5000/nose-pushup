@@ -4,6 +4,7 @@ import { ingredients, scoreboard } from "./studio";
 import { gradeAverage, neededGrade, freeSpans, parseCards, type GradeSystem } from "./school-tools";
 import { daysUntil } from "./countdown";
 import { byAisle } from "./shopping";
+import { isStudioTextOperation, runStudioTextOperation, MIRA_TEXT_LIMIT } from "./studio-text";
 
 export const MIRA_PURE_OPERATIONS = [
   { id: "calculate", title: "Rechner und Einheiten", arguments: "{expression: string}" },
@@ -39,6 +40,11 @@ export const MIRA_PURE_OPERATIONS = [
   },
   { id: "shopping_aisles", title: "Einkaufsliste sortieren", arguments: "{items: string[]}" },
   { id: "flashcards", title: "Lernkarten aus Text", arguments: "{text: string}" },
+  {
+    id: "text_format",
+    title: "Zwischenablage: Text formatieren und zählen",
+    arguments: "{mode: whitespace|deduplicate_lines|uppercase|lowercase|count, text: string}",
+  },
   {
     id: "free_spans",
     title: "Freie Zeit",
@@ -254,6 +260,16 @@ export function runMiraPureOperation(code: unknown, raw: unknown): MiraPureResul
           (parsed.skipped ? `\n${parsed.skipped} Zeilen nicht eindeutig.` : ""),
         parsed,
       );
+    }
+    case "text_format": {
+      if (
+        !exact(args, ["mode", "text"]) ||
+        !isStudioTextOperation(args.mode) ||
+        !text(args.text, MIRA_TEXT_LIMIT)
+      )
+        return bad();
+      const value = runStudioTextOperation(args.mode, args.text);
+      return result(value.output, value.data);
     }
     case "free_spans": {
       if (
