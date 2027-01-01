@@ -48,7 +48,9 @@ export function MiraComputerDialog({ userId, onClose }: { userId: string; onClos
         <DialogTitle>Miras Arbeitscomputer</DialogTitle>
         <DialogDescription>
           Eigener lokaler Text-Arbeitsbereich für einen Auftrag. Kein Betriebssystem, kein Zugriff
-          auf deine Dateien. Beim Kontowechsel, Neuladen oder nächsten Auftrag wird er gelöscht.
+          auf deine Dateien. Ergebnisse gehen an das gewählte KI-Modell. Recherchiere zuerst: Nach
+          Nutzung des Computers sind weitere Webzugriffe gesperrt. Beim Kontowechsel, Neuladen oder
+          nächsten Auftrag wird er gelöscht.
         </DialogDescription>
         {!snapshot ? (
           <p className="rounded-lg border p-4 text-sm text-muted-foreground">
