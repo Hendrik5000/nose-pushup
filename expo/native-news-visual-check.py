@@ -105,6 +105,113 @@ class NewsGuardTests(unittest.TestCase):
                     news.tap_app_label(visual, "Event-Kalender")
             shell.assert_not_called()
 
+    def library_xml(self, value="", focused=False, clear=False, target=False, field_type="android.widget.EditText",
+                    package=visual.APP_ID, label="Apps suchen"):
+        nodes = [row(value or "Apps suchen", 1350, 1440, package,
+                     **{"class": field_type, "content-desc": label,
+                        "focused": "true" if focused else "false"})]
+        if clear:
+            nodes.append(row("App-Suche zurücksetzen", 1450, 1510))
+        if target:
+            nodes.append(row("Alo News öffnen", 220, 320, **{"clickable": "true"}))
+        return hierarchy(*nodes)
+
+    def test_retained_training_filter_is_cleared_and_real_news_selected(self):
+        dock = hierarchy(row("App-Bibliothek", 1480, 1550, **{"clickable": "true"}))
+        training = self.library_xml("Training", clear=True)
+        blank = self.library_xml("")
+        focused = self.library_xml("", focused=True)
+        news_view = self.library_xml("Alo News", focused=True, clear=True, target=True)
+        with patch.object(visual, "ui_xml", side_effect=[
+            dock, training, training, blank, focused, news_view, news_view
+        ]), patch.object(visual, "expect_label") as expect, \
+             patch.object(visual, "shell") as shell, patch.object(news.time, "sleep"):
+            news.open_news_from_library(visual)
+        self.assertEqual([call.args for call in shell.call_args_list], [
+            ("input", "tap", "300", "1515"), ("input", "tap", "300", "1480"),
+            ("input", "tap", "300", "1395"), ("input", "text", "Alo%sNews"),
+            ("input", "tap", "300", "270"),
+        ])
+        self.assertEqual([call.args for call in expect.call_args_list],
+                         [("App-Bibliothek",), ("Alo News öffnen",)])
+
+    def test_unfiltered_library_does_not_invent_reset_action(self):
+        dock = hierarchy(row("App-Bibliothek", 1480, 1550, **{"clickable": "true"}))
+        blank = self.library_xml("")
+        focused = self.library_xml("", focused=True)
+        result = self.library_xml("Alo News", focused=True, clear=True, target=True)
+        with patch.object(visual, "ui_xml", side_effect=[dock, blank, focused, result, result]), \
+             patch.object(visual, "expect_label"), patch.object(visual, "shell") as shell:
+            news.open_news_from_library(visual)
+        self.assertEqual([call.args for call in shell.call_args_list], [
+            ("input", "tap", "300", "1515"), ("input", "tap", "300", "1395"),
+            ("input", "text", "Alo%sNews"), ("input", "tap", "300", "270"),
+        ])
+
+    def test_wrong_library_field_or_missing_clear_fails_before_typing(self):
+        dock = hierarchy(row("App-Bibliothek", 1480, 1550, **{"clickable": "true"}))
+        for bad in (
+            self.library_xml("Wrong query", clear=True),
+            self.library_xml("Training", clear=False),
+            self.library_xml("Training", clear=True, field_type="android.widget.TextView"),
+            self.library_xml("Training", clear=True, package="other"),
+            self.library_xml("Training", clear=True, label="Other field"),
+            hierarchy(row("Unrelated", 100, 150)),
+        ):
+            with self.subTest(bad=bad), patch.object(visual, "ui_xml", side_effect=[dock] + [bad] * 8), \
+                 patch.object(visual, "expect_label"), patch.object(visual, "shell") as shell, \
+                 patch.object(news.time, "sleep"), self.assertRaises(RuntimeError):
+                news.open_news_from_library(visual)
+            shell.assert_called_once_with("input", "tap", "300", "1515")
+
+    def test_library_never_types_when_verified_field_has_no_focus(self):
+        dock = hierarchy(row("App-Bibliothek", 1480, 1550, **{"clickable": "true"}))
+        blank = self.library_xml("")
+        with patch.object(visual, "ui_xml", side_effect=[dock] + [blank] * 9), \
+             patch.object(visual, "expect_label"), patch.object(visual, "shell") as shell, \
+             patch.object(news.time, "sleep"), self.assertRaises(RuntimeError):
+            news.open_news_from_library(visual)
+        self.assertEqual([call.args for call in shell.call_args_list],
+                         [("input", "tap", "300", "1515"), ("input", "tap", "300", "1395")])
+
+    def test_library_requires_query_readback_and_exact_target(self):
+        dock = hierarchy(row("App-Bibliothek", 1480, 1550, **{"clickable": "true"}))
+        blank = self.library_xml("")
+        focused = self.library_xml("", focused=True)
+        for missing_target in (False, True):
+            invalid = (self.library_xml("Alo News", focused=True, clear=True)
+                       if missing_target else self.library_xml("different", focused=True, clear=True))
+            with patch.object(visual, "ui_xml", side_effect=[dock, blank, focused] + [invalid] * 8), \
+                 patch.object(visual, "expect_label"), patch.object(visual, "shell") as shell, \
+                 patch.object(news.time, "sleep"), self.assertRaises(RuntimeError):
+                news.open_news_from_library(visual)
+            self.assertEqual([call.args for call in shell.call_args_list], [
+                ("input", "tap", "300", "1515"), ("input", "tap", "300", "1395"),
+                ("input", "text", "Alo%sNews"),
+            ])
+
+    def test_news_diagnostic_is_not_a_paired_screenshot(self):
+        from unittest.mock import MagicMock
+        png = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + struct.pack(">II", 780, 1600)
+        installed = f"package:/data/app/{visual.APP_ID}-suffix/base.apk"
+        shots = MagicMock()
+        xml = self.library_xml("Training")
+        devices = f"List of devices attached\n{visual.SERIAL}\tdevice\n".encode()
+        with patch.object(visual, "command", return_value=devices), \
+             patch.object(visual, "shell", side_effect=["1", "x86_64", "1", installed]), \
+             patch.object(visual, "ui_xml", return_value=xml), \
+             patch.object(visual, "adb", return_value=png), redirect_stdout(io.StringIO()):
+            news.diagnostic_news(visual, shots)
+        shots.__truediv__.assert_called_once_with("diagnostic-news-failure.png")
+        shots.__truediv__.return_value.write_bytes.assert_called_once_with(png)
+
+        with patch.object(visual, "command", return_value=devices), \
+             patch.object(visual, "shell", side_effect=["1", "x86_64", "1", installed]), \
+             patch.object(visual, "ui_xml", return_value=self.library_xml("Training", package="other")), \
+             patch.object(visual, "adb") as adb:
+            news.diagnostic_news(visual, shots)
+        adb.assert_not_called()
+
     def test_epoch_requires_actual_close_clock(self):
         with patch.object(news.time, "time", return_value=1798785000), \
              patch.object(visual, "shell", return_value="1798785000"):
