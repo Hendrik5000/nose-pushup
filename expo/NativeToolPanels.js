@@ -1,8 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AppState, NativeModules, useWindowDimensions } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { Text, View, TextInput, Pressable, useTheme } from "./Theme";
+import Medal from "lucide-react-native/icons/medal";
+import ChevronDown from "lucide-react-native/icons/chevron-down";
+import { Text, View, TextInput, Pressable, LinearGradient, useTheme } from "./Theme";
 import { oneRepMax, loadsFor, platesFor, rampFor, PLATES, WARMUPS } from "./training-tools";
+import { liftNamed, RANKS, strengthRank } from "./strength-rank";
+import { nativeStrengthMedalColor } from "./app-icon-colors";
 import { formatStudioText, studioTextStats, STUDIO_TEXT_FORMATS } from "./studio-text";
 import { useLocal } from "./MarketBlocks";
 
@@ -79,6 +83,7 @@ function Label({ children }) {
   return <Text style={title}>{children}</Text>;
 }
 function NumberField({ label, value, onChange, min, max, step, tone, integer = false, unit }) {
+  const { fontScale = 1 } = useWindowDimensions();
   const parsed = parse(value, min, max, integer);
   function shift(n) {
     onChange(String(Math.min(max, Math.max(min, (parsed ?? min) + n * step))));
@@ -97,24 +102,28 @@ function NumberField({ label, value, onChange, min, max, step, tone, integer = f
           disabled={parsed !== null && parsed <= min}
           tone={tone}
         />
-        <TextInput
-          accessibilityLabel={label}
-          inputMode={integer ? "numeric" : "decimal"}
-          value={value}
-          onChangeText={onChange}
-          maxLength={8}
-          style={{
-            flex: 1,
-            minWidth: 0,
-            minHeight: 44,
-            color: "white",
-            textAlign: "center",
-            fontSize: 22,
-            fontWeight: "700",
-            fontVariant: ["tabular-nums"],
-          }}
-        />
-        {!!unit && <Text style={sub}>{unit}</Text>}
+        <View style={{ flex: 1, minWidth: 0, ...row, gap: 4, justifyContent: "center" }}>
+          <TextInput
+            accessibilityLabel={label}
+            inputMode={integer ? "numeric" : "decimal"}
+            value={value}
+            onChangeText={onChange}
+            maxLength={8}
+            style={{
+              minWidth: 26,
+              width: Math.min(140, Math.max(34, value.length * 14 + 12) * fontScale),
+              maxWidth: "100%",
+              flexShrink: 1,
+              minHeight: 44,
+              color: "white",
+              textAlign: "center",
+              fontSize: 22,
+              fontWeight: "700",
+              fontVariant: ["tabular-nums"],
+            }}
+          />
+          {!!unit && <Text style={sub}>{unit}</Text>}
+        </View>
         <ToolButton
           label="+"
           accessibilityLabel={label + " erhöhen"}
@@ -145,65 +154,213 @@ function Choice({ label, items, value, change, tone }) {
   );
 }
 function Big({ value, label, tone }) {
+  const { width } = useWindowDimensions();
   return (
-    <View
+    <LinearGradient
       originalColors
+      colors={tone.result}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
       style={{
         gap: 4,
-        padding: 18,
+        paddingVertical: 18,
+        paddingHorizontal: 12,
         borderRadius: 24,
-        backgroundColor: tone.soft,
         alignItems: "center",
       }}
     >
       <Text
         accessibilityLiveRegion="polite"
-        style={{ ...title, fontSize: 36, fontWeight: "700", fontVariant: ["tabular-nums"] }}
+        style={{
+          ...title,
+          fontSize: Math.min(44, Math.max(32, width * 0.11)),
+          fontWeight: "700",
+          fontVariant: ["tabular-nums"],
+        }}
       >
         {value}
       </Text>
       <Text style={{ ...sub, textAlign: "center" }}>{label}</Text>
-    </View>
+    </LinearGradient>
   );
 }
 function Steps({ sets }) {
+  const { fontScale = 1, width } = useWindowDimensions();
+  const [measured, measure] = useState(0);
+  const available = measured || width - 40;
+  const cols = Math.max(
+    1,
+    Math.min(sets.length, Math.floor((available + 8) / (Math.max(58, 58 * fontScale) + 8))),
+  );
+  const rows = [];
+  for (let i = 0; i < sets.length; i += cols) rows.push(sets.slice(i, i + cols));
   return (
-    <View style={{ ...row, alignItems: "stretch", flexWrap: "wrap" }}>
-      {sets.map(({ kg, reps }) => (
-        <View
-          key={String(kg) + ":" + reps}
-          style={{
-            minWidth: 58,
-            flexGrow: 1,
-            borderRadius: 16,
-            backgroundColor: "#ffffff0d",
-            padding: 10,
-            alignItems: "center",
-          }}
-        >
-          <Text style={{ ...title, fontVariant: ["tabular-nums"] }}>{fmt(kg, 1)}</Text>
-          <Text style={sub}>{reps} Wdh.</Text>
+    <View onLayout={(e) => measure(e.nativeEvent.layout.width)} style={{ gap: 8 }}>
+      {rows.map((items) => (
+        <View key={items[0].reps} style={{ ...row, alignItems: "stretch" }}>
+          {items.map(({ kg, reps }) => (
+            <View
+              key={String(kg) + ":" + reps}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                borderRadius: 16,
+                backgroundColor: "#ffffff0d",
+                paddingVertical: 10,
+                paddingHorizontal: 4,
+                alignItems: "center",
+              }}
+            >
+              <Text style={{ ...title, fontSize: 17, fontVariant: ["tabular-nums"] }}>
+                {fmt(kg, 1)}
+              </Text>
+              <Text style={{ ...sub, fontSize: 12, textAlign: "center" }}>{reps} Wdh.</Text>
+            </View>
+          ))}
         </View>
       ))}
+    </View>
+  );
+}
+const maxLiftNames = ["Bankdrücken", "Kniebeuge", "Kreuzheben", "Schulterdrücken", "Klimmzug"];
+function StrengthComparison({ exercise, kg, count, tone, body, setBody, comparing, compare }) {
+  const { light } = useTheme();
+  const lift = liftNamed(exercise);
+  if (!lift) return null;
+  if (!comparing)
+    return (
+      <ToolButton
+        label="Mit deinem Körpergewicht vergleichen"
+        onPress={() => compare(true)}
+        tone={tone}
+      />
+    );
+  const parsed = parse(body, 25, 300);
+  const extra = lift.id === "pullup" && parsed !== null ? parsed : 0;
+  const estimate = oneRepMax(Math.min(1000, kg + extra), count);
+  const rank =
+    parsed !== null && estimate !== null ? strengthRank(lift.id, estimate, parsed) : null;
+  const medal = rank ? nativeStrengthMedalColor(rank.level, light) : tone.ink;
+  return (
+    <View
+      style={{ borderWidth: 1, borderColor: "#ffffff24", borderRadius: 22, padding: 16, gap: 12 }}
+    >
+      {rank && (
+        <>
+          <View style={{ ...row, gap: 12 }}>
+            <Medal color={medal} size={34} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{ ...title, fontSize: 20, fontWeight: "700" }}
+              >
+                {rank.rank}
+              </Text>
+              <Text style={sub}>
+                {rank.next === null
+                  ? "Höher geht es hier nicht."
+                  : RANKS[rank.level + 1] + " ab etwa " + fmt(rank.next - extra) + " kg"}
+              </Text>
+            </View>
+          </View>
+          <View
+            style={{ height: 8, borderRadius: 4, backgroundColor: "#ffffff1a", overflow: "hidden" }}
+          >
+            <View
+              originalColors
+              style={{
+                height: 8,
+                borderRadius: 4,
+                width: rank.way * 100 + "%",
+                backgroundColor: medal,
+              }}
+            />
+          </View>
+        </>
+      )}
+      <NumberField
+        label="Dein Körpergewicht"
+        unit="kg"
+        value={body}
+        onChange={setBody}
+        min={25}
+        max={300}
+        step={1}
+        tone={tone}
+      />
+      {parsed === null ? (
+        <Text style={sub}>Bitte dein tatsächliches Körpergewicht eingeben (25–300 kg).</Text>
+      ) : (
+        !rank && <Text style={sub}>Für diese Schätzung ist kein Kraft-Rang berechenbar.</Text>
+      )}
+      <Text style={sub}>
+        Ein grober Richtwert im Verhältnis zu deinem Körper, nur für dich. Keine XP-Vergabe. Eingabe
+        wird nicht gespeichert.
+        {lift.id === "pullup" && " Als Trainingsgewicht zählt hier, was du zusätzlich trägst."}
+      </Text>
     </View>
   );
 }
 export function StrengthPanel({ tone }) {
   const { width, fontScale = 1 } = useWindowDimensions();
   const [weight, w] = useState("60"),
-    [reps, r] = useState("5");
+    [reps, r] = useState("5"),
+    [exercise, setExercise] = useState(maxLiftNames[0]),
+    [choosing, choose] = useState(false),
+    [comparing, compare] = useState(false),
+    [body, setBody] = useState("");
   const kg = parse(weight, 1, 1000),
     count = parse(reps, 1, 12, true);
   const estimate = kg !== null && count !== null ? oneRepMax(kg, count) : null;
+  // The actual Web sheet's usable width is outer width minus 40. Two 176 px fields
+  // plus a 14 px gap need 366 px; on 390 dp they must stack.
+  const stacked = Math.min(width, 480) - 40 < 366 || fontScale > 1.2;
   return (
     <View style={{ gap: 18 }}>
-      <View
-        style={
-          width < 360 || fontScale > 1.2
-            ? { gap: 14 }
-            : { ...row, flexWrap: "wrap", alignItems: "stretch" }
-        }
-      >
+      <View style={{ gap: 6 }}>
+        <Label>Übung</Label>
+        <View
+          style={{
+            ...row,
+            borderWidth: 1,
+            borderColor: "#ffffff24",
+            borderRadius: 14,
+            paddingLeft: 14,
+            minHeight: 48,
+          }}
+        >
+          <TextInput
+            accessibilityLabel="Übung"
+            value={exercise}
+            onChangeText={setExercise}
+            maxLength={60}
+            style={{ flex: 1, minWidth: 0, minHeight: 48, color: "white", fontSize: 16 }}
+          />
+          <Pressable
+            accessibilityLabel="Übung auswählen"
+            accessibilityRole="button"
+            accessibilityState={{ expanded: choosing }}
+            onPress={() => choose(!choosing)}
+            style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+          >
+            <ChevronDown size={20} color={tone.ink} />
+          </Pressable>
+        </View>
+        {choosing &&
+          maxLiftNames.map((name) => (
+            <ToolButton
+              key={name}
+              label={name}
+              selected={exercise === name}
+              tone={tone}
+              onPress={() => {
+                setExercise(name);
+                choose(false);
+              }}
+            />
+          ))}
+      </View>
+      <View style={stacked ? { gap: 14 } : { ...row, gap: 14, alignItems: "stretch" }}>
         <NumberField
           label="Gewicht"
           unit="kg"
@@ -237,6 +394,9 @@ export function StrengthPanel({ tone }) {
             label="geschätztes Maximum für eine Wiederholung"
           />
           <Steps sets={loadsFor(estimate).slice(1)} />
+          <StrengthComparison
+            {...{ exercise, kg, count, tone, body, setBody, comparing, compare }}
+          />
         </>
       )}
       <Text style={sub}>
@@ -244,8 +404,7 @@ export function StrengthPanel({ tone }) {
         Wiederholungen ungenau. Keine XP-Vergabe.
       </Text>
       <Text style={sub}>
-        Teilfunktion: Kraft-Rang, gespeicherte Sätze und Verlauf aus dem Web fehlen in diesem
-        Werkzeug noch.
+        Teilfunktion: Gespeicherte Sätze und Verlauf aus dem Web fehlen in diesem Werkzeug noch.
       </Text>
     </View>
   );

@@ -32,6 +32,7 @@ const modules = [
   "race",
   "mira-race-operation",
   "training-tools",
+  "strength-rank",
   "mira-strength-operation",
   "studio-recipe",
   "mira-recipe-operation",

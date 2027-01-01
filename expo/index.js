@@ -47,7 +47,7 @@ import { Explore, pages } from "./Explore";
 import { NativeExerciseLibrary } from "./NativeExerciseLibrary";
 import { NativeToolsApp } from "./NativeToolsApp";
 import { nativeCaliPath } from "./native-exercise-library";
-import { Library, useDock, Dock } from "./Library";
+import { Library, LibraryGlow, useDock, Dock } from "./Library";
 import { Daily } from "./Sections";
 import React, { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { registerRootComponent } from "expo";
@@ -1026,6 +1026,7 @@ function Shell({ uid, spotlightAccount }) {
             open={open}
             busy={busy}
           />
+          {page === "Werkzeuge" && <LibraryGlow />}
           {page === "Apps" ? (
             <Library
               go={go}

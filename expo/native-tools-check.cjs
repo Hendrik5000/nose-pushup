@@ -56,6 +56,10 @@ const native = {
     ),
   ),
   Platform: { OS: "android" },
+  AccessibilityInfo: {
+    addEventListener: () => ({ remove() {} }),
+    isReduceMotionEnabled: async () => true,
+  },
   useWindowDimensions: () => dimensions,
   AppState: {
     addEventListener(_, fn) {
@@ -161,7 +165,7 @@ function field(tree, label, content) {
 async function run() {
   const catalog = load("./native-tool-catalog"),
     { nativeToolColors } = load("./app-icon-colors");
-  const { ToolsCatalogView } = load("./NativeToolsApp");
+  const { ToolsCatalogView, ToolModal } = load("./NativeToolsApp");
   const { StrengthPanel, PlatesPanel, WarmupPanel, ClipboardPanel } = load("./NativeToolPanels");
   const { nativeDockAreaTurn, nativeDockStops } = load("./app-icon-colors");
   assert.equal(nativeDockAreaTurn("Übungen"), -160);
@@ -257,12 +261,59 @@ async function run() {
       const tone = nativeToolColors(0, light);
       let tool = render(StrengthPanel, { tone });
       assert(text(tool).includes("70 kg"));
+      const tones = nativeToolColors(0, light);
+      const gradient = nodes(tool, (n) => n.type === "LinearGradient")[0];
+      assert.deepEqual(gradient.props.colors, tones.result);
+      assert.equal(tones.result[0], tones.soft);
+      assert.notEqual(tones.result[0], tones.result[1]);
+      press(tool, "Übung auswählen");
+      tool = render(StrengthPanel, { tone });
+      press(tool, "Kniebeuge");
+      tool = render(StrengthPanel, { tone });
+      assert.equal(
+        nodes(tool, (n) => n.type === "TextInput" && n.props.accessibilityLabel === "Übung")[0]
+          .props.value,
+        "Kniebeuge",
+      );
+      press(tool, "Mit deinem Körpergewicht vergleichen");
+      tool = render(StrengthPanel, { tone });
+      assert(text(tool).includes("tatsächliches Körpergewicht"));
+      assert(!text(tool).includes("Gold ab etwa"));
+      field(tool, "Dein Körpergewicht", "70");
+      tool = render(StrengthPanel, { tone });
+      assert(text(tool).includes("Silber"));
+      assert(text(tool).includes("Gold ab etwa 105 kg"));
+      field(tool, "Übung", "Bankdrücken");
+      tool = render(StrengthPanel, { tone });
+      assert(text(tool).includes("Gold"));
+      assert(text(tool).includes("Platin ab etwa 105 kg"));
+      field(tool, "Dein Körpergewicht", "24");
+      tool = render(StrengthPanel, { tone });
+      assert(!text(tool).includes("Platin ab etwa"));
+      field(tool, "Übung", "individuelle Übung");
+      tool = render(StrengthPanel, { tone });
+      assert(!text(tool).includes("Dein Körpergewicht"));
       field(tool, "Gewicht", "100");
       field(tool, "Wiederholungen", "5");
       tool = render(StrengthPanel, { tone });
       assert(text(tool).includes("116,5 kg"));
       field(tool, "Wiederholungen", "13");
       assert(text(render(StrengthPanel, { tone })).includes("1–12 Wiederholungen"));
+      reset();
+      let closed = 0;
+      const modal = render(ToolModal, {
+        tool: catalog.nativeTool("max"),
+        uid: "synthetic",
+        current: () => true,
+        close: () => closed++,
+      });
+      const avoid = nodes(modal, (n) => n.type === "KeyboardAvoidingView")[0],
+        frame = nodes(modal, (n) => n.type === "View" && n.props.accessibilityViewIsModal)[0];
+      assert.equal(avoid.props.style.justifyContent, width < 640 ? "flex-end" : "center");
+      assert.equal(frame.props.style.borderBottomLeftRadius, width < 640 ? 0 : undefined);
+      assert.equal(nodes(modal, (n) => n.type === "Modal")[0].props.animationType, "none");
+      press(modal, "Werkzeug schließen");
+      assert.equal(closed, 1);
       reset();
       tool = render(PlatesPanel, { tone, uid: "synthetic", current: () => true });
       assert(text(tool).includes("1 × 20 kg"));
@@ -271,6 +322,23 @@ async function run() {
       assert(text(tool).includes("es fehlen"));
     }
   reset();
+  dimensions = { width: 320, height: 640, fontScale: 1.5 };
+  let large = render(StrengthPanel, { tone: nativeToolColors(0, false) });
+  press(large, "Mit deinem Körpergewicht vergleichen");
+  large = render(StrengthPanel, { tone: nativeToolColors(0, false) });
+  field(large, "Dein Körpergewicht", "70");
+  field(large, "Übung", "Klimmzug");
+  field(large, "Gewicht", "10");
+  field(large, "Wiederholungen", "1");
+  large = render(StrengthPanel, { tone: nativeToolColors(0, false) });
+  assert(text(large).includes("Bronze"));
+  assert(text(large).includes("Silber ab etwa 12,5 kg"));
+  assert(text(large).includes("zusätzlich trägst"));
+  field(large, "Gewicht", "1000");
+  large = render(StrengthPanel, { tone: nativeToolColors(0, false) });
+  assert(text(large).includes("kein Kraft-Rang berechenbar"));
+  reset();
+  dimensions = { width: 390, height: 800, fontScale: 1 };
   let tone = nativeToolColors(0, false),
     current = true;
   let tool = render(ClipboardPanel, { tone, current: () => current });

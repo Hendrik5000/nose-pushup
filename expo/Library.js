@@ -1160,7 +1160,7 @@ export function Dock({ dock, active, go, page = active }) {
   );
 }
 
-function LibraryGlow() {
+export function LibraryGlow() {
   const { light } = useTheme();
   if (light) return null;
   return (

@@ -152,8 +152,33 @@ export function nativeToolColors(turn: number, light: boolean) {
     icon: [color(0.68, 0.15, h), color(0.51, 0.17, h + 14)] as [string, string],
     tile: color(light ? 0.95 : 0.25, Math.min(accent.chroma, light ? 0.045 : 0.06), h),
     soft: color(light ? 0.94 : 0.3, Math.min(accent.chroma, light ? 0.06 : 0.08), h),
+    result: [
+      color(light ? 0.94 : 0.3, Math.min(accent.chroma, light ? 0.06 : 0.08), h),
+      color(light ? 0.96 : 0.24, Math.min(accent.chroma, light ? 0.04 : 0.06), h + 55),
+    ] as [string, string],
     ink: color(light ? 0.5 : 0.8, Math.min(accent.chroma, light ? 0.17 : 0.13), h),
   };
+}
+
+// Medal colours are the explicit Web tool-rank data-level OKLCH values.
+export function nativeStrengthMedalColor(level: number, light: boolean) {
+  const values = light
+    ? [
+        [0.52, 0.11, 50],
+        [0.52, 0.03, 250],
+        [0.55, 0.12, 85],
+        [0.52, 0.09, 195],
+        [0.5, 0.18, 300],
+      ]
+    : [
+        [0.74, 0.11, 55],
+        [0.85, 0.02, 250],
+        [0.84, 0.15, 90],
+        [0.86, 0.09, 195],
+        [0.8, 0.14, 300],
+      ];
+  const value = values[level - 1];
+  return value ? color(value[0], value[1], value[2]) : light ? "#585858" : "#bbb";
 }
 
 // Countdown cards use the exact default-Glacier Web tools.css stops.
