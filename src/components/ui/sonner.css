@@ -55,12 +55,12 @@ html body [data-sonner-toaster][data-sonner-theme] {
   @media (prefers-reduced-motion: no-preference) {
     & [data-sonner-toast][data-removed="false"][data-swiping="false"]:has(.alo-toast-action) {
       transition:
-        transform 400ms,
-        height 400ms,
-        box-shadow 200ms;
+        transform var(--alo-launch-time) var(--alo-response),
+        height var(--alo-launch-time) var(--alo-response),
+        box-shadow var(--alo-state-time);
 
       & > .alo-toast-action {
-        transition: box-shadow 200ms;
+        transition: box-shadow var(--alo-state-time);
       }
     }
   }
