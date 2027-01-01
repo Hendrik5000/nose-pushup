@@ -563,6 +563,23 @@ def capture_metric(visual, shots, guard, permit):
         data = visual.adb("exec-out", "screencap", "-p")
         visual.insist(visual.png_size(data) == visual.PIXELS, "Unexpected metric screenshot dimensions")
         (shots / "native-mira-metric.png").write_bytes(data)
+        # Tap only the synthetic own-app answer, never private content. The
+        # exact success receipt requires the real native clipboard bridge.
+        visible = guard.app_visible(visual, visual.ui_xml())
+        visual.insist(metric_readback(visible) == result, "Metric changed before answer copy")
+        x, y = unique_click(visual, visible, "Antwort kopieren")
+        visual.shell("input", "tap", str(x), str(y))
+        copy_received = wait_state(
+            visual, guard, lambda nodes: (True if
+                metric_readback(nodes) == result
+                and sum(value == "Kopiert" for value, _, _ in nodes) == 1
+                else None
+            ), "Native Mira answer copy did not confirm")
+        visual.insist(copy_received is True, "Missing native copy receipt")
+        same_device(visual)
+        data = visual.adb("exec-out", "screencap", "-p")
+        visual.insist(visual.png_size(data) == visual.PIXELS, "Unexpected copy screenshot dimensions")
+        (shots / "native-mira-answer-copy.png").write_bytes(data)
     except (RuntimeError, ValueError, OSError, visual.subprocess.CalledProcessError,
             visual.subprocess.TimeoutExpired, visual.ET.ParseError):
         diagnostic_metric(visual, shots)
@@ -574,7 +591,7 @@ def capture_metric(visual, shots, guard, permit):
         "keyboardGeometryVerified": valid_keyboard_geometry(visual, keyboard),
         "keyboardGeometryStatus": "verified" if valid_keyboard_geometry(visual, keyboard) else "unavailable",
         "dismissal": dismissal, "localBadge": BADGE,
-        "metric": result, "parityClaim": False,
+        "metric": result, "nativeAnswerCopyConfirmed": copy_received, "parityClaim": False,
     }, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -583,6 +600,9 @@ def compare_metric(visual, shots):
         keyboard_shot = shots / name
         visual.insist(keyboard_shot.is_file() and visual.png_size(keyboard_shot.read_bytes()) == visual.PIXELS,
                       "Missing actual native keyboard or dismissal screenshot")
+    copy_shot = shots / "native-mira-answer-copy.png"
+    visual.insist(copy_shot.is_file() and visual.png_size(copy_shot.read_bytes()) == visual.PIXELS,
+                  "Missing actual native answer-copy screenshot")
     for side in ("native", "web"):
         path = shots / f"{side}-mira-metric.png"
         visual.insist(path.is_file() and visual.png_size(path.read_bytes()) == visual.PIXELS,
@@ -599,7 +619,8 @@ def compare_metric(visual, shots):
                   and valid_keyboard_observation(visual, native.get("keyboard"))
                   and native.get("keyboardGeometryVerified") is valid_keyboard_geometry(visual, native.get("keyboard"))
                   and native.get("keyboardGeometryStatus") == ("verified" if valid_keyboard_geometry(visual, native.get("keyboard")) else "unavailable")
-                  and valid_dismissal(visual, native.get("keyboard"), native.get("dismissal")),
+                  and valid_dismissal(visual, native.get("keyboard"), native.get("dismissal"))
+                  and native.get("nativeAnswerCopyConfirmed") is True,
                   "Missing isolated native metric or local badge evidence")
     baseline = native["dismissal"]["baselineComposer"]
     restored = native["dismissal"]["restoredDraftComposer"]
@@ -622,6 +643,7 @@ def compare_metric(visual, shots):
         "keyboardGeometryVerified": native["keyboardGeometryVerified"],
         "keyboardGeometryStatus": native["keyboardGeometryStatus"],
         "nativeDismissalGeometry": native["dismissal"], "dismissalGeometryVerified": True,
+        "nativeAnswerCopyConfirmed": True,
         "nativeOnlyKeyboardScreenshots": ["native-mira-keyboard-baseline.png", "native-mira-keyboard.png", "native-mira-keyboard-dismissed.png"],
         "webProviderRequests": 0, "samePrivateData": False, "parityClaim": False,
         "meaning": "Real typed deterministic 1RM estimate in both isolated UIs, not pixel parity or a measured personal best.",

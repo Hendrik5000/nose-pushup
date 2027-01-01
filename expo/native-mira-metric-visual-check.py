@@ -340,9 +340,11 @@ class MetricTests(unittest.TestCase):
         ready = xml(row(metric.PROMPT, 1300, **{"class": "android.widget.EditText"}),
                     row("Senden", 1350, clickable="true"))
         result = xml(*self.values())
+        copy_ready = xml(*self.values(), row("Antwort kopieren", 800, clickable="true"))
+        copied = xml(*self.values(), row("Kopiert", 850))
         for still_shown in (True, False):
             with patch.object(guard, "consume_news_preflight"), patch.object(metric, "same_device"), \
-                 patch.object(visual, "ui_xml", side_effect=[dock, blank, blank, typed, self.keyboard_xml(), restored, restored, ready, blank, blank, result, result]), \
+                 patch.object(visual, "ui_xml", side_effect=[dock, blank, blank, typed, self.keyboard_xml(), restored, restored, ready, blank, blank, result, result, copy_ready, copied]), \
                  patch.object(visual, "shell") as shell, \
                  patch.object(visual, "stable_ime_visibility", side_effect=[False, True, True, False, False, False] if still_shown else [False, True, False, False, False]) as ime, \
                  patch.object(visual, "adb", return_value=png), patch.object(metric.time, "sleep"):
@@ -353,6 +355,7 @@ class MetricTests(unittest.TestCase):
                 expected.append(("input", "keyevent", "4"))
                 self.assertEqual(ime.call_args_list[3].kwargs, {"expected": False})
             expected.append(("input", "tap", "300", "1368"))
+            expected.append(("input", "tap", "300", "818"))
             self.assertEqual([x.args for x in shell.call_args_list], expected)
         proof = files["native-mira-metric-actions.json"].value
         self.assertTrue(metric.valid_keyboard_geometry(visual, proof["keyboard"]))
@@ -365,14 +368,16 @@ class MetricTests(unittest.TestCase):
                       row("Senden", 950, clickable="true"))
         with patch.object(guard, "consume_news_preflight"), patch.object(metric, "same_device"), \
              patch.object(visual, "ui_xml", side_effect=[dock, blank, blank, typed, no_root, no_root, no_root,
-                 restored, restored, ready, blank, blank, result, result]), \
+                 restored, restored, ready, blank, blank, result, result, copy_ready, copied]), \
              patch.object(visual, "shell") as shell, \
              patch.object(metric, "system_ime_snapshot", return_value=(metric.IME_PACKAGE + "/.LatinIME", None)), \
              patch.object(visual, "stable_ime_visibility", side_effect=[False, True, True, True, True, False, False, False]), \
              patch.object(visual, "adb", return_value=png), patch.object(metric.time, "sleep"), redirect_stdout(io.StringIO()):
             metric.capture_metric(visual, files, guard, object())
         proof = files["native-mira-metric-actions.json"].value
-        self.assertEqual(shell.call_args_list[-1].args, ("input", "tap", "300", "1368"))
+        self.assertEqual(shell.call_args_list[-2].args, ("input", "tap", "300", "1368"))
+        self.assertEqual(shell.call_args_list[-1].args, ("input", "tap", "300", "818"))
+        self.assertTrue(proof["nativeAnswerCopyConfirmed"])
         self.assertFalse(proof["keyboardGeometryVerified"])
         self.assertEqual(proof["keyboardGeometryStatus"], "unavailable")
         self.assertEqual(proof["metric"], metric.METRIC)
@@ -443,6 +448,7 @@ class MetricTests(unittest.TestCase):
                     "metric": metric.METRIC, "syntheticFixture": True, "parityClaim": False}
         native = {**evidence, "actualEmulator": visual.SERIAL, "offline": True,
                   "logicalDisplay": [390, 800], "localBadge": metric.BADGE,
+                  "nativeAnswerCopyConfirmed": True,
                   "keyboard": metric.keyboard_geometry(visual, guard, self.keyboard_xml()),
                   "keyboardGeometryVerified": True, "keyboardGeometryStatus": "verified",
                   "dismissal": {"baselineComposer": [0,1300,600,1336], "restoredDraftComposer": [0,1300,600,1336], "clearedComposer": [0,1300,600,1336]}}
@@ -450,6 +456,7 @@ class MetricTests(unittest.TestCase):
         files["native-mira-keyboard-baseline.png"] = Mem(png)
         files["native-mira-keyboard.png"] = Mem(png)
         files["native-mira-keyboard-dismissed.png"] = Mem(png)
+        files["native-mira-answer-copy.png"] = Mem(png)
         for side in ("native", "web"):
             files[f"{side}-mira-metric.png"] = Mem(png)
             files[f"{side}-mira-metric-actions.json"] = Mem(json.dumps(native if side == "native" else web).encode())
@@ -471,6 +478,7 @@ class MetricTests(unittest.TestCase):
                 metric.compare_metric(visual, files)
         files["web-mira-metric-actions.json"].data = json.dumps(web).encode()
         for bad in ({**native, "localBadge": ""}, {**native, "keyboard": None},
+                    {**native, "nativeAnswerCopyConfirmed": False},
                     {**native, "keyboardGeometryVerified": False},
                     {**native, "keyboardGeometryStatus": "unavailable"},
                     {**native, "keyboard": {**native["keyboard"], "sendBounds": [0,1110,600,1200]}}):

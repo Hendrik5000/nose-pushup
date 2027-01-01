@@ -1328,7 +1328,122 @@ for (const light of [false, true])
 console.log(
   "Native settings, 22 library destinations, eight additional screens and Nexus at 320/390 in both modes passed",
 );
-dockStorageTest().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+
+async function verifyMiraAnswerCopy() {
+  const { NativeMiraAnswerActions } = load("./NativeMiraAnswerActions");
+  const prior = cache["react-native"].NativeModules;
+  const payloads = [];
+  cache["react-native"].NativeModules = {
+    AloTextPicker: { copyMiraAnswer: async (value) => (payloads.push(value), true) },
+  };
+  try {
+    const scope = createSpotlightAccountScope();
+    scope.update("copy-probe");
+    const account = scope.capture("copy-probe");
+    const owner = "copy-probe";
+    const text = "Private Testantwort\n" + "Länger als hundertzwanzig Zeichen. ".repeat(6);
+    const message = { role: "assistant", content: text };
+    for (const light of [false, true]) {
+      appearance = { light, haptic: true, sound: true };
+      for (const width of [320, 390]) {
+        cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+        const ui = NativeMiraAnswerActions({ message, account, owner });
+        const copy = findSpotlightButton(ui, "Antwort kopieren");
+        assert(copy && !copy.props.disabled);
+        assert.equal(copy.props.style({ pressed: false }).minHeight, 44);
+        await copy.props.onPress();
+        assert.equal(payloads.at(-1), text);
+      }
+    }
+    assert.equal(payloads.length, 4);
+    for (const invalid of ["x".repeat(32001), "a\0b"]) {
+      const ui = NativeMiraAnswerActions({
+        message: { role: "assistant", content: invalid },
+        account,
+        owner,
+      });
+      const copy = findSpotlightButton(ui, "Antwort kopieren");
+      assert(copy.props.disabled);
+      await copy.props.onPress();
+    }
+    assert.equal(
+      NativeMiraAnswerActions({ message: { role: "user", content: text }, account, owner }),
+      null,
+    );
+    assert.equal(NativeMiraAnswerActions({ message, account, owner: "other" }), null);
+    const stale = findSpotlightButton(
+      NativeMiraAnswerActions({ message, account, owner }),
+      "Antwort kopieren",
+    );
+    scope.update("other");
+    scope.update(owner);
+    await stale.props.onPress();
+    assert.equal(payloads.length, 4);
+    assert.equal(NativeMiraAnswerActions({ message, account, owner }), null);
+    // Model one persistent component instance, with two different replies at
+    // the same chat position and a delayed native acknowledgment.
+    const currentScope = createSpotlightAccountScope();
+    currentScope.update(owner);
+    const freshAccount = currentScope.capture(owner);
+    const previousHooks = [react.useState, react.useRef, react.useEffect];
+    let refs = [],
+      cursor = 0,
+      cleanup,
+      receipts = [],
+      complete;
+    try {
+      react.useState = () => [null, (next) => receipts.push(next)];
+      react.useRef = (initial) => ((refs[cursor] ??= { current: initial }), refs[cursor++]);
+      react.useEffect = (effect) => {
+        if (!cleanup) cleanup = effect();
+      };
+      cache["react-native"].NativeModules.AloTextPicker.copyMiraAnswer = (value) => {
+        payloads.push(value);
+        return new Promise((resolve) => {
+          complete = resolve;
+        });
+      };
+      const renderReply = (reply) => {
+        cursor = 0;
+        return findSpotlightButton(
+          NativeMiraAnswerActions({ message: reply, account: freshAccount, owner }),
+          "Antwort kopieren",
+        );
+      };
+      const old = renderReply(message);
+      const pending = old.props.onPress();
+      const replacement = { role: "assistant", content: "Neue Testantwort" };
+      const next = renderReply(replacement);
+      await old.props.onPress();
+      assert.equal(payloads.length, 5);
+      complete(true);
+      await pending;
+      assert.deepEqual(receipts, []);
+      const second = next.props.onPress();
+      assert.equal(payloads.at(-1), replacement.content);
+      currentScope.update("another-owner");
+      currentScope.update(owner);
+      complete(true);
+      await second;
+      assert.deepEqual(receipts, []);
+      await next.props.onPress();
+      assert.equal(payloads.length, 6);
+      cleanup();
+      await old.props.onPress();
+      assert.equal(payloads.length, 6);
+    } finally {
+      [react.useState, react.useRef, react.useEffect] = previousHooks;
+    }
+    console.log(
+      "Native Mira actual copy callback: exact text, stale reply/receipt, 320/390 dark/light passed",
+    );
+  } finally {
+    cache["react-native"].NativeModules = prior;
+  }
+}
+verifyMiraAnswerCopy()
+  .then(dockStorageTest)
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
