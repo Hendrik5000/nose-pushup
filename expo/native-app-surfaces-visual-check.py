@@ -27,6 +27,7 @@ def evidence():
         "syntheticFixture": True, "realAccount": False, "dataWrites": False,
         "providerRequests": 0, "sourceHead": HEAD, "observed": helper.OBSERVED,
         "parityClaim": False, "sha256": digests,
+        "profileLookFixture": helper.PROFILE_LOOK_FIXTURE,
     }
     native = {**common, "package": visual.APP_ID, "actualEmulator": visual.SERIAL,
               "offline": True, "logicalDisplay": [390, 800], "pixelDisplay": [780, 1600]}
@@ -42,13 +43,13 @@ class SurfaceGuards(unittest.TestCase):
             ("offline", False), ("package", "production"), ("sourceHead", "b" * 40),
             ("logicalDisplay", [320, 800]), ("realAccount", True), ("dataWrites", True),
             ("providerRequests", 1), ("providerRequests", False), ("parityClaim", True),
-            ("observed", ["open App Library"]), ("sha256", {}),
+            ("observed", ["open App Library"]), ("sha256", {}), ("profileLookFixture", "legacy-local"),
         ):
             self.assertFalse(helper.valid_evidence(visual, {**native, key: invalid}, web, HEAD, hashes, hashes), key)
         for key, invalid in (
             ("logicalViewport", [390, 844]), ("sourceHead", "b" * 40),
             ("realAccount", True), ("dataWrites", True), ("providerRequests", 1),
-            ("parityClaim", True), ("observed", []),
+            ("parityClaim", True), ("observed", []), ("profileLookFixture", None),
         ):
             self.assertFalse(helper.valid_evidence(visual, native, {**web, key: invalid}, HEAD, hashes, hashes), key)
         self.assertFalse(helper.valid_evidence(visual, native, web, HEAD, {"library": hashes["library"]}, hashes))

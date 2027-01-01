@@ -179,7 +179,11 @@ export function nativeMiraProviderHistory(history: NativeMiraMessage[]): NativeM
     )
       break;
     if (user.localTool === true || assistant.localTool === true) continue;
-    retained.unshift(user, assistant);
+    // Ratings and all other local metadata stay off the provider boundary.
+    retained.unshift(
+      { role: user.role, content: user.content },
+      { role: assistant.role, content: assistant.content },
+    );
   }
   return retained;
 }

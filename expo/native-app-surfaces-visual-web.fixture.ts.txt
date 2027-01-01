@@ -7,6 +7,7 @@ import { open } from "./checks";
 import { fillAccount } from "./filled-account";
 import { expect, test } from "./fixtures";
 
+const PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1";
 const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library"];
 const READ_RPC = new Set([
   "has_global_role", "get_my_dms", "my_groups", "get_chat_display_names",
@@ -37,6 +38,7 @@ test("capture Library, Nexus inbox and Settings landing via actual read-only nav
   const native = JSON.parse(readFileSync(join(root, "native-surfaces-actions.json"), "utf8"));
   expect(native.sourceHead).toBe(sourceHead);
   expect(native.observed).toEqual(OBSERVED);
+  expect(native.profileLookFixture).toBe(PROFILE_LOOK_FIXTURE);
   expect(native.syntheticFixture).toBe(true);
   expect(native.offline).toBe(true);
   expect(native.realAccount).toBe(false);
@@ -48,6 +50,8 @@ test("capture Library, Nexus inbox and Settings landing via actual read-only nav
   await page.addInitScript(() => localStorage.setItem("alo-theme-mode", "dark"));
   const tables = await fillAccount(page);
   tables.postfach_items = [];
+  tables.alo_account_preferences = [{ user_id: UID, key: "profile-look", revision: 1,
+    value: { banner: 2, frame: true, place: 17, picture: "" } }];
   // Reuse the native isolated fixture's public synthetic room/identity values.
   // Other navigation/preferences and account fixtures intentionally differ.
   for (const table of [tables.profiles, tables.public_profiles]) {
@@ -69,7 +73,7 @@ test("capture Library, Nexus inbox and Settings landing via actual read-only nav
       edited_at: null, reply_to_id: null, attachment_url: null, attachment_type: null, attachment_name: null },
   ];
   tables.message_reactions = [];
-  const accountReadSnapshot = () => JSON.stringify([tables.profiles, tables.public_profiles, tables.rooms, tables.messages, tables.message_reactions]);
+  const accountReadSnapshot = () => JSON.stringify([tables.profiles, tables.public_profiles, tables.rooms, tables.messages, tables.message_reactions, tables.alo_account_preferences]);
   const initialAccountData = accountReadSnapshot();
 
   let providerRequests = 0;
@@ -138,6 +142,9 @@ test("capture Library, Nexus inbox and Settings landing via actual read-only nav
   await expect(page.getByRole("heading", { name: "Einstellungen", exact: true })).toBeVisible();
   await expect(page.getByText("Alo Test", { exact: true }).first()).toBeVisible();
   await expect(page.getByPlaceholder("In Einstellungen suchen")).toBeAttached();
+  // Wait for the real account preference sync (not a localStorage seed).
+  await expect(page.locator(".alo-profile-top > .alo-profile-banner")).toHaveAttribute("data-banner", "2");
+  await expect(page.locator(".alo-profile-hero")).toHaveAttribute("data-frame", "true");
   await shot("settings");
 
   expect(providerRequests).toBe(0);
@@ -146,5 +153,6 @@ test("capture Library, Nexus inbox and Settings landing via actual read-only nav
     syntheticFixture: true, realAccount: false, dataWrites: false, providerRequests,
     sourceHead, logicalViewport: [390, 800], pixelSize: [780, 1600],
     observed: OBSERVED, sha256: digests, parityClaim: false,
+    profileLookFixture: PROFILE_LOOK_FIXTURE,
   }, null, 2) + "\n");
 });

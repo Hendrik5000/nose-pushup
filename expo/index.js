@@ -249,6 +249,24 @@ function Shell({ uid, spotlightAccount }) {
     setPrompt(next);
   }
   const store = useChats(uid);
+  const ratingGeneration = readGeneration.current;
+  const ratingEpoch = spotlightAccount.epoch;
+  function rateAnswer(message, direction) {
+    const updated = store.rate({
+      message,
+      direction,
+      account: spotlightAccount,
+      owner: uid,
+      epoch: ratingEpoch,
+      current: () =>
+        routeNow.current === "Mira" &&
+        ratingGeneration === readGeneration.current &&
+        !sending.current &&
+        !spokenRequest.current,
+      history: historyNow.current,
+    });
+    if (updated) H([...historyNow.current]);
+  }
   const [quote, reply] = useState(null);
   const pendingMessage = useRef(null);
   const sending = useRef(false);
@@ -1193,6 +1211,9 @@ function Shell({ uid, spotlightAccount }) {
                                 reader={readAnswer}
                                 reading={reading}
                                 readDisabled={busy || talk || listening}
+                                rating={store.ratings.get(m)}
+                                rate={rateAnswer}
+                                ratingDisabled={busy || !store.canRate(m)}
                               />
                             </>
                           )}
