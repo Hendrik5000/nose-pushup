@@ -90,7 +90,7 @@ function enqueue(key, value) {
   next.then(done, done);
   return next;
 }
-export function Workout({ exercise, uid, close, saved }) {
+export function Workout({ exercise, uid, close, saved, initialPlan }) {
   const key =
     "workout." + uid + "." + encodeURIComponent(exercise.id).replace(/[^a-zA-Z0-9_.-]/g, "_");
   const hold = exercise.unit === "seconds";
@@ -105,9 +105,9 @@ export function Workout({ exercise, uid, close, saved }) {
   }[available];
   const [countdown, countDown] = useState(null);
   const [session, S] = useState(null),
-    [sets, N] = useState("1"),
-    [target, T] = useState(hold ? "30" : "10"),
-    [rest, R] = useState("60");
+    [sets, N] = useState(String(initialPlan?.sets ?? 1)),
+    [target, T] = useState(String(initialPlan ? Math.min(initialPlan.reps, 100) : hold ? 30 : 10)),
+    [rest, R] = useState(String(initialPlan?.rest ?? 60));
   const [ready, L] = useState(false),
     [busy, B] = useState(false),
     [rpe, E] = useState(null),

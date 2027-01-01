@@ -82,7 +82,7 @@ export function ToolButton({
 function Label({ children }) {
   return <Text style={title}>{children}</Text>;
 }
-function NumberField({ label, value, onChange, min, max, step, tone, integer = false, unit }) {
+export function NumberField({ label, value, onChange, min, max, step, tone, integer = false, unit }) {
   const { fontScale = 1 } = useWindowDimensions();
   const parsed = parse(value, min, max, integer);
   function shift(n) {
@@ -135,7 +135,7 @@ function NumberField({ label, value, onChange, min, max, step, tone, integer = f
     </View>
   );
 }
-function Choice({ label, items, value, change, tone }) {
+export function Choice({ label, items, value, change, tone }) {
   return (
     <View style={{ gap: 8 }}>
       <Label>{label}</Label>

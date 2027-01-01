@@ -217,3 +217,11 @@ export function nativeDockStops(page: string, light: boolean): [string, string] 
 export function nativeProfileProgressStops(): [string, string] {
   return [NATIVE_WEB_DEFAULT_ACCENT, color(accent.lightness, accent.chroma, accent.hue + 55)];
 }
+
+export function nativeWheelColor(index: number, light: boolean, won: boolean) {
+  return color(
+    light ? (won ? 0.78 : 0.87) : won ? 0.52 : 0.4,
+    won ? Math.max(accent.chroma, 0.03) : Math.max(accent.chroma * 0.6, 0.02),
+    accent.hue + index * 45,
+  );
+}

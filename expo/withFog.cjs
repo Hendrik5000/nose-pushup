@@ -10,6 +10,7 @@ function install(src, root) {
   const dir = path.join(root, "app/src/main/java/app/lovable/nosypushup");
   fs.copyFileSync(path.join(__dirname, "FogPackage.kt"), path.join(dir, "FogPackage.kt"));
   fs.copyFileSync(path.join(__dirname, "HealthBridge.kt"), path.join(dir, "HealthBridge.kt"));
+  fs.copyFileSync(path.join(__dirname, "Metronome.kt"), path.join(dir, "Metronome.kt"));
   fs.copyFileSync(path.join(__dirname, "TextPicker.kt"), path.join(dir, "TextPicker.kt"));
   const anchor = "PackageList(this).packages.apply {";
   if (!src.includes(anchor)) throw Error("Expo Android package registration changed");

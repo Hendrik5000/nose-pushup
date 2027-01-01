@@ -178,6 +178,12 @@ assert.throws(() =>
     "Workout.js": "NativeModules.AloWorkoutMotion.openURL('https://example.test')",
   }),
 );
+assert.throws(() =>
+  isolateEmulatorExternalNavigation({
+    ...offlineSources,
+    "NativeTrainingExtras.js": "NativeModules.AloMetronome.openURL()",
+  }),
+);
 for (const unreviewed of [
   'NativeModules.AloWorkoutMotion.start("other",3);',
   'import { Linking as L } from "react-native";',
