@@ -1,4 +1,12 @@
-import { isRaceKind, raceClock, raceParts, raceSplits, raceSums, RACE_PARTS, RACES } from "./race";
+import {
+  isRaceKind,
+  raceClock,
+  raceParts,
+  raceSplits,
+  raceSums,
+  RACE_PARTS,
+  RACES,
+} from "./race.ts";
 
 const MAX_SECONDS = 86_400;
 const HELP =

@@ -24,6 +24,8 @@ const modules = [
   "profile-settings",
   "spotlight-answer",
   "studio-text",
+  "race",
+  "mira-race-operation",
   "season-events",
 ];
 const read = (name) => fs.readFileSync(path.join(root, name + ".ts"), "utf8");
