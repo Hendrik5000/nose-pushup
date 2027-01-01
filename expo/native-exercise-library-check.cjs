@@ -207,6 +207,22 @@ async function verifyNativeExerciseLibrary() {
     light = mode;
     for (const width of [320, 390, 768, 1024]) {
       dimensions = { width, height: 800, fontScale: 1 };
+      const { TrainingTabs } = load("./NativeExerciseLibrary");
+      const visits = [];
+      const tabs = TrainingTabs({ page: "Übungen", go: (id) => visits.push(id) });
+      const routes = nodes(tabs, (n) => n.props?.accessibilityRole === "tab");
+      assert.deepEqual(
+        routes.map((t) => t.props.accessibilityLabel),
+        ["Übersicht", "Programme", "Übungen", "Calisthenics", "Coach"],
+      );
+      assert.deepEqual(
+        routes.map((t) => t.props.accessibilityState.selected),
+        [false, false, true, false, false],
+      );
+      routes.forEach((t) => t.props.onPress());
+      assert.deepEqual(visits, ["Training", "Programme", "Calisthenics", "Coach"]);
+      assert.equal(TrainingTabs({ page: "Nexus" }), null);
+      assert.equal(TrainingTabs({ page: "Übungen", keyboardVisible: true }), null);
       const { Workout } = load("./Workout");
       for (const [id, label] of [
         ["pushup", "Nase"],

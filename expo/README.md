@@ -217,3 +217,5 @@ Die Bewegungserkennung für Kniebeugen und die Kombination aus Berührung und Be
 Unter Werkzeuge öffnet Alo Universum die vorhandene native Planetenansicht mit Konto, Level und Freundesnavigation. Zurück führt zur Werkzeugliste. Der Eintrag bleibt als Teilfunktion gekennzeichnet.
 
 Notion AN-008–010, DE-028 und WT-03 bleiben teilweise offen. Noch ausstehend sind insbesondere der Vergleich der Trainingsansichten mit identischen Daten, das Testen auf echten Android-Geräten mit unterschiedlichen Sensoren und Ausrichtungen, Kamera/Formbewertung, das Verhalten bei Displaysperre und der direkte Universum-Einstieg über Mira und Spotlight.
+
+Der Bildvergleich #26 von Build 160 (cf5ac4b4, 390 × 800) zeigt auf Android fehlende Trainingsreiter, fehlenden Glow und schmalere Seitenränder. TrainingTabs übernimmt die fünf Ziele aus TopNav und zentriert den aktiven Reiter. Die Übungsseite verwendet im Telefonformat 24 Punkte Seitenabstand, eine breitere Startfläche und einen warmen Hintergrundverlauf. Der erneute Gerätevergleich steht aus.

@@ -9,7 +9,16 @@ import Smartphone from "lucide-react-native/icons/smartphone";
 import Timer from "lucide-react-native/icons/timer";
 import Zap from "lucide-react-native/icons/zap";
 import Dumbbell from "lucide-react-native/icons/dumbbell";
-import { View, Text, TextInput, Pressable, LinearGradient, Tint, useTheme } from "./Theme";
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  ScrollView,
+  LinearGradient,
+  Tint,
+  useTheme,
+} from "./Theme";
 import { Figure } from "./Figure";
 import { FIGURES } from "./poses";
 import { Workout } from "./Workout";
@@ -17,7 +26,7 @@ import { useLocal } from "./MarketBlocks";
 import { db } from "./client";
 import { amount, daysAgo } from "./exercise-library";
 import { exerciseTurn } from "./exercise-tone";
-import { nativeExerciseStops } from "./app-icon-colors";
+import { nativeDockStops, nativeExerciseStops } from "./app-icon-colors";
 import {
   nativeExerciseLibraryData,
   nativeExerciseView,
@@ -128,6 +137,7 @@ function Hero({ exercise, tone, last, best, setsUnavailable, width, fontScale, r
         borderRadius: 999,
         gap: 8,
         paddingHorizontal: 18,
+        minWidth: width >= 380 ? 131 : 112,
         backgroundColor: tone.ink,
       }}
     >
@@ -336,7 +346,7 @@ export function NativeExerciseLibraryView({
     };
   }, []);
 
-  const contentWidth = measured || Math.min(1152, width) - (width >= 640 ? 64 : 40);
+  const contentWidth = measured || Math.min(1152, width) - (width >= 640 ? 64 : 48);
   if (!data)
     return (
       <View style={{ gap: 16, paddingVertical: 24 }}>
@@ -666,5 +676,90 @@ export function NativeExerciseLibrary({ uid, account, foreground, goPath, onSave
         />
       )}
     </>
+  );
+}
+
+// Training group from TopNav.tsx. Measure actual labels after font scaling.
+const trainingTabs = ["Training", "Programme", "Übungen", "Calisthenics", "Coach"];
+export function TrainingTabs({ page, go, keyboardVisible }) {
+  const { light } = useTheme();
+  const bar = useRef(null);
+  const positions = useRef({});
+  const viewport = useRef(0);
+  function centerActive() {
+    const active = positions.current[page];
+    if (!active || !viewport.current) return;
+    const x = Math.max(0, active.x + (active.width - viewport.current) / 2);
+    bar.current?.scrollTo({ x, animated: false });
+  }
+  useEffect(centerActive, [page, keyboardVisible]);
+  if (!trainingTabs.includes(page) || keyboardVisible) return null;
+  return (
+    <View style={{ flexShrink: 0, backgroundColor: "#000" }}>
+      <ScrollView
+        horizontal
+        ref={bar}
+        accessibilityRole="tablist"
+        showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 8 }}
+        onLayout={(e) => {
+          viewport.current = e.nativeEvent.layout.width;
+          centerActive();
+        }}
+        onContentSizeChange={centerActive}
+      >
+        {trainingTabs.map((id) => {
+          const active = id === page;
+          const label = id === "Training" ? "Übersicht" : id;
+          return (
+            <Pressable
+              key={id}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: active }}
+              onPress={() => {
+                if (!active) go(id);
+              }}
+              onLayout={(e) => {
+                positions.current[id] = e.nativeEvent.layout;
+                if (active) centerActive();
+              }}
+              style={{
+                minHeight: 44,
+                borderRadius: 22,
+                paddingHorizontal: 14,
+                justifyContent: "center",
+                overflow: "hidden",
+              }}
+            >
+              {active && (
+                <LinearGradient
+                  originalColors
+                  colors={nativeDockStops("Training", light)}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    borderBottomWidth: 2,
+                    borderBottomColor: light ? "#245c92" : "#a4d9ff",
+                    borderRadius: 22,
+                  }}
+                />
+              )}
+              <Text
+                style={{ fontWeight: "700", fontSize: 13.6, color: active ? "#fafafa" : "#bbb" }}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
   );
 }

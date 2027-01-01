@@ -44,7 +44,7 @@ import {
   readMascotDevicePreferences,
 } from "./mira-mascot-preference";
 import { Explore, pages } from "./Explore";
-import { NativeExerciseLibrary } from "./NativeExerciseLibrary";
+import { NativeExerciseLibrary, TrainingTabs } from "./NativeExerciseLibrary";
 import { NativeToolsApp } from "./NativeToolsApp";
 import { nativeCaliPath } from "./native-exercise-library";
 import { Library, LibraryGlow, useDock, Dock } from "./Library";
@@ -1027,6 +1027,7 @@ function Shell({ uid, spotlightAccount }) {
             busy={busy}
           />
           {page === "Werkzeuge" && <LibraryGlow />}
+          {page === "Übungen" && <LibraryGlow training />}
           {page === "Apps" ? (
             <Library
               go={go}
@@ -1206,8 +1207,8 @@ function Shell({ uid, spotlightAccount }) {
                               width: "100%",
                               alignSelf: "center",
                               maxWidth: 1152,
-                              paddingHorizontal: width >= 640 ? 32 : 20,
-                              paddingTop: 12,
+                              paddingHorizontal: width >= 640 ? 32 : page === "Übungen" ? 24 : 20,
+                              paddingTop: page === "Übungen" ? 20 : 12,
                               paddingBottom: 0,
                             }
                           : {}),
@@ -1608,6 +1609,7 @@ function Shell({ uid, spotlightAccount }) {
               )}
             </>
           )}
+          <TrainingTabs page={page} go={go} keyboardVisible={androidKeyboardVisible} />
           <Dock dock={dock} go={go} active={activeTab} page={page} />
         </KeyboardAvoidingView>
       </SafeAreaView>

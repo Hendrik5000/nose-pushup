@@ -3674,3 +3674,4 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] AN-008–010 und DE-028 teilweise umgesetzt. Gemeinsame Web-Konfiguration, Countdown, berührungs- und zeitgesteuerte Sätze, experimentelle Bewegungserkennung, manuelle Alternative und Fortschrittsanzeige. Lokale Tests prüfen Zeitabstände, Satzgrenzen, Pausen und simulierte Bewegungsereignisse.
 - [x] WT-03 aus der Werkzeugliste mit Rückkehr und Kontoschutz verbunden. Tests für den Katalog und abgelaufene Kontositzungen bestanden.
 - [ ] Keine Gesamtfreigabe. Sensoren, Formwerte, Displaysperre, direkte Mira-/Spotlight-Aktionen und reale Vergleichsbilder sind offen.
+- [x] Nach Sichtung der Web- und Android-Bilder #26 aus Build 160 fünf Trainingsreiter, Glow und Übungsabstände angepasst. JSX-Test für Zielwechsel und Tastatur bestanden. Neue Bilder bleiben offen.
