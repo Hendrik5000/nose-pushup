@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Choice } from "@/components/tools/ToolKit";
 import { checkScope, cropTo, download } from "@/lib/studio";
+import { formatStudioText, studioTextStats, STUDIO_TEXT_FORMATS } from "@/lib/studio-text";
 import {
   bitmap,
   canvasBlob,
@@ -372,7 +373,7 @@ function Codes(p: Panel) {
 }
 function CleanText(p: Panel) {
   const [text, set] = useState("");
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const { words, characters } = studioTextStats(text);
   return (
     <>
       <label className="tool-field">
@@ -387,18 +388,16 @@ function CleanText(p: Panel) {
       </label>
       <p className="tool-note">
         {words.toLocaleString("de-DE")} {words === 1 ? "Wort" : "Wörter"} ·{" "}
-        {text.length.toLocaleString("de-DE")} Zeichen
+        {characters.toLocaleString("de-DE")} Zeichen
       </p>
       <div className="tool-choice" role="group" aria-label="Text ändern">
-        {(
-          [
-            ["Leerzeichen bereinigen", () => text.trim().replace(/[ \t]+/g, " ")],
-            ["Doppelte Zeilen entfernen", () => [...new Set(text.split("\n"))].join("\n")],
-            ["Großbuchstaben", () => text.toUpperCase()],
-            ["Kleinbuchstaben", () => text.toLowerCase()],
-          ] as const
-        ).map(([label, change]) => (
-          <button key={label} type="button" disabled={!text} onClick={() => set(change())}>
+        {STUDIO_TEXT_FORMATS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            disabled={!text}
+            onClick={() => set(formatStudioText(text, id))}
+          >
             {label}
           </button>
         ))}

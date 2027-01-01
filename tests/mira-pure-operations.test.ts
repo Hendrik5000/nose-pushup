@@ -26,6 +26,7 @@ test("the public tools actually execute using their existing calculations", () =
     ],
     ["shopping_aisles", { items: ["Milch", "Brot"] }, /Milch/],
     ["flashcards", { text: "Hund: dog" }, /Hund: dog/],
+    ["text_format", { mode: "uppercase", text: "Straße" }, /STRASSE/],
     [
       "free_spans",
       { lessons: [{ start: "08:00", end: "10:00" }], appointments: [] },
