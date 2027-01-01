@@ -277,6 +277,8 @@ import { miraActionReply } from "@/lib/mira-action-view";
 import { canDirectMiraEntry, saveDirectMiraEntry } from "@/lib/mira-direct-entry";
 import { openMiraText, type MiraSkill } from "@/lib/mira-start";
 import { MiraSkillMenu } from "./MiraSkillMenu";
+import { MiraLocalToolExamples } from "./MiraLocalToolExamples";
+import { canPrefillMiraLocalTool } from "@/lib/mira-local-tool-examples";
 import {
   formatMiraPointerActivityLabel,
   formatMiraWebActivityLabel,
@@ -2774,6 +2776,32 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
 
   const renderComposerTools = (close: () => void, showModel = false) => (
     <div className="alo-mira-picker-tools">
+      <MiraLocalToolExamples
+        disabled={
+          loading ||
+          Boolean(local) ||
+          !userId ||
+          getAloOwner() !== userId ||
+          getAloOwnerEpoch() !== skillOwnerEpoch
+        }
+        blockedByDraft={Boolean(input.length || attachments.length)}
+        onChoose={(prompt) => {
+          if (
+            !canPrefillMiraLocalTool({
+              owner: userId,
+              ownerEpoch: skillOwnerEpoch,
+              currentOwner: getAloOwner(),
+              currentEpoch: getAloOwnerEpoch(),
+              draft: inputRef.current,
+              attachments: attachments.length,
+              busy: !sketchLayout || loading || sendingRef.current || Boolean(local),
+            })
+          )
+            return;
+          close();
+          startWith(prompt);
+        }}
+      />
       <button
         type="button"
         onClick={() => {
