@@ -35,6 +35,81 @@ def shell(*args, timeout=30):
     return adb("shell", *args, timeout=timeout).decode().strip()
 
 
+def install_succeeded(returncode, output):
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    return (
+        returncode == 0
+        and bool(lines)
+        and lines[-1] == "Success"
+        and not any(re.search(r"failure|error|failed", line, re.I) for line in lines)
+    )
+
+
+def redacted_install_transcript(output):
+    """Report only known adb statuses and standardized failure codes, never paths or raw text."""
+    if isinstance(output, bytes):
+        output = output.decode("utf8", errors="replace")
+    lines = [line.strip() for line in (output or "").splitlines() if line.strip()]
+    if len(lines) > 12:
+        lines = lines[:6] + ["[truncated]"] + lines[-6:]
+    safe = []
+    for line in lines:
+        if line in ("Performing Streamed Install", "Performing Push Install", "Success", "[truncated]"):
+            safe.append(line)
+            continue
+        code = re.search(r"\bINSTALL_(?:FAILED|PARSE_FAILED)_[A-Z0-9_]{1,60}\b", line)
+        if code:
+            safe.append(f"[install status {code.group()}]")
+        elif re.search(r"failure|error|failed", line, re.I):
+            safe.append("[redacted install error]")
+        else:
+            safe.append("[redacted install diagnostic]")
+    return "\n".join(safe) or "[no install transcript]"
+
+
+def isolated_package_path(output):
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    if len(lines) != 1:
+        return False
+    line = lines[0]
+    if any(part in (".", "..") for part in line.split("/")):
+        return False
+    # Fresh non-system standalone APK packages are installed under /data/app.
+    # Require the exact isolated application ID's install directory and base APK.
+    return bool(re.fullmatch(
+        r"package:/data/app/(?:[A-Za-z0-9._~+=-]+/)*"
+        + re.escape(APP_ID)
+        + r"-[A-Za-z0-9._~+=-]+/base\.apk",
+        line,
+    ))
+
+
+def install_isolated(apk):
+    """Install once into the already checked fresh CI emulator; no replace or uninstall."""
+    try:
+        result = subprocess.run(
+            ["adb", "-s", SERIAL, "install", str(apk)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=90,
+            check=False,
+            text=True,
+            encoding="utf8",
+            errors="replace",
+        )
+    except subprocess.TimeoutExpired as failure:
+        print("adb install timed out:\n" + redacted_install_transcript(failure.stdout))
+        raise RuntimeError("APK install timed out; no retry") from None
+    print(f"adb install exit {result.returncode}:\n" + redacted_install_transcript(result.stdout))
+    insist(install_succeeded(result.returncode, result.stdout), "APK install did not succeed")
+    insist(
+        shell("pm", "list", "packages", APP_ID) == "package:" + APP_ID,
+        "Expected exact isolated package after install",
+    )
+    insist(isolated_package_path(shell("pm", "path", APP_ID)), "Expected installed isolated base APK")
+    print("Verified installed isolated emulator application ID and base APK path")
+
+
 def metadata(root):
     info = json.loads((root / "build-info.json").read_text())
     apk_files = list(root.glob("*.apk"))
@@ -171,7 +246,7 @@ def capture(root, shots):
     shell("input", "keyevent", "82")
     existing = shell("pm", "list", "packages", APP_ID)
     insist(not existing, "Expected fresh emulator without an existing package")
-    insist(adb("install", apk, timeout=90).decode().strip() == "Success", "APK install did not succeed")
+    install_isolated(apk)
     component = shell("cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", APP_ID).splitlines()[-1]
     insist(component in (
         APP_ID + "/app.lovable.nosypushup.MainActivity",
