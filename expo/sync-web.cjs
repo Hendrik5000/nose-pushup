@@ -120,6 +120,25 @@ function nativeToolRegistry() {
   return [small, studio, workspace, type, groups].join("\n");
 }
 sources.push(["tool-registry.ts", nativeToolRegistry()]);
+// The two type-only Web dependencies are projected into their exact used structural shapes.
+const school = read("school-tools");
+if (
+  !school.includes('import type { CalendarEntry } from "./alo-calendar";') ||
+  !school.includes('import type { GradeRow } from "./alo-lists";')
+)
+  throw Error("Review shared school-tool types");
+sources.push([
+  "school-tools.ts",
+  school
+    .replace(
+      'import type { CalendarEntry } from "./alo-calendar";',
+      "type CalendarEntry = { time: string };",
+    )
+    .replace(
+      'import type { GradeRow } from "./alo-lists";',
+      "type GradeRow = { value: number; weight: number };",
+    ),
+]);
 // Copy only game rules and path data, never the HTML or browser runtime.
 sources.push([
   "cali-paths.ts",

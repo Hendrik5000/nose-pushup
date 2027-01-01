@@ -30,6 +30,7 @@ import {
 } from "./native-tool-catalog";
 import { StrengthPanel, PlatesPanel, WarmupPanel, ClipboardPanel } from "./NativeToolPanels";
 import { ShoppingPanel, CountdownPanel, RecipePanel } from "./NativeDailyToolPanels";
+import { GradesPanel, CardsPanel, RacePanel } from "./NativeSchoolToolPanels";
 import { useLocal } from "./MarketBlocks";
 
 const row = { flexDirection: "row", alignItems: "center", gap: 8 };
@@ -366,6 +367,9 @@ function ToolModal({ tool, uid, current, close }) {
               {tool.id === "shopping" && <ShoppingPanel {...{ tone, uid, current }} />}
               {tool.id === "countdown" && <CountdownPanel {...{ tone, uid, current }} />}
               {tool.id === "recipes" && <RecipePanel {...{ tone, current }} />}
+              {tool.id === "grades" && <GradesPanel {...{ tone, uid, current }} />}
+              {tool.id === "cards" && <CardsPanel {...{ tone, uid, current }} />}
+              {tool.id === "race" && <RacePanel {...{ tone, uid, current }} />}
             </ScrollView>
           </View>
         </KeyboardAvoidingView>

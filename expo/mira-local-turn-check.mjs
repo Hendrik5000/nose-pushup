@@ -4,6 +4,8 @@ import { existsSync, readFileSync } from "node:fs";
 import {
   answerNativeMiraLocal,
   NATIVE_MIRA_LOCAL_EXAMPLES,
+  NATIVE_MIRA_DAILY_EXAMPLES,
+  nativeMiraDailyCommand,
   nativeMiraProviderHistory,
   nativeMiraLocalMetricForPair,
   nativeMiraLocalRecipeListForPair,
@@ -83,6 +85,52 @@ test("actual local turn never calls provider and only produces local-tagged mess
     );
   }
   assert.equal(f.calls.length, 0);
+});
+
+test("explicit device write/read commands fail closed when no local adapter is connected", async () => {
+  const f = fixture();
+  for (const sample of NATIVE_MIRA_DAILY_EXAMPLES) {
+    assert(nativeMiraDailyCommand(sample.prompt));
+    const out = await f.run(sample.prompt);
+    assert(out.local);
+    assert.match(out.reply, /Keine KI-Anfrage/);
+  }
+  assert.equal(f.calls.length, 0);
+  assert.equal(nativeMiraDailyCommand("Wie kann ich eine Einkaufsliste hinzufügen?"), null);
+  assert.equal(nativeMiraDailyCommand("Einkaufsliste hinzufügen: Milch"), "shopping-add");
+  assert.equal(nativeMiraDailyCommand("Einkaufsliste hinzufügen"), "shopping-add");
+});
+
+test("account change or abort after a local daily action never exposes a stale receipt", async () => {
+  let active = true;
+  const controller = new AbortController();
+  let release,
+    called = false,
+    providers = 0;
+  const result = runNativeMiraTurn({
+    account: { owner: "owner-a", epoch: 1, current: () => active },
+    expectedOwner: "owner-a",
+    signal: controller.signal,
+    content: "Einkaufsliste anzeigen",
+    history: [],
+    provider: async () => {
+      providers++;
+      return "never";
+    },
+    localAction: async (_command, _input, current) => {
+      assert(current());
+      called = true;
+      return new Promise((resolve) => {
+        release = resolve;
+      });
+    },
+  });
+  assert(called);
+  active = false;
+  controller.abort();
+  release("private stale receipt");
+  await assert.rejects(result, /Bitte melde dich erneut an\./);
+  assert.equal(providers, 0);
 });
 
 test("later provider gets only previous ordinary pairs, never local command data", async () => {

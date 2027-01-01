@@ -3,6 +3,7 @@ import { View, Text, Pressable } from "./Theme";
 import { useWindowDimensions } from "react-native";
 import {
   NATIVE_MIRA_LOCAL_EXAMPLES,
+  NATIVE_MIRA_DAILY_EXAMPLES,
   nativeMiraLocalMetricForPair,
   nativeMiraLocalRecipeListForPair,
 } from "./mira-local-turn";
@@ -24,10 +25,15 @@ export function NativeMiraLocalExamples({ pick, disabled }) {
         Direkt auf dem Gerät
       </Text>
       <Text style={label}>
-        Rechnen, Text bearbeiten, Zeiten auswerten, Kraftwerte und Portionen berechnen – ohne
-        KI-Anfrage.
+        Rechnen, Text bearbeiten, Zeiten auswerten, Kraftwerte, Portionen sowie lokale
+        Einkaufslisten und Countdowns – ohne KI-Anfrage.
       </Text>
-      {NATIVE_MIRA_LOCAL_EXAMPLES.map((example) => (
+      <Text style={label}>
+        Weitere lokale Befehle: „Noten anzeigen“, „Note eintragen: Mathe | 2+ | doppelt“,
+        „Lernkarten speichern: Stapelname“ mit Begriff: Erklärung je Folgezeile, „Lernkarten
+        anzeigen“ und „Laufzeiten anzeigen“.
+      </Text>
+      {[...NATIVE_MIRA_LOCAL_EXAMPLES, ...NATIVE_MIRA_DAILY_EXAMPLES].map((example) => (
         <Pressable
           key={example.id}
           accessibilityRole="button"

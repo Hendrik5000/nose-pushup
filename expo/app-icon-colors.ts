@@ -164,3 +164,22 @@ export function nativeCountdownStops(index: number, light: boolean): [string, st
     color(light ? 0.96 : 0.23, Math.min(accent.chroma, light ? 0.04 : 0.06), hue + 60),
   ];
 }
+
+// Web alo-alive.ts area mapping + alo-alive.css near/far gradients for default Glacier.
+// Use actual page, not the active pinned Dock tile: non-pinned exercise pages
+// keep their Training colour even when the Library tab is highlighted.
+export function nativeDockAreaTurn(page: string) {
+  if (["Nexus", "Chat", "Postfach", "Clubs"].includes(page)) return 45;
+  if (["Training", "Übungen", "Programme", "Calisthenics", "Workout", "Laufen"].includes(page))
+    return -160;
+  if (page === "Health") return -70;
+  if (["Wettkampf", "Battle-Liga", "Rangliste", "Saison", "Spiele"].includes(page)) return 95;
+  return 0;
+}
+export function nativeDockStops(page: string, light: boolean): [string, string] {
+  const h = accent.hue + nativeDockAreaTurn(page);
+  return [
+    color(light ? 0.9 : 0.33, Math.min(accent.chroma, light ? 0.085 : 0.1), h),
+    color(light ? 0.93 : 0.27, Math.min(accent.chroma, light ? 0.06 : 0.09), h + 55),
+  ];
+}

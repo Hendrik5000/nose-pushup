@@ -8,6 +8,8 @@ import { labels as voiceLabels } from "./VoiceDisplay";
 import { Conversation, Fold, Picker } from "./Composer";
 import { askMira } from "./mira-request";
 import { runNativeMiraTurn, nativeMiraTurnMessages } from "./mira-local-turn";
+import { nativeDailyStore } from "./native-daily-store";
+import { runNativeMiraDailyAction } from "./native-mira-daily-action";
 import {
   NativeMiraLocalBadge,
   NativeMiraLocalExamples,
@@ -795,6 +797,15 @@ function Shell({ uid, spotlightAccount }) {
       signal: controller.signal,
       content,
       history,
+      localAction: (command, text, current) =>
+        runNativeMiraDailyAction({
+          command,
+          input: text,
+          store: nativeDailyStore,
+          makeId: randomUUID,
+          owner: uid,
+          current,
+        }),
       provider: (text, providerHistory) =>
         askMira(
           db,
@@ -1595,7 +1606,7 @@ function Shell({ uid, spotlightAccount }) {
               )}
             </>
           )}
-          <Dock dock={dock} go={go} active={activeTab} />
+          <Dock dock={dock} go={go} active={activeTab} page={page} />
         </KeyboardAvoidingView>
       </SafeAreaView>
     </Theme.Provider>

@@ -1,13 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
-import * as vault from "expo-secure-store";
 import { LinearGradient, Pressable, Text, TextInput, View, useTheme } from "./Theme";
 import { nativeCountdownStops } from "./app-icon-colors";
 import { ToolButton } from "./NativeToolPanels";
 import {
   addShopping,
   countdownKey,
-  createNativeDailyStore,
   daysUntil,
   shoppingGroups,
   shoppingKey,
@@ -16,7 +14,7 @@ import {
 } from "./native-daily-tools";
 import { ingredients } from "./studio-recipe";
 
-const store = createNativeDailyStore(vault);
+import { nativeDailyStore as store } from "./native-daily-store";
 const row = { flexDirection: "row", alignItems: "center", gap: 8 };
 const label = { color: "#fafafa", fontSize: 15, fontWeight: "600" };
 const sub = { color: "#bbb", fontSize: 13, lineHeight: 19 };
@@ -29,12 +27,12 @@ const field = {
   color: "#fafafa",
   fontSize: 16,
 };
-const dayNow = () => {
+export const dayNow = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 const dateText = (date) => `${date.slice(8, 10)}.${date.slice(5, 7)}.${date.slice(0, 4)}`;
-function useDaily(kind, uid, current) {
+export function useDaily(kind, uid, current) {
   const [rows, setRows] = useState([]),
     [ready, setReady] = useState(false),
     [busy, setBusy] = useState(false),

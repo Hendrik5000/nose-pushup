@@ -83,7 +83,11 @@ const dailyVault = {
     storage.set(key, value);
   },
 };
+let uuidSeq = 0;
 const cache = {
+  "expo-crypto": {
+    randomUUID: () => "00000000-0000-4000-8000-" + String(++uuidSeq).padStart(12, "0"),
+  },
   "expo-secure-store": dailyVault,
   react,
   "react-native": native,
@@ -159,6 +163,20 @@ async function run() {
     { nativeToolColors } = load("./app-icon-colors");
   const { ToolsCatalogView } = load("./NativeToolsApp");
   const { StrengthPanel, PlatesPanel, WarmupPanel, ClipboardPanel } = load("./NativeToolPanels");
+  const { nativeDockAreaTurn, nativeDockStops } = load("./app-icon-colors");
+  assert.equal(nativeDockAreaTurn("Übungen"), -160);
+  assert.equal(nativeDockAreaTurn("Nexus"), 45);
+  assert.equal(nativeDockAreaTurn("Health"), -70);
+  assert.equal(nativeDockAreaTurn("Spiele"), 95);
+  assert.equal(nativeDockAreaTurn("Apps"), 0);
+  for (const lightMode of [true, false]) {
+    assert.deepEqual(nativeDockStops("Übungen", lightMode), nativeDockStops("Training", lightMode));
+    assert.notDeepEqual(nativeDockStops("Nexus", lightMode), nativeDockStops("Apps", lightMode));
+    assert.notDeepEqual(
+      nativeDockStops("Training", lightMode),
+      nativeDockStops("Health", lightMode),
+    );
+  }
   assert.equal(catalog.nativeTools.length, 42);
   assert.equal(new Set(catalog.nativeTools.map((t) => t.id)).size, 42);
   assert.equal(catalog.nativeToolGroups.length, 6);
@@ -167,7 +185,18 @@ async function run() {
       .filter((t) => catalog.supportedTool(t.id))
       .map((t) => t.id)
       .sort(),
-    ["clip", "countdown", "max", "plates", "recipes", "shopping", "warmup"],
+    [
+      "cards",
+      "clip",
+      "countdown",
+      "grades",
+      "max",
+      "plates",
+      "race",
+      "recipes",
+      "shopping",
+      "warmup",
+    ],
   );
   assert.equal(catalog.nativeTool("max").status, "partial");
   assert.equal(catalog.nativeTool("pdf").status, "unavailable");
@@ -462,7 +491,264 @@ async function run() {
   release(null);
   await assert.rejects(pendingWrite, /gewechselt/);
   assert.equal(writes, 0);
+  const lost = daily.createNativeDailyStore({
+    getItemAsync: async () => null,
+    setItemAsync: async () => {},
+  });
+  await assert.rejects(
+    lost.change(
+      "lost-owner",
+      "shopping",
+      () => true,
+      (rows) => daily.addShopping(rows, "Brot"),
+    ),
+    /nicht bestätigt/,
+  );
 
+  reset();
+  const { GradesPanel, CardsPanel, RacePanel } = load("./NativeSchoolToolPanels");
+  for (const lightMode of [false, true])
+    for (const width of [320, 390, 768]) {
+      light = lightMode;
+      dimensions = { width, height: 800, fontScale: 1.3 };
+      const props = {
+        ...scope,
+        tone: nativeToolColors(60, light),
+        uid: "school-layout-" + width + "-" + lightMode,
+      };
+      reset();
+      assert(text(render(GradesPanel, props)).includes("Bewertung"));
+      reset();
+      assert(text(render(CardsPanel, props)).includes("Deine Notizen"));
+      reset();
+      assert(text(render(RacePanel, props)).includes("Achtmal"));
+    }
+  light = false;
+  dimensions = { width: 390, height: 800, fontScale: 1 };
+  const school = { ...scope, uid: "school-owner", tone: nativeToolColors(60, false) };
+  reset();
+  tool = render(GradesPanel, school);
+  await settle();
+  tool = render(GradesPanel, school);
+  field(tool, "Fach", "Mathe");
+  field(tool, "Note", "2+");
+  tool = render(GradesPanel, school);
+  press(tool, "Doppelt");
+  tool = render(GradesPanel, school);
+  press(tool, "Note eintragen");
+  await settle();
+  tool = render(GradesPanel, school);
+  assert(text(tool).includes("1,75"));
+  press(tool, "Mathe, Durchschnitt 1,75");
+  tool = render(GradesPanel, school);
+  field(tool, "Note", "3");
+  tool = render(GradesPanel, school);
+  press(tool, "Einfach");
+  tool = render(GradesPanel, school);
+  press(tool, "Note eintragen");
+  await settle();
+  tool = render(GradesPanel, school);
+  assert(text(tool).includes("2,17"));
+  field(tool, "Gewünschter Durchschnitt", "2,0");
+  tool = render(GradesPanel, school);
+  assert(text(tool).includes("Du brauchst eine 1,5 oder besser."));
+  reset();
+  tool = render(GradesPanel, { ...school, uid: "other-school" });
+  await settle();
+  assert(!text(render(GradesPanel, { ...school, uid: "other-school" })).includes("2,17"));
+  reset();
+  tool = render(CardsPanel, school);
+  await settle();
+  tool = render(CardsPanel, school);
+  field(
+    tool,
+    "Notizen je Zeile",
+    "Hauptstadt von Peru = Lima\nPhotosynthese: Zucker aus Licht\nnicht erkannt",
+  );
+  tool = render(CardsPanel, school);
+  assert(
+    text(tool).includes("Vorschau · 2 Karten") && text(tool).includes("1 Zeile nicht erkannt"),
+  );
+  field(tool, "Stapel", "Erdkunde");
+  tool = render(CardsPanel, school);
+  press(tool, "Karten speichern");
+  await settle();
+  tool = render(CardsPanel, school);
+  assert(text(tool).includes("Gespeicherte Lernkarten"));
+  assert(!text(tool).includes("Lima"));
+  press(tool, "Antwort zeigen");
+  tool = render(CardsPanel, school);
+  assert(text(tool).includes("Lima"));
+  press(tool, "Nächste Karte");
+  tool = render(CardsPanel, school);
+  assert(text(tool).includes("Photosynthese") && !text(tool).includes("Zucker aus Licht"));
+  press(tool, "Karte entfernen");
+  await settle();
+  tool = render(CardsPanel, school);
+  assert(!text(tool).includes("Photosynthese"));
+  press(tool, "Rückgängig");
+  await settle();
+  tool = render(CardsPanel, school);
+  assert(text(tool).includes("2 Karten"));
+  reset();
+  tool = render(CardsPanel, { ...school, uid: "other-school" });
+  await settle();
+  assert(
+    !text(render(CardsPanel, { ...school, uid: "other-school" })).includes(
+      "Gespeicherte Lernkarten",
+    ),
+  );
+  reset();
+  await assert.rejects(
+    store.change("school-owner", "grades", ok, (rows) => [
+      ...rows,
+      {
+        id: "00000000-0000-4000-8000-000000005555",
+        subject: "Bio",
+        date: "2027-01-01",
+        value: 12,
+        weight: 1,
+        system: "points",
+      },
+    ]),
+  );
+  const raceScope = { ...school, uid: "race-school" };
+  reset();
+  tool = render(RacePanel, raceScope);
+  await settle();
+  tool = render(RacePanel, raceScope);
+  const timeBefore = { now: Date.now, set: global.setInterval, clear: global.clearInterval };
+  let raceNow = 10000;
+  Date.now = () => raceNow;
+  global.setInterval = () => 1;
+  global.clearInterval = () => {};
+  try {
+    press(tool, "Starten");
+    tool = render(RacePanel, raceScope);
+    assert(text(tool).includes("Abschnitt 1 von 16"));
+    const stale = nodes(
+      tool,
+      (n) => n.type === "Pressable" && n.props.accessibilityLabel === "Abschnitt beendet",
+    )[0].props.onPress;
+    for (let i = 0; i < 16; i++) {
+      raceNow += 2000;
+      tool = render(RacePanel, raceScope);
+      press(tool, i === 15 ? "Ziel erreicht" : "Abschnitt beendet");
+      if (i === 0) {
+        stale();
+        assert(text(render(RacePanel, raceScope)).includes("Abschnitt 2 von 16"));
+      }
+    }
+    tool = render(RacePanel, raceScope);
+    assert(
+      text(tool).includes("0:32") &&
+        text(tool).includes("Laufen 0:16") &&
+        text(tool).includes("Stationen 0:16"),
+    );
+    press(tool, "Zeit speichern");
+    await settle();
+    tool = render(RacePanel, raceScope);
+    assert(text(tool).includes("Zeit gespeichert.") && text(tool).includes("0:32"));
+    reset();
+    tool = render(RacePanel, raceScope);
+    await settle();
+    assert(text(render(RacePanel, raceScope)).includes("0:32"));
+    reset();
+    tool = render(RacePanel, { ...raceScope, uid: "other-race" });
+    await settle();
+    assert(!text(render(RacePanel, { ...raceScope, uid: "other-race" })).includes("0:32"));
+  } finally {
+    reset();
+    Date.now = timeBefore.now;
+    global.setInterval = timeBefore.set;
+    global.clearInterval = timeBefore.clear;
+  }
+  const { runNativeMiraTurn, nativeMiraTurnMessages } = load("./mira-local-turn");
+  const { runNativeMiraDailyAction } = load("./native-mira-daily-action"),
+    shared = load("./native-daily-store").nativeDailyStore;
+  let providerCalls = 0,
+    sessionLive = true;
+  const account = { owner: "mira-tools-owner", epoch: 1, current: () => sessionLive },
+    controller = new AbortController();
+  const runMira = (content, history = []) =>
+    runNativeMiraTurn({
+      account,
+      expectedOwner: account.owner,
+      signal: controller.signal,
+      content,
+      history,
+      provider: async (_text, past) => {
+        providerCalls++;
+        assert.deepEqual(past, []);
+        return "synthetic ordinary reply";
+      },
+      localAction: (command, input, current) =>
+        runNativeMiraDailyAction({
+          command,
+          input,
+          current,
+          owner: account.owner,
+          store: shared,
+          makeId: cache["expo-crypto"].randomUUID,
+          today: () => "2027-01-01",
+        }),
+    });
+  const result = await runMira("Einkaufsliste hinzufügen: Milch, Brot");
+  assert(result.local && result.reply.includes("• Milch") && result.reply.includes("• Brot"));
+  assert(nativeMiraTurnMessages(result).every((m) => m.localTool === true));
+  assert.equal((await shared.read(account.owner, "shopping", () => true)).length, 2);
+  assert((await runMira("Einkaufsliste hinzufügen: Milch")).reply.includes("bereits"));
+  assert((await runMira("Einkaufsliste hinzufügen")).reply.includes("Keine KI-Anfrage"));
+  assert(
+    (await runMira("Countdown hinzufügen: 2027-01-03 | Ferien")).reply.includes("hinzugefügt"),
+  );
+  assert((await runMira("Countdowns anzeigen")).reply.includes("2 Tage"));
+  assert(
+    (await runMira("Countdown hinzufügen: 2027-02-29 | Ungültig")).reply.includes("Schreibe:"),
+  );
+  reset();
+  const sharedScope = { ...scope, uid: account.owner };
+  tool = render(ShoppingPanel, sharedScope);
+  await settle();
+  tool = render(ShoppingPanel, sharedScope);
+  assert(text(tool).includes("Milch"));
+  press(tool, "Milch");
+  await settle();
+  assert((await runMira("Einkaufsliste anzeigen")).reply.includes("Im Wagen:\n• Milch"));
+  assert((await runMira("Note eintragen: Mathe | 2+ | doppelt")).reply.includes("Eingetragen"));
+  assert((await runMira("Note eintragen: Mathe | 2+ | doppelt")).reply.includes("bereits"));
+  assert(
+    (await runMira("Punkte eintragen: Mathe | 11 | einfach")).reply.includes(
+      "anderes Bewertungssystem",
+    ),
+  );
+  assert((await runMira("Noten anzeigen")).reply.includes("1,75"));
+  assert(
+    (await runMira("Lernkarten speichern: Test\nHauptstadt von Peru = Lima")).reply.includes(
+      "1 Lernkarte",
+    ),
+  );
+  assert((await runMira("Lernkarten anzeigen")).reply.includes("Test: 1"));
+  assert((await runMira("Laufzeiten anzeigen")).reply.includes("noch keine"));
+  reset();
+  tool = render(GradesPanel, sharedScope);
+  await settle();
+  assert(text(render(GradesPanel, sharedScope)).includes("1,75"));
+  reset();
+  tool = render(CardsPanel, sharedScope);
+  await settle();
+  tool = render(CardsPanel, sharedScope);
+  assert(text(tool).includes("Hauptstadt von Peru"));
+  press(tool, "Antwort zeigen");
+  assert(text(render(CardsPanel, sharedScope)).includes("Lima"));
+  assert.equal(providerCalls, 0);
+  assert.deepEqual(await shared.read("other-owner", "shopping", () => true), []);
+  await runMira("Eine normale Frage", nativeMiraTurnMessages(result));
+  assert.equal(providerCalls, 1);
+  sessionLive = false;
+  await assert.rejects(runMira("Einkaufsliste hinzufügen: Kakao"));
+  assert.equal(providerCalls, 1);
+  assert.equal((await shared.read(account.owner, "shopping", () => true)).length, 2);
   reset();
   const source = fs.readFileSync(path.join(__dirname, "index.js"), "utf8");
   assert(
@@ -471,7 +757,7 @@ async function run() {
       source.includes('routeNow.current === "Werkzeuge"'),
   );
   console.log(
-    "42 Web IDs, actual native 320/390/768 themes, calculation, clipboard, warmup, shopping/countdown/recipe and owner-isolated serialized local persistence passed",
+    "42 Web IDs, actual native 320/390/768 themes, calculation, clipboard, warmup, shopping/countdown/recipe, grades/cards/race, actual Mira edits/reads and owner-isolated serialized local persistence passed",
   );
 }
 run().catch((e) => {

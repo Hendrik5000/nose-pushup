@@ -26,6 +26,44 @@ export type NativeMiraTurnResult = {
   local: boolean;
 };
 
+export type NativeMiraDailyCommand =
+  | "shopping-add"
+  | "shopping-read"
+  | "countdown-add"
+  | "countdown-read"
+  | "grade-add"
+  | "grade-read"
+  | "cards-add"
+  | "cards-read"
+  | "race-read";
+export function nativeMiraDailyCommand(input: string): NativeMiraDailyCommand | null {
+  const clean = input.trim();
+  if (/^(?:bitte )?einkaufsliste hinzufügen(?:\s|:|$)/i.test(clean)) return "shopping-add";
+  if (/^(?:bitte )?einkaufsliste anzeigen(?:\s|[.!?:]|$)/i.test(clean)) return "shopping-read";
+  if (/^(?:bitte )?countdown hinzufügen(?:\s|:|$)/i.test(clean)) return "countdown-add";
+  if (/^(?:bitte )?countdowns? anzeigen(?:\s|[.!?:]|$)/i.test(clean)) return "countdown-read";
+  if (/^(?:bitte )?(?:note|punkte) eintragen(?:\s|:|$)/i.test(clean)) return "grade-add";
+  if (/^(?:bitte )?noten anzeigen(?:\s|[.!?:]|$)/i.test(clean)) return "grade-read";
+  if (/^(?:bitte )?lernkarten speichern(?:\s|:|$)/i.test(clean)) return "cards-add";
+  if (/^(?:bitte )?lernkarten anzeigen(?:\s|[.!?:]|$)/i.test(clean)) return "cards-read";
+  if (/^(?:bitte )?laufzeiten anzeigen(?:\s|[.!?:]|$)/i.test(clean)) return "race-read";
+  return null;
+}
+export const NATIVE_MIRA_DAILY_EXAMPLES = [
+  {
+    id: "shopping-add",
+    label: "Einkauf hinzufügen",
+    prompt: "Einkaufsliste hinzufügen: Milch, Brot",
+  },
+  { id: "shopping-read", label: "Einkaufsliste anzeigen", prompt: "Einkaufsliste anzeigen" },
+  {
+    id: "countdown-add",
+    label: "Countdown eintragen",
+    prompt: "Countdown hinzufügen: 2027-04-05 | Ferien",
+  },
+  { id: "countdown-read", label: "Countdowns anzeigen", prompt: "Countdowns anzeigen" },
+] as const;
+
 const CALCULATOR_HELP =
   "Bitte eine gültige Rechnung oder Einheitenumrechnung eingeben, z. B. Berechne 17 * 24 oder 2,5 km in m. Lokal geprüft; keine KI-Anfrage.";
 const explicitCalculator = /^(?:bitte )?(?:berechne|rechne um|rechne)(?:\s+|$)/i;
@@ -188,7 +226,7 @@ export function nativeMiraProviderHistory(history: NativeMiraMessage[]): NativeM
   return retained;
 }
 
-/** One owner-bound turn. No provider callback or account/storage reads for local commands. */
+/** One owner-bound turn. Pure local commands and explicit owner-device actions never reach the provider. */
 export async function runNativeMiraTurn({
   account,
   expectedOwner,
@@ -196,6 +234,7 @@ export async function runNativeMiraTurn({
   content,
   history,
   provider,
+  localAction,
 }: {
   account: NativeMiraTurnScope;
   expectedOwner: string;
@@ -203,6 +242,11 @@ export async function runNativeMiraTurn({
   content: string;
   history: NativeMiraMessage[];
   provider: (content: string, history: NativeMiraMessage[]) => Promise<string>;
+  localAction?: (
+    command: NativeMiraDailyCommand,
+    content: string,
+    current: () => boolean,
+  ) => Promise<string>;
 }): Promise<NativeMiraTurnResult> {
   const owner = account.owner;
   const epoch = account.epoch;
@@ -219,6 +263,22 @@ export async function runNativeMiraTurn({
   }
 
   assertCurrent();
+  const command = nativeMiraDailyCommand(content);
+  if (command) {
+    const current = () => {
+      try {
+        assertCurrent();
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const reply = localAction
+      ? await localAction(command, content, current)
+      : "Das lokale Werkzeug ist noch nicht verfügbar. Keine KI-Anfrage.";
+    assertCurrent();
+    return { reply, userContent: content, local: true };
+  }
   const localAnswer = answerNativeMiraLocal(content);
   assertCurrent();
   if (localAnswer !== null) return { reply: localAnswer, userContent: content, local: true };
