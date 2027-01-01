@@ -22,11 +22,14 @@ test("Mira really uses local tools and its own task workspace, then discards it 
     { text: "Die Berechnung und die Textdatei sind fertig." },
   ]);
   await page.setViewportSize({ width: 390, height: 844 });
-  await open(page, "/ai");
-  await connectMira(page);
+  // The fake Gemini key is deliberately memory-only: connect after the last document load.
   await open(page, "/mira-agent");
+  await connectMira(page);
   await page.getByLabel("Dein Auftrag").fill("Berechne und speichere eine Textdatei");
-  await page.getByRole("button", { name: "Auftrag starten" }).click();
+  const start = page.getByRole("button", { name: "Auftrag starten" });
+  await expect(start).toBeEnabled();
+  await start.click();
+  expect(work.requests).toHaveLength(0);
   await page.getByRole("button", { name: "Ja, starten" }).click();
   await expect(page.getByRole("region", { name: "Ergebnis" })).toContainText(
     "Die Berechnung und die Textdatei sind fertig.",
@@ -84,11 +87,14 @@ test("Mira can research before its computer but never forwards workspace text to
     { tool: "computer", args: { operation: "read", path: "draft.txt" } },
     { text: "Recherche und lokale Arbeit abgeschlossen." },
   ]);
-  await open(page, "/ai");
-  await connectMira(page);
+  // The fake Gemini key is deliberately memory-only: connect after the last document load.
   await open(page, "/mira-agent");
+  await connectMira(page);
   await page.getByLabel("Dein Auftrag").fill("Recherchiere zuerst und bearbeite dann eine Datei");
-  await page.getByRole("button", { name: "Auftrag starten" }).click();
+  const start = page.getByRole("button", { name: "Auftrag starten" });
+  await expect(start).toBeEnabled();
+  await start.click();
+  expect(work.requests).toHaveLength(0);
   await page.getByRole("button", { name: "Ja, starten" }).click();
   await expect(page.getByRole("region", { name: "Ergebnis" })).toContainText(
     "Recherche und lokale Arbeit abgeschlossen.",

@@ -53,6 +53,7 @@ test("Alo News is discoverable, filters actual news, links to season and never r
     "href",
     "/season",
   );
+  await page.getByRole("button", { name: "Beiträge filtern" }).click();
   await page.getByRole("button", { name: "Mitteilungen", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Alo Test-Mitteilung" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Silvester in Alo" })).toHaveCount(0);
@@ -208,3 +209,73 @@ test("Mira News generates an article only after explicitly choosing Free, with r
   expect(stored[0].body.text).toBe(copied);
   expect(await problems(page)).toEqual([]);
 });
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`News puts the main action and first update above the dock on compact ${scheme} screens`, async ({
+    member: page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await page.addInitScript((mode) => localStorage.setItem("alo-theme-mode", mode), scheme);
+    const tables = await fillAccount(page);
+    // Like wide-pages and accessibility, exclude the unrelated live battle overlay.
+    tables.postfach_items = tables.postfach_items.filter(
+      ({ kind }) => kind !== "battle_invitation",
+    );
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await open(page, "/news");
+      const action = page.getByRole("button", { name: "Artikel erstellen" });
+      await expect(action).toBeVisible();
+      const model = page.getByLabel("Kostenfreies Artikel-Modell");
+      await expect(model).toBeVisible();
+      await expect(model).toHaveValue("");
+      const modelColors = await model.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { color: style.color, background: style.backgroundColor };
+      });
+      expect(modelColors).toEqual({ color: "rgb(247, 249, 255)", background: "rgb(21, 26, 52)" });
+      const firstUpdate = page.locator("[data-news-entry]").first();
+      await expect(firstUpdate).toBeVisible();
+      const actionBox = await action.boundingBox();
+      const firstBox = await firstUpdate.boundingBox();
+      console.info(
+        `Alo News ${width}px ${scheme}: action bottom ${Math.round(actionBox!.y + actionBox!.height)}px, first update ${Math.round(firstBox!.y)}px`,
+      );
+      expect(actionBox!.y + actionBox!.height).toBeLessThan(630);
+      expect(firstBox!.y).toBeLessThan(760);
+      const shortcuts = page.getByRole("navigation", { name: "News-Schnellzugriff" });
+      const eventLink = await shortcuts
+        .getByRole("link", { name: /^Saison & Alo-Events/ })
+        .boundingBox();
+      const inboxLink = await shortcuts
+        .getByRole("link", { name: "Postfach", exact: true })
+        .boundingBox();
+      expect(Math.abs(eventLink!.y - inboxLink!.y)).toBeLessThan(2);
+      const filterButton = page.getByRole("button", { name: "Beiträge filtern" });
+      const archiveSearch = page.getByRole("searchbox", { name: "News durchsuchen" });
+      await expect(filterButton).toHaveAttribute("aria-expanded", "false");
+      await expect(archiveSearch).not.toBeVisible();
+      await filterButton.focus();
+      await page.keyboard.press("Enter");
+      await expect(filterButton).toHaveAttribute("aria-expanded", "true");
+      await expect(archiveSearch).toBeVisible();
+      await page.keyboard.press("Tab");
+      await expect(archiveSearch).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(filterButton).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(filterButton).toHaveAttribute("aria-expanded", "false");
+      await expect(archiveSearch).not.toBeVisible();
+      const details = page.locator("details.alo-news-hero-details");
+      await expect(details).not.toHaveAttribute("open", "");
+      await details.locator("summary").click();
+      await expect(details.getByText(/Kein kostenpflichtiger Fallback/i)).toBeVisible();
+      await details.locator("summary").click();
+      await expect(details).not.toHaveAttribute("open", "");
+      expect(await problems(page)).toEqual([]);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      ).toBeLessThanOrEqual(0);
+    }
+  });
+}
