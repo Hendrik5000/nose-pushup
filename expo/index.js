@@ -17,6 +17,7 @@ import { createMiraChatTitle } from "./mira-chat-title";
 import { Health } from "./Health";
 import { Inbox } from "./Inbox";
 import { News } from "./News";
+import { NativeSeasonBanner } from "./NativeSeasonBanner";
 import { Bubble, NewChat } from "./Nexus";
 import { target, writable, conversations, transcript, deliver } from "./nexus-data";
 import { randomUUID } from "expo-crypto";
@@ -959,6 +960,13 @@ function Shell({ uid, spotlightAccount }) {
                 )}
               </View>
               <View style={{ flex: 1, minHeight: 0 }}>
+                {ai && (
+                  <NativeSeasonBanner
+                    account={spotlightAccount}
+                    visible={!talk && !listening && !androidKeyboardVisible}
+                    onOpen={() => go("Alo News")}
+                  />
+                )}
                 {empty && !busy ? (
                   <View style={{ flex: 1, justifyContent: "center" }}>
                     <Text
