@@ -8,14 +8,16 @@ export function MiraSkillMenu({
   value,
   field,
   onPick,
+  catalogueEnabled = true,
 }: {
   value: string;
   field: RefObject<HTMLTextAreaElement | null>;
   onPick: (skill: MiraSkill) => void;
+  catalogueEnabled?: boolean;
 }) {
   const id = useId();
   const [closedFor, setClosedFor] = useState<string | null>(null);
-  const skills = closedFor === value ? null : findMiraSkills(value);
+  const skills = closedFor === value ? null : findMiraSkills(value, catalogueEnabled);
   const [at, setAt] = useState(0);
   const list = useRef<HTMLDivElement>(null);
   const active = skills?.length ? Math.min(at, skills.length - 1) : 0;

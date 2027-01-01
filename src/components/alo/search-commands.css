@@ -56,3 +56,54 @@ html:root:root:root body .search-commands {
     color: var(--danger-text);
   }
 }
+
+/* Local answers appear above the actionable rows, without another search screen. */
+.spotlight-answer {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--secondary);
+  color: var(--foreground);
+
+  & header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  & header small {
+    margin-inline-start: auto;
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+    font-weight: 400;
+  }
+  & p {
+    margin: 8px 0;
+    overflow-wrap: anywhere;
+    font-size: 0.875rem;
+  }
+  & .spotlight-expression {
+    color: var(--muted-foreground);
+  }
+  & .spotlight-reading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  & .spotlight-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+  & button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+  }
+}

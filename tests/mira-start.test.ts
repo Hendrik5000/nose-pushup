@@ -21,13 +21,27 @@ test("the mark in a text becomes the place to go on writing", () => {
 test("the slash finds skills by name first and only while it stands alone", () => {
   assert.equal(findMiraSkills("Hallo"), null);
   assert.equal(findMiraSkills("/wasser 3"), null);
-  assert.equal(findMiraSkills("/")?.length, MIRA_SKILLS.length);
+  assert.equal(findMiraSkills("/")?.length, MIRA_SKILLS.length + 1);
+  assert.equal(findMiraSkills("/", false)?.length, MIRA_SKILLS.length);
   assert.equal(findMiraSkills("/Üb")?.[0].id, "uebersetzen");
   assert.equal(findMiraSkills("/trink")?.[0].id, "wasser");
   assert.deepEqual(findMiraSkills("/xyz"), []);
   assert.equal(new Set(MIRA_SKILLS.map(({ id }) => id)).size, MIRA_SKILLS.length);
   for (const skill of MIRA_SKILLS)
     assert.equal([skill.text, skill.open, skill.tool].filter(Boolean).length, 1, skill.id);
+});
+
+test("all built-in tools are reachable without replacing other commands", () => {
+  const all = findMiraSkills("/werkzeug")!;
+  assert.equal(all.length, 42);
+  assert.equal(new Set(all.map(({ id }) => id)).size, 42);
+  assert.ok(all.every((skill) => !!skill.catalogue && !skill.open && !skill.text));
+  assert.equal(findMiraSkills("/werkzeug PDF")?.[0].catalogue?.id, "pdf");
+  assert.ok(findMiraSkills("/pdf")?.some((skill) => skill.catalogue?.id === "pdf"));
+  assert.equal(findMiraSkills("/werkzeug Maximalkraft")?.[0].catalogue?.id, "max");
+  assert.equal(findMiraSkills("/werkzeug PDF", false), null);
+  assert.equal(findMiraSkills("/code test"), null);
+  assert.deepEqual(findMiraSkills("/werkzeug darts"), []);
 });
 
 test("offered values are ones that Mira understands on the device", () => {

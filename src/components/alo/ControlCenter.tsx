@@ -13,7 +13,7 @@ import {
 } from "@/lib/feedback";
 import { readWaiting, type IslandItem } from "@/lib/island";
 import { applyThemeMode, getStoredThemeMode, type ThemeMode } from "@/lib/theme";
-import { IslandItems } from "./IslandParts";
+import { IslandItems, IslandStarts } from "./IslandParts";
 
 const MODES: [ThemeMode, string][] = [
   ["light", "Hell"],
@@ -50,6 +50,7 @@ function Centre({
         ) : (
           <p>Gerade läuft nichts. Timer, Workouts und Aufträge an Mira erscheinen hier.</p>
         )}
+        <IslandStarts items={running} userId={userId} />
       </section>
       {waiting.length > 0 && (
         <section aria-labelledby="alo-control-waiting">

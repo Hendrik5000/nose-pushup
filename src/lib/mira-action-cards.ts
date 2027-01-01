@@ -1,7 +1,8 @@
 /** Versionierte, streng validierte Aktionskarten, die Mira im Chat vorschlagen darf. */
 
 import { getAloOwner, getAloOwnerEpoch, putAlo, type AloRecord } from "./alo-store";
-import { isAloTool, type AloToolId } from "./alo-tools";
+import { isAloTool } from "./alo-tools";
+import { isKnownTool, TOOL_GROUPS, type AnyToolId } from "./tool-groups";
 import { parseMiraCommand, MAX_BUNDLE } from "./mira-command";
 import { ALL_TUTORIALS } from "./tutorials";
 import { isValidAlarmTime } from "./alarm";
@@ -130,11 +131,11 @@ export type MiraCardsActionCard = {
   deck: string;
   cards: { front: string; back: string }[];
 };
-/** Opens one of Alo's small tools; nothing is saved. */
+/** Opens one of Alo's public built-in tools; nothing is saved. */
 export type MiraToolActionCard = {
   type: "openTool";
   schemaVersion: typeof MIRA_ACTION_SCHEMA_VERSION;
-  tool: AloToolId;
+  tool: AnyToolId;
   start?: string;
 };
 /** What one confirmation can write down on this device. */
@@ -325,7 +326,8 @@ export function validateMiraActionCard(value: unknown): MiraActionCard | null {
   if (value.type === "openTool") {
     if (!hasExactKeys(value, ["type", "schemaVersion", "tool"], ["start"])) return null;
     const start = value.start === undefined ? undefined : safeText(value.start, 40);
-    if (!isAloTool(value.tool) || start === null) return null;
+    if (!isKnownTool(value.tool) || start === null) return null;
+    if (value.start !== undefined && !isAloTool(value.tool)) return null;
     return {
       type: "openTool",
       schemaVersion: MIRA_ACTION_SCHEMA_VERSION,
@@ -636,10 +638,13 @@ export const MIRA_ACTION_INSTRUCTIONS = [
   'Wiederkehrende Aufgaben {"type":"createRoutine","name":"...","days":[1,4],"tasks":["..."]} (0 = Sonntag bis 6 = Samstag; keine Uhrzeit moeglich).',
   'Einkauf {"type":"addShopping","items":["Milch","Eier"]} (hoechstens 30); Countdown {"type":"addCountdown","title":"...","date":"YYYY-MM-DD"}; Schulnote {"type":"addGrade","subject":"Mathe","grade":1.75} (1 bis 6; 2+ ist 1.75, 2- ist 2.25).',
   'Lernkarten, auch aus einem Foto oder Text im Chat {"type":"createCards","deck":"...","cards":[{"front":"...","back":"..."}]} (hoechstens 30, kurze Frage und kurze Antwort, nur aus dem Material des Nutzers).',
-  'Mehrere Wuensche in einer Nachricht: {"type":"bundle","schemaVersion":1,"actions":[...]} mit 2 bis 6 dieser Objekte, jedes mit eigenem "schemaVersion":1, ohne startTour und startWorkout.',
+  'Werkzeug oeffnen: {"type":"openTool","schemaVersion":1,"tool":"pdf"} nur auf ausdruecklichen Wunsch. Erlaubte IDs: ' +
+    TOOL_GROUPS.flatMap((group) => group.tools as readonly string[]).join(", ") +
+    ". Die Karte oeffnet das Werkzeug, aber sie liest, berechnet oder veraendert keine Inhalte automatisch.",
+  'Mehrere Wuensche in einer Nachricht: {"type":"bundle","schemaVersion":1,"actions":[...]} mit 2 bis 6 dieser Objekte, jedes mit eigenem "schemaVersion":1, ohne startTour, startWorkout und openTool.',
   "Keine URLs, HTML, JavaScript oder ausfuehrbaren Inhalte. action und visual schliessen sich gegenseitig aus.",
   "Modellvorschlaege bleiben Entwuerfe und werden nur nach Klick auf die feste Alo-Karte gespeichert. Eindeutige lokale Eintragsbefehle werden bereits vor der Modellanfrage ausgefuehrt. Behaupte niemals, dass ein Eintrag gespeichert wurde, nur weil du ein action-Feld ausgegeben hast.",
-  "Ohne ausdruecklichen Speicher-, Eintrags-, Trainings-, Wecker-, Erinnerungs-, Einkaufs-, Noten-, Lernkarten-, Notiz- oder Anleitungswunsch der Nutzereingabe kein action-Feld.",
+  "Ohne ausdruecklichen Speicher-, Eintrags-, Trainings-, Wecker-, Erinnerungs-, Einkaufs-, Noten-, Lernkarten-, Notiz-, Werkzeug- oder Anleitungswunsch der Nutzereingabe kein action-Feld.",
 ].join(" ");
 
 function safeDueDate(value: unknown): string | null {

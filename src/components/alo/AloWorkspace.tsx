@@ -189,7 +189,7 @@ const toolHints = {
 export function AloWorkspace({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const launcher = useRef<HTMLElement | null>(null);
-  const pendingTool = useRef<{ id: AloToolId; epoch: number } | null>(null);
+  const pendingTool = useRef<{ id: AloToolId; start?: string; epoch: number } | null>(null);
   const openNow = useRef(false);
   useEffect(() => {
     openNow.current = open;
@@ -443,7 +443,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
             const next = pendingTool.current;
             pendingTool.current = null;
             if (next && getAloOwner() === userId && getAloOwnerEpoch() === next.epoch)
-              openAloTool(next.id);
+              openAloTool(next.id, next.start);
           }}
         >
           <header className="ws-header">
@@ -510,9 +510,9 @@ export function AloWorkspace({ userId }: { userId: string }) {
                     onNavigate={() => setOpen(false)}
                     onPrivacy={() => setTab("privacy")}
                     onOpenAlo={setTab}
-                    onOpenTool={(id) => {
+                    onOpenTool={(id, start) => {
                       if (getAloOwner() !== userId) return;
-                      pendingTool.current = { id, epoch: getAloOwnerEpoch() };
+                      pendingTool.current = { id, start, epoch: getAloOwnerEpoch() };
                       setOpen(false);
                     }}
                   />

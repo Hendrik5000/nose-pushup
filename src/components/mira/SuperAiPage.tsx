@@ -135,7 +135,7 @@ import {
   removeAlo,
   signalAlo,
 } from "@/lib/alo-store";
-import { openAloTool } from "@/lib/alo-tools";
+import { openMiraCatalogueTool } from "@/lib/mira-tool-access";
 import { handTaskToAloCode, readCodeCommand } from "@/lib/alo-code/handoff";
 import { MiraContextControls } from "@/components/alo/MiraContextControls";
 import { ContentActions } from "@/components/alo/ContentActions";
@@ -470,6 +470,7 @@ export function SuperAiPage({
   userId: string;
 }) {
   const navigate = useNavigate();
+  const [skillOwnerEpoch] = useState(getAloOwnerEpoch);
   useWarmParts(MIRA_PAGE_PARTS);
   const hash = useRouterState({ select: (s) => s.location.hash });
   const [local, setLocal] = useState<{ mode: LocalMode; question: string } | null>(null);
@@ -1451,6 +1452,32 @@ export function SuperAiPage({
           saveMiraDraft(activeId, "");
         } catch {
           setError("Antwort erstellt, aber Eingabe-Entwurf konnte nicht lokal gespeichert werden.");
+        }
+      }
+      if (
+        localEntry?.type === "openTool" &&
+        sketchLayout &&
+        !away &&
+        !conversationReview &&
+        textOverride === undefined &&
+        !isTemporaryMiraChat(activeId) &&
+        /^(?:bitte )?(?:öffne|zeige?|starte?)\b/i.test(text) &&
+        getAloOwner() === userId &&
+        getAloOwnerEpoch() === skillOwnerEpoch
+      ) {
+        // Only a fresh literal navigation request can open a tool directly.
+        // Save the chat before a studio route unmounts Mira. Historical cards stay passive.
+        try {
+          saveMiraChat(activeId, answered);
+          openMiraCatalogueTool(
+            localEntry.tool,
+            userId,
+            skillOwnerEpoch,
+            (studio) => void navigate({ to: "/tools", search: { studio } }),
+            localEntry.start,
+          );
+        } catch {
+          setError("Das Werkzeug ist bereit. Öffne es über die Karte.");
         }
       }
       return reply;
@@ -2501,15 +2528,34 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
     composerRef.current?.setSelectionRange(caret, caret);
   };
   const takeSkill = (skill: MiraSkill) => {
+    if (getAloOwner() !== userId || getAloOwnerEpoch() !== skillOwnerEpoch) return;
+    if (skill.catalogue) {
+      if (!sketchLayout) return;
+      setInput("");
+      openMiraCatalogueTool(skill.catalogue.id, userId, skillOwnerEpoch, (studio) => {
+        void navigate({ to: "/tools", search: { studio } });
+      });
+      return;
+    }
     if (skill.text) return startWith(skill.text);
     setInput("");
     if (skill.open === "image") setRunwareOpen(true);
     else if (skill.open === "gallery") setPicturesOpen(true);
-    else if (skill.tool) openAloTool(skill.tool);
+    else if (skill.tool)
+      openMiraCatalogueTool(skill.tool, userId, skillOwnerEpoch, (studio) => {
+        void navigate({ to: "/tools", search: { studio } });
+      });
     else if (skill.open === "app") openPlayground();
     else talkToMira();
   };
-  const skillMenu = <MiraSkillMenu value={input} field={composerRef} onPick={takeSkill} />;
+  const skillMenu = (
+    <MiraSkillMenu
+      value={input}
+      field={composerRef}
+      onPick={takeSkill}
+      catalogueEnabled={sketchLayout}
+    />
+  );
 
   const renderFollowups = () => {
     const last = messages.at(-1);

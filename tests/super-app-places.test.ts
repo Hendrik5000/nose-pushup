@@ -1,9 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  longerTimer,
+  parseQuickTimes,
+  startTimer,
+  toggleTimer,
+  toggleWatch,
+} from "../src/lib/quick-timer";
+import {
+  alarmItem,
   islandClock,
   islandPart,
   justEnded,
+  nextEnd,
+  quickItems,
   openDuel,
   workoutItem,
   readRunning,
@@ -145,4 +155,51 @@ test("the island only announces an end that came by itself", () => {
   assert.equal(justEnded([focus], [], 10_500)?.label, "Fokuszeit ist um");
   assert.equal(justEnded([focus, agent], [focus], 9_000)?.label, "Auftrag beendet");
   assert.equal(justEnded([focus], [focus, agent], 10_500), null);
+});
+
+test("only the end of a time that runs down is waited for", () => {
+  const go = { here: true } as const;
+  const item = (at: number, down: boolean) =>
+    ({ id: "a", kind: "timer", label: "", detail: "", clock: { at, down }, go }) as const;
+  assert.equal(nextEnd([item(500, true), item(300, true), item(200, false)], 100), 300);
+  assert.equal(nextEnd([item(50, true)], 100), null);
+});
+
+test("a timer and a stopwatch are told on the island", () => {
+  const timer = startTimer(3, 0);
+  const [running] = quickItems({ timer, watch: null }, 60_000);
+  assert.deepEqual(
+    [running.label, running.detail, running.clock?.at],
+    ["Timer", "3 Minuten", 180_000],
+  );
+  const [held] = quickItems({ timer: toggleTimer(timer, 60_000), watch: null }, 90_000);
+  assert.deepEqual([held.detail, held.clock], ["Angehalten bei 2:00", undefined]);
+  const [over] = quickItems({ timer, watch: null }, 180_000);
+  assert.deepEqual([over.label, over.over], ["Timer ist um", true]);
+  const watch = toggleWatch(toggleWatch({ startedAt: 0, before: 0 }, 5_000), 60_000);
+  assert.equal(quickItems({ timer: null, watch }, 61_000)[0].clock?.at, 55_000);
+});
+
+test("the alarm clock only shows up in the last hour", () => {
+  const at = new Date(2027, 0, 4, 6, 30).getTime();
+  const alarm = { enabled: true, time: "07:00" };
+  assert.equal(alarmItem(alarm, at)?.detail, "Klingelt um 07:00 Uhr");
+  assert.equal(alarmItem(alarm, at - 3_600_000), null);
+  assert.equal(alarmItem({ ...alarm, enabled: false }, at), null);
+  const snoozeUntil = new Date(at + 300_000).toISOString();
+  assert.equal(alarmItem({ ...alarm, snoozeUntil }, at)?.detail, "Schlummert bis 06:35 Uhr");
+});
+
+test("a timer survives a reload, but nothing impossible does", () => {
+  const timer = startTimer(5, 1_000);
+  const text = (value: unknown) => JSON.stringify({ timer: value, watch: null });
+  assert.deepEqual(parseQuickTimes(text(timer), 2_000).timer, timer);
+  assert.equal(parseQuickTimes(text({ ...timer, endsAt: 9_999_999 }), 2_000).timer, null);
+  assert.equal(parseQuickTimes(text({ ...timer, left: -1 }), 2_000).timer, null);
+  assert.equal(parseQuickTimes(text(timer), 1_000 + 40 * 60_000).timer, null);
+  assert.deepEqual(parseQuickTimes("[", 0), { timer: null, watch: null });
+  assert.equal(longerTimer(timer, 2_000).endsAt, timer.endsAt! + 60_000);
+  const held = toggleTimer(timer, 61_000);
+  assert.deepEqual([held.endsAt, held.left], [null, 240_000]);
+  assert.equal(toggleTimer(held, 100_000).endsAt, 340_000);
 });
