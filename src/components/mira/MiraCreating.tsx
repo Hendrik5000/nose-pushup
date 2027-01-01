@@ -31,7 +31,7 @@ export function MiraCanvas({ children, sound = false }: { children?: ReactNode; 
       {children}
       {!sound && (
         <div className="mc-spark">
-          <MiraSpark />
+          <MiraSpark onDark />
         </div>
       )}
     </div>

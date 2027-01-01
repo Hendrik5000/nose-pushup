@@ -1,5 +1,6 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import { Link } from "@tanstack/react-router";
-import { Dumbbell, LayoutGrid, Sparkles } from "lucide-react";
+import { Dumbbell, LayoutGrid } from "lucide-react";
 import { AloFog } from "@/components/alo/AloFog";
 import { DayLine } from "./DayLine";
 import { HomeLandscape } from "./HomeLandscape";
@@ -151,7 +152,7 @@ function HomeDashboardHero({
               GTA VI Hub
             </Link>
             <Link to="/ai">
-              <Sparkles aria-hidden="true" size={16} />
+              <MiraMark size={16} />
               Mira fragen
             </Link>
           </>

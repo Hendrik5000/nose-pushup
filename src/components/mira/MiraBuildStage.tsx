@@ -89,7 +89,7 @@ export function MiraBuildStage({
       <div className="mi-phone">
         <div className="mi-phone-bar">
           <span className="mi-phone-icon" aria-hidden="true">
-            {ready && icon ? icon : <MiraSpark />}
+            {ready && icon ? icon : <MiraSpark onDark />}
           </span>
           <strong key={name}>{name}</strong>
         </div>

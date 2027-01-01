@@ -412,3 +412,19 @@ test("local voice unavailable before playback falls back once to the device voic
     harness.controller.stop();
   }
 });
+
+test("voice conversation renders the same canonical mark and keeps honest phase animation", () => {
+  const orb = readFileSync(
+    new URL("../src/components/mira/MiraVoiceOrb.tsx", import.meta.url),
+    "utf8",
+  );
+  const css = readFileSync(new URL("../src/mira-voice.css", import.meta.url), "utf8");
+  assert.match(orb, /<MiraMark className="mira-voice-mark" size="100%" \/>/);
+  assert.doesNotMatch(orb, /className="mira-voice-eyes"|className="mira-voice-spark"/);
+  assert.match(orb, /data-phase=\{phase\}/);
+  assert.match(orb, /beat > 0 && <span key=\{beat\}/);
+  assert.match(orb, /if \(!beat \|\| prefersReducedMotion\(\)\) return;/);
+  assert.match(css, /\.mira-voice-mark\s+\.mira-mark-spark/);
+  assert.match(css, /\[data-phase="speaking"\] \.mira-voice-body/);
+  assert.match(css, /@media \(prefers-reduced-motion: no-preference\)/);
+});

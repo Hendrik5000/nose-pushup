@@ -1,7 +1,7 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Activity,
-  Bot,
   Car,
   CodeXml,
   HeartPulse,
@@ -20,7 +20,6 @@ import {
   Plus,
   Search,
   Settings2,
-  Sparkles,
   Trophy,
   Watch,
   X,
@@ -104,14 +103,14 @@ export function useAloPageSidebarCommands(
 type MenuEntry = {
   id: string;
   label: string;
-  Icon: LucideIcon;
+  Icon: LucideIcon | typeof MiraMark;
 } & ({ command: AloSidebarCommand; href?: never } | { href: string; command?: never });
 
 type AppMenu = {
   name: string;
   subtitle: string;
   groupLabel: string;
-  Icon: LucideIcon;
+  Icon: LucideIcon | typeof MiraMark;
   items: MenuEntry[];
   /** Follows the saved chats of this app, so the way to all of them sits right below. */
   history?: MenuEntry;
@@ -124,7 +123,7 @@ const appMenus: Record<AloPageSection, AppMenu> = {
     name: "Mira",
     subtitle: "Alo · KI für Alltag und Ideen",
     groupLabel: "Bereiche",
-    Icon: Bot,
+    Icon: MiraMark,
     quickActions: [
       { id: "mira-new-chat", label: "Neuer Chat", Icon: Plus, command: "mira-new-chat" },
       {
@@ -195,7 +194,7 @@ const appMenus: Record<AloPageSection, AppMenu> = {
       { id: "gta6-garage", label: "Garage", Icon: Car, href: "/gta6#garage" },
       { id: "gta6-map", label: "Karte", Icon: Map, href: "/gta6#map" },
       { id: "gta6-news", label: "Infos", Icon: Newspaper, href: "/gta6#news" },
-      { id: "gta6-apps-mira", label: "Mira", Icon: Bot, href: "/ai#gta" },
+      { id: "gta6-apps-mira", label: "Mira", Icon: MiraMark, href: "/ai#gta" },
       { id: "gta6-apps-nexus", label: "Nexus Chat", Icon: MessageCircle, href: "/chat" },
       { id: "gta6-apps-health", label: "Alo Health", Icon: HeartPulse, href: "/health" },
     ],
@@ -267,7 +266,7 @@ const appMenus: Record<AloPageSection, AppMenu> = {
     items: [
       { id: "settings-home", label: "Einstellungen", Icon: Settings2, href: "/profile" },
       { id: "settings-apps", label: "Apps", Icon: Activity, href: "/settings/apps" },
-      { id: "settings-mira", label: "Mira", Icon: Bot, href: "/ai" },
+      { id: "settings-mira", label: "Mira", Icon: MiraMark, href: "/ai" },
       { id: "settings-nexus", label: "Nexus Chat", Icon: MessageCircle, href: "/chat" },
       { id: "settings-health", label: "Alo Health", Icon: HeartPulse, href: "/health" },
     ],

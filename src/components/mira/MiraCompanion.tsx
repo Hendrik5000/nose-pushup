@@ -7,6 +7,7 @@ import { isMiraMascotId } from "@/lib/mira-mascot";
 import { MiraModes } from "./MiraModes";
 import { useEffect, useState, type ReactNode } from "react";
 import { MiraMascot } from "./MiraMascot";
+import { MiraMark } from "./MiraMark";
 import {
   DEFAULT_MIRA_MASCOT,
   MIRA_PET_NAME_MAX,
@@ -180,19 +181,15 @@ const STATUS_LABELS: Record<MiraMascotEmotion, string> = {
 
 /** Passive centered companion. Personalization lives exclusively in Mira settings. */
 export function MiraCompanionHeader({
-  mascot,
   emotion,
   nickname = "",
-  waving = false,
 }: {
-  mascot: MiraMascotId;
   emotion: MiraMascotEmotion;
   nickname?: string;
-  waving?: boolean;
 }) {
   return (
     <div className="alo-mira-companion-header">
-      <MiraMascot variant={mascot} emotion={emotion} waving={waving} size="header" />
+      <MiraMark size={26} className="shrink-0" />
       <div className="alo-mira-companion-header-name">
         <MiraModes
           active="mira"

@@ -1,3 +1,4 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import { NexusTogether } from "./NexusTogether";
 import { sharedInterests } from "@/lib/shared-interests";
 import { SharedInterests } from "./SharedInterests";
@@ -29,7 +30,6 @@ import {
   MessageCirclePlus,
   Pin,
   Search,
-  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -1857,7 +1857,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             title="Mira"
             label="Mira in Nexus öffnen"
             preview="Assistentin, direkt hier fragen"
-            avatar={<Sparkles aria-hidden="true" />}
+            avatar={<MiraMark onLight />}
             tone="mira"
             current={miraOpen}
             onOpen={() => {
@@ -1996,7 +1996,7 @@ export function LocalChatShell({ initialDmId }: { initialDmId?: string } = {}) {
             {miraOpen ? (
               <span className="nx-head-title">
                 <span className="nx-avatar" data-tone="mira" aria-hidden="true">
-                  <Sparkles />
+                  <MiraMark onLight />
                 </span>
                 <span>
                   <strong>Mira</strong>

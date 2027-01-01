@@ -1,3 +1,4 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import { ProfileHero } from "@/components/profile/ProfileHero";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import "@/studio-details.css";
@@ -28,7 +29,6 @@ import {
   Search,
   Shapes,
   ShieldCheck,
-  Sparkles,
   Trophy,
   UserRound,
   Users,
@@ -1216,7 +1216,7 @@ function SettingsCategoryContent(props: SettingsCategoryContentProps) {
                 search={{ from: "/ai" }}
                 className="settings-place"
               >
-                <SettingsPlace icon={Sparkles} turn={115} title="Mira-Datenfreigaben">
+                <SettingsPlace icon={MiraMark} turn={115} title="Mira-Datenfreigaben">
                   Was Mira beim Antworten sehen darf
                 </SettingsPlace>
               </Link>

@@ -1,3 +1,4 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import {
   lazy,
   Suspense,
@@ -7,7 +8,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
-import { ChevronRight, NotebookPen, Search, Sparkles } from "lucide-react";
+import { ChevronRight, NotebookPen, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ASK_MIRA } from "@/components/mira/AskMiraButton";
 import { LoadPlace } from "@/components/alo/LoadProblem";
@@ -153,7 +154,7 @@ export function useQuickMenu(
             <div className="alo-actions">
               {pathname !== "/chat" && pathname !== "/ai" && (
                 <Action
-                  icon={<Sparkles />}
+                  icon={<MiraMark />}
                   label="Mira in Nexus öffnen"
                   hint="Kurz fragen, ohne die App zu verlassen"
                   onClick={() => setPanel("mira")}

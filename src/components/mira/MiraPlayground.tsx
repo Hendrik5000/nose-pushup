@@ -1,6 +1,7 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import { downloadSite } from "@/lib/mira-site";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowUp, KeyRound, Plus, Sparkles, Square, X } from "lucide-react";
+import { ArrowUp, KeyRound, Plus, Square, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { MarketplaceIcon } from "@/components/marketplace/MarketplaceIcon";
 import { MarketplaceManifestView } from "@/components/marketplace/MarketplaceManifestView";
@@ -392,7 +393,7 @@ function PlaygroundBody({
               {notice}
               {hasProvider ? (
                 <button type="submit" className="mi-pg-primary" disabled={busy || !goal.trim()}>
-                  <Sparkles aria-hidden="true" />
+                  <MiraMark />
                   Mit Mira bauen
                 </button>
               ) : (

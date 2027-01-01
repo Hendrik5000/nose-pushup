@@ -72,7 +72,7 @@ import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import { Answer, Question } from "./Answer";
 import Square from "lucide-react-native/icons/square";
 import { Horizon } from "./Horizon";
-import { Robot } from "./Art";
+import { MiraMark } from "./Art";
 import { db } from "./client";
 const row = { flexDirection: "row", alignItems: "center", gap: 12 };
 const card = { padding: 16, borderRadius: 22, backgroundColor: "#191a20", marginVertical: 5 };
@@ -112,7 +112,7 @@ function Icon({ I, label, onPress, color = "white", bg = "transparent", size = 2
     </Pressable>
   );
 }
-import { Welcome, Pets } from "./Welcome";
+import { Welcome, Pets, SelectedCompanion } from "./Welcome";
 import { MIRA_MASCOTS } from "./SoftPets";
 function Login() {
   const [email, E] = useState(""),
@@ -773,7 +773,7 @@ function Shell({ uid, spotlightAccount }) {
                 >
                   {ai && (
                     <Animated.View style={{ marginRight: 12, transform: [{ translateY: float }] }}>
-                      <Robot variant={mascot} busy={busy} />
+                      <MiraMark size={26.4} />
                     </Animated.View>
                   )}
                   <Text
@@ -918,6 +918,7 @@ function Shell({ uid, spotlightAccount }) {
                           receipt={modelReceipt}
                         />
                         <T bold>Begleiter</T>
+                        {localReady && <SelectedCompanion selected={mascot} />}
                         <Pets selected={mascot} pick={chooseMascot} />
                         <Text
                           accessibilityLiveRegion="polite"
@@ -992,7 +993,7 @@ function Shell({ uid, spotlightAccount }) {
                       <>
                         <Question text={prompt.trim()} />
                         <View style={row}>
-                          <Robot variant={mascot} busy />
+                          <MiraMark size={26.4} />
                           <T color="#bbb">Mira denkt nach …</T>
                         </View>
                       </>

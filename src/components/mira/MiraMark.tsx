@@ -1,18 +1,27 @@
-import { useId } from "react";
-import "./mira-mark.css";
+import { useId, type SVGProps } from "react";
 
 /** Mira's own sign: her face with a spark, in the colours the person has chosen. */
-export function MiraMark() {
+type MiraMarkProps = Pick<SVGProps<SVGSVGElement>, "className" | "aria-hidden" | "x" | "y"> & {
+  size?: number | string;
+  /** Fixed dark artwork surfaces also use the bright Dock mark in light mode. */
+  onDark?: boolean;
+  onLight?: boolean;
+};
+
+export function MiraMark({ className, size = 24, x, y, onDark, onLight }: MiraMarkProps = {}) {
   const id = useId();
   return (
     <svg
       viewBox="0 0 24 24"
-      width="24"
-      height="24"
+      width={size}
+      height={size}
+      x={x}
+      y={y}
       fill="none"
       aria-hidden="true"
       focusable="false"
-      className="mira-mark"
+      className={["mira-mark", className].filter(Boolean).join(" ")}
+      style={onDark ? { colorScheme: "dark" } : onLight ? { colorScheme: "light" } : undefined}
       data-mira-dock-mark
     >
       <defs>

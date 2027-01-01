@@ -496,6 +496,14 @@ console.log(
 );
 
 const { nativeAppIconStops, nativeMiraMarkStops } = load("./app-icon-colors");
+function assertCanonicalMiraMark(tree, light) {
+  const shape = metricNodes(MiraMark({ size: 24 }), (node) => node.type === "Path");
+  assert.ok(shape.length >= 2);
+  const json = JSON.stringify(tree);
+  for (const path of shape) assert(json.includes(path.props.d), path.props.d);
+  for (const stop of nativeMiraMarkStops(light)) assert(json.includes(stop), stop);
+}
+
 for (const light of [false, true]) {
   appearance = { light, haptic: true, sound: true };
   for (const width of [320, 390]) {
@@ -514,8 +522,7 @@ for (const light of [false, true]) {
       assert.equal(tile.props.style.width, 46);
       assert.equal(tile.props.style.height, 46);
       assert.equal(tile.props.style.borderRadius, 46 * 0.3);
-      if (id === "Mira")
-        for (const stop of nativeMiraMarkStops(light)) assert(JSON.stringify(tile).includes(stop));
+      if (id === "Mira") assertCanonicalMiraMark(tile, light);
     }
     const scope = createSpotlightAccountScope();
     scope.update("icon-probe");
@@ -831,6 +838,7 @@ for (const light of [false, true]) {
     assert(json.includes("Alo-Updates") && json.includes("Sieben Events"));
     assert(json.includes("Kein KI-Aufruf.") && json.includes("noch nicht verfügbar"));
     assert(!json.includes("Artikel erstellen lassen"));
+    if (width >= 360) assertCanonicalMiraMark(news, light);
     findSpotlightButton(news, "Postfach").props.onPress();
     assert.equal(opened, "Postfach");
     const defaultState = react.useState;
@@ -980,6 +988,66 @@ const { Picker, Conversation } = load("./Composer");
 const picker = JSON.stringify(Picker({ anchor: { x: 18, y: 500 } }));
 assert(picker.includes("Dateien vom Gerät") && picker.includes("Werkzeuge"));
 const voice = JSON.stringify(Conversation({}));
+const shell = fs.readFileSync("index.js", "utf8");
+assert.match(shell, /import { MiraMark } from "\.\/Art";/);
+assert.equal(shell.match(/<MiraMark size={26\.4} \/>/g)?.length, 2);
+assert.doesNotMatch(shell, /<Robot\b/);
+assert.match(shell, /localReady && <SelectedCompanion selected={mascot} \/>/);
+assert.match(shell, /<Pets selected={mascot} pick={chooseMascot} \/>/);
+const { SelectedCompanion, Pets } = load("./Welcome");
+const { Sidebar } = load("./Mira");
+const mascots = load("./SoftPets").MIRA_MASCOTS;
+for (const light of [false, true]) {
+  appearance = { light, haptic: true, sound: true };
+  for (const width of [320, 390]) {
+    cache["react-native"].useWindowDimensions = () => ({ width, height: 800, fontScale: 1 });
+    assertCanonicalMiraMark(MiraMark({ size: 26.4 }), light);
+    assertCanonicalMiraMark(
+      Sidebar({ visible: true, close() {}, go() {}, open() {}, busy: false }),
+      light,
+    );
+    for (const phase of ["connecting", "listening", "thinking", "speaking", "idle", "error"]) {
+      const initialState = react.useState;
+      let at = 0;
+      react.useState = (v) => [at++ === 0 ? phase : v, () => {}];
+      try {
+        const dialog = Conversation({});
+        assertCanonicalMiraMark(dialog, light);
+      } finally {
+        react.useState = initialState;
+      }
+    }
+    for (const { id, label } of mascots) {
+      const preview = SelectedCompanion({ selected: id });
+      assert.equal(preview.props.testID, "mira-personal-companion");
+      assert.equal(preview.props.style.backgroundColor, light ? "#f1f1f1" : "#181818");
+      const content = JSON.stringify(preview);
+      assert(content.includes("Dein Begleiter") && content.includes(label));
+      const companion = JSON.stringify(Robot({ variant: id, width: 44, happy: true }));
+      const mascotPaths = metricNodes(
+        Robot({ variant: id, width: 44, happy: true }),
+        (node) => node.type === "Path",
+      );
+      assert.ok(mascotPaths.length && companion.includes(mascotPaths[0].props.d));
+      assert(content.includes(mascotPaths[0].props.d));
+      let picked = "";
+      const picker = Pets({ selected: id, pick: (value) => (picked = value) });
+      const selected = metricNodes(
+        picker,
+        (node) => node.props?.accessibilityState?.selected === true,
+      );
+      assert.equal(selected.length, 1);
+      selected[0].props.onPress();
+      assert.equal(picked, id);
+    }
+    assert.equal(SelectedCompanion({ selected: "unknown" }), null);
+  }
+}
+appearance = { light: false, haptic: true, sound: true };
+console.log(
+  "Canonical Mira brand and all 11 personal companion previews at 320/390 dark/light passed",
+);
+
 for (const label of ["Transkript", "Zum Mira-Chat zurückkehren", "Mikrofon wird verbunden"])
   assert(voice.includes(label), label);
 const { VoiceIsland, Transcript } = load("./VoiceDisplay");

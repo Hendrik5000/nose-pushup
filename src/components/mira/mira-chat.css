@@ -466,7 +466,7 @@
     & .mi-thinking {
       animation: mi-rise 380ms 120ms var(--mi-out) both;
     }
-    & .mi-thinking-mark svg {
+    & .mi-thinking-mark .mira-mark-spark {
       animation: mi-spark 2.4s var(--mi-out) infinite;
     }
     & .mi-thinking-mark::before {

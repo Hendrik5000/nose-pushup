@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { MiraMark } from "./MiraMark";
 import { prefersReducedMotion } from "@/lib/alo-motion";
 import type { MiraVoiceConversationPhase } from "@/lib/mira-voice-conversation";
 
@@ -24,14 +25,8 @@ export function MiraVoiceOrb({ phase, beat }: { phase: MiraVoiceConversationPhas
           <i />
           <i />
         </span>
-        <span className="mira-voice-eyes">
-          <i />
-          <i />
-        </span>
+        <MiraMark className="mira-voice-mark" size="100%" />
       </span>
-      <svg className="mira-voice-spark" viewBox="0 0 24 24">
-        <path d="M12 0c1.3 7.3 4.7 10.7 12 12-7.3 1.3-10.7 4.7-12 12-1.3-7.3-4.7-10.7-12-12 7.3-1.3 10.7-4.7 12-12Z" />
-      </svg>
     </div>
   );
 }

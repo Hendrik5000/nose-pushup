@@ -1,10 +1,11 @@
-import { Bell, Gamepad2, HeartPulse, Sparkles } from "lucide-react";
+import { MiraMark } from "@/components/mira/MiraMark";
+import { Bell, Gamepad2, HeartPulse } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { APP_SETTINGS_ENTRIES, type SearchableAppSettingsId } from "@/lib/app-settings";
 import { SettingsPlace } from "./SettingsPieces";
 
 const APPS = {
-  mira: { icon: Sparkles, turn: 115 },
+  mira: { icon: MiraMark, turn: 115 },
   health: { icon: HeartPulse, turn: -40 },
   alarm: { icon: Bell, turn: -160 },
 } as const;

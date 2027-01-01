@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Linking, useWindowDimensions } from "react-native";
-import { View, Text, TextInput, Pressable, LinearGradient, Tint } from "./Theme";
+import { View, Text, TextInput, Pressable, LinearGradient, Tint, useTheme } from "./Theme";
 import Newspaper from "lucide-react-native/icons/newspaper";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import CalendarDays from "lucide-react-native/icons/calendar-days";
@@ -11,6 +11,7 @@ import Filter from "lucide-react-native/icons/sliders-horizontal";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { db } from "./client";
 import { NativeSeasonCalendar } from "./NativeSeasonCalendar";
+import { MiraMark } from "./Art";
 import {
   ALO_CODE_NEWS,
   ALO_NEWS_ARCHIVE_AS_OF,
@@ -155,6 +156,7 @@ function NewsEntry({ item }) {
 /** Standalone native page. Shell's parent scroll view remains responsible for scrolling. */
 export function News({ uid, go, account, foreground, gateway: providedGateway }) {
   const { width, fontScale } = useWindowDimensions();
+  const { light } = useTheme();
   const compact = width < 360 || fontScale > 1.25;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
@@ -280,12 +282,12 @@ export function News({ uid, go, account, foreground, gateway: providedGateway })
                   width: 27,
                   height: 27,
                   borderRadius: 14,
-                  backgroundColor: "#e9daff",
+                  backgroundColor: light ? "#e9daff" : "#182634",
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                <Sparkles size={16} color="#443071" />
+                <MiraMark size={19} />
               </View>
             </View>
           )}

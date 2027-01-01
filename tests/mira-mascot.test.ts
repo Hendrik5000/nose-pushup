@@ -28,7 +28,7 @@ test("mascot is original scalable inline artwork, decorative and independent of 
   assert.match(css, /pointer-events: none/);
 });
 
-test("pet chooser is only in Mira settings, while both primary chat layouts display the passive companion", () => {
+test("pet chooser stays in settings; canonical headers and personalized active companions remain distinct", () => {
   const settings = readFileSync(
     new URL("../src/components/mira/MiraAppSettingsControls.tsx", import.meta.url),
     "utf8",
@@ -36,6 +36,21 @@ test("pet chooser is only in Mira settings, while both primary chat layouts disp
   assert.doesNotMatch(page, /<MiraCompanionPicker|<MiraCompanionPanel|<MiraPetSettings/);
   assert.match(settings, /Alo Pets[\s\S]*?<MiraPetSettings userId=\{userId\}/);
   assert.equal((page.match(/<MiraCompanionHeader/g) ?? []).length, 2);
+  const companion = readFileSync(
+    new URL("../src/components/mira/MiraCompanion.tsx", import.meta.url),
+    "utf8",
+  );
+  const header = companion.slice(
+    companion.indexOf("export function MiraCompanionHeader"),
+    companion.indexOf("export function MiraCompanionStatus"),
+  );
+  assert.match(header, /<MiraMark size=\{26\}/);
+  assert.doesNotMatch(header, /<MiraMascot/);
+  assert.match(
+    companion.slice(companion.indexOf("export function MiraCompanionStatus")),
+    /<MiraMascot variant=\{mascot\}/,
+  );
+  assert.match(page, /<MiraMascot[\s\S]*?waving=\{mascotPreference.waving\}/);
   assert.equal((page.match(/<MiraCompanionStatus/g) ?? []).length, 2);
   assert.match(page, /replyReady: messages\[messages\.length - 1\]\?\.role === "assistant"/);
 });

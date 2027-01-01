@@ -98,7 +98,7 @@ export function MiraHandoff({
           >
             <header className="mh-head">
               <span className="mh-spark" aria-hidden="true">
-                <MiraSpark />
+                <MiraSpark onDark />
               </span>
               <Dialog.Title>Mit Mira besprechen</Dialog.Title>
               <Dialog.Close className="mh-close" aria-label="Schließen">

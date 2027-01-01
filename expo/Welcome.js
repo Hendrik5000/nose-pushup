@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
   AccessibilityInfo,
 } from "react-native";
+import { View as ThemeView, Text as ThemeText } from "./Theme";
 import { Dawn } from "./Dawn";
 import { LiveFog } from "./Horizon";
 import { Robot } from "./Art";
@@ -63,6 +64,26 @@ export function Pets({ selected, pick, items = MIRA_MASCOTS }) {
     </View>
   );
 }
+/** The selected companion is personal, and is not the Mira product brand. */
+export function SelectedCompanion({ selected }) {
+  const item = MIRA_MASCOTS.find((pet) => pet.id === selected);
+  if (!item) return null;
+  return (
+    <ThemeView
+      testID="mira-personal-companion"
+      style={{ ...row, minWidth: 0, borderRadius: 16, padding: 12, backgroundColor: "#181818" }}
+    >
+      <ThemeView accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Robot variant={item.id} width={44} happy />
+      </ThemeView>
+      <ThemeView style={{ flex: 1, minWidth: 0 }}>
+        <ThemeText style={{ ...ink, fontSize: 14 }}>Dein Begleiter · {item.label}</ThemeText>
+        <ThemeText style={{ ...sub, color: "#b9b9b9" }}>Persönliche Auswahl</ThemeText>
+      </ThemeView>
+    </ThemeView>
+  );
+}
+
 function Demo({ access }) {
   const { width } = useWindowDimensions();
   const [count, add] = useState(0),
