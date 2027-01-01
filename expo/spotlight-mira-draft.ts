@@ -8,12 +8,11 @@ type DraftResult =
 
 /** Also used to determine whether the explicit Spotlight action is visible. */
 export function spotlightMiraQuery(query: unknown): string | null {
-  if (
-    typeof query !== "string" ||
-    query.length > QUERY_LIMIT ||
-    /[\u0000-\u001f\u007f]/.test(query)
-  )
-    return null;
+  if (typeof query !== "string" || query.length > QUERY_LIMIT) return null;
+  for (const character of query) {
+    const code = character.charCodeAt(0);
+    if (code < 32 || code === 127) return null;
+  }
   const typed = query.trim().replace(/\s+/g, " ");
   return typed.length >= 2 ? typed : null;
 }
