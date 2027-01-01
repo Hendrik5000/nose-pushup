@@ -75,7 +75,11 @@ function accentOklch(hex: string) {
   ].map(Math.cbrt);
   const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
   const b = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
-  return { chroma: Math.hypot(a, b), hue: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 };
+  return {
+    lightness: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    chroma: Math.hypot(a, b),
+    hue: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360,
+  };
 }
 const accent = accentOklch(NATIVE_WEB_DEFAULT_ACCENT);
 
@@ -207,4 +211,9 @@ export function nativeDockStops(page: string, light: boolean): [string, string] 
     color(light ? 0.9 : 0.33, Math.min(accent.chroma, light ? 0.085 : 0.1), h),
     color(light ? 0.93 : 0.27, Math.min(accent.chroma, light ? 0.06 : 0.09), h + 55),
   ];
+}
+
+// The Web profile progress fill uses the actual primary lightness/chroma, +55° for the far stop.
+export function nativeProfileProgressStops(): [string, string] {
+  return [NATIVE_WEB_DEFAULT_ACCENT, color(accent.lightness, accent.chroma, accent.hue + 55)];
 }

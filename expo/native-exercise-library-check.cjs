@@ -382,7 +382,7 @@ async function verifyNativeExerciseLibrary() {
   assert(
     shell.includes('routeNow.current === "Übungen"') && shell.includes('go("Calisthenics", path)'),
   );
-  assert(shell.includes('page !== "Nexus" && page !== "Übungen"'));
+  assert(/page !== "Nexus"\s*&&\s*page !== "Übungen"/.test(shell));
   console.log(
     "Native exercise source, account read/lease, shared search, bests/history, favorites, path navigation, actual JSX 320/390/768/1024 dark/light and large text passed",
   );

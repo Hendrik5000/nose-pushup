@@ -41,7 +41,8 @@ const cache = {
   "./Horizon": {},
 };
 function load(name) {
-  if (name.startsWith("./") && name.endsWith(".ts")) name = name.slice(0, -3);
+  if (name.startsWith("./") && (name.endsWith(".ts") || name.endsWith(".js")))
+    name = name.slice(0, -3);
   if (cache[name]) return cache[name];
   if (name.startsWith("lucide-react-native/")) return "Icon";
   const file = [".js", ".tsx", ".ts"].map((ext) => name + ext).find((f) => fs.existsSync(f));
@@ -1300,7 +1301,8 @@ for (const [query, expected] of [
 react.useState = savedState;
 console.log("Native games shelf, four covers and search sections passed");
 const { NexusInbox } = load("./NexusInbox");
-const { Account, ProfileBanner, ProfileLookEditor } = load("./Preferences");
+const { Account, ProfileBanner, ProfileLookEditor, ProfileWays, NativeSettingsHeader } =
+  load("./Preferences");
 cache["react-native"].Image = "Image";
 const { MorePages, morePages } = load("./MorePages");
 const { dockIcons } = load("./Library");
@@ -1322,6 +1324,62 @@ for (const light of [false, true])
     );
     for (const category of load("./profile-settings").PROFILE_SETTINGS_CATEGORIES)
       assert(ui.includes(category.title), category.title);
+    let opened = [];
+    const ways = ProfileWays({ width, light, enabled: true, openWay: (id) => opened.push(id) });
+    for (const name of ["Trophäen", "Verlauf", "Freunde"]) {
+      const button = findSpotlightButton(ways, name + " öffnen");
+      assert(button && !button.props.disabled);
+      button.props.onPress();
+    }
+    assert.deepEqual(opened, ["trophies", "history", "friends"]);
+    const character = findSpotlightButton(ways, "Charakter – noch nicht verfügbar");
+    assert(character && character.props.disabled);
+    character.props.onPress();
+    assert.equal(opened.length, 3);
+    const header = NativeSettingsHeader({
+      title: "Einstellungen",
+      detail: false,
+      home: () => opened.push("home"),
+      mira: () => opened.push("mira"),
+    });
+    findSpotlightButton(header, "Startseite").props.onPress();
+    findSpotlightButton(header, "Mira öffnen").props.onPress();
+    assert.deepEqual(opened.slice(-2), ["home", "mira"]);
+    const detailHeader = NativeSettingsHeader({
+      title: "Verlauf",
+      detail: true,
+      back: () => opened.push("back"),
+    });
+    findSpotlightButton(detailHeader, "Zurück zu Einstellungen").props.onPress();
+    assert.equal(opened.at(-1), "back");
+    const { ProfileTrophyGrid } = load("./NativeProfileSocial");
+    const gallery = ProfileTrophyGrid({
+      rows: [
+        { id: "earned", title: "Test-Erfolg", icon: "🏅", category: "reps", unlocked: true },
+        { id: "hidden", title: "Verborgener Erfolg", icon: null, category: null, unlocked: false },
+        {
+          id: "odd",
+          title: "Unbekanntes Symbol",
+          icon: "constructor",
+          category: "constructor",
+          unlocked: true,
+        },
+      ],
+    });
+    const cards = metricNodes(
+      gallery,
+      (node) =>
+        node.props?.accessible === true && typeof node.props?.accessibilityLabel === "string",
+    );
+    assert.equal(cards.length, 3);
+    assert.deepEqual(
+      cards.map((card) => card.props.accessibilityLabel),
+      [
+        "Test-Erfolg, Freigeschaltet",
+        "Verborgener Erfolg, Noch offen",
+        "Unbekanntes Symbol, Freigeschaltet",
+      ],
+    );
     const ownLook = {
       banner: "own",
       frame: true,

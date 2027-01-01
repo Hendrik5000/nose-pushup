@@ -173,3 +173,142 @@ assert.equal(nameWrites, 2);
 console.log(
   "Native display name: scoped writes, nulls, conflict, length, owner and receipt guards passed",
 );
+
+// Profile quick actions are real owner-guarded read-only previews.
+const { readNativeProfileSocial } = await import("./native-profile-social.js");
+const member = "11111111-1111-4111-8111-111111111111",
+  friend = "22222222-2222-4222-8222-222222222222",
+  stranger = "33333333-3333-4333-8333-333333333333";
+let memberEpoch = 0,
+  memberId = member,
+  isGuest = false,
+  changeAfter = null;
+const scope = () => {
+  const e = memberEpoch,
+    id = memberId;
+  return { owner: id, current: () => e === memberEpoch && id === memberId };
+};
+const publicRows = [
+  { id: "earned", title: "Sicherer Test-Erfolg", category: "reps", icon: "🏅", hidden: true },
+  { id: "secret", title: "Nicht anzeigen", category: "battle", icon: "⚔", hidden: true },
+  { id: "open", title: "Offener Test", category: "level", icon: "⭐", hidden: false },
+];
+let tables = {
+  user_achievements: [{ user_id: member, achievement_id: "earned" }],
+  achievements: publicRows,
+  friendships: [{ requester_id: member, addressee_id: friend, status: "accepted" }],
+  public_profiles: [{ id: friend, display_name: "Testfreund" }],
+};
+let queried = [];
+const readDb = {
+  auth: { getUser: async () => ({ data: { user: { id: memberId, is_anonymous: isGuest } } }) },
+  from(table) {
+    const calls = [];
+    const chain = {
+      select(columns) {
+        calls.push(["select", columns]);
+        return chain;
+      },
+      eq(column, value) {
+        calls.push(["eq", column, value]);
+        return chain;
+      },
+      or(value) {
+        calls.push(["or", value]);
+        return chain;
+      },
+      in(column, values) {
+        calls.push(["in", column, values]);
+        return chain;
+      },
+      order(column, options) {
+        calls.push(["order", column, options]);
+        return chain;
+      },
+      limit(count) {
+        calls.push(["limit", count]);
+        return chain;
+      },
+      then(resolve) {
+        queried.push({ table, calls });
+        if (table === changeAfter) {
+          memberId = stranger;
+          memberEpoch++;
+          memberId = member;
+          memberEpoch++;
+        }
+        resolve({ data: tables[table] });
+      },
+    };
+    return chain;
+  },
+};
+let social = await readNativeProfileSocial(readDb, scope(), member, "trophies");
+assert.equal(social.status, "ready");
+assert.deepEqual(social.rows, [
+  { id: "earned", title: "Sicherer Test-Erfolg", category: "reps", icon: "🏅", unlocked: true },
+  { id: "secret", title: "Verborgener Erfolg", category: null, icon: null, unlocked: false },
+  { id: "open", title: "Offener Test", category: "level", icon: "⭐", unlocked: false },
+]);
+assert.deepEqual(
+  queried.map((x) => x.table),
+  ["user_achievements", "achievements"],
+);
+assert(queried[0].calls.some((x) => x[0] === "eq" && x[1] === "user_id" && x[2] === member));
+queried = [];
+social = await readNativeProfileSocial(readDb, scope(), member, "friends");
+assert.deepEqual(social, { status: "ready", rows: [{ id: friend, name: "Testfreund" }] });
+assert.deepEqual(
+  queried.map((x) => x.table),
+  ["friendships", "public_profiles"],
+);
+assert(
+  queried[1].calls.some(
+    (x) => x[0] === "in" && x[1] === "id" && x[2].length === 1 && x[2][0] === friend,
+  ),
+);
+queried = [];
+isGuest = true;
+assert.equal((await readNativeProfileSocial(readDb, scope(), member, "friends")).status, "guest");
+assert.equal(queried.length, 0);
+isGuest = false;
+tables.friendships = [{ requester_id: stranger, addressee_id: friend, status: "accepted" }];
+assert.equal(
+  (await readNativeProfileSocial(readDb, scope(), member, "friends")).status,
+  "unavailable",
+);
+assert.equal(queried.length, 1);
+tables.friendships = [{ requester_id: member, addressee_id: friend, status: "accepted" }];
+queried = [];
+tables.user_achievements = [{ user_id: stranger, achievement_id: "secret" }];
+assert.equal(
+  (await readNativeProfileSocial(readDb, scope(), member, "trophies")).status,
+  "unavailable",
+);
+assert.equal(queried.length, 1);
+tables.user_achievements = [{ user_id: member, achievement_id: "earned" }];
+queried = [];
+changeAfter = "friendships";
+assert.equal((await readNativeProfileSocial(readDb, scope(), member, "friends")).status, "stale");
+assert.equal(queried.length, 1);
+changeAfter = "achievements";
+assert.equal((await readNativeProfileSocial(readDb, scope(), member, "trophies")).status, "stale");
+changeAfter = null;
+const mismatched = { owner: member, current: () => true };
+memberId = stranger;
+queried = [];
+assert.equal(
+  (await readNativeProfileSocial(readDb, mismatched, member, "friends")).status,
+  "stale",
+);
+assert.equal(queried.length, 0);
+memberId = member;
+tables.user_achievements = null;
+assert.equal(
+  (await readNativeProfileSocial(readDb, scope(), member, "trophies")).status,
+  "unavailable",
+);
+assert.equal(queried.length, 1);
+console.log(
+  "Native profile trophy/friend read-only owner, hidden title, guest and A-B-A tests passed",
+);

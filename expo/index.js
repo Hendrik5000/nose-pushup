@@ -30,7 +30,7 @@ import { target, writable, inboxWithPreviews, transcript, deliver } from "./nexu
 import { randomUUID } from "expo-crypto";
 import { Programs } from "./Program";
 import { getProfileSettingsCategory } from "./profile-settings";
-import { Account } from "./Preferences";
+import { Account, NativeSettingsHeader } from "./Preferences";
 import * as vault from "expo-secure-store";
 import { useChats, ChatHistory, Sidebar, QuickTools, CloudHistory } from "./Mira";
 import { createSpotlightAccountScope } from "./spotlight-scope";
@@ -175,7 +175,7 @@ function Login() {
   }
   return <Welcome {...{ login, email, password, E, P, busy }} />;
 }
-function Shell({ uid, spotlightAccount }) {
+function Shell({ uid, spotlightAccount, accountContact }) {
   const [stack, S] = useState(["Mira"]),
     page = stack.at(-1),
     [peer, C] = useState(null),
@@ -1037,117 +1037,136 @@ function Shell({ uid, spotlightAccount }) {
             />
           ) : (
             <>
-              {page !== "Nexus" && page !== "Übungen" && page !== "Werkzeuge" && (
-                <View style={{ height: ai ? (chatTitle ? 94 : 78) : 60, justifyContent: "center" }}>
+              {page === "Einstellungen" && (
+                <NativeSettingsHeader
+                  title={detail?.title ?? "Einstellungen"}
+                  detail={!!detail}
+                  back={back}
+                  home={() => go("Mira")}
+                  mira={() => go("Mira")}
+                />
+              )}
+              {page !== "Einstellungen" &&
+                page !== "Nexus" &&
+                page !== "Übungen" &&
+                page !== "Werkzeuge" && (
                   <View
-                    style={{
-                      ...row,
-                      paddingHorizontal: compact ? 6 : 13,
-                      justifyContent: "space-between",
-                      height: 44,
-                    }}
+                    style={{ height: ai ? (chatTitle ? 94 : 78) : 60, justifyContent: "center" }}
                   >
-                    <Icon
-                      I={ai ? PanelLeft : ArrowLeft}
-                      size={18}
-                      label={ai ? "Menü" : detail ? "Zurück zu Einstellungen" : "Zurück"}
-                      onPress={() => (ai ? showSidebar(true) : back())}
-                    />
-                    {!detail && (
-                      <View style={{ ...row, gap: compact ? 0 : 6 }}>
-                        <Icon I={UserRound} size={19} label="Profil" onPress={() => go("Profil")} />
-                        <Icon
-                          I={Settings2}
-                          size={19}
-                          label="Einstellungen"
-                          onPress={() => go(ai ? "Mira-Einstellungen" : "Einstellungen")}
-                        />
-                      </View>
-                    )}
-                  </View>
-                  {ai ? (
-                    <NativeMiraSeasonHeader
-                      account={spotlightAccount}
-                      visible={!talk}
-                      translateY={float}
-                      onMenu={() => showSidebar(true)}
-                      onOpen={() => {
-                        if (routeNow.current === "Mira" && spotlightAccount.current())
-                          go("Alo News");
-                      }}
-                    />
-                  ) : (
-                    <Pressable
-                      disabled={!!detail}
-                      onPress={() => go("Apps")}
+                    <View
                       style={{
-                        position: "absolute",
-                        left: detail ? 58 : compact ? 70 : 84,
-                        right: detail ? 12 : compact ? 94 : 110,
-                        top: 0,
-                        height: 60,
-                        flexDirection: "row",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: 5,
+                        ...row,
+                        paddingHorizontal: compact ? 6 : 13,
+                        justifyContent: "space-between",
+                        height: 44,
                       }}
                     >
+                      <Icon
+                        I={ai ? PanelLeft : ArrowLeft}
+                        size={18}
+                        label={ai ? "Menü" : detail ? "Zurück zu Einstellungen" : "Zurück"}
+                        onPress={() => (ai ? showSidebar(true) : back())}
+                      />
+                      {!detail && (
+                        <View style={{ ...row, gap: compact ? 0 : 6 }}>
+                          <Icon
+                            I={UserRound}
+                            size={19}
+                            label="Profil"
+                            onPress={() => go("Profil")}
+                          />
+                          <Icon
+                            I={Settings2}
+                            size={19}
+                            label="Einstellungen"
+                            onPress={() => go(ai ? "Mira-Einstellungen" : "Einstellungen")}
+                          />
+                        </View>
+                      )}
+                    </View>
+                    {ai ? (
+                      <NativeMiraSeasonHeader
+                        account={spotlightAccount}
+                        visible={!talk}
+                        translateY={float}
+                        onMenu={() => showSidebar(true)}
+                        onOpen={() => {
+                          if (routeNow.current === "Mira" && spotlightAccount.current())
+                            go("Alo News");
+                        }}
+                      />
+                    ) : (
+                      <Pressable
+                        disabled={!!detail}
+                        onPress={() => go("Apps")}
+                        style={{
+                          position: "absolute",
+                          left: detail ? 58 : compact ? 70 : 84,
+                          right: detail ? 12 : compact ? 94 : 110,
+                          top: 0,
+                          height: 60,
+                          flexDirection: "row",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: 5,
+                        }}
+                      >
+                        <Text
+                          numberOfLines={1}
+                          style={{
+                            color: "#fafafa",
+                            fontSize: 15.2,
+                            fontWeight: "700",
+                            flexShrink: 1,
+                          }}
+                        >
+                          {detail
+                            ? detail.title
+                            : chat
+                              ? peer.other_name
+                              : page === "Health"
+                                ? "Gesundheit"
+                                : page === "Marketplace"
+                                  ? "Alo"
+                                  : page}
+                        </Text>
+                      </Pressable>
+                    )}
+                    {!!chatTitle && (
                       <Text
                         numberOfLines={1}
                         style={{
+                          position: "absolute",
+                          bottom: 21,
+                          alignSelf: "center",
+                          maxWidth: "52%",
+                          fontSize: 12,
                           color: "#fafafa",
-                          fontSize: 15.2,
                           fontWeight: "700",
-                          flexShrink: 1,
                         }}
                       >
-                        {detail
-                          ? detail.title
-                          : chat
-                            ? peer.other_name
-                            : page === "Health"
-                              ? "Gesundheit"
-                              : page === "Marketplace"
-                                ? "Alo"
-                                : page}
+                        {chatTitle}
                       </Text>
-                    </Pressable>
-                  )}
-                  {!!chatTitle && (
-                    <Text
-                      numberOfLines={1}
-                      style={{
-                        position: "absolute",
-                        bottom: 21,
-                        alignSelf: "center",
-                        maxWidth: "52%",
-                        fontSize: 12,
-                        color: "#fafafa",
-                        fontWeight: "700",
-                      }}
-                    >
-                      {chatTitle}
-                    </Text>
-                  )}
-                  {ai && (
-                    <Text
-                      numberOfLines={1}
-                      style={{
-                        position: "absolute",
-                        bottom: 5,
-                        alignSelf: "center",
-                        color: "#c8c8c8",
-                        fontSize: 11.2,
-                        includeFontPadding: false,
-                      }}
-                    >
-                      {store.current === "temp"
-                        ? "Temporärer Chat"
-                        : "Gemini 3.1 Flash-Lite · eigener API-Key"}
-                    </Text>
-                  )}
-                </View>
-              )}
+                    )}
+                    {ai && (
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          position: "absolute",
+                          bottom: 5,
+                          alignSelf: "center",
+                          color: "#c8c8c8",
+                          fontSize: 11.2,
+                          includeFontPadding: false,
+                        }}
+                      >
+                        {store.current === "temp"
+                          ? "Temporärer Chat"
+                          : "Gemini 3.1 Flash-Lite · eigener API-Key"}
+                      </Text>
+                    )}
+                  </View>
+                )}
               <View style={{ flex: 1, minHeight: 0 }}>
                 {page === "Nexus" && (
                   <NexusInbox
@@ -1427,6 +1446,7 @@ function Shell({ uid, spotlightAccount }) {
                           refreshProfile={refreshProfile}
                           profile={profile}
                           go={go}
+                          contact={spotlightAccount.current() ? accountContact : undefined}
                           details={page === "Profil"}
                         />
                       )}
@@ -1638,6 +1658,7 @@ function App() {
         <Shell
           key={session.user.id + ":" + spotlightAccount.epoch}
           uid={session.user.id}
+          accountContact={session.user.is_anonymous === false ? session.user.email : undefined}
           spotlightAccount={spotlightAccount}
         />
       ) : (

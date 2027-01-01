@@ -4,6 +4,14 @@ import Volume2 from "lucide-react-native/icons/volume-2";
 import Vibrate from "lucide-react-native/icons/vibrate";
 import Users from "lucide-react-native/icons/users";
 import Camera from "lucide-react-native/icons/camera";
+import Trophy from "lucide-react-native/icons/trophy";
+import History from "lucide-react-native/icons/history";
+import Sparkles from "lucide-react-native/icons/sparkles";
+import ChevronDown from "lucide-react-native/icons/chevron-down";
+import Home from "lucide-react-native/icons/house";
+import ArrowLeft from "lucide-react-native/icons/arrow-left";
+import { MiraMark } from "./Art";
+import { NativeProfileSocial } from "./NativeProfileSocial";
 import { View, Text, Pressable, TextInput, LinearGradient, Tint } from "./Theme";
 import React, { useState, useEffect, useRef } from "react";
 import { Image, Alert } from "react-native";
@@ -23,13 +31,60 @@ const label = { fontSize: 16, fontWeight: "600", color: "white", letterSpacing: 
 const sub = { fontSize: 13, color: "#babec4", lineHeight: 19 };
 const panel = { borderRadius: 24, backgroundColor: "#191a1e", overflow: "hidden" };
 import { Illustration } from "./MarketArt";
-import { settingsStops } from "./app-icon-colors";
+import { nativeDockStops, nativeProfileProgressStops, settingsStops } from "./app-icon-colors";
 import { SETTINGS_TURNS } from "./settings-turns";
 import { Action } from "./MarketBlocks";
 import { createProfileLookAccount, DEFAULT_PROFILE_LOOK, bannerCrop } from "./profile-look-account";
 import { Linking, Share } from "react-native";
 import { matchesSettingsSearch } from "./profile-settings";
 const modes = { dark: "Dunkel", light: "Hell", system: "Automatisch" };
+
+export function NativeSettingsHeader({ title, back, home, mira, detail }) {
+  const size = 44;
+  const controlStyle = {
+    width: size,
+    height: size,
+    borderRadius: size / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#191919",
+  };
+  return (
+    <View
+      style={{
+        ...row,
+        gap: 8,
+        paddingHorizontal: 16,
+        minHeight: 60,
+        justifyContent: "space-between",
+      }}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={detail ? "Zurück zu Einstellungen" : "Startseite"}
+        onPress={detail ? back : home}
+        style={controlStyle}
+      >
+        <Tint icon={detail ? ArrowLeft : Home} color="#fafafa" size={18} />
+      </Pressable>
+      <Text
+        accessibilityRole="header"
+        numberOfLines={2}
+        style={{ ...label, flex: 1, textAlign: "center", fontSize: 20, fontWeight: "700" }}
+      >
+        {title}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Mira öffnen"
+        onPress={mira}
+        style={{ ...controlStyle, backgroundColor: "transparent" }}
+      >
+        <MiraMark size={24} />
+      </Pressable>
+    </View>
+  );
+}
 
 const shortcuts = [
   "Mira-Einstellungen",
@@ -206,6 +261,7 @@ function Overview({
   openSection,
   query = "",
   filter,
+  socialFocus,
 }) {
   const [saving, busy] = useState(false);
   const groups = filterProfileSettingsGroups(query);
@@ -267,7 +323,18 @@ function Overview({
           </>
         );
       case "community":
-        return links(["Nexus", "Clubs", "Rangliste"]);
+        return (
+          <>
+            <NativeProfileSocial
+              key={uid + ":" + (account?.epoch ?? "none") + ":" + socialFocus}
+              uid={uid}
+              account={account}
+              initial={socialFocus}
+              go={go}
+            />
+            {links(["Nexus", "Postfach", "Clubs", "Rangliste"])}
+          </>
+        );
       case "history":
         return links(["Training", "Laufen"]);
       case "training":
@@ -517,24 +584,28 @@ function Overview({
     </View>
   );
 }
-function Avatar({ name, url }) {
+function Avatar({ name, url, size = 48, neutral = false }) {
   const safe =
     typeof url === "string" &&
     url.startsWith("https://brbysefwzeokuelybkro.supabase.co/storage/v1/object/public/");
   if (safe)
-    return <Image style={{ width: 48, height: 48, borderRadius: 24 }} source={{ uri: url }} />;
+    return (
+      <Image style={{ width: size, height: size, borderRadius: size / 2 }} source={{ uri: url }} />
+    );
   return (
     <View
       style={{
-        width: 48,
-        height: 48,
+        width: size,
+        height: size,
         alignItems: "center",
         justifyContent: "center",
-        borderRadius: 24,
-        backgroundColor: "#334963",
+        borderRadius: size / 2,
+        backgroundColor: neutral ? "#242424" : "#334963",
       }}
     >
-      <Text style={{ ...label, fontSize: 21 }}>{Array.from(name || "A")[0].toUpperCase()}</Text>
+      <Text style={{ ...label, fontSize: neutral ? 36 : 21, fontWeight: "700" }}>
+        {Array.from(name || "A")[0].toUpperCase()}
+      </Text>
     </View>
   );
 }
@@ -617,7 +688,7 @@ export function ProfileBanner({ look, height, edit, onToggle }) {
             borderRadius: 22,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: "#0008",
+            backgroundColor: "#000a",
           }}
         >
           <Camera color="white" size={20} />
@@ -686,7 +757,7 @@ export function ProfileLookEditor({ look, ready, onSave }) {
     </View>
   );
 }
-function ProfileHero({ uid, profile, go, control, account }) {
+function ProfileHero({ uid, profile, go, control, account, contact, openWay, details }) {
   const { width } = useWindowDimensions();
   const [sync] = useState(() => createProfileLookAccount(db, account));
   const [view, setView] = useState({ status: "loading", look: DEFAULT_PROFILE_LOOK });
@@ -731,8 +802,10 @@ function ProfileHero({ uid, profile, go, control, account }) {
       look: result.status === "saved" ? result.value : look,
     });
   }
-  const lp = levelProgress(profile.xp || 0),
-    fraction = lp.isMax ? 1 : lp.progress;
+  const xpKnown = typeof profile.xp === "number" && Number.isFinite(profile.xp) && profile.xp >= 0;
+  const lp = levelProgress(xpKnown ? profile.xp : 0),
+    fraction = xpKnown ? (lp.isMax ? 1 : lp.progress) : 0;
+  const progressStops = nativeProfileProgressStops();
   return (
     <View style={{ gap: 14 }}>
       <ProfileBanner
@@ -753,13 +826,28 @@ function ProfileHero({ uid, profile, go, control, account }) {
             width: 112,
             height: 112,
             borderRadius: 56,
-            backgroundColor: "#000000",
-            borderWidth: look.frame ? 2 : 0,
-            borderColor: "#9bddff",
+            backgroundColor: "#000",
             alignItems: "center",
             justifyContent: "center",
           }}
         >
+          {look.frame && (
+            <Svg width={164} height={164} style={{ position: "absolute", left: -26, top: -26 }}>
+              <Defs>
+                <RadialGradient id="profile-halo" cx="50%" cy="50%" rx="50%" ry="50%">
+                  <Stop offset="0" stopColor="#9bddff" stopOpacity={0} />
+                  <Stop offset="0.62" stopColor="#9bddff" stopOpacity={0.06} />
+                  <Stop
+                    offset="0.72"
+                    stopColor="#9bddff"
+                    stopOpacity={control.light ? 0.4 : 0.58}
+                  />
+                  <Stop offset="1" stopColor="#9bddff" stopOpacity={0} />
+                </RadialGradient>
+              </Defs>
+              <Rect width={164} height={164} fill="url(#profile-halo)" />
+            </Svg>
+          )}
           <Svg width={112} height={112} style={{ position: "absolute" }} viewBox="0 0 112 112">
             <Circle
               cx={56}
@@ -769,45 +857,43 @@ function ProfileHero({ uid, profile, go, control, account }) {
               stroke={control.light ? "#0002" : "#fff2"}
               strokeWidth={5}
             />
-            <Circle
-              cx={56}
-              cy={56}
-              r={52}
-              fill="none"
-              stroke={control.light ? "#2069b8" : "#9bddff"}
-              strokeWidth={5}
-              strokeLinecap="round"
-              strokeDasharray={[327 * fraction, 327 * (1 - fraction)]}
-              transform="rotate(-90 56 56)"
-            />
+            {fraction > 0 && (
+              <Circle
+                cx={56}
+                cy={56}
+                r={52}
+                fill="none"
+                stroke={control.light ? "#2069b8" : "#9bddff"}
+                strokeWidth={5}
+                strokeLinecap="round"
+                strokeDasharray={[327 * fraction, 327 * (1 - fraction)]}
+                transform="rotate(-90 56 56)"
+              />
+            )}
           </Svg>
-          <View style={{ transform: [{ scale: 92 / 48 }] }}>
-            <Avatar name={profile.display_name} url={profile.avatar_url} />
-          </View>
+          <Avatar name={profile.display_name} url={profile.avatar_url} size={92} neutral />
         </View>
         <Text style={{ ...label, marginTop: 8, fontSize: 24, fontWeight: "700" }}>
           {profile.display_name}
         </Text>
       </Pressable>
-      <Text accessibilityLiveRegion="polite" style={{ ...sub, textAlign: "center" }}>
+      {!!contact && current() && (
+        <Text style={{ ...sub, textAlign: "center", fontSize: 14, marginTop: -12 }}>{contact}</Text>
+      )}
+      <Text
+        accessibilityLiveRegion="polite"
+        style={{ ...sub, textAlign: "center", fontSize: 12, lineHeight: 16 }}
+      >
         {lookMessages[status] || lookMessages.unavailable}
       </Text>
-      {edit && (
-        <>
-          <ProfileLookEditor look={look} ready={ready} onSave={save} />
-          {status !== "loading" && status !== "saving" && status !== "guest" && (
-            <Action press={loadLook}>Kontostand erneut laden</Action>
-          )}
-        </>
-      )}
       <View style={{ ...row, gap: 0 }}>
         {[
-          ["Level " + lp.level, lp.title],
+          [xpKnown ? "Level " + lp.level : "–", xpKnown ? lp.title : "Level"],
           [
             profile.current_streak ?? "–",
             profile.current_streak === 1 ? "Tag Serie" : "Tage Serie",
           ],
-          [profile.xp ?? "–", "XP"],
+          [xpKnown ? profile.xp : "–", "XP"],
         ].map(([value, name], i) => (
           <View
             key={i}
@@ -818,7 +904,11 @@ function ProfileHero({ uid, profile, go, control, account }) {
               borderColor: "#ffffff22",
             }}
           >
-            <Text style={{ ...label, fontSize: 18 }}>{value}</Text>
+            <Text
+              style={{ ...label, fontSize: 20, fontWeight: "700", fontVariant: ["tabular-nums"] }}
+            >
+              {value}
+            </Text>
             <Text style={sub}>{name}</Text>
           </View>
         ))}
@@ -828,23 +918,111 @@ function ProfileHero({ uid, profile, go, control, account }) {
           accessibilityRole="progressbar"
           accessibilityLabel="Fortschritt zum nächsten Level"
           accessibilityValue={{ min: 0, max: 100, now: Math.round(fraction * 100) }}
-          style={{ height: 7, backgroundColor: "#ffffff18", borderRadius: 6 }}
+          style={{ height: 8, backgroundColor: "#ffffff18", borderRadius: 99, overflow: "hidden" }}
         >
-          <View
+          <LinearGradient
+            originalColors
+            colors={progressStops}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
             style={{
-              height: 7,
-              borderRadius: 6,
-              backgroundColor: "#9bddff",
+              height: 8,
+              borderRadius: 99,
               width: fraction * 100 + "%",
             }}
           />
         </View>
-        <Text style={sub}>
-          {lp.isMax
-            ? "Höchstes Level erreicht"
-            : "Noch " + lp.xpToNext + " XP bis Level " + (lp.level + 1)}
+        <Text style={{ ...sub, textAlign: "center" }}>
+          {!xpKnown
+            ? "Fortschritt noch nicht geladen."
+            : lp.isMax
+              ? "Höchstes Level erreicht"
+              : "Noch " + lp.xpToNext + " XP bis Level " + (lp.level + 1)}
         </Text>
       </View>
+      {!details && (
+        <ProfileWays width={width} light={control.light} enabled={current()} openWay={openWay} />
+      )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Profil gestalten"
+        accessibilityState={{ expanded: edit }}
+        onPress={() => show(!edit)}
+        style={{ ...row, gap: 6, minHeight: 44, justifyContent: "center" }}
+      >
+        <Text style={sub}>Profil gestalten</Text>
+        <View style={{ transform: [{ rotate: edit ? "180deg" : "0deg" }] }}>
+          <Tint icon={ChevronDown} size={16} color="#bbb" />
+        </View>
+      </Pressable>
+      {edit && (
+        <>
+          <ProfileLookEditor look={look} ready={ready} onSave={save} />
+          {status !== "loading" && status !== "saving" && status !== "guest" && (
+            <Action press={loadLook}>Kontostand erneut laden</Action>
+          )}
+        </>
+      )}
+    </View>
+  );
+}
+export function ProfileWays({ width, light, enabled, openWay }) {
+  const cards = [
+    ["trophies", "Trophäen", Trophy],
+    ["history", "Verlauf", History],
+    ["life", "Charakter", Sparkles],
+    ["friends", "Freunde", Users],
+  ];
+  const cols = width >= 640 ? 4 : 2;
+  const rows = cols === 4 ? [cards] : [cards.slice(0, 2), cards.slice(2)];
+  return (
+    <View style={{ gap: 8 }}>
+      {rows.map((items) => (
+        <View key={items[0][0]} style={{ flexDirection: "row", gap: 8, alignItems: "stretch" }}>
+          {items.map(([id, text, Icon]) => {
+            const unavailable = id === "life";
+            return (
+              <Pressable
+                key={id}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  unavailable ? "Charakter – noch nicht verfügbar" : text + " öffnen"
+                }
+                accessibilityState={{ disabled: unavailable || !enabled }}
+                disabled={unavailable || !enabled}
+                onPress={() => {
+                  if (enabled && !unavailable) openWay?.(id);
+                }}
+                style={{ flex: 1, minWidth: 0 }}
+              >
+                <LinearGradient
+                  originalColors
+                  colors={nativeDockStops("Einstellungen", light)}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={{
+                    minHeight: 76,
+                    borderRadius: 18,
+                    padding: 8,
+                    gap: 6,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    opacity: unavailable ? 0.65 : 1,
+                  }}
+                >
+                  <Tint icon={Icon} color="#fafafa" size={24} />
+                  <Text style={{ ...label, fontSize: 14, textAlign: "center" }}>{text}</Text>
+                  {unavailable && (
+                    <Text style={{ ...sub, fontSize: 10, lineHeight: 12, textAlign: "center" }}>
+                      Noch nicht verfügbar
+                    </Text>
+                  )}
+                </LinearGradient>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 }
@@ -860,7 +1038,17 @@ export function Account({
   openSection,
   query,
   filter,
+  contact,
 }) {
+  const [socialFocus, setSocialFocus] = useState("friends");
+  const openWay = (id) => {
+    if (!currentOwner(account, uid)) return;
+    if (id === "history") openSection?.("history");
+    else if (id === "friends" || id === "trophies") {
+      setSocialFocus(id);
+      openSection?.("community");
+    }
+  };
   const props = {
     profile,
     go,
@@ -869,16 +1057,20 @@ export function Account({
     refreshProfile,
     account,
     section,
-    openSection,
+    openSection: (id) => {
+      if (id === "community") setSocialFocus("friends");
+      openSection?.(id);
+    },
     query,
     filter,
+    socialFocus,
   };
   if (section) return <Overview {...props} />;
   return (
     <View style={{ gap: 16 }}>
       <ProfileHero
         key={uid + ":" + (account?.epoch ?? "none")}
-        {...{ uid, profile, go, control, account }}
+        {...{ uid, profile, go, control, account, contact, openWay, details }}
       />
       {details ? (
         <View style={{ ...panel, padding: 17, gap: 12 }}>
