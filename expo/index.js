@@ -14,6 +14,7 @@ import { Programs } from "./Program";
 import { Account, Contacts } from "./Preferences";
 import * as vault from "expo-secure-store";
 import { useChats, ChatHistory, Sidebar, QuickTools, CloudHistory } from "./Mira";
+import { createSpotlightAccountScope } from "./spotlight-scope";
 import { Explore, pages } from "./Explore";
 import { Library, useDock, Dock } from "./Library";
 import { Daily } from "./Sections";
@@ -136,7 +137,7 @@ function Login() {
   }
   return <Welcome {...{ login, email, password, E, P, busy }} />;
 }
-function Shell({ uid }) {
+function Shell({ uid, spotlightAccount }) {
   const [stack, S] = useState(["Mira"]),
     page = stack.at(-1),
     [peer, C] = useState(null),
@@ -537,7 +538,7 @@ function Shell({ uid }) {
             busy={busy}
           />
           {page === "Apps" ? (
-            <Library go={go} dock={dock} controls={controls} />
+            <Library go={go} dock={dock} controls={controls} spotlightAccount={spotlightAccount} />
           ) : (
             <>
               <View style={{ height: ai ? (chatTitle ? 94 : 78) : 60, justifyContent: "center" }}>
@@ -939,20 +940,30 @@ function Shell({ uid }) {
 import { GameShelf } from "./GameShelf";
 function App() {
   const [session, set] = useState(undefined);
+  const accountScope = useRef(createSpotlightAccountScope()).current;
   useEffect(() => {
-    const { data } = db.auth.onAuthStateChange((_, s) => set(s));
+    const { data } = db.auth.onAuthStateChange((_, s) => {
+      accountScope.update(s?.user.id ?? null);
+      set(s);
+    });
     const sub = AppState.addEventListener("change", (s) =>
       s === "active" ? db.auth.startAutoRefresh() : db.auth.stopAutoRefresh(),
     );
     return () => {
+      accountScope.update(null);
       data.subscription.unsubscribe();
       sub.remove();
     };
-  }, []);
+  }, [accountScope]);
+  const spotlightAccount = session && accountScope.capture(session.user.id);
   return (
     <SafeAreaProvider>
       {session ? (
-        <Shell key={session.user.id} uid={session.user.id} />
+        <Shell
+          key={session.user.id + ":" + spotlightAccount.epoch}
+          uid={session.user.id}
+          spotlightAccount={spotlightAccount}
+        />
       ) : (
         <SafeAreaView style={{ flex: 1, backgroundColor: "#000" }}>
           <StatusBar barStyle="light-content" />

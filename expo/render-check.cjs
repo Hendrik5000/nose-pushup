@@ -96,6 +96,109 @@ for (const width of [320, 390, 768, 1024]) {
   assert(JSON.stringify(Dock({ dock, active: "Mira" })).includes("Gruppe"));
 }
 console.log("Library, search, folder and editor JSX passed");
+const { SpotlightPanel } = load("./Spotlight");
+const { createSpotlightAccountScope } = load("./spotlight-scope");
+const priorNativeModules = cache["react-native"].NativeModules;
+const priorKeyboard = cache["react-native"].Keyboard;
+cache["react-native"].Keyboard = { dismiss() {} };
+function findSpotlightButton(node, label) {
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const hit = findSpotlightButton(child, label);
+      if (hit) return hit;
+    }
+    return;
+  }
+  if (!node || typeof node !== "object") return;
+  if (node.props?.accessibilityLabel === label) return node;
+  for (const child of [node.children, node.props?.children]) {
+    const hit = findSpotlightButton(child, label);
+    if (hit) return hit;
+  }
+}
+const copies = [];
+cache["react-native"].NativeModules = {
+  AloTextPicker: { copyResult: async (value) => copies.push(value) },
+};
+for (const light of [false, true]) {
+  appearance = { light, haptic: true, sound: true };
+  for (const width of [320, 390]) {
+    cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+    const scope = createSpotlightAccountScope();
+    scope.update("spotlight-probe");
+    const lease = scope.capture("spotlight-probe");
+    const dock = useDock("spotlight-probe", "Apps");
+    dock.query = "1+1=";
+    const library = Library({ dock, spotlightAccount: lease });
+    const json = JSON.stringify(library);
+    assert(json.includes("Sofortergebnis"));
+    assert(json.includes("Überall suchen"));
+    assert(!json.includes("Keine Apps gefunden"));
+    findSpotlightButton(library, "Ergebnis kopieren").props.onPress();
+    let opened = null;
+    const panel = SpotlightPanel({
+      query: "Training",
+      lease,
+      onQuery() {},
+      onClose() {},
+      onOpen: (id) => (opened = id),
+      results: [{ id: "Training", label: "Training", section: "Training & Gesundheit" }],
+      renderPicture: () => react.createElement("View", null),
+    });
+    findSpotlightButton(panel, "Training öffnen").props.onPress();
+    assert.equal(opened, "Training");
+    const result = JSON.stringify(
+      SpotlightPanel({
+        query: "90 min in h",
+        lease,
+        onQuery() {},
+        onClose() {},
+        onOpen() {},
+        results: [],
+        renderPicture: () => null,
+      }),
+    );
+    assert(result.includes("1,5 h") && !result.includes("Noch kein passender Treffer."));
+    const defaultState = react.useState;
+    const values = [];
+    let at = 0;
+    react.useState = (initial) => {
+      const index = at++;
+      if (!(index in values)) values[index] = initial;
+      return [values[index], (value) => (values[index] = value)];
+    };
+    try {
+      findSpotlightButton(
+        Library({ dock, spotlightAccount: lease }),
+        "Überall suchen",
+      ).props.onPress();
+      assert.equal(values[1], true);
+      at = 0;
+      const modal = Library({ dock, spotlightAccount: lease });
+      assert(JSON.stringify(modal).includes("1+1="));
+      findSpotlightButton(modal, "Spotlight schließen").props.onPress();
+      assert.equal(values[1], false);
+      const copyCount = copies.length;
+      opened = null;
+      scope.update("other");
+      findSpotlightButton(library, "Ergebnis kopieren").props.onPress();
+      findSpotlightButton(panel, "Training öffnen").props.onPress();
+      assert.equal(copies.length, copyCount);
+      assert.equal(opened, null);
+      assert.equal(SpotlightPanel({ query: "1+1", lease, results: [] }), null);
+      scope.update("spotlight-probe");
+      assert.equal(SpotlightPanel({ query: "1+1", lease, results: [] }), null);
+    } finally {
+      react.useState = defaultState;
+    }
+  }
+}
+assert.deepEqual(copies, ["2", "2", "2", "2"]);
+cache["react-native"].NativeModules = priorNativeModules;
+cache["react-native"].Keyboard = priorKeyboard;
+appearance = { light: false, haptic: true, sound: true };
+console.log("Native Spotlight local results, copy, app navigation and theme-width branches passed");
+
 cache["./client"] = { db: {} };
 cache["./nexus-data"] = {};
 const inbox = JSON.stringify(load("./Inbox").Inbox({ uid: "test" }));
