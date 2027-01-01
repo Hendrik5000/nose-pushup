@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
+import android.os.PersistableBundle
 import com.facebook.react.bridge.*
 import java.nio.ByteBuffer
 import java.util.concurrent.atomic.AtomicReference
@@ -77,6 +79,31 @@ class TextPicker(private val context: ReactApplicationContext) : ReactContextBas
             try {
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("Alo Spotlight", text))
+                result.resolve(true)
+            } catch (_: Exception) {
+                result.reject("COPY", "Kopieren nicht verfügbar.")
+            }
+        }
+    }
+
+    // Explicit Mira answer-copy only. Keep the Spotlight limit independent and
+    // suppress Android's sensitive clipboard content preview on supported devices.
+    @ReactMethod
+    fun copyMiraAnswer(text: String, result: Promise) {
+        if (text.isBlank() || text.length > 32000 || text.contains('\u0000')) {
+            result.reject("COPY", "Kein gültiger Antworttext.")
+            return
+        }
+        context.runOnUiQueueThread {
+            try {
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                val clip = ClipData.newPlainText("Alo Mira", text)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    clip.description.extras = PersistableBundle().apply {
+                        putBoolean("android.content.extra.IS_SENSITIVE", true)
+                    }
+                }
+                clipboard.setPrimaryClip(clip)
                 result.resolve(true)
             } catch (_: Exception) {
                 result.reject("COPY", "Kopieren nicht verfügbar.")

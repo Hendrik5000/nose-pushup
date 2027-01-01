@@ -8,7 +8,9 @@ import { AloIsland } from "./AloIsland";
 import { openControlCenter } from "@/lib/island-events";
 import {
   Fragment,
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -108,6 +110,7 @@ import {
 } from "@/lib/alo-dock-folders";
 import { AloDockFolderEditor } from "./AloDockFolderEditor";
 import { useDockMelt } from "./dock-melt";
+import { createDockRevision } from "./dock-melt-controller";
 import { offerUndo } from "@/lib/undo";
 import { AloDockProfiles } from "./AloDockProfiles";
 import {
@@ -280,6 +283,22 @@ function AccountAloMobileShell({
 }) {
   const [storage] = useState(() => browserGta6Storage(userId));
   const [dockEpoch] = useState(getAloOwnerEpoch);
+  const [dockRevision] = useState(createDockRevision);
+  const [dockVersion, setDockVersion] = useState(0);
+  const invalidateDock = useCallback(() => {
+    const revision = dockRevision.bump();
+    setDockVersion(revision);
+    return revision;
+  }, [dockRevision]);
+  const mountedDock = useRef(false);
+  useLayoutEffect(() => {
+    mountedDock.current = true;
+    return () => {
+      mountedDock.current = false;
+    };
+  }, []);
+  const ownsDock = () =>
+    mountedDock.current && getAloOwner() === userId && getAloOwnerEpoch() === dockEpoch;
   const [initialLocalDock] = useState(() => readNewsLocalDock(userId, dockEpoch));
   const [localOnlyDock, setLocalOnlyDock] = useState(Boolean(initialLocalDock));
   const [confirmLocalDiscard, setConfirmLocalDiscard] = useState(false);
@@ -296,6 +315,7 @@ function AccountAloMobileShell({
     if (typeof window.matchMedia !== "function") return;
     const query = window.matchMedia("(min-width: 768px)");
     const update = () => {
+      invalidateDock();
       setViewport(query.matches ? "wide" : "phone");
       setReplacement(null);
       setOpenFolderId(null);
@@ -303,7 +323,7 @@ function AccountAloMobileShell({
     update();
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
-  }, []);
+  }, [invalidateDock]);
   const layout = useMemo(
     () => resolveDockLayout(baseLayout, profiles, viewport, allowed),
     [baseLayout, profiles, viewport],
@@ -312,8 +332,11 @@ function AccountAloMobileShell({
   useEffect(() => {
     if (initialLocalDock) return;
     const migrated = migrateAloDockDefaults(storage, accountAllowed);
-    if (migrated) setBaseLayout(migrated);
-  }, [storage, initialLocalDock]);
+    if (migrated) {
+      invalidateDock();
+      setBaseLayout(migrated);
+    }
+  }, [storage, initialLocalDock, invalidateDock]);
   const openApp = useAloAppLink();
   const router = useRouter();
   /** Where a tap is leading: the marker moves at once, while the page is still loading. */
@@ -395,10 +418,12 @@ function AccountAloMobileShell({
       if (getAloOwner() !== userId || getAloOwnerEpoch() !== dockEpoch) return;
       const personal = readNewsLocalDock(userId, dockEpoch);
       if (personal) {
+        invalidateDock();
         setBaseLayout({ pins: personal.pins, folders: personal.folders });
         setProfiles(personal.profiles);
         setLocalOnlyDock(true);
       } else if (!localOnlyDock) {
+        invalidateDock();
         const next = readAloDockReleaseState(storage, accountAllowed).layout;
         setBaseLayout(next);
         setProfiles(readDockProfiles(storage, next, accountAllowed));
@@ -408,7 +433,7 @@ function AccountAloMobileShell({
     };
     window.addEventListener(DOCK_ACCOUNT_RESTORED, refresh);
     return () => window.removeEventListener(DOCK_ACCOUNT_RESTORED, refresh);
-  }, [userId, storage, dockEpoch, localOnlyDock]);
+  }, [userId, storage, dockEpoch, localOnlyDock, invalidateDock]);
 
   useEffect(() => {
     document.documentElement.dataset.aloMobileShell = "true";
@@ -446,7 +471,8 @@ function AccountAloMobileShell({
   }, [notice]);
 
   function persist(nextBase: AloDockLayout, nextProfiles: DockProfiles, label: string) {
-    if (getAloOwner() !== userId || getAloOwnerEpoch() !== dockEpoch) return;
+    if (!ownsDock()) return null;
+    const revision = invalidateDock();
     setBaseLayout(nextBase);
     setProfiles(nextProfiles);
     const snapshot = { ...nextBase, profiles: nextProfiles };
@@ -454,7 +480,7 @@ function AccountAloMobileShell({
       setLocalOnlyDock(true);
       const saved = writeNewsLocalDock(userId, dockEpoch, snapshot);
       setNotice(label + (saved ? " Nur auf diesem Gerät." : " Nur für diese Sitzung."));
-      return;
+      return revision;
     }
     try {
       const json = serializeDockWithProfiles(nextBase, nextProfiles);
@@ -471,15 +497,12 @@ function AccountAloMobileShell({
     } catch {
       setNotice(label + " Nur für diese Sitzung.");
     }
+    return revision;
   }
 
   function applyNewsAccountDock(snapshot: DockAccountSnapshot) {
-    if (
-      getAloOwner() !== userId ||
-      getAloOwnerEpoch() !== dockEpoch ||
-      !writeNewsLocalDock(userId, dockEpoch, snapshot)
-    )
-      return false;
+    if (!ownsDock() || !writeNewsLocalDock(userId, dockEpoch, snapshot)) return false;
+    invalidateDock();
     setBaseLayout({ pins: snapshot.pins, folders: snapshot.folders });
     setProfiles(snapshot.profiles);
     setLocalOnlyDock(true);
@@ -488,7 +511,7 @@ function AccountAloMobileShell({
   }
 
   function returnToAccountDock(copyLocal: boolean) {
-    if (getAloOwner() !== userId || getAloOwnerEpoch() !== dockEpoch) return;
+    if (!ownsDock()) return;
     const snapshot = { ...baseLayout, profiles };
     if (
       copyLocal &&
@@ -503,6 +526,7 @@ function AccountAloMobileShell({
       return;
     }
     const next = readAloDockReleaseState(storage, accountAllowed).layout;
+    invalidateDock();
     setBaseLayout(next);
     setProfiles(readDockProfiles(storage, next, accountAllowed));
     setLocalOnlyDock(false);
@@ -518,7 +542,7 @@ function AccountAloMobileShell({
 
   function save(next: AloDockLayout, label: string) {
     const updated = updateDockLayout(baseLayout, profiles, viewport, next, allowed);
-    persist(updated.base, updated.profiles, label);
+    return persist(updated.base, updated.profiles, label);
   }
   function saveProfiles(next: DockProfiles, label: string) {
     setReplacement(null);
@@ -583,13 +607,34 @@ function AccountAloMobileShell({
   }
 
   const meltable = useDockMelt(
+    JSON.stringify([
+      userId,
+      dockEpoch,
+      dockVersion,
+      library,
+      editing,
+      pathname,
+      viewport,
+      !!currentReplacement,
+    ]),
+    () =>
+      ownsDock() && library && editing && !currentReplacement && dockRevision.matches(dockVersion),
     (from, onto) => meltDockPins(layout, from, onto, getLabel) !== null,
     (from, onto) => {
       const next = meltDockPins(layout, from, onto, getLabel);
       if (!next) return;
       const before = [baseLayout, profiles] as const;
-      save(next, "Zusammen in einem Ordner.");
-      offerUndo("Zusammen in einem Ordner.", () => persist(...before, "Wieder einzeln im Dock."));
+      if (!ownsDock() || !dockRevision.matches(dockVersion)) return;
+      const revision = save(next, "Zusammen in einem Ordner.");
+      if (revision === null) return;
+      offerUndo("Zusammen in einem Ordner.", () => {
+        if (!ownsDock()) return;
+        if (!dockRevision.matches(revision)) {
+          setNotice("Das Dock hat sich seitdem geändert.");
+          return;
+        }
+        persist(...before, "Wieder einzeln im Dock.");
+      });
     },
   );
 

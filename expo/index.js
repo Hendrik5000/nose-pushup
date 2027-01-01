@@ -70,6 +70,7 @@ import AudioLines from "lucide-react-native/icons/audio-lines";
 import ArrowLeft from "lucide-react-native/icons/arrow-left";
 
 import { Answer, Question } from "./Answer";
+import { NativeMiraAnswerActions } from "./NativeMiraAnswerActions";
 import Square from "lucide-react-native/icons/square";
 import { Horizon } from "./Horizon";
 import { MiraMark } from "./Art";
@@ -850,7 +851,12 @@ function Shell({ uid, spotlightAccount }) {
                     contentContainerStyle={{
                       padding: 16,
                       ...(ai
-                        ? { width: "100%", alignSelf: "center", maxWidth: width >= 900 ? 832 : 512 }
+                        ? {
+                            width: "100%",
+                            alignSelf: "center",
+                            maxWidth: width >= 900 ? 832 : 512,
+                            paddingHorizontal: compact ? 20 : 28,
+                          }
                         : {}),
                     }}
                     onContentSizeChange={() => {
@@ -985,6 +991,11 @@ function Shell({ uid, spotlightAccount }) {
                                   owner={uid}
                                 />
                               )}
+                              <NativeMiraAnswerActions
+                                message={m}
+                                account={spotlightAccount}
+                                owner={uid}
+                              />
                             </>
                           )}
                         </View>
