@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
-import { NativeModules } from "react-native";
+import { Keyboard, NativeModules, useWindowDimensions } from "react-native";
+import ArrowRight from "lucide-react-native/icons/arrow-right";
+import Layers from "lucide-react-native/icons/layers";
+import Lock from "lucide-react-native/icons/lock";
 import Calculator from "lucide-react-native/icons/calculator";
 import Copy from "lucide-react-native/icons/copy";
-import Left from "lucide-react-native/icons/chevron-left";
 import Right from "lucide-react-native/icons/chevron-right";
 import Ruler from "lucide-react-native/icons/ruler";
 import Search from "lucide-react-native/icons/search";
 import X from "lucide-react-native/icons/x";
-import { Pressable, ScrollView, Text, TextInput, Tint, View } from "./Theme";
+import { Pressable, ScrollView, Text, TextInput, Tint, View, useTheme } from "./Theme";
 import { ALO_LIBRARY_QUERY_LIMIT } from "./library-data";
 import { spotlightAnswer } from "./spotlight-answer";
 
@@ -15,7 +17,7 @@ const ink = { color: "#fafafa" };
 const muted = { color: "#b9b9b9" };
 const row = { flexDirection: "row", alignItems: "center", gap: 8 };
 
-function IconAction({ label, Icon, onPress }) {
+function IconAction({ label, Icon, onPress, plain = false }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -27,7 +29,7 @@ function IconAction({ label, Icon, onPress }) {
         alignItems: "center",
         justifyContent: "center",
         borderRadius: 22,
-        backgroundColor: pressed ? "#303030" : "#242424",
+        backgroundColor: pressed ? "#303030" : plain ? "transparent" : "#242424",
       })}
     >
       <Tint icon={Icon} color="#fafafa" size={20} />
@@ -121,13 +123,48 @@ export function SpotlightInstantAnswer({ answer, lease }) {
   );
 }
 
+// Match Web's layout only with applications that actually exist on Android.
+// The Web Wecker does not have a native route; Training is a genuine substitute.
+const QUICK_APPS = [
+  ["Mira", "Mira"],
+  ["Nexus", "Nexus Chat"],
+  ["Health", "Gesundheit"],
+  ["Training", "Training"],
+  ["Rangliste", "Rangliste"],
+  ["Postfach", "Postfach"],
+];
+
+export function spotlightQuickEntries(results) {
+  return QUICK_APPS.flatMap(([id, label]) => {
+    const app = results.find((entry) => entry.id === id);
+    return app ? [{ ...app, label }] : [];
+  });
+}
+
 export function SpotlightPanel({ query, onQuery, onClose, onOpen, results, renderPicture, lease }) {
+  const { light } = useTheme();
+  const { width, fontScale = 1 } = useWindowDimensions();
+  const [focused, setFocused] = useState(true);
+  const field = useRef(null);
   if (!lease?.current()) return null;
   const change = (value) => {
     if (lease.current()) onQuery(value);
   };
+  const submit = () => {
+    // All current Android results are computed while typing. The arrow shows
+    // those results by dismissing the keyboard, never by starting a network search.
+    if (!lease.current() || !query.trim()) return;
+    field.current?.blur();
+    Keyboard.dismiss();
+  };
   const answer = spotlightAnswer(query);
-  const hits = results.slice(0, 6);
+  const typed = !!query.trim();
+  const hits = typed ? results.slice(0, 6) : [];
+  const quick = typed ? [] : spotlightQuickEntries(results);
+  const columns = fontScale > 1.25 || width < 300 ? 2 : 3;
+  const gap = 8;
+  const accent = light ? "#07689c" : "#9ce4ff";
+  const cardWidth = Math.max(0, (width - 32 - gap * (columns - 1)) / columns);
   return (
     <View
       style={{
@@ -135,52 +172,145 @@ export function SpotlightPanel({ query, onQuery, onClose, onOpen, results, rende
         alignSelf: "stretch",
         backgroundColor: "#000",
         paddingHorizontal: 16,
-        paddingTop: 12,
+        paddingTop: 16,
       }}
     >
-      <View style={{ ...row, justifyContent: "space-between" }}>
-        <IconAction label="Spotlight schließen" Icon={Left} onPress={onClose} />
-        <Text accessibilityRole="header" style={{ ...ink, fontSize: 20, fontWeight: "600" }}>
+      <View style={{ ...row, gap: 12 }}>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            width: 44,
+            height: 44,
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: 22,
+            backgroundColor: "#181818",
+          }}
+        >
+          <Layers size={20} color={accent} />
+        </View>
+        <Text
+          accessibilityRole="header"
+          style={{ ...ink, flex: 1, minWidth: 0, fontSize: 22, fontWeight: "700" }}
+        >
           Überall suchen
         </Text>
-        <View style={{ width: 44 }} />
+        <IconAction label="Spotlight schließen" Icon={X} onPress={onClose} plain />
       </View>
       <View
+        testID="alo-spotlight-search"
         style={{
           ...row,
-          marginTop: 16,
-          minHeight: 50,
-          paddingLeft: 12,
+          gap: 4,
+          marginTop: 14,
+          minHeight: 58,
+          paddingLeft: 14,
           paddingRight: 4,
-          borderRadius: 26,
-          backgroundColor: "#303030",
+          borderRadius: 30,
+          borderWidth: 2,
+          borderColor: focused ? accent : "#474747",
+          backgroundColor: "#181818",
         }}
       >
-        <Tint icon={Search} color="#eee" size={18} />
+        <Tint icon={Search} color="#b9b9b9" size={20} />
         <TextInput
+          ref={field}
           accessibilityLabel="Überall suchen"
           autoFocus
           autoCorrect={false}
           returnKeyType="search"
-          placeholder="2+2, Training, Mira, Nexus …"
+          placeholder="Was suchst du?"
           placeholderTextColor="#b9b9b9"
           maxLength={Math.max(ALO_LIBRARY_QUERY_LIMIT, 120)}
           value={query}
           onChangeText={change}
-          style={{ ...ink, flex: 1, minWidth: 0, minHeight: 46, fontSize: 16 }}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          onSubmitEditing={submit}
+          style={{ ...ink, flex: 1, minWidth: 0, minHeight: 48, fontSize: 16 }}
         />
-        {!!query && <IconAction label="Suche zurücksetzen" Icon={X} onPress={() => change("")} />}
+        {!!query && (
+          <IconAction
+            label="Suche zurücksetzen"
+            Icon={X}
+            plain
+            onPress={() => {
+              if (!lease.current()) return;
+              change("");
+              field.current?.focus();
+            }}
+          />
+        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Suchergebnisse anzeigen"
+          accessibilityHint="Zeigt die lokalen Ergebnisse und schließt die Tastatur."
+          accessibilityState={{ disabled: !typed }}
+          disabled={!typed}
+          onPress={submit}
+          style={({ pressed }) => ({
+            width: 44,
+            height: 44,
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: 22,
+            backgroundColor: typed ? accent : "#242424",
+            opacity: pressed ? 0.7 : 1,
+          })}
+        >
+          <ArrowRight size={20} color={typed ? (light ? "#fff" : "#111214") : "#949494"} />
+        </Pressable>
       </View>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: 14, paddingBottom: 24, gap: 12 }}
+        contentContainerStyle={{ paddingTop: 24, paddingBottom: 24, gap: 22 }}
       >
         {!!answer && <SpotlightInstantAnswer key={answer.input} answer={answer} lease={lease} />}
-        {!query.trim() && (
-          <View style={{ gap: 8 }}>
-            <Text style={{ ...muted, fontSize: 13 }}>Ausprobieren</Text>
+        {!typed && !!quick.length && (
+          <View style={{ gap: 12 }}>
+            <Text accessibilityRole="header" style={{ ...ink, fontSize: 18, fontWeight: "700" }}>
+              Schnell öffnen
+            </Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap }}>
+              {quick.map((app) => (
+                <Pressable
+                  key={app.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={app.label + " öffnen"}
+                  onPress={() => {
+                    if (lease.current()) onOpen(app.id);
+                  }}
+                  style={({ pressed }) => ({
+                    width: cardWidth,
+                    minHeight: 104,
+                    paddingVertical: 12,
+                    paddingHorizontal: 4,
+                    borderRadius: 20,
+                    borderWidth: 1,
+                    borderColor: "#303030",
+                    backgroundColor: pressed ? "#242424" : "#181818",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 8,
+                  })}
+                >
+                  {renderPicture(app.id, 46)}
+                  <Text style={{ ...ink, fontSize: 13, fontWeight: "700", textAlign: "center" }}>
+                    {app.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+        {!typed && (
+          <View style={{ gap: 12 }}>
+            <Text accessibilityRole="header" style={{ ...ink, fontSize: 18, fontWeight: "700" }}>
+              Gleich hier erledigen
+            </Text>
             <View style={{ ...row, flexWrap: "wrap" }}>
-              {["2+2", "10 km in m", "Training", "Mira"].map((example) => (
+              {["2+2", "90 min in h", "10 km in m", "Training", "Mira"].map((example) => (
                 <Pressable
                   key={example}
                   accessibilityRole="button"
@@ -189,9 +319,11 @@ export function SpotlightPanel({ query, onQuery, onClose, onOpen, results, rende
                   style={({ pressed }) => ({
                     minHeight: 44,
                     justifyContent: "center",
-                    paddingHorizontal: 12,
-                    borderRadius: 14,
-                    backgroundColor: pressed ? "#303030" : "#242424",
+                    paddingHorizontal: 14,
+                    borderRadius: 24,
+                    borderWidth: 1,
+                    borderColor: "#303030",
+                    backgroundColor: pressed ? "#303030" : "#181818",
                   })}
                 >
                   <Text style={{ ...ink, fontSize: 14 }}>{example}</Text>
@@ -201,8 +333,10 @@ export function SpotlightPanel({ query, onQuery, onClose, onOpen, results, rende
           </View>
         )}
         {!!hits.length && (
-          <View style={{ gap: 4 }}>
-            <Text style={{ ...muted, fontSize: 13 }}>Apps</Text>
+          <View style={{ gap: 8 }}>
+            <Text accessibilityRole="header" style={{ ...ink, fontSize: 18, fontWeight: "700" }}>
+              In Alo
+            </Text>
             {hits.map((app) => (
               <Pressable
                 key={app.id}
@@ -213,15 +347,17 @@ export function SpotlightPanel({ query, onQuery, onClose, onOpen, results, rende
                 }}
                 style={({ pressed }) => ({
                   ...row,
-                  minHeight: 48,
-                  paddingVertical: 6,
-                  borderRadius: 14,
-                  backgroundColor: pressed ? "#242424" : "transparent",
+                  minHeight: 58,
+                  padding: 10,
+                  borderRadius: 18,
+                  borderWidth: 1,
+                  borderColor: "#303030",
+                  backgroundColor: pressed ? "#242424" : "#181818",
                 })}
               >
-                {renderPicture(app.id)}
+                {renderPicture(app.id, 40)}
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <Text style={{ ...ink, fontSize: 15, fontWeight: "600" }}>{app.label}</Text>
+                  <Text style={{ ...ink, fontSize: 15, fontWeight: "700" }}>{app.label}</Text>
                   <Text numberOfLines={1} style={{ ...muted, fontSize: 12 }}>
                     {app.section}
                   </Text>
@@ -231,12 +367,15 @@ export function SpotlightPanel({ query, onQuery, onClose, onOpen, results, rende
             ))}
           </View>
         )}
-        {!!query.trim() && !answer && !hits.length && (
+        {typed && !answer && !hits.length && (
           <Text style={{ ...muted, textAlign: "center" }}>Noch kein passender Treffer.</Text>
         )}
-        <Text style={{ ...muted, fontSize: 12 }}>
-          Apps, Rechnen und Einheiten · auf diesem Gerät
-        </Text>
+        <View style={{ ...row, alignItems: "flex-start" }}>
+          <Tint icon={Lock} color="#b9b9b9" size={16} />
+          <Text style={{ ...muted, flex: 1, fontSize: 12 }}>
+            Apps, Rechnen und Einheiten · auf diesem Gerät
+          </Text>
+        </View>
       </ScrollView>
     </View>
   );
