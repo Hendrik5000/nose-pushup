@@ -1160,7 +1160,7 @@ export function Dock({ dock, active, go, page = active }) {
   );
 }
 
-export function LibraryGlow() {
+export function LibraryGlow({ training = false } = {}) {
   const { light } = useTheme();
   if (light) return null;
   return (
@@ -1170,7 +1170,7 @@ export function LibraryGlow() {
     >
       <Svg width="100%" height="100%" viewBox="0 0 390 260" preserveAspectRatio="none">
         <Defs>
-          {["#007aba", "#735ac5"].map((c, i) => (
+          {(training ? ["#aa5900", "#556500"] : ["#007aba", "#735ac5"]).map((c, i) => (
             <RadialGradient key={i} id={"glow" + i} cx="50%" cy="50%" rx="50%" ry="50%">
               <Stop offset="0" stopColor={c} stopOpacity={0.38} />
               <Stop offset="1" stopColor={c} stopOpacity={0} />

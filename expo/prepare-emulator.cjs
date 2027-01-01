@@ -60,7 +60,7 @@ function EmulatorReviewApp() {
     <SafeAreaProvider>
       <View style={{ flex: 1, backgroundColor: "#000" }}>
         {target === "fixture" ? (
-          <Shell key={"review:" + issued} uid={REVIEW_UID} spotlightAccount={lease} />
+          <Shell key={"review:" + issued} uid={REVIEW_UID} accountContact="browser-test@example.test" spotlightAccount={lease} />
         ) : (
           <SafeAreaView style={{ flex: 1, backgroundColor: "#000" }}>
             <StatusBar barStyle="light-content" />
@@ -127,8 +127,16 @@ function prepareEmulatorOverlay(app, source, miraRequest, runNumber, preferences
   // The actual APK guard found the profile avatar's production storage URL.
   // Synthetic review accounts have no remote avatars. Keep their initials and
   // remove the complete remote Image branch in the disposable overlay only.
-  const avatarStart = "function Avatar({ name, url }) {";
-  const fallback = "  return (";
+  const avatarStart = "function Avatar({ name, url, size = 48, neutral = false }) {";
+  const fallback = "\n  return (\n    <View";
+  const reviewedRemote = `
+  const safe =
+    typeof url === "string" &&
+    url.startsWith("https://brbysefwzeokuelybkro.supabase.co/storage/v1/object/public/");
+  if (safe)
+    return (
+      <Image style={{ width: size, height: size, borderRadius: size / 2 }} source={{ uri: url }} />
+    );`;
   if (typeof preferencesSource !== "string") throw Error("Native avatar source required");
   const avatarAt = preferencesSource.indexOf(avatarStart);
   const fallbackAt = preferencesSource.indexOf(fallback, avatarAt + avatarStart.length);
@@ -136,12 +144,12 @@ function prepareEmulatorOverlay(app, source, miraRequest, runNumber, preferences
     avatarAt < 0 ||
     fallbackAt < 0 ||
     preferencesSource.split(avatarStart).length !== 2 ||
-    !preferencesSource.slice(avatarAt, fallbackAt).includes("supabase.co/storage/v1/object/public/")
+    preferencesSource.slice(avatarAt + avatarStart.length, fallbackAt) !== reviewedRemote
   )
     throw Error("Review native avatar rendering before generating an emulator package");
   const preferences =
     preferencesSource.slice(0, avatarAt) +
-    "function Avatar({ name }) {\n" +
+    "function Avatar({ name, size = 48, neutral = false }) {" +
     preferencesSource.slice(fallbackAt);
   return { config, index, mira, client, preferences };
 }
@@ -262,7 +270,12 @@ function isolateEmulatorExternalNavigation(sources) {
       throw Error("Review native Theme primitive: " + file);
     // The app's own reviewed text picker/clipboard and Health Connect readers
     // do not open URLs. No other module may bypass the outbound façade.
-    if (/\bNativeModules\b(?!\s*\.\s*(?:AloTextPicker|AloHealth)\b)/.test(body))
+    // Only the two reviewed workout lifecycle calls are allowed in Workout.js.
+    const reviewed =
+      file === "Workout.js"
+        ? body.replace(/NativeModules\.AloWorkoutMotion\.(?:start|stop)\(/g, "(")
+        : body;
+    if (/\bNativeModules\b(?!\s*\.\s*(?:AloTextPicker|AloHealth)\b)/.test(reviewed))
       throw Error("Review direct native module: " + file);
   }
   return output;

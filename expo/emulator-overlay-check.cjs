@@ -76,7 +76,21 @@ assert(overlay.client.includes("createReviewDb"));
 assert(!overlay.client.includes("supabase"));
 assert(!overlay.preferences.includes("supabase.co/storage/"));
 assert(!overlay.preferences.includes("source={{ uri: url }}"));
-assert(overlay.preferences.includes("function Avatar({ name })"));
+assert(overlay.preferences.includes("function Avatar({ name, size = 48, neutral = false })"));
+assert(overlay.preferences.includes('backgroundColor: neutral ? "#242424" : "#334963"'));
+assert(overlay.index.includes('accountContact="browser-test@example.test"'));
+assert.throws(() =>
+  prepareEmulatorOverlay(
+    config,
+    index,
+    mira,
+    123,
+    preferences.replace(
+      "source={{ uri: url }}",
+      'source={{ uri: "https://example.invalid/leak" }}',
+    ),
+  ),
+);
 assert(overlay.preferences.includes('Array.from(name || "A")[0].toUpperCase()'));
 assert.throws(() =>
   prepareEmulatorOverlay(
@@ -158,7 +172,14 @@ assert.throws(() =>
     ),
   }),
 );
+assert.throws(() =>
+  isolateEmulatorExternalNavigation({
+    ...offlineSources,
+    "Workout.js": "NativeModules.AloWorkoutMotion.openURL('https://example.test')",
+  }),
+);
 for (const unreviewed of [
+  'NativeModules.AloWorkoutMotion.start("other",3);',
   'import { Linking as L } from "react-native";',
   'import{Linking}from"react-native"',
   'import { NativeModules as NM } from "react-native";',

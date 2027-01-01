@@ -347,9 +347,24 @@ for (const [width, reducedMotion] of [
     await expect(rows).toHaveCount(count - 1);
     await expect(rows.first()).toContainText(`${names[0]} & ${names[1]}`);
     await expect(page.locator(".alo-goo, .alo-goo-copy")).toHaveCount(0);
+    const undo = page.getByRole("button", { name: "Rückgängig" });
+    if (reducedMotion === "no-preference") {
+      const transitions = await undo.evaluate((button) => {
+        const toast = button.closest("[data-sonner-toast]");
+        if (!toast) throw new Error("Missing undo toast");
+        return [
+          getComputedStyle(toast).transitionProperty,
+          getComputedStyle(button).transitionProperty,
+        ];
+      });
+      for (const properties of transitions) {
+        expect(properties.split(",").map((property) => property.trim())).not.toContain("opacity");
+        expect(properties).not.toBe("all");
+      }
+    }
     await shot(page, `goo-done-${width}`);
     expect(await problems(page)).toEqual([]);
-    await page.getByRole("button", { name: "Rückgängig" }).click();
+    await undo.click();
     await expect(rows).toHaveCount(count);
     await expect(rows.first()).toContainText(names[0]);
   });

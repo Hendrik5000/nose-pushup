@@ -188,8 +188,11 @@ function fixtureRows(day) {
 }
 
 class FixtureQuery {
-  constructor(rows) {
+  constructor(rows, table) {
     this.rows = rows;
+    this.table = table;
+    this.exactHeadCount = false;
+    this.countScope = { room: false, nullConversation: false, ownerExcluded: false };
     this.failed = !Array.isArray(rows);
     this.filters = [];
     this.orders = [];
@@ -197,15 +200,48 @@ class FixtureQuery {
     this.end = undefined;
     this.singular = null;
   }
-  select() {
+  select(columns, options) {
+    if (options?.head || options?.count) {
+      // Only the product's exact synthetic unread fallback is supported.
+      if (
+        this.table !== "messages" ||
+        columns !== "id" ||
+        options.head !== true ||
+        options.count !== "exact"
+      )
+        return this.deny();
+      this.exactHeadCount = true;
+    }
     return this;
   }
   eq(key, value) {
+    if (this.exactHeadCount) {
+      if (key === "room_id" && value === ROOM_ID) this.countScope.room = true;
+      else if (key === "conversation_id" && value === null) this.countScope.nullConversation = true;
+      else return this.deny();
+    }
     this.filters.push((row) => row[key] === value);
     return this;
   }
   is(key, value) {
     return this.eq(key, value);
+  }
+  neq(key, value) {
+    if (!this.exactHeadCount || key !== "user_id" || value !== REVIEW_UID) return this.deny();
+    this.countScope.ownerExcluded = true;
+    this.filters.push((row) => row.user_id !== value);
+    return this;
+  }
+  gt(key, value) {
+    if (
+      !this.exactHeadCount ||
+      key !== "created_at" ||
+      typeof value !== "string" ||
+      !Number.isFinite(Date.parse(value))
+    )
+      return this.deny();
+    this.filters.push((row) => Date.parse(row.created_at) > Date.parse(value));
+    return this;
   }
   in(key, values) {
     if (!Array.isArray(values)) return this.deny();
@@ -259,6 +295,11 @@ class FixtureQuery {
   then(resolve, reject) {
     if (this.failed) return Promise.resolve(blocked()).then(resolve, reject);
     const rows = this.rows.filter((row) => this.filters.every((match) => match(row)));
+    if (this.exactHeadCount) {
+      if (!Object.values(this.countScope).every(Boolean))
+        return Promise.resolve(blocked()).then(resolve, reject);
+      return Promise.resolve({ data: null, error: null, count: rows.length }).then(resolve, reject);
+    }
     rows.sort((a, b) => {
       for (const { key, ascending } of this.orders) {
         const sign = a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0;
@@ -299,7 +340,10 @@ function createReviewDb(day = fixtureDay()) {
   };
   return {
     from: (table) =>
-      new FixtureQuery(Object.prototype.hasOwnProperty.call(rows, table) ? rows[table] : null),
+      new FixtureQuery(
+        Object.prototype.hasOwnProperty.call(rows, table) ? rows[table] : null,
+        table,
+      ),
     rpc: async (name) =>
       emptyRpcs.has(name)
         ? ok([])
@@ -315,7 +359,12 @@ function createReviewDb(day = fixtureDay()) {
       // Synthetic identity only; no real authentication, token or network.
       getUser: async () => ok({ user: { id: REVIEW_UID, is_anonymous: false } }),
       getSession: async () =>
-        ok({ session: { user: { id: REVIEW_UID, is_anonymous: false }, access_token: "" } }),
+        ok({
+          session: {
+            user: { id: REVIEW_UID, is_anonymous: false, email: "browser-test@example.test" },
+            access_token: "",
+          },
+        }),
       refreshSession: forbidden,
       signInWithOAuth: forbidden,
       signInWithPassword: forbidden,

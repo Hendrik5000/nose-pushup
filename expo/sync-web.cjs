@@ -40,6 +40,7 @@ const modules = [
   "mira-visual-answer",
   "season-events",
   "exercise-catalog",
+  "exercises",
   "workspace-tool-search",
   "shopping",
   "countdown",
