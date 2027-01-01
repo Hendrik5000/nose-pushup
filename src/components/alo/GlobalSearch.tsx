@@ -20,12 +20,14 @@ import type { Tool } from "@/lib/studio";
 import type { PrivateGameId } from "@/lib/private-game-policy";
 import {
   MARKETPLACE_CATALOG,
+  type MarketplaceIconId,
   type MarketplaceCategory,
   type MarketplaceRouteTarget,
 } from "@/lib/marketplace";
 import { ContentActions } from "./ContentActions";
 import { AloEmptyState } from "./AloEmptyState";
 import { SearchCommands } from "./SearchCommands";
+import { spotlightAnswer } from "@/lib/spotlight-answer";
 import {
   taskPins,
   taskPinsKey,
@@ -37,8 +39,21 @@ import {
   searchFavoritesStorageKey,
   toggleSearchFavorite,
 } from "@/lib/alo-search-favorites";
-import { Bookmark } from "lucide-react";
-type Hit = {
+import {
+  ArrowRight,
+  Bookmark,
+  ChevronRight,
+  History,
+  ListTodo,
+  LockKeyhole,
+  MoreHorizontal,
+  Search,
+  X,
+} from "lucide-react";
+import { readRecentToolHistory } from "@/lib/recent-tool-history";
+import { HitPicture } from "./HitPicture";
+import "./global-search.css";
+export type Hit = {
   id: string;
   title: string;
   text: string;
@@ -58,6 +73,7 @@ type Hit = {
   leagueId?: string;
   settingsCategory?: string;
   appSettingsId?: "mira" | "health";
+  icon?: MarketplaceIconId;
 };
 const SETTINGS_ALIASES: Record<string, string> = {
   appearance: "Design Navigation Farbwelt Theme Stil Dunkelmodus Dark Mode Widget",
@@ -94,6 +110,7 @@ const APP_HITS: Hit[] = MARKETPLACE_CATALOG.map<Hit>((plugin) => ({
   title: plugin.name,
   text: `${plugin.description} (${APP_CATEGORY_LABELS[plugin.category]} · ${plugin.publisher})`,
   source: "App · Marketplace",
+  icon: plugin.icon,
   path:
     plugin.action.type === "navigate"
       ? plugin.action.to
@@ -181,12 +198,51 @@ const PUBLIC_HITS: Hit[] = [
   ...SPORT_AREA_HITS,
   ...EXERCISE_HITS,
 ];
+const AREAS: [SearchArea, string][] = [
+  ["all", "Alle"],
+  ["training", "Training"],
+  ["mira", "Mira"],
+  ["nexus", "Nexus"],
+  ["alo", "Alo"],
+];
+/** What the search can do beyond finding. A tap only writes it into the field. */
+const EXAMPLES = ["300 ml Wasser", "90 min in h", "Wecker 6:45", "Aufgabe: Mathe lernen"];
+const SCOPE = [
+  "Soforttreffer aus dem Alo-Katalog. Persönliche Mira-, Notiz-, Aufgaben- und Nexus-Inhalte werden erst nach ausdrücklichem Suchen geladen. Kein KI-Anbieter erhält die Suche.",
+  "Gesucht wird in Training, Mira, Nexus, Apps, Spiele und mehr. Apps, Spiele und Werkzeuge werden lokal im Alo-Katalog durchsucht.",
+  "Cloud-Suche: bis zu 100 Nexus-Treffer, 100 Wochenpläne und 200 Programme; kein vollständiges Archiv und kein Text aus Anhängen.",
+];
+const QUICK_APPS = [
+  "alo-mira",
+  "alo-nexus-chat",
+  "alo-health-overview",
+  "alo-alarm",
+  "alo-leaderboard",
+  "alo-postfach",
+];
+/** The tools used last, filled up with the main apps. */
+function quickHits(userId: string, epoch: number): Hit[] {
+  const tools = readRecentToolHistory(userId, epoch).flatMap((id) =>
+    PUBLIC_HITS.filter((hit) => (hit.smallToolId ?? hit.studioId ?? hit.toolId) === id).slice(0, 1),
+  );
+  const apps = QUICK_APPS.flatMap((id) => APP_HITS.filter((hit) => hit.id === id));
+  return [...tools.filter((hit) => hit.toolId !== "search").slice(0, 3), ...apps].slice(0, 6);
+}
 function favoriteStorage() {
   try {
     return typeof window === "undefined" ? null : window.localStorage;
   } catch {
     return null;
   }
+}
+/** The whole row opens the hit; its words stay for everyone who does not see the arrow. */
+function Opens({ children }: { children: string }) {
+  return (
+    <>
+      <span className="sr-only">{children}</span>
+      <ChevronRight aria-hidden="true" />
+    </>
+  );
 }
 type GlobalSearchProps = {
   userId: string;
@@ -203,9 +259,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
   const [submitted, setSubmitted] = useState(false);
-  const [status, setStatus] = useState(
-    "Soforttreffer aus dem Alo-Katalog. Persönliche Mira-, Notiz-, Aufgaben- und Nexus-Inhalte werden erst nach ausdrücklichem Suchen geladen. Kein KI-Anbieter erhält die Suche.",
-  );
+  const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   const [favoriteEpoch] = useState(getAloOwnerEpoch);
@@ -213,8 +267,9 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
   const [revealed, setRevealed] = useState<Hit[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [favoriteError, setFavoriteError] = useState("");
-  const favoritesCurrent =
+  const current = () =>
     Boolean(userId) && getAloOwner() === userId && getAloOwnerEpoch() === favoriteEpoch;
+  const favoritesCurrent = current();
   useEffect(() => {
     if (!userId) return;
     const refresh = () => {
@@ -299,11 +354,12 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
   };
   const request = useRef(0);
   useEffect(() => {
-    if (userId) setRecent(loadRecentSearches(window.localStorage, userId));
+    if (userId && getAloOwner() === userId && getAloOwnerEpoch() === favoriteEpoch)
+      setRecent(loadRecentSearches(window.localStorage, userId));
     return () => {
       request.current += 1;
     };
-  }, [userId]);
+  }, [userId, favoriteEpoch]);
   const run = async (searchValue?: string) => {
     const q = (searchValue ?? query).trim();
     setRevealed([]);
@@ -525,319 +581,449 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
   )
     .filter((h) => area === "all" || searchArea(h.source) === area)
     .slice(0, showingPins ? pinnedHits.length : submitted ? 100 : 6);
+  const typed = Boolean(query.trim());
+  const localAnswer = spotlightAnswer(query) !== null;
+  const quick = typed || !favoritesCurrent ? [] : quickHits(userId, favoriteEpoch);
+  const change = (value: string) => {
+    request.current += 1;
+    setQuery(value);
+    setHits([]);
+    setBusy(false);
+    setSubmitted(false);
+    setStatus("");
+  };
+  const field = useRef<HTMLInputElement>(null);
+  // Found rows keep their side actions behind one button, so the words have room.
+  const [more, setMore] = useState("");
+  const row = (h: Hit, tile = false) => {
+    const key = `${h.source}:${h.id}`;
+    const found = typed && submitted && favoritesCurrent;
+    const pins = (
+      <>
+        {" "}
+        {!tile && favoritesCurrent && pinnableCatalogue(PUBLIC_HITS).includes(h) && (
+          <button
+            type="button"
+            className="search-side"
+            aria-pressed={favorites.includes(searchFavoriteKey(h))}
+            aria-label={`${h.title} ${favorites.includes(searchFavoriteKey(h)) ? "von Suchfavoriten lösen" : "als Suchfavorit anheften"}`}
+            onClick={() => pin(h)}
+          >
+            <Bookmark
+              aria-hidden="true"
+              className={favorites.includes(searchFavoriteKey(h)) ? "fill-current" : ""}
+            />
+            <span>{favorites.includes(searchFavoriteKey(h)) ? "Lösen" : "Anheften"}</span>
+          </button>
+        )}
+        {favoritesCurrent && h.taskId && (
+          <button
+            type="button"
+            className="search-side"
+            aria-label={`${h.title} ${savedTasks.includes(h.taskId) ? "von Favoriten lösen" : "anheften"}`}
+            aria-pressed={savedTasks.includes(h.taskId)}
+            onClick={() => toggleTask(h.taskId!)}
+          >
+            <Bookmark
+              aria-hidden="true"
+              className={savedTasks.includes(h.taskId) ? "fill-current" : ""}
+            />
+            <span>{savedTasks.includes(h.taskId) ? "Lösen" : "Anheften"}</span>
+          </button>
+        )}
+      </>
+    );
+    return (
+      <article
+        key={key}
+        data-tile={tile || undefined}
+        data-long={tile && /[^\s-]{12}/.test(h.title) ? true : undefined}
+      >
+        <HitPicture hit={h} />
+        <div className="search-words">
+          <h4>{h.title}</h4>
+          {!tile && <small>{h.source}</small>}
+          {!tile && h.text && (
+            <p>
+              {searchExcerptParts(h.text, query).map((part, index) =>
+                part.match ? <mark key={index}>{part.text}</mark> : part.text,
+              )}
+            </p>
+          )}
+        </div>
+        <div className="search-acts">
+          {found ? (
+            <button
+              type="button"
+              className="search-side"
+              aria-expanded={more === key}
+              aria-label={`Mehr zu ${h.title}`}
+              onClick={() => setMore(more === key ? "" : key)}
+            >
+              <MoreHorizontal aria-hidden="true" />
+            </button>
+          ) : (
+            pins
+          )}
+          {h.taskId ? (
+            <button
+              className="search-open"
+              onClick={() => {
+                if (!current()) return;
+                const event = new CustomEvent("alo-open-task", {
+                  cancelable: true,
+                  detail: { userId, id: h.taskId },
+                });
+                if (window.dispatchEvent(event)) onOpenAlo("today");
+              }}
+            >
+              <Opens>Aufgabe öffnen</Opens>
+            </button>
+          ) : h.aloTab ? (
+            <button
+              className="search-open"
+              onClick={() => {
+                if (current()) onOpenAlo(h.aloTab!);
+              }}
+            >
+              <Opens>Quelle öffnen</Opens>
+            </button>
+          ) : h.smallToolId ? (
+            <button
+              type="button"
+              className="search-open"
+              onClick={() => {
+                if (!userId || getAloOwner() !== userId || getAloOwnerEpoch() !== favoriteEpoch)
+                  return;
+                onOpenTool(h.smallToolId!);
+              }}
+            >
+              <Opens>Werkzeug öffnen</Opens>
+            </button>
+          ) : h.studioId ? (
+            <Link
+              to="/tools"
+              search={{ studio: h.studioId }}
+              className="search-open"
+              onClick={(event) => {
+                if (!userId || getAloOwner() !== userId || getAloOwnerEpoch() !== favoriteEpoch) {
+                  event.preventDefault();
+                  return;
+                }
+                onNavigate();
+              }}
+            >
+              <Opens>Werkzeug öffnen</Opens>
+            </Link>
+          ) : h.toolId ? (
+            <button
+              className="search-open"
+              onClick={() => {
+                if (userId && getAloOwner() === userId && getAloOwnerEpoch() === favoriteEpoch)
+                  onOpenAlo(h.toolId!);
+              }}
+            >
+              <Opens>Werkzeug öffnen</Opens>
+            </button>
+          ) : h.appSettingsId ? (
+            <Link
+              to="/settings/apps/$appId"
+              params={{ appId: h.appSettingsId }}
+              search={{ from: "" }}
+              className="search-open"
+              onClick={onNavigate}
+            >
+              <Opens>App-Einstellungen öffnen</Opens>
+            </Link>
+          ) : h.settingsCategory ? (
+            <Link
+              to="/settings/$category"
+              params={{ category: h.settingsCategory }}
+              className="search-open"
+              onClick={onNavigate}
+            >
+              <Opens>Einstellung öffnen</Opens>
+            </Link>
+          ) : h.exerciseId ? (
+            <Link
+              to="/workout/$exerciseId"
+              params={{ exerciseId: h.exerciseId }}
+              className="search-open"
+              onClick={onNavigate}
+            >
+              <Opens>Übung öffnen</Opens>
+            </Link>
+          ) : h.gameId ? (
+            <Link
+              to="/games"
+              search={{ game: h.gameId }}
+              className="search-open"
+              onClick={onNavigate}
+            >
+              <Opens>Spiel öffnen</Opens>
+            </Link>
+          ) : h.leagueId ? (
+            <Link
+              to="/football"
+              search={{ liga: h.leagueId }}
+              className="search-open"
+              onClick={onNavigate}
+            >
+              <Opens>Liga öffnen</Opens>
+            </Link>
+          ) : (
+            <Link
+              to={h.path}
+              className="search-open"
+              onClick={(event) => {
+                if ((h.sessionId || h.roomId) && !current()) {
+                  event.preventDefault();
+                  return;
+                }
+                if (h.sessionId) window.sessionStorage.setItem("alo-open-mira", h.sessionId);
+                if (h.roomId)
+                  window.sessionStorage.setItem(
+                    "alo-open-nexus",
+                    JSON.stringify({
+                      kind: "room",
+                      id: h.roomId,
+                      userId,
+                      messageId: h.messageId,
+                    }),
+                  );
+                onNavigate();
+              }}
+            >
+              <Opens>
+                {tile
+                  ? "App öffnen"
+                  : h.path === "/chat" && !h.roomId
+                    ? "Nexus öffnen"
+                    : "Quelle öffnen"}
+              </Opens>
+            </Link>
+          )}
+        </div>
+        {found && more === key && (
+          <div className="search-more">
+            {pins}
+            <ContentActions
+              userId={userId}
+              title={h.title}
+              text={h.text}
+              source={h.source}
+              onMiraNavigate={onNavigate}
+            />
+          </div>
+        )}
+      </article>
+    );
+  };
+  const commands = (
+    <SearchCommands
+      userId={userId}
+      query={query}
+      onNavigate={onNavigate}
+      onOpenAlo={onOpenAlo}
+      onOpenTool={onOpenTool}
+      onDone={() => change("")}
+    />
+  );
   return (
-    <div className="space-y-3">
+    <div className="global-search">
       <h2 className="sr-only">Überall suchen</h2>
       <form
-        className="alo-search-form flex gap-2"
+        className="alo-search-form"
         data-alo-field
+        data-busy={busy || undefined}
         onSubmit={(e) => {
           e.preventDefault();
-          void run();
+          if (!localAnswer) void run();
         }}
       >
+        <Search aria-hidden="true" />
         <input
+          ref={field}
           type="search"
           aria-label="Überall suchen"
           autoFocus
           value={query}
-          onChange={(e) => {
-            request.current += 1;
-            setQuery(e.target.value);
-            setHits([]);
-            setBusy(false);
-            setSubmitted(false);
-            setStatus("Soforttreffer aus dem Alo-Katalog. Persönliche Inhalte erst nach Suchen.");
-          }}
-          placeholder="2+2, Training, Mira, Nexus, Apps, Spiele …"
+          onChange={(e) => change(e.target.value)}
+          placeholder="Was suchst du?"
+          enterKeyHint="search"
         />
-        <button type="submit" className="alo-btn-primary" disabled={busy || !query.trim()}>
-          {busy ? "Sucht …" : "Suchen"}
-        </button>
-      </form>
-      {!query.trim() && recent.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-muted-foreground">Zuletzt gesucht</span>
-          {recent.map((entry) => (
-            <button
-              key={entry}
-              type="button"
-              aria-label={`Nach ${entry} suchen`}
-              onClick={() => {
-                setQuery(entry);
-                void run(entry);
-              }}
-              className="alo-btn"
-            >
-              {entry}
-            </button>
-          ))}
+        {query && (
           <button
             type="button"
-            aria-label="Zuletzt gesuchte Begriffe vergessen"
+            className="search-clear"
+            aria-label="Eingabe leeren"
             onClick={() => {
-              forgetRecentSearches(window.localStorage, userId);
-              setRecent([]);
+              change("");
+              field.current?.focus();
             }}
-            className="text-xs text-muted-foreground underline hover:text-foreground"
           >
-            Vergessen
+            <X aria-hidden="true" />
           </button>
+        )}
+        <button
+          type="submit"
+          className="search-go"
+          aria-label={busy ? "Sucht …" : "Suchen"}
+          disabled={busy || !typed}
+        >
+          <ArrowRight aria-hidden="true" />
+        </button>
+      </form>
+      {(typed || showingPins) && (
+        <div className="search-areas" role="group" aria-label="Suche nach Bereich filtern">
+          {AREAS.map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={area === id} onClick={() => setArea(id)}>
+              {label}
+            </button>
+          ))}
         </div>
       )}
-      <SearchCommands
-        userId={userId}
-        query={query}
-        onNavigate={onNavigate}
-        onOpenAlo={onOpenAlo}
-        onOpenTool={onOpenTool}
-        onDone={() => {
-          request.current += 1;
-          setQuery("");
-          setHits([]);
-          setBusy(false);
-          setSubmitted(false);
-          setStatus("Soforttreffer aus dem Alo-Katalog. Persönliche Inhalte erst nach Suchen.");
-        }}
-      />
-      <label className="ws-scope">
-        Bereich
-        <select
-          aria-label="Suche nach Bereich filtern"
-          value={area}
-          onChange={(e) => setArea(e.target.value as SearchArea)}
-        >
-          <option value="all">Alle Bereiche</option>
-          <option value="training">Training</option>
-          <option value="mira">Mira</option>
-          <option value="nexus">Nexus</option>
-          <option value="alo">Alo & Einstellungen</option>
-        </select>
-      </label>
+      {/* A local answer is never submitted, so it keeps its place and its state. */}
+      {!submitted && commands}
+      {typed && !localAnswer && !submitted && favoritesCurrent && (
+        <button type="button" className="search-deep" onClick={() => void run()}>
+          <span aria-hidden="true">
+            <Search />
+          </span>
+          <span>
+            Auch in deinen Inhalten suchen
+            <small>Mira, Nexus, Notizen, Aufgaben und Pläne</small>
+          </span>
+          <ChevronRight aria-hidden="true" />
+        </button>
+      )}
       {query.trim() && submitted && !busy && visibleHits.length === 0 && (
         <AloEmptyState
           illustration="search"
           title="Noch kein passender Treffer."
-          hint="Nutze einen kürzeren Suchbegriff oder wähle „Alle Bereiche“."
+          hint="Nutze einen kürzeren Suchbegriff oder wähle „Alle“."
         />
       )}
-      <p role="status" className="text-xs text-muted-foreground">
-        {status}
+      {busy && (
+        <div className="search-waiting" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
+      <p
+        role="status"
+        className={
+          !busy && (!status || status.endsWith("Quellen geladen.")) ? "sr-only" : "search-note"
+        }
+      >
+        {busy ? "Deine Inhalte werden durchsucht …" : status}
       </p>
-      <details className="text-xs text-muted-foreground">
-        <summary className="cursor-pointer">Suchumfang und Datenschutz</summary>
-        <p className="mt-2">
-          Apps, Spiele und Werkzeuge werden lokal im Alo-Katalog durchsucht. Cloud-Suche: bis zu 100
-          Nexus-Treffer, 100 Wochenpläne und 200 Programme; kein vollständiges Archiv oder
-          Anhang-OCR.
-        </p>
-      </details>
-      {favoritesCurrent && (
-        <p className="text-xs text-muted-foreground">
-          {showingPins
-            ? "Angeheftete Treffer"
-            : "Katalogtreffer und Aufgaben lassen sich anheften. Gespeichert wird nur die Kennung."}
-        </p>
-      )}
-      {favoritesCurrent && !query.trim() && savedTasks.length > 0 && (
-        <button type="button" className="alo-btn" onClick={revealTasks}>
-          {revealed.length ? "Aufgaben ausblenden" : "Angeheftete Aufgaben anzeigen"}
-        </button>
-      )}
       {favoriteError && (
-        <p role="status" className="text-xs text-destructive">
+        <p role="status" className="search-note" data-problem>
           {favoriteError}
         </p>
       )}
-      {showingPins && visibleHits.length === 0 && (
-        <p className="text-xs text-muted-foreground">Keine Suchfavoriten in diesem Bereich.</p>
+      {(showingPins || (typed && visibleHits.length > 0)) && (
+        <section className="search-block">
+          <header>
+            <h3>
+              {showingPins ? "Angeheftet" : submitted ? `${visibleHits.length} Treffer` : "In Alo"}
+            </h3>
+          </header>
+          {visibleHits.length > 0 ? (
+            <div className="search-rows">{visibleHits.map((h) => row(h))}</div>
+          ) : (
+            <p className="search-note">Nichts Angeheftetes in diesem Bereich.</p>
+          )}
+        </section>
       )}
-      {!submitted && query.trim() && visibleHits.length > 0 && (
-        <p className="ws-count">Soforttreffer aus dem Alo-Katalog</p>
+      {submitted && !busy && commands}
+      {favoritesCurrent && !typed && savedTasks.length > 0 && (
+        <button type="button" className="search-deep" onClick={revealTasks}>
+          <span aria-hidden="true">
+            <ListTodo />
+          </span>
+          <span>{revealed.length ? "Aufgaben ausblenden" : "Angeheftete Aufgaben anzeigen"}</span>
+          <ChevronRight aria-hidden="true" />
+        </button>
       )}
-      {submitted && !busy && visibleHits.length > 0 && (
-        <p className="ws-count">{visibleHits.length} Treffer im gewählten Bereich</p>
-      )}
-      {visibleHits.map((h) => (
-        <article className="alo-card" key={`${h.source}:${h.id}`}>
-          <p className="text-xs font-semibold text-primary">{h.source}</p>
-          <h3 className="font-semibold">{h.title}</h3>
-          <p className="line-clamp-4 whitespace-pre-wrap text-sm">
-            {searchExcerptParts(h.text, query).map((part, index) =>
-              part.match ? (
-                <mark
-                  key={index}
-                  className="rounded-sm bg-foreground/15 px-0.5 font-semibold text-foreground"
-                >
-                  {part.text}
-                </mark>
-              ) : (
-                part.text
-              ),
-            )}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-3">
-            {favoritesCurrent && pinnableCatalogue(PUBLIC_HITS).includes(h) && (
+      {!typed && favoritesCurrent && recent.length > 0 && (
+        <section className="search-block">
+          <header>
+            <h3>Zuletzt gesucht</h3>
+            <button
+              type="button"
+              aria-label="Vergessen: zuletzt gesuchte Begriffe"
+              onClick={() => {
+                if (!current()) return;
+                forgetRecentSearches(window.localStorage, userId);
+                setRecent([]);
+              }}
+            >
+              Vergessen
+            </button>
+          </header>
+          <div className="search-chips">
+            {recent.map((entry) => (
               <button
+                key={entry}
                 type="button"
-                className="alo-btn min-h-11"
-                aria-pressed={favorites.includes(searchFavoriteKey(h))}
-                aria-label={`${h.title} ${favorites.includes(searchFavoriteKey(h)) ? "von Suchfavoriten lösen" : "als Suchfavorit anheften"}`}
-                onClick={() => pin(h)}
-              >
-                <Bookmark
-                  aria-hidden="true"
-                  size={14}
-                  className={favorites.includes(searchFavoriteKey(h)) ? "fill-current" : ""}
-                />
-                {favorites.includes(searchFavoriteKey(h)) ? "Angeheftet" : "Anheften"}
-              </button>
-            )}
-            {favoritesCurrent && h.taskId && (
-              <button
-                type="button"
-                className="alo-btn"
-                aria-pressed={savedTasks.includes(h.taskId)}
-                onClick={() => toggleTask(h.taskId!)}
-              >
-                {savedTasks.includes(h.taskId) ? "Von Favoriten lösen" : "Aufgabe anheften"}
-              </button>
-            )}
-            {h.taskId ? (
-              <button
-                className="alo-btn"
+                aria-label={`Nach ${entry} suchen`}
                 onClick={() => {
-                  if (getAloOwner() !== userId) return;
-                  const event = new CustomEvent("alo-open-task", {
-                    cancelable: true,
-                    detail: { userId, id: h.taskId },
-                  });
-                  if (window.dispatchEvent(event)) onOpenAlo("today");
+                  if (!current()) return;
+                  change(entry);
+                  if (!spotlightAnswer(entry)) void run(entry);
                 }}
               >
-                Aufgabe öffnen
+                <History aria-hidden="true" />
+                {entry}
               </button>
-            ) : h.aloTab ? (
-              <button className="alo-btn" onClick={() => onOpenAlo(h.aloTab!)}>
-                Quelle öffnen
-              </button>
-            ) : h.smallToolId ? (
-              <button
-                type="button"
-                className="alo-btn"
-                onClick={() => {
-                  if (!userId || getAloOwner() !== userId || getAloOwnerEpoch() !== favoriteEpoch)
-                    return;
-                  onOpenTool(h.smallToolId!);
-                }}
-              >
-                Werkzeug öffnen
-              </button>
-            ) : h.studioId ? (
-              <Link
-                to="/tools"
-                search={{ studio: h.studioId }}
-                className="text-sm font-semibold text-primary"
-                onClick={(event) => {
-                  if (!userId || getAloOwner() !== userId || getAloOwnerEpoch() !== favoriteEpoch) {
-                    event.preventDefault();
-                    return;
-                  }
-                  onNavigate();
-                }}
-              >
-                Werkzeug öffnen
-              </Link>
-            ) : h.toolId ? (
-              <button
-                className="alo-btn"
-                onClick={() => {
-                  if (userId && getAloOwner() === userId && getAloOwnerEpoch() === favoriteEpoch)
-                    onOpenAlo(h.toolId!);
-                }}
-              >
-                Werkzeug öffnen
-              </button>
-            ) : h.appSettingsId ? (
-              <Link
-                to="/settings/apps/$appId"
-                params={{ appId: h.appSettingsId }}
-                search={{ from: "" }}
-                className="text-sm font-semibold text-primary"
-                onClick={onNavigate}
-              >
-                App-Einstellungen öffnen
-              </Link>
-            ) : h.settingsCategory ? (
-              <Link
-                to="/settings/$category"
-                params={{ category: h.settingsCategory }}
-                className="text-sm font-semibold text-primary"
-                onClick={onNavigate}
-              >
-                Einstellung öffnen
-              </Link>
-            ) : h.exerciseId ? (
-              <Link
-                to="/workout/$exerciseId"
-                params={{ exerciseId: h.exerciseId }}
-                className="text-sm font-semibold text-primary"
-                onClick={onNavigate}
-              >
-                Übung öffnen
-              </Link>
-            ) : h.gameId ? (
-              <Link
-                to="/games"
-                search={{ game: h.gameId }}
-                className="text-sm font-semibold text-primary"
-                onClick={onNavigate}
-              >
-                Spiel öffnen
-              </Link>
-            ) : h.leagueId ? (
-              <Link
-                to="/football"
-                search={{ liga: h.leagueId }}
-                className="text-sm font-semibold text-primary"
-                onClick={onNavigate}
-              >
-                Liga öffnen
-              </Link>
-            ) : (
-              <Link
-                to={h.path}
-                className="text-sm font-semibold text-primary"
-                onClick={() => {
-                  if (h.sessionId) window.sessionStorage.setItem("alo-open-mira", h.sessionId);
-                  if (h.roomId)
-                    window.sessionStorage.setItem(
-                      "alo-open-nexus",
-                      JSON.stringify({
-                        kind: "room",
-                        id: h.roomId,
-                        userId,
-                        messageId: h.messageId,
-                      }),
-                    );
-                  onNavigate();
-                }}
-              >
-                {h.path === "/chat" && !h.roomId ? "Nexus öffnen" : "Quelle öffnen"}
-              </Link>
-            )}
-            {submitted && getAloOwner() === userId && (
-              <ContentActions
-                userId={userId}
-                title={h.title}
-                text={h.text}
-                source={h.source}
-                onMiraNavigate={onNavigate}
-              />
-            )}
+            ))}
           </div>
-        </article>
-      ))}
+        </section>
+      )}
+      {quick.length > 0 && (
+        <section className="search-block">
+          <header>
+            <h3>Schnell öffnen</h3>
+          </header>
+          <div className="search-tiles">{quick.map((h) => row(h, true))}</div>
+        </section>
+      )}
+      {!typed && favoritesCurrent && (
+        <section className="search-block">
+          <header>
+            <h3>Gleich hier erledigen</h3>
+          </header>
+          <div className="search-chips">
+            {EXAMPLES.map((entry) => (
+              <button
+                key={entry}
+                type="button"
+                onClick={() => {
+                  change(entry);
+                  field.current?.focus();
+                }}
+              >
+                {entry}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {!typed && (
+        <details className="search-about">
+          <summary>
+            <LockKeyhole aria-hidden="true" />
+            Was wird durchsucht?
+          </summary>
+          {SCOPE.map((text) => (
+            <p key={text}>{text}</p>
+          ))}
+          <p>Von Angeheftetem wird nur die Kennung gespeichert, nicht der Inhalt.</p>
+        </details>
+      )}
     </div>
   );
 }

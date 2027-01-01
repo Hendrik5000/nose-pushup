@@ -2303,3 +2303,15 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Aufgabe | Status |
 | --- | --- | --- |
 | Claude | Timer, Stoppuhr, Lauf, Wecker und Wischen (`quick-timer.ts`, `island.ts`, `island-actions.ts`, `AloIsland`, `IslandParts`) | Implementiert; Browser-CI, echte Geräte und Live offen. |
+
+## 2026-12-31 · Alo-Insel: Heute
+
+| Bearbeiter | Aufgabe | Status |
+| --- | --- | --- |
+| Claude | Inhalte des Tages auf der Insel (`island-day.ts`, `IslandDay`, `ControlCenter`) | Implementiert; Browser-CI, echte Geräte und Live offen. |
+
+## 2027-01-01 · Überall suchen: neue Oberfläche
+
+| Bearbeiter | Aufgabe | Status |
+| --- | --- | --- |
+| Claude | Suchseite neu aufgebaut (`GlobalSearch`, `HitPicture`, `global-search.css`), Suchlogik unverändert | Implementiert; Browser-CI, echte Geräte und Live offen. |
