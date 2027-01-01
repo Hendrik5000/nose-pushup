@@ -1,13 +1,12 @@
 import { spotlightAnswer } from "./spotlight-answer";
-import { oneRepMax, platesFor, WARMUPS } from "./training-tools";
+import { WARMUPS } from "./training-tools";
+import { answerMiraStrengthCommand } from "./mira-strength-operation";
 import { ingredients } from "./studio";
 import { answerStudioTextCommand } from "./studio-text";
 import { answerMiraRaceCommand } from "./mira-race-operation";
 import type { MiraVisualAnswer } from "./mira-visual-answer";
 
 export type MiraLocalToolAnswer = { reply: string; visual?: MiraVisualAnswer };
-const amount = (text: string) => Number(text.replace(",", "."));
-const format = (value: number) => value.toLocaleString("de-DE", { maximumFractionDigits: 2 });
 const metric = (
   title: string,
   value: string,
@@ -33,6 +32,8 @@ export function answerMiraLocalTool(input: string): MiraLocalToolAnswer | null {
   if (studioText !== null) return { reply: studioText };
   const race = answerMiraRaceCommand(input);
   if (race !== null) return { reply: race };
+  const strength = answerMiraStrengthCommand(input);
+  if (strength !== null) return strength;
   const clean = input.trim();
   if (!clean || clean.length > 2000) return null;
   const question = clean.replace(/\?$/, "").trim();
@@ -45,45 +46,6 @@ export function answerMiraLocalTool(input: string): MiraLocalToolAnswer | null {
       "Ergebnis",
       answer.approximate ? "Gerundet. Lokal berechnet." : "Lokal berechnet.",
     );
-
-  const max =
-    /^(?:1rm|maximalkraft)[: ]+([\d.,]+)\s*kg\s*(?:x|×|mit)\s*(\d{1,2})(?:\s*(?:wdh|wiederholungen))?$/i.exec(
-      question,
-    );
-  if (max) {
-    const value = oneRepMax(amount(max[1]), Number(max[2]));
-    return value === null
-      ? { reply: "Bitte ein Gewicht und 1 bis 12 Wiederholungen eingeben." }
-      : metric(
-          "Maximalkraft",
-          `${format(value)} kg`,
-          "Geschätztes 1RM",
-          "Epley-Schätzung, kein tatsächlich gemessener Bestwert.",
-        );
-  }
-
-  const plates =
-    /^(?:hantelscheiben|scheiben)[: ]+([\d.,]+)\s*kg\s*(?:mit|bei)\s*([\d.,]+)\s*kg\s*(?:stange|langhantel)$/i.exec(
-      question,
-    );
-  if (plates) {
-    const result = platesFor(amount(plates[1]), amount(plates[2]));
-    if (!result) return { reply: "Bitte Gesamtgewicht und Stangengewicht prüfen." };
-    const each = result.side.length ? result.side.map(format).join(" + ") + " kg" : "Keine";
-    return {
-      reply: `Pro Seite: ${each}. Gesamtgewicht: ${format(result.total)} kg.${result.rest ? ` Differenz: ${format(result.rest)} kg.` : ""}`,
-      visual: {
-        type: "metricGrid",
-        schemaVersion: 1,
-        title: "Hantelscheiben",
-        items: [
-          { label: "Pro Seite", value: `${result.side.length} Scheiben` },
-          { label: "Gesamtgewicht", value: `${format(result.total)} kg` },
-          { label: "Differenz zum Ziel", value: `${format(result.rest)} kg` },
-        ],
-      },
-    };
-  }
 
   const warmup = /^aufwärmen für (liegestütze|kniebeugen|sit-ups|plank|burpees|gewichte)$/i.exec(
     question,

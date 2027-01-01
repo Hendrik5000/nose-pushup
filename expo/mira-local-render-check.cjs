@@ -43,13 +43,16 @@ function buttons(node) {
   return [...(node.type === "Pressable" ? [node] : []), ...buttons(node.children)];
 }
 const actions = buttons(surface);
-assert.equal(actions.length, 4);
+assert.equal(actions.length, 5);
 assert.match(JSON.stringify(surface), /Direkt auf dem Gerät/);
 assert.match(JSON.stringify(surface), /Text bearbeiten/);
 assert.match(JSON.stringify(surface), /Lauf und Kraft auswerten/);
+assert.match(JSON.stringify(surface), /Kraftwerte \(1RM\)/);
+assert.match(JSON.stringify(surface), /Hantelscheiben: 70 kg mit 20 kg Stange/);
 actions.forEach((action) => action.props.onPress());
-assert.equal(picked.length, 4);
+assert.equal(picked.length, 5);
 assert.equal(picked[3], "Lauf und Kraft auswerten: ohne Geräte; 2:00, 0:45, 2:02");
+assert.equal(picked[4], "1RM 100 kg x 5");
 assert.ok(buttons(disabled).every((action) => action.props.disabled));
 const { answerNativeMiraLocal } = load("./mira-local-turn");
 assert.ok(picked.every((prompt) => answerNativeMiraLocal(prompt) !== null));
