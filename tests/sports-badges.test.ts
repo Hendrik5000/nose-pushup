@@ -14,6 +14,7 @@ import {
 } from "../src/lib/sports-badges";
 import { sportsCompetitions } from "../src/lib/sports-catalog";
 import { loadSportsMatches, resetSportsStore } from "../src/lib/sports-store";
+import { setSportsDbTransportForTests } from "../src/lib/sportsdb-client";
 
 const DB = "https://r2.thesportsdb.com/images/media/team/badge/abc123.png";
 const teamList = (...teams: [name: string, alternate: string, badge: unknown][]) => ({
@@ -132,30 +133,38 @@ test("team lists belong to real competitions and are only fetched when a crest i
 
   resetSportsStore();
   const requests: string[] = [];
+  const sourceRequests: string[] = [];
   const original = globalThis.fetch;
   globalThis.fetch = (async (input: string) => {
     requests.push(input);
+    assert.match(input, /^https:\/\/api\.openligadb\.de\//);
     return new Response(
-      JSON.stringify(
-        input.includes("search_all_teams")
-          ? teamList(["Bayern Munich", "FC Bayern München", DB])
-          : [
-              {
-                matchID: 1,
-                matchDateTimeUTC: "2026-12-20T14:30:00Z",
-                team1: { teamName: "FC Bayern München" },
-                team2: { teamName: "SC Freiburg", teamIconUrl: "http://a.test/f.png" },
-              },
-            ],
-      ),
+      JSON.stringify([
+        {
+          matchID: 1,
+          matchDateTimeUTC: "2026-12-20T14:30:00Z",
+          team1: { teamName: "FC Bayern München" },
+          team2: { teamName: "SC Freiburg", teamIconUrl: "http://a.test/f.png" },
+        },
+      ]),
     );
   }) as typeof fetch;
-  await loadSportsMatches("bl1");
-  assert.equal(requests.length, 1);
-  assert.equal(findSportsBadge("SC Freiburg", null, 20), "https://a.test/f.png");
-  await requestSportsBadge("FC Bayern München");
-  assert.match(requests[1], /search_all_teams\.php\?l=German%20Bundesliga$/);
-  assert.equal(findSportsBadge("FC Bayern München", null, 48), `${DB}/small`);
-  globalThis.fetch = original;
-  resetSportsStore();
+  setSportsDbTransportForTests(async (path) => {
+    sourceRequests.push(path);
+    return teamList(["Bayern Munich", "FC Bayern München", DB]);
+  });
+  try {
+    await loadSportsMatches("bl1");
+    assert.equal(requests.length, 1);
+    assert.deepEqual(sourceRequests, [], "kein unnötiger Vereinslistenabruf");
+    assert.equal(findSportsBadge("SC Freiburg", null, 20), "https://a.test/f.png");
+    await requestSportsBadge("FC Bayern München");
+    assert.deepEqual(sourceRequests, ["search_all_teams.php?l=German%20Bundesliga"]);
+    assert.equal(requests.length, 1, "TheSportsDB nie direkt im Browser abrufen");
+    assert.equal(findSportsBadge("FC Bayern München", null, 48), `${DB}/small`);
+  } finally {
+    globalThis.fetch = original;
+    setSportsDbTransportForTests();
+    resetSportsStore();
+  }
 });
