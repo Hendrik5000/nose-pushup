@@ -50,9 +50,10 @@ test("guest sign-in creates only a synthetic guest session and keeps online Nexu
   await page.getByRole("button", { name: "Als Gast fortfahren" }).click();
   await expect(page).toHaveURL(/\/training$/);
   expect(created).toBe(1);
-  await page.goto("/chat");
-  await expect(page.getByRole("heading", { name: "Nexus mit deinem Konto" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Konto sichern" })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: /Nachricht/ })).toHaveCount(0);
+  await open(page, "/chat", async () => {
+    await expect(page.getByRole("heading", { name: "Nexus mit deinem Konto" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Konto sichern" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: /Nachricht/ })).toHaveCount(0);
+  });
   expect(created).toBe(1);
 });
