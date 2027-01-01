@@ -20,6 +20,12 @@ const CANDIDATES: readonly MiraLocalExample[] = [
   },
   { id: "warmup", label: "Aufwärmen", preview: "Liegestütze", prompt: "Aufwärmen für Liegestütze" },
   {
+    id: "race",
+    label: "Lauf und Kraft",
+    preview: "2:00 · 0:45 · 2:02 auswerten",
+    prompt: "Lauf und Kraft auswerten: ohne Geräte; 2:00, 0:45, 2:02",
+  },
+  {
     id: "recipe",
     label: "Portionen umrechnen",
     preview: "2 → 4 Portionen",

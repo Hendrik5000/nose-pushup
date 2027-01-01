@@ -77,7 +77,7 @@ cache["expo-linear-gradient"] = { LinearGradient: "LinearGradient" };
 cache["expo-secure-store"] = { __esModule: true };
 cache["expo-crypto"] = require("node:crypto");
 cache["react-native"].Modal = "Modal";
-const { Library, Dock, useDock } = load("./Library");
+const { Library, Dock, useDock, Picture } = load("./Library");
 for (const width of [320, 390, 768, 1024]) {
   cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
   const dock = useDock("test", "Apps");
@@ -389,6 +389,64 @@ for (const light of [false, true]) {
 }
 console.log(
   "Native Spotlight explicit Mira draft, no auto-transfer and stale account at 320/390 passed",
+);
+
+const { nativeAppIconStops, nativeMiraMarkStops } = load("./app-icon-colors");
+for (const light of [false, true]) {
+  appearance = { light, haptic: true, sound: true };
+  for (const width of [320, 390]) {
+    cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+    const quickApps = [
+      ["Mira", "Mira"],
+      ["Nexus", "Nexus Chat"],
+      ["Health", "Gesundheit"],
+      ["Training", "Training"],
+      ["Rangliste", "Rangliste"],
+      ["Postfach", "Postfach"],
+    ];
+    for (const [id] of [...quickApps, ["Alo News"]]) {
+      const tile = Picture({ id, size: 46 });
+      assert.deepEqual(tile.props.colors, nativeAppIconStops(id, light));
+      assert.equal(tile.props.style.width, 46);
+      assert.equal(tile.props.style.height, 46);
+      assert.equal(tile.props.style.borderRadius, 46 * 0.3);
+      if (id === "Mira")
+        for (const stop of nativeMiraMarkStops(light)) assert(JSON.stringify(tile).includes(stop));
+    }
+    const scope = createSpotlightAccountScope();
+    scope.update("icon-probe");
+    const lease = scope.capture("icon-probe");
+    const dock = useDock("icon-probe", "Apps");
+    dock.query = "";
+    const savedState = react.useState;
+    const values = [];
+    let at = 0;
+    react.useState = (initial) => {
+      const index = at++;
+      if (!(index in values)) values[index] = initial;
+      return [values[index], (value) => (values[index] = value)];
+    };
+    try {
+      findSpotlightButton(
+        Library({ dock, spotlightAccount: lease }),
+        "Überall suchen",
+      ).props.onPress();
+      at = 0;
+      const modal = Library({ dock, spotlightAccount: lease });
+      for (const [id, label] of quickApps) {
+        const tile = findSpotlightButton(modal, label + " öffnen");
+        assert(tile, label);
+        for (const stop of nativeAppIconStops(id, light))
+          assert(JSON.stringify(tile).includes(stop));
+      }
+      assert.equal(findSpotlightButton(modal, "Wecker öffnen"), undefined);
+    } finally {
+      react.useState = savedState;
+    }
+  }
+}
+console.log(
+  "Native default Web app icon palette, Mira light/dark and actual 320/390 Spotlight tiles passed",
 );
 
 assert.deepEqual(copies, ["2", "2", "2", "2"]);

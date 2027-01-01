@@ -4,6 +4,8 @@ import { Control, useControl } from "./Control";
 import { labels as voiceLabels } from "./VoiceDisplay";
 import { Conversation, Fold, Picker } from "./Composer";
 import { askMira } from "./mira-request";
+import { runNativeMiraTurn, nativeMiraTurnMessages } from "./mira-local-turn";
+import { NativeMiraLocalBadge, NativeMiraLocalExamples } from "./NativeMiraLocalTools";
 import { NativeMiraModelNotice } from "./NativeMiraModelNotice";
 import { createNativeMiraPreferenceGateway } from "./mira-native-model";
 import { createMiraChatTitle } from "./mira-chat-title";
@@ -524,26 +526,35 @@ function Shell({ uid, spotlightAccount }) {
       if (channel) db.removeChannel(channel);
     };
   }, [page, peer, refresh]);
+  function runMira(content, controller) {
+    return runNativeMiraTurn({
+      account: spotlightAccount,
+      expectedOwner: uid,
+      signal: controller.signal,
+      content,
+      history,
+      provider: (text, providerHistory) =>
+        askMira(
+          db,
+          uid,
+          providerHistory,
+          text,
+          controller.signal,
+          undefined,
+          modelReceiptOptions(),
+        ),
+    });
+  }
   async function sendSpoken(content) {
     if (!talk || spokenRequest.current) return;
     const controller = new AbortController();
     spokenRequest.current = controller;
     try {
-      const reply = await askMira(
-        db,
-        uid,
-        history,
-        content,
-        controller.signal,
-        undefined,
-        modelReceiptOptions(),
-      );
+      const result = await runMira(content, controller);
       if (controller.signal.aborted || !spotlightAccount.current()) return;
-      const completed = [
-        ...history,
-        { role: "user", content },
-        { role: "assistant", content: reply },
-      ];
+      const reply = result.reply;
+      if (result.local) setModelReceipt(null);
+      const completed = [...history, ...nativeMiraTurnMessages(result)];
       targetMessage.current = -1;
       H(completed);
       store.record(completed);
@@ -554,9 +565,9 @@ function Shell({ uid, spotlightAccount }) {
   }
   async function send() {
     const ai = page === "Mira",
-      content = (ai ? prompt : draft).trim();
+      content = ai ? prompt : draft.trim();
     if (ai && talk) return;
-    if (!content || busy || sending.current) return;
+    if (!content.trim() || busy || sending.current) return;
     if (ai && !store.ready && store.current !== "temp") {
       Alert.alert("Verlauf nicht verfügbar", "Du kannst einen temporären Chat öffnen.");
       return;
@@ -568,21 +579,11 @@ function Shell({ uid, spotlightAccount }) {
     B(true);
     try {
       if (ai) {
-        const reply = await askMira(
-          db,
-          uid,
-          history,
-          content,
-          controller.signal,
-          undefined,
-          modelReceiptOptions(),
-        );
+        const result = await runMira(content, controller);
         if (controller.signal.aborted || !spotlightAccount.current()) return;
-        const completed = [
-          ...history,
-          { role: "user", content },
-          { role: "assistant", content: reply },
-        ];
+        const reply = result.reply;
+        if (result.local) setModelReceipt(null);
+        const completed = [...history, ...nativeMiraTurnMessages(result)];
         fresh.current = completed.at(-1);
         H(completed);
         store.record(completed);
@@ -849,14 +850,32 @@ function Shell({ uid, spotlightAccount }) {
                       </>
                     )}
                     {page === "Aufgaben" && (
-                      <QuickTools
-                        pick={(value) => {
-                          if (!busy) {
-                            P(value);
-                            go("Mira");
-                          }
-                        }}
-                      />
+                      <>
+                        <NativeMiraLocalExamples
+                          disabled={busy || talk || prompt.length > 0}
+                          pick={(value) => {
+                            if (
+                              spotlightAccount.current() &&
+                              !busy &&
+                              !talk &&
+                              !sending.current &&
+                              !spokenRequest.current &&
+                              !promptRef.current
+                            ) {
+                              P(value);
+                              go("Mira");
+                            }
+                          }}
+                        />
+                        <QuickTools
+                          pick={(value) => {
+                            if (!busy) {
+                              P(value);
+                              go("Mira");
+                            }
+                          }}
+                        />
+                      </>
                     )}
                     {page === "Mira-Einstellungen" && (
                       <>
@@ -916,7 +935,10 @@ function Shell({ uid, spotlightAccount }) {
                           {m.role === "user" ? (
                             <Question text={m.content} />
                           ) : (
-                            <Answer text={m.content} animate={m === fresh.current} />
+                            <>
+                              {m.localTool === true && <NativeMiraLocalBadge />}
+                              <Answer text={m.content} animate={m === fresh.current} />
+                            </>
                           )}
                         </View>
                       ))}

@@ -111,6 +111,84 @@ def tap_app_label(visual, label):
     visual.shell("input", "tap", str(x), str(y))
 
 
+def library_field_state(visual, xml):
+    """Identify the exact native App Library edit control, not arbitrary text."""
+    visible = app_visible(visual, xml)
+    fields = [node for label, _, node in visible
+              if label == "Apps suchen" and node.attrib.get("class") == "android.widget.EditText"]
+    if len(fields) != 1:
+        return None
+    clears = [node for label, _, node in visible if label == "App-Suche zurücksetzen"]
+    visual.insist(len(clears) <= 1, "Ambiguous App Library search reset")
+    field = fields[0]
+    value = normalized(field.attrib.get("text"))
+    return field, ("" if value == "Apps suchen" else value), bool(clears)
+
+
+def wait_library_field(visual, values, clear=None, focused=None, attempts=8):
+    for attempt in range(attempts):
+        state = library_field_state(visual, visual.ui_xml())
+        if state is not None:
+            field, value, has_clear = state
+            if (value in values and (clear is None or clear == has_clear)
+                    and (focused is None or (field.attrib.get("focused") == "true") == focused)):
+                return state
+        if attempt + 1 < attempts:
+            time.sleep(0.35)
+    raise RuntimeError("Expected App Library search control/state not observed")
+
+
+def open_news_from_library(visual):
+    visual.expect_label("App-Bibliothek")
+    tap_app_label(visual, "App-Bibliothek")
+    # The mandatory Spotlight smoke searches Training and navigates to it.
+    # Library.openHit does not reset dock.query; do not scroll a filtered list.
+    field, value, has_clear = wait_library_field(visual, {"", "Training"})
+    visual.insist(has_clear == bool(value), "App Library search reset state differs")
+    if value == "Training":
+        tap_app_label(visual, "App-Suche zurücksetzen")
+        field, _, _ = wait_library_field(visual, {""}, clear=False)
+    # Only the identified editable application control receives a fixed public
+    # local query. Confirm focus and empty value before input, then read back the
+    # exact entered query and actual matching app. No guessed scroll or provider.
+    x, y = visual.point(field)
+    visual.shell("input", "tap", str(x), str(y))
+    wait_library_field(visual, {""}, clear=False, focused=True)
+    visual.shell("input", "text", "Alo%sNews")
+    wait_library_field(visual, {"Alo News"}, clear=True, focused=True)
+    visual.expect_label("Alo News öffnen")
+    tap_app_label(visual, "Alo News öffnen")
+
+
+def diagnostic_news(visual, shots):
+    """A bounded synthetic failure screenshot, never successful News evidence."""
+    try:
+        # Same already verified offline emulator and isolated app; avoid
+        # retaining any unexpected app, raw XML or visible-label dump.
+        connected = visual.command("adb", "devices").decode().splitlines()[1:]
+        if ([row.split() for row in connected if row.strip()] != [[visual.SERIAL, "device"]]
+                or visual.shell("getprop", "ro.kernel.qemu") != "1"
+                or visual.shell("getprop", "ro.product.cpu.abi") != "x86_64"
+                or visual.shell("settings", "get", "global", "airplane_mode_on") != "1"
+                or not visual.isolated_package_path(visual.shell("pm", "path", visual.APP_ID))):
+            return
+        packages = {
+            node.attrib.get("package") for node in visual.nodes(visual.ui_xml())
+            if visual.point(node) is not None and node.attrib.get("visible-to-user") != "false"
+        }
+        if visual.APP_ID not in packages or not packages <= {
+            visual.APP_ID, "android", "com.android.systemui", "com.android.inputmethod.latin"
+        }:
+            return
+        data = visual.adb("exec-out", "screencap", "-p")
+        if visual.png_size(data) == visual.PIXELS and len(data) <= 8_000_000:
+            (shots / "diagnostic-news-failure.png").write_bytes(data)
+            print("Synthetic News failure diagnostic only, not screenshot-pair acceptance")
+    except (RuntimeError, ValueError, OSError, visual.subprocess.CalledProcessError,
+            visual.subprocess.TimeoutExpired, visual.ET.ParseError):
+        return
+
+
 def epoch_seconds(visual):
     value = visual.shell("date", "+%s")
     visual.insist(bool(re.fullmatch(r"[1-9]\d{9}", value)), "Invalid actual emulator epoch")
@@ -194,24 +272,25 @@ def capture_news(visual, shots, permit):
         visual.insist(visual.png_size(data) == visual.PIXELS, "Unexpected News screenshot dimensions")
         (shots / f"native-news-{name}.png").write_bytes(data)
 
-    visual.expect_label("App-Bibliothek")
-    tap_app_label(visual, "App-Bibliothek")
-    time.sleep(0.35)
-    scroll_until(visual, lambda nodes: label_present(nodes, "Alo News öffnen"))
-    tap_app_label(visual, "Alo News öffnen")
-    visual.expect_label(HERO)
-    scroll_until(visual, lambda nodes: label_present(nodes, HERO) and label_present(nodes, DISCLAIMER))
-    shot("landing")
-    before = epoch_seconds(visual)
-    current = scroll_until(visual, active_event)
-    shot("active")
-    scroll_until(visual, lambda nodes: label_present(nodes, "Event-Kalender"))
-    tap_app_label(visual, "Event-Kalender")
-    time.sleep(0.35)
-    upcoming = scroll_until(visual, first_calendar_event)
-    shot("calendar")
-    after = epoch_seconds(visual)
-    visual.insist(0 <= after - before <= 120, "Event state observation exceeded bounded duration")
+    try:
+        open_news_from_library(visual)
+        visual.expect_label(HERO)
+        scroll_until(visual, lambda nodes: label_present(nodes, HERO) and label_present(nodes, DISCLAIMER))
+        shot("landing")
+        before = epoch_seconds(visual)
+        current = scroll_until(visual, active_event)
+        shot("active")
+        scroll_until(visual, lambda nodes: label_present(nodes, "Event-Kalender"))
+        tap_app_label(visual, "Event-Kalender")
+        time.sleep(0.35)
+        upcoming = scroll_until(visual, first_calendar_event)
+        shot("calendar")
+        after = epoch_seconds(visual)
+        visual.insist(0 <= after - before <= 120, "Event state observation exceeded bounded duration")
+    except (RuntimeError, ValueError, OSError, visual.subprocess.CalledProcessError,
+            visual.subprocess.TimeoutExpired, visual.ET.ParseError):
+        diagnostic_news(visual, shots)
+        raise
     (shots / "native-news-actions.json").write_text(json.dumps({
         "syntheticFixture": True, "actualEmulator": visual.SERIAL, "offline": True,
         "logicalDisplay": [390, 800], "epochBefore": before, "epochAfter": after,

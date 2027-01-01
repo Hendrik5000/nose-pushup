@@ -1,0 +1,126 @@
+import { spotlightAnswer } from "./spotlight-answer.ts";
+import { answerStudioTextCommand } from "./studio-text.ts";
+
+export type NativeMiraTurnScope = {
+  owner: string;
+  epoch: number;
+  current(): boolean;
+};
+export type NativeMiraMessage = {
+  role: string;
+  content: string;
+  localTool?: true;
+};
+export type NativeMiraTurnResult = {
+  reply: string;
+  userContent: string;
+  local: boolean;
+};
+
+const CALCULATOR_HELP =
+  "Bitte eine gültige Rechnung oder Einheitenumrechnung eingeben, z. B. Berechne 17 * 24 oder 2,5 km in m. Lokal geprüft; keine KI-Anfrage.";
+const explicitCalculator = /^(?:bitte )?(?:berechne|rechne um|rechne)(?:\s+|$)/i;
+
+/** Same pure engines as Web Mira. Only the current message is processed. */
+export function answerNativeMiraLocal(input: string): string | null {
+  const text = answerStudioTextCommand(input);
+  if (text !== null) return text;
+
+  const clean = input.trim();
+  if (!clean) return null;
+  const question = clean.replace(/\?$/, "").trim();
+  const expression = question.replace(/^(?:bitte )?(?:berechne|rechne um|rechne|was ist)\s+/i, "");
+  const answer = spotlightAnswer(expression);
+  if (answer)
+    return `Ergebnis: ${answer.text}. ${answer.approximate ? "Gerundet. " : ""}Lokal berechnet.`;
+
+  // A malformed explicit local calculation is not a request for paid/free inference.
+  if (explicitCalculator.test(question)) return CALCULATOR_HELP;
+  return null;
+}
+
+export const NATIVE_MIRA_LOCAL_EXAMPLES = [
+  { id: "calculate", label: "Rechner", prompt: "Berechne 17 * 24" },
+  { id: "conversion", label: "Einheiten", prompt: "2,5 km in m" },
+  {
+    id: "text",
+    label: "Text bearbeiten",
+    prompt: "Doppelte Zeilen entfernen:\nApfel\nBirne\nApfel",
+  },
+] as const;
+
+/** Local-only inputs/results cannot enter a later provider request as conversation context.
+ * Retain at most the latest seven complete provider pairs (matching miraBody's
+ * 15-message cap with the new question), scanning no more than 128 recent pairs.
+ * Stop at any inconsistent historical record. The transport applies its own
+ * length and UTF-8 byte restrictions before sending.
+ */
+export function nativeMiraProviderHistory(history: NativeMiraMessage[]): NativeMiraMessage[] {
+  const retained: NativeMiraMessage[] = [];
+  for (
+    let i = history.length - 2;
+    i >= 0 && i >= history.length - 256 && retained.length < 14;
+    i -= 2
+  ) {
+    const user = history[i];
+    const assistant = history[i + 1];
+    if (
+      user?.role !== "user" ||
+      assistant?.role !== "assistant" ||
+      typeof user.content !== "string" ||
+      typeof assistant.content !== "string"
+    )
+      break;
+    if (user.localTool === true || assistant.localTool === true) continue;
+    retained.unshift(user, assistant);
+  }
+  return retained;
+}
+
+/** One owner-bound turn. No provider callback or account/storage reads for local commands. */
+export async function runNativeMiraTurn({
+  account,
+  expectedOwner,
+  signal,
+  content,
+  history,
+  provider,
+}: {
+  account: NativeMiraTurnScope;
+  expectedOwner: string;
+  signal: AbortSignal;
+  content: string;
+  history: NativeMiraMessage[];
+  provider: (content: string, history: NativeMiraMessage[]) => Promise<string>;
+}): Promise<NativeMiraTurnResult> {
+  const owner = account.owner;
+  const epoch = account.epoch;
+  function assertCurrent() {
+    if (
+      signal.aborted ||
+      !owner ||
+      owner !== expectedOwner ||
+      account.owner !== owner ||
+      account.epoch !== epoch ||
+      !account.current()
+    )
+      throw Error("Bitte melde dich erneut an.");
+  }
+
+  assertCurrent();
+  const localAnswer = answerNativeMiraLocal(content);
+  assertCurrent();
+  if (localAnswer !== null) return { reply: localAnswer, userContent: content, local: true };
+  const clean = content.trim();
+  const reply = await provider(clean, nativeMiraProviderHistory(history));
+  assertCurrent();
+  return { reply, userContent: clean, local: false };
+}
+
+export function nativeMiraTurnMessages(result: NativeMiraTurnResult): NativeMiraMessage[] {
+  const origin = result.local ? { localTool: true as const } : {};
+  return [
+    { role: "user", content: result.userContent, ...origin },
+    { role: "assistant", content: result.reply, ...origin },
+  ];
+}

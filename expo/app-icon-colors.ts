@@ -1,0 +1,103 @@
+// Native supports the same default Glacier accent as Web, but not yet custom account themes.
+export const NATIVE_WEB_DEFAULT_ACCENT = "#9bddff";
+export const NATIVE_APP_WEB_IDS = {
+  Mira: "mira",
+  Nexus: "nexus",
+  Postfach: "postfach",
+  "Alo News": "news",
+  Training: "training",
+  Health: "health",
+  Übungen: "exercises",
+  Programme: "programs",
+  Rangliste: "leaderboard",
+  Clubs: "clubs",
+  Spiele: "games",
+  Dashboard: "dashboard",
+  Marketplace: "marketplace",
+  Einstellungen: "settings",
+} as const;
+
+// Exact current projection of Web aloAppTurn (checked against the Web source in tests).
+const webTurns: Record<(typeof NATIVE_APP_WEB_IDS)[keyof typeof NATIVE_APP_WEB_IDS], number> = {
+  mira: 0,
+  nexus: 9,
+  postfach: 18,
+  news: 72,
+  training: 150,
+  health: 159,
+  exercises: 168,
+  programs: 177,
+  leaderboard: 113,
+  clubs: 131,
+  games: 55,
+  dashboard: -75,
+  marketplace: -39,
+  settings: -30,
+};
+
+export function nativeAppTurn(id: string): number | null {
+  if (!Object.hasOwn(NATIVE_APP_WEB_IDS, id)) return null;
+  return webTurns[NATIVE_APP_WEB_IDS[id as keyof typeof NATIVE_APP_WEB_IDS]];
+}
+
+function accentOklch(hex: string) {
+  const [red, green, blue] = hex
+    .slice(1)
+    .match(/.{2}/g)!
+    .map((channel) => {
+      const value = Number.parseInt(channel, 16) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+  const [l, m, s] = [
+    0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue,
+    0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue,
+    0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue,
+  ].map(Math.cbrt);
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const b = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return { chroma: Math.hypot(a, b), hue: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 };
+}
+const accent = accentOklch(NATIVE_WEB_DEFAULT_ACCENT);
+
+// Convert the site's OKLCH tile stops to native sRGB.
+function color(l: number, c: number, h: number) {
+  const a = c * Math.cos((h * Math.PI) / 180),
+    b = c * Math.sin((h * Math.PI) / 180);
+  const x = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3,
+    y = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3,
+    z = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return (
+    "#" +
+    [
+      4.0767416621 * x - 3.3077115913 * y + 0.2309699292 * z,
+      -1.2684380046 * x + 2.6097574011 * y - 0.3413193965 * z,
+      -0.0041960863 * x - 0.7034186147 * y + 1.707614701 * z,
+    ]
+      .map((v) =>
+        Math.round(
+          255 *
+            Math.max(0, Math.min(1, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)),
+        )
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
+}
+export function nativeAppIconStops(id: string, light: boolean): [string, string] | null {
+  const turn = nativeAppTurn(id);
+  if (turn === null) return null;
+  const hue = accent.hue + turn;
+  if (id === "Mira")
+    return light
+      ? [color(0.97, 0.03, hue), color(0.87, 0.08, hue + 40)]
+      : [color(0.36, 0.06, hue), color(0.24, 0.07, hue + 40)];
+  return [color(0.68, 0.15, hue), color(0.51, 0.17, hue + 14)];
+}
+
+// Web mira-mark.css uses the same primary hue/chroma, with mode-dependent contrast.
+export function nativeMiraMarkStops(light: boolean): [string, string, string] {
+  const l = light ? 0.54 : 0.83;
+  const c = accent.chroma * (light ? 1.5 : 1.15);
+  return [-45, 0, 65].map((turn) => color(l, c, accent.hue + turn)) as [string, string, string];
+}
