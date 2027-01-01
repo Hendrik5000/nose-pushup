@@ -12,6 +12,7 @@ import X from "lucide-react-native/icons/x";
 import { Pressable, ScrollView, Text, TextInput, Tint, View, useTheme } from "./Theme";
 import { ALO_LIBRARY_QUERY_LIMIT } from "./library-data";
 import { spotlightAnswer } from "./spotlight-answer";
+import { spotlightMiraQuery } from "./spotlight-mira-draft";
 
 const ink = { color: "#fafafa" };
 const muted = { color: "#b9b9b9" };
@@ -141,7 +142,75 @@ export function spotlightQuickEntries(results) {
   });
 }
 
-export function SpotlightPanel({ query, onQuery, onClose, onOpen, results, renderPicture, lease }) {
+function MiraDraftAction({ text, lease, onAskMira, renderPicture }) {
+  const [problem, setProblem] = useState("");
+  if (!lease.current()) return null;
+  const label = `Mira fragen: „${text}“`;
+  function press() {
+    if (!lease.current()) return;
+    let status;
+    try {
+      status = onAskMira(text);
+    } catch {
+      status = "invalid";
+    }
+    if (!lease.current() || status === "ready") return;
+    setProblem(
+      status === "busy"
+        ? "Mira ist gerade beschäftigt. Beende die laufende Antwort oder Spracheingabe und versuche es erneut."
+        : status === "too-long"
+          ? "Dein Mira-Entwurf ist zu voll. Kürze ihn zuerst."
+          : "Der Suchtext konnte nicht übernommen werden.",
+    );
+  }
+  return (
+    <View style={{ gap: 8 }}>
+      <Text accessibilityRole="header" style={{ ...ink, fontSize: 18, fontWeight: "700" }}>
+        Direkt erledigen
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint="Fügt die Suche zum aktuellen Mira-Entwurf hinzu. Du sendest selbst."
+        onPress={press}
+        style={({ pressed }) => ({
+          ...row,
+          minHeight: 58,
+          padding: 10,
+          borderRadius: 18,
+          borderWidth: 1,
+          borderColor: "#303030",
+          backgroundColor: pressed ? "#242424" : "#181818",
+        })}
+      >
+        {renderPicture("Mira", 40)}
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <Text style={{ ...ink, fontSize: 15, fontWeight: "700" }}>{label}</Text>
+          <Text style={{ ...muted, fontSize: 12 }}>
+            Zum aktuellen Mira-Entwurf hinzufügen. Du sendest selbst.
+          </Text>
+        </View>
+        <Tint icon={Right} color="#b9b9b9" size={18} />
+      </Pressable>
+      {!!problem && (
+        <Text accessibilityLiveRegion="polite" style={{ ...muted, fontSize: 13 }}>
+          {problem}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+export function SpotlightPanel({
+  query,
+  onQuery,
+  onClose,
+  onOpen,
+  onAskMira,
+  results,
+  renderPicture,
+  lease,
+}) {
   const { light } = useTheme();
   const { width, fontScale = 1 } = useWindowDimensions();
   const [focused, setFocused] = useState(true);
@@ -159,6 +228,7 @@ export function SpotlightPanel({ query, onQuery, onClose, onOpen, results, rende
   };
   const answer = spotlightAnswer(query);
   const typed = !!query.trim();
+  const miraText = typeof onAskMira === "function" ? spotlightMiraQuery(query) : null;
   const hits = typed ? results.slice(0, 6) : [];
   const quick = typed ? [] : spotlightQuickEntries(results);
   const columns = fontScale > 1.25 || width < 300 ? 2 : 3;
@@ -331,6 +401,15 @@ export function SpotlightPanel({ query, onQuery, onClose, onOpen, results, rende
               ))}
             </View>
           </View>
+        )}
+        {miraText && (
+          <MiraDraftAction
+            key={miraText}
+            text={miraText}
+            lease={lease}
+            onAskMira={onAskMira}
+            renderPicture={renderPicture}
+          />
         )}
         {!!hits.length && (
           <View style={{ gap: 8 }}>
