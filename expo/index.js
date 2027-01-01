@@ -20,7 +20,7 @@ import { createMiraChatTitle } from "./mira-chat-title";
 import { Health } from "./Health";
 import { Inbox } from "./Inbox";
 import { News } from "./News";
-import { NativeSeasonBanner } from "./NativeSeasonBanner";
+import { NativeMiraSeasonHeader } from "./NativeMiraSeasonHeader";
 import { NexusInbox } from "./NexusInbox";
 import { MorePages, morePages } from "./MorePages";
 import { Bubble } from "./Nexus";
@@ -68,7 +68,6 @@ import * as Speech from "expo-speech";
 import PanelLeft from "lucide-react-native/icons/panel-left";
 import UserRound from "lucide-react-native/icons/user-round";
 import Settings2 from "lucide-react-native/icons/settings-2";
-import ChevronDown from "lucide-react-native/icons/chevron-down";
 import Plus from "lucide-react-native/icons/plus";
 import Mic from "lucide-react-native/icons/mic";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
@@ -1049,44 +1048,54 @@ function Shell({ uid, spotlightAccount }) {
                       </View>
                     )}
                   </View>
-                  <Pressable
-                    disabled={!!detail}
-                    onPress={() => (ai ? showSidebar(true) : go("Apps"))}
-                    style={{
-                      position: "absolute",
-                      left: detail ? 58 : ai ? (compact ? 94 : 110) : compact ? 70 : 84,
-                      right: detail ? 12 : compact ? 94 : 110,
-                      top: ai ? 15 : 0,
-                      height: ai ? 48 : 60,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 5,
-                    }}
-                  >
-                    {ai && (
-                      <Animated.View
-                        style={{ marginRight: 12, transform: [{ translateY: float }] }}
-                      >
-                        <MiraMark size={26.4} />
-                      </Animated.View>
-                    )}
-                    <Text
-                      numberOfLines={1}
-                      style={{ color: "#fafafa", fontSize: 15.2, fontWeight: "700", flexShrink: 1 }}
+                  {ai ? (
+                    <NativeMiraSeasonHeader
+                      account={spotlightAccount}
+                      visible={!talk}
+                      translateY={float}
+                      onMenu={() => showSidebar(true)}
+                      onOpen={() => {
+                        if (routeNow.current === "Mira" && spotlightAccount.current())
+                          go("Alo News");
+                      }}
+                    />
+                  ) : (
+                    <Pressable
+                      disabled={!!detail}
+                      onPress={() => go("Apps")}
+                      style={{
+                        position: "absolute",
+                        left: detail ? 58 : compact ? 70 : 84,
+                        right: detail ? 12 : compact ? 94 : 110,
+                        top: 0,
+                        height: 60,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 5,
+                      }}
                     >
-                      {detail
-                        ? detail.title
-                        : chat
-                          ? peer.other_name
-                          : page === "Health"
-                            ? "Gesundheit"
-                            : page === "Marketplace"
-                              ? "Alo"
-                              : page}
-                    </Text>
-                    {ai && <Tint icon={ChevronDown} color="#bbb" size={16} />}
-                  </Pressable>
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          color: "#fafafa",
+                          fontSize: 15.2,
+                          fontWeight: "700",
+                          flexShrink: 1,
+                        }}
+                      >
+                        {detail
+                          ? detail.title
+                          : chat
+                            ? peer.other_name
+                            : page === "Health"
+                              ? "Gesundheit"
+                              : page === "Marketplace"
+                                ? "Alo"
+                                : page}
+                      </Text>
+                    </Pressable>
+                  )}
                   {!!chatTitle && (
                     <Text
                       numberOfLines={1}
@@ -1123,13 +1132,6 @@ function Shell({ uid, spotlightAccount }) {
                 </View>
               )}
               <View style={{ flex: 1, minHeight: 0 }}>
-                {ai && (
-                  <NativeSeasonBanner
-                    account={spotlightAccount}
-                    visible={!talk && !listening && !androidKeyboardVisible}
-                    onOpen={() => go("Alo News")}
-                  />
-                )}
                 {page === "Nexus" && (
                   <NexusInbox
                     key={uid}

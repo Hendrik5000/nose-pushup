@@ -16,7 +16,6 @@ import { aloArea, installTouch } from "@/lib/alo-alive";
 import { Toaster } from "@/components/ui/sonner";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { GlobalAlarmMonitor } from "@/components/AlarmMonitor";
-import { NewYearEvent } from "@/components/NewYearEvent";
 import { MiraPointerOverlay } from "@/components/mira/MiraPointerOverlay";
 import { setActiveMiraRouter } from "@/lib/mira-computer-use";
 import { watchTextFields } from "@/lib/grow-fields";
@@ -488,7 +487,6 @@ function RootComponent() {
         <Outlet />
       </div>
       <GlobalAlarmMonitor />
-      {(pathname === "/" || pathname === "/ai") && <NewYearEvent />}
       <MiraPointerOverlay />
       {installable && !standalone && (
         <aside

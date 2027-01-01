@@ -1,4 +1,5 @@
 import { MiraMark } from "@/components/mira/MiraMark";
+import { MiraSeasonAccent } from "@/components/NewYearEvent";
 import { activities, type ActivityName } from "@/lib/mira-activities";
 import { MiraActivities } from "./MiraActivities";
 import "../alo-activities.css";
@@ -3067,6 +3068,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   <UserRound aria-hidden="true" />
                 </Link>
                 <AppSettingsGear appId="mira" className="alo-mira-sketch-control ml-auto" />
+                <MiraSeasonAccent />
               </>
             ) : (
               <>
@@ -3747,6 +3749,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                 <UserRound aria-hidden="true" />
               </Link>
               <AppSettingsGear appId="mira" className="alo-mira-sketch-control ml-auto" />
+              <MiraSeasonAccent />
             </header>
           )}
           {sportAiView !== "chat" && (

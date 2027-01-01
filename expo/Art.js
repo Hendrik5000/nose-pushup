@@ -231,10 +231,10 @@ function PixelArt({ emotion }) {
   );
 }
 
-export function MiraMark({ size = 24 }) {
+export function MiraMark({ size = 24, seasonalStops }) {
   const id = "m" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const { light } = useTheme();
-  const [first, middle, last] = nativeMiraMarkStops(light);
+  const [first, middle, last] = seasonalStops ?? nativeMiraMarkStops(light);
   return (
     <Svg viewBox="0 0 24 24" width={size} height={size} fill="none">
       <Defs>
