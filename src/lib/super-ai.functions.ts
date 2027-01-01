@@ -4,6 +4,7 @@ import {
   normalizeMiraReplyPreferences,
 } from "@/lib/mira-reply-preferences";
 import { fetchAiProvider, readOpenRouterReply } from "@/lib/ai-provider-fetch";
+import { openRouterFreeTextControls } from "@/lib/openrouter-free-guard";
 import {
   assertMiraAttachmentProvider,
   validateMiraAttachments,
@@ -87,6 +88,7 @@ async function callOpenAICompat(
         body: JSON.stringify({
           model,
           max_tokens: authoring ? 8192 : 1200,
+          ...openRouterFreeTextControls(),
           messages: [
             { role: "system", content: system },
             ...messages.map((message) => ({ role: "user", content: message.content })),
