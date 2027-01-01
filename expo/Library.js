@@ -20,6 +20,8 @@ import * as vault from "expo-secure-store";
 import { Alert } from "react-native";
 import Settings from "lucide-react-native/icons/settings-2";
 import Search from "lucide-react-native/icons/search";
+import { spotlightAnswer } from "./spotlight-answer";
+import { SpotlightInstantAnswer, SpotlightPanel } from "./Spotlight";
 
 const sections = [
   [
@@ -674,15 +676,32 @@ function Day({ dock, go }) {
     </View>
   );
 }
-export function Library({ dock, go, controls }) {
+export function Library({ dock, go, controls, spotlightAccount }) {
   const { pins, save, ids, query, filter, editing, edit, recent } = dock;
   const { width } = useWindowDimensions();
   const wide = width >= 1024;
   const available = Math.min(width, wide ? 1024 : 736) - 32;
   const [swap, setSwap] = useState(null);
+  const [spotlightOpen, setSpotlightOpen] = useState(false);
   const search = React.useRef(),
     list = React.useRef();
   const filtered = filterLibraryAppsByQuery(catalog, query, (app) => app.section);
+  const spotlightCurrent = () => spotlightAccount?.current() === true;
+  const answer = !editing && spotlightCurrent() ? spotlightAnswer(query) : null;
+  function openSpotlight() {
+    if (editing || !spotlightCurrent()) return;
+    Keyboard.dismiss();
+    setSpotlightOpen(true);
+  }
+  function closeSpotlight() {
+    setSpotlightOpen(false);
+  }
+  function openHit(id) {
+    if (!spotlightCurrent()) return;
+    Keyboard.dismiss();
+    closeSpotlight();
+    go(id);
+  }
   function cancel() {
     if (swap) setSwap(null);
     else edit(false);
@@ -730,6 +749,26 @@ export function Library({ dock, go, controls }) {
             <Action label="Einstellungen" Icon={Settings} round press={() => go("Profil")} />
           </View>
         </View>
+        {!editing && spotlightCurrent() && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Überall suchen"
+            onPress={openSpotlight}
+            style={({ pressed }) => ({
+              ...row,
+              minHeight: 44,
+              borderRadius: 12,
+              paddingHorizontal: 12,
+              backgroundColor: pressed ? "#242424" : "transparent",
+            })}
+          >
+            <Tint icon={Search} color="#b9b9b9" size={18} />
+            <Text style={{ ...muted, fontSize: 14 }}>Überall suchen</Text>
+          </Pressable>
+        )}
+        {!!answer && (
+          <SpotlightInstantAnswer key={answer.input} answer={answer} lease={spotlightAccount} />
+        )}
         {!query && !editing && recent.length > 0 && (
           <Tiles
             dock={dock}
@@ -764,8 +803,13 @@ export function Library({ dock, go, controls }) {
             ) : null;
           })}
         </View>
-        {!filtered.length && (
-          <Text style={{ ...muted, textAlign: "center" }}>Keine Apps gefunden</Text>
+        {!filtered.length && !answer && (
+          <View style={{ alignItems: "center", gap: 8 }}>
+            <Text style={{ ...muted, textAlign: "center" }}>Keine Apps gefunden</Text>
+            {!editing && spotlightCurrent() && (
+              <Action label="In Spotlight suchen" press={openSpotlight} />
+            )}
+          </View>
         )}
         {!query && !editing && <Day dock={dock} go={go} />}
       </ScrollView>
@@ -789,10 +833,11 @@ export function Library({ dock, go, controls }) {
           accessibilityLabel="Apps suchen"
           placeholderTextColor="#b9b9b9"
           placeholder="Apps suchen"
-          maxLength={ALO_LIBRARY_QUERY_LIMIT}
+          maxLength={Math.max(ALO_LIBRARY_QUERY_LIMIT, 120)}
           returnKeyType="search"
           value={query}
           onChangeText={change}
+          onSubmitEditing={openSpotlight}
         />
         {!!query && (
           <Action
@@ -815,6 +860,21 @@ export function Library({ dock, go, controls }) {
         />
       </View>
       {editing && <Editor dock={dock} swap={swap} cancel={cancel} place={place} />}
+      {spotlightOpen && !editing && spotlightCurrent() && (
+        <Modal onRequestClose={closeSpotlight} animationType="none">
+          <SpotlightPanel
+            query={query}
+            lease={spotlightAccount}
+            onQuery={(value) => {
+              if (spotlightCurrent()) change(value);
+            }}
+            onClose={closeSpotlight}
+            onOpen={openHit}
+            results={filtered}
+            renderPicture={(id) => <Picture id={id} size={36} />}
+          />
+        </Modal>
+      )}
     </View>
   );
 }

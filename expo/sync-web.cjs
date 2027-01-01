@@ -22,6 +22,7 @@ const modules = [
   "level",
   "programs",
   "profile-settings",
+  "spotlight-answer",
 ];
 const read = (name) => fs.readFileSync(path.join(root, name + ".ts"), "utf8");
 const sources = modules.map((name) => [name + ".ts", read(name)]);

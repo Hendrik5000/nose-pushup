@@ -2,6 +2,9 @@ package app.lovable.nosypushup
 
 import android.app.Activity
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import com.facebook.react.bridge.*
 import java.nio.ByteBuffer
 import java.util.concurrent.atomic.AtomicReference
@@ -59,6 +62,24 @@ class TextPicker(private val context: ReactApplicationContext) : ReactContextBas
                 requireNotNull(context.currentActivity).startActivityForResult(intent,48312)
             } catch (_: Exception) {
                 pending.getAndSet(null)?.reject("PICK","Dateiauswahl nicht verfügbar.")
+            }
+        }
+    }
+
+    // Only an explicit Spotlight result-copy action reaches this local clipboard.
+    @ReactMethod
+    fun copyResult(text: String, result: Promise) {
+        if (text.isBlank() || text.length > 120 || text.contains('\u0000')) {
+            result.reject("COPY", "Kein gültiges Ergebnis.")
+            return
+        }
+        context.runOnUiQueueThread {
+            try {
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Alo Spotlight", text))
+                result.resolve(true)
+            } catch (_: Exception) {
+                result.reject("COPY", "Kopieren nicht verfügbar.")
             }
         }
     }
