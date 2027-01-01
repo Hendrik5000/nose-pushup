@@ -208,6 +208,62 @@ def expect_label(label, tap=False, timeout=35):
     raise RuntimeError(f"Native UI label not observed: {label}")
 
 
+def ime_visibility(output):
+    """Read only the AOSP IME status; never retain or log the dump."""
+    values = re.findall(r"(?m)^\s*mInputShown=(true|false)\s*$", output)
+    return values[0] == "true" if len(values) == 1 else None
+
+
+def stable_ime_visibility(expected=None, timeout=8):
+    deadline = time.monotonic() + timeout
+    previous = None
+    while time.monotonic() < deadline:
+        try:
+            status = ime_visibility(shell("dumpsys", "input_method", timeout=4))
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            status = None
+        if status is not None and status == previous and (expected is None or status == expected):
+            return status
+        previous = status
+        time.sleep(0.35)
+    raise RuntimeError("IME visibility could not be verified; no further Back action")
+
+
+def hide_spotlight_keyboard():
+    # AVD may have a hardware keyboard: autofocus does not imply a visible IME.
+    # Back on an already hidden IME closes Spotlight.
+    shown = stable_ime_visibility()
+    print("Spotlight software keyboard " + ("visible" if shown else "already hidden"))
+    if shown:
+        shell("input", "keyevent", "4")
+        stable_ime_visibility(expected=False)
+    expect_label("Spotlight schließen")
+
+
+def diagnostic_spotlight(shots):
+    """At most one distinctly named synthetic failure image; never acceptance."""
+    try:
+        # Only the already verified fresh offline test app and AOSP system UI/IME.
+        # Never persist raw XML or labels.
+        packages = {
+            node.attrib.get("package") for node in nodes(ui_xml())
+            if point(node) is not None and node.attrib.get("visible-to-user") != "false"
+        }
+        if APP_ID not in packages or not packages <= {
+            APP_ID, "android", "com.android.systemui", "com.android.inputmethod.latin"
+        }:
+            return
+        if shell("settings", "get", "global", "airplane_mode_on") != "1":
+            return
+        data = adb("exec-out", "screencap", "-p")
+        if png_size(data) == PIXELS and len(data) <= 8_000_000:
+            (shots / "diagnostic-spotlight-failure.png").write_bytes(data)
+            print("Synthetic failure diagnostic only, not screenshot-pair acceptance")
+    except (RuntimeError, subprocess.CalledProcessError, subprocess.TimeoutExpired, ET.ParseError, OSError):
+        # Keep the original assertion failure.
+        return
+
+
 def wait_boot():
     deadline = time.monotonic() + 180
     while time.monotonic() < deadline:
@@ -257,25 +313,28 @@ def capture(root, shots):
     expect_label("Markierung für Screenshot ausblenden", tap=True)
     expect_label("App-Bibliothek", tap=True)
     expect_label("Überall suchen", tap=True)
-    expect_label("Spotlight schließen")
-    # Spotlight input autofocus shows the keyboard. Hide it for a comparable
-    # viewport; if Back dismissed the modal, the subsequent label check fails.
-    shell("input", "keyevent", "4")
-    expect_label("Spotlight schließen")
-    expect_label("Nach 2+2 suchen")
-    screenshot(shots, "empty")
-    expect_label("Nach 2+2 suchen", tap=True)
-    expect_label("Sofortergebnis")
-    expect_label("= 4")
-    screenshot(shots, "calculation")
-    expect_label("Ergebnis kopieren", tap=True)
-    expect_label("Ergebnis kopiert.")
-    expect_label("Suche zurücksetzen", tap=True)
-    expect_label("Nach Training suchen", tap=True)
-    expect_label("Training öffnen")
-    screenshot(shots, "training")
-    expect_label("Training öffnen", tap=True)
-    expect_label("Übungen")
+    try:
+        expect_label("Spotlight schließen")
+        hide_spotlight_keyboard()
+        expect_label("Nach 2+2 suchen")
+        screenshot(shots, "empty")
+        expect_label("Nach 2+2 suchen", tap=True)
+        expect_label("Sofortergebnis")
+        expect_label("= 4")
+        hide_spotlight_keyboard()
+        screenshot(shots, "calculation")
+        expect_label("Ergebnis kopieren", tap=True)
+        expect_label("Ergebnis kopiert.")
+        expect_label("Suche zurücksetzen", tap=True)
+        expect_label("Nach Training suchen", tap=True)
+        expect_label("Training öffnen")
+        hide_spotlight_keyboard()
+        screenshot(shots, "training")
+        expect_label("Training öffnen", tap=True)
+        expect_label("Übungen")
+    except (RuntimeError, subprocess.CalledProcessError, subprocess.TimeoutExpired, ET.ParseError):
+        diagnostic_spotlight(shots)
+        raise
     (shots / "native-actions.json").write_text(json.dumps({
         "package": APP_ID,
         "offline": True,
