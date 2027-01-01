@@ -17,11 +17,14 @@ for suffix, prefix in [("apk", ""), ("bundle", "base/")]:
         assert {f.split("/")[-2] for f in libs} == {"arm64-v8a"}
         assert any(f.endswith("libexpo-modules-core.so") for f in libs)
         found = set()
+        spotlight_copy_found = False
         for file in archive.namelist():
             data = archive.read(file).lower()
             for word in ("neonhain", "city-drive"):
                 assert word not in file.lower() and word.encode() not in data and word.encode("utf-16le") not in data, file
             if file.endswith(".dex"):
                 found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker"] if x in data)
+                spotlight_copy_found |= b"copyresult" in data
         assert len(found) == 3, "Native health or fog module missing"
+        assert spotlight_copy_found, "Native Spotlight clipboard method missing"
         print(path.name, "verified")
