@@ -1,3 +1,4 @@
+import { trainingAction } from "./native-training-action.ts";
 import { answerMiraCalculationCommand } from "./mira-local-metric.ts";
 import {
   validateMiraVisualAnswer,
@@ -70,6 +71,8 @@ const explicitCalculator = /^(?:bitte )?(?:berechne|rechne um|rechne)(?:\s+|$)/i
 
 /** Same pure engines as Web Mira. Only the current message is processed. */
 export function answerNativeMiraLocal(input: string): string | null {
+  const tool = trainingAction(input);
+  if (tool) return tool.reply;
   const text = answerStudioTextCommand(input);
   if (text !== null) return text;
   const race = answerMiraRaceCommand(input);

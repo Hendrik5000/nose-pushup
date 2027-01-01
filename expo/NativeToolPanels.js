@@ -29,6 +29,7 @@ const parse = (input, min, max, integer = false) => {
   return Number.isFinite(n) && n >= min && n <= max && (!integer || Number.isInteger(n)) ? n : null;
 };
 export function ToolButton({
+  Icon,
   label,
   accessibilityLabel,
   onPress,
@@ -48,6 +49,7 @@ export function ToolButton({
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: main ? 52 : 44,
+        ...(Icon ? { flexDirection: "row", gap: 8, flexWrap: "wrap", flexShrink: 1 } : {}),
         minWidth: 44,
         borderRadius: main ? 18 : 14,
         justifyContent: "center",
@@ -58,6 +60,12 @@ export function ToolButton({
         opacity: disabled || pressed ? 0.5 : 1,
       })}
     >
+      {Icon && (
+        <Icon
+          size={18}
+          color={main ? (light ? "white" : "#101010") : light ? "#101010" : "white"}
+        />
+      )}
       <Text
         originalColors={main || selected}
         style={{
@@ -82,7 +90,17 @@ export function ToolButton({
 function Label({ children }) {
   return <Text style={title}>{children}</Text>;
 }
-function NumberField({ label, value, onChange, min, max, step, tone, integer = false, unit }) {
+export function NumberField({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  step,
+  tone,
+  integer = false,
+  unit,
+}) {
   const { fontScale = 1 } = useWindowDimensions();
   const parsed = parse(value, min, max, integer);
   function shift(n) {
@@ -135,7 +153,7 @@ function NumberField({ label, value, onChange, min, max, step, tone, integer = f
     </View>
   );
 }
-function Choice({ label, items, value, change, tone }) {
+export function Choice({ label, items, value, change, tone }) {
   return (
     <View style={{ gap: 8 }}>
       <Label>{label}</Label>

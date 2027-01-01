@@ -274,7 +274,9 @@ function isolateEmulatorExternalNavigation(sources) {
     const reviewed =
       file === "Workout.js"
         ? body.replace(/NativeModules\.AloWorkoutMotion\.(?:start|stop)\(/g, "(")
-        : body;
+        : file === "NativeTrainingExtras.js"
+          ? body.replace(/NativeModules\.AloMetronome\.(?:start|configure|stop)\(/g, "(")
+          : body;
     if (/\bNativeModules\b(?!\s*\.\s*(?:AloTextPicker|AloHealth)\b)/.test(reviewed))
       throw Error("Review direct native module: " + file);
   }

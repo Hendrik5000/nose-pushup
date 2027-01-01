@@ -743,11 +743,11 @@ export function Library({ dock, go, controls, spotlightAccount, onAskMira }) {
     handoffCommitted.current = true;
     setSpotlightOpen(false);
   }
-  function openHit(id) {
+  function openHit(id, tool) {
     if (!modalCurrent() || handoffCommitted.current || !allowed.has(id)) return;
     Keyboard.dismiss();
     closeSpotlight();
-    go(id);
+    go(id, tool);
   }
   function askMira(text) {
     if (!spotlightCurrent()) return "stale";

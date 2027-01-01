@@ -1,3 +1,4 @@
+import { WheelPanel, MetronomePanel } from "./NativeTrainingExtras";
 import React, { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -428,6 +429,10 @@ export function ToolModal({ tool, uid, current, close }) {
               {tool.id === "recipes" && <RecipePanel {...{ tone, current }} />}
               {tool.id === "grades" && <GradesPanel {...{ tone, uid, current }} />}
               {tool.id === "cards" && <CardsPanel {...{ tone, uid, current }} />}
+              {tool.id === "wheel" && (
+                <WheelPanel {...{ tone, uid, current, reduceMotion, close }} />
+              )}
+              {tool.id === "metronome" && <MetronomePanel {...{ tone, uid, current }} />}
               {tool.id === "race" && <RacePanel {...{ tone, uid, current }} />}
             </ScrollView>
           </View>
@@ -436,7 +441,7 @@ export function ToolModal({ tool, uid, current, close }) {
     </Modal>
   );
 }
-export function NativeToolsApp({ uid, account, routeCurrent, back, openUniverse }) {
+export function NativeToolsApp({ uid, account, routeCurrent, back, openUniverse, pendingTool }) {
   const [query, change] = useState(""),
     [editing, edit] = useState(false),
     [selected, select] = useState(null),
@@ -495,6 +500,12 @@ export function NativeToolsApp({ uid, account, routeCurrent, back, openUniverse 
     latestFavorites.current = next;
     saveFavorites(next);
   }
+  useEffect(() => {
+    if (!pendingTool?.current || !current()) return;
+    const id = pendingTool.current;
+    pendingTool.current = null;
+    open(id);
+  }, [pendingTool]);
   const tool = nativeTool(selected?.id);
   if (!current()) return null;
   return (

@@ -110,7 +110,7 @@ test("unsupported, invalid, private or arithmetic input cannot turn into native 
   assert.equal(spotlightAnswer("90 min in h")?.text, "1,5 h");
 });
 
-test("the three direct actions hand off only to demonstrated Shell routes, after an explicit tap", () => {
+test("direct actions hand off only to demonstrated Shell routes, after an explicit tap", () => {
   const panel = readFileSync(new URL("../expo/Spotlight.js", import.meta.url), "utf8");
   const library = readFileSync(new URL("../expo/Library.js", import.meta.url), "utf8");
   const shell = readFileSync(new URL("../expo/index.js", import.meta.url), "utf8");
@@ -120,7 +120,7 @@ test("the three direct actions hand off only to demonstrated Shell routes, after
     "utf8",
   );
   assert.match(panel, /spotlightAreaHits\(results, area\)/);
-  assert.match(panel, /if \(resultLease\.current\(\)\) onOpen\(action\.route\)/);
+  assert.match(panel, /if \(resultLease\.current\(\)\) onOpen\(action\.route, action\.tool\)/);
   assert.match(panel, /current: \(\) => lease\.current\(\) && queryScope\.current === issuedQuery/);
   assert.match(library, /availableRoutes=\{names\}/);
   assert.match(
@@ -128,7 +128,7 @@ test("the three direct actions hand off only to demonstrated Shell routes, after
     /!modalCurrent\(\) \|\| handoffCommitted\.current \|\| !allowed\.has\(id\)/,
   );
   assert.match(library, /issuedModal === spotlightGeneration\.current/);
-  assert.match(library, /closeSpotlight\(\);\s+go\(id\);/);
+  assert.match(library, /closeSpotlight\(\);\s+go\(id, tool\);/);
   // The actual exercise route now renders the Web-derived library, not the old
   // Explore accordion. A Spotlight handoff cannot start an exercise itself.
   assert.doesNotMatch(explore, /export const pages = \["Übungen",/);

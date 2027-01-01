@@ -219,3 +219,11 @@ Unter Werkzeuge öffnet Alo Universum die vorhandene native Planetenansicht mit 
 Notion AN-008–010, DE-028 und WT-03 bleiben teilweise offen. Noch ausstehend sind insbesondere der Vergleich der Trainingsansichten mit identischen Daten, das Testen auf echten Android-Geräten mit unterschiedlichen Sensoren und Ausrichtungen, Kamera/Formbewertung, das Verhalten bei Displaysperre und der direkte Universum-Einstieg über Mira und Spotlight.
 
 Der Bildvergleich #26 von Build 160 (cf5ac4b4, 390 × 800) zeigt auf Android fehlende Trainingsreiter, fehlenden Glow und schmalere Seitenränder. TrainingTabs übernimmt die fünf Ziele aus TopNav und zentriert den aktiven Reiter. Die Übungsseite verwendet im Telefonformat 24 Punkte Seitenabstand, eine breitere Startfläche und einen warmen Hintergrundverlauf. Der erneute Gerätevergleich steht aus.
+
+## 1.0.19 · Metronom und Glücksrad
+
+Im Werkzeugkatalog starten. Das Metronom speichert das Tempo je Konto auf dem Gerät. Medienlautstärke vor dem Start prüfen. Bei einem App-Wechsel muss der Ton aufhören. Anschließend erneut starten und mit 30 und 240 BPM sowie wechselnden Taktarten testen.
+
+Das Rad übernimmt die Web-Berechnung aus workout-wheel.ts und lädt Übungen und eigene Bestwerte über Supabase. „Los geht’s“ öffnet die Trainingsansicht. Ein vorhandener Entwurf hat Vorrang. Pro Satz sind im nativen Training höchstens 100 Wiederholungen bzw. Sekunden möglich. Drehung auch mit reduzierter Bewegung prüfen. Ohne Katalog ist das Rad mit Richtwerten nutzbar, der Trainingsstart entfällt.
+
+Mira lokal mit „Öffne das Glücksrad“ oder „Metronom öffnen“ testen und die angezeigte Schaltfläche antippen. Spotlight bietet beim Werkzeugnamen denselben Einstieg. Das gilt auch für Maximalkraft, Hantelscheiben, Aufwärmen und Lauf und Kraft. Beide Wege öffnen nur den Dialog.

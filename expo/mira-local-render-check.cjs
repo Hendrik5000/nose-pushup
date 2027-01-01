@@ -82,3 +82,29 @@ assert.equal(shell.match(/await askMira\(/g)?.length ?? 0, 0);
 assert.match(shell, /provider: \(text, providerHistory\) =>\s+askMira\(/);
 assert.match(shell, /localAction:\s*\(command, text, current\) =>\s*runNativeMiraDailyAction\(/);
 console.log("Native Mira local JSX, explicit example insertion and Shell wiring passed");
+
+{
+  const { NativeMiraTrainingCard } = load("./NativeMiraLocalTools");
+  let current = true;
+  const opened = [];
+  const content = "Öffne das Glücksrad";
+  const props = {
+    previous: { role: "user", localTool: true, content },
+    message: { role: "assistant", localTool: true, content: answerNativeMiraLocal(content) },
+    owner: "alice",
+    account: { owner: "alice", current: () => current },
+    open: (id) => opened.push(id),
+  };
+  const card = NativeMiraTrainingCard(props);
+  assert.equal(card.props.accessibilityLabel, "Glücksrad öffnen");
+  assert.equal(NativeMiraTrainingCard({ ...props, owner: "other" }), null);
+  assert.equal(
+    NativeMiraTrainingCard({ ...props, message: { ...props.message, content: "Andere Antwort" } }),
+    null,
+  );
+  assert.deepEqual(opened, []);
+  card.props.onPress();
+  current = false;
+  card.props.onPress();
+  assert.deepEqual(opened, ["wheel"]);
+}

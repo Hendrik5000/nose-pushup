@@ -12,6 +12,7 @@ import { nativeDailyStore } from "./native-daily-store";
 import { runNativeMiraDailyAction } from "./native-mira-daily-action";
 import {
   NativeMiraLocalBadge,
+  NativeMiraTrainingCard,
   NativeMiraLocalExamples,
   NativeMiraLocalMetricCard,
   NativeMiraLocalRecipeCard,
@@ -610,12 +611,14 @@ function Shell({ uid, spotlightAccount, accountContact }) {
     setSection(null);
     setSettingsQuery("");
   }
+  const pendingTool = useRef(null);
   const go = (p, pathId) => {
     if (
       (p === "Einstellungen" || page === "Einstellungen") &&
       (!spotlightAccount.current() || routeNow.current !== page)
     )
       return;
+    if (p === "Werkzeuge") pendingTool.current = typeof pathId === "string" ? pathId : null;
     if (p === "Calisthenics") setCaliPath(nativeCaliPath(pathId));
     if (p === page) {
       if (detail && settingsCurrent()) setSection(null);
@@ -1248,6 +1251,7 @@ function Shell({ uid, spotlightAccount, accountContact }) {
                       {page === "Programme" && <Programs uid={uid} foreground={refresh} />}
                       {page === "Werkzeuge" && (
                         <NativeToolsApp
+                          pendingTool={pendingTool}
                           openUniverse={() => control.show("Werkzeuge/Universum")}
                           uid={uid}
                           account={spotlightAccount}
@@ -1387,6 +1391,18 @@ function Shell({ uid, spotlightAccount, accountContact }) {
                             ) : (
                               <>
                                 {m.localTool === true && <NativeMiraLocalBadge />}
+                                {m.localTool === true && (
+                                  <NativeMiraTrainingCard
+                                    previous={history[i - 1]}
+                                    message={m}
+                                    account={spotlightAccount}
+                                    owner={uid}
+                                    open={(id) => {
+                                      if (routeNow.current === "Mira" && spotlightAccount.current())
+                                        go("Werkzeuge", id);
+                                    }}
+                                  />
+                                )}
                                 <Answer text={m.content} animate={m === fresh.current} />
                                 {m.localTool === true && (
                                   <NativeMiraLocalMetricCard

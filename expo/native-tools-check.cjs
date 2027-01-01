@@ -89,6 +89,8 @@ const dailyVault = {
 };
 let uuidSeq = 0;
 const cache = {
+  "./client": {},
+  "./Workout": { Workout: "Workout" },
   "expo-crypto": {
     randomUUID: () => "00000000-0000-4000-8000-" + String(++uuidSeq).padStart(12, "0"),
   },
@@ -166,6 +168,100 @@ async function run() {
   const catalog = load("./native-tool-catalog"),
     { nativeToolColors } = load("./app-icon-colors");
   const { ToolsCatalogView, ToolModal } = load("./NativeToolsApp");
+  {
+    const { MetronomePanel, WheelPanel } = load("./NativeTrainingExtras");
+    const props = {
+      tone: nativeToolColors(0, false),
+      uid: "owner",
+      current: () => true,
+      reduceMotion: true,
+    };
+    const calls = [];
+    native.DeviceEventEmitter = { addListener: () => ({ remove() {} }) };
+    native.NativeModules.AloMetronome = Object.fromEntries(
+      ["start", "configure", "stop"].map((k) => [k, (...args) => calls.push([k, ...args])]),
+    );
+    const metro = () => render(MetronomePanel, props);
+    press(metro(), "Start");
+    assert.deepEqual(calls[0].slice(2), [90, 4]);
+    field(metro(), "Schläge pro Minute", "130");
+    metro();
+    assert.deepEqual(calls[1], ["configure", calls[0][1], 130, 4]);
+    appListener("background");
+    assert.deepEqual(calls[2], ["stop", calls[0][1]]);
+    press(metro(), "Start");
+    reset();
+    assert.deepEqual(calls[4], ["stop", calls[3][1]]);
+    native.Animated = {
+      Value: class {
+        stopAnimation() {}
+        setValue(v) {
+          this.value = v;
+        }
+        interpolate() {
+          return "0deg";
+        }
+      },
+      View: "AnimatedView",
+    };
+    cache["expo-crypto"].getRandomBytes = () => [0];
+    cache["./client"].db = {
+      from(table) {
+        return {
+          select() {
+            return this;
+          },
+          eq(col, id) {
+            assert.equal(table, "profiles");
+            assert.equal(col, "id");
+            assert.equal(id, props.uid);
+            return this;
+          },
+          maybeSingle() {
+            return { data: { personal_bests: { pushup: 10 }, best_count: 20 } };
+          },
+          order() {
+            return {
+              data: [
+                {
+                  id: "pushup",
+                  name: "Liegestütze",
+                  unit: "reps",
+                  detection_type: "touch",
+                  description: null,
+                },
+              ],
+            };
+          },
+        };
+      },
+    };
+    const wheel = () => render(WheelPanel, props);
+    wheel();
+    await new Promise((resolve) => setImmediate(resolve));
+    press(wheel(), "Drehen");
+    press(wheel(), "Los geht’s");
+    const plan = nodes(wheel(), (n) => n.type === "Workout")[0].props;
+    assert.equal(plan.uid, props.uid);
+    assert.equal(plan.exercise.id, "pushup");
+    assert.deepEqual(
+      [plan.initialPlan.sets, plan.initialPlan.reps, plan.initialPlan.rest],
+      [3, 12, 60],
+    );
+    reset();
+    const pendingTool = { current: "metronome" };
+    const fromAction = () =>
+      render(load("./NativeToolsApp").NativeToolsApp, {
+        ...props,
+        pendingTool,
+        account: { owner: props.uid, current: () => true, epoch: 1 },
+        routeCurrent: () => true,
+      });
+    fromAction();
+    assert.equal(pendingTool.current, null);
+    assert(text(fromAction()).includes("Schläge pro Minute"));
+    reset();
+  }
   const { StrengthPanel, PlatesPanel, WarmupPanel, ClipboardPanel } = load("./NativeToolPanels");
   const { nativeDockAreaTurn, nativeDockStops } = load("./app-icon-colors");
   assert.equal(nativeDockAreaTurn("Übungen"), -160);
@@ -195,12 +291,14 @@ async function run() {
       "countdown",
       "grades",
       "max",
+      "metronome",
       "plates",
       "race",
       "recipes",
       "shopping",
       "universe",
       "warmup",
+      "wheel",
     ],
   );
   assert.equal(catalog.nativeTool("max").status, "partial");

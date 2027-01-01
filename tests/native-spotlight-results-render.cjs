@@ -123,10 +123,10 @@ for (const light of [false, true]) {
           query,
           lease,
           results,
-          availableRoutes: ["Training", "Übungen", "Programme", "Nexus"],
+          availableRoutes: ["Training", "Übungen", "Programme", "Nexus", "Werkzeuge"],
           onQuery: (value) => (query = value),
           onClose() {},
-          onOpen: (id) => opened.push(id),
+          onOpen: (id, tool) => opened.push(tool ? [id, tool] : id),
           onAskMira: (text) => {
             drafted.push(text);
             return "ready";
@@ -175,8 +175,14 @@ for (const light of [false, true]) {
       assert.deepEqual(opened, ["Übungen", "Programme"]);
       button(again, "Mira fragen: „Training“").props.onPress();
       assert.deepEqual(drafted, ["Training"]);
+      button(again, "Überall suchen").props.onChangeText("Glücksrad");
+      const wheel = button(panel(), "Glücksrad öffnen");
+      assert.deepEqual(opened, ["Übungen", "Programme"]);
+      wheel.props.onPress();
+      assert.deepEqual(opened.pop(), ["Werkzeuge", "wheel"]);
       scope.update("other");
       scope.update("area-probe");
+      wheel.props.onPress();
       button(again, "Übungen auswählen").props.onPress();
       button(again, "Mira fragen: „Training“").props.onPress();
       assert.deepEqual(opened, ["Übungen", "Programme"]);
