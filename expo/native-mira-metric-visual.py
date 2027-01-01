@@ -7,6 +7,10 @@ PROMPT = "1RM 100 kg x 5"
 FIELD = "Frag Mira …"
 BADGE = "Lokal bearbeitet, keine KI-Anfrage"
 IME_PACKAGE = "com.android.inputmethod.latin"
+
+
+class MissingImeRoot(RuntimeError):
+    """Only this failure permits system-inset fallback."""
 METRIC = {
     "title": "Visualisierte Antwort: Maximalkraft",
     "label": "Geschätztes 1RM",
@@ -58,9 +62,9 @@ def node_bounds(visual, node):
 
 
 def valid_keyboard_geometry(visual, item):
-    if not isinstance(item, dict) or set(item) != {"imePackage", "imeBounds", "composerBounds", "sendBounds"}:
+    if not isinstance(item, dict) or set(item) != {"imePackage", "imeSource", "imeBounds", "composerBounds", "sendBounds"}:
         return False
-    if item["imePackage"] != IME_PACKAGE:
+    if item["imePackage"] != IME_PACKAGE or item["imeSource"] not in ("ui-xml-root", "aosp-window-insets"):
         return False
     def bounded(rect):
         return (isinstance(rect, (list, tuple)) and len(rect) == 4
@@ -78,8 +82,7 @@ def valid_keyboard_geometry(visual, item):
             and field[3] <= ime[1] and send[3] <= ime[1])
 
 
-def keyboard_geometry(visual, guard, xml):
-    """Use a unique actual full AOSP IME hierarchy root; never guess its top."""
+def keyboard_controls(visual, guard, xml):
     hierarchy = visual.ET.fromstring(xml)
     all_ime_nodes, roots = [], []
     packages = set()
@@ -98,22 +101,215 @@ def keyboard_geometry(visual, guard, xml):
     visual.insist(visual.APP_ID in packages and packages <= {
         visual.APP_ID, "android", "com.android.systemui", IME_PACKAGE
     }, "Unexpected visible package during keyboard evidence")
-    visual.insist(len(roots) == 1 and len(all_ime_nodes) >= 2,
-                  "Full AOSP IME root unavailable or ambiguous; no keyboard acceptance")
-    ime = roots[0]
-    visual.insist(all(ime[0] <= r[0] < r[2] <= ime[2] and
-                      ime[1] <= r[1] < r[3] <= ime[3] for r in all_ime_nodes),
-                  "AOSP IME descendant lies outside observed root")
     visible = guard.app_visible(visual, xml)
     field = composer_node(visual, visible, PROMPT)
     visual.insist(field is not None, "Exact typed composer absent in keyboard-open snapshot")
     send = unique_click_node(visual, visible, "Senden")
-    evidence = {"imePackage": IME_PACKAGE, "imeBounds": list(ime),
-                "composerBounds": list(node_bounds(visual, field)),
-                "sendBounds": list(node_bounds(visual, send))}
+    field, send = node_bounds(visual, field), node_bounds(visual, send)
+    def overlaps(a, b):
+        return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+    visual.insist(not any(overlaps(ime, control) for ime in all_ime_nodes for control in (field, send)),
+                  "Actual visible keyboard node overlaps composer or send")
+    return field, send, all_ime_nodes, roots
+
+
+def keyboard_geometry(visual, guard, xml, system_frame=None):
+    """Use a unique actual full AOSP IME hierarchy root; never guess its top."""
+    field, send, all_ime_nodes, roots = keyboard_controls(visual, guard, xml)
+    if system_frame is None:
+        if len(roots) != 1 or len(all_ime_nodes) < 2:
+            raise MissingImeRoot("Full AOSP IME root unavailable or ambiguous")
+        ime = roots[0]
+        source = "ui-xml-root"
+    else:
+        ime = system_frame
+        source = "aosp-window-insets"
+    visual.insist(all(ime[0] <= r[0] < r[2] <= ime[2] and
+                      ime[1] <= r[1] < r[3] <= ime[3] for r in all_ime_nodes),
+                  "AOSP IME descendant lies outside observed root")
+    evidence = {"imePackage": IME_PACKAGE, "imeSource": source, "imeBounds": list(ime),
+                "composerBounds": list(field), "sendBounds": list(send)}
     visual.insist(valid_keyboard_geometry(visual, evidence),
                   "Composer or send overlaps the actual keyboard, or root is not a full docked IME")
     return evidence
+
+
+def unverified_keyboard_observation(visual, guard, xml, partial_system_frame):
+    # Not acceptance of keyboard geometry. Require the exact real own-app
+    # controls and reject any actual observed overlap/unknown package.
+    field, send, _, _ = keyboard_controls(visual, guard, xml)
+    if partial_system_frame is not None:
+        # Even if selected/bound IME identity is unavailable, an observed
+        # actual inset frame cannot be ignored if it proves obstruction.
+        keyboard_geometry(visual, guard, xml, system_frame=partial_system_frame)
+    return {"imePackage": None, "imeSource": "unavailable", "imeBounds": None,
+            "composerBounds": list(field), "sendBounds": list(send)}
+
+
+def valid_keyboard_observation(visual, item):
+    if valid_keyboard_geometry(visual, item):
+        return True
+    if not isinstance(item, dict) or set(item) != {"imePackage", "imeSource", "imeBounds", "composerBounds", "sendBounds"}:
+        return False
+    if item["imeSource"] != "unavailable" or item["imePackage"] is not None or item["imeBounds"] is not None:
+        return False
+    return all(isinstance(rect, (tuple, list)) and len(rect) == 4
+               and all(type(value) is int for value in rect)
+               and 0 <= rect[0] < rect[2] <= visual.PIXELS[0]
+               and 0 <= rect[1] < rect[3] <= visual.PIXELS[1]
+               for rect in (item["composerBounds"], item["sendBounds"]))
+
+
+def system_ime_identity(visual, dump):
+    # AOSP android-15.0.0_r5 InputMethodManagerService.dump prints current
+    # selected method, actual bound method, connection state and token display.
+    if len(dump) > 2_000_000 or visual.ime_visibility(dump) is not True:
+        return None
+    selected = re.findall(r"^\s*mCurMethodId=(\S+)\s*$", dump, re.M)
+    bindings = re.findall(r"^\s*mCurId=.*$", dump, re.M)
+    display = re.findall(r"^\s*mCurTokenDisplayId=(\d+)\s*$", dump, re.M)
+    bound = re.fullmatch(r"mCurId=(\S+) mHaveConnection=true mBoundToMethod=true mVisibleBound=true",
+                         bindings[0].strip()) if len(bindings) == 1 else None
+    if len(selected) != 1 or bound is None or selected[0] != bound[1] or display != ["0"]:
+        return None
+    if not re.fullmatch(re.escape(IME_PACKAGE) + r"/[.A-Za-z0-9_$]+", selected[0]):
+        return None
+    return selected[0]
+
+
+def display_ime_frame(visual, dump):
+    # AOSP r5 WindowManagerService "displays" -> RootWindowContainer ->
+    # DisplayContent.dump -> InsetsStateController global state -> source.dump.
+    # Parse only the default display's actual raw global InsetsState before
+    # its Control map; ignore duplicate provider/other-window dumps.
+    if len(dump) > 2_000_000:
+        return None
+    lines = [line.strip() for line in dump.splitlines()]
+    header = "WINDOW MANAGER DISPLAY CONTENTS (dumpsys window displays)"
+    if lines.count(header) != 1:
+        return None
+    displays = [i for i, line in enumerate(lines) if line.startswith("Display: mDisplayId=")]
+    if len(displays) != 1 or not re.fullmatch(r"Display: mDisplayId=0(?: \(organized\))?", lines[displays[0]]):
+        return None
+    if lines.index(header) >= displays[0]:
+        return None
+    section = lines[displays[0]+1:]
+    focus = [line for line in section if line.startswith("mCurrentFocus=")]
+    if len(focus) != 1 or not re.search(r"\s" + re.escape(visual.APP_ID) + r"/[^\s}]+}", focus[0]):
+        return None
+    controllers = [i for i, line in enumerate(section) if line == "WindowInsetsStateController"]
+    if len(controllers) != 1:
+        return None
+    controller = section[controllers[0]+1:]
+    end = [i for i, line in enumerate(controller) if line == "Control map:"]
+    if len(end) != 1:
+        return None
+    state = controller[:end[0]]
+    if state.count("InsetsState") != 1:
+        return None
+    state = state[state.index("InsetsState")+1:]
+    frames = [line for line in state if line.startswith("mDisplayFrame=")]
+    if frames != [f"mDisplayFrame=Rect(0, 0 - {visual.PIXELS[0]}, {visual.PIXELS[1]})"]:
+        return None
+    sources = [line for line in state if re.match(r"InsetsSource id=\S+ type=ime(?: |$)", line)]
+    if len(sources) != 1:
+        return None
+    rect = r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"
+    match = re.fullmatch(r"InsetsSource id=[0-9a-f]+ type=ime frame=" + rect
+                         + r"(?: visibleFrame=" + rect + r")? visible=true flags=[A-Z_|]*"
+                         + r" sideHint=BOTTOM boundingRects=(?:null|\[[^\r\n]*\])", sources[0])
+    if not match:
+        return None
+    frame = tuple(map(int, match.groups()[:4]))
+    if not (0 <= frame[0] < frame[2] <= visual.PIXELS[0]
+            and 0 <= frame[1] < frame[3] <= visual.PIXELS[1]):
+        return None
+    if match.group(5) is not None:
+        visible = tuple(map(int, match.groups()[4:]))
+        if not (frame[0] <= visible[0] < visible[2] <= frame[2]
+                and frame[1] <= visible[1] < visible[3] <= frame[3]):
+            return None
+    return frame
+
+
+def checked_system_identity(visual, dump):
+    # Missing serialization is distinct from observed foreign, stale or
+    # contradictory state. Known fields must all be valid if present.
+    visual.insist(len(dump) <= 2_000_000, "Oversized IME state")
+    found = system_ime_identity(visual, dump)
+    if found is not None:
+        return found
+    lines = [line.strip() for line in dump.splitlines()]
+    selected = [line for line in lines if line.startswith("mCurMethodId=")]
+    binding = [line for line in lines if line.startswith("mCurId=")]
+    display = [line for line in lines if line.startswith("mCurTokenDisplayId=")]
+    shown = [line for line in lines if line.startswith("mInputShown=")]
+    component = re.escape(IME_PACKAGE) + r"/[.A-Za-z0-9_$]+"
+    visual.insist(len(selected) <= 1 and len(binding) <= 1 and len(display) <= 1,
+                  "Ambiguous system IME identity")
+    visual.insist(not selected or re.fullmatch(r"mCurMethodId=" + component, selected[0]),
+                  "Foreign or invalid selected IME")
+    visual.insist(not binding or re.fullmatch(r"mCurId=" + component
+                  + r" mHaveConnection=true mBoundToMethod=true mVisibleBound=true", binding[0]),
+                  "Foreign, invalid or stale bound IME")
+    visual.insist(not display or display == ["mCurTokenDisplayId=0"], "Wrong IME token display")
+    visual.insist(not shown or set(shown) == {"mInputShown=true"}, "Stale or ambiguous IME visibility")
+    if selected and binding:
+        visual.insist(selected[0].split("=")[1] == binding[0].split(" ")[0].split("=")[1],
+                      "Selected and bound IME differ")
+    visual.insist(not (selected and binding and display and shown),
+                  "Unrecognized complete IME identity serialization")
+    return None
+
+
+def checked_display_frame(visual, dump):
+    visual.insist(len(dump) <= 2_000_000, "Oversized display state")
+    frame = display_ime_frame(visual, dump)
+    if frame is not None:
+        return frame
+    lines = [line.strip() for line in dump.splitlines()]
+    header = "WINDOW MANAGER DISPLAY CONTENTS (dumpsys window displays)"
+    displays = [i for i, line in enumerate(lines) if line.startswith("Display: mDisplayId=")]
+    visual.insist(lines.count(header) <= 1 and len(displays) <= 1, "Ambiguous display state")
+    if displays:
+        visual.insist(re.fullmatch(r"Display: mDisplayId=0(?: \(organized\))?", lines[displays[0]]),
+                      "Wrong display for keyboard evidence")
+    section = lines[displays[0]+1:] if displays else lines
+    focus = [line for line in section if line.startswith("mCurrentFocus=")]
+    visual.insist(len(focus) <= 1 and (not focus or re.search(r"\s" + re.escape(visual.APP_ID)
+                  + r"/[^\s}]+}", focus[0])), "Foreign or ambiguous focused window")
+    controllers = [i for i, line in enumerate(section) if line == "WindowInsetsStateController"]
+    visual.insist(len(controllers) <= 1, "Ambiguous global inset controller")
+    if not controllers:
+        visual.insist(not any(re.match(r"InsetsSource id=\S+ type=ime(?: |$)", line) for line in section),
+                      "Recognisable IME source outside global inset controller")
+        return None
+    controller = section[controllers[0]+1:]
+    end = [i for i, line in enumerate(controller) if line == "Control map:"]
+    visual.insist(len(end) <= 1, "Ambiguous global inset control map")
+    state = controller[:end[0]] if end else controller
+    visual.insist(state.count("InsetsState") <= 1, "Ambiguous global inset state")
+    if "InsetsState" not in state:
+        return None
+    state = state[state.index("InsetsState")+1:]
+    frames = [line for line in state if line.startswith("mDisplayFrame=")]
+    visual.insist(len(frames) <= 1 and (not frames or frames == [
+        f"mDisplayFrame=Rect(0, 0 - {visual.PIXELS[0]}, {visual.PIXELS[1]})"
+    ]), "Invalid display frame")
+    sources = [line for line in state if re.match(r"InsetsSource id=\S+ type=ime(?: |$)", line)]
+    visual.insist(len(sources) <= 1, "Ambiguous current IME sources")
+    # If a recognisable raw IME source exists, a malformed/hidden/stale or
+    # wrong geometry is a genuine hard stop, not the unavailable path.
+    visual.insist(not sources, "Invalid or incomplete observed IME source frame")
+    return None
+
+
+def system_ime_snapshot(visual):
+    # No raw system dump is logged, saved, shared or used as a data source
+    # beyond these exact identity/geometry fields on the fresh isolated VM.
+    ime_id = checked_system_identity(visual, visual.shell("dumpsys", "input_method"))
+    frame = checked_display_frame(visual, visual.shell("dumpsys", "window", "displays"))
+    return ime_id, frame
 
 
 def capture_keyboard(visual, guard, shots):
@@ -122,8 +318,37 @@ def capture_keyboard(visual, guard, shots):
     same_device(visual)
     visual.insist(visual.stable_ime_visibility(expected=True) is True,
                   "Actual software IME must be shown for keyboard evidence")
-    evidence = keyboard_geometry(visual, guard, visual.ui_xml())
-    data = visual.adb("exec-out", "screencap", "-p")
+    try:
+        evidence = keyboard_geometry(visual, guard, visual.ui_xml())
+    except MissingImeRoot:
+        # #16 exposed no unique full IME root. Use the actual AOSP global
+        # visible IME frame, bracket fresh app XML AND the screenshot by
+        # unchanged selected/bound IME identity and system inset geometry.
+        before = system_ime_snapshot(visual)
+        def read_current():
+            xml = visual.ui_xml()
+            if before[0] is not None and before[1] is not None:
+                return keyboard_geometry(visual, guard, xml, system_frame=before[1])
+            try:
+                return keyboard_geometry(visual, guard, xml)
+            except MissingImeRoot:
+                # Missing geometry serialization only. Never claim a verified
+                # keyboard layout from a screenshot or guessed inset; the
+                # typed local turn can still be tested after actual IME hide.
+                return unverified_keyboard_observation(visual, guard, xml, before[1])
+        evidence = read_current()
+        visual.insist(visual.stable_ime_visibility(expected=True) is True,
+                      "Keyboard changed before screenshot")
+        data = visual.adb("exec-out", "screencap", "-p")
+        again = read_current()
+        after = system_ime_snapshot(visual)
+        visual.insist(visual.stable_ime_visibility(expected=True) is True
+                      and before == after and evidence == again,
+                      "Current AOSP IME state or composer changed during screenshot")
+        if not valid_keyboard_geometry(visual, evidence):
+            print("Keyboard geometry unavailable; native-only screenshot for human review, no automated acceptance")
+    else:
+        data = visual.adb("exec-out", "screencap", "-p")
     visual.insist(visual.png_size(data) == visual.PIXELS and len(data) <= 8_000_000,
                   "Unexpected keyboard screenshot dimensions")
     (shots / "native-mira-keyboard.png").write_bytes(data)
@@ -139,6 +364,34 @@ def wait_state(visual, guard, condition, message, attempts=8):
         if attempt + 1 < attempts:
             time.sleep(0.35)
     raise RuntimeError(message)
+
+
+def restored_at_baseline(visual, keyboard, baseline, observed):
+    if not valid_keyboard_observation(visual, keyboard):
+        return False
+    for rect in (baseline, observed):
+        if not (isinstance(rect, (list, tuple)) and len(rect) == 4
+                and all(type(value) is int for value in rect)
+                and 0 <= rect[0] < rect[2] <= visual.PIXELS[0]
+                and 0 <= rect[1] < rect[3] <= visual.PIXELS[1]):
+            return False
+    # Compare measured bottom edges, not fixed screen positions. One eighth of
+    # original line height is a small scale-relative tolerance for native font
+    # rounding. A residual keyboard-size gap would fail this readback.
+    tolerance = max(1, (baseline[3] - baseline[1]) // 8)
+    return (baseline[3] > keyboard["composerBounds"][3] + tolerance
+            and abs(observed[3] - baseline[3]) <= tolerance)
+
+
+def valid_dismissal(visual, keyboard, item):
+    if not isinstance(item, dict) or set(item) != {"baselineComposer", "restoredDraftComposer", "clearedComposer"}:
+        return False
+    return (restored_at_baseline(visual, keyboard, item["baselineComposer"], item["restoredDraftComposer"])
+            and restored_at_baseline(visual, keyboard, item["baselineComposer"], item["clearedComposer"]))
+
+
+def composer_bounds(visual, visible, expected):
+    return node_bounds(visual, composer_node(visual, visible, expected))
 
 
 def metric_readback(visible):
@@ -208,8 +461,12 @@ def capture_metric(visual, shots, guard, permit):
         def blank(visible):
             if any(label in (BADGE, PROMPT, METRIC["title"]) for label, _, _ in visible):
                 raise RuntimeError("Unexpected pre-existing local metric")
-            return composer_field(visual, visible, FIELD)
-        x, y = wait_state(visual, guard, blank, "Fresh Mira composer not observed")
+            return composer_bounds(visual, visible, FIELD)
+        baseline_composer = wait_state(visual, guard, blank, "Fresh Mira composer not observed")
+        visual.insist(visual.stable_ime_visibility(expected=False) is False,
+                      "Fresh keyboard-closed baseline required")
+        x = (baseline_composer[0] + baseline_composer[2]) // 2
+        y = (baseline_composer[1] + baseline_composer[3]) // 2
         visual.shell("input", "tap", str(x), str(y))
         # Fixed ASCII-only public synthetic command; no arbitrary ADB input,
         # clipboard, account content or voice. Read exact typed text before send.
@@ -224,10 +481,31 @@ def capture_metric(visual, shots, guard, permit):
         if visual.stable_ime_visibility():
             visual.shell("input", "keyevent", "4")
             visual.stable_ime_visibility(expected=False)
-        wait_state(visual, guard, lambda nodes: composer_field(visual, nodes, PROMPT),
-                   "Exact synthetic draft not observed after keyboard check")
+        restored_composer = wait_state(visual, guard, lambda nodes: composer_bounds(visual, nodes, PROMPT),
+                                       "Exact synthetic draft not observed after keyboard check")
+        dismissal = {"baselineComposer": list(baseline_composer),
+                     "restoredDraftComposer": list(restored_composer)}
+        visual.insist(restored_at_baseline(visual, keyboard, baseline_composer, restored_composer),
+                      "Composer did not return to measured keyboard-closed baseline")
+        # Genuine native-only dismissal evidence: exact typed draft preserved,
+        # keyboard hidden, composer back at baseline. Re-read before one send.
+        same_device(visual)
+        visual.insist(visual.stable_ime_visibility(expected=False) is False,
+                      "Keyboard reopened before dismissal screenshot")
+        xml = visual.ui_xml()
+        packages = {node.attrib.get("package") for node in visual.nodes(xml)
+                    if visual.point(node) is not None and node.attrib.get("visible-to-user") != "false"}
+        visual.insist(visual.APP_ID in packages and packages <= {
+            visual.APP_ID, "android", "com.android.systemui"
+        }, "Unexpected visible package during dismissal evidence")
+        visual.insist(composer_bounds(visual, guard.app_visible(visual, xml), PROMPT) == restored_composer,
+                      "Dismissed composer changed before screenshot")
+        data = visual.adb("exec-out", "screencap", "-p")
+        visual.insist(visual.png_size(data) == visual.PIXELS and len(data) <= 8_000_000,
+                      "Unexpected dismissal screenshot dimensions")
+        (shots / "native-mira-keyboard-dismissed.png").write_bytes(data)
         visible = guard.app_visible(visual, visual.ui_xml())
-        visual.insist(composer_field(visual, visible, PROMPT) is not None,
+        visual.insist(composer_bounds(visual, visible, PROMPT) == restored_composer,
                       "Mira composer changed before send")
         x, y = unique_click(visual, visible, "Senden")
         visual.shell("input", "tap", str(x), str(y))
@@ -238,8 +516,11 @@ def capture_metric(visual, shots, guard, permit):
         if visual.stable_ime_visibility():
             visual.shell("input", "keyevent", "4")
             visual.stable_ime_visibility(expected=False)
-        wait_state(visual, guard, lambda nodes: composer_field(visual, nodes, FIELD),
-                   "Mira composer not visible after keyboard check")
+        cleared_composer = wait_state(visual, guard, lambda nodes: composer_bounds(visual, nodes, FIELD),
+                                      "Mira composer not visible after keyboard check")
+        dismissal["clearedComposer"] = list(cleared_composer)
+        visual.insist(valid_dismissal(visual, keyboard, dismissal),
+                      "Cleared composer did not retain measured keyboard-closed baseline")
         result = wait_state(visual, guard, metric_readback,
                             "Complete current local badge and metric card not visible")
         same_device(visual)
@@ -256,15 +537,19 @@ def capture_metric(visual, shots, guard, permit):
     (shots / "native-mira-metric-actions.json").write_text(json.dumps({
         "syntheticFixture": True, "actualEmulator": visual.SERIAL, "offline": True,
         "typedCommand": PROMPT, "logicalDisplay": [390, 800],
-        "observed": OBSERVED, "keyboard": keyboard, "localBadge": BADGE,
+        "observed": OBSERVED, "keyboard": keyboard,
+        "keyboardGeometryVerified": valid_keyboard_geometry(visual, keyboard),
+        "keyboardGeometryStatus": "verified" if valid_keyboard_geometry(visual, keyboard) else "unavailable",
+        "dismissal": dismissal, "localBadge": BADGE,
         "metric": result, "parityClaim": False,
     }, ensure_ascii=False, indent=2) + "\n")
 
 
 def compare_metric(visual, shots):
-    keyboard_shot = shots / "native-mira-keyboard.png"
-    visual.insist(keyboard_shot.is_file() and visual.png_size(keyboard_shot.read_bytes()) == visual.PIXELS,
-                  "Missing actual native keyboard-open screenshot")
+    for name in ("native-mira-keyboard.png", "native-mira-keyboard-dismissed.png"):
+        keyboard_shot = shots / name
+        visual.insist(keyboard_shot.is_file() and visual.png_size(keyboard_shot.read_bytes()) == visual.PIXELS,
+                      "Missing actual native keyboard or dismissal screenshot")
     for side in ("native", "web"):
         path = shots / f"{side}-mira-metric.png"
         visual.insist(path.is_file() and visual.png_size(path.read_bytes()) == visual.PIXELS,
@@ -277,17 +562,24 @@ def compare_metric(visual, shots):
                       and item.get("parityClaim") is False, "Missing actual matching local metric evidence")
     visual.insist(native.get("actualEmulator") == visual.SERIAL and native.get("offline") is True
                   and native.get("logicalDisplay") == [390, 800] and native.get("localBadge") == BADGE
-                  and valid_keyboard_geometry(visual, native.get("keyboard")),
+                  and valid_keyboard_observation(visual, native.get("keyboard"))
+                  and native.get("keyboardGeometryVerified") is valid_keyboard_geometry(visual, native.get("keyboard"))
+                  and native.get("keyboardGeometryStatus") == ("verified" if valid_keyboard_geometry(visual, native.get("keyboard")) else "unavailable")
+                  and valid_dismissal(visual, native.get("keyboard"), native.get("dismissal")),
                   "Missing isolated native metric or local badge evidence")
     visual.insist(web.get("realAccount") is False and web.get("providerRequests") == 0
                   and type(web.get("providerRequests")) is int
                   and web.get("logicalViewport") == [390, 800],
                   "Missing isolated Web metric or zero provider-attempt evidence")
+    print("Local Mira metric pair passed; keyboard geometry: " + native["keyboardGeometryStatus"])
     (shots / "mira-metric-comparison.json").write_text(json.dumps({
         "pair": "local 1RM metric card", "pixelSizeEach": list(visual.PIXELS),
-        "matchingMetric": native["metric"], "nativeLocalBadgeObserved": True,
+        "matchingMetric": native["metric"], "localMetricVerified": True, "nativeLocalBadgeObserved": True,
         "nativeKeyboardGeometry": native["keyboard"],
-        "nativeOnlyKeyboardScreenshot": "native-mira-keyboard.png",
+        "keyboardGeometryVerified": native["keyboardGeometryVerified"],
+        "keyboardGeometryStatus": native["keyboardGeometryStatus"],
+        "nativeDismissalGeometry": native["dismissal"], "dismissalGeometryVerified": True,
+        "nativeOnlyKeyboardScreenshots": ["native-mira-keyboard.png", "native-mira-keyboard-dismissed.png"],
         "webProviderRequests": 0, "samePrivateData": False, "parityClaim": False,
         "meaning": "Real typed deterministic 1RM estimate in both isolated UIs, not pixel parity or a measured personal best.",
     }, ensure_ascii=False, indent=2) + "\n")

@@ -1,5 +1,5 @@
 """Pure metric capture guard checks. No emulator, real account, or network."""
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 import importlib.util
 import io
 import json
@@ -133,7 +133,7 @@ class MetricTests(unittest.TestCase):
 
     def test_keyboard_geometry_is_actual_full_aosp_root_and_exact_controls(self):
         actual = metric.keyboard_geometry(visual, guard, self.keyboard_xml())
-        self.assertEqual(actual, {"imePackage": metric.IME_PACKAGE, "imeBounds": [0,1120,780,1504],
+        self.assertEqual(actual, {"imePackage": metric.IME_PACKAGE, "imeSource": "ui-xml-root", "imeBounds": [0,1120,780,1504],
                                   "composerBounds": [0,900,600,936], "sendBounds": [0,950,600,986]})
         for bad in [self.keyboard_xml(root=False), self.keyboard_xml(duplicate=True),
                     self.keyboard_xml(other_package="wrong.app"), self.keyboard_xml(field_top=1110),
@@ -156,6 +156,156 @@ class MetricTests(unittest.TestCase):
                 metric.capture_keyboard(visual, guard, shots)
             adb.assert_not_called()
 
+    def system_dumps(self):
+        component = metric.IME_PACKAGE + "/.LatinIME"
+        input_dump = (
+            f"Current Input Method Manager state:\n  mCurMethodId={component}\n"
+            f"  mCurId={component} mHaveConnection=true mBoundToMethod=true mVisibleBound=true\n"
+            "  mCurTokenDisplayId=0\n  mInputShown=true\n"
+        )
+        display_dump = (
+            "WINDOW MANAGER DISPLAY CONTENTS (dumpsys window displays)\n"
+            "  Display: mDisplayId=0\n"
+            f"  mCurrentFocus=Window{{abc u0 {visual.APP_ID}/app.lovable.nosypushup.MainActivity}}\n"
+            "  WindowInsetsStateController\n"
+            "    InsetsState\n"
+            "      mDisplayFrame=Rect(0, 0 - 780, 1600)\n"
+            "        InsetsSource id=3 type=ime frame=[0,1120][780,1504] visible=true flags= sideHint=BOTTOM boundingRects=null\n"
+            "    Control map:\n"
+            "    InsetsSourceProviders:\n"
+            "        InsetsSource id=3 type=ime frame=[0,1000][780,1504] visible=false flags= sideHint=BOTTOM boundingRects=null\n"
+        )
+        return component, input_dump, display_dump
+
+    def test_exact_aosp_system_dump_parser_rejects_ambiguous_stale_or_wrong_display(self):
+        component, input_dump, display = self.system_dumps()
+        self.assertEqual(metric.system_ime_identity(visual, input_dump), component)
+        self.assertEqual(metric.display_ime_frame(visual, display), (0,1120,780,1504))
+        for bad in (input_dump.replace("mInputShown=true", "mInputShown=false"),
+                    input_dump.replace("mBoundToMethod=true", "mBoundToMethod=false"),
+                    input_dump.replace("mVisibleBound=true", "mVisibleBound=false"),
+                    input_dump.replace("mCurTokenDisplayId=0", "mCurTokenDisplayId=1"),
+                    input_dump.replace(component, "other.ime/.Keyboard"),
+                    input_dump + f"mCurId={component} mHaveConnection=false mBoundToMethod=false mVisibleBound=false\n"):
+            self.assertIsNone(metric.system_ime_identity(visual, bad))
+        for bad in (display.replace("mDisplayId=0", "mDisplayId=1"),
+                    display.replace("780, 1600", "781, 1600"),
+                    display.replace("visible=true", "visible=false", 1),
+                    display.replace("sideHint=BOTTOM", "sideHint=TOP", 1),
+                    display.replace(visual.APP_ID, "other.app"),
+                    display.replace("    Control map:", "        InsetsSource id=4 type=ime frame=[0,1100][780,1504] visible=true flags= sideHint=BOTTOM boundingRects=null\n    Control map:"),
+                    display.replace("    Control map:", "    Not a global state:"),
+                    display.replace("frame=[0,1120][780,1504]", "frame=[0,1120][780,1504] visibleFrame=[0,1100][780,1600]"),
+                    display + "  Display: mDisplayId=2\n"):
+            self.assertIsNone(metric.display_ime_frame(visual, bad))
+        self.assertEqual(metric.display_ime_frame(visual, display.replace("frame=[0,1120][780,1504]",
+                         "frame=[0,1120][780,1504] visibleFrame=[0,1140][780,1490]")), (0,1120,780,1504))
+
+    def test_system_fallback_brackets_unchanged_frame_and_app_snapshot_without_readback_leak(self):
+        from unittest.mock import MagicMock
+        shots = MagicMock()
+        xml = "<hierarchy>" + row(metric.PROMPT, 900, **{"class": "android.widget.EditText"}) + row("Senden", 950, clickable="true") + "</hierarchy>"
+        component, input_dump, display = self.system_dumps()
+        png = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + struct.pack(">II", 780, 1600)
+        with patch.object(metric, "same_device"), patch.object(visual, "stable_ime_visibility", return_value=True), \
+             patch.object(visual, "ui_xml", return_value=xml) as snap, \
+             patch.object(visual, "shell", side_effect=[input_dump, display, input_dump, display]) as shell, \
+             patch.object(visual, "adb", return_value=png):
+            proof = metric.capture_keyboard(visual, guard, shots)
+        self.assertEqual(proof["imeSource"], "aosp-window-insets")
+        self.assertEqual(proof["imeBounds"], [0,1120,780,1504])
+        self.assertEqual(snap.call_count, 3)
+        self.assertEqual([x.args for x in shell.call_args_list], [
+            ("dumpsys", "input_method"), ("dumpsys", "window", "displays"),
+            ("dumpsys", "input_method"), ("dumpsys", "window", "displays")
+        ])
+        shots.__truediv__.assert_called_once_with("native-mira-keyboard.png")
+        # A changed frame or proven XML overlap must never be accepted.
+        rejected = MagicMock()
+        with patch.object(metric, "same_device"), patch.object(visual, "stable_ime_visibility", return_value=True), \
+             patch.object(visual, "ui_xml", return_value=xml), \
+             patch.object(visual, "shell", side_effect=[input_dump, display, input_dump,
+                 display.replace("frame=[0,1120][780,1504]", "frame=[0,1110][780,1504]")]), \
+             patch.object(visual, "adb", return_value=png), self.assertRaises(RuntimeError):
+            metric.capture_keyboard(visual, guard, rejected)
+        rejected.__truediv__.assert_not_called()
+        with patch.object(metric, "same_device"), patch.object(visual, "stable_ime_visibility", return_value=True), \
+             patch.object(visual, "ui_xml", return_value=self.keyboard_xml(send_top=1110)), \
+             patch.object(metric, "system_ime_snapshot") as fallback, patch.object(visual, "adb") as adb, self.assertRaises(RuntimeError):
+            metric.capture_keyboard(visual, guard, rejected)
+        fallback.assert_not_called()
+        adb.assert_not_called()
+
+    def test_missing_serialization_is_not_invalid_or_foreign_state(self):
+        component, input_dump, display = self.system_dumps()
+        self.assertEqual(metric.checked_system_identity(visual, input_dump), component)
+        self.assertEqual(metric.checked_display_frame(visual, display), (0,1120,780,1504))
+        self.assertIsNone(metric.checked_system_identity(visual, "Current Input Method Manager state:\n  mInputShown=true\n"))
+        self.assertIsNone(metric.checked_display_frame(visual, display.replace(
+            "        InsetsSource id=3 type=ime frame=[0,1120][780,1504] visible=true flags= sideHint=BOTTOM boundingRects=null\n", "")))
+        for bad in (input_dump.replace("mInputShown=true", "mInputShown=false"),
+                    input_dump.replace("mBoundToMethod=true", "mBoundToMethod=false"),
+                    input_dump.replace(component, "other.ime/.Keyboard"),
+                    input_dump.replace("mCurTokenDisplayId=0", "mCurTokenDisplayId=1")):
+            with self.assertRaises(RuntimeError):
+                metric.checked_system_identity(visual, bad)
+        for bad in (display.replace("mDisplayId=0", "mDisplayId=1"),
+                    display.replace("mDisplayFrame=Rect(0, 0 - 780, 1600)", "mDisplayFrame=Rect(0, 0 - 780, 1500)"),
+                    display.replace(visual.APP_ID, "other.app"),
+                    display.replace("visible=true", "visible=false", 1)):
+            with self.assertRaises(RuntimeError):
+                metric.checked_display_frame(visual, bad)
+
+    def test_unavailable_keyboard_is_human_review_only_no_actual_overlap_ignored(self):
+        from unittest.mock import MagicMock
+        shots = MagicMock()
+        xml = "<hierarchy>" + row(metric.PROMPT, 900, **{"class": "android.widget.EditText"}) + row("Senden", 950, clickable="true") + "</hierarchy>"
+        component, _, _ = self.system_dumps()
+        png = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + struct.pack(">II", 780, 1600)
+        with patch.object(metric, "same_device"), patch.object(visual, "stable_ime_visibility", return_value=True), \
+             patch.object(visual, "ui_xml", return_value=xml), \
+             patch.object(metric, "system_ime_snapshot", return_value=(component, None)), \
+             patch.object(visual, "adb", return_value=png), redirect_stdout(io.StringIO()):
+            proof = metric.capture_keyboard(visual, guard, shots)
+        self.assertTrue(metric.valid_keyboard_observation(visual, proof))
+        self.assertFalse(metric.valid_keyboard_geometry(visual, proof))
+        self.assertEqual(proof["imeSource"], "unavailable")
+        self.assertIsNone(proof["imeBounds"])
+        shots.__truediv__.assert_called_once_with("native-mira-keyboard.png")
+        # A known system frame can still establish obstruction even with no
+        # verified IME identity; this must not degrade to unavailable.
+        for partial in ((None, (0,900,780,1504)), (component, (0,900,780,1504))):
+            with patch.object(metric, "same_device"), patch.object(visual, "stable_ime_visibility", return_value=True), \
+                 patch.object(visual, "ui_xml", return_value=xml), patch.object(metric, "system_ime_snapshot", return_value=partial), \
+                 patch.object(visual, "adb") as adb, self.assertRaises(RuntimeError):
+                metric.capture_keyboard(visual, guard, shots)
+            adb.assert_not_called()
+        # A partial visible IME key overlapping the composer is positive
+        # obstruction evidence even though the full root is absent.
+        obstruction = xml.replace("</hierarchy>", row("key", 905, package=metric.IME_PACKAGE) + "</hierarchy>")
+        with patch.object(metric, "same_device"), patch.object(visual, "stable_ime_visibility", return_value=True), \
+             patch.object(visual, "ui_xml", return_value=obstruction), patch.object(metric, "system_ime_snapshot") as fallback, \
+             patch.object(visual, "adb") as adb, self.assertRaises(RuntimeError):
+            metric.capture_keyboard(visual, guard, shots)
+        fallback.assert_not_called()
+        adb.assert_not_called()
+        # Missing state that changes across capture is not eligible.
+        with patch.object(metric, "same_device"), patch.object(visual, "stable_ime_visibility", return_value=True), \
+             patch.object(visual, "ui_xml", return_value=xml), \
+             patch.object(metric, "system_ime_snapshot", side_effect=[(component, None), (component, (0,1120,780,1504))]), \
+             patch.object(visual, "adb", return_value=png), self.assertRaises(RuntimeError):
+            metric.capture_keyboard(visual, guard, MagicMock())
+
+    def test_measured_keyboard_dismissal_refuses_a_remaining_gap(self):
+        keyboard = metric.keyboard_geometry(visual, guard, self.keyboard_xml())
+        item = {"baselineComposer": [0,1300,600,1336],
+                "restoredDraftComposer": [0,1300,600,1336], "clearedComposer": [0,1300,600,1336]}
+        self.assertTrue(metric.valid_dismissal(visual, keyboard, item))
+        for bad in ({**item, "restoredDraftComposer": [0,900,600,936]},
+                    {**item, "clearedComposer": [0,1000,600,1036]},
+                    {**item, "baselineComposer": [0,900,600,936]}):
+            self.assertFalse(metric.valid_dismissal(visual, keyboard, bad))
+
     def test_actual_capture_flow_has_exact_typed_readback_and_one_send(self):
         class Mem:
             def __init__(self, value=None): self.value = value
@@ -172,42 +322,72 @@ class MetricTests(unittest.TestCase):
         files = Shots({"native-actions.json": Mem(baseline)})
         png = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + struct.pack(">II", 780, 1600)
         dock = xml(row("Mira", 1200, clickable="true"))
-        blank = xml(row(metric.FIELD, 900, **{"class": "android.widget.EditText"}))
+        blank = xml(row(metric.FIELD, 1300, **{"class": "android.widget.EditText"}))
         typed = xml(row(metric.PROMPT, 900, **{"class": "android.widget.EditText"}))
-        ready = xml(row(metric.PROMPT, 900, **{"class": "android.widget.EditText"}),
-                    row("Senden", 950, clickable="true"))
+        restored = xml(row(metric.PROMPT, 1300, **{"class": "android.widget.EditText"}))
+        ready = xml(row(metric.PROMPT, 1300, **{"class": "android.widget.EditText"}),
+                    row("Senden", 1350, clickable="true"))
         result = xml(*self.values())
         for still_shown in (True, False):
             with patch.object(guard, "consume_news_preflight"), patch.object(metric, "same_device"), \
-                 patch.object(visual, "ui_xml", side_effect=[dock, blank, typed, self.keyboard_xml(), typed, ready, blank, blank, result, result]), \
+                 patch.object(visual, "ui_xml", side_effect=[dock, blank, typed, self.keyboard_xml(), restored, restored, ready, blank, blank, result, result]), \
                  patch.object(visual, "shell") as shell, \
-                 patch.object(visual, "stable_ime_visibility", side_effect=[True, True, False, False] if still_shown else [True, False, False]) as ime, \
+                 patch.object(visual, "stable_ime_visibility", side_effect=[False, True, True, False, False, False] if still_shown else [False, True, False, False, False]) as ime, \
                  patch.object(visual, "adb", return_value=png), patch.object(metric.time, "sleep"):
                 metric.capture_metric(visual, files, guard, object())
-            expected = [("input", "tap", "300", "1218"), ("input", "tap", "300", "918"),
+            expected = [("input", "tap", "300", "1218"), ("input", "tap", "300", "1318"),
                         ("input", "text", "1RM%s100%skg%sx%s5")]
             if still_shown:
                 expected.append(("input", "keyevent", "4"))
-                self.assertEqual(ime.call_args_list[2].kwargs, {"expected": False})
-            expected.append(("input", "tap", "300", "968"))
+                self.assertEqual(ime.call_args_list[3].kwargs, {"expected": False})
+            expected.append(("input", "tap", "300", "1368"))
             self.assertEqual([x.args for x in shell.call_args_list], expected)
-        self.assertTrue(metric.valid_keyboard_geometry(visual, files["native-mira-metric-actions.json"].value["keyboard"]))
-        self.assertEqual(files["native-mira-metric-actions.json"].value["metric"], metric.METRIC)
+        proof = files["native-mira-metric-actions.json"].value
+        self.assertTrue(metric.valid_keyboard_geometry(visual, proof["keyboard"]))
+        self.assertTrue(metric.valid_dismissal(visual, proof["keyboard"], proof["dismissal"]))
+        self.assertEqual(proof["metric"], metric.METRIC)
+        # Both serialization sources missing: genuine typed/own-app readback,
+        # screenshot and stable IME state still allow the independent local card
+        # test after hide; no automated keyboard geometry acceptance is written.
+        no_root = xml(row(metric.PROMPT, 900, **{"class": "android.widget.EditText"}),
+                      row("Senden", 950, clickable="true"))
+        with patch.object(guard, "consume_news_preflight"), patch.object(metric, "same_device"), \
+             patch.object(visual, "ui_xml", side_effect=[dock, blank, typed, no_root, no_root, no_root,
+                 restored, restored, ready, blank, blank, result, result]), \
+             patch.object(visual, "shell") as shell, \
+             patch.object(metric, "system_ime_snapshot", return_value=(metric.IME_PACKAGE + "/.LatinIME", None)), \
+             patch.object(visual, "stable_ime_visibility", side_effect=[False, True, True, True, True, False, False, False]), \
+             patch.object(visual, "adb", return_value=png), patch.object(metric.time, "sleep"), redirect_stdout(io.StringIO()):
+            metric.capture_metric(visual, files, guard, object())
+        proof = files["native-mira-metric-actions.json"].value
+        self.assertEqual(shell.call_args_list[-1].args, ("input", "tap", "300", "1368"))
+        self.assertFalse(proof["keyboardGeometryVerified"])
+        self.assertEqual(proof["keyboardGeometryStatus"], "unavailable")
+        self.assertEqual(proof["metric"], metric.METRIC)
+        self.assertTrue(metric.valid_dismissal(visual, proof["keyboard"], proof["dismissal"]))
         # Loss of draft after genuine keyboard hide cannot issue a send.
         with patch.object(guard, "consume_news_preflight"), patch.object(metric, "same_device"), \
              patch.object(visual, "ui_xml", side_effect=[dock, blank, typed, self.keyboard_xml()] + [blank] * 8), \
              patch.object(visual, "shell") as shell, patch.object(visual, "adb", return_value=png), \
-             patch.object(visual, "stable_ime_visibility", side_effect=[True, True, False]), \
+             patch.object(visual, "stable_ime_visibility", side_effect=[False, True, True, False]), \
              patch.object(metric.time, "sleep"), patch.object(metric, "diagnostic_metric"), \
              self.assertRaisesRegex(RuntimeError, "draft not observed after keyboard check"):
             metric.capture_metric(visual, files, guard, object())
         self.assertEqual(shell.call_args_list[-1].args, ("input", "keyevent", "4"))
         self.assertEqual(shell.call_count, 4)
+        # Real keyboard hidden but composer remains raised: no send.
+        with patch.object(guard, "consume_news_preflight"), patch.object(metric, "same_device"), \
+             patch.object(visual, "ui_xml", side_effect=[dock, blank, typed, self.keyboard_xml(), typed]), \
+             patch.object(visual, "shell") as shell, patch.object(visual, "adb", return_value=png), \
+             patch.object(visual, "stable_ime_visibility", side_effect=[False, True, True, False]), \
+             patch.object(metric, "diagnostic_metric"), self.assertRaisesRegex(RuntimeError, "did not return"):
+            metric.capture_metric(visual, files, guard, object())
+        self.assertEqual(shell.call_count, 4)
         # Unknown IME visibility is a hard stop, not guessed interaction.
         with patch.object(guard, "consume_news_preflight"), patch.object(metric, "same_device"), \
              patch.object(visual, "ui_xml", side_effect=[dock, blank, typed]), \
              patch.object(visual, "shell") as shell, \
-             patch.object(visual, "stable_ime_visibility", side_effect=RuntimeError("unknown IME")), \
+             patch.object(visual, "stable_ime_visibility", side_effect=[False, RuntimeError("unknown IME")]), \
              patch.object(metric, "diagnostic_metric"), self.assertRaisesRegex(RuntimeError, "unknown IME"):
             metric.capture_metric(visual, files, guard, object())
         self.assertEqual(shell.call_count, 3)
@@ -217,6 +397,7 @@ class MetricTests(unittest.TestCase):
         with patch.object(guard, "consume_news_preflight"), patch.object(metric, "same_device"), \
              patch.object(visual, "ui_xml", side_effect=[dock, blank] + [wrong] * 8), \
              patch.object(visual, "shell") as shell, patch.object(metric.time, "sleep"), \
+             patch.object(visual, "stable_ime_visibility", return_value=False), \
              patch.object(metric, "diagnostic_metric"), self.assertRaises(RuntimeError):
             metric.capture_metric(visual, files, guard, object())
         self.assertEqual(shell.call_count, 3)
@@ -236,9 +417,12 @@ class MetricTests(unittest.TestCase):
                     "metric": metric.METRIC, "syntheticFixture": True, "parityClaim": False}
         native = {**evidence, "actualEmulator": visual.SERIAL, "offline": True,
                   "logicalDisplay": [390, 800], "localBadge": metric.BADGE,
-                  "keyboard": metric.keyboard_geometry(visual, guard, self.keyboard_xml())}
+                  "keyboard": metric.keyboard_geometry(visual, guard, self.keyboard_xml()),
+                  "keyboardGeometryVerified": True, "keyboardGeometryStatus": "verified",
+                  "dismissal": {"baselineComposer": [0,1300,600,1336], "restoredDraftComposer": [0,1300,600,1336], "clearedComposer": [0,1300,600,1336]}}
         web = {**evidence, "realAccount": False, "providerRequests": 0, "logicalViewport": [390, 800]}
         files["native-mira-keyboard.png"] = Mem(png)
+        files["native-mira-keyboard-dismissed.png"] = Mem(png)
         for side in ("native", "web"):
             files[f"{side}-mira-metric.png"] = Mem(png)
             files[f"{side}-mira-metric-actions.json"] = Mem(json.dumps(native if side == "native" else web).encode())
@@ -251,10 +435,22 @@ class MetricTests(unittest.TestCase):
                 metric.compare_metric(visual, files)
         files["web-mira-metric-actions.json"].data = json.dumps(web).encode()
         for bad in ({**native, "localBadge": ""}, {**native, "keyboard": None},
+                    {**native, "keyboardGeometryVerified": False},
+                    {**native, "keyboardGeometryStatus": "unavailable"},
                     {**native, "keyboard": {**native["keyboard"], "sendBounds": [0,1110,600,1200]}}):
             files["native-mira-metric-actions.json"].data = json.dumps(bad).encode()
             with self.assertRaises(RuntimeError):
                 metric.compare_metric(visual, files)
+        unverified = {**native, "keyboardGeometryVerified": False, "keyboardGeometryStatus": "unavailable",
+                      "keyboard": {**native["keyboard"], "imePackage": None, "imeSource": "unavailable", "imeBounds": None}}
+        files["native-mira-metric-actions.json"].data = json.dumps(unverified).encode()
+        with redirect_stdout(io.StringIO()) as log:
+            metric.compare_metric(visual, files)
+        comparison = json.loads(files["mira-metric-comparison.json"].read_text())
+        self.assertFalse(comparison["keyboardGeometryVerified"])
+        self.assertEqual(comparison["keyboardGeometryStatus"], "unavailable")
+        self.assertIn("keyboard geometry: unavailable", log.getvalue())
+        self.assertFalse(comparison["parityClaim"])
 
     def test_unissued_capability_rejects_before_any_device_access(self):
         with patch.object(visual, "wait_boot") as boot, self.assertRaises(RuntimeError):

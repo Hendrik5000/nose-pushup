@@ -28,6 +28,8 @@ const modules = [
   "mira-race-operation",
   "training-tools",
   "mira-strength-operation",
+  "studio-recipe",
+  "mira-recipe-operation",
   "mira-local-metric",
   "mira-visual-answer",
   "season-events",

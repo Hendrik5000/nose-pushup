@@ -12,6 +12,8 @@ import {
 import { miraBody } from "./mira-request.ts";
 import { answerMiraRaceCommand, evaluateMiraRace } from "./mira-race-operation.ts";
 import { answerMiraStrengthCommand } from "./mira-strength-operation.ts";
+import { answerMiraRecipeCommand } from "./mira-recipe-operation.ts";
+import { ingredients } from "./studio-recipe.ts";
 import { oneRepMax, platesFor } from "./training-tools.ts";
 import { answerMiraCalculationCommand } from "./mira-local-metric.ts";
 
@@ -286,6 +288,86 @@ test("real strength turns retain local privacy after transcript reload and rejec
   const stale = fixture();
   stale.depart();
   await assert.rejects(stale.run(commands[1]), /erneut an/);
+  assert.equal(cancelled.calls.length + stale.calls.length, 0);
+});
+
+test("native Mira uses exact Web portion scaling and preserves non-leading amounts", async () => {
+  const cases = [
+    [
+      "Rezept von 2 auf 4 Portionen:\n100 g Mehl\n200 ml Wasser",
+      /Für 4 Portionen:\n- 200 g Mehl\n- 400 ml Wasser/,
+    ],
+    [
+      "Rezept von 4 auf 2 Portionen:\n1,5 EL Öl\n2.5 TL Salz\n1/2 Zitrone\nSalz nach Geschmack",
+      /- 0,75 EL Öl\n- 1,25 TL Salz\n- 1\/2 Zitrone\n- Salz nach Geschmack/,
+    ],
+    ["Rezept von 1 auf 100 Portionen:\n1 g Mehl", /100 g Mehl/],
+    ["Rezept von 100 auf 1 Portionen:\n1 g Mehl", /0,01 g Mehl/],
+  ];
+  for (const [command, expected] of cases) {
+    const actual = answerNativeMiraLocal(command);
+    assert.match(actual, expected);
+    assert.equal(actual, answerMiraRecipeCommand(command).reply);
+    assert.match(actual, /Nur führende Dezimalzahlen wurden umgerechnet/);
+  }
+  assert.deepEqual(ingredients("100 g Mehl\n200 ml Wasser", 2, 4), ["200 g Mehl", "400 ml Wasser"]);
+
+  for (const filename of ["studio-recipe.ts", "mira-recipe-operation.ts"]) {
+    const web = new URL("../src/lib/" + filename, import.meta.url);
+    if (!existsSync(web)) continue;
+    assert.equal(
+      readFileSync(new URL("./" + filename, import.meta.url), "utf8"),
+      readFileSync(web, "utf8"),
+    );
+  }
+  const webPath = new URL("../src/lib/mira-recipe-operation.ts", import.meta.url);
+  if (existsSync(webPath)) {
+    const web = await import(webPath.href);
+    for (const [command] of cases)
+      assert.deepEqual(answerMiraRecipeCommand(command), web.answerMiraRecipeCommand(command));
+  }
+});
+
+test("invalid explicit recipe inputs return bounded local help without a provider", async () => {
+  const f = fixture();
+  for (const [content, expected] of [
+    ["Rezept von 0 auf 2 Portionen:\n100 g Mehl", /1 bis 100 Portionen/],
+    ["Rezept von 1 auf 101 Portionen:\n100 g Mehl", /1 bis 100 Portionen/],
+    ["Rezept von -1 auf 2 Portionen:\n100 g Mehl", /Ausgangs-/],
+    ["Rezept von 1 auf 2 Portionen:", /Ausgangs-/],
+    ["Rezept von 1 auf 2 Portionen:\n" + Array(21).fill("1 g Mehl").join("\n"), /1 bis 20/],
+    ["Rezept von 1 auf 2 Portionen:\n" + "x".repeat(121), /120 Zeichen/],
+    ["Rezept von 1 auf 2 Portionen:\n" + "x".repeat(2001), /120 Zeichen/],
+    ["Rezept von 1 auf 2 Portionen:\n" + "9".repeat(117) + " g", /120 Zeichen/],
+  ]) {
+    const result = await f.run(content);
+    assert.equal(result.local, true);
+    assert.match(result.reply, expected);
+    assert.doesNotMatch(result.reply, /^Für /);
+  }
+  assert.equal(f.calls.length, 0);
+  assert.equal(answerNativeMiraLocal("Rezept von Oma für morgen"), null);
+});
+
+test("recipe turns stay local after transcript reload and reject stale/abort", async () => {
+  const f = fixture();
+  const command = "Rezept von 2 auf 4 Portionen:\n100 g Mehl\n200 ml Wasser";
+  const result = await f.run(command);
+  assert.equal(result.local, true);
+  assert.equal(f.calls.length, 0);
+  const local = nativeMiraTurnMessages(result);
+  assert.ok(local.every((message) => message.localTool === true));
+  const reopened = JSON.parse(JSON.stringify({ messages: local })).messages;
+  const ordinary = await f.run("Andere Frage", reopened);
+  assert.equal(ordinary.local, false);
+  assert.deepEqual(f.calls, [{ text: "Andere Frage", past: [] }]);
+
+  const cancelled = fixture();
+  cancelled.controller.abort();
+  await assert.rejects(cancelled.run(command), /erneut an/);
+  const stale = fixture();
+  stale.depart();
+  await assert.rejects(stale.run(command), /erneut an/);
   assert.equal(cancelled.calls.length + stale.calls.length, 0);
 });
 

@@ -3,6 +3,7 @@ import { validateMiraVisualAnswer, type MiraVisualMetricGrid } from "./mira-visu
 import { answerStudioTextCommand } from "./studio-text.ts";
 import { answerMiraRaceCommand } from "./mira-race-operation.ts";
 import { answerMiraStrengthCommand } from "./mira-strength-operation.ts";
+import { answerMiraRecipeCommand } from "./mira-recipe-operation.ts";
 
 export type NativeMiraTurnScope = {
   owner: string;
@@ -32,6 +33,8 @@ export function answerNativeMiraLocal(input: string): string | null {
   if (race !== null) return race;
   const strength = answerMiraStrengthCommand(input);
   if (strength !== null) return strength.reply;
+  const recipe = answerMiraRecipeCommand(input);
+  if (recipe !== null) return recipe.reply;
 
   const clean = input.trim();
   if (!clean) return null;
@@ -105,6 +108,11 @@ export const NATIVE_MIRA_LOCAL_EXAMPLES = [
     id: "strength",
     label: "Kraftwerte (1RM)",
     prompt: "1RM 100 kg x 5",
+  },
+  {
+    id: "recipe",
+    label: "Portionen umrechnen",
+    prompt: "Rezept von 2 auf 4 Portionen:\n100 g Mehl\n200 ml Wasser",
   },
 ] as const;
 

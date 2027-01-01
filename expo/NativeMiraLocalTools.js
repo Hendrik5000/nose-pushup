@@ -20,7 +20,8 @@ export function NativeMiraLocalExamples({ pick, disabled }) {
         Direkt auf dem Gerät
       </Text>
       <Text style={label}>
-        Rechnen, Text bearbeiten und Zeiten oder Kraftwerte auswerten, ohne KI-Anfrage.
+        Rechnen, Text bearbeiten, Zeiten auswerten, Kraftwerte und Portionen berechnen – ohne
+        KI-Anfrage.
       </Text>
       {NATIVE_MIRA_LOCAL_EXAMPLES.map((example) => (
         <Pressable

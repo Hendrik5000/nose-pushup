@@ -1,7 +1,7 @@
 import { answerMiraCalculationCommand } from "./mira-local-metric";
 import { WARMUPS } from "./training-tools";
 import { answerMiraStrengthCommand } from "./mira-strength-operation";
-import { ingredients } from "./studio";
+import { answerMiraRecipeCommand } from "./mira-recipe-operation";
 import { answerStudioTextCommand } from "./studio-text";
 import { answerMiraRaceCommand } from "./mira-race-operation";
 import type { MiraVisualAnswer } from "./mira-visual-answer";
@@ -16,6 +16,8 @@ export function answerMiraLocalTool(input: string): MiraLocalToolAnswer | null {
   if (race !== null) return { reply: race };
   const strength = answerMiraStrengthCommand(input);
   if (strength !== null) return strength;
+  const recipe = answerMiraRecipeCommand(input);
+  if (recipe !== null) return recipe;
   const clean = input.trim();
   if (!clean || clean.length > 2000) return null;
   const question = clean.replace(/\?$/, "").trim();
@@ -43,34 +45,5 @@ export function answerMiraLocalTool(input: string): MiraLocalToolAnswer | null {
       },
     };
   }
-  const recipe = /^rezept von (\d{1,3}) auf (\d{1,3}) portionen[:\s]*\n([\s\S]+)$/i.exec(clean);
-  if (recipe)
-    try {
-      const raw = recipe[3];
-      const inputLines = raw
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean);
-      if (inputLines.length > 20 || inputLines.some((line) => line.length > 120))
-        return { reply: "1 bis 20 Zutaten mit maximal 120 Zeichen angeben." };
-      const lines = ingredients(raw, Number(recipe[1]), Number(recipe[2]));
-      return {
-        reply:
-          `Für ${recipe[2]} Portionen:\n${lines.map((line) => "- " + line).join("\n")}` +
-          "\nNur führende Dezimalzahlen wurden umgerechnet; andere Angaben bleiben unverändert.",
-        ...(lines.length >= 2 && lines.length <= 8 && lines.every((line) => line.length <= 60)
-          ? {
-              visual: {
-                type: "list" as const,
-                schemaVersion: 1 as const,
-                title: `Rezept · ${recipe[2]} Portionen`,
-                items: lines.map((label) => ({ label })),
-              },
-            }
-          : {}),
-      };
-    } catch (error) {
-      return { reply: error instanceof Error ? error.message : "Portionen und Zutaten prüfen." };
-    }
   return null;
 }
