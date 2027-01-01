@@ -14,6 +14,7 @@ export type MarketplaceIconId =
   | "hub"
   | "coach"
   | "inbox"
+  | "news"
   | "game"
   | "sports"
   | "programs"
@@ -46,6 +47,7 @@ const MARKETPLACE_APP_ROUTES = [
   "/marketplace",
   "/coach",
   "/postfach",
+  "/news",
 ] as const;
 
 export type MarketplaceRouteTarget =
@@ -98,6 +100,18 @@ const BUNDLED_MARKETPLACE_CATALOG = [
     icon: "nexus",
     permissions: ["alo.navigate"],
     action: { type: "navigate", to: "/chat" },
+  },
+  {
+    id: "alo-news",
+    name: "Alo News",
+    version: "1.0.0",
+    publisher: "Alo",
+    category: "app",
+    description:
+      "Neuigkeiten, Nachrichten, Updates, Meldungen, Alo-Events und gezielte Recherche mit Mira.",
+    icon: "news",
+    permissions: ["alo.navigate"],
+    action: { type: "navigate", to: "/news" },
   },
   {
     id: "alo-health-app",
@@ -459,7 +473,13 @@ function marketplaceAuthorActionId(action: MarketplaceHostAction): string {
 
 const authorActionById = new Map<string, MarketplaceAuthorAction>();
 for (const plugin of MARKETPLACE_CATALOG) {
-  if (plugin.action.type === "navigate" && plugin.action.to === "/marketplace") continue;
+  // News is a built-in app, not an additional authored-action capability until the
+  // persisted manifest allowlist is explicitly extended.
+  if (
+    plugin.action.type === "navigate" &&
+    (plugin.action.to === "/marketplace" || plugin.action.to === "/news")
+  )
+    continue;
   const id = marketplaceAuthorActionId(plugin.action);
   if (!authorActionById.has(id)) {
     authorActionById.set(

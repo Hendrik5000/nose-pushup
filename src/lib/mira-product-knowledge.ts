@@ -34,6 +34,12 @@ const details: Readonly<
       "sicherheit",
     ],
   },
+  news: {
+    features:
+      "Offizielle Alo-Mitteilungen, belegte Änderungen, Verbesserungen und Alo-Events mit Suche und Kategorien.",
+    limits:
+      "In main aufgenommen heißt nicht live veröffentlicht; keine automatische KI-Recherche beim Öffnen.",
+  },
   sports: {
     features: "Spieltag, Ansetzungen, Ergebnisdetails, Tabelle, Favoriten und Mira-Fazit.",
     limits:
@@ -392,7 +398,7 @@ export function answerMiraProductQuestion(userMessage: string): MiraLocalProduct
             label: "Mira & Geräte",
             detail: namesFor(["mira", "mira-agent", "devices", "alo-code"]),
           },
-          { label: "Kommunikation", detail: namesFor(["nexus", "postfach", "clubs"]) },
+          { label: "Kommunikation", detail: namesFor(["nexus", "postfach", "clubs", "news"]) },
           {
             label: "Training & Health",
             detail: namesFor([

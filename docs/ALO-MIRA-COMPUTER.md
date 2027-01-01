@@ -13,6 +13,14 @@ automatisch eingelesen. Texte werden nicht ausgeführt oder automatisch exportie
 - `lease.run(args, abortSignal)` liefert ein tatsächliches Ergebnis und eine kurze Statusmeldung.
 - `lease.seal()` deaktiviert Agentbefehle; `lease.revoke()` verwirft alle Daten.
 - `MIRA_COMPUTER_TOOL` und `COMPUTER_AGENT_INSTRUCTIONS` definieren das Tool für den Agenten.
+  Mira führt die Befehle im Agentenmodus tatsächlich aus und erhält das echte Ergebnis zurück.
+- Recherche und Arbeitscomputer können im selben Auftrag verwendet werden, aber Recherche muss
+  zuerst erfolgen. Ab dem ersten Computer-Aufruf sind die Netzwerk-Werkzeuge gesperrt. Der
+  ausgewählte KI-Anbieter erhält die Auftragsergebnisse, um sie zu bearbeiten; weitere Webdienste
+  erhalten keine Workspace-Inhalte. Ein neuer Auftrag beginnt wieder leer.
+- Die 13 reinen Alo-Werkzeugoperationen arbeiten mit ausdrücklich angegebenen Werten und denselben
+  Berechnungen wie die vorhandenen Werkzeuge. Sie greifen nicht auf Kontodaten zu, schreiben
+  nichts und vergeben keine XP.
 - Unterstützt: pwd, list, cd, mkdir, read, write (create/replace/append), rename, wc, search
   (literale Suche, keine freie RegExp). Kein Shell-Code, keine Netzwerkverbindung.
 - Das Menü »Arbeitscomputer« in Mira Agent zeigt tatsächliche Dateien und Befehle. Der Nutzer

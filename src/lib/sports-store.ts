@@ -26,6 +26,8 @@ import {
 import { needsSportsRefresh } from "@/lib/sports-days";
 import { sportsCompetition, type SportsCompetition, type SportsMatch } from "@/lib/sports-catalog";
 import { isSportsResponseValid, type SportsResponseShape } from "@/lib/sports-refresh-status";
+import { fetchSportsDbJson } from "@/lib/sportsdb-client";
+import { SPORTS_DB_BASE } from "@/lib/sportsdb-policy";
 
 /**
  * Spielpläne für alle Ansichten von Alo Sports. Ein geladener Spielplan bleibt für diesen
@@ -77,6 +79,13 @@ export async function fetchSportsJson(
     try {
       const value: unknown = await Promise.race([
         (async () => {
+          const host = new URL(url).hostname;
+          if (host === "thesportsdb.com" || host.endsWith(".thesportsdb.com")) {
+            const prefix = SPORTS_DB_BASE + "/";
+            return url.startsWith(prefix)
+              ? fetchSportsDbJson(url.slice(prefix.length), controller.signal)
+              : undefined;
+          }
           const response = await fetch(url, { signal: controller.signal, credentials: "omit" });
           return response.ok ? ((await response.json()) as unknown) : undefined;
         })(),

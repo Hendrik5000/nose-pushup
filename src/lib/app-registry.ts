@@ -51,6 +51,12 @@ export const ALO_APP_REGISTRY: readonly AloAppRegistryEntry[] = Object.freeze([
   { id: "browser", title: "Browser", route: "/browser", aliases: ["browser", "internet"] },
   { id: "mira", title: "Mira", route: "/ai", aliases: ["mira", "ki-app"] },
   { id: "nexus", title: "Nexus", route: "/chat", aliases: ["nexus", "chat"] },
+  {
+    id: "news",
+    title: "Alo News",
+    route: "/news",
+    aliases: ["alo news", "news", "alo nachrichten", "neuigkeiten", "meldungen"],
+  },
   { id: "training", title: "Training", route: "/training", aliases: ["training"] },
   { id: "tools", title: "Alo-Werkzeuge", route: "/tools", aliases: ["werkzeuge", "tools"] },
   { id: "home", title: "Start", route: "/", aliases: ["start", "home", "startbildschirm"] },

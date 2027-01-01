@@ -82,3 +82,53 @@ test("an unknown game leads to the games page", async ({ member: page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Spiele" })).toBeVisible();
   await expect(dock(page)).toBeVisible();
 });
+
+function hydrationErrors(page: Page) {
+  const errors: string[] = [];
+  const keep = (message: string) => {
+    if (/hydrat|Minified React error #(?:418|423)/i.test(message)) errors.push(message);
+  };
+  page.on("pageerror", (error) => keep(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") keep(message.text());
+  });
+  return errors;
+}
+
+test("a desktop visitor opens the root without a hydration mismatch and can sign in", async ({
+  guest: page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors = hydrationErrors(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Willkommen zurück" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mit Google fortfahren" })).toBeVisible();
+  await expect(page.getByText("oder mit E-Mail")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Anmelden", exact: true })).toBeVisible();
+  await expect(page.locator(".alo-start-dock")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("a cold desktop game URL initially hides the stable dock and hydrates without errors", async ({
+  member: page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors = hydrationErrors(page);
+  const release = await holdBack(page, /\/(?:src|node_modules|@[\w-]+)\/(?!.*\.css)/);
+  try {
+    // A real game ID is necessary: the route intentionally treats unknown IDs as catalogue URLs.
+    await page.goto("/games?game=grid-defense", { waitUntil: "commit" });
+    await expect(page.locator(".alo-start-dock")).toHaveCount(1);
+    await expect(page.locator("html")).toHaveAttribute("data-alo-start-dock", "hidden");
+    await expect(page.locator(".alo-start-dock")).not.toBeVisible();
+  } finally {
+    release();
+  }
+  await expect(page.locator(".alo-start-dock")).toHaveCount(0);
+  const overview = page.getByRole("link", { name: "Zur Spieleübersicht" });
+  await expect(overview).toBeVisible();
+  await overview.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Spiele" })).toBeVisible();
+  await expect(dock(page)).toBeVisible();
+  expect(errors).toEqual([]);
+});

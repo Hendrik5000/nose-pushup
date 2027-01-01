@@ -33,9 +33,7 @@ export const Route = createFileRoute("/sports")({
   head: () => ({
     links: [
       { rel: "preconnect", href: "https://api.openligadb.de" },
-      { rel: "preconnect", href: "https://www.thesportsdb.com" },
       { rel: "dns-prefetch", href: "https://api.openligadb.de" },
-      { rel: "dns-prefetch", href: "https://www.thesportsdb.com" },
     ],
     meta: [
       { title: "Alo Sports" },
@@ -201,7 +199,7 @@ function SportsPage() {
                 <h2>
                   {unreachable
                     ? "Die Spielpläne sind gerade nicht erreichbar"
-                    : `${sportsDayLabel(day, today, true)} ist kein Spiel angesetzt`}
+                    : `${sportsDayLabel(day, today, true)}: keine bestätigten Spiele in den verfügbaren Spielplänen`}
                 </h2>
                 {unreachable && (
                   <>

@@ -1,4 +1,5 @@
-import { nationalApiUrl, type FootballMatch } from "./football";
+import type { FootballMatch } from "./football";
+import { fetchSportsDbJson } from "./sportsdb-client";
 
 export type FootballMatchStatistic = {
   key: string;
@@ -131,14 +132,7 @@ export async function loadSportsDbMatchStats(eventId: string, signal?: AbortSign
   let abort = () => {};
   try {
     const payload = await Promise.race([
-      (async () => {
-        const res = await fetch(nationalApiUrl(path), {
-          signal: controller.signal,
-          credentials: "omit",
-        });
-        if (!res.ok) throw new Error("Stats unavailable");
-        return (await res.json()) as unknown;
-      })(),
+      fetchSportsDbJson(path, controller.signal),
       new Promise<never>((_, reject) => {
         abort = () => {
           controller.abort();

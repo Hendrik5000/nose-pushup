@@ -55,6 +55,7 @@ import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 import { isDynamicImportFetchError } from "@/lib/module-load-error";
 import { runReportedTask } from "@/lib/reported-task";
 import { pageFiles, startScript } from "@/lib/start-script";
+import { hasAloStartDock } from "@/lib/alo-area-dock";
 import clientChunks from "virtual:alo-client-chunks";
 function NotFoundComponent() {
   return (
@@ -220,9 +221,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function StartScript() {
   const router = useRouter();
   if (!router.ssr || typeof window !== "undefined") return null;
-  const page = pageFiles(router, router.state.location.pathname, clientChunks);
+  const { pathname, search } = router.state.location;
+  const page = pageFiles(router, pathname, clientChunks);
   const login = pageFiles(router, "/auth", clientChunks);
-  return <ScriptOnce>{startScript(page, login)}</ScriptOnce>;
+  const dock = hasAloStartDock(pathname, Boolean((search as { game?: unknown }).game));
+  return <ScriptOnce>{startScript(page, login, dock)}</ScriptOnce>;
 }
 
 function RootShell({ children }: { children: ReactNode }) {

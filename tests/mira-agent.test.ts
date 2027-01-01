@@ -10,7 +10,14 @@ import {
 } from "../src/lib/mira-action-cards.ts";
 import { ACTION_FORMS, AGENT_TOOLS, agentPrompt } from "../src/lib/mira-agent/definitions.ts";
 import { isDue } from "../src/lib/mira-agent/saved.ts";
-import { addressesIn, runAgentTool, type AgentDesk } from "../src/lib/mira-agent/tools.ts";
+import { getAloOwner, setAloOwner } from "../src/lib/alo-store.ts";
+import { beginMiraComputer } from "../src/lib/mira-computer/session.ts";
+import {
+  addressesIn,
+  createAgentToolRunGuard,
+  runAgentTool,
+  type AgentDesk,
+} from "../src/lib/mira-agent/tools.ts";
 import { allowedSteps, askMiraModel, type MiraModelChoice } from "../src/lib/mira-model.ts";
 import { requestMiraModel } from "../src/lib/mira-model.server.ts";
 import { MAX_CONVERSATION_CHARS, readMiraWorkRequest } from "../src/lib/mira-model-request.ts";
@@ -288,7 +295,7 @@ test("the plan is limited and every described tool exists", async () => {
     );
   assert.equal(
     new Set([...AGENT_TOOLS, ...TOOLS].map((tool) => tool.function.name)).size,
-    7 + TOOLS.length,
+    10 + TOOLS.length,
   );
 });
 
@@ -305,4 +312,80 @@ test("a kept task is due once a day or once a week", () => {
   assert.equal(isDue({ ...task, rhythm: "day", lastDay: "2026-12-29" }, "2026-12-29"), false);
   assert.equal(isDue({ ...task, rhythm: "day" }, "2026-12-29"), true);
   assert.equal(isDue({ ...task, rhythm: "never" }, "2026-12-29"), false);
+});
+
+test("real local tool wrappers reject undocumented arguments and malformed JSON safely", async () => {
+  const { made } = desk();
+  const run = (name: string, args: unknown) => runAgentTool(call(name, args), made, signal, reach);
+  assert.match((await run("calculate_with_alo", { input: "Berechne 17 * 24" })).output, /408/);
+  assert.match(
+    (
+      await run("use_alo_tool", {
+        operation: "plates",
+        parameters: '{"target":100,"bar":20}',
+      })
+    ).output,
+    /25 \+ 15 kg/,
+  );
+  await assert.rejects(run("calculate_with_alo", { input: "1+1", userId: "other" }), /argumente/i);
+  await assert.rejects(
+    run("use_alo_tool", {
+      operation: "calculate",
+      parameters: '{"expression":"1+1"}',
+      owner: "other",
+    }),
+    /Ungültige Werkzeugdaten/,
+  );
+  await assert.rejects(
+    run("use_alo_tool", { operation: "calculate", parameters: "private-fragment" }),
+    (error: Error) =>
+      error.message === "Werkzeugdaten sind kein gültiges JSON." &&
+      !error.message.includes("private-fragment"),
+  );
+});
+
+test("research can precede a task computer, but no subsequent network tools are permitted", () => {
+  const check = createAgentToolRunGuard();
+  for (const name of [
+    "search_web",
+    "read_page",
+    "mira_browser",
+    "computer",
+    "computer",
+    "use_alo_tool",
+  ])
+    assert.doesNotThrow(() => check(name, signal), name);
+  for (const name of ["search_web", "read_page", "mira_browser"])
+    assert.throws(() => check(name, signal), /Internet .* gesperrt/, name);
+  assert.doesNotThrow(() => createAgentToolRunGuard()("search_web", signal));
+  const stop = new AbortController();
+  stop.abort();
+  assert.throws(() => check("computer", stop.signal));
+});
+
+test("agent tool cannot reuse a computer lease after account switch, even A to B to A", async () => {
+  const previous = getAloOwner();
+  const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", { value: {}, configurable: true });
+  try {
+    setAloOwner("synthetic-a");
+    const lease = beginMiraComputer("synthetic-a", 1);
+    const { made } = desk({ userId: "synthetic-a", computer: lease });
+    const run = (args: unknown) => runAgentTool(call("computer", args), made, signal, reach);
+    await run({ operation: "write", path: "note.txt", text: "synthetic A" });
+    assert.match((await run({ operation: "read", path: "note.txt" })).output, /synthetic A/);
+    setAloOwner("synthetic-b");
+    await assert.rejects(run({ operation: "read", path: "note.txt" }), /nicht mehr verfügbar/);
+    setAloOwner("synthetic-a");
+    const fresh = beginMiraComputer("synthetic-a", 2);
+    await assert.rejects(run({ operation: "pwd" }), /nicht mehr verfügbar/);
+    assert.deepEqual(JSON.parse(fresh.run({ operation: "list" }).output), []);
+    lease.revoke();
+    assert.equal(fresh.run({ operation: "pwd" }).output, "/workspace");
+    fresh.revoke();
+  } finally {
+    setAloOwner(previous, true);
+    if (windowDescriptor) Object.defineProperty(globalThis, "window", windowDescriptor);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
 });

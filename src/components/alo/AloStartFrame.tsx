@@ -1,26 +1,25 @@
 import { useRouterState } from "@tanstack/react-router";
-import { hasAloDock } from "@/lib/alo-area-dock";
-import { getAloStartRedirect } from "@/lib/alo-start-page";
+import { useSyncExternalStore } from "react";
+import { hasAloStartDock } from "@/lib/alo-area-dock";
 import "@/alo-mobile-shell.css";
 import "./alo-start-frame.css";
 
 const DOCK_PLACES = [1, 2, 3, 4, 5];
+const subscribe = () => () => {};
+const clientReady = () => true;
+const beforeHydration = () => false;
 
 /**
- * What the signed-in area shows while its code is on the way: the dock's place at the lower
- * edge and a calm waiting sign. It is part of the first answer of the server, so it stands
- * before any script has run. The places stay empty, because the pinned apps are only known on
- * the device. A running game or workout has no dock, and neither has the login: without a
- * session the start script hides it.
+ * The pending frame has exactly the same markup before and during hydration. The head
+ * script hides the placeholder on the initial login or dock-less route, and after hydration
+ * the current router state takes over its visibility without changing the markup shape.
  */
 export function AloStartFrame() {
   const dock = useRouterState({
     select: ({ location: { pathname, search } }) =>
-      hasAloDock(
-        getAloStartRedirect(pathname) ?? pathname,
-        Boolean((search as { game?: unknown }).game),
-      ),
+      hasAloStartDock(pathname, Boolean((search as { game?: unknown }).game)),
   });
+  const ready = useSyncExternalStore(subscribe, clientReady, beforeHydration);
   return (
     <div className="alo-mobile-shell alo-start-frame">
       <div className="studio-pending" role="status" aria-label="Alo wird geladen">
@@ -28,15 +27,18 @@ export function AloStartFrame() {
         <span aria-hidden="true" />
         <span aria-hidden="true" />
       </div>
-      {dock && (
-        <div className="alo-shell-dock alo-start-dock" aria-hidden="true">
-          {DOCK_PLACES.map((place) => (
-            <div key={place}>
-              <span />
-            </div>
-          ))}
-        </div>
-      )}
+      <div
+        className="alo-shell-dock alo-start-dock"
+        aria-hidden="true"
+        data-client-ready={ready ? "" : undefined}
+        hidden={ready && !dock}
+      >
+        {DOCK_PLACES.map((place) => (
+          <div key={place}>
+            <span />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

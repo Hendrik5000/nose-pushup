@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { sportsCompetition, sportsCompetitions, sportsMatchLink } from "../src/lib/sports-catalog";
+import { nationalApiUrl } from "../src/lib/football";
+import { setSportsDbTransportForTests } from "../src/lib/sportsdb-client";
 import {
   fetchSportsJson,
   loadSportsMatches,
@@ -35,6 +37,10 @@ globalThis.fetch = (async (input: string | URL | Request) => {
 beforeEach(() => {
   resetSportsStore();
   requests = [];
+  setSportsDbTransportForTests(async (path, signal) => {
+    const response = await fetch(nationalApiUrl(path), { signal });
+    return response.ok ? response.json() : null;
+  });
 });
 
 test("the catalogue joins both sources without listing a league twice", () => {

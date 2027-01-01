@@ -10,7 +10,7 @@ const mira = read("components/sports/SportsMira.tsx");
 const store = read("lib/sports-store.ts");
 const styles = read("components/sports/alo-sports.css");
 
-test("all three sports pages share one look and load real data in the browser only", () => {
+test("all three sports pages share one look and start real data loading on the client", () => {
   for (const page of pages) {
     assert.match(page, /import "@\/components\/sports\/alo-sports\.css"/);
     assert.match(page, /ssr: false/);
@@ -36,7 +36,7 @@ test("the national team and the leagues keep their verified sources", () => {
 test("loading, unreachable and empty states are told apart and offer a way on", () => {
   const [sports, football, match] = pages;
   assert.match(sports, /Die Spielpläne sind gerade nicht erreichbar/);
-  assert.match(sports, /ist kein Spiel angesetzt/);
+  assert.match(sports, /keine bestätigten Spiele in den verfügbaren Spielplänen/);
   assert.match(sports, /Gerade nicht vollständig erreichbar/);
   assert.match(sports, /Davor: \{sportsDayLabel\(before, today\)\}/);
   assert.match(sports, /Danach: \{sportsDayLabel\(after, today\)\}/);
@@ -54,7 +54,10 @@ test("source limits and privacy stay available without dominating the match list
   assert.match(parts, /<summary>Quellen und Datenschutz<\/summary>/);
   assert.match(parts, /OpenLigaDB und TheSportsDB/);
   assert.match(parts, /laufenden Spielminuten/);
-  assert.match(parts, /Spieldaten und Wappen lädt dein Browser direkt bei den Quellen/);
+  assert.match(parts, /OpenLigaDB-Daten und Wappen lädt dein Browser direkt/);
+  assert.match(parts, /TheSportsDB-Daten kommen über Alo/);
+  assert.match(parts, /öffentlichen Gratiszugang/);
+  assert.match(store, /fetchSportsDbJson/);
   assert.match(parts, /Die Wappen gehören den jeweiligen Vereinen/);
   assert.match(mira, /Mira bekommt diese Spieldaten erst, wenn du den Knopf antippst/);
 });

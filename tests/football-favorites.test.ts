@@ -74,7 +74,7 @@ test("the sports pages wire favorites to the account with honest labels and stor
   assert.match(parts, /aus Lieblingsteams entfernen/);
   assert.match(parts, /als Lieblingsteam merken/);
   assert.match(parts, /deinem Konto\s+auf diesem Ger/);
-  assert.match(parts, /gespeichert, ohne Cloud-Synchronisierung/);
+  assert.match(parts, /gespeichert, ohne\s+Cloud-Synchronisierung/);
   assert.match(parts, /aria-pressed=\{active\}/);
   const lib = read("lib/football-favorites.ts");
   assert.match(lib, /REIN LOKAL/);

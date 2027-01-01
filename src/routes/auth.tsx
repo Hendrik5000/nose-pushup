@@ -10,6 +10,7 @@ import { lovable } from "@/integrations/lovable/index";
 import { ALO_AUTH_CONFIG, aloOAuthRedirect } from "@/integrations/supabase/authBackend";
 import { ALO_PUBLIC_BACKEND } from "@/integrations/supabase/publicBackendConfig";
 import { canShowGuestSignIn } from "@/lib/guest-auth-availability";
+import { authMethodVisibility } from "@/lib/auth-methods-display";
 import { filmSeen, markFilmSeen } from "@/lib/alo-film";
 import { safeNext } from "@/lib/safe-next";
 import "@/components/start/try-alo.css";
@@ -81,6 +82,10 @@ function AuthPage() {
     return () => controller.abort();
   }, []);
 
+  const { showProviders, showEmailDivider } = authMethodVisibility(
+    ALO_AUTH_CONFIG.providers.length,
+    guestAvailable,
+  );
   const [showPassword, setShowPassword] = useState(false);
   // The very first start of Alo on this device begins with the film.
   const [film, setFilm] = useState(() => !filmSeen(window.localStorage));
@@ -243,23 +248,28 @@ function AuthPage() {
               </details>
             </>
           )}
-          <div className="studio-providers">
-            {ALO_AUTH_CONFIG.providers.map((provider) => {
-              const name = provider === "google" ? "Google" : "Apple";
-              return (
-                <button
-                  key={provider}
-                  disabled={loading}
-                  onClick={() => handleOAuth(provider)}
-                  aria-label={`Mit ${name} fortfahren`}
-                >
-                  {name}
-                </button>
-              );
-            })}
-          </div>
-          <div className="studio-divider">oder mit E-Mail</div>
-          <form onSubmit={handleEmail} className="space-y-3">
+          {showProviders && (
+            <div className="studio-providers">
+              {ALO_AUTH_CONFIG.providers.map((provider) => {
+                const name = provider === "google" ? "Google" : "Apple";
+                return (
+                  <button
+                    key={provider}
+                    disabled={loading}
+                    onClick={() => handleOAuth(provider)}
+                    aria-label={`Mit ${name} fortfahren`}
+                  >
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {showEmailDivider && <div className="studio-divider">oder mit E-Mail</div>}
+          <form
+            onSubmit={handleEmail}
+            className={showEmailDivider ? "space-y-3" : "mt-5 space-y-3"}
+          >
             {mode === "signup" && (
               <Field
                 label="Anzeigename"

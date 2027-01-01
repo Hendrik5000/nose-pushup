@@ -72,6 +72,7 @@ test("only direct product capability questions activate the provider-free visual
     "Welche Funktionen hat Nexus?",
     "Was kann Mira in Alo?",
     "Was ist der GTA VI Hub?",
+    "Was ist Alo News?",
   ]) {
     const answer = answerMiraProductQuestion(prompt);
     assert.ok(answer, prompt);

@@ -155,6 +155,21 @@ test("with a session the page's files are fetched, otherwise those of the login"
   );
 });
 
+test("the first pending frame takes its dock visibility from the server head script", () => {
+  for (const [dock, expected] of [
+    [true, "visible"],
+    [false, "hidden"],
+  ] as const) {
+    const page = fakePage(SESSION);
+    vm.runInNewContext(startScript(PAGE, LOGIN, dock), page);
+    assert.equal(page.look().aloStart, "app");
+    assert.equal(page.look().aloStartDock, expected);
+  }
+  const guest = fakePage({});
+  vm.runInNewContext(startScript(PAGE, LOGIN, true), guest);
+  assert.equal(guest.look().aloStart, "login");
+});
+
 test("file names cannot leave the script element", () => {
   const script = startScript({ scripts: ["</script><b>"], styles: [] }, LOGIN);
   assert.doesNotMatch(script, /<\/script/);

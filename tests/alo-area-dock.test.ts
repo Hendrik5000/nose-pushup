@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { hasAloAreaDock, hasAloAreaTabs, hasAloDock } from "../src/lib/alo-area-dock";
+import {
+  hasAloAreaDock,
+  hasAloAreaTabs,
+  hasAloDock,
+  hasAloStartDock,
+} from "../src/lib/alo-area-dock";
 import { activeAloDockPin } from "../src/lib/alo-dock-active";
+import { parseGamesSearch } from "../src/lib/private-game-policy";
 
 test("areas keep the dock, including settings and the games catalogue", () => {
   for (const path of ["/training", "/health", "/tools/", "/postfach", "/clubs", "/leaderboard"]) {
@@ -83,4 +89,19 @@ test("the docked row shows only the area's own labelled tabs", () => {
     css,
     /\[data-docked\] \.alo-context-tab-item > :is\(a, button\) \{\s*min-height: 44px/,
   );
+});
+
+test("start frame chooses Mira at root and leaves active games, workouts and login dock-less", () => {
+  assert.equal(hasAloStartDock("/"), true);
+  assert.equal(hasAloStartDock("/ai"), true);
+  assert.equal(
+    hasAloStartDock("/games", Boolean(parseGamesSearch({ game: "grid-defense" }).game)),
+    false,
+  );
+  assert.equal(
+    hasAloStartDock("/games", Boolean(parseGamesSearch({ game: "unbekannt" }).game)),
+    true,
+  );
+  assert.equal(hasAloStartDock("/workout"), false);
+  assert.equal(hasAloStartDock("/auth"), false);
 });

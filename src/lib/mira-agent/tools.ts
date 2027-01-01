@@ -2,6 +2,9 @@ import { contextToSystemBlock } from "@/lib/mira-context-presentation";
 import { calendarDate, readCalendar } from "@/lib/alo-calendar";
 import { getMiraGrants, listAlo } from "@/lib/alo-store";
 import type { ToolCall } from "@/lib/alo-code/omniroute";
+import type { MiraComputerLease } from "@/lib/mira-computer/session";
+import { answerMiraLocalTool } from "@/lib/mira-local-tool-answers";
+import { runMiraPureOperation } from "@/lib/mira-pure-operations";
 import { miraReadPage, miraWebSearch, type MiraWebResult } from "@/lib/mira-browser";
 import { containsPrivateBrowserAddress } from "@/lib/browser-link-privacy";
 import {
@@ -17,11 +20,26 @@ export type AgentStepKind = "search" | "read" | "data" | "propose" | "code";
 export type AgentSource = { title: string; url: string };
 export const MAX_PROPOSALS = 12;
 const MAX_ROWS = 40;
+const NETWORK_TOOLS = new Set(["search_web", "read_page", "mira_browser"]);
+
+/** Research first. Once private task workspace data exists, it may not reach other web services. */
+export function createAgentToolRunGuard() {
+  let computerUsed = false;
+  return (name: string, signal: AbortSignal) => {
+    signal.throwIfAborted();
+    if (computerUsed && NETWORK_TOOLS.has(name))
+      throw new Error(
+        "Nach Nutzung des Arbeitscomputers ist das Internet für diesen Auftrag gesperrt. Recherchiere zuerst oder starte einen neuen Auftrag.",
+      );
+    if (name === "computer") computerUsed = true;
+  };
+}
 
 /** Everything a task collects. The session shows it; only a click ever saves a proposal. */
 export type AgentDesk = {
   userId: string;
   access: AgentAccess;
+  computer?: MiraComputerLease;
   /** Addresses the agent may open. It cannot invent one, so no page can lure data out. */
   known: Set<string>;
   onPlan: (plan: AgentPlan) => void;
@@ -134,6 +152,8 @@ export async function runAgentTool(
   } catch {
     throw new Error("Die Angaben waren kein gültiges JSON.");
   }
+  const exact = (keys: string[]) =>
+    Object.keys(args).length === keys.length && keys.every((key) => Object.hasOwn(args, key));
   const need = (key: string, max: number) => {
     const value = line(args[key], max);
     if (!value) throw new Error(`${key} fehlt.`);
@@ -144,6 +164,42 @@ export async function runAgentTool(
   };
 
   switch (call.function.name) {
+    case "computer": {
+      signal.throwIfAborted();
+      if (!desk.computer) throw new Error("Arbeitscomputer nicht verfügbar.");
+      const result = desk.computer.run(args, signal);
+      desk.onStep("read", "Arbeitscomputer: " + result.summary);
+      return { output: result.output };
+    }
+    case "calculate_with_alo": {
+      signal.throwIfAborted();
+      if (!exact(["input"])) throw new Error("Unbekannte Werkzeugargumente.");
+      const input = typeof args.input === "string" ? args.input.trim() : "";
+      if (!input || input.length > 2000) throw new Error("Ungültige Eingabe.");
+      const answer = answerMiraLocalTool(input);
+      if (!answer) throw new Error("Keine passende lokale Berechnung. Bitte Eingabe präzisieren.");
+      desk.onStep("read", "Lokales Alo-Werkzeug verwendet");
+      return { output: answer.reply };
+    }
+    case "use_alo_tool": {
+      signal.throwIfAborted();
+      if (
+        !exact(["operation", "parameters"]) ||
+        typeof args.operation !== "string" ||
+        typeof args.parameters !== "string" ||
+        args.parameters.length > 12_000
+      )
+        throw new Error("Ungültige Werkzeugdaten.");
+      let parameters: unknown;
+      try {
+        parameters = JSON.parse(args.parameters);
+      } catch {
+        throw new Error("Werkzeugdaten sind kein gültiges JSON.");
+      }
+      const result = runMiraPureOperation(args.operation, parameters);
+      desk.onStep("read", `Alo-Werkzeug ausgeführt: ${result.operation}`);
+      return { output: result.output };
+    }
     case "list_alo_tools":
       desk.onStep("read", "Werkzeugkatalog angesehen");
       return {
