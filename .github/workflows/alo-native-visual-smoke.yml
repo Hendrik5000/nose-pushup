@@ -103,8 +103,12 @@ jobs:
           [[ -n "$source_tree" && "$source_tree" == "$head_tree" ]] || { echo "::error::Artifact source tree differs from merged head"; exit 1; }
           printf '%s\n' "$BUILD_HEAD" > "$REVIEW_DIR/shots/source-head.txt"
       - name: Capture actual isolated native Spotlight (and optional News) on fresh AOSP emulator
+        env:
+          ALO_VISUAL_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          ALO_VISUAL_EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
+          [[ "$ALO_VISUAL_RUNNER_ENVIRONMENT" == github-hosted && "$ALO_VISUAL_EVENT_NAME" == workflow_dispatch ]] || { echo "::error::Manual hosted capture context not matched"; exit 1; }
           "$ANDROID_HOME/emulator/emulator" -accel-check
           [[ -z "$(adb devices | awk 'NR > 1 && NF {print}')" ]] || { echo "::error::Existing device refused"; exit 1; }
           export ANDROID_AVD_HOME="$REVIEW_DIR/avd"
