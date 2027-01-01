@@ -1,12 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Linking, useWindowDimensions } from "react-native";
-import { View, Text, TextInput, Pressable, LinearGradient, Tint, useTheme } from "./Theme";
+import { View, Text, TextInput, Pressable, LinearGradient, Tint } from "./Theme";
 import Newspaper from "lucide-react-native/icons/newspaper";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import CalendarDays from "lucide-react-native/icons/calendar-days";
 import Megaphone from "lucide-react-native/icons/megaphone";
 import Zap from "lucide-react-native/icons/zap";
-import Mail from "lucide-react-native/icons/mail";
 import Search from "lucide-react-native/icons/search";
 import Filter from "lucide-react-native/icons/sliders-horizontal";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
@@ -28,10 +27,10 @@ const row = { flexDirection: "row", alignItems: "center", gap: 8 };
 const base = { color: "#f8f8f8", fontSize: 15, lineHeight: 21 };
 const muted = { color: "#bababa", fontSize: 13, lineHeight: 18 };
 const icons = {
-  feature: [Sparkles, "#a9c5ff", "#293a60"],
-  event: [CalendarDays, "#ffd89e", "#55381f"],
-  announcement: [Megaphone, "#c8bcff", "#403267"],
-  improvement: [Zap, "#a7e7d2", "#25483e"],
+  feature: [Sparkles, "#e7efff", "#263b78"],
+  event: [CalendarDays, "#fff3bd", "#635020"],
+  announcement: [Megaphone, "#f5eaff", "#48326d"],
+  improvement: [Zap, "#dcfff1", "#205b52"],
 };
 
 function Action({ label, Icon, onPress, selected, disabled }) {
@@ -76,19 +75,19 @@ function NewsEntry({ item }) {
   return (
     <View
       style={{
-        backgroundColor: "#ffffff10",
-        borderRadius: 20,
-        padding: 14,
-        gap: 8,
+        backgroundColor: "#181818",
+        borderRadius: 18,
+        padding: 12,
+        gap: 7,
       }}
     >
       <View style={{ ...row, alignItems: "flex-start" }}>
         <View
           originalColors
           style={{
-            width: 44,
-            height: 44,
-            borderRadius: 14,
+            width: 40,
+            height: 40,
+            borderRadius: 13,
             alignItems: "center",
             justifyContent: "center",
             backgroundColor: background,
@@ -107,7 +106,7 @@ function NewsEntry({ item }) {
           </Text>
         </View>
       </View>
-      <Text style={muted}>{item.summary}</Text>
+      <Text style={{ ...muted, fontSize: 14, lineHeight: 20 }}>{item.summary}</Text>
       <Text style={{ ...muted, fontSize: 12 }}>
         {item.source === "code"
           ? "Code-Merge · kein Live-Nachweis"
@@ -119,7 +118,15 @@ function NewsEntry({ item }) {
             accessibilityRole="button"
             accessibilityState={{ expanded }}
             onPress={() => setExpanded(!expanded)}
-            style={{ ...row, minHeight: 44, justifyContent: "space-between" }}
+            style={{
+              ...row,
+              minHeight: 44,
+              justifyContent: "space-between",
+              borderWidth: 1,
+              borderColor: "#ffffff20",
+              borderRadius: 14,
+              paddingHorizontal: 10,
+            }}
           >
             <Text style={base}>{expanded ? "Weniger" : "Details & Quelle"}</Text>
             <Tint icon={ChevronRight} size={18} color="#bbb" />
@@ -147,7 +154,6 @@ function NewsEntry({ item }) {
 
 /** Standalone native page. Shell's parent scroll view remains responsible for scrolling. */
 export function News({ uid, go, account, foreground, gateway: providedGateway }) {
-  const { light } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const compact = width < 360 || fontScale > 1.25;
   const [query, setQuery] = useState("");
@@ -221,33 +227,22 @@ export function News({ uid, go, account, foreground, gateway: providedGateway })
     query,
   );
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 11 }}>
       <LinearGradient
         originalColors
-        colors={light ? ["#313f81", "#44327a", "#251b4c"] : ["#293968", "#362a66", "#171525"]}
+        colors={["#303064", "#27274e", "#124052"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={{ borderRadius: 24, padding: compact ? 14 : 18, gap: 12 }}
+        style={{ borderRadius: 24, padding: 14, gap: 8 }}
       >
-        <View originalColors style={{ ...row, alignItems: "flex-start" }}>
-          <View originalColors style={{ flex: 1, minWidth: 0, gap: 5 }}>
-            <Text originalColors style={{ color: "#e5ddff", fontSize: 12, fontWeight: "700" }}>
-              MIRA RECHERCHE
-            </Text>
+        <View originalColors style={{ ...row, alignItems: "center" }}>
+          <View originalColors style={{ flex: 1, minWidth: 0 }}>
             <Text
               originalColors
               accessibilityRole="header"
-              style={{
-                color: "#fff",
-                fontSize: 24,
-                lineHeight: 29,
-                fontWeight: "700",
-              }}
+              style={{ color: "#f7f9ff", fontSize: 21, lineHeight: 26, fontWeight: "700" }}
             >
               Was möchtest du wissen?
-            </Text>
-            <Text originalColors style={{ color: "#f0eaff", fontSize: 13, lineHeight: 19 }}>
-              Themen entdecken, Quellen lesen.
             </Text>
           </View>
           {!compact && (
@@ -255,37 +250,59 @@ export function News({ uid, go, account, foreground, gateway: providedGateway })
               originalColors
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
-              style={{
-                width: 68,
-                height: 68,
-                borderRadius: 21,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: "#ffffff20",
-              }}
+              style={{ width: 61, height: 48, flexShrink: 0 }}
             >
-              <Newspaper size={34} color="#f4edff" />
-              <Sparkles size={16} color="#d3c4ff" />
+              <LinearGradient
+                originalColors
+                colors={["#c0c4ff", "#a4efff"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={{
+                  position: "absolute",
+                  left: 1,
+                  top: 5,
+                  width: 46,
+                  height: 42,
+                  borderRadius: 12,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  transform: [{ rotate: "-8deg" }],
+                }}
+              >
+                <Newspaper size={27} color="#1d285b" />
+              </LinearGradient>
+              <View
+                originalColors
+                style={{
+                  position: "absolute",
+                  right: 0,
+                  top: 0,
+                  width: 27,
+                  height: 27,
+                  borderRadius: 14,
+                  backgroundColor: "#e9daff",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Sparkles size={16} color="#443071" />
+              </View>
             </View>
           )}
         </View>
-        <Text originalColors style={{ color: "#f0eaff", fontSize: 13, lineHeight: 19 }}>
+        <Text originalColors style={{ color: "#e2e8ff", fontSize: 13, lineHeight: 18 }}>
           Artikel erstellen ist in dieser Android-Version noch nicht verfügbar. Kein KI-Aufruf.
         </Text>
       </LinearGradient>
-      {go && (
-        <View style={{ ...row, flexWrap: "wrap" }}>
-          <Action
-            label="Postfach"
-            Icon={Mail}
-            onPress={() => account.current() && go("Postfach")}
-          />
-        </View>
-      )}
-      <NativeSeasonCalendar account={account} />
+      <NativeSeasonCalendar
+        account={account}
+        stackShortcuts={fontScale > 1.25}
+        onOpenPostfach={go ? () => account.current() && go("Postfach") : undefined}
+      />
       <View style={{ ...row, justifyContent: "space-between" }}>
         <Text
           accessibilityRole="header"
+          accessibilityLabel="Alo-Updates"
           style={{
             ...base,
             fontSize: 21,
@@ -294,7 +311,7 @@ export function News({ uid, go, account, foreground, gateway: providedGateway })
             flex: 1,
           }}
         >
-          Alo-Updates
+          Neues von Alo
         </Text>
         <Action
           Icon={Filter}
@@ -346,7 +363,6 @@ export function News({ uid, go, account, foreground, gateway: providedGateway })
           </View>
         </View>
       )}
-      <Text style={muted}>Web-Code-Archiv · Stand {formatAloNewsDate(ALO_NEWS_ARCHIVE_AS_OF)}</Text>
       {status !== "ready" && (
         <Text accessibilityLiveRegion="polite" style={muted}>
           {status === "loading"
@@ -364,6 +380,7 @@ export function News({ uid, go, account, foreground, gateway: providedGateway })
       ) : (
         <Text style={muted}>Keine passenden Updates.</Text>
       )}
+      <Text style={muted}>Web-Code-Archiv · Stand {formatAloNewsDate(ALO_NEWS_ARCHIVE_AS_OF)}</Text>
     </View>
   );
 }

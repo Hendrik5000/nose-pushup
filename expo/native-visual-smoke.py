@@ -354,8 +354,10 @@ def capture(root, shots):
         expect_label("Ergebnis kopiert.")
         expect_label("Suche zurücksetzen", tap=True)
         expect_label("Nach Training suchen", tap=True)
-        expect_label("Training öffnen")
+        # New direct action rows place the genuine Training result further down.
+        # Dismiss only an observed software IME before checking the result.
         hide_spotlight_keyboard()
+        expect_label("Training öffnen")
         expect_training_results()
         screenshot(shots, "training")
         expect_label("Training öffnen", tap=True)
@@ -411,15 +413,26 @@ def load_news_helper():
     return module
 
 
+def load_metric_helper():
+    spec = importlib.util.spec_from_file_location(
+        "native_mira_metric_visual", Path(__file__).with_name("native-mira-metric-visual.py")
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("verify", "capture", "compare"))
     parser.add_argument("root", type=Path)
     parser.add_argument("other", type=Path, nargs="?")
-    parser.add_argument("--include-news", action="store_true", help="Also capture or compare News in the same isolated run")
+    optional = parser.add_mutually_exclusive_group()
+    optional.add_argument("--include-news", action="store_true", help="Also capture or compare News in the same isolated run")
+    optional.add_argument("--include-mira-metric", action="store_true", help="Also capture one local Mira metric card in the same isolated run")
     args = parser.parse_args()
-    if args.include_news and args.mode == "verify":
-        parser.error("--include-news is only for capture or compare")
+    if (args.include_news or args.include_mira_metric) and args.mode == "verify":
+        parser.error("Optional captures are only for capture or compare")
     if args.mode == "verify":
         insist(args.other is not None, "Android build tools required")
         verify(args.root, args.other)
@@ -428,15 +441,20 @@ def main():
         # The existing shell has already verified the standard host/KVM and
         # launched the isolated AVD; this optional preflight runs before the
         # baseline wait_boot/capture while KVM access is still available.
-        news = load_news_helper() if args.include_news else None
+        news = load_news_helper() if args.include_news or args.include_mira_metric else None
+        metric = load_metric_helper() if args.include_mira_metric else None
         permit = news.preflight_news(sys.modules[__name__]) if news is not None else None
         capture(args.root, args.other)
-        if news is not None:
+        if args.include_news:
             news.capture_news(sys.modules[__name__], args.other, permit)
+        elif metric is not None:
+            metric.capture_metric(sys.modules[__name__], args.other, news, permit)
     else:
         compare(args.root)
         if args.include_news:
             load_news_helper().compare_news(sys.modules[__name__], args.root)
+        elif args.include_mira_metric:
+            load_metric_helper().compare_metric(sys.modules[__name__], args.root)
 
 
 if __name__ == "__main__":

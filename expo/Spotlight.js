@@ -13,6 +13,7 @@ import { Pressable, ScrollView, Text, TextInput, Tint, View, useTheme } from "./
 import { ALO_LIBRARY_QUERY_LIMIT } from "./library-data";
 import { spotlightAnswer } from "./spotlight-answer";
 import { spotlightMiraQuery } from "./spotlight-mira-draft";
+import { SPOTLIGHT_AREAS, spotlightAreaHits, spotlightRouteActions } from "./spotlight-results";
 
 const ink = { color: "#fafafa" };
 const muted = { color: "#b9b9b9" };
@@ -142,6 +143,34 @@ export function spotlightQuickEntries(results) {
   });
 }
 
+function DirectActionRow({ label, detail, route, onPress, renderPicture, contained = false }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={detail}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        ...row,
+        gap: 12,
+        minHeight: 52,
+        paddingVertical: 6,
+        paddingHorizontal: 8,
+        borderRadius: 16,
+        backgroundColor: pressed ? "#242424" : contained ? "#181818" : "transparent",
+        ...(contained ? { borderWidth: 1, borderColor: "#303030" } : {}),
+      })}
+    >
+      {renderPicture(route, 36)}
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text style={{ ...ink, fontSize: 15, fontWeight: "700" }}>{label}</Text>
+        <Text style={{ ...muted, fontSize: 12 }}>{detail}</Text>
+      </View>
+      <Tint icon={Right} color="#b9b9b9" size={16} />
+    </Pressable>
+  );
+}
+
 function MiraDraftAction({ text, lease, onAskMira, renderPicture }) {
   const [problem, setProblem] = useState("");
   if (!lease.current()) return null;
@@ -164,34 +193,15 @@ function MiraDraftAction({ text, lease, onAskMira, renderPicture }) {
     );
   }
   return (
-    <View style={{ gap: 8 }}>
-      <Text accessibilityRole="header" style={{ ...ink, fontSize: 18, fontWeight: "700" }}>
-        Direkt erledigen
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityHint="Fügt die Suche zum aktuellen Mira-Entwurf hinzu. Du sendest selbst."
+    <View style={{ gap: 4 }}>
+      <DirectActionRow
+        route="Mira"
+        contained
+        label={label}
+        detail="Zum aktuellen Mira-Entwurf hinzufügen. Du sendest selbst."
         onPress={press}
-        style={({ pressed }) => ({
-          ...row,
-          minHeight: 58,
-          padding: 10,
-          borderRadius: 18,
-          borderWidth: 1,
-          borderColor: "#303030",
-          backgroundColor: pressed ? "#242424" : "#181818",
-        })}
-      >
-        {renderPicture("Mira", 40)}
-        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-          <Text style={{ ...ink, fontSize: 15, fontWeight: "700" }}>{label}</Text>
-          <Text style={{ ...muted, fontSize: 12 }}>
-            Zum aktuellen Mira-Entwurf hinzufügen. Du sendest selbst.
-          </Text>
-        </View>
-        <Tint icon={Right} color="#b9b9b9" size={18} />
-      </Pressable>
+        renderPicture={renderPicture}
+      />
       {!!problem && (
         <Text accessibilityLiveRegion="polite" style={{ ...muted, fontSize: 13 }}>
           {problem}
@@ -208,6 +218,7 @@ export function SpotlightPanel({
   onOpen,
   onAskMira,
   results,
+  availableRoutes = [],
   renderPicture,
   lease,
 }) {
@@ -215,12 +226,14 @@ export function SpotlightPanel({
   const { width, fontScale = 1 } = useWindowDimensions();
   const [focused, setFocused] = useState(true);
   const [resultRevision, reviseResults] = useState(0);
+  const [area, setArea] = useState("all");
   const field = useRef(null);
-  const queryScope = useRef({ query });
-  if (queryScope.current.query !== query) queryScope.current = { query };
+  const queryScope = useRef({ query, area });
+  if (queryScope.current.query !== query || queryScope.current.area !== area)
+    queryScope.current = { query, area };
   const issuedQuery = queryScope.current;
   if (!lease?.current()) return null;
-  // Invalidate pending result callbacks immediately on an edit, before the next render.
+  // Invalidate pending result callbacks immediately on an edit or filter change.
   const resultLease = {
     ...lease,
     current: () => lease.current() && queryScope.current === issuedQuery,
@@ -228,10 +241,18 @@ export function SpotlightPanel({
   const change = (value) => {
     if (!lease.current()) return;
     if (value !== queryScope.current.query) {
-      queryScope.current = { query: value };
+      const nextArea = value.trim() ? queryScope.current.area : "all";
+      queryScope.current = { query: value, area: nextArea };
+      if (!value.trim()) setArea("all");
       reviseResults((previous) => previous + 1);
     }
     onQuery(value);
+  };
+  const changeArea = (next) => {
+    if (!resultLease.current() || next === queryScope.current.area) return;
+    queryScope.current = { query, area: next };
+    setArea(next);
+    reviseResults((previous) => previous + 1);
   };
   const submit = () => {
     // All current Android results are computed while typing. The arrow shows
@@ -240,11 +261,12 @@ export function SpotlightPanel({
     field.current?.blur();
     Keyboard.dismiss();
   };
-  const resultKey = `${resultRevision}:${query}`;
+  const resultKey = `${resultRevision}:${query}:${area}`;
   const answer = spotlightAnswer(query);
   const typed = !!query.trim();
   const miraText = typeof onAskMira === "function" ? spotlightMiraQuery(query) : null;
-  const hits = typed ? results.slice(0, 6) : [];
+  const hits = typed ? spotlightAreaHits(results, area).slice(0, 6) : [];
+  const actions = typed ? spotlightRouteActions(query, availableRoutes) : [];
   const quick = typed ? [] : spotlightQuickEntries(results);
   const columns = fontScale > 1.25 || width < 300 ? 2 : 3;
   const gap = 8;
@@ -347,11 +369,68 @@ export function SpotlightPanel({
           <ArrowRight size={20} color={typed ? (light ? "#fff" : "#111214") : "#949494"} />
         </Pressable>
       </View>
+      {typed && (
+        <ScrollView
+          horizontal
+          accessibilityLabel="App-Treffer nach Bereich filtern"
+          keyboardShouldPersistTaps="handled"
+          showsHorizontalScrollIndicator={false}
+          style={{
+            flexGrow: 0,
+            marginTop: 16,
+            borderRadius: 28,
+            backgroundColor: "#242424",
+          }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 3,
+            padding: 3,
+          }}
+        >
+          {SPOTLIGHT_AREAS.map(([id, label]) => (
+            <Pressable
+              key={id}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: area === id }}
+              onPress={() => changeArea(id)}
+              style={({ pressed }) => ({
+                flexGrow: 1,
+                flexShrink: 0,
+                minWidth: 44,
+                minHeight: 44,
+                paddingHorizontal: 8,
+                borderRadius: 24,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor:
+                  area === id || pressed ? (light ? "#d7d7d7" : "#383838") : "transparent",
+              })}
+            >
+              <Text
+                style={{
+                  color: area === id ? accent : "#fafafa",
+                  fontSize: 14,
+                  fontWeight: "700",
+                }}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
       {/* Replace only the results subtree; the input keeps its focus and native identity. */}
       <ScrollView
         key={resultKey}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: 24, paddingBottom: 24, gap: 22 }}
+        contentContainerStyle={{
+          paddingTop: typed ? 18 : 24,
+          paddingBottom: 24,
+          gap: 20,
+        }}
       >
         {!!answer && <SpotlightInstantAnswer key={resultKey} answer={answer} lease={resultLease} />}
         {!typed && !!quick.length && (
@@ -419,14 +498,33 @@ export function SpotlightPanel({
             </View>
           </View>
         )}
-        {miraText && (
-          <MiraDraftAction
-            key={miraText}
-            text={miraText}
-            lease={resultLease}
-            onAskMira={onAskMira}
-            renderPicture={renderPicture}
-          />
+        {(!!actions.length || miraText) && (
+          <View style={{ gap: 4 }}>
+            <Text accessibilityRole="header" style={{ ...ink, fontSize: 18, fontWeight: "700" }}>
+              Direkt erledigen
+            </Text>
+            {actions.map((action) => (
+              <DirectActionRow
+                key={action.id}
+                route={action.route}
+                label={action.label}
+                detail={action.detail}
+                renderPicture={renderPicture}
+                onPress={() => {
+                  if (resultLease.current()) onOpen(action.route);
+                }}
+              />
+            ))}
+            {miraText && (
+              <MiraDraftAction
+                key={miraText}
+                text={miraText}
+                lease={resultLease}
+                onAskMira={onAskMira}
+                renderPicture={renderPicture}
+              />
+            )}
+          </View>
         )}
         {!!hits.length && (
           <View style={{ gap: 8 }}>
@@ -463,8 +561,13 @@ export function SpotlightPanel({
             ))}
           </View>
         )}
-        {typed && !answer && !hits.length && (
-          <Text style={{ ...muted, textAlign: "center" }}>Noch kein passender Treffer.</Text>
+        {typed && !hits.length && area !== "all" && (
+          <Text style={{ ...muted, textAlign: "center" }}>
+            Keine App-Treffer in diesem Bereich.
+          </Text>
+        )}
+        {typed && !answer && !hits.length && area === "all" && (
+          <Text style={{ ...muted, textAlign: "center" }}>Keine passenden Apps im Katalog.</Text>
         )}
         <View style={{ ...row, alignItems: "flex-start" }}>
           <Tint icon={Lock} color="#b9b9b9" size={16} />

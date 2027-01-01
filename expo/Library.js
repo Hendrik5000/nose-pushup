@@ -673,30 +673,37 @@ export function Library({ dock, go, controls, spotlightAccount, onAskMira }) {
   const [swap, setSwap] = useState(null);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
   const handoffCommitted = React.useRef(false);
+  const spotlightGeneration = React.useRef(0);
+  const issuedModal = spotlightGeneration.current;
   const search = React.useRef(),
     list = React.useRef();
   const filtered = filterLibraryAppsByQuery(catalog, query, (app) => app.section);
   const spotlightCurrent = () => spotlightAccount?.current() === true;
+  const modalCurrent = () =>
+    spotlightCurrent() && spotlightOpen && !editing && issuedModal === spotlightGeneration.current;
   const answer = !editing && !spotlightOpen && spotlightCurrent() ? spotlightAnswer(query) : null;
   function openSpotlight() {
-    if (editing || !spotlightCurrent()) return;
+    if (editing || spotlightOpen || !spotlightCurrent()) return;
     Keyboard.dismiss();
+    spotlightGeneration.current++;
     handoffCommitted.current = false;
     setSpotlightOpen(true);
   }
   function closeSpotlight() {
+    if (!modalCurrent()) return;
+    spotlightGeneration.current++;
     handoffCommitted.current = true;
     setSpotlightOpen(false);
   }
   function openHit(id) {
-    if (!spotlightCurrent()) return;
+    if (!modalCurrent() || handoffCommitted.current || !allowed.has(id)) return;
     Keyboard.dismiss();
     closeSpotlight();
     go(id);
   }
   function askMira(text) {
     if (!spotlightCurrent()) return "stale";
-    if (editing || !spotlightOpen || handoffCommitted.current || typeof onAskMira !== "function")
+    if (!modalCurrent() || handoffCommitted.current || typeof onAskMira !== "function")
       return "busy";
     handoffCommitted.current = true;
     let status = "invalid";
@@ -873,14 +880,18 @@ export function Library({ dock, go, controls, spotlightAccount, onAskMira }) {
         <Modal onRequestClose={closeSpotlight} animationType="none">
           <SpotlightPanel
             query={query}
-            lease={spotlightAccount}
+            lease={{
+              ...spotlightAccount,
+              current: () => modalCurrent() && !handoffCommitted.current,
+            }}
             onQuery={(value) => {
-              if (spotlightCurrent()) change(value);
+              if (modalCurrent() && !handoffCommitted.current) change(value);
             }}
             onClose={closeSpotlight}
             onOpen={openHit}
             onAskMira={typeof onAskMira === "function" ? askMira : undefined}
             results={filtered}
+            availableRoutes={names}
             renderPicture={(id, size = 36) => <Picture id={id} size={size} />}
           />
         </Modal>
