@@ -1,4 +1,4 @@
-import { ALO_TOOLS } from "./tool-registry.ts";
+import { ALO_TOOLS, studios } from "./tool-registry.ts";
 
 const ids = ["max", "plates", "warmup", "race", "metronome", "wheel"] as const;
 function normalize(s: string) {
@@ -15,10 +15,13 @@ export function trainingAction(input: unknown, search = false) {
       .replace(/\s+/g, " "),
   );
   const open =
-    /^(?:bitte )?oeffne (?:mir )?(?:(?:das|die) )?(.+)$/.exec(query) ??
+    /^(?:bitte )?oeffne (?:mir )?(?:(?:das|die|den) )?(.+)$/.exec(query) ??
     /^(.+) (?:bitte )?oeffnen$/.exec(query);
   if (!open && !search) return null;
-  const id = ids.find((key) => normalize(ALO_TOOLS[key].name) === (open?.[1] ?? query));
+  const target = open?.[1] ?? query;
+  if (target === normalize(studios.score[0]))
+    return { id: "score", label: studios.score[0] + " öffnen", reply: studios.score.join(" · ") };
+  const id = ids.find((key) => normalize(ALO_TOOLS[key].name) === target);
   if (!id) return null;
   const { name, hint } = ALO_TOOLS[id];
   return { id, label: name + " öffnen", reply: name + " · " + hint };

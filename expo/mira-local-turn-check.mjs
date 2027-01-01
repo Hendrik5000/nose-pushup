@@ -627,6 +627,7 @@ test("Lokale Trainingsaktionen nur aus eindeutigen Aufrufen und mit verfügbarem
     ["Aufwärmen", "warmup"],
     ["Lauf und Kraft", "race"],
     ["Maximalkraft", "max"],
+    ["Spielabend", "score"],
   ]) {
     const [action] = spotlightRouteActions(name, ["Werkzeuge"]);
     assert.equal(action.tool, id);
@@ -635,5 +636,7 @@ test("Lokale Trainingsaktionen nur aus eindeutigen Aufrufen und mit verfügbarem
     assert.deepEqual(spotlightRouteActions(name, []), []);
   }
   assert.equal(answerNativeMiraLocal("Bitte nicht das Metronom öffnen"), null);
+  assert.match(answerNativeMiraLocal("Öffne den Spielabend"), /^Spielabend ·/);
+  assert.equal(answerNativeMiraLocal("Spielabend Punkte 5"), null);
   assert.deepEqual(spotlightRouteActions("Glücksrad drehen", ["Werkzeuge"]), []);
 });

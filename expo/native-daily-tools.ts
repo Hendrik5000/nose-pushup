@@ -1,5 +1,6 @@
 import { byAisle, splitShopping } from "./shopping";
 import { daysUntil } from "./countdown";
+import { validScores, type LocalScore } from "./native-score";
 import { isRaceKind, isRaceMarks, RACE_PARTS, type RaceKind } from "./race";
 
 export type ShoppingRow = { name: string; done: boolean };
@@ -14,8 +15,8 @@ export type LocalGrade = {
 };
 export type LocalCard = { deck: string; front: string; back: string };
 export type LocalRace = { id: string; kind: RaceKind; date: string; marks: number[] };
-export type DailyRow = ShoppingRow | CountdownRow | LocalGrade | LocalCard | LocalRace;
-export type DailyKind = "shopping" | "countdown" | "grades" | "cards" | "race";
+export type DailyRow = ShoppingRow | CountdownRow | LocalGrade | LocalCard | LocalRace | LocalScore;
+export type DailyKind = "shopping" | "countdown" | "grades" | "cards" | "race" | "score";
 const MAX_ROWS = 25;
 export const validDay = (value: unknown): value is string => {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -121,7 +122,9 @@ function validFor(kind: DailyKind, rows: unknown): rows is DailyRow[] {
           ? validCards(rows)
           : kind === "race"
             ? validRaces(rows)
-            : false;
+            : kind === "score"
+              ? validScores(rows)
+              : false;
 }
 export function addShopping(rows: ShoppingRow[], text: string): ShoppingRow[] {
   if (text.length > 500) throw Error("Maximal 500 Zeichen.");
@@ -156,6 +159,7 @@ type Rows = {
   grades: LocalGrade[];
   cards: LocalCard[];
   race: LocalRace[];
+  score: LocalScore[];
 };
 type Storage = {
   getItemAsync(key: string): Promise<string | null>;
@@ -168,7 +172,7 @@ export function createNativeDailyStore(storage: Storage) {
   function key(owner: string, kind: DailyKind) {
     if (
       !/^[\w.-]{1,80}$/.test(owner) ||
-      !["shopping", "countdown", "grades", "cards", "race"].includes(kind)
+      !["shopping", "countdown", "grades", "cards", "race", "score"].includes(kind)
     )
       throw Error("Ungültiges Konto.");
     return `tools.daily.${kind}.${owner}`;
