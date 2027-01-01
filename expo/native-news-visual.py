@@ -1,0 +1,211 @@
+"""Optional News visual capture helper: use only after verified isolated Spotlight capture."""
+import json
+import re
+import time
+
+SCREENS = ("landing", "active", "calendar")
+TITLE = re.compile(r"(?:Silvester|Ostern|Weihnachten|Valentinswoche|Alo-Community-Woche|Alo-Sommerfest|Halloween) 20\d{2}")
+DATE = r"\d{1,2}\. (?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)"
+RANGE = re.compile(DATE + r" – " + DATE)
+NO_EVENT = "Momentan läuft kein Feiertags-Event."
+HERO = "Was möchtest du wissen?"
+DISCLAIMER = "Artikel erstellen ist in dieser Android-Version noch nicht verfügbar. Kein KI-Aufruf."
+
+
+def normalized(value):
+    return " ".join((value or "").split())
+
+
+def app_visible(visual, xml):
+    result = []
+    for node in visual.nodes(xml):
+        if node.attrib.get("package") != visual.APP_ID or node.attrib.get("visible-to-user") == "false":
+            continue
+        point = visual.point(node)
+        if point is None:
+            continue
+        for label in {normalized(node.attrib.get("text")), normalized(node.attrib.get("content-desc"))} - {""}:
+            result.append((label, point[1], node))
+    return result
+
+
+def active_event(visible):
+    """Only collect public, registered event labels and ranges observed in the viewport."""
+    if any(label == NO_EVENT for label, _, _ in visible):
+        return {"title": None, "range": None}
+    ranges = [(label[len("Jetzt aktiv · "):], y) for label, y, _ in visible
+              if label.startswith("Jetzt aktiv · ") and RANGE.fullmatch(label[len("Jetzt aktiv · "):])]
+    if len(ranges) != 1:
+        return None
+    date_range, y = ranges[0]
+    titles = [(label, pos) for label, pos, _ in visible
+              if TITLE.fullmatch(label) and y < pos <= y + 180]
+    if len(titles) != 1:
+        return None
+    return {"title": titles[0][0], "range": date_range}
+
+
+def first_calendar_event(visible):
+    headings = [y for label, y, _ in visible if label == "Event-Kalender"]
+    if len(headings) != 1:
+        return None
+    titles = sorted((y, label) for label, y, _ in visible
+                    if TITLE.fullmatch(label) and headings[0] < y)
+    if not titles:
+        return None
+    y, title = titles[0]
+    dates = sorted((pos, label) for label, pos, _ in visible
+                   if RANGE.fullmatch(label) and y < pos <= y + 100)
+    if not dates or (len(titles) > 1 and dates[0][0] >= titles[1][0]):
+        return None
+    return {"title": title, "range": dates[0][1]}
+
+
+def scroll_bounds(visual, xml):
+    eligible = []
+    for node in visual.nodes(xml):
+        if (node.attrib.get("package") == visual.APP_ID
+                and node.attrib.get("scrollable") == "true"
+                and node.attrib.get("visible-to-user") != "false"
+                and visual.point(node) is not None
+                and node.attrib.get("class") == "android.widget.ScrollView"):
+            bounds = [int(n) for n in re.findall(r"\d+", node.attrib["bounds"])]
+            left, top, right, bottom = bounds
+            if bottom - top >= 240 and right - left >= 200:
+                eligible.append(tuple(bounds))
+    visual.insist(len(eligible) == 1, "Expected one visible native application scroll area")
+    return eligible[0]
+
+
+def scroll_until(visual, condition, steps=6):
+    """Swipe only inside a single currently observed application ScrollView."""
+    for attempt in range(steps + 1):
+        xml = visual.ui_xml()
+        observed = condition(app_visible(visual, xml))
+        if observed is not None:
+            return observed
+        if attempt == steps:
+            break
+        left, top, right, bottom = scroll_bounds(visual, xml)
+        x = (left + right) // 2
+        # A short overlapping swipe keeps adjacent calendar rows observable.
+        distance = min((bottom - top) // 3, 360)
+        y = top + (bottom - top) * 3 // 4
+        visual.shell("input", "swipe", str(x), str(y), str(x), str(y - distance), "350")
+        time.sleep(0.35)
+    raise RuntimeError("Required native News content not observed in bounded scrolling")
+
+
+def label_present(visible, label):
+    return True if any(value == label for value, _, _ in visible) else None
+
+
+def tap_app_label(visual, label):
+    """Reject ambiguous targets and anything outside the isolated package."""
+    visible = app_visible(visual, visual.ui_xml())
+    matches = [node for value, _, node in visible if value == label]
+    clicked = [node for node in matches if node.attrib.get("clickable") == "true"]
+    chosen = clicked or matches
+    visual.insist(len(chosen) == 1, "Missing or ambiguous native News action: " + label)
+    x, y = visual.point(chosen[0])
+    visual.shell("input", "tap", str(x), str(y))
+
+
+def epoch_seconds(visual):
+    value = visual.shell("date", "+%s")
+    visual.insist(bool(re.fullmatch(r"[1-9]\d{9}", value)), "Invalid actual emulator epoch")
+    epoch = int(value)
+    visual.insist(abs(epoch - time.time()) <= 120, "Emulator clock unexpectedly differs from runner")
+    return epoch
+
+
+def capture_news(visual, shots):
+    """Called from existing guarded capture while the same fresh emulator is running."""
+    visual.insist(visual.os.environ.get("GITHUB_ACTIONS") == "true"
+                  and visual.os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+                  and visual.os.environ.get("RUNNER_OS") == "Linux"
+                  and visual.os.environ.get("RUNNER_ARCH") == "X64"
+                  and visual.os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
+                  and visual.os.access("/dev/kvm", visual.os.R_OK | visual.os.W_OK),
+                  "News requires the existing ephemeral CI KVM run; no local device")
+    proof = json.loads((shots / "native-actions.json").read_text())
+    visual.insist(
+        proof.get("package") == visual.APP_ID and proof.get("actualEmulator") == visual.SERIAL
+        and proof.get("offline") is True and proof.get("syntheticFixture") is True
+        and proof.get("logicalDisplay") == [390, 800] and proof.get("parityClaim") is False,
+        "Need verified same-run Spotlight native evidence before News",
+    )
+    visual.wait_boot()  # require same single emulator, QEMU, x86_64
+    visual.insist(visual.shell("settings", "get", "global", "airplane_mode_on") == "1"
+                  and visual.isolated_package_path(visual.shell("pm", "path", visual.APP_ID)),
+                  "Expected installed offline isolated fixture")
+    visual.insist("780x1600" in visual.shell("wm", "size") and "320" in visual.shell("wm", "density"),
+                  "Unexpected native News logical viewport")
+    def shot(name):
+        data = visual.adb("exec-out", "screencap", "-p")
+        visual.insist(visual.png_size(data) == visual.PIXELS, "Unexpected News screenshot dimensions")
+        (shots / f"native-news-{name}.png").write_bytes(data)
+
+    visual.expect_label("App-Bibliothek")
+    tap_app_label(visual, "App-Bibliothek")
+    time.sleep(0.35)
+    scroll_until(visual, lambda nodes: label_present(nodes, "Alo News öffnen"))
+    tap_app_label(visual, "Alo News öffnen")
+    visual.expect_label(HERO)
+    scroll_until(visual, lambda nodes: label_present(nodes, HERO) and label_present(nodes, DISCLAIMER))
+    shot("landing")
+    before = epoch_seconds(visual)
+    current = scroll_until(visual, active_event)
+    shot("active")
+    scroll_until(visual, lambda nodes: label_present(nodes, "Event-Kalender"))
+    tap_app_label(visual, "Event-Kalender")
+    time.sleep(0.35)
+    upcoming = scroll_until(visual, first_calendar_event)
+    shot("calendar")
+    after = epoch_seconds(visual)
+    visual.insist(0 <= after - before <= 120, "Event state observation exceeded bounded duration")
+    (shots / "native-news-actions.json").write_text(json.dumps({
+        "syntheticFixture": True, "actualEmulator": visual.SERIAL, "offline": True,
+        "logicalDisplay": [390, 800], "epochBefore": before, "epochAfter": after,
+        "active": current, "upcoming": upcoming,
+        "observed": ["News landing", "active event status", "expanded calendar first event"],
+        "parityClaim": False,
+    }, ensure_ascii=False, indent=2) + "\n")
+
+
+def valid_event(item, active=False):
+    if not isinstance(item, dict) or set(item) != {"title", "range"}:
+        return False
+    if active and item == {"title": None, "range": None}:
+        return True
+    return (isinstance(item["title"], str) and TITLE.fullmatch(item["title"]) is not None
+            and isinstance(item["range"], str) and RANGE.fullmatch(item["range"]) is not None)
+
+
+def compare_news(visual, shots):
+    for screen in SCREENS:
+        for platform in ("native", "web"):
+            name = shots / f"{platform}-news-{screen}.png"
+            visual.insist(name.is_file() and visual.png_size(name.read_bytes()) == visual.PIXELS,
+                          "Missing or mismatched News viewport: " + name.name)
+    n = json.loads((shots / "native-news-actions.json").read_text())
+    w = json.loads((shots / "web-news-actions.json").read_text())
+    visual.insist(n.get("actualEmulator") == visual.SERIAL and n.get("offline") is True
+                  and n.get("syntheticFixture") is True and n.get("logicalDisplay") == [390, 800]
+                  and n.get("parityClaim") is False
+                  and type(n.get("epochBefore")) is int and type(n.get("epochAfter")) is int
+                  and 0 <= n["epochAfter"] - n["epochBefore"] <= 120
+                  and valid_event(n.get("active"), active=True) and valid_event(n.get("upcoming"))
+                  and n.get("observed") == ["News landing", "active event status", "expanded calendar first event"]
+                  and w.get("realAccount") is False and w.get("syntheticFixture") is True
+                  and w.get("logicalViewport") == [390, 800] and w.get("parityClaim") is False
+                  and w.get("observed") == ["News landing", "active event status", "expanded calendar first event"]
+                  and w.get("epochBefore") == n.get("epochBefore") and w.get("epochAfter") == n.get("epochAfter")
+                  and w.get("active") == n.get("active") and w.get("upcoming") == n.get("upcoming"),
+                  "News compared content evidence missing or unequal")
+    (shots / "news-comparison.json").write_text(json.dumps({
+        "pairs": list(SCREENS), "pixelSizeEach": list(visual.PIXELS),
+        "meaning": "Real 390x800 outer viewport comparison, not pixel parity. Native inline calendar versus Web /season; different scroll, system bars, Mira capability and event games.",
+        "samePrivateData": False, "parityClaim": False,
+        "matchingActiveEvent": n["active"], "matchingFirstUpcomingEvent": n["upcoming"],
+    }, ensure_ascii=False, indent=2) + "\n")
