@@ -57,6 +57,8 @@ import { scopedStorageKey } from "@/integrations/supabase/backendScope";
 import { recentApps, visibleShortcuts } from "@/lib/alo-day";
 import { browserGta6Storage } from "@/lib/gta6-progress";
 import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
+import { spotlightAnswer } from "@/lib/spotlight-answer";
+import { InstantAnswer } from "./SpotlightInstantAnswer";
 import {
   DOCK_ACCOUNT_APP_IDS,
   DOCK_ACCOUNT_LOCAL_CHANGE,
@@ -320,6 +322,7 @@ function AccountAloMobileShell({
   const getLabel = (id: string) =>
     byId.get(id)?.label ?? folders.find((folder) => folder.id === id)?.label ?? "";
   const [filter, setFilter] = useState(() => readLibraryQuery(libraryQueryStorage(), userId));
+  const [searchOwnerEpoch] = useState(getAloOwnerEpoch);
   function updateFilter(value: string) {
     const next = value.slice(0, ALO_LIBRARY_QUERY_LIMIT);
     setFilter(next);
@@ -595,6 +598,19 @@ function AccountAloMobileShell({
     setDragged(null);
     if (!library || !editing) setDockEditingActive(userId, false);
   }
+  const libraryAnswer =
+    !editing && filter.trim() && getAloOwner() === userId && getAloOwnerEpoch() === searchOwnerEpoch
+      ? spotlightAnswer(filter)
+      : null;
+  const openSpotlight = () => {
+    if (getAloOwner() !== userId || getAloOwnerEpoch() !== searchOwnerEpoch) return;
+    window.dispatchEvent(
+      new CustomEvent("alo-open-spotlight", {
+        detail: { userId, epoch: searchOwnerEpoch, query: filter },
+      }),
+    );
+  };
+
   const libraryAccess = resolveLibraryAdminAccess(userId, adminAccess);
   const canSeeAdmin = library && libraryAccess === "granted";
   const visible = filterLibraryAppsByQuery(
@@ -608,6 +624,8 @@ function AccountAloMobileShell({
     canSeeAdmin && matchesLibraryQuery(filter, "Admin", "Alo Verwaltung Adminzugriffe");
   const showLeitstelle =
     canSeeAdmin && matchesLibraryQuery(filter, "Alo Leitstelle", "Admin Agenten Projekt Aufgaben");
+
+  const noMatchingApps = visible.length === 0 && !showAdmin && !showLeitstelle;
 
   /** Arranging the dock adds a sign to every app; otherwise a tile only opens it. */
   const libraryTile = (app: App) => (
@@ -812,12 +830,22 @@ function AccountAloMobileShell({
                   onClick={(event) => {
                     if (getAloOwner() !== userId) return;
                     event.currentTarget.focus();
-                    window.dispatchEvent(new CustomEvent("alo-open", { detail: "search" }));
+                    openSpotlight();
                   }}
                 >
                   <Search size={18} aria-hidden="true" />
                   <span>Überall suchen</span>
                 </button>
+              )}
+              {libraryAnswer && (
+                <div className="px-1">
+                  <InstantAnswer
+                    key={libraryAnswer.input}
+                    answer={libraryAnswer}
+                    userId={userId}
+                    epoch={searchOwnerEpoch}
+                  />
+                </div>
               )}
               <AloDay
                 key={userId}
@@ -874,14 +902,28 @@ function AccountAloMobileShell({
                       </div>
                     </section>
                   )}
-                  {visible.length === 0 && !showAdmin && !showLeitstelle && (
-                    <p role="status">
-                      {libraryAccess === "pending"
-                        ? "Weitere Apps werden geprüft …"
-                        : libraryAccess === "unavailable"
-                          ? "Keine passenden Apps in den verfügbaren Ergebnissen."
-                          : "Keine passende App gefunden."}
-                    </p>
+                  {noMatchingApps && !libraryAnswer && (
+                    <div className="space-y-2">
+                      <p role="status">
+                        {libraryAccess === "pending"
+                          ? "Weitere Apps werden geprüft …"
+                          : libraryAccess === "unavailable"
+                            ? "Keine passenden Apps in den verfügbaren Ergebnissen."
+                            : "Keine passende App gefunden."}
+                      </p>
+                      {!editing && filter.trim() && (
+                        <button
+                          type="button"
+                          className="alo-btn min-h-11"
+                          onClick={(event) => {
+                            event.currentTarget.focus();
+                            openSpotlight();
+                          }}
+                        >
+                          Mit dieser Eingabe überall suchen
+                        </button>
+                      )}
+                    </div>
                   )}
                 </nav>
               </AloDay>
@@ -904,6 +946,12 @@ function AccountAloMobileShell({
                 value={filter}
                 maxLength={ALO_LIBRARY_QUERY_LIMIT}
                 onChange={(e) => updateFilter(e.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing && !editing) {
+                    event.preventDefault();
+                    openSpotlight();
+                  }
+                }}
               />
               {filter && (
                 <button
