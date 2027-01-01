@@ -26,8 +26,9 @@ export const ALO_TOOLS = {
   },
   race: {
     name: "Lauf und Kraft",
-    hint: "Stoppuhr für acht Runden im Wechsel",
-    words: "wettkampf hybrid zirkel stationen ausdauer zwischenzeit stoppuhr",
+    hint: "8 Runden stoppen · Mira wertet eingegebene Zeiten aus",
+    words:
+      "wettkampf hybrid zirkel stationen ausdauer zwischenzeit stoppuhr abschnittszeiten laufzeiten auswerten",
     area: "training",
   },
   boss: {
