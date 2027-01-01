@@ -12,7 +12,8 @@ const other = "22222222-2222-4333-8444-555555555555";
 const input = { expectedUserId: owner, topic: "Neue Batterietechnik", confirmedFreeResearch: true };
 const url = "https://www.tagesschau.de/wissen/batterie";
 const unknownHost = "https://other.example.com/public/news";
-const excerpt = "Ein öffentlicher Quellenauszug der Testquelle beschreibt den Stand der Batterieforschung und mehrere technische Ansätze im Vergleich.";
+const excerpt =
+  "Ein öffentlicher Quellenauszug der Testquelle beschreibt den Stand der Batterieforschung und mehrere technische Ansätze im Vergleich.";
 const reply = JSON.stringify({
   title: "Testartikel",
   paragraphs: [
@@ -32,8 +33,12 @@ function request(body: unknown = input, auth = "Bearer a.b.c", method = "POST") 
 function fixture() {
   const calls = { verify: 0, rate: 0, scope: 0, search: 0, read: 0, compose: 0 };
   const proof = {
-    owner, sessionId, model: "openrouter/free" as const, credential: "shared-server-only" as const,
-    zeroChargeVerified: true as const, paidAddOnsDisabled: true as const,
+    owner,
+    sessionId,
+    model: "openrouter/free" as const,
+    credential: "shared-server-only" as const,
+    zeroChargeVerified: true as const,
+    paidAddOnsDisabled: true as const,
   };
   let active = true;
   let answer = reply;
@@ -76,7 +81,7 @@ function fixture() {
       assert(!signal.aborted);
       const data = JSON.parse(prompt);
       assert.equal(data.topic, input.topic);
-      assert(data.sources.every((source: {id:number}) => source.id === 1));
+      assert(data.sources.every((source: { id: number }) => source.id === 1));
       assert(!prompt.includes(owner));
       assert(!prompt.includes(sessionId));
       if (liveness === "compose") active = false;
@@ -84,12 +89,25 @@ function fixture() {
     },
   };
   return {
-    deps, calls, proof,
-    setActive: (next: boolean) => { active = next; },
-    setReply: (next: string) => { answer = next; },
-    setProvider: (next: string, nextModel: string) => { provider = next; model = nextModel; },
-    expireAfter: (next: typeof liveness) => { liveness = next; },
-    setHits: (next: typeof hits) => { hits = next; },
+    deps,
+    calls,
+    proof,
+    setActive: (next: boolean) => {
+      active = next;
+    },
+    setReply: (next: string) => {
+      answer = next;
+    },
+    setProvider: (next: string, nextModel: string) => {
+      provider = next;
+      model = nextModel;
+    },
+    expireAfter: (next: typeof liveness) => {
+      liveness = next;
+    },
+    setHits: (next: typeof hits) => {
+      hits = next;
+    },
     run: (req = request()) => nativeNewsResearchWith(req, deps),
   };
 }
@@ -135,15 +153,21 @@ test("wrong account, guest or missing verified session cannot start research", a
   const f = fixture();
   assert.equal((await f.run(request({ ...input, expectedUserId: other }))).status, 403);
   assert.equal(f.calls.search, 0);
-  f.deps.checkRate = () => { throw Error("blocked"); };
+  f.deps.checkRate = () => {
+    throw Error("blocked");
+  };
   assert.equal((await f.run()).status, 429);
   assert.equal(f.calls.search, 0);
 });
 
 test("no upstream search without exact owner/session verified zero-charge shared capability", async () => {
   for (const patch of [
-    { model: "paid" }, { credential: "personal" }, { zeroChargeVerified: false },
-    { paidAddOnsDisabled: false }, { owner: other }, { sessionId: other },
+    { model: "paid" },
+    { credential: "personal" },
+    { zeroChargeVerified: false },
+    { paidAddOnsDisabled: false },
+    { owner: other },
+    { sessionId: other },
   ]) {
     const f = fixture();
     f.deps.activeFreeScope = async () => ({ ...f.proof, ...patch }) as typeof f.proof;
@@ -165,7 +189,10 @@ test("shared research returns only actual retrieved source IDs and clear non-ver
   const result = await response.json();
   assert.equal(result.kind, "mira-source-summary");
   assert.match(result.notice, /nicht unabhängig verifiziert/);
-  assert.deepEqual(result.article.sources.map((s: {url:string;kind:string}) => [s.url,s.kind]), [[url,"page"]]);
+  assert.deepEqual(
+    result.article.sources.map((s: { url: string; kind: string }) => [s.url, s.kind]),
+    [[url, "page"]],
+  );
   assert.deepEqual(result.article.paragraphs[0].sources, [1]);
   assert.equal(f.calls.search, 1);
   assert.equal(f.calls.read, 1);
@@ -185,11 +212,18 @@ test("unknown hosts are never fetched; actual search snippet remains labelled, p
   assert.equal(response.status, 200);
   assert.equal(f.calls.read, 0);
   const result = await response.json();
-  assert.deepEqual(result.article.sources.map((s: {url:string;kind:string}) => [s.url,s.kind]), [[unknownHost,"snippet"]]);
+  assert.deepEqual(
+    result.article.sources.map((s: { url: string; kind: string }) => [s.url, s.kind]),
+    [[unknownHost, "snippet"]],
+  );
 });
 
 test("invented source IDs, invalid article and wrong provider are rejected with no retry", async () => {
-  for (const badReply of ["invalid", reply.replace(/\[1\]/g, "[99]"), reply.replace("Testartikel", "https://evil.example")]) {
+  for (const badReply of [
+    "invalid",
+    reply.replace(/\[1\]/g, "[99]"),
+    reply.replace("Testartikel", "https://evil.example"),
+  ]) {
     const f = fixture();
     f.setReply(badReply);
     const response = await f.run();
@@ -197,7 +231,10 @@ test("invented source IDs, invalid article and wrong provider are rejected with 
     assert.equal(f.calls.compose, 1);
     assert(!JSON.stringify(await response.json()).includes(badReply));
   }
-  for (const [provider, model] of [["google","gemini"],["openrouter","paid-model"]]) {
+  for (const [provider, model] of [
+    ["google", "gemini"],
+    ["openrouter", "paid-model"],
+  ]) {
     const f = fixture();
     f.setProvider(provider, model);
     assert.equal((await f.run()).status, 503);
@@ -217,7 +254,6 @@ test("revoked session or free proof during search/read prevents compose and afte
   assert.equal((await f.run()).status, 503);
   assert.equal(f.calls.compose, 0);
 });
-
 
 test("a lost free/session proof never revives the same request when the lease returns", async () => {
   const f = fixture();

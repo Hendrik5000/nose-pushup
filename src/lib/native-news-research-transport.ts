@@ -60,12 +60,15 @@ export function parseNativeNewsResearch(value: unknown): NativeNewsResearchInput
   const raw = value as Record<string, unknown>;
   if (
     Object.keys(raw).length !== 3 ||
-    Object.keys(raw).some((key) => !["expectedUserId", "topic", "confirmedFreeResearch"].includes(key)) ||
+    Object.keys(raw).some(
+      (key) => !["expectedUserId", "topic", "confirmedFreeResearch"].includes(key),
+    ) ||
     typeof raw.expectedUserId !== "string" ||
     !UUID.test(raw.expectedUserId) ||
     typeof raw.topic !== "string" ||
     raw.confirmedFreeResearch !== true
-  ) return null;
+  )
+    return null;
   const topic = normalizeNewsTopic(raw.topic);
   return topic ? { expectedUserId: raw.expectedUserId, topic, confirmedFreeResearch: true } : null;
 }
@@ -122,10 +125,17 @@ export async function nativeNewsResearchWith(
         if (!verified) return json(401, { error: "Anmeldung erforderlich." });
         const input = await body(request, signal);
         signal.throwIfAborted();
-        if (!input) return json(400, { error: "Öffentliches Thema und ausdrückliche Free-Anfrage erforderlich." });
+        if (!input)
+          return json(400, {
+            error: "Öffentliches Thema und ausdrückliche Free-Anfrage erforderlich.",
+          });
         let sessionId: string;
         try {
-          sessionId = assertMiraAccountIdentity(input.expectedUserId, verified.userId, verified.claims);
+          sessionId = assertMiraAccountIdentity(
+            input.expectedUserId,
+            verified.userId,
+            verified.claims,
+          );
         } catch {
           return json(403, { error: "Alo-Konto nicht bestätigt." });
         }
@@ -197,7 +207,8 @@ export async function nativeNewsResearchWith(
         return json(200, {
           kind: "mira-source-summary",
           article,
-          notice: "KI-Zusammenfassung anhand der angegebenen Quellenauszüge. Aussagen und Aktualität sind nicht unabhängig verifiziert.",
+          notice:
+            "KI-Zusammenfassung anhand der angegebenen Quellenauszüge. Aussagen und Aktualität sind nicht unabhängig verifiziert.",
         });
       },
       REQUEST_TIMEOUT_MS,
