@@ -54,6 +54,28 @@ test("explicit literal durations, hours and seconds stay local without inferred 
     answerMiraLocalTool("Lauf und Kraft auswerten: mit Geräten | 1:02:03")!.reply,
     /1:02:03/,
   );
+  assert.match(
+    answerMiraLocalTool("Lauf und Kraft auswerten: ohne Geräte; 2:00; 45 s, 122")!.reply,
+    /4:47/,
+  );
+  assert.match(
+    answerMiraLocalTool("Lauf und Kraft auswerten: mit Geräten; 1:02:03")!.reply,
+    /1:02:03/,
+  );
+  for (const invalid of [
+    "ohne Geräte; | 2:00",
+    "ohne Geräte | ; 2:00",
+    "ohne Geräte; 2:00 | 45",
+    "ohne Geräte 2:00",
+    "unbekannt; 2:00",
+    "ohne Geräte; 2:60",
+    "ohne Geräte; 2:00,",
+  ]) {
+    assert.match(
+      answerMiraLocalTool(`Lauf und Kraft auswerten: ${invalid}`)!.reply,
+      /Bitte 1 bis 16/,
+    );
+  }
   assert.match(answerMiraLocalTool("Lauf und Kraft auswerten")!.reply, /Bitte 1 bis 16/);
   assert.match(
     answerMiraLocalTool("Lauf und Kraft auswerten: ohne Geräte | 2:60")!.reply,

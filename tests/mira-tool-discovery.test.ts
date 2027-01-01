@@ -6,6 +6,7 @@ import {
 } from "../src/lib/mira-local-tool-examples";
 import { answerMiraLocalTool } from "../src/lib/mira-local-tool-answers";
 import { ALO_TOOLS } from "../src/lib/alo-tools";
+import { openMiraText } from "../src/lib/mira-start";
 
 test("Mira discovery presents only harmless examples recognized by the exact installed local parser", () => {
   const examples = miraLocalToolExamples();
@@ -17,7 +18,10 @@ test("Mira discovery presents only harmless examples recognized by the exact ins
   for (const { prompt, label, preview } of examples) {
     assert(prompt.length > 0 && prompt.length <= 2000);
     assert(label && preview);
-    assert(answerMiraLocalTool(prompt));
+    const { value, caret } = openMiraText(prompt);
+    assert.equal(value, prompt);
+    assert.equal(caret, prompt.length);
+    assert(answerMiraLocalTool(value));
     assert(!/https?:\/\/|(?:api[- ]?key|token|password)/i.test(prompt));
   }
   assert.equal(
@@ -26,7 +30,7 @@ test("Mira discovery presents only harmless examples recognized by the exact ins
   );
   const race = examples.find(({ id }) => id === "race");
   assert.ok(race);
-  assert.equal(race.prompt, "Lauf und Kraft auswerten: ohne Geräte | 2:00, 0:45, 2:02");
+  assert.equal(race.prompt, "Lauf und Kraft auswerten: ohne Geräte; 2:00, 0:45, 2:02");
   const answer = answerMiraLocalTool(race.prompt);
   assert.match(answer!.reply, /3 von 16 Abschnitte angegeben/);
   assert.match(answer!.reply, /Summe der angegebenen Zeiten: 4:47/);

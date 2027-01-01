@@ -73,7 +73,7 @@ for (const [width, scheme] of [
     await expect(race).toBeInViewport();
     await expect(race).toBeEnabled();
     await race.click();
-    await expect(field).toHaveValue("Lauf und Kraft auswerten: ohne Geräte | 2:00, 0:45, 2:02");
+    await expect(field).toHaveValue("Lauf und Kraft auswerten: ohne Geräte; 2:00, 0:45, 2:02");
     await expect(field).toBeFocused();
     const total = member.getByText("Summe der angegebenen Zeiten: 4:47.", { exact: false }).first();
     await expect(total).toHaveCount(0);

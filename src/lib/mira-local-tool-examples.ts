@@ -23,7 +23,7 @@ const CANDIDATES: readonly MiraLocalExample[] = [
     id: "race",
     label: "Lauf und Kraft",
     preview: "2:00 · 0:45 · 2:02 auswerten",
-    prompt: "Lauf und Kraft auswerten: ohne Geräte | 2:00, 0:45, 2:02",
+    prompt: "Lauf und Kraft auswerten: ohne Geräte; 2:00, 0:45, 2:02",
   },
   {
     id: "recipe",
