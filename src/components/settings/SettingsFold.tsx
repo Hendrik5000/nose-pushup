@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useBlocker, useLocation } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useGlidingHeight } from "@/lib/use-gliding-height";
 import { SettingsIcon, SettingsPlace } from "./SettingsPieces";
 import "./settings-window.css";
 
@@ -48,7 +49,7 @@ export function SettingsFold({
 }) {
   const wanted = useLocation({ select: ({ hash }) => Boolean(id) && hash === id }) || startOpen;
   const [open, setOpen] = useState(false);
-  const content = useRef<HTMLDivElement>(null);
+  const content = useGlidingHeight();
   const change = (next: boolean) => {
     setOpen(next);
     onOpenChange?.(next);
@@ -80,12 +81,11 @@ export function SettingsFold({
       </button>
       <Dialog open={open} onOpenChange={change}>
         <DialogContent
-          ref={content}
           className="settings-window"
           // The window itself, not its first field: otherwise the keyboard covers half of it.
           onOpenAutoFocus={(event) => {
             event.preventDefault();
-            content.current?.focus();
+            (event.currentTarget as HTMLElement).focus();
           }}
         >
           <BackCloses onBack={() => change(false)} />
@@ -97,6 +97,7 @@ export function SettingsFold({
             </div>
           </header>
           <div
+            ref={content}
             className="settings-window-body"
             onClick={(event) => {
               const way = (event.target as Element).closest("[data-closes-window]");

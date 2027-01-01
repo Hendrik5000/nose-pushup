@@ -54,6 +54,12 @@ html:root body main.alo-rank-compact .alo-rank-filters button[aria-pressed="true
   color: var(--secondary-foreground);
   font-weight: 680;
 }
+.alo-rank-metrics small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
 .alo-rank-results p {
   margin-block: 12px;
   padding-inline: 8px;

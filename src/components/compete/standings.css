@@ -202,6 +202,35 @@
   }
 }
 
+/* On a large screen the podium is the picture of the page, and the rows stay short. */
+@container (min-width: 58rem) {
+  .standings > [data-podium]:has(> :nth-child(4)) {
+    grid-template-columns: repeat(3, minmax(min-content, 13rem)) minmax(0, 1fr);
+
+    & > [data-place] {
+      --person-size: 5rem;
+      --step: 9rem;
+    }
+    & > [data-place="1"] {
+      --person-size: 6.5rem;
+      --step: 15rem;
+    }
+    & > [data-place="2"] {
+      --step: 11.5rem;
+    }
+    & > [data-place] > .standings-name > strong {
+      font-size: 1rem;
+    }
+    & > [data-place] > .standings-value > strong {
+      font-size: 1.25rem;
+    }
+    & > [data-place] > .standings-number {
+      font-size: 2.5rem;
+      border-radius: 24px 24px 8px 8px;
+    }
+  }
+}
+
 /* ---------- my place ---------- */
 
 .my-place {

@@ -78,3 +78,46 @@ for (const [design, width] of [
     });
   }
 }
+
+for (const width of [1280, 1920])
+  test(`season and ranking stand in two columns (${width})`, async ({ member: page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await fillAccount(page).then((tables) => {
+      tables.postfach_items = [];
+    });
+    await open(page, "/season");
+    const [own, shop, ranking] = await Promise.all(
+      [".alo-season-progress", ".reward-shop", ".alo-season-side > details"].map(async (part) => {
+        await expect(page.locator(part)).toBeVisible();
+        return (await page.locator(part).boundingBox())!;
+      }),
+    );
+    expect(shop.x).toBeGreaterThan(own.x + own.width);
+    expect(Math.abs(shop.x - ranking.x)).toBeLessThan(2);
+    expect(shop.y).toBeLessThan(own.y);
+    // All rewards fit in one row.
+    const tops = await page
+      .locator(".reward-shop > ul > li")
+      .evaluateAll(
+        (all) => new Set(all.map((one) => Math.round(one.getBoundingClientRect().y))).size,
+      );
+    expect(tops).toBe(1);
+    expect(await problems(page)).toEqual([]);
+
+    await open(page, "/leaderboard");
+    const choice = page.getByRole("group", { name: "Wertung" });
+    await expect(choice.getByRole("button", { name: /XP/ })).toContainText(/\d/);
+    // My own numbers stay while another ranking is fetched.
+    const wins = choice.getByRole("button", { name: /Siege/ });
+    const mine = await wins.innerText();
+    await wins.click();
+    await expect(wins).toHaveAttribute("aria-pressed", "true");
+    expect(await wins.innerText()).toBe(mine);
+    expect(await problems(page)).toEqual([]);
+    if (process.env.SHOTS) {
+      await page.screenshot({ path: `${process.env.SHOTS}/rank-${width}.png` });
+      await open(page, "/season");
+      await page.waitForTimeout(900);
+      await page.screenshot({ path: `${process.env.SHOTS}/season-${width}.png`, fullPage: true });
+    }
+  });

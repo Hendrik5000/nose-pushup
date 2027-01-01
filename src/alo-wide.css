@@ -193,11 +193,11 @@
       }
     }
 
-    /* The season: where I stand on the left, everyone on the right. */
+    /* The season: where I stand on the left, the rewards and everyone on the right. */
     & main.alo-season-page:has(> .alo-season-progress) {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-      grid-template-rows: auto auto auto auto 1fr;
-      column-gap: var(--alo-wide-gap);
+      grid-template-rows: auto auto auto auto auto 1fr;
+      column-gap: calc(var(--alo-wide-gap) * 1.5);
       align-items: start;
 
       & > * {
@@ -206,9 +206,18 @@
       & > header {
         grid-column: 1 / -1;
       }
-      & > details:has(.standings) {
+      & > .alo-season-side {
+        display: grid;
         grid-column: 2;
-        grid-row: 2 / span 4;
+        grid-row: 2 / span 5;
+        gap: 1.25rem;
+        min-inline-size: 0;
+        margin-block-start: 1rem;
+
+        /* All rewards in one row. */
+        & .reward-shop > ul {
+          grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+        }
       }
     }
 
@@ -217,7 +226,7 @@
       display: grid;
       grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
       grid-template-rows: auto auto auto 1fr;
-      column-gap: calc(var(--alo-wide-gap) * 1.5);
+      column-gap: calc(var(--alo-wide-gap) * 2.5);
       align-items: start;
 
       & > * {
@@ -229,6 +238,33 @@
       & > .alo-rank-results {
         grid-column: 2;
         grid-row: 2 / span 12;
+
+        & .standings > :not([data-podium]) {
+          max-inline-size: 46rem;
+        }
+      }
+      /* Each ranking shows my own number large, so the choice is worth looking at by itself. */
+      & .alo-rank-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        padding: 0;
+        background: none;
+
+        & > button {
+          display: flex;
+          flex-direction: column-reverse;
+          justify-content: center;
+          min-height: 5rem;
+          padding: 12px;
+          border-radius: 20px;
+          background: var(--card);
+        }
+        & small {
+          color: var(--foreground);
+          font-size: 1.375rem;
+          font-weight: 750;
+          line-height: 1.2;
+        }
       }
     }
 
