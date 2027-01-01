@@ -883,7 +883,8 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
           ))}
         </div>
       )}
-      {commands}
+      {/* A local answer is never submitted, so it keeps its place and its state. */}
+      {!submitted && commands}
       {typed && !localAnswer && !submitted && favoritesCurrent && (
         <button type="button" className="search-deep" onClick={() => void run()}>
           <span aria-hidden="true">
@@ -896,7 +897,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
           <ChevronRight aria-hidden="true" />
         </button>
       )}
-      {query.trim() && !localAnswer && submitted && !busy && visibleHits.length === 0 && (
+      {query.trim() && submitted && !busy && visibleHits.length === 0 && (
         <AloEmptyState
           illustration="search"
           title="Noch kein passender Treffer."
@@ -937,6 +938,7 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
           )}
         </section>
       )}
+      {submitted && !busy && commands}
       {favoritesCurrent && !typed && savedTasks.length > 0 && (
         <button type="button" className="search-deep" onClick={revealTasks}>
           <span aria-hidden="true">
