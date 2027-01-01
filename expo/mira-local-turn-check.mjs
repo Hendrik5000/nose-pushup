@@ -10,6 +10,8 @@ import {
 } from "./mira-local-turn.ts";
 import { miraBody } from "./mira-request.ts";
 import { answerMiraRaceCommand, evaluateMiraRace } from "./mira-race-operation.ts";
+import { answerMiraStrengthCommand } from "./mira-strength-operation.ts";
+import { oneRepMax, platesFor } from "./training-tools.ts";
 
 test("native Mira uses exact local calculation and text engine", () => {
   for (const [command, expected] of [
@@ -200,6 +202,89 @@ test("actual race turn never calls provider and reload keeps private race times 
   stale.depart();
   await assert.rejects(stale.run(command), /erneut an/);
   assert.equal(stale.calls.length, 0);
+});
+
+test("native Mira uses exact Web 1RM estimate and plate arithmetic", async () => {
+  const cases = [
+    ["1RM 100 kg x 5", /116,67 kg.*kein tatsächlich gemessener Bestwert/],
+    ["Maximalkraft: ,5 kg mit 1", /0,5 kg.*Epley-Schätzung/],
+    ["1RM 1000 kg x 12", /1\.400 kg/],
+    ["Hantelscheiben: 70 kg mit 20 kg Stange", /Pro Seite: 25 kg. Gesamtgewicht: 70 kg/],
+    ["Scheiben 71 kg bei 20 kg Langhantel", /Differenz: 1 kg/],
+    ["Scheiben 20 kg mit 20 kg Stange", /Pro Seite: Keine. Gesamtgewicht: 20 kg/],
+  ];
+  for (const [command, expected] of cases) {
+    const actual = answerNativeMiraLocal(command);
+    assert.match(actual, expected);
+    assert.equal(actual, answerMiraStrengthCommand(command).reply);
+  }
+  assert.equal(oneRepMax(100, 5), 100 * (1 + 5 / 30));
+  assert.deepEqual(platesFor(71, 20), { side: [25], total: 70, rest: 1 });
+
+  for (const filename of ["training-tools.ts", "mira-strength-operation.ts"]) {
+    const web = new URL("../src/lib/" + filename, import.meta.url);
+    if (!existsSync(web)) continue;
+    assert.equal(
+      readFileSync(new URL("./" + filename, import.meta.url), "utf8"),
+      readFileSync(web, "utf8"),
+    );
+  }
+  const webPath = new URL("../src/lib/mira-strength-operation.ts", import.meta.url);
+  if (existsSync(webPath)) {
+    const web = await import(webPath.href);
+    for (const [command] of cases)
+      assert.deepEqual(answerMiraStrengthCommand(command), web.answerMiraStrengthCommand(command));
+  }
+});
+
+test("explicit invalid strength commands never request a provider or recommend a load", async () => {
+  const f = fixture();
+  for (const [prefix, args, expected] of [
+    ["1RM ", "-1 kg x 5", /Bitte ein Gewicht/],
+    ["1RM ", "0 kg x 5", /Bitte ein Gewicht/],
+    ["1RM ", "1001 kg x 1", /Bitte ein Gewicht/],
+    ["1RM ", "20 kg x 0", /1 bis 12/],
+    ["1RM ", "20 kg x 13", /1 bis 12/],
+    ["1RM: ", "20 kg x 1.5", /1 bis 12/],
+    ["1RM: ", "1..2 kg x 5", /Bitte ein Gewicht/],
+    ["1RM: ", "1".repeat(2001), /Bitte ein Gewicht/],
+    ["Hantelscheiben: ", "10 kg mit 20 kg Stange", /gewicht prüfen/i],
+    ["Hantelscheiben: ", "70 kg mit -20 kg Stange", /gewicht prüfen/i],
+    ["Hantelscheiben: ", "1001 kg mit 20 kg Stange", /gewicht prüfen/i],
+    ["Hantelscheiben: ", "70 kg mit abc", /gewicht prüfen/i],
+  ]) {
+    const result = await f.run(prefix + args);
+    assert.equal(result.local, true);
+    assert.match(result.reply, expected);
+    assert.doesNotMatch(result.reply, /Geschätztes 1RM|Gesamtgewicht:/);
+  }
+  assert.equal(f.calls.length, 0);
+  assert.equal(answerNativeMiraLocal("Wie verbessere ich meine Maximalkraft?"), null);
+});
+
+test("real strength turns retain local privacy after transcript reload and reject stale/abort", async () => {
+  const f = fixture();
+  const commands = ["1RM 100 kg x 5", "Hantelscheiben: 70 kg mit 20 kg Stange"];
+  const messages = [];
+  for (const command of commands) {
+    const result = await f.run(command);
+    assert.equal(result.local, true);
+    assert.ok(nativeMiraTurnMessages(result).every((message) => message.localTool === true));
+    messages.push(...nativeMiraTurnMessages(result));
+  }
+  assert.equal(f.calls.length, 0);
+  const reopened = JSON.parse(JSON.stringify({ messages })).messages;
+  const ordinary = await f.run("Andere Frage", reopened);
+  assert.equal(ordinary.local, false);
+  assert.deepEqual(f.calls, [{ text: "Andere Frage", past: [] }]);
+
+  const cancelled = fixture();
+  cancelled.controller.abort();
+  await assert.rejects(cancelled.run(commands[0]), /erneut an/);
+  const stale = fixture();
+  stale.depart();
+  await assert.rejects(stale.run(commands[1]), /erneut an/);
+  assert.equal(cancelled.calls.length + stale.calls.length, 0);
 });
 
 test("provider context remains bounded after skipping local pairs", async () => {

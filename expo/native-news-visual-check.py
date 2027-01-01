@@ -53,7 +53,7 @@ class NewsGuardTests(unittest.TestCase):
     def test_first_expanded_calendar_event_and_date(self):
         xml = hierarchy(
             row("Silvester 2027", 100, 130),
-            row("Event-Kalender", 200, 220),
+            row("Event-Kalender", 200, 220, **{"clickable": "true"}),
             row("Valentinswoche 2027", 250, 280),
             row("8. Februar – 14. Februar", 290, 310),
             row("Ostern 2027", 400, 440),
@@ -64,12 +64,89 @@ class NewsGuardTests(unittest.TestCase):
 
     def test_missing_first_event_date_cannot_use_second_range(self):
         xml = hierarchy(
-            row("Event-Kalender", 100, 120),
+            row("Event-Kalender", 100, 120, **{"clickable": "true"}),
             row("Valentinswoche 2027", 130, 170),
             row("Ostern 2027", 180, 210),
             row("21. März – 29. März", 230, 250),
         )
         self.assertIsNone(news.first_calendar_event(news.app_visible(visual, xml)))
+
+    def calendar_xml(self, header_top=1000, expanded=None, content=False, duplicate=False,
+                     clickable=True, package=visual.APP_ID, distant=False):
+        attrs = {"clickable": str(clickable).lower(), "enabled": "true"}
+        if expanded is not None:
+            attrs["expanded"] = str(expanded).lower()
+        nodes = [
+            row("", 100, 1450, **{"scrollable": "true", "class": "android.widget.ScrollView"}),
+            row("Event-Kalender", header_top, header_top + 96, package, **attrs),
+        ]
+        if duplicate:
+            nodes.append(row("Event-Kalender", header_top - 100, header_top - 40, **attrs))
+        if content:
+            top = header_top + (220 if distant else 106)
+            nodes.extend([row("Valentinswoche 2027", top, top + 36),
+                          row("8. Februar – 14. Februar", top + 40, top + 80)])
+        return hierarchy(*nodes)
+
+    def test_exact_calendar_button_and_real_adjacent_row_without_expanded_flag(self):
+        collapsed = self.calendar_xml()
+        expanded = self.calendar_xml(content=True)
+        with patch.object(visual, "ui_xml", side_effect=[collapsed, collapsed, expanded]), \
+             patch.object(visual, "shell") as shell, patch.object(news.time, "sleep"):
+            self.assertEqual(news.open_calendar_first_event(visual),
+                             {"title": "Valentinswoche 2027", "range": "8. Februar – 14. Februar"})
+        shell.assert_called_once_with("input", "tap", "300", "1048")
+
+    def test_calendar_repositions_before_tap_only_and_requires_header_readback(self):
+        low = self.calendar_xml(header_top=1220)
+        higher = self.calendar_xml(header_top=1050)
+        expanded = self.calendar_xml(header_top=1050, expanded=True, content=True)
+        with patch.object(visual, "ui_xml", side_effect=[low, low, higher, expanded]), \
+             patch.object(visual, "shell") as shell, patch.object(news.time, "sleep"):
+            self.assertEqual(news.open_calendar_first_event(visual)["title"], "Valentinswoche 2027")
+        self.assertEqual(shell.call_count, 2)
+        self.assertEqual(shell.call_args_list[0].args[1], "swipe")
+        self.assertEqual(shell.call_args_list[1].args, ("input", "tap", "300", "1098"))
+
+    def test_calendar_refuses_nonclickable_foreign_or_duplicate_and_preopened(self):
+        for bad in (self.calendar_xml(clickable=False),
+                    self.calendar_xml(duplicate=True),
+                    self.calendar_xml(expanded=True),
+                    self.calendar_xml(content=True)):
+            with self.subTest(bad=bad), patch.object(visual, "ui_xml", return_value=bad), \
+                 patch.object(visual, "shell") as shell, patch.object(news.time, "sleep"), \
+                 self.assertRaises(RuntimeError):
+                news.open_calendar_first_event(visual)
+            shell.assert_not_called()
+        foreign = self.calendar_xml(package="other")
+        self.assertEqual(news.app_visible(visual, foreign)[0:] , [])
+        with self.assertRaises(RuntimeError):
+            news.calendar_header(visual, news.app_visible(visual, foreign))
+
+    def test_calendar_disappearing_after_reposition_or_tap_fails_without_later_scroll(self):
+        low = self.calendar_xml(header_top=1220)
+        collapsed = self.calendar_xml()
+        missing = hierarchy(row("", 100, 1450, **{"scrollable": "true", "class": "android.widget.ScrollView"}))
+        for states, expected_action in (([low, low, missing], "swipe"),
+                                        ([collapsed, collapsed, missing], "tap")):
+            with patch.object(visual, "ui_xml", side_effect=states), \
+                 patch.object(visual, "shell") as shell, patch.object(news.time, "sleep"), \
+                 self.assertRaises(RuntimeError):
+                news.open_calendar_first_event(visual)
+            self.assertEqual(shell.call_count, 1)
+            self.assertEqual(shell.call_args.args[1], expected_action)
+
+    def test_calendar_after_tap_requires_row_not_just_expanded_flag_never_scrolls(self):
+        collapsed = self.calendar_xml()
+        for bad in (self.calendar_xml(expanded=True),
+                    self.calendar_xml(expanded=False, content=True),
+                    self.calendar_xml(content=True, distant=True),
+                    collapsed):
+            with self.subTest(bad=bad), patch.object(visual, "ui_xml", side_effect=[collapsed, collapsed] + [bad] * 8), \
+                 patch.object(visual, "shell") as shell, patch.object(news.time, "sleep"), \
+                 self.assertRaisesRegex(RuntimeError, "immediately after"):
+                news.open_calendar_first_event(visual)
+            shell.assert_called_once_with("input", "tap", "300", "1048")
 
     def test_foreign_hidden_or_invalid_bounds_are_never_observed(self):
         xml = hierarchy(

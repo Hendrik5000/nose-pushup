@@ -2,6 +2,7 @@
 
 First group: bc9450beb78d0d94a39a5d434eca366ab753f8c3.
 Race extension base: be01d5561095b0c51e9bd76170a7876b78278d37.
+Strength estimate extension base: d624bcf9829298a6765834063d89ad6d8ab74e79.
 
 Native Mira previously sent every typed or spoken message to the native Google
 route. The first local tool group now executes actual calculations, unit
@@ -63,6 +64,33 @@ the Web engine when the full source tree is present, and verify partial/full
 values, syntax, limits, no provider and context exclusion. The existing JSX
 check renders the fourth example and verifies draft insertion and both
 shared Shell send paths.
+
+## Strength estimate extension
+
+One additional draft example “1RM 100 kg x 5” performs the existing Epley
+estimate, explicitly not a measured personal best or prescribed load. An
+inline hint shows the supported second command “Hantelscheiben: 70 kg mit
+20 kg Stange”; it calculates plates per side, achievable total and any
+difference from the supplied target. Both operations accept explicit current
+message inputs only, using the existing Web limits: 1 to 12 whole repetitions,
+positive estimate input up to 1000 kg, valid nonnegative bar and total up to
+1000 kg, with the original 2000-character command bound. An invalid explicit
+numeric or colon-delimited command returns local input help, not inference.
+Normal natural-language questions are unaffected.
+
+The pure existing Web training calculation file and the extracted direct
+strength parser are byte-identical across Native and Web via the same
+pinned sync allowlist. Existing valid Web replies and metric visuals are
+retained. The first four examples stay unchanged. No warmup or exercise
+prescription is added to Native, and there is no change to workout data,
+health data, records, bests, XP, database or API calls. The same text/speech
+local-first turn guard and marked local history/context exclusion apply.
+
+Both normal native checks exercise exact Web module parity, valid and
+invalid values, no provider call, history reload exclusion and abort/owner
+boundaries. The existing JSX check now verifies the fifth draft example
+and the plate-command hint. Web regression tests cover the actual Web
+local router and its exact previous valid visual replies.
 
 This is not complete Web tool/agent parity. Other training/recipe evaluations
 and richer result panels are separate extensions; no unsupported commands

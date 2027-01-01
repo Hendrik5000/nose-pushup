@@ -19,7 +19,7 @@ export function NativeMiraLocalExamples({ pick, disabled }) {
         Direkt auf dem Gerät
       </Text>
       <Text style={label}>
-        Rechnen, Text bearbeiten und Abschnittszeiten auswerten, ohne KI-Anfrage.
+        Rechnen, Text bearbeiten und Zeiten oder Kraftwerte auswerten, ohne KI-Anfrage.
       </Text>
       {NATIVE_MIRA_LOCAL_EXAMPLES.map((example) => (
         <Pressable
@@ -41,6 +41,9 @@ export function NativeMiraLocalExamples({ pick, disabled }) {
           <Text numberOfLines={2} style={label}>
             {example.prompt}
           </Text>
+          {example.id === "strength" && (
+            <Text style={label}>Auch als Textbefehl: Hantelscheiben: 70 kg mit 20 kg Stange</Text>
+          )}
         </Pressable>
       ))}
     </View>
