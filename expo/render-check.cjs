@@ -306,6 +306,91 @@ for (const light of [false, true]) {
     }
   }
 }
+// A typed query transfers only on its explicit tap, not on render or submit.
+// Keep the modal after failure and consume one successful press per opening.
+for (const light of [false, true]) {
+  appearance = { light, haptic: true, sound: true };
+  for (const width of [320, 390]) {
+    cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+    const scope = createSpotlightAccountScope();
+    scope.update("draft-probe");
+    const lease = scope.capture("draft-probe");
+    const dock = useDock("draft-probe", "Apps");
+    dock.query = "  Frage   an Mira  ";
+    const label = "Mira fragen: „Frage an Mira“";
+    const calls = [];
+    let status = "busy";
+    const props = {
+      dock,
+      spotlightAccount: lease,
+      onAskMira: (text, source) => {
+        calls.push({ text, source });
+        return status;
+      },
+    };
+    const defaultState = react.useState;
+    const values = [];
+    let at = 0;
+    react.useState = (initial) => {
+      const index = at++;
+      if (!(index in values)) values[index] = initial;
+      return [values[index], (value) => (values[index] = value)];
+    };
+    try {
+      const home = Library(props);
+      assert.equal(findSpotlightButton(home, label), undefined);
+      assert.deepEqual(calls, []);
+      findSpotlightButton(home, "Überall suchen").props.onPress();
+      at = 0;
+      const modal = Library(props);
+      const button = findSpotlightButton(modal, label);
+      assert(button);
+      assert(JSON.stringify(modal).includes("Zum aktuellen Mira-Entwurf hinzufügen"));
+      assert.match(button.props.accessibilityHint, /Du sendest selbst/);
+      assert(button.props.style({ pressed: false }).minHeight >= 44);
+      assert.equal(
+        button.props.style({ pressed: false }).backgroundColor,
+        light ? "#f1f1f1" : "#181818",
+      );
+      assert.deepEqual(calls, []);
+      findSpotlightButton(modal, "Suchergebnisse anzeigen").props.onPress();
+      assert.deepEqual(calls, []);
+      button.props.onPress();
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].text, "Frage an Mira");
+      assert.equal(calls[0].source, lease);
+      assert.equal(values[1], true); // Busy: modal stays open.
+      at = 0;
+      const busyModal = Library(props);
+      assert(JSON.stringify(busyModal).includes("Mira ist gerade beschäftigt"));
+      status = "too-long";
+      findSpotlightButton(busyModal, label).props.onPress();
+      assert.equal(values[1], true);
+      at = 0;
+      const fullModal = Library(props);
+      assert(JSON.stringify(fullModal).includes("Dein Mira-Entwurf ist zu voll"));
+      status = "ready";
+      const success = findSpotlightButton(fullModal, label);
+      success.props.onPress();
+      assert.equal(values[1], false);
+      assert.equal(calls.length, 3);
+      success.props.onPress();
+      assert.equal(calls.length, 3);
+      scope.update("other");
+      button.props.onPress();
+      assert.equal(calls.length, 3);
+      scope.update("draft-probe");
+      button.props.onPress();
+      assert.equal(calls.length, 3);
+    } finally {
+      react.useState = defaultState;
+    }
+  }
+}
+console.log(
+  "Native Spotlight explicit Mira draft, no auto-transfer and stale account at 320/390 passed",
+);
+
 assert.deepEqual(copies, ["2", "2", "2", "2"]);
 cache["react-native"].NativeModules = priorNativeModules;
 cache["react-native"].Keyboard = priorKeyboard;

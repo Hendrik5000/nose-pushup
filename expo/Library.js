@@ -681,13 +681,14 @@ function Day({ dock, go }) {
     </View>
   );
 }
-export function Library({ dock, go, controls, spotlightAccount }) {
+export function Library({ dock, go, controls, spotlightAccount, onAskMira }) {
   const { pins, save, ids, query, filter, editing, edit, recent } = dock;
   const { width } = useWindowDimensions();
   const wide = width >= 1024;
   const available = Math.min(width, wide ? 1024 : 736) - 32;
   const [swap, setSwap] = useState(null);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
+  const handoffCommitted = React.useRef(false);
   const search = React.useRef(),
     list = React.useRef();
   const filtered = filterLibraryAppsByQuery(catalog, query, (app) => app.section);
@@ -696,9 +697,11 @@ export function Library({ dock, go, controls, spotlightAccount }) {
   function openSpotlight() {
     if (editing || !spotlightCurrent()) return;
     Keyboard.dismiss();
+    handoffCommitted.current = false;
     setSpotlightOpen(true);
   }
   function closeSpotlight() {
+    handoffCommitted.current = true;
     setSpotlightOpen(false);
   }
   function openHit(id) {
@@ -706,6 +709,23 @@ export function Library({ dock, go, controls, spotlightAccount }) {
     Keyboard.dismiss();
     closeSpotlight();
     go(id);
+  }
+  function askMira(text) {
+    if (!spotlightCurrent()) return "stale";
+    if (editing || !spotlightOpen || handoffCommitted.current || typeof onAskMira !== "function")
+      return "busy";
+    handoffCommitted.current = true;
+    let status = "invalid";
+    try {
+      status = onAskMira(text, spotlightAccount);
+      if (status === "ready" && spotlightCurrent()) {
+        Keyboard.dismiss();
+        closeSpotlight();
+      }
+      return status;
+    } finally {
+      if (status !== "ready") handoffCommitted.current = false;
+    }
   }
   function cancel() {
     if (swap) setSwap(null);
@@ -875,6 +895,7 @@ export function Library({ dock, go, controls, spotlightAccount }) {
             }}
             onClose={closeSpotlight}
             onOpen={openHit}
+            onAskMira={typeof onAskMira === "function" ? askMira : undefined}
             results={filtered}
             renderPicture={(id, size = 36) => <Picture id={id} size={size} />}
           />

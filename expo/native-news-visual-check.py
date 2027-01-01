@@ -1,4 +1,6 @@
 """Pure News screenshot helper tests; no Android, network, or filesystem writes."""
+from contextlib import redirect_stdout
+import io
 import importlib.util
 import json
 import struct
@@ -167,6 +169,33 @@ class NewsGuardTests(unittest.TestCase):
         files["web-news-actions.json"].data = json.dumps(wrong).encode()
         with self.assertRaises(RuntimeError):
             news.compare_news(visual, files)
+
+    def test_runner_contexts_fail_closed_without_raw_environment(self):
+        env = {
+            "GITHUB_ACTIONS": "true",
+            "ALO_VISUAL_EVENT_NAME": "workflow_dispatch",
+            "RUNNER_OS": "Linux",
+            "RUNNER_ARCH": "X64",
+            "ALO_VISUAL_RUNNER_ENVIRONMENT": "github-hosted",
+        }
+        stream = io.StringIO()
+        with patch.dict(visual.os.environ, env, clear=True), \
+             patch.object(visual.os, "access", return_value=True), redirect_stdout(stream):
+            news.require_news_runner(visual)
+        self.assertIn("manual=matched", stream.getvalue())
+        self.assertIn("hosted=matched", stream.getvalue())
+        for field in env:
+            stream = io.StringIO()
+            with patch.dict(visual.os.environ, {**env, field: "private-value"}, clear=True), \
+                 patch.object(visual.os, "access", return_value=True), redirect_stdout(stream), \
+                 self.assertRaises(RuntimeError):
+                news.require_news_runner(visual)
+            self.assertIn("unmatched", stream.getvalue())
+            self.assertNotIn("private-value", stream.getvalue())
+        with patch.dict(visual.os.environ, env, clear=True), \
+             patch.object(visual.os, "access", return_value=False), redirect_stdout(io.StringIO()), \
+             self.assertRaises(RuntimeError):
+            news.require_news_runner(visual)
 
     def test_capture_is_not_a_local_device_entrypoint(self):
         with patch.dict(visual.os.environ, {"GITHUB_ACTIONS": "false"}, clear=True):

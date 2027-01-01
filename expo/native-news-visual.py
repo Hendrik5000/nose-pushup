@@ -119,15 +119,29 @@ def epoch_seconds(visual):
     return epoch
 
 
+def require_news_runner(visual):
+    # The capture step binds trusted Actions contexts explicitly. Do not rely on
+    # shell-only defaults being exported identically to the Python subprocess.
+    env = visual.os.environ
+    checks = {
+        "actions": env.get("GITHUB_ACTIONS") == "true",
+        "manual": env.get("ALO_VISUAL_EVENT_NAME") == "workflow_dispatch",
+        "linux": env.get("RUNNER_OS") == "Linux",
+        "x64": env.get("RUNNER_ARCH") == "X64",
+        "hosted": env.get("ALO_VISUAL_RUNNER_ENVIRONMENT") == "github-hosted",
+        "kvm": visual.os.access("/dev/kvm", visual.os.R_OK | visual.os.W_OK),
+    }
+    # Never print the environment or any raw variable values.
+    print("News runner guard: " + ", ".join(
+        name + "=" + ("matched" if matched else "unmatched") for name, matched in checks.items()
+    ))
+    visual.insist(all(checks.values()),
+                  "News requires the existing ephemeral CI KVM run; no local device")
+
+
 def capture_news(visual, shots):
     """Called from existing guarded capture while the same fresh emulator is running."""
-    visual.insist(visual.os.environ.get("GITHUB_ACTIONS") == "true"
-                  and visual.os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
-                  and visual.os.environ.get("RUNNER_OS") == "Linux"
-                  and visual.os.environ.get("RUNNER_ARCH") == "X64"
-                  and visual.os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
-                  and visual.os.access("/dev/kvm", visual.os.R_OK | visual.os.W_OK),
-                  "News requires the existing ephemeral CI KVM run; no local device")
+    require_news_runner(visual)
     proof = json.loads((shots / "native-actions.json").read_text())
     visual.insist(
         proof.get("package") == visual.APP_ID and proof.get("actualEmulator") == visual.SERIAL

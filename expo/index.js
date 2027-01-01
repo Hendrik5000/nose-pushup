@@ -18,6 +18,7 @@ import { Account, Contacts } from "./Preferences";
 import * as vault from "expo-secure-store";
 import { useChats, ChatHistory, Sidebar, QuickTools, CloudHistory } from "./Mira";
 import { createSpotlightAccountScope } from "./spotlight-scope";
+import { prepareSpotlightMiraDraft } from "./spotlight-mira-draft";
 import {
   createMascotAccountPreference,
   readMascotDevicePreferences,
@@ -171,9 +172,16 @@ function Shell({ uid, spotlightAccount }) {
   }
 
   const [history, H] = useState([]),
-    [prompt, P] = useState(""),
+    [prompt, setPrompt] = useState(""),
     [draft, A] = useState(""),
     [busy, B] = useState(false);
+  // Keep the latest draft available even before React commits a queued input update.
+  const promptRef = useRef("");
+  function P(value) {
+    const next = typeof value === "function" ? value(promptRef.current) : value;
+    promptRef.current = next;
+    setPrompt(next);
+  }
   const store = useChats(uid);
   const [quote, reply] = useState(null);
   const pendingMessage = useRef(null);
@@ -388,6 +396,27 @@ function Shell({ uid, spotlightAccount }) {
     L("");
     S((s) => (s.includes(p) ? s.slice(0, s.indexOf(p) + 1) : [...s, p]));
   };
+  function draftFromSpotlight(query, source) {
+    if (spotlightAccount.owner !== uid) return "stale";
+    const result = prepareSpotlightMiraDraft(
+      source,
+      spotlightAccount,
+      query,
+      promptRef.current,
+      busy ||
+        sending.current ||
+        Boolean(request.current) ||
+        talk ||
+        listening ||
+        Boolean(spokenRequest.current),
+    );
+    if (result.status !== "ready") return result.status;
+    // Do not open or clear a chat, start voice, or send a provider request.
+    P(result.draft);
+    showPicker(null);
+    go("Mira");
+    return "ready";
+  }
   const back = () => {
     if (stack.length > 1) {
       D([]);
@@ -663,7 +692,13 @@ function Shell({ uid, spotlightAccount }) {
             busy={busy}
           />
           {page === "Apps" ? (
-            <Library go={go} dock={dock} controls={controls} spotlightAccount={spotlightAccount} />
+            <Library
+              go={go}
+              dock={dock}
+              controls={controls}
+              spotlightAccount={spotlightAccount}
+              onAskMira={draftFromSpotlight}
+            />
           ) : (
             <>
               <View style={{ height: ai ? (chatTitle ? 94 : 78) : 60, justifyContent: "center" }}>
