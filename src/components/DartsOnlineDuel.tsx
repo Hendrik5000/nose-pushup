@@ -12,7 +12,7 @@ import {
 import { normalizeDartsDuelCode, toDartsDuelMatch, type DartsDuelRoom } from "@/lib/darts-duel";
 import { averageDartsVisit, DARTS_START_SCORE } from "@/lib/darts-match";
 import { formatDecimal } from "@/lib/format-number";
-import { DartsThrowStage } from "@/components/DartsThrowStage";
+import { DartsDistanceStage } from "@/components/DartsDistanceStage";
 import type { BoardMarker } from "@/components/DartsBoard";
 import type { DartsXpClaimResult } from "@/lib/darts-xp.functions";
 
@@ -360,8 +360,8 @@ export function DartsOnlineDuel({ userId, xpFeedback, onFinish, onExit }: Props)
             >
               {myTurn ? (
                 <p>
-                  Du bist dran. Wurf {pendingDarts.length + 1} von 3: zieh den Dart an der Wurfhand
-                  zur Scheibe.
+                  Du bist dran. Wurf {pendingDarts.length + 1} von 3: stelle seitliche Ausrichtung,
+                  Höhe und Wurfkraft für diesen Dart ein.
                 </p>
               ) : (
                 <p>Der Gegner wirft gerade. Der Spielstand wird live synchronisiert.</p>
@@ -391,10 +391,11 @@ export function DartsOnlineDuel({ userId, xpFeedback, onFinish, onExit }: Props)
                       </span>
                     </div>
                   ) : (
-                    <DartsThrowStage throws={pendingDarts} onThrow={recordDart} />
+                    <DartsDistanceStage throws={pendingDarts} onThrow={recordDart} />
                   )}
                   <p className="mx-auto mt-2 max-w-[420px] text-center text-xs text-muted-foreground">
-                    Jeder Wurf wird einzeln gewertet. Der Wurfwinkel lenkt den Einschlag mit ab.
+                    Jeder Dart wird einzeln aus 3 m geworfen. Stelle Ausrichtung, Höhe und Kraft vor
+                    jedem Wurf passend ein.
                   </p>
                 </div>
                 <div>

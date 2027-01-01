@@ -83,27 +83,6 @@ export function NativeMiraAnswerActions({
         >
           <Tint icon={result === "copied" ? Check : Copy} size={19} color="#badcff" />
         </Pressable>
-        {reader && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={active ? "Miras Antwort stoppen" : "Miras Antwort vorlesen"}
-            accessibilityState={{ disabled, selected: active }}
-            disabled={disabled}
-            onPress={() => {
-              if (current() && !disabled) reader(message);
-            }}
-            style={({ pressed }) => ({
-              minHeight: 44,
-              minWidth: 44,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: 12,
-              opacity: disabled ? 0.45 : pressed ? 0.6 : 1,
-            })}
-          >
-            <Tint icon={active ? VolumeX : Volume2} size={19} color="#badcff" />
-          </Pressable>
-        )}
         {rate &&
           [
             ["up", ThumbsUp, "Antwort gefällt mir"],
@@ -131,6 +110,27 @@ export function NativeMiraAnswerActions({
               <Tint icon={Icon} size={19} color="#badcff" />
             </Pressable>
           ))}
+        {reader && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={active ? "Miras Antwort stoppen" : "Miras Antwort vorlesen"}
+            accessibilityState={{ disabled, selected: active }}
+            disabled={disabled}
+            onPress={() => {
+              if (current() && !disabled) reader(message);
+            }}
+            style={({ pressed }) => ({
+              minHeight: 44,
+              minWidth: 44,
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: 12,
+              opacity: disabled ? 0.45 : pressed ? 0.6 : 1,
+            })}
+          >
+            <Tint icon={active ? VolumeX : Volume2} size={19} color="#badcff" />
+          </Pressable>
+        )}
         {result === "copied" && (
           <Text accessibilityLiveRegion="polite" style={{ color: "#badcff", fontSize: 12 }}>
             Kopiert

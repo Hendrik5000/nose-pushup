@@ -59,6 +59,9 @@ const mocks = {
     },
   },
   "expo-speech": {
+    async getAvailableVoicesAsync() {
+      return [{ identifier: "synthetic" }];
+    },
     speak: (value, options) => out.push({ value, options }),
     async stop() {
       stops++;
@@ -130,6 +133,7 @@ function find(tree, match) {
   assert.deepEqual(calls, ["Hallo"]);
   await flush();
   assert.equal(out.length, 1);
+  out[0].options.onStart();
   out[0].options.onBoundary({ charIndex: 6 });
   const mini = render(true);
   assert.equal(mini.props.phase, "speaking");

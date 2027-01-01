@@ -230,6 +230,24 @@ test("the player manually aims and releases each dart, with a keyboard value as 
   assert.match(stage, /transform: "translateZ\(16px\)"/);
 });
 
+test("online player duels use individually adjustable distance throws", () => {
+  const duel = readFileSync(
+    new URL("../src/components/DartsOnlineDuel.tsx", import.meta.url),
+    "utf8",
+  );
+  const stage = readFileSync(
+    new URL("../src/components/DartsDistanceStage.tsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(duel, /import \{ DartsDistanceStage \} from "@\/components\/DartsDistanceStage"/);
+  assert.match(duel, /<DartsDistanceStage throws=\{pendingDarts\} onThrow=\{recordDart\} \/>/);
+  assert.doesNotMatch(duel, /DartsThrowStage/);
+  assert.match(stage, /axis === "x" \? "Seitlich" : "Höhe"/);
+  assert.match(stage, /Wurfkraft/);
+  assert.match(stage, /setAim\(start\)/);
+});
+
 test("manual pointer aim projects to real scoring coordinates and rejects invalid board sizes", () => {
   const viewport = { left: 20, top: 40, width: 300, height: 300 };
   assert.deepEqual(mapDartsPointerToBoard(170, 190, viewport), { x: 0, y: 0 });

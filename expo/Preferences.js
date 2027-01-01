@@ -1,5 +1,8 @@
 import { useWindowDimensions } from "react-native";
 import Svg, { Circle, Defs, RadialGradient, Stop, Rect } from "react-native-svg";
+import Volume2 from "lucide-react-native/icons/volume-2";
+import Vibrate from "lucide-react-native/icons/vibrate";
+import Users from "lucide-react-native/icons/users";
 import Camera from "lucide-react-native/icons/camera";
 import { View, Text, Pressable, TextInput, LinearGradient, Tint } from "./Theme";
 import React, { useState, useEffect, useRef } from "react";
@@ -10,7 +13,11 @@ import { filterProfileSettingsGroups, getProfileSettingsCategory } from "./profi
 import Next from "lucide-react-native/icons/chevron-right";
 import Search from "lucide-react-native/icons/search";
 import { db } from "./client";
-import { createActivityPrivacyConfirmation, currentOwner } from "./native-account-privacy";
+import {
+  createActivityPrivacyConfirmation,
+  currentOwner,
+  saveDisplayName,
+} from "./native-account-privacy";
 const row = { flexDirection: "row", alignItems: "center", gap: 14 };
 const label = { fontSize: 16, fontWeight: "600", color: "white", letterSpacing: -0.4 };
 const sub = { fontSize: 13, color: "#babec4", lineHeight: 19 };
@@ -23,7 +30,7 @@ import { createProfileLookAccount, DEFAULT_PROFILE_LOOK, bannerCrop } from "./pr
 import { Linking, Share } from "react-native";
 import { matchesSettingsSearch } from "./profile-settings";
 const modes = { dark: "Dunkel", light: "Hell", system: "Automatisch" };
-const destinations = { profile: "Profil", history: "Training", community: "Nexus" };
+
 const shortcuts = [
   "Mira-Einstellungen",
   "Health",
@@ -34,10 +41,173 @@ const shortcuts = [
   "Alo News",
   "Postfach",
 ];
-function Overview({ profile, control, go, uid, refreshProfile, account }) {
-  const [query, filter] = useState(""),
-    [expanded, expand] = useState(null),
-    [saving, busy] = useState(false);
+function ToggleRow({ title, description, icon, turn, light, checked, disabled, press }) {
+  const colors = settingsStops(turn, light);
+  const known = typeof checked === "boolean";
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={title}
+      accessibilityHint={description}
+      accessibilityState={{ checked: !!checked, disabled: disabled || !known }}
+      disabled={disabled || !known}
+      onPress={press}
+      style={{
+        ...row,
+        gap: 12,
+        minHeight: 60,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 12,
+      }}
+    >
+      <LinearGradient
+        originalColors
+        colors={colors.background}
+        style={{
+          width: 36,
+          height: 36,
+          borderRadius: 12,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Tint icon={icon} color={colors.ink} size={20} />
+      </LinearGradient>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ ...label, fontSize: 14 }}>{title}</Text>
+        <Text style={{ ...sub, fontSize: 12, lineHeight: 16 }}>{description}</Text>
+      </View>
+      <Text style={{ ...sub, fontSize: 12 }}>
+        {disabled || !known ? "–" : checked ? "Ein" : "Aus"}
+      </Text>
+      <View
+        originalColors
+        style={{
+          width: 42,
+          height: 24,
+          borderRadius: 12,
+          padding: 3,
+          alignItems: checked ? "flex-end" : "flex-start",
+          backgroundColor: checked
+            ? light
+              ? "#245c92"
+              : "#badcff"
+            : light
+              ? "#ced3da"
+              : "#47494f",
+        }}
+      >
+        <View
+          originalColors
+          style={{
+            width: 18,
+            height: 18,
+            borderRadius: 9,
+            backgroundColor: checked && !light ? "#172739" : "white",
+          }}
+        />
+      </View>
+    </Pressable>
+  );
+}
+function NameEditor({ profile, account, uid, refreshProfile }) {
+  const [edit, change] = useState(null);
+  const [message, status] = useState("");
+  const [saving, busy] = useState(false);
+  const lock = useRef(false),
+    alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  const ownerReady = currentOwner(account, uid);
+  const value = edit?.text ?? profile.display_name ?? "";
+  const changed = edit && value.trim() !== (edit.base?.trim() || "");
+  async function save() {
+    if (!changed || lock.current || !alive.current || !currentOwner(account, uid)) return;
+    lock.current = true;
+    busy(true);
+    const result = await saveDisplayName(db, account, uid, edit.base, value);
+    lock.current = false;
+    if (!currentOwner(account, uid)) return;
+    if (!alive.current) {
+      if (result === "saved" || result === "conflict") refreshProfile();
+      return;
+    }
+    busy(false);
+    if (result === "saved") {
+      change({ base: value.trim() || null, text: value.trim() });
+      status("Profil gespeichert.");
+      refreshProfile();
+    } else if (result === "conflict") {
+      refreshProfile();
+      status(
+        "Der Name wurde inzwischen geändert. Setze die Eingabe zurück, um den aktuellen Namen zu laden.",
+      );
+    } else status("Speichern konnte nicht bestätigt werden. Deine Änderungen bleiben verfügbar.");
+  }
+  return (
+    <View style={{ ...panel, padding: 16, gap: 12 }}>
+      <Text style={label}>Profil bearbeiten</Text>
+      <Text style={sub}>Anzeigename</Text>
+      <TextInput
+        accessibilityLabel="Anzeigename"
+        style={{
+          minHeight: 48,
+          paddingHorizontal: 14,
+          borderRadius: 16,
+          backgroundColor: "#292a30",
+          color: "white",
+          fontSize: 16,
+        }}
+        maxLength={60}
+        editable={ownerReady && !saving && profile.display_name !== undefined}
+        value={value}
+        onChangeText={(text) => {
+          if (!alive.current || !currentOwner(account, uid)) return;
+          status("");
+          change({ base: edit ? edit.base : profile.display_name, text });
+        }}
+      />
+      {!!message && (
+        <Text accessibilityLiveRegion="polite" style={sub}>
+          {message}
+        </Text>
+      )}
+      <Action on disabled={!ownerReady || !changed || saving} press={save}>
+        {saving ? "Speichert …" : "Speichern"}
+      </Action>
+      {!!edit && (
+        <Action
+          disabled={!ownerReady || saving}
+          press={() => {
+            if (!alive.current || !currentOwner(account, uid)) return;
+            change(null);
+            status("");
+          }}
+        >
+          Zurücksetzen
+        </Action>
+      )}
+    </View>
+  );
+}
+function Overview({
+  profile,
+  control,
+  go,
+  uid,
+  refreshProfile,
+  account,
+  section,
+  openSection,
+  query = "",
+  filter,
+}) {
+  const [saving, busy] = useState(false);
   const groups = filterProfileSettingsGroups(query);
   const matches = shortcuts.filter((app) =>
     matchesSettingsSearch(app === "Health" ? "Alo Health Gesundheit" : app, query),
@@ -89,6 +259,17 @@ function Overview({ profile, control, go, uid, refreshProfile, account }) {
   }
   function content(id) {
     switch (id) {
+      case "profile":
+        return (
+          <>
+            <NameEditor {...{ profile, account, uid, refreshProfile }} />
+            {links(["Profil"])}
+          </>
+        );
+      case "community":
+        return links(["Nexus", "Clubs", "Rangliste"]);
+      case "history":
+        return links(["Training", "Laufen"]);
       case "training":
         return links(["Coach", "Training", "Übungen", "Programme", "Laufen", "Calisthenics"]);
       case "apps":
@@ -112,19 +293,27 @@ function Overview({ profile, control, go, uid, refreshProfile, account }) {
       case "controls":
         return (
           <>
-            {[
-              ["sound", "Töne"],
-              ["haptic", "Vibrieren"],
-            ].map(([key, name]) => (
-              <Action
-                key={key}
-                disabled={!control.ready}
-                on={control[key]}
-                press={() => control.save({ [key]: !control[key] })}
-              >
-                {name + " · " + (control[key] ? "An" : "Aus")}
-              </Action>
-            ))}
+            <Text style={label}>Feedback</Text>
+            <ToggleRow
+              title="Sound"
+              description="Kurze Signaltöne, zum Beispiel bei Wiederholungen und Erfolgen."
+              icon={Volume2}
+              turn={40}
+              light={control.light}
+              checked={control.sound}
+              disabled={!control.ready}
+              press={() => control.save({ sound: !control.sound })}
+            />
+            <ToggleRow
+              title="Vibration"
+              description="Haptische Rückmeldung auf unterstützten Geräten."
+              icon={Vibrate}
+              turn={70}
+              light={control.light}
+              checked={control.haptic}
+              disabled={!control.ready}
+              press={() => control.save({ haptic: !control.haptic })}
+            />
             <Action press={control.tap}>Feedback testen</Action>
           </>
         );
@@ -147,14 +336,19 @@ function Overview({ profile, control, go, uid, refreshProfile, account }) {
         );
       case "privacy":
         return (
-          <Action
-            disabled={
-              saving || typeof profile.share_activity !== "boolean" || !currentOwner(account, uid)
-            }
-            press={changePrivacy}
-          >
-            {profile.share_activity ? "Tageswerte verbergen" : "Tageswerte freigeben"}
-          </Action>
+          <>
+            <Text style={label}>Aktivität teilen</Text>
+            <ToggleRow
+              title="Aktivität mit Freunden teilen"
+              description="Angenommene Freunde sehen, wie viel du an einem Tag trainiert hast."
+              icon={Users}
+              turn={-60}
+              light={control.light}
+              checked={profile.share_activity}
+              disabled={saving || !currentOwner(account, uid)}
+              press={changePrivacy}
+            />
+          </>
         );
       case "security":
         return (
@@ -205,6 +399,52 @@ function Overview({ profile, control, go, uid, refreshProfile, account }) {
         );
     }
   }
+  const selected = getProfileSettingsCategory(section);
+  if (selected) {
+    const colors = settingsStops(SETTINGS_TURNS[section], control.light);
+    return (
+      <View style={{ gap: 20 }}>
+        {section !== "notifications" && (
+          <LinearGradient
+            originalColors
+            colors={colors.background}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={{ ...row, gap: 16, padding: 16, borderRadius: 24 }}
+          >
+            <View
+              originalColors
+              style={{
+                width: 56,
+                height: 56,
+                borderRadius: 18.4,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: control.light ? "#ffffff80" : "#00000040",
+              }}
+            >
+              <Illustration id={section} size={38.4} color={colors.ink} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text
+                originalColors
+                accessibilityLiveRegion="polite"
+                style={{ ...label, fontSize: 17, color: colors.ink }}
+              >
+                {state[section] || selected.subtitle}
+              </Text>
+              {!!state[section] && (
+                <Text originalColors style={{ ...sub, color: colors.ink }}>
+                  {selected.subtitle}
+                </Text>
+              )}
+            </View>
+          </LinearGradient>
+        )}
+        <View style={{ gap: 10 }}>{content(section)}</View>
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 20 }}>
       <View style={{ ...row, paddingHorizontal: 14, borderRadius: 24, backgroundColor: "#191919" }}>
@@ -216,7 +456,6 @@ function Overview({ profile, control, go, uid, refreshProfile, account }) {
           value={query}
           onChangeText={(v) => {
             filter(v);
-            expand(null);
           }}
           maxLength={200}
         />
@@ -237,11 +476,9 @@ function Overview({ profile, control, go, uid, refreshProfile, account }) {
               <View key={id}>
                 <Pressable
                   accessibilityLabel={category.title + " öffnen"}
-                  accessibilityState={{ expanded: expanded === id }}
+                  accessibilityRole="button"
                   style={{ ...row, minHeight: 64, paddingVertical: 10, gap: 12 }}
-                  onPress={() =>
-                    destinations[id] ? go(destinations[id]) : expand(expanded === id ? null : id)
-                  }
+                  onPress={() => openSection(id)}
                 >
                   <LinearGradient
                     originalColors
@@ -264,13 +501,8 @@ function Overview({ profile, control, go, uid, refreshProfile, account }) {
                       {query.trim() ? category.subtitle : state[id] || category.subtitle}
                     </Text>
                   </View>
-                  <View style={{ transform: [{ rotate: expanded === id ? "90deg" : "0deg" }] }}>
-                    <Tint icon={Next} color="#aaa" size={16} />
-                  </View>
+                  <Tint icon={Next} color="#aaa" size={16} />
                 </Pressable>
-                {expanded === id && (
-                  <View style={{ gap: 7, paddingVertical: 8 }}>{content(id)}</View>
-                )}
               </View>
             );
           })}
@@ -616,7 +848,32 @@ function ProfileHero({ uid, profile, go, control, account }) {
     </View>
   );
 }
-export function Account({ profile, go, details, control, uid, refreshProfile, account }) {
+export function Account({
+  profile,
+  go,
+  details,
+  control,
+  uid,
+  refreshProfile,
+  account,
+  section,
+  openSection,
+  query,
+  filter,
+}) {
+  const props = {
+    profile,
+    go,
+    uid,
+    control,
+    refreshProfile,
+    account,
+    section,
+    openSection,
+    query,
+    filter,
+  };
+  if (section) return <Overview {...props} />;
   return (
     <View style={{ gap: 16 }}>
       <ProfileHero
@@ -625,26 +882,36 @@ export function Account({ profile, go, details, control, uid, refreshProfile, ac
       />
       {details ? (
         <View style={{ ...panel, padding: 17, gap: 12 }}>
+          <NameEditor {...props} />
           <Text style={label}>Serie · {profile.current_streak} Tage</Text>
           <Text style={label}>Tagesziel · {profile.daily_goal}</Text>
         </View>
       ) : (
-        <Overview {...{ profile, go, uid, control, refreshProfile, account }} />
+        <Overview {...props} />
       )}
       <Pressable
         style={{ ...panel, padding: 17 }}
-        onPress={() =>
+        disabled={!currentOwner(account, uid)}
+        onPress={() => {
+          if (!currentOwner(account, uid)) return;
+          let used = false;
           Alert.alert("Auf diesem Gerät abmelden?", undefined, [
             { text: "Abbrechen" },
             {
               text: "Abmelden",
               onPress: async () => {
-                const { error } = await db.auth.signOut({ scope: "local" });
-                if (error) Alert.alert("Abmeldung fehlgeschlagen");
+                if (used || !currentOwner(account, uid)) return;
+                used = true;
+                try {
+                  const { error } = await db.auth.signOut({ scope: "local" });
+                  if (error && currentOwner(account, uid)) Alert.alert("Abmeldung fehlgeschlagen");
+                } catch {
+                  if (currentOwner(account, uid)) Alert.alert("Abmeldung fehlgeschlagen");
+                }
               },
             },
-          ])
-        }
+          ]);
+        }}
       >
         <Text style={{ ...label, color: "#ff9898", textAlign: "center" }}>Abmelden</Text>
       </Pressable>

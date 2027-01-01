@@ -156,6 +156,40 @@ test("typing suggests known places and the keyboard picks one", async ({ member:
   await expect(field(page)).toHaveValue("example.org");
 });
 
+test("an already visible page is remembered before its slow reader finishes", async ({
+  member: page,
+}) => {
+  await fakeWeb(page);
+  let release = () => {};
+  let readerStarted = false;
+  const reader = new Promise<void>((done) => (release = done));
+  await page.route(/r\.jina\.ai\/https:\/\/example\.org\/zwei$/, async (route) => {
+    readerStarted = true;
+    await reader;
+    await route.fallback();
+  });
+  try {
+    await page.goto("/browser");
+    await go(page, "example.org/zwei");
+    await expect(frame(page).getByRole("heading", { name: "Zwei" })).toBeVisible();
+    await expect.poll(() => readerStarted).toBe(true);
+    await menu(page, "Verlauf");
+    await expect(panel(page).getByRole("heading", { name: "Heute" })).toBeVisible();
+    await expect(panel(page).getByText("Zweite Seite", { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toHaveCount(0);
+    await go(page, "example.org");
+    await expect(frame(page).getByRole("heading", { name: "Beispiel" })).toBeVisible();
+    await field(page).click();
+    await field(page).fill("zwei");
+    const options = page.getByRole("option");
+    await expect(options).toHaveCount(1);
+    await expect(options.first()).toContainText("Zweite Seite");
+  } finally {
+    release();
+  }
+});
+
 test("a search shows results and says nothing the answer service did not say", async ({
   member: page,
 }) => {

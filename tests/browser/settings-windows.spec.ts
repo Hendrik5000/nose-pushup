@@ -55,28 +55,113 @@ test("a settings window glides when its content arrives", async ({ member: page 
     await later;
     await route.fallback();
   });
-  // Every height the window is drawn with, from the moment it opens.
+  // A busy CI runner may draw only a few frames during a real 260–320ms glide.
+  // Pause only the genuine expanding settings-height WAAPI animation, then drive
+  // its own timeline at deterministic intervals. Never synthesize heights or replace
+  // the product animation, and keep the original duration/easing and intrinsic-size checks.
   await page.evaluate(() => {
-    const seen: number[] = [];
-    Object.assign(window, { seen });
-    const look = () => {
-      const height = document.querySelector<HTMLElement>(".settings-window")?.offsetHeight;
-      if (height && seen.at(-1) !== height) seen.push(height);
-      requestAnimationFrame(look);
+    const probe = { armed: false, animation: null as Animation | null };
+    Object.assign(window, { settingsHeightProbe: probe });
+    const nativeAnimate = Element.prototype.animate;
+    Element.prototype.animate = function (
+      this: Element,
+      keyframes: Keyframe[] | PropertyIndexedKeyframes | null,
+      options?: number | KeyframeAnimationOptions,
+    ) {
+      const animation = nativeAnimate.call(this, keyframes, options);
+      if (probe.armed && !probe.animation && this.matches(".settings-window")) {
+        const frames = (animation.effect as KeyframeEffect | null)?.getKeyframes() ?? [];
+        const first = Number.parseFloat(String(frames[0]?.height ?? ""));
+        const last = Number.parseFloat(String(frames.at(-1)?.height ?? ""));
+        if (frames.length === 2 && Number.isFinite(first) && last - first > 50) {
+          probe.animation = animation;
+          animation.pause();
+        }
+      }
+      return animation;
     };
-    look();
   });
   await row.click();
   const box = page.locator(".settings-window");
   await expect(box).toBeVisible();
+  const initialHeight = await box.evaluate(async (one: HTMLElement) => {
+    // Let the real ResizeObserver record the initial skeleton height before releasing data.
+    await new Promise<void>((done) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => done())),
+    );
+    const probe = (
+      window as unknown as {
+        settingsHeightProbe: { armed: boolean; animation: Animation | null };
+      }
+    ).settingsHeightProbe;
+    probe.armed = true;
+    return one.offsetHeight;
+  });
   arrive();
-  await page.waitForTimeout(1500);
-  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
-  expect(seen.at(-1)!).toBeGreaterThan(seen[0] + 50);
-  // Steps in between, and at the end exactly the height the content needs.
-  expect(seen.length).toBeGreaterThan(4);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Boolean(
+          (
+            window as unknown as {
+              settingsHeightProbe: { animation: Animation | null };
+            }
+          ).settingsHeightProbe.animation,
+        ),
+      ),
+    )
+    .toBe(true);
+  const proof = await box.evaluate(async (one: HTMLElement) => {
+    const animation = (
+      window as unknown as {
+        settingsHeightProbe: { animation: Animation };
+      }
+    ).settingsHeightProbe.animation;
+    await animation.ready;
+    const effect = animation.effect as KeyframeEffect;
+    const frames = effect.getKeyframes();
+    const timing = effect.getTiming();
+    const duration = Number(timing.duration);
+    const token = getComputedStyle(one).getPropertyValue("--alo-page-time").trim();
+    const expectedDuration = Number.parseFloat(token) * (token.endsWith("ms") ? 1 : 1000);
+    const first = Number.parseFloat(String(frames[0].height));
+    const last = Number.parseFloat(String(frames.at(-1)!.height));
+    const seen: number[] = [];
+    // Sample actual layout while the actual easing curve progresses, not an array of calculated values.
+    for (let step = 0; step < 32; step++) {
+      animation.currentTime = (duration * step) / 32;
+      // The offsetHeight read flushes real CSS animation/style/layout.
+      seen.push(one.offsetHeight);
+    }
+    animation.finish();
+    return {
+      first,
+      last,
+      seen,
+      duration,
+      expectedDuration,
+      easing: timing.easing.replace(/\s+/g, ""),
+      sameTarget: effect.target === one,
+      playState: animation.playState,
+    };
+  });
+  expect(proof.sameTarget).toBe(true);
+  expect(proof.duration).toBeGreaterThan(0);
+  expect(proof.duration).toBe(proof.expectedDuration);
+  expect(proof.easing).toBe("cubic-bezier(0.16,1,0.3,1)");
+  expect(proof.first).toBe(initialHeight);
+  expect(proof.last).toBeGreaterThan(proof.first + 50);
+  expect(proof.seen[0]).toBe(proof.first);
+  const intermediate = new Set(
+    proof.seen.filter((height) => height > proof.first && height < proof.last),
+  );
+  expect(intermediate.size).toBeGreaterThanOrEqual(5);
+  expect(proof.seen.every((height, i) => i === 0 || height >= proof.seen[i - 1])).toBe(true);
+  expect(proof.playState).toBe("finished");
   const moving = () =>
     box.evaluate((one) => one.getAnimations().filter((m) => m.playState === "running").length);
   await expect.poll(moving).toBe(0);
+  // Restored intrinsic layout, with no inline JS height or artificial held animation.
   expect(await box.evaluate((one: HTMLElement) => one.style.height)).toBe("");
+  expect(await box.evaluate((one: HTMLElement) => one.offsetHeight)).toBe(proof.last);
 });

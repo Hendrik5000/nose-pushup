@@ -1,0 +1,63 @@
+/* A seasonal detail in Mira's own header, never a floating notice or chat card. */
+.mira-season-accent {
+  grid-column: 1 / -1;
+  justify-self: center;
+  display: inline-flex;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding-inline: 0.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.mira-season-accent:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+  border-radius: 0.6rem;
+}
+.mira-season-spark {
+  flex: none;
+  font-size: 0.9rem;
+}
+
+/* Warm light and violet around Mira's unchanged Dock face. No moving decorations;
+   the black chat surface, its messages, and the composer keep their own theme. */
+.mira-season-accent[data-season="new-year"] {
+  color: light-dark(#754d08, #ffe29b);
+  font-variant-numeric: tabular-nums;
+}
+/* Mobile and tablet shells intentionally reset the whole background with !important.
+   Override only the image during New Year, preserving each shell's original surface. */
+html:root[data-design-style]
+  .alo-mira-sketch-page
+  .alo-mira-sketch-header:has(.mira-season-accent[data-season="new-year"]),
+html:root[data-alo-mobile-shell="true"][data-design-style]
+  body
+  .alo-mobile-shell[data-alo-mira]
+  .alo-mira-sketch-page
+  .alo-mira-sketch-header:has(.mira-season-accent[data-season="new-year"]) {
+  background-image:
+    radial-gradient(ellipse at 42% 0, rgb(245 170 20 / 8%), transparent 55%),
+    radial-gradient(ellipse at 63% 0, rgb(139 92 246 / 8%), transparent 60%) !important;
+}
+.alo-mira-sketch-header:has(.mira-season-accent[data-season="new-year"])
+  .alo-mira-companion-header
+  .mira-mark {
+  & stop:first-child {
+    stop-color: light-dark(#8a5700, #ffe09a);
+  }
+  & stop:nth-child(2) {
+    stop-color: light-dark(#95580b, #facf65);
+  }
+  & stop:last-child {
+    stop-color: light-dark(#6842b1, #c4b5fd);
+  }
+}

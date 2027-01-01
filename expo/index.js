@@ -20,13 +20,14 @@ import { createMiraChatTitle } from "./mira-chat-title";
 import { Health } from "./Health";
 import { Inbox } from "./Inbox";
 import { News } from "./News";
-import { NativeSeasonBanner } from "./NativeSeasonBanner";
+import { NativeMiraSeasonHeader } from "./NativeMiraSeasonHeader";
 import { NexusInbox } from "./NexusInbox";
 import { MorePages, morePages } from "./MorePages";
 import { Bubble } from "./Nexus";
 import { target, writable, inboxWithPreviews, transcript, deliver } from "./nexus-data";
 import { randomUUID } from "expo-crypto";
 import { Programs } from "./Program";
+import { getProfileSettingsCategory } from "./profile-settings";
 import { Account } from "./Preferences";
 import * as vault from "expo-secure-store";
 import { useChats, ChatHistory, Sidebar, QuickTools, CloudHistory } from "./Mira";
@@ -67,7 +68,6 @@ import * as Speech from "expo-speech";
 import PanelLeft from "lucide-react-native/icons/panel-left";
 import UserRound from "lucide-react-native/icons/user-round";
 import Settings2 from "lucide-react-native/icons/settings-2";
-import ChevronDown from "lucide-react-native/icons/chevron-down";
 import Plus from "lucide-react-native/icons/plus";
 import Mic from "lucide-react-native/icons/mic";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
@@ -77,6 +77,8 @@ import ArrowLeft from "lucide-react-native/icons/arrow-left";
 
 import { Answer, Question } from "./Answer";
 import { NativeMiraAnswerActions } from "./NativeMiraAnswerActions";
+import { NativeMiraFollowupTools } from "./NativeMiraFollowupTools";
+import { nativeMiraFollowupSnapshot, chooseNativeMiraFollowup } from "./native-mira-followups";
 import { createMiraSpeechCoordinator } from "./mira-answer-reader";
 import Square from "lucide-react-native/icons/square";
 import { Horizon } from "./Horizon";
@@ -176,6 +178,9 @@ function Shell({ uid, spotlightAccount }) {
     [items, D] = useState([]),
     [state, L] = useState(""),
     [refresh, R] = useState(0);
+  const [section, setSection] = useState(null);
+  const [settingsQuery, setSettingsQuery] = useState("");
+  const detail = page === "Einstellungen" ? getProfileSettingsCategory(section) : null;
   const dock = useDock(uid, page);
   const [marks, saveMarks, marksReady] = useLocal(
     "nexus.read." + uid,
@@ -581,8 +586,35 @@ function Shell({ uid, spotlightAccount }) {
       })
       .catch(() => {});
   }
+  const settingsGeneration = readGeneration.current;
+  function settingsCurrent() {
+    return (
+      spotlightAccount.current() &&
+      routeNow.current === "Einstellungen" &&
+      settingsGeneration === readGeneration.current
+    );
+  }
+  function openSettingsSection(id) {
+    if (settingsCurrent() && (id === null || getProfileSettingsCategory(id))) setSection(id);
+  }
+  function filterSettings(query) {
+    if (settingsCurrent()) setSettingsQuery(query);
+  }
+  function resetSettings() {
+    setSection(null);
+    setSettingsQuery("");
+  }
   const go = (p) => {
-    if (p === page) return;
+    if (
+      (p === "Einstellungen" || page === "Einstellungen") &&
+      (!spotlightAccount.current() || routeNow.current !== page)
+    )
+      return;
+    if (p === page) {
+      if (detail && settingsCurrent()) setSection(null);
+      return;
+    }
+    if (p === "Einstellungen" || page === "Einstellungen") resetSettings();
     invalidateReading();
     cancelDictation();
     if (liveSpeech.current && !liveSpeech.current.started) closeLive();
@@ -614,7 +646,17 @@ function Shell({ uid, spotlightAccount }) {
     return "ready";
   }
   const back = () => {
+    if (
+      (page === "Einstellungen" || stack.at(-2) === "Einstellungen") &&
+      (!spotlightAccount.current() || routeNow.current !== page)
+    )
+      return;
+    if (detail) {
+      if (settingsCurrent()) setSection(null);
+      return;
+    }
     if (stack.length > 1) {
+      if (page === "Einstellungen" || stack.at(-2) === "Einstellungen") resetSettings();
       invalidateReading();
       cancelDictation();
       if (liveSpeech.current && !liveSpeech.current.started) closeLive();
@@ -660,12 +702,12 @@ function Shell({ uid, spotlightAccount }) {
   }, []);
   useEffect(() => {
     const h = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (stack.length < 2) return false;
+      if (!detail && stack.length < 2) return false;
       back();
       return true;
     });
     return () => h.remove();
-  }, [stack]);
+  }, [stack, detail]);
   useEffect(() => {
     let alive = true,
       channel,
@@ -872,6 +914,49 @@ function Shell({ uid, spotlightAccount }) {
           store.sessions.find((item) => item.id === store.current)?.title || history[0].content,
         )
       : "";
+  function followupContext(historyValue, draftValue) {
+    return {
+      account: spotlightAccount,
+      owner: uid,
+      generation: readGeneration.current,
+      history: historyValue,
+      route: routeNow.current,
+      draft: draftValue,
+      blocked: Boolean(
+        busy ||
+        sending.current ||
+        request.current ||
+        talk ||
+        listening ||
+        liveSpeech.current ||
+        dictation.current ||
+        spokenRequest.current ||
+        picker ||
+        (!store.ready && store.current !== "temp"),
+      ),
+    };
+  }
+  const followups = nativeMiraFollowupSnapshot(followupContext(history, prompt));
+  function chooseFollowup(snapshot, id) {
+    const next = chooseNativeMiraFollowup(
+      snapshot,
+      id,
+      followupContext(historyNow.current, promptRef.current),
+    );
+    if (!next) return;
+    P(next);
+    showPicker(null);
+    requestAnimationFrame(() => {
+      if (
+        spotlightAccount.current() &&
+        routeNow.current === "Mira" &&
+        readGeneration.current === snapshot.generation &&
+        historyNow.current.at(-1) === snapshot.answer &&
+        promptRef.current === next
+      )
+        field.current?.focus();
+    });
+  }
   const name = profile.display_name || "";
   return (
     <Theme.Provider value={control}>
@@ -948,54 +1033,69 @@ function Shell({ uid, spotlightAccount }) {
                     <Icon
                       I={ai ? PanelLeft : ArrowLeft}
                       size={18}
-                      label={ai ? "Menü" : "Zurück"}
+                      label={ai ? "Menü" : detail ? "Zurück zu Einstellungen" : "Zurück"}
                       onPress={() => (ai ? showSidebar(true) : back())}
                     />
-                    <View style={{ ...row, gap: compact ? 0 : 6 }}>
-                      <Icon I={UserRound} size={19} label="Profil" onPress={() => go("Profil")} />
-                      <Icon
-                        I={Settings2}
-                        size={19}
-                        label="Einstellungen"
-                        onPress={() => go(ai ? "Mira-Einstellungen" : "Einstellungen")}
-                      />
-                    </View>
-                  </View>
-                  <Pressable
-                    onPress={() => (ai ? showSidebar(true) : go("Apps"))}
-                    style={{
-                      position: "absolute",
-                      left: ai ? (compact ? 94 : 110) : compact ? 70 : 84,
-                      right: compact ? 94 : 110,
-                      top: ai ? 15 : 0,
-                      height: ai ? 48 : 60,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 5,
-                    }}
-                  >
-                    {ai && (
-                      <Animated.View
-                        style={{ marginRight: 12, transform: [{ translateY: float }] }}
-                      >
-                        <MiraMark size={26.4} />
-                      </Animated.View>
+                    {!detail && (
+                      <View style={{ ...row, gap: compact ? 0 : 6 }}>
+                        <Icon I={UserRound} size={19} label="Profil" onPress={() => go("Profil")} />
+                        <Icon
+                          I={Settings2}
+                          size={19}
+                          label="Einstellungen"
+                          onPress={() => go(ai ? "Mira-Einstellungen" : "Einstellungen")}
+                        />
+                      </View>
                     )}
-                    <Text
-                      numberOfLines={1}
-                      style={{ color: "#fafafa", fontSize: 15.2, fontWeight: "700", flexShrink: 1 }}
+                  </View>
+                  {ai ? (
+                    <NativeMiraSeasonHeader
+                      account={spotlightAccount}
+                      visible={!talk}
+                      translateY={float}
+                      onMenu={() => showSidebar(true)}
+                      onOpen={() => {
+                        if (routeNow.current === "Mira" && spotlightAccount.current())
+                          go("Alo News");
+                      }}
+                    />
+                  ) : (
+                    <Pressable
+                      disabled={!!detail}
+                      onPress={() => go("Apps")}
+                      style={{
+                        position: "absolute",
+                        left: detail ? 58 : compact ? 70 : 84,
+                        right: detail ? 12 : compact ? 94 : 110,
+                        top: 0,
+                        height: 60,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 5,
+                      }}
                     >
-                      {chat
-                        ? peer.other_name
-                        : page === "Health"
-                          ? "Gesundheit"
-                          : page === "Marketplace"
-                            ? "Alo"
-                            : page}
-                    </Text>
-                    {ai && <Tint icon={ChevronDown} color="#bbb" size={16} />}
-                  </Pressable>
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          color: "#fafafa",
+                          fontSize: 15.2,
+                          fontWeight: "700",
+                          flexShrink: 1,
+                        }}
+                      >
+                        {detail
+                          ? detail.title
+                          : chat
+                            ? peer.other_name
+                            : page === "Health"
+                              ? "Gesundheit"
+                              : page === "Marketplace"
+                                ? "Alo"
+                                : page}
+                      </Text>
+                    </Pressable>
+                  )}
                   {!!chatTitle && (
                     <Text
                       numberOfLines={1}
@@ -1032,312 +1132,331 @@ function Shell({ uid, spotlightAccount }) {
                 </View>
               )}
               <View style={{ flex: 1, minHeight: 0 }}>
-                {ai && (
-                  <NativeSeasonBanner
-                    account={spotlightAccount}
-                    visible={!talk && !listening && !androidKeyboardVisible}
-                    onOpen={() => go("Alo News")}
+                {page === "Nexus" && (
+                  <NexusInbox
+                    key={uid}
+                    items={items}
+                    go={(p) => {
+                      if (spotlightAccount.current() && routeNow.current === "Nexus") go(p);
+                    }}
+                    state={state}
+                    uid={uid}
+                    refresh={() => {
+                      if (spotlightAccount.current() && routeNow.current === "Nexus")
+                        R((x) => x + 1);
+                    }}
+                    select={(x) => {
+                      if (
+                        !spotlightAccount.current() ||
+                        routeNow.current !== "Nexus" ||
+                        sending.current
+                      )
+                        return;
+                      reply(null);
+                      C(x);
+                      A("");
+                      go("Chat");
+                    }}
                   />
                 )}
-                {empty && !busy ? (
-                  <View style={{ flex: 1, justifyContent: "center" }}>
-                    <Text
-                      style={{
-                        color: "white",
-                        fontSize: compact ? 19 : 21,
-                        lineHeight: compact ? 21 : 23,
-                        paddingHorizontal: 20,
-                        includeFontPadding: false,
-                        fontWeight: "700",
-                        textAlign: "center",
-                        letterSpacing: -0.6,
+                {page !== "Nexus" &&
+                  (empty && !busy ? (
+                    <View style={{ flex: 1, justifyContent: "center" }}>
+                      <Text
+                        style={{
+                          color: "white",
+                          fontSize: compact ? 19 : 21,
+                          lineHeight: compact ? 21 : 23,
+                          paddingHorizontal: 20,
+                          includeFontPadding: false,
+                          fontWeight: "700",
+                          textAlign: "center",
+                          letterSpacing: -0.6,
+                        }}
+                      >
+                        Hallo{name ? " " + name : ""}.{"\n"}Wobei kann ich helfen?
+                      </Text>
+                    </View>
+                  ) : (
+                    <ScrollView
+                      keyboardShouldPersistTaps="handled"
+                      key={detail?.id || page}
+                      ref={scroll}
+                      contentContainerStyle={{
+                        padding: 16,
+                        ...(ai
+                          ? {
+                              width: "100%",
+                              alignSelf: "center",
+                              maxWidth: width >= 900 ? 832 : 512,
+                              paddingHorizontal: compact ? 20 : 28,
+                            }
+                          : {}),
+                      }}
+                      onContentSizeChange={() => {
+                        if ((ai && targetMessage.current < 0) || chat)
+                          scroll.current?.scrollToEnd();
                       }}
                     >
-                      Hallo{name ? " " + name : ""}.{"\n"}Wobei kann ich helfen?
-                    </Text>
-                  </View>
-                ) : (
-                  <ScrollView
-                    keyboardShouldPersistTaps="handled"
-                    key={page}
-                    ref={scroll}
-                    contentContainerStyle={{
-                      padding: 16,
-                      ...(ai
-                        ? {
-                            width: "100%",
-                            alignSelf: "center",
-                            maxWidth: width >= 900 ? 832 : 512,
-                            paddingHorizontal: compact ? 20 : 28,
-                          }
-                        : {}),
-                    }}
-                    onContentSizeChange={() => {
-                      if ((ai && targetMessage.current < 0) || chat) scroll.current?.scrollToEnd();
-                    }}
-                  >
-                    {page === "Programme" && <Programs uid={uid} foreground={refresh} />}
-                    {pages.includes(page) && (
-                      <Explore
-                        control={control}
-                        foreground={refresh}
-                        page={page}
-                        uid={uid}
-                        go={go}
-                        profile={profile}
-                        onSaved={() => {
-                          refreshProfile();
-                          go("Training");
-                          Alert.alert("Training gespeichert");
-                        }}
-                      />
-                    )}
-                    {page === "Verlauf" && (
-                      <>
-                        <ChatHistory store={store} busy={busy} open={open} />
-                        <CloudHistory uid={uid} busy={busy} open={open} />
-                      </>
-                    )}
-                    {page === "Aufgaben" && (
-                      <>
-                        <NativeMiraLocalExamples
-                          disabled={busy || talk || prompt.length > 0}
-                          pick={(value) => {
-                            if (
-                              spotlightAccount.current() &&
-                              !busy &&
-                              !talk &&
-                              !sending.current &&
-                              !spokenRequest.current &&
-                              !promptRef.current
-                            ) {
-                              P(value);
-                              go("Mira");
-                            }
+                      {page === "Programme" && <Programs uid={uid} foreground={refresh} />}
+                      {pages.includes(page) && (
+                        <Explore
+                          control={control}
+                          foreground={refresh}
+                          page={page}
+                          uid={uid}
+                          go={go}
+                          profile={profile}
+                          onSaved={() => {
+                            refreshProfile();
+                            go("Training");
+                            Alert.alert("Training gespeichert");
                           }}
                         />
-                        <QuickTools
-                          pick={(value) => {
-                            if (!busy) {
-                              P(value);
-                              go("Mira");
-                            }
-                          }}
-                        />
-                      </>
-                    )}
-                    {page === "Mira-Einstellungen" && (
-                      <>
-                        <T bold size={22}>
-                          Mira
-                        </T>
-                        <NativeMiraModelNotice
-                          account={spotlightAccount}
-                          gateway={modelGateway}
-                          receipt={modelReceipt}
-                        />
-                        <T bold>Begleiter</T>
-                        {localReady && <SelectedCompanion selected={mascot} />}
-                        <Pets selected={mascot} pick={chooseMascot} />
-                        <Text
-                          accessibilityLiveRegion="polite"
-                          style={{ color: "#b9b9b9", fontSize: 12 }}
-                        >
-                          {mascotStatus}
-                        </Text>
-                        {localError && (
-                          <Btn onPress={loadLocalPreferences}>Geräteeinstellungen erneut laden</Btn>
-                        )}
-                        <Btn onPress={loadMascot} disabled={!localReady}>
-                          Kontowert laden
-                        </Btn>
-                        <Btn onPress={() => prefer(!scene, readReplies)} disabled={!localReady}>
-                          Mondlandschaft · {scene ? "Ein" : "Aus"}
-                        </Btn>
-                        <Btn
-                          disabled={!localReady}
-                          onPress={() => {
-                            invalidateReading();
-                            prefer(scene, !readReplies);
-                          }}
-                        >
-                          Antworten vorlesen · {readReplies ? "Ein" : "Aus"}
-                        </Btn>
-                        {menu(["Verlauf", "Aufgaben", "Profil"])}
-                      </>
-                    )}
-                    {ai &&
-                      history.map((m, i) => (
-                        <View
-                          key={i}
-                          onLayout={(e) => {
-                            if (targetMessage.current !== i) return;
-                            const y = e.nativeEvent.layout.y;
-                            requestAnimationFrame(() => {
-                              if (targetMessage.current === i)
-                                scroll.current?.scrollTo({
-                                  y: Math.max(0, y - 16),
-                                  animated: false,
-                                });
-                            });
-                          }}
-                        >
-                          {m.role === "user" ? (
-                            <Question text={m.content} />
-                          ) : (
-                            <>
-                              {m.localTool === true && <NativeMiraLocalBadge />}
-                              <Answer text={m.content} animate={m === fresh.current} />
-                              {m.localTool === true && (
-                                <NativeMiraLocalMetricCard
-                                  previous={history[i - 1]}
-                                  message={m}
-                                  account={spotlightAccount}
-                                  owner={uid}
-                                />
-                              )}
-                              {m.localTool === true && (
-                                <NativeMiraLocalRecipeCard
-                                  previous={history[i - 1]}
-                                  message={m}
-                                  account={spotlightAccount}
-                                  owner={uid}
-                                />
-                              )}
-                              <NativeMiraAnswerActions
-                                message={m}
-                                account={spotlightAccount}
-                                owner={uid}
-                                reader={readAnswer}
-                                reading={reading}
-                                readDisabled={busy || talk || listening}
-                                rating={store.ratings.get(m)}
-                                rate={rateAnswer}
-                                ratingDisabled={busy || !store.canRate(m)}
-                              />
-                            </>
+                      )}
+                      {page === "Verlauf" && (
+                        <>
+                          <ChatHistory store={store} busy={busy} open={open} />
+                          <CloudHistory uid={uid} busy={busy} open={open} />
+                        </>
+                      )}
+                      {page === "Aufgaben" && (
+                        <>
+                          <NativeMiraLocalExamples
+                            disabled={busy || talk || prompt.length > 0}
+                            pick={(value) => {
+                              if (
+                                spotlightAccount.current() &&
+                                !busy &&
+                                !talk &&
+                                !sending.current &&
+                                !spokenRequest.current &&
+                                !promptRef.current
+                              ) {
+                                P(value);
+                                go("Mira");
+                              }
+                            }}
+                          />
+                          <QuickTools
+                            pick={(value) => {
+                              if (!busy) {
+                                P(value);
+                                go("Mira");
+                              }
+                            }}
+                          />
+                        </>
+                      )}
+                      {page === "Mira-Einstellungen" && (
+                        <>
+                          <T bold size={22}>
+                            Mira
+                          </T>
+                          <NativeMiraModelNotice
+                            account={spotlightAccount}
+                            gateway={modelGateway}
+                            receipt={modelReceipt}
+                          />
+                          <T bold>Begleiter</T>
+                          {localReady && <SelectedCompanion selected={mascot} />}
+                          <Pets selected={mascot} pick={chooseMascot} />
+                          <Text
+                            accessibilityLiveRegion="polite"
+                            style={{ color: "#b9b9b9", fontSize: 12 }}
+                          >
+                            {mascotStatus}
+                          </Text>
+                          {localError && (
+                            <Btn onPress={loadLocalPreferences}>
+                              Geräteeinstellungen erneut laden
+                            </Btn>
                           )}
-                        </View>
-                      ))}
-                    {ai && busy && request.current && (
-                      <>
-                        <Question text={prompt.trim()} />
-                        <View style={row}>
-                          <MiraMark size={26.4} />
-                          <T color="#bbb">Mira denkt nach …</T>
-                        </View>
-                      </>
-                    )}
+                          <Btn onPress={loadMascot} disabled={!localReady}>
+                            Kontowert laden
+                          </Btn>
+                          <Btn onPress={() => prefer(!scene, readReplies)} disabled={!localReady}>
+                            Mondlandschaft · {scene ? "Ein" : "Aus"}
+                          </Btn>
+                          <Btn
+                            disabled={!localReady}
+                            onPress={() => {
+                              invalidateReading();
+                              prefer(scene, !readReplies);
+                            }}
+                          >
+                            Antworten vorlesen · {readReplies ? "Ein" : "Aus"}
+                          </Btn>
+                          {menu(["Verlauf", "Aufgaben", "Profil"])}
+                        </>
+                      )}
+                      {ai &&
+                        history.map((m, i) => (
+                          <View
+                            key={i}
+                            onLayout={(e) => {
+                              if (targetMessage.current !== i) return;
+                              const y = e.nativeEvent.layout.y;
+                              requestAnimationFrame(() => {
+                                if (targetMessage.current === i)
+                                  scroll.current?.scrollTo({
+                                    y: Math.max(0, y - 16),
+                                    animated: false,
+                                  });
+                              });
+                            }}
+                          >
+                            {m.role === "user" ? (
+                              <Question text={m.content} />
+                            ) : (
+                              <>
+                                {m.localTool === true && <NativeMiraLocalBadge />}
+                                <Answer text={m.content} animate={m === fresh.current} />
+                                {m.localTool === true && (
+                                  <NativeMiraLocalMetricCard
+                                    previous={history[i - 1]}
+                                    message={m}
+                                    account={spotlightAccount}
+                                    owner={uid}
+                                  />
+                                )}
+                                {m.localTool === true && (
+                                  <NativeMiraLocalRecipeCard
+                                    previous={history[i - 1]}
+                                    message={m}
+                                    account={spotlightAccount}
+                                    owner={uid}
+                                  />
+                                )}
+                                <NativeMiraAnswerActions
+                                  message={m}
+                                  account={spotlightAccount}
+                                  owner={uid}
+                                  reader={readAnswer}
+                                  reading={reading}
+                                  readDisabled={busy || talk || listening}
+                                  rating={store.ratings.get(m)}
+                                  rate={rateAnswer}
+                                  ratingDisabled={busy || !store.canRate(m)}
+                                />
+                              </>
+                            )}
+                          </View>
+                        ))}
+                      {ai && followups && (
+                        <NativeMiraFollowupTools
+                          key={store.current + ":" + readGeneration.current}
+                          snapshot={followups}
+                          onChoose={chooseFollowup}
+                        />
+                      )}
+                      {ai && busy && request.current && (
+                        <>
+                          <Question text={prompt.trim()} />
+                          <View style={row}>
+                            <MiraMark size={26.4} />
+                            <T color="#bbb">Mira denkt nach …</T>
+                          </View>
+                        </>
+                      )}
 
-                    {["Einstellungen", "Profil"].includes(page) && (
-                      <Account
-                        uid={uid}
-                        account={spotlightAccount}
-                        control={control}
-                        refreshProfile={refreshProfile}
-                        profile={profile}
-                        go={go}
-                        details={page === "Profil"}
-                      />
-                    )}
-                    {page === "Alo News" && (
-                      <News
-                        key={uid}
-                        uid={uid}
-                        go={go}
-                        account={spotlightAccount}
-                        foreground={refresh}
-                      />
-                    )}
-                    {page === "Postfach" && (
-                      <Inbox
-                        uid={uid}
-                        open={(x) => {
-                          if (sending.current) return;
-                          reply(null);
-                          C(x);
-                          A("");
-                          go("Chat");
-                        }}
-                      />
-                    )}
-                    {page === "Nexus" && (
-                      <NexusInbox
-                        items={items}
-                        go={go}
-                        state={state}
-                        uid={uid}
-                        refresh={() => R((x) => x + 1)}
-                        select={(x) => {
-                          if (sending.current) return;
-                          reply(null);
-                          C(x);
-                          A("");
-                          go("Chat");
-                        }}
-                      />
-                    )}
-                    {morePages.includes(page) && (
-                      <MorePages
-                        key={uid + page}
-                        {...{
-                          page,
-                          go,
-                          uid,
-                          profile,
-                          account: spotlightAccount,
-                          foreground: refresh,
-                        }}
-                        ask={(value) => draftFromSpotlight(value, spotlightAccount)}
-                      />
-                    )}
-                    {page === "Training" && menu(["Übungen", "Programme"])}
-                    {page === "Training" && <Daily uid={uid} refresh={refresh} />}
-                    {page === "Spiele" && <GameShelf key={uid} uid={uid} />}
-                    {page === "Health" && <Health uid={uid} go={go} />}
-                    {page === "Marketplace" && (
-                      <Marketplace key={uid} uid={uid} go={go} foreground={refresh} />
-                    )}
-                    {["Training", "Chat"].includes(page) && (
-                      <Btn onPress={() => R((x) => x + 1)}>Aktualisieren</Btn>
-                    )}
-                    {page !== "Nexus" && !!state && <T>{state}</T>}
-                    {chat &&
-                      groupNexusDays(items).map((day) => (
-                        <View key={day.key}>
-                          <View style={{ alignItems: "center", marginVertical: 12 }}>
-                            <T size={13} color="#bbb">
-                              {nexusDayName(day.at)}
+                      {["Einstellungen", "Profil"].includes(page) && (
+                        <Account
+                          section={detail?.id}
+                          openSection={openSettingsSection}
+                          query={settingsQuery}
+                          filter={filterSettings}
+                          uid={uid}
+                          account={spotlightAccount}
+                          control={control}
+                          refreshProfile={refreshProfile}
+                          profile={profile}
+                          go={go}
+                          details={page === "Profil"}
+                        />
+                      )}
+                      {page === "Alo News" && (
+                        <News
+                          key={uid}
+                          uid={uid}
+                          go={go}
+                          account={spotlightAccount}
+                          foreground={refresh}
+                        />
+                      )}
+                      {page === "Postfach" && (
+                        <Inbox
+                          uid={uid}
+                          open={(x) => {
+                            if (sending.current) return;
+                            reply(null);
+                            C(x);
+                            A("");
+                            go("Chat");
+                          }}
+                        />
+                      )}
+                      {morePages.includes(page) && (
+                        <MorePages
+                          key={uid + page}
+                          {...{
+                            page,
+                            go,
+                            uid,
+                            profile,
+                            account: spotlightAccount,
+                            foreground: refresh,
+                          }}
+                          ask={(value) => draftFromSpotlight(value, spotlightAccount)}
+                        />
+                      )}
+                      {page === "Training" && menu(["Übungen", "Programme"])}
+                      {page === "Training" && <Daily uid={uid} refresh={refresh} />}
+                      {page === "Spiele" && <GameShelf key={uid} uid={uid} />}
+                      {page === "Health" && <Health uid={uid} go={go} />}
+                      {page === "Marketplace" && (
+                        <Marketplace key={uid} uid={uid} go={go} foreground={refresh} />
+                      )}
+                      {["Training", "Chat"].includes(page) && (
+                        <Btn onPress={() => R((x) => x + 1)}>Aktualisieren</Btn>
+                      )}
+                      {page !== "Nexus" && !!state && <T>{state}</T>}
+                      {chat &&
+                        groupNexusDays(items).map((day) => (
+                          <View key={day.key}>
+                            <View style={{ alignItems: "center", marginVertical: 12 }}>
+                              <T size={13} color="#bbb">
+                                {nexusDayName(day.at)}
+                              </T>
+                            </View>
+                            {day.bubbles.map(({ message, first, last }) => (
+                              <Bubble
+                                key={message.id}
+                                m={message}
+                                first={first}
+                                last={last}
+                                uid={uid}
+                                peer={peer}
+                                reply={(m) => {
+                                  if (!sending.current) reply(m);
+                                }}
+                                reload={() => R((x) => x + 1)}
+                              />
+                            ))}
+                          </View>
+                        ))}
+                      {items.map((x, i) =>
+                        page === "Training" ? (
+                          <View key={i} style={card}>
+                            <T bold>{x.exercises?.name}</T>
+                            <T>
+                              {x.created_at?.slice(0, 10)} · {x.count} Wiederholungen
                             </T>
                           </View>
-                          {day.bubbles.map(({ message, first, last }) => (
-                            <Bubble
-                              key={message.id}
-                              m={message}
-                              first={first}
-                              last={last}
-                              uid={uid}
-                              peer={peer}
-                              reply={(m) => {
-                                if (!sending.current) reply(m);
-                              }}
-                              reload={() => R((x) => x + 1)}
-                            />
-                          ))}
-                        </View>
-                      ))}
-                    {items.map((x, i) =>
-                      page === "Training" ? (
-                        <View key={i} style={card}>
-                          <T bold>{x.exercises?.name}</T>
-                          <T>
-                            {x.created_at?.slice(0, 10)} · {x.count} Wiederholungen
-                          </T>
-                        </View>
-                      ) : null,
-                    )}
-                  </ScrollView>
-                )}
+                        ) : null,
+                      )}
+                    </ScrollView>
+                  ))}
               </View>
               {chat && quote && (
                 <Pressable

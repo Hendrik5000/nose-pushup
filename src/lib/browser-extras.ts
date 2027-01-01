@@ -246,6 +246,29 @@ export function recordBrowserVisit(
   };
 }
 
+/**
+ * A navigation can publish HTML, reader text and its final metadata at different
+ * times. Save the first real visible result exactly once, even if the user
+ * leaves before another service responds. Later results may still name a
+ * bookmark saved during loading, but never recreate deleted history or count
+ * another visit. A stale navigation cannot write anything.
+ */
+export function createBrowserVisitCommit(
+  url: string,
+  initialTitle: string,
+  pushHistory: boolean,
+  isCurrent: () => boolean,
+) {
+  let attempted = false;
+  return (store: BrowserExtrasStore, title: string, now: Date = new Date()): BrowserExtrasStore => {
+    if (!isCurrent()) return store;
+    const named = nameSavedPage(store, url, initialTitle, title);
+    if (!pushHistory || attempted) return named;
+    attempted = true;
+    return recordBrowserVisit(named, { kind: "url", value: url, title }, now);
+  };
+}
+
 export function removeBrowserVisit(
   store: BrowserExtrasStore,
   place: BrowserPlace,

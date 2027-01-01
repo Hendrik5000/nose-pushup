@@ -990,7 +990,15 @@ assert(picker.includes("Dateien vom Gerät") && picker.includes("Werkzeuge"));
 const voice = JSON.stringify(Conversation({}));
 const shell = fs.readFileSync("index.js", "utf8");
 assert.match(shell, /import { MiraMark } from "\.\/Art";/);
-assert.equal(shell.match(/<MiraMark size={26\.4} \/>/g)?.length, 2);
+assert.equal(shell.match(/<MiraMark size={26\.4} \/>/g)?.length, 1);
+const seasonalHeaderSource = fs.readFileSync("NativeMiraSeasonHeader.js", "utf8");
+assert.match(seasonalHeaderSource, /import { MiraMark } from "\.\/Art";/);
+assert.equal(
+  seasonalHeaderSource.match(/<MiraMark size={26\.4} seasonalStops={palette\?\.stops} \/>/g)
+    ?.length,
+  1,
+);
+assert.doesNotMatch(seasonalHeaderSource, /<Robot\b/);
 assert.doesNotMatch(shell, /<Robot\b/);
 assert.match(shell, /localReady && <SelectedCompanion selected={mascot} \/>/);
 assert.match(shell, /<Pets selected={mascot} pick={chooseMascot} \/>/);
@@ -1336,6 +1344,60 @@ for (const light of [false, true])
       "Web-App",
     ])
       assert(editor.includes(label), label);
+    let section = null;
+    const settingsScope = createSpotlightAccountScope();
+    settingsScope.update("u");
+    const settingsAccount = settingsScope.capture("u");
+    const changes = [];
+    const settings = () =>
+      Account({
+        uid: "u",
+        account: settingsAccount,
+        profile: { display_name: "Test", xp: 380, share_activity: false },
+        control: { ...appearance, ready: true, save: (patch) => changes.push(patch) },
+        section,
+        openSection: (id) => (section = id),
+      });
+    const overview = settings();
+    for (const category of load("./profile-settings").PROFILE_SETTINGS_CATEGORIES) {
+      const target = metricNodes(
+        overview,
+        (node) => node.props?.accessibilityLabel === category.title + " öffnen",
+      );
+      assert.equal(target.length, 1);
+      target[0].props.onPress();
+      assert.equal(section, category.id);
+      const screen = settings();
+      assert(!JSON.stringify(screen).includes("In Einstellungen suchen"));
+      if (section === "controls") {
+        const switches = metricNodes(screen, (node) => node.props?.accessibilityRole === "switch");
+        assert.equal(switches.length, 2);
+        switches.forEach((node) => node.props.onPress());
+        assert.deepEqual(changes, [{ sound: false }, { haptic: false }]);
+      }
+      if (section === "profile") {
+        const name = metricNodes(
+          screen,
+          (node) => node.props?.accessibilityLabel === "Anzeigename",
+        )[0];
+        assert.equal(name.props.value, "Test");
+        assert.equal(name.props.editable, true);
+      }
+    }
+    section = "profile";
+    settingsScope.update("v");
+    settingsScope.update("u");
+    const staleName = metricNodes(
+      settings(),
+      (node) => node.props?.accessibilityLabel === "Anzeigename",
+    )[0];
+    assert.equal(staleName.props.value, "Test");
+    assert.equal(staleName.props.editable, false);
+    const nexusTree = NexusInbox({ uid: "u", items: [] });
+    const lists = metricNodes(nexusTree, (node) => node.type === "ScrollView");
+    assert.equal(lists.length, 1);
+    assert(!JSON.stringify(lists[0]).includes("Chats durchsuchen"));
+    assert(JSON.stringify(nexusTree).includes("Chats durchsuchen"));
     const inbox = JSON.stringify(
       NexusInbox({
         uid: "u",
@@ -1479,8 +1541,12 @@ async function verifyMiraAnswerCopy() {
   }
 }
 async function verifyMiraAnswerReader() {
-  const { createMiraSpeechCoordinator, miraReadChunks, MAX_MIRA_READ_LENGTH } =
-    load("./mira-answer-reader");
+  const {
+    createMiraSpeechCoordinator,
+    miraReadChunks,
+    MAX_MIRA_READ_LENGTH,
+    MIRA_SPEECH_START_TIMEOUT_MS,
+  } = load("./mira-answer-reader");
   const { NativeMiraAnswerActions } = load("./NativeMiraAnswerActions");
   const flush = () => new Promise((resolve) => setImmediate(resolve));
   const reply = (content) => ({ role: "assistant", content });
@@ -1495,13 +1561,42 @@ async function verifyMiraAnswerReader() {
   for (const invalid of ["", "  ", "x".repeat(MAX_MIRA_READ_LENGTH + 1), "a\0b", null])
     assert.equal(miraReadChunks(invalid), null);
 
-  function fixture() {
+  function fixture(voices = () => Promise.resolve([{ identifier: "local" }])) {
+    let nextTimer = 1,
+      now = 0,
+      voiceRequests = 0;
+    const timers = new Map();
+    const clock = {
+      setTimeout(fn, delay) {
+        const id = nextTimer++;
+        timers.set(id, { fn, at: now + delay });
+        return id;
+      },
+      clearTimeout(id) {
+        timers.delete(id);
+      },
+      advance(ms) {
+        const until = now + ms;
+        while (true) {
+          const entry = [...timers].sort((a, b) => a[1].at - b[1].at)[0];
+          if (!entry || entry[1].at > until) break;
+          timers.delete(entry[0]);
+          now = entry[1].at;
+          entry[1].fn();
+        }
+        now = until;
+      },
+    };
     const calls = [],
       stops = [],
       reports = [];
     let stopMode = "ok";
     const speech = {
       maxSpeechInputLength: 3000,
+      getAvailableVoicesAsync() {
+        voiceRequests++;
+        return voices();
+      },
       speak(text, options) {
         calls.push({ text, options });
       },
@@ -1516,7 +1611,7 @@ async function verifyMiraAnswerReader() {
         return Promise.resolve();
       },
     };
-    const coordinator = createMiraSpeechCoordinator(speech);
+    const coordinator = createMiraSpeechCoordinator(speech, clock);
     const scope = createSpotlightAccountScope();
     function owner(id, capture = scope.capture(id)) {
       const o = coordinator.createOwner({
@@ -1528,7 +1623,19 @@ async function verifyMiraAnswerReader() {
     }
     scope.update("A");
     const a = owner("A");
-    return { calls, stops, reports, a, speech, scope, owner, mode: (value) => (stopMode = value) };
+    return {
+      calls,
+      stops,
+      reports,
+      a,
+      speech,
+      scope,
+      owner,
+      clock,
+      timers,
+      voiceRequests: () => voiceRequests,
+      mode: (value) => (stopMode = value),
+    };
   }
 
   // Entire long answer is read, and only the native onStart marks playback active.
@@ -1544,6 +1651,7 @@ async function verifyMiraAnswerReader() {
     assert.equal(f.reports.at(-1).phase, "speaking");
     for (let i = 0; i < chunks.length; i++) {
       assert.equal(f.calls[i].text, chunks[i]);
+      f.calls[i].options.onStart();
       f.calls[i].options.onDone();
       await flush();
     }
@@ -1736,6 +1844,114 @@ async function verifyMiraAnswerReader() {
     await live.release();
   }
 
+  // No voice engine response: don't submit any text to Expo's delayed queue.
+  // Timeout is honest, cancel is immediate and a later engine init may only
+  // service the NEW current account/turn, never old private text.
+  {
+    let resolveVoices;
+    const f = fixture(() => new Promise((resolve) => (resolveVoices = resolve)));
+    const m = reply("private old");
+    f.a.start(m, () => true);
+    await flush();
+    assert.equal(f.voiceRequests(), 1);
+    assert.equal(f.calls.length, 0);
+    f.clock.advance(MIRA_SPEECH_START_TIMEOUT_MS - 1);
+    assert.equal(f.reports.at(-1).phase, "starting");
+    f.clock.advance(1);
+    assert.equal(f.reports.at(-1).phase, "error");
+    assert.equal(f.calls.length, 0);
+    const cancel = reply("cancel during prepare");
+    f.a.start(cancel, () => true);
+    await flush();
+    await f.a.start(cancel, () => true);
+    assert.equal(f.reports.at(-1).phase, "stopped");
+    assert.equal(f.stops.length, 0);
+    assert.equal(f.timers.size, 0);
+    f.scope.update("B");
+    f.scope.update("A");
+    const fresh = f.owner("A");
+    fresh.start(reply("fresh"), () => true);
+    await flush();
+    assert.equal(f.voiceRequests(), 1);
+    resolveVoices([{ identifier: "local" }]);
+    await flush();
+    assert.deepEqual(
+      f.calls.map(({ text }) => text),
+      ["fresh"],
+    );
+    f.calls[0].options.onStart();
+    f.clock.advance(MIRA_SPEECH_START_TIMEOUT_MS * 10);
+    assert.equal(f.reports.at(-1).phase, "speaking");
+    await fresh.stop();
+  }
+
+  // A ready engine which never sends onStart/onError also fails boundedly.
+  // Late native events don't revive speech, and timeout can't affect a new lease.
+  {
+    const f = fixture();
+    const m = reply("no start callback");
+    f.a.start(m, () => true);
+    await flush();
+    const old = f.calls[0];
+    f.clock.advance(MIRA_SPEECH_START_TIMEOUT_MS);
+    assert.equal(f.reports.at(-1).phase, "error");
+    await flush();
+    assert.equal(f.stops.length, 1);
+    old.options.onStart();
+    old.options.onDone();
+    assert.equal(f.reports.at(-1).phase, "error");
+    const live = f.a.claim("live");
+    assert.equal(await live.ready, true);
+    let errors = 0;
+    assert.equal(await live.speak("new Live", { onError: () => errors++ }), true);
+    const current = f.calls[1];
+    current.options.onStart();
+    f.clock.advance(MIRA_SPEECH_START_TIMEOUT_MS * 10);
+    assert.equal(errors, 0);
+    assert.equal(f.stops.length, 1);
+    await live.release();
+    // A real native Live dispatch has its own deadline too.
+    const next = f.a.claim("live");
+    assert.equal(await next.ready, true);
+    assert.equal(await next.speak("no native start", { onError: () => errors++ }), true);
+    const late = f.calls[2];
+    f.clock.advance(MIRA_SPEECH_START_TIMEOUT_MS);
+    await flush();
+    assert.equal(errors, 1);
+    late.options.onStart();
+    late.options.onError();
+    assert.equal(errors, 1);
+    await next.release();
+  }
+
+  // Live shares the readiness gate; release cancels pending voice without
+  // sending its text, and a missing engine reports exactly one error.
+  {
+    let resolveVoices;
+    const f = fixture(() => new Promise((resolve) => (resolveVoices = resolve)));
+    const live = f.a.claim("live");
+    assert.equal(await live.ready, true);
+    let errors = 0;
+    const pending = live.speak("private Live", { onError: () => errors++ });
+    await flush();
+    assert.equal(f.calls.length, 0);
+    await live.release();
+    assert.equal(await pending, false);
+    assert.equal(errors, 0);
+    const second = f.a.claim("live");
+    assert.equal(await second.ready, true);
+    const expired = second.speak("would be private", { onError: () => errors++ });
+    await flush();
+    f.clock.advance(MIRA_SPEECH_START_TIMEOUT_MS);
+    assert.equal(await expired, false);
+    assert.equal(errors, 1);
+    await second.release();
+    resolveVoices([{ identifier: "local" }]);
+    await flush();
+    assert.equal(f.calls.length, 0);
+    assert.equal(f.timers.size, 0);
+  }
+
   // Unsupported text and disposed owner never call the real native engine.
   {
     const f = fixture();
@@ -1853,65 +2069,99 @@ async function verifyMiraAnswerReader() {
 }
 
 // Real banner markup built from the same Berlin snapshot: no guessed events.
-function verifyMiraSeasonBanner() {
-  const { NativeSeasonBannerView, nativeSeasonBannerData } = load("./NativeSeasonBanner");
+function verifyMiraSeasonHeader() {
+  const { NativeMiraSeasonHeaderView, nativeMiraSeasonAccent } = load("./NativeMiraSeasonHeader");
   const { nativeSeasonSnapshot } = load("./native-season-clock");
   const scope = createSpotlightAccountScope();
-  scope.update("season-banner-probe");
-  const account = scope.capture("season-banner-probe");
+  scope.update("season-header-probe");
+  const account = scope.capture("season-header-probe");
   const pre = nativeSeasonSnapshot(Date.parse("2026-12-31T23:59:50+01:00"));
   const post = nativeSeasonSnapshot(Date.parse("2027-01-01T00:00:00+01:00"));
   const quiet = nativeSeasonSnapshot(Date.parse("2027-01-03T00:00:00+01:00"));
-  assert.equal(nativeSeasonBannerData(pre, null).countdown, "00:10");
-  assert.equal(nativeSeasonBannerData(post, null).subtitle, "Frohes neues Jahr!");
-  assert.equal(nativeSeasonBannerData(post, null).countdown, "2027");
-  assert.equal(nativeSeasonBannerData(pre, pre.active.key), null);
-  assert(
-    nativeSeasonBannerData(post, pre.active.key),
-    "New year phase is not dismissed by countdown",
-  );
-  assert.equal(nativeSeasonBannerData(quiet, null), null);
+  const christmas = nativeSeasonSnapshot(Date.parse("2027-12-20T12:00:00+01:00"));
+  assert.equal(nativeMiraSeasonAccent(pre, false).shortLabel, "00:10");
+  assert.equal(nativeMiraSeasonAccent(post, false).shortLabel, "2027");
+  assert.equal(nativeMiraSeasonAccent(post, false).newYear, true);
+  assert.equal(nativeMiraSeasonAccent(quiet, false), null);
+  assert.equal(nativeMiraSeasonAccent(christmas, false).palette, null);
+  const label = nativeMiraSeasonAccent(post, false).accessibilityLabel;
+  const root = fs.readFileSync("index.js", "utf8");
+  assert.match(root, /<NativeMiraSeasonHeader/);
+  assert.doesNotMatch(root, /<NativeSeasonBanner|Silvester-Hinweis schließen/);
+  function luminance(hex) {
+    return [1, 3, 5]
+      .map((p) => parseInt(hex.slice(p, p + 2), 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  }
   for (const light of [false, true]) {
     appearance = { light, haptic: true, sound: true };
-    for (const width of [320, 390]) {
+    const accent = nativeMiraSeasonAccent(post, light);
+    const background = light ? 1 : 0,
+      ink = luminance(accent.palette.ink);
+    assert((Math.max(background, ink) + 0.05) / (Math.min(background, ink) + 0.05) >= 4.5);
+    for (const width of [320, 390, 600]) {
       for (const fontScale of [1, 1.35]) {
         cache["react-native"].useWindowDimensions = () => ({ width, height: 800, fontScale });
-        let chosen = "",
+        let menus = 0,
           navigations = 0;
-        const ui = NativeSeasonBannerView({
+        const ui = NativeMiraSeasonHeaderView({
           snapshot: post,
-          dismissed: null,
           account,
-          onDismiss: (key) => (chosen = key),
+          onMenu: () => menus++,
           onOpen: () => navigations++,
         });
-        assert(JSON.stringify(ui).includes("Frohes neues Jahr!"));
-        const box = metricNodes(ui, (node) => node.props?.testID === "mira-season-banner")[0];
-        assert(box.props.style.width <= width - 24);
-        const dismiss = findSpotlightButton(ui, "Silvester-Hinweis schließen");
-        const open = findSpotlightButton(ui, "Zum Event-Kalender");
-        assert(dismiss && open);
-        dismiss.props.onPress();
+        const serialized = JSON.stringify(ui);
+        assert(!serialized.includes("mira-season-banner"));
+        const displayedText = metricNodes(ui, (node) => node.type === "Text");
+        assert(
+          displayedText.every(
+            (node) =>
+              !JSON.stringify(node.props?.children ?? node.children ?? []).includes(
+                "Frohes neues Jahr!",
+              ),
+          ),
+        );
+        assert(!serialized.includes("Hinweis schließen"));
+        for (const color of accent.palette.stops) assert(serialized.includes(color), color);
+        const box = metricNodes(ui, (node) => node.props?.testID === "mira-season-header")[0];
+        assert.equal(box.props.style.height, 48);
+        assert.equal(box.props.style.top, 15);
+        assert(width - box.props.style.left - box.props.style.right >= 100);
+        const menu = findSpotlightButton(ui, "Mira-Menü öffnen");
+        const open = findSpotlightButton(ui, label);
+        assert(menu && open);
+        assert.equal(menu.props.style.minHeight, 44);
+        assert.equal(open.props.style({ pressed: false }).minHeight, 44);
+        assert.equal(open.props.style({ pressed: false }).minWidth, 44);
+        menu.props.onPress();
         open.props.onPress();
-        assert.equal(chosen, post.active.key + "-celebrating");
+        assert.equal(menus, 1);
         assert.equal(navigations, 1);
+        const other = NativeMiraSeasonHeaderView({ snapshot: christmas, account });
+        assert(
+          findSpotlightButton(other, nativeMiraSeasonAccent(christmas, light).accessibilityLabel),
+        );
+        assert(!JSON.stringify(other).includes(accent.palette.stops[0]));
+        const baseline = NativeMiraSeasonHeaderView({ snapshot: quiet, account });
+        assert(findSpotlightButton(baseline, "Mira-Menü öffnen"));
+        assert(!findSpotlightButton(baseline, label));
+        assert(!JSON.stringify(baseline).includes(accent.palette.stops[0]));
       }
     }
   }
-  const stale = NativeSeasonBannerView({
+  const stale = NativeMiraSeasonHeaderView({
     snapshot: post,
-    dismissed: null,
     account,
-    onDismiss: () => assert.fail("stale dismissal"),
     onOpen: () => assert.fail("stale event navigation"),
   });
   scope.update("other");
-  scope.update("season-banner-probe");
-  findSpotlightButton(stale, "Silvester-Hinweis schließen").props.onPress();
-  findSpotlightButton(stale, "Zum Event-Kalender").props.onPress();
-  assert.equal(NativeSeasonBannerView({ snapshot: post, account }), null);
+  scope.update("season-header-probe");
+  findSpotlightButton(stale, label).props.onPress();
+  const baseline = NativeMiraSeasonHeaderView({ snapshot: post, account });
+  assert(!findSpotlightButton(baseline, label));
   console.log(
-    "Native Mira recurring event banner, 320/390 dark/light large font and owner guards passed",
+    "Native Mira seasonal header, no banner, 320/390 dark/light large font and owner guards passed",
   );
 }
 async function verifyMiraAnswerRatings() {
@@ -2052,6 +2302,15 @@ async function verifyMiraAnswerRatings() {
           rating: "down",
           rate: (...args) => picked.push(args),
         });
+        const order = [
+          "Antwort kopieren",
+          "Antwort gefällt mir",
+          "Antwort gefällt mir nicht",
+          "Miras Antwort stoppen",
+        ];
+        const tree = JSON.stringify(ui);
+        const positions = order.map((label) => tree.indexOf(JSON.stringify(label)));
+        assert(positions.every((value, i) => value >= 0 && (i === 0 || value > positions[i - 1])));
         const up = findSpotlightButton(ui, "Antwort gefällt mir"),
           down = findSpotlightButton(ui, "Antwort gefällt mir nicht");
         assert.equal(up.props.accessibilityState.selected, false);
@@ -2083,7 +2342,7 @@ async function verifyMiraAnswerRatings() {
       previous;
   }
 }
-verifyMiraSeasonBanner();
+verifyMiraSeasonHeader();
 verifyMiraAnswerCopy()
   .then(verifyMiraAnswerReader)
   .then(verifyMiraAnswerRatings)

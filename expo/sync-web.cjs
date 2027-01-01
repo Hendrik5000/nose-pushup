@@ -21,6 +21,7 @@ const modules = [
   "nexus-images",
   "rest-timer",
   "mira-reveal-plan",
+  "mira-followup-suggestions",
   "mira-answer-markdown",
   "foods",
   "level",
