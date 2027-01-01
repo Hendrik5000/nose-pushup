@@ -16,7 +16,10 @@ function validName(value: unknown): value is string {
     value.trim() === value &&
     !!value &&
     value.length <= 40 &&
-    !/[\x00-\x1f\x7f]/.test(value)
+    !Array.from(value).some((char) => {
+      const code = char.charCodeAt(0);
+      return code < 32 || code === 127;
+    })
   );
 }
 function validDate(value: unknown): value is string {
