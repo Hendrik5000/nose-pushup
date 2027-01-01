@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { FieldLeft } from "@/components/alo/AloLineField";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -6,7 +13,14 @@ import { MiraRunwareResult } from "@/components/alo/MiraRunwareResult";
 import { ContentActions } from "@/components/alo/ContentActions";
 import { MiraCreating } from "@/components/mira/MiraCreating";
 import { feedbackGoal } from "@/lib/feedback";
-import { putAlo } from "@/lib/alo-store";
+import { getAloOwner, getAloOwnerEpoch, putAlo, subscribeAloOwner } from "@/lib/alo-store";
+import {
+  appendRunwareResult,
+  clearRunwareSources,
+  isCurrentRunwareOwner,
+  RunwareSourceWindow,
+  type RunwareVisibleResult,
+} from "@/lib/runware-result-sources";
 import { getRunwareStatus, runMiraRunware, streamMiraRunware } from "@/lib/runware.functions";
 import {
   RUNWARE_CAPABILITIES,
@@ -23,17 +37,32 @@ import { readRunwareImage, runwareCostLabel, readRunwareStream } from "@/lib/run
 type Status = { available: boolean; reason: string };
 
 /** Optional tools, not a replacement for Mira's general-purpose conversation. No BYOK field. */
-export function MiraRunwareTools({
-  open,
-  onOpenChange,
-  userId,
-  onKeepInChat,
-}: {
+type RunwareToolsProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   userId: string | null;
   onKeepInChat: (result: RunwareResult) => void;
-}) {
+};
+
+export function MiraRunwareTools(props: RunwareToolsProps) {
+  const ownerEpoch = useSyncExternalStore(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch);
+  // A new account lease has its own result list, even after A → B → A.
+  return (
+    <RunwareToolsWindow
+      key={`${props.userId ?? ""}:${ownerEpoch}`}
+      {...props}
+      ownerEpoch={ownerEpoch}
+    />
+  );
+}
+
+function RunwareToolsWindow({
+  open,
+  onOpenChange,
+  userId,
+  onKeepInChat,
+  ownerEpoch,
+}: RunwareToolsProps & { ownerEpoch: number }) {
   const getStatus = useServerFn(getRunwareStatus);
   const run = useServerFn(runMiraRunware);
   const stream = useServerFn(streamMiraRunware);
@@ -50,29 +79,52 @@ export function MiraRunwareTools({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [results, setResults] = useState<RunwareResult[]>([]);
-  /** What each new picture was made from; only here and only as long as this window is open. */
-  const sources = useRef(new Map<string, string>());
+  const [results, setResults] = useState<RunwareVisibleResult[]>([]);
+  const [sourceWindow] = useState(() => new RunwareSourceWindow());
   const busyRef = useRef(false);
   const mounted = useRef(true);
   const fileRead = useRef(0);
-  useEffect(() => {
+  const ownsCurrent = useCallback(
+    () =>
+      mounted.current &&
+      isCurrentRunwareOwner(userId, ownerEpoch, getAloOwner(), getAloOwnerEpoch()),
+    [userId, ownerEpoch],
+  );
+  useLayoutEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
       fileRead.current += 1;
     };
   }, []);
+  const clearLocalImages = useCallback(() => {
+    sourceWindow.close();
+    fileRead.current += 1;
+    setImage(undefined);
+    setImageName("");
+    setReview(false);
+    setResults(clearRunwareSources);
+  }, [sourceWindow]);
+  // Layout cleanup revokes the source lease before a completion can attach a prior window's image.
+  useLayoutEffect(() => {
+    if (open) sourceWindow.open();
+    else clearLocalImages();
+    return () => sourceWindow.close();
+  }, [open, sourceWindow, clearLocalImages]);
+  const handleOpenChange = (next: boolean) => {
+    if (!next) clearLocalImages();
+    onOpenChange(next);
+  };
   useEffect(() => {
-    if (!open) return;
+    if (!open || !ownsCurrent()) return;
     let active = true;
     setStatus(null);
     void getStatus()
       .then((next) => {
-        if (active) setStatus(next);
+        if (active && ownsCurrent()) setStatus(next);
       })
       .catch(() => {
-        if (active)
+        if (active && ownsCurrent())
           setStatus({
             available: false,
             reason:
@@ -82,7 +134,7 @@ export function MiraRunwareTools({
     return () => {
       active = false;
     };
-  }, [open, getStatus]);
+  }, [open, getStatus, ownsCurrent]);
   const selected = RUNWARE_CAPABILITIES.find((item) => item.id === capability)!;
   const models = RUNWARE_MODELS.filter((item) => item.capability === capability);
   const chosenModel = models.find((item) => item.id === model) ?? models[0];
@@ -96,6 +148,7 @@ export function MiraRunwareTools({
     setError("");
   };
   const chooseImage = async (file?: File) => {
+    if (!open || !ownsCurrent() || sourceWindow.capture() === null) return;
     const generation = ++fileRead.current;
     setReview(false);
     setImage(undefined);
@@ -104,16 +157,27 @@ export function MiraRunwareTools({
     if (!file) return;
     try {
       const data = await readRunwareImage(file);
-      if (generation !== fileRead.current || !mounted.current) return;
+      if (generation !== fileRead.current || !ownsCurrent()) return;
       setImage(data);
       setImageName(file.name);
     } catch (err) {
-      if (generation === fileRead.current)
+      if (generation === fileRead.current && ownsCurrent())
         setError(err instanceof Error ? err.message : "Bild nicht lesbar.");
     }
   };
   const execute = async () => {
-    if (busyRef.current || uncertain || !review || !status?.available || !chosenModel) return;
+    if (
+      !open ||
+      !ownsCurrent() ||
+      busyRef.current ||
+      uncertain ||
+      !review ||
+      !status?.available ||
+      !chosenModel
+    )
+      return;
+    const sourceLease = sourceWindow.capture();
+    if (sourceLease === null) return;
     busyRef.current = true;
     setBusy(true);
     setError("");
@@ -145,7 +209,7 @@ export function MiraRunwareTools({
               message?: string;
             };
             if (event.type === "error") throw new Error("Textstream nicht abgeschlossen.");
-            if (event.type === "delta" && typeof event.text === "string" && mounted.current)
+            if (event.type === "delta" && typeof event.text === "string" && ownsCurrent())
               setStreamingText((old) => (old + event.text).slice(0, 100_000));
             if (event.type === "result" && event.result?.id === request.requestId)
               completed = event.result;
@@ -157,15 +221,19 @@ export function MiraRunwareTools({
       } else {
         result = await run({ data: request, signal: controller.signal });
       }
-      if (mounted.current) {
-        if (result.kind === "image" && request.inputImage)
-          sources.current.set(result.id, request.inputImage);
-        setResults((old) => [result, ...old].slice(0, 10));
+      if (ownsCurrent()) {
+        // Keep a valid result for this account even if its window closed. Never recover the
+        // before-image from a closed/reopened window, a different result, or a stale account.
+        setResults((old) =>
+          ownsCurrent()
+            ? appendRunwareResult(old, result, sourceWindow.sourceFor(sourceLease, request, result))
+            : old,
+        );
         feedbackGoal();
         setReview(false);
       }
     } catch {
-      if (mounted.current) {
+      if (ownsCurrent()) {
         setReview(false);
         setUncertain(true);
         setError(
@@ -175,11 +243,11 @@ export function MiraRunwareTools({
     } finally {
       abortRef.current = null;
       busyRef.current = false;
-      if (mounted.current) setBusy(false);
+      if (ownsCurrent()) setBusy(false);
     }
   };
   const save = (result: RunwareResult) => {
-    if (!userId) return;
+    if (!userId || !ownsCurrent()) return;
     try {
       putAlo(
         "capture",
@@ -201,7 +269,7 @@ export function MiraRunwareTools({
     }
   };
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="alo-dialog mira-runware-dialog">
         <DialogTitle>Mira erweitern · Runware</DialogTitle>
         <DialogDescription>
@@ -434,7 +502,7 @@ export function MiraRunwareTools({
         {!!results.length && (
           <section aria-label="Runware-Ergebnisse" className="space-y-4">
             <h3 className="font-bold">Ergebnisse</h3>
-            {results.map((result) => (
+            {results.map(({ result, source }) => (
               <article key={result.id} className="space-y-3 rounded-xl border border-border p-3">
                 <p className="break-words text-xs text-muted-foreground">
                   {result.model} · {runwareCostLabel(result.cost)}
@@ -442,13 +510,14 @@ export function MiraRunwareTools({
                 {result.text && (
                   <p className="whitespace-pre-wrap break-words text-sm">{result.text}</p>
                 )}
-                <MiraRunwareResult result={result} fresh source={sources.current.get(result.id)} />
+                <MiraRunwareResult result={result} fresh source={open ? source : undefined} />
                 {userId && (
                   <div className="flex flex-wrap gap-3">
                     <button
                       type="button"
                       className="text-xs font-semibold text-primary"
                       onClick={() => {
+                        if (!ownsCurrent()) return;
                         onKeepInChat(result);
                         setNotice("Ergebnis in den aktuell geöffneten Mira-Verlauf übernommen.");
                       }}
