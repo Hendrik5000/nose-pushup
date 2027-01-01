@@ -23,6 +23,7 @@ const modules = [
   "programs",
   "profile-settings",
   "spotlight-answer",
+  "studio-text",
   "season-events",
 ];
 const read = (name) => fs.readFileSync(path.join(root, name + ".ts"), "utf8");

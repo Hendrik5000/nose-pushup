@@ -1,0 +1,61 @@
+// Actual JSX branches for the local Mira tool surface; no device/session or provider.
+const { transformSync } = require("@babel/core");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const React = {
+  __esModule: true,
+  createElement(type, props, ...children) {
+    return { type, props, children };
+  },
+};
+React.default = React;
+const cache = {
+  react: React,
+  "./Theme": { View: "View", Text: "Text", Pressable: "Pressable" },
+};
+function load(name) {
+  name = name.replace(/\.ts$/, "");
+  if (cache[name]) return cache[name];
+  const file = [".js", ".ts"]
+    .map((extension) => path.join(__dirname, name + extension))
+    .find((candidate) => fs.existsSync(candidate));
+  assert.ok(file, name);
+  const { code } = transformSync(fs.readFileSync(file, "utf8"), {
+    plugins: [
+      ["@babel/plugin-transform-typescript", { isTSX: true }],
+      "@babel/plugin-transform-react-jsx",
+      "@babel/plugin-transform-modules-commonjs",
+    ],
+  });
+  const api = {};
+  new Function("exports", "require", code)(api, load);
+  return (cache[name] = api);
+}
+const { NativeMiraLocalBadge, NativeMiraLocalExamples } = load("./NativeMiraLocalTools");
+assert.match(JSON.stringify(NativeMiraLocalBadge()), /Keine KI-Anfrage/);
+const picked = [];
+const surface = NativeMiraLocalExamples({ pick: (value) => picked.push(value), disabled: false });
+const disabled = NativeMiraLocalExamples({ pick: () => assert.fail("disabled"), disabled: true });
+function buttons(node) {
+  if (Array.isArray(node)) return node.flatMap(buttons);
+  if (!node || typeof node !== "object") return [];
+  return [...(node.type === "Pressable" ? [node] : []), ...buttons(node.children)];
+}
+const actions = buttons(surface);
+assert.equal(actions.length, 3);
+assert.match(JSON.stringify(surface), /Direkt auf dem Gerät/);
+assert.match(JSON.stringify(surface), /Text bearbeiten/);
+actions.forEach((action) => action.props.onPress());
+assert.equal(picked.length, 3);
+assert.ok(buttons(disabled).every((action) => action.props.disabled));
+const { answerNativeMiraLocal } = load("./mira-local-turn");
+assert.ok(picked.every((prompt) => answerNativeMiraLocal(prompt) !== null));
+// Verify the actual Shell uses the rendered local badge and turn outcome, not dead components.
+const shell = fs.readFileSync(path.join(__dirname, "index.js"), "utf8");
+assert.match(shell, /<NativeMiraLocalExamples/);
+assert.match(shell, /m\.localTool === true && <NativeMiraLocalBadge/);
+assert.equal(shell.match(/await runMira\(content, controller\)/g)?.length, 2);
+assert.equal(shell.match(/await askMira\(/g)?.length ?? 0, 0);
+assert.match(shell, /provider: \(text, providerHistory\) =>\s+askMira\(/);
+console.log("Native Mira local JSX, explicit example insertion and Shell wiring passed");
