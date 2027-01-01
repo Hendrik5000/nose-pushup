@@ -1431,6 +1431,22 @@ for (const light of [false, true])
         openSection: (id) => (section = id),
       });
     const overview = settings();
+    const guardedHero = metricNodes(
+      overview,
+      (node) => node.props?.style?.maxWidth === 736 && node.props.style.width === "100%",
+    );
+    assert.equal(guardedHero.length, 1);
+    const clusteredIdentity = metricNodes(
+      guardedHero[0],
+      (node) => node.props?.style?.marginTop === -62 && node.props.style.gap === 2,
+    );
+    assert.equal(clusteredIdentity.length, 1);
+    assert(
+      metricNodes(clusteredIdentity[0], (node) => node.props?.accessibilityLiveRegion === "polite")
+        .length,
+    );
+    const identity = findSpotlightButton(clusteredIdentity[0], "Test");
+    assert(identity && identity.props.accessibilityHint === "Eigenes Profil öffnen");
     const searchFields = metricNodes(
       overview,
       (node) => node.props?.accessibilityLabel === "In Einstellungen suchen",

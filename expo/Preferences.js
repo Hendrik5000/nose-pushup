@@ -808,162 +808,224 @@ function ProfileHero({ uid, profile, go, control, account, contact, openWay, det
     fraction = xpKnown ? (lp.isMax ? 1 : lp.progress) : 0;
   const progressStops = nativeProfileProgressStops();
   return (
-    <View style={{ gap: 14 }}>
-      <ProfileBanner
-        key={uid + ":" + (account?.epoch ?? "none")}
-        {...{
-          look,
-          height: Math.min(168, Math.max(96, width * 0.26)),
-          edit,
-          onToggle: () => show(!edit),
-        }}
-      />
-      <Pressable
-        onPress={() => go("Profil")}
-        style={{ alignItems: "center", alignSelf: "center", marginTop: -62 }}
-      >
-        <View
-          style={{
-            width: 112,
-            height: 112,
-            borderRadius: 56,
-            backgroundColor: "#000",
-            alignItems: "center",
-            justifyContent: "center",
+    <View style={{ paddingHorizontal: 8, alignItems: "center" }}>
+      <View style={{ width: "100%", maxWidth: 736, gap: 14 }}>
+        <ProfileBanner
+          key={uid + ":" + (account?.epoch ?? "none")}
+          {...{
+            look,
+            height: Math.min(168, Math.max(96, width * 0.26)),
+            edit,
+            onToggle: () => show(!edit),
           }}
-        >
-          {look.frame && (
-            <Svg width={164} height={164} style={{ position: "absolute", left: -26, top: -26 }}>
-              <Defs>
-                <RadialGradient id="profile-halo" cx="50%" cy="50%" rx="50%" ry="50%">
-                  <Stop offset="0" stopColor="#9bddff" stopOpacity={0} />
-                  <Stop offset="0.62" stopColor="#9bddff" stopOpacity={0.06} />
-                  <Stop
-                    offset="0.72"
-                    stopColor="#9bddff"
-                    stopOpacity={control.light ? 0.4 : 0.58}
+        />
+        <View style={{ alignItems: "center", marginTop: -62, gap: 2 }}>
+          <Pressable
+            onPress={() => {
+              if (current()) go("Profil");
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={profile.display_name || "Eigenes Profil öffnen"}
+            accessibilityHint="Eigenes Profil öffnen"
+            style={{ alignItems: "center", alignSelf: "center", maxWidth: "100%" }}
+          >
+            <View
+              style={{
+                width: 112,
+                height: 112,
+                borderRadius: 56,
+                backgroundColor: "#000",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {look.frame && (
+                <Svg width={164} height={164} style={{ position: "absolute", left: -26, top: -26 }}>
+                  <Defs>
+                    <RadialGradient id="profile-halo" cx="50%" cy="50%" rx="50%" ry="50%">
+                      <Stop offset="0" stopColor="#9bddff" stopOpacity={0} />
+                      <Stop offset="0.62" stopColor="#9bddff" stopOpacity={0.08} />
+                      <Stop
+                        offset="0.72"
+                        stopColor="#9bddff"
+                        stopOpacity={control.light ? 0.28 : 0.37}
+                      />
+                      <Stop offset="0.86" stopColor="#9bddff" stopOpacity={0.12} />
+                      <Stop offset="1" stopColor="#9bddff" stopOpacity={0} />
+                    </RadialGradient>
+                  </Defs>
+                  <Rect width={164} height={164} fill="url(#profile-halo)" />
+                </Svg>
+              )}
+              <Svg width={112} height={112} style={{ position: "absolute" }} viewBox="0 0 112 112">
+                <Circle
+                  cx={56}
+                  cy={56}
+                  r={52}
+                  fill="none"
+                  stroke={control.light ? "#0002" : "#fff2"}
+                  strokeWidth={5}
+                />
+                {fraction > 0 && (
+                  <Circle
+                    cx={56}
+                    cy={56}
+                    r={52}
+                    fill="none"
+                    stroke={control.light ? "#2069b8" : "#9bddff"}
+                    strokeWidth={5}
+                    strokeLinecap="round"
+                    strokeDasharray={[327 * fraction, 327 * (1 - fraction)]}
+                    transform="rotate(-90 56 56)"
                   />
-                  <Stop offset="1" stopColor="#9bddff" stopOpacity={0} />
-                </RadialGradient>
-              </Defs>
-              <Rect width={164} height={164} fill="url(#profile-halo)" />
-            </Svg>
+                )}
+              </Svg>
+              <Avatar name={profile.display_name} url={profile.avatar_url} size={92} neutral />
+            </View>
+            <Text
+              style={{
+                ...label,
+                marginTop: 8,
+                fontSize: 24,
+                lineHeight: 29,
+                letterSpacing: -0.48,
+                fontWeight: "700",
+                includeFontPadding: false,
+                textAlign: "center",
+              }}
+            >
+              {profile.display_name}
+            </Text>
+          </Pressable>
+          {!!contact && current() && (
+            <Text
+              style={{
+                ...sub,
+                textAlign: "center",
+                fontSize: 14,
+                lineHeight: 18,
+                includeFontPadding: false,
+                maxWidth: "100%",
+              }}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {contact}
+            </Text>
           )}
-          <Svg width={112} height={112} style={{ position: "absolute" }} viewBox="0 0 112 112">
-            <Circle
-              cx={56}
-              cy={56}
-              r={52}
-              fill="none"
-              stroke={control.light ? "#0002" : "#fff2"}
-              strokeWidth={5}
-            />
-            {fraction > 0 && (
-              <Circle
-                cx={56}
-                cy={56}
-                r={52}
-                fill="none"
-                stroke={control.light ? "#2069b8" : "#9bddff"}
-                strokeWidth={5}
-                strokeLinecap="round"
-                strokeDasharray={[327 * fraction, 327 * (1 - fraction)]}
-                transform="rotate(-90 56 56)"
-              />
-            )}
-          </Svg>
-          <Avatar name={profile.display_name} url={profile.avatar_url} size={92} neutral />
-        </View>
-        <Text style={{ ...label, marginTop: 8, fontSize: 24, fontWeight: "700" }}>
-          {profile.display_name}
-        </Text>
-      </Pressable>
-      {!!contact && current() && (
-        <Text style={{ ...sub, textAlign: "center", fontSize: 14, marginTop: -12 }}>{contact}</Text>
-      )}
-      <Text
-        accessibilityLiveRegion="polite"
-        style={{ ...sub, textAlign: "center", fontSize: 12, lineHeight: 16 }}
-      >
-        {lookMessages[status] || lookMessages.unavailable}
-      </Text>
-      <View style={{ ...row, gap: 0 }}>
-        {[
-          [xpKnown ? "Level " + lp.level : "–", xpKnown ? lp.title : "Level"],
-          [
-            profile.current_streak ?? "–",
-            profile.current_streak === 1 ? "Tag Serie" : "Tage Serie",
-          ],
-          [xpKnown ? profile.xp : "–", "XP"],
-        ].map(([value, name], i) => (
-          <View
-            key={i}
+          <Text
+            accessibilityLiveRegion="polite"
             style={{
-              flex: 1,
-              alignItems: "center",
-              borderLeftWidth: i ? 1 : 0,
-              borderColor: "#ffffff22",
+              ...sub,
+              textAlign: "center",
+              fontSize: 12,
+              lineHeight: 16,
+              includeFontPadding: false,
             }}
           >
-            <Text
-              style={{ ...label, fontSize: 20, fontWeight: "700", fontVariant: ["tabular-nums"] }}
+            {lookMessages[status] || lookMessages.unavailable}
+          </Text>
+        </View>
+        <View style={{ ...row, gap: 0 }}>
+          {[
+            [xpKnown ? "Level " + lp.level : "–", xpKnown ? lp.title : "Level"],
+            [
+              profile.current_streak ?? "–",
+              profile.current_streak === 1 ? "Tag Serie" : "Tage Serie",
+            ],
+            [xpKnown ? profile.xp : "–", "XP"],
+          ].map(([value, name], i) => (
+            <View
+              key={i}
+              style={{
+                flex: 1,
+                alignItems: "center",
+                borderLeftWidth: i ? 1 : 0,
+                borderColor: "#ffffff22",
+              }}
             >
-              {value}
-            </Text>
-            <Text style={sub}>{name}</Text>
-          </View>
-        ))}
-      </View>
-      <View style={{ gap: 5 }}>
-        <View
-          accessibilityRole="progressbar"
-          accessibilityLabel="Fortschritt zum nächsten Level"
-          accessibilityValue={{ min: 0, max: 100, now: Math.round(fraction * 100) }}
-          style={{ height: 8, backgroundColor: "#ffffff18", borderRadius: 99, overflow: "hidden" }}
-        >
-          <LinearGradient
-            originalColors
-            colors={progressStops}
-            start={{ x: 0, y: 0.5 }}
-            end={{ x: 1, y: 0.5 }}
+              <Text
+                style={{
+                  ...label,
+                  fontSize: 20,
+                  lineHeight: 26,
+                  includeFontPadding: false,
+                  fontWeight: "700",
+                  fontVariant: ["tabular-nums"],
+                }}
+              >
+                {value}
+              </Text>
+              <Text
+                style={{
+                  ...sub,
+                  fontSize: 13,
+                  lineHeight: 17,
+                  includeFontPadding: false,
+                  textAlign: "center",
+                }}
+              >
+                {name}
+              </Text>
+            </View>
+          ))}
+        </View>
+        <View style={{ gap: 5 }}>
+          <View
+            accessibilityRole="progressbar"
+            accessibilityLabel="Fortschritt zum nächsten Level"
+            accessibilityValue={{ min: 0, max: 100, now: Math.round(fraction * 100) }}
             style={{
               height: 8,
+              backgroundColor: "#ffffff18",
               borderRadius: 99,
-              width: fraction * 100 + "%",
+              overflow: "hidden",
             }}
-          />
+          >
+            <LinearGradient
+              originalColors
+              colors={progressStops}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={{
+                height: 8,
+                borderRadius: 99,
+                width: fraction * 100 + "%",
+              }}
+            />
+          </View>
+          <Text style={{ ...sub, textAlign: "center" }}>
+            {!xpKnown
+              ? "Fortschritt noch nicht geladen."
+              : lp.isMax
+                ? "Höchstes Level erreicht"
+                : "Noch " + lp.xpToNext + " XP bis Level " + (lp.level + 1)}
+          </Text>
         </View>
-        <Text style={{ ...sub, textAlign: "center" }}>
-          {!xpKnown
-            ? "Fortschritt noch nicht geladen."
-            : lp.isMax
-              ? "Höchstes Level erreicht"
-              : "Noch " + lp.xpToNext + " XP bis Level " + (lp.level + 1)}
-        </Text>
+        {!details && (
+          <ProfileWays width={width} light={control.light} enabled={current()} openWay={openWay} />
+        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Profil gestalten"
+          accessibilityState={{ expanded: edit }}
+          onPress={() => show(!edit)}
+          style={{ ...row, gap: 6, minHeight: 44, justifyContent: "center" }}
+        >
+          <Text style={sub}>Profil gestalten</Text>
+          <View style={{ transform: [{ rotate: edit ? "180deg" : "0deg" }] }}>
+            <Tint icon={ChevronDown} size={16} color="#bbb" />
+          </View>
+        </Pressable>
+        {edit && (
+          <>
+            <ProfileLookEditor look={look} ready={ready} onSave={save} />
+            {status !== "loading" && status !== "saving" && status !== "guest" && (
+              <Action press={loadLook}>Kontostand erneut laden</Action>
+            )}
+          </>
+        )}
       </View>
-      {!details && (
-        <ProfileWays width={width} light={control.light} enabled={current()} openWay={openWay} />
-      )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Profil gestalten"
-        accessibilityState={{ expanded: edit }}
-        onPress={() => show(!edit)}
-        style={{ ...row, gap: 6, minHeight: 44, justifyContent: "center" }}
-      >
-        <Text style={sub}>Profil gestalten</Text>
-        <View style={{ transform: [{ rotate: edit ? "180deg" : "0deg" }] }}>
-          <Tint icon={ChevronDown} size={16} color="#bbb" />
-        </View>
-      </Pressable>
-      {edit && (
-        <>
-          <ProfileLookEditor look={look} ready={ready} onSave={save} />
-          {status !== "loading" && status !== "saving" && status !== "guest" && (
-            <Action press={loadLook}>Kontostand erneut laden</Action>
-          )}
-        </>
-      )}
     </View>
   );
 }
