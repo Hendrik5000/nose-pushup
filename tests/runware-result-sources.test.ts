@@ -108,7 +108,7 @@ test("Runware dialog wires per-owner remount, immediate close cleanup and late-r
     "utf8",
   );
   assert.match(ui, /useSyncExternalStore\(subscribeAloOwner, getAloOwnerEpoch, getAloOwnerEpoch\)/);
-  assert.match(ui, /key=\{\`\$\{props.userId \?\? ""\}:\$\{ownerEpoch\}\`\}/);
+  assert.match(ui, /key=\{`\$\{props.userId \?\? ""\}:\$\{ownerEpoch\}`\}/);
   assert.match(
     ui,
     /isCurrentRunwareOwner\(userId, ownerEpoch, getAloOwner\(\), getAloOwnerEpoch\(\)\)/,
