@@ -7,6 +7,7 @@ import { askMira } from "./mira-request";
 import { createMiraChatTitle } from "./mira-chat-title";
 import { Health } from "./Health";
 import { Inbox } from "./Inbox";
+import { News } from "./News";
 import { Bubble, NewChat } from "./Nexus";
 import { target, writable, conversations, transcript, deliver } from "./nexus-data";
 import { randomUUID } from "expo-crypto";
@@ -754,6 +755,15 @@ function Shell({ uid, spotlightAccount }) {
 
                     {["Einstellungen", "Profil"].includes(page) && (
                       <Account profile={profile} go={go} details={page === "Profil"} />
+                    )}
+                    {page === "Alo News" && (
+                      <News
+                        key={uid}
+                        uid={uid}
+                        go={go}
+                        account={spotlightAccount}
+                        foreground={refresh}
+                      />
                     )}
                     {page === "Postfach" && (
                       <Inbox

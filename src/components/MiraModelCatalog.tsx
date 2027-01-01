@@ -10,6 +10,7 @@ import {
   type MiraCatalogResult,
 } from "@/lib/mira-model-catalog";
 import { refreshMyMiraModelCatalog } from "@/lib/mira-model-catalog.functions";
+import { MiraPaidConsentPreview } from "./MiraPaidConsentPreview";
 
 const names: Record<MiraCatalogProvider, string> = {
   google: "Google Gemini",
@@ -156,6 +157,9 @@ export function MiraModelCatalog({
           {pending ? "Modelle werden gelesen …" : "Modelle aktuell abrufen"}
         </button>
       </div>
+      {(provider === "anthropic" || provider === "openai") && (
+        <MiraPaidConsentPreview provider={provider} />
+      )}
       {current() &&
         result &&
         (result.status !== "ok" ? (

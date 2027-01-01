@@ -24,19 +24,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      REVIEW_DIR: ${{ runner.temp }}/alo-native-visual
       BUILD_RUN_ID: ${{ inputs.build_run_id }}
       BUILD_HEAD: ${{ inputs.build_head_sha }}
       EXPO_NO_TELEMETRY: "1"
       TZ: UTC
     steps:
       - name: Require standard Linux x64 and hardware acceleration
+        env:
+          REVIEW_DIR: ${{ runner.temp }}/alo-native-visual
         run: |
           set -euo pipefail
           [[ "$RUNNER_OS" == Linux && "$RUNNER_ARCH" == X64 ]] || { echo "::error::Unsupported runner; no visual acceptance"; exit 1; }
           [[ -r /dev/kvm && -w /dev/kvm ]] || { echo "::error::KVM unavailable to this standard runner; no visual acceptance"; exit 1; }
           [[ "$BUILD_RUN_ID" =~ ^[1-9][0-9]+$ && "$BUILD_HEAD" =~ ^[a-f0-9]{40}$ ]] || exit 1
           mkdir -p "$REVIEW_DIR"/{apk,shots}
+          printf 'REVIEW_DIR=%s\n' "$REVIEW_DIR" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
