@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { BookmarkCheck, Settings2 } from "lucide-react";
+import { BookmarkCheck, Monitor, Settings2 } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { PeakLand } from "@/components/alo/HorizonScenes";
@@ -13,6 +13,7 @@ import { useWorkMemory } from "@/lib/use-work-memory";
 import { keepWork } from "@/lib/work-memory";
 import { AgentSavedTasks } from "./AgentSavedTasks";
 import { AgentTurnView } from "./AgentTurnView";
+import { MiraComputerDialog } from "./MiraComputerDialog";
 import "./mira-agent.css";
 
 const dueToday = (userId: string) => {
@@ -32,6 +33,7 @@ export function MiraAgentPage({ userId }: { userId: string }) {
   const [wantedSteps] = useState(() => agentSteps(readAgentSteps(userId)));
   const [asking, setAsking] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [computerOpen, setComputerOpen] = useState(false);
   const [due, setDue] = useState(() => dueToday(userId));
   const steps = allowedSteps(choice, wantedSteps);
   const navigate = useNavigate();
@@ -120,6 +122,15 @@ export function MiraAgentPage({ userId }: { userId: string }) {
             >
               <BookmarkCheck aria-hidden="true" /> Gemerkte Aufträge
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                setComputerOpen(true);
+              }}
+            >
+              <Monitor aria-hidden="true" /> Arbeitscomputer
+            </button>
             <WorkSettingsLink mode="agent">
               <Settings2 aria-hidden="true" /> Modell und Zugriffe
             </WorkSettingsLink>
@@ -166,6 +177,9 @@ export function MiraAgentPage({ userId }: { userId: string }) {
           {!running && turns.length > 0 && "Der Auftrag ist zu Ende."}
         </p>
       </WorkChat>
+      {computerOpen && (
+        <MiraComputerDialog userId={userId} onClose={() => setComputerOpen(false)} />
+      )}
       {saved && (
         <AgentSavedTasks
           userId={userId}

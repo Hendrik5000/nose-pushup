@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type RefObject } from "react";
+import { useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { findMiraSkills, type MiraSkill } from "@/lib/mira-start";
 import { MIRA_ICONS } from "./mira-icons";
 import "./mira-start.css";
@@ -18,17 +18,21 @@ export function MiraSkillMenu({
   const id = useId();
   const [closedFor, setClosedFor] = useState<string | null>(null);
   const skills = closedFor === value ? null : findMiraSkills(value, catalogueEnabled);
-  const [at, setAt] = useState(0);
+  const [cursor, setCursor] = useState(() => ({ value, index: 0 }));
   const list = useRef<HTMLDivElement>(null);
-  const active = skills?.length ? Math.min(at, skills.length - 1) : 0;
-  useEffect(() => setAt(0), [value]);
+  // An immediate Enter after changing the query must use the new list, never the old index.
+  const active =
+    skills?.length && cursor.value === value ? Math.min(cursor.index, skills.length - 1) : 0;
+  useLayoutEffect(() => {
+    setCursor((previous) => (previous.value === value ? previous : { value, index: 0 }));
+  }, [value]);
   const open = skills !== null && skills.length > 0;
   const pick = useRef(onPick);
-  useEffect(() => {
+  useLayoutEffect(() => {
     pick.current = onPick;
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const input = field.current;
     if (!input || !open || !skills) return;
     const attributes = {
@@ -43,7 +47,7 @@ export function MiraSkillMenu({
     const key = (event: KeyboardEvent) => {
       if (event.isComposing) return;
       const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-      if (step) setAt((active + step + skills.length) % skills.length);
+      if (step) setCursor({ value, index: (active + step + skills.length) % skills.length });
       else if (event.key === "Enter" || event.key === "Tab") pick.current(skills[active]);
       else if (event.key === "Escape") setClosedFor(value);
       else return;
