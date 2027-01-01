@@ -69,11 +69,13 @@ const object = (value: unknown): Dict =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Dict) : {};
 const blocked = (): PaidDispatchResult => ({
   status: "blocked",
-  message: "Kostenfreigabe, Tarif oder eigener Schlüssel konnte nicht bestätigt werden. Keine KI-Anfrage gesendet.",
+  message:
+    "Kostenfreigabe, Tarif oder eigener Schlüssel konnte nicht bestätigt werden. Keine KI-Anfrage gesendet.",
 });
 const attempted = (quotedUsdMicros: number): PaidDispatchResult => ({
   status: "attempted-unverified",
-  message: "Eine Anfrage wurde versucht. Antwort oder Abrechnung konnte nicht sicher bestätigt werden. Keine automatische Wiederholung.",
+  message:
+    "Eine Anfrage wurde versucht. Antwort oder Abrechnung konnte nicht sicher bestätigt werden. Keine automatische Wiederholung.",
   quotedUsdMicros,
 });
 const isCount = (value: unknown, maximum: number): value is number =>
@@ -128,7 +130,8 @@ function parseText(
     data.model !== model ||
     !isCount(inputTokens, tariff.maxInputTokens) ||
     !isCount(outputTokens, maxOutputTokens)
-  ) return null;
+  )
+    return null;
   let text: unknown[];
   if (provider === "openai") {
     const details = object(usage.output_tokens_details);
@@ -137,12 +140,18 @@ function parseText(
       data.service_tier !== "default" ||
       details.reasoning_tokens !== 0 ||
       !Array.isArray(data.output)
-    ) return null;
+    )
+      return null;
     const blocks: unknown[] = [];
     for (const message of data.output) {
       const row = object(message);
-      if (row.type !== "message" || row.role !== "assistant" || row.status !== "completed" ||
-          !Array.isArray(row.content)) return null;
+      if (
+        row.type !== "message" ||
+        row.role !== "assistant" ||
+        row.status !== "completed" ||
+        !Array.isArray(row.content)
+      )
+        return null;
       for (const block of row.content) {
         const part = object(block);
         if (part.type !== "output_text") return null;
@@ -158,10 +167,12 @@ function parseText(
       usage.speed !== "standard" ||
       object(usage.output_tokens_details).thinking_tokens !== 0 ||
       Object.values(object(usage.server_tool_use)).some((count) => count !== 0) ||
-      (usage.cache_creation_input_tokens !== undefined && usage.cache_creation_input_tokens !== 0) ||
+      (usage.cache_creation_input_tokens !== undefined &&
+        usage.cache_creation_input_tokens !== 0) ||
       (usage.cache_read_input_tokens !== undefined && usage.cache_read_input_tokens !== 0) ||
       !Array.isArray(data.content)
-    ) return null;
+    )
+      return null;
     text = data.content.map((block) => {
       const part = object(block);
       return part.type === "text" ? part.text : null;
@@ -169,7 +180,8 @@ function parseText(
   }
   if (!text.length || text.some((part) => typeof part !== "string")) return null;
   const reply = (text as string[]).join("\n").trim();
-  if (!reply || reply.length > MAX_BODY_BYTES || reply.replace(/\s+/g, "").includes(key)) return null;
+  if (!reply || reply.length > MAX_BODY_BYTES || reply.replace(/\s+/g, "").includes(key))
+    return null;
   return { reply, usage: { inputTokens, outputTokens } };
 }
 
@@ -197,7 +209,9 @@ export async function dispatchStagedPaidMiraRequest(
     if (tariffs.length !== 1) return blocked();
     tariff = Object.freeze({ ...tariffs[0] });
     const profiles = dependencies.profiles.filter(
-      (row) => row.provider === request.provider && row.model === request.model &&
+      (row) =>
+        row.provider === request.provider &&
+        row.model === request.model &&
         row.tariffRevision === tariff.revision &&
         row.requestMode === "single-standard-text-no-reasoning" &&
         row.hardChargeBoundVerified === true,
@@ -208,7 +222,9 @@ export async function dispatchStagedPaidMiraRequest(
       tariffs: [tariff],
       store: {
         // This path cannot issue a quote; the ordinary quote store must never be consumed separately.
-        issue: async () => { throw new Error("Dispatch cannot issue quotes"); },
+        issue: async () => {
+          throw new Error("Dispatch cannot issue quotes");
+        },
         consume: async (id, record) => {
           const lease = await dependencies.consumeQuoteAndReadCredential(id, record);
           if (
@@ -225,7 +241,8 @@ export async function dispatchStagedPaidMiraRequest(
             typeof lease.credentialVersion !== "string" ||
             !version.test(lease.credentialVersion) ||
             !isCredential(lease.key)
-          ) return false;
+          )
+            return false;
           leaseRef.value = Object.freeze({ ...lease });
           return true;
         },
@@ -237,32 +254,35 @@ export async function dispatchStagedPaidMiraRequest(
   const lease = leaseRef.value;
   if (!lease) return blocked();
   const key = lease.key;
-  const endpoint = claimed.provider === "openai"
-    ? "https://api.openai.com/v1/responses"
-    : "https://api.anthropic.com/v1/messages";
-  const headers: HeadersInit = claimed.provider === "openai"
-    ? { "content-type": "application/json", authorization: "Bearer " + key }
-    : { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2026-10-21" };
-  const body = claimed.provider === "openai"
-    ? {
-        model: claimed.model,
-        input: claimed.prompt,
-        max_output_tokens: claimed.maxOutputTokens,
-        store: false,
-        service_tier: "default",
-        truncation: "disabled",
-        tools: [],
-      }
-    : {
-        model: claimed.model,
-        max_tokens: claimed.maxOutputTokens,
-        messages: [{ role: "user", content: claimed.prompt }],
-        thinking: { type: "disabled" },
-        service_tier: "standard_only",
-        speed: "standard",
-        tools: [],
-        stream: false,
-      };
+  const endpoint =
+    claimed.provider === "openai"
+      ? "https://api.openai.com/v1/responses"
+      : "https://api.anthropic.com/v1/messages";
+  const headers: HeadersInit =
+    claimed.provider === "openai"
+      ? { "content-type": "application/json", authorization: "Bearer " + key }
+      : { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2026-10-21" };
+  const body =
+    claimed.provider === "openai"
+      ? {
+          model: claimed.model,
+          input: claimed.prompt,
+          max_output_tokens: claimed.maxOutputTokens,
+          store: false,
+          service_tier: "default",
+          truncation: "disabled",
+          tools: [],
+        }
+      : {
+          model: claimed.model,
+          max_tokens: claimed.maxOutputTokens,
+          messages: [{ role: "user", content: claimed.prompt }],
+          thinking: { type: "disabled" },
+          service_tier: "standard_only",
+          speed: "standard",
+          tools: [],
+          stream: false,
+        };
   try {
     return await withMiraResponseDeadline(
       async (signal): Promise<PaidDispatchResult> => {
@@ -284,8 +304,12 @@ export async function dispatchStagedPaidMiraRequest(
           key,
         );
         return answer
-          ? { status: "answer", ...answer, quotedUsdMicros: claimed.quotedUsdMicros,
-              accounting: "provider-usage-only-actual-bill-unverified" }
+          ? {
+              status: "answer",
+              ...answer,
+              quotedUsdMicros: claimed.quotedUsdMicros,
+              accounting: "provider-usage-only-actual-bill-unverified",
+            }
           : attempted(claimed.quotedUsdMicros);
       },
       30_000,

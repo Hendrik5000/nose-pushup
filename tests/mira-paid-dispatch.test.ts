@@ -40,9 +40,10 @@ function fixture(provider: "anthropic" | "openai" = "anthropic") {
     provider,
     model: request.model,
     revision: "synthetic-v1",
-    source: provider === "anthropic"
-      ? "https://platform.claude.com/docs/en/about-claude/pricing"
-      : "https://developers.openai.com/api/docs/pricing",
+    source:
+      provider === "anthropic"
+        ? "https://platform.claude.com/docs/en/about-claude/pricing"
+        : "https://developers.openai.com/api/docs/pricing",
     verifiedAt: now - 60_000,
     expiresAt: now + 60 * 60 * 1000,
     maxInputTokens: 1000,
@@ -62,7 +63,9 @@ function fixture(provider: "anthropic" | "openai" = "anthropic") {
         quote = structuredClone(record);
         return { id, expiresAt: now + MIRA_PAID_QUOTE_TTL_MS };
       },
-      async consume() { throw new Error("Old non-atomic consume must never be called"); },
+      async consume() {
+        throw new Error("Old non-atomic consume must never be called");
+      },
     },
   };
   function goodResponse() {
@@ -71,32 +74,62 @@ function fixture(provider: "anthropic" | "openai" = "anthropic") {
           model: request.model,
           stop_reason: "end_turn",
           content: [{ type: "text", text: "Synthetic answer" }],
-          usage: { input_tokens: 40, output_tokens: 11, service_tier: "standard", speed: "standard",
-            output_tokens_details: { thinking_tokens: 0 }, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
+          usage: {
+            input_tokens: 40,
+            output_tokens: 11,
+            service_tier: "standard",
+            speed: "standard",
+            output_tokens_details: { thinking_tokens: 0 },
+            cache_creation_input_tokens: 0,
+            cache_read_input_tokens: 0,
+          },
         }
       : {
-          model: request.model, status: "completed", service_tier: "default",
-          output: [{ type: "message", status: "completed", role: "assistant", content: [{ type: "output_text", text: "Synthetic answer" }] }],
-          usage: { input_tokens: 40, output_tokens: 11, output_tokens_details: { reasoning_tokens: 0 } },
+          model: request.model,
+          status: "completed",
+          service_tier: "default",
+          output: [
+            {
+              type: "message",
+              status: "completed",
+              role: "assistant",
+              content: [{ type: "output_text", text: "Synthetic answer" }],
+            },
+          ],
+          usage: {
+            input_tokens: 40,
+            output_tokens: 11,
+            output_tokens_details: { reasoning_tokens: 0 },
+          },
         };
   }
   let leasePatch: Partial<AtomicPaidCredentialLease> = {};
   let responder = async (): Promise<Response> => Response.json(goodResponse());
   const dispatchDeps: StagedPaidDispatchDependencies = {
     quote: deps,
-    profiles: [{
-      provider, model: request.model, tariffRevision: tarif.revision,
-      requestMode: "single-standard-text-no-reasoning", hardChargeBoundVerified: true,
-    }],
+    profiles: [
+      {
+        provider,
+        model: request.model,
+        tariffRevision: tarif.revision,
+        requestMode: "single-standard-text-no-reasoning",
+        hardChargeBoundVerified: true,
+      },
+    ],
     async consumeQuoteAndReadCredential(quoteId, record) {
       claims++;
       // Atomic fixture: no await between compare-and-consume; this is not production Vault.
       if (
-        quoteId !== id || !active || !optIn || !quote || consumed ||
+        quoteId !== id ||
+        !active ||
+        !optIn ||
+        !quote ||
+        consumed ||
         time >= now + MIRA_PAID_QUOTE_TTL_MS ||
         currentVersion !== "synthetic-credential-version-1" ||
         JSON.stringify(quote) !== JSON.stringify(record)
-      ) return null;
+      )
+        return null;
       consumed = true;
       return {
         scope: record.scope,
@@ -116,16 +149,32 @@ function fixture(provider: "anthropic" | "openai" = "anthropic") {
     },
   };
   return {
-    request, deps, dispatchDeps, calls, goodResponse,
+    request,
+    deps,
+    dispatchDeps,
+    calls,
+    goodResponse,
     issue: () => issuePaidMiraQuote(scope, request, deps),
     dispatch: () => dispatchStagedPaidMiraRequest(scope, request, id, true, dispatchDeps),
     claims: () => claims,
-    rotate: () => { currentVersion = "synthetic-credential-version-2"; },
-    revoke: () => { active = false; },
-    disable: () => { optIn = false; },
-    expire: () => { time = now + MIRA_PAID_QUOTE_TTL_MS; },
-    setLease: (patch: Partial<AtomicPaidCredentialLease>) => { leasePatch = patch; },
-    respond: (next: () => Promise<Response>) => { responder = next; },
+    rotate: () => {
+      currentVersion = "synthetic-credential-version-2";
+    },
+    revoke: () => {
+      active = false;
+    },
+    disable: () => {
+      optIn = false;
+    },
+    expire: () => {
+      time = now + MIRA_PAID_QUOTE_TTL_MS;
+    },
+    setLease: (patch: Partial<AtomicPaidCredentialLease>) => {
+      leasePatch = patch;
+    },
+    respond: (next: () => Promise<Response>) => {
+      responder = next;
+    },
   };
 }
 
@@ -136,18 +185,44 @@ test("unapproved, unknown or changed model/tariff and non-text payload are block
     dispatchStagedPaidMiraRequest(scope, input, id, confirmed, deps);
   assert.equal((await run(f.request, false)).status, "blocked");
   assert.equal((await run(f.request, "true")).status, "blocked");
-  assert.equal((await run(f.request, true, { ...f.dispatchDeps, profiles: REVIEWED_PAID_DISPATCH_PROFILES })).status, "blocked");
+  assert.equal(
+    (await run(f.request, true, { ...f.dispatchDeps, profiles: REVIEWED_PAID_DISPATCH_PROFILES }))
+      .status,
+    "blocked",
+  );
   assert.equal((await run({ ...f.request, model: "unknown" }, true)).status, "blocked");
   assert.equal((await run({ ...f.request, tools: ["web"] }, true)).status, "blocked");
   assert.equal((await run({ ...f.request, maximumUsdMicros: 1 }, true)).status, "blocked");
-  assert.equal((await run(f.request, true, { ...f.dispatchDeps, quote: { ...f.deps, enabled: false } })).status, "blocked");
-  assert.equal((await run(f.request, true, { ...f.dispatchDeps, profiles: [{ ...f.dispatchDeps.profiles[0], tariffRevision: "wrong" }] })).status, "blocked");
+  assert.equal(
+    (await run(f.request, true, { ...f.dispatchDeps, quote: { ...f.deps, enabled: false } }))
+      .status,
+    "blocked",
+  );
+  assert.equal(
+    (
+      await run(f.request, true, {
+        ...f.dispatchDeps,
+        profiles: [{ ...f.dispatchDeps.profiles[0], tariffRevision: "wrong" }],
+      })
+    ).status,
+    "blocked",
+  );
   assert.equal(f.claims(), 0);
   assert.equal(f.calls.length, 0);
 });
 
 test("wrong exact request/owner/session, rotated credential, revoked session or opt-in, expiry never sends", async () => {
-  for (const change of ["prompt", "owner", "session", "rotate", "revoke", "disable", "expire", "tariff", "quote"] as const) {
+  for (const change of [
+    "prompt",
+    "owner",
+    "session",
+    "rotate",
+    "revoke",
+    "disable",
+    "expire",
+    "tariff",
+    "quote",
+  ] as const) {
     const f = fixture();
     await f.issue();
     if (change === "rotate") f.rotate();
@@ -155,11 +230,20 @@ test("wrong exact request/owner/session, rotated credential, revoked session or 
     if (change === "disable") f.disable();
     if (change === "expire") f.expire();
     const result = await dispatchStagedPaidMiraRequest(
-      change === "owner" ? { ...scope, accountId: id } :
-      change === "session" ? { ...scope, sessionId: id } : scope,
+      change === "owner"
+        ? { ...scope, accountId: id }
+        : change === "session"
+          ? { ...scope, sessionId: id }
+          : scope,
       change === "prompt" ? { ...f.request, prompt: "new text" } : f.request,
-      change === "quote" ? accountId : id, true,
-      change === "tariff" ? { ...f.dispatchDeps, quote: { ...f.deps, tariffs: [{ ...f.deps.tariffs[0], fixedUsdMicros: 8 }] } } : f.dispatchDeps,
+      change === "quote" ? accountId : id,
+      true,
+      change === "tariff"
+        ? {
+            ...f.dispatchDeps,
+            quote: { ...f.deps, tariffs: [{ ...f.deps.tariffs[0], fixedUsdMicros: 8 }] },
+          }
+        : f.dispatchDeps,
     );
     assert.equal(result.status, "blocked");
     assert.equal(f.calls.length, 0);
@@ -168,10 +252,16 @@ test("wrong exact request/owner/session, rotated credential, revoked session or 
 
 test("lease must match owner, session, model, quote, digest, cap and private credential before dispatch", async () => {
   for (const patch of [
-    { scope: { ...scope, accountId: id } }, { scope: { ...scope, sessionId: id } },
-    { provider: "openai" as const }, { model: "wrong" }, { quoteId: accountId },
-    { envelopeDigest: "a".repeat(64) }, { quotedUsdMicros: 1 },
-    { credentialVersion: "" }, { key: "short" }, { key: "SYNTHETIC\r\nINVALID" },
+    { scope: { ...scope, accountId: id } },
+    { scope: { ...scope, sessionId: id } },
+    { provider: "openai" as const },
+    { model: "wrong" },
+    { quoteId: accountId },
+    { envelopeDigest: "a".repeat(64) },
+    { quotedUsdMicros: 1 },
+    { credentialVersion: "" },
+    { key: "short" },
+    { key: "SYNTHETIC\r\nINVALID" },
   ]) {
     const f = fixture();
     await f.issue();
@@ -182,39 +272,58 @@ test("lease must match owner, session, model, quote, digest, cap and private cre
 });
 
 for (const provider of ["anthropic", "openai"] as const) {
-  test(provider + " does one exact fixed-host POST only after atomic quote claim, no replay", async () => {
-    const f = fixture(provider);
-    const quote = await f.issue();
-    const results = await Promise.all(Array.from({ length: 5 }, () => f.dispatch()));
-    assert.equal(results.filter((result) => result.status === "answer").length, 1);
-    assert.equal(f.calls.length, 1);
-    const call = f.calls[0];
-    assert.equal(call.url, provider === "anthropic" ? "https://api.anthropic.com/v1/messages" : "https://api.openai.com/v1/responses");
-    assert.equal(call.init?.method, "POST");
-    assert.equal(call.init?.redirect, "manual");
-    assert.equal(new Headers(call.init?.headers).get(provider === "anthropic" ? "x-api-key" : "authorization"), provider === "anthropic" ? privateKey : "Bearer " + privateKey);
-    const body = JSON.parse(String(call.init?.body));
-    assert(!JSON.stringify(body).includes(privateKey));
-    assert.equal(body.model, f.request.model);
-    assert.deepEqual(body.tools, []);
-    if (provider === "anthropic") {
-      assert.deepEqual(body.messages, [{ role: "user", content: f.request.prompt }]);
-      assert.equal(body.max_tokens, f.request.maxOutputTokens);
-      assert.deepEqual(body.thinking, { type: "disabled" });
-      assert.equal(body.service_tier, "standard_only");
-      assert.equal(body.speed, "standard");
-    } else {
-      assert.equal(body.input, f.request.prompt);
-      assert.equal(body.max_output_tokens, f.request.maxOutputTokens);
-      assert.equal(body.store, false);
-      assert.equal(body.service_tier, "default");
-      assert.equal(body.truncation, "disabled");
-    }
-    const answer = results.find((result) => result.status === "answer");
-    assert.deepEqual(answer, { status: "answer", reply: "Synthetic answer", usage: { inputTokens: 40, outputTokens: 11 }, quotedUsdMicros: quote.maximumUsdMicros, accounting: "provider-usage-only-actual-bill-unverified" });
-    assert.equal((await f.dispatch()).status, "blocked");
-    assert.equal(f.calls.length, 1);
-  });
+  test(
+    provider + " does one exact fixed-host POST only after atomic quote claim, no replay",
+    async () => {
+      const f = fixture(provider);
+      const quote = await f.issue();
+      const results = await Promise.all(Array.from({ length: 5 }, () => f.dispatch()));
+      assert.equal(results.filter((result) => result.status === "answer").length, 1);
+      assert.equal(f.calls.length, 1);
+      const call = f.calls[0];
+      assert.equal(
+        call.url,
+        provider === "anthropic"
+          ? "https://api.anthropic.com/v1/messages"
+          : "https://api.openai.com/v1/responses",
+      );
+      assert.equal(call.init?.method, "POST");
+      assert.equal(call.init?.redirect, "manual");
+      assert.equal(
+        new Headers(call.init?.headers).get(
+          provider === "anthropic" ? "x-api-key" : "authorization",
+        ),
+        provider === "anthropic" ? privateKey : "Bearer " + privateKey,
+      );
+      const body = JSON.parse(String(call.init?.body));
+      assert(!JSON.stringify(body).includes(privateKey));
+      assert.equal(body.model, f.request.model);
+      assert.deepEqual(body.tools, []);
+      if (provider === "anthropic") {
+        assert.deepEqual(body.messages, [{ role: "user", content: f.request.prompt }]);
+        assert.equal(body.max_tokens, f.request.maxOutputTokens);
+        assert.deepEqual(body.thinking, { type: "disabled" });
+        assert.equal(body.service_tier, "standard_only");
+        assert.equal(body.speed, "standard");
+      } else {
+        assert.equal(body.input, f.request.prompt);
+        assert.equal(body.max_output_tokens, f.request.maxOutputTokens);
+        assert.equal(body.store, false);
+        assert.equal(body.service_tier, "default");
+        assert.equal(body.truncation, "disabled");
+      }
+      const answer = results.find((result) => result.status === "answer");
+      assert.deepEqual(answer, {
+        status: "answer",
+        reply: "Synthetic answer",
+        usage: { inputTokens: 40, outputTokens: 11 },
+        quotedUsdMicros: quote.maximumUsdMicros,
+        accounting: "provider-usage-only-actual-bill-unverified",
+      });
+      assert.equal((await f.dispatch()).status, "blocked");
+      assert.equal(f.calls.length, 1);
+    },
+  );
 }
 
 test("attempted response errors, redirects, oversized or nonverified usage never retry and never leak key/error", async () => {
@@ -222,10 +331,48 @@ test("attempted response errors, redirects, oversized or nonverified usage never
     () => new Response(privateKey, { status: 301, headers: { location: "https://wrong.example" } }),
     () => new Response(privateKey, { status: 429 }),
     () => new Response(privateKey.repeat(4000)),
-    () => { throw new Error(privateKey); },
-    () => Response.json({ model: "synthetic-model", stop_reason: "end_turn", content: [{ type: "text", text: privateKey }], usage: { input_tokens: 1, output_tokens: 1, service_tier:"standard", speed:"standard", output_tokens_details:{ thinking_tokens:0 } } }),
-    () => Response.json({ model: "synthetic-model", stop_reason: "end_turn", content: [{ type: "thinking", text: privateKey }], usage: { input_tokens: 1, output_tokens: 1, service_tier:"standard", speed:"standard", output_tokens_details:{ thinking_tokens:0 } } }),
-    () => Response.json({ model: "synthetic-model", stop_reason: "end_turn", content: [{ type: "text", text: "text" }], usage: { input_tokens: 1001, output_tokens: 1, service_tier:"standard", speed:"standard", output_tokens_details:{ thinking_tokens:0 } } }),
+    () => {
+      throw new Error(privateKey);
+    },
+    () =>
+      Response.json({
+        model: "synthetic-model",
+        stop_reason: "end_turn",
+        content: [{ type: "text", text: privateKey }],
+        usage: {
+          input_tokens: 1,
+          output_tokens: 1,
+          service_tier: "standard",
+          speed: "standard",
+          output_tokens_details: { thinking_tokens: 0 },
+        },
+      }),
+    () =>
+      Response.json({
+        model: "synthetic-model",
+        stop_reason: "end_turn",
+        content: [{ type: "thinking", text: privateKey }],
+        usage: {
+          input_tokens: 1,
+          output_tokens: 1,
+          service_tier: "standard",
+          speed: "standard",
+          output_tokens_details: { thinking_tokens: 0 },
+        },
+      }),
+    () =>
+      Response.json({
+        model: "synthetic-model",
+        stop_reason: "end_turn",
+        content: [{ type: "text", text: "text" }],
+        usage: {
+          input_tokens: 1001,
+          output_tokens: 1,
+          service_tier: "standard",
+          speed: "standard",
+          output_tokens_details: { thinking_tokens: 0 },
+        },
+      }),
   ]) {
     const f = fixture();
     await f.issue();
@@ -242,7 +389,9 @@ test("OpenAI reasoning, tool items and alternate tier are unverified even if nom
   for (const update of [
     { service_tier: "priority" },
     { output: [{ type: "reasoning", summary: [] }] },
-    { usage: { input_tokens: 1, output_tokens: 1, output_tokens_details: { reasoning_tokens: 1 } } },
+    {
+      usage: { input_tokens: 1, output_tokens: 1, output_tokens_details: { reasoning_tokens: 1 } },
+    },
   ]) {
     const f = fixture("openai");
     await f.issue();
