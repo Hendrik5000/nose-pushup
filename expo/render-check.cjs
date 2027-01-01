@@ -1390,7 +1390,319 @@ async function verifyMiraAnswerCopy() {
     cache["react-native"].NativeModules = prior;
   }
 }
+async function verifyMiraAnswerReader() {
+  const { createMiraSpeechCoordinator, miraReadChunks, MAX_MIRA_READ_LENGTH } =
+    load("./mira-answer-reader");
+  const { NativeMiraAnswerActions } = load("./NativeMiraAnswerActions");
+  const flush = () => new Promise((resolve) => setImmediate(resolve));
+  const reply = (content) => ({ role: "assistant", content });
+  const large = "a".repeat(2999) + "😀" + "b".repeat(3001) + " Ende";
+  const chunks = miraReadChunks(large);
+  assert.equal(chunks.join(""), large);
+  assert(chunks.every((chunk) => chunk.length <= 3000));
+  assert(
+    chunks.every((chunk) => !(/[\uD800-\uDBFF]$/.test(chunk) || /^[\uDC00-\uDFFF]/.test(chunk))),
+  );
+  assert(miraReadChunks("abcd😀ef", 4).every((chunk) => chunk.length <= 4));
+  for (const invalid of ["", "  ", "x".repeat(MAX_MIRA_READ_LENGTH + 1), "a\0b", null])
+    assert.equal(miraReadChunks(invalid), null);
+
+  function fixture() {
+    const calls = [],
+      stops = [],
+      reports = [];
+    let stopMode = "ok";
+    const speech = {
+      maxSpeechInputLength: 3000,
+      speak(text, options) {
+        calls.push({ text, options });
+      },
+      stop() {
+        stops.push(stopMode);
+        if (stopMode === "fail") return Promise.reject(Error("native stop"));
+        if (stopMode === "delay") {
+          return new Promise((resolve) => {
+            speech.resolveStop = resolve;
+          });
+        }
+        return Promise.resolve();
+      },
+    };
+    const coordinator = createMiraSpeechCoordinator(speech);
+    const scope = createSpotlightAccountScope();
+    function owner(id, capture = scope.capture(id)) {
+      const o = coordinator.createOwner({
+        current: capture.current,
+        report: (state) => reports.push(state),
+      });
+      o.mount();
+      return o;
+    }
+    scope.update("A");
+    const a = owner("A");
+    return { calls, stops, reports, a, speech, scope, owner, mode: (value) => (stopMode = value) };
+  }
+
+  // Entire long answer is read, and only the native onStart marks playback active.
+  {
+    const f = fixture();
+    const m = reply(large);
+    f.a.start(m, () => true);
+    assert.equal(f.reports.at(-1).phase, "starting");
+    await flush();
+    assert.equal(f.calls.length, 1);
+    assert.equal(f.reports.at(-1).phase, "starting");
+    f.calls[0].options.onStart();
+    assert.equal(f.reports.at(-1).phase, "speaking");
+    for (let i = 0; i < chunks.length; i++) {
+      assert.equal(f.calls[i].text, chunks[i]);
+      f.calls[i].options.onDone();
+      await flush();
+    }
+    assert.equal(f.calls.map(({ text }) => text).join(""), large);
+    assert.equal(f.reports.at(-1).phase, "done");
+    assert.equal(f.stops.length, 0);
+  }
+
+  // Replacing a message waits for native stop, and stale onDone cannot revive it.
+  {
+    const f = fixture();
+    f.a.start(reply(large), () => true);
+    await flush();
+    const old = f.calls[0];
+    f.mode("delay");
+    const next = reply("zweite Antwort");
+    f.a.start(next, () => true);
+    await flush();
+    assert.equal(f.calls.length, 1);
+    assert.equal(f.stops.length, 1);
+    old.options.onDone();
+    f.speech.resolveStop();
+    await flush();
+    assert.equal(f.calls.length, 2);
+    assert.equal(f.calls[1].text, next.content);
+    old.options.onDone();
+    await flush();
+    assert.equal(f.calls.length, 2);
+  }
+
+  // A route change during a delayed native stop cannot launch deferred playback.
+  {
+    const f = fixture();
+    f.a.start(reply("alt"), () => true);
+    await flush();
+    f.mode("delay");
+    let allowed = true;
+    f.a.start(reply("nicht mehr sichtbar"), () => allowed);
+    await flush();
+    allowed = false;
+    f.a.stop();
+    f.speech.resolveStop();
+    // Two stop requests can refer to the same token; the second is a no-op.
+    await flush();
+    assert.equal(f.calls.length, 1);
+  }
+
+  // A stale native start after a route invalidation stops only its own token.
+  {
+    const f = fixture();
+    let allowed = true;
+    f.a.start(reply("unterwegs"), () => allowed);
+    await flush();
+    allowed = false;
+    f.calls[0].options.onStart();
+    await flush();
+    assert.equal(f.stops.length, 1);
+    assert.equal(f.reports.at(-1), null);
+  }
+
+  // Account epoch A→B→A and stale cleanup never stop the replacement owner's speech.
+  {
+    const f = fixture();
+    f.a.start(reply("alter Account"), () => true);
+    await flush();
+    const old = f.calls[0];
+    f.scope.update("B");
+    f.scope.update("A");
+    const next = f.owner("A");
+    next.start(reply("neues Konto"), () => true);
+    await flush();
+    assert.equal(f.calls.length, 2);
+    const stopCount = f.stops.length;
+    f.a.dispose();
+    old.options.onDone();
+    f.a.start(reply("stale"), () => true);
+    await flush();
+    assert.equal(f.stops.length, stopCount);
+    assert.equal(f.calls.length, 2);
+  }
+
+  // Reader yields to a real exclusive Live lease; stale release/reader stop can't stop Live.
+  {
+    const f = fixture();
+    f.a.start(reply("Antwort"), () => true);
+    await flush();
+    f.mode("delay");
+    const live = f.a.claim("live");
+    assert(live.current());
+    let resolved = false;
+    void live.ready.then(() => (resolved = true));
+    await flush();
+    assert.equal(resolved, false);
+    f.a.start(reply("unterbrochen"), () => true);
+    f.speech.resolveStop();
+    assert.equal(await live.ready, true);
+    f.mode("ok");
+    let completed = 0;
+    await live.speak("Live", { onDone: () => completed++ });
+    assert.equal(f.calls.length, 2);
+    const before = f.stops.length;
+    await f.a.stop();
+    assert.equal(f.stops.length, before);
+    f.a.start(reply("nichts"), () => true);
+    await flush();
+    assert.equal(f.calls.length, 2);
+    const old = f.calls[1];
+    await live.release();
+    old.options.onDone();
+    assert.equal(completed, 0);
+    const dictation = f.a.claim("dictation");
+    assert.equal(await dictation.ready, true);
+    f.a.start(reply("während Diktat"), () => true);
+    await flush();
+    assert.equal(f.calls.length, 2);
+    await dictation.release();
+    f.a.start(reply("nach Diktat"), () => true);
+    await flush();
+    assert.equal(f.calls.length, 3);
+    const later = f.stops.length;
+    await live.stop();
+    await live.release();
+    assert.equal(f.stops.length, later);
+    assert.equal(f.calls[2].text, "nach Diktat");
+  }
+
+  // Stop failure is truthful and blocks overlapping speech; manual retry stops it.
+  {
+    const f = fixture();
+    const m = reply("Stopptest");
+    f.a.start(m, () => true);
+    await flush();
+    f.calls[0].options.onStart();
+    f.mode("fail");
+    await f.a.start(m, () => true);
+    assert.equal(f.reports.at(-1).phase, "stop-error");
+    const live = f.a.claim("live");
+    assert.equal(await live.ready, false);
+    assert.equal(f.calls.length, 1);
+    f.mode("ok");
+    await f.a.start(m, () => true);
+    assert.equal(f.reports.at(-1), null);
+    f.a.start(reply("Neu"), () => true);
+    await flush();
+    assert.equal(f.calls.length, 2);
+    f.calls[1].options.onError();
+    assert.equal(f.reports.at(-1).phase, "error");
+  }
+
+  // Unsupported text and disposed owner never call the real native engine.
+  {
+    const f = fixture();
+    f.a.start(reply("x".repeat(MAX_MIRA_READ_LENGTH + 1)), () => true);
+    assert.equal(f.reports.at(-1).phase, "unsupported");
+    await flush();
+    f.a.dispose();
+    f.a.start(reply("stale"), () => true);
+    await flush();
+    assert.equal(f.calls.length, 0);
+  }
+
+  const prior = cache["react-native"].NativeModules;
+  cache["react-native"].NativeModules = { AloTextPicker: { copyMiraAnswer: async () => true } };
+  try {
+    const scope = createSpotlightAccountScope();
+    scope.update("reader");
+    const account = scope.capture("reader"),
+      owner = account.owner;
+    const message = reply("Tatsächliche Antwort");
+    const calls = [];
+    const reader = (value) => calls.push(value);
+    for (const light of [false, true]) {
+      appearance = { light, haptic: true, sound: true };
+      for (const width of [320, 390]) {
+        cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+        const ui = NativeMiraAnswerActions({ message, account, owner, reader });
+        const read = findSpotlightButton(ui, "Miras Antwort vorlesen");
+        assert(read && !read.props.disabled);
+        assert.equal(read.props.style({ pressed: false }).minHeight, 44);
+        read.props.onPress();
+        assert.equal(calls.at(-1), message);
+        const active = NativeMiraAnswerActions({
+          message,
+          account,
+          owner,
+          reader,
+          reading: { message, phase: "speaking" },
+        });
+        const stop = findSpotlightButton(active, "Miras Antwort stoppen");
+        assert(stop && stop.props.accessibilityState.selected);
+        stop.props.onPress();
+        assert.equal(calls.at(-1), message);
+        const disabled = NativeMiraAnswerActions({
+          message,
+          account,
+          owner,
+          reader,
+          readDisabled: true,
+        });
+        assert(findSpotlightButton(disabled, "Miras Antwort vorlesen").props.disabled);
+        const tooLong = NativeMiraAnswerActions({
+          message: reply("x".repeat(MAX_MIRA_READ_LENGTH + 1)),
+          account,
+          owner,
+          reader,
+        });
+        assert(findSpotlightButton(tooLong, "Miras Antwort vorlesen").props.disabled);
+        assert(JSON.stringify(tooLong).includes("32.000 Zeichen"));
+        const failed = NativeMiraAnswerActions({
+          message,
+          account,
+          owner,
+          reader,
+          reading: { message, phase: "stop-error" },
+        });
+        assert(findSpotlightButton(failed, "Miras Antwort stoppen"));
+        assert(JSON.stringify(failed).includes("Stoppen fehlgeschlagen"));
+      }
+    }
+    const stale = findSpotlightButton(
+      NativeMiraAnswerActions({ message, account, owner, reader }),
+      "Miras Antwort vorlesen",
+    );
+    const count = calls.length;
+    scope.update("other");
+    scope.update(owner);
+    stale.props.onPress();
+    assert.equal(calls.length, count);
+  } finally {
+    cache["react-native"].NativeModules = prior;
+  }
+
+  const shell = fs.readFileSync("index.js", "utf8");
+  const voice = fs.readFileSync("Composer.js", "utf8");
+  assert.doesNotMatch(shell, /Speech\.(speak|stop)|reply\.slice\(0, 3500\)/);
+  assert.doesNotMatch(voice, /Speech\.(speak|stop)/);
+  assert.match(shell, /answerReader\.claim\("live"\)/);
+  assert.match(shell, /answerReader\.claim\("dictation"\)/);
+  assert.match(shell, /readAnswer\(completed\.at\(-1\), true, answerGeneration\)/);
+  assert.match(voice, /void audio\.speak\(part,/);
+  console.log(
+    "Native Mira reader: exact full text, async native lifecycle, owner/route/Live/dictation guards and 320/390 dark/light JSX passed",
+  );
+}
+
 verifyMiraAnswerCopy()
+  .then(verifyMiraAnswerReader)
   .then(dockStorageTest)
   .catch((error) => {
     console.error(error);

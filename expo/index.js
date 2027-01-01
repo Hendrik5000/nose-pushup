@@ -37,7 +37,7 @@ import {
 import { Explore, pages } from "./Explore";
 import { Library, useDock, Dock } from "./Library";
 import { Daily } from "./Sections";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { registerRootComponent } from "expo";
 import {
   StatusBar,
@@ -71,10 +71,12 @@ import ArrowLeft from "lucide-react-native/icons/arrow-left";
 
 import { Answer, Question } from "./Answer";
 import { NativeMiraAnswerActions } from "./NativeMiraAnswerActions";
+import { createMiraSpeechCoordinator } from "./mira-answer-reader";
 import Square from "lucide-react-native/icons/square";
 import { Horizon } from "./Horizon";
 import { MiraMark } from "./Art";
 import { db } from "./client";
+const miraSpeech = createMiraSpeechCoordinator(Speech);
 const row = { flexDirection: "row", alignItems: "center", gap: 12 };
 const card = { padding: 16, borderRadius: 22, backgroundColor: "#191a20", marginVertical: 5 };
 const blue = "#badcff";
@@ -190,6 +192,18 @@ function Shell({ uid, spotlightAccount }) {
     [prompt, setPrompt] = useState(""),
     [draft, A] = useState(""),
     [busy, B] = useState(false);
+  const [reading, setReading] = useState(null);
+  const [answerReader] = useState(() =>
+    miraSpeech.createOwner({
+      current: () => spotlightAccount.current() && spotlightAccount.owner === uid,
+      report: setReading,
+    }),
+  );
+  const routeNow = useRef(page);
+  const historyNow = useRef(history);
+  const readGeneration = useRef(0);
+  const liveSpeech = useRef(null);
+  const dictation = useRef(null);
   // Keep the latest draft available even before React commits a queued input update.
   const promptRef = useRef("");
   function P(value) {
@@ -219,11 +233,55 @@ function Shell({ uid, spotlightAccount }) {
       },
     };
   }
+  function closeLive() {
+    const active = liveSpeech.current;
+    liveSpeech.current = null;
+    if (!active) return;
+    if (active.started && active.lease.owns()) Voice.abort();
+    void active.lease.release();
+  }
   function endVoice() {
     spokenRequest.current?.abort();
+    closeLive();
     talking(false);
     minimize(false);
   }
+  function releaseDictation(abort = false) {
+    const active = dictation.current;
+    dictation.current = null;
+    if (!active) return;
+    if (abort && active.started && active.lease.owns()) Voice.abort();
+    void active.lease.release();
+  }
+  function cancelDictation() {
+    releaseDictation(true);
+    listen(false);
+  }
+  function invalidateReading() {
+    readGeneration.current++;
+    void answerReader.stop();
+  }
+  function readAnswer(message, auto = false, generation = readGeneration.current) {
+    const allowed = () =>
+      spotlightAccount.current() &&
+      routeNow.current === "Mira" &&
+      generation === readGeneration.current &&
+      historyNow.current.includes(message) &&
+      !liveSpeech.current &&
+      !dictation.current &&
+      (!auto || localOptions.current.read);
+    if (!auto && sending.current) return;
+    return answerReader.start(message, allowed, !auto);
+  }
+  useLayoutEffect(() => {
+    answerReader.mount();
+    return () => {
+      readGeneration.current++;
+      closeLive();
+      releaseDictation(true);
+      answerReader.dispose();
+    };
+  }, [answerReader]);
   const composer = useRef(),
     field = useRef();
   const [androidKeyboardVisible, setAndroidKeyboardVisible] = useState(
@@ -365,39 +423,96 @@ function Shell({ uid, spotlightAccount }) {
   const targetMessage = useRef(-1);
   function open(id, messages = [], hit = -1) {
     if (busy) return;
+    invalidateReading();
+    cancelDictation();
     endVoice();
+    routeNow.current = "Mira";
     fresh.current = null;
     targetMessage.current = hit;
     store.choose(id);
+    historyNow.current = messages;
     H(messages);
     P("");
     S(["Mira"]);
-    Speech.stop();
   }
   const [listening, listen] = useState(false);
-  useSpeechRecognitionEvent("start", () => listen(true));
-  useSpeechRecognitionEvent("end", () => listen(false));
+  useSpeechRecognitionEvent("start", () => {
+    if (dictation.current?.started && dictation.current.lease.current()) listen(true);
+  });
+  useSpeechRecognitionEvent("end", () => {
+    if (!dictation.current?.started) return;
+    releaseDictation();
+    listen(false);
+  });
   useSpeechRecognitionEvent("result", (e) => {
-    if (!talk && e.isFinal && e.results[0])
+    if (
+      dictation.current?.started &&
+      dictation.current.lease.current() &&
+      !talk &&
+      e.isFinal &&
+      e.results[0]
+    )
       P((previous) => (previous + " " + e.results[0].transcript).trim().slice(0, 6000));
   });
   useSpeechRecognitionEvent("error", (e) => {
+    if (!dictation.current?.started) return;
+    releaseDictation();
     listen(false);
     if (!talk && e.error !== "aborted") Alert.alert("Diktat nicht verfügbar", e.message);
   });
-  useEffect(() => {
-    if (!talk) Voice.abort();
-  }, [page, talk]);
-  useEffect(() => () => Voice.abort(), []);
   async function dictate() {
-    if (listening) return Voice.stop();
+    if (listening && dictation.current?.started) return Voice.stop();
+    if (dictation.current || liveSpeech.current || busy || routeNow.current !== "Mira") return;
+    const lease = answerReader.claim("dictation");
+    if (!lease) return;
+    const active = { lease, started: false };
+    dictation.current = active;
+    const valid = () =>
+      dictation.current === active && lease.current() && routeNow.current === "Mira";
+    const fail = (message) => {
+      if (dictation.current !== active) return;
+      cancelDictation();
+      if (message) Alert.alert(message);
+    };
     try {
+      if (!(await lease.ready)) return fail("Diktat nicht verfügbar");
+      if (!valid()) return fail();
       const permission = await Voice.requestPermissionsAsync();
-      if (!permission.granted) return Alert.alert("Mikrofonzugriff erforderlich");
+      if (!valid()) return fail();
+      if (!permission.granted) return fail("Mikrofonzugriff erforderlich");
+      if (AppState.currentState !== "active") return fail();
+      active.started = true;
       Voice.start({ lang: "de-DE", interimResults: false });
     } catch {
-      Alert.alert("Spracherkennung nicht verfügbar");
+      fail("Spracherkennung nicht verfügbar");
     }
+  }
+  async function startLive() {
+    if (talk) return minimize(false);
+    if (busy || listening || promptRef.current.trim() || liveSpeech.current || dictation.current)
+      return;
+    if (!store.ready && store.current !== "temp")
+      return Alert.alert("Verlauf nicht verfügbar", "Du kannst einen temporären Chat öffnen.");
+    const lease = answerReader.claim("live");
+    if (!lease) return;
+    const active = { lease, started: false };
+    liveSpeech.current = active;
+    const ready = await lease.ready;
+    if (liveSpeech.current !== active) return;
+    if (
+      !ready ||
+      !lease.current() ||
+      routeNow.current !== "Mira" ||
+      AppState.currentState !== "active"
+    ) {
+      closeLive();
+      if (!ready) Alert.alert("Sprachgespräch nicht verfügbar.");
+      return;
+    }
+    active.started = true;
+    field.current?.blur();
+    minimize(false);
+    talking(true);
   }
   const scroll = useRef(),
     float = useRef(new Animated.Value(0)).current;
@@ -413,6 +528,10 @@ function Shell({ uid, spotlightAccount }) {
   }
   const go = (p) => {
     if (p === page) return;
+    invalidateReading();
+    cancelDictation();
+    if (liveSpeech.current && !liveSpeech.current.started) closeLive();
+    routeNow.current = p;
     fresh.current = null;
     D([]);
     L("");
@@ -441,6 +560,10 @@ function Shell({ uid, spotlightAccount }) {
   }
   const back = () => {
     if (stack.length > 1) {
+      invalidateReading();
+      cancelDictation();
+      if (liveSpeech.current && !liveSpeech.current.started) closeLive();
+      routeNow.current = stack.at(-2);
       D([]);
       L("");
       S((s) => s.slice(0, -1));
@@ -460,6 +583,10 @@ function Shell({ uid, spotlightAccount }) {
       if (state === "active") {
         refreshProfile();
         R((n) => n + 1);
+      } else {
+        invalidateReading();
+        cancelDictation();
+        if (liveSpeech.current && !liveSpeech.current.started) closeLive();
       }
     });
     const channel = db
@@ -474,7 +601,6 @@ function Shell({ uid, spotlightAccount }) {
       foreground.remove();
       db.removeChannel(channel);
       a.stop();
-      Speech.stop();
     };
   }, []);
   useEffect(() => {
@@ -576,6 +702,7 @@ function Shell({ uid, spotlightAccount }) {
       if (result.local) setModelReceipt(null);
       const completed = [...history, ...nativeMiraTurnMessages(result)];
       targetMessage.current = -1;
+      historyNow.current = completed;
       H(completed);
       store.record(completed);
       return reply;
@@ -586,14 +713,18 @@ function Shell({ uid, spotlightAccount }) {
   async function send() {
     const ai = page === "Mira",
       content = ai ? prompt : draft.trim();
-    if (ai && talk) return;
+    if (ai && (talk || liveSpeech.current || dictation.current)) return;
     if (!content.trim() || busy || sending.current) return;
     if (ai && !store.ready && store.current !== "temp") {
       Alert.alert("Verlauf nicht verfügbar", "Du kannst einen temporären Chat öffnen.");
       return;
     }
     const controller = ai ? new AbortController() : null;
-    if (ai) targetMessage.current = -1;
+    if (ai) {
+      invalidateReading();
+      targetMessage.current = -1;
+    }
+    const answerGeneration = readGeneration.current;
     request.current = controller;
     sending.current = true;
     B(true);
@@ -605,9 +736,10 @@ function Shell({ uid, spotlightAccount }) {
         if (result.local) setModelReceipt(null);
         const completed = [...history, ...nativeMiraTurnMessages(result)];
         fresh.current = completed.at(-1);
+        historyNow.current = completed;
         H(completed);
         store.record(completed);
-        if (readReplies) Speech.speak(reply.slice(0, 3500), { language: "de-DE" });
+        if (localOptions.current.read) readAnswer(completed.at(-1), true, answerGeneration);
         P("");
         return reply;
       } else {
@@ -694,8 +826,9 @@ function Shell({ uid, spotlightAccount }) {
           {ai && picker && (
             <Picker anchor={picker} close={() => showPicker(null)} insert={insert} />
           )}
-          {talk && (
+          {talk && liveSpeech.current?.lease && (
             <Conversation
+              audio={liveSpeech.current.lease}
               send={sendSpoken}
               cancel={() => spokenRequest.current?.abort()}
               close={endVoice}
@@ -944,7 +1077,7 @@ function Shell({ uid, spotlightAccount }) {
                         <Btn
                           disabled={!localReady}
                           onPress={() => {
-                            Speech.stop();
+                            invalidateReading();
                             prefer(scene, !readReplies);
                           }}
                         >
@@ -995,6 +1128,9 @@ function Shell({ uid, spotlightAccount }) {
                                 message={m}
                                 account={spotlightAccount}
                                 owner={uid}
+                                reader={readAnswer}
+                                reading={reading}
+                                readDisabled={busy || talk || listening}
                               />
                             </>
                           )}
@@ -1178,19 +1314,7 @@ function Shell({ uid, spotlightAccount }) {
                         label="Sprachgespräch mit Mira starten"
                         bg="#c1dfff"
                         color="#101820"
-                        onPress={() => {
-                          if (talk) return minimize(false);
-                          if (busy || listening || prompt.trim()) return;
-                          if (!store.ready && store.current !== "temp")
-                            return Alert.alert(
-                              "Verlauf nicht verfügbar",
-                              "Du kannst einen temporären Chat öffnen.",
-                            );
-                          Speech.stop();
-                          field.current?.blur();
-                          minimize(false);
-                          talking(true);
-                        }}
+                        onPress={startLive}
                       />
                     </Fold>
                   )}
