@@ -1,7 +1,8 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { BookOpen, Check, Copy, Newspaper, NotebookPen, Search, Sparkles } from "lucide-react";
+import { BookOpen, Check, Copy, Newspaper, NotebookPen, Search } from "lucide-react";
 import { copyMiraText } from "@/apps/mira/mira-copy";
 import { newsArticleCopyText, saveNewsArticleCopy } from "@/lib/alo-news-article-actions";
 import { useMiraModels } from "@/components/mira/MiraModelField";
@@ -99,7 +100,7 @@ function Article({
     >
       <div>
         <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-          <Sparkles className="size-4 shrink-0" aria-hidden="true" />
+          <MiraMark className="size-4 shrink-0" />
           KI-Artikel · Zusammenfassung von Mira
         </p>
         <h3 id="mira-news-article" className="mt-2 break-words text-xl font-bold">
@@ -290,7 +291,7 @@ export function MiraNewsResearch({
               <Newspaper />
             </div>
             <div className="alo-news-art-spark">
-              <Sparkles />
+              <MiraMark onLight />
             </div>
           </div>
         </div>

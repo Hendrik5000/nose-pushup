@@ -1,6 +1,6 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Sparkles } from "lucide-react";
 import { classifyTask, loadProviders, selectProvider, toPayload } from "@/lib/ai-providers";
 import { isSportsAccountCurrent } from "@/lib/account-football-favorites";
 import type { FootballMatch, FootballTableRow } from "@/lib/football";
@@ -87,7 +87,7 @@ function MiraCard({
   return (
     <section className="alo-sports-card alo-sports-mira" aria-label="Mira">
       <button type="button" className="alo-sports-button" disabled={busy} onClick={start}>
-        <Sparkles aria-hidden="true" /> {label}
+        <MiraMark /> {label}
       </button>
       {busy && <p role="status">Mira liest die Spieldaten …</p>}
       {text && (

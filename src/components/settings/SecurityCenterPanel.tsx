@@ -1,3 +1,4 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import { SettingsFlow } from "./SettingsFlow";
 import { lazyPart } from "@/components/alo/lazy-part";
 import { SocialArea } from "@/components/social/SocialArea";
@@ -35,7 +36,6 @@ import {
 } from "@/lib/alo-security-summary";
 import { Link } from "@tanstack/react-router";
 import {
-  Bot,
   Database,
   Download,
   HeartPulse,
@@ -43,7 +43,6 @@ import {
   MonitorSmartphone,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   Users,
 } from "lucide-react";
 import { SettingsFold } from "./SettingsFold";
@@ -264,7 +263,7 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
             search={{ from: "/ai" }}
             className="settings-place"
           >
-            <SettingsPlace icon={Sparkles} turn={115} title="Mira-Datenfreigaben">
+            <SettingsPlace icon={MiraMark} turn={115} title="Mira-Datenfreigaben">
               Was Mira beim Antworten sehen darf
             </SettingsPlace>
           </Link>
@@ -278,7 +277,7 @@ function AccountSecurityCenter({ userId }: { userId: string | null }) {
             </SettingsPlace>
           </Link>
           <Link to="/ai" className="settings-place">
-            <SettingsPlace icon={Bot} turn={40} title="KI-Anbieter & Protokoll">
+            <SettingsPlace icon={MiraMark} turn={40} title="KI-Anbieter & Protokoll">
               In Mira unter „Mira-Einstellungen“
             </SettingsPlace>
           </Link>

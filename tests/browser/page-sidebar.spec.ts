@@ -47,6 +47,23 @@ for (const width of [320, 390, 1280])
       await page.emulateMedia({ colorScheme });
       await page.setViewportSize({ width, height: width === 1280 ? 900 : 700 });
       await openMenu(page);
+      const mark = menu(page).locator(".alo-page-sidebar-mark [data-mira-dock-mark]");
+      await expect(mark).toBeVisible();
+      await expect(mark).toHaveAttribute("viewBox", "0 0 24 24");
+      const dock = page.locator(
+        '[aria-label="Alo-Dock"] a[aria-label="Mira"] [data-mira-dock-mark]',
+      );
+      const shape = (node: Element) =>
+        Array.from(node.querySelectorAll("path")).map((path) => path.getAttribute("d"));
+      if (await dock.count())
+        expect(await mark.evaluate(shape)).toEqual(await dock.evaluate(shape));
+      expect(
+        await mark
+          .locator("stop")
+          .evaluateAll((stops) =>
+            stops.every((stop) => getComputedStyle(stop).stopColor !== "rgb(0, 0, 0)"),
+          ),
+      ).toBe(true);
       const sideways = await menu(page).evaluate((nav) =>
         [nav, ...nav.querySelectorAll(".alo-page-sidebar-scroll, a, .alo-page-sidebar-link")]
           .filter((part) => part.scrollWidth > part.clientWidth + 1)

@@ -1,3 +1,4 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import { lazyPart } from "@/components/alo/lazy-part";
 import { createFileRoute, getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -2334,8 +2335,8 @@ function HubArtwork({ kind }: { kind: HubArtworkKind }) {
             strokeWidth="2"
             transform="rotate(28 140 68)"
           />
-          <circle cx="140" cy="66" r="20" fill={palette.glow} />
-          <path d="m140 39 4 13 13 4-13 4-4 13-4-13-13-4 13-4 4-13Z" fill="#fff" />
+          <circle cx="140" cy="66" r="32" fill={palette.glow} opacity=".18" />
+          <MiraMark x={112} y={38} size={56} onDark />
           <circle cx="196" cy="38" r="4" fill="#fff" />
           <circle cx="82" cy="93" r="3" fill={palette.accent} />
         </>

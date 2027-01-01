@@ -36,7 +36,10 @@ html:root:root body .mira-voice-dialog {
   background:
     radial-gradient(
       90% 55% at 50% 30%,
-      color-mix(in oklab, var(--voice-2) 26%, transparent),
+      light-dark(
+        color-mix(in oklab, var(--voice-2) 12%, transparent),
+        color-mix(in oklab, var(--voice-2) 26%, transparent)
+      ),
       transparent
     ),
     radial-gradient(
@@ -145,16 +148,15 @@ html:root:root body .mira-voice-dialog > .mira-voice-small {
   place-items: center;
   inline-size: 100%;
   block-size: 100%;
-  overflow: hidden;
-  border-radius: 43%;
-  background: var(--voice-2);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 25%),
-    0 1.25rem 4.5rem color-mix(in oklab, var(--voice-2) 45%, transparent);
+  overflow: visible;
 }
 .mira-voice-flow {
   position: absolute;
-  inset: -25%;
+  inset: 3%;
+  opacity: 0.1;
+  filter: blur(1.25rem);
+  border-radius: 50%;
+  overflow: hidden;
 
   & > i {
     position: absolute;
@@ -169,35 +171,22 @@ html:root:root body .mira-voice-dialog > .mira-voice-small {
     }
   }
 }
-.mira-voice-eyes {
+.mira-voice-mark {
   position: relative;
-  display: flex;
-  justify-content: space-between;
-  inline-size: 34%;
-  block-size: 27%;
-
-  & > i {
-    inline-size: 32%;
-    border-radius: 999px;
-    background: #fff;
-    box-shadow: 0 0.1rem 0.75rem rgb(0 0 0 / 14%);
-  }
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.mira-voice-mark .mira-mark-eyes {
   :is([data-phase="idle"], [data-phase="error"]) & {
     transform: scaleY(0.14);
   }
   [data-phase="thinking"] & {
-    transform: translate(18%, -34%) scaleY(0.82);
+    transform: translate(1px, -1px) scaleY(0.82);
   }
   [data-phase="speaking"] & {
     transform: scaleY(0.84);
   }
-}
-.mira-voice-spark {
-  position: absolute;
-  inset-block-start: -7%;
-  inset-inline-end: -7%;
-  inline-size: 27%;
-  fill: var(--voice-3);
 }
 /* While she speaks, light turns around her and swings with every word. */
 .mira-voice-halo {
@@ -428,12 +417,11 @@ html:root:root body .mira-voice-controls > button {
         filter var(--alo-page-time) ease-out,
         opacity var(--alo-page-time) ease-out;
     }
-    & .mira-voice-eyes {
+    & .mira-voice-mark .mira-mark-eyes {
       transition: transform var(--alo-page-time) var(--alo-response);
-
-      & > i {
-        animation: mira-voice-blink 5.2s ease-in-out infinite;
-      }
+    }
+    & [data-phase="listening"] .mira-voice-mark .mira-mark-eyes {
+      animation: mira-voice-blink 5.2s ease-in-out infinite;
     }
     & .mira-voice-flow {
       animation: mira-voice-flow 15s linear infinite;
@@ -449,13 +437,16 @@ html:root:root body .mira-voice-controls > button {
     }
     &
       :is([data-phase="thinking"], [data-phase="connecting"], [data-phase="preparing"])
-      .mira-voice-spark {
+      .mira-voice-mark
+      .mira-mark-spark {
       animation: mira-voice-spark 1.4s ease-in-out infinite;
     }
     & [data-phase="speaking"] .mira-voice-body {
       animation: mira-voice-talk 780ms ease-in-out infinite alternate;
     }
-    & :is([data-phase="idle"], [data-phase="error"]) :is(.mira-voice-flow, .mira-voice-eyes > i) {
+    &
+      :is([data-phase="idle"], [data-phase="error"])
+      :is(.mira-voice-flow, .mira-voice-mark .mira-mark-eyes) {
       animation: none;
     }
     & .mira-voice-halo > i {

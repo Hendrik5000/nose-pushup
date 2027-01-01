@@ -1,3 +1,4 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import { activities, type ActivityName } from "@/lib/mira-activities";
 import { MiraActivities } from "./MiraActivities";
 import "../alo-activities.css";
@@ -3037,10 +3038,8 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               <>
                 <div className="alo-mira-sketch-meta" aria-live="polite" aria-atomic="true">
                   <MiraCompanionHeader
-                    mascot={mascotPreference.mascot}
                     emotion={companionEmotion}
                     nickname={mascotPreference.nickname}
-                    waving={mascotPreference.waving}
                   />
 
                   <h1
@@ -3478,7 +3477,11 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                 </div>
               ) : (
                 <div className="mira-chat-welcome flex flex-col items-center gap-2 py-8 text-center">
-                  <MiraMascot variant={mascotPreference.mascot} emotion={companionEmotion} />
+                  <MiraMascot
+                    variant={mascotPreference.mascot}
+                    emotion={companionEmotion}
+                    waving={mascotPreference.waving}
+                  />
                   <MiraGreeting name={profileName} />
                   <p className="max-w-[260px] text-xs text-muted-foreground">
                     Fragen klären, Texte schreiben oder Ideen entwickeln. Du entscheidest, was du
@@ -3717,10 +3720,8 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
               <AloPageSidebarTrigger />
               <div className="alo-mira-sketch-meta" aria-live="polite" aria-atomic="true">
                 <MiraCompanionHeader
-                  mascot={mascotPreference.mascot}
                   emotion={companionEmotion}
                   nickname={mascotPreference.nickname}
-                  waving={mascotPreference.waving}
                 />
 
                 <h1 className={activeTitle === "Neuer Chat" ? "sr-only" : "alo-mira-sketch-title"}>
@@ -3910,7 +3911,7 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   className="sport-ai-secondary-card"
                 >
                   <span className="sport-ai-action-icon" aria-hidden="true">
-                    💬
+                    <MiraMark />
                   </span>
                   <span>
                     <strong>Mira fragen</strong>
@@ -4321,7 +4322,11 @@ ${personaMixSystemBlock(loadPersonaMix(userId))}`;
                   {!local && messages.length === 0 && !activePendingUserMessage && (
                     <div className="mira-chat-welcome mx-auto my-auto max-w-lg py-8 text-center">
                       {!sketchLayout && (
-                        <MiraMascot variant={mascotPreference.mascot} emotion={companionEmotion} />
+                        <MiraMascot
+                          variant={mascotPreference.mascot}
+                          emotion={companionEmotion}
+                          waving={mascotPreference.waving}
+                        />
                       )}
                       {sketchLayout ? (
                         <>

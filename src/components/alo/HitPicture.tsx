@@ -1,3 +1,4 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import { Dumbbell, MessageCircle, NotebookPen, Settings2, Trophy, Wrench } from "lucide-react";
 import { MARKETPLACE_ICON_COMPONENTS } from "@/components/marketplace/MarketplaceIcon";
 import { STUDIO_ICONS } from "@/components/studio/studio-icons";
@@ -17,7 +18,7 @@ const APP: Record<string, string> = {
 };
 const AREA = {
   training: { Icon: Dumbbell, turn: 150 },
-  mira: { Icon: MessageCircle, turn: 0 },
+  mira: { Icon: MiraMark, turn: 0 },
   nexus: { Icon: MessageCircle, turn: 9 },
   alo: { Icon: NotebookPen, turn: 180 },
 };

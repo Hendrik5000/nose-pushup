@@ -1,3 +1,4 @@
+import type { MiraMark } from "@/components/mira/MiraMark";
 import type { CSSProperties, ReactNode } from "react";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { AloArtwork } from "@/components/alo/AloArtwork";
@@ -32,7 +33,13 @@ export function SettingsCover({
 }
 
 /** The coloured picture at the start of a row. */
-export function SettingsIcon({ icon: Icon, turn }: { icon: LucideIcon; turn: number }) {
+export function SettingsIcon({
+  icon: Icon,
+  turn,
+}: {
+  icon: LucideIcon | typeof MiraMark;
+  turn: number;
+}) {
   return (
     <span className="settings-icon" aria-hidden="true" {...settingsTone(turn)}>
       <Icon />
@@ -47,7 +54,7 @@ export function SettingsPlace({
   title,
   children,
 }: {
-  icon: LucideIcon;
+  icon: LucideIcon | typeof MiraMark;
   turn: number;
   title: string;
   children: ReactNode;

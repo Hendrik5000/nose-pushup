@@ -44,7 +44,6 @@ import {
   Settings2,
   SlidersHorizontal,
   ShieldCheck,
-  Sparkles,
   Store,
   Target,
   TreePalm,
@@ -135,7 +134,7 @@ type App = {
   id: string;
   label: string;
   href: string;
-  Icon: LucideIcon;
+  Icon: LucideIcon | typeof MiraMark;
   description?: string;
   external?: true;
   adminOnly?: boolean;
@@ -165,7 +164,7 @@ function externalAppAttributes(app: App) {
 }
 
 const apps: readonly App[] = [
-  { id: "mira", label: "Mira", href: "/ai", Icon: Sparkles },
+  { id: "mira", label: "Mira", href: "/ai", Icon: MiraMark },
   { id: "nexus", label: "Nexus", href: "/chat", Icon: MessageCircle },
   {
     id: "neonhain-city-drive",

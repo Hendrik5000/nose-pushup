@@ -1,8 +1,9 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import { useAutoGrowTextarea } from "@/hooks/useAutoGrowTextarea";
 import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, ArrowUp, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowUp } from "lucide-react";
 import { superAiChat } from "@/lib/super-ai.functions";
 import { classifyTask, loadProviders, selectProvider, toPayload } from "@/lib/ai-providers";
 import { parseAiResponse } from "@/lib/ai-plan";
@@ -143,7 +144,7 @@ export function MiraNexusPanel({ userId, onBack, questions = [] }: Props) {
         <div className="nx-thread-inner">
           {messages.length === 0 && (
             <div className="nx-empty">
-              <Sparkles aria-hidden="true" />
+              <MiraMark />
               <h2>{questions.length ? "Was möchtest du wissen?" : "Mira in Nexus"}</h2>
               <p>
                 Stell deine Frage direkt hier. Mira antwortet über deine eingerichteten Anbieter.

@@ -1,5 +1,6 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronDown, CodeXml, ListChecks, MessageCircle } from "lucide-react";
+import { Check, ChevronDown, CodeXml, ListChecks } from "lucide-react";
 import { useSyncExternalStore, type ReactNode } from "react";
 import {
   DropdownMenu,
@@ -11,7 +12,7 @@ import { getWorkingModes, subscribeWorkingModes, type MiraMode } from "@/lib/mir
 import "./mira-modes.css";
 
 const MODES = [
-  { id: "mira", label: "Mira", hint: "Fragen und unterhalten", to: "/ai", Icon: MessageCircle },
+  { id: "mira", label: "Mira", hint: "Fragen und unterhalten", to: "/ai", Icon: MiraMark },
   {
     id: "agent",
     label: "Agent",

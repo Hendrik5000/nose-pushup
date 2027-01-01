@@ -253,7 +253,7 @@
     & .mc-motes i {
       animation: mc-mote 3.6s ease-out calc(var(--i) * -0.7s) infinite;
     }
-    & .mc-spark svg {
+    & .mc-spark .mira-mark-spark {
       animation: mc-spark 2.8s cubic-bezier(0.5, 0, 0.3, 1) infinite;
     }
     & .mc-spark::before {

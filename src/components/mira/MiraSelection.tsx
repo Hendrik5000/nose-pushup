@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MessageCircleQuestion } from "lucide-react";
+import { MiraMark } from "./MiraMark";
 import { getAloOwner } from "@/lib/alo-store";
 import { useAskMira } from "./use-ask-mira";
 import "./mira-start.css";
@@ -70,7 +70,7 @@ export function MiraSelection({ userId }: { userId: string }) {
       onPointerDown={(event) => event.preventDefault()}
       onClick={ask}
     >
-      <MessageCircleQuestion aria-hidden="true" /> Mira fragen
+      <MiraMark /> Mira fragen
     </button>
   );
 }

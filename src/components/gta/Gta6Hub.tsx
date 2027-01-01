@@ -1,7 +1,8 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useRouterState } from "@tanstack/react-router";
-import { ChevronLeft, Sparkles } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { lazyPart, useWarmParts } from "@/components/alo/lazy-part";
 import {
   browserGta6Storage,
@@ -121,7 +122,7 @@ export function Gta6Hub({ userId }: { userId: string }) {
               aria-label="Mira zum GTA VI Hub öffnen"
               title="Mira fragen"
             >
-              <Sparkles size={18} aria-hidden="true" />
+              <MiraMark size={18} />
             </Link>
           }
         />

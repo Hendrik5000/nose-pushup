@@ -20,7 +20,7 @@ import {
 } from "expo-speech-recognition";
 import * as Speech from "expo-speech";
 import { LinearGradient } from "expo-linear-gradient";
-import Svg, { Path } from "react-native-svg";
+import { MiraMark } from "./Art";
 import File from "lucide-react-native/icons/file-plus-2";
 import Chevron from "lucide-react-native/icons/chevron-down";
 import Mic from "lucide-react-native/icons/mic";
@@ -168,7 +168,7 @@ const states = {
   idle: "Das Mikrofon ist aus.",
   error: "Das Gespräch ist angehalten.",
 };
-function Orb({ size, phase, beat }) {
+function MiraVoiceMark({ size, phase, beat }) {
   const scale = useRef(new Animated.Value(1)).current;
   const inactive = ["idle", "error"].includes(phase);
   useEffect(() => {
@@ -193,48 +193,7 @@ function Orb({ size, phase, beat }) {
     <Animated.View
       style={{ width: size, height: size, opacity: inactive ? 0.75 : 1, transform: [{ scale }] }}
     >
-      <LinearGradient
-        colors={["#75d9dc", "#8baff9", "#aa89ee"]}
-        start={{ x: 0, y: 0.15 }}
-        end={{ x: 1, y: 0.8 }}
-        style={{
-          flex: 1,
-          borderRadius: size * 0.43,
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <View
-          style={{
-            ...row,
-            width: "34%",
-            height: "27%",
-            justifyContent: "space-between",
-            transform: [
-              { translateY: phase === "thinking" ? -size * 0.09 : 0 },
-              { scaleY: inactive ? 0.14 : phase === "speaking" ? 0.84 : 1 },
-            ],
-          }}
-        >
-          {[0, 1].map((i) => (
-            <View
-              key={i}
-              style={{ width: "32%", height: "100%", backgroundColor: "white", borderRadius: 99 }}
-            />
-          ))}
-        </View>
-      </LinearGradient>
-      <Svg
-        width={size * 0.27}
-        height={size * 0.27}
-        style={{ position: "absolute", top: -size * 0.07, right: -size * 0.07 }}
-        viewBox="0 0 24 24"
-      >
-        <Path
-          fill="#bd9eff"
-          d="M12 0c1.3 7.3 4.7 10.7 12 12-7.3 1.3-10.7 4.7-12 12-1.3-7.3-4.7-10.7-12-12 7.3-1.3 10.7-4.7 12-12Z"
-        />
-      </Svg>
+      <MiraMark size={size} />
     </Animated.View>
   );
 }
@@ -417,7 +376,7 @@ export function Conversation({ send, cancel, close, small, minimize, restore, co
             paddingTop: 14,
           }}
         >
-          <Orb phase={phase} size={size} beat={beat} />
+          <MiraVoiceMark phase={phase} size={size} beat={beat} />
           <Text
             accessibilityLiveRegion="polite"
             style={{ ...ink, textAlign: "center", fontSize: 16 }}

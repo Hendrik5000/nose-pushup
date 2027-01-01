@@ -1,5 +1,6 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowUp, Dumbbell, Mic, Plus, Sparkles, X } from "lucide-react";
+import { ArrowUp, Dumbbell, Mic, Plus, X } from "lucide-react";
 import { AttachFileButton, AttachImageButton } from "@/components/chat/NexusFriendFeatures";
 import { useAutoGrowTextarea } from "@/hooks/useAutoGrowTextarea";
 import { QUICK_REPLIES, workoutShareTemplate } from "@/lib/chat-extras";
@@ -173,7 +174,7 @@ export function NexusComposer({
               onClick={onAskMira}
             >
               <span className="nx-tile-icon" data-tone="mira" data-busy={draftBusy || undefined}>
-                <Sparkles aria-hidden="true" />
+                <MiraMark />
               </span>
               {draftBusy ? "Schreibt …" : "Mira-Entwurf"}
             </button>

@@ -1,6 +1,7 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import { LineField } from "@/components/alo/AloLineField";
 import { useEffect, useRef } from "react";
-import { ArrowUp, Sparkles, Square, X } from "lucide-react";
+import { ArrowUp, Square, X } from "lucide-react";
 
 export type BrowserMiraMessage = { role: "user" | "ai"; text: string };
 export type MiraActivityEntry = { id: string; text: string; at: number };
@@ -40,7 +41,7 @@ export function BrowserMiraPanel({
     <aside className="alo-browser-agent" aria-label="Mira im Browser">
       <header className="alo-browser-panel-head">
         <h2>
-          <Sparkles aria-hidden="true" /> Mira
+          <MiraMark /> Mira
         </h2>
         <button
           type="button"

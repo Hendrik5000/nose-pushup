@@ -1,3 +1,4 @@
+import { MiraMark } from "@/components/mira/MiraMark";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 import {
@@ -7,7 +8,6 @@ import {
   ArrowRight,
   BarChart3,
   BookOpen,
-  Bot,
   CalendarDays,
   ClipboardList,
   CodeXml,
@@ -212,7 +212,7 @@ function getAppTabs(pathname: string): AppTabConfig | null {
         tab("back", "Zurück", ArrowLeft, { command: "browser-back" }),
         tab("forward", "Vor", ArrowRight, { command: "browser-forward" }),
         tab("tabs", "Tabs", BrowserTabsIcon, { command: "browser-tabs" }),
-        tab("mira", "Mira", Sparkles, { command: "browser-mira" }),
+        tab("mira", "Mira", MiraMark, { command: "browser-mira" }),
       ],
     };
 
@@ -253,7 +253,7 @@ function getAppTabs(pathname: string): AppTabConfig | null {
 
 const GLOBAL_ITEMS = [
   { to: "/areas", label: "Apps", icon: Grid2X2 },
-  { to: "/ai", label: "Mira", icon: Sparkles },
+  { to: "/ai", label: "Mira", icon: MiraMark },
   { to: "/chat", label: "Nexus Chat", icon: MessageCircle },
   { to: "/exercises", label: "Übungen", icon: Dumbbell },
   { to: "/profile", label: "Einstellungen", icon: Settings2 },
@@ -262,7 +262,7 @@ const GLOBAL_ITEMS = [
 /** App-specific glass tab bar. Home and fullscreen gameplay intentionally keep their own canvas/navigation. */
 /** Apps without the dock, where Mira is not one tap away otherwise. A running workout stays free. */
 const MIRA_TAB_APPS = new Set(["sports", "tools", "admin"]);
-const MIRA_TAB = tab("mira", "Mira", Sparkles, { command: MIRA_QUICK_COMMAND });
+const MIRA_TAB = tab("mira", "Mira", MiraMark, { command: MIRA_QUICK_COMMAND });
 
 /** `docked`: only the area's own tabs, placed above the Alo dock. */
 export function AppNavigation({ docked = false }: { docked?: boolean } = {}) {
