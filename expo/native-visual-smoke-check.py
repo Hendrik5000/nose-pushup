@@ -184,6 +184,75 @@ class VisualGuards(unittest.TestCase):
         self.assertIn("[redacted install error]", log.getvalue())
         self.assertNotIn("/private/test/token", log.getvalue())
 
+    def test_ime_visibility_requires_unambiguous_status(self):
+        for text, expected in [
+            (" mInputShown=true\n", True),
+            ("Input Method Manager Service state:\n  mInputShown=false\n", False),
+            ("mInputShown=false\nmInputShown=true\n", None),
+            ("prefix mInputShown=true\n", None),
+            ("mInputShown=trueish\n", None),
+            ("focused=true\n", None),
+        ]:
+            with self.subTest(text=text):
+                self.assertIs(visual.ime_visibility(text), expected)
+
+    def test_keyboard_gate_never_backs_when_already_hidden(self):
+        with patch.object(visual, "stable_ime_visibility", return_value=False) as state, \
+             patch.object(visual, "shell") as shell, \
+             patch.object(visual, "expect_label") as label, redirect_stdout(io.StringIO()):
+            visual.hide_spotlight_keyboard()
+        state.assert_called_once_with()
+        shell.assert_not_called()
+        label.assert_called_once_with("Spotlight schließen")
+
+    def test_keyboard_gate_hides_once_then_checks_visibility_and_modal(self):
+        with patch.object(visual, "stable_ime_visibility", side_effect=[True, False]) as state, \
+             patch.object(visual, "shell") as shell, \
+             patch.object(visual, "expect_label") as label, redirect_stdout(io.StringIO()):
+            visual.hide_spotlight_keyboard()
+        shell.assert_called_once_with("input", "keyevent", "4")
+        self.assertEqual(state.call_args_list[1].kwargs, {"expected": False})
+        label.assert_called_once_with("Spotlight schließen")
+
+    def test_keyboard_gate_requires_known_visibility(self):
+        with patch.object(visual, "stable_ime_visibility", side_effect=RuntimeError("unknown")), \
+             patch.object(visual, "shell") as shell, \
+             patch.object(visual, "expect_label") as label, self.assertRaises(RuntimeError):
+            visual.hide_spotlight_keyboard()
+        shell.assert_not_called()
+        label.assert_not_called()
+
+    def test_stable_ime_visibility_waits_for_matching_samples(self):
+        with patch.object(visual, "shell", side_effect=[
+            "mInputShown=true", "mInputShown=false", "mInputShown=false"
+        ]) as shell, patch.object(visual.time, "sleep"):
+            self.assertFalse(visual.stable_ime_visibility())
+        self.assertEqual(shell.call_count, 3)
+
+    def test_diagnostic_refuses_unexpected_package(self):
+        xml = f'<hierarchy><node package="{visual.APP_ID}" bounds="[0,0][100,100]"/><node package="other" bounds="[0,0][100,100]"/></hierarchy>'
+        with patch.object(visual, "ui_xml", return_value=xml), patch.object(visual, "adb") as adb:
+            visual.diagnostic_spotlight(Path("unused"))
+        adb.assert_not_called()
+
+    def test_diagnostic_writes_only_explicitly_named_synthetic_failure(self):
+        xml = f'<hierarchy><node package="{visual.APP_ID}" bounds="[0,0][100,100]"/></hierarchy>'
+        data = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + struct.pack(">II", 780, 1600)
+        from unittest.mock import MagicMock
+        shots = MagicMock()
+        with patch.object(visual, "ui_xml", return_value=xml), \
+             patch.object(visual, "shell", return_value="1"), \
+             patch.object(visual, "adb", return_value=data), redirect_stdout(io.StringIO()):
+            visual.diagnostic_spotlight(shots)
+        shots.__truediv__.assert_called_once_with("diagnostic-spotlight-failure.png")
+        shots.__truediv__.return_value.write_bytes.assert_called_once_with(data)
+
+        with patch.object(visual, "ui_xml", return_value=xml), \
+             patch.object(visual, "shell", return_value="0"), \
+             patch.object(visual, "adb") as adb:
+            visual.diagnostic_spotlight(shots)
+        adb.assert_not_called()
+
     def test_png_guard(self):
         png = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + struct.pack(">II", 780, 1600)
         self.assertEqual(visual.png_size(png), visual.PIXELS)
