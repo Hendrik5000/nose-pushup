@@ -630,7 +630,11 @@ function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: Glob
       </>
     );
     return (
-      <article key={key} data-tile={tile || undefined}>
+      <article
+        key={key}
+        data-tile={tile || undefined}
+        data-long={tile && /[^\s-]{12}/.test(h.title) ? true : undefined}
+      >
         <HitPicture hit={h} />
         <div className="search-words">
           <h4>{h.title}</h4>

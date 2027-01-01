@@ -1,8 +1,29 @@
+import type { Page } from "@playwright/test";
 import { open, problems } from "./checks";
 import { fillAccount } from "./filled-account";
 import { expect, test } from "./fixtures";
 
 const shots = process.env.ALO_SHOTS;
+
+// A word never continues on the next line.
+const broken = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll(".global-search :is(h3, h4, small, button)")]
+      .filter((box) => box.checkVisibility() && !box.closest(".sr-only"))
+      .flatMap((box) => {
+        const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+        const found: string[] = [];
+        while (walk.nextNode())
+          for (const word of walk.currentNode.textContent!.matchAll(/[^\s-]+/g)) {
+            const range = document.createRange();
+            range.setStart(walk.currentNode, word.index);
+            range.setEnd(walk.currentNode, word.index + word[0].length);
+            if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1)
+              found.push(word[0]);
+          }
+        return found;
+      }),
+  );
 
 for (const [width, look] of [
   [320, "dark"],
@@ -25,25 +46,6 @@ for (const [width, look] of [
       await page.waitForTimeout(shots ? 500 : 0);
       if (shots) await page.screenshot({ path: `${shots}/${name}-${width}.png` });
     };
-    // A word never continues on the next line.
-    const broken = () =>
-      page.evaluate(() =>
-        [...document.querySelectorAll(".global-search :is(h3, h4, small, button)")]
-          .filter((box) => box.checkVisibility() && !box.closest(".sr-only"))
-          .flatMap((box) => {
-            const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
-            const found: string[] = [];
-            while (walk.nextNode())
-              for (const word of walk.currentNode.textContent!.matchAll(/[^\s-]+/g)) {
-                const range = document.createRange();
-                range.setStart(walk.currentNode, word.index);
-                range.setEnd(walk.currentNode, word.index + word[0].length);
-                if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1)
-                  found.push(word[0]);
-              }
-            return found;
-          }),
-      );
     const overflow = () =>
       page.evaluate(() => {
         const box = document.querySelector(".alo-workspace-content")!;
@@ -57,7 +59,7 @@ for (const [width, look] of [
     await shot("empty");
     expect(await problems(page)).toEqual([]);
     expect(await overflow()).toBeLessThanOrEqual(0);
-    expect(await broken()).toEqual([]);
+    expect(await broken(page)).toEqual([]);
 
     // An example is only written into the field, nothing is done yet.
     await page.getByRole("button", { name: "300 ml Wasser" }).click();
@@ -73,13 +75,13 @@ for (const [width, look] of [
     await shot("typed");
     expect(await problems(page)).toEqual([]);
     expect(await overflow()).toBeLessThanOrEqual(0);
-    expect(await broken()).toEqual([]);
+    expect(await broken(page)).toEqual([]);
     await page.getByRole("button", { name: /Auch in deinen Inhalten suchen/ }).click();
     await expect(page.getByRole("heading", { name: /\d+ Treffer/ })).toBeVisible();
     await shot("found");
     expect(await problems(page)).toEqual([]);
     expect(await overflow()).toBeLessThanOrEqual(0);
-    expect(await broken()).toEqual([]);
+    expect(await broken(page)).toEqual([]);
 
     // Pinned and searched things greet the next visit; a whole tile opens its app.
     await page
@@ -96,4 +98,42 @@ for (const [width, look] of [
     expect(await problems(page)).toEqual([]);
     await tile.click({ position: { x: 20, y: 20 } });
     await expect(page).toHaveURL(/\/leaderboard/);
+  });
+
+for (const width of [320, 360, 390])
+  test(`long names stay whole on the tiles, in a wide font too (${width})`, async ({
+    member: page,
+  }) => {
+    (await fillAccount(page)).postfach_items = [];
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, "/training");
+    await page.evaluate(async () => {
+      const store = await import("/src/lib/alo-store.ts" as string);
+      const history = await import("/src/lib/recent-tool-history.ts" as string);
+      for (const id of ["plates", "shopping", "shortcuts"])
+        history.rememberRecentTool(store.getAloOwner(), store.getAloOwnerEpoch(), id);
+    });
+    await page.keyboard.press("Control+k");
+    const tiles = page.locator(".search-tiles h4");
+    await expect(tiles).toHaveText([
+      "Schnellaktionen",
+      "Einkaufsliste",
+      "Hantelscheiben",
+      "Mira",
+      "Nexus Chat",
+      "Gesundheit",
+    ]);
+    // Other devices have wider letters than this one.
+    await page.addStyleTag({
+      content: ".global-search :is(h3, h4, small, button) { letter-spacing: 0.035em !important }",
+    });
+    await page.waitForTimeout(shots ? 500 : 0);
+    if (shots) await page.screenshot({ path: `${shots}/long-${width}.png` });
+    expect(await broken(page)).toEqual([]);
+    const input = page.getByRole("searchbox", { name: "Überall suchen" });
+    for (const word of ["Training", "Hantelscheiben", "Zwischenablage"]) {
+      await input.fill(word);
+      await expect(page.getByRole("heading", { name: "In Alo" })).toBeVisible();
+      expect(await broken(page)).toEqual([]);
+    }
   });

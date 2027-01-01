@@ -368,7 +368,7 @@ html:root:root body .global-search {
     justify-content: center;
     gap: 8px;
     min-height: 104px;
-    padding: 12px 4px;
+    padding: 12px 2px;
     border: 1px solid var(--border);
     border-radius: 22px;
     background: var(--card);
@@ -381,6 +381,9 @@ html:root:root body .global-search {
     & h4 {
       font-size: 0.8125rem;
       font-weight: 600;
+    }
+    &[data-long] h4 {
+      font-size: 0.6875rem;
     }
     & .search-acts {
       position: absolute;
@@ -441,7 +444,11 @@ html:root:root body .global-search {
     }
   }
 }
+/* Two wide tiles: the longest name fits in every font, and no word is split. */
 @media (max-width: 359px) {
+  html:root:root body .global-search .search-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   html:root:root body .global-search article:not([data-tile]) {
     --app-size: 36px;
     gap: 10px;
@@ -449,6 +456,14 @@ html:root:root body .global-search {
 
     & h4 {
       font-size: 0.9375rem;
+    }
+    /* The whole row opens the hit; its words need the room of the arrow. */
+    & .search-open {
+      width: 0;
+
+      & svg {
+        display: none;
+      }
     }
   }
 }
