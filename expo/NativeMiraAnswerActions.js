@@ -25,7 +25,7 @@ export function NativeMiraAnswerActions({ message, account, owner }) {
   const supported =
     text.length <= MAX_COPY_LENGTH &&
     !text.includes("\0") &&
-    typeof NativeModules?.AloTextPicker?.copyMiraAnswer === "function";
+    typeof NativeModules.AloTextPicker?.copyMiraAnswer === "function";
   const result = receipt?.message === message ? receipt.status : "";
   async function copy() {
     if (!current() || !supported) return;
