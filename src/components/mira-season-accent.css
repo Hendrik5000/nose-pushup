@@ -34,7 +34,10 @@
   color: light-dark(#754d08, #ffe29b);
   font-variant-numeric: tabular-nums;
 }
-.alo-mira-sketch-header:has(.mira-season-accent[data-season="new-year"]) {
+/* Override the sitewide header background shorthand without changing its base color. */
+html[data-design-style]
+  .alo-mira-sketch-page
+  .alo-mira-sketch-header:has(.mira-season-accent[data-season="new-year"]) {
   background-image:
     radial-gradient(
       ellipse at 42% 0,
