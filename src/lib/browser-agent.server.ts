@@ -125,9 +125,12 @@ export function extractBrowserAgentPage(html: string, baseUrl: string): BrowserA
   const title = stripHtmlToText(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "");
   const links: BrowserAgentLink[] = [];
   const seen = new Set<string>();
+  const visibleMarkup = html
+    .replace(/<!--[^]*?-->/g, " ")
+    .replace(/<(script|style|noscript|template)\b[^>]*>[^]*?<\/\1>/gi, " ");
   const anchorPattern = /<a\b[^>]*href=(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>([\s\S]*?)<\/a>/gi;
   let match: RegExpExecArray | null;
-  while ((match = anchorPattern.exec(html)) && links.length < MAX_LINKS) {
+  while ((match = anchorPattern.exec(visibleMarkup)) && links.length < MAX_LINKS) {
     const href = absoluteLinkHref(match[1] ?? match[2] ?? match[3] ?? "", baseUrl);
     const text = stripHtmlToText(match[4] ?? "").slice(0, 120);
     if (!href || !text || seen.has(href)) continue;
@@ -196,6 +199,7 @@ export async function fetchBrowserAgentPage(rawUrl: string): Promise<BrowserAgen
       },
       // Never let the HTTP client follow an unverified destination.
       redirect: "manual",
+      credentials: "omit",
     });
     if (res.status >= 300 && res.status < 400) {
       await res.body?.cancel().catch(() => undefined);
