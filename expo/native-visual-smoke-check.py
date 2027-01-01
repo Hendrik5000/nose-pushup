@@ -1,13 +1,14 @@
 """Pure tests for opt-in visual-smoke guards. No adb, Android or writes."""
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 import io
 import importlib.util
 import json
 from pathlib import Path
 import struct
+import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 spec = importlib.util.spec_from_file_location(
     "native_visual_smoke", Path(__file__).with_name("native-visual-smoke.py")
@@ -252,6 +253,52 @@ class VisualGuards(unittest.TestCase):
              patch.object(visual, "adb") as adb:
             visual.diagnostic_spotlight(shots)
         adb.assert_not_called()
+
+    def test_optional_news_is_not_loaded_by_default(self):
+        for args, base in [
+            (["capture", "apk", "shots"], "capture"),
+            (["compare", "shots"], "compare"),
+            (["verify", "apk", "tools"], "verify"),
+        ]:
+            with patch.object(sys, "argv", ["visual"] + args), \
+                 patch.object(visual, base) as original, \
+                 patch.object(visual, "load_news_helper") as helper:
+                visual.main()
+            original.assert_called_once()
+            helper.assert_not_called()
+
+    def test_explicit_news_runs_only_after_baseline(self):
+        for args, base, news_mode, base_args in [
+            (["capture", "apk", "shots", "--include-news"], "capture", "capture_news",
+             (Path("apk"), Path("shots"))),
+            (["compare", "shots", "--include-news"], "compare", "compare_news", (Path("shots"),)),
+        ]:
+            events = []
+            helper = Mock()
+            getattr(helper, news_mode).side_effect = lambda *a: events.append("news")
+            with patch.object(sys, "argv", ["visual"] + args), \
+                 patch.dict(sys.modules, {visual.__name__: visual}), \
+                 patch.object(visual, base, side_effect=lambda *a: events.append("baseline")) as original, \
+                 patch.object(visual, "load_news_helper", return_value=helper):
+                visual.main()
+            original.assert_called_once_with(*base_args)
+            getattr(helper, news_mode).assert_called_once_with(visual, Path("shots"))
+            self.assertEqual(events, ["baseline", "news"])
+
+    def test_news_not_started_if_baseline_fails(self):
+        with patch.object(sys, "argv", ["visual", "capture", "apk", "shots", "--include-news"]), \
+             patch.object(visual, "capture", side_effect=RuntimeError("baseline failed")), \
+             patch.object(visual, "load_news_helper") as helper, self.assertRaises(RuntimeError):
+            visual.main()
+        helper.assert_not_called()
+
+    def test_news_cannot_change_artifact_verifier_mode(self):
+        with patch.object(sys, "argv", ["visual", "verify", "apk", "tools", "--include-news"]), \
+             patch.object(visual, "verify") as verify, patch.object(visual, "load_news_helper") as helper, \
+             redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            visual.main()
+        verify.assert_not_called()
+        helper.assert_not_called()
 
     def test_png_guard(self):
         png = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + struct.pack(">II", 780, 1600)

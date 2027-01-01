@@ -1,0 +1,117 @@
+// Opt-in only. Copy into the exact merged web-source checkout like Spotlight fixture.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { open } from "./checks";
+import { fillAccount } from "./filled-account";
+import { expect, test } from "./fixtures";
+import { seasonAt, seasonRange, upcomingSeasons } from "../../src/lib/season-events";
+
+test.use({
+  viewport: { width: 390, height: 800 },
+  deviceScaleFactor: 2,
+  colorScheme: "dark",
+});
+
+function calendarAt(ms: number) {
+  const active = seasonAt(ms);
+  const next = upcomingSeasons(ms)[0];
+  if (!next) throw new Error("Shared registry has no next event");
+  return {
+    active: active
+      ? { title: active.title, range: seasonRange(active) }
+      : { title: null, range: null },
+    upcoming: { title: next.title, range: seasonRange(next) },
+  };
+}
+
+test("capture comparable public News and calendar states in an isolated member fixture", async ({
+  member: page,
+}) => {
+  const root = process.env.ALO_NATIVE_VISUAL_SHOTS;
+  if (!root) throw new Error("Opt-in screenshot directory missing");
+  const native = JSON.parse(readFileSync(join(root, "native-news-actions.json"), "utf8"));
+  expect(native.syntheticFixture).toBe(true);
+  expect(native.offline).toBe(true);
+  expect(native.parityClaim).toBe(false);
+  expect(native.logicalDisplay).toEqual([390, 800]);
+  expect(Number.isInteger(native.epochBefore)).toBe(true);
+  expect(Number.isInteger(native.epochAfter)).toBe(true);
+  expect(native.epochAfter - native.epochBefore).toBeGreaterThanOrEqual(0);
+  expect(native.epochAfter - native.epochBefore).toBeLessThanOrEqual(120);
+  const start = native.epochBefore * 1000;
+  // Actual emulator clock, no arbitrary fake fixture date. Require no calendar
+  // boundary in native capture; the same merged Web registry derives expected values.
+  const expected = calendarAt(start);
+  expect(calendarAt(native.epochAfter * 1000)).toEqual(expected);
+  expect(native.active).toEqual(expected.active);
+  expect(native.upcoming).toEqual(expected.upcoming);
+  await page.clock.setFixedTime(new Date(start));
+  await page.addInitScript(() => localStorage.setItem("alo-theme-mode", "dark"));
+  const tables = await fillAccount(page);
+  tables.postfach_items = [];
+  let providerRequests = 0;
+  page.on("request", (request) => {
+    const host = new URL(request.url()).hostname;
+    if (/(^|\.)(jina\.ai|openrouter\.ai|generativelanguage\.googleapis\.com)$/.test(host))
+      providerRequests++;
+  });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 800 });
+  const shot = async (name: string) => {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
+    await page.screenshot({
+      path: join(root, "web-news-" + name + ".png"),
+      animations: "disabled",
+      scale: "device",
+    });
+  };
+  await open(page, "/news");
+  await expect(page.getByRole("heading", { name: "Alo News", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Entdecke mit Mira" })).toBeVisible();
+  const action = page.getByRole("button", { name: "Artikel erstellen" });
+  await expect(action).toBeVisible();
+  await expect(action).toBeDisabled();
+  await expect(page.getByLabel("Thema für Mira")).toHaveValue("");
+  await expect(page.getByLabel("Kostenfreies Artikel-Modell")).toHaveValue("");
+  await shot("landing");
+
+  // Web calendar lives on /season, unlike native inline calendar. Compare the
+  // actual rendered section, never the entire surrounding route as pixel parity.
+  await page.getByRole("link", { name: /^Saison & Alo-Events/ }).click();
+  await expect(page).toHaveURL(/\/season$/);
+  const events = page.getByRole("region", { name: "Alo-Events", exact: true });
+  await expect(events).toBeVisible();
+  if (expected.active.title) {
+    await expect(events.getByRole("heading", { name: expected.active.title })).toBeVisible();
+    await expect(events.getByText("Jetzt aktiv · " + expected.active.range, { exact: true })).toBeVisible();
+  } else {
+    await expect(events.getByText(/Momentan läuft kein Feiertags-Event/)).toBeVisible();
+  }
+  await events.evaluate((element) => element.scrollIntoView({ block: "start" }));
+  await shot("active");
+  const calendar = events.locator("details");
+  await calendar.locator("summary").click();
+  await expect(calendar).toHaveAttribute("open", "");
+  const first = calendar.getByRole("listitem").first();
+  await expect(first.getByText(expected.upcoming.title, { exact: true })).toBeVisible();
+  await expect(first.getByText(expected.upcoming.range, { exact: true })).toBeVisible();
+  await calendar.evaluate((element) => element.scrollIntoView({ block: "start" }));
+  await shot("calendar");
+  expect(providerRequests).toBe(0);
+  writeFileSync(
+    join(root, "web-news-actions.json"),
+    JSON.stringify({
+      syntheticFixture: true,
+      realAccount: false,
+      logicalViewport: [390, 800],
+      epochBefore: native.epochBefore,
+      epochAfter: native.epochAfter,
+      active: expected.active,
+      upcoming: expected.upcoming,
+      observed: ["News landing", "active event status", "expanded calendar first event"],
+      parityClaim: false,
+    }, null, 2) + "\n",
+  );
+});

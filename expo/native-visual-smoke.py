@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import struct
 import subprocess
+import sys
 import time
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
@@ -374,20 +375,36 @@ def compare(shots):
     }, indent=2) + "\n")
 
 
+def load_news_helper():
+    spec = importlib.util.spec_from_file_location(
+        "native_news_visual", Path(__file__).with_name("native-news-visual.py")
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("verify", "capture", "compare"))
     parser.add_argument("root", type=Path)
     parser.add_argument("other", type=Path, nargs="?")
+    parser.add_argument("--include-news", action="store_true", help="Also capture or compare News in the same isolated run")
     args = parser.parse_args()
+    if args.include_news and args.mode == "verify":
+        parser.error("--include-news is only for capture or compare")
     if args.mode == "verify":
         insist(args.other is not None, "Android build tools required")
         verify(args.root, args.other)
     elif args.mode == "capture":
         insist(args.other is not None, "Screenshot directory required")
         capture(args.root, args.other)
+        if args.include_news:
+            load_news_helper().capture_news(sys.modules[__name__], args.other)
     else:
         compare(args.root)
+        if args.include_news:
+            load_news_helper().compare_news(sys.modules[__name__], args.root)
 
 
 if __name__ == "__main__":

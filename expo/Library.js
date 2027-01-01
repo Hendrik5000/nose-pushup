@@ -876,7 +876,7 @@ export function Library({ dock, go, controls, spotlightAccount }) {
             onClose={closeSpotlight}
             onOpen={openHit}
             results={filtered}
-            renderPicture={(id) => <Picture id={id} size={36} />}
+            renderPicture={(id, size = 36) => <Picture id={id} size={size} />}
           />
         </Modal>
       )}

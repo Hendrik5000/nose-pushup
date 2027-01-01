@@ -96,11 +96,16 @@ for (const width of [320, 390, 768, 1024]) {
   assert(JSON.stringify(Dock({ dock, active: "Mira" })).includes("Gruppe"));
 }
 console.log("Library, search, folder and editor JSX passed");
-const { SpotlightPanel } = load("./Spotlight");
+const { SpotlightPanel, spotlightQuickEntries } = load("./Spotlight");
 const { createSpotlightAccountScope } = load("./spotlight-scope");
 const priorNativeModules = cache["react-native"].NativeModules;
 const priorKeyboard = cache["react-native"].Keyboard;
-cache["react-native"].Keyboard = { dismiss() {} };
+let keyboardDismissals = 0;
+cache["react-native"].Keyboard = {
+  dismiss() {
+    keyboardDismissals++;
+  },
+};
 function findSpotlightButton(node, label) {
   if (Array.isArray(node)) {
     for (const child of node) {
@@ -159,6 +164,106 @@ for (const light of [false, true]) {
       }),
     );
     assert(result.includes("1,5 h") && !result.includes("Noch kein passender Treffer."));
+    const supported = [
+      { id: "Mira", label: "Mira" },
+      { id: "Nexus", label: "Nexus" },
+      { id: "Health", label: "Gesundheit" },
+      { id: "Training", label: "Training" },
+      { id: "Rangliste", label: "Rangliste" },
+      { id: "Postfach", label: "Postfach" },
+      { id: "Alo News", label: "Alo News" },
+    ];
+    assert.deepEqual(
+      spotlightQuickEntries([...supported].reverse()).map((app) => app.id),
+      supported.slice(0, 6).map((app) => app.id),
+    );
+    assert.deepEqual(spotlightQuickEntries([]), []);
+    const quickNavigations = [];
+    let example = null;
+    const cards = SpotlightPanel({
+      query: "",
+      lease,
+      onQuery: (value) => (example = value),
+      onClose() {},
+      onOpen: (id) => quickNavigations.push(id),
+      results: supported,
+      renderPicture: () => react.createElement("View", null),
+    });
+    const quickLabels = ["Mira", "Nexus Chat", "Gesundheit", "Training", "Rangliste", "Postfach"];
+    const quickWidths = [];
+    for (const label of quickLabels) {
+      const tile = findSpotlightButton(cards, label + " öffnen");
+      assert(tile, label);
+      const style = tile.props.style({ pressed: false });
+      quickWidths.push(style.width);
+      assert(style.minHeight >= 100);
+      tile.props.onPress();
+    }
+    assert.deepEqual(
+      quickNavigations,
+      supported.slice(0, 6).map((app) => app.id),
+    );
+    assert(Math.abs(quickWidths.slice(0, 3).reduce((a, b) => a + b) + 16 - (width - 32)) < 0.1);
+    assert.equal(findSpotlightButton(cards, "Wecker öffnen"), undefined);
+    assert.equal(findSpotlightButton(cards, "Alo News öffnen"), undefined);
+    findSpotlightButton(cards, "Nach 2+2 suchen").props.onPress();
+    assert.equal(example, "2+2");
+    findSpotlightButton(cards, "Nach Training suchen").props.onPress();
+    assert.equal(example, "Training");
+    const emptySubmit = findSpotlightButton(cards, "Suchergebnisse anzeigen");
+    assert.equal(emptySubmit.props.disabled, true);
+    const beforeDismiss = keyboardDismissals;
+    emptySubmit.props.onPress();
+    assert.equal(keyboardDismissals, beforeDismiss);
+    const searchSubmit = findSpotlightButton(panel, "Suchergebnisse anzeigen");
+    assert.equal(searchSubmit.props.disabled, false);
+    searchSubmit.props.onPress();
+    assert.equal(keyboardDismissals, beforeDismiss + 1);
+    const cardsJson = JSON.stringify(cards);
+    for (const text of [
+      "Schnell öffnen",
+      "Gleich hier erledigen",
+      "Was suchst du?",
+      light ? "#07689c" : "#9ce4ff",
+    ])
+      assert(cardsJson.includes(text), text);
+
+    // Native focused search border changes without altering the input or search scope.
+    const realState = react.useState;
+    let focused = true;
+    const searchProps = {
+      query: "",
+      lease,
+      onQuery() {},
+      onClose() {},
+      onOpen() {},
+      results: supported,
+      renderPicture: () => null,
+    };
+    try {
+      react.useState = () => [focused, (value) => (focused = value)];
+      const current = SpotlightPanel(searchProps);
+      assert(
+        JSON.stringify(current).includes('"borderColor":"' + (light ? "#07689c" : "#9ce4ff") + '"'),
+      );
+      findSpotlightButton(current, "Überall suchen").props.onBlur();
+      assert.equal(focused, false);
+      const blurred = SpotlightPanel(searchProps);
+      assert(
+        JSON.stringify(blurred).includes('"borderColor":"' + (light ? "#e6e6e6" : "#474747") + '"'),
+      );
+      findSpotlightButton(blurred, "Überall suchen").props.onFocus();
+      assert.equal(focused, true);
+    } finally {
+      react.useState = realState;
+    }
+    cache["react-native"].useWindowDimensions = () => ({ width, height: 800, fontScale: 1.5 });
+    const largeText = SpotlightPanel(searchProps);
+    const largeWidth = findSpotlightButton(largeText, "Mira öffnen").props.style({
+      pressed: false,
+    }).width;
+    assert(Math.abs(largeWidth * 2 + 8 - (width - 32)) < 0.1);
+    cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
     const defaultState = react.useState;
     const values = [];
     let at = 0;
@@ -185,6 +290,14 @@ for (const light of [false, true]) {
       findSpotlightButton(panel, "Training öffnen").props.onPress();
       assert.equal(copies.length, copyCount);
       assert.equal(opened, null);
+      const quickCount = quickNavigations.length;
+      const keyboardCount = keyboardDismissals;
+      findSpotlightButton(cards, "Mira öffnen").props.onPress();
+      findSpotlightButton(cards, "Nach 2+2 suchen").props.onPress();
+      searchSubmit.props.onPress();
+      assert.equal(quickNavigations.length, quickCount);
+      assert.equal(example, "Training");
+      assert.equal(keyboardDismissals, keyboardCount);
       assert.equal(SpotlightPanel({ query: "1+1", lease, results: [] }), null);
       scope.update("spotlight-probe");
       assert.equal(SpotlightPanel({ query: "1+1", lease, results: [] }), null);
@@ -197,7 +310,9 @@ assert.deepEqual(copies, ["2", "2", "2", "2"]);
 cache["react-native"].NativeModules = priorNativeModules;
 cache["react-native"].Keyboard = priorKeyboard;
 appearance = { light: false, haptic: true, sound: true };
-console.log("Native Spotlight local results, copy, app navigation and theme-width branches passed");
+console.log(
+  "Native Spotlight local results, copy, quick-open layout, keyboard, navigation and theme-width branches passed",
+);
 
 cache["./client"] = { db: {} };
 cache["./nexus-data"] = {};
