@@ -96,7 +96,10 @@ assert.equal(scheduled.size, 0);
 for (const url of ["./NativeSeasonCalendar.js", "./native-season-clock.ts", "./season-events.ts"]) {
   assert(!/\b(fetch|supabase|SecureStore|WebView|Linking|XMLHttpRequest)\b/i.test(bytes(url)), url);
 }
-assert(bytes("./News.js").includes("<NativeSeasonCalendar account={account} />"));
+assert.match(
+  bytes("./News.js"),
+  /<NativeSeasonCalendar\s+account=\{account\}\s+stackShortcuts=\{fontScale > 1\.25\}\s+onOpenPostfach=\{go \? \(\) => account\.current\(\) && go\("Postfach"\) : undefined\}\s*\/>/,
+);
 console.log(
   "Native season calendar: shared bytes, all seven annual boundaries and DST, pause/resume, stale timers and offline guards passed",
 );
