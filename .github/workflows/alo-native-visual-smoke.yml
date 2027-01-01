@@ -1,0 +1,124 @@
+name: Alo Native Visual Smoke
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: "Successful Alo Expo Emulator run ID (already merged source)"
+        required: true
+        type: string
+      build_head_sha:
+        description: "Exact 40-character merged source head SHA"
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: alo-native-opt-in-visual-smoke
+  cancel-in-progress: false
+jobs:
+  visual-spotlight:
+    # Private repositories and unmerged dispatch refs are deliberately skipped,
+    # before allocating a runner. This is not a PR check or a parity gate.
+    if: ${{ github.event.repository.private == false && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      REVIEW_DIR: ${{ runner.temp }}/alo-native-visual
+      BUILD_RUN_ID: ${{ inputs.build_run_id }}
+      BUILD_HEAD: ${{ inputs.build_head_sha }}
+      EXPO_NO_TELEMETRY: "1"
+      TZ: UTC
+    steps:
+      - name: Require standard Linux x64 and hardware acceleration
+        run: |
+          set -euo pipefail
+          [[ "$RUNNER_OS" == Linux && "$RUNNER_ARCH" == X64 ]] || { echo "::error::Unsupported runner; no visual acceptance"; exit 1; }
+          [[ -r /dev/kvm && -w /dev/kvm ]] || { echo "::error::KVM unavailable to this standard runner; no visual acceptance"; exit 1; }
+          [[ "$BUILD_RUN_ID" =~ ^[1-9][0-9]+$ && "$BUILD_HEAD" =~ ^[a-f0-9]{40}$ ]] || exit 1
+          mkdir -p "$REVIEW_DIR"/{apk,shots}
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test visual-smoke guards without a device
+        run: python3 expo/native-visual-smoke-check.py
+      - name: Verify originating successful workflow and merged source
+        id: provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID")"
+          workflow_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/alo-expo-emulator.yml" --jq .id)"
+          [[ "$workflow_id" =~ ^[1-9][0-9]+$ ]] || exit 1
+          jq -e --arg head "$BUILD_HEAD" --arg repo "$GITHUB_REPOSITORY" --argjson workflow "$workflow_id" '
+            .status == "completed" and .conclusion == "success" and
+            .head_sha == $head and .head_repository.full_name == $repo and
+            .workflow_id == $workflow
+          ' <<<"$run" >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/compare/$BUILD_HEAD...$GITHUB_SHA" |
+            jq -e --arg head "$BUILD_HEAD" '(.status == "ahead" or .status == "identical") and .merge_base_commit.sha == $head' >/dev/null
+          number="$(jq -er '.run_number' <<<"$run")"
+          [[ "$number" =~ ^[1-9][0-9]*$ ]] || exit 1
+          echo "artifact=Alo-Emulator-x86_64-$number" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_run_id }}
+          name: ${{ steps.provenance.outputs.artifact }}
+          path: ${{ runner.temp }}/alo-native-visual/apk
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools emulator build-tools;36.0.0 system-images;android-35;default;x86_64"
+      - name: Verify exact downloaded APK and source tree before installation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source="$(python3 expo/native-visual-smoke.py verify "$REVIEW_DIR/apk" "$ANDROID_HOME/build-tools/36.0.0")"
+          [[ "$source" =~ ^[a-f0-9]{40}$ ]] || exit 1
+          source_tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$source" --jq .tree.sha)"
+          head_tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$BUILD_HEAD" --jq .tree.sha)"
+          [[ -n "$source_tree" && "$source_tree" == "$head_tree" ]] || { echo "::error::Artifact source tree differs from merged head"; exit 1; }
+          printf '%s\n' "$BUILD_HEAD" > "$REVIEW_DIR/shots/source-head.txt"
+      - name: Capture actual isolated native Spotlight on fresh AOSP emulator
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          [[ -z "$(adb devices | awk 'NR > 1 && NF {print}')" ]] || { echo "::error::Existing device refused"; exit 1; }
+          export ANDROID_AVD_HOME="$REVIEW_DIR/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --name alo_visual_review --package "system-images;android-35;default;x86_64"
+          "$ANDROID_HOME/emulator/emulator" -avd alo_visual_review -port 5554 -no-window -no-audio -no-snapshot -wipe-data -gpu swiftshader_indirect -no-boot-anim -no-metrics >"$REVIEW_DIR/emulator.log" 2>&1 &
+          emu_pid=$!
+          trap 'adb -s emulator-5554 emu kill >/dev/null 2>&1 || true; kill "$emu_pid" >/dev/null 2>&1 || true' EXIT
+          python3 expo/native-visual-smoke.py capture "$REVIEW_DIR/apk" "$REVIEW_DIR/shots"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.build_head_sha }}
+          path: visual-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: visual-source/package-lock.json
+      - name: Capture matching web Spotlight with existing isolated member fixture
+        working-directory: visual-source
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npx --no-install playwright install chromium
+          cp ../expo/native-visual-web.fixture.ts.txt tests/browser/alo-native-visual.fixture.spec.ts
+          ALO_NATIVE_VISUAL_SHOTS="$REVIEW_DIR/shots" npx --no-install playwright test tests/browser/alo-native-visual.fixture.spec.ts --workers=1
+      - name: Confirm all screenshot pairs and document scope
+        run: |
+          set -euo pipefail
+          python3 expo/native-visual-smoke.py compare "$REVIEW_DIR/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Alo-Native-Visual-Smoke-${{ github.run_number }}
+          path: ${{ runner.temp }}/alo-native-visual/shots/
+          if-no-files-found: warn
+          retention-days: 7
