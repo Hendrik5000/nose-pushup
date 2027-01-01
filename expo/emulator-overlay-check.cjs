@@ -10,6 +10,8 @@ const {
 const {
   BLOCKED_PERMISSIONS,
   prepareEmulatorOverlay,
+  isolateEmulatorExternalNavigation,
+  readEmulatorSources,
   isolateEmulatorManifest,
 } = require("./prepare-emulator.cjs");
 
@@ -95,6 +97,76 @@ assert.throws(() =>
     123,
     preferences,
   ),
+);
+
+// Check all actual application sources, not stand-ins for the News/Answer handlers.
+const sources = readEmulatorSources();
+const offlineSources = {
+  ...sources,
+  "index.js": overlay.index,
+  "Preferences.js": overlay.preferences,
+  "mira-request.ts": overlay.mira,
+  "client.js": overlay.client,
+};
+const guarded = isolateEmulatorExternalNavigation(offlineSources);
+assert.deepEqual(
+  Object.keys(guarded)
+    .filter((file) => guarded[file] !== offlineSources[file])
+    .sort(),
+  ["Answer.js", "Health.js", "Mira.js", "News.js", "Program.js", "index.js"],
+);
+for (const file of ["Answer.js", "News.js", "Health.js"])
+  assert(guarded[file].includes('import { Linking } from "./emulator-external-navigation";'));
+for (const file of ["Mira.js", "Program.js"])
+  assert(guarded[file].includes('import { Share } from "./emulator-external-navigation";'));
+assert(
+  guarded["index.js"].includes('import { WebBrowser as Browser } from "./emulator-external-navigation";'),
+);
+assert(!guarded["index.js"].includes("openAuthSessionAsync("));
+assert(guarded["News.js"].includes("Linking.openURL(codeNewsSource(item.pr))"));
+assert(guarded["Answer.js"].includes("Linking.openURL(url.href)"));
+assert(guarded["Health.js"].includes("Linking.sendIntent("));
+assert(guarded["Mira.js"].includes("Share.share("));
+assert(guarded["Program.js"].includes("Share.share("));
+assert.equal(guarded["Theme.js"], sources["Theme.js"]);
+assert.equal(guarded["TextPicker.kt"], sources["TextPicker.kt"]);
+assert.equal(guarded["Library.js"], sources["Library.js"]);
+assert.equal(sources["News.js"], read("News.js"));
+assert.throws(() =>
+  isolateEmulatorExternalNavigation({
+    ...offlineSources,
+    "News.js": offlineSources["News.js"].replace(
+      "Linking, useWindowDimensions",
+      "Linking as L, useWindowDimensions",
+    ),
+  }),
+);
+for (const unreviewed of [
+  'import { Linking as L } from "react-native";',
+  'import{Linking}from"react-native"',
+  'import { NativeModules as NM } from "react-native";',
+  'import * as RN from "react-native";',
+  'import * as Browser from "expo-web-browser";',
+  'import * as Links from "expo-linking";',
+  'import { requireNativeModule } from "expo-modules-core";',
+  'const RN = require("react-native");',
+  'import { NativeModules } from "react-native";\nNativeModules.IntentAndroid.openURL("https://example.test");',
+  'import { NativeModules } from "react-native";\nNativeModules.AloHealth.readToday(); NativeModules.IntentAndroid.openURL("https://example.test");',
+])
+  assert.throws(() =>
+    isolateEmulatorExternalNavigation({ ...offlineSources, "Unreviewed.js": unreviewed }),
+  );
+assert.throws(() =>
+  isolateEmulatorExternalNavigation({
+    ...offlineSources,
+    "Unreviewed.kt": "context.startActivity(Intent(Intent.ACTION_VIEW))",
+  }),
+);
+assert.throws(() =>
+  isolateEmulatorExternalNavigation({
+    ...offlineSources,
+    "TextPicker.kt": sources["TextPicker.kt"].replace("ACTION_OPEN_DOCUMENT", "ACTION_VIEW"),
+  }),
 );
 
 const intent = (action, categories, data = undefined) => ({

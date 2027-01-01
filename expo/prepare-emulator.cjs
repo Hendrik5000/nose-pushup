@@ -146,6 +146,138 @@ function prepareEmulatorOverlay(app, source, miraRequest, runNumber, preferences
   return { config, index, mira, client, preferences };
 }
 
+// Keep the app's buttons and handlers; only their exact outbound bindings are
+// redirected in this disposable source tree. Unexpected new external APIs fail
+// the build for review instead of slipping into an allegedly offline package.
+const EXTERNAL_IMPORTS = Object.freeze({
+  "Answer.js": [
+    'import { AccessibilityInfo, Alert, Linking } from "react-native";',
+    'import { AccessibilityInfo, Alert } from "react-native";\nimport { Linking } from "./emulator-external-navigation";',
+  ],
+  "News.js": [
+    'import { Linking, useWindowDimensions } from "react-native";',
+    'import { useWindowDimensions } from "react-native";\nimport { Linking } from "./emulator-external-navigation";',
+  ],
+  "Health.js": [
+    `import {
+  AccessibilityInfo,
+  AppState,
+  Animated,
+  Easing,
+  useWindowDimensions,
+  Linking,
+  Alert,
+} from "react-native";`,
+    `import {
+  AccessibilityInfo,
+  AppState,
+  Animated,
+  Easing,
+  useWindowDimensions,
+  Alert,
+} from "react-native";
+import { Linking } from "./emulator-external-navigation";`,
+  ],
+  "index.js": [
+    'import * as Browser from "expo-web-browser";',
+    'import { WebBrowser as Browser } from "./emulator-external-navigation";',
+  ],
+  "Mira.js": [
+    'import { Alert, Share } from "react-native";',
+    'import { Alert } from "react-native";\nimport { Share } from "./emulator-external-navigation";',
+  ],
+  "Program.js": [
+    'import { Alert, Share, Vibration } from "react-native";',
+    'import { Alert, Vibration } from "react-native";\nimport { Share } from "./emulator-external-navigation";',
+  ],
+});
+
+function isolateEmulatorExternalNavigation(sources) {
+  const output = { ...sources };
+  for (const [file, [before, after]] of Object.entries(EXTERNAL_IMPORTS)) {
+    if (typeof sources[file] !== "string" || sources[file].split(before).length !== 2)
+      throw Error("Review native external navigation import: " + file);
+    output[file] = sources[file].replace(before, after);
+  }
+  for (const [file, source] of Object.entries(output)) {
+    if (/\.(?:kt|java)$/.test(file)) {
+      let body = source;
+      if (file === "TextPicker.kt") {
+        // Preserve the reviewed local document picker; it cannot set a URL.
+        const picker = `val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/plain","text/markdown","text/csv","text/tab-separated-values","application/json"))
+                }
+                requireNotNull(context.currentActivity).startActivityForResult(intent,48312)`;
+        if (body.split(picker).length !== 2)
+          throw Error("Review native document picker: " + file);
+        body = body.replace(picker, "");
+      }
+      if (
+        /\b(?:startActivity\w*|startIntentSender\w*|ACTION_VIEW|ACTION_SEND\w*|CustomTabs\w*|WebView|launchUrl|parseUri|ACTION_CHOOSER)\b/.test(
+          body,
+        ) ||
+        /android\.intent\.action\.(?:VIEW|SEND|CHOOSER)/.test(body)
+      )
+        throw Error("Review native external intent: " + file);
+      continue;
+    }
+    // All application modules currently use explicit named RN imports. A
+    // namespace/default import, dynamic import or direct module registry is
+    // not silently accepted as a way around the reviewed façade.
+    if (
+      /["'](?:expo-web-browser|expo-linking|expo-auth-session|expo-intent-launcher|react-native-webview|react-native\/[^"']+)["']/.test(
+        source,
+      ) ||
+      /\b(?:require|import)\s*\(\s*["']react-native["']\s*\)/.test(source) ||
+      /\b(?:requireNativeModule|requireOptionalNativeModule)\b|\bwindow\s*\.\s*open\s*\(/.test(source)
+    )
+      throw Error("Review external navigation module: " + file);
+    const imports = /\b(?:import|export)\s*([^;]*?)\s*from\s*["']react-native["']\s*;?/g;
+    for (const match of source.matchAll(imports)) {
+      if (file === "Theme.js" && match[1].trim() === "* as Native") continue;
+      if (
+        !match[1].trim().startsWith("{") ||
+        /\b(?:Linking|Share|TurboModuleRegistry)\b|\bNativeModules\s+as\b/.test(match[1])
+      )
+        throw Error("Review native outbound binding: " + file);
+    }
+    const body = source.replace(imports, "");
+    // Theme keeps the reviewed RN primitive wrapper unchanged. No namespace
+    // escape, bracket access or additional member is accepted there.
+    if (
+      file === "Theme.js" &&
+      /\bNative\b(?!\s*\.\s*(?:Text|View|Pressable|ScrollView|TextInput)\b)/.test(body)
+    )
+      throw Error("Review native Theme primitive: " + file);
+    // The app's own reviewed text picker/clipboard and Health Connect readers
+    // do not open URLs. No other module may bypass the outbound façade.
+    if (/\bNativeModules\b(?!\s*\.\s*(?:AloTextPicker|AloHealth)\b)/.test(body))
+      throw Error("Review direct native module: " + file);
+  }
+  return output;
+}
+
+function readEmulatorSources(directory = __dirname) {
+  const result = {};
+  function visit(base) {
+    for (const entry of fs.readdirSync(base, { withFileTypes: true })) {
+      if (["node_modules", "android", "ios", "emulator-artifact", ".git"].includes(entry.name))
+        continue;
+      const filename = path.join(base, entry.name);
+      if (entry.isDirectory()) visit(filename);
+      else if (entry.isFile() && /\.(?:js|jsx|ts|tsx|kt|java)$/.test(entry.name))
+        result[path.relative(directory, filename).split(path.sep).join("/")] = fs.readFileSync(
+          filename,
+          "utf8",
+        );
+    }
+  }
+  visit(directory);
+  return result;
+}
+
 // Expo may add app schemes during prebuild. Remove all activity/alias/receiver
 // deep-link filters in the final generated test manifest, retaining its launcher.
 function isolateEmulatorManifest(doc) {
@@ -202,11 +334,18 @@ async function main(mode) {
       process.env.GITHUB_RUN_NUMBER,
       fs.readFileSync(preferencesPath, "utf8"),
     );
+    const originalSources = readEmulatorSources();
+    const guarded = isolateEmulatorExternalNavigation({
+      ...originalSources,
+      "index.js": result.index,
+      "mira-request.ts": result.mira,
+      "Preferences.js": result.preferences,
+      "client.js": result.client,
+    });
     fs.writeFileSync(appPath, JSON.stringify(result.config, null, 2) + "\n");
-    fs.writeFileSync(indexPath, result.index);
-    fs.writeFileSync(miraPath, result.mira);
-    fs.writeFileSync(preferencesPath, result.preferences);
-    fs.writeFileSync(path.join(__dirname, "client.js"), result.client);
+    for (const [file, source] of Object.entries(guarded)) {
+      if (source !== originalSources[file]) fs.writeFileSync(path.join(__dirname, file), source);
+    }
     return;
   }
   if (
@@ -224,7 +363,13 @@ async function main(mode) {
     new xml.Builder({ headless: true }).buildObject(isolateEmulatorManifest(doc)) + "\n",
   );
 }
-module.exports = { BLOCKED_PERMISSIONS, prepareEmulatorOverlay, isolateEmulatorManifest };
+module.exports = {
+  BLOCKED_PERMISSIONS,
+  prepareEmulatorOverlay,
+  isolateEmulatorExternalNavigation,
+  readEmulatorSources,
+  isolateEmulatorManifest,
+};
 if (require.main === module)
   main(process.argv[2]).catch((error) => {
     console.error(error.message);
