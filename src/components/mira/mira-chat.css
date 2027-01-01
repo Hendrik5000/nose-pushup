@@ -261,10 +261,6 @@
   display: grid;
   place-items: center;
 
-  & svg {
-    width: 1.35rem;
-    height: 1.35rem;
-  }
   &::before {
     content: "";
     position: absolute;
@@ -466,9 +462,6 @@
     & .mi-thinking {
       animation: mi-rise 380ms 120ms var(--mi-out) both;
     }
-    & .mi-thinking-mark .mira-mark-spark {
-      animation: mi-spark 2.4s var(--mi-out) infinite;
-    }
     & .mi-thinking-mark::before {
       animation: mi-glow 2.4s ease-in-out infinite;
     }
@@ -525,17 +518,6 @@
   from {
     opacity: 0;
     transform: translateY(0.35rem);
-  }
-}
-@keyframes mi-spark {
-  0% {
-    transform: rotate(0) scale(0.82);
-  }
-  50% {
-    transform: rotate(90deg) scale(1.06);
-  }
-  100% {
-    transform: rotate(180deg) scale(0.82);
   }
 }
 @keyframes mi-glow {

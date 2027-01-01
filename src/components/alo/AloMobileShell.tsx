@@ -104,8 +104,11 @@ import {
   sanitizeAloDockLayout,
   type AloDockFolder,
   type AloDockLayout,
+  meltDockPins,
 } from "@/lib/alo-dock-folders";
 import { AloDockFolderEditor } from "./AloDockFolderEditor";
+import { useDockMelt } from "./dock-melt";
+import { offerUndo } from "@/lib/undo";
 import { AloDockProfiles } from "./AloDockProfiles";
 import {
   readDockProfiles,
@@ -578,6 +581,17 @@ function AccountAloMobileShell({
           : "Ordner gespeichert. Im Dock ist noch kein Platz.",
     );
   }
+
+  const meltable = useDockMelt(
+    (from, onto) => meltDockPins(layout, from, onto, getLabel) !== null,
+    (from, onto) => {
+      const next = meltDockPins(layout, from, onto, getLabel);
+      if (!next) return;
+      const before = [baseLayout, profiles] as const;
+      save(next, "Zusammen in einem Ordner.");
+      offerUndo("Zusammen in einem Ordner.", () => persist(...before, "Wieder einzeln im Dock."));
+    },
+  );
 
   function grab(e: PointerEvent<HTMLButtonElement>, id: string) {
     if (e.button !== 0 || !e.isPrimary) return;
@@ -1115,7 +1129,9 @@ function AccountAloMobileShell({
                 <ol>
                   {pins.map((id, i) => (
                     <li key={id}>
-                      {pinPicture(id)}
+                      <i className="alo-melt" {...meltable(id)}>
+                        {pinPicture(id)}
+                      </i>
                       <span>{getLabel(id)}</span>
                       <button
                         type="button"
@@ -1148,6 +1164,11 @@ function AccountAloMobileShell({
                     </li>
                   ))}
                 </ol>
+              )}
+              {pins.length > 1 && (
+                <p className="alo-shell-edit-tip">
+                  Zieh ein Symbol auf ein anderes, und beide werden ein Ordner.
+                </p>
               )}
               <details className="alo-shell-edit-more">
                 <summary>Ordner, Profile und Standard</summary>

@@ -1,3 +1,8 @@
+@property --metal-turn {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: -50deg;
+}
 /* Speaking with Mira: her face, the words of both, and three buttons. One surface from edge to
    edge, in the colours the person has chosen. */
 html:root:root body .mira-voice-dialog {
@@ -181,6 +186,39 @@ html:root:root body .mira-voice-dialog > .mira-voice-small {
   }
   [data-phase="speaking"] & {
     transform: scaleY(0.84);
+  }
+}
+/* While she speaks, light turns around her and swings with every word. */
+.mira-voice-halo {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+
+  & > i {
+    position: absolute;
+    inset: -7%;
+    padding: 5%;
+    border-radius: 46%;
+    background: conic-gradient(
+      var(--voice-1),
+      var(--voice-3),
+      transparent 38%,
+      var(--voice-2) 55%,
+      var(--voice-1) 70%,
+      transparent 88%,
+      var(--voice-1)
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+
+    &:first-child {
+      filter: blur(14px);
+    }
+    &:last-child {
+      inset: -4%;
+      padding: 1.5%;
+    }
   }
 }
 /* A ring for every word; it says that something was understood, not how loud it was. */
@@ -411,6 +449,14 @@ html:root:root body .mira-voice-controls > button {
       :is(.mira-voice-flow, .mira-voice-mark .mira-mark-eyes) {
       animation: none;
     }
+    & .mira-voice-halo > i {
+      animation: mira-voice-flow 3.4s linear infinite;
+
+      &:last-child {
+        animation-duration: 5.2s;
+        animation-direction: reverse;
+      }
+    }
     & .mira-voice-beat {
       animation: mira-voice-ring 900ms ease-out;
     }
@@ -528,10 +574,35 @@ html:root:root:root:root body form > .mira-voice-start {
   min-block-size: 44px;
   padding: 0;
   overflow: hidden;
-  border: 0;
   border-radius: 50%;
   color: light-dark(#fff, #04121c);
-  background: linear-gradient(140deg, var(--voice), oklch(from var(--voice) l c calc(h + 55)));
+  /* A rim of liquid metal. `liquidMetal` leans it, and the shine on the face, to the finger. */
+  border: 3px solid transparent;
+  background:
+    radial-gradient(
+        circle at calc(50% + var(--metal-x, -0.2) * 90%) calc(50% + var(--metal-y, -0.3) * 90%),
+        rgb(255 255 255 / 30%),
+        transparent 52%
+      )
+      padding-box,
+    linear-gradient(140deg, var(--voice), oklch(from var(--voice) l c calc(h + 55))) padding-box,
+    conic-gradient(
+        from calc(var(--metal-turn, -50deg) + 90deg),
+        #fff,
+        #7fe9ff 7%,
+        #6b7280 15%,
+        #e5e7eb 26%,
+        #4b5563 38%,
+        #cdb4ff 48%,
+        #f9fafb 55%,
+        #6b7280 66%,
+        #ffb3dc 76%,
+        #e5e7eb 84%,
+        #525b6b 92%,
+        #fff
+      )
+      border-box;
+  translate: calc(var(--metal-x, 0) * 5px) calc(var(--metal-y, 0) * 5px);
 
   & > svg {
     inline-size: 20px;
@@ -546,6 +617,7 @@ html:root:root:root:root body form > .mira-voice-start {
   }
   /* Something to send: it gives its place, and the gap before it, to the send button. */
   &[data-away] {
+    border-width: 0;
     flex-basis: 0;
     inline-size: 0;
     margin-inline-start: -4px;
@@ -557,6 +629,8 @@ html:root:root:root:root body form > .mira-voice-start {
 @media (prefers-reduced-motion: no-preference) {
   html:root:root:root:root:not([data-alo-motion="reduced"]) body form > .mira-voice-start {
     transition:
+      --metal-turn var(--alo-page-time) ease-out,
+      translate var(--alo-page-time) var(--alo-response),
       flex-basis var(--alo-page-time) var(--alo-response),
       inline-size var(--alo-page-time) var(--alo-response),
       margin var(--alo-page-time) var(--alo-response),

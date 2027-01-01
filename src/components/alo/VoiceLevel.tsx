@@ -1,6 +1,16 @@
 import { useEffect, useState, useRef, type RefObject } from "react";
+import { createPortal } from "react-dom";
+import { VoiceGlow } from "@/components/alo/CraftLight";
 import { prefersReducedMotion } from "@/lib/alo-motion";
-export function VoiceLevel({ stream }: { stream: RefObject<MediaStream | null> }) {
+export function VoiceLevel({
+  stream,
+  glow,
+}: {
+  stream: RefObject<MediaStream | null>;
+  /** An open microphone also lights the lower edge of the screen. */
+  glow?: boolean;
+}) {
+  const light = useRef<HTMLDivElement>(null);
   const wave = useRef<SVGPolylineElement>(null);
   const meter = useRef<HTMLMeterElement>(null);
   useEffect(() => {
@@ -31,6 +41,7 @@ export function VoiceLevel({ stream }: { stream: RefObject<MediaStream | null> }
             1,
             Math.sqrt(data.reduce((sum, n) => sum + n * n, 0) / data.length) * 4,
           );
+          light.current?.style.setProperty("--level", meter.current.value.toFixed(2));
         },
         prefersReducedMotion() ? 400 : 80,
       );
@@ -59,6 +70,13 @@ export function VoiceLevel({ stream }: { stream: RefObject<MediaStream | null> }
         />
       </svg>
       <meter ref={meter} min={0} max={1} aria-label="Mikrofonpegel" className="w-full" />
+      {glow &&
+        createPortal(
+          <div ref={light}>
+            <VoiceGlow />
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

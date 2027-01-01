@@ -131,6 +131,20 @@ export function cropTo(ratio: number, width: number, height: number) {
   const h = Math.max(1, Math.min(height, Math.round(width / ratio)));
   return [Math.floor((width - w) / 2), Math.floor((height - h) / 2), w, h];
 }
+export type Tone = { light: number; contrast: number; colour: number };
+export const PLAIN_TONE: Tone = { light: 0, contrast: 0, colour: 0 };
+/** Changes the pixels in place. Each value runs from -50 to 50, and 0 leaves the picture alone. */
+export function applyTone(pixels: Uint8ClampedArray, { light, contrast, colour }: Tone) {
+  if (!light && !contrast && !colour) return;
+  const lift = light * 1.6;
+  const spread = 1 + contrast / 60;
+  const depth = 1 + colour / 50;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const grey = 0.3 * pixels[i] + 0.59 * pixels[i + 1] + 0.11 * pixels[i + 2];
+    for (let one = i; one < i + 3; one++)
+      pixels[one] = (grey + (pixels[one] - grey) * depth - 128) * spread + 128 + lift;
+  }
+}
 export { ingredients } from "./studio-recipe";
 export function scoreboard(names: string[], rounds: number[][]) {
   if (

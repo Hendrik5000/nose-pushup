@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { CompareSlider } from "./CompareSlider";
 import { MiraCanvas } from "@/components/mira/MiraCreating";
 import { celebrate } from "@/lib/alo-alive";
 import type { RunwareResult } from "@/lib/runware";
 import { runwareCostLabel, safeRunwareMediaUrl } from "@/lib/runware-client";
 
 /** The canvas stays until the picture is really there; a new one then develops out of the light. */
-function Picture({ url, fresh }: { url: string; fresh: boolean }) {
+function Picture({ url, fresh, source }: { url: string; fresh: boolean; source?: string }) {
   const [state, setState] = useState<"loading" | "ready" | "gone">("loading");
   if (state === "gone")
     return (
@@ -16,17 +17,24 @@ function Picture({ url, fresh }: { url: string; fresh: boolean }) {
   return (
     <div className="mc-picture" data-state={state} data-fresh={fresh || undefined}>
       {state === "loading" && <MiraCanvas />}
-      <img
-        src={url}
-        alt="Mira-Medienergebnis"
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        onLoad={(event) => {
-          setState("ready");
-          if (fresh) celebrate(event.currentTarget.parentElement);
-        }}
-        onError={() => setState("gone")}
-      />
+      {state === "ready" && source ? (
+        <CompareSlider
+          before={<img src={source} alt="" />}
+          after={<img src={url} alt="Mira-Medienergebnis" referrerPolicy="no-referrer" />}
+        />
+      ) : (
+        <img
+          src={url}
+          alt="Mira-Medienergebnis"
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onLoad={(event) => {
+            setState("ready");
+            if (fresh) celebrate(event.currentTarget.parentElement);
+          }}
+          onError={() => setState("gone")}
+        />
+      )}
     </div>
   );
 }
@@ -34,10 +42,13 @@ function Picture({ url, fresh }: { url: string; fresh: boolean }) {
 export function MiraRunwareResult({
   result,
   fresh = false,
+  source,
 }: {
   result: RunwareResult;
   /** Just made, not opened again from an older conversation. */
   fresh?: boolean;
+  /** The picture it was made from, to compare the two. */
+  source?: string;
 }) {
   const url = safeRunwareMediaUrl(result.url);
   return (
@@ -45,10 +56,10 @@ export function MiraRunwareResult({
       aria-label="Mira-Medienergebnis"
       className="mt-3 min-w-0 space-y-2 rounded-xl border border-border p-3"
     >
-      <p className="break-all text-xs text-muted-foreground">
+      <p className="break-words text-xs text-muted-foreground">
         Runware · {result.model} · {runwareCostLabel(result.cost)}
       </p>
-      {url && result.kind === "image" && <Picture url={url} fresh={fresh} />}
+      {url && result.kind === "image" && <Picture url={url} fresh={fresh} source={source} />}
       {url && result.kind === "audio" && (
         <audio src={url} controls preload="none" className="w-full max-w-full" />
       )}

@@ -1,4 +1,5 @@
 import { AudioLines } from "lucide-react";
+import { liquidMetal } from "@/components/alo/CraftLight";
 import "@/mira-voice.css";
 
 type MiraVoiceButtonProps = { away: boolean; disabled: boolean; onStart: () => void };
@@ -17,6 +18,7 @@ export function MiraVoiceButton({ away, disabled, onStart }: MiraVoiceButtonProp
       data-away={away || undefined}
       disabled={disabled}
       onClick={onStart}
+      {...liquidMetal}
     >
       <AudioLines aria-hidden="true" />
     </button>

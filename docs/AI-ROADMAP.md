@@ -3616,3 +3616,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Eigene News-App mit normalem Katalogsymbol, Home-Favorit, Spotlight-Deep-Link und Dock-Auswahl.
 - [x] News-haltige Dock-Anordnungen lokal nach Konto und Backend getrennt; bestehende Cloud-Anordnung erhalten, kein automatisches Zurücksetzen.
 - [ ] Browser-CI und Live-Abnahme. Cloud-Synchronisierung der neuen Dock-ID bleibt bis zur gesonderten V2-Migrationsfreigabe offen (siehe `docs/roadmap/ALO-NEWS-APP.md`).
+
+## 2027-01-01 · Zehn Bewegungseffekte
+
+- [x] Umlaufendes Licht am Mira-Feld, Denkpunkte je Tätigkeit, Stimmlicht, Stimmring, wachsendes Plus-Menü und Metallrand.
+- [x] Bildstreifen in „Deine Bilder“, Vorher/Nachher-Regler mit Helligkeit, Kontrast und Farbe in der Bildwerkstatt, Verschmelzen von Dock-Symbolen zu Ordnern, Welle nach dem Speichern.
+- [ ] Browser-CI, echte Geräte und Live-Abnahme.

@@ -147,7 +147,11 @@ test("Mira's face moves with the words, and only while something is going on", a
   mira.answer();
   await expect(view).toContainText("Mira spricht");
   await expect.poll(moving).toContain("mira-voice-talk");
+  // The ring of light belongs to her voice and goes with it.
+  await expect(view.locator(".mira-voice-halo")).toHaveCount(1);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/halo.png` });
   await mira.finish();
+  await expect(view.locator(".mira-voice-halo")).toHaveCount(0);
   await view.getByRole("button", { name: "Mikrofon ausschalten" }).click();
   await expect(view).toContainText("Das Mikrofon ist aus.");
   await expect.poll(moving).toEqual([]);

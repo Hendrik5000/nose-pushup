@@ -6,12 +6,14 @@ import {
   Download,
   ImagePlus,
   QrCode,
+  RotateCcw,
   RotateCw,
   ScanLine,
   X,
 } from "lucide-react";
 import { Choice } from "@/components/tools/ToolKit";
-import { checkScope, cropTo, download } from "@/lib/studio";
+import { CompareSlider } from "@/components/alo/CompareSlider";
+import { applyTone, checkScope, cropTo, download, PLAIN_TONE, type Tone } from "@/lib/studio";
 import { formatStudioText, studioTextStats, STUDIO_TEXT_FORMATS } from "@/lib/studio-text";
 import {
   bitmap,
@@ -158,12 +160,41 @@ const SHAPES = [
   ["Breit 16:9", 16 / 9],
   ["Hoch 9:16", 9 / 16],
 ] as const;
+const TONES = [
+  ["light", "Helligkeit"],
+  ["contrast", "Kontrast"],
+  ["colour", "Farbe"],
+] as const;
+function paint(
+  canvas: HTMLCanvasElement,
+  img: ImageBitmap,
+  [x, y, w, h]: number[],
+  width: number,
+  format: string,
+  tone: Tone,
+) {
+  canvas.width = width;
+  canvas.height = Math.max(1, Math.round((width * h) / w));
+  const ctx = canvas.getContext("2d")!;
+  if (format === "jpeg") {
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, width, canvas.height);
+  }
+  ctx.drawImage(img, x, y, w, h, 0, 0, width, canvas.height);
+  if (!Object.values(tone).some(Boolean)) return;
+  const all = ctx.getImageData(0, 0, width, canvas.height);
+  applyTone(all.data, tone);
+  ctx.putImageData(all, 0, 0);
+}
 function ImageEditor(p: Panel) {
   const [img, set] = useState<ImageBitmap>(),
     [format, choose] = useState<"png" | "jpeg" | "webp">("png");
   const [box, change] = useState([0, 0, 1, 1, 1]);
+  const [tone, mix] = useState(PLAIN_TONE);
   const preview = useRef<HTMLCanvasElement>(null);
+  const original = useRef<HTMLCanvasElement>(null);
   const [x, y, w, h, size] = box;
+  const changed = Object.values(tone).some(Boolean);
   const valid =
     !!img &&
     box.every(Number.isInteger) &&
@@ -178,17 +209,12 @@ function ImageEditor(p: Panel) {
     (size * h) / w <= 8192;
   useEffect(() => () => img?.close(), [img]);
   useEffect(() => {
-    const canvas = preview.current;
-    if (!canvas || !valid || !img) return;
-    canvas.width = size;
-    canvas.height = Math.max(1, Math.round((size * h) / w));
-    const ctx = canvas.getContext("2d")!;
-    if (format === "jpeg") {
-      ctx.fillStyle = "white";
-      ctx.fillRect(0, 0, size, canvas.height);
-    }
-    ctx.drawImage(img, x, y, w, h, 0, 0, size, canvas.height);
-  }, [img, x, y, w, h, size, format, valid]);
+    if (!valid || !img) return;
+    // What is shown stays small, so the sliders answer at once; saving draws the full size.
+    const shown = Math.min(size, 1000);
+    if (preview.current) paint(preview.current, img, box, shown, format, tone);
+    if (changed && original.current) paint(original.current, img, box, shown, format, PLAIN_TONE);
+  }, [img, box, size, format, valid, tone, changed]);
   const crop = (ratio: number, picture: ImageBitmap) => {
     const [left, top, width, height] = cropTo(ratio, picture.width, picture.height);
     change([left, top, width, height, Math.min(width, 4096)]);
@@ -221,18 +247,26 @@ function ImageEditor(p: Panel) {
           void p.run(async () => {
             const image = await bitmap(file);
             set(image);
+            mix(PLAIN_TONE);
             crop(0, image);
           })
         }
       />
       {img && (
         <>
-          <canvas
-            className="studio-picture"
-            hidden={!valid}
-            ref={preview}
-            aria-label="Vorschau des Ausschnitts"
-          />
+          {valid && changed ? (
+            <CompareSlider
+              before={<canvas ref={original} />}
+              after={<canvas ref={preview} aria-label="Vorschau des Ausschnitts" />}
+            />
+          ) : (
+            <canvas
+              className="studio-picture"
+              hidden={!valid}
+              ref={preview}
+              aria-label="Vorschau des Ausschnitts"
+            />
+          )}
           {!valid && (
             <p role="alert">
               Ausschnitt innerhalb des Originals wählen. Ausgabe höchstens 8192 px je Seite.
@@ -249,6 +283,25 @@ function ImageEditor(p: Panel) {
                 {label}
               </button>
             ))}
+          </div>
+          <div className="studio-tones" role="group" aria-label="Licht und Farbe">
+            {TONES.map(([key, label]) => (
+              <label key={key}>
+                {label}
+                <input
+                  type="range"
+                  min={-50}
+                  max={50}
+                  value={tone[key]}
+                  onChange={(event) => mix({ ...tone, [key]: event.target.valueAsNumber })}
+                />
+              </label>
+            ))}
+            {changed && (
+              <button type="button" onClick={() => mix(PLAIN_TONE)}>
+                <RotateCcw aria-hidden="true" /> Zurücksetzen
+              </button>
+            )}
           </div>
           <div className="tool-pair">
             {field("Ausgabebreite", 4)}
@@ -279,7 +332,9 @@ function ImageEditor(p: Panel) {
             disabled={!valid || p.busy}
             onClick={() =>
               void p.run(async () => {
-                const blob = await canvasBlob(preview.current!, "image/" + format);
+                const full = document.createElement("canvas");
+                paint(full, img, box, size, format, tone);
+                const blob = await canvasBlob(full, "image/" + format);
                 checkScope(p);
                 download(blob, "Alo-Bild." + format);
               }, "Bild ist fertig.")

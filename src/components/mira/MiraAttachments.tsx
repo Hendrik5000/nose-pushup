@@ -1,3 +1,4 @@
+import { GlideMark } from "@/components/alo/CraftLight";
 import { MiraVision } from "./MiraVision";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MiraDocumentWorkspace } from "@/components/mira/MiraDocumentWorkspace";
@@ -164,7 +165,9 @@ export function MiraAttachmentPicker({
           className="mira-attachment-menu"
           role="group"
           aria-label={renderTools ? "Mira-Eingabeoptionen" : "Anhang auswählen"}
+          data-glide=""
         >
+          <GlideMark />
           <button
             type="button"
             disabled={disabled}

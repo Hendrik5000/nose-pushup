@@ -51,6 +51,8 @@ export function MiraRunwareTools({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [results, setResults] = useState<RunwareResult[]>([]);
+  /** What each new picture was made from; only here and only as long as this window is open. */
+  const sources = useRef(new Map<string, string>());
   const busyRef = useRef(false);
   const mounted = useRef(true);
   const fileRead = useRef(0);
@@ -156,6 +158,8 @@ export function MiraRunwareTools({
         result = await run({ data: request, signal: controller.signal });
       }
       if (mounted.current) {
+        if (result.kind === "image" && request.inputImage)
+          sources.current.set(result.id, request.inputImage);
         setResults((old) => [result, ...old].slice(0, 10));
         feedbackGoal();
         setReview(false);
@@ -432,13 +436,13 @@ export function MiraRunwareTools({
             <h3 className="font-bold">Ergebnisse</h3>
             {results.map((result) => (
               <article key={result.id} className="space-y-3 rounded-xl border border-border p-3">
-                <p className="break-all text-xs text-muted-foreground">
+                <p className="break-words text-xs text-muted-foreground">
                   {result.model} · {runwareCostLabel(result.cost)}
                 </p>
                 {result.text && (
                   <p className="whitespace-pre-wrap break-words text-sm">{result.text}</p>
                 )}
-                <MiraRunwareResult result={result} fresh />
+                <MiraRunwareResult result={result} fresh source={sources.current.get(result.id)} />
                 {userId && (
                   <div className="flex flex-wrap gap-3">
                     <button

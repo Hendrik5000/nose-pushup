@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { MiraSpark } from "@/components/mira/MiraSpark";
+import { ThinkingOrbs } from "@/components/alo/CraftLight";
 
 /** Waiting time is only worth showing once it is noticeable. */
 const SHOW_SECONDS_AFTER = 6;
 
 /** Mira is working. The label names the real step; the seconds are measured, never guessed. */
-export function MiraGeneratingIndicator({ label = "Mira denkt nach" }: { label?: string }) {
+export function MiraGeneratingIndicator({ label }: { label?: string }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const startedAt = Date.now();
@@ -18,11 +18,11 @@ export function MiraGeneratingIndicator({ label = "Mira denkt nach" }: { label?:
   return (
     <div className="mi-thinking">
       <span className="mi-thinking-mark" aria-hidden="true">
-        <MiraSpark />
+        <ThinkingOrbs doing={label ? "write" : "think"} />
       </span>
       <span role="status" aria-live="polite" aria-atomic="true" className="mi-thinking-status">
         <span key={label} className="mi-thinking-label">
-          {label}
+          {label ?? "Mira denkt nach"}
         </span>
       </span>
       {seconds >= SHOW_SECONDS_AFTER && (

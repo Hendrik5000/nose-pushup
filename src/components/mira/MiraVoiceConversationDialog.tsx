@@ -1,3 +1,4 @@
+import { VoiceGlow } from "@/components/alo/CraftLight";
 import { useState, useSyncExternalStore } from "react";
 import { Captions, ChevronDown, Mic, MicOff, Square, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -88,6 +89,7 @@ export function MiraVoiceConversationDialog({
         </button>
         <div className="mira-voice-face">
           <MiraVoiceOrb phase={phase} beat={beat} />
+          {phase === "listening" && <VoiceGlow beat={beat} />}
           <p className="mira-voice-status" aria-live="polite">
             {phase === "listening" && !started ? "Ich höre zu. Sprich einfach los." : STATUS[phase]}
           </p>

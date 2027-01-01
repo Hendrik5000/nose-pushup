@@ -576,3 +576,22 @@ html:root[data-theme="contrast"] body main.alo-studio :is(article, .studio-new, 
     scale: 0.94;
   }
 }
+
+/* ---------- light and colour of a picture ---------- */
+
+.studio-tones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 6px 20px;
+
+  & label {
+    display: grid;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  & input {
+    inline-size: 100%;
+    min-block-size: 44px;
+    accent-color: var(--accent-text);
+  }
+}

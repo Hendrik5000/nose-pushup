@@ -312,7 +312,7 @@ function AccountQuickCapture({ userId, onSaved }: { userId: string; onSaved?: ()
             onChange={(e) => void attach(e.target.files?.[0])}
           />
         </label>
-        {recording && <VoiceLevel stream={stream} />}
+        {recording && <VoiceLevel stream={stream} glow />}
         <button type="button" className="alo-btn" disabled={busy} onClick={() => void voice()}>
           {recording ? "Aufnahme stoppen" : "Sprachnotiz aufnehmen"}
         </button>

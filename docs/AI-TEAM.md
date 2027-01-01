@@ -2327,3 +2327,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Aufgabe | Status |
 | --- | --- | --- |
 | Jarvis | News im App-Katalog, im Homescreen, in Spotlight, Favoriten und lokalem Dock (`ALO-NEWS-APP.md`) | Implementiert; gezielte Tests bestanden, Browser-CI und Live offen. News-Dock-Cloudformat separat, nicht produktiv. |
+
+## 2027-01-01 · Zehn Bewegungseffekte
+
+| Bearbeiter | Aufgabe | Status |
+| --- | --- | --- |
+| Claude | Licht, Denkpunkte, Stimmlicht, Plus-Menü, Bildstreifen, Vorher/Nachher, Verschmelzen und Bestätigungswelle (`CraftLight`, `CompareSlider`, `dock-melt`, `alo-craft.css`) | Implementiert; Browser-CI, echte Geräte und Live offen. |
