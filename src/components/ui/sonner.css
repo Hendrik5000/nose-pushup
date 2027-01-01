@@ -50,6 +50,17 @@ html body [data-sonner-toaster][data-sonner-theme] {
       }
     }
   }
+  /* An interactive toast slides in at full contrast. Keep Sonner's opacity values,
+     visibility, dismissal and swipe behaviour; only skip partial opacity on entry. */
+  @media (prefers-reduced-motion: no-preference) {
+    & [data-sonner-toast][data-removed="false"][data-swiping="false"]:has(.alo-toast-action) {
+      transition: transform 400ms, height 400ms, box-shadow 200ms;
+
+      & > .alo-toast-action {
+        transition: box-shadow 200ms;
+      }
+    }
+  }
   & [data-type="success"] > [data-icon] {
     color: var(--success-ink);
   }
