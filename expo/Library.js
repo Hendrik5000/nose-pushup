@@ -17,7 +17,7 @@ import {
   Tint,
   useTheme,
 } from "./Theme";
-import { nativeAppIconStops } from "./app-icon-colors";
+import { nativeAppIconStops, nativeDockStops } from "./app-icon-colors";
 import Sliders from "lucide-react-native/icons/sliders-horizontal";
 import Mail from "lucide-react-native/icons/mail";
 import Newspaper from "lucide-react-native/icons/newspaper";
@@ -1008,7 +1008,12 @@ function DragPin({ dock, id, stride, children }) {
     </View>
   );
 }
-export function Dock({ dock, active, go }) {
+export function Dock({ dock, active, go, page = active }) {
+  const { light } = useTheme();
+  const { width: screenWidth } = useWindowDimensions();
+  const narrow = screenWidth < 360;
+  const padding = narrow ? 6 : 10,
+    gap = narrow ? 0 : 4;
   const { tabs, folders, label, open, opened } = dock;
   const folder = folders.find((f) => f.id === opened);
   const [width, measure] = useState(0);
@@ -1016,7 +1021,7 @@ export function Dock({ dock, active, go }) {
     ? tabs.indexOf(active)
     : tabs.findIndex((id) => folders.find((f) => f.id === id)?.apps.includes(active));
   const selected = index < 0 ? tabs.indexOf("Apps") : index;
-  const slot = (width - 20 - 3 * (tabs.length - 1)) / tabs.length;
+  const slot = (width - 2 * padding - gap * (tabs.length - 1)) / tabs.length;
   const x = React.useRef(new Animated.Value(0)).current;
   const previous = React.useRef(0);
   const [still, reduce] = useState(true);
@@ -1033,7 +1038,7 @@ export function Dock({ dock, active, go }) {
   }, []);
   React.useEffect(() => {
     if (!width) return;
-    const toValue = selected * (slot + 3);
+    const toValue = selected * (slot + gap);
     if (still || previous.current !== slot) x.setValue(toValue);
     else
       Animated.spring(x, {
@@ -1045,10 +1050,10 @@ export function Dock({ dock, active, go }) {
       }).start();
     previous.current = slot;
     return () => x.stopAnimation();
-  }, [slot, selected, still, width]);
+  }, [slot, selected, still, width, gap]);
   return (
     <View
-      style={{ ...row, paddingHorizontal: 10, paddingVertical: 9, gap: 3 }}
+      style={{ ...row, paddingHorizontal: padding, paddingTop: 4, paddingBottom: 8, gap }}
       onLayout={(e) => measure(e.nativeEvent.layout.width)}
     >
       {width > 0 && (
@@ -1056,18 +1061,19 @@ export function Dock({ dock, active, go }) {
           pointerEvents="none"
           style={{
             position: "absolute",
-            left: 10,
-            top: 9,
-            height: 48,
+            left: padding,
+            top: 4,
+            height: 46,
             width: slot,
             transform: [{ translateX: x }],
           }}
         >
           <LinearGradient
-            colors={["#233d4a", "#192b3c"]}
+            originalColors
+            colors={nativeDockStops(page, light)}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={{ flex: 1, borderRadius: 18 }}
+            style={{ flex: 1, borderRadius: 16 }}
           />
         </Animated.View>
       )}
@@ -1082,7 +1088,7 @@ export function Dock({ dock, active, go }) {
             accessibilityLabel={id === "Apps" ? "App-Bibliothek" : label(id)}
             style={({ pressed }) => ({
               ...center,
-              height: 48,
+              height: 46,
               flex: 1,
               transform: [{ scale: pressed ? 0.94 : 1 }],
             })}
@@ -1101,15 +1107,15 @@ export function Dock({ dock, active, go }) {
             ) : (
               <Tint
                 icon={I}
-                color={selected === i ? "#badcff" : "#c2c2c2"}
-                strokeWidth={1.9}
-                size={25}
+                color={selected === i ? "#f8f8f8" : "#b9b9b9"}
+                strokeWidth={1.8}
+                size={26}
               />
             )}
           </Pressable>
         );
         return dock.editing && id !== "Apps" ? (
-          <DragPin key={id} id={id} dock={dock} stride={slot + 3}>
+          <DragPin key={id} id={id} dock={dock} stride={slot + gap}>
             {button}
           </DragPin>
         ) : (

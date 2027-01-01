@@ -1,10 +1,21 @@
 import { byAisle, splitShopping } from "./shopping";
 import { daysUntil } from "./countdown";
+import { isRaceKind, isRaceMarks, RACE_PARTS, type RaceKind } from "./race";
 
 export type ShoppingRow = { name: string; done: boolean };
 export type CountdownRow = { title: string; date: string };
-export type DailyRow = ShoppingRow | CountdownRow;
-export type DailyKind = "shopping" | "countdown";
+export type LocalGrade = {
+  id: string;
+  subject: string;
+  value: number;
+  weight: number;
+  system: "grades" | "points";
+  date: string;
+};
+export type LocalCard = { deck: string; front: string; back: string };
+export type LocalRace = { id: string; kind: RaceKind; date: string; marks: number[] };
+export type DailyRow = ShoppingRow | CountdownRow | LocalGrade | LocalCard | LocalRace;
+export type DailyKind = "shopping" | "countdown" | "grades" | "cards" | "race";
 const MAX_ROWS = 25;
 export const validDay = (value: unknown): value is string => {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -41,6 +52,77 @@ export function validCountdown(rows: unknown): rows is CountdownRow[] {
     new Set(rows.map(countdownKey)).size === rows.length
   );
 }
+export function validGrades(rows: unknown): rows is LocalGrade[] {
+  return (
+    Array.isArray(rows) &&
+    rows.length <= 50 &&
+    rows.every(
+      (r) =>
+        r &&
+        Object.keys(r).length === 6 &&
+        typeof r.id === "string" &&
+        /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(r.id) &&
+        clean(r.subject, 60) &&
+        validDay(r.date) &&
+        [0.5, 1, 2].includes(r.weight) &&
+        r.system === rows[0].system &&
+        typeof r.value === "number" &&
+        Number.isFinite(r.value) &&
+        (r.system === "grades"
+          ? r.value >= 0.75 && r.value <= 6
+          : r.system === "points" && Number.isInteger(r.value) && r.value >= 0 && r.value <= 15),
+    ) &&
+    new Set(rows.map((r) => r.id)).size === rows.length
+  );
+}
+export const cardKey = (row: LocalCard) => JSON.stringify([row.deck, row.front, row.back]);
+export function validCards(rows: unknown): rows is LocalCard[] {
+  return (
+    Array.isArray(rows) &&
+    rows.length <= 25 &&
+    rows.every(
+      (r) =>
+        r &&
+        Object.keys(r).length === 3 &&
+        clean(r.deck, 80) &&
+        clean(r.front, 300) &&
+        clean(r.back, 600),
+    ) &&
+    new Set(rows.map(cardKey)).size === rows.length
+  );
+}
+export function validRaces(rows: unknown): rows is LocalRace[] {
+  return (
+    Array.isArray(rows) &&
+    rows.length <= 15 &&
+    rows.every(
+      (r) =>
+        r &&
+        Object.keys(r).length === 4 &&
+        typeof r.id === "string" &&
+        /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(r.id) &&
+        isRaceKind(r.kind) &&
+        validDay(r.date) &&
+        isRaceMarks(r.marks) &&
+        r.marks.length === RACE_PARTS &&
+        r.marks.every((m: number, i: number) => Number.isInteger(m) && m > (r.marks[i - 1] ?? 0)),
+    ) &&
+    new Set(rows.map((r) => r.id)).size === rows.length
+  );
+}
+function validFor(kind: DailyKind, rows: unknown): rows is DailyRow[] {
+  return kind === "shopping"
+    ? validShopping(rows)
+    : kind === "countdown"
+      ? validCountdown(rows)
+      : kind === "grades"
+        ? validGrades(rows)
+        : kind === "cards"
+          ? validCards(rows)
+          : kind === "race"
+            ? validRaces(rows)
+            : false;
+}
 export function addShopping(rows: ShoppingRow[], text: string): ShoppingRow[] {
   if (text.length > 500) throw Error("Maximal 500 Zeichen.");
   const next = [...rows];
@@ -68,7 +150,13 @@ export function sortedCountdowns(rows: CountdownRow[], today: string) {
 }
 export { daysUntil, countdownKey, shoppingKey };
 
-type Rows = { shopping: ShoppingRow[]; countdown: CountdownRow[] };
+type Rows = {
+  shopping: ShoppingRow[];
+  countdown: CountdownRow[];
+  grades: LocalGrade[];
+  cards: LocalCard[];
+  race: LocalRace[];
+};
 type Storage = {
   getItemAsync(key: string): Promise<string | null>;
   setItemAsync(key: string, value: string): Promise<void>;
@@ -78,7 +166,10 @@ type Storage = {
 export function createNativeDailyStore(storage: Storage) {
   const queues = new Map<string, Promise<unknown>>();
   function key(owner: string, kind: DailyKind) {
-    if (!/^[\w.-]{1,80}$/.test(owner) || !["shopping", "countdown"].includes(kind))
+    if (
+      !/^[\w.-]{1,80}$/.test(owner) ||
+      !["shopping", "countdown", "grades", "cards", "race"].includes(kind)
+    )
       throw Error("Ungültiges Konto.");
     return `tools.daily.${kind}.${owner}`;
   }
@@ -99,8 +190,7 @@ export function createNativeDailyStore(storage: Storage) {
     } catch {
       throw Error("Gespeicherte Einträge nicht lesbar.");
     }
-    if (!(kind === "shopping" ? validShopping(rows) : validCountdown(rows)))
-      throw Error("Gespeicherte Einträge nicht lesbar.");
+    if (!validFor(kind, rows)) throw Error("Gespeicherte Einträge nicht lesbar.");
     return rows as Rows[K];
   }
   function serialized<T>(storageKey: string, job: () => Promise<T>): Promise<T> {
@@ -135,8 +225,7 @@ export function createNativeDailyStore(storage: Storage) {
         const previous = await get(storageKey, kind);
         ensure(current);
         const next = update(previous);
-        if (!(kind === "shopping" ? validShopping(next) : validCountdown(next)))
-          throw Error("Ungültige Einträge oder Liste voll.");
+        if (!validFor(kind, next)) throw Error("Ungültige Einträge oder Liste voll.");
         const value = JSON.stringify(next);
         ensure(current);
         if (value.length > 10000) throw Error("Liste zu groß.");
@@ -146,9 +235,15 @@ export function createNativeDailyStore(storage: Storage) {
           } catch {
             throw Error("Speichern auf diesem Gerät fehlgeschlagen.");
           }
+          ensure(current);
+          const observed = await get(storageKey, kind);
+          ensure(current);
+          if (JSON.stringify(observed) !== value)
+            throw Error("Speicherstand konnte nicht bestätigt werden.");
+          return observed;
         }
         ensure(current);
-        return next;
+        return previous;
       });
     },
   };
