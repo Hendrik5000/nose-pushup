@@ -9,7 +9,13 @@ import {
   sortAttachmentRecords,
   type AttachmentFilter,
 } from "@/lib/alo-attachments";
-import { useCallback, useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useReducer, useState, useRef } from "react";
+import {
+  initialWorkspaceView,
+  workspaceSearchQuery,
+  workspaceViewReducer,
+  type WorkspaceTab as Tab,
+} from "@/lib/alo-workspace-view";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Search,
@@ -148,15 +154,6 @@ const AREA_LABELS: Record<string, string> = {
   nexus: "Nexus",
 };
 type TaskOpenRequest = { id: string; userId: string; epoch: number };
-type Tab =
-  | "menu"
-  | "today"
-  | "search"
-  | "capture"
-  | "collections"
-  | "shortcuts"
-  | "privacy"
-  | "personal-tools";
 /** Alo 1.233: zuletzt genutzter Arbeitsbereich-Reiter (Kontext-Erhalt beim App-Wechsel). */
 const WORKSPACE_LAST_TAB_KEY = "workspace-last-tab";
 const TABS = [
@@ -187,7 +184,10 @@ const toolHints = {
   "personal-tools": "Finanzen & Lernkarten",
 };
 export function AloWorkspace({ userId }: { userId: string }) {
-  const [open, setOpen] = useState(false);
+  const [view, dispatchView] = useReducer(workspaceViewReducer, initialWorkspaceView);
+  const { open, tab, searchSeed } = view;
+  const setOpen = useCallback((value: boolean) => dispatchView({ type: "open", open: value }), []);
+  const setTab = useCallback((value: Tab) => dispatchView({ type: "tab", tab: value }), []);
   const launcher = useRef<HTMLElement | null>(null);
   const pendingTool = useRef<{ id: AloToolId; start?: string; epoch: number } | null>(null);
   const openNow = useRef(false);
@@ -201,7 +201,6 @@ export function AloWorkspace({ userId }: { userId: string }) {
     launcher.current = focused instanceof HTMLElement ? focused : null;
   }, []);
   const [taskTarget, setTaskTarget] = useState<TaskOpenRequest | null>(null);
-  const [tab, setTab] = useState<Tab>("menu");
   const [recentOwnerEpoch] = useState(getAloOwnerEpoch);
   useEffect(() => {
     if (open) rememberRecentTool(userId, recentOwnerEpoch, tab);
@@ -264,7 +263,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
       window.removeEventListener("alo-open-workspace", showTab);
       window.removeEventListener("hashchange", fromLocation);
     };
-  }, [userId, rememberLauncher]);
+  }, [userId, rememberLauncher, setTab, setOpen]);
   const [, refresh] = useState(0);
   const [error, setError] = useState("");
   // Routines run while Alo is open: at the start and when it comes back to the front.
@@ -330,6 +329,24 @@ export function AloWorkspace({ userId }: { userId: string }) {
       }
       setOpen(true);
     };
+    const launchSpotlight = (event: Event) => {
+      const detail = (event as CustomEvent<{ userId: string; epoch: number; query: string }>)
+        .detail;
+      if (
+        detail?.userId !== userId ||
+        getAloOwner() !== userId ||
+        detail.epoch !== getAloOwnerEpoch() ||
+        typeof detail.query !== "string"
+      )
+        return;
+      rememberLauncher();
+      dispatchView({
+        type: "spotlight",
+        query: detail.query,
+        userId: detail.userId,
+        epoch: detail.epoch,
+      });
+    };
     const storage = (e: StorageEvent) => {
       if (e.key?.startsWith("alo-") || e.key?.startsWith("np-chat-drafts")) {
         update();
@@ -374,6 +391,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
     window.addEventListener(ALO_REMOTE_EVENT, update);
     window.addEventListener(SYNC_EVENT, update);
     window.addEventListener("alo-open", launch);
+    window.addEventListener("alo-open-spotlight", launchSpotlight);
     window.addEventListener("storage", storage);
     window.addEventListener("keydown", keydown);
     return () => {
@@ -381,10 +399,11 @@ export function AloWorkspace({ userId }: { userId: string }) {
       window.removeEventListener(ALO_REMOTE_EVENT, update);
       window.removeEventListener(SYNC_EVENT, update);
       window.removeEventListener("alo-open", launch);
+      window.removeEventListener("alo-open-spotlight", launchSpotlight);
       window.removeEventListener("storage", storage);
       window.removeEventListener("keydown", keydown);
     };
-  }, [rememberLauncher]);
+  }, [rememberLauncher, userId, setTab, setOpen]);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const sync = () => {
@@ -506,6 +525,8 @@ export function AloWorkspace({ userId }: { userId: string }) {
                 )}
                 {tab === "search" && (
                   <GlobalSearch
+                    key={searchSeed.id}
+                    initialQuery={workspaceSearchQuery(view, userId, getAloOwnerEpoch())}
                     userId={userId}
                     onNavigate={() => setOpen(false)}
                     onPrivacy={() => setTab("privacy")}
