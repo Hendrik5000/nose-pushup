@@ -1,4 +1,14 @@
-import { View, Text, Pressable, TextInput, LinearGradient, ScrollView, Tint } from "./Theme";
+import {
+  View,
+  Text,
+  Pressable,
+  TextInput,
+  LinearGradient,
+  ScrollView,
+  Tint,
+  useTheme,
+} from "./Theme";
+import { nativeAppIconStops } from "./app-icon-colors";
 import Sliders from "lucide-react-native/icons/sliders-horizontal";
 import Mail from "lucide-react-native/icons/mail";
 import Newspaper from "lucide-react-native/icons/newspaper";
@@ -88,13 +98,12 @@ import {
 } from "./library-data";
 
 const names = [...allowed];
-const catalog = sections.flatMap(([section, items], i) =>
-  items.map(([id, Icon], j) => ({
+const catalog = sections.flatMap(([section, items]) =>
+  items.map(([id, Icon]) => ({
     id,
     label: id === "Health" ? "Gesundheit" : id,
     Icon,
     section,
-    turn: [0, 150, 95, 55, -75][i] + 9 * (i === 4 ? [0, 4, 5][j] : i === 2 ? [2, 4][j] : j),
     description: {
       Dashboard: "Widgets, Tageswerte und Aufgaben",
       "Alo News": "Alo-Updates, Nachrichten, Mitteilungen und Quellen",
@@ -250,42 +259,17 @@ export function useDock(uid, page) {
   };
 }
 
-// Convert the site's OKLCH tile stops to native sRGB.
-function color(l, c, h) {
-  const a = c * Math.cos((h * Math.PI) / 180),
-    b = c * Math.sin((h * Math.PI) / 180);
-  const x = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3,
-    y = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3,
-    z = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  return (
-    "#" +
-    [
-      4.0767416621 * x - 3.3077115913 * y + 0.2309699292 * z,
-      -1.2684380046 * x + 2.6097574011 * y - 0.3413193965 * z,
-      -0.0041960863 * x - 0.7034186147 * y + 1.707614701 * z,
-    ]
-      .map((v) =>
-        Math.round(
-          255 *
-            Math.max(0, Math.min(1, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)),
-        )
-          .toString(16)
-          .padStart(2, "0"),
-      )
-      .join("")
-  );
-}
-function Picture({ id, size = 60 }) {
-  const { Icon, turn } = lookup.get(id);
-  const hue = 250 + turn,
-    mira = id === "Mira";
+export function Picture({ id, size = 60 }) {
+  const { light } = useTheme();
+  const app = lookup.get(id);
+  const colors = nativeAppIconStops(id, light);
+  if (!app || !colors) return null;
+  const { Icon } = app;
+  const mira = id === "Mira";
   return (
     <LinearGradient
-      colors={
-        mira
-          ? [color(0.36, 0.06, hue), color(0.24, 0.07, hue + 40)]
-          : [color(0.68, 0.15, hue), color(0.51, 0.17, hue + 14)]
-      }
+      originalColors
+      colors={colors}
       start={{ x: 0.24, y: 0 }}
       end={{ x: 0.76, y: 1 }}
       style={{

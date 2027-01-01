@@ -2,7 +2,7 @@ import { isRaceKind, raceClock, raceParts, raceSplits, raceSums, RACE_PARTS, RAC
 
 const MAX_SECONDS = 86_400;
 const HELP =
-  "Bitte 1 bis 16 einzelne Abschnittszeiten in der Reihenfolge Lauf, Station angeben (z. B. Lauf und Kraft auswerten: ohne Geräte | 2:00, 0:45, 2:02). Ganze Sekunden oder Minuten:Sekunden/Stunden:Minuten:Sekunden, insgesamt höchstens 24 Stunden.";
+  "Bitte 1 bis 16 einzelne Abschnittszeiten in der Reihenfolge Lauf, Station angeben (z. B. Lauf und Kraft auswerten: ohne Geräte; 2:00, 0:45, 2:02). Ganze Sekunden oder Minuten:Sekunden/Stunden:Minuten:Sekunden, insgesamt höchstens 24 Stunden.";
 
 /** Evaluate only durations the person supplied, using the same splits/sums/clock as RaceTool. */
 export function evaluateMiraRace(kind: unknown, partSeconds: unknown) {
@@ -68,9 +68,10 @@ export function answerMiraRaceCommand(input: string): string | null {
   const match = /^(?:lauf und kraft|lauf-und-kraft) auswerten(?:\s*:\s*|$)/iu.exec(source);
   if (!match) return null;
   if (source.length > 1000) return HELP;
-  const parts = source.slice(match[0].length).split("|");
-  if (parts.length !== 2) return HELP;
-  const mode = parts[0].trim().toLocaleLowerCase("de-DE");
+  // Semicolon also works in composer examples, where "|" is reserved as a caret marker.
+  const parts = /^([^|;]+)[|;]([\s\S]*)$/.exec(source.slice(match[0].length));
+  if (!parts) return HELP;
+  const mode = parts[1].trim().toLocaleLowerCase("de-DE");
   const kind =
     mode === "ohne geräte" || mode === "home"
       ? "home"
@@ -78,7 +79,7 @@ export function answerMiraRaceCommand(input: string): string | null {
         ? "gym"
         : null;
   try {
-    return evaluateMiraRace(kind, parts[1].split(/[,;]/).map(durationSeconds)).output;
+    return evaluateMiraRace(kind, parts[2].split(/[,;]/).map(durationSeconds)).output;
   } catch {
     return HELP;
   }

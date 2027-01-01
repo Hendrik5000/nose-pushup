@@ -1,4 +1,6 @@
 import { night } from "./palette";
+import { useTheme } from "./Theme";
+import { nativeMiraMarkStops } from "./app-icon-colors";
 import { AccessibilityInfo } from "react-native";
 import React, { useId, useState, useEffect } from "react";
 import Svg, {
@@ -231,13 +233,15 @@ function PixelArt({ emotion }) {
 
 export function MiraMark({ size = 24 }) {
   const id = "m" + useId().replace(/[^a-zA-Z0-9]/g, "");
+  const { light } = useTheme();
+  const [first, middle, last] = nativeMiraMarkStops(light);
   return (
     <Svg viewBox="0 0 24 24" width={size} height={size} fill="none">
       <Defs>
         <LinearGradient id={`${id}c`} x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
-          <Stop stopColor="#88dfef" />
-          <Stop stopColor="#a4ccff" offset="0.5" />
-          <Stop stopColor="#c0adff" offset="1" />
+          <Stop stopColor={first} />
+          <Stop stopColor={middle} offset="0.5" />
+          <Stop stopColor={last} offset="1" />
         </LinearGradient>
         {/* Eyes and the gap around the spark are holes, so any background shows through. */}
         <Mask id={`${id}m`} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
