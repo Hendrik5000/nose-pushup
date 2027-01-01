@@ -1,4 +1,5 @@
 import { isChatImagePath } from "./nexus-images.ts";
+import { currentOwner } from "./native-account-privacy.js";
 
 export function target(peer) {
   const room = peer.kind === "room";
@@ -185,4 +186,137 @@ export async function startConversation(db, uid, contacts, selected, title) {
       };
   target(peer);
   return peer;
+}
+
+// Fetch only the most recent visible message in each authorized conversation.
+// Partial failures keep the conversation itself accessible.
+export async function inboxWithPreviews(db, uid, marks = {}, account) {
+  const current = async () => {
+    if (!currentOwner(account, uid)) throw Error("Konto gewechselt");
+    const { data, error } = await db.auth.getSession();
+    if (error || data?.session?.user?.id !== uid || !currentOwner(account, uid))
+      throw Error("Konto gewechselt");
+  };
+  await current();
+  const result = await conversations(db);
+  await current();
+  function readSince(peer) {
+    const t = target(peer);
+    const stamp = Date.parse(marks[t.column + "." + t.id]);
+    return Number.isFinite(stamp) ? new Date(stamp).toISOString() : null;
+  }
+  const queue = [];
+  function describe(peer, m) {
+    peer.last_message_at = m.created_at;
+    peer.preview =
+      (m.user_id === uid ? "Du: " : "") +
+      (m.content?.trim() || (m.attachment_url ? "Anhang" : "Nachricht zurückgezogen"));
+  }
+  async function embedded(room) {
+    const table = room ? "rooms" : "conversations",
+      key = "messages!messages_" + (room ? "room" : "conversation") + "_id_fkey",
+      other = room ? "conversation_id" : "room_id";
+    const rows = result.data.filter((x) => target(x).room === room);
+    for (let offset = 0; offset < rows.length; offset += 50) {
+      const batch = rows.slice(offset, offset + 50);
+      await current();
+      try {
+        const { data, error } = await db
+          .from(table)
+          .select(
+            "id,latest:" +
+              key +
+              "(id,room_id,conversation_id,content,created_at,user_id,attachment_url),unread:" +
+              key +
+              "(id,room_id,conversation_id,created_at,user_id)",
+          )
+          .is("latest." + other, null)
+          .order("created_at", { referencedTable: "latest", ascending: false })
+          .order("id", { referencedTable: "latest", ascending: false })
+          .limit(1, { referencedTable: "latest" })
+          .is("unread." + other, null)
+          .neq("unread.user_id", uid)
+          .order("created_at", { referencedTable: "unread", ascending: false })
+          .order("id", { referencedTable: "unread", ascending: false })
+          .limit(100, { referencedTable: "unread" })
+          .in(
+            "id",
+            batch.map((p) => target(p).id),
+          );
+        if (error || !Array.isArray(data)) throw Error();
+        const byId = new Map(data.map((r) => [r.id, r]));
+        for (const p of batch) {
+          const t = target(p),
+            r = byId.get(t.id);
+          if (
+            !Array.isArray(r?.latest) ||
+            r.latest.some((m) => !matches(p, m) || !Number.isFinite(Date.parse(m.created_at))) ||
+            !Array.isArray(r.unread) ||
+            r.unread.some(
+              (m) =>
+                !matches(p, m) || m.user_id === uid || !Number.isFinite(Date.parse(m.created_at)),
+            )
+          ) {
+            queue.push(p);
+            continue;
+          }
+          if (r.latest[0]) describe(p, r.latest[0]);
+          const since = readSince(p);
+          p.unread = r.unread.filter(
+            (m) => !since || Date.parse(m.created_at) > Date.parse(since),
+          ).length;
+        }
+      } catch {
+        queue.push(...batch);
+      }
+    }
+  }
+  await Promise.all([embedded(true), embedded(false)]);
+  await current();
+  async function next() {
+    while (queue.length) {
+      const peer = queue.shift(),
+        t = target(peer);
+      await current();
+      try {
+        const { data, error } = await db
+          .from("messages")
+          .select("room_id,conversation_id,content,user_id,created_at,attachment_url")
+          .eq(t.column, t.id)
+          .is(t.other, null)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(1);
+        if (
+          error ||
+          !Array.isArray(data) ||
+          data.some((m) => !matches(peer, m) || !Number.isFinite(Date.parse(m.created_at)))
+        ) {
+          peer.previewFailed = true;
+        } else if (data[0]) {
+          describe(peer, data[0]);
+        }
+      } catch {
+        peer.previewFailed = true;
+      }
+      await current();
+      try {
+        let query = db
+          .from("messages")
+          .select("id", { count: "exact", head: true })
+          .eq(t.column, t.id)
+          .is(t.other, null)
+          .neq("user_id", uid);
+        const since = readSince(peer);
+        if (since) query = query.gt("created_at", since);
+        const { count, error } = await query;
+        if (!error && Number.isSafeInteger(count) && count >= 0) peer.unread = count;
+      } catch {
+        // Missing counts stay unknown; never fabricate zero or an unread badge.
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: 4 }, next));
+  await current();
+  return result;
 }

@@ -3628,3 +3628,8 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Einstellungsfenster springen nicht mehr, wenn Inhalte nachkommen; Mira-Fenster werden vorab geladen.
 - [x] Rangliste mit eigenen Werten je Wertung und größerem Podium, Saison in zwei gefüllten Spalten.
 - [ ] Browser-CI, echte Geräte und Live-Abnahme.
+
+### 2027-01-01 · Native Android-App 1.0.16
+- [x] Acht zusätzliche Bibliotheksziele mit Teilfunktionen und Originalfarben. Quelle sind alo-app-sections.ts, app-library.css und die mobile Bildreferenz ohne Neonhain.
+- [x] NexusInboxRow und LocalChatShell als Vorlage für Kopfzeile, Filter, Vorschauen, Lesemarken und Favoriten. Profilbanner und die zwölf Einstellungsgruppen mit SettingsCategoryRow-Grafiken. Quellabgleich, 27 Expo-Node-Checks und JSX-Simulation in zwei Breiten und Farbmodi bestanden.
+- [ ] Geräteabgleich, Live-Konten und die in expo/README.md dokumentierten Unterfunktionen bleiben offen. Kein Live-Publish.

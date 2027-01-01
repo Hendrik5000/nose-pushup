@@ -1,0 +1,295 @@
+import React, { useState } from "react";
+import { Avatar } from "./Preferences";
+import { Alert } from "react-native";
+import { View, Text, TextInput, Pressable, Tint, useTheme } from "./Theme";
+import Panel from "lucide-react-native/icons/panel-left";
+import Plus from "lucide-react-native/icons/message-circle-plus";
+import Bell from "lucide-react-native/icons/bell";
+import Search from "lucide-react-native/icons/search";
+import Star from "lucide-react-native/icons/star";
+import { NewChat } from "./Nexus";
+import { MiraMark } from "./Art";
+import { useLocal } from "./MarketBlocks";
+import { nexusHue } from "./nexus-hue";
+import { nexusDayName } from "./nexus-date";
+const row = { flexDirection: "row", alignItems: "center", gap: 6 };
+const title = { fontSize: 16, fontWeight: "600", color: "#fafafa" };
+const soft = { color: "#bbb", fontSize: 14 };
+function when(date) {
+  const day = nexusDayName(date, { short: true });
+  return day === "Heute"
+    ? new Date(date).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })
+    : day;
+}
+export function NexusInbox({ uid, items, go, select, state, refresh }) {
+  const [query, search] = useState(""),
+    [filter, pick] = useState("all"),
+    [adding, show] = useState(false);
+  const [stars, save, ready] = useLocal(
+    "nexus.stars." + uid,
+    [],
+    (x) => Array.isArray(x) && x.every((id) => typeof id === "string"),
+  );
+  const { light } = useTheme();
+  const term = query.trim().toLowerCase();
+  const key = (x) => x.kind + ":" + (x.room_id || x.conversation_id);
+  const list = items
+    .filter(
+      (x) =>
+        (filter === "all" || (filter === "favorites" ? stars.includes(key(x)) : x.kind === "dm")) &&
+        [x.other_name, x.preview, x.description].some((v) => v?.toLowerCase().includes(term)),
+    )
+    .sort(
+      (a, b) =>
+        Number(stars.includes(key(b))) - Number(stars.includes(key(a))) ||
+        String(b.last_message_at || "").localeCompare(String(a.last_message_at || "")),
+    );
+  function icon(I, label, press, strong = false) {
+    return (
+      <Pressable
+        accessibilityLabel={label}
+        onPress={press}
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: 22,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: strong ? "#fafafa" : "transparent",
+        }}
+      >
+        <Tint icon={I} color={strong ? "#101010" : "white"} size={22} />
+      </Pressable>
+    );
+  }
+  function chat(x) {
+    const id = key(x),
+      name = x.other_name || "Chat",
+      fav = stars.includes(id),
+      h = nexusHue(x.room_id || x.conversation_id);
+    const avatar = x.other_avatar_url;
+    return (
+      <Pressable
+        key={id}
+        onPress={() => select(x)}
+        onLongPress={() => {
+          if (ready)
+            Alert.alert(name, undefined, [
+              {
+                text: fav ? "Aus Favoriten entfernen" : "Als Favorit merken",
+                onPress: () => save(fav ? stars.filter((k) => k !== id) : [...stars, id]),
+              },
+              { text: "Abbrechen" },
+            ]);
+        }}
+        style={{ ...row, gap: 13, minHeight: 72, paddingHorizontal: 10, paddingVertical: 8 }}
+      >
+        {avatar ? (
+          <Avatar name={name} url={avatar} />
+        ) : (
+          <View
+            originalColors
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 24,
+              justifyContent: "center",
+              alignItems: "center",
+              backgroundColor: "hsl(" + h + ",40%," + (light ? 89 : 22) + "%)",
+            }}
+          >
+            <Text
+              originalColors
+              style={{
+                fontWeight: "700",
+                fontSize: 15,
+                color: "hsl(" + h + ",65%," + (light ? 26 : 86) + "%)",
+              }}
+            >
+              {name
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((p) => p[0])
+                .join("")
+                .toUpperCase()}
+            </Text>
+          </View>
+        )}
+        <View style={{ flex: 1, gap: 4 }}>
+          <View style={row}>
+            <Text numberOfLines={1} style={{ ...title, flexShrink: 1 }}>
+              {name}
+            </Text>
+            {fav && <Tint icon={Star} size={13} color="#badcff" />}
+            {!!x.last_message_at && (
+              <Text style={{ ...soft, fontSize: 12, marginLeft: "auto" }}>
+                {when(x.last_message_at)}
+              </Text>
+            )}
+          </View>
+          <Text style={soft} numberOfLines={1}>
+            {x.previewFailed
+              ? "Vorschau nicht verfügbar"
+              : x.preview ||
+                x.description ||
+                (x.kind === "group" ? "Gruppe" : "Noch keine Nachrichten")}
+          </Text>
+        </View>
+        {Number.isSafeInteger(x.unread) && x.unread > 0 && (
+          <View
+            style={{
+              backgroundColor: "#badcff",
+              borderRadius: 13,
+              minWidth: 22,
+              padding: 4,
+              alignItems: "center",
+            }}
+          >
+            <Text
+              accessibilityLabel={(x.unread >= 100 ? "99+" : x.unread) + " ungelesen"}
+              style={{ color: "#101820", fontSize: 12, fontWeight: "700" }}
+            >
+              {x.unread >= 100 ? "99+" : x.unread}
+            </Text>
+          </View>
+        )}
+      </Pressable>
+    );
+  }
+  return (
+    <View style={{ marginHorizontal: -6, gap: 8 }}>
+      <View style={row}>
+        {icon(Panel, "Apps", () => go("Apps"))}
+        <View style={{ flex: 1 }}>
+          <Text
+            style={{
+              ...title,
+              fontWeight: "700",
+              fontSize: 28,
+              lineHeight: 31,
+              letterSpacing: -0.98,
+            }}
+          >
+            Chats
+          </Text>
+          <Text style={{ ...soft, fontSize: 12, marginTop: 2 }}>Nexus · Cloud-Chats</Text>
+        </View>
+        {icon(Bell, "Postfach", () => go("Postfach"))}
+        {icon(Plus, "Neuen Chat starten", () => show(!adding), true)}
+      </View>
+      {adding && <NewChat uid={uid} open={select} />}
+      <View
+        style={{
+          ...row,
+          marginHorizontal: 4,
+          height: 44,
+          paddingHorizontal: 14,
+          gap: 10,
+          borderRadius: 22,
+          backgroundColor: "#202023",
+        }}
+      >
+        <Tint icon={Search} color="#bbb" size={18} />
+        <TextInput
+          value={query}
+          onChangeText={search}
+          accessibilityLabel="Nexus Chats durchsuchen"
+          placeholder="Chats durchsuchen"
+          placeholderTextColor="#aaa"
+          style={{ flex: 1, color: "white", fontSize: 16 }}
+        />
+      </View>
+      <View style={{ ...row, gap: 8, marginHorizontal: 4 }}>
+        {Object.entries({ all: "Alle", favorites: "Favoriten", dm: "Direkt" }).map(
+          ([id, label]) => (
+            <Pressable
+              key={id}
+              accessibilityState={{ selected: filter === id }}
+              onPress={() => pick(id)}
+              style={{ minHeight: 44, justifyContent: "center" }}
+            >
+              <View
+                style={{
+                  borderRadius: 16,
+                  backgroundColor: filter === id ? "#294765" : "#202023",
+                  paddingHorizontal: 13,
+                  paddingVertical: 7,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 13.6,
+                    fontWeight: "600",
+                    color: filter === id ? "#badcff" : "#bbb",
+                  }}
+                >
+                  {label}
+                </Text>
+              </View>
+            </Pressable>
+          ),
+        )}
+      </View>
+      {filter === "all" && !term && (
+        <Pressable
+          onPress={() => go("Mira")}
+          style={{ ...row, minHeight: 72, gap: 13, paddingHorizontal: 10 }}
+        >
+          <View
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 24,
+              backgroundColor: "#172735",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <MiraMark size={30} />
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={title}>Mira</Text>
+            <Text style={soft}>Assistentin, direkt hier fragen</Text>
+          </View>
+        </Pressable>
+      )}
+      {Object.entries({ room: "Räume", group: "Gruppen", dm: "Direktnachrichten" }).map(
+        ([kind, label]) => {
+          const peers = list.filter((x) => x.kind === kind);
+          return peers.length ? (
+            <View key={kind}>
+              <Text style={{ ...soft, padding: 10, fontWeight: "600" }}>{label}</Text>
+              {peers.map(chat)}
+            </View>
+          ) : null;
+        },
+      )}
+      {!list.length && (
+        <Text style={{ ...soft, padding: 10 }}>
+          {term
+            ? "Keine passenden Chats"
+            : filter === "favorites"
+              ? "Halte einen Chat gedrückt, um ihn als Favorit zu merken."
+              : state === "Keine Einträge"
+                ? "Noch keine Nachrichten"
+                : state || "Chats werden geladen …"}
+        </Text>
+      )}
+      {!!list.length && !!state && <Text style={soft}>{state}</Text>}
+      <Pressable
+        onPress={() => {
+          if (filter !== "all" || term) {
+            pick("all");
+            search("");
+          } else refresh();
+        }}
+        style={{ minHeight: 44, justifyContent: "center", alignItems: "center" }}
+      >
+        <Text style={{ color: "#badcff" }}>
+          {filter !== "all" || term ? "Alle Chats anzeigen" : "Aktualisieren"}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}

@@ -1,3 +1,4 @@
+import { MiraMark } from "./Art";
 import { marketColors } from "./market-style";
 import { games } from "./games";
 import React, { useEffect, useRef, useState } from "react";
@@ -35,6 +36,15 @@ import { searchMarketplaceApps } from "./marketplace-search";
 import { GameCover, Illustration } from "./MarketArt";
 import { Blocks, Action, useLocal, field, panel, title, sub } from "./MarketBlocks";
 const routes = {
+  "/news": "Alo News",
+  "/coach": "Coach",
+  "/sports": "Alo Sports",
+  "/football": "Alo Sports",
+  "/calisthenics": "Calisthenics",
+  "/run": "Laufen",
+  "/season": "Saison",
+  "/battle": "Wettkampf",
+  "/battle-league": "Battle-Liga",
   "/ai": "Mira",
   "/chat": "Nexus",
   "/exercises": "Übungen",
@@ -79,7 +89,11 @@ function Picture({ app, size = 46 }) {
         borderTopColor: "#ffffff47",
       }}
     >
-      <Illustration id={officialArtwork[app.id] || "tools"} size={size * 0.76} color="#fff" />
+      {app.id === "alo-mira" ? (
+        <MiraMark size={size * 0.76} />
+      ) : (
+        <Illustration id={officialArtwork[app.id] || "tools"} size={size * 0.76} color="#fff" />
+      )}
     </LinearGradient>
   );
 }

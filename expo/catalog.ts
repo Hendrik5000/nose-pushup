@@ -24,6 +24,18 @@ export const BUNDLED_MARKETPLACE_CATALOG = [
     action: { type: "navigate", to: "/chat" },
   },
   {
+    id: "alo-news",
+    name: "Alo News",
+    version: "1.0.0",
+    publisher: "Alo",
+    category: "app",
+    description:
+      "Neuigkeiten, Nachrichten, Updates, Meldungen, Alo-Events und gezielte Recherche mit Mira.",
+    icon: "news",
+    permissions: ["alo.navigate"],
+    action: { type: "navigate", to: "/news" },
+  },
+  {
     id: "alo-health-app",
     name: "Alo Health",
     version: "1.0.0",
@@ -370,6 +382,7 @@ export const TAGLINES: Readonly<Record<string, string>> = {
   "alo-workspace-tools": "Alle Alo-Werkzeuge",
   "alo-marketplace": "Apps und Spiele entdecken",
   "alo-smart-coach": "Fragen zu Training und Übungen",
+  "alo-news": "Neuigkeiten, Updates und Recherche mit Mira",
   "alo-postfach": "Einladungen und verpasste Anrufe",
   "alo-sports": "Fußball, Tabellen und Lieblingsteams",
   "alo-today": "Aufgaben und Gespeichertes für heute",
