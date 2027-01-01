@@ -990,7 +990,15 @@ assert(picker.includes("Dateien vom Gerät") && picker.includes("Werkzeuge"));
 const voice = JSON.stringify(Conversation({}));
 const shell = fs.readFileSync("index.js", "utf8");
 assert.match(shell, /import { MiraMark } from "\.\/Art";/);
-assert.equal(shell.match(/<MiraMark size={26\.4} \/>/g)?.length, 2);
+assert.equal(shell.match(/<MiraMark size={26\.4} \/>/g)?.length, 1);
+const seasonalHeaderSource = fs.readFileSync("NativeMiraSeasonHeader.js", "utf8");
+assert.match(seasonalHeaderSource, /import { MiraMark } from "\.\/Art";/);
+assert.equal(
+  seasonalHeaderSource.match(/<MiraMark size={26\.4} seasonalStops={palette\?\.stops} \/>/g)
+    ?.length,
+  1,
+);
+assert.doesNotMatch(seasonalHeaderSource, /<Robot\b/);
 assert.doesNotMatch(shell, /<Robot\b/);
 assert.match(shell, /localReady && <SelectedCompanion selected={mascot} \/>/);
 assert.match(shell, /<Pets selected={mascot} pick={chooseMascot} \/>/);
