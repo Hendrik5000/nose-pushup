@@ -6,6 +6,7 @@ import time
 
 SCREENS = ("library", "nexus", "settings")
 OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library"]
+PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1"
 BASELINE = ["open Spotlight", "2+2 = 4", "native clipboard confirmation", "open Training"]
 
 
@@ -115,7 +116,7 @@ def capture_surfaces(visual, shots, news, permit):
 
     library_top(visual, news)
     news.tap_app_label(visual, "Einstellungen")
-    settings_labels = ("Alo Test", "Banner · nur auf diesem Gerät", "In Einstellungen suchen")
+    settings_labels = ("Alo Test", "Banner · im Konto gespeichert", "In Einstellungen suchen")
     wait_surface(visual, news, settings_labels)
     shot("settings", settings_labels)
 
@@ -124,6 +125,7 @@ def capture_surfaces(visual, shots, news, permit):
         "package": visual.APP_ID, "sourceHead": head, "logicalDisplay": [390, 800],
         "pixelDisplay": list(visual.PIXELS), "observed": OBSERVED, "sha256": digests,
         "realAccount": False, "dataWrites": False, "providerRequests": 0, "parityClaim": False,
+        "profileLookFixture": PROFILE_LOOK_FIXTURE,
     }, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -137,6 +139,7 @@ def valid_evidence(visual, native, web, head, native_digests, web_digests):
                 and p.get("dataWrites") is False and type(p.get("providerRequests")) is int
                 and p["providerRequests"] == 0 and p.get("parityClaim") is False
                 and p.get("sourceHead") == head and p.get("observed") == OBSERVED
+                and p.get("profileLookFixture") == PROFILE_LOOK_FIXTURE
                 for p in (native, web))
         and set(native_digests) == set(web_digests) == set(SCREENS)
         and native.get("sha256") == native_digests and web.get("sha256") == web_digests
@@ -160,6 +163,6 @@ def compare_surfaces(visual, shots):
     (shots / "surfaces-comparison.json").write_text(json.dumps({
         "pairs": list(SCREENS), "sourceHead": source_head(shots),
         "logicalOuterViewport": [390, 800], "pixelSizeEach": list(visual.PIXELS),
-        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, fixture state and feature capabilities differ. No pixel or full feature parity.",
-        "samePrivateData": False, "parityClaim": False,
+        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look was loaded read-only; other fixture state and feature capabilities differ. No pixel or full feature parity.",
+        "samePrivateData": False, "profileLookFixture": PROFILE_LOOK_FIXTURE, "parityClaim": False,
     }, ensure_ascii=False, indent=2) + "\n")

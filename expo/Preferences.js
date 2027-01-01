@@ -1,8 +1,8 @@
 import { useWindowDimensions } from "react-native";
-import Svg, { Circle } from "react-native-svg";
+import Svg, { Circle, Defs, RadialGradient, Stop, Rect } from "react-native-svg";
 import Camera from "lucide-react-native/icons/camera";
 import { View, Text, Pressable, TextInput, LinearGradient, Tint } from "./Theme";
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Image, Alert } from "react-native";
 
 import { levelProgress } from "./level";
@@ -18,7 +18,8 @@ const panel = { borderRadius: 24, backgroundColor: "#191a1e", overflow: "hidden"
 import { Illustration } from "./MarketArt";
 import { settingsStops } from "./app-icon-colors";
 import { SETTINGS_TURNS } from "./settings-turns";
-import { Action, useLocal } from "./MarketBlocks";
+import { Action } from "./MarketBlocks";
+import { createProfileLookAccount, DEFAULT_PROFILE_LOOK, bannerCrop } from "./profile-look-account";
 import { Linking, Share } from "react-native";
 import { matchesSettingsSearch } from "./profile-settings";
 const modes = { dark: "Dunkel", light: "Hell", system: "Automatisch" };
@@ -314,46 +315,203 @@ const banners = [
   ["#0b1f4b", "#5b3fd1"],
   ["#4a1f0c", "#c2621b", "#ffd28a"],
 ];
-function ProfileHero({ uid, profile, go, control }) {
-  const { width } = useWindowDimensions();
-  const [banner, save, ready] = useLocal(
-    "profile.banner." + uid,
-    0,
-    (v) => Number.isInteger(v) && v >= 0 && v < banners.length,
+const bannerNames = ["Deine Farbe", "Dämmerung", "Lagune", "Morgenrot", "Nordlicht", "Kupfer"];
+const lookMessages = {
+  loading: "Kontobanner wird geladen …",
+  ready: "Banner · im Konto gespeichert",
+  empty: "Noch kein Kontobanner gespeichert.",
+  saving: "Kontobanner wird gespeichert …",
+  guest: "Gastkonto: Kontobanner nicht verfügbar.",
+  unavailable: "Kontobanner nicht verfügbar. Vorhandene Gerätewahl bleibt unverändert.",
+  conflict: "Auf einem anderen Gerät geändert. Bitte Kontostand erneut laden.",
+  unconfirmed: "Änderung nicht bestätigt. Bitte Kontostand erneut laden.",
+};
+export function ProfileBanner({ look, height, edit, onToggle }) {
+  const [bounds, setBounds] = useState(null),
+    [size, setSize] = useState(null);
+  const own = look.banner === "own" && look.picture;
+  const crop =
+    own && bounds && size?.picture === look.picture
+      ? bannerCrop(bounds.width, bounds.height, size.width, size.height, look.place)
+      : null;
+  return (
+    <Pressable
+      accessibilityLabel="Profilbanner ändern"
+      accessibilityState={{ expanded: edit }}
+      onPress={onToggle}
+    >
+      <LinearGradient
+        originalColors
+        colors={banners[own ? 0 : look.banner]}
+        start={{ x: 0, y: 0.15 }}
+        end={{ x: 1, y: 0.85 }}
+        locations={look.banner === 5 ? [0, 0.55, 1] : undefined}
+        style={{ height, borderRadius: 24, overflow: "hidden" }}
+        onLayout={(e) => setBounds(e.nativeEvent.layout)}
+      >
+        {look.banner === 4 && (
+          <Svg width="100%" height="100%" style={{ position: "absolute" }}>
+            <Defs>
+              <RadialGradient id="nordlicht" cx="20%" cy="100%" rx="70%" ry="130%">
+                <Stop offset="0" stopColor="#38f2a8" stopOpacity={0.8} />
+                <Stop offset="1" stopColor="#38f2a8" stopOpacity={0} />
+              </RadialGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#nordlicht)" />
+          </Svg>
+        )}
+        {own && (
+          <Image
+            source={{ uri: look.picture }}
+            resizeMode="cover"
+            accessibilityLabel="Eigenes Kontobanner"
+            onLoad={(event) =>
+              setSize({
+                picture: look.picture,
+                width: event.nativeEvent.source.width,
+                height: event.nativeEvent.source.height,
+              })
+            }
+            style={{ position: "absolute", ...(crop || { width: "100%", height: "100%" }) }}
+          />
+        )}
+        <View
+          originalColors
+          style={{
+            alignSelf: "flex-end",
+            margin: 8,
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "#0008",
+          }}
+        >
+          <Camera color="white" size={20} />
+        </View>
+      </LinearGradient>
+    </Pressable>
   );
+}
+export function ProfileLookEditor({ look, ready, onSave }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ ...row, gap: 4, flexWrap: "wrap", justifyContent: "center" }}>
+        {banners.map((colors, i) => (
+          <Pressable
+            disabled={!ready}
+            key={i}
+            accessibilityRole="button"
+            accessibilityLabel={"Banner " + (i + 1) + " · " + bannerNames[i]}
+            accessibilityState={{ selected: look.banner === i, disabled: !ready }}
+            onPress={() => onSave({ banner: i })}
+            style={{
+              padding: 3,
+              borderRadius: 16,
+              borderWidth: 2,
+              borderColor: i === look.banner ? "#badcff" : "transparent",
+            }}
+          >
+            <LinearGradient
+              originalColors
+              colors={colors}
+              style={{ width: 34, height: 34, borderRadius: 12 }}
+            />
+          </Pressable>
+        ))}
+      </View>
+      {look.picture !== "" && (
+        <Action
+          disabled={!ready}
+          on={look.banner === "own"}
+          press={() => onSave({ banner: "own" })}
+        >
+          Eigenes Bild
+        </Action>
+      )}
+      {look.banner === "own" && (
+        <View style={{ ...row, flexWrap: "wrap" }}>
+          <Action
+            disabled={!ready || look.place === 0}
+            press={() => onSave({ place: Math.max(0, look.place - 10) })}
+          >
+            Nach oben
+          </Action>
+          <Text style={sub}>{look.place} %</Text>
+          <Action
+            disabled={!ready || look.place === 100}
+            press={() => onSave({ place: Math.min(100, look.place + 10) })}
+          >
+            Nach unten
+          </Action>
+        </View>
+      )}
+      <Action disabled={!ready} on={look.frame} press={() => onSave({ frame: !look.frame })}>
+        Profilrahmen {look.frame ? "an" : "aus"}
+      </Action>
+      <Text style={sub}>Neue Bilder lassen sich weiterhin in der Web-App hochladen.</Text>
+    </View>
+  );
+}
+function ProfileHero({ uid, profile, go, control, account }) {
+  const { width } = useWindowDimensions();
+  const [sync] = useState(() => createProfileLookAccount(db, account));
+  const [view, setView] = useState({ status: "loading", look: DEFAULT_PROFILE_LOOK });
   const [edit, show] = useState(false);
+  const alive = useRef(true),
+    working = useRef(false);
+  const current = () => alive.current && currentOwner(account, uid);
+  async function loadLook() {
+    if (!current() || working.current) return;
+    working.current = true;
+    setView({ status: "loading", look: DEFAULT_PROFILE_LOOK });
+    const result = await sync.read();
+    working.current = false;
+    if (!current()) return;
+    setView({
+      status: result.status === "ready" && !result.row ? "empty" : result.status,
+      look:
+        result.status === "ready"
+          ? (result.row?.value ?? DEFAULT_PROFILE_LOOK)
+          : DEFAULT_PROFILE_LOOK,
+    });
+  }
+  useEffect(() => {
+    alive.current = true;
+    loadLook();
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  const look = current() ? view.look : DEFAULT_PROFILE_LOOK;
+  const status = current() ? view.status : "unavailable";
+  const ready = current() && (status === "ready" || status === "empty");
+  async function save(change) {
+    if (!ready || !current() || working.current) return;
+    working.current = true;
+    setView({ status: "saving", look });
+    const result = await sync.save(change);
+    working.current = false;
+    if (!current()) return;
+    setView({
+      status: result.status === "saved" ? "ready" : result.status,
+      look: result.status === "saved" ? result.value : look,
+    });
+  }
   const lp = levelProgress(profile.xp || 0),
     fraction = lp.isMax ? 1 : lp.progress;
   return (
     <View style={{ gap: 14 }}>
-      <Pressable
-        accessibilityLabel="Profilbanner auf diesem Gerät ändern"
-        onPress={() => show(!edit)}
-      >
-        <LinearGradient
-          originalColors
-          colors={banners[banner]}
-          start={{ x: 0, y: 0.15 }}
-          end={{ x: 1, y: 0.85 }}
-          style={{ height: Math.min(168, Math.max(96, width * 0.26)), borderRadius: 24 }}
-        >
-          <View
-            originalColors
-            style={{
-              alignSelf: "flex-end",
-              margin: 8,
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: "#0008",
-            }}
-          >
-            <Camera color="white" size={20} />
-          </View>
-        </LinearGradient>
-      </Pressable>
+      <ProfileBanner
+        key={uid + ":" + (account?.epoch ?? "none")}
+        {...{
+          look,
+          height: Math.min(168, Math.max(96, width * 0.26)),
+          edit,
+          onToggle: () => show(!edit),
+        }}
+      />
       <Pressable
         onPress={() => go("Profil")}
         style={{ alignItems: "center", alignSelf: "center", marginTop: -62 }}
@@ -364,6 +522,8 @@ function ProfileHero({ uid, profile, go, control }) {
             height: 112,
             borderRadius: 56,
             backgroundColor: "#000000",
+            borderWidth: look.frame ? 2 : 0,
+            borderColor: "#9bddff",
             alignItems: "center",
             justifyContent: "center",
           }}
@@ -397,34 +557,16 @@ function ProfileHero({ uid, profile, go, control }) {
           {profile.display_name}
         </Text>
       </Pressable>
-      <Text style={{ ...sub, textAlign: "center" }}>Banner · nur auf diesem Gerät</Text>
+      <Text accessibilityLiveRegion="polite" style={{ ...sub, textAlign: "center" }}>
+        {lookMessages[status] || lookMessages.unavailable}
+      </Text>
       {edit && (
-        <View style={{ ...row, gap: 4, flexWrap: "wrap", justifyContent: "center" }}>
-          {banners.map((colors, i) => (
-            <Pressable
-              disabled={!ready}
-              key={i}
-              accessibilityLabel={"Banner " + (i + 1)}
-              accessibilityState={{ selected: banner === i }}
-              onPress={() => {
-                save(i);
-                show(false);
-              }}
-              style={{
-                padding: 3,
-                borderRadius: 16,
-                borderWidth: 2,
-                borderColor: i === banner ? "#badcff" : "transparent",
-              }}
-            >
-              <LinearGradient
-                originalColors
-                colors={colors}
-                style={{ width: 34, height: 34, borderRadius: 12 }}
-              />
-            </Pressable>
-          ))}
-        </View>
+        <>
+          <ProfileLookEditor look={look} ready={ready} onSave={save} />
+          {status !== "loading" && status !== "saving" && status !== "guest" && (
+            <Action press={loadLook}>Kontostand erneut laden</Action>
+          )}
+        </>
       )}
       <View style={{ ...row, gap: 0 }}>
         {[
@@ -477,7 +619,10 @@ function ProfileHero({ uid, profile, go, control }) {
 export function Account({ profile, go, details, control, uid, refreshProfile, account }) {
   return (
     <View style={{ gap: 16 }}>
-      <ProfileHero {...{ uid, profile, go, control }} />
+      <ProfileHero
+        key={uid + ":" + (account?.epoch ?? "none")}
+        {...{ uid, profile, go, control, account }}
+      />
       {details ? (
         <View style={{ ...panel, padding: 17, gap: 12 }}>
           <Text style={label}>Serie · {profile.current_streak} Tage</Text>

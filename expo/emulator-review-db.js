@@ -28,6 +28,15 @@ function fixtureRows(day) {
         daily_goal: 100,
       },
     ],
+    // A real profile-look controller read against the deterministic, private fixture row.
+    alo_account_preferences: [
+      {
+        user_id: REVIEW_UID,
+        key: "profile-look",
+        revision: 1,
+        value: { banner: 2, frame: true, place: 17, picture: "" },
+      },
+    ],
     public_profiles: [
       {
         id: REVIEW_UID,
@@ -267,6 +276,8 @@ function createReviewDb(day = fixtureDay()) {
     removeChannel: async () => "ok",
     storage: { from: () => ({ createSignedUrl: forbidden }) },
     auth: {
+      // Synthetic identity only; no real authentication, token or network.
+      getUser: async () => ok({ user: { id: REVIEW_UID, is_anonymous: false } }),
       getSession: async () =>
         ok({ session: { user: { id: REVIEW_UID, is_anonymous: false }, access_token: "" } }),
       refreshSession: forbidden,

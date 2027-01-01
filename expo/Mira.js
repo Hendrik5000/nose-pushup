@@ -6,6 +6,9 @@ import { randomUUID } from "expo-crypto";
 import { SUPER_TOOLS } from "./Tools";
 import Search from "lucide-react-native/icons/search";
 import More from "lucide-react-native/icons/ellipsis";
+import { createMiraAnswerRatings } from "./mira-answer-rating";
+// Serialize device writes per account even across a rapid sign-out / sign-in.
+const historyWrites = new Map();
 const white = { color: "#fafafa", fontSize: 16 };
 const muted = { color: "#acacac", fontSize: 13 };
 const row = { flexDirection: "row", alignItems: "center", gap: 8 };
@@ -15,15 +18,18 @@ export function useChats(uid) {
   const [sessions, set] = useState([]),
     [ready, readySet] = useState(false);
   const [current, choose] = useState(null);
-  const writing = useRef(Promise.resolve());
+  const [ratings] = useState(createMiraAnswerRatings);
+  const latest = useRef({ sessions: [], current: null, ready: false });
   useEffect(() => {
     let alive = true;
-    vault
-      .getItemAsync(key)
+    (historyWrites.get(key) || Promise.resolve())
+      .then(() => vault.getItemAsync(key))
       .then((raw) => {
         const list = JSON.parse(raw || "[]");
         if (!Array.isArray(list)) throw Error();
         if (alive) {
+          latest.current.sessions = list;
+          latest.current.ready = true;
           set(list);
           readySet(true);
         }
@@ -37,13 +43,24 @@ export function useChats(uid) {
     };
   }, [key]);
   function save(list) {
+    latest.current.sessions = list;
     set(list);
-    if (!ready) return;
-    writing.current = writing.current
-      .then(() => vault.setItemAsync(key, JSON.stringify(list)))
+    if (!latest.current.ready) return;
+    const snapshot = ratings.serialize(list);
+    const write = (historyWrites.get(key) || Promise.resolve())
+      .then(() => vault.setItemAsync(key, snapshot))
       .catch(() => Alert.alert("Mira-Verlauf nicht gespeichert. Gerätespeicher prüfen."));
+    historyWrites.set(key, write);
+    void write.then(() => {
+      if (historyWrites.get(key) === write) historyWrites.delete(key);
+    });
+  }
+  function select(id) {
+    latest.current.current = id;
+    choose(id);
   }
   function record(messages) {
+    const { current, sessions } = latest.current;
     if (current === "temp") return;
     const id = current || randomUUID();
     const item = {
@@ -53,7 +70,7 @@ export function useChats(uid) {
       title: messages[0].content.trim().replace(/\s+/g, " ").slice(0, 64),
       messages,
     };
-    choose(id);
+    select(id);
     save([item, ...sessions.filter((s) => s.id !== id)]);
   }
   return {
@@ -61,8 +78,27 @@ export function useChats(uid) {
     current,
     ready,
     record,
-    choose,
+    choose: select,
+    ratings,
+    canRate(message) {
+      const { current, sessions, ready } = latest.current;
+      return (
+        current === "temp" ||
+        (ready && !!sessions.find((s) => s.id === current)?.messages.includes(message))
+      );
+    },
+    rate(args) {
+      const { current, sessions, ready } = latest.current;
+      const session = sessions.find((s) => s.id === current);
+      return ratings.toggle({
+        ...args,
+        temporary: current === "temp",
+        persist:
+          ready && session?.messages.includes(args.message) ? () => save([...sessions]) : undefined,
+      });
+    },
     label(id, patch) {
+      const { sessions, ready } = latest.current;
       if (!ready || !sessions.some((s) => s.id === id)) return;
       save(
         sessions.map((s) =>
@@ -76,7 +112,7 @@ export function useChats(uid) {
         ),
       );
     },
-    remove: (id) => save(sessions.filter((s) => s.id !== id)),
+    remove: (id) => save(latest.current.sessions.filter((s) => s.id !== id)),
   };
 }
 import { organize } from "./conversation-layout";

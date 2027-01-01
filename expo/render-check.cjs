@@ -1278,7 +1278,8 @@ for (const [query, expected] of [
 react.useState = savedState;
 console.log("Native games shelf, four covers and search sections passed");
 const { NexusInbox } = load("./NexusInbox");
-const { Account } = load("./Preferences");
+const { Account, ProfileBanner, ProfileLookEditor } = load("./Preferences");
+cache["react-native"].Image = "Image";
 const { MorePages, morePages } = load("./MorePages");
 const { dockIcons } = load("./Library");
 const webSections = "../src/lib/alo-app-sections.ts";
@@ -1299,6 +1300,42 @@ for (const light of [false, true])
     );
     for (const category of load("./profile-settings").PROFILE_SETTINGS_CATEGORIES)
       assert(ui.includes(category.title), category.title);
+    const ownLook = {
+      banner: "own",
+      frame: true,
+      place: 17,
+      picture: "data:image/jpeg;base64,/9j/2Q==",
+    };
+    const banner = JSON.stringify(
+      ProfileBanner({ look: ownLook, height: 96, edit: false, onToggle() {} }),
+    );
+    assert(banner.includes("Eigenes Kontobanner") && banner.includes(ownLook.picture));
+    const actions = [];
+    const tree = ProfileLookEditor({
+      look: ownLook,
+      ready: true,
+      onSave(value) {
+        actions.push(value);
+      },
+    });
+    const editor = JSON.stringify(tree);
+    const paletteButton = findSpotlightButton(tree, "Banner 3 · Lagune");
+    assert(paletteButton);
+    paletteButton.props.onPress();
+    assert.deepEqual(actions, [{ banner: 2 }]);
+    for (const label of [
+      "Deine Farbe",
+      "Dämmerung",
+      "Lagune",
+      "Morgenrot",
+      "Nordlicht",
+      "Kupfer",
+      "Eigenes Bild",
+      "17",
+      "Profilrahmen",
+      "Web-App",
+    ])
+      assert(editor.includes(label), label);
     const inbox = JSON.stringify(
       NexusInbox({
         uid: "u",
@@ -1877,9 +1914,179 @@ function verifyMiraSeasonBanner() {
     "Native Mira recurring event banner, 320/390 dark/light large font and owner guards passed",
   );
 }
+async function verifyMiraAnswerRatings() {
+  const { useChats } = load("./Mira");
+  const { NativeMiraAnswerActions } = load("./NativeMiraAnswerActions");
+  const { nativeMiraProviderHistory } = load("./mira-local-turn");
+  const { miraBody } = load("./mira-request");
+  const vault = cache["expo-secure-store"];
+  const saved = new Map(),
+    writes = [];
+  const previous = [
+    react.useState,
+    react.useRef,
+    react.useEffect,
+    vault.getItemAsync,
+    vault.setItemAsync,
+  ];
+  const flush = () => new Promise((resolve) => setImmediate(resolve));
+  vault.getItemAsync = async (key) => saved.get(key);
+  vault.setItemAsync = async (key, value) => (writes.push(key), saved.set(key, value));
+  const scope = createSpotlightAccountScope();
+  let active,
+    account,
+    generation = 0;
+  async function mount(owner) {
+    scope.update(owner);
+    account = scope.capture(owner);
+    const values = [],
+      refs = [];
+    let index = 0,
+      first = true;
+    react.useState = (init) => {
+      const i = index++;
+      if (first) values[i] = typeof init === "function" ? init() : init;
+      return [values[i], (v) => (values[i] = v)];
+    };
+    react.useEffect = (fn) => {
+      if (first) fn();
+    };
+    react.useRef = (value) => (refs[index++] ??= { current: value });
+    const render = () => {
+      index = 0;
+      return useChats(owner);
+    };
+    render();
+    first = false;
+    await flush();
+    active = render();
+    return render;
+  }
+  function callback(message, history) {
+    const captured = account,
+      currentGeneration = generation,
+      store = active;
+    return (_, direction) =>
+      store.rate({
+        message,
+        direction,
+        account: captured,
+        owner: captured.owner,
+        epoch: captured.epoch,
+        current: () => currentGeneration === generation,
+        history,
+      });
+  }
+  try {
+    let render = await mount("rating-a");
+    const q = { role: "user", content: "Frage" };
+    const m = { role: "assistant", content: "Antwort" };
+    const pair = [q, m];
+    assert.equal(active.ready, true);
+    assert.equal(active.canRate(m), false);
+    active.record(pair);
+    active = render();
+    assert.equal(active.canRate(m), true);
+    const old = callback(m, pair);
+    assert.equal(old(m, "up"), true);
+    assert.equal(active.ratings.get(m), "up");
+    assert.equal(old(m, "up"), true);
+    assert.equal(active.ratings.get(m), null);
+    assert.equal(old(m, "down"), true);
+    assert.equal(active.ratings.get(m), "down");
+    assert.equal(pair[1], m);
+    assert.equal(m.answerRating, undefined);
+    await flush();
+    assert.equal(JSON.parse(saved.get("alo.mira.rating-a"))[0].messages[1].answerRating, "down");
+    // Open a different chat and then return to the same stored message object.
+    const chatId = active.current;
+    generation++;
+    active.choose("temp");
+    generation++;
+    active.choose(chatId);
+    assert.equal(old(m, "up"), false);
+    assert.equal(active.ratings.get(m), "down");
+    const before = writes.length;
+    active.choose("temp");
+    generation++;
+    const temporary = { role: "assistant", content: "Temporär" };
+    assert.equal(callback(temporary, [temporary])(temporary, "up"), true);
+    active.record([q, temporary]);
+    await flush();
+    assert.equal(writes.length, before);
+    assert.equal(active.ratings.get(temporary), "up");
+    // Switch accounts and back, then reload the saved conversation.
+    const stale = callback(temporary, [temporary]);
+    render = await mount("rating-b");
+    assert.equal(active.sessions.length, 0);
+    render = await mount("rating-a");
+    assert.equal(stale(temporary, "down"), false);
+    const restored = active.sessions[0].messages;
+    assert.equal(active.ratings.get(restored[1]), "down");
+    active.choose(active.sessions[0].id);
+    const projected = nativeMiraProviderHistory(restored);
+    assert.deepEqual(projected, [q, m]);
+    assert.deepEqual(JSON.parse(miraBody("rating-a", restored, "Neu")).messages, [
+      q,
+      m,
+      { role: "user", content: "Neu" },
+    ]);
+    assert.equal(JSON.stringify(projected).includes("answerRating"), false);
+    assert.equal(callback(restored[1], restored)(restored[1], "down"), true);
+    await flush();
+    assert.equal(JSON.parse(saved.get("alo.mira.rating-a"))[0].messages[1].answerRating, undefined);
+    // Render actual answer controls in both themes and narrow widths, while reader is active.
+    [react.useState, react.useRef, react.useEffect] = previous;
+    const message = restored[1];
+    let picked = [];
+    for (const light of [false, true])
+      for (const width of [320, 390]) {
+        appearance = { light, haptic: true, sound: true };
+        cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+        const ui = NativeMiraAnswerActions({
+          message,
+          account,
+          owner: account.owner,
+          reader: () => {},
+          reading: { message, phase: "speaking" },
+          rating: "down",
+          rate: (...args) => picked.push(args),
+        });
+        const up = findSpotlightButton(ui, "Antwort gefällt mir"),
+          down = findSpotlightButton(ui, "Antwort gefällt mir nicht");
+        assert.equal(up.props.accessibilityState.selected, false);
+        assert.equal(down.props.accessibilityState.selected, true);
+        assert.equal(up.props.style({ pressed: false }).minHeight, 44);
+        assert.equal(
+          findSpotlightButton(ui, "Miras Antwort stoppen").props.accessibilityState.selected,
+          true,
+        );
+        up.props.onPress();
+        assert.equal(picked.at(-1)[0], message);
+        assert.equal(picked.at(-1)[1], "up");
+      }
+    const ui = NativeMiraAnswerActions({
+      message,
+      account,
+      owner: account.owner,
+      rate: () => assert.fail("disabled"),
+      ratingDisabled: true,
+    });
+    const disabled = findSpotlightButton(ui, "Antwort gefällt mir");
+    assert(disabled.props.disabled);
+    disabled.props.onPress();
+    console.log(
+      "Native Mira private ratings, stale callbacks, A-B-A, temporary chat, reload, provider projection, active playback and JSX passed",
+    );
+  } finally {
+    [react.useState, react.useRef, react.useEffect, vault.getItemAsync, vault.setItemAsync] =
+      previous;
+  }
+}
 verifyMiraSeasonBanner();
 verifyMiraAnswerCopy()
   .then(verifyMiraAnswerReader)
+  .then(verifyMiraAnswerRatings)
   .then(dockStorageTest)
   .catch((error) => {
     console.error(error);

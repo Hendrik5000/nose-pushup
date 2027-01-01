@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { REVIEW_UID, FRIEND_UID, ROOM_ID, createReviewDb } from "./emulator-review-db.js";
+import { createProfileLookAccount } from "./profile-look-account.js";
 
 const db = createReviewDb("2027-01-01");
 const {
@@ -7,6 +8,35 @@ const {
 } = await db.auth.getSession();
 assert.equal(session.user.id, REVIEW_UID);
 assert.equal(session.access_token, "");
+assert.deepEqual((await db.auth.getUser()).data, { user: { id: REVIEW_UID, is_anonymous: false } });
+const expectedLook = { banner: 2, frame: true, place: 17, picture: "" };
+const lookAccount = createProfileLookAccount(db, { owner: REVIEW_UID, current: () => true });
+assert.deepEqual(await lookAccount.read(), {
+  status: "ready",
+  row: { revision: 1, value: expectedLook },
+});
+assert.equal(
+  (await db.from("alo_account_preferences").eq("user_id", FRIEND_UID).maybeSingle()).data,
+  null,
+);
+// All fixture writes remain blocked, even via the product's genuine controller.
+assert.equal((await lookAccount.save({ banner: 4 })).status, "unconfirmed");
+assert.deepEqual(await lookAccount.read(), {
+  status: "ready",
+  row: { revision: 1, value: expectedLook },
+});
+for (const write of ["insert", "update", "upsert", "delete"]) {
+  assert(
+    (
+      await db
+        .from("alo_account_preferences")
+        [write]({ value: {} })
+        .eq("user_id", REVIEW_UID)
+        .single()
+    ).error,
+  );
+}
+assert((await db.rpc("alo_save_account_preference")).error);
 const profiles = await db.from("profiles").select("*").eq("id", REVIEW_UID).single();
 assert.equal(profiles.data.display_name, "Alo Test");
 assert.equal((await db.from("profiles").eq("id", FRIEND_UID).maybeSingle()).data, null);
@@ -62,5 +92,5 @@ const channel = db
   .subscribe();
 assert.equal(await db.removeChannel(channel), "ok");
 console.log(
-  "Deterministic synthetic account, actual local read/query behavior and all writes/auth/storage refused",
+  "Deterministic synthetic account, actual local read/query behavior and all writes, real auth operations and storage refused",
 );
