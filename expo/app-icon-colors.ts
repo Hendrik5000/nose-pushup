@@ -2,6 +2,15 @@
 export const NATIVE_WEB_DEFAULT_ACCENT = "#9bddff";
 export const NATIVE_APP_WEB_IDS = {
   Mira: "mira",
+  Laufen: "run",
+  Calisthenics: "calisthenics",
+  Coach: "coach",
+  Wettkampf: "battle",
+  "Battle-Liga": "battle-league",
+  Saison: "season",
+  "Alo Sports": "sport",
+  "GTA VI Hub": "gta6",
+
   Nexus: "nexus",
   Postfach: "postfach",
   "Alo News": "news",
@@ -20,6 +29,15 @@ export const NATIVE_APP_WEB_IDS = {
 // Exact current projection of Web aloAppTurn (checked against the Web source in tests).
 const webTurns: Record<(typeof NATIVE_APP_WEB_IDS)[keyof typeof NATIVE_APP_WEB_IDS], number> = {
   mira: 0,
+  run: 186,
+  calisthenics: 195,
+  coach: 204,
+  battle: 95,
+  "battle-league": 104,
+  season: 122,
+  sport: 140,
+  gta6: 73,
+
   nexus: 9,
   postfach: 18,
   news: 72,
@@ -100,4 +118,15 @@ export function nativeMiraMarkStops(light: boolean): [string, string, string] {
   const l = light ? 0.54 : 0.83;
   const c = accent.chroma * (light ? 1.5 : 1.15);
   return [-45, 0, 65].map((turn) => color(l, c, accent.hue + turn)) as [string, string, string];
+}
+
+export function settingsStops(turn: number, light: boolean) {
+  const h = accent.hue + turn;
+  return {
+    background: [
+      color(light ? 0.92 : 0.3, Math.min(accent.chroma, light ? 0.07 : 0.075), h),
+      color(light ? 0.84 : 0.4, Math.min(accent.chroma, 0.11), h + 35),
+    ],
+    ink: color(light ? 0.35 : 0.94, Math.min(accent.chroma, light ? 0.1 : 0.05), h),
+  };
 }

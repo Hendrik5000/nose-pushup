@@ -1135,8 +1135,8 @@ for (const p of PLANETS.filter((p) => load("./Library").dockIcons[p.name])) {
   findButton(tree, p.name).props.onPress();
 }
 react.useState = originalState;
-assert.equal(visits, 7);
-console.log("Seven selected planet destinations passed");
+assert.equal(visits, 9);
+console.log("Nine selected planet destinations passed");
 const themed = load("./Theme");
 const { morning } = load("./palette");
 const input = {
@@ -1277,6 +1277,57 @@ for (const [query, expected] of [
 }
 react.useState = savedState;
 console.log("Native games shelf, four covers and search sections passed");
+const { NexusInbox } = load("./NexusInbox");
+const { Account } = load("./Preferences");
+const { MorePages, morePages } = load("./MorePages");
+const { dockIcons } = load("./Library");
+const webSections = "../src/lib/alo-app-sections.ts";
+if (fs.existsSync(webSections)) {
+  const { aloAppTurn } = load("../src/lib/alo-app-sections");
+  const { nativeAppTurn, NATIVE_APP_WEB_IDS } = load("./app-icon-colors");
+  for (const [id, web] of Object.entries(NATIVE_APP_WEB_IDS)) {
+    assert(dockIcons[id], id);
+    assert.equal(nativeAppTurn(id), aloAppTurn(web), id);
+  }
+}
+for (const light of [false, true])
+  for (const width of [320, 390]) {
+    appearance = { light, haptic: true, sound: true };
+    cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+    const ui = JSON.stringify(
+      Account({ uid: "u", profile: { display_name: "Test", xp: 380 }, control: appearance }),
+    );
+    for (const category of load("./profile-settings").PROFILE_SETTINGS_CATEGORIES)
+      assert(ui.includes(category.title), category.title);
+    const inbox = JSON.stringify(
+      NexusInbox({
+        uid: "u",
+        items: [
+          { kind: "room", room_id: "demo", other_name: "Alo Freunde", preview: "Hallo!" },
+          { kind: "dm", conversation_id: "test", other_name: "Leo" },
+        ],
+      }),
+    );
+    for (const label of [
+      "Chats",
+      "Nexus · Cloud-Chats",
+      "Favoriten",
+      "Mira",
+      "Räume",
+      "Hallo!",
+      "Direktnachrichten",
+      "Leo",
+    ])
+      assert(inbox.includes(label), label);
+    assert.equal(morePages.length, 8);
+    for (const page of morePages) {
+      assert(dockIcons[page]);
+      assert(MorePages({ uid: "u", page }));
+    }
+  }
+console.log(
+  "Native settings, 22 library destinations, eight additional screens and Nexus at 320/390 in both modes passed",
+);
 
 async function verifyMiraAnswerCopy() {
   const { NativeMiraAnswerActions } = load("./NativeMiraAnswerActions");
@@ -1597,12 +1648,55 @@ async function verifyMiraAnswerReader() {
     assert.equal(f.calls.length, 1);
     f.mode("ok");
     await f.a.start(m, () => true);
-    assert.equal(f.reports.at(-1), null);
+    assert.equal(f.reports.at(-1).phase, "stopped");
     f.a.start(reply("Neu"), () => true);
     await flush();
     assert.equal(f.calls.length, 2);
     f.calls[1].options.onError();
     assert.equal(f.reports.at(-1).phase, "error");
+  }
+
+  // User stop is confirmed only after the actual native stop completes, even
+  // when onStopped fires while stop() is pending. A new turn clears the receipt.
+  {
+    const f = fixture();
+    const m = reply("Stopp");
+    f.a.start(m, () => true);
+    await flush();
+    f.calls[0].options.onStart();
+    f.mode("delay");
+    const stop = f.a.start(m, () => true);
+    assert.equal(f.reports.at(-1).phase, "stopping");
+    await flush();
+    f.calls[0].options.onStopped();
+    assert.equal(f.reports.at(-1).phase, "stopping");
+    f.speech.resolveStop();
+    await stop;
+    assert.equal(f.reports.at(-1).phase, "stopped");
+    f.a.start(m, () => true);
+    await flush();
+    f.mode("delay");
+    const stale = f.a.start(m, () => true);
+    await flush();
+    f.a.stop();
+    f.speech.resolveStop();
+    await stale;
+    await flush();
+    assert.equal(f.reports.at(-1), null);
+    // Exclusive Live takeover also invalidates a pending stop receipt.
+    f.mode("ok");
+    f.a.start(m, () => true);
+    await flush();
+    f.mode("delay");
+    const interrupted = f.a.start(m, () => true);
+    await flush();
+    const live = f.a.claim("live");
+    assert.equal(f.reports.at(-1), null);
+    f.speech.resolveStop();
+    await interrupted;
+    assert.equal(await live.ready, true);
+    assert.equal(f.reports.at(-1), null);
+    await live.release();
   }
 
   // Unsupported text and disposed owner never call the real native engine.
@@ -1648,6 +1742,26 @@ async function verifyMiraAnswerReader() {
         assert(stop && stop.props.accessibilityState.selected);
         stop.props.onPress();
         assert.equal(calls.at(-1), message);
+        assert(JSON.stringify(active).includes("Mira liest vor"));
+        for (const [phase, label] of [
+          ["starting", "Vorlesen wird vorbereitet"],
+          ["stopping", "Vorlesen wird gestoppt"],
+          ["stopped", "Vorlesen gestoppt"],
+          ["done", "Vorlesen beendet"],
+          ["error", "Vorlesen nicht verfügbar"],
+        ]) {
+          const status = NativeMiraAnswerActions({
+            message,
+            account,
+            owner,
+            reader,
+            reading: { message, phase },
+          });
+          assert(JSON.stringify(status).includes(label));
+          assert.equal(JSON.stringify(status).includes("Mira liest vor"), false);
+          if (phase === "stopping")
+            assert(findSpotlightButton(status, "Miras Antwort stoppen").props.disabled);
+        }
         const disabled = NativeMiraAnswerActions({
           message,
           account,

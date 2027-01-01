@@ -496,6 +496,93 @@ class MetricTests(unittest.TestCase):
         self.assertIn("keyboard geometry: unavailable", log.getvalue())
         self.assertFalse(comparison["parityClaim"])
 
+    def test_read_phase_requires_exact_badge_metric_and_unique_real_controls(self):
+        def state(phase, control, rows=None):
+            data = self.values() if rows is None else rows
+            if phase:
+                data = data + [row(metric.READ_PHASES[phase], 1000)]
+            data = data + [row(control, 1060, clickable="true", enabled="true")]
+            return "<hierarchy>" + "".join(data) + "</hierarchy>"
+        for phase, control in (("starting", metric.STOP), ("speaking", metric.STOP),
+                                ("stopped", metric.READ), ("error", metric.READ)):
+            with patch.object(visual, "ui_xml", return_value=state(phase, control)):
+                self.assertEqual(metric.read_state(visual, guard, metric.METRIC)[0], phase)
+        for xml in (state("speaking", metric.READ), state("speaking", metric.STOP, self.values()[1:]),
+                    state("speaking", metric.STOP, self.values() + [row("Foreign", package="not.alo")]),
+                    state("speaking", metric.STOP, self.values() + [row(metric.READ_PHASES["starting"])])):
+            with patch.object(visual, "ui_xml", return_value=xml), self.assertRaises(RuntimeError):
+                metric.read_state(visual, guard, metric.METRIC)
+
+    def test_read_opt_in_requires_metric_and_preserves_ordinary_preflight(self):
+        for args in (["capture", "apk", "shots", "--include-mira-read-aloud"],
+                     ["verify", "apk", "tools", "--include-mira-metric", "--include-mira-read-aloud"],
+                     ["compare", "shots", "--include-news", "--include-mira-read-aloud"]):
+            with patch.object(sys, "argv", ["visual", *args]), redirect_stderr(io.StringIO()), \
+                 patch.object(visual, "capture") as capture, self.assertRaises(SystemExit):
+                visual.main()
+            capture.assert_not_called()
+        helper, news = Mock(), Mock()
+        permit = object()
+        news.preflight_news.return_value = permit
+        with patch.object(sys, "argv", ["visual", "capture", "apk", "shots", "--include-mira-metric", "--include-mira-read-aloud"]), \
+             patch.dict(sys.modules, {visual.__name__: visual}), patch.object(visual, "capture"), \
+             patch.object(visual, "load_metric_helper", return_value=helper), \
+             patch.object(visual, "load_news_helper", return_value=news):
+            visual.main()
+        helper.capture_metric.assert_called_once_with(visual, Path("shots"), news, permit, include_read_aloud=True)
+        helper.reset_mock()
+        with patch.object(sys, "argv", ["visual", "compare", "shots", "--include-mira-metric", "--include-mira-read-aloud"]), \
+             patch.dict(sys.modules, {visual.__name__: visual}), patch.object(visual, "compare"), \
+             patch.object(visual, "load_metric_helper", return_value=helper):
+            visual.main()
+        self.assertEqual([call[0] for call in helper.method_calls], ["compare_metric", "compare_read_aloud"])
+
+    def test_read_aloud_never_stops_before_actual_speaking_phase(self):
+        png, screenshot, receipt = b"image", Mock(), Mock()
+        class Shots(dict):
+            def __truediv__(self, path): return self[path]
+        shots = Shots({"native-mira-read-aloud.png": screenshot, "native-mira-read-aloud-actions.json": receipt})
+        start, stop = (100, 100), (100, 200)
+        for states, expected, taps in [
+            ([("idle", start), ("starting", stop), ("error", start), ("error", start)], "engine-error", [start]),
+            ([("idle", start), ("starting", stop), ("speaking", stop), ("stopping", None),
+              ("stopped", start), ("stopped", start)], "native-start-stop-confirmed", [start, stop]),
+            ([("idle", start)] + [("starting", stop)] * 9, "start-not-observed", [start]),
+        ]:
+            with patch.object(metric, "same_device"), patch.object(metric, "read_state", side_effect=states), \
+                 patch.object(metric.time, "sleep"), patch.object(visual, "stable_ime_visibility", return_value=False), \
+                 patch.object(visual, "shell") as shell, patch.object(visual, "adb", return_value=png), \
+                 patch.object(visual, "png_size", return_value=visual.PIXELS):
+                metric.capture_read_aloud(visual, shots, guard, metric.METRIC)
+            self.assertEqual([call.args for call in shell.call_args_list],
+                             [("input", "tap", *map(str, point)) for point in taps])
+            proof = json.loads(receipt.write_text.call_args.args[0])
+            self.assertEqual(proof["status"], expected)
+            self.assertFalse(proof["audiblePlaybackVerified"])
+            self.assertEqual(proof["stopClicked"], len(taps) == 2)
+
+    def test_read_aloud_comparison_rejects_fake_native_success(self):
+        class Shots(dict):
+            def __truediv__(self, path): return self[path]
+        receipt = Mock()
+        shot = Mock()
+        shot.is_file.return_value = True
+        shots = Shots({"native-mira-read-aloud.png": shot, "native-mira-read-aloud-actions.json": receipt})
+        proof = {"syntheticFixture": True, "actualEmulator": visual.SERIAL, "offline": True,
+                 "typedCommand": metric.PROMPT, "readClicked": True, "stopClicked": True,
+                 "observedPhases": ["starting", "speaking", "stopped"], "finalPhase": "stopped",
+                 "status": "native-start-stop-confirmed", "audiblePlaybackVerified": False, "parityClaim": False}
+        with patch.object(visual, "png_size", return_value=visual.PIXELS):
+            receipt.read_text.return_value = json.dumps(proof)
+            metric.compare_read_aloud(visual, shots)
+            for bad in ({"observedPhases": ["starting", "stopped"]},
+                        {"observedPhases": ["stopped", "speaking"]},
+                        {"stopClicked": False}, {"audiblePlaybackVerified": True}, {"offline": False},
+                        {"finalPhase": "speaking"}):
+                receipt.read_text.return_value = json.dumps({**proof, **bad})
+                with self.assertRaises(RuntimeError):
+                    metric.compare_read_aloud(visual, shots)
+
     def test_unissued_capability_rejects_before_any_device_access(self):
         with patch.object(visual, "wait_boot") as boot, self.assertRaises(RuntimeError):
             metric.capture_metric(visual, Path("unused"), guard, object())

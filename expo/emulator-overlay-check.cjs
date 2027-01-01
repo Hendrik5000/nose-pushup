@@ -113,7 +113,16 @@ assert.deepEqual(
   Object.keys(guarded)
     .filter((file) => guarded[file] !== offlineSources[file])
     .sort(),
-  ["Answer.js", "Health.js", "Mira.js", "News.js", "Program.js", "index.js"],
+  [
+    "Answer.js",
+    "Health.js",
+    "Mira.js",
+    "News.js",
+    "Preferences.js",
+    "Program.js",
+    "index.js",
+    "more-data.js",
+  ],
 );
 for (const file of ["Answer.js", "News.js", "Health.js"])
   assert(guarded[file].includes('import { Linking } from "./emulator-external-navigation";'));
@@ -130,6 +139,12 @@ assert(guarded["Answer.js"].includes("Linking.openURL(url.href)"));
 assert(guarded["Health.js"].includes("Linking.sendIntent("));
 assert(guarded["Mira.js"].includes("Share.share("));
 assert(guarded["Program.js"].includes("Share.share("));
+assert(
+  guarded["Preferences.js"].includes(
+    'import { Linking, Share } from "./emulator-external-navigation";',
+  ),
+);
+assert(!guarded["more-data.js"].includes("./sports-fetch"));
 assert.equal(guarded["Theme.js"], sources["Theme.js"]);
 assert.equal(guarded["TextPicker.kt"], sources["TextPicker.kt"]);
 assert.equal(guarded["Library.js"], sources["Library.js"]);

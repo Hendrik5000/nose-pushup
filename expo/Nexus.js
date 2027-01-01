@@ -9,7 +9,7 @@ import Reply from "lucide-react-native/icons/reply";
 const muted = { color: "#bac0ca", fontSize: 12 };
 const line = { flexDirection: "row", alignItems: "center", gap: 8 };
 const accent = "#b8daff";
-export function Bubble({ m, peer, uid, reply, reload }) {
+export function Bubble({ m, peer, uid, reply, reload, first = true, last = true }) {
   const mine = m.user_id === uid;
   const [actions, show] = useState(false),
     [busy, B] = useState(false),
@@ -55,7 +55,8 @@ export function Bubble({ m, peer, uid, reply, reload }) {
       style={{
         maxWidth: "88%",
         alignSelf: mine ? "flex-end" : "flex-start",
-        marginVertical: 4,
+        marginTop: first ? 6 : 1,
+        marginBottom: last ? 4 : 1,
         gap: 5,
       }}
     >
@@ -64,12 +65,12 @@ export function Bubble({ m, peer, uid, reply, reload }) {
           backgroundColor: mine ? "#223d58" : "#202023",
           padding: 12,
           borderRadius: 20,
-          borderBottomRightRadius: mine ? 5 : 20,
-          borderBottomLeftRadius: mine ? 20 : 5,
+          borderBottomRightRadius: mine && last ? 5 : 20,
+          borderBottomLeftRadius: !mine && last ? 5 : 20,
           gap: 6,
         }}
       >
-        {!mine && peer.kind !== "dm" && (
+        {first && !mine && peer.kind !== "dm" && (
           <Text style={{ color: accent, fontWeight: "600" }}>{m.name}</Text>
         )}
         {!!m.reply_to_id && (

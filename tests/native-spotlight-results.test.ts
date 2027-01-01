@@ -122,7 +122,10 @@ test("the three direct actions hand off only to demonstrated Shell routes, after
   assert.match(explore, /export const pages = \["Übungen",/);
   assert.match(explore, /title="Training öffnen" primary onPress=\{\(\) => choose\(x\)\}/);
   assert.match(shell, /page === "Programme" && <Programs/);
-  assert.match(shell, /page === "Nexus" && \(\s*<NewChat/);
+  assert.match(shell, /page === "Nexus" && \(\s*<NexusInbox/);
+  const nexus = readFileSync(new URL("../expo/NexusInbox.js", import.meta.url), "utf8");
+  assert.match(nexus, /"Neuen Chat starten", \(\) => show\(!adding\)/);
+  assert.match(nexus, /adding && <NewChat uid=\{uid\} open=\{select\}/);
 });
 
 test("native Spotlight JSX retains selected tabs, clear and route/owner/modal boundaries", () => {

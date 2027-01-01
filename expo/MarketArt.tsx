@@ -2,18 +2,6 @@ import React, { useId, type ReactNode } from "react";
 import Svg, { Circle, Ellipse, Path, Rect, G, LinearGradient, Stop, Defs } from "react-native-svg";
 function drawing(id: string): ReactNode {
   switch (id) {
-    case "mira":
-      return (
-        <>
-          <Circle cx="24" cy="20" r="13" fill="currentColor" opacity=".12" />
-          <Path d="M24 7c1 9 4 12 13 13-9 1-12 4-13 13-1-9-4-12-13-13 9-1 12-4 13-13Z" />
-          <Path
-            d="m36 5 1 4 4 1-4 1-1 4-1-4-4-1 4-1 1-4ZM11 29l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3Z"
-            fill="currentColor"
-            stroke="none"
-          />
-        </>
-      );
     case "nexus":
       return (
         <>

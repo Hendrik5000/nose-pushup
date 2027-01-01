@@ -150,6 +150,14 @@ function prepareEmulatorOverlay(app, source, miraRequest, runNumber, preferences
 // redirected in this disposable source tree. Unexpected new external APIs fail
 // the build for review instead of slipping into an allegedly offline package.
 const EXTERNAL_IMPORTS = Object.freeze({
+  "Preferences.js": [
+    'import { Linking, Share } from "react-native";',
+    'import { Linking, Share } from "./emulator-external-navigation";',
+  ],
+  "more-data.js": [
+    'import { fetchSports } from "./sports-fetch";',
+    'const fetchSports = async () => { throw Error("Offline-UI-Test"); };',
+  ],
   "Answer.js": [
     'import { AccessibilityInfo, Alert, Linking } from "react-native";',
     'import { AccessibilityInfo, Alert } from "react-native";\nimport { Linking } from "./emulator-external-navigation";',

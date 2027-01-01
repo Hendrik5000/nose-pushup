@@ -4,6 +4,10 @@ const path = require("node:path");
 const prettier = require("prettier");
 const root = path.join(__dirname, "../src/lib");
 const modules = [
+  "football",
+  "gta6-places",
+  "gta6-vehicles",
+  "gta6-catalog",
   "marketplace-search",
   "marketplace-collections",
   "marketplace-calculator",
@@ -95,6 +99,38 @@ sources.push([
   ].join("\n"),
 ]);
 // Copy only game rules and path data, never the HTML or browser runtime.
+sources.push([
+  "cali-paths.ts",
+  between(read("calisthenics"), "export type CaliUnit", "export type FatigueLevel"),
+]);
+sources.push(["sports-catalog.ts", read("sports-catalog").replace("@/lib/football", "./football")]);
+sources.push([
+  "nexus-hue.ts",
+  between(
+    read("nexus-bubbles"),
+    "export function nexusHue",
+    "export function groupNexusReactions",
+  ).split("\n}")[0] + "\n}",
+]);
+sources.push([
+  "nexus-date.ts",
+  read("nexus-conversation-view").slice(
+    read("nexus-conversation-view").indexOf("export function nexusDayKey"),
+  ),
+]);
+sources.push([
+  "settings-turns.ts",
+  between(
+    read("settings-state"),
+    "export const SETTINGS_TURNS",
+    "export type SettingsFacts",
+  ).replace(": Record<ProfileSettingsCategoryId, number>", ""),
+]);
+sources.push([
+  "nexus-groups.ts",
+  'import {nexusDayKey} from "./nexus-date";\ntype LocalMessage = {id:string;user_id:string;created_at:string};\n' +
+    between(read("nexus-bubbles"), "const GROUP_GAP_MS", "/** Nothing but a picture"),
+]);
 const chess = fs.readFileSync(path.join(__dirname, "../private-game-preview/chess.html"), "utf8");
 const logic = between(chess, "const pieceValues=", "window.AloChessBot")
   .replace("function chooseBotMove(", "export function* botCandidates(")
