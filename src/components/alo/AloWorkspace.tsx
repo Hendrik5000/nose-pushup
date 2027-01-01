@@ -202,6 +202,13 @@ export function AloWorkspace({ userId }: { userId: string }) {
   }, []);
   const [taskTarget, setTaskTarget] = useState<TaskOpenRequest | null>(null);
   const [tab, setTab] = useState<Tab>("menu");
+  const [searchSeed, setSearchSeed] = useState({ query: "", id: 0, userId: "", epoch: 0 });
+  useEffect(() => {
+    if (!open || tab !== "search")
+      setSearchSeed((current) =>
+        current.query ? { ...current, query: "", id: current.id + 1 } : current,
+      );
+  }, [open, tab]);
   const [recentOwnerEpoch] = useState(getAloOwnerEpoch);
   useEffect(() => {
     if (open) rememberRecentTool(userId, recentOwnerEpoch, tab);
@@ -330,6 +337,26 @@ export function AloWorkspace({ userId }: { userId: string }) {
       }
       setOpen(true);
     };
+    const launchSpotlight = (event: Event) => {
+      const detail = (event as CustomEvent<{ userId: string; epoch: number; query: string }>)
+        .detail;
+      if (
+        detail?.userId !== userId ||
+        getAloOwner() !== userId ||
+        detail.epoch !== getAloOwnerEpoch() ||
+        typeof detail.query !== "string"
+      )
+        return;
+      rememberLauncher();
+      setSearchSeed((current) => ({
+        query: detail.query.slice(0, 120),
+        id: current.id + 1,
+        userId: detail.userId,
+        epoch: detail.epoch,
+      }));
+      setTab("search");
+      setOpen(true);
+    };
     const storage = (e: StorageEvent) => {
       if (e.key?.startsWith("alo-") || e.key?.startsWith("np-chat-drafts")) {
         update();
@@ -374,6 +401,7 @@ export function AloWorkspace({ userId }: { userId: string }) {
     window.addEventListener(ALO_REMOTE_EVENT, update);
     window.addEventListener(SYNC_EVENT, update);
     window.addEventListener("alo-open", launch);
+    window.addEventListener("alo-open-spotlight", launchSpotlight);
     window.addEventListener("storage", storage);
     window.addEventListener("keydown", keydown);
     return () => {
@@ -381,10 +409,11 @@ export function AloWorkspace({ userId }: { userId: string }) {
       window.removeEventListener(ALO_REMOTE_EVENT, update);
       window.removeEventListener(SYNC_EVENT, update);
       window.removeEventListener("alo-open", launch);
+      window.removeEventListener("alo-open-spotlight", launchSpotlight);
       window.removeEventListener("storage", storage);
       window.removeEventListener("keydown", keydown);
     };
-  }, [rememberLauncher]);
+  }, [rememberLauncher, userId]);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const sync = () => {
@@ -506,6 +535,12 @@ export function AloWorkspace({ userId }: { userId: string }) {
                 )}
                 {tab === "search" && (
                   <GlobalSearch
+                    key={searchSeed.id}
+                    initialQuery={
+                      searchSeed.userId === userId && searchSeed.epoch === getAloOwnerEpoch()
+                        ? searchSeed.query
+                        : ""
+                    }
                     userId={userId}
                     onNavigate={() => setOpen(false)}
                     onPrivacy={() => setTab("privacy")}

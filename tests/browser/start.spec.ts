@@ -41,6 +41,44 @@ test("Ctrl+K before the plus menu is loaded opens its search", async ({ member: 
   await expect(page.getByRole("searchbox", { name: "Überall suchen" })).toBeVisible();
 });
 
+test("an early app search carries only the current account query into Spotlight", async ({
+  member: page,
+}) => {
+  const release = await holdBack(page, /\/components\/alo\/AloWorkspace\.tsx/);
+  const apps = page.getByRole("searchbox", { name: "Apps suchen" });
+  const global = page.getByRole("searchbox", { name: "Überall suchen" });
+  try {
+    await page.goto("/areas");
+    await apps.fill("1+1=");
+    await expect(
+      page.getByRole("region", { name: "Sofortergebnis" }).getByText("= 2", { exact: true }),
+    ).toBeVisible();
+    await apps.press("Enter");
+    await expect(global).toHaveCount(0);
+    // A discarded request must not overwrite the valid request waiting for the menu.
+    await page.evaluate(() => {
+      for (const userId of ["other-account", "00000000-0000-4000-8000-000000000001"]) {
+        window.dispatchEvent(
+          new CustomEvent("alo-open-spotlight", {
+            detail: { userId, epoch: -1, query: "private stale query" },
+          }),
+        );
+      }
+    });
+  } finally {
+    release();
+  }
+  await expect(global).toHaveValue("1+1=");
+  await expect(
+    page
+      .getByRole("dialog")
+      .getByRole("region", { name: "Sofortergebnis" })
+      .getByText("= 2", { exact: true }),
+  ).toBeVisible();
+  await global.press("Escape");
+  await expect(apps).toBeFocused();
+});
+
 const settingsFile = /\/components\/mira\/MiraAiSettingsScreen\.tsx/;
 const openSettings = (page: Page) =>
   page.getByRole("button", { name: /KI-Zugang einrichten/ }).click();

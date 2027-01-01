@@ -1,5 +1,6 @@
 import { backgroundPart, repeatEvent } from "@/components/alo/lazy-part";
 import { ALO_FILM_EVENT } from "@/lib/alo-film";
+import { getAloOwner, getAloOwnerEpoch } from "@/lib/alo-store";
 import { MIRA_TUTORIAL_EVENT } from "@/lib/mira-tutorials";
 
 const WRITING = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
@@ -20,11 +21,25 @@ function searchShortcut(event: Event): Event | null {
   return new CustomEvent("alo-open", { detail: "search" });
 }
 
+/** Preserve a typed library query while the menu loads, without replacing it with a stale request. */
+function repeatSpotlight(event: Event): Event | null {
+  const detail = (event as CustomEvent<{ userId: string; epoch: number; query: string }>).detail;
+  if (
+    typeof detail?.userId !== "string" ||
+    detail.userId !== getAloOwner() ||
+    detail.epoch !== getAloOwnerEpoch() ||
+    typeof detail.query !== "string"
+  )
+    return null;
+  return repeatEvent(event);
+}
+
 /** Plus menu with search, tasks and notes, plus account sync and remote commands. */
 export const AloWorkspace = backgroundPart(
   () => import("@/components/alo/AloWorkspace").then((part) => part.AloWorkspace),
   {
     "alo-open": repeatEvent,
+    "alo-open-spotlight": repeatSpotlight,
     "alo-open-task": repeatEvent,
     "alo-open-workspace": repeatEvent,
     keydown: searchShortcut,

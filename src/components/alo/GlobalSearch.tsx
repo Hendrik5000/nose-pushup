@@ -246,6 +246,7 @@ function Opens({ children }: { children: string }) {
 }
 type GlobalSearchProps = {
   userId: string;
+  initialQuery?: string;
   onNavigate: () => void;
   onPrivacy: () => void;
   onOpenAlo: (tab: AloWorkspaceToolId) => void;
@@ -254,9 +255,15 @@ type GlobalSearchProps = {
 export function GlobalSearch(props: GlobalSearchProps) {
   return <AccountGlobalSearch key={props.userId + ":" + getAloOwnerEpoch()} {...props} />;
 }
-function AccountGlobalSearch({ userId, onNavigate, onOpenAlo, onOpenTool }: GlobalSearchProps) {
+function AccountGlobalSearch({
+  userId,
+  initialQuery = "",
+  onNavigate,
+  onOpenAlo,
+  onOpenTool,
+}: GlobalSearchProps) {
   const [area, setArea] = useState<SearchArea>("all");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [hits, setHits] = useState<Hit[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [status, setStatus] = useState("");
