@@ -215,7 +215,11 @@ for (const scheme of ["light", "dark"] as const) {
   }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     await page.addInitScript((mode) => localStorage.setItem("alo-theme-mode", mode), scheme);
-    await fillAccount(page);
+    const tables = await fillAccount(page);
+    // Like wide-pages and accessibility, exclude the unrelated live battle overlay.
+    tables.postfach_items = tables.postfach_items.filter(
+      ({ kind }) => kind !== "battle_invitation",
+    );
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 844 });
       await open(page, "/news");
@@ -224,6 +228,11 @@ for (const scheme of ["light", "dark"] as const) {
       const model = page.getByLabel("Kostenfreies Artikel-Modell");
       await expect(model).toBeVisible();
       await expect(model).toHaveValue("");
+      const modelColors = await model.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { color: style.color, background: style.backgroundColor };
+      });
+      expect(modelColors).toEqual({ color: "rgb(247, 249, 255)", background: "rgb(21, 26, 52)" });
       const firstUpdate = page.locator("[data-news-entry]").first();
       await expect(firstUpdate).toBeVisible();
       const actionBox = await action.boundingBox();
