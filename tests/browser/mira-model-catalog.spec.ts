@@ -48,6 +48,13 @@ test("Mira model discovery is explicit, clears one-time keys and discards result
   const catalog = page.getByRole("region", { name: "Aktueller Modellkatalog" });
   await expect(catalog).toBeVisible();
   await catalog.getByLabel("Anbieter für Modellabfrage").selectOption("anthropic");
+  await expect(catalog).toContainText(
+    "ChatGPT Plus und Claude Pro schließen keine API-Nutzung ein.",
+  );
+  const paidApproval = catalog.getByRole("button", {
+    name: "Kostenfreigabe derzeit nicht verfügbar",
+  });
+  await expect(paidApproval).toBeDisabled();
   const input = catalog.getByLabel("Einmaliger Katalog-API-Schlüssel");
   const button = catalog.getByRole("button", { name: "Modelle aktuell abrufen" });
   await expect(button).toBeDisabled();
@@ -58,6 +65,7 @@ test("Mira model discovery is explicit, clears one-time keys and discards result
   await expect(catalog.getByText("Synthetic Claude", { exact: true })).toBeVisible();
   await expect(catalog).toContainText("nicht für Mira-Antworten freigegeben");
   await expect(catalog).toContainText("Kosten und Kontingent unbekannt");
+  await expect(paidApproval).toBeDisabled();
   expect(calls).toHaveLength(1);
   expect(calls[0]?.credential).toEqual({ source: "once", key });
   await input.fill(key);

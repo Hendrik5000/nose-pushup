@@ -41,7 +41,7 @@ const cache = {
   "./Horizon": {},
 };
 function load(name) {
-  if (name === "./dock.ts") name = "./dock";
+  if (name.startsWith("./") && name.endsWith(".ts")) name = name.slice(0, -3);
   if (cache[name]) return cache[name];
   if (name.startsWith("lucide-react-native/")) return "Icon";
   const file = [".js", ".tsx", ".ts"].map((ext) => name + ext).find((f) => fs.existsSync(f));
@@ -201,6 +201,76 @@ console.log("Native Spotlight local results, copy, app navigation and theme-widt
 
 cache["./client"] = { db: {} };
 cache["./nexus-data"] = {};
+const { News } = load("./News");
+const oldNewsKeyboard = cache["react-native"].Keyboard;
+cache["react-native"].Keyboard = { dismiss() {} };
+for (const light of [false, true]) {
+  appearance = { light, haptic: true, sound: true };
+  for (const width of [320, 390]) {
+    cache["react-native"].useWindowDimensions = () => ({ width, height: 800, fontScale: 1 });
+    const owner = "8d052068-4412-4c59-a10b-6dca5acba412";
+    const scope = createSpotlightAccountScope();
+    scope.update(owner);
+    const account = scope.capture(owner);
+    const dock = useDock(owner, "Apps");
+    dock.query = "alo news";
+    assert(dock.ids.has("Alo News"));
+    let opened = null;
+    const go = (id) => (opened = id);
+    const library = Library({ dock, go, spotlightAccount: account });
+    findSpotlightButton(library, "Alo News öffnen").props.onPress();
+    assert.equal(opened, "Alo News");
+    const panel = SpotlightPanel({
+      query: "news",
+      lease: account,
+      onQuery() {},
+      onClose() {},
+      onOpen: go,
+      results: [{ id: "Alo News", label: "Alo News", section: "KI & Kommunikation" }],
+      renderPicture: () => react.createElement("View", null),
+    });
+    opened = null;
+    findSpotlightButton(panel, "Alo News öffnen").props.onPress();
+    assert.equal(opened, "Alo News");
+    dock.pins = [];
+    dock.editing = true;
+    let saved = null;
+    dock.save = (pins) => (saved = pins);
+    findSpotlightButton(
+      Library({ dock, go, spotlightAccount: account }),
+      "Alo News ins Dock",
+    ).props.onPress();
+    assert.deepEqual(saved, ["Alo News"]);
+    const news = News({ uid: owner, account, go });
+    const json = JSON.stringify(news);
+    assert(json.includes("Alo-Updates") && json.includes("Sieben Events"));
+    assert(json.includes("Kein KI-Aufruf.") && json.includes("noch nicht verfügbar"));
+    assert(!json.includes("Artikel erstellen lassen"));
+    findSpotlightButton(news, "Postfach").props.onPress();
+    assert.equal(opened, "Postfach");
+    const defaultState = react.useState;
+    const values = ["ostern", "event", true, { owner, items: [], status: "ready" }, 0];
+    let at = 0;
+    react.useState = (initial) => [at < values.length ? values[at++] : initial, () => {}];
+    try {
+      const filtered = JSON.stringify(News({ uid: owner, account, go }));
+      assert(filtered.includes("Alo-Updates suchen") && filtered.includes("Sieben Events"));
+      assert(!filtered.includes("Spotlight rechnet"));
+    } finally {
+      react.useState = defaultState;
+    }
+    scope.update(null);
+    assert.equal(News({ uid: owner, account, go }), null);
+    scope.update(owner);
+    assert.equal(News({ uid: owner, account, go }), null);
+  }
+}
+cache["react-native"].Keyboard = oldNewsKeyboard;
+appearance = { light: false, haptic: true, sound: true };
+console.log(
+  "Native News Library, Dock, Spotlight, account epoch and 320/390 dark/light JSX branches passed",
+);
+
 const inbox = JSON.stringify(load("./Inbox").Inbox({ uid: "test" }));
 for (const word of ["Einladungen", "Anrufe", "Updates", "Freunde hinzufügen"])
   assert(inbox.includes(word), word);

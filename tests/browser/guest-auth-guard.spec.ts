@@ -50,10 +50,32 @@ test("guest sign-in creates only a synthetic guest session and keeps online Nexu
   await page.getByRole("button", { name: "Als Gast fortfahren" }).click();
   await expect(page).toHaveURL(/\/training$/);
   expect(created).toBe(1);
-  await open(page, "/chat", async () => {
-    await expect(page.getByRole("heading", { name: "Nexus mit deinem Konto" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Konto sichern" })).toBeVisible();
-    await expect(page.getByRole("textbox", { name: /Nachricht/ })).toHaveCount(0);
-  });
+  // A URL change alone does not mean the post-signup document has finished its auth gate.
+  // Wait for the actual signed-in layout and the generated guest, not a second fake session.
+  await expect(page.getByRole("navigation", { name: "Alo-Dock" })).toBeVisible();
+  await expect(page.locator(".studio-pending")).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate((expectedId) => {
+        try {
+          const raw = localStorage.getItem("sb-alo-browser-test-auth-token");
+          const saved = JSON.parse(raw ?? "null");
+          return saved?.user?.id === expectedId && saved?.user?.is_anonymous === true;
+        } catch {
+          return false;
+        }
+      }, id),
+    )
+    .toBe(true);
+
+  // Deliberately test a fresh direct Nexus URL, not a client-side navigation or a retry loop
+  // that can interrupt the new document and hide which auth assertion failed.
+  await page.goto("/chat", { waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.locator("h1").first()).toBeAttached();
+  await expect(page.locator(".studio-pending")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Nexus mit deinem Konto" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Konto sichern" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /Nachricht/ })).toHaveCount(0);
   expect(created).toBe(1);
 });
