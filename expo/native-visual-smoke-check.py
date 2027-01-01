@@ -1,5 +1,7 @@
 """Pure tests for opt-in visual-smoke guards. No adb, Android or writes."""
+from contextlib import redirect_stdout
 import hashlib
+import io
 import importlib.util
 import json
 from pathlib import Path
@@ -85,6 +87,102 @@ class VisualGuards(unittest.TestCase):
         with patch.dict(visual.os.environ, {"GITHUB_ACTIONS": "false"}, clear=True):
             with self.assertRaisesRegex(RuntimeError, "no local device"):
                 visual.capture(Path("unused"), Path("unused"))
+
+    def test_install_status_requires_successful_exit_and_final_status(self):
+        for output in [
+            "Success\n",
+            "Performing Streamed Install\r\nSuccess\r\n",
+            "Performing Push Install\n\nSuccess\n",
+        ]:
+            with self.subTest(output=output):
+                self.assertTrue(visual.install_succeeded(0, output))
+        for code, output in [
+            (1, "Success\n"),
+            (-9, "Success\n"),
+            (0, ""),
+            (0, "Performing Streamed Install\n"),
+            (0, "Success: partial\n"),
+            (0, "Failure [INSTALL_FAILED_INVALID_APK]\nSuccess\n"),
+            (0, "Error: unexpected result\nSuccess\n"),
+            (0, "adb: failed to install\nSuccess\n"),
+            (0, "Success\nError\n"),
+        ]:
+            with self.subTest(code=code, output=output):
+                self.assertFalse(visual.install_succeeded(code, output))
+
+    def test_exact_isolated_package_base_path(self):
+        valid = f"package:/data/app/~~prefix==/{visual.APP_ID}-suffix==/base.apk"
+        self.assertTrue(visual.isolated_package_path(valid + "\r\n"))
+        self.assertTrue(visual.isolated_package_path(f"package:/data/app/{visual.APP_ID}-suffix/base.apk"))
+        for path in [
+            "",
+            valid.replace(visual.APP_ID, "app.lovable.nosypushup"),
+            valid.replace(visual.APP_ID, visual.APP_ID + ".other"),
+            valid.replace("/data/app/", "/system/app/"),
+            valid.replace("/base.apk", "/split_config.x86_64.apk"),
+            valid + "\n" + valid,
+            valid.replace("~~prefix==", ".."),
+            valid.replace("package:", ""),
+            valid.replace("-suffix==", ""),
+        ]:
+            with self.subTest(path=path):
+                self.assertFalse(visual.isolated_package_path(path))
+
+    def test_install_transcript_redacts_unknown_content_and_is_bounded(self):
+        raw = "Performing Streamed Install\nFailure [INSTALL_FAILED_INVALID_APK: /private/path/token]\nhttps://private.example/key\nSuccess\n"
+        redacted = visual.redacted_install_transcript(raw)
+        self.assertIn("Performing Streamed Install", redacted)
+        self.assertIn("INSTALL_FAILED_INVALID_APK", redacted)
+        self.assertIn("Success", redacted)
+        self.assertNotIn("/private/path", redacted)
+        self.assertNotIn("private.example", redacted)
+        bounded = visual.redacted_install_transcript("private diagnostic\n" * 50 + "Success")
+        self.assertIn("[truncated]", bounded)
+        self.assertLessEqual(len(bounded.splitlines()), 13)
+        self.assertLess(len(bounded), 500)
+
+    def test_install_verifies_package_readback_and_never_replaces(self):
+        result = visual.subprocess.CompletedProcess([], 0, "Performing Streamed Install\nSuccess\n")
+        path = f"package:/data/app/~~prefix==/{visual.APP_ID}-suffix==/base.apk"
+        with patch.object(visual.subprocess, "run", return_value=result) as run, \
+             patch.object(visual, "shell", side_effect=["package:" + visual.APP_ID, path]) as shell, \
+             redirect_stdout(io.StringIO()):
+            visual.install_isolated(Path("review.apk"))
+        self.assertEqual(run.call_args.args[0], ["adb", "-s", visual.SERIAL, "install", "review.apk"])
+        self.assertEqual(run.call_args.kwargs["timeout"], 90)
+        self.assertFalse(run.call_args.kwargs["check"])
+        self.assertEqual(shell.call_args_list[0].args, ("pm", "list", "packages", visual.APP_ID))
+        self.assertEqual(shell.call_args_list[1].args, ("pm", "path", visual.APP_ID))
+
+        for package_list, package_path in [
+            ("package:app.lovable.nosypushup", path),
+            ("package:" + visual.APP_ID, path.replace(visual.APP_ID, "app.lovable.nosypushup")),
+        ]:
+            with patch.object(visual.subprocess, "run", return_value=result), \
+                 patch.object(visual, "shell", side_effect=[package_list, package_path]), \
+                 redirect_stdout(io.StringIO()), self.assertRaises(RuntimeError):
+                visual.install_isolated(Path("review.apk"))
+
+        failed = visual.subprocess.CompletedProcess([], 1, "Success\n")
+        with patch.object(visual.subprocess, "run", return_value=failed), \
+             patch.object(visual, "shell") as shell, \
+             redirect_stdout(io.StringIO()), self.assertRaises(RuntimeError):
+            visual.install_isolated(Path("review.apk"))
+        shell.assert_not_called()
+
+    def test_install_timeout_reports_redacted_diagnostic_and_does_not_retry(self):
+        timeout = visual.subprocess.TimeoutExpired(
+            ["adb", "install"], 90, output=b"Error: /private/test/token"
+        )
+        log = io.StringIO()
+        with patch.object(visual.subprocess, "run", side_effect=timeout) as run, \
+             patch.object(visual, "shell") as shell, \
+             redirect_stdout(log), self.assertRaisesRegex(RuntimeError, "no retry"):
+            visual.install_isolated(Path("review.apk"))
+        run.assert_called_once()
+        shell.assert_not_called()
+        self.assertIn("[redacted install error]", log.getvalue())
+        self.assertNotIn("/private/test/token", log.getvalue())
 
     def test_png_guard(self):
         png = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + struct.pack(">II", 780, 1600)
