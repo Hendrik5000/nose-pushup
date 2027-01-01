@@ -117,3 +117,33 @@ is needed. No production device or provider access is required by these checks.
 This is not complete Web tool/agent parity. Other training/recipe evaluations
 and non-metric visual types are separate extensions; no unsupported commands
 are shown as available.
+
+## Portion scaling extension
+
+Base: f08647de76296d013c1d3b39ab5284f1fc576a3e.
+
+The existing Studio `ingredients` arithmetic was extracted unchanged into a
+pure file and re-exported from Studio, preserving its existing callers.
+The direct Mira recipe parser and reply/list structure are now exact shared
+Web/Native modules in the pinned sync allowlist. The sixth draft example
+“Rezept von 2 auf 4 Portionen” inserts the existing explicit multiline
+syntax; it never submits automatically. Only supplied leading decimal
+quantities are scaled; fractions, quantities inside text and other lines
+remain unchanged. The command keeps its 2000-character bound, 1–100 whole
+portions, 1–20 ingredients and 120-character input/result lines. Explicit
+invalid numeric recipe commands return local help, not inference. Ordinary
+non-command recipe requests remain unchanged.
+
+Native presents the exact textual result and local provenance in the existing
+conversation; Web retains its optional existing list visual. A native rich
+list card is not claimed or added in this group. No recipe, shopping list,
+profile, workout, XP, database or API change occurs. Local-only pairs retain
+the existing device chat history and are omitted from later provider context,
+including after normal history reload; text and speech use the existing
+owner/epoch/abort lease. The other five draft examples remain intact.
+
+Native checks exercise exact Web module bytes and results (including decimal
+commas, fractions and bounds), no provider, reload privacy and abort/account
+switch. Existing JSX verifies the sixth draft insertion. Web tests cover the
+actual local router, retained list visual and unchanged Studio re-export.
+No new workflow or keyboard/index change is required.

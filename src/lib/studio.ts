@@ -131,31 +131,7 @@ export function cropTo(ratio: number, width: number, height: number) {
   const h = Math.max(1, Math.min(height, Math.round(width / ratio)));
   return [Math.floor((width - w) / 2), Math.floor((height - h) / 2), w, h];
 }
-export function ingredients(raw: string, from: number, to: number) {
-  if (
-    !Number.isInteger(from) ||
-    !Number.isInteger(to) ||
-    from < 1 ||
-    to < 1 ||
-    from > 100 ||
-    to > 100
-  )
-    throw Error("1 bis 100 Portionen wählen.");
-  const lines = raw
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) =>
-      line.replace(/^(\d+(?:[.,]\d+)?)(?=\s)/, (n) =>
-        ((Number(n.replace(",", ".")) * to) / from).toLocaleString("de-DE", {
-          maximumFractionDigits: 3,
-        }),
-      ),
-    );
-  if (!lines.length || lines.length > 20 || lines.some((l) => l.length > 120))
-    throw Error("1 bis 20 Zutaten mit maximal 120 Zeichen angeben.");
-  return lines;
-}
+export { ingredients } from "./studio-recipe";
 export function scoreboard(names: string[], rounds: number[][]) {
   if (
     names.length < 2 ||
