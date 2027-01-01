@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { REVIEW_UID, FRIEND_UID, ROOM_ID, createReviewDb } from "./emulator-review-db.js";
 import { createProfileLookAccount } from "./profile-look-account.js";
+import { inboxWithPreviews } from "./nexus-data.js";
 
 const db = createReviewDb("2027-01-01");
 const {
   data: { session },
 } = await db.auth.getSession();
 assert.equal(session.user.id, REVIEW_UID);
+assert.equal(session.user.email, "browser-test@example.test");
 assert.equal(session.access_token, "");
 assert.deepEqual((await db.auth.getUser()).data, { user: { id: REVIEW_UID, is_anonymous: false } });
 const expectedLook = { banner: 2, frame: true, place: 17, picture: "" };
@@ -51,6 +53,53 @@ assert.equal(
   ).data[0].user_id,
   REVIEW_UID,
 );
+// Count is not invented: one other-owner message, then one own message in the synthetic room.
+const unread = () =>
+  db
+    .from("messages")
+    .select("id", { count: "exact", head: true })
+    .eq("room_id", ROOM_ID)
+    .is("conversation_id", null)
+    .neq("user_id", REVIEW_UID);
+assert.deepEqual(await unread(), { data: null, error: null, count: 1 });
+assert.deepEqual(await unread().gt("created_at", "2027-01-01T10:00:00Z"), {
+  data: null,
+  error: null,
+  count: 0,
+});
+assert((await db.from("messages").select("id", { count: "exact", head: true })).error);
+assert(
+  (
+    await db
+      .from("messages")
+      .select("id", { count: "exact", head: true })
+      .eq("room_id", FRIEND_UID)
+      .is("conversation_id", null)
+      .neq("user_id", REVIEW_UID)
+  ).error,
+);
+assert(
+  (
+    await db
+      .from("messages")
+      .select("id", { count: "exact", head: true })
+      .eq("room_id", ROOM_ID)
+      .is("conversation_id", null)
+      .neq("user_id", FRIEND_UID)
+  ).error,
+);
+const peerOwner = { owner: REVIEW_UID, current: () => true };
+const inbox = await inboxWithPreviews(db, REVIEW_UID, {}, peerOwner);
+const room = inbox.data.find((peer) => peer.room_id === ROOM_ID);
+assert.equal(room.unread, 1);
+assert.equal(room.preview, "Du: Das sind ausschließlich synthetische Nachrichten.");
+const read = await inboxWithPreviews(
+  db,
+  REVIEW_UID,
+  { ["room_id." + ROOM_ID]: "2027-01-01T10:00:00Z" },
+  peerOwner,
+);
+assert.equal(read.data.find((peer) => peer.room_id === ROOM_ID).unread, 0);
 const first = await db.from("health_entries").eq("day", "2027-01-01").single();
 first.data.steps = 99999;
 assert.equal((await db.from("health_entries").single()).data.steps, 6200, "Read data is a copy");

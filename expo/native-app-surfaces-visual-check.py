@@ -86,8 +86,8 @@ class SurfaceGuards(unittest.TestCase):
         node = ET.Element("node", {"clickable": "true"})
         rows = [
             ("Weiter mit Push-Ups · Zuletzt vor 3 Monaten: 10 Wiederholungen", 100, node),
-            ("Push-Ups starten · Web-Zählart: Nase; Android derzeit manuell · Bestwert 20", 500, node),
-            ("Sit-Ups starten · Web-Zählart: Nase; Android derzeit manuell · Noch kein Bestwert", 500, node),
+            ("Push-Ups starten · Zählart: Nase · Bestwert 20", 500, node),
+            ("Sit-Ups starten · Zählart: Nase · Noch kein Bestwert", 500, node),
         ]
         self.assertTrue(helper.exercise_sample_observed(rows))
         self.assertFalse(helper.exercise_sample_observed(rows[:2]))

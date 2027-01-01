@@ -1,11 +1,13 @@
 import { View, Text, Pressable, TextInput, ScrollView, SafeAreaView } from "./Theme";
 import React, { useEffect, useRef, useState } from "react";
-import { Modal, Alert, AppState } from "react-native";
+import { Modal, Alert, AppState, NativeModules, DeviceEventEmitter } from "react-native";
 
 import Svg, { Circle } from "react-native-svg";
 import * as vault from "expo-secure-store";
 import { randomUUID } from "expo-crypto";
 import { db } from "./client";
+import { countingMode, beginCounting, countWorkout } from "./native-counting";
+import { getConfig } from "./exercises";
 import { Figure } from "./Figure";
 import {
   createWorkoutSession,
@@ -92,6 +94,16 @@ export function Workout({ exercise, uid, close, saved }) {
   const key =
     "workout." + uid + "." + encodeURIComponent(exercise.id).replace(/[^a-zA-Z0-9_.-]/g, "_");
   const hold = exercise.unit === "seconds";
+  const available = countingMode(exercise);
+  const sensor = available === "motion_vertical" || available === "combo";
+  const [choice, choose] = useState(sensor ? "manual" : available);
+  const automaticLabel = {
+    timer: "Stoppuhr",
+    touch: "Nase",
+    motion_vertical: "Sensor",
+    combo: "Nase und Sprung",
+  }[available];
+  const [countdown, countDown] = useState(null);
   const [session, S] = useState(null),
     [sets, N] = useState("1"),
     [target, T] = useState(hold ? "30" : "10"),
@@ -102,7 +114,62 @@ export function Workout({ exercise, uid, close, saved }) {
     [pending, P] = useState(null);
   const lock = useRef(false),
     cleared = useRef(false);
+  const mode = session ? (session.mode === available ? available : "manual") : choice;
+  const automatic = mode !== "manual";
+  const modeLabel = automatic ? automaticLabel : "Manuell";
   const phase = session?.phase;
+  function advance(event) {
+    const tick = performance.now(),
+      wall = Date.now();
+    S((current) => countWorkout(current, exercise, event, tick, wall));
+  }
+  useEffect(() => {
+    if (phase !== "active" || !sensor || !automatic) return;
+    const token = randomUUID();
+    let live = true;
+    const subscription = DeviceEventEmitter.addListener("AloWorkoutCycle", (value) => {
+      if (live && value === token && AppState.currentState === "active") advance("motion");
+    });
+    async function listen() {
+      try {
+        const ok = await NativeModules.AloWorkoutMotion.start(
+          token,
+          getConfig(exercise.id).motionThreshold ?? 3,
+        );
+        if (ok) return;
+      } catch {}
+      if (!live) return;
+      S((s) => (s && s.phase === "active" ? { ...pauseWorkout(s), mode: "manual" } : s));
+      Alert.alert(
+        "Bewegungssensor nicht verfügbar",
+        "Das Training ist pausiert. Du kannst manuell fortsetzen.",
+      );
+    }
+    listen();
+    return () => {
+      live = false;
+      subscription.remove();
+      try {
+        NativeModules.AloWorkoutMotion.stop(token);
+      } catch {}
+    };
+  }, [phase, sensor, automatic, exercise.id]);
+  useEffect(() => {
+    if (phase !== "active" || mode !== "timer") return;
+    const clock = setInterval(() => advance("timer"), 100);
+    return () => clearInterval(clock);
+  }, [phase, mode, exercise]);
+  useEffect(() => {
+    if (countdown === null) return;
+    const timer = setTimeout(() => {
+      if (countdown > 1) countDown(countdown - 1);
+      else {
+        countDown(null);
+        if (AppState.currentState === "active") start();
+      }
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [countdown]);
   const now = useClock(phase === "active" || phase === "rest");
   const summary = session && summarizeWorkout(session, now);
   useEffect(() => {
@@ -124,7 +191,11 @@ export function Workout({ exercise, uid, close, saved }) {
       }
     })();
     const listener = AppState.addEventListener("change", (state) => {
-      if (state !== "active") S((s) => (s ? pauseWorkout(s) : null));
+      if (state !== "active") {
+        countDown(null);
+        const wall = Date.now();
+        S((s) => (s ? pauseWorkout(s, wall) : null));
+      }
     });
     return () => {
       alive = false;
@@ -144,13 +215,21 @@ export function Workout({ exercise, uid, close, saved }) {
         "Plan prüfen",
         "1–20 Sätze, 1–100 pro Satz, maximal 1.000 insgesamt und 0–600 Sekunden Pause.",
       );
+    if (automatic && countdown === null) {
+      countDown(3);
+      return;
+    }
     S(
-      startWorkoutSet(
-        createWorkoutSession(
-          { sets: plan.sets, reps: plan.reps, restSeconds: plan.rest_s, title: exercise.name },
-          Date.now(),
-          randomUUID(),
+      beginCounting(
+        startWorkoutSet(
+          createWorkoutSession(
+            { sets: plan.sets, reps: plan.reps, restSeconds: plan.rest_s, title: exercise.name },
+            Date.now(),
+            randomUUID(),
+          ),
         ),
+        mode,
+        performance.now(),
       ),
     );
   }
@@ -254,20 +333,47 @@ export function Workout({ exercise, uid, close, saved }) {
           <View style={{ ...row, justifyContent: "space-between" }}>
             <Button title="Zurück" onPress={leave} disabled={busy} />
             <Text style={{ ...copy, color: accent }}>
-              {session ? formatRest(Math.floor(summary.actualDurationMs / 1000)) : "Manuell"}
+              {session ? formatRest(Math.floor(summary.actualDurationMs / 1000)) : modeLabel}
             </Text>
           </View>
           <Text style={{ ...copy, fontSize: 28, fontWeight: "700", letterSpacing: -1 }}>
             {exercise.name}
           </Text>
-          {!session ? (
+          {countdown !== null ? (
+            <View style={{ alignItems: "center", gap: 18 }}>
+              <Figure id={exercise.id} width={205} moving />
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{ ...copy, fontSize: 38, fontWeight: "700" }}
+              >
+                Los in {countdown}
+              </Text>
+              <Button title="Abbrechen" onPress={() => countDown(null)} />
+            </View>
+          ) : !session ? (
             <>
               <View style={{ alignItems: "center", padding: 20 }}>
                 <Figure id={exercise.id} width={205} />
               </View>
               <Text style={{ ...copy, lineHeight: 23, color: "#c4c6cc" }}>
-                {exercise.description}
+                {automatic ? getConfig(exercise.id).idleHint : exercise.description}
               </Text>
+              {sensor && (
+                <Text style={{ ...copy, fontSize: 13, color: "#bbb" }}>
+                  Sensor im Test · Das Handy muss sich mitbewegen. Prüfe die Anzahl vor dem
+                  Speichern.
+                </Text>
+              )}
+              {available !== "manual" && (
+                <View style={{ ...row, justifyContent: "center", flexWrap: "wrap" }}>
+                  <Button
+                    title={automaticLabel}
+                    primary={automatic}
+                    onPress={() => choose(available)}
+                  />
+                  <Button title="Manuell" primary={!automatic} onPress={() => choose("manual")} />
+                </View>
+              )}
               <View style={row}>
                 <NumberBox title="Sätze" value={sets} change={N} />
                 <NumberBox title={hold ? "Sekunden" : "Wdh."} value={target} change={T} />
@@ -287,14 +393,20 @@ export function Workout({ exercise, uid, close, saved }) {
                 </Text>
                 {phase === "active" && !number && <Figure id={exercise.id} moving width={114} />}
                 <Pressable
-                  accessibilityLabel="Zähler"
-                  disabled={phase !== "active"}
-                  onPress={() =>
-                    S((s) =>
-                      summarizeWorkout(s).actualReps < 1000
-                        ? { ...s, currentReps: s.currentReps + 1 }
-                        : s,
-                    )
+                  accessibilityLabel={modeLabel + " · Zähler " + number}
+                  disabled={phase !== "active" || mode === "timer" || mode === "motion_vertical"}
+                  onPressIn={
+                    mode === "touch" || mode === "combo" ? () => advance("touch") : undefined
+                  }
+                  onPress={
+                    automatic
+                      ? undefined
+                      : () =>
+                          S((s) =>
+                            summarizeWorkout(s).actualReps < 1000
+                              ? { ...s, currentReps: s.currentReps + 1 }
+                              : s,
+                          )
                   }
                   style={{
                     width: 218,
@@ -338,28 +450,41 @@ export function Workout({ exercise, uid, close, saved }) {
                   </Text>
                 </Pressable>
               </View>
+              {phase === "paused" && sensor && automatic && (
+                <Button
+                  title="Manuell weiterzählen"
+                  onPress={() => S((s) => ({ ...s, mode: "manual" }))}
+                />
+              )}
               {phase === "active" && (
                 <>
-                  <View style={row}>
+                  {automatic && (
+                    <Text style={{ ...copy, color: accent, textAlign: "center" }}>
+                      {getConfig(exercise.id).activeHint}
+                    </Text>
+                  )}
+                  <View style={{ ...row, justifyContent: "center" }}>
                     <Button
                       title="−1"
                       onPress={() =>
                         S((s) => ({ ...s, currentReps: Math.max(0, s.currentReps - 1) }))
                       }
                     />
-                    <NumberBox
-                      title={hold ? "Sekunden eintragen" : "Wiederholungen"}
-                      value={number ? String(number) : ""}
-                      change={(x) =>
-                        S((s) => ({
-                          ...s,
-                          currentReps: Math.min(
-                            Number(x),
-                            1000 - s.setReps.reduce((a, b) => a + b, 0),
-                          ),
-                        }))
-                      }
-                    />
+                    {!automatic && (
+                      <NumberBox
+                        title={hold ? "Sekunden eintragen" : "Wiederholungen"}
+                        value={number ? String(number) : ""}
+                        change={(x) =>
+                          S((s) => ({
+                            ...s,
+                            currentReps: Math.min(
+                              Number(x),
+                              1000 - s.setReps.reduce((a, b) => a + b, 0),
+                            ),
+                          }))
+                        }
+                      />
+                    )}
                     <Button title="Pause" onPress={() => S(pauseWorkout(session))} />
                   </View>
                   <Button
@@ -377,7 +502,9 @@ export function Workout({ exercise, uid, close, saved }) {
                 <Button
                   title={resting ? "Nächster Satz" : "Fortsetzen"}
                   primary
-                  onPress={() => S(startWorkoutSet(session))}
+                  onPress={() =>
+                    S(beginCounting(startWorkoutSet(session), mode, performance.now()))
+                  }
                 />
               )}
               {session.setReps.map((v, i) => (
@@ -392,7 +519,7 @@ export function Workout({ exercise, uid, close, saved }) {
                   />
                   <Button
                     title="+"
-                    disabled={!!pending || summary.actualReps >= 1000}
+                    disabled={!!pending || summary.actualReps >= 1000 || (automatic && !finished)}
                     onPress={() => S(correctCompletedWorkoutSet(session, i, v + 1))}
                   />
                 </View>

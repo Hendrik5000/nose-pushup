@@ -3668,3 +3668,10 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Dock verwendet die Web-Bereichsfarbformel für Default-Glacier, die echten Bereichszuordnungen und angeglichene Höhe/Abstände/Radien/Icongrößen; Apps-Tab bleibt fix, tatsächliche Seite steuert Farbton unabhängig vom ausgewählten Dock-Ziel. Bestehende Ordner und Profile bleiben erhalten.
 - [x] Lokale echte JSX- und Funktionsprüfungen in 320/390/768 Hell/Dunkel inkl. Owner-Trennung, gewichtete Noten, Karten und Laufzeit, echte Mira-Schreibaktionen mit sichtbaren Ergebnissen in den Werkzeugen; 21 Mira-Unit-Tests und integrierter Render-Check grün. Keine Kosten, keine neuen Abhängigkeiten oder Produktionsmigration.
 - [ ] Vollständige GitHub-CI, Merge, Gerätebildvergleich, andere Farbwelten, vollständige natürliche Mira-Werkzeugsteuerung/Cloudsync, 32 weitere Werkzeuge und verbleibende Teilfunktionen.
+
+### 2027-01-01 · Native 1.0.18 · Notion P0
+
+- [x] AN-008–010 und DE-028 teilweise umgesetzt. Gemeinsame Web-Konfiguration, Countdown, berührungs- und zeitgesteuerte Sätze, experimentelle Bewegungserkennung, manuelle Alternative und Fortschrittsanzeige. Lokale Tests prüfen Zeitabstände, Satzgrenzen, Pausen und simulierte Bewegungsereignisse.
+- [x] WT-03 aus der Werkzeugliste mit Rückkehr und Kontoschutz verbunden. Tests für den Katalog und abgelaufene Kontositzungen bestanden.
+- [ ] Keine Gesamtfreigabe. Sensoren, Formwerte, Displaysperre, direkte Mira-/Spotlight-Aktionen und reale Vergleichsbilder sind offen.
+- [x] Nach Sichtung der Web- und Android-Bilder #26 aus Build 160 fünf Trainingsreiter, Glow und Übungsabstände angepasst. JSX-Test für Zielwechsel und Tastatur bestanden. Neue Bilder bleiben offen.

@@ -11,6 +11,7 @@ export type NativeToolEntry = {
   status: NativeToolAvailability;
 };
 const availability: Readonly<Record<string, NativeToolAvailability>> = {
+  universe: "partial",
   max: "partial",
   plates: "available",
   warmup: "available",

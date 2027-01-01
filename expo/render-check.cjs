@@ -1483,6 +1483,38 @@ for (const light of [false, true])
         ],
       }),
     );
+    const knownNexus = NexusInbox({
+      uid: "u",
+      items: [
+        {
+          kind: "room",
+          room_id: "demo",
+          other_name: "Alo Freunde",
+          unread: 1,
+          preview: "Hallo!",
+          last_message_at: "2027-01-01T10:00:00Z",
+        },
+      ],
+      state: "",
+    });
+    const knownNexusText = JSON.stringify(knownNexus);
+    assert(knownNexusText.includes("1 ungelesen"));
+    assert(knownNexusText.includes("Noch keine Direktnachrichten."));
+    assert(findSpotlightButton(knownNexus, "Gespräch starten"));
+    const unknownNexus = JSON.stringify(
+      NexusInbox({
+        uid: "u",
+        items: [{ kind: "room", room_id: "demo", other_name: "Alo Freunde" }],
+        state: "",
+      }),
+    );
+    assert(!unknownNexus.includes("1 ungelesen"));
+    const loadingNexus = JSON.stringify(NexusInbox({ uid: "u", items: [], state: "" }));
+    assert(!loadingNexus.includes("Noch keine Direktnachrichten."));
+    const errorNexus = JSON.stringify(
+      NexusInbox({ uid: "u", items: [], state: "Laden fehlgeschlagen" }),
+    );
+    assert(!errorNexus.includes("Noch keine Direktnachrichten."));
     for (const label of [
       "Chats",
       "Nexus · Cloud-Chats",

@@ -91,6 +91,7 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
     const id = key(x),
       name = x.other_name || "Chat",
       fav = stars.includes(id),
+      unread = Number.isSafeInteger(x.unread) && x.unread > 0 ? x.unread : null,
       h = nexusHue(x.room_id || x.conversation_id);
     const avatar = x.other_avatar_url;
     return (
@@ -107,13 +108,23 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
               { text: "Abbrechen" },
             ]);
         }}
-        style={{
+        originalColors
+        style={({ pressed }) => ({
           ...row,
-          gap: 13,
+          gap: 12,
           minHeight: 72,
           paddingHorizontal: 10,
           paddingVertical: 8,
-        }}
+          marginBottom: 4,
+          borderRadius: 18,
+          backgroundColor: light
+            ? pressed
+              ? "#e6e6e6"
+              : "#f5f5f5"
+            : pressed
+              ? "#191919"
+              : "#101010",
+        })}
       >
         {avatar ? (
           <Avatar name={name} url={avatar} />
@@ -153,27 +164,17 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
             </Text>
           </LinearGradient>
         )}
-        <View style={{ flex: 1, gap: 4 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <View style={row}>
-            <Text numberOfLines={1} style={{ ...title, flexShrink: 1 }}>
+            <Text
+              numberOfLines={1}
+              style={{ ...title, fontWeight: unread ? "700" : "600", flexShrink: 1 }}
+            >
               {name}
             </Text>
             {fav && <Tint icon={Star} size={13} color="#badcff" />}
-            {!!x.last_message_at && (
-              <Text
-                originalColors={x.unread > 0}
-                style={{
-                  ...soft,
-                  fontSize: 12,
-                  marginLeft: "auto",
-                  ...(x.unread > 0 ? { color: accent, fontWeight: "600" } : {}),
-                }}
-              >
-                {when(x.last_message_at)}
-              </Text>
-            )}
           </View>
-          <Text style={soft} numberOfLines={1}>
+          <Text style={{ ...soft, fontSize: 14.5 }} numberOfLines={1}>
             {x.previewFailed
               ? "Vorschau nicht verfügbar"
               : x.preview ||
@@ -181,24 +182,50 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
                 (x.kind === "group" ? "Gruppe" : "Noch keine Nachrichten")}
           </Text>
         </View>
-        {Number.isSafeInteger(x.unread) && x.unread > 0 && (
+        {(x.last_message_at || unread) && (
           <View
             style={{
-              backgroundColor: "#badcff",
-              borderRadius: 11,
-              minWidth: 21,
-              minHeight: 21,
-              justifyContent: "center",
-              paddingHorizontal: 6,
-              alignItems: "center",
+              alignItems: "flex-end",
+              alignSelf: "stretch",
+              justifyContent: "space-between",
+              gap: 4,
+              paddingVertical: 2,
             }}
           >
-            <Text
-              accessibilityLabel={(x.unread >= 100 ? "99+" : x.unread) + " ungelesen"}
-              style={{ color: "#101820", fontSize: 12, fontWeight: "700" }}
-            >
-              {x.unread >= 100 ? "99+" : x.unread}
-            </Text>
+            {!!x.last_message_at && (
+              <Text
+                originalColors={!!unread}
+                style={{
+                  ...soft,
+                  fontSize: 12,
+                  ...(unread ? { color: accent, fontWeight: "700" } : {}),
+                }}
+              >
+                {when(x.last_message_at)}
+              </Text>
+            )}
+            {!!unread && (
+              <View
+                originalColors
+                style={{
+                  backgroundColor: light ? "#24556d" : "#a4dfff",
+                  borderRadius: 11,
+                  minWidth: 21,
+                  minHeight: 21,
+                  justifyContent: "center",
+                  paddingHorizontal: 6,
+                  alignItems: "center",
+                }}
+              >
+                <Text
+                  originalColors
+                  accessibilityLabel={(unread >= 100 ? "99+" : unread) + " ungelesen"}
+                  style={{ color: light ? "#fff" : "#101820", fontSize: 12, fontWeight: "700" }}
+                >
+                  {unread >= 100 ? "99+" : unread}
+                </Text>
+              </View>
+            )}
           </View>
         )}
       </Pressable>
@@ -221,8 +248,8 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
             style={{
               ...title,
               fontWeight: "700",
-              fontSize: 30,
-              lineHeight: 33,
+              fontSize: 32,
+              lineHeight: 35,
               letterSpacing: -0.98,
             }}
           >
@@ -356,9 +383,27 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
               </Text>
               {peers.map(chat)}
             </View>
+          ) : kind === "dm" &&
+            filter === "all" &&
+            !term &&
+            ((!state && items.length > 0) || state === "Keine Einträge") ? (
+            <View key={kind} style={{ gap: 8, paddingHorizontal: 12, paddingTop: 10 }}>
+              <Text style={{ ...soft, fontSize: 13, fontWeight: "700" }}>Direktnachrichten</Text>
+              <Text style={soft}>Noch keine Direktnachrichten.</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Gespräch starten"
+                onPress={() => show(true)}
+                style={{ minHeight: 44, justifyContent: "center" }}
+              >
+                <Text originalColors style={{ color: accent, fontSize: 15, fontWeight: "700" }}>
+                  Gespräch starten
+                </Text>
+              </Pressable>
+            </View>
           ) : null;
         })}
-        {!list.length && (
+        {!list.length && !(filter === "all" && !term && state === "Keine Einträge") && (
           <Text style={{ ...soft, padding: 10 }}>
             {term
               ? "Keine passenden Chats"
