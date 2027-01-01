@@ -1,0 +1,1018 @@
+import { View, Text, Pressable, TextInput, LinearGradient, ScrollView, Tint } from "./Theme";
+import Sliders from "lucide-react-native/icons/sliders-horizontal";
+import Mail from "lucide-react-native/icons/mail";
+import Home from "lucide-react-native/icons/layout-dashboard";
+import Clubs from "lucide-react-native/icons/users";
+import Rank from "lucide-react-native/icons/chart-no-axes-column";
+import Programs from "lucide-react-native/icons/calendar-days";
+import Exercises from "lucide-react-native/icons/person-standing";
+import React, { useState } from "react";
+import { useWindowDimensions } from "react-native";
+
+import { MiraMark } from "./Art";
+import Nexus from "lucide-react-native/icons/message-circle";
+import Training from "lucide-react-native/icons/dumbbell";
+import Health from "lucide-react-native/icons/heart-pulse";
+import Games from "lucide-react-native/icons/gamepad-2";
+import Store from "lucide-react-native/icons/store";
+import { ALO_DOCK_DEFAULTS, aloDockLibraryAfterIndex, placeInAloDock } from "./dock";
+import * as vault from "expo-secure-store";
+import { Alert } from "react-native";
+import Settings from "lucide-react-native/icons/settings-2";
+import Search from "lucide-react-native/icons/search";
+
+const sections = [
+  [
+    "KI & Kommunikation",
+    [
+      ["Mira", MiraMark],
+      ["Nexus", Nexus],
+      ["Postfach", Mail],
+    ],
+  ],
+  [
+    "Training & Gesundheit",
+    [
+      ["Training", Training],
+      ["Health", Health],
+      ["Übungen", Exercises],
+      ["Programme", Programs],
+    ],
+  ],
+  [
+    "Wettkampf & Sport",
+    [
+      ["Rangliste", Rank],
+      ["Clubs", Clubs],
+    ],
+  ],
+  ["Spiele", [["Spiele", Games]]],
+  [
+    "Alltag & Einstellungen",
+    [
+      ["Dashboard", Home],
+      ["Marketplace", Store],
+      ["Einstellungen", Settings],
+    ],
+  ],
+];
+export const dockIcons = Object.fromEntries(sections.flatMap((section) => section[1]));
+const allowed = new Set(Object.keys(dockIcons));
+import { Modal, Keyboard, Animated, AccessibilityInfo, BackHandler } from "react-native";
+import { randomUUID } from "expo-crypto";
+import Left from "lucide-react-native/icons/chevron-left";
+import Right from "lucide-react-native/icons/chevron-right";
+import Check from "lucide-react-native/icons/check";
+import Plus from "lucide-react-native/icons/plus";
+import X from "lucide-react-native/icons/x";
+import Grip from "lucide-react-native/icons/grip-vertical";
+import Grid from "lucide-react-native/icons/grid-2x2";
+import { replaceAloDockPin } from "./dock";
+import {
+  dockDropIndex,
+  filterLibraryAppsByQuery,
+  ALO_LIBRARY_QUERY_LIMIT,
+  dayModes,
+  dayView,
+  recentApps,
+  sanitizeAloDockLayout,
+  normalizeDockProfiles,
+  resolveDockLayout,
+  updateDockLayout,
+  setDockSeparation,
+  addDockProfile,
+} from "./library-data";
+
+const names = [...allowed];
+const catalog = sections.flatMap(([section, items], i) =>
+  items.map(([id, Icon], j) => ({
+    id,
+    label: id === "Health" ? "Gesundheit" : id,
+    Icon,
+    section,
+    turn: [0, 150, 95, 55, -75][i] + 9 * (i === 4 ? [0, 4, 5][j] : i === 2 ? [2, 4][j] : j),
+    description: {
+      Dashboard: "Widgets, Tageswerte und Aufgaben",
+      Health: "Health Gesundheit und Wohlbefinden",
+      Programme: "Trainingsprogramme und Pläne",
+      Rangliste: "Punkte und Bestenlisten",
+      Clubs: "Gemeinsam trainieren",
+    }[id],
+  })),
+);
+const lookup = new Map(catalog.map((app) => [app.id, app]));
+const shortcuts = {
+  postfach: "Postfach",
+  dashboard: "Dashboard",
+  training: "Training",
+  exercises: "Übungen",
+  programs: "Programme",
+  health: "Health",
+};
+const ink = { color: "#f8f8f8", fontWeight: "600" },
+  muted = { color: "#b9b9b9", fontSize: 13 };
+const row = { flexDirection: "row", alignItems: "center", gap: 8 };
+const center = { alignItems: "center", justifyContent: "center" };
+const panel = { borderRadius: 26, backgroundColor: "#ffffff12", padding: 14, gap: 8 };
+const field = {
+  minHeight: 46,
+  color: "white",
+  fontSize: 16,
+  paddingHorizontal: 12,
+  borderRadius: 14,
+  backgroundColor: "#303030",
+};
+function Action({ label, press, Icon, disabled, selected, round = false }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      accessibilityState={{ disabled: !!disabled, selected: !!selected }}
+      onPress={press}
+      style={({ pressed }) => ({
+        ...center,
+        minWidth: 44,
+        minHeight: 44,
+        paddingHorizontal: Icon ? 0 : 10,
+        borderRadius: 24,
+        backgroundColor: selected ? "#264260" : round ? "#303030" : "transparent",
+        opacity: disabled ? 0.28 : pressed ? 0.55 : 1,
+      })}
+    >
+      {Icon ? (
+        <Tint icon={Icon} color="white" size={20} />
+      ) : (
+        <Text style={{ ...ink, fontSize: 13, color: "#badcff" }}>{label}</Text>
+      )}
+    </Pressable>
+  );
+}
+const initial = { pins: [...ALO_DOCK_DEFAULTS], folders: [] };
+export function useDock(uid, page) {
+  const viewport = useWindowDimensions().width >= 768 ? "wide" : "phone";
+  const [state, set] = useState(null),
+    [query, filter] = useState(""),
+    [editing, edit] = useState(false),
+    [opened, open] = useState(null);
+  const key = "dock." + uid;
+  const writes = React.useRef(Promise.resolve());
+  React.useEffect(() => {
+    let live = true;
+    vault
+      .getItemAsync(key)
+      .then((raw) => {
+        const value = raw ? JSON.parse(raw) : initial;
+        const saved = Array.isArray(value) ? { pins: value } : value;
+        if (!Array.isArray(saved?.pins)) throw Error();
+        const base = sanitizeAloDockLayout(saved, allowed);
+        if (live)
+          set({
+            base,
+            profiles: normalizeDockProfiles(saved.profiles, base, allowed),
+            recent: recentApps(JSON.stringify(saved.recent)).filter((id) => allowed.has(id)),
+            mode: Object.prototype.hasOwnProperty.call(dayModes, saved.mode) ? saved.mode : "auto",
+          });
+      })
+      .catch(() => {
+        if (live)
+          Alert.alert(
+            "Dock konnte nicht geladen werden.",
+            "Die gespeicherten Plätze bleiben unverändert.",
+          );
+      });
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  const ready = !!state;
+  const { base, profiles, recent, mode } = state || {
+    base: initial,
+    profiles: normalizeDockProfiles(null, initial, allowed),
+    recent: [],
+    mode: "auto",
+  };
+  const { pins, folders } = resolveDockLayout(base, profiles, viewport, allowed);
+  const ids = new Set([...allowed, ...folders.map((f) => f.id)]);
+  function label(id) {
+    return folders.find((f) => f.id === id)?.label || lookup.get(id)?.label || id;
+  }
+  function persist(patch) {
+    if (!state) return;
+    const next = { ...state, ...patch };
+    set(next);
+    const payload = JSON.stringify({
+      ...next.base,
+      profiles: next.profiles,
+      recent: next.recent,
+      mode: next.mode,
+    });
+    writes.current = writes.current
+      .then(() => vault.setItemAsync(key, payload))
+      .catch(() => Alert.alert("Dock konnte nicht gespeichert werden."));
+  }
+  function save(next, list = folders) {
+    persist(updateDockLayout(base, profiles, viewport, { pins: next, folders: list }, allowed));
+  }
+  React.useEffect(() => {
+    if (page !== "Apps") edit(false);
+    open(null);
+    if (ready && allowed.has(page) && recent[0] !== page)
+      persist({ recent: recentApps(JSON.stringify(recent), page) });
+  }, [page, ready]);
+  const tabs = [...pins];
+  tabs.splice(pins.length ? aloDockLibraryAfterIndex(pins) + 1 : 0, 0, "Apps");
+  return {
+    pins,
+    folders,
+    ids,
+    save,
+    tabs,
+    label,
+    ready,
+    editing,
+    edit,
+    query,
+    filter,
+    recent,
+    mode,
+    persist,
+    profiles,
+    base,
+    opened,
+    open,
+  };
+}
+
+// Convert the site's OKLCH tile stops to native sRGB.
+function color(l, c, h) {
+  const a = c * Math.cos((h * Math.PI) / 180),
+    b = c * Math.sin((h * Math.PI) / 180);
+  const x = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3,
+    y = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3,
+    z = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return (
+    "#" +
+    [
+      4.0767416621 * x - 3.3077115913 * y + 0.2309699292 * z,
+      -1.2684380046 * x + 2.6097574011 * y - 0.3413193965 * z,
+      -0.0041960863 * x - 0.7034186147 * y + 1.707614701 * z,
+    ]
+      .map((v) =>
+        Math.round(
+          255 *
+            Math.max(0, Math.min(1, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)),
+        )
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
+}
+function Picture({ id, size = 60 }) {
+  const { Icon, turn } = lookup.get(id);
+  const hue = 250 + turn,
+    mira = id === "Mira";
+  return (
+    <LinearGradient
+      colors={
+        mira
+          ? [color(0.36, 0.06, hue), color(0.24, 0.07, hue + 40)]
+          : [color(0.68, 0.15, hue), color(0.51, 0.17, hue + 14)]
+      }
+      start={{ x: 0.24, y: 0 }}
+      end={{ x: 0.76, y: 1 }}
+      style={{
+        ...center,
+        width: size,
+        height: size,
+        borderRadius: size * 0.3,
+        borderTopWidth: 1,
+        borderTopColor: "#ffffff47",
+      }}
+    >
+      <Icon size={size * (mira ? 0.66 : 0.5)} color="white" strokeWidth={1.9} />
+    </LinearGradient>
+  );
+}
+function Folder({ folder }) {
+  return (
+    <View style={{ width: 28, height: 28, gap: 2, flexDirection: "row", flexWrap: "wrap" }}>
+      {folder.apps.slice(0, 4).map((id) => {
+        const I = dockIcons[id];
+        return <Tint icon={I} key={id} size={13} color="#eee" />;
+      })}
+    </View>
+  );
+}
+function Tiles({ title, items, width, go, dock, place, clear }) {
+  const cols = Math.max(
+    3,
+    Math.floor((width - 4) / (useWindowDimensions().width >= 1024 ? 96 : 86.4)),
+  );
+  return (
+    <View style={{ ...panel, paddingHorizontal: 2, paddingBottom: 8 }}>
+      <Text style={{ ...ink, fontSize: 15, paddingHorizontal: 14 }}>{title}</Text>
+      {clear && (
+        <View style={{ position: "absolute", right: 6, top: 2 }}>
+          <Action label="Leeren" press={clear} />
+        </View>
+      )}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 4 }}>
+        {items.map((id) => {
+          const pinned = dock.pins.includes(id),
+            Badge = pinned ? Check : Plus;
+          return (
+            <View key={id} style={{ width: 100 / cols + "%" }}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => go(id)}
+                style={({ pressed }) => ({
+                  paddingVertical: 6,
+                  alignItems: "center",
+                  gap: 7,
+                  minHeight: 96,
+                  opacity: pressed ? 0.6 : 1,
+                })}
+              >
+                <Picture id={id} />
+                <Text
+                  style={{
+                    ...ink,
+                    fontWeight: "500",
+                    fontSize: 12,
+                    lineHeight: 15,
+                    letterSpacing: -0.24,
+                    textAlign: "center",
+                  }}
+                >
+                  {dock.label(id)}
+                </Text>
+              </Pressable>
+              {place && (
+                <Pressable
+                  accessibilityLabel={pinned ? id + " ist bereits im Dock" : id + " ins Dock"}
+                  style={{
+                    ...center,
+                    position: "absolute",
+                    top: -8,
+                    right: 0,
+                    width: 44,
+                    height: 44,
+                  }}
+                  onPress={() => place(id)}
+                >
+                  <View
+                    style={{
+                      ...center,
+                      width: 24,
+                      height: 24,
+                      borderRadius: 12,
+                      backgroundColor: pinned ? "#21955a" : "#fafafa",
+                    }}
+                  >
+                    <Badge size={18} color={pinned ? "white" : "#080808"} strokeWidth={2.6} />
+                  </View>
+                </Pressable>
+              )}
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+function More({ dock, place }) {
+  const { pins, folders, save, profiles, persist, base } = dock;
+  const [form, setForm] = useState(null),
+    [name, type] = useState("");
+  const start = (label = "", apps = []) => setForm({ id: "folder:" + randomUUID(), label, apps });
+  function submit() {
+    if (!form.label.trim() || !form.apps.length)
+      return Alert.alert("Gib einen Namen ein und wähle mindestens eine App.");
+    const found = folders.some((f) => f.id === form.id);
+    if (!found && folders.length >= 12) return Alert.alert("Bis zu zwölf Ordner sind möglich.");
+    save(pins, found ? folders.map((f) => (f.id === form.id ? form : f)) : [...folders, form]);
+    setForm(null);
+  }
+  function add() {
+    const next = addDockProfile(profiles, name, pins, "p:" + randomUUID());
+    if (!next) return Alert.alert("Wähle einen freien Namen. Bis zu sechs Profile sind möglich.");
+    persist({ profiles: next });
+    type("");
+  }
+  return (
+    <View style={{ gap: 8 }}>
+      {folders.map((f) => (
+        <View key={f.id} style={row}>
+          <Folder folder={f} />
+          <Pressable
+            style={{ flex: 1, minHeight: 44, justifyContent: "center" }}
+            accessibilityLabel={f.label + " bearbeiten"}
+            onPress={() => setForm(f)}
+          >
+            <Text style={ink}>{f.label}</Text>
+          </Pressable>
+          <Action
+            label={f.label + " ins Dock"}
+            Icon={pins.includes(f.id) ? Check : Plus}
+            press={() => place(f.id)}
+          />
+          <Action
+            label={f.label + " löschen"}
+            Icon={X}
+            press={() =>
+              Alert.alert(
+                "Ordner löschen?",
+                f.label + " wird aus allen Dock-Profilen entfernt. Deine Apps bleiben erhalten.",
+                [
+                  { text: "Abbrechen" },
+                  {
+                    text: "Löschen",
+                    onPress: () =>
+                      save(
+                        pins.filter((id) => id !== f.id),
+                        folders.filter((item) => item.id !== f.id),
+                      ),
+                  },
+                ],
+              )
+            }
+          />
+        </View>
+      ))}
+      {!form ? (
+        <>
+          <Action label="Neuer Ordner" press={() => start()} />
+          <View style={{ ...row, flexWrap: "wrap" }}>
+            {sections
+              .slice(1, 4)
+              .filter(([title]) => !folders.some((f) => f.label === title))
+              .map(([title, items]) => (
+                <Action
+                  key={title}
+                  label={"+ " + title}
+                  round
+                  press={() =>
+                    start(
+                      title,
+                      items.map(([id]) => id),
+                    )
+                  }
+                />
+              ))}
+          </View>
+        </>
+      ) : (
+        <>
+          <TextInput
+            style={field}
+            placeholderTextColor="#bbb"
+            placeholder="Ordnername"
+            value={form.label}
+            maxLength={28}
+            onChangeText={(label) => setForm({ ...form, label })}
+          />
+          <View style={{ ...row, flexWrap: "wrap" }}>
+            {names.map((id) => {
+              const on = form.apps.includes(id);
+              return (
+                <Action
+                  key={id}
+                  label={dock.label(id)}
+                  selected={on}
+                  round
+                  press={() =>
+                    setForm({
+                      ...form,
+                      apps: on ? form.apps.filter((x) => x !== id) : [...form.apps, id],
+                    })
+                  }
+                />
+              );
+            })}
+          </View>
+          <View style={row}>
+            <Action label="Abbrechen" press={() => setForm(null)} />
+            <Action label="Ordner speichern" press={submit} />
+          </View>
+        </>
+      )}
+      <Text style={ink}>Dock-Profile</Text>
+      <Action
+        round
+        selected={profiles.separate}
+        label={(profiles.separate ? "✓ " : "") + "Handy und Tablet getrennt"}
+        press={() => persist({ profiles: setDockSeparation(profiles, base, !profiles.separate) })}
+      />
+      {profiles.named.map((p) => (
+        <View key={p.id} style={row}>
+          <Text style={{ ...ink, flex: 1 }}>{p.name}</Text>
+          <Action label="Anwenden" press={() => save(p.pins)} />
+          <Action
+            Icon={X}
+            label={p.name + " löschen"}
+            press={() =>
+              persist({
+                profiles: { ...profiles, named: profiles.named.filter((x) => x.id !== p.id) },
+              })
+            }
+          />
+        </View>
+      ))}
+      <TextInput
+        style={field}
+        value={name}
+        placeholder="Profilname"
+        placeholderTextColor="#bbb"
+        maxLength={28}
+        onChangeText={type}
+      />
+      <Action label="Aktuelles Dock speichern" press={add} />
+      <Action label="Standard-Dock wiederherstellen" press={() => save([...ALO_DOCK_DEFAULTS])} />
+    </View>
+  );
+}
+function Editor({ dock, swap, cancel, place }) {
+  const { pins, save, label, ids, folders } = dock;
+  const [more, expand] = useState(false);
+  const { height } = useWindowDimensions();
+  return (
+    <View
+      style={{
+        ...panel,
+        backgroundColor: "#181818",
+        maxHeight: height < 540 ? "47%" : "43%",
+        padding: 10,
+        borderRadius: 22,
+      }}
+    >
+      <View style={row}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ ...ink, fontSize: 17 }}>
+            {swap ? label(swap.incoming) + " ins Dock" : "Dein Dock"}
+          </Text>
+          <Text style={muted}>
+            {swap
+              ? "Alle Plätze sind belegt. Welcher Eintrag macht Platz?"
+              : pins.length + " von 4 Plätzen belegt"}
+          </Text>
+        </View>
+        <Action label={swap ? "Abbrechen" : "Fertig"} press={cancel} />
+      </View>
+      <ScrollView
+        key={swap ? "swap" : "list"}
+        keyboardShouldPersistTaps="handled"
+        nestedScrollEnabled
+      >
+        {!pins.length && (
+          <Text style={muted}>Das Dock ist leer. Wähle eine App aus der Bibliothek.</Text>
+        )}
+        {pins.map((id, i) => {
+          const f = folders.find((f) => f.id === id);
+          const move = (at) => save(placeInAloDock(pins, id, at, ids));
+          return (
+            <View key={id} style={{ ...row, minHeight: 50, gap: 4 }}>
+              {f ? <Folder folder={f} /> : <Picture id={id} size={34} />}
+              <Text style={{ ...ink, flex: 1 }} numberOfLines={2}>
+                {label(id)}
+              </Text>
+              {swap ? (
+                <Action
+                  label="Ersetzen"
+                  press={() => {
+                    const next = replaceAloDockPin(pins, swap.pins, swap.incoming, id, ids);
+                    if (next) save(next);
+                    else Alert.alert("Das Dock hat sich geändert. Bitte erneut auswählen.");
+                    cancel();
+                  }}
+                />
+              ) : (
+                <>
+                  <Action
+                    Icon={Left}
+                    label={label(id) + " nach links"}
+                    disabled={!i}
+                    press={() => move(i - 1)}
+                  />
+                  <Action
+                    Icon={Right}
+                    label={label(id) + " nach rechts"}
+                    disabled={i === pins.length - 1}
+                    press={() => move(i + 1)}
+                  />
+                  <Action
+                    Icon={X}
+                    label={label(id) + " entfernen"}
+                    press={() => save(pins.filter((x) => x !== id))}
+                  />
+                </>
+              )}
+            </View>
+          );
+        })}
+        {!swap && (
+          <>
+            <Action
+              label="Ordner, Profile und Standard"
+              selected={more}
+              press={() => expand(!more)}
+            />
+            {more && <More dock={dock} place={place} />}
+          </>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+function Day({ dock, go }) {
+  const [expanded, toggle] = useState(false);
+  const view = dayView(dock.mode, new Date().getHours());
+  return (
+    <View style={{ ...panel, paddingVertical: 0 }}>
+      <Pressable
+        style={{ ...row, minHeight: 52 }}
+        accessibilityState={{ expanded }}
+        onPress={() => toggle(!expanded)}
+      >
+        <Tint
+          icon={Right}
+          color="#eee"
+          size={16}
+          style={{ transform: [{ rotate: expanded ? "90deg" : "0deg" }] }}
+        />
+        <Text style={ink}>{view.greeting || "Tagesansicht"}</Text>
+      </Pressable>
+      {expanded && (
+        <>
+          <Text style={ink}>Tagesansicht</Text>
+          <View style={{ ...row, flexWrap: "wrap" }}>
+            {Object.entries(dayModes).map(([id, m]) => (
+              <Action
+                key={id}
+                round
+                selected={dock.mode === id}
+                label={m.label}
+                press={() => dock.persist({ mode: id })}
+              />
+            ))}
+          </View>
+          <View style={{ ...row, flexWrap: "wrap", paddingBottom: 10 }}>
+            {view.ids
+              .filter((id) => shortcuts[id])
+              .map((id) => (
+                <Action
+                  key={id}
+                  round
+                  label={dock.label(shortcuts[id])}
+                  press={() => go(shortcuts[id])}
+                />
+              ))}
+          </View>
+        </>
+      )}
+    </View>
+  );
+}
+export function Library({ dock, go, controls }) {
+  const { pins, save, ids, query, filter, editing, edit, recent } = dock;
+  const { width } = useWindowDimensions();
+  const wide = width >= 1024;
+  const available = Math.min(width, wide ? 1024 : 736) - 32;
+  const [swap, setSwap] = useState(null);
+  const search = React.useRef(),
+    list = React.useRef();
+  const filtered = filterLibraryAppsByQuery(catalog, query, (app) => app.section);
+  function cancel() {
+    if (swap) setSwap(null);
+    else edit(false);
+  }
+  React.useEffect(() => {
+    if (!editing) return;
+    const h = BackHandler.addEventListener("hardwareBackPress", () => {
+      cancel();
+      return true;
+    });
+    return () => h.remove();
+  }, [editing, swap]);
+  function place(id) {
+    if (pins.includes(id)) return Alert.alert(dock.label(id) + " ist bereits im Dock.");
+    Keyboard.dismiss();
+    if (pins.length >= 4) setSwap({ incoming: id, pins: [...pins] });
+    else save(placeInAloDock(pins, id, pins.length, ids));
+  }
+  function change(value) {
+    filter(value);
+    list.current?.scrollTo({ y: 0, animated: false });
+  }
+  return (
+    <View
+      style={{
+        flex: 1,
+        width: "100%",
+        maxWidth: wide ? 1024 : 736,
+        alignSelf: "center",
+        paddingHorizontal: 16,
+        paddingTop: 12,
+        gap: 10,
+      }}
+    >
+      <ScrollView
+        ref={list}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: 12, paddingBottom: 12 }}
+      >
+        <View style={{ ...row, justifyContent: "space-between", marginBottom: 12 }}>
+          <Action label="Zurück zu Mira" Icon={Left} round press={() => go("Mira")} />
+          <Text style={{ ...ink, fontSize: 20 }}>Alo-Apps</Text>
+          <View style={{ ...row, gap: 6 }}>
+            {controls && <Action label="Kontrollzentrum" Icon={Sliders} round press={controls} />}
+            <Action label="Einstellungen" Icon={Settings} round press={() => go("Profil")} />
+          </View>
+        </View>
+        {!query && !editing && recent.length > 0 && (
+          <Tiles
+            dock={dock}
+            title="Zuletzt geöffnet"
+            items={recent.slice(0, 4)}
+            go={go}
+            width={available}
+            clear={() => dock.persist({ recent: [] })}
+          />
+        )}
+        <View
+          style={{
+            gap: 12,
+            flexDirection: wide ? "row" : "column",
+            flexWrap: wide ? "wrap" : "nowrap",
+          }}
+        >
+          {sections.map(([title]) => {
+            const items = filtered.filter((app) => app.section === title).map((app) => app.id);
+            const w = wide ? (available - 12) / 2 : available;
+            return items.length ? (
+              <View key={title} style={{ width: w }}>
+                <Tiles
+                  width={w}
+                  dock={dock}
+                  go={go}
+                  items={items}
+                  title={title}
+                  place={editing ? place : null}
+                />
+              </View>
+            ) : null;
+          })}
+        </View>
+        {!filtered.length && (
+          <Text style={{ ...muted, textAlign: "center" }}>Keine Apps gefunden</Text>
+        )}
+        {!query && !editing && <Day dock={dock} go={go} />}
+      </ScrollView>
+      <View
+        style={{
+          ...row,
+          backgroundColor: "#303030",
+          borderRadius: 26,
+          minHeight: 50,
+          paddingLeft: 14,
+          paddingRight: 6,
+          borderWidth: 1,
+          borderColor: "#474747",
+          gap: width < 360 ? 2 : 6,
+        }}
+      >
+        <Tint icon={Search} color="#eee" size={20} />
+        <TextInput
+          ref={search}
+          style={{ flex: 1, height: 46, color: "white", fontSize: 16 }}
+          accessibilityLabel="Apps suchen"
+          placeholderTextColor="#b9b9b9"
+          placeholder="Apps suchen"
+          maxLength={ALO_LIBRARY_QUERY_LIMIT}
+          returnKeyType="search"
+          value={query}
+          onChangeText={change}
+        />
+        {!!query && (
+          <Action
+            Icon={X}
+            label="App-Suche zurücksetzen"
+            press={() => {
+              change("");
+              search.current?.focus();
+            }}
+          />
+        )}
+        <Action
+          label="Bearbeiten"
+          disabled={!dock.ready}
+          press={() => {
+            Keyboard.dismiss();
+            setSwap(null);
+            edit(!editing);
+          }}
+        />
+      </View>
+      {editing && <Editor dock={dock} swap={swap} cancel={cancel} place={place} />}
+    </View>
+  );
+}
+function DragPin({ dock, id, stride, children }) {
+  const start = React.useRef(null);
+  const [offset, setOffset] = useState(0);
+  function reset() {
+    start.current = null;
+    setOffset(0);
+  }
+  return (
+    <View style={{ flex: 1, zIndex: offset ? 2 : 1, transform: [{ translateX: offset }] }}>
+      {children}
+      <View
+        accessible
+        accessibilityLabel={dock.label(id) + " im Dock ziehen"}
+        style={{
+          ...center,
+          position: "absolute",
+          inset: 0,
+          backgroundColor: offset ? "#264260cc" : "transparent",
+          borderRadius: 18,
+        }}
+        onStartShouldSetResponder={() => true}
+        onResponderGrant={(e) => {
+          start.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+        }}
+        onResponderMove={(e) => {
+          if (start.current) setOffset(e.nativeEvent.pageX - start.current.x);
+        }}
+        onResponderTerminate={reset}
+        onResponderRelease={(e) => {
+          if (!start.current) return;
+          const at = dockDropIndex(
+            dock.tabs,
+            dock.pins,
+            id,
+            e.nativeEvent.pageX - start.current.x,
+            e.nativeEvent.pageY - start.current.y,
+            stride,
+          );
+          reset();
+          if (at >= 0 && at !== dock.pins.indexOf(id))
+            dock.save(placeInAloDock(dock.pins, id, at, dock.ids));
+        }}
+      >
+        <Tint
+          icon={Grip}
+          color="#eee"
+          size={15}
+          style={{ position: "absolute", right: 1, top: 2 }}
+        />
+      </View>
+    </View>
+  );
+}
+export function Dock({ dock, active, go }) {
+  const { tabs, folders, label, open, opened } = dock;
+  const folder = folders.find((f) => f.id === opened);
+  const [width, measure] = useState(0);
+  const index = tabs.includes(active)
+    ? tabs.indexOf(active)
+    : tabs.findIndex((id) => folders.find((f) => f.id === id)?.apps.includes(active));
+  const selected = index < 0 ? tabs.indexOf("Apps") : index;
+  const slot = (width - 20 - 3 * (tabs.length - 1)) / tabs.length;
+  const x = React.useRef(new Animated.Value(0)).current;
+  const previous = React.useRef(0);
+  const [still, reduce] = useState(true);
+  React.useEffect(() => {
+    let live = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((v) => {
+      if (live) reduce(v);
+    });
+    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", reduce);
+    return () => {
+      live = false;
+      sub.remove();
+    };
+  }, []);
+  React.useEffect(() => {
+    if (!width) return;
+    const toValue = selected * (slot + 3);
+    if (still || previous.current !== slot) x.setValue(toValue);
+    else
+      Animated.spring(x, {
+        toValue,
+        damping: 25,
+        stiffness: 300,
+        mass: 1,
+        useNativeDriver: true,
+      }).start();
+    previous.current = slot;
+    return () => x.stopAnimation();
+  }, [slot, selected, still, width]);
+  return (
+    <View
+      style={{ ...row, paddingHorizontal: 10, paddingVertical: 9, gap: 3 }}
+      onLayout={(e) => measure(e.nativeEvent.layout.width)}
+    >
+      {width > 0 && (
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: 10,
+            top: 9,
+            height: 48,
+            width: slot,
+            transform: [{ translateX: x }],
+          }}
+        >
+          <LinearGradient
+            colors={["#233d4a", "#192b3c"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={{ flex: 1, borderRadius: 18 }}
+          />
+        </Animated.View>
+      )}
+      {tabs.map((id, i) => {
+        const f = folders.find((item) => item.id === id),
+          I = id === "Apps" ? Grid : dockIcons[id];
+        const button = (
+          <Pressable
+            key={id}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: i === selected }}
+            accessibilityLabel={id === "Apps" ? "App-Bibliothek" : label(id)}
+            style={({ pressed }) => ({
+              ...center,
+              height: 48,
+              flex: 1,
+              transform: [{ scale: pressed ? 0.94 : 1 }],
+            })}
+            onPress={() => (f ? open(id) : go(id))}
+            onLongPress={
+              id === "Apps"
+                ? () => {
+                    go("Apps");
+                    dock.edit(true);
+                  }
+                : undefined
+            }
+          >
+            {f ? (
+              <Folder folder={f} />
+            ) : (
+              <Tint
+                icon={I}
+                color={selected === i ? "#badcff" : "#c2c2c2"}
+                strokeWidth={1.9}
+                size={25}
+              />
+            )}
+          </Pressable>
+        );
+        return dock.editing && id !== "Apps" ? (
+          <DragPin key={id} id={id} dock={dock} stride={slot + 3}>
+            {button}
+          </DragPin>
+        ) : (
+          button
+        );
+      })}
+      {!!folder && (
+        <Modal
+          transparent
+          animationType={still ? "none" : "fade"}
+          onRequestClose={() => open(null)}
+        >
+          <View style={{ flex: 1, justifyContent: "flex-end", padding: 16, paddingBottom: 80 }}>
+            <Pressable
+              style={{ position: "absolute", inset: 0, backgroundColor: "#0009" }}
+              accessibilityLabel="Schließen"
+              onPress={() => open(null)}
+            />
+            <ScrollView
+              style={{
+                maxHeight: "70%",
+                flexGrow: 0,
+                borderRadius: 26,
+                backgroundColor: "#181818",
+              }}
+            >
+              <Tiles
+                title={folder.label}
+                items={folder.apps}
+                width={width - 32}
+                dock={dock}
+                go={(id) => {
+                  open(null);
+                  go(id);
+                }}
+              />
+            </ScrollView>
+          </View>
+        </Modal>
+      )}
+    </View>
+  );
+}

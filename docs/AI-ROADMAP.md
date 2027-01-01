@@ -3605,3 +3605,8 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Insel und Kontrollzentrum zeigen Termine, Stundenplan, fällige Aufgaben (abhaken mit Rückgängig), Einkaufsliste, Countdown, Tagesziel, Serie und ungelesene Nachrichten.
 - [x] Was in 30 Minuten beginnt, gerade läuft oder fällig wird, meldet sich von selbst; „Insel immer zeigen“ ist freiwillig und anfangs aus.
 - [ ] Prüfung am echten Gerät und Veröffentlichung durch den Eigentümer.
+
+### 2027-01-01 · Alo Android 1.0.15
+- [x] Expo SDK 54 und React Native mit gemeinsamem Supabase-Projekt als eigener Android-Client unter `expo/`. Umfang und offene Abnahme in `expo/README.md` und `expo/PARITY.md`. Neonhain ausgenommen.
+- [x] ARM64-Testpakete lokal geprüft. Anschließend gemeinsame Module für Mira, Profil und Marketplace an 37fe15f8 angeglichen und Expo-Node-Prüfungen wiederholt.
+- [ ] Android-Build im GitHub-Workflow, Pixelabgleich, fehlende Funktionen und Update-Auslieferung prüfen. Der Nutzer wünscht den GitHub-Stand bereits vor vollständiger Parität.

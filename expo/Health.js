@@ -1,0 +1,1077 @@
+import { Text, View, ScrollView, TextInput, Pressable, LinearGradient, Tint } from "./Theme";
+import React, { useEffect, useRef, useState, useId } from "react";
+import {
+  AccessibilityInfo,
+  AppState,
+  Animated,
+  Easing,
+  useWindowDimensions,
+  Linking,
+  Alert,
+} from "react-native";
+import Svg, { G, Path, Circle, ClipPath, Defs } from "react-native-svg";
+
+import * as vault from "expo-secure-store";
+import Pulse from "lucide-react-native/icons/heart-pulse";
+import Steps from "lucide-react-native/icons/footprints";
+import Moon from "lucide-react-native/icons/moon";
+import Flame from "lucide-react-native/icons/flame";
+import Fitness from "lucide-react-native/icons/dumbbell";
+import Watch from "lucide-react-native/icons/watch";
+import Plus from "lucide-react-native/icons/plus";
+import Minus from "lucide-react-native/icons/minus";
+import Left from "lucide-react-native/icons/chevron-left";
+import Right from "lucide-react-native/icons/chevron-right";
+import { db } from "./client";
+import {
+  healthGoal,
+  healthWeek,
+  healthWeeksBack,
+  healthDayText,
+  healthSource,
+  measuredHealthValue,
+  averageMeasuredHealthValue,
+  formatDecimal,
+  formatPlain,
+  HEALTH_MEASURES,
+  localDay,
+  loadHealth,
+  saveHealth,
+  HealthEntryInputError,
+} from "./health-data";
+
+const row = { flexDirection: "row", alignItems: "center", gap: 8 };
+const center = { justifyContent: "center", alignItems: "center" };
+const ink = { color: "#f8f8f8", fontWeight: "600", fontSize: 15 };
+const sub = { color: "#c1c4cb", fontSize: 13, lineHeight: 19 };
+const heading = { ...ink, fontWeight: "700", fontSize: 20, letterSpacing: -0.6 };
+const panel = { borderRadius: 24, backgroundColor: "#19191b", padding: 16, gap: 12 };
+const field = {
+  ...ink,
+  minHeight: 46,
+  backgroundColor: "#080809",
+  borderRadius: 12,
+  paddingHorizontal: 12,
+};
+const blue = "#badcff";
+const colors = ["#338ced", "#00a888", "#f29a58"];
+const dateText = (day, options = { day: "numeric", month: "short" }) =>
+  new Date(day + "T12:00:00").toLocaleDateString("de-DE", options);
+const dayName = (day) => dateText(day, { weekday: "long", day: "numeric", month: "long" });
+function Button({ label, Icon, action, active = false, disabled = false, only = false, style }) {
+  const color = active ? "#111" : "#f8f8f8";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled, selected: active }}
+      disabled={disabled}
+      onPress={action}
+      style={({ pressed }) => [
+        {
+          ...row,
+          ...center,
+          minHeight: 44,
+          minWidth: 44,
+          paddingHorizontal: 6,
+          borderRadius: 14,
+          backgroundColor: active ? blue : "#000a",
+          opacity: disabled ? 0.38 : pressed ? 0.6 : 1,
+        },
+        style,
+      ]}
+    >
+      {Icon && <Tint icon={Icon} color={color} size={19} />}
+      {!only && (
+        <Text style={{ ...ink, color, textAlign: "center", flexShrink: 1, fontSize: 14 }}>
+          {label}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+function useProgress(key) {
+  const [progress, set] = useState(1);
+  useEffect(() => {
+    let alive = true,
+      animation;
+    const v = new Animated.Value(0);
+    const listener = v.addListener(({ value }) => {
+      if (alive) set(value);
+    });
+    function motion(still) {
+      if (!alive) return;
+      animation?.stop();
+      if (still) {
+        set(1);
+        return;
+      }
+      v.setValue(0);
+      animation = Animated.timing(v, {
+        toValue: 1,
+        duration: 1100,
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
+        useNativeDriver: false,
+      });
+      animation.start();
+    }
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then(motion)
+      .catch(() => {});
+    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", motion);
+    return () => {
+      alive = false;
+      sub.remove();
+      animation?.stop();
+      v.removeListener(listener);
+    };
+  }, [key]);
+  return progress;
+}
+function Rings({ entry, goal }) {
+  const { width } = useWindowDimensions();
+  const size = width >= 416 ? 152 : Math.min(120, Math.max(92, width * 0.27));
+  const progress = useProgress(entry.day);
+  const ratios = [entry.steps / goal, entry.sleep_min / 480];
+  return (
+    <View
+      style={{
+        ...row,
+        gap: width >= 416 ? 32 : Math.max(14, width * 0.04),
+        marginTop: 14,
+        marginBottom: 6,
+      }}
+    >
+      <Svg width={size} height={size} viewBox="0 0 100 100">
+        {[42, 29].map((r, i) => {
+          const length = 2 * Math.PI * r;
+          return (
+            <G key={i} transform="rotate(-90 50 50)" fill="none" stroke={colors[i]} strokeWidth={9}>
+              <Circle cx={50} cy={50} r={r} strokeOpacity={0.2} />
+              {ratios[i] > 0 && progress > 0 && (
+                <Circle
+                  cx={50}
+                  cy={50}
+                  r={r}
+                  strokeLinecap="round"
+                  strokeDasharray={[length * Math.min(1, ratios[i]) * progress, length]}
+                />
+              )}
+            </G>
+          );
+        })}
+      </Svg>
+      <View style={{ flex: 1, gap: 10 }}>
+        {[Steps, Moon, Flame].map((Icon, i) => {
+          const v = measuredHealthValue([entry.steps, entry.sleep_min, entry.active_kcal][i]);
+          const val = v
+            ? i === 1
+              ? formatDecimal((v * progress) / 60) + " h"
+              : formatPlain(Math.round(v * progress)) + (i === 2 ? " kcal" : "")
+            : "—";
+          return (
+            <View key={i}>
+              <View style={{ ...row, gap: 5 }}>
+                <Tint icon={Icon} size={15} color={colors[i]} />
+                <Text style={{ ...sub, flexShrink: 1 }}>
+                  {["Schritte", "Schlaf", "Aktive Energie"][i]}
+                </Text>
+              </View>
+              <Text style={{ ...heading, fontSize: 19 }}>{val}</Text>
+              {(!v || i < 2) && (
+                <Text style={{ ...sub, fontSize: 12 }}>
+                  {v
+                    ? Math.round(ratios[i] * 100) + " % von " + (i ? "8 h" : formatPlain(goal))
+                    : "Nicht erfasst"}
+                </Text>
+              )}
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+const glassPath = "M6 4h36l-4 48a5 5 0 0 1-5 4.6H15A5 5 0 0 1 10 52Z";
+function Glass({ water }) {
+  const id = "glass" + useId().replace(/\W/g, "");
+  const t = useProgress(water);
+  const y = (1 - Math.min(1, water / 2500)) * 54 + 2;
+  return (
+    <Svg width={30} height={38} viewBox="0 0 48 60">
+      <Defs>
+        <ClipPath id={id}>
+          <Path d={glassPath} />
+        </ClipPath>
+      </Defs>
+      <G clipPath={"url(#" + id + ")"}>
+        <Path
+          transform={"translate(" + (t - 1) * 32 + " " + y + ")"}
+          d="M-48 4q12-6 24 0t24 0 24 0 24 0 24 0 24 0V64H-48Z"
+          fill="#338ced"
+        />
+      </G>
+      {water > 0 && t < 1 && <Circle cx={24} cy={6 + t * y} r={2.6} fill="#338ced" />}
+      <Path d={glassPath} stroke="#bcbec4" strokeWidth={1.8} fill="none" />
+    </Svg>
+  );
+}
+const feelings = ["Schwer", "Mäßig", "Okay", "Gut", "Top"];
+function Quick({ uid, day, minutes }) {
+  const [values, set] = useState(null),
+    [failed, fail] = useState(false),
+    [undo, offer] = useState(0);
+  const key = "health.quick." + uid + "." + day;
+  const ref = useRef(null),
+    queue = useRef(Promise.resolve());
+  useEffect(() => {
+    let live = true;
+    vault
+      .getItemAsync(key)
+      .then((raw) => {
+        const v = raw ? JSON.parse(raw) : { water: 0, mood: null, sleep: null };
+        if (
+          !Number.isFinite(v?.water) ||
+          v.water < 0 ||
+          (v.sleep != null && !Number.isFinite(v.sleep))
+        )
+          throw Error();
+        if (live) {
+          ref.current = v;
+          set(v);
+        }
+      })
+      .catch(() => {
+        if (live) fail(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  function write(patch) {
+    const next = { ...ref.current, ...patch };
+    ref.current = next;
+    set(next);
+    queue.current = queue.current
+      .then(() => vault.setItemAsync(key, JSON.stringify(next)))
+      .then(() => fail(false))
+      .catch(() => fail(true));
+  }
+  if (!values)
+    return failed ? (
+      <Text style={sub}>Die lokalen Einträge konnten nicht gelesen werden.</Text>
+    ) : null;
+  const { water, mood, sleep } = values;
+  const hours = sleep ?? (minutes ? Math.round(minutes / 15) / 4 : null);
+  const half = {
+    ...panel,
+    backgroundColor: "transparent",
+    padding: 12,
+    flex: 1,
+    justifyContent: "space-between",
+  };
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <LinearGradient style={half} colors={["#093954", "#0b1c28"]}>
+          <View>
+            <View style={{ ...row, justifyContent: "space-between", gap: 0 }}>
+              <Text style={{ ...heading, flexShrink: 1, fontSize: 18 }}>
+                {formatDecimal(water / 1000, 2)} l
+              </Text>
+              <Glass water={water} />
+            </View>
+            <Text style={sub}>von 2,5 l Wasser</Text>
+          </View>
+          <View style={row}>
+            {[250, 500].map((ml) => (
+              <Button
+                key={ml}
+                style={{ flex: 1, paddingHorizontal: 0 }}
+                label={"+" + ml}
+                action={() => {
+                  write({ water: ref.current.water + ml });
+                  offer(ml);
+                }}
+              />
+            ))}
+          </View>
+        </LinearGradient>
+        <LinearGradient style={half} colors={["#30294d", "#1c192b"]}>
+          <View>
+            <Text style={heading}>{hours === null ? "—" : formatPlain(hours) + " h"}</Text>
+            <Text style={sub}>
+              {hours === null
+                ? "Schlaf letzte Nacht"
+                : sleep == null
+                  ? "Schlaf, gemessen"
+                  : "Schlaf"}
+            </Text>
+          </View>
+          <View style={row}>
+            <Button
+              style={{ flex: 1 }}
+              label="Eine halbe Stunde weniger Schlaf"
+              only
+              Icon={Minus}
+              action={() => write({ sleep: Math.max(0.5, (hours ?? 8) - 0.5) })}
+            />
+            <Button
+              style={{ flex: 1 }}
+              label={
+                hours === null ? "8 Stunden Schlaf eintragen" : "Eine halbe Stunde mehr Schlaf"
+              }
+              only
+              Icon={Plus}
+              action={() => write({ sleep: hours === null ? 8 : Math.min(24, hours + 0.5) })}
+            />
+          </View>
+        </LinearGradient>
+      </View>
+      {!!undo && (
+        <Button
+          label={undo + " ml Wasser rückgängig machen"}
+          action={() => {
+            write({ water: Math.max(0, water - undo) });
+            offer(0);
+          }}
+        />
+      )}
+      <LinearGradient
+        style={{ ...panel, backgroundColor: "transparent" }}
+        colors={["#423317", "#241f13"]}
+      >
+        <Text style={{ ...ink, fontSize: 16 }}>{feelings[mood] || "Wie fühlst du dich?"}</Text>
+        <View style={row}>
+          {["😫", "😕", "😐", "🙂", "🔥"].map((face, i) => (
+            <Pressable
+              key={i}
+              accessibilityRole="button"
+              accessibilityLabel={feelings[i]}
+              accessibilityState={{ selected: mood === i }}
+              onPress={() => write({ mood: mood === i ? null : i })}
+              style={{
+                ...center,
+                flex: 1,
+                minHeight: 44,
+                borderRadius: 14,
+                backgroundColor: mood === i ? blue : "#000b",
+              }}
+            >
+              <Text style={{ fontSize: 21 }}>{face}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </LinearGradient>
+      {failed && (
+        <Text accessibilityRole="alert" style={sub}>
+          Das ließ sich auf diesem Gerät nicht speichern.
+        </Text>
+      )}
+    </View>
+  );
+}
+const blank = { steps: "", kcal: "", sleepHours: "", weight: "" };
+const pretty = (day) => day.split("-").reverse().join(".");
+function Entry({ uid, day, update }) {
+  const [date, change] = useState(pretty(day)),
+    [draft, edit] = useState(blank),
+    [message, notify] = useState(""),
+    [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  async function store() {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    notify("");
+    try {
+      const { entry, profileSaved } = await saveHealth(db, uid, date, draft);
+      edit(blank);
+      update(entry);
+      notify(
+        profileSaved
+          ? "Gesundheitsdaten gespeichert ✓"
+          : "Tageswerte gespeichert. Das Profilgewicht konnte nicht aktualisiert werden.",
+      );
+    } catch (error) {
+      notify(
+        error instanceof HealthEntryInputError
+          ? error.message
+          : "Speichern nicht bestätigt. Bitte aktualisiere den Verlauf und prüfe die Verbindung.",
+      );
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  return (
+    <View style={panel}>
+      <Text style={sub}>Ein gespeicherter Gewichtswert aktualisiert auch dein Profil.</Text>
+      <View style={{ ...row, flexWrap: "wrap", rowGap: 14 }}>
+        {[
+          ["day", "Datum", "TT.MM.JJJJ"],
+          ["steps", "Schritte", "8000"],
+          ["kcal", "Aktive kcal", "450"],
+          ["sleepHours", "Schlaf (h)", "7,5"],
+          ["weight", "Gewicht (kg)", "78"],
+        ].map(([key, title, example]) => (
+          <View key={key} style={{ width: key === "day" ? "100%" : "48%", gap: 5 }}>
+            <Text style={sub}>{title}</Text>
+            <TextInput
+              style={field}
+              accessibilityLabel={title}
+              editable={!busy}
+              value={key === "day" ? date : draft[key]}
+              placeholder={example}
+              placeholderTextColor="#949494"
+              maxLength={10}
+              keyboardType={key === "day" ? "default" : "decimal-pad"}
+              onChangeText={(value) => {
+                notify("");
+                if (key === "day") change(value);
+                else edit({ ...draft, [key]: value });
+              }}
+            />
+          </View>
+        ))}
+      </View>
+      {!!message && (
+        <Text accessibilityLiveRegion="polite" style={sub}>
+          {message}
+        </Text>
+      )}
+      <Button label={busy ? "Speichert …" : "Speichern"} active disabled={busy} action={store} />
+    </View>
+  );
+}
+function History({ entries, day, goal, initial = "steps" }) {
+  const [measure, pick] = useState(initial),
+    [back, move] = useState(0),
+    [chosen, select] = useState(null),
+    [limit, show] = useState(0);
+  const week = healthWeek(entries, day, back),
+    { of, text, unit } = HEALTH_MEASURES[measure];
+  const values = week.map(({ entry }) => (entry ? of(entry) : 0));
+  const max = Math.max(healthGoal(measure, goal) || 0, ...values) || 1;
+  const { average, count } = averageMeasuredHealthValue(values);
+  const current =
+    week.find((d) => d.day === chosen) ||
+    [...week].reverse().find((d) => d.entry && of(d.entry) > 0) ||
+    week[6];
+  const describe = (v) => (v > 0 ? text(v) + " " + unit : "Nicht erfasst");
+  const keys = Object.keys(HEALTH_MEASURES);
+  return (
+    <View style={panel}>
+      <View style={row}>
+        <View style={{ flex: 1 }}>
+          <Text style={heading}>Verlauf</Text>
+          <Text style={sub}>
+            {back ? dateText(week[0].day) + " bis " + dateText(week[6].day) : "Letzte 7 Tage"}
+          </Text>
+        </View>
+        <Button
+          Icon={Left}
+          only
+          label="Eine Woche früher"
+          disabled={back >= healthWeeksBack(entries, day)}
+          action={() => {
+            move(back + 1);
+            select(null);
+          }}
+        />
+        <Button
+          Icon={Right}
+          only
+          label="Eine Woche später"
+          disabled={!back}
+          action={() => {
+            move(back - 1);
+            select(null);
+          }}
+        />
+      </View>
+      <View style={row}>
+        {keys.map((k) => (
+          <Button
+            style={{ flex: 1, paddingHorizontal: 1 }}
+            key={k}
+            label={HEALTH_MEASURES[k].label}
+            active={measure === k}
+            action={() => {
+              pick(k);
+              select(null);
+            }}
+          />
+        ))}
+      </View>
+      <View>
+        <Text style={sub}>{dayName(current.day)}</Text>
+        <Text style={heading}>{describe(current.entry ? of(current.entry) : 0)}</Text>
+        {!!current.entry && (
+          <Text style={sub}>
+            {[healthDayText(current.entry, measure), healthSource(current.entry.source)]
+              .filter(Boolean)
+              .join(" · ")}
+          </Text>
+        )}
+      </View>
+      <View style={{ ...row, gap: 3 }}>
+        {week.map(({ day: d }, i) => (
+          <Pressable
+            key={d}
+            accessibilityRole="button"
+            accessibilityState={{ selected: current.day === d }}
+            accessibilityLabel={dayName(d) + ", " + describe(values[i])}
+            onPress={() => select(d)}
+            style={{
+              flex: 1,
+              alignItems: "center",
+              paddingVertical: 6,
+              gap: 5,
+              borderRadius: 12,
+              backgroundColor: current.day === d ? "#ffffff1c" : "transparent",
+            }}
+          >
+            <View
+              style={{
+                height: 104,
+                backgroundColor: "#ffffff08",
+                width: "55%",
+                borderRadius: 8,
+                justifyContent: "flex-end",
+              }}
+            >
+              <View
+                style={{
+                  borderRadius: 8,
+                  height: values[i] > 0 ? Math.max(4, (104 * values[i]) / max) : 0,
+                  backgroundColor: colors[keys.indexOf(measure)],
+                }}
+              />
+            </View>
+            <Text style={sub}>{dateText(d, { weekday: "short" }).slice(0, 2)}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text style={sub}>
+        {count
+          ? "Im Schnitt " +
+            text(average) +
+            " " +
+            unit +
+            " an " +
+            count +
+            (count === 1 ? " Tag" : " Tagen")
+          : "In dieser Woche ist dazu nichts erfasst."}
+      </Text>
+      {entries.length > 0 && (
+        <Button
+          label={
+            limit
+              ? "Liste schließen"
+              : entries.length === 1
+                ? "Den Tag als Liste"
+                : "Alle " + entries.length + " Tage als Liste"
+          }
+          action={() => show(limit ? 0 : 30)}
+        />
+      )}
+      {entries.slice(0, limit).map((entry) => (
+        <View
+          key={entry.day}
+          style={{ paddingVertical: 6, borderTopWidth: 1, borderColor: "#ffffff1a" }}
+        >
+          <Text style={ink}>
+            {pretty(entry.day)} {healthSource(entry.source)}
+          </Text>
+          <Text style={sub}>{healthDayText(entry) || "Nicht erfasst"}</Text>
+        </View>
+      ))}
+      {limit > 0 && entries.length > limit && (
+        <Button label="Weitere Tage" action={() => show(limit + 30)} />
+      )}
+    </View>
+  );
+}
+function Weight({ entries }) {
+  const data = entries
+    .filter((d) => d.weight_kg > 0)
+    .slice(0, 14)
+    .reverse();
+  if (data.length < 2) return <Text style={sub}>Gewichtstrend · mindestens 2 Einträge nötig.</Text>;
+  const weights = data.map((d) => d.weight_kg),
+    min = Math.min(...weights),
+    max = Math.max(...weights),
+    last = weights.at(-1),
+    delta = last - weights[0];
+  return (
+    <View style={panel}>
+      <Text style={sub}>Gewichtstrend</Text>
+      <Text style={heading}>{formatDecimal(last)} kg</Text>
+      <Text style={sub}>
+        {delta > 0 ? "+" : delta === 0 ? "±" : ""}
+        {formatDecimal(delta)} kg im Zeitraum
+      </Text>
+      <View style={{ ...row, alignItems: "flex-end", gap: 4, height: 64 }}>
+        {data.map((d) => (
+          <View
+            key={d.day}
+            accessible
+            accessibilityLabel={pretty(d.day) + ", " + formatDecimal(d.weight_kg) + " kg"}
+            style={{
+              flex: 1,
+              height: max === min ? 32 : Math.max(5, (64 * (d.weight_kg - min)) / (max - min)),
+              backgroundColor: blue,
+              borderRadius: 4,
+            }}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+function Goal({ goal, save }) {
+  const [value, type] = useState(String(goal));
+  return (
+    <View style={panel}>
+      <Text style={heading}>Schrittziel</Text>
+      <View style={row}>
+        <TextInput
+          style={{ ...field, flex: 1 }}
+          accessibilityLabel="Schritte pro Tag"
+          value={value}
+          onChangeText={type}
+          keyboardType="number-pad"
+          maxLength={5}
+        />
+        <Button
+          active
+          label="Speichern"
+          action={() => {
+            if (!/^\d+$/.test(value) || +value < 1000 || +value > 50000)
+              return Alert.alert("Bitte 1.000 bis 50.000 Schritte eingeben.");
+            save(+value);
+          }}
+        />
+      </View>
+      <Text style={sub}>{formatPlain(goal)} Schritte pro Tag</Text>
+    </View>
+  );
+}
+const tabs = [
+  ["Heute", Pulse],
+  ["Aktivität", Steps],
+  ["Schlaf", Moon],
+  ["Fitness", Fitness],
+  ["Quellen", Watch],
+];
+export function Health({ uid, go }) {
+  const [tab, pick] = useState(0),
+    [entries, set] = useState([]),
+    [status, info] = useState("Deine Werte werden geladen …"),
+    [day, today] = useState(localDay()),
+    [form, toggle] = useState(false),
+    [goal, changeGoal] = useState(8000);
+  const { width } = useWindowDimensions();
+  const seq = useRef(0),
+    live = useRef(true);
+  const goalKey = "health.goal." + uid;
+  async function reload() {
+    const n = ++seq.current;
+    const active = () => live.current && seq.current === n;
+    try {
+      const next = await loadHealth(db, uid, active);
+      if (active()) {
+        set(next);
+        info("");
+      }
+    } catch {
+      if (active()) info("Der Verlauf konnte nicht geladen werden.");
+    }
+  }
+  useEffect(() => {
+    live.current = true;
+    vault
+      .getItemAsync(goalKey)
+      .then((value) => {
+        if (live.current && Number(value) >= 1000 && Number(value) <= 50000)
+          changeGoal(Number(value));
+      })
+      .catch(() => {});
+    reload();
+    function check() {
+      today(localDay());
+      reload();
+    }
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") check();
+    });
+    const timer = setInterval(() => today(localDay()), 30000);
+    const channel = db
+      .channel("health-" + uid)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "health_entries", filter: "user_id=eq." + uid },
+        reload,
+      )
+      .subscribe();
+    return () => {
+      live.current = false;
+      seq.current++;
+      clearInterval(timer);
+      sub.remove();
+      db.removeChannel(channel);
+    };
+  }, [uid]);
+  const entry = entries.find((x) => x.day === day);
+  const measured = entry && [entry.steps, entry.sleep_min, entry.active_kcal].some((v) => v > 0);
+  const week = healthWeek(entries, day, 0)
+    .map((x) => x.entry)
+    .filter(Boolean);
+  const steps = averageMeasuredHealthValue(week.map((x) => x.steps)).average;
+  const nights = week.map((x) => x.sleep_min).filter((v) => v > 0);
+  const sleep = averageMeasuredHealthValue(nights).average;
+  const debt = nights.reduce((n, m) => n + Math.max(0, 480 - m), 0) / 60;
+  const quick = <Quick uid={uid} key={day} day={day} minutes={entry?.sleep_min} />;
+  const manual = (
+    <View style={{ gap: 8 }}>
+      <Button
+        label="Werte manuell erfassen"
+        Icon={form ? Minus : Plus}
+        action={() => toggle(!form)}
+        style={{ backgroundColor: "#19191b" }}
+      />
+      {form && (
+        <Entry
+          uid={uid}
+          key={day}
+          day={day}
+          update={(item) => {
+            if (!live.current) return;
+            set((old) =>
+              [item, ...old.filter((x) => x.day !== item.day)].sort((a, b) =>
+                b.day.localeCompare(a.day),
+              ),
+            );
+            reload();
+          }}
+        />
+      )}
+    </View>
+  );
+  const titleSize = Math.min(32, Math.max(24, width * 0.07));
+  return (
+    <View style={{ gap: 18, width: "100%", maxWidth: 736, alignSelf: "center" }}>
+      <View style={{ ...row, gap: 3 }}>
+        {tabs.map(([label, Icon], i) => (
+          <Pressable
+            key={label}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tab === i }}
+            onPress={() => pick(i)}
+            style={{
+              ...center,
+              flex: 1,
+              minHeight: 58,
+              gap: 5,
+              borderRadius: 15,
+              backgroundColor: tab === i ? "#263748" : "#111",
+            }}
+          >
+            <Tint icon={Icon} color={tab === i ? blue : "#ddd"} size={19} />
+            <Text
+              adjustsFontSizeToFit
+              numberOfLines={1}
+              style={{ ...ink, fontSize: width < 360 ? 10 : 11, color: tab === i ? blue : "#ccc" }}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {!!status && (
+        <Text accessibilityLiveRegion="polite" style={sub}>
+          {status}
+        </Text>
+      )}
+      {tab === 0 && (
+        <>
+          <LinearGradient
+            colors={["#183d42", "#142229"]}
+            start={{ x: 0.2, y: 0 }}
+            end={{ x: 0.8, y: 1 }}
+            style={{ padding: 20, borderRadius: 28, gap: 4 }}
+          >
+            <Text style={{ ...ink, fontSize: 14 }}>{dayName(day)}</Text>
+            <Text
+              style={{
+                ...heading,
+                fontSize: titleSize,
+                lineHeight: titleSize * 1.15,
+                fontWeight: "800",
+                letterSpacing: -titleSize * 0.035,
+              }}
+            >
+              {measured ? "Dein Tag" : "Wie geht es dir heute?"}
+            </Text>
+            {measured ? (
+              <Rings entry={entry} goal={goal} />
+            ) : (
+              !status && (
+                <Text
+                  style={{ ...sub, fontSize: 16, lineHeight: 24, marginTop: 6, color: "#edfaff" }}
+                >
+                  {entry
+                    ? "Für heute gibt es einen Eintrag, aber noch keine Werte für Schritte, Schlaf oder aktive Energie."
+                    : "Für heute ist noch nichts erfasst. Verbinde deine Uhr oder trage Schritte, Schlaf und Energie selbst ein."}
+                </Text>
+              )
+            )}
+            <View style={{ ...row, flexWrap: "wrap", marginTop: 12 }}>
+              <Button
+                label="Werte erfassen"
+                Icon={Plus}
+                active
+                style={{ flexGrow: 1, borderRadius: 24, backgroundColor: "#e3f7f5", minHeight: 46 }}
+                action={() => toggle(true)}
+              />
+              <Button
+                label="Uhr verbinden"
+                Icon={Watch}
+                style={{
+                  flexGrow: 1,
+                  borderRadius: 24,
+                  backgroundColor: "#ffffff1f",
+                  minHeight: 46,
+                }}
+                action={() => pick(4)}
+              />
+            </View>
+          </LinearGradient>
+          {form && manual}
+          {quick}
+          {!form && manual}
+          <History entries={entries} day={day} goal={goal} />
+        </>
+      )}
+      {tab === 1 && (
+        <>
+          <View style={panel}>
+            <Text style={heading}>Aktivität</Text>
+            <Text style={sub}>Letzte 7 Tage</Text>
+            <Text style={ink}>Ø Schritte · {steps ? formatPlain(Math.round(steps)) : "—"}</Text>
+            <Text style={ink}>Ø Schlaf · {sleep ? formatDecimal(sleep / 60) + " h" : "—"}</Text>
+            <Text style={ink}>
+              Aktive Energie heute ·{" "}
+              {entry?.active_kcal ? formatPlain(entry.active_kcal) + " kcal" : "—"}
+            </Text>
+          </View>
+          <Goal
+            key={goal}
+            goal={goal}
+            save={async (v) => {
+              try {
+                await vault.setItemAsync(goalKey, String(v));
+                changeGoal(v);
+              } catch {
+                Alert.alert("Schrittziel konnte nicht gespeichert werden.");
+              }
+            }}
+          />
+          <Weight entries={entries} />
+          <History entries={entries} day={day} goal={goal} />
+        </>
+      )}
+      {tab === 2 && (
+        <>
+          <View style={panel}>
+            <Text style={sub}>Schlafschuld</Text>
+            <Text style={heading}>
+              {nights.length ? formatDecimal(debt) + " h" : "Noch keine Schlafdaten"}
+            </Text>
+            <Text style={sub}>
+              {nights.length
+                ? "Ziel 8 h/Nacht · " + nights.length + " erfasste Nächte"
+                : "Erfasse oder synchronisiere deinen Schlaf für eine Einschätzung."}
+            </Text>
+          </View>
+          <History entries={entries} day={day} goal={goal} initial="sleep" />
+        </>
+      )}
+      {tab === 3 && (
+        <>
+          <Text style={heading}>Fitness & Erholung</Text>
+          {quick}
+          <Button label="Training" Icon={Fitness} active action={() => go("Training")} />
+          <Button label="Programme" action={() => go("Programme")} />
+          <Weight entries={entries} />
+        </>
+      )}
+      {tab === 4 && (
+        <>
+          <Text style={heading}>Datenquellen verbinden</Text>
+          <Connect
+            uid={uid}
+            key={day}
+            entry={entry}
+            update={(item) => {
+              set((old) =>
+                [item, ...old.filter((x) => x.day !== item.day)].sort((a, b) =>
+                  b.day.localeCompare(a.day),
+                ),
+              );
+              reload();
+            }}
+          />
+          <View style={panel}>
+            <Text style={heading}>Datenquellen</Text>
+            {[...new Set(entries.map((e) => healthSource(e.source) || "Manuell"))].map((source) => {
+              const latest = entries.find((e) => (healthSource(e.source) || "Manuell") === source);
+              return (
+                <Text key={source} style={ink}>
+                  {source} · {pretty(latest.day)}
+                </Text>
+              );
+            })}
+            {!entries.length && !status && <Text style={sub}>Keine Einträge</Text>}
+          </View>
+          {manual}
+        </>
+      )}
+      <Button label="Aktualisieren" action={reload} />
+    </View>
+  );
+}
+
+import { Platform, NativeModules, PermissionsAndroid } from "react-native";
+import { saveImport } from "./health-data";
+const metrics = { steps: "Schritte", active_kcal: "Aktive kcal", sleep_min: "Schlaf (min)" };
+function Connect({ uid, entry, update }) {
+  const [preview, set] = useState(null),
+    [selected, select] = useState([]),
+    [status, info] = useState(""),
+    [busy, wait] = useState(false);
+  const live = useRef(true),
+    lock = useRef(false);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+  const available =
+    Platform.OS === "android" && Platform.Version >= 34 && !!NativeModules.AloHealth;
+  async function run(task) {
+    if (lock.current) return;
+    lock.current = true;
+    wait(true);
+    info("");
+    try {
+      await task();
+    } catch (err) {
+      if (live.current)
+        info(
+          err instanceof HealthEntryInputError
+            ? err.message
+            : err.code === "denied"
+              ? "Keine Leserechte erteilt."
+              : err.code === "missing"
+                ? "Health Connect ist nicht verfügbar."
+                : "Vorgang nicht bestätigt. Bitte prüfe die Berechtigungen und die Verbindung.",
+        );
+    } finally {
+      lock.current = false;
+      if (live.current) wait(false);
+    }
+  }
+  async function load() {
+    set(null);
+    select([]);
+    await PermissionsAndroid.requestMultiple(
+      ["STEPS", "ACTIVE_CALORIES_BURNED", "SLEEP"].map(
+        (n) => "android.permission.health.READ_" + n,
+      ),
+    );
+    if (!live.current) return;
+    const data = await NativeModules.AloHealth.readToday();
+    if (!live.current) return;
+    const keys = Object.keys(metrics).filter((k) => Number.isFinite(data[k]));
+    if (!keys.length) {
+      info("Heute sind keine Messwerte verfügbar.");
+      return;
+    }
+    set(data);
+    select(keys.filter((k) => data[k] > 0 && !(entry?.[k] > 0)));
+  }
+  async function save() {
+    const saved = await saveImport(db, uid, preview, selected);
+    if (!live.current) return;
+    update(saved);
+    set(null);
+    info("Gesundheitsdaten gespeichert ✓");
+  }
+  return (
+    <View style={panel}>
+      <Text style={heading}>Health Connect</Text>
+      <Text style={sub}>
+        {available
+          ? "Heutige Schritte, aktive Energie und Schlaf aus Health Connect lesen. Nur ausgewählte Werte werden beim Speichern an dein Alo-Konto übertragen."
+          : "Der direkte Import benötigt Android 14 oder neuer. Bereits im Konto gespeicherte Messungen sind im Verlauf sichtbar."}
+      </Text>
+      {available && (
+        <Button active label="Heutige Werte laden" disabled={busy} action={() => run(load)} />
+      )}
+      {!!preview && (
+        <>
+          <Text style={ink}>Vorschau · {pretty(preview.day)}</Text>
+          <Text style={sub}>
+            Ausgewählte Werte ersetzen die entsprechenden Messungen für diesen Tag. Die Datenquelle
+            wechselt zu Health Connect.
+          </Text>
+          {Object.keys(metrics)
+            .filter((k) => Number.isFinite(preview[k]))
+            .map((k) => {
+              const on = selected.includes(k);
+              return (
+                <Button
+                  key={k}
+                  disabled={busy}
+                  active={on}
+                  label={
+                    (on ? "✓ " : "") +
+                    metrics[k] +
+                    " · " +
+                    formatPlain(preview[k]) +
+                    (entry?.[k] > 0 ? " (bisher " + formatPlain(entry[k]) + ")" : "")
+                  }
+                  action={() => select(on ? selected.filter((x) => x !== k) : [...selected, k])}
+                />
+              );
+            })}
+          <Button
+            active
+            disabled={busy || !selected.length}
+            label="Im Alo-Konto speichern"
+            action={() => run(save)}
+          />
+          <Button label="Abbrechen" disabled={busy} action={() => set(null)} />
+        </>
+      )}
+      {!!status && (
+        <Text accessibilityLiveRegion="polite" style={sub}>
+          {status}
+        </Text>
+      )}
+      <Button
+        label="Health Connect öffnen"
+        action={async () => {
+          try {
+            await Linking.sendIntent("android.health.connect.action.HEALTH_HOME_SETTINGS");
+          } catch {
+            Alert.alert("Health Connect ist auf diesem Gerät nicht verfügbar.");
+          }
+        }}
+      />
+    </View>
+  );
+}
