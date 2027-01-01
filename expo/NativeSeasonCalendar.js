@@ -3,22 +3,24 @@ import { AppState } from "react-native";
 import { View, Text, Pressable, Tint, LinearGradient } from "./Theme";
 import CalendarDays from "lucide-react-native/icons/calendar-days";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
+import Newspaper from "lucide-react-native/icons/newspaper";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { createNativeSeasonClock } from "./native-season-clock";
 
-const row = { flexDirection: "row", alignItems: "center", gap: 12 };
+const row = { flexDirection: "row", alignItems: "center", gap: 9 };
 const ink = { color: "#f8f8f8", fontSize: 15, lineHeight: 21, fontWeight: "600" };
-const muted = { color: "#bababa", fontSize: 13, lineHeight: 19 };
+const muted = { color: "#bababa", fontSize: 12, lineHeight: 17 };
 const accents = {
-  "new-year": ["#654318", "#342c47"],
-  easter: ["#234c35", "#3b5130"],
-  christmas: ["#5b2833", "#294a37"],
-  valentine: ["#5d3150", "#4b283f"],
-  community: ["#22415c", "#274e51"],
-  summer: ["#67411e", "#615025"],
-  halloween: ["#5e3a23", "#3b2a57"],
+  "new-year": ["#2b2316", "#19191c", "#2a1c30"],
+  easter: ["#24382a", "#19191c", "#293123"],
+  christmas: ["#34232b", "#19191c", "#24362a"],
+  valentine: ["#372638", "#19191c", "#352330"],
+  community: ["#243548", "#19191c", "#243b3c"],
+  summer: ["#382a1b", "#19191c", "#3b3524"],
+  halloween: ["#38291f", "#19191c", "#30263d"],
 };
 
-export function NativeSeasonCalendar({ account }) {
+export function NativeSeasonCalendar({ account, onOpenPostfach, stackShortcuts = false }) {
   const [snapshot, setSnapshot] = useState(null);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(false);
@@ -52,8 +54,8 @@ export function NativeSeasonCalendar({ account }) {
   const active = snapshot?.active;
   const next = snapshot?.upcoming[0];
   return (
-    <View style={{ gap: 9 }}>
-      <Text accessibilityRole="header" style={{ ...ink, fontSize: 19, lineHeight: 25 }}>
+    <View style={{ gap: 7 }}>
+      <Text accessibilityRole="header" style={{ ...ink, fontSize: 18, lineHeight: 23 }}>
         Alo-Events
       </Text>
       {active ? (
@@ -62,25 +64,25 @@ export function NativeSeasonCalendar({ account }) {
           colors={accents[active.id]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={{ borderRadius: 22, padding: 14, gap: 8 }}
+          style={{ borderRadius: 18, padding: 11, gap: 5 }}
         >
           <View originalColors style={row}>
             <Text
               originalColors
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
-              style={{ fontSize: 36 }}
+              style={{ fontSize: 29 }}
             >
               {active.emoji}
             </Text>
-            <View originalColors style={{ flex: 1, minWidth: 0, gap: 3 }}>
+            <View originalColors style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text originalColors style={{ color: "#f0e9fa", fontSize: 12, lineHeight: 17 }}>
                 Jetzt aktiv · {active.range}
               </Text>
               <Text
                 originalColors
                 accessibilityRole="header"
-                style={{ color: "#fff", fontWeight: "700", fontSize: 19, lineHeight: 25 }}
+                style={{ color: "#fff", fontWeight: "700", fontSize: 18, lineHeight: 23 }}
               >
                 {active.title}
               </Text>
@@ -93,7 +95,7 @@ export function NativeSeasonCalendar({ account }) {
           </View>
         </LinearGradient>
       ) : (
-        <View style={{ backgroundColor: "#ffffff10", borderRadius: 18, padding: 12, gap: 3 }}>
+        <View style={{ backgroundColor: "#181818", borderRadius: 18, padding: 10, gap: 3 }}>
           <Text style={muted}>
             {loading
               ? "Event-Kalender wird geladen …"
@@ -111,50 +113,104 @@ export function NativeSeasonCalendar({ account }) {
       <Text style={muted}>
         Berliner Ortszeit · Kalenderansicht. Event-Spiele sind auf Android noch nicht verfügbar.
       </Text>
-      {!!snapshot && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Event-Kalender"
-          accessibilityState={{ expanded }}
-          onPress={() => account.current() && setExpanded(!expanded)}
-          style={({ pressed }) => ({
-            ...row,
-            minHeight: 48,
-            borderRadius: 16,
-            paddingHorizontal: 12,
-            backgroundColor: "#ffffff10",
-            opacity: pressed ? 0.65 : 1,
-          })}
-        >
-          <Tint icon={CalendarDays} color="#f8f8f8" size={19} />
-          <Text style={{ ...ink, flex: 1 }}>Event-Kalender</Text>
-          <Tint
-            icon={ChevronDown}
-            color="#bbb"
-            size={19}
-            style={{ transform: [{ rotate: expanded ? "180deg" : "0deg" }] }}
-          />
-        </Pressable>
-      )}
-      {expanded &&
-        snapshot?.upcoming.map((event) => (
-          <View
-            key={event.key}
-            style={{ ...row, padding: 10, backgroundColor: "#ffffff10", borderRadius: 14 }}
+      <View
+        style={{
+          ...row,
+          ...(stackShortcuts ? { flexDirection: "column", alignItems: "stretch" } : {}),
+        }}
+      >
+        {!!snapshot && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Event-Kalender"
+            accessibilityState={{ expanded }}
+            onPress={() => account.current() && setExpanded(!expanded)}
+            style={({ pressed }) => ({
+              ...row,
+              flex: 1,
+              minWidth: 0,
+              minHeight: 48,
+              borderRadius: 22,
+              paddingHorizontal: 10,
+              paddingVertical: 6,
+              backgroundColor: "#ffffff10",
+              opacity: pressed ? 0.65 : 1,
+            })}
           >
-            <Text
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              style={{ fontSize: 22 }}
-            >
-              {event.emoji}
+            <Tint icon={CalendarDays} color="#f8f8f8" size={18} />
+            <Text style={{ ...ink, flex: 1, minWidth: 0, fontSize: 14, lineHeight: 19 }}>
+              Event-Kalender
             </Text>
-            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text style={ink}>{event.title}</Text>
-              <Text style={muted}>{event.range}</Text>
+            <Tint
+              icon={ChevronDown}
+              color="#bbb"
+              size={17}
+              style={{ transform: [{ rotate: expanded ? "180deg" : "0deg" }] }}
+            />
+          </Pressable>
+        )}
+        {onOpenPostfach && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Postfach"
+            onPress={() => account.current() && onOpenPostfach()}
+            style={({ pressed }) => ({
+              ...row,
+              flex: 1,
+              minWidth: 0,
+              minHeight: 48,
+              borderRadius: 22,
+              paddingHorizontal: 10,
+              paddingVertical: 6,
+              backgroundColor: "#ffffff10",
+              opacity: pressed ? 0.65 : 1,
+            })}
+          >
+            <Tint icon={Newspaper} color="#f8f8f8" size={18} />
+            <Text style={{ ...ink, flex: 1, minWidth: 0, fontSize: 14, lineHeight: 19 }}>
+              Postfach
+            </Text>
+            <Tint icon={ChevronRight} color="#bbb" size={17} />
+          </Pressable>
+        )}
+      </View>
+      {expanded && snapshot && (
+        <View
+          style={{
+            gap: 5,
+            padding: 7,
+            borderRadius: 19,
+            borderColor: "#ffffff20",
+            borderWidth: 1,
+            backgroundColor: "#181818",
+          }}
+        >
+          {snapshot.upcoming.map((event) => (
+            <View
+              key={event.key}
+              style={{
+                ...row,
+                paddingHorizontal: 8,
+                paddingVertical: 6,
+                backgroundColor: "#ffffff08",
+                borderRadius: 14,
+              }}
+            >
+              <Text
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{ fontSize: 20 }}
+              >
+                {event.emoji}
+              </Text>
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <Text style={{ ...ink, fontSize: 14, lineHeight: 19 }}>{event.title}</Text>
+                <Text style={muted}>{event.range}</Text>
+              </View>
             </View>
-          </View>
-        ))}
+          ))}
+        </View>
+      )}
     </View>
   );
 }
