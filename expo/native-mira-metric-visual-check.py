@@ -35,6 +35,18 @@ class MetricTests(unittest.TestCase):
             row(label, 150 + i * 50) for i, label in enumerate(metric.METRIC.values())
         ]
 
+    def test_closed_composer_readback_rejects_visible_ime_and_wrong_package(self):
+        field = row(metric.FIELD, 1300, **{"class": "android.widget.EditText"})
+        xml = "<hierarchy>" + field + "</hierarchy>"
+        with patch.object(visual, "ui_xml", return_value=xml):
+            actual = metric.closed_composer_readback(visual, guard, metric.FIELD, (0,1300,600,1336))
+        self.assertEqual(metric.composer_bounds(visual, actual, metric.FIELD), (0,1300,600,1336))
+        for bad in ("<hierarchy>" + field + row("key", 1100, package=metric.IME_PACKAGE) + "</hierarchy>",
+                    "<hierarchy>" + field + row("other", 100, package="other.app") + "</hierarchy>",
+                    "<hierarchy>" + row(metric.FIELD, 1200, **{"class": "android.widget.EditText"}) + "</hierarchy>"):
+            with patch.object(visual, "ui_xml", return_value=bad), self.assertRaises(RuntimeError):
+                metric.closed_composer_readback(visual, guard, metric.FIELD, (0,1300,600,1336))
+
     def test_exact_card_and_local_badge_required(self):
         rows = self.values()
         self.assertEqual(metric.metric_readback(visible(*rows)), metric.METRIC)
@@ -330,7 +342,7 @@ class MetricTests(unittest.TestCase):
         result = xml(*self.values())
         for still_shown in (True, False):
             with patch.object(guard, "consume_news_preflight"), patch.object(metric, "same_device"), \
-                 patch.object(visual, "ui_xml", side_effect=[dock, blank, typed, self.keyboard_xml(), restored, restored, ready, blank, blank, result, result]), \
+                 patch.object(visual, "ui_xml", side_effect=[dock, blank, blank, typed, self.keyboard_xml(), restored, restored, ready, blank, blank, result, result]), \
                  patch.object(visual, "shell") as shell, \
                  patch.object(visual, "stable_ime_visibility", side_effect=[False, True, True, False, False, False] if still_shown else [False, True, False, False, False]) as ime, \
                  patch.object(visual, "adb", return_value=png), patch.object(metric.time, "sleep"):
@@ -352,7 +364,7 @@ class MetricTests(unittest.TestCase):
         no_root = xml(row(metric.PROMPT, 900, **{"class": "android.widget.EditText"}),
                       row("Senden", 950, clickable="true"))
         with patch.object(guard, "consume_news_preflight"), patch.object(metric, "same_device"), \
-             patch.object(visual, "ui_xml", side_effect=[dock, blank, typed, no_root, no_root, no_root,
+             patch.object(visual, "ui_xml", side_effect=[dock, blank, blank, typed, no_root, no_root, no_root,
                  restored, restored, ready, blank, blank, result, result]), \
              patch.object(visual, "shell") as shell, \
              patch.object(metric, "system_ime_snapshot", return_value=(metric.IME_PACKAGE + "/.LatinIME", None)), \
@@ -367,7 +379,7 @@ class MetricTests(unittest.TestCase):
         self.assertTrue(metric.valid_dismissal(visual, proof["keyboard"], proof["dismissal"]))
         # Loss of draft after genuine keyboard hide cannot issue a send.
         with patch.object(guard, "consume_news_preflight"), patch.object(metric, "same_device"), \
-             patch.object(visual, "ui_xml", side_effect=[dock, blank, typed, self.keyboard_xml()] + [blank] * 8), \
+             patch.object(visual, "ui_xml", side_effect=[dock, blank, blank, typed, self.keyboard_xml()] + [blank] * 8), \
              patch.object(visual, "shell") as shell, patch.object(visual, "adb", return_value=png), \
              patch.object(visual, "stable_ime_visibility", side_effect=[False, True, True, False]), \
              patch.object(metric.time, "sleep"), patch.object(metric, "diagnostic_metric"), \
@@ -376,17 +388,31 @@ class MetricTests(unittest.TestCase):
         self.assertEqual(shell.call_args_list[-1].args, ("input", "keyevent", "4"))
         self.assertEqual(shell.call_count, 4)
         # Real keyboard hidden but composer remains raised: no send.
+        files.pop("native-mira-metric-actions.json", None)
+        files.pop("native-mira-metric.png", None)
         with patch.object(guard, "consume_news_preflight"), patch.object(metric, "same_device"), \
-             patch.object(visual, "ui_xml", side_effect=[dock, blank, typed, self.keyboard_xml(), typed]), \
+             patch.object(visual, "ui_xml", side_effect=[dock, blank, blank, typed, self.keyboard_xml(), typed, typed]), \
              patch.object(visual, "shell") as shell, patch.object(visual, "adb", return_value=png), \
-             patch.object(visual, "stable_ime_visibility", side_effect=[False, True, True, False]), \
+             patch.object(visual, "stable_ime_visibility", side_effect=[False, True, True, False, False]), \
              patch.object(metric, "diagnostic_metric"), self.assertRaisesRegex(RuntimeError, "did not return"):
             metric.capture_metric(visual, files, guard, object())
         self.assertEqual(shell.call_count, 4)
+        # Mismatched dismissal records exact partial diagnostic before
+        # failing, with no acceptance artifact or raw XML.
+        partial = files["diagnostic-mira-dismissal-observation.json"].value
+        self.assertEqual(partial, {
+            "syntheticFixture": True, "actualEmulator": visual.SERIAL, "offline": True,
+            "logicalDisplay": [390, 800], "diagnosticOnly": True, "parityClaim": False,
+            "baselineComposer": [0,1300,600,1336], "restoredDraftComposer": [0,900,600,936],
+            "deltaBottomPixels": -400,
+        })
+        self.assertEqual(files["native-mira-keyboard-baseline.png"].value, png)
+        self.assertNotIn("native-mira-metric-actions.json", files)
+        self.assertNotIn("native-mira-metric.png", files)
         # Unknown IME visibility is a hard stop, not guessed interaction.
         with patch.object(guard, "consume_news_preflight"), patch.object(metric, "same_device"), \
-             patch.object(visual, "ui_xml", side_effect=[dock, blank, typed]), \
-             patch.object(visual, "shell") as shell, \
+             patch.object(visual, "ui_xml", side_effect=[dock, blank, blank, typed]), \
+             patch.object(visual, "shell") as shell, patch.object(visual, "adb", return_value=png), \
              patch.object(visual, "stable_ime_visibility", side_effect=[False, RuntimeError("unknown IME")]), \
              patch.object(metric, "diagnostic_metric"), self.assertRaisesRegex(RuntimeError, "unknown IME"):
             metric.capture_metric(visual, files, guard, object())
@@ -395,8 +421,8 @@ class MetricTests(unittest.TestCase):
         wrong = xml(row("1RM 100 kg x 50", 900, **{"class": "android.widget.EditText"}),
                     row("Senden", 950, clickable="true"))
         with patch.object(guard, "consume_news_preflight"), patch.object(metric, "same_device"), \
-             patch.object(visual, "ui_xml", side_effect=[dock, blank] + [wrong] * 8), \
-             patch.object(visual, "shell") as shell, patch.object(metric.time, "sleep"), \
+             patch.object(visual, "ui_xml", side_effect=[dock, blank, blank] + [wrong] * 8), \
+             patch.object(visual, "shell") as shell, patch.object(visual, "adb", return_value=png), patch.object(metric.time, "sleep"), \
              patch.object(visual, "stable_ime_visibility", return_value=False), \
              patch.object(metric, "diagnostic_metric"), self.assertRaises(RuntimeError):
             metric.capture_metric(visual, files, guard, object())
@@ -421,13 +447,23 @@ class MetricTests(unittest.TestCase):
                   "keyboardGeometryVerified": True, "keyboardGeometryStatus": "verified",
                   "dismissal": {"baselineComposer": [0,1300,600,1336], "restoredDraftComposer": [0,1300,600,1336], "clearedComposer": [0,1300,600,1336]}}
         web = {**evidence, "realAccount": False, "providerRequests": 0, "logicalViewport": [390, 800]}
+        files["native-mira-keyboard-baseline.png"] = Mem(png)
         files["native-mira-keyboard.png"] = Mem(png)
         files["native-mira-keyboard-dismissed.png"] = Mem(png)
         for side in ("native", "web"):
             files[f"{side}-mira-metric.png"] = Mem(png)
             files[f"{side}-mira-metric-actions.json"] = Mem(json.dumps(native if side == "native" else web).encode())
+        diagnostic = {"syntheticFixture": True, "actualEmulator": visual.SERIAL, "offline": True,
+                      "logicalDisplay": [390, 800], "diagnosticOnly": True, "parityClaim": False,
+                      "baselineComposer": [0,1300,600,1336], "restoredDraftComposer": [0,1300,600,1336],
+                      "deltaBottomPixels": 0}
+        files["diagnostic-mira-dismissal-observation.json"] = Mem(json.dumps(diagnostic).encode())
         metric.compare_metric(visual, files)
         self.assertFalse(json.loads(files["mira-metric-comparison.json"].read_text())["parityClaim"])
+        files["diagnostic-mira-dismissal-observation.json"].data = json.dumps({**diagnostic, "deltaBottomPixels": 32}).encode()
+        with self.assertRaises(RuntimeError):
+            metric.compare_metric(visual, files)
+        files["diagnostic-mira-dismissal-observation.json"].data = json.dumps(diagnostic).encode()
         for bad in [{**web, "providerRequests": 1}, {**web, "providerRequests": False},
                     {**web, "metric": {**metric.METRIC, "value": "100 kg"}}]:
             files["web-mira-metric-actions.json"].data = json.dumps(bad).encode()

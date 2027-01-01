@@ -67,6 +67,10 @@ assert.match(
   shell,
   /<NativeMiraLocalMetricCard\s+previous={history\[i - 1\]}\s+message={m}\s+account={spotlightAccount}\s+owner={uid}/,
 );
+assert.match(
+  shell,
+  /<NativeMiraLocalRecipeCard\s+previous={history\[i - 1\]}\s+message={m}\s+account={spotlightAccount}\s+owner={uid}/,
+);
 assert.equal(shell.match(/await runMira\(content, controller\)/g)?.length, 2);
 assert.equal(shell.match(/await askMira\(/g)?.length ?? 0, 0);
 assert.match(shell, /provider: \(text, providerHistory\) =>\s+askMira\(/);

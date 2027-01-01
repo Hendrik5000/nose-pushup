@@ -439,6 +439,33 @@ def diagnostic_metric(visual, shots):
         return
 
 
+def closed_composer_readback(visual, guard, expected, bounds):
+    # Own isolated AOSP fixture only; no external app or visible IME.
+    xml = visual.ui_xml()
+    packages = {node.attrib.get("package") for node in visual.nodes(xml)
+                if visual.point(node) is not None and node.attrib.get("visible-to-user") != "false"}
+    visual.insist(visual.APP_ID in packages and packages <= {
+        visual.APP_ID, "android", "com.android.systemui"
+    }, "Unexpected visible package during keyboard-closed evidence")
+    visible = guard.app_visible(visual, xml)
+    visual.insist(composer_bounds(visual, visible, expected) == bounds,
+                  "Keyboard-closed composer changed before evidence")
+    return visible
+
+
+def record_dismissal_observation(visual, shots, baseline, restored=None):
+    # Bounded synthetic diagnostic only, never acceptance. Persist exact
+    # already-observed Rects and their signed bottom-edge delta, not raw XML
+    # or dumps. Write baseline before typing; update before strict assertion.
+    (shots / "diagnostic-mira-dismissal-observation.json").write_text(json.dumps({
+        "syntheticFixture": True, "actualEmulator": visual.SERIAL, "offline": True,
+        "logicalDisplay": [390, 800], "diagnosticOnly": True, "parityClaim": False,
+        "baselineComposer": list(baseline),
+        "restoredDraftComposer": list(restored) if restored is not None else None,
+        "deltaBottomPixels": restored[3] - baseline[3] if restored is not None else None,
+    }, indent=2) + "\n")
+
+
 def capture_metric(visual, shots, guard, permit):
     # Reuse the genuine existing one-use optional capture capability, only
     # issued before baseline by the mutually exclusive explicit manual flag.
@@ -465,6 +492,15 @@ def capture_metric(visual, shots, guard, permit):
         baseline_composer = wait_state(visual, guard, blank, "Fresh Mira composer not observed")
         visual.insist(visual.stable_ime_visibility(expected=False) is False,
                       "Fresh keyboard-closed baseline required")
+        same_device(visual)
+        current_baseline = closed_composer_readback(visual, guard, FIELD, baseline_composer)
+        visual.insist(blank(current_baseline) == baseline_composer,
+                      "Fresh synthetic keyboard-closed baseline changed")
+        baseline_image = visual.adb("exec-out", "screencap", "-p")
+        visual.insist(visual.png_size(baseline_image) == visual.PIXELS and len(baseline_image) <= 8_000_000,
+                      "Unexpected keyboard-closed baseline screenshot dimensions")
+        (shots / "native-mira-keyboard-baseline.png").write_bytes(baseline_image)
+        record_dismissal_observation(visual, shots, baseline_composer)
         x = (baseline_composer[0] + baseline_composer[2]) // 2
         y = (baseline_composer[1] + baseline_composer[3]) // 2
         visual.shell("input", "tap", str(x), str(y))
@@ -485,21 +521,18 @@ def capture_metric(visual, shots, guard, permit):
                                        "Exact synthetic draft not observed after keyboard check")
         dismissal = {"baselineComposer": list(baseline_composer),
                      "restoredDraftComposer": list(restored_composer)}
+        # Before the strict assertion, retain measured synthetic position
+        # and delta after verified hide. If the geometry is wrong, the separate
+        # diagnostic survives and the run MUST still fail before Send.
+        same_device(visual)
+        visual.insist(visual.stable_ime_visibility(expected=False) is False,
+                      "Keyboard reopened before dismissal screenshot")
+        closed_composer_readback(visual, guard, PROMPT, restored_composer)
+        record_dismissal_observation(visual, shots, baseline_composer, restored_composer)
         visual.insist(restored_at_baseline(visual, keyboard, baseline_composer, restored_composer),
                       "Composer did not return to measured keyboard-closed baseline")
         # Genuine native-only dismissal evidence: exact typed draft preserved,
         # keyboard hidden, composer back at baseline. Re-read before one send.
-        same_device(visual)
-        visual.insist(visual.stable_ime_visibility(expected=False) is False,
-                      "Keyboard reopened before dismissal screenshot")
-        xml = visual.ui_xml()
-        packages = {node.attrib.get("package") for node in visual.nodes(xml)
-                    if visual.point(node) is not None and node.attrib.get("visible-to-user") != "false"}
-        visual.insist(visual.APP_ID in packages and packages <= {
-            visual.APP_ID, "android", "com.android.systemui"
-        }, "Unexpected visible package during dismissal evidence")
-        visual.insist(composer_bounds(visual, guard.app_visible(visual, xml), PROMPT) == restored_composer,
-                      "Dismissed composer changed before screenshot")
         data = visual.adb("exec-out", "screencap", "-p")
         visual.insist(visual.png_size(data) == visual.PIXELS and len(data) <= 8_000_000,
                       "Unexpected dismissal screenshot dimensions")
@@ -546,7 +579,7 @@ def capture_metric(visual, shots, guard, permit):
 
 
 def compare_metric(visual, shots):
-    for name in ("native-mira-keyboard.png", "native-mira-keyboard-dismissed.png"):
+    for name in ("native-mira-keyboard-baseline.png", "native-mira-keyboard.png", "native-mira-keyboard-dismissed.png"):
         keyboard_shot = shots / name
         visual.insist(keyboard_shot.is_file() and visual.png_size(keyboard_shot.read_bytes()) == visual.PIXELS,
                       "Missing actual native keyboard or dismissal screenshot")
@@ -556,6 +589,7 @@ def compare_metric(visual, shots):
                       "Missing exact metric screenshot")
     native = json.loads((shots / "native-mira-metric-actions.json").read_text())
     web = json.loads((shots / "web-mira-metric-actions.json").read_text())
+    diagnostic = json.loads((shots / "diagnostic-mira-dismissal-observation.json").read_text())
     for item in (native, web):
         visual.insist(item.get("syntheticFixture") is True and item.get("typedCommand") == PROMPT
                       and item.get("observed") == OBSERVED and item.get("metric") == METRIC
@@ -567,6 +601,15 @@ def compare_metric(visual, shots):
                   and native.get("keyboardGeometryStatus") == ("verified" if valid_keyboard_geometry(visual, native.get("keyboard")) else "unavailable")
                   and valid_dismissal(visual, native.get("keyboard"), native.get("dismissal")),
                   "Missing isolated native metric or local badge evidence")
+    baseline = native["dismissal"]["baselineComposer"]
+    restored = native["dismissal"]["restoredDraftComposer"]
+    visual.insist(
+        diagnostic == {"syntheticFixture": True, "actualEmulator": visual.SERIAL, "offline": True,
+                       "logicalDisplay": [390, 800], "diagnosticOnly": True, "parityClaim": False,
+                       "baselineComposer": baseline, "restoredDraftComposer": restored,
+                       "deltaBottomPixels": restored[3] - baseline[3]},
+        "Measured dismissal diagnostic differs from final actual evidence",
+    )
     visual.insist(web.get("realAccount") is False and web.get("providerRequests") == 0
                   and type(web.get("providerRequests")) is int
                   and web.get("logicalViewport") == [390, 800],
@@ -579,7 +622,7 @@ def compare_metric(visual, shots):
         "keyboardGeometryVerified": native["keyboardGeometryVerified"],
         "keyboardGeometryStatus": native["keyboardGeometryStatus"],
         "nativeDismissalGeometry": native["dismissal"], "dismissalGeometryVerified": True,
-        "nativeOnlyKeyboardScreenshots": ["native-mira-keyboard.png", "native-mira-keyboard-dismissed.png"],
+        "nativeOnlyKeyboardScreenshots": ["native-mira-keyboard-baseline.png", "native-mira-keyboard.png", "native-mira-keyboard-dismissed.png"],
         "webProviderRequests": 0, "samePrivateData": False, "parityClaim": False,
         "meaning": "Real typed deterministic 1RM estimate in both isolated UIs, not pixel parity or a measured personal best.",
     }, ensure_ascii=False, indent=2) + "\n")

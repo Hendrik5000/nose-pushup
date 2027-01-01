@@ -562,7 +562,7 @@ console.log(
 );
 
 // Genuine local metric cards: actual Theme resolution and width/font scale branches.
-const { NativeMiraLocalMetricCard } = load("./NativeMiraLocalTools");
+const { NativeMiraLocalMetricCard, NativeMiraLocalRecipeCard } = load("./NativeMiraLocalTools");
 const { answerNativeMiraLocal } = load("./mira-local-turn");
 function metricNodes(node, predicate) {
   if (Array.isArray(node)) return node.flatMap((child) => metricNodes(child, predicate));
@@ -656,6 +656,133 @@ for (const light of [false, true]) {
 }
 appearance = { light: false, haptic: true, sound: true };
 console.log("Native verified local metric cards at 320/390, dark/light and large font passed");
+
+// Actual recipe list card, including ordered expansion via the real Pressable.
+for (const light of [false, true]) {
+  appearance = { light, haptic: true, sound: true };
+  for (const width of [320, 390]) {
+    const scope = createSpotlightAccountScope();
+    const owner = "recipe-probe";
+    scope.update(owner);
+    const account = scope.capture(owner);
+    for (const fontScale of [1, 1.5]) {
+      cache["react-native"].useWindowDimensions = () => ({ width, height: 800, fontScale });
+      const ingredients = ["Mehl", "Wasser", "Salz", "Öl", "Zimt", "Zucker", "Milch", "Kakao"];
+      const command =
+        "Rezept von 2 auf 4 Portionen:\n" +
+        ingredients.map((item, index) => String(index + 1) + " g " + item).join("\n");
+      const labels = ingredients.map((item, index) => String((index + 1) * 2) + " g " + item);
+      const previous = { role: "user", localTool: true, content: command };
+      const message = {
+        role: "assistant",
+        localTool: true,
+        content: answerNativeMiraLocal(command),
+      };
+      const props = { previous, message, account, owner };
+      const savedState = react.useState;
+      let expanded = false;
+      react.useState = () => [expanded, (updater) => (expanded = updater(expanded))];
+      try {
+        const card = NativeMiraLocalRecipeCard(props);
+        const outer = metricNodes(card, (node) => node.props?.testID === "mira-local-recipe-card");
+        assert.equal(outer.length, 1);
+        assert.equal(outer[0].props.style.backgroundColor, light ? "#f1f1f1" : "#181818");
+        assert.equal(outer[0].props.style.minWidth, 0);
+        const itemNodes = (tree) =>
+          metricNodes(tree, (node) => node.props?.testID === "mira-local-recipe-item");
+        const button = (tree) =>
+          metricNodes(tree, (node) => node.props?.accessibilityRole === "button")[0];
+        assert.equal(itemNodes(card).length, 4);
+        const json = JSON.stringify(card);
+        for (const label of labels.slice(0, 4)) assert(json.includes(label), label);
+        for (const label of labels.slice(4)) assert(!json.includes(label), label);
+        assert(json.includes("Rezept · 4 Portionen"));
+        assert(json.includes("Nur eine Darstellung der Antwort – keine Live-Abfrage."));
+        assert(json.includes("Weitere 4 anzeigen"));
+        assert.equal(button(card).props.accessibilityState.expanded, false);
+        assert.equal(button(card).props.style.minHeight, 44);
+        button(card).props.onPress();
+
+        const expandedCard = NativeMiraLocalRecipeCard(props);
+        const cells = itemNodes(expandedCard);
+        assert.equal(cells.length, 8);
+        cells.forEach((cell, index) => {
+          assert(JSON.stringify(cell).includes(labels[index]), labels[index]);
+          assert.equal(cell.props.style.minWidth, 0);
+          assert.equal(cell.props.style.backgroundColor, light ? "#ffffff" : "#000");
+        });
+        assert(JSON.stringify(expandedCard).includes("Weniger anzeigen"));
+        assert.equal(button(expandedCard).props.accessibilityState.expanded, true);
+        button(expandedCard).props.onPress();
+        assert.equal(itemNodes(NativeMiraLocalRecipeCard(props)).length, 4);
+        assert.equal(
+          NativeMiraLocalRecipeCard({ ...props, message: { ...message, content: "Falsch" } }),
+          null,
+        );
+        assert.equal(
+          NativeMiraLocalRecipeCard({ ...props, message: { ...message, localTool: undefined } }),
+          null,
+        );
+        assert.equal(NativeMiraLocalRecipeCard({ ...props, owner: "other" }), null);
+        // An old expansion callback cannot reveal hidden ingredients after synchronous revocation.
+        const oldScope = createSpotlightAccountScope();
+        oldScope.update(owner);
+        const oldProps = { ...props, account: oldScope.capture(owner) };
+        const originalElement = react.createElement;
+        let oldChild;
+        let oldCard;
+        try {
+          react.createElement = (type, childProps, ...children) => {
+            if (type?.name === "RecipeList") oldChild = { type, props: childProps };
+            return originalElement(type, childProps, ...children);
+          };
+          oldCard = NativeMiraLocalRecipeCard(oldProps);
+        } finally {
+          react.createElement = originalElement;
+        }
+        assert(oldChild);
+        assert.equal(expanded, false);
+        oldScope.update("different-owner");
+        assert.equal(oldChild.type(oldChild.props), null);
+        button(oldCard).props.onPress();
+        assert.equal(expanded, false);
+        oldScope.update(owner);
+        assert.equal(oldChild.type(oldChild.props), null);
+        button(oldCard).props.onPress();
+        assert.equal(expanded, false);
+        assert.equal(NativeMiraLocalRecipeCard(oldProps), null);
+      } finally {
+        react.useState = savedState;
+      }
+    }
+    const previous = {
+      role: "user",
+      localTool: true,
+      content: "Rezept von 2 auf 4 Portionen:\n100 g Mehl\n200 ml Wasser",
+    };
+    const message = {
+      role: "assistant",
+      localTool: true,
+      content: answerNativeMiraLocal(previous.content),
+    };
+    const props = { previous, message, account, owner };
+    const short = NativeMiraLocalRecipeCard(props);
+    assert.equal(
+      metricNodes(short, (node) => node.props?.testID === "mira-local-recipe-item").length,
+      2,
+    );
+    assert.equal(
+      metricNodes(short, (node) => node.props?.accessibilityRole === "button").length,
+      0,
+    );
+    scope.update("other");
+    assert.equal(NativeMiraLocalRecipeCard(props), null);
+    scope.update(owner);
+    assert.equal(NativeMiraLocalRecipeCard(props), null);
+  }
+}
+appearance = { light: false, haptic: true, sound: true };
+console.log("Native verified local recipe cards at 320/390, dark/light and large font passed");
 
 cache["./client"] = { db: {} };
 cache["./nexus-data"] = {};
