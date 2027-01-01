@@ -12,6 +12,7 @@ const PAGES = [
   "/tools",
   "/marketplace",
   "/postfach",
+  "/news",
   "/battle",
   "/clubs",
   "/season",
