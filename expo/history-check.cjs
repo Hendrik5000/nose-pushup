@@ -4,10 +4,23 @@ const fs = require("node:fs");
 const { transformSync } = require("@babel/core");
 const store = new Map();
 const wait = () => new Promise((resolve) => setImmediate(resolve));
+let holdNextWrite;
+const writes = [];
 const vault = {
   getItemAsync: async (key) => store.get(key),
-  setItemAsync: async (key, value) => store.set(key, value),
+  setItemAsync: async (key, value) => {
+    writes.push({ key, value });
+    const hold = holdNextWrite;
+    holdNextWrite = undefined;
+    if (hold) await hold;
+    store.set(key, value);
+  },
 };
+const ratingsCode = transformSync(fs.readFileSync("mira-answer-rating.js", "utf8"), {
+  plugins: ["@babel/plugin-transform-modules-commonjs"],
+}).code;
+const ratings = {};
+new Function("exports", ratingsCode)(ratings);
 function mount(uid) {
   const state = [];
   let index = 0,
@@ -15,7 +28,7 @@ function mount(uid) {
   const hooks = {
     useState(initial) {
       const i = index++;
-      if (!started) state[i] = initial;
+      if (!started) state[i] = typeof initial === "function" ? initial() : initial;
       return [state[i], (value) => (state[i] = value)];
     },
     useEffect(fn) {
@@ -28,6 +41,7 @@ function mount(uid) {
   };
   const mocks = {
     react: hooks,
+    "./mira-answer-rating": ratings,
     "expo-secure-store": vault,
     "expo-crypto": require("node:crypto"),
     "react-native": { Alert: { alert() {} } },
@@ -57,9 +71,23 @@ async function test() {
   await wait();
   const id = a().current;
   assert.equal(a().sessions.length, 1);
+  let releaseWrite;
+  holdNextWrite = new Promise((resolve) => {
+    releaseWrite = resolve;
+  });
+  const writeCount = writes.length;
   a().label(id, { folder: "  Urlaub ", pinned: true });
   a().record([...pair, ...pair]);
   await wait();
+  assert.equal(writes.length, writeCount + 1, "second write must wait for first");
+  assert.equal(JSON.parse(writes.at(-1).value)[0].messages.length, 2);
+  releaseWrite();
+  await wait();
+  assert.equal(writes.length, writeCount + 2);
+  const persisted = JSON.parse(store.get("alo.mira.alice"))[0];
+  assert.equal(persisted.messages.length, 4);
+  assert.equal(persisted.folder, "Urlaub");
+  assert.equal(persisted.pinned, true);
   assert.equal(a().sessions.length, 1);
   assert.equal(a().sessions[0].messages.length, 4);
   const before = store.get("alo.mira.alice");
