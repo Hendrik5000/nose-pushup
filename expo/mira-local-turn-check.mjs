@@ -9,6 +9,7 @@ import {
   runNativeMiraTurn,
 } from "./mira-local-turn.ts";
 import { miraBody } from "./mira-request.ts";
+import { answerMiraRaceCommand, evaluateMiraRace } from "./mira-race-operation.ts";
 
 test("native Mira uses exact local calculation and text engine", () => {
   for (const [command, expected] of [
@@ -94,6 +95,111 @@ test("later provider gets only previous ordinary pairs, never local command data
     nativeMiraTurnMessages(result).some((m) => m.localTool),
     false,
   );
+});
+
+test("native Mira evaluates partial and completed races exactly like Web", async () => {
+  const commands = [
+    "Lauf und Kraft auswerten: ohne Geräte; 2:00, 0:45, 2:02",
+    "Lauf und Kraft auswerten: ohne Geräte | 2:00; 45 s, 122",
+    "Lauf und Kraft auswerten: gym; " + Array(16).fill(60).join(", "),
+    "Lauf und Kraft auswerten: mit Geräten | 1:02:03",
+    "Lauf und Kraft auswerten: home; 86400",
+  ];
+  const partial = answerNativeMiraLocal(commands[0]);
+  assert.match(partial, /3 von 16 Abschnitte angegeben.*keine Hochrechnung/);
+  assert.match(partial, /Summe der angegebenen Zeiten: 4:47/);
+  assert.match(partial, /Laufen: 4:02. Stationen: 0:45/);
+  assert.match(partial, /400 m Lauf/);
+  assert.match(partial, /20 Burpees/);
+  assert.equal(partial, answerNativeMiraLocal(commands[1]));
+  const complete = answerNativeMiraLocal(commands[2]);
+  assert.match(complete, /16 von 16 Abschnitte angegeben.*kein Trainingsnachweis/);
+  assert.match(complete, /Summe der angegebenen Zeiten: 16:00/);
+  assert.match(complete, /Laufen: 8:00. Stationen: 8:00/);
+  assert.match(complete, /Wandbälle, 100 Stück/);
+  assert.match(answerNativeMiraLocal(commands[3]), /1:02:03/);
+  assert.match(answerNativeMiraLocal(commands[4]), /24:00:00/);
+  assert.match(answerNativeMiraLocal(commands[4]), /Stationen: noch keine Zeit angegeben/);
+  for (const command of commands) {
+    const actual = answerNativeMiraLocal(command);
+    assert.equal(actual, answerMiraRaceCommand(command));
+    assert.match(actual, /Keine Stoppuhr gestartet, nichts gespeichert, keine XP/);
+  }
+
+  // Verify exact shared source bytes and independently import the corresponding
+  // Web module in full-repository CI. Standalone Native packages carry the
+  // synchronized source already, but may not have the Web tree.
+  for (const filename of ["race.ts", "mira-race-operation.ts"]) {
+    const web = new URL("../src/lib/" + filename, import.meta.url);
+    if (!existsSync(web)) continue;
+    assert.equal(
+      readFileSync(new URL("./" + filename, import.meta.url), "utf8"),
+      readFileSync(web, "utf8"),
+    );
+  }
+  const webPath = new URL("../src/lib/mira-race-operation.ts", import.meta.url);
+  if (existsSync(webPath)) {
+    const web = await import(webPath.href);
+    for (const command of commands)
+      assert.equal(answerNativeMiraLocal(command), web.answerMiraRaceCommand(command));
+    for (const [kind, times] of [
+      ["home", [120, 45, 122]],
+      ["gym", Array(16).fill(60)],
+      ["home", [86400]],
+    ])
+      assert.deepEqual(evaluateMiraRace(kind, times), web.evaluateMiraRace(kind, times));
+  }
+});
+
+test("race invalid, oversized and excessive times return only local input help", async () => {
+  const f = fixture();
+  for (const input of [
+    "",
+    "ohne Geräte; | 2:00",
+    "ohne Geräte | ; 2:00",
+    "ohne Geräte; 2:00 | 45",
+    "ohne Geräte; 2:60",
+    "ohne Geräte; 2:00,",
+    "unbekannt; 30",
+    "ohne Geräte; 0",
+    "ohne Geräte; -2",
+    "ohne Geräte; 1,5 s, 0",
+    "ohne Geräte; 86401",
+    "ohne Geräte; 86399, 2",
+    "ohne Geräte; " + Array(17).fill(1).join(", "),
+    "ohne Geräte; " + "1".repeat(1001),
+  ]) {
+    const result = await f.run("Lauf und Kraft auswerten: " + input);
+    assert.equal(result.local, true);
+    assert.match(result.reply, /Bitte 1 bis 16/);
+    assert.doesNotMatch(result.reply, /Summe der angegebenen Zeiten/);
+  }
+  assert.equal(f.calls.length, 0);
+  assert.equal(answerNativeMiraLocal("Öffne Lauf und Kraft"), null);
+});
+
+test("actual race turn never calls provider and reload keeps private race times out of later requests", async () => {
+  const f = fixture();
+  const command = "Lauf und Kraft auswerten: ohne Geräte; 2:00, 0:45, 2:02";
+  const result = await f.run(command);
+  assert.equal(result.local, true);
+  assert.match(result.reply, /4:47/);
+  const local = nativeMiraTurnMessages(result);
+  assert.ok(local.every((message) => message.localTool === true));
+  assert.equal(f.calls.length, 0);
+  const reloaded = JSON.parse(JSON.stringify({ messages: local })).messages;
+  const ordinary = await f.run("Andere Frage", reloaded);
+  assert.equal(ordinary.local, false);
+  assert.deepEqual(f.calls, [{ text: "Andere Frage", past: [] }]);
+
+  const cancelled = fixture();
+  cancelled.controller.abort();
+  await assert.rejects(cancelled.run(command), /erneut an/);
+  assert.equal(cancelled.calls.length, 0);
+  const stale = fixture();
+  stale.depart();
+  await assert.rejects(stale.run(command), /erneut an/);
+  assert.equal(stale.calls.length, 0);
 });
 
 test("provider context remains bounded after skipping local pairs", async () => {

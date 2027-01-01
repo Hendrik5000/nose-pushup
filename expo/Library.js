@@ -677,7 +677,7 @@ export function Library({ dock, go, controls, spotlightAccount, onAskMira }) {
     list = React.useRef();
   const filtered = filterLibraryAppsByQuery(catalog, query, (app) => app.section);
   const spotlightCurrent = () => spotlightAccount?.current() === true;
-  const answer = !editing && spotlightCurrent() ? spotlightAnswer(query) : null;
+  const answer = !editing && !spotlightOpen && spotlightCurrent() ? spotlightAnswer(query) : null;
   function openSpotlight() {
     if (editing || !spotlightCurrent()) return;
     Keyboard.dismiss();

@@ -84,6 +84,28 @@ class VisualGuards(unittest.TestCase):
         self.assertEqual(visual.point(found[0]), (30, 40))
         self.assertEqual(visual.matching_nodes(data, "Spot"), [])
 
+    def test_training_replaces_calculation_and_copy_feedback(self):
+        field = '<node class="android.widget.EditText" content-desc="Überall suchen" text="Training" bounds="[10,20][50,60]"/>'
+        hit = '<node content-desc="Training öffnen" bounds="[10,80][50,120]"/>'
+        def xml(*parts):
+            return ("<hierarchy>" + "".join(parts) + "</hierarchy>").encode()
+        self.assertTrue(visual.training_results_current(xml(field, hit)))
+        self.assertFalse(visual.training_results_current(xml(hit)))
+        self.assertFalse(visual.training_results_current(xml(field, field, hit)))
+        self.assertFalse(visual.training_results_current(xml(field.replace('text="Training"', 'text="2+2"'), hit)))
+        self.assertFalse(visual.training_results_current(xml(field)))
+        for label in ("Sofortergebnis", "Ergebnis kopieren", "Ergebnis kopiert.", "= 4"):
+            stale = f'<node text="{label}" bounds="[10,130][50,170]"/>'
+            with self.subTest(label=label):
+                self.assertFalse(visual.training_results_current(xml(field, hit, stale)))
+
+    def test_training_wait_requires_two_current_observations(self):
+        with patch.object(visual, "training_results_current", side_effect=[True, False, True, True]) as current, \
+             patch.object(visual, "ui_xml", return_value=b"synthetic"), \
+             patch.object(visual.time, "sleep"):
+            visual.expect_training_results()
+        self.assertEqual(current.call_count, 4)
+
     def test_no_local_device_capture(self):
         with patch.dict(visual.os.environ, {"GITHUB_ACTIONS": "false"}, clear=True):
             with self.assertRaisesRegex(RuntimeError, "no local device"):

@@ -1,5 +1,6 @@
 import { spotlightAnswer } from "./spotlight-answer.ts";
 import { answerStudioTextCommand } from "./studio-text.ts";
+import { answerMiraRaceCommand } from "./mira-race-operation.ts";
 
 export type NativeMiraTurnScope = {
   owner: string;
@@ -25,6 +26,8 @@ const explicitCalculator = /^(?:bitte )?(?:berechne|rechne um|rechne)(?:\s+|$)/i
 export function answerNativeMiraLocal(input: string): string | null {
   const text = answerStudioTextCommand(input);
   if (text !== null) return text;
+  const race = answerMiraRaceCommand(input);
+  if (race !== null) return race;
 
   const clean = input.trim();
   if (!clean) return null;
@@ -46,6 +49,11 @@ export const NATIVE_MIRA_LOCAL_EXAMPLES = [
     id: "text",
     label: "Text bearbeiten",
     prompt: "Doppelte Zeilen entfernen:\nApfel\nBirne\nApfel",
+  },
+  {
+    id: "race",
+    label: "Lauf und Kraft auswerten",
+    prompt: "Lauf und Kraft auswerten: ohne Geräte; 2:00, 0:45, 2:02",
   },
 ] as const;
 

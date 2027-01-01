@@ -209,6 +209,32 @@ def expect_label(label, tap=False, timeout=35):
     raise RuntimeError(f"Native UI label not observed: {label}")
 
 
+def training_results_current(xml):
+    field = [node for node in matching_nodes(xml, "Überall suchen")
+             if node.attrib.get("class") == "android.widget.EditText"
+             and node.attrib.get("text") == "Training"]
+    stale = any(matching_nodes(xml, label) for label in (
+        "Sofortergebnis", "Ergebnis kopieren", "Ergebnis kopiert.", "= 4",
+    ))
+    return len(field) == 1 and bool(matching_nodes(xml, "Training öffnen")) and not stale
+
+
+def expect_training_results(timeout=35):
+    """Wait for the edited search and absence of the old calculation/copy feedback."""
+    deadline = time.monotonic() + timeout
+    previous = False
+    while time.monotonic() < deadline:
+        try:
+            current = training_results_current(ui_xml())
+            if current and previous:
+                return
+            previous = current
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ET.ParseError):
+            previous = False
+        time.sleep(0.35)
+    raise RuntimeError("Training query did not replace the previous Spotlight result")
+
+
 def ime_visibility(output):
     """Read only the AOSP IME status; never retain or log the dump."""
     values = re.findall(r"(?m)^\s*mInputShown=(true|false)\s*$", output)
@@ -330,6 +356,7 @@ def capture(root, shots):
         expect_label("Nach Training suchen", tap=True)
         expect_label("Training öffnen")
         hide_spotlight_keyboard()
+        expect_training_results()
         screenshot(shots, "training")
         expect_label("Training öffnen", tap=True)
         expect_label("Übungen")

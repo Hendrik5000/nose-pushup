@@ -121,6 +121,15 @@ function findSpotlightButton(node, label) {
     if (hit) return hit;
   }
 }
+function countSpotlightLabels(node, label) {
+  if (Array.isArray(node))
+    return node.reduce((sum, child) => sum + countSpotlightLabels(child, label), 0);
+  if (!node || typeof node !== "object") return 0;
+  return (
+    Number(node.props?.accessibilityLabel === label) +
+    countSpotlightLabels(node.children?.length ? node.children : node.props?.children, label)
+  );
+}
 const copies = [];
 cache["react-native"].NativeModules = {
   AloTextPicker: { copyResult: async (value) => copies.push(value) },
@@ -281,6 +290,7 @@ for (const light of [false, true]) {
       at = 0;
       const modal = Library({ dock, spotlightAccount: lease });
       assert(JSON.stringify(modal).includes("1+1="));
+      assert.equal(countSpotlightLabels(modal, "Sofortergebnis"), 1);
       findSpotlightButton(modal, "Spotlight schließen").props.onPress();
       assert.equal(values[1], false);
       const copyCount = copies.length;
@@ -306,6 +316,100 @@ for (const light of [false, true]) {
     }
   }
 }
+// Keep the input mounted while replacing results, and invalidate old copy/navigation
+// callbacks even before React commits the next controlled query.
+for (const light of [false, true]) {
+  appearance = { light, haptic: true, sound: true };
+  for (const width of [320, 390]) {
+    cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+    const scope = createSpotlightAccountScope();
+    scope.update("edit-probe");
+    const lease = scope.capture("edit-probe");
+    let query = "2+2";
+    let opened = null;
+    const refs = [];
+    let refIndex = 0;
+    const previousRef = react.useRef;
+    const previousState = react.useState;
+    const state = [];
+    let stateIndex = 0;
+    react.useState = (initial) => {
+      const index = stateIndex++;
+      if (!(index in state)) state[index] = initial;
+      return [
+        state[index],
+        (value) => (state[index] = typeof value === "function" ? value(state[index]) : value),
+      ];
+    };
+    react.useRef = (initial) => {
+      const index = refIndex++;
+      if (!(index in refs)) refs[index] = { current: initial };
+      return refs[index];
+    };
+    const props = {
+      lease,
+      onQuery: (value) => (query = value),
+      onClose() {},
+      onOpen: (id) => (opened = id),
+      renderPicture: () => null,
+    };
+    function render() {
+      refIndex = 0;
+      stateIndex = 0;
+      return SpotlightPanel({
+        ...props,
+        query,
+        results: query === "Training" ? [{ id: "Training", label: "Training" }] : [],
+      });
+    }
+    try {
+      const calculation = render();
+      const oldCopy = findSpotlightButton(calculation, "Ergebnis kopieren");
+      assert(oldCopy);
+      assert(JSON.stringify(calculation).includes("2+2"));
+      assert(JSON.stringify(calculation).includes("= "));
+      const count = copies.length;
+      findSpotlightButton(calculation, "Überall suchen").props.onChangeText("Training");
+      oldCopy.props.onPress();
+      assert.equal(copies.length, count);
+      const training = render();
+      assert.equal(findSpotlightButton(training, "Überall suchen").props.value, "Training");
+      assert.equal(findSpotlightButton(training, "Sofortergebnis"), undefined);
+      assert.equal(findSpotlightButton(training, "Ergebnis kopieren"), undefined);
+      assert(!JSON.stringify(training).includes("Ergebnis kopiert."));
+      findSpotlightButton(training, "Training öffnen").props.onPress();
+      assert.equal(opened, "Training");
+      const oldTraining = findSpotlightButton(training, "Training öffnen");
+      findSpotlightButton(training, "Überall suchen").props.onChangeText("2+2");
+      opened = null;
+      oldTraining.props.onPress();
+      assert.equal(opened, null);
+      const freshCalculation = render();
+      oldCopy.props.onPress();
+      assert.equal(copies.length, count);
+      findSpotlightButton(freshCalculation, "Ergebnis kopieren").props.onPress();
+      assert.equal(copies.length, count + 1);
+      assert.equal(copies.pop(), "4");
+      const before = state[1];
+      const field = findSpotlightButton(freshCalculation, "Überall suchen");
+      field.props.onChangeText("2+2");
+      assert.equal(state[1], before); // A same-query event does not replace results.
+      field.props.onChangeText("Training");
+      field.props.onChangeText("2+2");
+      assert.equal(state[1], before + 2); // Even a batched A -> B -> A invalidates old results.
+      const old = findSpotlightButton(freshCalculation, "Ergebnis kopieren");
+      old.props.onPress();
+      assert.equal(copies.length, count);
+      assert(findSpotlightButton(render(), "Ergebnis kopieren"));
+    } finally {
+      react.useRef = previousRef;
+      react.useState = previousState;
+    }
+  }
+}
+console.log(
+  "Native Spotlight query changes remove stale calculation and reject old result callbacks",
+);
 // A typed query transfers only on its explicit tap, not on render or submit.
 // Keep the modal after failure and consume one successful press per opening.
 for (const light of [false, true]) {

@@ -1,6 +1,7 @@
 # Native Mira: lokale Werkzeuge
 
-Base: bc9450beb78d0d94a39a5d434eca366ab753f8c3.
+First group: bc9450beb78d0d94a39a5d434eca366ab753f8c3.
+Race extension base: be01d5561095b0c51e9bd76170a7876b78278d37.
 
 Native Mira previously sent every typed or spoken message to the native Google
 route. The first local tool group now executes actual calculations, unit
@@ -36,6 +37,33 @@ render-check.cjs and palette work untouched. Both `*-check.mjs` and
 `*-check.cjs` run automatically in the existing ARM64 and isolated x86
 workflow test steps, without adding any workflow.
 
-This is the first local-command group, not complete Web tool/agent parity.
-Race/training/recipe evaluations and richer result panels are separate
-extensions; no unsupported commands are shown as available.
+## Race extension
+
+The existing Web RaceTool rule/split engine and explicit Mira race parser are
+now also synchronized byte-for-byte into Native. Their only Web source change
+is an explicit TypeScript import extension so the same files resolve in the
+standalone Node24 Native check and the Web bundler.
+
+The added example “Lauf und Kraft auswerten: ohne Geräte; 2:00, 0:45, 2:02”
+inserts a draft; it does not start a timer or submit anything. The actual
+local reply uses the same home/gym station labels, alternating split totals
+and formatting as Web. Both the old pipe and the semicolon syntax work.
+One to sixteen explicit durations, total at most 24 hours, are accepted.
+Incomplete durations remain partial without any extrapolation; full times
+are not a training verification. Invalid explicit race commands return
+local input help and never call a provider. Neither the race engine nor its
+Mira routing reads recorded activity, starts/stops a race, writes a workout
+or grants XP. The existing normal device-local chat history can contain the
+explicit conversation; those marked pairs stay out of subsequent provider
+context, even after reload.
+
+The same current-account/epoch/abort guard applies to text and speech.
+Native CI checks compare the exact Web and Native modules, actually import
+the Web engine when the full source tree is present, and verify partial/full
+values, syntax, limits, no provider and context exclusion. The existing JSX
+check renders the fourth example and verifies draft insertion and both
+shared Shell send paths.
+
+This is not complete Web tool/agent parity. Other training/recipe evaluations
+and richer result panels are separate extensions; no unsupported commands
+are shown as available.
