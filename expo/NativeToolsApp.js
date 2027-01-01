@@ -1,4 +1,5 @@
 import { WheelPanel, MetronomePanel } from "./NativeTrainingExtras";
+import { ScorePanel } from "./NativeScorePanel";
 import React, { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -334,7 +335,7 @@ export function ToolModal({ tool, uid, current, close }) {
   }, []);
   const tone = nativeToolColors(tool.turn, light),
     Icon = nativeToolIcons[tool.id],
-    studio = tool.id === "clip" || tool.id === "recipes",
+    studio = tool.id === "clip" || tool.id === "recipes" || tool.id === "score",
     sheet = !studio && width < 640;
   // The panel is mounted only for real implementations. It is destroyed when
   // the tool closes, preserving private unsaved inputs and stopping timers.
@@ -434,6 +435,7 @@ export function ToolModal({ tool, uid, current, close }) {
               )}
               {tool.id === "metronome" && <MetronomePanel {...{ tone, uid, current }} />}
               {tool.id === "race" && <RacePanel {...{ tone, uid, current }} />}
+              {tool.id === "score" && <ScorePanel {...{ tone, uid, current }} />}
             </ScrollView>
           </View>
         </KeyboardAvoidingView>

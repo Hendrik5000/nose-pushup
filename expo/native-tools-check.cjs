@@ -295,6 +295,7 @@ async function run() {
       "plates",
       "race",
       "recipes",
+      "score",
       "shopping",
       "universe",
       "warmup",
@@ -688,6 +689,87 @@ async function run() {
   );
 
   reset();
+  {
+    const { ScorePanel } = load("./NativeScorePanel");
+    const { validScores, createScore, editScore, parseScorePoints } = load("./native-score");
+    const { scoreboard } = load("./studio-score");
+    const id = "00000000-0000-4000-8000-000000000123";
+    const game = createScore(id, "2027-01-02T00:00:00.000Z", "Ada\nBea");
+    assert.deepEqual(
+      scoreboard(game.names, [
+        [2, -3],
+        [4, 10],
+      ]),
+      [
+        { name: "Bea", total: 7 },
+        { name: "Ada", total: 6 },
+      ],
+    );
+    assert.throws(() => createScore(id, game.created, "Ada\nada"));
+    assert.deepEqual(parseScorePoints(["-3", "0", "+5"]), [-3, 0, 5]);
+    assert.equal(parseScorePoints(["1.2"]), null);
+    assert.equal(parseScorePoints(["100000"]), null);
+    assert.equal(parseScorePoints([""]), null);
+    assert(!validScores([{ ...game, rounds: [[1]] }]));
+    assert(!validScores([game, game]));
+    assert(!validScores([{ ...game, rounds: Array(41).fill([0, 0]) }]));
+    await store.change("score-owner", "score", ok, () => [game]);
+    const next = { ...game, rounds: [[2, -3]] };
+    await store.change("score-owner", "score", ok, (rows) => editScore(rows, game, next));
+    await assert.rejects(
+      store.change("score-owner", "score", ok, (rows) => editScore(rows, game, null)),
+      /inzwischen/,
+    );
+    assert.deepEqual(await store.read("score-owner", "score", ok), [next]);
+    assert.deepEqual(await store.read("other-score", "score", ok), []);
+    const scoreProps = { ...scope, uid: "score-ui", tone: nativeToolColors(130, false) };
+    reset();
+    let score = render(ScorePanel, scoreProps);
+    await settle();
+    score = render(ScorePanel, scoreProps);
+    field(score, "Wer spielt mit?", "Ada\nBea");
+    score = render(ScorePanel, scoreProps);
+    press(score, "Partie starten");
+    await settle();
+    score = render(ScorePanel, scoreProps);
+    assert(text(score).includes("Runde 1"));
+    field(score, "Ada Punkte", "5");
+    field(score, "Bea Punkte", "-2");
+    score = render(ScorePanel, scoreProps);
+    press(score, "Runde werten");
+    await settle();
+    score = render(ScorePanel, scoreProps);
+    assert(text(score).includes("Runde 2"));
+    assert.deepEqual((await store.read("score-ui", "score", ok))[0].rounds, [[5, -2]]);
+    press(score, "Letzte Runde zurücknehmen");
+    await settle();
+    score = render(ScorePanel, scoreProps);
+    assert(text(score).includes("Runde 1"));
+    press(score, "Rückgängig");
+    await settle();
+    score = render(ScorePanel, scoreProps);
+    assert(text(score).includes("Runde 2"));
+    press(score, "Partie löschen");
+    await settle();
+    score = render(ScorePanel, scoreProps);
+    assert.deepEqual(await store.read("score-ui", "score", ok), []);
+    press(score, "Rückgängig");
+    await settle();
+    assert.deepEqual((await store.read("score-ui", "score", ok))[0].rounds, [[5, -2]]);
+    reset();
+    for (const l of [false, true])
+      for (const w of [320, 390, 768]) {
+        light = l;
+        dimensions = { width: w, height: 800, fontScale: 1.3 };
+        reset();
+        const p = { ...scoreProps, uid: "score-" + l + "-" + w, tone: nativeToolColors(130, l) };
+        const tree = render(ScorePanel, p);
+        assert(text(tree).includes("Neue Partie") && text(tree).includes("Zählt nicht für XP"));
+      }
+    reset();
+    light = false;
+    dimensions = { width: 390, height: 800, fontScale: 1 };
+  }
   const { GradesPanel, CardsPanel, RacePanel } = load("./NativeSchoolToolPanels");
   for (const lightMode of [false, true])
     for (const width of [320, 390, 768]) {

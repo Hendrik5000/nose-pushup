@@ -24,6 +24,7 @@ const availability: Readonly<Record<string, NativeToolAvailability>> = {
   race: "partial",
   wheel: "partial",
   metronome: "partial",
+  score: "partial",
 };
 
 export const nativeToolGroups = TOOL_GROUPS.map(({ id, label, turn, tools }) => ({

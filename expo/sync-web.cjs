@@ -123,6 +123,17 @@ function nativeToolRegistry() {
   return [small, studio, workspace, type, groups].join("\n");
 }
 sources.push(["tool-registry.ts", nativeToolRegistry()]);
+// The score calculation is the final, platform-neutral Web export.
+const scoreSource = read("studio");
+const scoreboardStart = scoreSource.indexOf("export function scoreboard(");
+if (
+  scoreboardStart < 0 ||
+  !scoreSource.slice(scoreboardStart).trimEnd().endsWith("}") ||
+  (scoreSource.slice(scoreboardStart).match(/^export /gm) ?? []).length !== 1
+)
+  throw Error("Review shared score calculation");
+sources.push(["studio-score.ts", scoreSource.slice(scoreboardStart)]);
+
 // The two type-only Web dependencies are projected into their exact used structural shapes.
 const school = read("school-tools");
 if (
