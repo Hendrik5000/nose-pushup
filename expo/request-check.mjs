@@ -59,7 +59,11 @@ for (const mode of [
     if (mode === "cancel") controller.abort();
     if (mode === "rate") return { status: 429 };
     if (calls.length === 1 || mode === "expired") return { status: 401 };
-    return { ok: true, status: 200, json: async () => ({ reply: "Antwort" }) };
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ reply: "Antwort", provider: "google", model: "gemini-3.1-flash-lite" }),
+    };
   }
   const result = askMira(db, uid, pair, "Frage", controller.signal, post);
   if (["success", "rotated"].includes(mode)) assert.equal(await result, "Antwort");

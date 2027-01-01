@@ -11,6 +11,7 @@ import Search from "lucide-react-native/icons/search";
 import Filter from "lucide-react-native/icons/sliders-horizontal";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { db } from "./client";
+import { NativeSeasonCalendar } from "./NativeSeasonCalendar";
 import {
   ALO_CODE_NEWS,
   ALO_NEWS_ARCHIVE_AS_OF,
@@ -279,11 +280,9 @@ export function News({ uid, go, account, foreground, gateway: providedGateway })
             Icon={Mail}
             onPress={() => account.current() && go("Postfach")}
           />
-          <Text style={{ ...muted, flex: 1 }}>
-            Saisonkalender in Android noch nicht angebunden.
-          </Text>
         </View>
       )}
+      <NativeSeasonCalendar account={account} />
       <View style={{ ...row, justifyContent: "space-between" }}>
         <Text
           accessibilityRole="header"

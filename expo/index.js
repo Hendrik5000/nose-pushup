@@ -4,6 +4,8 @@ import { Control, useControl } from "./Control";
 import { labels as voiceLabels } from "./VoiceDisplay";
 import { Conversation, Fold, Picker } from "./Composer";
 import { askMira } from "./mira-request";
+import { NativeMiraModelNotice } from "./NativeMiraModelNotice";
+import { createNativeMiraPreferenceGateway } from "./mira-native-model";
 import { createMiraChatTitle } from "./mira-chat-title";
 import { Health } from "./Health";
 import { Inbox } from "./Inbox";
@@ -16,6 +18,10 @@ import { Account, Contacts } from "./Preferences";
 import * as vault from "expo-secure-store";
 import { useChats, ChatHistory, Sidebar, QuickTools, CloudHistory } from "./Mira";
 import { createSpotlightAccountScope } from "./spotlight-scope";
+import {
+  createMascotAccountPreference,
+  readMascotDevicePreferences,
+} from "./mira-mascot-preference";
 import { Explore, pages } from "./Explore";
 import { Library, useDock, Dock } from "./Library";
 import { Daily } from "./Sections";
@@ -179,6 +185,17 @@ function Shell({ uid, spotlightAccount }) {
     [talk, talking] = useState(false),
     [small, minimize] = useState(false);
   const spokenRequest = useRef(null);
+  useEffect(() => () => spokenRequest.current?.abort(), []);
+  const [modelReceipt, setModelReceipt] = useState(null);
+  const [modelGateway] = useState(() => createNativeMiraPreferenceGateway(db));
+  function modelReceiptOptions() {
+    return {
+      account: spotlightAccount,
+      onReceipt: (value) => {
+        if (spotlightAccount.current() && value.owner === uid) setModelReceipt(value);
+      },
+    };
+  }
   function endVoice() {
     spokenRequest.current?.abort();
     talking(false);
@@ -198,31 +215,122 @@ function Shell({ uid, spotlightAccount }) {
   const [readReplies, read] = useState(false);
   const [scene, showScene] = useState(true);
   const [mascot, setMascot] = useState("pixel");
+  const [localReady, setLocalReady] = useState(false);
+  const [localError, setLocalError] = useState(false);
+  const [mascotStatus, setMascotStatus] = useState("Geräteeinstellungen werden geladen …");
+  const [mascotSync] = useState(() =>
+    createMascotAccountPreference(
+      db,
+      spotlightAccount,
+      MIRA_MASCOTS.map((item) => item.id),
+    ),
+  );
   const preferenceKey = "alo.preferences." + uid;
-  useEffect(() => {
-    let live = true;
-    vault
-      .getItemAsync(preferenceKey)
-      .then((raw) => {
-        if (live && raw) {
-          const options = JSON.parse(raw);
-          if (MIRA_MASCOTS.some((m) => m.id === options.mascot)) setMascot(options.mascot);
-          showScene(options.scene !== false);
-          read(options.read === true);
+  const localOptions = useRef({ scene: true, read: false, mascot: "pixel" });
+  const localWrites = useRef(Promise.resolve());
+  const localRead = useRef(0);
+  const mascotDecision = useRef(0);
+  const checkingMascot = useRef(false);
+
+  function showPreferences(options) {
+    localOptions.current = options;
+    setMascot(options.mascot);
+    showScene(options.scene);
+    read(options.read);
+  }
+
+  function persistPreferences(options) {
+    if (!spotlightAccount.current() || spotlightAccount.owner !== uid) return;
+    showPreferences(options);
+    // Serialize writes so an earlier tap cannot replace a newer device selection.
+    localWrites.current = localWrites.current
+      .catch(() => {})
+      .then(async () => {
+        if (!spotlightAccount.current()) return;
+        try {
+          await vault.setItemAsync(preferenceKey, JSON.stringify(options));
+        } catch {
+          if (spotlightAccount.current())
+            Alert.alert("Einstellungen konnten nicht gespeichert werden.");
         }
-      })
-      .catch(() => Alert.alert("Einstellungen konnten nicht geladen werden."));
+      });
+  }
+
+  async function loadMascot() {
+    if (!spotlightAccount.current() || checkingMascot.current) return;
+    const version = ++mascotDecision.current;
+    checkingMascot.current = true;
+    setMascotStatus("Kontowert wird geprüft …");
+    const result = await mascotSync.read();
+    checkingMascot.current = false;
+    if (!spotlightAccount.current() || version !== mascotDecision.current) return;
+    if (result.status === "ready") {
+      if (result.row) {
+        persistPreferences({ ...localOptions.current, mascot: result.row.value });
+        setMascotStatus("Maskottchen aus dem Konto geladen.");
+      } else {
+        setMascotStatus("Noch keine Kontoauswahl. Wähle ein Maskottchen, um es zu speichern.");
+      }
+    } else {
+      setMascotStatus(
+        result.status === "guest"
+          ? "Gastkonto: Diese Auswahl bleibt auf dem Gerät."
+          : "Nur auf diesem Gerät. Kontoabgleich nicht verfügbar.",
+      );
+    }
+  }
+
+  async function loadLocalPreferences() {
+    if (!spotlightAccount.current() || spotlightAccount.owner !== uid) return;
+    const generation = ++localRead.current;
+    setLocalError(false);
+    setMascotStatus("Geräteeinstellungen werden geladen …");
+    const result = await readMascotDevicePreferences(
+      vault,
+      spotlightAccount,
+      uid,
+      MIRA_MASCOTS.map((item) => item.id),
+    );
+    if (!spotlightAccount.current() || generation !== localRead.current) return;
+    if (result.status !== "ready") {
+      setLocalError(true);
+      setMascotStatus("Geräteeinstellungen konnten nicht geladen werden.");
+      return;
+    }
+    showPreferences(result.options);
+    setLocalReady(true);
+    void loadMascot();
+  }
+
+  useEffect(() => {
+    void loadLocalPreferences();
     return () => {
-      live = false;
+      localRead.current++;
     };
   }, [preferenceKey]);
-  function prefer(visible, speak, pet = mascot) {
-    setMascot(pet);
-    showScene(visible);
-    read(speak);
-    vault
-      .setItemAsync(preferenceKey, JSON.stringify({ scene: visible, read: speak, mascot: pet }))
-      .catch(() => Alert.alert("Einstellungen konnten nicht gespeichert werden."));
+
+  function prefer(visible, speak) {
+    if (!localReady || !spotlightAccount.current()) return;
+    persistPreferences({ ...localOptions.current, scene: visible, read: speak });
+  }
+
+  async function chooseMascot(pet) {
+    if (!localReady || !spotlightAccount.current() || !MIRA_MASCOTS.some((item) => item.id === pet))
+      return;
+    const version = ++mascotDecision.current;
+    persistPreferences({ ...localOptions.current, mascot: pet });
+    setMascotStatus("Kontoabgleich wird geprüft …");
+    const result = await mascotSync.save(pet);
+    if (!spotlightAccount.current() || version !== mascotDecision.current) return;
+    setMascotStatus(
+      result.status === "saved"
+        ? "Maskottchen im Konto gespeichert."
+        : result.status === "conflict"
+          ? "Anderes Gerät hat die Auswahl geändert. Kontowert laden, dann erneut wählen."
+          : result.status === "busy"
+            ? "Nur lokal gewählt. Nach der Prüfung erneut wählen, um im Konto zu speichern."
+            : "Nur lokal gewählt. Kontowert laden und Auswahl erneut bestätigen.",
+    );
   }
   const targetMessage = useRef(-1);
   function open(id, messages = [], hit = -1) {
@@ -392,8 +500,16 @@ function Shell({ uid, spotlightAccount }) {
     const controller = new AbortController();
     spokenRequest.current = controller;
     try {
-      const reply = await askMira(db, uid, history, content, controller.signal);
-      if (controller.signal.aborted) return;
+      const reply = await askMira(
+        db,
+        uid,
+        history,
+        content,
+        controller.signal,
+        undefined,
+        modelReceiptOptions(),
+      );
+      if (controller.signal.aborted || !spotlightAccount.current()) return;
       const completed = [
         ...history,
         { role: "user", content },
@@ -423,8 +539,16 @@ function Shell({ uid, spotlightAccount }) {
     B(true);
     try {
       if (ai) {
-        const reply = await askMira(db, uid, history, content, controller.signal);
-        if (controller.signal.aborted) return;
+        const reply = await askMira(
+          db,
+          uid,
+          history,
+          content,
+          controller.signal,
+          undefined,
+          modelReceiptOptions(),
+        );
+        if (controller.signal.aborted || !spotlightAccount.current()) return;
         const completed = [
           ...history,
           { role: "user", content },
@@ -459,7 +583,7 @@ function Shell({ uid, spotlightAccount }) {
         R((x) => x + 1);
       }
     } catch (e) {
-      if (controller?.signal.aborted) return;
+      if (controller?.signal.aborted || (ai && !spotlightAccount.current())) return;
 
       Alert.alert(
         ai ? "Mira" : "Nachricht konnte nicht bestätigt werden.",
@@ -630,7 +754,7 @@ function Shell({ uid, spotlightAccount }) {
                   >
                     {store.current === "temp"
                       ? "Temporärer Chat"
-                      : "Google Gemini (eigener API-Key)"}
+                      : "Gemini 3.1 Flash-Lite · eigener API-Key"}
                   </Text>
                 )}
               </View>
@@ -704,12 +828,30 @@ function Shell({ uid, spotlightAccount }) {
                         <T bold size={22}>
                           Mira
                         </T>
+                        <NativeMiraModelNotice
+                          account={spotlightAccount}
+                          gateway={modelGateway}
+                          receipt={modelReceipt}
+                        />
                         <T bold>Begleiter</T>
-                        <Pets selected={mascot} pick={(pet) => prefer(scene, readReplies, pet)} />
-                        <Btn onPress={() => prefer(!scene, readReplies)}>
+                        <Pets selected={mascot} pick={chooseMascot} />
+                        <Text
+                          accessibilityLiveRegion="polite"
+                          style={{ color: "#b9b9b9", fontSize: 12 }}
+                        >
+                          {mascotStatus}
+                        </Text>
+                        {localError && (
+                          <Btn onPress={loadLocalPreferences}>Geräteeinstellungen erneut laden</Btn>
+                        )}
+                        <Btn onPress={loadMascot} disabled={!localReady}>
+                          Kontowert laden
+                        </Btn>
+                        <Btn onPress={() => prefer(!scene, readReplies)} disabled={!localReady}>
                           Mondlandschaft · {scene ? "Ein" : "Aus"}
                         </Btn>
                         <Btn
+                          disabled={!localReady}
                           onPress={() => {
                             Speech.stop();
                             prefer(scene, !readReplies);
