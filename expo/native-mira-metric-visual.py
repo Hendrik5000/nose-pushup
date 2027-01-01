@@ -597,6 +597,9 @@ def capture_metric(visual, shots, guard, permit, include_read_aloud=False):
         capture_read_aloud(visual, shots, guard, result)
 
 
+# Native voice readiness and the actual onStart each have a 6 s deadline.
+# A UI dump can be slow; permit extra observed polling without assuming start.
+READ_START_ATTEMPTS = 16
 READ = "Miras Antwort vorlesen"
 STOP = "Miras Antwort stoppen"
 READ_PHASES = {
@@ -644,7 +647,7 @@ def capture_read_aloud(visual, shots, guard, result):
     phases = []
     clicked_stop = False
     status = "start-not-observed"
-    for attempt in range(8):
+    for attempt in range(READ_START_ATTEMPTS):
         phase, point = read_state(visual, guard, result)
         if phase not in phases:
             phases.append(phase)

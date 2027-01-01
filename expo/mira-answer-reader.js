@@ -2,6 +2,7 @@
 // All stops/starts go through this queue; stale native callbacks never acquire a new lease.
 export const MAX_MIRA_READ_LENGTH = 32_000;
 const MIN_CHUNK = 2;
+export const MIRA_SPEECH_START_TIMEOUT_MS = 6000;
 
 export function miraReadChunks(text, limit = 3000) {
   if (
@@ -31,11 +32,63 @@ export function miraReadChunks(text, limit = 3000) {
   return chunks;
 }
 
-export function createMiraSpeechCoordinator(speech) {
+export function createMiraSpeechCoordinator(speech, clock = { setTimeout, clearTimeout }) {
   let queue = Promise.resolve();
   let reading = null;
   let exclusive = null;
   let engine = null;
+  // Android Expo SDK 54 queues text internally before TTS initialization.
+  // stop() doesn't clear that queue. Only ask for voices until ready; never
+  // send message text to that delayed queue. A single unresolved readiness
+  // request is shared across attempts instead of accumulating native promises.
+  let voicesAvailable = false;
+  let checkingVoices = false;
+  const voiceWaiters = new Set();
+  function checkVoices() {
+    if (checkingVoices || voicesAvailable) return;
+    checkingVoices = true;
+    void Promise.resolve()
+      .then(() => speech.getAvailableVoicesAsync())
+      .then(
+        (voices) => Array.isArray(voices) && voices.length > 0,
+        () => false,
+      )
+      .then((ready) => {
+        checkingVoices = false;
+        voicesAvailable = ready;
+        for (const waiter of voiceWaiters) waiter(ready);
+      });
+  }
+  function prepareVoice(ready, unavailable) {
+    let pending = true;
+    const finish = (callback) => {
+      if (!pending) return;
+      pending = false;
+      voiceWaiters.delete(onResult);
+      clock.clearTimeout(timer);
+      callback?.();
+    };
+    const onResult = (ok) => finish(ok ? ready : unavailable);
+    const timer = clock.setTimeout(() => finish(unavailable), MIRA_SPEECH_START_TIMEOUT_MS);
+    if (voicesAvailable) void Promise.resolve().then(() => onResult(true));
+    else {
+      voiceWaiters.add(onResult);
+      checkVoices();
+    }
+    return () => finish();
+  }
+  function clearStartDeadline(token) {
+    if (token?.startDeadline != null) {
+      clock.clearTimeout(token.startDeadline);
+      token.startDeadline = null;
+    }
+  }
+  function watchStart(token, expire) {
+    token.startDeadline = clock.setTimeout(() => {
+      token.startDeadline = null;
+      if (engine === token && !token.started) expire();
+    }, MIRA_SPEECH_START_TIMEOUT_MS);
+  }
   const enqueue = (fn) => {
     const next = queue.then(fn, fn);
     queue = next.catch(() => {});
@@ -45,6 +98,7 @@ export function createMiraSpeechCoordinator(speech) {
   // A rejected stop must not allow a new utterance to overlap the old one.
   async function stopEngine(token) {
     if (!token || engine !== token) return true;
+    clearStartDeadline(token);
     try {
       await speech.stop();
       if (engine === token) engine = null;
@@ -67,10 +121,12 @@ export function createMiraSpeechCoordinator(speech) {
   function cancelReader(owner = null, announce = false) {
     const old = reading;
     if (old && (!owner || old.owner === owner)) {
+      old.cancelPreparation?.();
       reading = null;
       publish(old.owner, null);
     }
     const token = engine?.kind === "answer" && (!owner || engine.owner === owner) ? engine : null;
+    if (!token) return Promise.resolve(true);
     return enqueue(async () => {
       const stopped = await stopEngine(token);
       if (!stopped && announce && !reading && engine === token) reportFailedStop();
@@ -84,7 +140,10 @@ export function createMiraSpeechCoordinator(speech) {
   function checkRead(turn) {
     if (readValid(turn)) return true;
     const wasCurrent = reading === turn;
-    if (wasCurrent) reading = null;
+    if (wasCurrent) {
+      turn.cancelPreparation?.();
+      reading = null;
+    }
     if (
       (wasCurrent || !reading) &&
       turn.owner.last?.message === turn.message &&
@@ -95,8 +154,24 @@ export function createMiraSpeechCoordinator(speech) {
   }
   function finishRead(turn, phase) {
     if (reading !== turn) return;
+    turn.cancelPreparation?.();
     reading = null;
     publish(turn.owner, turn.message, phase);
+  }
+
+  function prepareRead(turn) {
+    if (!checkRead(turn)) return;
+    publish(turn.owner, turn.message, "starting");
+    turn.cancelPreparation = prepareVoice(
+      () => {
+        turn.cancelPreparation = null;
+        if (checkRead(turn)) void speakRead(turn);
+      },
+      () => {
+        turn.cancelPreparation = null;
+        if (checkRead(turn)) finishRead(turn, "error");
+      },
+    );
   }
 
   function speakRead(turn) {
@@ -111,20 +186,33 @@ export function createMiraSpeechCoordinator(speech) {
         finishRead(turn, "done");
         return;
       }
-      const token = { kind: "answer", owner: turn.owner, message: turn.message };
+      const token = { kind: "answer", owner: turn.owner, message: turn.message, started: false };
       engine = token;
       const complete = (phase) => {
         if (engine !== token) return;
+        clearStartDeadline(token);
         engine = null;
         if (!checkRead(turn)) return;
-        if (phase === "done") void speakRead(turn);
-        else finishRead(turn, phase);
+        if (phase === "done" && token.started) {
+          if (turn.chunks.length) prepareRead(turn);
+          else finishRead(turn, "done");
+        } else finishRead(turn, phase === "done" ? "error" : phase);
       };
+      watchStart(token, () => {
+        if (checkRead(turn)) finishRead(turn, "error");
+        // Keep the engine token until native stop settles, so a newer
+        // answer/Live lease can never overlap a timed-out utterance.
+        void enqueue(async () => {
+          if (!(await stopEngine(token)) && !reading && engine === token) reportFailedStop();
+        });
+      });
       try {
         speech.speak(chunk, {
           language: "de-DE",
           onStart: () => {
             if (engine !== token) return;
+            clearStartDeadline(token);
+            token.started = true;
             if (checkRead(turn)) publish(turn.owner, turn.message, "speaking");
             else void enqueue(() => stopEngine(token));
           },
@@ -151,8 +239,14 @@ export function createMiraSpeechCoordinator(speech) {
       owns: () => exclusive === lease,
       current: () => exclusive === lease && owner.valid(),
       ready: null,
+      preparation: null,
       stop() {
         lease.revision++;
+        const pending = lease.preparation;
+        if (pending) {
+          pending.cancel?.();
+          pending.finish(false);
+        }
         const token = engine?.lease === lease ? engine : null;
         return enqueue(() => stopEngine(token));
       },
@@ -162,38 +256,88 @@ export function createMiraSpeechCoordinator(speech) {
       },
       speak(text, options) {
         const revision = lease.revision;
+        const valid = () => lease.current() && lease.revision === revision;
         return enqueue(() => {
-          const valid = () => lease.current() && lease.revision === revision;
           if (!valid()) return false;
-          if (engine) {
+          if (engine || lease.preparation) {
             options.onError?.();
             return false;
           }
-          const token = { kind: "exclusive", owner, lease };
-          engine = token;
-          const complete = (callback, args) => {
-            if (engine !== token) return;
-            engine = null;
-            if (valid()) callback?.(...args);
-          };
-          try {
-            speech.speak(text, {
-              ...options,
-              onStart: (...args) => {
-                if (engine === token && valid()) options.onStart?.(...args);
+          // Do not block the stop queue while the native engine initializes.
+          return true;
+        }).then((mayPrepare) => {
+          if (!mayPrepare || !valid()) return false;
+          return new Promise((resolve) => {
+            const pending = {
+              cancel: null,
+              finish(result) {
+                if (lease.preparation === pending) lease.preparation = null;
+                resolve(result);
               },
-              onBoundary: (...args) => {
-                if (engine === token && valid()) options.onBoundary?.(...args);
+            };
+            if (lease.preparation || engine) {
+              options.onError?.();
+              return resolve(false);
+            }
+            lease.preparation = pending;
+            pending.cancel = prepareVoice(
+              () => {
+                if (lease.preparation !== pending || !valid()) return pending.finish(false);
+                // Reserve the lease preparation until the serial engine slot
+                // is acquired; other requests may not overtake this one.
+                void enqueue(() => {
+                  if (lease.preparation !== pending || !valid()) return pending.finish(false);
+                  if (engine) {
+                    options.onError?.();
+                    return pending.finish(false);
+                  }
+                  const token = { kind: "exclusive", owner, lease, started: false };
+                  engine = token;
+                  const complete = (callback, args) => {
+                    if (engine !== token) return;
+                    clearStartDeadline(token);
+                    engine = null;
+                    if (valid()) callback?.(...args);
+                  };
+                  watchStart(token, () => {
+                    // Ignore late callbacks after revocation even when native
+                    // stop has not yet finished. This token still owns the
+                    // engine until the serialized stop succeeds.
+                    token.expired = true;
+                    void enqueue(() => stopEngine(token));
+                    if (valid()) options.onError?.();
+                  });
+                  try {
+                    speech.speak(text, {
+                      ...options,
+                      onStart: (...args) => {
+                        if (engine !== token || token.expired) return;
+                        clearStartDeadline(token);
+                        token.started = true;
+                        if (valid()) options.onStart?.(...args);
+                      },
+                      onBoundary: (...args) => {
+                        if (engine === token && !token.expired && valid())
+                          options.onBoundary?.(...args);
+                      },
+                      onDone: (...args) => complete(token.expired ? null : options.onDone, args),
+                      onStopped: (...args) =>
+                        complete(token.expired ? null : options.onStopped, args),
+                      onError: (...args) => complete(token.expired ? null : options.onError, args),
+                    });
+                    return pending.finish(true);
+                  } catch (error) {
+                    complete(options.onError, [error]);
+                    return pending.finish(false);
+                  }
+                });
               },
-              onDone: (...args) => complete(options.onDone, args),
-              onStopped: (...args) => complete(options.onStopped, args),
-              onError: (...args) => complete(options.onError, args),
-            });
-            return true;
-          } catch (error) {
-            complete(options.onError, [error]);
-            return false;
-          }
+              () => {
+                if (lease.preparation === pending && valid()) options.onError?.();
+                pending.finish(false);
+              },
+            );
+          });
         });
       },
     };
@@ -276,7 +420,7 @@ export function createMiraSpeechCoordinator(speech) {
               reportFailedStop();
               return;
             }
-            if (checkRead(turn)) void speakRead(turn);
+            if (checkRead(turn)) prepareRead(turn);
           });
         },
       };

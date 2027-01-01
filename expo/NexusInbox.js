@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Avatar } from "./Preferences";
 import { Alert } from "react-native";
-import { View, Text, TextInput, Pressable, Tint, useTheme } from "./Theme";
+import { ScrollView, View, Text, TextInput, Pressable, Tint, useTheme } from "./Theme";
 import Panel from "lucide-react-native/icons/panel-left";
 import Plus from "lucide-react-native/icons/message-circle-plus";
 import Bell from "lucide-react-native/icons/bell";
@@ -13,12 +13,20 @@ import { useLocal } from "./MarketBlocks";
 import { nexusHue } from "./nexus-hue";
 import { nexusDayName } from "./nexus-date";
 const row = { flexDirection: "row", alignItems: "center", gap: 6 };
-const title = { fontSize: 16, fontWeight: "600", color: "#fafafa" };
+const title = {
+  fontSize: 16,
+  letterSpacing: -0.192,
+  fontWeight: "600",
+  color: "#fafafa",
+};
 const soft = { color: "#bbb", fontSize: 14 };
 function when(date) {
   const day = nexusDayName(date, { short: true });
   return day === "Heute"
-    ? new Date(date).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })
+    ? new Date(date).toLocaleTimeString("de-DE", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
     : day;
 }
 export function NexusInbox({ uid, items, go, select, state, refresh }) {
@@ -82,7 +90,13 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
               { text: "Abbrechen" },
             ]);
         }}
-        style={{ ...row, gap: 13, minHeight: 72, paddingHorizontal: 10, paddingVertical: 8 }}
+        style={{
+          ...row,
+          gap: 13,
+          minHeight: 72,
+          paddingHorizontal: 10,
+          paddingVertical: 8,
+        }}
       >
         {avatar ? (
           <Avatar name={name} url={avatar} />
@@ -140,9 +154,11 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
           <View
             style={{
               backgroundColor: "#badcff",
-              borderRadius: 13,
-              minWidth: 22,
-              padding: 4,
+              borderRadius: 11,
+              minWidth: 21,
+              minHeight: 21,
+              justifyContent: "center",
+              paddingHorizontal: 6,
               alignItems: "center",
             }}
           >
@@ -158,8 +174,16 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
     );
   }
   return (
-    <View style={{ marginHorizontal: -6, gap: 8 }}>
-      <View style={row}>
+    <View style={{ flex: 1 }}>
+      <View
+        style={{
+          ...row,
+          paddingTop: 14,
+          paddingLeft: 14,
+          paddingRight: 10,
+          paddingBottom: 12,
+        }}
+      >
         {icon(Panel, "Apps", () => go("Apps"))}
         <View style={{ flex: 1 }}>
           <Text
@@ -178,11 +202,11 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
         {icon(Bell, "Postfach", () => go("Postfach"))}
         {icon(Plus, "Neuen Chat starten", () => show(!adding), true)}
       </View>
-      {adding && <NewChat uid={uid} open={select} />}
+
       <View
         style={{
           ...row,
-          marginHorizontal: 4,
+          marginHorizontal: 14,
           height: 44,
           paddingHorizontal: 14,
           gap: 10,
@@ -200,96 +224,133 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
           style={{ flex: 1, color: "white", fontSize: 16 }}
         />
       </View>
-      <View style={{ ...row, gap: 8, marginHorizontal: 4 }}>
-        {Object.entries({ all: "Alle", favorites: "Favoriten", dm: "Direkt" }).map(
-          ([id, label]) => (
-            <Pressable
-              key={id}
-              accessibilityState={{ selected: filter === id }}
-              onPress={() => pick(id)}
-              style={{ minHeight: 44, justifyContent: "center" }}
+      <View
+        style={{
+          ...row,
+          gap: 8,
+          marginTop: 4,
+          marginBottom: 10,
+          marginHorizontal: 14,
+        }}
+      >
+        {Object.entries({
+          all: "Alle",
+          favorites: "Favoriten",
+          dm: "Direkt",
+        }).map(([id, label]) => (
+          <Pressable
+            key={id}
+            accessibilityState={{ selected: filter === id }}
+            onPress={() => pick(id)}
+            style={{ minHeight: 44, justifyContent: "center" }}
+          >
+            <View
+              style={{
+                borderRadius: 16,
+                backgroundColor: filter === id ? "#294765" : "#202023",
+                paddingHorizontal: 13,
+                paddingVertical: 7,
+              }}
             >
-              <View
+              <Text
                 style={{
-                  borderRadius: 16,
-                  backgroundColor: filter === id ? "#294765" : "#202023",
-                  paddingHorizontal: 13,
-                  paddingVertical: 7,
+                  fontSize: 13.6,
+                  fontWeight: "600",
+                  color: filter === id ? "#badcff" : "#bbb",
                 }}
               >
-                <Text
-                  style={{
-                    fontSize: 13.6,
-                    fontWeight: "600",
-                    color: filter === id ? "#badcff" : "#bbb",
-                  }}
-                >
-                  {label}
-                </Text>
-              </View>
-            </Pressable>
-          ),
-        )}
+                {label}
+              </Text>
+            </View>
+          </Pressable>
+        ))}
       </View>
-      {filter === "all" && !term && (
-        <Pressable
-          onPress={() => go("Mira")}
-          style={{ ...row, minHeight: 72, gap: 13, paddingHorizontal: 10 }}
-        >
-          <View
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 24,
-              backgroundColor: "#172735",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
+      <ScrollView
+        key={filter + ":" + String(adding)}
+        style={{ flex: 1 }}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingHorizontal: 6, paddingBottom: 16 }}
+      >
+        {adding && <NewChat uid={uid} open={select} />}
+        {filter === "all" && !term && (
+          <Pressable
+            onPress={() => go("Mira")}
+            style={{ ...row, minHeight: 72, gap: 13, paddingHorizontal: 10 }}
           >
-            <MiraMark size={30} />
-          </View>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={title}>Mira</Text>
-            <Text style={soft}>Assistentin, direkt hier fragen</Text>
-          </View>
-        </Pressable>
-      )}
-      {Object.entries({ room: "Räume", group: "Gruppen", dm: "Direktnachrichten" }).map(
-        ([kind, label]) => {
+            <View
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: 24,
+                backgroundColor: "#172735",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <MiraMark size={30} />
+            </View>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={title}>Mira</Text>
+              <Text style={soft}>Assistentin, direkt hier fragen</Text>
+            </View>
+          </Pressable>
+        )}
+        {Object.entries({
+          room: "Räume",
+          group: "Gruppen",
+          dm: "Direktnachrichten",
+        }).map(([kind, label]) => {
           const peers = list.filter((x) => x.kind === kind);
           return peers.length ? (
             <View key={kind}>
-              <Text style={{ ...soft, padding: 10, fontWeight: "600" }}>{label}</Text>
+              <Text
+                style={{
+                  ...soft,
+                  fontSize: 12.8,
+                  paddingHorizontal: 12,
+                  paddingTop: 14,
+                  paddingBottom: 4,
+                  fontWeight: "600",
+                }}
+              >
+                {label}
+              </Text>
               {peers.map(chat)}
             </View>
           ) : null;
-        },
-      )}
-      {!list.length && (
-        <Text style={{ ...soft, padding: 10 }}>
-          {term
-            ? "Keine passenden Chats"
-            : filter === "favorites"
-              ? "Halte einen Chat gedrückt, um ihn als Favorit zu merken."
-              : state === "Keine Einträge"
-                ? "Noch keine Nachrichten"
-                : state || "Chats werden geladen …"}
-        </Text>
-      )}
-      {!!list.length && !!state && <Text style={soft}>{state}</Text>}
-      <Pressable
-        onPress={() => {
-          if (filter !== "all" || term) {
-            pick("all");
-            search("");
-          } else refresh();
-        }}
-        style={{ minHeight: 44, justifyContent: "center", alignItems: "center" }}
-      >
-        <Text style={{ color: "#badcff" }}>
-          {filter !== "all" || term ? "Alle Chats anzeigen" : "Aktualisieren"}
-        </Text>
-      </Pressable>
+        })}
+        {!list.length && (
+          <Text style={{ ...soft, padding: 10 }}>
+            {term
+              ? "Keine passenden Chats"
+              : filter === "favorites"
+                ? "Halte einen Chat gedrückt, um ihn als Favorit zu merken."
+                : filter === "dm" && !state
+                  ? "Noch keine Direktnachrichten"
+                  : state === "Keine Einträge"
+                    ? "Noch keine Nachrichten"
+                    : state || "Chats werden geladen …"}
+          </Text>
+        )}
+        {!!list.length && !!state && <Text style={soft}>{state}</Text>}
+        <Pressable
+          onPress={() => {
+            if (filter !== "all" || term) {
+              pick("all");
+              search("");
+            } else refresh();
+          }}
+          style={{
+            minHeight: 44,
+            justifyContent: "center",
+            alignItems: "center",
+          }}
+        >
+          <Text style={{ color: "#badcff" }}>
+            {filter !== "all" || term ? "Alle Chats anzeigen" : "Aktualisieren"}
+          </Text>
+        </Pressable>
+      </ScrollView>
     </View>
   );
 }

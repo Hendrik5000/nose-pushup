@@ -176,3 +176,18 @@ Die App-Bibliothek enthält 22 Ziele. Unter Training und Gesundheit sind jetzt L
 Nexus zeigt Vorschauen und gruppiert Unterhaltungen. Der Posteingang lädt Nachrichten über die im Web verwendeten Fremdschlüssel mit einem Rückfall auf Einzelvorschauen. Ungelesene Nachrichten zählen ab der letzten auf diesem Gerät angezeigten Nachricht, höchstens 99+. Die letzten 100 Lesemarken und die per langem Drücken ausgewählten Favoriten sind kontogebunden und lokal. Das Profil zeigt Banner, Fortschrittsring und Werte. Die zwölf Einstellungsbereiche verwenden die Webgrafiken und die Websuche. Die Freigabe der Tageswerte ändert nach Bestätigung das Feld share_activity im eigenen Profil. Banner, Töne und Darstellungsmodus bleiben auf dem Gerät.
 
 Offen bleiben insbesondere GPS-Aufzeichnung, der eigenständige Coach-Dialog, Live-Duelle, Shop, vollständige Sportdetails und Hub-Karten, Nexus-Medienversand, geräteübergreifende Einstellungen und die vollständigen Unterseiten. Die JSX-Tests mit simulierten Breiten prüfen Komponenten und Interaktionen. Für die optische Freigabe sind echte Android-Aufnahmen mit passender Displaydichte und demselben Konto nötig.
+
+## 1.0.17 · Einstellungsseiten und Nexus
+
+Die zwölf Kategorien öffnen eigene Ansichten mit Titel und Zurück-Navigation. Der Suchtext bleibt beim Zurückgehen erhalten. Die Titelgrafiken orientieren sich an SettingsCover, die Zeilen für Sound, Vibration und Aktivitätsfreigabe an ToggleRow. Sound und Vibration verwenden die vorhandenen Geräteeinstellungen. Die Aktivitätsfreigabe erfordert weiterhin eine Bestätigung.
+
+Unter Profil & Konto lässt sich der Anzeigename bearbeiten. Nur Speichern schreibt in profiles.display_name. Der Client prüft die Sitzung vor und nach dem Schreiben und vergleicht den ursprünglichen Namen beim Update. Bei einem Konflikt bleibt der Entwurf bestehen. Zurücksetzen übernimmt den geladenen Profilwert. Es wird kein Foto verändert.
+
+In Nexus scrollt nur die Unterhaltungsliste. Suche und Filter bleiben über der Liste. Die Tests simulieren zwei Breiten und beide Farbschemata. Ein Abgleich am Gerät, der Test mit zwei echten Sitzungen und die in 1.0.16 genannten offenen Funktionen stehen aus.
+
+
+### Integrierte Ergänzungen
+
+Das Profilbanner, der Rahmen und der Bildausschnitt nutzen die vorhandene kontogebundene Einstellung `profile-look` mit erwarteter Konto-ID und Revision. Ein vorhandenes eigenes JPEG bleibt erhalten; ein neues Bild wird weiterhin im Web hochgeladen. Die Namensänderung benötigt eine gültige Nicht-Gast-Sitzung und einen exakt passenden bisherigen Namen; bei Konflikten bleibt der Entwurf bestehen. Andere gerätebezogene Einstellungen werden nicht als kontosynchron ausgegeben.
+
+Mira bewertet Antworten im eigenen lokalen Chatverlauf, temporäre Chats bleiben flüchtig. Bewertungen werden nicht an den KI-Anbieter übertragen. Die deterministischen Web-Folgefragen füllen nur den Composer, niemals die Senden-Aktion. Vorlesen wartet begrenzt auf die Android-Sprachausgabe, ohne privaten Text in eine noch nicht initialisierte Engine zu legen. Der tatsächliche Ton und die gesamte visuelle Gleichheit sind weiterhin separat auf dem Gerät nachzuweisen.

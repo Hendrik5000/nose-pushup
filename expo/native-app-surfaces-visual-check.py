@@ -18,6 +18,7 @@ def load(file, name):
 
 visual = load("native-visual-smoke.py", "visual")
 helper = load("native-app-surfaces-visual.py", "surfaces")
+news = load("native-news-visual.py", "news")
 HEAD = "a" * 40
 
 
@@ -86,6 +87,56 @@ class SurfaceGuards(unittest.TestCase):
         self.assertTrue(helper.labels(visible, ("Alo-Apps", "Apps suchen")))
         self.assertFalse(helper.labels(visible, ("Alo", "Apps suchen")))
         self.assertFalse(helper.labels(visible, ("Einstellungen",)))
+
+    def library_xml(self, header=True, duplicate=False, misplaced=False, overlay=False):
+        root = ET.Element("hierarchy")
+        def node(parent, bounds, **attrs):
+            return ET.SubElement(parent, "node", {"package": visual.APP_ID,
+                "bounds": bounds, "visible-to-user": "true", **attrs})
+        scroll = node(root, "[0,40][780,1400]",
+                      **{"class": "android.widget.ScrollView", "scrollable": "true"})
+        node(scroll, "[30,60][118,148]", **{"content-desc": "Zurück zu Mira",
+            "clickable": "true", "enabled": "true"})
+        node(scroll, "[280,70][500,138]", text="Alo-Apps")
+        if header:
+            where = "[670,600][758,688]" if misplaced else "[670,60][758,148]"
+            node(scroll, where, **{"content-desc": "Einstellungen",
+                "clickable": "true", "enabled": "true"})
+        if duplicate:
+            node(scroll, "[560,60][648,148]", **{"content-desc": "Einstellungen",
+                "clickable": "true", "enabled": "true"})
+        node(root, "[20,1400][700,1490]", **{"content-desc": "Apps suchen"})
+        # The real #21 symptom: identical accessible label on the Dock tab
+        # outside the scrolling Library. It is intentionally not selectable.
+        node(root, "[660,1500][760,1590]", **{"content-desc": "Einstellungen",
+            "clickable": "true", "enabled": "true"})
+        if overlay:
+            ET.SubElement(root, "node", {"package": "another.app",
+                "bounds": "[0,0][780,1600]", "visible-to-user": "true"})
+        return ET.tostring(root)
+
+    def test_selects_library_header_not_identically_labelled_dock(self):
+        xml = self.library_xml()
+        target = helper.library_settings_target(visual, news, xml)
+        self.assertIsNotNone(target)
+        self.assertEqual(visual.point(target), (714, 104))
+        with patch.object(visual, "ui_xml", return_value=xml), patch.object(visual, "shell") as shell:
+            helper.tap_library_settings(visual, news)
+        shell.assert_called_once_with("input", "tap", "714", "104")
+
+    def test_refuses_missing_header_duplicate_or_wrong_row(self):
+        for xml in (self.library_xml(header=False), self.library_xml(misplaced=True),
+                    self.library_xml(overlay=True)):
+            self.assertIsNone(helper.library_settings_target(visual, news, xml))
+            with patch.object(visual, "ui_xml", return_value=xml), patch.object(visual, "shell") as shell:
+                with self.assertRaisesRegex(RuntimeError, "Unique visible Library Settings"):
+                    helper.tap_library_settings(visual, news)
+            shell.assert_not_called()
+        xml = self.library_xml(duplicate=True)
+        with patch.object(visual, "ui_xml", return_value=xml), patch.object(visual, "shell") as shell:
+            with self.assertRaisesRegex(RuntimeError, "Ambiguous Library header control"):
+                helper.tap_library_settings(visual, news)
+        shell.assert_not_called()
 
     def test_cli_rejects_conflicting_options_and_verify_mode(self):
         for args in (

@@ -1336,6 +1336,60 @@ for (const light of [false, true])
       "Web-App",
     ])
       assert(editor.includes(label), label);
+    let section = null;
+    const settingsScope = createSpotlightAccountScope();
+    settingsScope.update("u");
+    const settingsAccount = settingsScope.capture("u");
+    const changes = [];
+    const settings = () =>
+      Account({
+        uid: "u",
+        account: settingsAccount,
+        profile: { display_name: "Test", xp: 380, share_activity: false },
+        control: { ...appearance, ready: true, save: (patch) => changes.push(patch) },
+        section,
+        openSection: (id) => (section = id),
+      });
+    const overview = settings();
+    for (const category of load("./profile-settings").PROFILE_SETTINGS_CATEGORIES) {
+      const target = metricNodes(
+        overview,
+        (node) => node.props?.accessibilityLabel === category.title + " öffnen",
+      );
+      assert.equal(target.length, 1);
+      target[0].props.onPress();
+      assert.equal(section, category.id);
+      const screen = settings();
+      assert(!JSON.stringify(screen).includes("In Einstellungen suchen"));
+      if (section === "controls") {
+        const switches = metricNodes(screen, (node) => node.props?.accessibilityRole === "switch");
+        assert.equal(switches.length, 2);
+        switches.forEach((node) => node.props.onPress());
+        assert.deepEqual(changes, [{ sound: false }, { haptic: false }]);
+      }
+      if (section === "profile") {
+        const name = metricNodes(
+          screen,
+          (node) => node.props?.accessibilityLabel === "Anzeigename",
+        )[0];
+        assert.equal(name.props.value, "Test");
+        assert.equal(name.props.editable, true);
+      }
+    }
+    section = "profile";
+    settingsScope.update("v");
+    settingsScope.update("u");
+    const staleName = metricNodes(
+      settings(),
+      (node) => node.props?.accessibilityLabel === "Anzeigename",
+    )[0];
+    assert.equal(staleName.props.value, "Test");
+    assert.equal(staleName.props.editable, false);
+    const nexusTree = NexusInbox({ uid: "u", items: [] });
+    const lists = metricNodes(nexusTree, (node) => node.type === "ScrollView");
+    assert.equal(lists.length, 1);
+    assert(!JSON.stringify(lists[0]).includes("Chats durchsuchen"));
+    assert(JSON.stringify(nexusTree).includes("Chats durchsuchen"));
     const inbox = JSON.stringify(
       NexusInbox({
         uid: "u",
@@ -1479,8 +1533,12 @@ async function verifyMiraAnswerCopy() {
   }
 }
 async function verifyMiraAnswerReader() {
-  const { createMiraSpeechCoordinator, miraReadChunks, MAX_MIRA_READ_LENGTH } =
-    load("./mira-answer-reader");
+  const {
+    createMiraSpeechCoordinator,
+    miraReadChunks,
+    MAX_MIRA_READ_LENGTH,
+    MIRA_SPEECH_START_TIMEOUT_MS,
+  } = load("./mira-answer-reader");
   const { NativeMiraAnswerActions } = load("./NativeMiraAnswerActions");
   const flush = () => new Promise((resolve) => setImmediate(resolve));
   const reply = (content) => ({ role: "assistant", content });
@@ -1495,13 +1553,42 @@ async function verifyMiraAnswerReader() {
   for (const invalid of ["", "  ", "x".repeat(MAX_MIRA_READ_LENGTH + 1), "a\0b", null])
     assert.equal(miraReadChunks(invalid), null);
 
-  function fixture() {
+  function fixture(voices = () => Promise.resolve([{ identifier: "local" }])) {
+    let nextTimer = 1,
+      now = 0,
+      voiceRequests = 0;
+    const timers = new Map();
+    const clock = {
+      setTimeout(fn, delay) {
+        const id = nextTimer++;
+        timers.set(id, { fn, at: now + delay });
+        return id;
+      },
+      clearTimeout(id) {
+        timers.delete(id);
+      },
+      advance(ms) {
+        const until = now + ms;
+        while (true) {
+          const entry = [...timers].sort((a, b) => a[1].at - b[1].at)[0];
+          if (!entry || entry[1].at > until) break;
+          timers.delete(entry[0]);
+          now = entry[1].at;
+          entry[1].fn();
+        }
+        now = until;
+      },
+    };
     const calls = [],
       stops = [],
       reports = [];
     let stopMode = "ok";
     const speech = {
       maxSpeechInputLength: 3000,
+      getAvailableVoicesAsync() {
+        voiceRequests++;
+        return voices();
+      },
       speak(text, options) {
         calls.push({ text, options });
       },
@@ -1516,7 +1603,7 @@ async function verifyMiraAnswerReader() {
         return Promise.resolve();
       },
     };
-    const coordinator = createMiraSpeechCoordinator(speech);
+    const coordinator = createMiraSpeechCoordinator(speech, clock);
     const scope = createSpotlightAccountScope();
     function owner(id, capture = scope.capture(id)) {
       const o = coordinator.createOwner({
@@ -1528,7 +1615,19 @@ async function verifyMiraAnswerReader() {
     }
     scope.update("A");
     const a = owner("A");
-    return { calls, stops, reports, a, speech, scope, owner, mode: (value) => (stopMode = value) };
+    return {
+      calls,
+      stops,
+      reports,
+      a,
+      speech,
+      scope,
+      owner,
+      clock,
+      timers,
+      voiceRequests: () => voiceRequests,
+      mode: (value) => (stopMode = value),
+    };
   }
 
   // Entire long answer is read, and only the native onStart marks playback active.
@@ -1544,6 +1643,7 @@ async function verifyMiraAnswerReader() {
     assert.equal(f.reports.at(-1).phase, "speaking");
     for (let i = 0; i < chunks.length; i++) {
       assert.equal(f.calls[i].text, chunks[i]);
+      f.calls[i].options.onStart();
       f.calls[i].options.onDone();
       await flush();
     }
@@ -1734,6 +1834,114 @@ async function verifyMiraAnswerReader() {
     assert.equal(await live.ready, true);
     assert.equal(f.reports.at(-1), null);
     await live.release();
+  }
+
+  // No voice engine response: don't submit any text to Expo's delayed queue.
+  // Timeout is honest, cancel is immediate and a later engine init may only
+  // service the NEW current account/turn, never old private text.
+  {
+    let resolveVoices;
+    const f = fixture(() => new Promise((resolve) => (resolveVoices = resolve)));
+    const m = reply("private old");
+    f.a.start(m, () => true);
+    await flush();
+    assert.equal(f.voiceRequests(), 1);
+    assert.equal(f.calls.length, 0);
+    f.clock.advance(MIRA_SPEECH_START_TIMEOUT_MS - 1);
+    assert.equal(f.reports.at(-1).phase, "starting");
+    f.clock.advance(1);
+    assert.equal(f.reports.at(-1).phase, "error");
+    assert.equal(f.calls.length, 0);
+    const cancel = reply("cancel during prepare");
+    f.a.start(cancel, () => true);
+    await flush();
+    await f.a.start(cancel, () => true);
+    assert.equal(f.reports.at(-1).phase, "stopped");
+    assert.equal(f.stops.length, 0);
+    assert.equal(f.timers.size, 0);
+    f.scope.update("B");
+    f.scope.update("A");
+    const fresh = f.owner("A");
+    fresh.start(reply("fresh"), () => true);
+    await flush();
+    assert.equal(f.voiceRequests(), 1);
+    resolveVoices([{ identifier: "local" }]);
+    await flush();
+    assert.deepEqual(
+      f.calls.map(({ text }) => text),
+      ["fresh"],
+    );
+    f.calls[0].options.onStart();
+    f.clock.advance(MIRA_SPEECH_START_TIMEOUT_MS * 10);
+    assert.equal(f.reports.at(-1).phase, "speaking");
+    await fresh.stop();
+  }
+
+  // A ready engine which never sends onStart/onError also fails boundedly.
+  // Late native events don't revive speech, and timeout can't affect a new lease.
+  {
+    const f = fixture();
+    const m = reply("no start callback");
+    f.a.start(m, () => true);
+    await flush();
+    const old = f.calls[0];
+    f.clock.advance(MIRA_SPEECH_START_TIMEOUT_MS);
+    assert.equal(f.reports.at(-1).phase, "error");
+    await flush();
+    assert.equal(f.stops.length, 1);
+    old.options.onStart();
+    old.options.onDone();
+    assert.equal(f.reports.at(-1).phase, "error");
+    const live = f.a.claim("live");
+    assert.equal(await live.ready, true);
+    let errors = 0;
+    assert.equal(await live.speak("new Live", { onError: () => errors++ }), true);
+    const current = f.calls[1];
+    current.options.onStart();
+    f.clock.advance(MIRA_SPEECH_START_TIMEOUT_MS * 10);
+    assert.equal(errors, 0);
+    assert.equal(f.stops.length, 1);
+    await live.release();
+    // A real native Live dispatch has its own deadline too.
+    const next = f.a.claim("live");
+    assert.equal(await next.ready, true);
+    assert.equal(await next.speak("no native start", { onError: () => errors++ }), true);
+    const late = f.calls[2];
+    f.clock.advance(MIRA_SPEECH_START_TIMEOUT_MS);
+    await flush();
+    assert.equal(errors, 1);
+    late.options.onStart();
+    late.options.onError();
+    assert.equal(errors, 1);
+    await next.release();
+  }
+
+  // Live shares the readiness gate; release cancels pending voice without
+  // sending its text, and a missing engine reports exactly one error.
+  {
+    let resolveVoices;
+    const f = fixture(() => new Promise((resolve) => (resolveVoices = resolve)));
+    const live = f.a.claim("live");
+    assert.equal(await live.ready, true);
+    let errors = 0;
+    const pending = live.speak("private Live", { onError: () => errors++ });
+    await flush();
+    assert.equal(f.calls.length, 0);
+    await live.release();
+    assert.equal(await pending, false);
+    assert.equal(errors, 0);
+    const second = f.a.claim("live");
+    assert.equal(await second.ready, true);
+    const expired = second.speak("would be private", { onError: () => errors++ });
+    await flush();
+    f.clock.advance(MIRA_SPEECH_START_TIMEOUT_MS);
+    assert.equal(await expired, false);
+    assert.equal(errors, 1);
+    await second.release();
+    resolveVoices([{ identifier: "local" }]);
+    await flush();
+    assert.equal(f.calls.length, 0);
+    assert.equal(f.timers.size, 0);
   }
 
   // Unsupported text and disposed owner never call the real native engine.
@@ -2052,6 +2260,15 @@ async function verifyMiraAnswerRatings() {
           rating: "down",
           rate: (...args) => picked.push(args),
         });
+        const order = [
+          "Antwort kopieren",
+          "Antwort gefällt mir",
+          "Antwort gefällt mir nicht",
+          "Miras Antwort stoppen",
+        ];
+        const tree = JSON.stringify(ui);
+        const positions = order.map((label) => tree.indexOf(JSON.stringify(label)));
+        assert(positions.every((value, i) => value >= 0 && (i === 0 || value > positions[i - 1])));
         const up = findSpotlightButton(ui, "Antwort gefällt mir"),
           down = findSpotlightButton(ui, "Antwort gefällt mir nicht");
         assert.equal(up.props.accessibilityState.selected, false);

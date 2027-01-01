@@ -48,7 +48,94 @@ def visible_canvas(visual, xml):
     return visual.APP_ID in packages and packages <= {visual.APP_ID, "android", "com.android.systemui"}
 
 
-def library_top(visual, news):
+def library_settings_target(visual, news, xml):
+    """The Library header Action, not the identically labelled bottom Dock tab."""
+    if not visible_canvas(visual, xml):
+        return None
+    if not labels(news.app_visible(visual, xml), ("Alo-Apps", "Apps suchen")):
+        return None
+    bounds = news.scroll_bounds(visual, xml)
+    left, top, right, bottom = bounds
+
+    def inside(node):
+        value = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.attrib.get("bounds", ""))
+        if not value:
+            return False
+        nl, nt, nr, nb = map(int, value.groups())
+        return left <= nl < nr <= right and top <= nt < nb <= bottom
+
+    # Source: Library.js renders the header within its ScrollView, while Dock
+    # is outside that ScrollView. Require both the hierarchy and observed bounds.
+    containers = [
+        node for node in visual.nodes(xml)
+        if node.attrib.get("package") == visual.APP_ID
+        and node.attrib.get("class") == "android.widget.ScrollView"
+        and node.attrib.get("scrollable") == "true"
+        and node.attrib.get("visible-to-user") != "false"
+        and tuple(map(int, re.findall(r"\d+", node.attrib.get("bounds", "")))) == bounds
+    ]
+    visual.insist(len(containers) == 1, "Expected unique observed Library ScrollView")
+    descendants = [
+        node for node in containers[0].iter("node")
+        if node is not containers[0] and node.attrib.get("package") == visual.APP_ID
+        and node.attrib.get("visible-to-user") != "false" and inside(node)
+    ]
+
+    def exact(label, action=False):
+        result = [
+            node for node in descendants
+            if label in (node.attrib.get("content-desc"), node.attrib.get("text"))
+            and (not action or (node.attrib.get("content-desc") == label
+                and node.attrib.get("clickable") == "true" and node.attrib.get("enabled") != "false"))
+        ]
+        visual.insist(len(result) <= 1, "Ambiguous Library header control: " + label)
+        return result[0] if result else None
+
+    heading = exact("Alo-Apps")
+    back = exact("Zurück zu Mira", action=True)
+    target = exact("Einstellungen", action=True)
+    if heading is None or back is None or target is None:
+        return None
+    hx, hy = visual.point(heading)
+    bx, by = visual.point(back)
+    tx, ty = visual.point(target)
+    # All three are in the same source header row, left/back to right/settings.
+    # This rejects a coincidentally labelled card lower in the scroll view.
+    if not (bx < hx < tx and abs(by - hy) <= 88 and abs(ty - hy) <= 88):
+        return None
+    return target
+
+
+def tap_library_settings(visual, news):
+    target = library_settings_target(visual, news, visual.ui_xml())
+    visual.insist(target is not None, "Unique visible Library Settings header action not observed")
+    x, y = visual.point(target)
+    # One observed action only. No fallback to a guessed coordinate, Dock, or
+    # duplicate label; the subsequent actual Settings readback is mandatory.
+    visual.shell("input", "tap", str(x), str(y))
+
+
+def diagnostic_surfaces(visual, shots):
+    """At most one distinctly named synthetic failure image, not acceptance."""
+    try:
+        connected = visual.command("adb", "devices").decode().splitlines()[1:]
+        if ([row.split() for row in connected if row.strip()] != [[visual.SERIAL, "device"]]
+                or visual.shell("getprop", "ro.kernel.qemu") != "1"
+                or visual.shell("getprop", "ro.product.cpu.abi") != "x86_64"
+                or visual.shell("settings", "get", "global", "airplane_mode_on") != "1"
+                or not visual.isolated_package_path(visual.shell("pm", "path", visual.APP_ID))
+                or not visible_canvas(visual, visual.ui_xml())):
+            return
+        data = visual.adb("exec-out", "screencap", "-p")
+        if visual.png_size(data) == visual.PIXELS and len(data) <= 8_000_000:
+            (shots / "diagnostic-app-surfaces-failure.png").write_bytes(data)
+            print("Synthetic app-surface failure diagnostic only, not screenshot-pair acceptance")
+    except (RuntimeError, ValueError, OSError, visual.subprocess.CalledProcessError,
+            visual.subprocess.TimeoutExpired, visual.ET.ParseError):
+        return
+
+
+def library_top(visual, news, require_settings=False):
     # Reuse actual AOSP fixture Library action. The prior Spotlight smoke may
     # leave its query after selecting Training. Reset only if observed.
     visual.expect_label("App-Bibliothek")
@@ -66,7 +153,8 @@ def library_top(visual, news):
     for attempt in range(5):
         xml = visual.ui_xml()
         if labels(news.app_visible(visual, xml), ("Alo-Apps", "Einstellungen", "Apps suchen")):
-            return
+            if not require_settings or library_settings_target(visual, news, xml) is not None:
+                return
         if attempt == 4:
             break
         left, top, right, bottom = news.scroll_bounds(visual, xml)
@@ -104,21 +192,26 @@ def capture_surfaces(visual, shots, news, permit):
         (shots / f"native-surfaces-{name}.png").write_bytes(data)
         digests[name] = hashlib.sha256(data).hexdigest()
 
-    library_top(visual, news)
-    shot("library", ("Alo-Apps", "Apps suchen"))
-    news.scroll_until(visual, lambda nodes: news.label_present(nodes, "Nexus öffnen"))
-    news.tap_app_label(visual, "Nexus öffnen")
-    # Actual fixture room and current native status; no send or read-marker
-    # mutation (never enter a room, favorite, profile edit or privacy setting).
-    nexus_labels = ("Chats", "Nexus · Cloud-Chats", "Nexus Chats durchsuchen", "Test-Lounge")
-    wait_surface(visual, news, nexus_labels)
-    shot("nexus", nexus_labels)
+    try:
+        library_top(visual, news)
+        shot("library", ("Alo-Apps", "Apps suchen"))
+        news.scroll_until(visual, lambda nodes: news.label_present(nodes, "Nexus öffnen"))
+        news.tap_app_label(visual, "Nexus öffnen")
+        # Actual fixture room and current native status; no send or read-marker
+        # mutation (never enter a room, favorite, profile edit or privacy setting).
+        nexus_labels = ("Chats", "Nexus · Cloud-Chats", "Nexus Chats durchsuchen", "Test-Lounge")
+        wait_surface(visual, news, nexus_labels)
+        shot("nexus", nexus_labels)
 
-    library_top(visual, news)
-    news.tap_app_label(visual, "Einstellungen")
-    settings_labels = ("Alo Test", "Banner · im Konto gespeichert", "In Einstellungen suchen")
-    wait_surface(visual, news, settings_labels)
-    shot("settings", settings_labels)
+        library_top(visual, news, require_settings=True)
+        tap_library_settings(visual, news)
+        settings_labels = ("Alo Test", "Banner · im Konto gespeichert", "In Einstellungen suchen")
+        wait_surface(visual, news, settings_labels)
+        shot("settings", settings_labels)
+    except (RuntimeError, ValueError, OSError, visual.subprocess.CalledProcessError,
+            visual.subprocess.TimeoutExpired, visual.ET.ParseError):
+        diagnostic_surfaces(visual, shots)
+        raise
 
     (shots / "native-surfaces-actions.json").write_text(json.dumps({
         "syntheticFixture": True, "actualEmulator": visual.SERIAL, "offline": True,

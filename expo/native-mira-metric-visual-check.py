@@ -547,7 +547,7 @@ class MetricTests(unittest.TestCase):
             ([("idle", start), ("starting", stop), ("error", start), ("error", start)], "engine-error", [start]),
             ([("idle", start), ("starting", stop), ("speaking", stop), ("stopping", None),
               ("stopped", start), ("stopped", start)], "native-start-stop-confirmed", [start, stop]),
-            ([("idle", start)] + [("starting", stop)] * 9, "start-not-observed", [start]),
+            ([("idle", start)] + [("starting", stop)] * (metric.READ_START_ATTEMPTS + 1), "start-not-observed", [start]),
         ]:
             with patch.object(metric, "same_device"), patch.object(metric, "read_state", side_effect=states), \
                  patch.object(metric.time, "sleep"), patch.object(visual, "stable_ime_visibility", return_value=False), \
