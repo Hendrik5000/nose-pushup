@@ -1,0 +1,481 @@
+/* The search: one field, then what helps right away. Explanations stay folded at the end. */
+html:root:root body .alo-workspace[data-view="search"] {
+  & .ws-header {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    min-height: 44px;
+
+    & > h2 {
+      grid-row: 1;
+    }
+
+    & > button {
+      grid-row: 1;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+    }
+    & > button > span,
+    & > p {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  /* The closing cross stands on the line of the title. */
+  & > button:last-child {
+    top: max(20px, env(safe-area-inset-top));
+  }
+  & .alo-search-form {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 56px;
+    padding: 5px 6px 5px 18px;
+    border: 1px solid var(--border);
+    background: var(--card);
+
+    & > svg {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      color: var(--muted-foreground);
+    }
+    & input {
+      flex: 1;
+      min-width: 0;
+      padding-inline: 8px 4px;
+      border: 0;
+      background: none;
+      font-size: 1.0625rem;
+
+      &::-webkit-search-cancel-button {
+        display: none;
+      }
+    }
+    & button {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: none;
+      color: var(--muted-foreground);
+    }
+    & .search-go {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      transition:
+        scale var(--alo-state-time) var(--alo-response),
+        opacity var(--alo-state-time);
+
+      &:disabled {
+        scale: 0.8;
+        background: var(--secondary);
+        color: var(--muted-foreground);
+        opacity: 1;
+      }
+    }
+    & button svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+}
+html:root:root body .global-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  padding-bottom: 12px;
+
+  & button {
+    cursor: pointer;
+  }
+  & .search-areas {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: auto;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--secondary);
+
+    & button {
+      min-height: 44px;
+      padding-inline: 4px;
+      border-radius: 999px;
+      color: var(--foreground);
+      font-size: 0.875rem;
+      font-weight: 600;
+
+      &[aria-pressed="true"] {
+        background: light-dark(
+          var(--card),
+          color-mix(in oklab, var(--foreground) 20%, var(--card))
+        );
+        box-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
+        color: var(--accent-text);
+      }
+    }
+  }
+  & .search-deep {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 60px;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--card);
+    color: var(--foreground);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-align: start;
+
+    & > span:first-child {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 30%;
+      background: color-mix(in oklab, var(--primary) 16%, transparent);
+      color: var(--accent-text);
+    }
+    & > span:nth-child(2) {
+      flex: 1;
+      min-width: 0;
+    }
+    & small {
+      display: block;
+      color: var(--muted-foreground);
+      font-size: 0.8125rem;
+      font-weight: 400;
+    }
+    & svg {
+      flex: none;
+      width: 18px;
+      height: 18px;
+    }
+  }
+  & .search-note {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+
+    &[data-problem] {
+      color: var(--danger-text);
+    }
+  }
+  & .search-block {
+    min-width: 0;
+
+    & > header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
+      padding: 0;
+
+      & h3 {
+        font-size: 1.0625rem;
+        font-weight: 700;
+      }
+      & button {
+        min-height: 44px;
+        padding-inline: 8px;
+        color: var(--accent-text);
+        font-size: 0.875rem;
+      }
+    }
+  }
+  & .search-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    & button {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      max-width: 100%;
+      min-height: 44px;
+      padding: 8px 15px;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      background: var(--card);
+      color: var(--foreground);
+      font-size: 0.9375rem;
+      text-align: start;
+    }
+    & svg {
+      flex: none;
+      width: 16px;
+      height: 16px;
+      color: var(--muted-foreground);
+    }
+  }
+  & .search-rows {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--card);
+  }
+  & .search-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  & article {
+    --app-size: 42px;
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    min-height: 68px;
+    padding: 10px 6px 10px 12px;
+    animation: search-in var(--alo-page-time) var(--alo-response) backwards;
+
+    & + & {
+      border-top: 1px solid var(--border);
+    }
+    & h4 {
+      font-size: 1rem;
+      font-weight: 650;
+      line-height: 1.25;
+      overflow-wrap: break-word;
+    }
+    & small {
+      color: var(--accent-text);
+      font-size: 0.75rem;
+    }
+    & p {
+      display: -webkit-box;
+      overflow: hidden;
+      margin-top: 2px;
+      color: var(--muted-foreground);
+      font-size: 0.875rem;
+      line-height: 1.35;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow-wrap: break-word;
+    }
+    & mark {
+      border-radius: 4px;
+      background: color-mix(in oklab, var(--primary) 20%, transparent);
+      color: var(--foreground);
+      font-weight: 650;
+    }
+  }
+  & .search-words {
+    flex: 1;
+    min-width: 0;
+  }
+  & .search-acts {
+    display: flex;
+    flex: none;
+    align-items: center;
+
+    & > :not(.search-open) {
+      position: relative;
+      z-index: 1;
+    }
+    & .search-side {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      color: var(--muted-foreground);
+
+      &[aria-pressed="true"] {
+        color: var(--accent-text);
+      }
+    }
+    & svg {
+      width: 18px;
+      height: 18px;
+    }
+    & .search-side > span {
+      display: none;
+    }
+  }
+  & .search-more {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-bottom: 4px;
+    animation: search-in var(--alo-page-time) var(--alo-response);
+
+    & button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding-inline: 13px;
+      border-radius: 22px;
+      background: var(--secondary);
+      color: var(--foreground);
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+    & svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+  & .search-open {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 44px;
+    scale: none;
+    color: var(--muted-foreground);
+    outline: none;
+
+    &::after {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      content: "";
+      transition: background-color var(--alo-press-time);
+    }
+    &:hover::after,
+    &:active::after {
+      background: color-mix(in oklab, var(--foreground) 6%, transparent);
+    }
+    &:focus-visible::after {
+      outline: 2px solid var(--primary);
+      outline-offset: -3px;
+      border-radius: 20px;
+    }
+  }
+  & article[data-tile] {
+    --app-size: 46px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    min-height: 104px;
+    padding: 12px 4px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--card);
+    text-align: center;
+
+    & .search-words {
+      flex: none;
+      max-width: 100%;
+    }
+    & h4 {
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+    & .search-acts {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+    }
+    & .search-open {
+      position: absolute;
+      inset: 0;
+      width: auto;
+      height: auto;
+      border-radius: inherit;
+
+      & svg {
+        display: none;
+      }
+    }
+  }
+  & .search-waiting {
+    display: grid;
+    gap: 8px;
+
+    & i {
+      height: 64px;
+      border-radius: 20px;
+      background: var(--secondary);
+      animation: search-wait 1.2s ease-in-out infinite alternate;
+    }
+  }
+  & .search-about {
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+
+    & summary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0;
+      color: var(--muted-foreground);
+      font-size: 0.875rem;
+      font-weight: 500;
+      list-style: none;
+
+      &::-webkit-details-marker,
+      &::before,
+      &::after {
+        display: none;
+      }
+    }
+    & svg {
+      width: 16px;
+      height: 16px;
+    }
+    & p {
+      margin: 0 0 8px;
+      line-height: 1.5;
+    }
+  }
+}
+@media (max-width: 359px) {
+  html:root:root body .global-search article:not([data-tile]) {
+    --app-size: 36px;
+    gap: 10px;
+    padding-inline-start: 10px;
+
+    & h4 {
+      font-size: 0.9375rem;
+    }
+  }
+}
+@media (min-width: 700px) {
+  html:root:root body .global-search .search-tiles {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@keyframes search-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@keyframes search-wait {
+  from {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root:root body .global-search :is(article, .search-more, .search-waiting i) {
+    animation: none;
+  }
+}
+html[data-alo-motion="reduced"]:root:root
+  body
+  .global-search
+  :is(article, .search-more, .search-waiting i) {
+  animation: none;
+}

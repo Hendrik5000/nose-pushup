@@ -3449,6 +3449,7 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Spaces: vier Fassungen des Dashboards mit eigenen Widgets, auf Wunsch nach Uhrzeit. Die eigene Übersicht bleibt unverändert. Mit den Seitenvorlagen aus #969 verknüpft: Schnellwahl und vorhandene benannte Vorlage nutzen dieselbe gerätepassende Widget-Anordnung, keine zweite Kopie.
 - [x] Alo Universum: Apps und Freunde als Planeten, mit Regler und Tastatur bedienbar. Ring, Mond und Leuchten kommen mit den Fähigkeiten.
 - [x] Schachpartien und Sprachgespräche erscheinen auf der Insel (siehe „Schach, Gespräch und gemeinsamer Boss“).
+- [x] „Überall suchen“ zeigt vor dem Tippen Kacheln, Angeheftetes, zuletzt Gesuchtes und Beispiele; Treffer sind Zeilen mit Zeichen, Erklärungen eingeklappt.
 - [ ] Freundesräume erscheinen noch nicht auf der Insel; sie gehören zu Codex' Hälfte.
 - [ ] Echte Handys, Safari und Live-Veröffentlichung offen.
 
