@@ -1,5 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Modal, KeyboardAvoidingView, Platform, useWindowDimensions } from "react-native";
+import {
+  AccessibilityInfo,
+  Modal,
+  KeyboardAvoidingView,
+  Platform,
+  useWindowDimensions,
+} from "react-native";
 import Search from "lucide-react-native/icons/search";
 import Star from "lucide-react-native/icons/star";
 import X from "lucide-react-native/icons/x";
@@ -40,7 +46,7 @@ const sub = { fontSize: 13, lineHeight: 18, color: "#bbb" };
 const validFavorites = (value) => validNativeToolPreferences(value, 6);
 const validRecent = (value) => validNativeToolPreferences(value, 4);
 
-function Action({ label, Icon, press, selected = false, disabled = false }) {
+function Action({ label, Icon, press, selected = false, disabled = false, round = false }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -53,7 +59,7 @@ function Action({ label, Icon, press, selected = false, disabled = false }) {
         width: 44,
         height: 44,
         borderRadius: 22,
-        backgroundColor: selected ? "#264260" : "transparent",
+        backgroundColor: selected ? "#264260" : round ? "#080809" : "transparent",
         opacity: disabled || pressed ? 0.5 : 1,
       })}
     >
@@ -103,7 +109,7 @@ function Tile({ tool, light, selected, editing, wide, recent = false, open, togg
         position: "relative",
         flex: 1,
         minWidth: 0,
-        minHeight: recent ? 64 : wide ? 72 : 96,
+        minHeight: recent ? 64 : wide ? 72 : 104,
         flexDirection: wide ? "row" : "column",
         alignItems: wide ? "center" : "center",
         justifyContent: recent ? "center" : wide ? "flex-start" : "flex-start",
@@ -114,7 +120,7 @@ function Tile({ tool, light, selected, editing, wide, recent = false, open, togg
         ...(recent ? {} : { backgroundColor: tint.tile }),
         borderWidth: editing && selected ? 1 : 0,
         borderColor: light ? "#161616" : "#fff",
-        opacity: pressed ? 0.75 : ready ? 1 : 0.65,
+        opacity: pressed ? 0.75 : ready ? 1 : 0.8,
       })}
       originalColors
     >
@@ -237,7 +243,7 @@ export function ToolsCatalogView({
           borderRadius: 24,
           borderColor: "#ffffff24",
           borderWidth: 1,
-          backgroundColor: "#080809",
+          backgroundColor: "#242424",
         }}
       >
         <Tint icon={Search} size={18} color="#bbb" />
@@ -253,10 +259,9 @@ export function ToolsCatalogView({
         />
         {!!query && <Action label="Suche löschen" Icon={X} press={() => change("")} />}
       </View>
-      <Text style={sub}>
+      <Text style={{ ...sub, fontSize: 12, lineHeight: 16 }}>
         {nativeTools.length} Werkzeuge im Web-Katalog ·{" "}
-        {nativeTools.filter((tool) => supportedTool(tool.id)).length} funktionieren teilweise oder
-        vollständig in dieser Android-Version. Weitere werden ergänzt.
+        {nativeTools.filter((tool) => supportedTool(tool.id)).length} verfügbar / teilweise
       </Text>
       {!!error && (
         <Text accessibilityLiveRegion="polite" style={sub}>
@@ -304,33 +309,87 @@ export function ToolsCatalogView({
     </View>
   );
 }
-function ToolModal({ tool, uid, current, close }) {
+export function ToolModal({ tool, uid, current, close }) {
   const { light } = useTheme(),
-    { height } = useWindowDimensions();
+    { width, height } = useWindowDimensions();
+  const [reduceMotion, reduce] = useState(true);
+  useEffect(() => {
+    let active = true;
+    let eventReceived = false;
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", (v) => {
+      eventReceived = true;
+      if (active) reduce(v);
+    });
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((v) => {
+        if (active && !eventReceived) reduce(v);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      eventReceived = true;
+      subscription?.remove();
+    };
+  }, []);
   const tone = nativeToolColors(tool.turn, light),
     Icon = nativeToolIcons[tool.id],
-    studio = tool.id === "clip" || tool.id === "recipes";
+    studio = tool.id === "clip" || tool.id === "recipes",
+    sheet = !studio && width < 640;
   // The panel is mounted only for real implementations. It is destroyed when
   // the tool closes, preserving private unsaved inputs and stopping timers.
   return (
-    <Modal visible animationType="fade" transparent={!studio} onRequestClose={close}>
+    <Modal
+      visible
+      animationType={reduceMotion ? "none" : "fade"}
+      transparent={!studio}
+      onRequestClose={close}
+    >
       <SafeAreaView style={{ flex: 1, backgroundColor: studio ? "#000" : "#00000099" }}>
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}
-          style={{ flex: 1, ...center, padding: studio ? 0 : 12 }}
+          style={{
+            flex: 1,
+            ...center,
+            justifyContent: sheet ? "flex-end" : "center",
+            padding: studio || sheet ? 0 : 12,
+          }}
         >
           <View
+            accessibilityViewIsModal
             style={{
               width: "100%",
               maxWidth: studio ? 1152 : 480,
               maxHeight: studio ? "100%" : Math.min(height * 0.92, height - 32),
               flexShrink: 1,
               borderRadius: studio ? 0 : 26,
+              ...(sheet ? { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 } : {}),
               backgroundColor: "#181818",
               overflow: "hidden",
             }}
           >
-            <View style={{ ...row, paddingTop: 24, paddingHorizontal: 20, paddingBottom: 14 }}>
+            {sheet && (
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+                style={{
+                  height: 4,
+                  width: 38,
+                  borderRadius: 2,
+                  backgroundColor: "#ffffff38",
+                  alignSelf: "center",
+                  marginTop: 9,
+                }}
+              />
+            )}
+            <View
+              style={{
+                ...row,
+                gap: 14,
+                paddingTop: sheet ? 12 : 24,
+                paddingHorizontal: 20,
+                paddingBottom: 14,
+              }}
+            >
               <View
                 originalColors
                 style={{
@@ -349,7 +408,7 @@ function ToolModal({ tool, uid, current, close }) {
                 </Text>
                 <Text style={sub}>{tool.description}</Text>
               </View>
-              <Action label="Werkzeug schließen" Icon={X} press={close} />
+              <Action label="Werkzeug schließen" Icon={X} press={close} round />
             </View>
             <ScrollView
               keyboardShouldPersistTaps="handled"
