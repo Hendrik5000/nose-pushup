@@ -35,7 +35,16 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$RUNNER_OS" == Linux && "$RUNNER_ARCH" == X64 ]] || { echo "::error::Unsupported runner; no visual acceptance"; exit 1; }
-          [[ -r /dev/kvm && -w /dev/kvm ]] || { echo "::error::KVM unavailable to this standard runner; no visual acceptance"; exit 1; }
+          [[ "${RUNNER_ENVIRONMENT:-}" == github-hosted && "$GITHUB_EVENT_NAME" == workflow_dispatch ]] || { echo "::error::Only an ephemeral GitHub-hosted manual runner is allowed"; exit 1; }
+          [[ -c /dev/kvm && ! -L /dev/kvm ]] || { echo "::error::KVM character device is absent on this standard runner; no visual acceptance"; exit 1; }
+          stat -c 'KVM device: type=%F owner=%u group=%g mode=%a' /dev/kvm
+          # Android's documented KVM access requires permissions. If the device exists
+          # on this fresh standard hosted VM, grant ONLY this job user access.
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+            command -v setfacl >/dev/null || { echo "::error::KVM exists but scoped ACL tooling is unavailable"; exit 1; }
+            sudo -n setfacl -m "u:$(id -u):rw" /dev/kvm || { echo "::error::KVM scoped permission was refused; no visual acceptance"; exit 1; }
+          fi
+          [[ -r /dev/kvm && -w /dev/kvm ]] || { echo "::error::KVM access still unavailable; no visual acceptance"; exit 1; }
           [[ "$BUILD_RUN_ID" =~ ^[1-9][0-9]+$ && "$BUILD_HEAD" =~ ^[a-f0-9]{40}$ ]] || exit 1
           mkdir -p "$REVIEW_DIR"/{apk,shots}
           printf 'REVIEW_DIR=%s\n' "$REVIEW_DIR" >> "$GITHUB_ENV"
