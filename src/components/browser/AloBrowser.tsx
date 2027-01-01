@@ -49,10 +49,10 @@ import { isCurrentBrowserFrameMessage } from "@/lib/browser-frame-messages";
 import {
   addBookmark,
   addToReadingList,
+  createBrowserVisitCommit,
   emptyBrowserExtras,
   MAX_BROWSER_TABS,
   normalizeBrowserExtras,
-  nameSavedPage,
   recordBrowserVisit,
   removeBookmark,
   saveBrowserTabs,
@@ -601,12 +601,12 @@ export default function AloBrowser() {
     const { requestEpoch, isCurrent } = beginBrowserNavigation(tabId);
 
     let title = browserHost(targetUrl);
+    const commitVisit = createBrowserVisitCommit(targetUrl, title, pushHistory, isCurrent);
     const visited = () => {
+      if (!isCurrent()) return;
       changeExtras((store) => {
-        const named = nameSavedPage(store, targetUrl, browserHost(targetUrl), title);
-        if (pushHistory && isCurrent())
-          return recordBrowserVisit(named, { kind: "url", value: targetUrl, title });
-        return named === store ? "" : named;
+        const next = commitVisit(store, title);
+        return next === store ? "" : next;
       }, true);
     };
 
@@ -673,20 +673,24 @@ export default function AloBrowser() {
       },
       (html) => {
         if (isCurrent() && !looksLikeJsShell(html)) {
+          const frameToken = crypto.randomUUID();
+          const htmlDoc = buildSafeSrcDoc(html, targetUrl, frameToken);
           hasUsableHtml = true;
           pageShown = true;
-          const frameToken = crypto.randomUUID();
           title = browserPageTitle(html) || title;
-          updateTab(
-            tabId,
-            { htmlDoc: buildSafeSrcDoc(html, targetUrl, frameToken), frameToken, mode: "web" },
-            isCurrent,
-          );
+          // Record a page as soon as its genuine safe preview can be shown, not
+          // when unrelated reader/answer work eventually settles.
+          visited();
+          updateTab(tabId, { htmlDoc, frameToken, mode: "web" }, isCurrent);
           updateTab(tabId, { title, excerpt: browserExcerpt(html, "") }, isCurrent);
         }
       },
       (reader) => {
-        if (!hasUsableHtml) title = browserReaderTitle(reader) || title;
+        if (!isCurrent()) return;
+        if (!hasUsableHtml) {
+          title = browserReaderTitle(reader) || title;
+          visited();
+        }
         updateTab(tabId, { title, excerpt: browserExcerpt("", reader) }, isCurrent);
         updateTab(
           tabId,
@@ -707,7 +711,7 @@ export default function AloBrowser() {
     const frameBlocked = Boolean(servedPage?.frameBlocked);
     const reader = readerTxt || servedPage?.text || "";
 
-    if (rawHtml || reader) visited();
+    if ((rawHtml && !shell && pageShown) || reader) visited();
 
     if (rawHtml && !shell && !frameBlocked && pageShown) {
       // The page is already on screen: setting it again would load it a second time.
