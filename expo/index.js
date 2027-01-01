@@ -9,6 +9,7 @@ import {
   NativeMiraLocalBadge,
   NativeMiraLocalExamples,
   NativeMiraLocalMetricCard,
+  NativeMiraLocalRecipeCard,
 } from "./NativeMiraLocalTools";
 import { NativeMiraModelNotice } from "./NativeMiraModelNotice";
 import { createNativeMiraPreferenceGateway } from "./mira-native-model";
@@ -26,6 +27,10 @@ import { useChats, ChatHistory, Sidebar, QuickTools, CloudHistory } from "./Mira
 import { createSpotlightAccountScope } from "./spotlight-scope";
 import { prepareSpotlightMiraDraft } from "./spotlight-mira-draft";
 import {
+  composerKeyboardAvoidanceEnabled,
+  observeAndroidKeyboardVisibility,
+} from "./composer-keyboard";
+import {
   createMascotAccountPreference,
   readMascotDevicePreferences,
 } from "./mira-mascot-preference";
@@ -40,7 +45,9 @@ import {
   BackHandler,
   Alert,
   Animated,
+  Keyboard,
   KeyboardAvoidingView,
+  Platform,
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -218,6 +225,13 @@ function Shell({ uid, spotlightAccount }) {
   }
   const composer = useRef(),
     field = useRef();
+  const [androidKeyboardVisible, setAndroidKeyboardVisible] = useState(
+    () => Platform.OS === "android" && Keyboard.isVisible(),
+  );
+  useEffect(() => {
+    if (Platform.OS === "android")
+      return observeAndroidKeyboardVisibility(Keyboard, setAndroidKeyboardVisible);
+  }, []);
   function insert(text) {
     const next = prompt.trim() ? prompt + "\n" + text : text;
     if (next.length > 6000)
@@ -661,11 +675,16 @@ function Shell({ uid, spotlightAccount }) {
     <Theme.Provider value={control}>
       <SafeAreaView style={{ flex: 1, backgroundColor: "#000" }}>
         <StatusBar barStyle={control.light ? "dark-content" : "light-content"} />
-        {/* Edge-to-edge Android delivers the IME inset even when adjustResize
-            does not shrink the window. Keep this frame and its input mounted. */}
+        {/* Edge-to-edge Android needs IME padding while the keyboard is visible.
+            A hidden keyboard frame can retain a system-bar-sized residual inset.
+            Keep the same frame and composer mounted; iOS keeps its normal behavior. */}
         <KeyboardAvoidingView
           behavior="padding"
-          enabled={ai || (chat && writable(peer))}
+          enabled={composerKeyboardAvoidanceEnabled(
+            ai || (chat && writable(peer)),
+            Platform.OS,
+            androidKeyboardVisible,
+          )}
           style={{ flex: 1 }}
         >
           {empty && !busy && scene && (
@@ -951,6 +970,14 @@ function Shell({ uid, spotlightAccount }) {
                               <Answer text={m.content} animate={m === fresh.current} />
                               {m.localTool === true && (
                                 <NativeMiraLocalMetricCard
+                                  previous={history[i - 1]}
+                                  message={m}
+                                  account={spotlightAccount}
+                                  owner={uid}
+                                />
+                              )}
+                              {m.localTool === true && (
+                                <NativeMiraLocalRecipeCard
                                   previous={history[i - 1]}
                                   message={m}
                                   account={spotlightAccount}

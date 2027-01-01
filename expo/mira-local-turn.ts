@@ -1,5 +1,10 @@
 import { answerMiraCalculationCommand } from "./mira-local-metric.ts";
-import { validateMiraVisualAnswer, type MiraVisualMetricGrid } from "./mira-visual-answer.ts";
+import {
+  validateMiraVisualAnswer,
+  type MiraVisualAnswer,
+  type MiraVisualList,
+  type MiraVisualMetricGrid,
+} from "./mira-visual-answer.ts";
 import { answerStudioTextCommand } from "./studio-text.ts";
 import { answerMiraRaceCommand } from "./mira-race-operation.ts";
 import { answerMiraStrengthCommand } from "./mira-strength-operation.ts";
@@ -47,16 +52,18 @@ export function answerNativeMiraLocal(input: string): string | null {
   return null;
 }
 
-/** Reconstruct only verified local metrics; never trust visual metadata from history.
+/** Reconstruct only verified local visuals; never trust visual metadata from history.
  * No new persisted fields: legacy local pairs, cloud imports and provider history
  * retain their existing formats. A changed reply fails closed instead of being relabelled.
  */
-export function nativeMiraLocalMetricForPair(
+function verifiedLocalVisualForPair(
   previous: unknown,
   message: unknown,
   account: NativeMiraTurnScope,
   expectedOwner: string,
-): MiraVisualMetricGrid | null {
+  replyLimit: number,
+  answer: (content: string) => { reply: string; visual?: unknown } | null,
+): MiraVisualAnswer | null {
   const owner = account.owner;
   const epoch = account.epoch;
   const current = () =>
@@ -81,14 +88,47 @@ export function nativeMiraLocalMetricForPair(
     previous.role !== "user" ||
     message.role !== "assistant" ||
     previous.content.length > 2000 ||
-    message.content.length > 500
+    message.content.length > replyLimit
   )
     return null;
-  const result =
-    answerMiraStrengthCommand(previous.content) ?? answerMiraCalculationCommand(previous.content);
+  const result = answer(previous.content);
   if (!result || result.reply !== message.content || !current()) return null;
-  const visual = validateMiraVisualAnswer("visual" in result ? result.visual : null);
-  return current() && visual?.type === "metricGrid" ? visual : null;
+  const visual = validateMiraVisualAnswer(result.visual);
+  return current() ? visual : null;
+}
+
+export function nativeMiraLocalMetricForPair(
+  previous: unknown,
+  message: unknown,
+  account: NativeMiraTurnScope,
+  expectedOwner: string,
+): MiraVisualMetricGrid | null {
+  const visual = verifiedLocalVisualForPair(
+    previous,
+    message,
+    account,
+    expectedOwner,
+    500,
+    (content) => answerMiraStrengthCommand(content) ?? answerMiraCalculationCommand(content),
+  );
+  return visual?.type === "metricGrid" ? visual : null;
+}
+
+export function nativeMiraLocalRecipeListForPair(
+  previous: unknown,
+  message: unknown,
+  account: NativeMiraTurnScope,
+  expectedOwner: string,
+): MiraVisualList | null {
+  const visual = verifiedLocalVisualForPair(
+    previous,
+    message,
+    account,
+    expectedOwner,
+    800,
+    answerMiraRecipeCommand,
+  );
+  return visual?.type === "list" ? visual : null;
 }
 
 export const NATIVE_MIRA_LOCAL_EXAMPLES = [

@@ -147,3 +147,27 @@ commas, fractions and bounds), no provider, reload privacy and abort/account
 switch. Existing JSX verifies the sixth draft insertion. Web tests cover the
 actual local router, retained list visual and unchanged Studio re-export.
 No new workflow or keyboard/index change is required.
+
+## Local recipe list cards
+
+Base: ebedbcde691e13376bc76341957ed81ef58a0e2e.
+
+Native presents the existing Web recipe list visual (two to eight validated
+labels, same order and exact text), with the first four entries and an
+accessible expansion button for the rest. The full original textual reply
+remains visible, including the leading-decimal-only disclaimer and local
+provenance. Card colors and flexible layout follow the existing Theme.
+Invalid, oversized and changed results stay text-only. Lists outside the
+Web validator limits also remain text-only.
+
+The card reconstructs the exact local reply from the adjacent tagged pair,
+under the same owner/epoch and bounded input/reply validation used for metric
+cards. No stored visual data is trusted, no new fields or recipe data are
+saved, and no provider/context or database behavior changes. Expansion
+state is scoped to the current pair and account epoch.
+
+The existing automatic native checks cover exact shared Web list values,
+reload privacy, forged/mismatched/untagged results, stale owners and the
+actual themed JSX at 320/390 px and large font scale, including expansion
+and collapse. Existing metric cards and the separate device harness are
+unchanged. These checks do not claim a new physical-device comparison.

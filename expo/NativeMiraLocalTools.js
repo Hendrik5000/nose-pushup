@@ -1,7 +1,11 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, Text, Pressable } from "./Theme";
 import { useWindowDimensions } from "react-native";
-import { NATIVE_MIRA_LOCAL_EXAMPLES, nativeMiraLocalMetricForPair } from "./mira-local-turn";
+import {
+  NATIVE_MIRA_LOCAL_EXAMPLES,
+  nativeMiraLocalMetricForPair,
+  nativeMiraLocalRecipeListForPair,
+} from "./mira-local-turn";
 
 const label = { color: "#b9b9b9", fontSize: 12, lineHeight: 18 };
 
@@ -118,6 +122,91 @@ export function NativeMiraLocalMetricCard({ previous, message, account, owner })
           )}
         </View>
       ))}
+      <Text style={{ color: "#b9b9b9", fontSize: 10, lineHeight: 15 }}>
+        Nur eine Darstellung der Antwort – keine Live-Abfrage.
+      </Text>
+    </View>
+  );
+}
+
+/** Same list layout and four-item expansion as Web, from an exact local recipe result. */
+export function NativeMiraLocalRecipeCard({ previous, message, account, owner }) {
+  const visual = nativeMiraLocalRecipeListForPair(previous, message, account, owner);
+  if (!visual) return null;
+  return (
+    <RecipeList
+      key={JSON.stringify([owner, account.epoch, previous.content, message.content])}
+      visual={visual}
+      account={account}
+      owner={owner}
+      epoch={account.epoch}
+    />
+  );
+}
+
+function RecipeList({ visual, account, owner, epoch }) {
+  const [expanded, setExpanded] = useState(false);
+  const current = () => account.current() && account.owner === owner && account.epoch === epoch;
+  if (!current()) return null;
+  const first = visual.items.slice(0, 4);
+  const rest = visual.items.slice(4);
+  const cell = {
+    minWidth: 0,
+    padding: 12,
+    backgroundColor: "#000",
+    borderRadius: 16,
+    gap: 4,
+  };
+  const itemView = (item, index) => (
+    <View key={index} testID="mira-local-recipe-item" style={cell}>
+      <Text selectable style={{ color: "#fafafa", fontSize: 14, fontWeight: "500", flexShrink: 1 }}>
+        {item.label}
+      </Text>
+      {!!item.detail && (
+        <Text selectable style={{ color: "#b9b9b9", fontSize: 12, flexShrink: 1 }}>
+          {item.detail}
+        </Text>
+      )}
+    </View>
+  );
+  return (
+    <View
+      testID="mira-local-recipe-card"
+      style={{
+        alignSelf: "stretch",
+        minWidth: 0,
+        padding: 16,
+        marginTop: 4,
+        borderRadius: 24,
+        backgroundColor: "#181818",
+        gap: 12,
+      }}
+    >
+      <Text
+        accessibilityRole="header"
+        accessibilityLabel={"Visualisierte Antwort: " + visual.title}
+        style={{ color: "#fafafa", fontSize: 14, fontWeight: "600" }}
+      >
+        {visual.title}
+      </Text>
+      <View style={{ minWidth: 0, gap: 8 }}>
+        {first.map(itemView)}
+        {rest.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded }}
+            onPress={() => {
+              if (current()) setExpanded((value) => (current() ? !value : value));
+            }}
+            style={{ ...cell, minHeight: 44, justifyContent: "center" }}
+          >
+            <Text style={{ color: "#fafafa", fontSize: 14, fontWeight: "500" }}>
+              {expanded ? "Weniger anzeigen" : `Weitere ${rest.length} anzeigen`}
+            </Text>
+          </Pressable>
+        )}
+        {expanded && rest.map((item, index) => itemView(item, index + 4))}
+      </View>
       <Text style={{ color: "#b9b9b9", fontSize: 10, lineHeight: 15 }}>
         Nur eine Darstellung der Antwort – keine Live-Abfrage.
       </Text>
