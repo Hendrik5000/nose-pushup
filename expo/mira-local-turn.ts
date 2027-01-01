@@ -1,6 +1,7 @@
 import { spotlightAnswer } from "./spotlight-answer.ts";
 import { answerStudioTextCommand } from "./studio-text.ts";
 import { answerMiraRaceCommand } from "./mira-race-operation.ts";
+import { answerMiraStrengthCommand } from "./mira-strength-operation.ts";
 
 export type NativeMiraTurnScope = {
   owner: string;
@@ -28,6 +29,8 @@ export function answerNativeMiraLocal(input: string): string | null {
   if (text !== null) return text;
   const race = answerMiraRaceCommand(input);
   if (race !== null) return race;
+  const strength = answerMiraStrengthCommand(input);
+  if (strength !== null) return strength.reply;
 
   const clean = input.trim();
   if (!clean) return null;
@@ -54,6 +57,11 @@ export const NATIVE_MIRA_LOCAL_EXAMPLES = [
     id: "race",
     label: "Lauf und Kraft auswerten",
     prompt: "Lauf und Kraft auswerten: ohne Geräte; 2:00, 0:45, 2:02",
+  },
+  {
+    id: "strength",
+    label: "Kraftwerte (1RM)",
+    prompt: "1RM 100 kg x 5",
   },
 ] as const;
 

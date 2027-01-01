@@ -26,6 +26,8 @@ const modules = [
   "studio-text",
   "race",
   "mira-race-operation",
+  "training-tools",
+  "mira-strength-operation",
   "season-events",
 ];
 const read = (name) => fs.readFileSync(path.join(root, name + ".ts"), "utf8");

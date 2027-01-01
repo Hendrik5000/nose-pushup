@@ -45,13 +45,30 @@ def active_event(visible):
     return {"title": titles[0][0], "range": date_range}
 
 
+def calendar_header(visual, visible):
+    # React Native exposes the control through its accessible button node.
+    # A non-clickable text descendant is not an independent button.
+    matches = {id(node): node for label, _, node in visible
+               if label == "Event-Kalender" and node.attrib.get("clickable") == "true"
+               and node.attrib.get("enabled") != "false"}
+    visual.insist(len(matches) == 1, "Expected one enabled clickable Event-Kalender control")
+    return next(iter(matches.values()))
+
+
 def first_calendar_event(visible):
-    headings = [y for label, y, _ in visible if label == "Event-Kalender"]
+    headings = {id(node): (y, node) for label, y, node in visible
+                if label == "Event-Kalender" and node.attrib.get("clickable") == "true"
+                and node.attrib.get("enabled") != "false"}
     if len(headings) != 1:
         return None
+    heading, node = next(iter(headings.values()))
+    if node.attrib.get("expanded") == "false":
+        return None
     titles = sorted((y, label) for label, y, _ in visible
-                    if TITLE.fullmatch(label) and headings[0] < y)
-    if not titles:
+                    if TITLE.fullmatch(label) and heading < y)
+    # First row must be adjacent to the still-visible header. Never accept a
+    # later calendar row, an active card above it, or a distant archive title.
+    if not titles or titles[0][0] > heading + 180:
         return None
     y, title = titles[0]
     dates = sorted((pos, label) for label, pos, _ in visible
@@ -59,6 +76,51 @@ def first_calendar_event(visible):
     if not dates or (len(titles) > 1 and dates[0][0] >= titles[1][0]):
         return None
     return {"title": title, "range": dates[0][1]}
+
+
+def open_calendar_first_event(visual):
+    scroll_until(visual, lambda nodes: label_present(nodes, "Event-Kalender"))
+    # Before tapping, reserve room for the first row while the verified
+    # collapsed control remains in view. Never scroll blindly after tapping:
+    # previous evidence showed the run scrolling past the calendar to updates.
+    for attempt in range(3):
+        xml = visual.ui_xml()
+        visible = app_visible(visual, xml)
+        header = calendar_header(visual, visible)
+        left, top, right, bottom = scroll_bounds(visual, xml)
+        hl, ht, hr, hb = map(int, re.findall(r"\d+", header.attrib["bounds"]))
+        visual.insist(left <= hl < hr <= right and top <= ht < hb <= bottom,
+                      "Calendar button must be inside the observed scroll area")
+        visual.insist(header.attrib.get("expanded") != "true"
+                      and first_calendar_event(visible) is None,
+                      "Expected collapsed calendar before opening")
+        if bottom - hb >= 240:
+            x, y = visual.point(header)
+            visual.shell("input", "tap", str(x), str(y))
+            break
+        # A short overlapping move is allowed only with room above the header
+        # so the control remains observable. Read back before another action.
+        distance = min(180, 240 - (bottom - hb) + 32)
+        visual.insist(attempt < 2 and ht - top >= distance + 48,
+                      "Calendar header cannot be repositioned without losing observation")
+        x = (left + right) // 2
+        y = top + (bottom - top) * 3 // 4
+        visual.insist(y - distance > top, "Calendar reposition would leave scroll area")
+        visual.shell("input", "swipe", str(x), str(y), str(x), str(y - distance), "350")
+        time.sleep(0.35)
+    # Android UIAutomator may omit accessibilityState.expanded; the real
+    # adjacent first title and its actual date range are mandatory either way.
+    # No retry tap or scroll; a local diagnostic preserves the exact failure.
+    for attempt in range(8):
+        xml = visual.ui_xml()
+        visible = app_visible(visual, xml)
+        calendar_header(visual, visible)
+        upcoming = first_calendar_event(visible)
+        if upcoming is not None:
+            return upcoming
+        if attempt < 7:
+            time.sleep(0.35)
+    raise RuntimeError("Calendar first event not observed immediately after exact button tap")
 
 
 def scroll_bounds(visual, xml):
@@ -285,10 +347,7 @@ def capture_news(visual, shots, permit):
         before = epoch_seconds(visual)
         current = scroll_until(visual, active_event)
         shot("active")
-        scroll_until(visual, lambda nodes: label_present(nodes, "Event-Kalender"))
-        tap_app_label(visual, "Event-Kalender")
-        time.sleep(0.35)
-        upcoming = scroll_until(visual, first_calendar_event)
+        upcoming = open_calendar_first_event(visual)
         shot("calendar")
         after = epoch_seconds(visual)
         visual.insist(0 <= after - before <= 120, "Event state observation exceeded bounded duration")
