@@ -56,7 +56,11 @@ test("catalogue-only or absent quote/key/callback can never open a paid preview"
     { credential: undefined },
     { credential: { ...ready().credential, status: "catalog-only-key" } },
     { credential: { ...ready().credential, status: "inactive" } },
-  ]) assert.equal(paidPreviewApproval(scope, request, { ...ready(), ...patch } as PaidPreviewBundle, true, now), null);
+  ])
+    assert.equal(
+      paidPreviewApproval(scope, request, { ...ready(), ...patch } as PaidPreviewBundle, true, now),
+      null,
+    );
 });
 
 test("future synthetic matching quote and own credential create only the exact preview snapshot", () => {
@@ -80,7 +84,10 @@ test("future synthetic matching quote and own credential create only the exact p
 });
 
 test("account/session epoch, exact text/model/provider/budget/limits cannot change after quote", () => {
-  for (const changedScope of [{ ...scope, accountId: quoteId }, { ...scope, ownerEpoch: 6 }])
+  for (const changedScope of [
+    { ...scope, accountId: quoteId },
+    { ...scope, ownerEpoch: 6 },
+  ])
     assert.equal(paidPreviewApproval(changedScope, request, ready(), true, now), null);
   for (const changed of [
     { ...request, prompt: request.prompt.trim() },
@@ -90,7 +97,11 @@ test("account/session epoch, exact text/model/provider/budget/limits cannot chan
     { ...request, maxOutputTokens: 511 },
     { ...request, apiKey: "synthetic-secret" },
     { ...request, provider: "google" },
-  ]) assert.equal(paidPreviewApproval(scope, changed as PaidPreviewRequest, ready(), true, now), null);
+  ])
+    assert.equal(
+      paidPreviewApproval(scope, changed as PaidPreviewRequest, ready(), true, now),
+      null,
+    );
 });
 
 test("invalid quote price, expiry, model, provenance and credential generation all fail closed", () => {
@@ -112,7 +123,16 @@ test("invalid quote price, expiry, model, provenance and credential generation a
     { credentialVersion: "changed-credential-version-2" },
   ]) {
     const bundle = ready();
-    assert.equal(paidPreviewApproval(scope, request, { ...bundle, quote: { ...bundle.quote, ...patch } } as PaidPreviewBundle, true, now), null);
+    assert.equal(
+      paidPreviewApproval(
+        scope,
+        request,
+        { ...bundle, quote: { ...bundle.quote, ...patch } } as PaidPreviewBundle,
+        true,
+        now,
+      ),
+      null,
+    );
   }
   for (const patch of [
     { accountId: quoteId },
@@ -120,7 +140,16 @@ test("invalid quote price, expiry, model, provenance and credential generation a
     { credentialVersion: "changed-credential-version-2" },
   ]) {
     const bundle = ready();
-    assert.equal(paidPreviewApproval(scope, request, { ...bundle, credential: { ...bundle.credential, ...patch } } as PaidPreviewBundle, true, now), null);
+    assert.equal(
+      paidPreviewApproval(
+        scope,
+        request,
+        { ...bundle, credential: { ...bundle.credential, ...patch } } as PaidPreviewBundle,
+        true,
+        now,
+      ),
+      null,
+    );
   }
 });
 
@@ -129,11 +158,24 @@ test("synthetic OpenAI quote needs its own official source and account credentia
   const b = ready();
   const bundle: PaidPreviewBundle = {
     snapshot: { ...scope, ...openai },
-    quote: { ...b.quote, provider: "openai", source: "https://developers.openai.com/api/docs/pricing" },
+    quote: {
+      ...b.quote,
+      provider: "openai",
+      source: "https://developers.openai.com/api/docs/pricing",
+    },
     credential: { ...b.credential, provider: "openai" },
   };
   assert.equal(paidPreviewApproval(scope, openai, bundle, true, now)?.request.provider, "openai");
-  assert.equal(paidPreviewApproval(scope, openai, { ...bundle, quote: { ...bundle.quote, source: b.quote.source } }, true, now), null);
+  assert.equal(
+    paidPreviewApproval(
+      scope,
+      openai,
+      { ...bundle, quote: { ...bundle.quote, source: b.quote.source } },
+      true,
+      now,
+    ),
+    null,
+  );
   assert.equal(formatPaidPreviewUsd(0), "Unbekannt");
   assert.equal(formatPaidPreviewUsd(Infinity), "Unbekannt");
 });

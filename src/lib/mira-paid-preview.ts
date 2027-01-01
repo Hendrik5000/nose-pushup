@@ -101,7 +101,10 @@ export function paidPreviewApproval(
       snapshot.maxOutputTokens !== currentRequest.maxOutputTokens ||
       snapshot.maximumUsdMicros !== currentRequest.maximumUsdMicros ||
       Object.keys(currentRequest).length !== 5 ||
-      Object.keys(currentRequest).some((key) => !["provider", "model", "prompt", "maxOutputTokens", "maximumUsdMicros"].includes(key)) ||
+      Object.keys(currentRequest).some(
+        (key) =>
+          !["provider", "model", "prompt", "maxOutputTokens", "maximumUsdMicros"].includes(key),
+      ) ||
       (currentRequest.provider !== "openai" && currentRequest.provider !== "anthropic") ||
       typeof currentRequest.model !== "string" ||
       !MODEL_ID.test(currentRequest.model) ||
@@ -134,7 +137,8 @@ export function paidPreviewApproval(
       credential.accountId !== scope.accountId ||
       credential.provider !== quote.provider ||
       credential.credentialVersion !== quote.credentialVersion
-    ) return null;
+    )
+      return null;
     return {
       quoteId: quote.id,
       accountId: scope.accountId,
@@ -158,6 +162,9 @@ export function paidPreviewApproval(
 export function formatPaidPreviewUsd(micros: number): string {
   if (!bounded(micros, 2_000_000)) return "Unbekannt";
   const whole = Math.floor(micros / 1_000_000);
-  const fraction = String(micros % 1_000_000).padStart(6, "0").replace(/0+$/, "").padEnd(2, "0");
+  const fraction = String(micros % 1_000_000)
+    .padStart(6, "0")
+    .replace(/0+$/, "")
+    .padEnd(2, "0");
   return `${whole},${fraction} USD`;
 }

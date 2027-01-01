@@ -42,9 +42,7 @@ export function MiraPaidConsentPreview({
   }, [expiry]);
 
   const currentScope = () =>
-    scope &&
-    getAloOwner() === scope.accountId &&
-    getAloOwnerEpoch() === scope.ownerEpoch
+    scope && getAloOwner() === scope.accountId && getAloOwnerEpoch() === scope.ownerEpoch
       ? scope
       : null;
   const currentRequest = request?.provider === provider ? request : null;
@@ -85,8 +83,8 @@ export function MiraPaidConsentPreview({
           <p>
             Der einmalige Katalogschlüssel wird nicht im Konto gespeichert. Bezahlte Antworten
             benötigen einen eigenen, aktiven verschlüsselten Kontoschlüssel, ein verbindliches
-            aktuelles Kostenangebot und deine ausdrückliche Bestätigung für genau eine Anfrage.
-            Mira wechselt nicht automatisch auf bezahlte Modelle.
+            aktuelles Kostenangebot und deine ausdrückliche Bestätigung für genau eine Anfrage. Mira
+            wechselt nicht automatisch auf bezahlte Modelle.
           </p>
           <div className="alo-provider-actions">
             <button type="button" disabled>
@@ -104,20 +102,16 @@ export function MiraPaidConsentPreview({
             Geprüfte Obergrenze für diese Anfrage:{" "}
             <strong>{formatPaidPreviewUsd(approval.quotedUsdMicros)}</strong>
             <br />
-            Ausgabelimit: {approval.request.maxOutputTokens} Tokens. Die tatsächliche Rechnung
-            kommt vom API-Anbieter; die Obergrenze betrifft nur den überprüften API-Tarif, nicht
-            Steuern oder getrennte Kontogebühren.
+            Ausgabelimit: {approval.request.maxOutputTokens} Tokens. Die tatsächliche Rechnung kommt
+            vom API-Anbieter; die Obergrenze betrifft nur den überprüften API-Tarif, nicht Steuern
+            oder getrennte Kontogebühren.
           </p>
           <p>Genau dieser Text würde übermittelt:</p>
           <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
             {approval.request.prompt}
           </pre>
           <div className="alo-provider-actions">
-            <button
-              type="button"
-              disabled={submitted.has(approval.quoteId)}
-              onClick={confirm}
-            >
+            <button type="button" disabled={submitted.has(approval.quoteId)} onClick={confirm}>
               {submitted.has(approval.quoteId)
                 ? "Freigabe einmalig übergeben"
                 : "Diese Anfrage kostenpflichtig bestätigen"}
