@@ -354,7 +354,7 @@ for (const [width, reducedMotion] of [
     await expect(rows.first()).toContainText(names[0]);
   });
 
-test("a picture Mira changed is compared with the one it was made from", async ({
+test("a picture Mira changed is compared locally until the media window closes", async ({
   member: page,
 }) => {
   await page.route("**/_serverFn/**", (route) => {
@@ -368,6 +368,7 @@ test("a picture Mira changed is compared with the one it was made from", async (
           model: "test",
           kind: "image",
           url: "https://im.runware.ai/image/new.png",
+          cost: 0.0123,
         }
       : { available: true, reason: "", models: [], capabilities: [] };
     return route.fulfill({ json: { result, context: {} } });
@@ -403,4 +404,21 @@ test("a picture Mira changed is compared with the one it was made from", async (
   expect(box.width / box.height).toBeCloseTo(1.5, 1);
   await shot(page, "compare-mira");
   expect(await problems(page)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page
+    .getByRole("button", { name: /Text und Medien/ })
+    .first()
+    .click();
+  await expect(dialog.getByRole("img", { name: "Mira-Medienergebnis" })).toBeVisible();
+  await expect(dialog.getByRole("slider", { name: "Vorher und nachher vergleichen" })).toHaveCount(
+    0,
+  );
+  await expect(dialog.getByRole("region", { name: "Runware-Ergebnisse" })).toContainText(
+    "0,0123 USD",
+  );
+  await expect(dialog.getByRole("img", { name: "Ausgewähltes Referenzbild" })).toHaveCount(0);
+  await expect(dialog.getByText("Ausgewählt: alt.png")).toHaveCount(0);
+  await expect(dialog.getByRole("region", { name: "Kostenfreigabe" })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Auftrag & Kosten prüfen" })).toBeDisabled();
 });
