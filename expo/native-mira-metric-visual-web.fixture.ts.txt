@@ -1,0 +1,73 @@
+// Copied into exact merged web-source checkout only by explicitly opted-in
+// manual visual workflow. No automatic PR test or provider call.
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { open } from "./checks";
+import { fillMira } from "./filled-mira";
+import { expect, test } from "./fixtures";
+
+test.use({
+  viewport: { width: 390, height: 800 },
+  deviceScaleFactor: 2,
+  colorScheme: "dark",
+});
+
+test("capture the actual local Mira 1RM estimate without a provider request", async ({
+  member: page,
+}) => {
+  const root = process.env.ALO_NATIVE_VISUAL_SHOTS;
+  if (!root) throw new Error("Opt-in screenshot directory missing");
+  const requests = await fillMira(page, () => {
+    throw new Error("Unexpected provider attempt in local metric review");
+  });
+  await page.addInitScript(() => localStorage.setItem("alo-theme-mode", "dark"));
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page, "/ai");
+  const field = page.getByRole("textbox", { name: "Deine Frage an Mira" });
+  const title = "Visualisierte Antwort: Maximalkraft";
+  const card = page.getByRole("region", { name: title, exact: true });
+  const prompt = "1RM 100 kg x 5";
+  await expect(field).toHaveValue("");
+  await expect(card).toHaveCount(0);
+  await field.fill(prompt);
+  await expect(field).toHaveValue(prompt);
+  await page.getByRole("button", { name: "Nachricht senden", exact: true }).click();
+  await expect(card).toHaveCount(1);
+  await expect(card).toBeVisible();
+  await expect(page.getByText("Geschätztes 1RM: 116,67 kg.", { exact: false }).first()).toBeVisible();
+  const actual = async (label: string) => {
+    const node = card.getByText(label, { exact: true });
+    await expect(node).toHaveCount(1);
+    await expect(node).toBeVisible();
+    return (await node.textContent())?.trim();
+  };
+  const metric = {
+    title: await card.getAttribute("aria-label"),
+    label: await actual("Geschätztes 1RM"),
+    value: await actual("116,67 kg"),
+    detail: await actual("Epley-Schätzung, kein tatsächlich gemessener Bestwert."),
+    sourceLabel: await actual("Quelle"),
+    source: await actual("Alo-Werkzeug"),
+    footer: await actual("Nur eine Darstellung der Antwort – keine Live-Abfrage."),
+  };
+  await card.scrollIntoViewIfNeeded();
+  await expect(card).toBeInViewport({ ratio: 1 });
+  expect(requests).toHaveLength(0);
+  await page.screenshot({
+    path: join(root, "web-mira-metric.png"),
+    animations: "disabled",
+    scale: "device",
+  });
+  expect(requests).toHaveLength(0);
+  writeFileSync(join(root, "web-mira-metric-actions.json"), JSON.stringify({
+    syntheticFixture: true,
+    realAccount: false,
+    typedCommand: prompt,
+    logicalViewport: [390, 800],
+    observed: ["typed explicit 1RM command", "local metric card"],
+    providerRequests: requests.length,
+    metric,
+    parityClaim: false,
+  }, null, 2) + "\n");
+});
