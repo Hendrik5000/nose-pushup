@@ -182,5 +182,29 @@ test("Mira News generates an article only after explicitly choosing Free, with r
   await expect(page.getByText("Artikel fertig.")).toBeVisible();
   expect(requests).toBe(1);
   expect(searches).toBe(1);
+  const captures = () =>
+    page.evaluate(async () => {
+      const path = "/src/lib/alo-store.ts";
+      const { listAlo } = (await import(path)) as typeof import("../../src/lib/alo-store");
+      return listAlo("capture", "00000000-0000-4000-8000-000000000001").filter(
+        (record) => record.body.source === "Alo News",
+      );
+    });
+  expect(await captures()).toHaveLength(0);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Artikel kopieren" }).click();
+  await expect(page.getByText("Artikel mit Quellen kopiert.")).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain("[1] Testquelle – " + sourceUrl);
+  expect(copied).not.toContain(evidence);
+  expect(await captures()).toHaveLength(0);
+  const save = page.getByRole("button", { name: "In Alo-Notizen speichern" });
+  await save.click();
+  await expect(page.getByText(/In deiner Alo-Schnellablage gespeichert/)).toBeVisible();
+  await save.click();
+  const stored = await captures();
+  expect(stored).toHaveLength(1);
+  expect(stored[0].body.title).toBe("Raumfahrt im Überblick");
+  expect(stored[0].body.text).toBe(copied);
   expect(await problems(page)).toEqual([]);
 });
