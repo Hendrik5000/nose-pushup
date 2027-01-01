@@ -422,6 +422,15 @@ def load_metric_helper():
     return module
 
 
+def load_app_surfaces_helper():
+    spec = importlib.util.spec_from_file_location(
+        "native_app_surfaces_visual", Path(__file__).with_name("native-app-surfaces-visual.py")
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("verify", "capture", "compare"))
@@ -430,11 +439,12 @@ def main():
     optional = parser.add_mutually_exclusive_group()
     optional.add_argument("--include-news", action="store_true", help="Also capture or compare News in the same isolated run")
     optional.add_argument("--include-mira-metric", action="store_true", help="Also capture one local Mira metric card in the same isolated run")
+    optional.add_argument("--include-app-surfaces", action="store_true", help="Also capture Library, Nexus and Settings in the same isolated run")
     parser.add_argument("--include-mira-read-aloud", action="store_true", help="Explicitly test native read-aloud callbacks after the synthetic metric and copy")
     args = parser.parse_args()
     if args.include_mira_read_aloud and not args.include_mira_metric:
         parser.error("Read-aloud requires explicit metric capture")
-    if (args.include_news or args.include_mira_metric) and args.mode == "verify":
+    if (args.include_news or args.include_mira_metric or args.include_app_surfaces) and args.mode == "verify":
         parser.error("Optional captures are only for capture or compare")
     if args.mode == "verify":
         insist(args.other is not None, "Android build tools required")
@@ -444,12 +454,14 @@ def main():
         # The existing shell has already verified the standard host/KVM and
         # launched the isolated AVD; this optional preflight runs before the
         # baseline wait_boot/capture while KVM access is still available.
-        news = load_news_helper() if args.include_news or args.include_mira_metric else None
+        news = load_news_helper() if args.include_news or args.include_mira_metric or args.include_app_surfaces else None
         metric = load_metric_helper() if args.include_mira_metric else None
         permit = news.preflight_news(sys.modules[__name__]) if news is not None else None
         capture(args.root, args.other)
         if args.include_news:
             news.capture_news(sys.modules[__name__], args.other, permit)
+        elif args.include_app_surfaces:
+            load_app_surfaces_helper().capture_surfaces(sys.modules[__name__], args.other, news, permit)
         elif metric is not None:
             if args.include_mira_read_aloud:
                 metric.capture_metric(sys.modules[__name__], args.other, news, permit,
@@ -460,6 +472,8 @@ def main():
         compare(args.root)
         if args.include_news:
             load_news_helper().compare_news(sys.modules[__name__], args.root)
+        elif args.include_app_surfaces:
+            load_app_surfaces_helper().compare_surfaces(sys.modules[__name__], args.root)
         elif args.include_mira_metric:
             metric = load_metric_helper()
             metric.compare_metric(sys.modules[__name__], args.root)

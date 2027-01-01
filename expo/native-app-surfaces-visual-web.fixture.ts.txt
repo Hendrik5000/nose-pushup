@@ -1,0 +1,150 @@
+// Opt-in only. Actual app navigation with the existing isolated Playwright member.
+// Backend fixtures supply test data; the screenshot is never synthesized.
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { open } from "./checks";
+import { fillAccount } from "./filled-account";
+import { expect, test } from "./fixtures";
+
+const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library"];
+const READ_RPC = new Set([
+  "has_global_role", "get_my_dms", "my_groups", "get_chat_display_names",
+  "get_my_friend_code", "get_friend_public_profiles", "get_my_incoming_calls",
+  "get_my_pending_battle_invitations", "get_my_sent_friend_battle_invitations",
+  "get_my_sent_friend_requests", "club_week_stats", "club_league",
+  "list_marketplace_current_apps",
+]);
+const UID = "00000000-0000-4000-8000-000000000001";
+const FRIEND = "00000000-0000-4000-8000-000000000002";
+const ROOM = "00000000-0000-4000-8000-000000000003";
+
+test.use({
+  viewport: { width: 390, height: 800 },
+  deviceScaleFactor: 2,
+  colorScheme: "dark",
+  serviceWorkers: "block",
+});
+
+test("capture Library, Nexus inbox and Settings landing via actual read-only navigation", async ({
+  member: page,
+}) => {
+  test.setTimeout(120_000);
+  const root = process.env.ALO_NATIVE_VISUAL_SHOTS;
+  if (!root) throw new Error("Opt-in screenshot directory missing");
+  const sourceHead = readFileSync(join(root, "source-head.txt"), "utf8").trim();
+  expect(sourceHead).toMatch(/^[a-f0-9]{40}$/);
+  const native = JSON.parse(readFileSync(join(root, "native-surfaces-actions.json"), "utf8"));
+  expect(native.sourceHead).toBe(sourceHead);
+  expect(native.observed).toEqual(OBSERVED);
+  expect(native.syntheticFixture).toBe(true);
+  expect(native.offline).toBe(true);
+  expect(native.realAccount).toBe(false);
+  expect(native.dataWrites).toBe(false);
+  expect(native.providerRequests).toBe(0);
+  expect(native.parityClaim).toBe(false);
+  expect(native.logicalDisplay).toEqual([390, 800]);
+
+  await page.addInitScript(() => localStorage.setItem("alo-theme-mode", "dark"));
+  const tables = await fillAccount(page);
+  tables.postfach_items = [];
+  // Reuse the native isolated fixture's public synthetic room/identity values.
+  // Other navigation/preferences and account fixtures intentionally differ.
+  for (const table of [tables.profiles, tables.public_profiles]) {
+    const own = table.find((entry) => entry.id === UID);
+    if (!own) throw new Error("Expected existing synthetic member profile");
+    Object.assign(own, { display_name: "Alo Test", xp: 450, level: 4, current_streak: 5, daily_goal: 100, theme: "dark" });
+  }
+  const day = new Date().toISOString().slice(0, 10);
+  tables.rooms = [{
+    id: ROOM, name: "Test-Lounge", description: "Synthetischer Testraum",
+    created_by: UID, created_at: day + "T09:00:00Z",
+  }];
+  tables.messages = [
+    { id: "00000000-0000-4000-8000-000000000004", room_id: ROOM, conversation_id: null,
+      user_id: FRIEND, content: "Willkommen im Offline-Test.", created_at: day + "T09:00:00Z",
+      edited_at: null, reply_to_id: null, attachment_url: null, attachment_type: null, attachment_name: null },
+    { id: "00000000-0000-4000-8000-000000000005", room_id: ROOM, conversation_id: null,
+      user_id: UID, content: "Das sind ausschließlich synthetische Nachrichten.", created_at: day + "T10:00:00Z",
+      edited_at: null, reply_to_id: null, attachment_url: null, attachment_type: null, attachment_name: null },
+  ];
+  tables.message_reactions = [];
+  const accountReadSnapshot = () => JSON.stringify([tables.profiles, tables.public_profiles, tables.rooms, tables.messages, tables.message_reactions]);
+  const initialAccountData = accountReadSnapshot();
+
+  let providerRequests = 0;
+  // Later routes run first. Never send provider traffic, local mutations,
+  // real backend traffic or external writes. Fallback only to the existing
+  // member fixture for the exact made-up backend and allowlisted read RPCs.
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const method = request.method();
+    if (/(^|\.)(jina\.ai|openrouter\.ai|generativelanguage\.googleapis\.com|api\.openai\.com|api\.anthropic\.com)$/.test(url.hostname))
+      providerRequests++;
+    if (url.origin === "http://127.0.0.1:5100" && method === "GET") return route.fallback();
+    if (url.origin !== "https://alo-browser-test.invalid") return route.abort();
+    if (method === "OPTIONS") {
+      return route.fulfill({ status: 204, headers: {
+        "access-control-allow-origin": "*",
+        "access-control-allow-headers": "*",
+        "access-control-allow-methods": "GET,HEAD,POST,OPTIONS",
+      } });
+    }
+    const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z0-9_]+)$/)?.[1];
+    if (rpc && method === "POST" && READ_RPC.has(rpc)) return route.fallback();
+    if (!rpc && (method === "GET" || method === "HEAD") &&
+        (url.pathname === "/auth/v1/user" || url.pathname.startsWith("/rest/v1/")))
+      return route.fallback();
+    return route.abort();
+  });
+  // Route intercepts HTTP; explicitly keep external WebSockets offline too.
+  await page.routeWebSocket("**/*", (socket) => {
+    if (new URL(socket.url()).host === "127.0.0.1:5100") socket.connectToServer();
+    else socket.close();
+  });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 800 });
+
+  const digests: Record<string, string> = {};
+  async function shot(name: string) {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    const bytes = await page.screenshot({ path: join(root!, "web-surfaces-" + name + ".png"), animations: "disabled", scale: "device" });
+    digests[name] = createHash("sha256").update(bytes).digest("hex");
+  }
+  async function library() {
+    await page.getByRole("link", { name: "App-Bibliothek", exact: true }).click();
+    await expect(page).toHaveURL(/\/areas(?:\?.*)?$/);
+    const main = page.getByRole("main", { name: "Alo-Apps" });
+    await expect(main.getByRole("heading", { name: "Alo-Apps", exact: true })).toBeVisible();
+    const search = main.getByRole("searchbox", { name: "Apps suchen" });
+    await expect(search).toHaveValue("");
+    return main;
+  }
+
+  await open(page, "/training");
+  const apps = await library();
+  await shot("library");
+  await apps.getByRole("navigation", { name: "Alle Alo-Apps" }).getByRole("link", { name: "Nexus", exact: true }).click();
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.getByRole("heading", { name: "Chats", exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Nexus Chats durchsuchen" })).toBeVisible();
+  await expect(page.getByText("Test-Lounge", { exact: true })).toBeVisible();
+  await shot("nexus");
+
+  const backToApps = await library();
+  await backToApps.getByRole("link", { name: "Einstellungen", exact: true }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByRole("heading", { name: "Einstellungen", exact: true })).toBeVisible();
+  await expect(page.getByText("Alo Test", { exact: true }).first()).toBeVisible();
+  await expect(page.getByPlaceholder("In Einstellungen suchen")).toBeAttached();
+  await shot("settings");
+
+  expect(providerRequests).toBe(0);
+  expect(accountReadSnapshot()).toBe(initialAccountData);
+  writeFileSync(join(root, "web-surfaces-actions.json"), JSON.stringify({
+    syntheticFixture: true, realAccount: false, dataWrites: false, providerRequests,
+    sourceHead, logicalViewport: [390, 800], pixelSize: [780, 1600],
+    observed: OBSERVED, sha256: digests, parityClaim: false,
+  }, null, 2) + "\n");
+});
