@@ -1,0 +1,67 @@
+name: Alo Expo Emulator
+on:
+  pull_request:
+    paths:
+      - "expo/**"
+      - ".github/workflows/alo-expo-emulator.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: alo-expo-emulator-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  emulator-x86-64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: expo
+    env:
+      ALO_ANDROID_BUILD_PROFILE: emulator-x86_64
+      EXPO_NO_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: expo/package-lock.json
+      - name: Install native dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Check shared code, profile and fixture before preparing the offline overlay
+        run: |
+          node sync-web.cjs --write
+          node sync-web.cjs
+          for test in *-check.cjs *-check.mjs; do node --experimental-strip-types "$test"; done
+          python3 emulator-apk-check.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.1.12297006 cmake;3.22.1"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build offline x86_64 emulator test APK
+        env:
+          NODE_ENV: production
+        run: |
+          node prepare-emulator.cjs prepare
+          npx --no-install expo prebuild --platform android --no-install
+          node prepare-emulator.cjs manifest
+          cd android
+          ./gradlew --no-daemon -PreactNativeArchitectures=x86_64 :app:assembleRelease
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+          cd ..
+          python3 verify-emulator-apk.py --aapt "$ANDROID_HOME/build-tools/36.0.0/aapt" --source "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Alo-Emulator-x86_64-${{ github.run_number }}
+          path: |
+            expo/emulator-artifact/*.apk
+            expo/emulator-artifact/build-info.json
+          if-no-files-found: error
+          retention-days: 7

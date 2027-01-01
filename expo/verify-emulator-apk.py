@@ -1,0 +1,141 @@
+"""Read the actual x86_64 emulator APK, not the Expo config alone."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+from zipfile import ZipFile
+
+APP_ID = "app.lovable.nosypushup.emulator"
+MANDATORY_BLOCKED = {
+    "android.permission.INTERNET",
+    "android.permission.RECORD_AUDIO",
+    "android.permission.CAMERA",
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.ACCESS_COARSE_LOCATION",
+    "android.permission.READ_MEDIA_IMAGES",
+    "android.permission.READ_MEDIA_VIDEO",
+    "android.permission.READ_MEDIA_AUDIO",
+    "android.permission.READ_EXTERNAL_STORAGE",
+    "android.permission.WRITE_EXTERNAL_STORAGE",
+    "android.permission.READ_CONTACTS",
+    "android.permission.GET_ACCOUNTS",
+    "android.permission.BLUETOOTH_CONNECT",
+    "android.permission.BLUETOOTH_SCAN",
+    "android.permission.health.READ_STEPS",
+    "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+    "android.permission.health.READ_SLEEP",
+}
+
+
+def check_badging(output, version, version_code):
+    package = next((line for line in output.splitlines() if line.startswith("package:")), "")
+    fields = dict(re.findall(r"(\w+)='([^']*)'", package))
+    assert fields.get("name") == APP_ID, "Emulator APK can never reuse the production application ID"
+    assert fields.get("versionName") == version
+    assert fields.get("versionCode") == str(version_code)
+    native = next((line for line in output.splitlines() if line.startswith("native-code:")), "")
+    assert re.findall(r"'([^']+)'", native) == ["x86_64"], "Unexpected emulator native-code"
+
+
+def check_permissions(output, blocked):
+    assert "package: " + APP_ID in output or "package: name='" + APP_ID + "'" in output
+    assert not any(name in output for name in blocked), "Emulator APK requests a blocked permission"
+
+
+def check_activity_deeplinks(output):
+    assert "android:sharedUserId" not in output, "Emulator package must use an independent sandbox"
+    # AAPT also lists harmless URI schemes under <queries>. Only component intent
+    # filters can receive an external deep link; examine the indentation stack.
+    parents = []
+    launcher = False
+    for line in output.splitlines():
+        element = re.match(r"^(\s*)E:\s+([^\s(]+)", line)
+        if element:
+            indent = len(element.group(1))
+            while parents and parents[-1][0] >= indent:
+                parents.pop()
+            parents.append((indent, element.group(2)))
+            continue
+        if not re.match(r"^\s*A:", line):
+            continue
+        indent = len(line) - len(line.lstrip())
+        while parents and parents[-1][0] >= indent:
+            parents.pop()
+        tags = {tag for _, tag in parents}
+        if "application" not in tags or "intent-filter" not in tags:
+            continue
+        if not tags.intersection({"activity", "activity-alias", "receiver", "service"}):
+            continue
+        assert "android.intent.category.BROWSABLE" not in line, "External browser deep link remains"
+        assert not re.search(r"android:scheme(?:\(|=)", line), "External scheme remains"
+        assert '"android.intent.action.VIEW"' not in line, "VIEW intent filter remains"
+        if '"android.intent.category.LAUNCHER"' in line:
+            launcher = True
+    assert launcher, "Emulator launcher intent missing"
+
+
+def check_zip(apk, bundle):
+    with ZipFile(apk) as archive:
+        actual = archive.read("assets/index.android.bundle")
+        assert actual == bundle, "APK not built from the reviewed JavaScript bundle"
+        for forbidden in ("brbysefwzeokuelybkro", "/native/mira"):
+            assert forbidden.encode() not in actual and forbidden.encode("utf-16le") not in actual, "Production endpoint leaked into offline fixture"
+        libs = [f for f in archive.namelist() if f.endswith(".so")]
+        assert {f.split("/")[-2] for f in libs} == {"x86_64"}
+        assert any(f.endswith("libexpo-modules-core.so") for f in libs)
+        found = set()
+        for filename in archive.namelist():
+            data = archive.read(filename).lower()
+            for word in ("neonhain", "city-drive"):
+                assert word not in filename.lower() and word.encode() not in data and word.encode("utf-16le") not in data, filename
+            if filename.endswith(".dex"):
+                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker"] if x in data)
+        assert len(found) == 3, "Native health/fog/text modules missing"
+
+
+def run_aapt(aapt, *args):
+    return subprocess.check_output([str(aapt), *map(str, args)], text=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--aapt", type=Path, required=True)
+    parser.add_argument("--source", required=True)
+    args = parser.parse_args()
+    assert re.fullmatch(r"[a-f0-9]{40}", args.source)
+    root = Path(__file__).resolve().parent
+    app = json.loads((root / "app.json").read_text())["expo"]
+    assert app["name"] == "Alo Emulator-Test" and app["scheme"] == APP_ID
+    assert re.fullmatch(r"\d+\.\d+\.\d+-emulator\.\d+", app["version"])
+    assert MANDATORY_BLOCKED <= set(app["android"]["blockedPermissions"])
+    build = root / "android/app/build"
+    apk = build / "outputs/apk/release/app-release.apk"
+    bundle = (build / "generated/assets/createBundleReleaseJsAndAssets/index.android.bundle").read_bytes()
+    check_badging(run_aapt(args.aapt, "dump", "badging", apk), app["version"], app["android"]["versionCode"])
+    check_permissions(run_aapt(args.aapt, "dump", "permissions", apk), MANDATORY_BLOCKED)
+    check_activity_deeplinks(run_aapt(args.aapt, "dump", "xmltree", apk, "AndroidManifest.xml"))
+    check_zip(apk, bundle)
+    artifact = root / "emulator-artifact"
+    artifact.mkdir(exist_ok=True)
+    target = artifact / ("Alo-Emulator-" + app["version"] + "-x86_64.apk")
+    shutil.copyfile(apk, target)
+    metadata = {
+        "sourceCommit": args.source,
+        "package": APP_ID,
+        "versionName": app["version"],
+        "versionCode": app["android"]["versionCode"],
+        "abi": "x86_64",
+        "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
+        "offlineFixture": True,
+        "productionRelease": False,
+    }
+    (artifact / "build-info.json").write_text(json.dumps(metadata, indent=2) + "\n")
+    print(target.name, "verified as isolated offline x86_64 emulator test APK")
+
+
+if __name__ == "__main__":
+    main()
