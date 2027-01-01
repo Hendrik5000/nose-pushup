@@ -377,7 +377,8 @@ export function MiraNewsResearch({
               an die Websuche geschickt, die Auszüge anschließend in einer Anfrage an Mira Free.
               Keine privaten Alo-Daten und kein kostenpflichtiger Modell-Fallback. Vom API-Anbieter
               erzwungene Zusatzfunktionen und deren mögliche Kosten sind nicht durch Alo überprüft.
-              Der Artikel bleibt in dieser Ansicht; du entscheidest, ob du ihn speicherst oder kopierst.
+              Der Artikel bleibt in dieser Ansicht; du entscheidest, ob du ihn speicherst oder
+              kopierst.
             </p>
           </details>
         </form>
