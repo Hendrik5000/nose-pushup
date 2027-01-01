@@ -57,9 +57,9 @@ const literal = (value: unknown) => JSON.stringify(value).replaceAll("<", "\\u00
  * - the files of the page itself. Without a session every page leads to the login, so then
  *   the login is fetched instead. Whether someone may see a page is decided elsewhere.
  */
-export function startScript(page: PageFiles, login: PageFiles): string {
+export function startScript(page: PageFiles, login: PageFiles, dock?: boolean): string {
   const styles = DESIGN_STYLES.map((style) => style.id);
-  return `(function(themes,styles,page,login){var d=document,root=d.documentElement,read=function(k){try{return localStorage.getItem(k)}catch(e){return null}};
+  return `(function(themes,styles,page,login,dock){var d=document,root=d.documentElement,read=function(k){try{return localStorage.getItem(k)}catch(e){return null}};
 var id=read("np-theme"),mode=read("alo-theme-mode"),own=read("alo-custom-accent"),style=read("np-design-style");
 if(!Object.prototype.hasOwnProperty.call(themes,id))id=${literal(DEFAULT_THEME)};
 if(mode!=="light"&&mode!=="dark")mode="system";
@@ -75,7 +75,7 @@ if(wish.motion==="reduced")root.dataset.aloMotion="reduced";if(wish.contrast==="
 var few=function(n){return n>0&&n<=${WEAK_DEVICE_LIMIT}},slow=false;try{slow=sessionStorage.getItem(${literal(SLOW_SCROLL_KEY)})==="1"}catch(e){}
 if(wish.effects==="reduced"||wish.effects!=="full"&&(slow||few(navigator.deviceMemory)||few(navigator.hardwareConcurrency)))root.dataset.aloEffects="reduced";
 var session=false;try{for(var i=0;i<localStorage.length;i++)if(/^sb-.+-auth-token(\\.0)?$/.test(localStorage.key(i)))session=true}catch(e){}
-root.dataset.aloStart=session?"app":"login";var files=session?page:login,add=function(rel,as,href){var l=d.createElement("link");l.rel=rel;if(as){l.as=as;l.crossOrigin=""}l.href=href;d.head.appendChild(l)};
+root.dataset.aloStart=session?"app":"login";if(dock!==null)root.dataset.aloStartDock=dock?"visible":"hidden";var files=session?page:login,add=function(rel,as,href){var l=d.createElement("link");l.rel=rel;if(as){l.as=as;l.crossOrigin=""}l.href=href;d.head.appendChild(l)};
 files.scripts.forEach(function(f){add("modulepreload","",f)});files.styles.forEach(function(f){add("preload","style",f)});
-})(${literal(themeStartValues())},${literal(styles)},${literal(page)},${literal(login)})`;
+})(${literal(themeStartValues())},${literal(styles)},${literal(page)},${literal(login)},${literal(dock ?? null)})`;
 }

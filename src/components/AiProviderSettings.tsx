@@ -16,6 +16,7 @@ import {
 import { getAloOwner, getAloOwnerEpoch, subscribeAloOwner } from "@/lib/alo-store";
 import { ChevronRight, ExternalLink, ShieldCheck } from "lucide-react";
 import "./ai-provider-settings.css";
+import { MiraModelCatalog } from "./MiraModelCatalog";
 import {
   DEFAULT_PROVIDERS,
   GEMINI_MODEL_LABELS,
@@ -246,7 +247,8 @@ export function AiProviderSettings({
       <p className="alo-provider-hint" hidden={compactRoute}>
         <ShieldCheck aria-hidden="true" size={16} />
         Persönliche Schlüssel kannst du in diesem Tab oder verschlüsselt in deinem Konto speichern.
-        An den Anbieter geht erst etwas, wenn du eine Anfrage sendest.
+        An den Anbieter geht erst etwas, wenn du bewusst eine Anfrage sendest oder den Modellkatalog
+        abrufst.
       </p>
       {currentUserId && !vaultAvailable && (
         <div className="alo-provider-detail">
@@ -487,7 +489,9 @@ export function AiProviderSettings({
                             <strong>{MODEL_FACTS[model].name}</strong>
                             <br />
                             Verfügbar:{" "}
-                            {isProviderReady(provider) ? "ja" : "erst mit aktivem Schlüssel"}
+                            {isProviderReady(provider)
+                              ? "lokal freigegeben · API-Zugriff nicht geprüft"
+                              : "erst mit aktivem Schlüssel"}
                             <br />
                             Kann: {MODEL_FACTS[model].can}
                             <br />
@@ -512,6 +516,13 @@ export function AiProviderSettings({
           );
         })}
       </div>
+      <MiraModelCatalog
+        key={`${currentUserId ?? "none"}:${ownerEpoch}`}
+        ownerId={currentUserId}
+        ownerEpoch={ownerEpoch}
+        scopeReady={scopeReady}
+        providers={visibleList}
+      />
       <p className="alo-provider-save" role="status">
         {cloudMessage ||
           (saved
@@ -540,7 +551,10 @@ export function AiProviderSettings({
             Limits und mögliche Kosten hängen von deinem Google-Konto ab. Prüfe die Bedingungen,
             bevor du sensible Daten sendest.
           </p>
-          <p>OpenRouter Free ist optional. Andere Anbieter bleiben serverseitig gesperrt.</p>
+          <p>
+            OpenRouter Free ist optional. Andere Anbieter bleiben für die Generierung serverseitig
+            gesperrt; ihre Modellmetadaten kannst du separat abrufen.
+          </p>
         </div>
       </details>
       <details className="alo-provider-disclosure">

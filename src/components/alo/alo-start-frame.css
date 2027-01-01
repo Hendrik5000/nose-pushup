@@ -20,6 +20,8 @@
   opacity: 0.28;
 }
 
-html[data-alo-start="login"] .alo-start-dock {
+html[data-alo-start="login"] .alo-start-dock,
+html[data-alo-start-dock="hidden"] .alo-start-dock:not([data-client-ready]),
+.alo-start-dock[hidden] {
   display: none;
 }

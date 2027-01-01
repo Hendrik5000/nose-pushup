@@ -19,15 +19,22 @@ test("Öffentliche Apps haben einen ehrlichen Error-Boundary statt weißer Seite
   }
 });
 
-test("Sports- und Fußball-Routen preconnecten ihre echten Datenquellen", () => {
+test("Sport-Routen preconnecten nur direkt im Browser geladene Datenquellen", () => {
   const football = read("routes/football.tsx");
   const sports = read("routes/sports.tsx");
   const match = read("routes/match.$matchId.tsx");
-  for (const route of [football, match]) {
+  for (const route of [football, sports, match]) {
     assert.match(route, /rel: "preconnect", href: "https:\/\/api\.openligadb\.de"/);
+    assert.doesNotMatch(
+      route,
+      /rel: "(?:preconnect|dns-prefetch)", href: "https:\/\/www\.thesportsdb\.com"/,
+    );
   }
-  assert.match(sports, /rel: "preconnect", href: "https:\/\/api\.openligadb\.de"/);
-  assert.match(sports, /rel: "preconnect", href: "https:\/\/www\.thesportsdb\.com"/);
+  assert.match(read("lib/sports-store.ts"), /fetchSportsDbJson\(/);
+  assert.match(
+    read("lib/sportsdb-client.ts"),
+    /fetchSportsDbPublic\(\{ data: \{ path \}, signal \}\)/,
+  );
 });
 
 test("Fehlerberichte: kein blockierendes alert(), ehrliche Inline-Statusmeldung", () => {

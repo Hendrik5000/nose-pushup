@@ -3610,3 +3610,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Expo SDK 54 und React Native mit gemeinsamem Supabase-Projekt als eigener Android-Client unter `expo/`. Umfang und offene Abnahme in `expo/README.md` und `expo/PARITY.md`. Neonhain ausgenommen.
 - [x] ARM64-Testpakete lokal geprüft. Anschließend gemeinsame Module für Mira, Profil und Marketplace an 37fe15f8 angeglichen und Expo-Node-Prüfungen wiederholt.
 - [ ] Android-Build im GitHub-Workflow, Pixelabgleich, fehlende Funktionen und Update-Auslieferung prüfen. Der Nutzer wünscht den GitHub-Stand bereits vor vollständiger Parität.
+
+## 2027-01-01 · Alo News als eigenständige App
+
+- [x] Eigene News-App mit normalem Katalogsymbol, Home-Favorit, Spotlight-Deep-Link und Dock-Auswahl.
+- [x] News-haltige Dock-Anordnungen lokal nach Konto und Backend getrennt; bestehende Cloud-Anordnung erhalten, kein automatisches Zurücksetzen.
+- [ ] Browser-CI und Live-Abnahme. Cloud-Synchronisierung der neuen Dock-ID bleibt bis zur gesonderten V2-Migrationsfreigabe offen (siehe `docs/roadmap/ALO-NEWS-APP.md`).

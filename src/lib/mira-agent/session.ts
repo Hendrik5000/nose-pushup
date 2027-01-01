@@ -1,5 +1,6 @@
 import { getAloOwner, getAloOwnerEpoch, getMiraGrants, subscribeAloOwner } from "@/lib/alo-store";
 import { runSteps } from "@/lib/alo-code/loop";
+import { beginMiraComputer, type MiraComputerLease } from "@/lib/mira-computer/session";
 import type { ChatMessage } from "@/lib/alo-code/omniroute";
 import type { MiraActionCard } from "@/lib/mira-action-cards";
 import { miraMemorySystemBlock } from "@/lib/mira-memory";
@@ -15,6 +16,7 @@ import {
 } from "./definitions";
 import {
   addressesIn,
+  createAgentToolRunGuard,
   runAgentTool,
   type AgentPlan,
   type AgentSource,
@@ -66,6 +68,7 @@ class MiraAgentSession {
   private known = new Set<string>();
   private historyScope: AgentHistoryScope | null = null;
   private aborter: AbortController | null = null;
+  private computer: MiraComputerLease | null = null;
   private owner: string | null = null;
   private ownerEpoch = -1;
   private nextId = 1;
@@ -103,6 +106,8 @@ class MiraAgentSession {
   end = () => {
     this.aborter?.abort();
     this.aborter = null;
+    this.computer?.revoke();
+    this.computer = null;
     this.owner = null;
     this.ownerEpoch = -1;
     this.messages = [];
@@ -111,7 +116,10 @@ class MiraAgentSession {
     this.set(EMPTY);
   };
 
-  stop = () => this.aborter?.abort();
+  stop = () => {
+    this.aborter?.abort();
+    this.computer?.seal();
+  };
 
   /** True when the task ended by itself, with or without a result. */
   async run(userId: string, task: string, setup: AgentSetup): Promise<boolean> {
@@ -178,7 +186,12 @@ class MiraAgentSession {
       ],
     });
     // After `end()` nothing may be written any more, not even by an answer that comes late.
-    const active = () => this.aborter === aborter && !signal.aborted;
+    const epoch = this.ownerEpoch;
+    const active = () =>
+      this.aborter === aborter &&
+      !signal.aborted &&
+      getAloOwner() === userId &&
+      getAloOwnerEpoch() === epoch;
     const change = (next: (turn: AgentTurn) => Partial<AgentTurn>) => {
       if (active()) this.change(id, next);
     };
@@ -198,7 +211,11 @@ class MiraAgentSession {
         ),
     });
 
+    let computer: MiraComputerLease | null = null;
     try {
+      computer = beginMiraComputer(userId, id);
+      this.computer = computer;
+      const checkTool = createAgentToolRunGuard();
       const end = await runSteps({
         messages,
         maxSteps,
@@ -214,8 +231,10 @@ class MiraAgentSession {
             onWait: (seconds) => step("note", `Kurze Pause, es geht in ${seconds} s weiter.`),
           });
         },
-        runTool: (call, abort) =>
-          call.function.name === "mira_browser"
+        runTool: (call, abort) => {
+          checkTool(call.function.name, abort);
+          if (!active()) throw new Error("Arbeitsauftrag ist beendet.");
+          return call.function.name === "mira_browser"
             ? browser.run(call, abort)
             : runAgentTool(
                 call,
@@ -223,6 +242,7 @@ class MiraAgentSession {
                   userId,
                   access,
                   known,
+                  computer: computer ?? undefined,
                   onPlan: (plan) => change(() => ({ plan })),
                   onStep: step,
                   onSource: (source) =>
@@ -237,7 +257,8 @@ class MiraAgentSession {
                   onCodeTask: (codeTask) => change(() => ({ codeTask })),
                 },
                 abort,
-              ),
+              );
+        },
         onStep: (label, failed) => {
           // The person need not know what the tools are called.
           if (failed) step("failed", label.replace(/^[a-z_]+: /, ""));
@@ -265,6 +286,7 @@ class MiraAgentSession {
       );
       return !signal.aborted;
     } finally {
+      computer?.seal();
       if (this.aborter === aborter) {
         this.aborter = null;
         this.change(id, () => ({ endedAt: Date.now() }));

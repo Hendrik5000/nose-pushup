@@ -1,4 +1,6 @@
 import type { ChatMessage, ToolDefinition } from "@/lib/alo-code/omniroute";
+import { COMPUTER_AGENT_INSTRUCTIONS, MIRA_COMPUTER_TOOL } from "@/lib/mira-computer/protocol";
+import { MIRA_PURE_OPERATIONS } from "@/lib/mira-pure-operations";
 
 /** What Mira's agent may look at for one task. */
 export type AgentAccess = { web: boolean; data: boolean };
@@ -23,9 +25,20 @@ export function agentTaskHistory(
     prior.web === scope.web &&
     prior.data === scope.data &&
     prior.training === scope.training;
-  return continuing
-    ? { messages: previous.messages.slice(1), known: new Set(previous.known) }
-    : { messages: [], known: new Set() };
+  if (!continuing) return { messages: [], known: new Set() };
+  const hadComputer = previous.messages.some(
+    (message) =>
+      message.role === "assistant" &&
+      message.tool_calls?.some((call) => call.function.name === "computer"),
+  );
+  // A new task has a new empty workspace. Retain the explicit user intent, not old file contents,
+  // outputs, summaries or addresses that may have depended on that workspace.
+  return hadComputer
+    ? {
+        messages: previous.messages.filter((message) => message.role === "user").slice(-3),
+        known: new Set(),
+      }
+    : { messages: previous.messages.slice(1), known: new Set(previous.known) };
 }
 
 export const AGENT_AREAS = ["tasks", "calendar", "notes", "health"] as const;
@@ -52,6 +65,21 @@ const tool = (
 });
 
 export const AGENT_TOOLS: ToolDefinition[] = [
+  MIRA_COMPUTER_TOOL,
+  tool(
+    "calculate_with_alo",
+    "Execute real local calculator, conversions and selected Alo tool calculations. No account data or writes.",
+    { input: text },
+  ),
+  tool(
+    "use_alo_tool",
+    "Execute a bounded read-only Alo tool using the supplied input values. " +
+      MIRA_PURE_OPERATIONS.map(({ id, arguments: args }) => `${id}: ${args}`).join("; "),
+    {
+      operation: { type: "string", enum: MIRA_PURE_OPERATIONS.map(({ id }) => id) },
+      parameters: text,
+    },
+  ),
   tool(
     "update_plan",
     `Show the person your plan, at most ${MAX_PLAN_STEPS} short steps in their language. Send the whole plan again whenever a step is finished.`,
@@ -112,6 +140,9 @@ export function agentPrompt(access: AgentAccess, now: Date, memory = ""): string
   const time = now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
   return `Du bist Mira als Agent in Alo. Du erledigst einen Auftrag selbstständig in mehreren Schritten, statt nur zu antworten.
 Es ist ${day}, ${time} Uhr.
+${COMPUTER_AGENT_INSTRUCTIONS}
+- Wenn der Auftrag Internetrecherche und den lokalen Arbeitscomputer braucht, recherchiere zuerst. Nach dem ersten Computer-Aufruf sind alle Netzwerk-Werkzeuge für diesen Auftrag gesperrt. Ergebnisse gehen nur an das zuvor ausgewählte KI-Modell zur Bearbeitung dieses Auftrags; nicht an weitere Webdienste. Bei Bedarf frage nach einem neuen Auftrag.
+- Nutze calculate_with_alo oder use_alo_tool für tatsächliche lokale Berechnungen und Sortierungen, wenn alle Eingabewerte vorliegen. Verwende Ergebnisse wie berechnet; erfinde keine Messwerte oder nicht ausgeführten Änderungen. Bei use_alo_tool ist parameters ein JSON-Objekt als String entsprechend der dokumentierten Form.
 - Beginne mit update_plan und halte den Plan aktuell. Bei einer einfachen Bitte reichen ein oder zwei Schritte.
 - ${access.web ? "Du darfst im Internet suchen und Seiten lesen. Stütze Aussagen auf gelesene Seiten und nenne ihre Adresse. Findest du nichts Brauchbares, sage das." : "Das Internet ist für diesen Auftrag nicht freigegeben. Rate keine aktuellen Fakten."}
 - ${access.data ? "Du darfst mit look_at_alo nachsehen, was der Mensch in Alo gespeichert hat. Lies nur, was der Auftrag braucht. Schreibe nichts davon in eine Suchanfrage." : "Persönliche Daten in Alo sind für diesen Auftrag nicht freigegeben. Frage nach, wenn dir etwas fehlt."}

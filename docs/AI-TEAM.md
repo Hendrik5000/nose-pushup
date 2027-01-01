@@ -2321,3 +2321,9 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Assistent | Modell | Umfang und Prüfung |
 | --- | --- | --- |
 | Codex | GPT-6 OpenAI | Expo-Port unter `expo/` (Dateiliste im PR), `.github/workflows/alo-expo-android.yml`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`. Quellabgleich mit 37fe15f8 und alle Expo-Node-Checks bestanden. ARM64-Testbuild vor dem Abgleich erfolgreich. Erster Push 268a0d9707a4de3c667dd1d06a231e5151fe1f4c auf codex/alo-expo-1.0.15. Keine Geräteabnahme, kein Live-Publish. |
+
+## 2027-01-01 · Alo News als eigenständige App
+
+| Bearbeiter | Aufgabe | Status |
+| --- | --- | --- |
+| Jarvis | News im App-Katalog, im Homescreen, in Spotlight, Favoriten und lokalem Dock (`ALO-NEWS-APP.md`) | Implementiert; gezielte Tests bestanden, Browser-CI und Live offen. News-Dock-Cloudformat separat, nicht produktiv. |

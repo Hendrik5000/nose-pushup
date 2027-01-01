@@ -39,3 +39,24 @@ test("explicit continuation retains context only with identical grants and model
   }
   assert.deepEqual(agentTaskHistory({ ...prior, scope: null }, scope, "Weiter").messages, []);
 });
+
+test("continuing a computer task keeps user intent, never the old scratch data", () => {
+  const withComputer = {
+    ...prior,
+    messages: [
+      ...prior.messages,
+      {
+        role: "assistant",
+        content: null,
+        tool_calls: [
+          { id: "scratch", type: "function", function: { name: "computer", arguments: "{}" } },
+        ],
+      },
+      { role: "tool", tool_call_id: "scratch", content: "scratch data" },
+      { role: "assistant", content: "summary including scratch data" },
+    ] as ChatMessage[],
+  };
+  const history = agentTaskHistory(withComputer, scope, "Mach weiter");
+  assert.deepEqual(history.messages, [prior.messages[1]]);
+  assert.equal(history.known.size, 0);
+});

@@ -12,6 +12,7 @@ const PLATFORM_APP_ROUTES = new Set<string>([
   "/games",
   "/tools",
   "/postfach",
+  "/news",
   "/profile",
   "/areas",
   "/admin",

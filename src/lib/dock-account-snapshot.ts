@@ -43,6 +43,9 @@ export const DOCK_ACCOUNT_APP_IDS = [
   "alarm",
 ] as const;
 const APP_IDS = new Set<string>(DOCK_ACCOUNT_APP_IDS);
+/** Not yet accepted by the versioned server validator. Never sync these IDs through dock-layout. */
+export const LOCAL_ONLY_DOCK_APP_IDS = ["news"] as const;
+const LOCAL_APP_IDS = new Set<string>([...DOCK_ACCOUNT_APP_IDS, ...LOCAL_ONLY_DOCK_APP_IDS]);
 
 export type DockAccountSnapshot = AloDockLayout & { profiles: DockProfiles };
 export const DOCK_ACCOUNT_LOCAL_CHANGE = "alo-dock-account-local-change";
@@ -64,7 +67,10 @@ const validPins = (value: unknown, allowed: ReadonlySet<string>): value is strin
   value.every((id) => typeof id === "string" && allowed.has(id));
 const freshProfiles = (): DockProfiles => ({ separate: false, phone: null, wide: null, named: [] });
 
-export function validDockAccountSnapshot(value: unknown): value is DockAccountSnapshot {
+function validDockSnapshot(
+  value: unknown,
+  appIds: ReadonlySet<string>,
+): value is DockAccountSnapshot {
   if (
     !object(value) ||
     !exact(value, ["pins", "folders", "profiles"]) ||
@@ -77,7 +83,7 @@ export function validDockAccountSnapshot(value: unknown): value is DockAccountSn
     value.profiles.named.length > 6
   )
     return false;
-  const allowed = new Set(APP_IDS),
+  const allowed = new Set(appIds),
     seen = new Set<string>();
   for (const f of value.folders) {
     if (
@@ -88,9 +94,9 @@ export function validDockAccountSnapshot(value: unknown): value is DockAccountSn
       !text(f.label) ||
       !Array.isArray(f.apps) ||
       f.apps.length < 1 ||
-      f.apps.length > APP_IDS.size ||
+      f.apps.length > appIds.size ||
       new Set(f.apps).size !== f.apps.length ||
-      !f.apps.every((id) => typeof id === "string" && APP_IDS.has(id))
+      !f.apps.every((id) => typeof id === "string" && appIds.has(id))
     )
       return false;
     seen.add(f.id);
@@ -116,6 +122,14 @@ export function validDockAccountSnapshot(value: unknown): value is DockAccountSn
     profiles.add(p.id);
   }
   return true;
+}
+
+export function validDockAccountSnapshot(value: unknown): value is DockAccountSnapshot {
+  return validDockSnapshot(value, APP_IDS);
+}
+
+export function validLocalNewsDockSnapshot(value: unknown): value is DockAccountSnapshot {
+  return validDockSnapshot(value, LOCAL_APP_IDS);
 }
 
 /** Existing account-scoped Dock storage used by AloMobileShell. Never read unscoped

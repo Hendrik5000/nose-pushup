@@ -1,0 +1,24 @@
+import { open } from "./checks";
+import { fillMira } from "./filled-mira";
+import { expect, test } from "./fixtures";
+
+test("Mira actually calculates and scales locally, with no paid or free provider call", async ({
+  member,
+}) => {
+  const requests = await fillMira(member);
+  await open(member, "/ai");
+  const field = member.getByRole("textbox", { name: "Deine Frage an Mira" });
+  const ask = async (value: string) => {
+    await field.fill(value);
+    await member.getByRole("button", { name: "Nachricht senden" }).click();
+  };
+  await ask("Berechne 17 * 24");
+  await expect(member.getByText("Ergebnis: 408.", { exact: false }).first()).toBeVisible();
+  await ask("2,5 km in m");
+  await expect(member.getByText("Ergebnis: 2500 m.", { exact: false }).first()).toBeVisible();
+  await ask("1RM 100 kg x 5");
+  await expect(
+    member.getByText("Geschätztes 1RM: 116,67 kg.", { exact: false }).first(),
+  ).toBeVisible();
+  expect(requests).toHaveLength(0);
+});

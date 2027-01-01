@@ -2,7 +2,7 @@ const sections = [
   {
     id: "communication",
     label: "KI & Kommunikation",
-    apps: ["mira", "nexus", "postfach", "mira-devices", "mira-agent", "alo-code"],
+    apps: ["mira", "nexus", "news", "postfach", "mira-devices", "mira-agent", "alo-code"],
   },
   {
     id: "sports",
@@ -44,7 +44,12 @@ export function filterAloAppsForAccess<T extends { id: string; adminOnly?: boole
 export function aloAppTurn(id: string): number | null {
   if (id.startsWith("admin") || id === "darts") return null;
   const section = aloAppSection(id);
-  const place = Math.max(0, (section.apps as readonly string[]).indexOf(id));
+  if (id === "news") return 72;
+  // Preserve the established colours of every existing app.
+  const place = Math.max(
+    0,
+    (section.apps as readonly string[]).filter((app) => app !== "news").indexOf(id),
+  );
   return TURNS[section.id] + place * 9;
 }
 const TURNS: Record<AloAppSectionId, number> = {

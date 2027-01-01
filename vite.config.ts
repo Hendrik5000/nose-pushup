@@ -13,6 +13,8 @@ export default defineConfig({
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    // The profile implementation is imported by profile.tsx, not a route itself.
+    router: { routeFileIgnorePattern: "^profile-page-impl\\.tsx$" },
   },
   vite: {
     plugins: [mcpPlugin(), clientChunks()],

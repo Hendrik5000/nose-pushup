@@ -265,6 +265,7 @@ import { superAiChat } from "@/lib/super-ai.functions";
 import { readMiraReplyPreferences } from "@/lib/mira-reply-preference-storage";
 import { getMiraAloKnowledgeContext } from "@/lib/mira-alo-knowledge";
 import { answerMiraProductQuestion } from "@/lib/mira-product-knowledge";
+import { answerMiraLocalTool } from "@/lib/mira-local-tool-answers";
 import {
   executeMiraStudioTextCommand,
   looksLikeMiraStudioTextCommand,
@@ -1509,7 +1510,7 @@ export function SuperAiPage({
       !options.skipMarketplaceAuthoring &&
       !options.marketplaceIntent &&
       submittedAttachments.length === 0
-        ? answerMiraProductQuestion(text)
+        ? (answerMiraLocalTool(text) ?? answerMiraProductQuestion(text))
         : null;
     if (localEntry || productAnswer) {
       // Only a new literal submission can trigger the narrow local write path.
