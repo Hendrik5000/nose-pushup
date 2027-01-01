@@ -27,6 +27,12 @@ html body [data-sonner-toaster][data-sonner-theme] {
     line-height: 1.4;
     box-shadow: 0 10px 30px -12px #0006;
 
+    /* Undo/confirm stays legible even during toast entry on every theme. */
+    & .alo-toast-action {
+      background: var(--foreground);
+      color: var(--background);
+    }
+
     & [data-close-button] {
       inline-size: 1.5rem;
       block-size: 1.5rem;
