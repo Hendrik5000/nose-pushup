@@ -207,3 +207,13 @@ Einkauf und Countdowns nutzen gemeinsame Web-Sortier-/Tageslogik. Native speiche
 ### Schule, Lauf/Kraft, private Mira-Aktionen und Dock
 
 Noten und Punkte mit identischen Web-Rechenfunktionen, lokaler Fachliste/50 Einträgen, Zielnote und Rückgängig; Lernkarten aus Text bis 25 mit Vorschau, gerätelokaler Speicherung und manueller Wiederholung; Lauf/Kraft mit acht Lauf-/Stationsrunden, 16 manuellen Zeitmarken und bis 15 bestätigten lokal gespeicherten Ergebnissen. Alle drei sind Teilfunktionen, kein Cloudsync, kein XP und keine Fortsetzung einer geschlossenen laufenden Stoppuhr. Mira teilt dieselbe serialisierte, kontogebundene Gerätespeicherung: neun ausdrückliche Befehlsarten für Einkauf/Countdown/Noten/Lernkarten und Laufzeit-Anzeige. Die lokalen Befehle und Antworten bleiben bei späteren Provideranfragen ausgeschlossen; Ergebnisse werden erst nach dem tatsächlichen Speicher-Readback angezeigt. Kein automatischer Anbieteraufruf. Dock verwendet für die Default-Glacier-Farbwelt die Web-Near/Far-Bereichsfarben (tatsächliche Seite statt ausgewählter Pin) und Web-nahe Maße; weitere Farbprofile bleiben offen. Echte Geräteabnahme und vollständige Parität noch ausstehend.
+
+## 1.0.18 · Übungszählung und Universum
+
+Unter Übungen lassen sich Push-Ups und Sit-Ups mit einer Berührung des Zählkreises zählen. Halteübungen nutzen auf Wunsch eine Stoppuhr. Im automatischen Modus beginnt der erste Satz nach drei Sekunden. Beim Erreichen des Ziels wechselt die Ansicht zur Pause oder zum Ergebnis. Pausierte Zeiten zählen nicht als Haltezeit. Das Speichern bleibt ein eigener Schritt.
+
+Die Bewegungserkennung für Kniebeugen und die Kombination aus Berührung und Bewegung für Burpees sind experimentell und müssen ausdrücklich ausgewählt werden. Die Android-Brücke wertet den Wechsel der Y-Beschleunigung unter die negative und über die positive Web-Schwelle aus. Nur ein abgeschlossenes Ereignis mit der Kennung des laufenden Satzes erreicht JavaScript. Keine Rohdaten werden gespeichert. Die Zählung verwendet dieselben Mindestabstände wie useExerciseEngine. Bei fehlendem Sensor pausiert das Training für die manuelle Fortsetzung. Vor dem Speichern die Anzahl prüfen.
+
+Unter Werkzeuge öffnet Alo Universum die vorhandene native Planetenansicht mit Konto, Level und Freundesnavigation. Zurück führt zur Werkzeugliste. Der Eintrag bleibt als Teilfunktion gekennzeichnet.
+
+Notion AN-008–010, DE-028 und WT-03 bleiben teilweise offen. Noch ausstehend sind insbesondere der Vergleich der Trainingsansichten mit identischen Daten, das Testen auf echten Android-Geräten mit unterschiedlichen Sensoren und Ausrichtungen, Kamera/Formbewertung, das Verhalten bei Displaysperre und der direkte Universum-Einstieg über Mira und Spotlight.

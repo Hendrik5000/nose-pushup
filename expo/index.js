@@ -1228,6 +1228,7 @@ function Shell({ uid, spotlightAccount }) {
                       {page === "Programme" && <Programs uid={uid} foreground={refresh} />}
                       {page === "Werkzeuge" && (
                         <NativeToolsApp
+                          openUniverse={() => control.show("Werkzeuge/Universum")}
                           uid={uid}
                           account={spotlightAccount}
                           routeCurrent={() => routeNow.current === "Werkzeuge"}

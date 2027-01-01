@@ -51,10 +51,13 @@ cache["react-native-svg"] = {
   Polyline: "Polyline",
   Circle: "Circle",
 };
-cache["./Workout"] = { Workout: "Workout" };
+cache["react-native"].Modal = "Modal";
+cache["expo-crypto"] = { randomUUID: () => "test" };
+cache["expo-secure-store"] = {};
 cache["./MarketBlocks"] = { useLocal: () => [[], () => {}, true] };
 cache["./client"] = { db: { from: () => assert.fail("No real transport") } };
 function load(name) {
+  if (name.endsWith(".ts")) name = name.slice(0, -3);
   if (cache[name]) return cache[name];
   if (name.startsWith("lucide-react-native/")) return "Icon";
   const file = [".js", ".ts", ".tsx"]
@@ -204,6 +207,22 @@ async function verifyNativeExerciseLibrary() {
     light = mode;
     for (const width of [320, 390, 768, 1024]) {
       dimensions = { width, height: 800, fontScale: 1 };
+      const { Workout } = load("./Workout");
+      for (const [id, label] of [
+        ["pushup", "Nase"],
+        ["squat", "Sensor"],
+        ["burpee", "Nase und Sprung"],
+        ["plank", "Stoppuhr"],
+      ]) {
+        const setup = Workout({ uid: "owner", exercise: catalog.find((ex) => ex.id === id) });
+        const controls = nodes(setup, (n) => n.type === "Pressable").map((n) => JSON.stringify(n));
+        assert(
+          controls.some((v) => v.includes(label)),
+          label,
+        );
+        assert(controls.some((v) => v.includes("Manuell")));
+        assert(controls.some((v) => v.includes("Training starten")));
+      }
       const ui = NativeExerciseLibraryView(base);
       const json = JSON.stringify(ui);
       for (const token of [
@@ -214,7 +233,7 @@ async function verifyNativeExerciseLibrary() {
         "Bestwert",
         "20",
         "1:35 min",
-        "Web-Zählart: Nase; Android derzeit manuell",
+        "Zählart: Nase",
         "Calisthenics",
         "Favoriten auf diesem Gerät",
       ])

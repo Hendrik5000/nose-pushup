@@ -1,6 +1,15 @@
 package app.lovable.nosypushup
 
 import android.animation.ValueAnimator
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.LifecycleEventListener
+import com.facebook.react.modules.core.DeviceEventManagerModule
 import android.annotation.TargetApi
 import android.graphics.*
 import android.os.Build
@@ -14,7 +23,7 @@ import kotlin.math.pow
 
 class FogPackage : ReactPackage {
     override fun createNativeModules(context: ReactApplicationContext) : List<NativeModule> =
-        if (Build.VERSION.SDK_INT >= 34) listOf(TextPicker(context), HealthBridge(context)) else listOf(TextPicker(context))
+        if (Build.VERSION.SDK_INT >= 34) listOf(TextPicker(context), HealthBridge(context), WorkoutMotion(context)) else listOf(TextPicker(context), WorkoutMotion(context))
     override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> =
         if (Build.VERSION.SDK_INT >= 33) listOf(FogManager()) else emptyList()
 }
@@ -82,3 +91,72 @@ half4 main(float2 pos){
   return half4(mix(day,night,K)*a,a);
 }
 """
+
+// Only a completed down/up transition crosses the bridge. Never persist raw samples.
+class WorkoutMotion(private val app: ReactApplicationContext) :
+    ReactContextBaseJavaModule(app), LifecycleEventListener {
+    override fun getName() = "AloWorkoutMotion"
+    private val manager = app.getSystemService(SensorManager::class.java)
+    private var listener: SensorEventListener? = null
+    private var token: String? = null
+
+    override fun initialize() {
+        super.initialize()
+        app.addLifecycleEventListener(this)
+    }
+
+    private fun release() {
+        listener?.let { manager?.unregisterListener(it) }
+        listener = null
+        token = null
+    }
+
+    @ReactMethod
+    fun start(key: String, threshold: Double, promise: Promise) {
+        app.runOnUiQueueThread {
+            release()
+            val sensor = manager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+            if (sensor == null || threshold !in 0.1..30.0 ||
+                app.lifecycleState != com.facebook.react.common.LifecycleState.RESUMED) {
+                promise.resolve(false)
+                return@runOnUiQueueThread
+            }
+            val watcher = object : SensorEventListener {
+                private var down = false
+                override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+                override fun onSensorChanged(event: SensorEvent) {
+                    if (listener !== this || token != key) return
+                    val y = event.values[1]
+                    if (y < -threshold) down = true
+                    if (down && y > threshold) {
+                        down = false
+                        app.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+                            .emit("AloWorkoutCycle", key)
+                    }
+                }
+            }
+            val ok = try {
+                manager?.registerListener(watcher, sensor, SensorManager.SENSOR_DELAY_GAME) == true
+            } catch (_: RuntimeException) { false }
+            if (ok) {
+                listener = watcher
+                token = key
+            }
+            promise.resolve(ok)
+        }
+    }
+
+    @ReactMethod
+    fun stop(key: String) {
+        app.runOnUiQueueThread { if (key == token) release() }
+    }
+
+    override fun onHostResume() {}
+    override fun onHostPause() = release()
+    override fun onHostDestroy() = release()
+    override fun invalidate() {
+        app.removeLifecycleEventListener(this)
+        app.runOnUiQueueThread { release() }
+        super.invalidate()
+    }
+}

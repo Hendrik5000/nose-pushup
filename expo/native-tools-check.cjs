@@ -199,6 +199,7 @@ async function run() {
       "race",
       "recipes",
       "shopping",
+      "universe",
       "warmup",
     ],
   );
@@ -247,6 +248,21 @@ async function run() {
         "Zwischenablage",
       ])
         assert(s.includes(label), label);
+      press(tree, "Alo Universum, Teilfunktion verfügbar");
+      assert.equal(log.pop(), "universe");
+      reset();
+      let visits = 0,
+        live = true;
+      const toolRoot = render(load("./NativeToolsApp").NativeToolsApp, {
+        uid: "alice",
+        account: { owner: "alice", epoch: 1, current: () => live },
+        routeCurrent: () => true,
+        openUniverse: () => visits++,
+      });
+      press(toolRoot, "Alo Universum, Teilfunktion verfügbar");
+      live = false;
+      press(toolRoot, "Alo Universum, Teilfunktion verfügbar");
+      assert.equal(visits, 1);
       press(tree, "Hantelscheiben");
       assert.equal(log.pop(), "plates");
       const pdf = nodes(

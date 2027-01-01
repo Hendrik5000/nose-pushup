@@ -436,7 +436,7 @@ export function ToolModal({ tool, uid, current, close }) {
     </Modal>
   );
 }
-export function NativeToolsApp({ uid, account, routeCurrent, back }) {
+export function NativeToolsApp({ uid, account, routeCurrent, back, openUniverse }) {
   const [query, change] = useState(""),
     [editing, edit] = useState(false),
     [selected, select] = useState(null),
@@ -466,9 +466,12 @@ export function NativeToolsApp({ uid, account, routeCurrent, back }) {
     mounted.current && account.owner === uid && account.current() && routeCurrent();
   function open(id) {
     if (!current() || !supportedTool(id)) return;
-    const lease = { id, epoch: ++generation.current };
-    chosen.current = lease;
-    select(lease);
+    if (id === "universe") openUniverse();
+    else {
+      const lease = { id, epoch: ++generation.current };
+      chosen.current = lease;
+      select(lease);
+    }
     if (recentReady) {
       const next = rememberNativeTool(latestRecent.current, id);
       latestRecent.current = next;

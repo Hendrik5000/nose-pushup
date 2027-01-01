@@ -301,12 +301,13 @@ function Times({ control: c }) {
 export function Control({ control: c, uid, level, go, dm, voice, restore, end }) {
   if (!c.panel) return null;
   const main = c.panel === "Kontrollzentrum",
-    universe = c.panel === "Alo Universum";
+    fromTools = c.panel === "Werkzeuge/Universum",
+    universe = fromTools || c.panel === "Alo Universum";
   function close() {
     c.show(null);
   }
   function back() {
-    c.show(main ? null : "Kontrollzentrum");
+    c.show(main || fromTools ? null : "Kontrollzentrum");
   }
   const title = { ...text, color: c.ink, marginBottom: 8 };
   function item(Icon, label, detail, press, isSky = false) {
@@ -374,7 +375,7 @@ export function Control({ control: c, uid, level, go, dm, voice, restore, end })
               </Pressable>
             )}
             <Text style={{ ...text, fontSize: 21, color: universe ? "white" : c.ink, flex: 1 }}>
-              {c.panel}
+              {universe ? "Alo Universum" : c.panel}
             </Text>
             <Pressable accessibilityLabel="Kontrollzentrum schließen" hitSlop={12} onPress={close}>
               <Close size={22} color={universe ? "white" : c.ink} />

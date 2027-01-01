@@ -174,13 +174,19 @@ function Hero({ exercise, tone, last, best, setsUnavailable, width, fontScale, r
 
 function Card({ exercise, tone, best, last, favorite, ready, toggle, start, reduce, light }) {
   const [counted, Icon] = COUNTED_BY[exercise.detection_type];
+  const automatic =
+    (exercise.detection_type === "touch" && exercise.unit === "reps") ||
+    (exercise.detection_type === "timer" && exercise.unit === "seconds");
+  const modeLabel = automatic
+    ? "Zählart: " + counted
+    : counted + " im Test · standardmäßig manuell";
   return (
     <View style={{ flex: 1, minWidth: 0, ...card }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={[
           `${exercise.name} starten`,
-          `Web-Zählart: ${counted}; Android derzeit manuell`,
+          modeLabel,
           best === null
             ? "Bestwert nicht geladen"
             : best === 0
@@ -203,11 +209,8 @@ function Card({ exercise, tone, best, last, favorite, ready, toggle, start, redu
           <Text style={{ ...title, fontSize: 17, lineHeight: 22 }}>{exercise.name}</Text>
           <View style={{ ...row, gap: 5, marginTop: 2, marginBottom: 10 }}>
             <Tint icon={Icon} size={14} color="#bbb" />
-            <Text
-              style={{ ...muted, fontSize: 13, flexShrink: 1 }}
-              accessibilityLabel={`Web-Zählart: ${counted}; Android derzeit manuell`}
-            >
-              {counted} · manuell
+            <Text style={{ ...muted, fontSize: 13, flexShrink: 1 }} accessibilityLabel={modeLabel}>
+              {automatic ? counted : counted + " · Test"}
             </Text>
           </View>
           <Best best={best} unit={exercise.unit} />
@@ -560,7 +563,7 @@ export function NativeExerciseLibraryView({
         </Pressable>
       )}
       <Text style={{ ...muted, fontSize: 12, textAlign: "center" }}>
-        Favoriten auf diesem Gerät · Android-Training derzeit manuell
+        Favoriten auf diesem Gerät
       </Text>
     </View>
   );

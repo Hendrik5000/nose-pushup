@@ -262,7 +262,12 @@ function isolateEmulatorExternalNavigation(sources) {
       throw Error("Review native Theme primitive: " + file);
     // The app's own reviewed text picker/clipboard and Health Connect readers
     // do not open URLs. No other module may bypass the outbound façade.
-    if (/\bNativeModules\b(?!\s*\.\s*(?:AloTextPicker|AloHealth)\b)/.test(body))
+    // Only the two reviewed workout lifecycle calls are allowed in Workout.js.
+    const reviewed =
+      file === "Workout.js"
+        ? body.replace(/NativeModules\.AloWorkoutMotion\.(?:start|stop)\(/g, "(")
+        : body;
+    if (/\bNativeModules\b(?!\s*\.\s*(?:AloTextPicker|AloHealth)\b)/.test(reviewed))
       throw Error("Review direct native module: " + file);
   }
   return output;
