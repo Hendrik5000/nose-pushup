@@ -265,6 +265,11 @@ import { superAiChat } from "@/lib/super-ai.functions";
 import { readMiraReplyPreferences } from "@/lib/mira-reply-preference-storage";
 import { getMiraAloKnowledgeContext } from "@/lib/mira-alo-knowledge";
 import { answerMiraProductQuestion } from "@/lib/mira-product-knowledge";
+import {
+  executeMiraStudioTextCommand,
+  looksLikeMiraStudioTextCommand,
+  parseMiraStudioTextCommand,
+} from "@/lib/mira-studio-operations";
 import { getMiraToolbox } from "@/lib/mira-toolbox";
 import { recordMiraUsage } from "@/lib/mira-usage";
 import { miraActionReply } from "@/lib/mira-action-view";
@@ -599,6 +604,7 @@ export function SuperAiPage({
   const [autoSendText, setAutoSendText] = useState<string | null>(null);
   const sendingRef = useRef(false);
   const lastDirectEntry = useRef<string | null>(null);
+  const studioFlight = useRef<{ owner: string; epoch: number; session: string } | null>(null);
   /** The request the playground sent last; it keeps its own text when a build is cancelled. */
   const playgroundRequestRef = useRef<string | null>(null);
   useEffect(() => {
@@ -1354,6 +1360,14 @@ export function SuperAiPage({
     const away = options.away === true;
     if (!text && !submittedAttachments.length) return null;
     if (!away && (loading || sendingRef.current)) return null;
+    if (
+      studioFlight.current?.owner === userId &&
+      studioFlight.current.session === activeId &&
+      studioFlight.current.epoch === getAloOwnerEpoch()
+    ) {
+      setError("Der aktuelle Werkzeugeintrag wird noch gespeichert.");
+      return null;
+    }
     const codeTask = readCodeCommand(text);
     if (codeTask !== null && userId && !away) {
       if (submittedAttachments.length) {
@@ -1370,6 +1384,106 @@ export function SuperAiPage({
     if (tooLong) {
       setError(`${tooLong} Es wurde nichts gesendet.`);
       return null;
+    }
+    if (looksLikeMiraStudioTextCommand(text)) {
+      const command = parseMiraStudioTextCommand(text);
+      if (
+        !command ||
+        !sketchLayout ||
+        away ||
+        conversationReview ||
+        textOverride !== undefined ||
+        isTemporaryMiraChat(activeId) ||
+        submittedAttachments.length !== 0 ||
+        options.marketplaceIntent ||
+        getAloOwner() !== userId
+      ) {
+        setError(
+          "Bitte direkt im regulären Mira-Chat eingeben, z. B. Erstelle Vorlage: Titel | Text. Nichts wurde gesendet.",
+        );
+        return null;
+      }
+      const flight = { owner: userId, epoch: getAloOwnerEpoch(), session: activeId };
+      const key = JSON.stringify([userId, flight.epoch, activeId, history.length, text]);
+      if (lastDirectEntry.current === key) return null;
+      lastDirectEntry.current = key;
+      studioFlight.current = flight;
+      setError(null);
+      try {
+        const saved = await executeMiraStudioTextCommand(command, flight);
+        if (getAloOwner() !== userId || getAloOwnerEpoch() !== flight.epoch) return null;
+        if (saved.kind !== "created" && saved.kind !== "updated") return null;
+        const where =
+          command.tool === "prompts"
+            ? "Mira Prompt-Regal"
+            : command.tool === "travel"
+              ? "Offline-Reisemappe"
+              : command.tool === "recipes"
+                ? "Kochbuch"
+                : command.tool === "score"
+                  ? "Spielabend"
+                  : "Sharebox";
+        const reply = `${saved.kind === "created" ? "Gespeichert" : "Bearbeitet"}: „${saved.title}“ in ${where}. Nur auf diesem Gerät.`;
+        const answered: Msg[] = [
+          ...history,
+          { role: "user", content: text },
+          {
+            role: "assistant",
+            content: reply,
+            visual: {
+              type: "metricGrid",
+              schemaVersion: 1,
+              title: "Werkzeugaktion",
+              items: [
+                { label: "Status", value: saved.kind === "created" ? "Gespeichert" : "Bearbeitet" },
+                { label: "Werkzeug", value: where },
+              ],
+            },
+          },
+        ];
+        if (activeIdRef.current === activeId) {
+          setLocal(null);
+          setSportAiView("chat");
+          setPendingUserMessage(null);
+          setReplyAnimation({ sessionId: activeId, index: history.length + 1 });
+          setMessages(answered);
+          if (inputRevisionRef.current === composerRevisionAtStart) {
+            setInput("");
+            try {
+              saveMiraDraft(activeId, "");
+            } catch {
+              setError(
+                "Werkzeugeintrag gespeichert; der Chat-Entwurf konnte nicht gelöscht werden.",
+              );
+            }
+          }
+        } else {
+          // A different chat must never be replaced by the outstanding receipt.
+          const current = loadSessions().find((session) => session.id === activeId);
+          if (
+            current
+              ? JSON.stringify(current.messages) === JSON.stringify(history)
+              : history.length === 0
+          )
+            try {
+              saveMiraChat(activeId, answered);
+            } catch {
+              // The Studio operation has already completed. Do not retry it automatically.
+            }
+        }
+        return reply;
+      } catch (error) {
+        if (lastDirectEntry.current === key) lastDirectEntry.current = null;
+        if (
+          getAloOwner() === userId &&
+          getAloOwnerEpoch() === flight.epoch &&
+          activeIdRef.current === activeId
+        )
+          setError(error instanceof Error ? error.message : "Werkzeugeintrag nicht bestätigt.");
+        return null;
+      } finally {
+        if (studioFlight.current === flight) studioFlight.current = null;
+      }
     }
     if (hasWebIntent(text) && containsPrivateBrowserAddress(text)) {
       setError(

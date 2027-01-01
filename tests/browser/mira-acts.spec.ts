@@ -73,6 +73,30 @@ test("the slash opens her skills by keyboard and puts the cursor in place", asyn
   expect(await problems(member)).toEqual([]);
 });
 
+test("changing a slash query never reuses a previous keyboard selection", async ({ member }) => {
+  await fillMira(member);
+  await open(member, "/ai");
+  const field = member.getByRole("textbox", { name: "Deine Frage an Mira" });
+  const skills = member.getByRole("listbox", { name: "Was Mira kann" });
+  const selected = skills.getByRole("option", { selected: true });
+  await field.pressSequentially("/w");
+  await expect(selected).toContainText("Wecker");
+  await field.press("ArrowDown");
+  await expect(selected).toContainText("Wasser");
+  // Returning to a query is a fresh list, not the selection from its previous visit.
+  await field.press("Backspace");
+  await expect(selected).toContainText("Aufgabe");
+  await field.press("w");
+  await expect(selected).toContainText("Wecker");
+  await field.press("ArrowDown");
+  await expect(selected).toContainText("Wasser");
+  // Press Enter as soon as the text changes, without waiting for the menu to settle.
+  await field.press("e");
+  await field.press("Enter");
+  await field.pressSequentially("6:30");
+  await expect(field).toHaveValue("Weck mich um 6:30");
+});
+
 test("marked words and the page's own questions reach Mira unsent", async ({ member }) => {
   const requests = await fillMira(member);
   await open(member, "/health");
