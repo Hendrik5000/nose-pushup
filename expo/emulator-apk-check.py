@@ -31,7 +31,10 @@ E: manifest
 """
 
 
-def fixture_zip(abi="x86_64", bundle=b"offline-test", dex=b"AloLiveFog AloHealth AloTextPicker"):
+GOOD_BUNDLE = b"offline-test " + verify.OUTBOUND_GUARD_MARKER.encode()
+
+
+def fixture_zip(abi="x86_64", bundle=GOOD_BUNDLE, dex=b"AloLiveFog AloHealth AloTextPicker"):
     file = io.BytesIO()
     with ZipFile(file, "w") as archive:
         archive.writestr("assets/index.android.bundle", bundle)
@@ -73,17 +76,19 @@ class APKGuardTest(unittest.TestCase):
             verify.check_activity_deeplinks(GOOD_MANIFEST.replace("android.intent.category.LAUNCHER", "not.launcher"))
 
     def test_zip(self):
-        verify.check_zip(fixture_zip(), b"offline-test")
+        verify.check_zip(fixture_zip(), GOOD_BUNDLE)
         with self.assertRaises(AssertionError):
-            verify.check_zip(fixture_zip("arm64-v8a"), b"offline-test")
+            verify.check_zip(fixture_zip("arm64-v8a"), GOOD_BUNDLE)
         with self.assertRaises(AssertionError):
-            verify.check_zip(fixture_zip(bundle=b"/native/mira"), b"/native/mira")
+            verify.check_zip(fixture_zip(bundle=GOOD_BUNDLE + b"/native/mira"), GOOD_BUNDLE + b"/native/mira")
         with self.assertRaises(AssertionError):
-            verify.check_zip(fixture_zip(bundle=b"neonhain"), b"neonhain")
+            verify.check_zip(fixture_zip(bundle=GOOD_BUNDLE + b"neonhain"), GOOD_BUNDLE + b"neonhain")
         with self.assertRaises(AssertionError):
-            verify.check_zip(fixture_zip(dex=b"none"), b"offline-test")
+            verify.check_zip(fixture_zip(dex=b"none"), GOOD_BUNDLE)
         with self.assertRaises(AssertionError):
             verify.check_zip(fixture_zip(), b"mismatched")
+        with self.assertRaisesRegex(AssertionError, "external navigation guard missing"):
+            verify.check_zip(fixture_zip(bundle=b"offline-test"), b"offline-test")
 
 
 if __name__ == "__main__":

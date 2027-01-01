@@ -9,6 +9,7 @@ import subprocess
 from zipfile import ZipFile
 
 APP_ID = "app.lovable.nosypushup.emulator"
+OUTBOUND_GUARD_MARKER = "ALO_EMULATOR_EXTERNAL_NAVIGATION_BLOCKED"
 MANDATORY_BLOCKED = {
     "android.permission.INTERNET",
     "android.permission.RECORD_AUDIO",
@@ -82,6 +83,7 @@ def check_zip(apk, bundle):
     with ZipFile(apk) as archive:
         actual = archive.read("assets/index.android.bundle")
         assert actual == bundle, "APK not built from the reviewed JavaScript bundle"
+        assert (OUTBOUND_GUARD_MARKER.encode() in actual or OUTBOUND_GUARD_MARKER.encode("utf-16le") in actual), "Offline external navigation guard missing"
         for forbidden in ("brbysefwzeokuelybkro", "/native/mira"):
             assert forbidden.encode() not in actual and forbidden.encode("utf-16le") not in actual, "Production endpoint leaked into offline fixture"
         libs = [f for f in archive.namelist() if f.endswith(".so")]
