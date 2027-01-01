@@ -13,7 +13,9 @@ function setup() {
   const account = { owner, epoch: 5, current: () => live };
   const db = {
     auth: {
-      getSession: async () => ({ data: { session: { user: { id: owner }, access_token: "mock" } } }),
+      getSession: async () => ({
+        data: { session: { user: { id: owner }, access_token: "mock" } },
+      }),
     },
   } as unknown as SupabaseClient;
   return {

@@ -6,7 +6,7 @@ import {
   NATIVE_MIRA_PROVIDER,
   type NativeMiraAccountScope,
   type NativeMiraReceipt,
-} from "./mira-native-model";
+} from "./mira-native-model.ts";
 
 type HistoryMessage = { role: string; content: string };
 
@@ -104,10 +104,7 @@ export async function askMira(
       );
     const response = await r.json();
     assertCurrent();
-    if (
-      response?.provider !== NATIVE_MIRA_PROVIDER ||
-      response.model !== NATIVE_MIRA_MODEL
-    )
+    if (response?.provider !== NATIVE_MIRA_PROVIDER || response.model !== NATIVE_MIRA_MODEL)
       throw Error("Antwortmodell konnte nicht bestätigt werden.");
     if (typeof response.reply !== "string" || !response.reply.trim())
       throw Error("Keine Antwort erhalten.");

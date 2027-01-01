@@ -16,7 +16,12 @@ export function NativeMiraModelNotice({ account, gateway, receipt }) {
   const [web, setWeb] = useState(null);
   const [pending, setPending] = useState(null);
   const sequence = useRef(0);
-  useEffect(() => () => { sequence.current++; }, []);
+  useEffect(
+    () => () => {
+      sequence.current++;
+    },
+    [],
+  );
 
   const notice = nativeMiraModelNotice(account, web, receipt);
   const busy = pending?.owner === account?.owner && pending?.epoch === account?.epoch;
@@ -80,7 +85,9 @@ export function NativeMiraModelNotice({ account, gateway, receipt }) {
           >
             <Text style={label}>{busy ? "Wird geladen" : "Web-Auswahl lesen"}</Text>
           </Pressable>
-          {!gateway && <Text style={sub}>Kontoeinstellung ist auf diesem Gerät nicht verfügbar.</Text>}
+          {!gateway && (
+            <Text style={sub}>Kontoeinstellung ist auf diesem Gerät nicht verfügbar.</Text>
+          )}
         </View>
       )}
     </View>

@@ -4,10 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export const NATIVE_MIRA_PROVIDER = "google";
 export const NATIVE_MIRA_MODEL = "gemini-3.1-flash-lite";
 export type WebMiraModel =
-  | "auto"
-  | "gemini-4-hydrogen"
-  | "gemini-3.1-flash-lite"
-  | "openrouter/free";
+  "auto" | "gemini-4-hydrogen" | "gemini-3.1-flash-lite" | "openrouter/free";
 const WEB_LABELS: Record<WebMiraModel, string> = {
   auto: "Automatisch (Web)",
   "gemini-4-hydrogen": "Gemini 4 Hydrogen",
@@ -173,9 +170,7 @@ export function nativeMiraModelNotice(
     receipt?.provider === NATIVE_MIRA_PROVIDER &&
     receipt.model === NATIVE_MIRA_MODEL;
   const selected =
-    scoped(web, scope) && web?.status === "confirmed" && webModel(web.model)
-      ? web.model
-      : null;
+    scoped(web, scope) && web?.status === "confirmed" && webModel(web.model) ? web.model : null;
   const webStatus = selected
     ? WEB_LABELS[selected]
     : scoped(web, scope) && web?.status === "not-set"
@@ -183,12 +178,15 @@ export function nativeMiraModelNotice(
       : "Web-Auswahl nicht bestätigt";
   return {
     native: "Android: Gemini 3.1 Flash-Lite",
-    actual: confirmed ? "Letzte Antwort: Gemini 3.1 Flash-Lite · Server bestätigt" : "Antwortmodell noch nicht bestätigt",
+    actual: confirmed
+      ? "Letzte Antwort: Gemini 3.1 Flash-Lite · Server bestätigt"
+      : "Antwortmodell noch nicht bestätigt",
     web: webStatus,
     relation:
       selected === NATIVE_MIRA_MODEL
         ? "Die Web-Auswahl entspricht dem festen Android-Modell. Android wechselt nicht automatisch."
         : "Die Web-Auswahl wird in Android noch nicht übernommen. Android nutzt derzeit nur das feste Modell.",
-    access: "Ein eigener Google-Gemini-API-Schlüssel ist erforderlich. Tarif und Restkontingent sind nicht bestätigt.",
+    access:
+      "Ein eigener Google-Gemini-API-Schlüssel ist erforderlich. Tarif und Restkontingent sind nicht bestätigt.",
   };
 }
