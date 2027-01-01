@@ -2303,3 +2303,21 @@ Ergänzung: Auswahllisten als Alo-Menü (`src/alo-choices.css`, `src/lib/open-ch
 | Bearbeiter | Aufgabe | Status |
 | --- | --- | --- |
 | Claude | Timer, Stoppuhr, Lauf, Wecker und Wischen (`quick-timer.ts`, `island.ts`, `island-actions.ts`, `AloIsland`, `IslandParts`) | Implementiert; Browser-CI, echte Geräte und Live offen. |
+
+## 2026-12-31 · Alo-Insel: Heute
+
+| Bearbeiter | Aufgabe | Status |
+| --- | --- | --- |
+| Claude | Inhalte des Tages auf der Insel (`island-day.ts`, `IslandDay`, `ControlCenter`) | Implementiert; Browser-CI, echte Geräte und Live offen. |
+
+## 2027-01-01 · Überall suchen: neue Oberfläche
+
+| Bearbeiter | Aufgabe | Status |
+| --- | --- | --- |
+| Claude | Suchseite neu aufgebaut (`GlobalSearch`, `HitPicture`, `global-search.css`), Suchlogik unverändert | Implementiert; Browser-CI, echte Geräte und Live offen. |
+
+## 2027-01-01 · Native Android-App 1.0.15
+
+| Assistent | Modell | Umfang und Prüfung |
+| --- | --- | --- |
+| Codex | GPT-6 OpenAI | Expo-Port unter `expo/` (Dateiliste im PR), `.github/workflows/alo-expo-android.yml`, `docs/AI-TEAM.md`, `docs/AI-ROADMAP.md`. Quellabgleich mit 37fe15f8 und alle Expo-Node-Checks bestanden. ARM64-Testbuild vor dem Abgleich erfolgreich. Erster Push 268a0d9707a4de3c667dd1d06a231e5151fe1f4c auf codex/alo-expo-1.0.15. Keine Geräteabnahme, kein Live-Publish. |

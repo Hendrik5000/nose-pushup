@@ -1,0 +1,163 @@
+# Alo Android · Expo SDK 54
+
+Lokaler Entwicklungsstand, nur für interne Tests. Dieses Verzeichnis ist eine eigenständige Expo-App im bestehenden Repository. Die React-Webanwendung wird weder eingebunden noch verändert. Der Build verbindet sich mit dem bestehenden Alo-Supabase-Projekt und mit https://alo-web.lovable.app/native/mira. Der öffentliche Supabase-Clientschlüssel steht in client.js. Aktionen wie Registrierung und Nachrichtenversand wirken auf echte Daten. Zum Testen eigene Testkonten verwenden.
+
+## Build
+
+Mit Node 22 oder 24 und JDK 21 im Verzeichnis expo ausführen.
+
+```sh
+npm ci
+npx expo export --platform android
+npx expo prebuild --platform android --no-install
+cd android
+./gradlew -PreactNativeArchitectures=arm64-v8a assembleRelease bundleRelease
+```
+
+Android SDK 36, Build Tools 36, CMake 3.22.1 und das vom Expo-Template angeforderte NDK installieren. In der lokalen Buildumgebung wurden im erzeugten android/build.gradle nach expo-root-project die Einstellungen ext.ndkVersion = "27.2.12479018" und ext.buildToolsVersion = "35.0.0" gesetzt. Generierte Android-Dateien sind nicht im Quellpaket enthalten. Das Expo-Template verwendet bei diesem lokalen Build für beide Pakete den Debug-Schlüssel. Für Play vor dem Build eine eigene Release-Konfiguration mit dem bestehenden Upload-Schlüssel und einem freien höheren Versionscode einrichten. Private Schlüssel nicht ins Repository legen.
+
+## Prüfumfang
+
+PARITY.md ist eine statische Bestandsaufnahme des lokalen Web-Quellstands. Ein Eintrag bedeutet keine Abnahme. Dynamisch geladene Inhalte, der neuere Lovable-Stand, Berechtigungen und tatsächliche Ansichten auf Geräten sind zusätzlich zu prüfen.
+
+- Anmeldung mit E-Mail, Registrierung, Google im Systembrowser und Rückkehr über app.lovable.nosypushup://auth/callback. Abmeldung und Kontowechsel mit zwei Testkonten prüfen.
+- Mira mit Original-SVG-Pfaden, Begrüßung, verschlüsseltem lokalem Textverlauf, Diktat und Vorlesen. Sprachgespräch siehe 1.0.9. Der manuelle Cloud-Abruf liest bereits synchronisierte Textnachrichten. Das Fortsetzen speichert beim Antworten eine lokale Kopie. Kein Cloud-Schreiben, keine Binäranhänge oder Modellverwaltung. Temporäre Chats werden nicht im lokalen Verlauf abgelegt. Auch temporäre Anfragen werden zum Antworten an Mira übermittelt.
+- Nexus-Direktnachrichten, letzte 60 Nachrichten und Echtzeit-Aktualisierung. Gruppen und Bildanzeige wurden mit Version 1.0.4 ergänzt. Anrufe und Medienversand fehlen.
+- Health und Training lesen bestehende Werte. Tageswerte und lokaler Satzpausentimer. Keine Sensoraufnahme oder Health-Connect-Synchronisierung.
+- Spielekatalog mit lokalem Schach. Die weiteren Spiele sind nicht spielbar. Marketplace zeigt den Katalog ohne Installation oder Veröffentlichung.
+- Profilwerte und lokale Abmeldung. Weitere Einstellungen und viele Seiten fehlen. Tastatur, Zurück-Gesten, Hellmodus, Schriftgrößen, Originalanimationen und Screenshot-Abgleich sind offen.
+
+
+## Änderungen in 1.0.2
+
+- Mira-Seitenleiste, Suche, temporäre Chats und 14 Aufgaben aus src/lib/super-ai-tools.ts. Die Speicherung ist pro Konto getrennt. Das Löschen in der App betrifft ausschließlich lokale Gespräche.
+- Dashboard, Programme, Übungen, Rangliste und Club-Liga lesen vorhandene Daten. Der Ausbau von Training und Programmen folgt in 1.0.3.
+- Einstellungen verwenden die Levelberechnung und Suchlogik der Website. Auswahl für Mondlandschaft und Vorlesen wird lokal gespeichert. Die Kategorien sind unvollständig.
+- Die Anzeige von Kontakten verwendet Initialen, falls kein öffentliches Bild im angebundenen Supabase-Speicher verfügbar ist.
+
+Die Prüfungen mit node history-check.cjs und node layout-check.cjs verwenden simulierte Speicherung bzw. berechnete Maße. Sie erfordern keine Anmeldedaten. Für die optische Abnahme dieselbe Android-Anzeige, Schriftgröße, App-Sprache, Farbauswahl und dasselbe Konto verwenden. Zuerst eine leere Mira-Ansicht nach Ablauf der Animation vergleichen, danach Sidebar, Verlauf, Tastatur, Bibliothek und Einstellungen.
+
+## Änderungen in 1.0.3
+
+Unter Training → Übungen eine Übung aufklappen und Training öffnen. Die manuelle Erfassung nutzt die Satzlogik der Website. Gehaltene Positionen werden in Sekunden eingetragen. Zurück pausiert die Einheit. Die nächste Auswahl derselben Übung öffnet den verschlüsselten Entwurf. Die Schaltfläche Training speichern schreibt ins bestehende Konto. Bei unklarer Serverantwort bleibt die ursprüngliche ID für den nächsten Versuch erhalten. Die App vergibt keine XP selbst.
+
+Programme lesen den aktuellen Plan und bieten Tagesabschluss, Überspringen und Teilen an. Abgeschlossene Programme werden nicht automatisch neu gestartet. Häkchen einzelner Programmsätze sind nur während der Ansicht gespeichert. Tagesabschlüsse landen in user_program_days und user_programs, manuelle Einheiten separat in workouts. Kameraerkennung, automatische Offline-Synchronisierung und Neustart abgeschlossener Programme fehlen.
+
+Unter Apps → Dock bearbeiten lassen sich bis zu vier Apps auswählen und nach oben verschieben. Die Bibliothek bleibt zugänglich. Die Anordnung gilt für dieses Gerät und Konto. Die vier Einträge im Spielekatalog entsprechen dem gewünschten Umfang. Nur Schach ist bisher lokal spielbar.
+
+Zusätzliche lokale Tests mit Node 24
+
+```sh
+node --experimental-strip-types training-check.mjs
+node save-check.cjs
+```
+
+Der zweite Test simuliert Serverantworten und schreibt keine Nutzerdaten. Vor einer Veröffentlichung auf einem Android-Gerät mit Testkonto Abbruch, erneutes Öffnen, Kontowechsel, Netzunterbrechung sowie Anzeige in der Website prüfen.
+
+## Änderungen in 1.0.4
+
+Nexus nutzt die bestehenden Supabase-Räume, Direktchats und privaten Gruppen. Die Freundesauswahl verwendet bestätigte Kontakte. Neue Gruppen werden erst nach Bestätigung angelegt. Eine neue Direktunterhaltung kann bereits durch die Auswahl eines Freundes entstehen. Die jeweils letzten 200 Nachrichten werden mit Zeit, Antworten, Absendern und Reaktionen geladen. Eingehende Bilder werden nach Antippen über eine kurzzeitig gültige URL abgerufen. Fremde URLs und Pfade aus anderen Unterhaltungen werden nicht geöffnet.
+
+Die App nutzt die vorhandenen Zugriffsregeln des Servers. Die lokalen Tests mit node --experimental-strip-types nexus-check.mjs simulieren diese Schnittstellen. Die Prüfung mit zwei echten Konten steht aus. Änderungen an Reaktionen können eine manuelle Aktualisierung erfordern. Ältere Nachrichten, Uploads, Anrufe, umfassende Gruppenverwaltung und eine vollständige visuelle Abnahme sind offen.
+
+## Änderungen in 1.0.5
+
+Die native Anmeldung verwendet die Pfade aus Dawn.tsx und die dunklen Farben aus studio.css. Der Probebereich aus TryAlo.tsx zählt lokal, wertet drei Beispielmahlzeiten oder eine eigene Eingabe mit foods.ts aus und bietet fünf Begleiter an. Die Demo speichert keine Eingaben. Die Google-Anmeldung verwendet weiterhin den bisherigen PKCE-Ablauf. Der Film, der Gastzugang und weitere Anbieter sind hier nicht enthalten.
+
+Für Mira stammen die Pfade aus AloHorizon.tsx, MiraMascot.tsx und SoftPets.tsx. Das Expo-Plugin withFog.cjs registriert die native Android-Ansicht und begrenzt die lokale Variante auf ARM64. Ab Android 13 verwendet die App eine Übertragung des Nacht-Shaders aus AloFog.tsx in AGSL, darunter die vorbereiteten Nebelbilder. Bewegungen und Farbverlauf sind ohne Gerät nicht visuell bestätigt. Der Probebereich enthält eine statische Sonnenaufgangsgrafik mit Nebel. Die Begleiterauswahl unter Mira-Einstellungen gilt lokal je Konto. Freischaltstufen und Synchronisierung dieser Auswahl fehlen.
+
+Der Chat verwendet den Markdown-Parser und den Zeitplan aus dem Webprojekt. native/mira liefert weiterhin eine vollständige Antwort. Die Anzeige erfolgt anschließend abschnittsweise. Stoppen bricht die lokale HTTP-Anfrage ab. Der Server kann eine bereits gestartete Berechnung fortsetzen.
+
+Lokale Prüfungen ohne Anmeldung oder Android-Gerät
+
+```sh
+node render-check.cjs
+node --experimental-strip-types answer-check.mjs
+node layout-check.cjs
+node history-check.cjs
+node save-check.cjs
+node --experimental-strip-types nexus-check.mjs
+node --experimental-strip-types training-check.mjs
+```
+
+Der Geometrietest nimmt 591 × 1280 Pixel, Faktor 1,5, 48 Pixel oberen und keinen unteren Systemabstand an. Er vergleicht Rechenwerte mit der Referenz. Die Abnahme aller Ansichten in PARITY.md bleibt offen. Der lokale Webquellstand kann von der veröffentlichten Website abweichen.
+
+## Änderungen in 1.0.6
+
+Library.js übernimmt die Gliederung und Maße aus AloMobileShell.tsx, app-icon.css und app-library.css für die bereits nativ verfügbaren Apps. Die Suche bleibt beim Scrollen erreichbar. Sie verwendet die Suchregeln aus alo-library-search.ts. Im Bearbeitungsmodus lassen sich Dock-Plätze durch Ziehen innerhalb des Docks oder mit den Pfeiltasten verschieben. Ein voller Platz kann gezielt ersetzt werden. Die App übernimmt bestehende Pin-Listen und speichert Ordner, Profile, die zuletzt geöffneten Apps und den Tagesmodus pro Konto auf dem Gerät. Die Suche lebt nur während der Sitzung. Die Tagesansicht verlinkt auf verfügbare native Ziele. Geräteübergreifende Dock-Synchronisierung und die vollständige Tageszusammenfassung fehlen.
+
+Inbox.js nutzt die bestehende Tabelle postfach_items mit Kontofilter, die Freundschafts-RPCs und beim Öffnen eines Freundeschats den Nexus-Client. Die Ansicht enthält die letzten 100 Meldungen mit Suche, Datumsgruppen, Lesestatus und Filtern. Änderungen werden bei geöffnetem Postfach über Supabase Realtime und periodisches Aktualisieren abgerufen. Antworten auf Freundschaftsanfragen, Einladungen und Löschen wirken auf das echte Konto. Battle-Einladungen und verpasste Anrufe werden angezeigt. Eine Battle-Antwort, ein Rückruf oder lokale Aufgabenerinnerungen sind noch nicht verfügbar.
+
+Zusätzliche lokale Tests
+
+```sh
+node --experimental-strip-types library-check.mjs
+node --experimental-strip-types inbox-check.mjs
+node render-check.cjs
+```
+
+Der Komponententest simuliert React, native Elemente, Bildschirmbreiten und SecureStore. Er prüft keine tatsächlich gezeichneten Pixel. Die Postfach-Tests nutzen ausschließlich Beispieldaten. Live-Abgleich und Tests auf einem Android-Gerät bleiben offen.
+
+## Änderungen in 1.0.7
+
+Gesundheit übernimmt die fünf Reiter und die Tageskarte aus src/routes/_authenticated/health.tsx, HealthDay, HealthToday und HealthDays. Der Verlauf nutzt health_entries aus dem bestehenden Konto und lädt in Seiten zu 500 Einträgen. Fehlende Messungen zählen nicht zum Durchschnitt. Die manuelle Eingabe ändert nur ausgefüllte Messfelder und die Tagesquelle. Eine Gewichtsangabe aktualisiert auch das Profil. Wasser, Stimmung, lokale Schlafkorrekturen und das Schrittziel liegen je Konto in SecureStore. Sie werden nicht in den Browser übertragen.
+
+Unter Gesundheit → Quellen lässt sich ab Android 14 nach Freigabe eine Vorschau der heutigen Schritte, aktiven Energie und Schlafminuten lesen. Nur ausgewählte Messwerte gehen nach Bestätigung an Supabase. Health Connect erhält keine Schreibzugriffe. Der Import wird nicht im Hintergrund gestartet. Die drei Leseberechtigungen und der Erklärungstext für die Android-Systemeinstellungen werden über withFog.cjs eingebunden. Für eine Veröffentlichung sind die erforderlichen Health-Connect-Erklärungen und der Datenschutztext im Play-Konto zu prüfen. Das Modul wurde kompiliert, die Systemdialoge und Messungen sind noch nicht auf einem Gerät abgenommen. Automatischer Uhrenimport, die vollständigen Fitnesswerkzeuge und weitere Karten der Website sind offen.
+
+### Aktualisierungen
+
+Beim Wechsel in den Vordergrund lädt die App Kontodaten und jeweils sichtbare Bereiche erneut, unter anderem Profil, Programme, Rangliste und Gesundheit. Supabase Realtime setzt die entsprechende serverseitige Freigabe voraus. Neue Layouts brauchen einen nativen Build.
+
+Der vorbereitete Workflow .github/workflows/alo-expo-android.yml gehört ins bestehende Webrepository. Nach Aufnahme in GitHub erstellt er bei relevanten Pull Requests und Änderungen auf main Testpakete. Er prüft die in sync-web.cjs aufgeführten gemeinsamen Module und übernimmt ihre aktuelle Version in die Build-Kopie. web-changes.txt im Artefakt listet Änderungen auf, die auf Android nachgeprüft werden müssen. Änderungen an HTML, CSS und React-Webkomponenten werden nicht automatisch nach React Native übersetzt. Der Workflow ist lokal vorbereitet und wurde nicht auf GitHub ausgeführt. Er veröffentlicht keine App. Testsignaturen sind nicht für den Play Store vorgesehen.
+
+Im vollständigen Repository zuerst node sync-web.cjs ausführen. Mit node sync-web.cjs --write werden die ausdrücklich gemeinsam genutzten Dateien aus src/lib aktualisiert. Der Expo-Ordner im ZIP enthält bereits die übernommenen Module und kann ohne das Webprojekt gebaut werden. Nach dem Build prüft python3 verify-packages.py die ARM64-Bibliotheken, beide nativen Module und den identischen JavaScript-Build in APK und AAB. Für die automatisierten Tests alle Dateien mit Endung -check.cjs und -check.mjs mit Node 24 ausführen. health-check.mjs simuliert Supabase und nutzt keine echten Gesundheitsdaten.
+
+## 1.0.8 · Mira-Verlauf
+
+Der Verlauf nutzt die Suche, Vorschauen, Sortierung und Wochenzählung aus dem Webprojekt. sync-web.cjs übernimmt zusätzlich die Titelbildung aus src/apps/mira und ersetzt den Regex-Lookbehind für Hermes. Ordner und angeheftete Gespräche bleiben im verschlüsselten Speicher des jeweiligen Kontos auf dem Gerät. Der Filter „Mit Trainingsplan“ berücksichtigt nur bereits strukturiert abgelegte Pläne. Der aktuelle native Textchat erstellt solche Pläne noch nicht. Cloud-Gespräche sind weiterhin getrennt. search-check.mjs vergleicht im Webrepository die Titel mit dem Original. Auf Android noch Suchsprung, Tastatur, lange Listen und Schriftgrößen prüfen.
+
+## 1.0.9 · Mira-Eingabe
+
+Über Plus lassen sich die Werkzeugtexte und UTF-8-Dokumente in einen bearbeitbaren Entwurf einfügen. Die Android-Systemauswahl braucht keine allgemeine Speicherberechtigung. Maximal 128 KB und 6.000 Zeichen einschließlich Entwurf. Nach dem Senden wird der eingefügte Inhalt als normaler Nachrichtentext verarbeitet und gegebenenfalls im lokalen Verlauf gespeichert. Der bestehende Endpunkt /native/mira verarbeitet ausschließlich Text. Bilder, PDF, Kamera, Vision und Konnektoren sind in diesem Menü noch offen.
+
+Die Wellenform startet ein Sprachgespräch. Android verarbeitet die Sprache je nach Systemeinstellungen auch über einen Onlinedienst. Fertig erkannte Sätze werden automatisch an Mira gesendet. Während der Wiedergabe pausiert das Mikrofon. Die mittlere Taste unterbricht, X beendet das Gespräch. Beim Wechsel in den Hintergrund wird die Aufnahme gestoppt. Minimieren siehe 1.0.10. Sprachgesteuertes Unterbrechen fehlt. Auf Geräten noch Mikrofonfreigabe, Bluetooth, Unterbrechungen, Dateiauswahl und Vergleich der Animationen prüfen.
+
+Der Client hält die Nachrichten- und Bytegrenzen der bestehenden Schnittstelle ein. Bei HTTP 401 wird die Sitzung des aktuellen Kontos erneut geprüft und die Anfrage höchstens einmal wiederholt. Netzwerkfehler lösen keinen automatischen Neuversand aus. request-check.mjs simuliert diese Fälle. verify-packages.py prüft zusätzlich das native Modul AloTextPicker.
+
+## 1.0.10 · Verkleinertes Sprachgespräch
+
+Der Pfeil oben links verkleinert den Sprachdialog. Die eigene Zeile über den Seiten zeigt den Mikrofonstatus. Antippen öffnet den Dialog, der rote Knopf beendet ihn. Sprachnachrichten gehen ausschließlich über die Mira-Schnittstelle, auch während andere Seiten sichtbar sind. Wechsel des Mira-Chats oder Fokus auf Miras Texteingabe beendet das Sprachgespräch. Beim Wechsel in den Hintergrund stoppt das Mikrofon. Zum Fortsetzen die Mikrofontaste drücken.
+
+Die aktuelle Zeile im Transkript wird größer dargestellt. Das gesprochene Wort wird markiert, sofern die Android-Stimme Wortgrenzen liefert. Die Aufteilung stammt aus src/lib/mira-voice-transcript.ts. voice-check.cjs simuliert Aufnahme, Minimieren, Wiederherstellen, Wortgrenzen und den Wechsel in den Hintergrund. Realgeräte, Animationen, Kontrollzentrum per langem Tastendruck und Wechselwirkungen mit weiteren Dialogen bleiben zu prüfen.
+
+## 1.0.11 · Kontrollzentrum und Universum
+
+Das Kontrollzentrum öffnet sich in Alo-Apps über den Schieberegler oder nach 480 ms Druck auf die verkleinerte Sprachleiste. Die Liste laufender Aktivitäten kennt derzeit Miras Sprachgespräch. Timer, Anrufe und wartende Aufgaben fehlen. Das Erscheinungsbild und die Android-Tippreaktionen gelten bisher für die neu hinzugefügten Bedienelemente. Die übrigen Ansichten behalten ihr bisheriges Design.
+
+Alltag, Schule, Gym, Gaming und Nacht lassen sich im Dashboard auswählen. Die Zeitsteuerung verwendet die Originalfunktion spaceAt und die vier originalen SVG-Hintergründe. Die Auswahl wird lokal nach Konto gespeichert. Die Synchronisation der Einstellungen mit dem Webkonto, weitere Widget-Seiten und alle Web-Verknüpfungen stehen noch aus.
+
+Alo Universum zeigt sieben native Ziele und bis zu acht Freunde aus der vorhandenen Freundesliste. Ziehen dreht und kippt die Bahnen. Erstes Antippen wählt aus, erneutes Antippen öffnet die App oder den Nexus-Chat. Dabei kann der vorhandene Supabase-Aufruf einen Direktchat anlegen. Die Mitte zeigt das Profil-Level. Die gesonderten Lebensfähigkeiten und ihre Planeten-Effekte fehlen. Die Prüfung per control-check.mjs und render-check.cjs simuliert die Anzeige und die Zeitwechsel. Keine Gerätemessung, kein Zugriff auf echte Kontakte im Test.
+
+## 1.0.12 · Hell, Dunkel und Automatisch
+
+Die im Kontrollzentrum gewählte Darstellung gilt jetzt für die angemeldete App-Oberfläche mit Mira, Dock, App-Bibliothek, Nexus, Postfach, Health, Trainingsansichten, Marketplace und Profil. Automatisch folgt dem von Android gemeldeten Farbschema. Die Auswahl bleibt lokal pro Konto. Anmeldung, Sprachdialog, Universum, Bilder und Spielfiguren behalten ihre eigenen Farben. Der Android-Nebel ab API 33 verwendet die Tages- und Nachtformeln des Webprojekts. Ältere Geräte färben stattdessen die animierten Nebelbilder ein. Teile der hellen Palette sind nativ abgeleitet und noch visuell zu prüfen.
+
+theme-check.mjs prüft 80 Farbpaare und im vollständigen Repository die Tages- und Nachtwerte aus alo-horizon.css. render-check.cjs simuliert den Moduswechsel mit Eingabewert, Schaltflächen, Meldungen, Verlauf und Horizont. Eine Abnahme am Gerät, einschließlich Systemmodus, Tastatur und Statusleiste, steht noch aus. Die Tonauswahl steuert die umgestellten Android-Tippflächen. Die Vibrationsauswahl gilt auch für Satzpausen und Trainingsprogramme.
+
+## 1.0.13 · Marketplace
+
+sync-web.cjs übernimmt den offiziellen Katalog, Empfehlungen, Suche, Rechnerlogik und Grafiken aus dem Webprojekt für den nächsten Build. Neonhain ist ausgenommen. Änderungen auf der Website erreichen eine installierte App erst mit einem neuen App-Release. Kategorien, Merkliste, Interessen und Verwaltung sind nativ. Lokale Einstellungen, Werkzeugdaten und Installationen sind kontogebunden und werden nicht zwischen Geräten synchronisiert.
+
+Freigaben erfordern eine bestätigte Freundschaft, veröffentlichte Admin-Einträge die Rollenprüfung. Die App rendert unterstützte Datenbausteine einschließlich Quiz, Timer und Rechner ohne fremden Programmcode. Die lokalen Werkzeuge sind teilweise umgesetzt. Spielcover sind keine spielbaren Ports. Weitere Zielseiten, vollständiger Editor, eigene Apps und zusätzliche Spieltypen bleiben offen. marketplace-check.mjs und render-check.cjs prüfen Logik und Komponenten mit Testdaten. Ein Live-Abgleich und ein pixelgenauer Vergleich auf Android stehen aus.
+
+## 1.0.14 · Spiele und Marketplace
+
+Die Spieleübersicht nutzt die vier ursprünglichen Cover sowie Filter, Sortierung und Katalogtexte aus dem Webprojekt. sync-web.cjs prüft auch diese Quellen bei jedem Build. Favoriten und die letzte Öffnung von Schach werden pro Konto lokal gespeichert. Die Infos beschreiben die Webspiele. Auf Android läuft bisher Schach zu zweit am Gerät. Mira-Bot, weitere Spiele, Hub und Abgleich der Favoriten mit der Cloud sind offen.
+
+Die Marketplace-Suche trennt verfügbare und enthaltene Apps. Unterstützte Ziele öffnen direkt aus der Liste. Merkliste und ähnliche Apps sind in der Übersicht bzw. im Detail verfügbar. Die Kacheln verwenden die Farbformeln aus marketplace-compact.css mit angenäherten Android-Akzentwerten. Kein pixelgenauer Gerätevergleich, keine automatische Auslieferung.
+
+## 1.0.15 · Alo Schach
+
+Spiele → Alo Schach öffnet die native Schachansicht. Die Partie bleibt lokal pro Konto im Android SecureStore. Wer gegen Mira spielt, kann Weiß oder Schwarz übernehmen. Die Zugberechnung läuft offline und gibt die Oberfläche zwischen den Kandidatenzügen frei. Pause, Brettdrehung, Rücknahme, Umwandlung, Zugauswahl im Verlauf und vier Übungen sind integriert. Die Übungen überschreiben die Partie nicht.
+
+sync-web.cjs übernimmt die Figurenpfade und die Bewertungs- und Suchfunktionen aus private-game-preview/chess.html sowie die Übungsstellungen aus src/lib/chess-practice.ts. Die Android-App enthält keine HTML-Spielansicht. chess-check.cjs vergleicht im vollständigen Repository vier Stellungen mit der Webfunktion und prüft die Übungen und die Wiederherstellung. render-check.cjs simuliert Eingaben auf dem Brett. Die Tests ersetzen keinen Gerätevergleich. Fotoanalyse, Stockfish und die vollständige Tastaturbedienung fehlen. Der vorbereitete Workflow berücksichtigt Änderungen an der Schachvorlage. Er ist lokal und verteilt keine Updates an Geräte.

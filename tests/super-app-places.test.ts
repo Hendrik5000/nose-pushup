@@ -20,6 +20,7 @@ import {
   readWaiting,
   isIslandItemOnPage,
 } from "../src/lib/island";
+import { dayEvents, dayItem, dueTasks } from "../src/lib/island-day";
 import { getAloOwner, setAloOwner } from "../src/lib/alo-store";
 import { DEFAULT_SPACES, parseSpaces, SPACES, spaceAt, spaceScope } from "../src/lib/spaces";
 import { frontTurn, looksAt, nextLook, ORBITS, placeOf, PLANETS, TILT } from "../src/lib/universe";
@@ -202,4 +203,76 @@ test("a timer survives a reload, but nothing impossible does", () => {
   const held = toggleTimer(timer, 61_000);
   assert.deepEqual([held.endsAt, held.left], [null, 240_000]);
   assert.equal(toggleTimer(held, 100_000).endsAt, 340_000);
+});
+
+test("the island knows what is left of today, the next one first", () => {
+  // A Thursday, 9:50 local time.
+  const now = new Date("2026-06-04T09:50:00").getTime();
+  const lesson = (id: string, day: number, start: string, end: string) => ({
+    id,
+    day,
+    start,
+    end,
+    title: id,
+    room: "",
+  });
+  const left = dayEvents(
+    [
+      lesson("over", 3, "08:00", "09:45"),
+      lesson("on", 3, "09:45", "10:30"),
+      lesson("other-day", 4, "11:00", "12:00"),
+      lesson("later", 3, "12:00", "12:45"),
+    ],
+    [
+      { id: "a", title: "Arzt", date: "2026-06-04", time: "11:00", category: "appointment" },
+      { id: "b", title: "Kino", date: "2026-06-05", time: "11:00", category: "free-time" },
+    ],
+    now,
+  );
+  assert.deepEqual(
+    left.map(({ title }) => title),
+    ["on", "Arzt", "later"],
+  );
+  assert.equal(left[0].to, new Date("2026-06-04T10:30:00").getTime());
+});
+
+test("only open tasks that are due and do not wait are shown", () => {
+  const view = (id: string, due?: string, done = false) => ({
+    id: `workspace:${id}`,
+    recordId: id,
+    title: id,
+    done,
+    due,
+    createdAt: "",
+    origin: "workspace" as const,
+    stamp: "",
+    conflicted: false,
+  });
+  const record = (id: string, body: Record<string, unknown>) => ({
+    id,
+    kind: "task" as const,
+    body,
+    updatedAt: "",
+    revision: 0,
+    dirty: false,
+    deleted: false,
+  });
+  const due = dueTasks(
+    [
+      view("today", "2026-06-04"),
+      view("late", "2026-06-01"),
+      view("next", "2026-06-05"),
+      view("done", "2026-06-04", true),
+      view("waits", "2026-06-04"),
+      view("open"),
+    ],
+    [record("waits", { waitUntil: "manual" })],
+    "2026-06-04",
+  );
+  assert.deepEqual(
+    due.map(({ title }) => title),
+    ["late", "today"],
+  );
+  assert.equal(dayItem({ rows: [], events: 1, tasks: 2 }).detail, "1 Termin, 2 Aufgaben");
+  assert.equal(dayItem({ rows: [], events: 0, tasks: 0 }).detail, "Heute steht nichts an");
 });
