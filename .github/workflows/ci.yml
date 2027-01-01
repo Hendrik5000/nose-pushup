@@ -151,7 +151,7 @@ jobs:
         env:
           # How many tests each part takes, so that all take about as long. Stale numbers only
           # make the parts uneven, every test still runs exactly once.
-          PWTEST_SHARD_WEIGHTS: "31:113:52:105:76:54"
+          PWTEST_SHARD_WEIGHTS: "31:94:71:105:76:54"
 
   # The two names below are the ones a pull request shows and `main` requires. They have to run
   # even when a part failed: GitHub counts a skipped check as passed. A skipped part is fine only
