@@ -3449,6 +3449,7 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Spaces: vier Fassungen des Dashboards mit eigenen Widgets, auf Wunsch nach Uhrzeit. Die eigene Übersicht bleibt unverändert. Mit den Seitenvorlagen aus #969 verknüpft: Schnellwahl und vorhandene benannte Vorlage nutzen dieselbe gerätepassende Widget-Anordnung, keine zweite Kopie.
 - [x] Alo Universum: Apps und Freunde als Planeten, mit Regler und Tastatur bedienbar. Ring, Mond und Leuchten kommen mit den Fähigkeiten.
 - [x] Schachpartien und Sprachgespräche erscheinen auf der Insel (siehe „Schach, Gespräch und gemeinsamer Boss“).
+- [x] „Überall suchen“ zeigt vor dem Tippen Kacheln, Angeheftetes, zuletzt Gesuchtes und Beispiele; Treffer sind Zeilen mit Zeichen, Erklärungen eingeklappt.
 - [ ] Freundesräume erscheinen noch nicht auf der Insel; sie gehören zu Codex' Hälfte.
 - [ ] Echte Handys, Safari und Live-Veröffentlichung offen.
 
@@ -3598,6 +3599,12 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] Offener Lauf und Wecker in der letzten Stunde erscheinen; nächsten Satz starten, Fokus wiederholen, Mira unterbrechen.
 - [x] Zur Seite wischen, beim Lesen von selbst schmal, weicht kleinen Knöpfen aus.
 - [ ] Prüfung am echten Gerät und Veröffentlichung durch den Eigentümer. Timer klingeln nur, solange Alo offen ist.
+
+## 2026-12-31 · Alo-Insel: Heute
+
+- [x] Insel und Kontrollzentrum zeigen Termine, Stundenplan, fällige Aufgaben (abhaken mit Rückgängig), Einkaufsliste, Countdown, Tagesziel, Serie und ungelesene Nachrichten.
+- [x] Was in 30 Minuten beginnt, gerade läuft oder fällig wird, meldet sich von selbst; „Insel immer zeigen“ ist freiwillig und anfangs aus.
+- [ ] Prüfung am echten Gerät und Veröffentlichung durch den Eigentümer.
 
 ### 2027-01-01 · Alo Android 1.0.15
 - [x] Expo SDK 54 und React Native mit gemeinsamem Supabase-Projekt als eigener Android-Client unter `expo/`. Umfang und offene Abnahme in `expo/README.md` und `expo/PARITY.md`. Neonhain ausgenommen.
