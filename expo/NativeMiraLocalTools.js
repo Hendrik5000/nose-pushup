@@ -18,7 +18,9 @@ export function NativeMiraLocalExamples({ pick, disabled }) {
       <Text style={{ color: "#fafafa", fontSize: 17, fontWeight: "700" }}>
         Direkt auf dem Gerät
       </Text>
-      <Text style={label}>Rechnen und Text bearbeiten, ohne KI-Anfrage.</Text>
+      <Text style={label}>
+        Rechnen, Text bearbeiten und Abschnittszeiten auswerten, ohne KI-Anfrage.
+      </Text>
       {NATIVE_MIRA_LOCAL_EXAMPLES.map((example) => (
         <Pressable
           key={example.id}

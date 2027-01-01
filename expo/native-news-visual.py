@@ -125,13 +125,12 @@ def library_field_state(visual, xml):
     return field, ("" if value == "Apps suchen" else value), bool(clears)
 
 
-def wait_library_field(visual, values, clear=None, focused=None, attempts=8):
+def wait_library_field(visual, values, clear=None, attempts=8):
     for attempt in range(attempts):
         state = library_field_state(visual, visual.ui_xml())
         if state is not None:
             field, value, has_clear = state
-            if (value in values and (clear is None or clear == has_clear)
-                    and (focused is None or (field.attrib.get("focused") == "true") == focused)):
+            if value in values and (clear is None or clear == has_clear):
                 return state
         if attempt + 1 < attempts:
             time.sleep(0.35)
@@ -143,21 +142,27 @@ def open_news_from_library(visual):
     tap_app_label(visual, "App-Bibliothek")
     # The mandatory Spotlight smoke searches Training and navigates to it.
     # Library.openHit does not reset dock.query; do not scroll a filtered list.
-    field, value, has_clear = wait_library_field(visual, {"", "Training"})
+    _, value, has_clear = wait_library_field(visual, {"", "Training"})
     visual.insist(has_clear == bool(value), "App Library search reset state differs")
     if value == "Training":
         tap_app_label(visual, "App-Suche zurücksetzen")
-        field, _, _ = wait_library_field(visual, {""}, clear=False)
-    # Only the identified editable application control receives a fixed public
-    # local query. Confirm focus and empty value before input, then read back the
-    # exact entered query and actual matching app. No guessed scroll or provider.
-    x, y = visual.point(field)
-    visual.shell("input", "tap", str(x), str(y))
-    wait_library_field(visual, {""}, clear=False, focused=True)
-    visual.shell("input", "text", "Alo%sNews")
-    wait_library_field(visual, {"Alo News"}, clear=True, focused=True)
-    visual.expect_label("Alo News öffnen")
+        wait_library_field(visual, {""}, clear=False)
+    # The actual diagnostic showed the genuine News tile visible after reset.
+    # Do not focus the editor again: that opened the IME and obscured the field.
+    # No text input is needed. Observe the actual target, or scroll only within
+    # a verified native app scroll area. Its exact visible label is tapped once.
+    scroll_until(visual, lambda nodes: label_present(nodes, "Alo News öffnen"))
     tap_app_label(visual, "Alo News öffnen")
+
+
+def prepare_news_canvas(visual):
+    visual.expect_label(HERO)
+    # The previous reset may have focused the search field. Only a genuinely
+    # visible IME may be dismissed; Back with an already hidden IME navigates.
+    if visual.stable_ime_visibility():
+        visual.shell("input", "keyevent", "4")
+        visual.stable_ime_visibility(expected=False)
+    visual.expect_label(HERO)
 
 
 def diagnostic_news(visual, shots):
@@ -274,7 +279,7 @@ def capture_news(visual, shots, permit):
 
     try:
         open_news_from_library(visual)
-        visual.expect_label(HERO)
+        prepare_news_canvas(visual)
         scroll_until(visual, lambda nodes: label_present(nodes, HERO) and label_present(nodes, DISCLAIMER))
         shot("landing")
         before = epoch_seconds(visual)
