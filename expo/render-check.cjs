@@ -1,0 +1,457 @@
+// Exercise JSX branches with host elements and inactive effects, without Android or a session.
+const { transformSync } = require("@babel/core"),
+  fs = require("fs"),
+  assert = require("node:assert/strict");
+let appearance = { light: false, haptic: true, sound: true };
+const react = {
+  createContext: () => ({}),
+  useContext: () => appearance,
+  forwardRef: (fn) => (props) => fn(props, null),
+  createElement(type, props, ...children) {
+    assert.ok(type, "Missing component");
+    return typeof type === "function" ? type({ ...props, children }) : { type, props, children };
+  },
+  Fragment: "group",
+  useId: () => "id",
+  useState: (v) => [v, () => {}],
+  useRef: (current) => ({ current }),
+  useEffect() {},
+};
+react.__esModule = true;
+react.default = react;
+const cache = {
+  "react-native-safe-area-context": { SafeAreaView: "SafeAreaView" },
+  "expo-linear-gradient": { LinearGradient: "LinearGradient" },
+  react,
+  "react-native": {
+    View: "View",
+    Text: "Text",
+    Pressable: "Pressable",
+    ScrollView: "ScrollView",
+    TextInput: "TextInput",
+    StyleSheet: {},
+    Animated: { View: "View", Value: class {} },
+    useWindowDimensions: () => ({ width: 394 }),
+  },
+  "react-native-svg": Object.fromEntries(
+    "G ClipPath Path LinearGradient RadialGradient Stop Ellipse Circle Defs Mask Rect"
+      .split(" ")
+      .map((k) => [k, k]),
+  ),
+  "./Horizon": {},
+};
+function load(name) {
+  if (name === "./dock.ts") name = "./dock";
+  if (cache[name]) return cache[name];
+  if (name.startsWith("lucide-react-native/")) return "Icon";
+  const file = [".js", ".tsx", ".ts"].map((ext) => name + ext).find((f) => fs.existsSync(f));
+  const { code } = transformSync(fs.readFileSync(file, "utf8"), {
+    plugins: [
+      ["@babel/plugin-transform-typescript", { isTSX: true }],
+      "@babel/plugin-transform-react-jsx",
+      "@babel/plugin-transform-modules-commonjs",
+    ],
+  });
+  const api = {};
+  new Function("exports", "require", code)(api, load);
+  return (cache[name] = api);
+}
+const { Robot, MoonLand, MiraMark } = load("./Art");
+for (const { id } of load("./SoftPets").MIRA_MASCOTS)
+  for (const props of [{}, { busy: true }, { happy: true }]) Robot({ variant: id, ...props });
+MoonLand({ wide: false });
+MiraMark({});
+const screen = JSON.stringify(load("./Welcome").Welcome({}));
+for (const t of ["Dein Tag.", "Willkommen zurück", "Google", "Mochi ist startklar. Und du?"])
+  assert(screen.includes(t), t);
+const { Answer, Question } = load("./Answer");
+Question({ text: "Hallo" });
+const rich = JSON.stringify(
+  Answer({
+    text: "# Titel\n\n**Stark**\n\n- Apfel\n- Birne\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n\x60\x60\x60js\nconst a=1;\n\x60\x60\x60",
+  }),
+);
+for (const t of ["Titel", "Stark", "Apfel", "Birne", "const a=1;"]) assert(rich.includes(t), t);
+console.log("JSX smoke checks passed");
+cache["expo-linear-gradient"] = { LinearGradient: "LinearGradient" };
+cache["expo-secure-store"] = { __esModule: true };
+cache["expo-crypto"] = require("node:crypto");
+cache["react-native"].Modal = "Modal";
+const { Library, Dock, useDock } = load("./Library");
+for (const width of [320, 390, 768, 1024]) {
+  cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+  const dock = useDock("test", "Apps");
+  dock.recent = ["Mira"];
+  const initial = JSON.stringify(Library({ dock }));
+  for (const word of ["Zuletzt geöffnet", "Alo-Apps", "Apps suchen", "Bearbeiten", "Übungen"])
+    assert(initial.includes(word), word);
+  dock.query = "uebungen";
+  const result = JSON.stringify(Library({ dock }));
+  assert(result.includes("Übungen") && !result.includes("Marketplace"));
+  dock.editing = true;
+  assert(JSON.stringify(Library({ dock })).includes("Dein Dock"));
+  dock.folders = [{ label: "Gruppe", id: "folder:test", apps: ["Mira", "Training"] }];
+  dock.tabs = ["folder:test", "Apps"];
+  dock.opened = "folder:test";
+  assert(JSON.stringify(Dock({ dock, active: "Mira" })).includes("Gruppe"));
+}
+console.log("Library, search, folder and editor JSX passed");
+cache["./client"] = { db: {} };
+cache["./nexus-data"] = {};
+const inbox = JSON.stringify(load("./Inbox").Inbox({ uid: "test" }));
+for (const word of ["Einladungen", "Anrufe", "Updates", "Freunde hinzufügen"])
+  assert(inbox.includes(word), word);
+console.log("Inbox JSX passed");
+
+cache["react-native"].Platform = { OS: "android", Version: 34 };
+cache["react-native"].NativeModules = { AloHealth: {} };
+const { Health } = load("./Health");
+const originalState = react.useState;
+for (const width of [320, 394, 768]) {
+  cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+  for (const [tab, word] of [
+    "Dein Tag",
+    "Schrittziel",
+    "Schlafschuld",
+    "Fitness & Erholung",
+    "Heutige Werte laden",
+  ].entries()) {
+    const today = load("./health-data").localDay();
+    const values = [
+      tab,
+      [
+        {
+          day: today,
+          steps: 4000,
+          active_kcal: 270,
+          sleep_min: 430,
+          weight_kg: null,
+          source: "manual",
+        },
+      ],
+      "",
+      today,
+      true,
+      8000,
+    ];
+    let index = 0;
+    react.useState = (initial) => [index < values.length ? values[index++] : initial, () => {}];
+    const screen = JSON.stringify(Health({ uid: "test" }));
+    assert(screen.includes(word), word);
+  }
+}
+react.useState = originalState;
+console.log("Health tabs JSX passed");
+// Verify the storage transition from the old pin array without touching real accounts.
+async function dockStorageTest() {
+  const saved = new Map([
+    ["dock.one", '["Health","Nexus"]'],
+    ["dock.bad", "{"],
+  ]);
+  const vault = cache["expo-secure-store"];
+  vault.getItemAsync = async (key) => saved.get(key);
+  vault.setItemAsync = async (key, value) => saved.set(key, value);
+  cache["react-native"].Alert = { alert() {} };
+  async function mount(uid) {
+    const values = [],
+      refs = [];
+    let index = 0,
+      first = true;
+    react.useState = (init) => {
+      const i = index++;
+      if (first) values[i] = init;
+      return [values[i], (v) => (values[i] = v)];
+    };
+    react.useEffect = (fn) => {
+      if (first) fn();
+    };
+    react.useRef = (value) => (refs[index++] ??= { current: value });
+    function render() {
+      index = 0;
+      return useDock(uid, "Apps");
+    }
+    render();
+    first = false;
+    await new Promise((resolve) => setImmediate(resolve));
+    return render();
+  }
+  const a = await mount("one");
+  assert.deepEqual(a.pins, ["Health", "Nexus"]);
+  assert.equal(a.label("Health"), "Gesundheit");
+  a.save(["folder:demo"], [{ id: "folder:demo", label: "Meine Apps", apps: ["Health", "Nexus"] }]);
+  await new Promise((resolve) => setImmediate(resolve));
+  const again = await mount("one");
+  assert.equal(again.label("folder:demo"), "Meine Apps");
+  assert.deepEqual(again.tabs, ["folder:demo", "Apps"]);
+  assert.deepEqual((await mount("two")).folders, []);
+  const corrupt = await mount("bad");
+  assert.equal(corrupt.ready, false);
+  corrupt.save(["Mira"]);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(saved.get("dock.bad"), "{");
+  console.log("Legacy pins, folder persistence, account isolation and damaged storage passed");
+}
+const { ChatHistory } = load("./Mira");
+const store = { ready: true, sessions: [] };
+assert(JSON.stringify(ChatHistory({ store })).includes("Erstes Gespräch beginnen"));
+store.sessions.push({
+  id: "a",
+  title: "Erkläre mir die Straße",
+  folder: "Reise",
+  pinned: true,
+  at: Date.now(),
+  messages: [
+    { role: "user", content: "Wo ist die Straße?" },
+    { role: "assistant", content: "Berlin" },
+  ],
+});
+const view = JSON.stringify(ChatHistory({ store }));
+for (const word of [
+  "Angeheftet",
+  "Reise",
+  "Gesprächsaktivität",
+  "Mira: Berlin",
+  "Straße",
+  "Mit Trainingsplan",
+])
+  assert(view.includes(word), word);
+console.log("Mira history rendering passed");
+cache["expo-speech-recognition"] = { useSpeechRecognitionEvent() {} };
+cache["expo-speech"] = {};
+const { Picker, Conversation } = load("./Composer");
+const picker = JSON.stringify(Picker({ anchor: { x: 18, y: 500 } }));
+assert(picker.includes("Dateien vom Gerät") && picker.includes("Werkzeuge"));
+const voice = JSON.stringify(Conversation({}));
+for (const label of ["Transkript", "Zum Mira-Chat zurückkehren", "Mikrofon wird verbunden"])
+  assert(voice.includes(label), label);
+const { VoiceIsland, Transcript } = load("./VoiceDisplay");
+for (const phase of ["connecting", "listening", "thinking", "speaking", "idle", "error"]) {
+  const island = JSON.stringify(VoiceIsland({ phase }));
+  assert(island.includes("Gespräch mit Mira beenden") && !island.includes("undefined"));
+}
+const log = JSON.stringify(
+  Transcript({
+    lines: [
+      { who: "Du", value: "Frage" },
+      { who: "Mira", value: "Antwort aus Berlin" },
+    ],
+    said: 8,
+  }),
+);
+assert(log.includes('"aus"') && log.includes("Berlin") && log.includes("Frage"));
+console.log("Mira picker, voice dialog, island and transcript JSX passed");
+cache["./skies.json"] = require("./skies.json");
+Object.assign(cache["react-native"], {
+  Switch: "Switch",
+  PanResponder: { create: () => ({ panHandlers: {} }) },
+  useColorScheme: () => "dark",
+});
+Object.assign(cache["react-native-svg"], { Polygon: "Polygon", SvgXml: "SvgXml" });
+const { Control, SpaceHero, useControl } = load("./Control");
+const settings = useControl("demo");
+for (const width of [320, 394, 768]) {
+  cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+  for (const [panel, words] of [
+    ["Kontrollzentrum", ["Gespräch mit Mira", "Automatisch", "Töne", "Alo Universum"]],
+    ["Zeiten", ["07:00", "Automatisch wechseln", "Speichern"]],
+    [
+      "Alo Universum",
+      [
+        "Mira",
+        "Training",
+        "Nexus",
+        "Spiele",
+        "Health",
+        "Dashboard",
+        "Marketplace",
+        "Universum drehen",
+      ],
+    ],
+  ]) {
+    const output = JSON.stringify(
+      Control({ control: { ...settings, panel }, uid: "demo", level: 5, voice: "Mikrofon ist an" }),
+    );
+    for (const word of words) assert(output.includes(word), word);
+  }
+  for (const active of ["school", "gym", "gaming", "night"]) {
+    const output = JSON.stringify(SpaceHero({ control: { ...settings, active }, name: "Demo" }));
+    assert(output.includes("<svg") && output.includes("Demo"));
+  }
+}
+let held = 0;
+const mini = VoiceIsland({ phase: "listening", controls: () => held++ });
+assert.equal(mini.children[0].props.delayLongPress, 480);
+mini.children[0].props.onLongPress();
+assert.equal(held, 1);
+console.log("Control center, long press, times, dashboard backgrounds and universe JSX passed");
+const { Universe } = load("./Universe");
+const { PLANETS } = load("./universe");
+let visits = 0;
+function findButton(node, label) {
+  if (!node || typeof node !== "object") return;
+  if (node.props?.accessibilityLabel === label) return node;
+  for (const child of (node.children || []).flat()) {
+    const match = findButton(child, label);
+    if (match) return match;
+  }
+}
+for (const p of PLANETS.filter((p) => load("./Library").dockIcons[p.name])) {
+  let i = 0;
+  react.useState = (init) => [i++ === 2 ? p.id : init, () => {}];
+  const tree = Universe({
+    uid: "demo",
+    feedback: { sound: false, tap() {} },
+    visit: (name) => {
+      assert.equal(name, p.name);
+      visits++;
+    },
+  });
+  findButton(tree, p.name).props.onPress();
+}
+react.useState = originalState;
+assert.equal(visits, 7);
+console.log("Seven selected planet destinations passed");
+const themed = load("./Theme");
+const { morning } = load("./palette");
+const input = {
+  style: { color: "white", backgroundColor: "#222222" },
+  placeholderTextColor: "#bbb",
+  value: "Test",
+};
+for (const light of [false, true, false]) {
+  appearance = { light, haptic: !light, sound: !light };
+  const field = themed.TextInput(input);
+  assert.equal(field.props.value, "Test");
+  assert.equal(field.props.style.color, light ? "#161616" : "white");
+  assert.equal(field.props.placeholderTextColor, light ? "#585858" : "#bbb");
+  const action = themed.Pressable({
+    style: ({ pressed }) => [{ backgroundColor: pressed ? "#181818" : "#242424" }],
+  });
+  assert.equal(
+    action.props.style({ pressed: true })[0].backgroundColor,
+    light ? "#f1f1f1" : "#181818",
+  );
+  assert.equal(!!action.props.android_disableSound, light);
+  const gradient = themed.LinearGradient({ colors: ["#233d4a", "#192b3c"] });
+  assert.equal(gradient.props.colors[0], light ? "#c9e6ff" : "#233d4a");
+  assert.equal(
+    themed.Text({ originalColors: true, style: { color: "white" } }).props.style.color,
+    "white",
+  );
+  const saved = JSON.stringify(ChatHistory({ store }));
+  assert(saved.includes(light ? "#161616" : "#fafafa"));
+  const answer = JSON.stringify(Question({ text: "Mira" }));
+  assert(answer.includes(light ? "#deedfa" : "#344451"));
+  const sky = JSON.stringify(MoonLand({ wide: false, palette: light ? morning : undefined }));
+  assert(sky.includes(light ? "#6f92c9" : "#0b1b30"));
+}
+console.log("Dark/light/dark transitions, field value, controls, Mira bubbles and scene passed");
+const market = JSON.stringify(load("./Marketplace").Marketplace({ uid: "u" }));
+for (const word of [
+  "Apps und Spiele suchen",
+  "Installierte verwalten",
+  "Empfohlen",
+  "Von Freunden",
+  "Werkzeuge",
+  "Spiele",
+  "Grid Defense",
+])
+  assert(market.includes(word), word);
+cache["chess.js"] = require("chess.js");
+react.useMemo = (fn) => fn();
+function simulateChess() {
+  const oldState = react.useState,
+    oldRef = react.useRef;
+  const state = [],
+    refs = [];
+  const { Board } = load("./ChessBoard");
+  function renderBoard() {
+    let i = 0;
+    react.useState = (init) => {
+      const k = i++;
+      if (!(k in state)) state[k] = k === 1 ? true : init;
+      return [state[k], (value) => (state[k] = value)];
+    };
+    let n = 0;
+    react.useRef = (value) => (refs[n++] ??= { current: value });
+    const ui = Board({ uid: "test" });
+    const buttons = [];
+    function collect(item) {
+      if (Array.isArray(item)) item.forEach(collect);
+      else if (item?.children) {
+        if (item.type === "Pressable") buttons.push(item);
+        collect(item.children);
+      }
+    }
+    collect(ui);
+    return { buttons, xml: JSON.stringify(ui) };
+  }
+  function click(name) {
+    const target = renderBoard().buttons.find(
+      (b) =>
+        b.props.accessibilityLabel?.startsWith(name + " ") ||
+        b.props.accessibilityLabel === name ||
+        b.children[0]?.children?.[0] === name,
+    );
+    assert(target && !target.props.disabled, name);
+    target.props.onPress();
+  }
+  const store = cache["expo-secure-store"];
+  store.setItemAsync = async () => {};
+  try {
+    assert.equal(renderBoard().buttons.filter((b) => b.props.accessibilityLabel).length, 64);
+    click("e2");
+    assert(renderBoard().xml.includes("e4 Zielfeld"));
+    click("e4");
+    assert(renderBoard().xml.includes("Schwarz am Zug"));
+    click("Startstellung");
+    assert(renderBoard().xml.includes("Stellung nach 0"));
+    click("Aktuelle Stellung");
+    click("Zurück");
+    assert(renderBoard().xml.includes("Weiß am Zug"));
+    click("Gegen Mira (lokaler Bot)");
+    click("Schwarz");
+    assert(renderBoard().xml.includes("Mira überlegt"));
+    click("Pause");
+    assert(renderBoard().xml.includes("Partie pausiert"));
+    click("Weiterspielen");
+    click("Matt in einem Zug");
+    click("f7");
+    click("g7");
+    assert(renderBoard().xml.includes("Schachmatt!"));
+    click("Zur Partie");
+    assert(renderBoard().xml.includes("Mira überlegt"));
+    console.log("Chess JSX: board, targets, e4, review, undo, mode, pause and mate passed");
+  } finally {
+    react.useState = oldState;
+    react.useRef = oldRef;
+  }
+}
+simulateChess();
+const shelf = load("./GameShelf").GameShelf;
+const { games } = load("./games");
+assert.equal(games.length, 4);
+for (const g of games) assert(load("./MarketArt").GameCover({ id: g.game }));
+for (const width of [320, 390, 768]) {
+  cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+  const gameUI = JSON.stringify(shelf({ uid: "u" }));
+  for (const label of ["Jede Steuerung", "Favoriten", "Zuletzt", ...games.map((g) => g.title)])
+    assert(gameUI.includes(label), label);
+}
+const savedState = react.useState;
+for (const [query, expected] of [
+  ["Mira", "Schon in Alo"],
+  ["Grid Defense", "Noch nicht installierte Apps"],
+  ["xyz123", "Keine Alo-App passt"],
+]) {
+  let n = 0;
+  react.useState = (initial) => [++n === 5 ? query : initial, () => {}];
+  const results = JSON.stringify(load("./Marketplace").Marketplace({ uid: "u" }));
+  assert(results.includes(expected), expected);
+}
+react.useState = savedState;
+console.log("Native games shelf, four covers and search sections passed");
+dockStorageTest().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

@@ -166,7 +166,9 @@ for (const path of ["/ai", "/chat", "/areas", "/training", "/profile", "/dashboa
     await expect(island).toBeVisible();
     await expect.poll(title).toBe(before);
     await expect(island).not.toHaveAttribute("data-wide");
-    await expect.poll(async () => (await island.boundingBox())!.width).toBeLessThan(60);
+    // A flat capsule with its sign and the time.
+    await expect.poll(async () => (await island.boundingBox())!.width).toBeLessThan(100);
+    expect((await island.boundingBox())!.height).toBeLessThan(46);
     const dock = (await page.locator(".alo-shell-dock").boundingBox())!;
     expect(dock.y + dock.height).toBeLessThanOrEqual(781);
     const field = page.locator("main textarea:visible").first();
@@ -364,3 +366,92 @@ test("the island can be laid aside and makes room for reading", async ({ member:
   await page.mouse.wheel(0, -600);
   await expect.poll(left).toBeLessThan(350);
 });
+
+for (const [width, scheme] of [
+  [320, "dark"],
+  [390, "light"],
+] as const)
+  test(`the island shows today and ticks off a task (${width}px)`, async ({ member: page }) => {
+    test.slow();
+    (await fillAccount(page)).postfach_items = [];
+    await page.clock.install({ time: new Date("2026-06-04T09:50:00") });
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width, height: 780 });
+    await open(page, "/profile");
+    const island = page.locator(".alo-island-tab");
+    await expect(island).toHaveCount(0);
+    // The quick timer's place shows how this account's own places are called.
+    await page.evaluate(() => dispatchEvent(new Event("alo-control-center")));
+    const centre = page.getByRole("dialog", { name: "Kontrollzentrum" });
+    await centre.getByRole("button", { name: "1 Min. Timer starten" }).click();
+    await page.evaluate(() => {
+      const known = Object.keys(localStorage).find((name) => name.includes("alo-quick-times"))!;
+      const put = (name: string, value: unknown) =>
+        localStorage.setItem(known.replace("alo-quick-times", name), JSON.stringify(value));
+      put("np-timetable", [
+        { id: "math1", day: 3, start: "10:00", end: "10:45", title: "Mathe", room: "204" },
+      ]);
+      put("alo-personal-calendar-v1", [
+        { id: "c1", title: "Zahnarzt", date: "2026-06-04", time: "15:30", category: "appointment" },
+      ]);
+      put("np-tasks", [
+        {
+          id: "task1",
+          title: "Referat vorbereiten",
+          done: false,
+          createdAt: "",
+          due: "2026-06-04",
+        },
+      ]);
+      put("alo-list-shopping", [
+        { id: "s1", name: "Hafermilch", done: false },
+        { id: "s2", name: "Bananen", done: false },
+      ]);
+      put("alo-list-countdown", [{ id: "d1", title: "Sommerferien", date: "2026-07-20" }]);
+      dispatchEvent(new Event("alo-island-changed"));
+    });
+    await centre.getByRole("button", { name: "Beenden" }).click();
+    const today = centre.getByRole("region", { name: "Heute", exact: true });
+    await expect(today).toContainText("Zahnarzt");
+    expect(await problems(page)).toEqual([]);
+    await centre.getByRole("switch", { name: "Insel immer zeigen" }).click();
+    await shot(page, `day-centre-${width}`);
+    await page.keyboard.press("Escape");
+
+    // Half an hour before it begins, the lesson comes to the island by itself.
+    await expect(island).toContainText("Mathe");
+    await expect(island.locator("time")).toHaveText(/^(10|9):\d\d$/);
+    await island.click();
+    const panel = page.getByRole("dialog", { name: "Läuft gerade" });
+    await expect(panel).toContainText(/10:00 bis 10:45 Uhr, Raum\s204/);
+    await expect(panel).toContainText("Hafermilch, Bananen");
+    await expect(panel).toContainText("Noch 46 Tage");
+    await expect(panel).toContainText(/\d+\/40/);
+    await page.waitForTimeout(500);
+    expect(await problems(page)).toEqual([]);
+    await shot(page, `day-panel-${width}`);
+    await panel.getByRole("button", { name: "Referat vorbereiten erledigt" }).click();
+    await expect(panel).not.toContainText("Referat vorbereiten");
+    await page
+      .locator("[data-sonner-toast]", { hasText: "Referat" })
+      .getByRole("button", { name: "Rückgängig" })
+      .click();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const key = Object.keys(localStorage).find((name) => name.includes("np-tasks"))!;
+          return JSON.parse(localStorage.getItem(key)!)[0].done;
+        }),
+      )
+      .toBe(false);
+
+    // Without anything that goes on it only stays because that was asked for.
+    await page.evaluate(() => {
+      const key = Object.keys(localStorage).find((name) => name.includes("np-timetable"))!;
+      localStorage.removeItem(key);
+      dispatchEvent(new Event("alo-island-changed"));
+    });
+    await expect(island).toContainText("Dein Tag, 1 Termin, 1 Aufgabe");
+    await expect(island).not.toHaveAttribute("data-wide");
+    await shot(page, `day-quiet-${width}`);
+  });

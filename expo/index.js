@@ -1,0 +1,965 @@
+import { Marketplace } from "./Marketplace";
+import { View, Text, Pressable, TextInput, ScrollView, SafeAreaView, Tint, Theme } from "./Theme";
+import { Control, useControl } from "./Control";
+import { labels as voiceLabels } from "./VoiceDisplay";
+import { Conversation, Fold, Picker } from "./Composer";
+import { askMira } from "./mira-request";
+import { createMiraChatTitle } from "./mira-chat-title";
+import { Health } from "./Health";
+import { Inbox } from "./Inbox";
+import { Bubble, NewChat } from "./Nexus";
+import { target, writable, conversations, transcript, deliver } from "./nexus-data";
+import { randomUUID } from "expo-crypto";
+import { Programs } from "./Program";
+import { Account, Contacts } from "./Preferences";
+import * as vault from "expo-secure-store";
+import { useChats, ChatHistory, Sidebar, QuickTools, CloudHistory } from "./Mira";
+import { Explore, pages } from "./Explore";
+import { Library, useDock, Dock } from "./Library";
+import { Daily } from "./Sections";
+import React, { useEffect, useState, useRef } from "react";
+import { registerRootComponent } from "expo";
+import {
+  StatusBar,
+  AppState,
+  BackHandler,
+  Alert,
+  Animated,
+  useWindowDimensions,
+} from "react-native";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
+
+import * as Browser from "expo-web-browser";
+import {
+  ExpoSpeechRecognitionModule as Voice,
+  useSpeechRecognitionEvent,
+} from "expo-speech-recognition";
+import * as Speech from "expo-speech";
+import PanelLeft from "lucide-react-native/icons/panel-left";
+import UserRound from "lucide-react-native/icons/user-round";
+import Settings2 from "lucide-react-native/icons/settings-2";
+import ChevronDown from "lucide-react-native/icons/chevron-down";
+import Plus from "lucide-react-native/icons/plus";
+import Mic from "lucide-react-native/icons/mic";
+import ArrowUp from "lucide-react-native/icons/arrow-up";
+import AudioLines from "lucide-react-native/icons/audio-lines";
+
+import ArrowLeft from "lucide-react-native/icons/arrow-left";
+
+import { Answer, Question } from "./Answer";
+import Square from "lucide-react-native/icons/square";
+import { Horizon } from "./Horizon";
+import { Robot } from "./Art";
+import { db } from "./client";
+const row = { flexDirection: "row", alignItems: "center", gap: 12 };
+const card = { padding: 16, borderRadius: 22, backgroundColor: "#191a20", marginVertical: 5 };
+const blue = "#badcff";
+function T({ children, size = 16, color = "white", bold = false }) {
+  return (
+    <Text style={{ fontSize: size, color, fontWeight: bold ? "700" : "400" }}>{children}</Text>
+  );
+}
+function Btn({ children, onPress, disabled }) {
+  return (
+    <Pressable
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => ({ ...card, opacity: pressed || disabled ? 0.5 : 1 })}
+    >
+      <T color={blue}>{children}</T>
+    </Pressable>
+  );
+}
+function Icon({ I, label, onPress, color = "white", bg = "transparent", size = 20 }) {
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={{
+        width: 45,
+        height: 45,
+        borderRadius: 24,
+        backgroundColor: bg,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <Tint icon={I} size={size} color={color} strokeWidth={1.8} />
+    </Pressable>
+  );
+}
+import { Welcome, Pets } from "./Welcome";
+import { MIRA_MASCOTS } from "./SoftPets";
+function Login() {
+  const [email, E] = useState(""),
+    [password, P] = useState(""),
+    [busy, B] = useState(false);
+  async function login(mode, name) {
+    if (mode === "signUp" && !name) return Alert.alert("Bitte gib einen Anzeigenamen ein.");
+    if (mode === "signUp" && (password.length < 6 || password.length > 72))
+      return Alert.alert("Bitte 6 bis 72 Zeichen als Passwort eingeben.");
+    B(true);
+    try {
+      if (mode === "Google") {
+        const redirectTo = "app.lovable.nosypushup://auth/callback";
+        const { data, error } = await db.auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo, skipBrowserRedirect: true },
+        });
+        if (error) throw error;
+        const res = await Browser.openAuthSessionAsync(data.url, redirectTo);
+        if (res.type !== "success") return;
+        const url = new URL(res.url);
+        if (
+          url.protocol + "//" + url.host + url.pathname !== redirectTo ||
+          !url.searchParams.get("code")
+        )
+          throw Error();
+        const result = await db.auth.exchangeCodeForSession(url.searchParams.get("code"));
+        if (result.error) throw result.error;
+      } else {
+        const { data, error } = await db.auth[mode]({
+          email: email.trim(),
+          password,
+          ...(mode === "signUp" ? { options: { data: { display_name: name } } } : {}),
+        });
+        if (error) throw error;
+        if (!data.session) Alert.alert("Bitte bestätige deine E-Mail-Adresse.");
+      }
+    } catch {
+      Alert.alert("Anmeldung fehlgeschlagen", "Prüfe deine Angaben und die Internetverbindung.");
+    } finally {
+      B(false);
+      P("");
+    }
+  }
+  return <Welcome {...{ login, email, password, E, P, busy }} />;
+}
+function Shell({ uid }) {
+  const [stack, S] = useState(["Mira"]),
+    page = stack.at(-1),
+    [peer, C] = useState(null),
+    [profile, F] = useState({}),
+    [items, D] = useState([]),
+    [state, L] = useState(""),
+    [refresh, R] = useState(0);
+  const dock = useDock(uid, page);
+  const control = useControl(uid);
+  const [voicePhase, reportVoice] = useState("connecting");
+  function controls() {
+    control.show("Kontrollzentrum");
+  }
+  function restore() {
+    go("Mira");
+    minimize(false);
+  }
+  function dm(x) {
+    if (sending.current) return;
+    reply(null);
+    C(x);
+    A("");
+    go("Chat");
+  }
+
+  const [history, H] = useState([]),
+    [prompt, P] = useState(""),
+    [draft, A] = useState(""),
+    [busy, B] = useState(false);
+  const store = useChats(uid);
+  const [quote, reply] = useState(null);
+  const pendingMessage = useRef(null);
+  const sending = useRef(false);
+  const request = useRef(null);
+  const fresh = useRef(null);
+  useEffect(() => () => request.current?.abort(), []);
+  const [picker, showPicker] = useState(null),
+    [talk, talking] = useState(false),
+    [small, minimize] = useState(false);
+  const spokenRequest = useRef(null);
+  function endVoice() {
+    spokenRequest.current?.abort();
+    talking(false);
+    minimize(false);
+  }
+  const composer = useRef(),
+    field = useRef();
+  function insert(text) {
+    const next = prompt.trim() ? prompt + "\n" + text : text;
+    if (next.length > 6000)
+      return Alert.alert("Entwurf zu lang", "Maximal 6.000 Zeichen einschließlich Datei.");
+    P(next);
+    showPicker(null);
+    requestAnimationFrame(() => field.current?.focus());
+  }
+  const [sidebar, showSidebar] = useState(false);
+  const [readReplies, read] = useState(false);
+  const [scene, showScene] = useState(true);
+  const [mascot, setMascot] = useState("pixel");
+  const preferenceKey = "alo.preferences." + uid;
+  useEffect(() => {
+    let live = true;
+    vault
+      .getItemAsync(preferenceKey)
+      .then((raw) => {
+        if (live && raw) {
+          const options = JSON.parse(raw);
+          if (MIRA_MASCOTS.some((m) => m.id === options.mascot)) setMascot(options.mascot);
+          showScene(options.scene !== false);
+          read(options.read === true);
+        }
+      })
+      .catch(() => Alert.alert("Einstellungen konnten nicht geladen werden."));
+    return () => {
+      live = false;
+    };
+  }, [preferenceKey]);
+  function prefer(visible, speak, pet = mascot) {
+    setMascot(pet);
+    showScene(visible);
+    read(speak);
+    vault
+      .setItemAsync(preferenceKey, JSON.stringify({ scene: visible, read: speak, mascot: pet }))
+      .catch(() => Alert.alert("Einstellungen konnten nicht gespeichert werden."));
+  }
+  const targetMessage = useRef(-1);
+  function open(id, messages = [], hit = -1) {
+    if (busy) return;
+    endVoice();
+    fresh.current = null;
+    targetMessage.current = hit;
+    store.choose(id);
+    H(messages);
+    P("");
+    S(["Mira"]);
+    Speech.stop();
+  }
+  const [listening, listen] = useState(false);
+  useSpeechRecognitionEvent("start", () => listen(true));
+  useSpeechRecognitionEvent("end", () => listen(false));
+  useSpeechRecognitionEvent("result", (e) => {
+    if (!talk && e.isFinal && e.results[0])
+      P((previous) => (previous + " " + e.results[0].transcript).trim().slice(0, 6000));
+  });
+  useSpeechRecognitionEvent("error", (e) => {
+    listen(false);
+    if (!talk && e.error !== "aborted") Alert.alert("Diktat nicht verfügbar", e.message);
+  });
+  useEffect(() => {
+    if (!talk) Voice.abort();
+  }, [page, talk]);
+  useEffect(() => () => Voice.abort(), []);
+  async function dictate() {
+    if (listening) return Voice.stop();
+    try {
+      const permission = await Voice.requestPermissionsAsync();
+      if (!permission.granted) return Alert.alert("Mikrofonzugriff erforderlich");
+      Voice.start({ lang: "de-DE", interimResults: false });
+    } catch {
+      Alert.alert("Spracherkennung nicht verfügbar");
+    }
+  }
+  const scroll = useRef(),
+    float = useRef(new Animated.Value(0)).current;
+  function refreshProfile() {
+    db.from("profiles")
+      .select("display_name,avatar_url,level,xp,current_streak,daily_goal")
+      .eq("id", uid)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!error && data) F(data);
+      })
+      .catch(() => {});
+  }
+  const go = (p) => {
+    if (p === page) return;
+    fresh.current = null;
+    D([]);
+    L("");
+    S((s) => (s.includes(p) ? s.slice(0, s.indexOf(p) + 1) : [...s, p]));
+  };
+  const back = () => {
+    if (stack.length > 1) {
+      D([]);
+      L("");
+      S((s) => s.slice(0, -1));
+    }
+  };
+  useEffect(() => {
+    const a = Animated.loop(
+      Animated.sequence(
+        [0, -3].map((toValue) =>
+          Animated.timing(float, { toValue, duration: 1600, useNativeDriver: true }),
+        ),
+      ),
+    );
+    a.start();
+    refreshProfile();
+    const foreground = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        refreshProfile();
+        R((n) => n + 1);
+      }
+    });
+    const channel = db
+      .channel("profile-" + uid)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "profiles", filter: "id=eq." + uid },
+        refreshProfile,
+      )
+      .subscribe();
+    return () => {
+      foreground.remove();
+      db.removeChannel(channel);
+      a.stop();
+      Speech.stop();
+    };
+  }, []);
+  useEffect(() => {
+    const h = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (stack.length < 2) return false;
+      back();
+      return true;
+    });
+    return () => h.remove();
+  }, [stack]);
+  useEffect(() => {
+    let alive = true,
+      channel,
+      generation = 0;
+    D([]);
+    L("");
+    async function load() {
+      const current = ++generation;
+      let q;
+      switch (page) {
+        case "Nexus":
+          q = conversations(db);
+          break;
+        case "Chat":
+          q = transcript(db, peer);
+          break;
+        case "Training":
+          q = db
+            .from("workouts")
+            .select("count,duration_ms,created_at,exercises(name)")
+            .eq("user_id", uid)
+            .order("created_at", { ascending: false })
+            .limit(60);
+          break;
+        default:
+          return;
+      }
+      const { data, error } = await Promise.resolve(q).catch(() => ({ error: true }));
+      if (alive && generation === current) {
+        D(page === "Chat" ? data?.reverse() || [] : data || []);
+        L(
+          error
+            ? typeof error === "string"
+              ? error
+              : "Laden fehlgeschlagen"
+            : data?.length
+              ? ""
+              : "Keine Einträge",
+        );
+      }
+    }
+    load();
+    if (page === "Chat")
+      channel = db
+        .channel(target(peer).column + "-" + target(peer).id)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "messages",
+            filter: target(peer).column + "=eq." + target(peer).id,
+          },
+          load,
+        )
+        .subscribe();
+    return () => {
+      alive = false;
+      if (channel) db.removeChannel(channel);
+    };
+  }, [page, peer, refresh]);
+  async function sendSpoken(content) {
+    if (!talk || spokenRequest.current) return;
+    const controller = new AbortController();
+    spokenRequest.current = controller;
+    try {
+      const reply = await askMira(db, uid, history, content, controller.signal);
+      if (controller.signal.aborted) return;
+      const completed = [
+        ...history,
+        { role: "user", content },
+        { role: "assistant", content: reply },
+      ];
+      targetMessage.current = -1;
+      H(completed);
+      store.record(completed);
+      return reply;
+    } finally {
+      if (spokenRequest.current === controller) spokenRequest.current = null;
+    }
+  }
+  async function send() {
+    const ai = page === "Mira",
+      content = (ai ? prompt : draft).trim();
+    if (ai && talk) return;
+    if (!content || busy || sending.current) return;
+    if (ai && !store.ready && store.current !== "temp") {
+      Alert.alert("Verlauf nicht verfügbar", "Du kannst einen temporären Chat öffnen.");
+      return;
+    }
+    const controller = ai ? new AbortController() : null;
+    if (ai) targetMessage.current = -1;
+    request.current = controller;
+    sending.current = true;
+    B(true);
+    try {
+      if (ai) {
+        const reply = await askMira(db, uid, history, content, controller.signal);
+        if (controller.signal.aborted) return;
+        const completed = [
+          ...history,
+          { role: "user", content },
+          { role: "assistant", content: reply },
+        ];
+        fresh.current = completed.at(-1);
+        H(completed);
+        store.record(completed);
+        if (readReplies) Speech.speak(reply.slice(0, 3500), { language: "de-DE" });
+        P("");
+        return reply;
+      } else {
+        const {
+          data: { session },
+        } = await db.auth.getSession();
+        if (session?.user.id !== uid) throw Error();
+        const t = target(peer);
+        const payload = {
+          user_id: uid,
+          content,
+          [t.column]: t.id,
+          [t.other]: null,
+          reply_to_id: quote?.id ?? null,
+        };
+        const signature = JSON.stringify(payload);
+        if (pendingMessage.current?.signature !== signature)
+          pendingMessage.current = { signature, id: randomUUID() };
+        await deliver(db, peer, { ...payload, id: pendingMessage.current.id });
+        pendingMessage.current = null;
+        reply(null);
+        A("");
+        R((x) => x + 1);
+      }
+    } catch (e) {
+      if (controller?.signal.aborted) return;
+
+      Alert.alert(
+        ai ? "Mira" : "Nachricht konnte nicht bestätigt werden.",
+        ai ? e.message : undefined,
+      );
+    } finally {
+      request.current = null;
+      sending.current = false;
+      B(false);
+    }
+  }
+  const ai = page === "Mira",
+    chat = page === "Chat",
+    empty = ai && !history.length;
+  const activeTab =
+    page === "Chat"
+      ? "Nexus"
+      : ["Verlauf", "Aufgaben", "Mira-Einstellungen"].includes(page)
+        ? "Mira"
+        : page === "Profil"
+          ? "Einstellungen"
+          : page;
+  const menu = (names) =>
+    names.map((x) => (
+      <Btn key={x} onPress={() => go(x)}>
+        {x}
+      </Btn>
+    ));
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const compact = width < 360;
+  const chatTitle =
+    ai && history.length && store.current !== "temp"
+      ? createMiraChatTitle(
+          store.sessions.find((item) => item.id === store.current)?.title || history[0].content,
+        )
+      : "";
+  const name = profile.display_name || "";
+  return (
+    <Theme.Provider value={control}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#000" }}>
+        <StatusBar barStyle={control.light ? "dark-content" : "light-content"} />
+        <View style={{ flex: 1 }}>
+          {empty && !busy && scene && (
+            <Horizon light={control.light} bottom={height > 650 ? 62 : 66} />
+          )}
+          {ai && picker && (
+            <Picker anchor={picker} close={() => showPicker(null)} insert={insert} />
+          )}
+          {talk && (
+            <Conversation
+              send={sendSpoken}
+              cancel={() => spokenRequest.current?.abort()}
+              close={endVoice}
+              small={small}
+              minimize={() => minimize(true)}
+              restore={restore}
+              controls={controls}
+              report={reportVoice}
+            />
+          )}
+          <Control
+            control={control}
+            uid={uid}
+            level={profile.level}
+            go={go}
+            dm={dm}
+            voice={talk && small ? voiceLabels[voicePhase] : null}
+            restore={restore}
+            end={endVoice}
+          />
+          <Sidebar
+            visible={sidebar}
+            close={() => showSidebar(false)}
+            go={go}
+            open={open}
+            busy={busy}
+          />
+          {page === "Apps" ? (
+            <Library go={go} dock={dock} controls={controls} />
+          ) : (
+            <>
+              <View style={{ height: ai ? (chatTitle ? 94 : 78) : 60, justifyContent: "center" }}>
+                <View
+                  style={{
+                    ...row,
+                    paddingHorizontal: compact ? 6 : 13,
+                    justifyContent: "space-between",
+                    height: 44,
+                  }}
+                >
+                  <Icon
+                    I={ai ? PanelLeft : ArrowLeft}
+                    size={18}
+                    label={ai ? "Menü" : "Zurück"}
+                    onPress={() => (ai ? showSidebar(true) : back())}
+                  />
+                  <View style={{ ...row, gap: compact ? 0 : 6 }}>
+                    <Icon I={UserRound} size={19} label="Profil" onPress={() => go("Profil")} />
+                    <Icon
+                      I={Settings2}
+                      size={19}
+                      label="Einstellungen"
+                      onPress={() => go(ai ? "Mira-Einstellungen" : "Einstellungen")}
+                    />
+                  </View>
+                </View>
+                <Pressable
+                  onPress={() => (ai ? showSidebar(true) : go("Apps"))}
+                  style={{
+                    position: "absolute",
+                    left: ai ? (compact ? 94 : 110) : compact ? 70 : 84,
+                    right: compact ? 94 : 110,
+                    top: ai ? 15 : 0,
+                    height: ai ? 48 : 60,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 5,
+                  }}
+                >
+                  {ai && (
+                    <Animated.View style={{ marginRight: 12, transform: [{ translateY: float }] }}>
+                      <Robot variant={mascot} busy={busy} />
+                    </Animated.View>
+                  )}
+                  <Text
+                    numberOfLines={1}
+                    style={{ color: "#fafafa", fontSize: 15.2, fontWeight: "700", flexShrink: 1 }}
+                  >
+                    {chat
+                      ? peer.other_name
+                      : page === "Health"
+                        ? "Gesundheit"
+                        : page === "Marketplace"
+                          ? "Alo"
+                          : page}
+                  </Text>
+                  {ai && <Tint icon={ChevronDown} color="#bbb" size={16} />}
+                </Pressable>
+                {!!chatTitle && (
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      position: "absolute",
+                      bottom: 21,
+                      alignSelf: "center",
+                      maxWidth: "52%",
+                      fontSize: 12,
+                      color: "#fafafa",
+                      fontWeight: "700",
+                    }}
+                  >
+                    {chatTitle}
+                  </Text>
+                )}
+                {ai && (
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      position: "absolute",
+                      bottom: 5,
+                      alignSelf: "center",
+                      color: "#c8c8c8",
+                      fontSize: 11.2,
+                      includeFontPadding: false,
+                    }}
+                  >
+                    {store.current === "temp"
+                      ? "Temporärer Chat"
+                      : "Google Gemini (eigener API-Key)"}
+                  </Text>
+                )}
+              </View>
+              <View style={{ flex: 1, minHeight: 0 }}>
+                {empty && !busy ? (
+                  <View style={{ flex: 1, justifyContent: "center" }}>
+                    <Text
+                      style={{
+                        color: "white",
+                        fontSize: compact ? 19 : 21,
+                        lineHeight: compact ? 21 : 23,
+                        paddingHorizontal: 20,
+                        includeFontPadding: false,
+                        fontWeight: "700",
+                        textAlign: "center",
+                        letterSpacing: -0.6,
+                      }}
+                    >
+                      Hallo{name ? " " + name : ""}.{"\n"}Wobei kann ich helfen?
+                    </Text>
+                  </View>
+                ) : (
+                  <ScrollView
+                    keyboardShouldPersistTaps="handled"
+                    key={page}
+                    ref={scroll}
+                    contentContainerStyle={{
+                      padding: 16,
+                      ...(ai
+                        ? { width: "100%", alignSelf: "center", maxWidth: width >= 900 ? 832 : 512 }
+                        : {}),
+                    }}
+                    onContentSizeChange={() => {
+                      if ((ai && targetMessage.current < 0) || chat) scroll.current?.scrollToEnd();
+                    }}
+                  >
+                    {page === "Programme" && <Programs uid={uid} foreground={refresh} />}
+                    {pages.includes(page) && (
+                      <Explore
+                        control={control}
+                        foreground={refresh}
+                        page={page}
+                        uid={uid}
+                        go={go}
+                        profile={profile}
+                        onSaved={() => {
+                          refreshProfile();
+                          go("Training");
+                          Alert.alert("Training gespeichert");
+                        }}
+                      />
+                    )}
+                    {page === "Verlauf" && (
+                      <>
+                        <ChatHistory store={store} busy={busy} open={open} />
+                        <CloudHistory uid={uid} busy={busy} open={open} />
+                      </>
+                    )}
+                    {page === "Aufgaben" && (
+                      <QuickTools
+                        pick={(value) => {
+                          if (!busy) {
+                            P(value);
+                            go("Mira");
+                          }
+                        }}
+                      />
+                    )}
+                    {page === "Mira-Einstellungen" && (
+                      <>
+                        <T bold size={22}>
+                          Mira
+                        </T>
+                        <T bold>Begleiter</T>
+                        <Pets selected={mascot} pick={(pet) => prefer(scene, readReplies, pet)} />
+                        <Btn onPress={() => prefer(!scene, readReplies)}>
+                          Mondlandschaft · {scene ? "Ein" : "Aus"}
+                        </Btn>
+                        <Btn
+                          onPress={() => {
+                            Speech.stop();
+                            prefer(scene, !readReplies);
+                          }}
+                        >
+                          Antworten vorlesen · {readReplies ? "Ein" : "Aus"}
+                        </Btn>
+                        {menu(["Verlauf", "Aufgaben", "Profil"])}
+                      </>
+                    )}
+                    {ai &&
+                      history.map((m, i) => (
+                        <View
+                          key={i}
+                          onLayout={(e) => {
+                            if (targetMessage.current !== i) return;
+                            const y = e.nativeEvent.layout.y;
+                            requestAnimationFrame(() => {
+                              if (targetMessage.current === i)
+                                scroll.current?.scrollTo({
+                                  y: Math.max(0, y - 16),
+                                  animated: false,
+                                });
+                            });
+                          }}
+                        >
+                          {m.role === "user" ? (
+                            <Question text={m.content} />
+                          ) : (
+                            <Answer text={m.content} animate={m === fresh.current} />
+                          )}
+                        </View>
+                      ))}
+                    {ai && busy && request.current && (
+                      <>
+                        <Question text={prompt.trim()} />
+                        <View style={row}>
+                          <Robot variant={mascot} busy />
+                          <T color="#bbb">Mira denkt nach …</T>
+                        </View>
+                      </>
+                    )}
+
+                    {["Einstellungen", "Profil"].includes(page) && (
+                      <Account profile={profile} go={go} details={page === "Profil"} />
+                    )}
+                    {page === "Postfach" && (
+                      <Inbox
+                        uid={uid}
+                        open={(x) => {
+                          if (sending.current) return;
+                          reply(null);
+                          C(x);
+                          A("");
+                          go("Chat");
+                        }}
+                      />
+                    )}
+                    {page === "Nexus" && (
+                      <NewChat
+                        uid={uid}
+                        open={(x) => {
+                          if (sending.current) return;
+                          reply(null);
+                          C(x);
+                          A("");
+                          go("Chat");
+                        }}
+                      />
+                    )}
+                    {page === "Nexus" && (
+                      <Contacts
+                        items={items}
+                        select={(x) => {
+                          if (sending.current) return;
+                          reply(null);
+                          C(x);
+                          A("");
+                          go("Chat");
+                        }}
+                      />
+                    )}
+                    {page === "Training" && menu(["Übungen", "Programme"])}
+                    {page === "Training" && <Daily uid={uid} refresh={refresh} />}
+                    {page === "Spiele" && <GameShelf key={uid} uid={uid} />}
+                    {page === "Health" && <Health uid={uid} go={go} />}
+                    {page === "Marketplace" && (
+                      <Marketplace key={uid} uid={uid} go={go} foreground={refresh} />
+                    )}
+                    {["Nexus", "Training", "Chat"].includes(page) && (
+                      <Btn onPress={() => R((x) => x + 1)}>Aktualisieren</Btn>
+                    )}
+                    {!!state && <T>{state}</T>}
+                    {items.map((x, i) =>
+                      chat ? (
+                        <Bubble
+                          key={x.id}
+                          m={x}
+                          uid={uid}
+                          peer={peer}
+                          reply={(m) => {
+                            if (!sending.current) reply(m);
+                          }}
+                          reload={() => R((x) => x + 1)}
+                        />
+                      ) : page === "Training" ? (
+                        <View key={i} style={card}>
+                          <T bold>{x.exercises?.name}</T>
+                          <T>
+                            {x.created_at?.slice(0, 10)} · {x.count} Wiederholungen
+                          </T>
+                        </View>
+                      ) : null,
+                    )}
+                  </ScrollView>
+                )}
+              </View>
+              {chat && quote && (
+                <Pressable
+                  disabled={busy}
+                  onPress={() => reply(null)}
+                  style={{ margin: 12, borderLeftWidth: 3, borderColor: blue, padding: 8 }}
+                >
+                  <T color={blue} size={13}>
+                    Antwort an {quote.user_id === uid ? "dich" : quote.name} · Abbrechen ×
+                  </T>
+                  <Text numberOfLines={1} style={{ color: "white" }}>
+                    {quote.content || "Anhang"}
+                  </Text>
+                </Pressable>
+              )}
+              {(ai || (chat && writable(peer))) && (
+                <View
+                  ref={composer}
+                  collapsable={false}
+                  style={{
+                    ...row,
+                    gap: compact ? 0 : 3,
+                    width: Math.min(width - 24, width >= 900 ? 832 : 512),
+                    alignSelf: "center",
+                    marginHorizontal: 12,
+                    marginBottom: height > 650 ? Math.max(0, 18 - insets.bottom) : 0,
+                    backgroundColor: "#222222",
+                    borderRadius: 32,
+                    padding: 6,
+                  }}
+                >
+                  {ai && (
+                    <Icon
+                      I={Plus}
+                      label="Anhänge und Werkzeuge öffnen"
+                      onPress={() => {
+                        if (!busy && !listening && !talk)
+                          composer.current?.measureInWindow((x, y) => showPicker({ x: x + 6, y }));
+                      }}
+                    />
+                  )}
+                  <TextInput
+                    style={{
+                      flex: 1,
+                      color: "white",
+                      fontSize: compact ? 14 : 16,
+                      paddingHorizontal: 6,
+                      includeFontPadding: false,
+                      paddingVertical: 9,
+                      maxHeight: 120,
+                    }}
+                    multiline
+                    ref={field}
+                    onFocus={() => {
+                      if (ai && talk) endVoice();
+                    }}
+                    maxLength={ai ? 6000 : 2000}
+                    editable={!busy}
+                    placeholder={busy ? "…" : ai ? "Frag Mira …" : "Nachricht"}
+                    placeholderTextColor="#bbb"
+                    value={ai ? (request.current ? "" : prompt) : draft}
+                    onChangeText={ai ? P : A}
+                  />
+                  {ai && (
+                    <Icon
+                      I={Mic}
+                      label="Diktat"
+                      color={listening ? "#ff6969" : "white"}
+                      onPress={() => (talk ? minimize(false) : dictate())}
+                    />
+                  )}
+                  <Icon
+                    I={ai && request.current ? Square : ArrowUp}
+                    label={ai && request.current ? "Antwort stoppen" : "Senden"}
+                    size={22}
+                    bg={(ai ? prompt : draft).trim() ? blue : "#828282"}
+                    color="#141414"
+                    onPress={ai && request.current ? () => request.current?.abort() : send}
+                  />
+                  {ai && (
+                    <Fold away={!!prompt.trim()}>
+                      <Icon
+                        I={AudioLines}
+                        label="Sprachgespräch mit Mira starten"
+                        bg="#c1dfff"
+                        color="#101820"
+                        onPress={() => {
+                          if (talk) return minimize(false);
+                          if (busy || listening || prompt.trim()) return;
+                          if (!store.ready && store.current !== "temp")
+                            return Alert.alert(
+                              "Verlauf nicht verfügbar",
+                              "Du kannst einen temporären Chat öffnen.",
+                            );
+                          Speech.stop();
+                          field.current?.blur();
+                          minimize(false);
+                          talking(true);
+                        }}
+                      />
+                    </Fold>
+                  )}
+                </View>
+              )}
+            </>
+          )}
+          <Dock dock={dock} go={go} active={activeTab} />
+        </View>
+      </SafeAreaView>
+    </Theme.Provider>
+  );
+}
+import { GameShelf } from "./GameShelf";
+function App() {
+  const [session, set] = useState(undefined);
+  useEffect(() => {
+    const { data } = db.auth.onAuthStateChange((_, s) => set(s));
+    const sub = AppState.addEventListener("change", (s) =>
+      s === "active" ? db.auth.startAutoRefresh() : db.auth.stopAutoRefresh(),
+    );
+    return () => {
+      data.subscription.unsubscribe();
+      sub.remove();
+    };
+  }, []);
+  return (
+    <SafeAreaProvider>
+      {session ? (
+        <Shell key={session.user.id} uid={session.user.id} />
+      ) : (
+        <SafeAreaView style={{ flex: 1, backgroundColor: "#000" }}>
+          <StatusBar barStyle="light-content" />
+          {session === null ? <Login /> : null}
+        </SafeAreaView>
+      )}
+    </SafeAreaProvider>
+  );
+}
+registerRootComponent(App);
