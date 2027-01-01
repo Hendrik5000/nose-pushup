@@ -214,10 +214,24 @@ export function SpotlightPanel({
   const { light } = useTheme();
   const { width, fontScale = 1 } = useWindowDimensions();
   const [focused, setFocused] = useState(true);
+  const [resultRevision, reviseResults] = useState(0);
   const field = useRef(null);
+  const queryScope = useRef({ query });
+  if (queryScope.current.query !== query) queryScope.current = { query };
+  const issuedQuery = queryScope.current;
   if (!lease?.current()) return null;
+  // Invalidate pending result callbacks immediately on an edit, before the next render.
+  const resultLease = {
+    ...lease,
+    current: () => lease.current() && queryScope.current === issuedQuery,
+  };
   const change = (value) => {
-    if (lease.current()) onQuery(value);
+    if (!lease.current()) return;
+    if (value !== queryScope.current.query) {
+      queryScope.current = { query: value };
+      reviseResults((previous) => previous + 1);
+    }
+    onQuery(value);
   };
   const submit = () => {
     // All current Android results are computed while typing. The arrow shows
@@ -226,6 +240,7 @@ export function SpotlightPanel({
     field.current?.blur();
     Keyboard.dismiss();
   };
+  const resultKey = `${resultRevision}:${query}`;
   const answer = spotlightAnswer(query);
   const typed = !!query.trim();
   const miraText = typeof onAskMira === "function" ? spotlightMiraQuery(query) : null;
@@ -332,11 +347,13 @@ export function SpotlightPanel({
           <ArrowRight size={20} color={typed ? (light ? "#fff" : "#111214") : "#949494"} />
         </Pressable>
       </View>
+      {/* Replace only the results subtree; the input keeps its focus and native identity. */}
       <ScrollView
+        key={resultKey}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingTop: 24, paddingBottom: 24, gap: 22 }}
       >
-        {!!answer && <SpotlightInstantAnswer key={answer.input} answer={answer} lease={lease} />}
+        {!!answer && <SpotlightInstantAnswer key={resultKey} answer={answer} lease={resultLease} />}
         {!typed && !!quick.length && (
           <View style={{ gap: 12 }}>
             <Text accessibilityRole="header" style={{ ...ink, fontSize: 18, fontWeight: "700" }}>
@@ -349,7 +366,7 @@ export function SpotlightPanel({
                   accessibilityRole="button"
                   accessibilityLabel={app.label + " öffnen"}
                   onPress={() => {
-                    if (lease.current()) onOpen(app.id);
+                    if (resultLease.current()) onOpen(app.id);
                   }}
                   style={({ pressed }) => ({
                     width: cardWidth,
@@ -406,7 +423,7 @@ export function SpotlightPanel({
           <MiraDraftAction
             key={miraText}
             text={miraText}
-            lease={lease}
+            lease={resultLease}
             onAskMira={onAskMira}
             renderPicture={renderPicture}
           />
@@ -422,7 +439,7 @@ export function SpotlightPanel({
                 accessibilityRole="button"
                 accessibilityLabel={app.label + " öffnen"}
                 onPress={() => {
-                  if (lease.current()) onOpen(app.id);
+                  if (resultLease.current()) onOpen(app.id);
                 }}
                 style={({ pressed }) => ({
                   ...row,
