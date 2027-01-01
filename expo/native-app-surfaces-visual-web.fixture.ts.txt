@@ -8,7 +8,8 @@ import { fillAccount } from "./filled-account";
 import { expect, test } from "./fixtures";
 
 const PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1";
-const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library"];
+const EXERCISE_FIXTURE = "pushup-best20-last10";
+const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "open Exercises from Library"];
 const READ_RPC = new Set([
   "has_global_role", "get_my_dms", "my_groups", "get_chat_display_names",
   "get_my_friend_code", "get_friend_public_profiles", "get_my_incoming_calls",
@@ -27,7 +28,7 @@ test.use({
   serviceWorkers: "block",
 });
 
-test("capture Library, Nexus inbox and Settings landing via actual read-only navigation", async ({
+test("capture Library, Nexus inbox, Settings and Exercises via actual read-only navigation", async ({
   member: page,
 }) => {
   test.setTimeout(120_000);
@@ -39,6 +40,7 @@ test("capture Library, Nexus inbox and Settings landing via actual read-only nav
   expect(native.sourceHead).toBe(sourceHead);
   expect(native.observed).toEqual(OBSERVED);
   expect(native.profileLookFixture).toBe(PROFILE_LOOK_FIXTURE);
+  expect(native.exerciseFixture).toBe(EXERCISE_FIXTURE);
   expect(native.syntheticFixture).toBe(true);
   expect(native.offline).toBe(true);
   expect(native.realAccount).toBe(false);
@@ -58,6 +60,7 @@ test("capture Library, Nexus inbox and Settings landing via actual read-only nav
     const own = table.find((entry) => entry.id === UID);
     if (!own) throw new Error("Expected existing synthetic member profile");
     Object.assign(own, { display_name: "Alo Test", xp: 450, level: 4, current_streak: 5, daily_goal: 100, theme: "dark" });
+    Object.assign(own, { best_count: 20, personal_bests: { pushup: 20, plank: 95, cali_planche_lean: 30 } });
   }
   const day = new Date().toISOString().slice(0, 10);
   tables.rooms = [{
@@ -73,7 +76,19 @@ test("capture Library, Nexus inbox and Settings landing via actual read-only nav
       edited_at: null, reply_to_id: null, attachment_url: null, attachment_type: null, attachment_name: null },
   ];
   tables.message_reactions = [];
-  const accountReadSnapshot = () => JSON.stringify([tables.profiles, tables.public_profiles, tables.rooms, tables.messages, tables.message_reactions, tables.alo_account_preferences]);
+  // Exact same sample as the isolated Android review DB, not user data.
+  tables.exercises = [
+    { id: "pushup", icon: "💪", name: "Push-Ups", description: "Liegestütze", detection_type: "touch", unit: "reps", sort_order: 1 },
+    { id: "situp", icon: "💪", name: "Sit-Ups", description: "Bauch", detection_type: "touch", unit: "reps", sort_order: 2 },
+    { id: "squat", icon: "💪", name: "Squats", description: "Kniebeuge", detection_type: "motion_vertical", unit: "reps", sort_order: 3 },
+    { id: "plank", icon: "💪", name: "Plank", description: "Halten", detection_type: "timer", unit: "seconds", sort_order: 4 },
+    { id: "burpee", icon: "💪", name: "Burpees", description: "Sprung", detection_type: "combo", unit: "reps", sort_order: 5 },
+  ];
+  tables.workouts = [
+    { id: "00000000-0000-4000-8000-000000000006", user_id: UID, exercise_id: "pushup", count: 10, duration_ms: 45000, created_at: "2026-10-01T10:00:00Z", exercises: {name: "Push-Ups"} },
+    { id: "00000000-0000-4000-8000-000000000007", user_id: UID, exercise_id: "pushup", count: 20, duration_ms: 50000, created_at: "2026-09-01T10:00:00Z", exercises: {name: "Push-Ups"} },
+  ];
+  const accountReadSnapshot = () => JSON.stringify([tables.profiles, tables.public_profiles, tables.rooms, tables.messages, tables.message_reactions, tables.alo_account_preferences, tables.exercises, tables.workouts]);
   const initialAccountData = accountReadSnapshot();
 
   let providerRequests = 0;
@@ -137,7 +152,7 @@ test("capture Library, Nexus inbox and Settings landing via actual read-only nav
   await shot("nexus");
 
   const backToApps = await library();
-  await backToApps.getByRole("link", { name: "Einstellungen", exact: true }).click();
+  await backToApps.getByRole("region", { name: "App-Liste" }).getByLabel("Einstellungen", { exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByRole("heading", { name: "Einstellungen", exact: true })).toBeVisible();
   await expect(page.getByText("Alo Test", { exact: true }).first()).toBeVisible();
@@ -147,12 +162,22 @@ test("capture Library, Nexus inbox and Settings landing via actual read-only nav
   await expect(page.locator(".alo-profile-hero")).toHaveAttribute("data-frame", "true");
   await shot("settings");
 
+  const forExercises = await library();
+  await forExercises.getByRole("navigation", { name: "Alle Alo-Apps" }).getByRole("link", { name: "Übungen", exact: true }).click();
+  await expect(page).toHaveURL(/\/exercises$/);
+  await expect(page.getByRole("searchbox", {name: "Übungen durchsuchen"})).toBeVisible();
+  await expect(page.locator(".alo-exercise-next")).toContainText("Weiter mit");
+  await expect(page.locator(".alo-exercise-next")).toContainText("10 Wiederholungen");
+  await expect(page.getByRole("heading", {name: "Alle Übungen"})).toBeVisible();
+  await expect(page.locator(".alo-exercise-card").filter({hasText:"Push-Ups"}).getByText("20",{exact:true})).toBeVisible();
+  await shot("exercises");
+
   expect(providerRequests).toBe(0);
   expect(accountReadSnapshot()).toBe(initialAccountData);
   writeFileSync(join(root, "web-surfaces-actions.json"), JSON.stringify({
     syntheticFixture: true, realAccount: false, dataWrites: false, providerRequests,
     sourceHead, logicalViewport: [390, 800], pixelSize: [780, 1600],
     observed: OBSERVED, sha256: digests, parityClaim: false,
-    profileLookFixture: PROFILE_LOOK_FIXTURE,
+    profileLookFixture: PROFILE_LOOK_FIXTURE, exerciseFixture: EXERCISE_FIXTURE,
   }, null, 2) + "\n");
 });

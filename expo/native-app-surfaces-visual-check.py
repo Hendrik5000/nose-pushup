@@ -28,7 +28,7 @@ def evidence():
         "syntheticFixture": True, "realAccount": False, "dataWrites": False,
         "providerRequests": 0, "sourceHead": HEAD, "observed": helper.OBSERVED,
         "parityClaim": False, "sha256": digests,
-        "profileLookFixture": helper.PROFILE_LOOK_FIXTURE,
+        "profileLookFixture": helper.PROFILE_LOOK_FIXTURE, "exerciseFixture": helper.EXERCISE_FIXTURE,
     }
     native = {**common, "package": visual.APP_ID, "actualEmulator": visual.SERIAL,
               "offline": True, "logicalDisplay": [390, 800], "pixelDisplay": [780, 1600]}
@@ -44,13 +44,13 @@ class SurfaceGuards(unittest.TestCase):
             ("offline", False), ("package", "production"), ("sourceHead", "b" * 40),
             ("logicalDisplay", [320, 800]), ("realAccount", True), ("dataWrites", True),
             ("providerRequests", 1), ("providerRequests", False), ("parityClaim", True),
-            ("observed", ["open App Library"]), ("sha256", {}), ("profileLookFixture", "legacy-local"),
+            ("observed", ["open App Library"]), ("sha256", {}), ("profileLookFixture", "legacy-local"), ("exerciseFixture", None),
         ):
             self.assertFalse(helper.valid_evidence(visual, {**native, key: invalid}, web, HEAD, hashes, hashes), key)
         for key, invalid in (
             ("logicalViewport", [390, 844]), ("sourceHead", "b" * 40),
             ("realAccount", True), ("dataWrites", True), ("providerRequests", 1),
-            ("parityClaim", True), ("observed", []), ("profileLookFixture", None),
+            ("parityClaim", True), ("observed", []), ("profileLookFixture", None), ("exerciseFixture", "wrong"),
         ):
             self.assertFalse(helper.valid_evidence(visual, native, {**web, key: invalid}, HEAD, hashes, hashes), key)
         self.assertFalse(helper.valid_evidence(visual, native, web, HEAD, {"library": hashes["library"]}, hashes))
@@ -81,6 +81,18 @@ class SurfaceGuards(unittest.TestCase):
         self.assertFalse(helper.visible_canvas(visual, xml(visual.APP_ID, "another.app")))
         self.assertFalse(helper.visible_canvas(visual, xml(visual.APP_ID, "com.android.inputmethod.latin")))
         self.assertFalse(helper.visible_canvas(visual, xml("com.android.systemui")))
+
+    def test_exercise_readback_needs_real_matching_action_labels(self):
+        node = ET.Element("node", {"clickable": "true"})
+        rows = [
+            ("Weiter mit Push-Ups · Zuletzt vor 3 Monaten: 10 Wiederholungen", 100, node),
+            ("Push-Ups starten · Web-Zählart: Nase; Android derzeit manuell · Bestwert 20", 500, node),
+            ("Sit-Ups starten · Web-Zählart: Nase; Android derzeit manuell · Noch kein Bestwert", 500, node),
+        ]
+        self.assertTrue(helper.exercise_sample_observed(rows))
+        self.assertFalse(helper.exercise_sample_observed(rows[:2]))
+        self.assertFalse(helper.exercise_sample_observed(rows + rows[:1]))
+        self.assertFalse(helper.exercise_sample_observed([(label.replace("Bestwert 20", "Bestwert 30"), y, n) for label, y, n in rows]))
 
     def test_exact_observed_labels(self):
         visible = [("Alo-Apps", 1, None), ("Apps suchen", 2, None)]

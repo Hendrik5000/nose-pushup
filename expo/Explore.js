@@ -1,11 +1,8 @@
-import { View, Text, TextInput, Pressable, ScrollView, Tint } from "./Theme";
+import { View, Text, Pressable, ScrollView } from "./Theme";
 import { SpaceHero } from "./Control";
-import { Workout, Button } from "./Workout";
-import { Figure } from "./Figure";
 import React, { useEffect, useState } from "react";
 
 import { db } from "./client";
-import Chevron from "lucide-react-native/icons/chevron-down";
 const label = { fontSize: 16, color: "white", fontWeight: "600" };
 const small = { fontSize: 14, color: "#bbb", lineHeight: 20 };
 const row = { flexDirection: "row", alignItems: "center", gap: 12 };
@@ -17,15 +14,12 @@ const metrics = {
   Rekord: "best_count",
   Siege: "battle_wins",
 };
-export const pages = ["Übungen", "Rangliste", "Clubs", "Dashboard"];
-export function Explore({ page, uid, go, profile, onSaved, foreground, control }) {
-  const [exercise, choose] = useState(null);
+export const pages = ["Rangliste", "Clubs", "Dashboard"];
+export function Explore({ page, uid, go, profile, foreground, control }) {
   const [rows, set] = useState([]),
     [status, L] = useState(""),
     [metric, M] = useState("XP"),
-    [refresh, R] = useState(0),
-    [filter, Q] = useState(""),
-    [focus, F] = useState(null);
+    [refresh, R] = useState(0);
   useEffect(() => {
     let alive = true;
     async function run() {
@@ -33,8 +27,6 @@ export function Explore({ page, uid, go, profile, onSaved, foreground, control }
       set([]);
       try {
         let query;
-        if (page === "Übungen")
-          query = db.from("exercises").select("id,icon,name,description,unit").order("sort_order");
         if (page === "Rangliste")
           query = db
             .from("public_profiles")
@@ -93,74 +85,40 @@ export function Explore({ page, uid, go, profile, onSaved, foreground, control }
         </ScrollView>
       )}
       {page === "Clubs" && <Text style={{ ...label, fontSize: 24 }}>Club-Liga</Text>}
-      {exercise && (
-        <Workout uid={uid} exercise={exercise} close={() => choose(null)} saved={onSaved} />
-      )}
-      {page === "Übungen" && (
-        <TextInput
-          placeholder={page + " suchen"}
-          placeholderTextColor="#aaa"
-          style={{ ...card, ...label }}
-          value={filter}
-          onChangeText={Q}
-        />
-      )}
       {!!status && <Text style={small}>{status}</Text>}
-      {rows
-        .filter(
-          (x) =>
-            !filter ||
-            String(x.name || x.title)
-              .toLowerCase()
-              .includes(filter.toLowerCase()),
-        )
-        .map((x, i) => {
-          const id = x.id || x.club_id || x.day;
-          if (page === "Dashboard")
-            return (
-              <View key={id} style={{ ...card, ...row }}>
-                <Text style={{ ...small, flex: 1 }}>
-                  {x.day} · {x.sessions} Einheiten
-                </Text>
-                <Text style={label}>{x.total_reps} Wdh.</Text>
-              </View>
-            );
-          if (page === "Rangliste" || page === "Clubs")
-            return (
-              <View
-                key={id}
-                style={{ ...card, ...row, backgroundColor: uid === id ? "#203448" : "#191a1c" }}
-              >
-                <Text style={small}>{i + 1}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={label}>{x.name || x.display_name || "Alo"}</Text>
-                  <Text style={small}>
-                    {page === "Clubs" ? x.members + " Mitglieder" : "Level " + x.level}
-                  </Text>
-                </View>
-                <Text style={label}>
-                  {page === "Clubs"
-                    ? x.week_reps + " / " + x.weekly_goal
-                    : (x[metrics[metric]] ?? "–")}
-                </Text>
-              </View>
-            );
+      {rows.map((x, i) => {
+        const id = x.id || x.club_id || x.day;
+        if (page === "Dashboard")
           return (
-            <View key={id} style={card}>
-              <Pressable style={row} onPress={() => F(id === focus ? null : id)}>
-                <Figure id={x.id} width={66} />
-                <Text style={{ ...label, flex: 1 }}>{x.name}</Text>
-                <Tint icon={Chevron} color="#ccc" size={18} />
-              </Pressable>
-              {id === focus && (
-                <>
-                  <Text style={small}>{x.description}</Text>
-                  <Button title="Training öffnen" primary onPress={() => choose(x)} />
-                </>
-              )}
+            <View key={id} style={{ ...card, ...row }}>
+              <Text style={{ ...small, flex: 1 }}>
+                {x.day} · {x.sessions} Einheiten
+              </Text>
+              <Text style={label}>{x.total_reps} Wdh.</Text>
             </View>
           );
-        })}
+        if (page === "Rangliste" || page === "Clubs")
+          return (
+            <View
+              key={id}
+              style={{ ...card, ...row, backgroundColor: uid === id ? "#203448" : "#191a1c" }}
+            >
+              <Text style={small}>{i + 1}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={label}>{x.name || x.display_name || "Alo"}</Text>
+                <Text style={small}>
+                  {page === "Clubs" ? x.members + " Mitglieder" : "Level " + x.level}
+                </Text>
+              </View>
+              <Text style={label}>
+                {page === "Clubs"
+                  ? x.week_reps + " / " + x.weekly_goal
+                  : (x[metrics[metric]] ?? "–")}
+              </Text>
+            </View>
+          );
+        return null;
+      })}
       <Pressable onPress={() => R((n) => n + 1)} style={{ padding: 14 }}>
         <Text style={{ color: "#bbdcff", textAlign: "center" }}>Aktualisieren</Text>
       </Pressable>

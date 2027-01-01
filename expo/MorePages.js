@@ -193,10 +193,11 @@ function Sports() {
     </View>
   );
 }
-function Cali({ data, go }) {
-  const [active, select] = useState(CALI_PATHS[0].name),
-    best = data[0]?.personal_bests || {},
-    path = CALI_PATHS.find((p) => p.name === active);
+function Cali({ data, go, caliPath }) {
+  const preferred = CALI_PATHS.find((path) => path.id === caliPath) ?? CALI_PATHS[0];
+  const [active, select] = useState(preferred.name),
+    best = data[0] ? data[0].personal_bests || {} : null,
+    path = CALI_PATHS.find((p) => p.name === active) ?? preferred;
   return (
     <View style={{ gap: 12 }}>
       {choices(
@@ -205,20 +206,22 @@ function Cali({ data, go }) {
         select,
       )}
       <Text style={title}>
-        Nächster Schritt · {getRecommendedSkill(best, path)?.name || path.name}
+        Nächster Schritt ·{" "}
+        {best ? getRecommendedSkill(best, path)?.name || path.name : "Stand nicht geladen"}
       </Text>
       {path.skills.map((skill) => (
         <View key={skill.id} style={panel}>
           <Text style={title}>{skill.name}</Text>
           <Text style={sub}>{skill.description}</Text>
           <Text style={{ ...title, color: "#badcff" }}>
-            {
-              { locked: "Gesperrt", active: "Aktiv", mastered: "Gemeistert" }[
-                getSkillStatus(best, skill)
-              ]
-            }{" "}
-            · {best[skill.id] || 0} / {skill.mastery_threshold}{" "}
-            {skill.unit === "seconds" ? "Sek." : "Wdh."}
+            {best
+              ? { locked: "Gesperrt", active: "Aktiv", mastered: "Gemeistert" }[
+                  getSkillStatus(best, skill)
+                ] +
+                " · " +
+                (best[skill.id] || 0)
+              : "Stand nicht geladen"}{" "}
+            / {skill.mastery_threshold} {skill.unit === "seconds" ? "Sek." : "Wdh."}
           </Text>
           <Text style={sub}>{skill.tip}</Text>
         </View>
@@ -264,7 +267,7 @@ function Coach({ ask, go }) {
     </View>
   );
 }
-export function MorePages({ page, go, account, uid, foreground, ask }) {
+export function MorePages({ page, go, account, uid, foreground, ask, caliPath }) {
   const [data, set] = useState([]),
     [state, message] = useState("Lädt …"),
     [retry, refresh] = useState(0);
@@ -312,7 +315,7 @@ export function MorePages({ page, go, account, uid, foreground, ask }) {
       {page === "Battle-Liga" && <Text style={title}>Elo-Rangliste</Text>}
       {!!state && <Text style={sub}>{state}</Text>}
       {page === "Calisthenics" ? (
-        <Cali data={data} go={go} />
+        <Cali data={data} go={go} caliPath={caliPath} />
       ) : (
         data.map((r, i) => {
           let name, detail;

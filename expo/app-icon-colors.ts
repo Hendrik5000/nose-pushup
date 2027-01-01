@@ -130,3 +130,15 @@ export function settingsStops(turn: number, light: boolean) {
     ink: color(light ? 0.35 : 0.94, Math.min(accent.chroma, light ? 0.1 : 0.05), h),
   };
 }
+
+// The identical default Web Glacier exercise-tone.css OKLCH formula in native sRGB.
+export function nativeExerciseStops(turn: number, light: boolean) {
+  const h = accent.hue + turn;
+  return {
+    background: [
+      color(light ? 0.91 : 0.3, Math.min(accent.chroma, 0.075), h),
+      color(light ? 0.83 : 0.4, Math.min(accent.chroma, 0.115), h + 40),
+    ] as [string, string],
+    ink: color(light ? 0.36 : 0.93, Math.min(accent.chroma, light ? 0.1 : 0.05), h),
+  };
+}

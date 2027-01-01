@@ -39,7 +39,7 @@ Die Prüfungen mit node history-check.cjs und node layout-check.cjs verwenden si
 
 ## Änderungen in 1.0.3
 
-Unter Training → Übungen eine Übung aufklappen und Training öffnen. Die manuelle Erfassung nutzt die Satzlogik der Website. Gehaltene Positionen werden in Sekunden eingetragen. Zurück pausiert die Einheit. Die nächste Auswahl derselben Übung öffnet den verschlüsselten Entwurf. Die Schaltfläche Training speichern schreibt ins bestehende Konto. Bei unklarer Serverantwort bleibt die ursprüngliche ID für den nächsten Versuch erhalten. Die App vergibt keine XP selbst.
+Unter Training → Übungen wähle die Weiter-mit-Karte oder eine Übungskarte. Die manuelle Erfassung nutzt die Satzlogik der Website. Gehaltene Positionen werden in Sekunden eingetragen. Zurück pausiert die Einheit. Die nächste Auswahl derselben Übung öffnet den verschlüsselten Entwurf. Die Schaltfläche Training speichern schreibt ins bestehende Konto. Bei unklarer Serverantwort bleibt die ursprüngliche ID für den nächsten Versuch erhalten. Die App vergibt keine XP selbst.
 
 Programme lesen den aktuellen Plan und bieten Tagesabschluss, Überspringen und Teilen an. Abgeschlossene Programme werden nicht automatisch neu gestartet. Häkchen einzelner Programmsätze sind nur während der Ansicht gespeichert. Tagesabschlüsse landen in user_program_days und user_programs, manuelle Einheiten separat in workouts. Kameraerkennung, automatische Offline-Synchronisierung und Neustart abgeschlossener Programme fehlen.
 
@@ -191,3 +191,7 @@ In Nexus scrollt nur die Unterhaltungsliste. Suche und Filter bleiben über der 
 Das Profilbanner, der Rahmen und der Bildausschnitt nutzen die vorhandene kontogebundene Einstellung `profile-look` mit erwarteter Konto-ID und Revision. Ein vorhandenes eigenes JPEG bleibt erhalten; ein neues Bild wird weiterhin im Web hochgeladen. Die Namensänderung benötigt eine gültige Nicht-Gast-Sitzung und einen exakt passenden bisherigen Namen; bei Konflikten bleibt der Entwurf bestehen. Andere gerätebezogene Einstellungen werden nicht als kontosynchron ausgegeben.
 
 Mira bewertet Antworten im eigenen lokalen Chatverlauf, temporäre Chats bleiben flüchtig. Bewertungen werden nicht an den KI-Anbieter übertragen. Die deterministischen Web-Folgefragen füllen nur den Composer, niemals die Senden-Aktion. Vorlesen wartet begrenzt auf die Android-Sprachausgabe, ohne privaten Text in eine noch nicht initialisierte Engine zu legen. Der tatsächliche Ton und die gesamte visuelle Gleichheit sind weiterhin separat auf dem Gerät nachzuweisen.
+
+### Übungsbibliothek: mobile Web-Referenz
+
+Native Übungsbibliothek mit Weiter-mit-Karte, zweispaltigen farbigen Übungskarten, echten Bestwerten/letzter Einheit, Suche über Übung/Skill und direktem Calisthenics-Pfad. Die gemeinsame Web-Such-, Datums-, Mengen- und Pfadlogik wird von sync-web.cjs übernommen. Die Unterstützung ist auf die vorhandene native Standard-Glacier-Farbwelt in Hell/Dunkel beschränkt. Sterne sind pro Konto auf diesem Gerät im SecureStore gespeichert; keine Web-Cloud-Synchronisierung der Favoriten. Die Web-Zählart wird ausdrücklich als Referenz angezeigt, Workout bleibt bis zur gesonderten Geräteabnahme manuell. Keine Sensor- oder XP-Freigabe, keine Migration. Die isolierte Bildschirmprüfung enthält das gemeinsame synthetische Push-Up-Beispiel und ist erst nach realer Capture-Ausführung ein Gerätebeleg.

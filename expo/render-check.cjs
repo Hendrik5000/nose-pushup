@@ -2347,6 +2347,7 @@ verifyMiraAnswerCopy()
   .then(verifyMiraAnswerReader)
   .then(verifyMiraAnswerRatings)
   .then(dockStorageTest)
+  .then(require("./native-exercise-library-check.cjs"))
   .catch((error) => {
     console.error(error);
     process.exitCode = 1;

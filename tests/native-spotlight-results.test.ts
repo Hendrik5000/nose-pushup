@@ -109,6 +109,10 @@ test("the three direct actions hand off only to demonstrated Shell routes, after
   const library = readFileSync(new URL("../expo/Library.js", import.meta.url), "utf8");
   const shell = readFileSync(new URL("../expo/index.js", import.meta.url), "utf8");
   const explore = readFileSync(new URL("../expo/Explore.js", import.meta.url), "utf8");
+  const exerciseLibrary = readFileSync(
+    new URL("../expo/NativeExerciseLibrary.js", import.meta.url),
+    "utf8",
+  );
   assert.match(panel, /spotlightAreaHits\(results, area\)/);
   assert.match(panel, /if \(resultLease\.current\(\)\) onOpen\(action\.route\)/);
   assert.match(panel, /current: \(\) => lease\.current\(\) && queryScope\.current === issuedQuery/);
@@ -119,8 +123,19 @@ test("the three direct actions hand off only to demonstrated Shell routes, after
   );
   assert.match(library, /issuedModal === spotlightGeneration\.current/);
   assert.match(library, /closeSpotlight\(\);\s+go\(id\);/);
-  assert.match(explore, /export const pages = \["Übungen",/);
-  assert.match(explore, /title="Training öffnen" primary onPress=\{\(\) => choose\(x\)\}/);
+  // The actual exercise route now renders the Web-derived library, not the old
+  // Explore accordion. A Spotlight handoff cannot start an exercise itself.
+  assert.doesNotMatch(explore, /export const pages = \["Übungen",/);
+  assert.match(shell, /page === "Übungen" && \(\s*<NativeExerciseLibrary/);
+  assert.match(exerciseLibrary, /const \[exercise, choose\] = useState\(null\)/);
+  assert.match(exerciseLibrary, /start=\{\(\) => startExercise\(model.next\)\}/);
+  assert.match(exerciseLibrary, /start=\{\(\) => startExercise\(exercise\)\}/);
+  assert.match(exerciseLibrary, /onPress=\{start\}/);
+  assert.match(
+    exerciseLibrary,
+    /startExercise=\{\(entry\) => \{\s*if \(current\(\) && data\?\.exercises.includes\(entry\)\) choose\(entry\);/,
+  );
+  assert.match(exerciseLibrary, /\{exercise && \(\s*<Workout/);
   assert.match(shell, /page === "Programme" && <Programs/);
   assert.match(shell, /page === "Nexus" && \(\s*<NexusInbox/);
   const nexus = readFileSync(new URL("../expo/NexusInbox.js", import.meta.url), "utf8");

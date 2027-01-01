@@ -42,6 +42,8 @@ import {
   readMascotDevicePreferences,
 } from "./mira-mascot-preference";
 import { Explore, pages } from "./Explore";
+import { NativeExerciseLibrary } from "./NativeExerciseLibrary";
+import { nativeCaliPath } from "./native-exercise-library";
 import { Library, useDock, Dock } from "./Library";
 import { Daily } from "./Sections";
 import React, { useEffect, useLayoutEffect, useState, useRef } from "react";
@@ -179,6 +181,7 @@ function Shell({ uid, spotlightAccount }) {
     [state, L] = useState(""),
     [refresh, R] = useState(0);
   const [section, setSection] = useState(null);
+  const [caliPath, setCaliPath] = useState(null);
   const [settingsQuery, setSettingsQuery] = useState("");
   const detail = page === "Einstellungen" ? getProfileSettingsCategory(section) : null;
   const dock = useDock(uid, page);
@@ -604,12 +607,13 @@ function Shell({ uid, spotlightAccount }) {
     setSection(null);
     setSettingsQuery("");
   }
-  const go = (p) => {
+  const go = (p, pathId) => {
     if (
       (p === "Einstellungen" || page === "Einstellungen") &&
       (!spotlightAccount.current() || routeNow.current !== page)
     )
       return;
+    if (p === "Calisthenics") setCaliPath(nativeCaliPath(pathId));
     if (p === page) {
       if (detail && settingsCurrent()) setSection(null);
       return;
@@ -1020,7 +1024,7 @@ function Shell({ uid, spotlightAccount }) {
             />
           ) : (
             <>
-              {page !== "Nexus" && (
+              {page !== "Nexus" && page !== "Übungen" && (
                 <View style={{ height: ai ? (chatTitle ? 94 : 78) : 60, justifyContent: "center" }}>
                   <View
                     style={{
@@ -1184,6 +1188,16 @@ function Shell({ uid, spotlightAccount }) {
                       ref={scroll}
                       contentContainerStyle={{
                         padding: 16,
+                        ...(page === "Übungen"
+                          ? {
+                              width: "100%",
+                              alignSelf: "center",
+                              maxWidth: 1152,
+                              paddingHorizontal: width >= 640 ? 32 : 20,
+                              paddingTop: 12,
+                              paddingBottom: 0,
+                            }
+                          : {}),
                         ...(ai
                           ? {
                               width: "100%",
@@ -1199,6 +1213,28 @@ function Shell({ uid, spotlightAccount }) {
                       }}
                     >
                       {page === "Programme" && <Programs uid={uid} foreground={refresh} />}
+                      {page === "Übungen" && (
+                        <NativeExerciseLibrary
+                          uid={uid}
+                          account={spotlightAccount}
+                          foreground={refresh}
+                          goPath={(path) => {
+                            if (
+                              spotlightAccount.current() &&
+                              routeNow.current === "Übungen" &&
+                              nativeCaliPath(path)
+                            )
+                              go("Calisthenics", path);
+                          }}
+                          onSaved={() => {
+                            if (!spotlightAccount.current() || routeNow.current !== "Übungen")
+                              return;
+                            refreshProfile();
+                            go("Training");
+                            Alert.alert("Training gespeichert");
+                          }}
+                        />
+                      )}
                       {pages.includes(page) && (
                         <Explore
                           control={control}
@@ -1207,11 +1243,6 @@ function Shell({ uid, spotlightAccount }) {
                           uid={uid}
                           go={go}
                           profile={profile}
-                          onSaved={() => {
-                            refreshProfile();
-                            go("Training");
-                            Alert.alert("Training gespeichert");
-                          }}
                         />
                       )}
                       {page === "Verlauf" && (
@@ -1398,7 +1429,8 @@ function Shell({ uid, spotlightAccount }) {
                       )}
                       {morePages.includes(page) && (
                         <MorePages
-                          key={uid + page}
+                          key={uid + page + (page === "Calisthenics" ? ":" + (caliPath ?? "") : "")}
+                          caliPath={caliPath}
                           {...{
                             page,
                             go,
