@@ -812,6 +812,19 @@ for (const light of [false, true]) {
     const library = Library({ dock, go, spotlightAccount: account });
     findSpotlightButton(library, "Alo News öffnen").props.onPress();
     assert.equal(opened, "Alo News");
+    dock.query = "";
+    let cc = 0;
+    const header = Library({ dock, go, spotlightAccount: account, controls: () => cc++ });
+    const encodedHeader = JSON.stringify(header);
+    assert(encodedHeader.indexOf("Alo News öffnen") < encodedHeader.indexOf("Postfach öffnen"));
+    assert(!findSpotlightButton(header, "Kontrollzentrum"));
+    const settingsHeader = findSpotlightButton(header, "Einstellungen");
+    assert(settingsHeader);
+    settingsHeader.props.onLongPress();
+    settingsHeader.props.onAccessibilityAction({ nativeEvent: { actionName: "controlCenter" } });
+    assert.equal(cc, 2);
+    settingsHeader.props.onPress();
+    assert.equal(opened, "Einstellungen");
     const panel = SpotlightPanel({
       query: "news",
       lease: account,
@@ -1399,6 +1412,10 @@ for (const light of [false, true])
     assert.equal(lists.length, 1);
     assert(!JSON.stringify(lists[0]).includes("Chats durchsuchen"));
     assert(JSON.stringify(nexusTree).includes("Chats durchsuchen"));
+    const nexusSearch = findSpotlightButton(nexusTree, "Nexus Chats durchsuchen");
+    assert.equal(typeof nexusSearch.props.onFocus, "function");
+    assert.equal(typeof nexusSearch.props.onBlur, "function");
+    assert(findSpotlightButton(nexusTree, "Neuen Chat starten"));
     const inbox = JSON.stringify(
       NexusInbox({
         uid: "u",

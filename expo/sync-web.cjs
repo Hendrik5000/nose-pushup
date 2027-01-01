@@ -40,6 +40,8 @@ const modules = [
   "season-events",
   "exercise-catalog",
   "workspace-tool-search",
+  "shopping",
+  "countdown",
 ];
 const read = (name) => fs.readFileSync(path.join(root, name + ".ts"), "utf8");
 const sources = modules.map((name) => [name + ".ts", read(name)]);

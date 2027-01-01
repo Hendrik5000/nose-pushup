@@ -155,3 +155,12 @@ export function nativeToolColors(turn: number, light: boolean) {
     ink: color(light ? 0.5 : 0.8, Math.min(accent.chroma, light ? 0.17 : 0.13), h),
   };
 }
+
+// Countdown cards use the exact default-Glacier Web tools.css stops.
+export function nativeCountdownStops(index: number, light: boolean): [string, string] {
+  const hue = accent.hue + [0, 70, 140, -70][index % 4];
+  return [
+    color(light ? 0.91 : 0.34, Math.min(accent.chroma, light ? 0.08 : 0.1), hue),
+    color(light ? 0.96 : 0.23, Math.min(accent.chroma, light ? 0.04 : 0.06), hue + 60),
+  ];
+}

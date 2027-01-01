@@ -1,11 +1,11 @@
-"""Opt-in Library, Nexus, Settings and Exercises on the same isolated AVD."""
+"""Opt-in Library, Nexus, Settings, Exercises and Tools on the same isolated AVD."""
 import hashlib
 import json
 import re
 import time
 
-SCREENS = ("library", "nexus", "settings", "exercises")
-OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "open Exercises from Library"]
+SCREENS = ("library", "nexus", "settings", "exercises", "tools", "tools-strength")
+OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg"]
 PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1"
 EXERCISE_FIXTURE = "pushup-best20-last10"
 BASELINE = ["open Spotlight", "2+2 = 4", "native clipboard confirmation", "open Training"]
@@ -229,6 +229,25 @@ def capture_surfaces(visual, shots, news, permit):
         # Retain exact observed action labels for the screenshot recheck.
         observed = tuple(label for label, _, _ in visible if label.startswith(("Weiter mit Push-Ups ·", "Push-Ups starten ·", "Sit-Ups starten ·")))
         shot("exercises", exercise_labels + observed)
+
+        library_top(visual, news)
+        news.scroll_until(visual, lambda nodes: news.label_present(nodes, "Werkzeuge öffnen"))
+        news.tap_app_label(visual, "Werkzeuge öffnen")
+        tool_labels = ("Werkzeuge", "Werkzeuge filtern", "Spielen und wachsen")
+        wait_surface(visual, news, tool_labels)
+        shot("tools", tool_labels)
+        news.tap_app_label(visual, "Werkzeuge filtern")
+        visual.stable_ime_visibility(expected=True)
+        visual.shell("input", "text", "Maximalkraft")
+        result_label = "Maximalkraft, Teilfunktion verfügbar"
+        wait_surface(visual, news, (result_label, "Suche löschen"))
+        if visual.stable_ime_visibility():
+            visual.shell("input", "keyevent", "4")
+            visual.stable_ime_visibility(expected=False)
+        news.tap_app_label(visual, result_label)
+        result_labels = ("Werkzeug schließen", "Maximalkraft", "70 kg", "geschätztes Maximum für eine Wiederholung")
+        wait_surface(visual, news, result_labels)
+        shot("tools-strength", result_labels)
     except (RuntimeError, ValueError, OSError, visual.subprocess.CalledProcessError,
             visual.subprocess.TimeoutExpired, visual.ET.ParseError):
         diagnostic_surfaces(visual, shots)
@@ -278,6 +297,6 @@ def compare_surfaces(visual, shots):
     (shots / "surfaces-comparison.json").write_text(json.dumps({
         "pairs": list(SCREENS), "sourceHead": source_head(shots),
         "logicalOuterViewport": [390, 800], "pixelSizeEach": list(visual.PIXELS),
-        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; other fixture state and feature capabilities differ. No pixel or full feature parity.",
+        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
         "samePrivateData": False, "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE, "parityClaim": False,
     }, ensure_ascii=False, indent=2) + "\n")

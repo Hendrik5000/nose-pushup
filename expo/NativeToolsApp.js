@@ -29,6 +29,7 @@ import {
   validNativeToolPreferences,
 } from "./native-tool-catalog";
 import { StrengthPanel, PlatesPanel, WarmupPanel, ClipboardPanel } from "./NativeToolPanels";
+import { ShoppingPanel, CountdownPanel, RecipePanel } from "./NativeDailyToolPanels";
 import { useLocal } from "./MarketBlocks";
 
 const row = { flexDirection: "row", alignItems: "center", gap: 8 };
@@ -307,7 +308,7 @@ function ToolModal({ tool, uid, current, close }) {
     { height } = useWindowDimensions();
   const tone = nativeToolColors(tool.turn, light),
     Icon = nativeToolIcons[tool.id],
-    studio = tool.id === "clip";
+    studio = tool.id === "clip" || tool.id === "recipes";
   // The panel is mounted only for real implementations. It is destroyed when
   // the tool closes, preserving private unsaved inputs and stopping timers.
   return (
@@ -362,6 +363,9 @@ function ToolModal({ tool, uid, current, close }) {
               {tool.id === "plates" && <PlatesPanel {...{ tone, uid, current }} />}
               {tool.id === "warmup" && <WarmupPanel {...{ tone, current }} />}
               {tool.id === "clip" && <ClipboardPanel {...{ tone, current }} />}
+              {tool.id === "shopping" && <ShoppingPanel {...{ tone, uid, current }} />}
+              {tool.id === "countdown" && <CountdownPanel {...{ tone, uid, current }} />}
+              {tool.id === "recipes" && <RecipePanel {...{ tone, current }} />}
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
@@ -438,7 +442,7 @@ export function NativeToolsApp({ uid, account, routeCurrent, back }) {
       />
       {tool && supportedTool(tool.id) && (
         <ToolModal
-          key={tool.id + ":" + selected.epoch}
+          key={uid + ":" + account.epoch + ":" + tool.id + ":" + selected.epoch}
           {...{ tool, uid, close }}
           current={() =>
             current() && chosen.current === selected && generation.current === selected.epoch
