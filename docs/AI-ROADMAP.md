@@ -3638,3 +3638,10 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 
 - [x] Getrennte Scrollbereiche in Nexus, eigene Ansichten für zwölf Einstellungskategorien, Feedback- und Freigabeschalter, Anzeigename mit Prüfung auf zwischenzeitliche Änderungen. JSX- und Sitzungstests mit simulierten Daten bestanden.
 - [ ] Android-Bildvergleich, echte Konto- und Konflikttests, weitere Unterfunktionen laut expo/README.md und Veröffentlichung bleiben offen.
+
+### 2027-01-01 · Native Übungsbibliothek gegen mobile Website (AN-001–007 / DE-Übungen)
+
+- [x] Native separate Übungsbibliothek statt Akkordeons: Weiter-mit-Karte, farbige Übungsfiguren, zweispaltiges Raster, echte letzte Einheit/Bestwert, Such- und Sternfilter, Skills/Pfad-Fortschritt und direkt gewählte Calisthenics-Ansicht. Default Glacier Hell/Dunkel; gemeinsame Web-Funktionen, keine übergreifende Cloud-Favoriten-Behauptung.
+- [x] Kontogebundene ausschließlich lesende Profil-/Workout-Abfragen mit Owner-/Routen-/Epochenschutz; fehlende Werte bleiben unbekannt. Die native manuelle Satzlogik und bestehende XP-Regeln bleiben unverändert.
+- [x] Lokale echte JSX-Controller- und Datenprüfungen in 320/390/768/1024, 13 Native-Node-Skripte und zehn isolierte Surface-Guards grün. Web-Harness benutzt den tatsächlich beobachteten Settings-Header statt mehrdeutiger Links. Gemeinsames synthetisches Beispiel für echte spätere Gerätebilder.
+- [ ] Vollständige GitHub-CI, normaler Merge und tatsächlicher Web-/Android-Screenshotvergleich; Farbstile außer Standard, Favoriten-Cloudsync und echte Kameras-/Sensorzählung bleiben offen. Keine vollständige 1:1-Zusage.

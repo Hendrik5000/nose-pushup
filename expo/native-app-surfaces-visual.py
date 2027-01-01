@@ -1,12 +1,13 @@
-"""Opt-in Library, Nexus inbox and Settings landing, on the same isolated AVD."""
+"""Opt-in Library, Nexus, Settings and Exercises on the same isolated AVD."""
 import hashlib
 import json
 import re
 import time
 
-SCREENS = ("library", "nexus", "settings")
-OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library"]
+SCREENS = ("library", "nexus", "settings", "exercises")
+OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "open Exercises from Library"]
 PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1"
+EXERCISE_FIXTURE = "pushup-best20-last10"
 BASELINE = ["open Spotlight", "2+2 = 4", "native clipboard confirmation", "open Training"]
 
 
@@ -29,6 +30,14 @@ def same_run(visual, proof):
 def labels(visible, required):
     values = {label for label, _, _ in visible}
     return all(label in values for label in required)
+
+
+def exercise_sample_observed(visible):
+    actions = [label for label, _, node in visible if node.attrib.get("clickable") == "true"]
+    hero = [label for label in actions if label.startswith("Weiter mit Push-Ups ·") and "10 Wiederholungen" in label]
+    best = [label for label in actions if label.startswith("Push-Ups starten ·") and "Bestwert 20" in label]
+    sit = [label for label in actions if label.startswith("Sit-Ups starten ·") and "Noch kein Bestwert" in label]
+    return len(hero) == len(best) == len(sit) == 1
 
 
 def wait_surface(visual, news, required):
@@ -208,6 +217,18 @@ def capture_surfaces(visual, shots, news, permit):
         settings_labels = ("Alo Test", "Banner · im Konto gespeichert", "In Einstellungen suchen")
         wait_surface(visual, news, settings_labels)
         shot("settings", settings_labels)
+
+        library_top(visual, news)
+        news.scroll_until(visual, lambda nodes: news.label_present(nodes, "Übungen öffnen"))
+        news.tap_app_label(visual, "Übungen öffnen")
+        # No workout start, favorites mutation or provider call. Real scrollable first view.
+        exercise_labels = ("Übungen durchsuchen", "Alle Übungen")
+        wait_surface(visual, news, exercise_labels)
+        visible = news.app_visible(visual, visual.ui_xml())
+        visual.insist(exercise_sample_observed(visible), "Native synthetic 10-rep hero, 20 best and Sit-Ups row not observed")
+        # Retain exact observed action labels for the screenshot recheck.
+        observed = tuple(label for label, _, _ in visible if label.startswith(("Weiter mit Push-Ups ·", "Push-Ups starten ·", "Sit-Ups starten ·")))
+        shot("exercises", exercise_labels + observed)
     except (RuntimeError, ValueError, OSError, visual.subprocess.CalledProcessError,
             visual.subprocess.TimeoutExpired, visual.ET.ParseError):
         diagnostic_surfaces(visual, shots)
@@ -218,7 +239,7 @@ def capture_surfaces(visual, shots, news, permit):
         "package": visual.APP_ID, "sourceHead": head, "logicalDisplay": [390, 800],
         "pixelDisplay": list(visual.PIXELS), "observed": OBSERVED, "sha256": digests,
         "realAccount": False, "dataWrites": False, "providerRequests": 0, "parityClaim": False,
-        "profileLookFixture": PROFILE_LOOK_FIXTURE,
+        "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE,
     }, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -233,6 +254,7 @@ def valid_evidence(visual, native, web, head, native_digests, web_digests):
                 and p["providerRequests"] == 0 and p.get("parityClaim") is False
                 and p.get("sourceHead") == head and p.get("observed") == OBSERVED
                 and p.get("profileLookFixture") == PROFILE_LOOK_FIXTURE
+                and p.get("exerciseFixture") == EXERCISE_FIXTURE
                 for p in (native, web))
         and set(native_digests) == set(web_digests) == set(SCREENS)
         and native.get("sha256") == native_digests and web.get("sha256") == web_digests
@@ -256,6 +278,6 @@ def compare_surfaces(visual, shots):
     (shots / "surfaces-comparison.json").write_text(json.dumps({
         "pairs": list(SCREENS), "sourceHead": source_head(shots),
         "logicalOuterViewport": [390, 800], "pixelSizeEach": list(visual.PIXELS),
-        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look was loaded read-only; other fixture state and feature capabilities differ. No pixel or full feature parity.",
-        "samePrivateData": False, "profileLookFixture": PROFILE_LOOK_FIXTURE, "parityClaim": False,
+        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; other fixture state and feature capabilities differ. No pixel or full feature parity.",
+        "samePrivateData": False, "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE, "parityClaim": False,
     }, ensure_ascii=False, indent=2) + "\n")

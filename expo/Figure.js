@@ -3,7 +3,7 @@ import { AccessibilityInfo, Easing } from "react-native";
 import Svg, { Circle, Path, Polyline, G } from "react-native-svg";
 import { FIGURES } from "./poses";
 const ease = Easing.bezier(0.45, 0, 0.3, 1);
-export function Figure({ id, moving = false, width = 150 }) {
+export function Figure({ id, moving = false, width = 150, height, color = "#c0dfff" }) {
   const drawing = FIGURES[id];
   const [frame, tick] = useState(0);
   useEffect(() => {
@@ -40,9 +40,8 @@ export function Figure({ id, moving = false, width = 150 }) {
     const next = poses[(i + 1) % poses.length][k].split(/[ ,]/).map(Number);
     return part.split(/[ ,]/).map((x, j) => Number(x) + (next[j] - Number(x)) * amount);
   });
-  const color = "#c0dfff";
   return (
-    <Svg width={width} height={(width * 80) / 124} viewBox="0 0 124 80">
+    <Svg width={width} height={height ?? (width * 80) / 124} viewBox="0 0 124 80">
       <G stroke={color} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={7}>
         {drawing.bar ? (
           <Circle cx={59} cy={12} r={3.5} opacity={0.35} />

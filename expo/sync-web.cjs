@@ -38,6 +38,7 @@ const modules = [
   "mira-local-metric",
   "mira-visual-answer",
   "season-events",
+  "exercise-catalog",
 ];
 const read = (name) => fs.readFileSync(path.join(root, name + ".ts"), "utf8");
 const sources = modules.map((name) => [name + ".ts", read(name)]);
@@ -104,6 +105,9 @@ sources.push([
   "cali-paths.ts",
   between(read("calisthenics"), "export type CaliUnit", "export type FatigueLevel"),
 ]);
+// Native and Web use the same search, recency, units, skill progress and exercise families.
+for (const name of ["exercise-library", "exercise-tone"])
+  sources.push([name + ".ts", read(name).replace('"./calisthenics"', '"./cali-paths"')]);
 sources.push(["sports-catalog.ts", read("sports-catalog").replace("@/lib/football", "./football")]);
 sources.push([
   "nexus-hue.ts",
