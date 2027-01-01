@@ -730,7 +730,7 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/components/mira/MiraDocumentWorkspace.tsx` MiraDocumentWorkspace
 
-- [ ] `src/components/mira/MiraFolders.tsx` 
+- [ ] `src/components/mira/MiraFolders.tsx`
 
 - [ ] `src/components/mira/MiraFollowupSuggestions.tsx` MiraFollowupSuggestions
 
@@ -1142,7 +1142,7 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/hooks/use-mobile.tsx` MOBILE_BREAKPOINT
 
-- [ ] `src/router.tsx` 
+- [ ] `src/router.tsx`
 
 - [ ] `src/routes/[.]lovable.oauth.consent.tsx` Route, /.lovable/oauth/consent, Consent
 
@@ -1236,17 +1236,17 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/apps/mira/mira-chat-title.ts` MAX_TITLE_CHARS, MAX_TITLE_WORDS, TITLE_STOP_WORDS, REQUEST_PREFIXES, APP_REQUEST
 
-- [ ] `src/apps/mira/mira-copy.ts` 
+- [ ] `src/apps/mira/mira-copy.ts`
 
-- [ ] `src/apps/training/gym-calendar.ts` 
+- [ ] `src/apps/training/gym-calendar.ts`
 
 - [ ] `src/components/alo/background-parts.ts` WRITING, AloWorkspace, TutorialOverlay, HomeAppAccountSync
 
 - [ ] `src/components/alo/island-icons.ts` ISLAND_ICONS
 
-- [ ] `src/components/alo/useDeviceList.ts` 
+- [ ] `src/components/alo/useDeviceList.ts`
 
-- [ ] `src/components/alo-code/unsaved.ts` 
+- [ ] `src/components/alo-code/unsaved.ts`
 
 - [ ] `src/components/alo-code/use-code-model.ts` NONE
 
@@ -1262,15 +1262,15 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/components/mira/mira-page-parts.ts` MiraAiSettingsScreen, MiraAppSettingsControls, MiraConnectorCatalog, MiraGallery, MiraLocal, MiraMarketplaceDraftsPanel, MiraPowerPanel, MiraRunwareTools, MIRA_PAGE_PARTS
 
-- [ ] `src/components/mira/use-ask-mira.ts` 
+- [ ] `src/components/mira/use-ask-mira.ts`
 
 - [ ] `src/components/profile/life-skills.ts` SKILL_ICONS
 
 - [ ] `src/components/social/useChatPresence.ts` POLL_MS, TYPING_MS, NOBODY
 
-- [ ] `src/components/social/useFriendActivityReady.ts` 
+- [ ] `src/components/social/useFriendActivityReady.ts`
 
-- [ ] `src/components/social/useSocialReady.ts` 
+- [ ] `src/components/social/useSocialReady.ts`
 
 - [ ] `src/components/studio/studio-icons.ts` STUDIO_ICONS
 
@@ -1278,41 +1278,41 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/components/tools/tool-icons.ts` TOOL_ICONS
 
-- [ ] `src/components/tools/use-alo-list.ts` 
+- [ ] `src/components/tools/use-alo-list.ts`
 
 - [ ] `src/components/training/use-workout-removal.ts` workouts
 
-- [ ] `src/components/ui/use-return-focus.ts` 
+- [ ] `src/components/ui/use-return-focus.ts`
 
 - [ ] `src/hooks/use-home-app-account-sync.ts` COLUMNS, UUID, home_app_sync_records, marketplace_apps, marketplace_app_versions
 
 - [ ] `src/hooks/useAccountFootballFavorites.ts` CHANGE_EVENT
 
-- [ ] `src/hooks/useAloAppLink.ts` 
+- [ ] `src/hooks/useAloAppLink.ts`
 
-- [ ] `src/hooks/useAutoGrowTextarea.ts` 
+- [ ] `src/hooks/useAutoGrowTextarea.ts`
 
 - [ ] `src/hooks/useAutoHideAppHeader.ts` APP_HEADER_IDLE_MS
 
 - [ ] `src/hooks/useAutoHideModuleMenu.ts` MODULE_MENU_IDLE_MS
 
-- [ ] `src/hooks/useAwake.ts` 
+- [ ] `src/hooks/useAwake.ts`
 
 - [ ] `src/hooks/useCameraDetection.ts` DEPTH_GOOD, DEPTH_PARTIAL, UP_ANGLE, TEMPO_FAST, TEMPO_SLOW
 
-- [ ] `src/hooks/useDisplayedPage.ts` 
+- [ ] `src/hooks/useDisplayedPage.ts`
 
-- [ ] `src/hooks/useExerciseEngine.ts` 
+- [ ] `src/hooks/useExerciseEngine.ts`
 
-- [ ] `src/hooks/useGlide.ts` 
+- [ ] `src/hooks/useGlide.ts`
 
-- [ ] `src/hooks/useGoalMoment.ts` 
+- [ ] `src/hooks/useGoalMoment.ts`
 
 - [ ] `src/hooks/useHomeDayData.ts` NO_DAY, SHARED_READ_MS, health_entries, workouts
 
-- [ ] `src/hooks/useLife.ts` 
+- [ ] `src/hooks/useLife.ts`
 
-- [ ] `src/hooks/useNexusUnread.ts` 
+- [ ] `src/hooks/useNexusUnread.ts`
 
 - [ ] `src/hooks/useNexusVideoPreview.ts` KEPT
 
@@ -1324,17 +1324,17 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/hooks/useRunRecorder.ts` NO_GPS, DENIED, KEEP_EVERY_MS
 
-- [ ] `src/hooks/useSavedText.ts` 
+- [ ] `src/hooks/useSavedText.ts`
 
-- [ ] `src/hooks/useTurn.ts` 
+- [ ] `src/hooks/useTurn.ts`
 
 - [ ] `src/hooks/useWorkoutRows.ts` workouts
 
-- [ ] `src/integrations/lovable/index.ts` 
+- [ ] `src/integrations/lovable/index.ts`
 
-- [ ] `src/integrations/supabase/adminBackend.server.ts` 
+- [ ] `src/integrations/supabase/adminBackend.server.ts`
 
-- [ ] `src/integrations/supabase/auth-attacher.ts` 
+- [ ] `src/integrations/supabase/auth-attacher.ts`
 
 - [ ] `src/integrations/supabase/auth-middleware.ts` SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY
 
@@ -1342,7 +1342,7 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/integrations/supabase/backendScope.ts` PROJECT_REF, SUPABASE_BACKEND_SCOPE
 
-- [ ] `src/integrations/supabase/client.server.ts` 
+- [ ] `src/integrations/supabase/client.server.ts`
 
 - [ ] `src/integrations/supabase/client.ts` WebSocketImpl, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY
 
@@ -1352,13 +1352,13 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/integrations/supabase/types.ts` Constants
 
-- [ ] `src/lib/account-app-usage.ts` 
+- [ ] `src/lib/account-app-usage.ts`
 
 - [ ] `src/lib/account-data-export.ts` ACCOUNT_EXPORT_OWNERS, ACCOUNT_EXPORT_TABLES, PAGE, profiles
 
-- [ ] `src/lib/account-device-lease.ts` 
+- [ ] `src/lib/account-device-lease.ts`
 
-- [ ] `src/lib/account-export-feedback.ts` 
+- [ ] `src/lib/account-export-feedback.ts`
 
 - [ ] `src/lib/account-football-favorites.ts` ACCOUNT_FOOTBALL_FAVORITES
 
@@ -1370,31 +1370,31 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/admin-access-notice.ts` ADMIN_ACCESS_DENIED_NOTICE_KEY, ADMIN_ACCESS_DENIED_NOTICE
 
-- [ ] `src/lib/admin-access-status.ts` 
+- [ ] `src/lib/admin-access-status.ts`
 
 - [ ] `src/lib/admin-apinex.functions.ts` alo_apinex_shared_key
 
 - [ ] `src/lib/admin-leitstelle-policy.ts` AGENT_IDS
 
-- [ ] `src/lib/admin-leitstelle.functions.ts` 
+- [ ] `src/lib/admin-leitstelle.functions.ts`
 
 - [ ] `src/lib/admin-policy.ts` ADMIN_ROLE_MANAGER_USER_ID
 
-- [ ] `src/lib/admin.functions.ts` 
+- [ ] `src/lib/admin.functions.ts`
 
 - [ ] `src/lib/ai-context.ts` profiles, daily_stats, workouts, health_entries
 
 - [ ] `src/lib/ai-plan.ts` EXERCISES
 
-- [ ] `src/lib/ai-provider-errors.ts` 
+- [ ] `src/lib/ai-provider-errors.ts`
 
-- [ ] `src/lib/ai-provider-fetch.ts` 
+- [ ] `src/lib/ai-provider-fetch.ts`
 
-- [ ] `src/lib/ai-provider-memory.ts` 
+- [ ] `src/lib/ai-provider-memory.ts`
 
 - [ ] `src/lib/ai-providers.ts` MODEL_FACTS, SUPPORTED_PROVIDER_CATALOG, DEFAULT_PROVIDERS, TASK_LABELS
 
-- [ ] `src/lib/alarm-draft-feedback.ts` 
+- [ ] `src/lib/alarm-draft-feedback.ts`
 
 - [ ] `src/lib/alarm-sound.ts` ALARM_RAMP_SECONDS, ALARM_START_GAIN, ALARM_MAX_GAIN, AudioContextConstructor
 
@@ -1408,9 +1408,9 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/alo-attachments.ts` ATTACHMENT_TEXT_PREVIEW_BYTES
 
-- [ ] `src/lib/alo-auth-session.ts` 
+- [ ] `src/lib/alo-auth-session.ts`
 
-- [ ] `src/lib/alo-calendar-day.ts` 
+- [ ] `src/lib/alo-calendar-day.ts`
 
 - [ ] `src/lib/alo-calendar.ts` ALO_CALENDAR_CHANGED, CALENDAR_CATEGORIES
 
@@ -1418,7 +1418,7 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/alo-code/github.ts` API, MAX_FILE_BYTES, MAX_LOG, MAX_FAILED_LOGS, GitHubStatusError, GitHubRepository
 
-- [ ] `src/lib/alo-code/handoff.ts` 
+- [ ] `src/lib/alo-code/handoff.ts`
 
 - [ ] `src/lib/alo-code/line-diff.ts` MAX_CELLS
 
@@ -1436,19 +1436,19 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/alo-code/workspace.ts` SECRET_FILE, EXAMPLE_FILE, SECRET_FOLDER, MAX_CONTENT, MAX_CHANGED_FILES, MAX_SEARCHED_FILES, MAX_FOUND_LINES, PARALLEL_READS, NOT_TEXT, Workspace
 
-- [ ] `src/lib/alo-code-repository-preference.ts` 
+- [ ] `src/lib/alo-code-repository-preference.ts`
 
-- [ ] `src/lib/alo-connect-round.ts` 
+- [ ] `src/lib/alo-connect-round.ts`
 
-- [ ] `src/lib/alo-connect.ts` 
+- [ ] `src/lib/alo-connect.ts`
 
-- [ ] `src/lib/alo-day.ts` 
+- [ ] `src/lib/alo-day.ts`
 
-- [ ] `src/lib/alo-dock-active.ts` 
+- [ ] `src/lib/alo-dock-active.ts`
 
 - [ ] `src/lib/alo-dock-folders.ts` ALO_DOCK_FOLDERS_KEY, ALO_FOLDER_LIMIT, ALO_FOLDER_NAME_LIMIT, ALO_DOCK_DEFAULT_VERSION
 
-- [ ] `src/lib/alo-dock-profiles.ts` 
+- [ ] `src/lib/alo-dock-profiles.ts`
 
 - [ ] `src/lib/alo-dock.ts` ALO_DOCK_KEY, ALO_DOCK_LIMIT, ALO_DOCK_DEFAULTS
 
@@ -1456,7 +1456,7 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/alo-film.ts` ALO_FILM_EVENT, FILM_SEEN_KEY, ALO_FILM
 
-- [ ] `src/lib/alo-journal.ts` 
+- [ ] `src/lib/alo-journal.ts`
 
 - [ ] `src/lib/alo-knowledge-links.ts` MAX_KNOWLEDGE_LINKS
 
@@ -1466,17 +1466,17 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/alo-lists.ts` ALO_LISTS_EVENT, MAX_ROWS, CHECKS
 
-- [ ] `src/lib/alo-markdown-export.ts` 
+- [ ] `src/lib/alo-markdown-export.ts`
 
-- [ ] `src/lib/alo-milestones.ts` 
+- [ ] `src/lib/alo-milestones.ts`
 
-- [ ] `src/lib/alo-motion.ts` 
+- [ ] `src/lib/alo-motion.ts`
 
 - [ ] `src/lib/alo-note-list.ts` MAX_NOTE_TAGS, MAX_NOTE_TAG_LENGTH
 
 - [ ] `src/lib/alo-notification-center.ts` ALO_NOTIFICATION_FILTERS
 
-- [ ] `src/lib/alo-page-sidebar-navigation.ts` 
+- [ ] `src/lib/alo-page-sidebar-navigation.ts`
 
 - [ ] `src/lib/alo-page-transition.ts` ALO_PAGE_TRANSITION
 
@@ -1498,15 +1498,15 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/alo-search-favorites.ts` MAX_SEARCH_FAVORITES
 
-- [ ] `src/lib/alo-search-ranking.ts` 
+- [ ] `src/lib/alo-search-ranking.ts`
 
-- [ ] `src/lib/alo-security-summary.ts` 
+- [ ] `src/lib/alo-security-summary.ts`
 
-- [ ] `src/lib/alo-share-copy.ts` 
+- [ ] `src/lib/alo-share-copy.ts`
 
 - [ ] `src/lib/alo-shortcut-edit.ts` SHORTCUT_TARGETS
 
-- [ ] `src/lib/alo-start-page.ts` 
+- [ ] `src/lib/alo-start-page.ts`
 
 - [ ] `src/lib/alo-store.ts` ALO_EVENT, ALO_REMOTE_EVENT
 
@@ -1516,27 +1516,27 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/alo-task-checklist.ts` MAX_TASK_STEPS, MAX_TASK_STEP_TITLE
 
-- [ ] `src/lib/alo-task-completion.ts` 
+- [ ] `src/lib/alo-task-completion.ts`
 
-- [ ] `src/lib/alo-task-conflict.ts` 
+- [ ] `src/lib/alo-task-conflict.ts`
 
-- [ ] `src/lib/alo-task-dependency.ts` 
+- [ ] `src/lib/alo-task-dependency.ts`
 
 - [ ] `src/lib/alo-task-estimate.ts` MAX_TASK_ESTIMATE_MINUTES
 
 - [ ] `src/lib/alo-task-groups.ts` TASK_GROUPS, ORDER
 
-- [ ] `src/lib/alo-task-link.ts` 
+- [ ] `src/lib/alo-task-link.ts`
 
-- [ ] `src/lib/alo-task-priority.ts` 
+- [ ] `src/lib/alo-task-priority.ts`
 
-- [ ] `src/lib/alo-task-reminder.ts` 
+- [ ] `src/lib/alo-task-reminder.ts`
 
-- [ ] `src/lib/alo-task-summary.ts` 
+- [ ] `src/lib/alo-task-summary.ts`
 
-- [ ] `src/lib/alo-task-wait.ts` 
+- [ ] `src/lib/alo-task-wait.ts`
 
-- [ ] `src/lib/alo-today-overview.ts` 
+- [ ] `src/lib/alo-today-overview.ts`
 
 - [ ] `src/lib/alo-tools.ts` ALO_TOOLS, OPEN_ALO_TOOL
 
@@ -1550,7 +1550,7 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/arcade.ts` ARCADE_GAMES, DUEL_ROUNDS, DUEL_NAMES, KNOWLEDGE, MARK
 
-- [ ] `src/lib/battle-clock.functions.ts` 
+- [ ] `src/lib/battle-clock.functions.ts`
 
 - [ ] `src/lib/battle-clock.ts` STEP_MS
 
@@ -1558,9 +1558,9 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/battle-invitation-gate.ts` BATTLE_INVITATIONS_UI_ENABLED
 
-- [ ] `src/lib/battle-invitations-runtime.ts` 
+- [ ] `src/lib/battle-invitations-runtime.ts`
 
-- [ ] `src/lib/battle-invite-preview.ts` 
+- [ ] `src/lib/battle-invite-preview.ts`
 
 - [ ] `src/lib/battle-result.ts` OUTCOME_LABEL
 
@@ -1576,11 +1576,11 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/breathing-coach.ts` BREATHING_PATTERNS
 
-- [ ] `src/lib/browser-agent.functions.ts` 
+- [ ] `src/lib/browser-agent.functions.ts`
 
 - [ ] `src/lib/browser-agent.server.ts` MAX_BYTES, MAX_TEXT_CHARS, MAX_LINKS, FETCH_TIMEOUT_MS, TRUSTED_PUBLIC_HOSTS
 
-- [ ] `src/lib/browser-answer.ts` 
+- [ ] `src/lib/browser-answer.ts`
 
 - [ ] `src/lib/browser-bar.ts` EMPTY
 
@@ -1588,21 +1588,21 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/browser-fetch.ts` BROWSER_FETCH_TIMEOUT_MS, BROWSER_CACHE_TTL_MS, MAX_BROWSER_CACHE_ENTRIES, MAX_BROWSER_CACHE_CHARS
 
-- [ ] `src/lib/browser-frame-messages.ts` 
+- [ ] `src/lib/browser-frame-messages.ts`
 
-- [ ] `src/lib/browser-link-privacy.ts` 
+- [ ] `src/lib/browser-link-privacy.ts`
 
 - [ ] `src/lib/browser-omnibox.ts` MAX_BROWSER_SUGGESTIONS, SEARCH_ENGINE
 
-- [ ] `src/lib/browser-page-loading.ts` 
+- [ ] `src/lib/browser-page-loading.ts`
 
 - [ ] `src/lib/cached-read.ts` HOME_DATA_CACHE_TTL_MS
 
-- [ ] `src/lib/calendar-view.ts` 
+- [ ] `src/lib/calendar-view.ts`
 
 - [ ] `src/lib/cali-clock.ts` READY_SECONDS, REST_STEP, REST_MIN, REST_MAX
 
-- [ ] `src/lib/cali-coach-safety.ts` 
+- [ ] `src/lib/cali-coach-safety.ts`
 
 - [ ] `src/lib/cali-coach.functions.ts` MODEL, coach_advice
 
@@ -1610,37 +1610,37 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/calisthenics.ts` CALI_PATHS, CHECKIN_KEY
 
-- [ ] `src/lib/call-start.functions.ts` 
+- [ ] `src/lib/call-start.functions.ts`
 
-- [ ] `src/lib/calls/audio-packet-check.ts` 
+- [ ] `src/lib/calls/audio-packet-check.ts`
 
 - [ ] `src/lib/calls/call-notifications.ts` CALL_NOTIFICATION_KIND, CALL_NOTIFICATION_ACTION
 
-- [ ] `src/lib/calls/call-push.ts` 
+- [ ] `src/lib/calls/call-push.ts`
 
 - [ ] `src/lib/calls/call-session.ts` CallSession
 
 - [ ] `src/lib/calls/calls-client.ts` START_CALL_MESSAGES, SIGNAL_TYPES
 
-- [ ] `src/lib/calls/ice-diagnostic.ts` 
+- [ ] `src/lib/calls/ice-diagnostic.ts`
 
 - [ ] `src/lib/calls/ice.ts` DEFAULT_STUN_URLS
 
-- [ ] `src/lib/calls/minimized-audio-call.ts` 
+- [ ] `src/lib/calls/minimized-audio-call.ts`
 
-- [ ] `src/lib/calls/remote-playback.ts` 
+- [ ] `src/lib/calls/remote-playback.ts`
 
 - [ ] `src/lib/calls/ringtone.ts` Ctor
 
 - [ ] `src/lib/calls/supabase-calls.ts` call_signals, calls
 
-- [ ] `src/lib/calls/turn-browser.ts` 
+- [ ] `src/lib/calls/turn-browser.ts`
 
 - [ ] `src/lib/calls/turn-credentials.functions.ts` calls
 
 - [ ] `src/lib/calls/turn-credentials.server.ts` TTL_SECONDS, TURN_URI
 
-- [ ] `src/lib/calls/turnix-turn.server.ts` 
+- [ ] `src/lib/calls/turnix-turn.server.ts`
 
 - [ ] `src/lib/capsule.ts` CAPSULE_TIMES
 
@@ -1658,9 +1658,9 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/cloud-data-export.ts` CLOUD_EXPORT_FORMAT, CLOUD_EXPORT_SPECS
 
-- [ ] `src/lib/club-account-scope.ts` 
+- [ ] `src/lib/club-account-scope.ts`
 
-- [ ] `src/lib/club-feed-preview.ts` 
+- [ ] `src/lib/club-feed-preview.ts`
 
 - [ ] `src/lib/club-planning.ts` CLUB_PLAN_PREFIX, CLUB_PLAN_LOAD_LIMIT
 
@@ -1674,37 +1674,37 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/coach-plan.server.ts` FOCUS_CYCLE, FOCUS_EXERCISE
 
-- [ ] `src/lib/coach-safety.ts` 
+- [ ] `src/lib/coach-safety.ts`
 
 - [ ] `src/lib/coach.functions.ts` MODEL, RATE_LIMIT_MS, coach_advice, profiles, daily_stats
 
-- [ ] `src/lib/conversation-layout.ts` 
+- [ ] `src/lib/conversation-layout.ts`
 
-- [ ] `src/lib/countdown.ts` 
+- [ ] `src/lib/countdown.ts`
 
 - [ ] `src/lib/daily-goal.ts` DAILY_GOAL_MIN, DAILY_GOAL_MAX, DAILY_GOAL_STEP, workouts, profiles
 
 - [ ] `src/lib/darts-board.ts` DARTS_SECTOR_ORDER, INNER_BULL_RADIUS, OUTER_BULL_RADIUS, TRIPLE_INNER_RADIUS, TRIPLE_OUTER_RADIUS, DOUBLE_INNER_RADIUS, BOARD_VIEWBOX_SIZE, BOARD_VIEWBOX_CENTER, BOARD_PLAY_RADIUS
 
-- [ ] `src/lib/darts-distance.ts` 
+- [ ] `src/lib/darts-distance.ts`
 
-- [ ] `src/lib/darts-duel.functions.ts` 
+- [ ] `src/lib/darts-duel.functions.ts`
 
-- [ ] `src/lib/darts-duel.ts` 
+- [ ] `src/lib/darts-duel.ts`
 
 - [ ] `src/lib/darts-match.ts` DARTS_START_SCORE, DARTS_DEFAULT_AI_SKILL, MIN_AI_SKILL, MAX_AI_SKILL
 
 - [ ] `src/lib/darts-thrower.ts` DARTS_THROWER_STANCE_STEP, MIN_STANCE, MAX_STANCE, MAX_OFFSET_PX, MAX_ARM_ROTATION_DEGREES
 
-- [ ] `src/lib/darts-xp.functions.ts` 
+- [ ] `src/lib/darts-xp.functions.ts`
 
-- [ ] `src/lib/dashboard-accessibility.ts` 
+- [ ] `src/lib/dashboard-accessibility.ts`
 
-- [ ] `src/lib/dashboard-account-snapshot.ts` 
+- [ ] `src/lib/dashboard-account-snapshot.ts`
 
 - [ ] `src/lib/dashboard-layout.ts` WIDGET_CATALOG, DEFAULT_LAYOUT, STORAGE_KEY_PREFIX, DASHBOARD_ACCOUNT_LOCAL_CHANGE, DASHBOARD_ACCOUNT_RESTORED, LAYOUT_FILE_TYPE
 
-- [ ] `src/lib/dashboard-workspace-tasks.ts` 
+- [ ] `src/lib/dashboard-workspace-tasks.ts`
 
 - [ ] `src/lib/day-line.ts` KIND
 
@@ -1718,25 +1718,25 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/error-capture.ts` TTL_MS
 
-- [ ] `src/lib/error-page.ts` 
+- [ ] `src/lib/error-page.ts`
 
-- [ ] `src/lib/error-report-dedup.ts` 
+- [ ] `src/lib/error-report-dedup.ts`
 
 - [ ] `src/lib/error-report-payload.ts` ERROR_REPORT_CATEGORIES, ERROR_REPORT_SEVERITIES, ERROR_REPORT_SOURCES, ERROR_REPORT_ROUTE_KEYS, REPORT_KEYS
 
 - [ ] `src/lib/error-report-summary.ts` AREAS
 
-- [ ] `src/lib/error-report-view.ts` 
+- [ ] `src/lib/error-report-view.ts`
 
-- [ ] `src/lib/error-reporting.functions.ts` 
+- [ ] `src/lib/error-reporting.functions.ts`
 
 - [ ] `src/lib/error-reporting.server.ts` WEBHOOK_ENV_NAME, WEBHOOK_HOST, WEBHOOK_PATH, REQUEST_TIMEOUT_MS, MAX_REPORTS_PER_WINDOW, REPORT_WINDOW_MS
 
 - [ ] `src/lib/error-reports.ts` STORAGE_KEY, MAX_REPORTS
 
-- [ ] `src/lib/exercise-catalog.ts` 
+- [ ] `src/lib/exercise-catalog.ts`
 
-- [ ] `src/lib/exercise-library.ts` 
+- [ ] `src/lib/exercise-library.ts`
 
 - [ ] `src/lib/exercise-tone.ts` TURNS
 
@@ -1766,21 +1766,21 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/football-favorites.ts` FOOTBALL_FAVORITES_STORAGE_KEY, FOOTBALL_FAVORITES_LIMIT
 
-- [ ] `src/lib/football-match-statistics.ts` 
+- [ ] `src/lib/football-match-statistics.ts`
 
 - [ ] `src/lib/football.ts` FOOTBALL_FETCH_TIMEOUT_MS, FOOTBALL_OPENLIGADB_COMPETITIONS, OPENLIGADB_BASE, SPORTSDB_BASE, NATIONAL_TEAM_ID, FOOTBALL_LEAGUES, FINISHED_STATUSES, LIVE_STATUSES
 
-- [ ] `src/lib/format-number.ts` 
+- [ ] `src/lib/format-number.ts`
 
 - [ ] `src/lib/frequent-pages.ts` APP_PAGES, PAGE_LIMIT, MIN_OPENS
 
-- [ ] `src/lib/friend-activity-consent.ts` 
+- [ ] `src/lib/friend-activity-consent.ts`
 
 - [ ] `src/lib/friend-app-shares.supabase.ts` friend_app_shares
 
 - [ ] `src/lib/friend-app-shares.ts` FRIEND_APP_SHARES_MAX
 
-- [ ] `src/lib/friend-code.ts` 
+- [ ] `src/lib/friend-code.ts`
 
 - [ ] `src/lib/friend-message.ts` profiles
 
@@ -1796,19 +1796,19 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/game-account-controls.ts` GAME_CONTROL_KEYS
 
-- [ ] `src/lib/game-account-favorites.ts` 
+- [ ] `src/lib/game-account-favorites.ts`
 
 - [ ] `src/lib/game-challenges.ts` MAX_GAME_CHALLENGES, MAX_CHALLENGE_ROUNDS, DAY
 
-- [ ] `src/lib/game-cloud-owner.ts` 
+- [ ] `src/lib/game-cloud-owner.ts`
 
-- [ ] `src/lib/game-fullscreen.ts` 
+- [ ] `src/lib/game-fullscreen.ts`
 
 - [ ] `src/lib/game-menu-preferences.ts` DEFAULT_GAME_MENU_PREFERENCES
 
 - [ ] `src/lib/games-catalog.ts` GAME_INPUT_OPTIONS, ALO_GAMES
 
-- [ ] `src/lib/gemini-access.server.ts` 
+- [ ] `src/lib/gemini-access.server.ts`
 
 - [ ] `src/lib/gemini-models.ts` GEMINI_MODEL_LABELS, FAST_GEMINI_TASKS
 
@@ -1816,23 +1816,23 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/ghost.ts` MAX_MARKS, MAX_TIME
 
-- [ ] `src/lib/grow-fields.ts` 
+- [ ] `src/lib/grow-fields.ts`
 
-- [ ] `src/lib/gta6-assistant.ts` 
+- [ ] `src/lib/gta6-assistant.ts`
 
 - [ ] `src/lib/gta6-catalog.ts` GTA6_VEHICLE_CLASSES, GTA6_GAME_FACTS
 
-- [ ] `src/lib/gta6-checklists.ts` 
+- [ ] `src/lib/gta6-checklists.ts`
 
 - [ ] `src/lib/gta6-completion.ts` GTA6_GOAL_GROUPS, GTA6_GOALS, GTA6_GOAL_COUNT, GTA6_GUIDE_SOURCES
 
-- [ ] `src/lib/gta6-garage-filter.ts` 
+- [ ] `src/lib/gta6-garage-filter.ts`
 
 - [ ] `src/lib/gta6-garage-media.ts` GARAGE_IMAGE_TYPES, GARAGE_PHOTO_LIMIT, DB, STORE
 
 - [ ] `src/lib/gta6-garage-poster.ts` PALETTES
 
-- [ ] `src/lib/gta6-guide.ts` 
+- [ ] `src/lib/gta6-guide.ts`
 
 - [ ] `src/lib/gta6-import.ts` GTA6_IMPORT_LIMIT
 
@@ -1846,7 +1846,7 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/gta6-vehicles.ts` GTA6_VEHICLE_GROUPS, GTA6_VEHICLE_MODELS
 
-- [ ] `src/lib/gym-partner.ts` 
+- [ ] `src/lib/gym-partner.ts`
 
 - [ ] `src/lib/habits.ts` HABIT_WEEKDAYS, EVERY_HABIT_DAY, MAX_HABITS, MAX_HABIT_NAME
 
@@ -1858,9 +1858,9 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/health-export.ts` CSV_HEADER
 
-- [ ] `src/lib/health-glance.ts` 
+- [ ] `src/lib/health-glance.ts`
 
-- [ ] `src/lib/health-milestones.ts` 
+- [ ] `src/lib/health-milestones.ts`
 
 - [ ] `src/lib/health-origin.ts` HEALTH_VALUES
 
@@ -1868,11 +1868,11 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/home-app-hub.ts` HOME_BACKGROUND_PRESETS, HOME_APP_TILE_SIZES, HOME_APP_TILE_SIZE_CLASS_NAMES, HOME_APP_TILE_SIZE_LABELS, HOME_WIDGET_SIZES, HOME_WIDGET_SIZE_CLASS_NAMES, HOME_WIDGET_SIZE_LABELS, HOME_DEFAULT_BACKGROUND, EMPTY_HOME_APP_HUB_SETTINGS, HOME_BACKGROUND_MAX_UPLOAD_BYTES, HOME_BACKGROUND_MAX_PIXELS, HOME_BACKGROUND_MAX_SOURCE_DIMENSION, HOME_BACKGROUND_MAX_OUTPUT_DIMENSION, HOME_BACKGROUND_MAX_OUTPUT_BYTES, HOME_APP_DRAG_THRESHOLD_PX, HOME_PRESET_IDS, HOME_IMAGE_TYPES, HOME_APP_ID_PATTERN, HOME_MARKETPLACE_APP_ID_PATTERN, HOME_NAME_MAX_CHARS, HOME_MAX_APP_IDS, HOME_MAX_NAME_OVERRIDES, HOME_MAX_FAVORITES, HOME_MAX_COLLAPSED_GROUPS, HOME_MAX_SETTINGS_BYTES, HOME_MAX_WIDGETS, HOME_APP_TILE_SIZE_SET, HOME_WIDGET_ID_SET, HOME_WIDGET_SIZE_SET, HOME_BACKGROUND_DB_NAME, HOME_BACKGROUND_DB_VERSION, HOME_BACKGROUND_OBJECT_STORE
 
-- [ ] `src/lib/home-app-launcher.ts` 
+- [ ] `src/lib/home-app-launcher.ts`
 
 - [ ] `src/lib/home-app-menus.ts` HOME_OTHER_AREAS, ALO_WORKSPACE_TOOLS, ALO_WORKSPACE_MENU_ORDER
 
-- [ ] `src/lib/home-app-sync-status.ts` 
+- [ ] `src/lib/home-app-sync-status.ts`
 
 - [ ] `src/lib/home-dashboard-date.ts` MILLISECONDS_PER_DAY
 
@@ -1888,89 +1888,89 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/home-widget-registry.ts` HOME_WIDGET_CATALOG
 
-- [ ] `src/lib/home-widget-view-models.ts` 
+- [ ] `src/lib/home-widget-view-models.ts`
 
 - [ ] `src/lib/island-events.ts` CONTROL_CENTER
 
-- [ ] `src/lib/island.ts` 
+- [ ] `src/lib/island.ts`
 
 - [ ] `src/lib/kupferkern-progress.ts` KUPFERKERN_LEVELS
 
-- [ ] `src/lib/leitstelle-chat-adapter.server.ts` 
+- [ ] `src/lib/leitstelle-chat-adapter.server.ts`
 
-- [ ] `src/lib/leitstelle-chat-cloud.server.ts` 
+- [ ] `src/lib/leitstelle-chat-cloud.server.ts`
 
-- [ ] `src/lib/leitstelle-chat-confirmation.ts` 
+- [ ] `src/lib/leitstelle-chat-confirmation.ts`
 
-- [ ] `src/lib/leitstelle-chat-core.ts` 
+- [ ] `src/lib/leitstelle-chat-core.ts`
 
-- [ ] `src/lib/leitstelle-chat-dates.ts` 
+- [ ] `src/lib/leitstelle-chat-dates.ts`
 
-- [ ] `src/lib/leitstelle-chat-reference.ts` 
+- [ ] `src/lib/leitstelle-chat-reference.ts`
 
-- [ ] `src/lib/leitstelle-chat-search.ts` 
+- [ ] `src/lib/leitstelle-chat-search.ts`
 
-- [ ] `src/lib/leitstelle-chat-threads.ts` 
+- [ ] `src/lib/leitstelle-chat-threads.ts`
 
-- [ ] `src/lib/leitstelle-chat-transport.server.ts` 
+- [ ] `src/lib/leitstelle-chat-transport.server.ts`
 
-- [ ] `src/lib/leitstelle-chat.functions.ts` 
+- [ ] `src/lib/leitstelle-chat.functions.ts`
 
-- [ ] `src/lib/leitstelle-plan-theme.ts` 
+- [ ] `src/lib/leitstelle-plan-theme.ts`
 
 - [ ] `src/lib/level.ts` MAX_LEVEL, XP_PER_REP, XP_PER_PLANK_SEC, TITLES
 
 - [ ] `src/lib/life-facts.ts` workouts, profiles
 
-- [ ] `src/lib/life-look.ts` 
+- [ ] `src/lib/life-look.ts`
 
-- [ ] `src/lib/life-refresh.ts` 
+- [ ] `src/lib/life-refresh.ts`
 
 - [ ] `src/lib/life-rpg.ts` SKILLS, SKILL_IDS, SOURCES, LIFE_FACT_KEYS, MAX_SKILL, PATHS, FRAME_AT, BADGES
 
 - [ ] `src/lib/link-embeds.ts` TIKTOK_HOSTS, SHORT_HOSTS, URL_RE, TRAILING_PUNCT_RE, VALID_ID
 
-- [ ] `src/lib/local-block-app.ts` 
+- [ ] `src/lib/local-block-app.ts`
 
 - [ ] `src/lib/local-chat.ts` LEGACY_SYSTEM_WELCOME, CURRENT_SYSTEM_WELCOME
 
 - [ ] `src/lib/local-store.ts` PREFIX, PRIVATE_HEALTH_PREFIX, PRIVATE_BROWSER_PREFIX, BROWSER_KEY, USAGE_KEY, FOCUS_KEY, PRIVATE_FOCUS_PREFIX, PRIVATE_USAGE_PREFIX, HEALTH_KEYS
 
-- [ ] `src/lib/lovable-error-reporting.ts` 
+- [ ] `src/lib/lovable-error-reporting.ts`
 
 - [ ] `src/lib/marketplace-authoring.ts` MARKETPLACE_LEGACY_MANIFEST_SCHEMA_VERSION, MARKETPLACE_MANIFEST_SCHEMA_VERSION, MARKETPLACE_FLEX_MANIFEST_SCHEMA_VERSION, MARKETPLACE_PERSONAL_DATA_MANIFEST_SCHEMA_VERSION, MARKETPLACE_MAX_MANIFEST_BYTES, MARKETPLACE_MAX_BLOCKS, MARKETPLACE_MAX_ENTRY_LOG_FIELDS, MARKETPLACE_MAX_ENTRY_LOG_ENTRIES, MARKETPLACE_MAX_ACTIONS, MARKETPLACE_MIN_QUIZ_QUESTIONS, MARKETPLACE_MAX_QUIZ_QUESTIONS, MARKETPLACE_MAX_QUIZ_CHOICES, MARKETPLACE_MAX_PUBLISHED_APPS, MARKETPLACE_MAX_LOCAL_INSTALLS, MARKETPLACE_MAX_LOCAL_STATE_BYTES, MARKETPLACE_MAX_GOAL_CHARS, MARKETPLACE_GAME_THEMES, MARKETPLACE_ICON_IDS, MARKETPLACE_ICON_SET, UUID_PATTERN, UNSAFE_TEXT_PATTERN, EMPTY_MARKETPLACE_PUBLISHED_INSTALL_STATE
 
 - [ ] `src/lib/marketplace-availability.ts` PLATFORM_APP_ROUTES
 
-- [ ] `src/lib/marketplace-calculator.ts` 
+- [ ] `src/lib/marketplace-calculator.ts`
 
 - [ ] `src/lib/marketplace-chat-intent.ts` APP_WORD, COMPOUND_APP_REQUEST, APP_COMPARISON_REQUEST, APP_DESCRIPTION, GAME_WORD, DIRECT_CUSTOM_PRODUCT, CREATE_REQUEST, EDIT_REQUEST, NEGATED_EDIT_COMMAND_PREFIX, NEGATED_EDIT_COMMAND_SUFFIX, ENGLISH_NEGATED_EDIT_REQUEST, DIRECT_DRAFT_EDIT, DRAFT_OBJECT, EXPLICITLY_NEW, WANTS_APP, NEGATED_APP_REQUEST, APP_LIKE_PRODUCT, PERSONAL_VALUE_RECORD_TARGET, PERSONAL_VALUE_RECORD_ACTION, NEGATED_PERSONAL_VALUE_RECORD, ENGLISH_PERSONAL_VALUE_RECORD_ACTION, ENGLISH_NEGATED_PERSONAL_VALUE_RECORD, ENGLISH_LIST_OR_ADVICE_REQUEST, EXPLICIT_TOOL_PURPOSE, NEGATED_TOOL_REQUEST, NEGATED_TOOL_PURPOSE, NEGATED_APP_LIKE_REQUEST, ENGLISH_NEGATED_APP_LIKE_REQUEST, ENGLISH_NEGATED_APP_CREATION_REQUEST, APP_LIKE_INTENT_CLAUSE_BREAK, PERSONAL_VALUE_RECORD_INTENT_CLAUSE_BREAK, POSITIVE_APP_LIKE_ALTERNATIVE, NON_PRODUCT_APP_LIKE_ALTERNATIVE, FIRST_PERSON_APP_CAPABILITY_QUESTION, APP_CAPABILITY_QUESTION, ENGLISH_APP_CAPABILITY_QUESTION, INDIRECT_APP_CAPABILITY_QUESTION, APP_LIKE_TARGET_NOUN, DETERMINED_APP_TARGET, FIRST_PERSON_APP_LIKE_PRODUCT_WISH, ENGLISH_DIRECT_APP_LIKE_PRODUCT_WISH, GERMAN_DIRECT_APP_TARGET_NOUN, GERMAN_DIRECT_DETERMINED_APP_TARGET, GERMAN_DIRECT_APP_LIKE_PRODUCT_WISH, ENGLISH_DIRECT_APP_CREATION_QUESTION, PERSONAL_APP_TARGET, INFORMATION_QUESTION, ENGLISH_INFORMATION_QUESTION, INDIRECT_INFORMATION_REQUEST, ENGLISH_INDIRECT_INFORMATION_REQUEST, ENGLISH_WANT_TO_KNOW_INFORMATION_REQUEST, APP_OVERVIEW_REQUEST, PLAIN_LIST_RESULT_REQUEST, APP_SEQUENCE_WORDS, COORDINATED_APP_TARGET_AFTER_LIST, COORDINATED_LIST_RESULT_AFTER_LIST, PLAIN_LIST_FOLLOWUP_REQUEST, APP_CREATION_LEAD, INTERACTIVE_SHOPPING_LIST_REQUEST, NEGATED_SHOPPING_LIST_REQUEST, CHECKLIST_PRODUCT, INTERACTIVE_CHECKLIST_REQUEST, CHECKLIST_INTENT_CLAUSE_BREAK, NEGATED_CHECKLIST_REQUEST, NEGATED_INTERACTIVE_CHECKLIST_REQUEST
 
 - [ ] `src/lib/marketplace-collections.ts` MARKETPLACE_COLLECTIONS, RECOMMENDED_MARKETPLACE_IDS, NEW_MARKETPLACE_IDS
 
-- [ ] `src/lib/marketplace-connect-game.ts` 
+- [ ] `src/lib/marketplace-connect-game.ts`
 
-- [ ] `src/lib/marketplace-draft-quality.ts` 
+- [ ] `src/lib/marketplace-draft-quality.ts`
 
 - [ ] `src/lib/marketplace-interests.ts` MARKETPLACE_INTERESTS
 
 - [ ] `src/lib/marketplace-manifest-tidy.ts` NOTES, FIELD_NOTES, GAME_BLOCKS, USEFUL_BLOCKS, THEMES
 
-- [ ] `src/lib/marketplace-maze.ts` 
+- [ ] `src/lib/marketplace-maze.ts`
 
-- [ ] `src/lib/marketplace-runtime.ts` 
+- [ ] `src/lib/marketplace-runtime.ts`
 
-- [ ] `src/lib/marketplace-search.ts` 
+- [ ] `src/lib/marketplace-search.ts`
 
 - [ ] `src/lib/marketplace-taglines.ts` TAGLINES
 
 - [ ] `src/lib/marketplace-version-history.ts` MAX_HISTORY, MAX_BYTES
 
-- [ ] `src/lib/marketplace.functions.ts` 
+- [ ] `src/lib/marketplace.functions.ts`
 
 - [ ] `src/lib/marketplace.ts` MARKETPLACE_APP_ROUTES, BUNDLED_MARKETPLACE_CATALOG, MARKETPLACE_CATALOG, MARKETPLACE_AUTHOR_ACTIONS, MARKETPLACE_PLUGIN_BY_ID, KNOWN_ROUTES, REGISTERED_TOOLS, REGISTERED_GAMES, EMPTY_MARKETPLACE_INSTALL_STATE
 
-- [ ] `src/lib/mcp/index.ts` 
+- [ ] `src/lib/mcp/index.ts`
 
 - [ ] `src/lib/mcp/request-limits.server.ts` MCP_REQUEST_LIMITS
 
@@ -1988,21 +1988,21 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/mira-account-identity.ts` UUID
 
-- [ ] `src/lib/mira-account-keys.functions.ts` 
+- [ ] `src/lib/mira-account-keys.functions.ts`
 
-- [ ] `src/lib/mira-account-keys.server.ts` 
+- [ ] `src/lib/mira-account-keys.server.ts`
 
 - [ ] `src/lib/mira-action-cards.ts` MIRA_ACTION_SCHEMA_VERSION, MIRA_ACTION_MAX_TEXT, MIRA_WORKOUTS, LOCAL_TASK_PREFIX, LOCAL_NOTE_PREFIX, MIRA_ACTION_INSTRUCTIONS
 
-- [ ] `src/lib/mira-action-confirmation.ts` 
+- [ ] `src/lib/mira-action-confirmation.ts`
 
 - [ ] `src/lib/mira-action-display.ts` MIRA_ENTRY_DESTINATIONS
 
 - [ ] `src/lib/mira-action-view.ts` SHORT_DAYS
 
-- [ ] `src/lib/mira-actions.ts` 
+- [ ] `src/lib/mira-actions.ts`
 
-- [ ] `src/lib/mira-activities.ts` 
+- [ ] `src/lib/mira-activities.ts`
 
 - [ ] `src/lib/mira-activity-log.ts` MIRA_ACTIVITY_EVENT, ACTIVITY_KEY, ACTIVITY_MAX_ENTRIES, ACTIVITY_MAX_AGE_DAYS, KINDS, MIRA_ACTIVITY_KIND_LABELS
 
@@ -2014,11 +2014,11 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/mira-agent/tools.ts` MAX_PROPOSALS, MAX_ROWS, REACH, AREA_NAMES
 
-- [ ] `src/lib/mira-alo-knowledge.ts` 
+- [ ] `src/lib/mira-alo-knowledge.ts`
 
 - [ ] `src/lib/mira-answer-markdown.ts` MIRA_CODE_LABELS
 
-- [ ] `src/lib/mira-answer-sources.ts` 
+- [ ] `src/lib/mira-answer-sources.ts`
 
 - [ ] `src/lib/mira-app-file.ts` MIRA_APP_FILE_TYPE, MIRA_APP_FILE_VERSION, MIRA_APP_FILE_MAX_BYTES
 
@@ -2030,13 +2030,13 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/mira-command.ts` MAX_BUNDLE, WORDS, NUMBER, TIME, SELF, WATER, SLEEP, SLEEP_SPAN, QUALITY, MOOD, MOODS, EXERCISES, WORKOUT, ALARM, ALARM_OFF, WEEKDAYS, DAY, ROUTINE, STATEMENT, WHEN, REMIND_FIRST, REMIND_LAST, SHOPPING, COUNTDOWN, GRADE, TOOL_NAMES, METRONOME, PLATES_FOR, FREE, OPEN
 
-- [ ] `src/lib/mira-composer-submit.ts` 
+- [ ] `src/lib/mira-composer-submit.ts`
 
 - [ ] `src/lib/mira-computer-use.ts` MIRA_POINTER_EVENT, MIRA_POINTER_ROUTES, SPLIT_PATTERN
 
-- [ ] `src/lib/mira-connectors.ts` 
+- [ ] `src/lib/mira-connectors.ts`
 
-- [ ] `src/lib/mira-context-presentation.ts` 
+- [ ] `src/lib/mira-context-presentation.ts`
 
 - [ ] `src/lib/mira-context-window.ts` MIRA_INPUT_MAX_CHARS, MIRA_SYSTEM_MAX_CHARS, MIRA_LOOKUP_MAX_CHARS, EARLIER_MAX_CHARS, EARLIER_MAX_MESSAGES, QUESTION_RESERVE, CUT, WORTHWHILE, CHAT_MAX_MESSAGES, CHAT_MAX_CHARS
 
@@ -2050,23 +2050,23 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/mira-device-control.ts` MIRA_DEVICE_CONTROL_STORAGE_KEY, DEVICE_CONTROL_GATEWAY_AVAILABLE, MIRA_DEVICE_CAPABILITIES, MIRA_PLATFORM_LABELS, DEFAULT_PERMISSIONS
 
-- [ ] `src/lib/mira-document-workspace.ts` 
+- [ ] `src/lib/mira-document-workspace.ts`
 
 - [ ] `src/lib/mira-doing.ts` MIRA_HEALTH_EVENT
 
 - [ ] `src/lib/mira-failure.ts` OFFLINE, UNREACHABLE, SIGNED_OUT, MIRA_ANSWER_CUT_OFF, MiraDraftUnusable
 
-- [ ] `src/lib/mira-followup-suggestions.ts` 
+- [ ] `src/lib/mira-followup-suggestions.ts`
 
 - [ ] `src/lib/mira-github.functions.ts` SYSTEM, TOOLS
 
 - [ ] `src/lib/mira-github.server.ts` REPO, INTERNAL, SECRET, SECRET_SEGMENT, LOCK, UUID, READ, MIRA_REF, WRITE_PATHS
 
-- [ ] `src/lib/mira-handoff.ts` 
+- [ ] `src/lib/mira-handoff.ts`
 
-- [ ] `src/lib/mira-history-search.ts` 
+- [ ] `src/lib/mira-history-search.ts`
 
-- [ ] `src/lib/mira-home-admin-access.ts` 
+- [ ] `src/lib/mira-home-admin-access.ts`
 
 - [ ] `src/lib/mira-inline-dictation.ts` MiraInlineDictationController, MiraComposerPressAndHold
 
@@ -2076,15 +2076,15 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/mira-local-game-starter.ts` MIRA_LOCAL_GAME_STARTER_PROMPT
 
-- [ ] `src/lib/mira-local-intent.ts` 
+- [ ] `src/lib/mira-local-intent.ts`
 
 - [ ] `src/lib/mira-marketplace-drafts.ts` MIRA_DRAFT_VERSION_LIMIT, MIRA_DRAFT_HISTORY_BYTES
 
-- [ ] `src/lib/mira-marketplace-reply.ts` 
+- [ ] `src/lib/mira-marketplace-reply.ts`
 
 - [ ] `src/lib/mira-mascot.ts` MIRA_MASCOTS, MIRA_MASCOT_EMOTIONS, DEFAULT_MIRA_MASCOT, MIRA_PET_NAME_MAX
 
-- [ ] `src/lib/mira-memory-consent.ts` 
+- [ ] `src/lib/mira-memory-consent.ts`
 
 - [ ] `src/lib/mira-memory-delete-queue.ts` MAX_PENDING
 
@@ -2100,27 +2100,27 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/mira-model.ts` MAX_SHARED_STEPS, MAX_TRIES
 
-- [ ] `src/lib/mira-modes.ts` 
+- [ ] `src/lib/mira-modes.ts`
 
 - [ ] `src/lib/mira-nexus-chat.ts` MIRA_NEXUS_THREAD_STORAGE_PREFIX
 
-- [ ] `src/lib/mira-nexus-draft.ts` 
+- [ ] `src/lib/mira-nexus-draft.ts`
 
 - [ ] `src/lib/mira-nexus-reply-draft.ts` MIRA_REPLY_DRAFT_SYSTEM, MAX_MESSAGES, MAX_CHARS
 
-- [ ] `src/lib/mira-personal-app-view.ts` 
+- [ ] `src/lib/mira-personal-app-view.ts`
 
-- [ ] `src/lib/mira-personal-apps.ts` 
+- [ ] `src/lib/mira-personal-apps.ts`
 
 - [ ] `src/lib/mira-personal-templates.ts` MIRA_PERSONAL_TEMPLATE_LIMIT
 
-- [ ] `src/lib/mira-pictures.ts` 
+- [ ] `src/lib/mira-pictures.ts`
 
 - [ ] `src/lib/mira-playground.ts` PLAYGROUND_PART_LABELS, PLAYGROUND_GOAL_LIMIT, PLAYGROUND_STEPS, KEYWORDS, PLAYGROUND_IDEAS, PLAYGROUND_TEMPLATES
 
 - [ ] `src/lib/mira-power-features.ts` MIRA_POWER_FEATURES, MIX_KEY, STYLE_PRESETS, DEBATE_ROLES, WORKFLOW_STEPS
 
-- [ ] `src/lib/mira-power-runner.ts` 
+- [ ] `src/lib/mira-power-runner.ts`
 
 - [ ] `src/lib/mira-product-knowledge.ts` ALO_PRODUCT_AREAS, PRODUCT_QUERY, TECH_QUERY
 
@@ -2138,19 +2138,19 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/mira-reveal-plan.ts` SENTENCE_END, MAX_SENTENCE_PAUSE_MS
 
-- [ ] `src/lib/mira-runs.ts` 
+- [ ] `src/lib/mira-runs.ts`
 
-- [ ] `src/lib/mira-session-activity.ts` 
+- [ ] `src/lib/mira-session-activity.ts`
 
 - [ ] `src/lib/mira-settings-state.ts` LENGTH, ADDRESS, TONE
 
-- [ ] `src/lib/mira-site.ts` 
+- [ ] `src/lib/mira-site.ts`
 
 - [ ] `src/lib/mira-sports-briefing.ts` MIRA_SPORTS_BRIEFING_SYSTEM, MIRA_MATCH_BRIEFING_SYSTEM, MAX_TABLE_ROWS, MAX_MATCHES_PER_GROUP, MAX_CONTEXT_CHARS
 
 - [ ] `src/lib/mira-start.ts` PAGE_QUESTIONS, MIRA_SKILLS
 
-- [ ] `src/lib/mira-support-help.ts` 
+- [ ] `src/lib/mira-support-help.ts`
 
 - [ ] `src/lib/mira-temporary-chat.ts` PREFIX
 
@@ -2170,23 +2170,23 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/mira-voice.ts` EMOJI, GERMAN_SHORT, MAX_PIECE, NO_END, MIRA_TEMPOS, MIRA_VOICE_EVENT, DEFAULT_CHOICE, NATURAL, ROBOTIC
 
-- [ ] `src/lib/mira-work-selection.ts` 
+- [ ] `src/lib/mira-work-selection.ts`
 
 - [ ] `src/lib/mira-workbench.ts` MIRA_WORKBENCH_MAX_SOURCE_CHARS, MIRA_WORKBENCH_TOOLS
 
-- [ ] `src/lib/module-load-error.ts` 
+- [ ] `src/lib/module-load-error.ts`
 
 - [ ] `src/lib/module-navigation.ts` ALO_MODULES, ALO_SWIPE_SCREENS, INTERACTIVE_TARGETS
 
-- [ ] `src/lib/module-swipe-gesture.ts` 
+- [ ] `src/lib/module-swipe-gesture.ts`
 
-- [ ] `src/lib/module-swipe-transition.ts` 
+- [ ] `src/lib/module-swipe-transition.ts`
 
 - [ ] `src/lib/muscles.ts` MUSCLES, MUSCLE_IDS, WORKED, EXERCISE_FOR, DAY
 
 - [ ] `src/lib/native-mira-transport.ts` MAX_BYTES
 
-- [ ] `src/lib/native-mira.server.ts` 
+- [ ] `src/lib/native-mira.server.ts`
 
 - [ ] `src/lib/navigation-layout.ts` NAVIGATION_LAYOUTS, DEFAULT_NAVIGATION_LAYOUT, STORAGE_KEY, VISIBILITY_KEY
 
@@ -2198,13 +2198,13 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 
 
-- [ ] `src/lib/nexus-blind-vote.ts` 
+- [ ] `src/lib/nexus-blind-vote.ts`
 
 - [ ] `src/lib/nexus-bubbles.ts` GROUP_GAP_MS, EMOJI_ONLY
 
 - [ ] `src/lib/nexus-cloud.ts` SIGNED_URL_SECONDS
 
-- [ ] `src/lib/nexus-conversation-view.ts` 
+- [ ] `src/lib/nexus-conversation-view.ts`
 
 - [ ] `src/lib/nexus-friend-goals.ts` PREFIX, ID, DATE
 
@@ -2212,7 +2212,7 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/nexus-images.ts` CHAT_IMAGE_BUCKET, CHAT_IMAGE_MAX_BYTES, CHAT_IMAGE_MAX_EDGE, CHAT_IMAGE_KEEP_BYTES, CHAT_IMAGE_TYPES, EXTENSION, PATH_PATTERN, CHAT_FILE_TYPES, FILE_PATH_PATTERN
 
-- [ ] `src/lib/nexus-inbox-cloud.ts` 
+- [ ] `src/lib/nexus-inbox-cloud.ts`
 
 - [ ] `src/lib/nexus-inbox.ts` NEXUS_UNREAD_LIMIT
 
@@ -2224,31 +2224,31 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/nexus-notifications.functions.ts` messages, conversation_members
 
-- [ ] `src/lib/nexus-notifications.ts` 
+- [ ] `src/lib/nexus-notifications.ts`
 
 - [ ] `src/lib/nexus-outbox.ts` NEXUS_MESSAGE_LIMIT
 
-- [ ] `src/lib/nexus-party.ts` 
+- [ ] `src/lib/nexus-party.ts`
 
 - [ ] `src/lib/nexus-press.ts` NEXUS_HOLD_MS, NEXUS_REPLY_PULL, SLOP, EDGE, NEXUS_PRESS_IDLE
 
-- [ ] `src/lib/nexus-private-plans.ts` 
+- [ ] `src/lib/nexus-private-plans.ts`
 
-- [ ] `src/lib/nexus-reaction-intent.ts` 
+- [ ] `src/lib/nexus-reaction-intent.ts`
 
 - [ ] `src/lib/nexus-room-planning.ts` ROOM_PLAN_KINDS
 
-- [ ] `src/lib/nexus-room-poll.ts` 
+- [ ] `src/lib/nexus-room-poll.ts`
 
-- [ ] `src/lib/nexus-scroll.ts` 
+- [ ] `src/lib/nexus-scroll.ts`
 
-- [ ] `src/lib/nexus-secret-drop.ts` 
+- [ ] `src/lib/nexus-secret-drop.ts`
 
-- [ ] `src/lib/nexus-shared-pins.ts` 
+- [ ] `src/lib/nexus-shared-pins.ts`
 
 - [ ] `src/lib/nexus-text.ts` MARKS, LINK, WORD
 
-- [ ] `src/lib/nexus-together.ts` 
+- [ ] `src/lib/nexus-together.ts`
 
 - [ ] `src/lib/nexus-video-embeds.ts` URL_RE, TRAILING_PUNCT_RE, YOUTUBE_ID, VIMEO_ID, YOUTUBE_HOSTS, YOUTUBE_PLAYER_HOSTS
 
@@ -2260,15 +2260,15 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/nexus.ts` NEXUS_CHAT_URL
 
-- [ ] `src/lib/notification-permission-status.ts` 
+- [ ] `src/lib/notification-permission-status.ts`
 
 - [ ] `src/lib/notifications.ts` LAST_KEY
 
 - [ ] `src/lib/offline-queue.ts` DB_NAME, STORE, EVENT
 
-- [ ] `src/lib/open-choices.ts` 
+- [ ] `src/lib/open-choices.ts`
 
-- [ ] `src/lib/page-data.ts` 
+- [ ] `src/lib/page-data.ts`
 
 - [ ] `src/lib/page-memory.ts` PAGE_MEMORY_MS
 
@@ -2278,39 +2278,39 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/pet-life.ts` PET_JOINS, PET_STAGES
 
-- [ ] `src/lib/photo-copy.ts` 
+- [ ] `src/lib/photo-copy.ts`
 
-- [ ] `src/lib/postfach-copy.ts` 
+- [ ] `src/lib/postfach-copy.ts`
 
 - [ ] `src/lib/postfach-date.ts` GROUPS
 
 - [ ] `src/lib/postfach-navigation.ts` POSTFACH_SECTIONS
 
-- [ ] `src/lib/postfach-search.ts` 
+- [ ] `src/lib/postfach-search.ts`
 
-- [ ] `src/lib/pr-celebrate.ts` 
+- [ ] `src/lib/pr-celebrate.ts`
 
 - [ ] `src/lib/private-engagement.ts` PRIVATE_ENGAGEMENT_PREFIX
 
 - [ ] `src/lib/private-friend-groups.ts` FRIEND_GROUPS_CHANGED
 
-- [ ] `src/lib/private-game-access-policy.ts` 
+- [ ] `src/lib/private-game-access-policy.ts`
 
 - [ ] `src/lib/private-game-menu-bridge.ts` MENU_UI, MENU_CSS
 
 - [ ] `src/lib/private-game-policy.ts` PRIVATE_GAME_IDS
 
-- [ ] `src/lib/private-game.functions.ts` 
+- [ ] `src/lib/private-game.functions.ts`
 
 - [ ] `src/lib/profile-settings.ts` PROFILE_SETTINGS_CATEGORIES, PROFILE_SETTINGS_GROUPS
 
-- [ ] `src/lib/profile-trophies.ts` 
+- [ ] `src/lib/profile-trophies.ts`
 
 - [ ] `src/lib/programs.ts` LEVEL_LABEL, FOCUS_LABEL
 
-- [ ] `src/lib/public-profile-backend.ts` 
+- [ ] `src/lib/public-profile-backend.ts`
 
-- [ ] `src/lib/public-profile.functions.ts` 
+- [ ] `src/lib/public-profile.functions.ts`
 
 - [ ] `src/lib/push-notifications.server.ts` VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, GCM_API_KEY, push_subscriptions
 
@@ -2318,7 +2318,7 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/pushup-plan.ts` PUSHUP_REST_SECONDS, MIN_BASE_REPS
 
-- [ ] `src/lib/quick-capture-export.ts` 
+- [ ] `src/lib/quick-capture-export.ts`
 
 - [ ] `src/lib/race.ts` RACES, RACE_PARTS
 
@@ -2328,13 +2328,13 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/reminder-preferences.ts` DEFAULT_REMINDER_TIME
 
-- [ ] `src/lib/remote-device-selection.ts` 
+- [ ] `src/lib/remote-device-selection.ts`
 
 - [ ] `src/lib/remote.functions.ts` DEVICE_ID_PATTERN, device_commands, REMOTE_ROUTE_CATALOG
 
-- [ ] `src/lib/reported-task.ts` 
+- [ ] `src/lib/reported-task.ts`
 
-- [ ] `src/lib/rest-timer.ts` 
+- [ ] `src/lib/rest-timer.ts`
 
 - [ ] `src/lib/rewards.ts` FRAMES, ACCENTS, NAMES
 
@@ -2344,7 +2344,7 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/runware-client.ts` RUNWARE_IMAGE_LIMIT, RUNWARE_IMAGE_TYPES
 
-- [ ] `src/lib/runware.functions.ts` 
+- [ ] `src/lib/runware.functions.ts`
 
 - [ ] `src/lib/runware.server.ts` API_URL, REQUEST_TIMEOUT_MS, IDEMPOTENCY_TTL_MS, RATE_WINDOW_MS, MAX_PER_WINDOW, MAX_PROMPT_LENGTH, MAX_DATA_URI_BYTES, REQUEST_ID_RE, SAFE_MESSAGES
 
@@ -2352,11 +2352,11 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/safe-next.ts` REDIRECT_BASE
 
-- [ ] `src/lib/save-json-file.ts` 
+- [ ] `src/lib/save-json-file.ts`
 
-- [ ] `src/lib/school-tools.ts` 
+- [ ] `src/lib/school-tools.ts`
 
-- [ ] `src/lib/screen-awake.ts` 
+- [ ] `src/lib/screen-awake.ts`
 
 - [ ] `src/lib/search-commands.ts` CATALOGUE
 
@@ -2376,19 +2376,19 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/shared-interests.ts` INTEREST_PREFIX
 
-- [ ] `src/lib/shared-period.ts` 
+- [ ] `src/lib/shared-period.ts`
 
 - [ ] `src/lib/shopping.ts` AISLES, OTHER_AISLE
 
 - [ ] `src/lib/skip-to-content.ts` CONTENT
 
-- [ ] `src/lib/sleep-insights.ts` 
+- [ ] `src/lib/sleep-insights.ts`
 
 - [ ] `src/lib/sleep-log.ts` SLEEP_GOAL_HOURS, QUALITY_LABELS
 
-- [ ] `src/lib/sleep-recovery-overview.ts` 
+- [ ] `src/lib/sleep-recovery-overview.ts`
 
-- [ ] `src/lib/smartwatch-sync.ts` 
+- [ ] `src/lib/smartwatch-sync.ts`
 
 - [ ] `src/lib/smartwatch.ts` DEVICES_KEY, SNAPSHOT_KEY, WATCH_BRANDS
 
@@ -2404,31 +2404,31 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/sports-days.ts` LIVE_SHORT
 
-- [ ] `src/lib/sports-refresh-status.ts` 
+- [ ] `src/lib/sports-refresh-status.ts`
 
 - [ ] `src/lib/sports-store.ts` FRESH_MS, PARALLEL, LOADING, SPORTS_REFRESH_INTERVAL_MS
 
 - [ ] `src/lib/squat-form.ts` STANDING, HALF, DEEP
 
-- [ ] `src/lib/standings.ts` 
+- [ ] `src/lib/standings.ts`
 
-- [ ] `src/lib/start-script.ts` 
+- [ ] `src/lib/start-script.ts`
 
-- [ ] `src/lib/stat-card-trend.ts` 
+- [ ] `src/lib/stat-card-trend.ts`
 
-- [ ] `src/lib/stockfish-local.ts` 
+- [ ] `src/lib/stockfish-local.ts`
 
 - [ ] `src/lib/strength-rank.ts` LIFTS, RANKS
 
 - [ ] `src/lib/studio-mail.server.ts` Rejected
 
-- [ ] `src/lib/studio-media.ts` 
+- [ ] `src/lib/studio-media.ts`
 
-- [ ] `src/lib/studio-project.functions.ts` 
+- [ ] `src/lib/studio-project.functions.ts`
 
-- [ ] `src/lib/studio-project.server.ts` 
+- [ ] `src/lib/studio-project.server.ts`
 
-- [ ] `src/lib/studio-travel.ts` 
+- [ ] `src/lib/studio-travel.ts`
 
 - [ ] `src/lib/studio.ts` SKETCH
 
@@ -2452,23 +2452,23 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/tiktok-player-state.ts` TIKTOK_PLAYER_TIMEOUT_MS
 
-- [ ] `src/lib/tiktok-preview.server.ts` 
+- [ ] `src/lib/tiktok-preview.server.ts`
 
-- [ ] `src/lib/timetable-calendar-file.ts` 
+- [ ] `src/lib/timetable-calendar-file.ts`
 
-- [ ] `src/lib/timetable-duplicate.ts` 
+- [ ] `src/lib/timetable-duplicate.ts`
 
-- [ ] `src/lib/timetable-preview.ts` 
+- [ ] `src/lib/timetable-preview.ts`
 
-- [ ] `src/lib/timetable-search.ts` 
+- [ ] `src/lib/timetable-search.ts`
 
 - [ ] `src/lib/timetable.ts` TIMETABLE_STORAGE_PREFIX, TIMETABLE_DAYS, TIME_PATTERN, TITLE_MAX, ROOM_MAX, TIMETABLE_TEACHER_MAX, TIMETABLE_ENTRIES_MAX
 
 - [ ] `src/lib/tool-groups.ts` TOOL_GROUPS, RECENT
 
-- [ ] `src/lib/training-dates.ts` 
+- [ ] `src/lib/training-dates.ts`
 
-- [ ] `src/lib/training-review.ts` 
+- [ ] `src/lib/training-review.ts`
 
 - [ ] `src/lib/training-streak.ts` STREAK_COLUMNS, DAY_MS
 
@@ -2476,11 +2476,11 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/training-tools.ts` REP_RANGES, PLATES, MOVES, WARMUPS, BPM
 
-- [ ] `src/lib/tutorial-search.ts` 
+- [ ] `src/lib/tutorial-search.ts`
 
 - [ ] `src/lib/tutorials.ts` MAIN_TUTORIAL_ID, MAIN_TUTORIAL, APP_TUTORIALS, ALL_TUTORIALS, EMPTY_TUTORIAL_STATE, MAX_COMPLETED, MAX_STATE_BYTES, LEGACY_TOUR_KEY_PREFIX
 
-- [ ] `src/lib/undo-scope.ts` 
+- [ ] `src/lib/undo-scope.ts`
 
 - [ ] `src/lib/undo.ts` UNDO_OFFER_EVENT, UNDO_TIME
 
@@ -2493,9 +2493,9 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/use-private-game-access.ts` AUTH_IDENTITY_EVENTS
 
-- [ ] `src/lib/use-work-memory.ts` 
+- [ ] `src/lib/use-work-memory.ts`
 
-- [ ] `src/lib/utils.ts` 
+- [ ] `src/lib/utils.ts`
 
 - [ ] `src/lib/vapid.ts` VAPID_KEY_CONFIGURATION_ERROR, BASE64URL_PATTERN
 
@@ -2505,39 +2505,39 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/lib/voice.ts` VOICE_KEY
 
-- [ ] `src/lib/week-bloom.ts` 
+- [ ] `src/lib/week-bloom.ts`
 
 - [ ] `src/lib/weekly-volume-chart.ts` WEEKLY_VOLUME_CHART_GEOMETRY
 
 - [ ] `src/lib/weight-units.ts` LEGACY_WEIGHT_UNIT_KEY, KG_PER_LB
 
-- [ ] `src/lib/whole-words.ts` 
+- [ ] `src/lib/whole-words.ts`
 
 - [ ] `src/lib/work-memory.ts` NOTHING
 
-- [ ] `src/lib/work-steps.ts` 
+- [ ] `src/lib/work-steps.ts`
 
 - [ ] `src/lib/workout-history.ts` WORKOUT_HISTORY_RANGES, STANDARD_EXERCISES
 
-- [ ] `src/lib/workout-log.ts` 
+- [ ] `src/lib/workout-log.ts`
 
-- [ ] `src/lib/workout-plans.ts` 
+- [ ] `src/lib/workout-plans.ts`
 
-- [ ] `src/lib/workout-ring.ts` 
+- [ ] `src/lib/workout-ring.ts`
 
-- [ ] `src/lib/workout-save.ts` 
+- [ ] `src/lib/workout-save.ts`
 
-- [ ] `src/lib/workout-session.ts` 
+- [ ] `src/lib/workout-session.ts`
 
-- [ ] `src/lib/workout-ui.ts` 
+- [ ] `src/lib/workout-ui.ts`
 
 - [ ] `src/lib/workout-wheel.ts` WHEEL_LEVELS, FIELDS, FACTOR
 
-- [ ] `src/lib/workspace-tool-search.ts` 
+- [ ] `src/lib/workspace-tool-search.ts`
 
 - [ ] `src/lib/world.ts` WORLD_THINGS, WORLD
 
-- [ ] `src/platform/navigation/browser-navigation-guard.ts` 
+- [ ] `src/platform/navigation/browser-navigation-guard.ts`
 
 - [ ] `src/routeTree.gen.ts` AuthenticatedRouteRoute, AuthRoute, FootballRoute, MarketplaceRoute, McpRoute, SportsRoute, Char91DotmcpChar93ListToolsRoute, Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute, Char91DotwellKnownChar93OauthProtectedResourceRoute, AuthenticatedIndexRoute, AuthenticatedAdminRoute, AuthenticatedAiRoute, AuthenticatedAlarmRoute, AuthenticatedAloCodeRoute, AuthenticatedAreasRoute, AuthenticatedBattleLeagueRoute, AuthenticatedBrowserRoute, AuthenticatedCalisthenicsRoute, AuthenticatedChatRoute, AuthenticatedClubsRoute, AuthenticatedCoachRoute, AuthenticatedDashboardRoute, AuthenticatedExercisesRoute, AuthenticatedGamesRoute, AuthenticatedGta6Route, AuthenticatedHealthRoute, AuthenticatedLeaderboardRoute, AuthenticatedMiraAgentRoute, AuthenticatedMiraDevicesRoute, AuthenticatedPostfachRoute, AuthenticatedProfileRoute, AuthenticatedProgramsRoute, AuthenticatedRunRoute, AuthenticatedSeasonRoute, AuthenticatedSharedRoute, AuthenticatedToolsRoute, AuthenticatedTrainingRoute, MatchMatchIdRoute, USlugRoute, DotlovableOauthConsentRoute, Char91DotmcpChar93InvokeToolToolRoute, AuthenticatedBattleIndexRoute, AuthenticatedBattleIdRoute, AuthenticatedCaliWorkoutSkillIdRoute, AuthenticatedSettingsCategoryRoute, AuthenticatedWorkoutExerciseIdRoute, AuthenticatedSettingsAppsAppIdRoute, AuthenticatedRouteRouteChildren, AuthenticatedRouteRouteWithChildren
 
@@ -2551,373 +2551,373 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 
 - [ ] `src/routes/mcp.ts` Route, /mcp
 
-- [ ] `src/server.ts` 
+- [ ] `src/server.ts`
 
-- [ ] `src/start.ts` 
+- [ ] `src/start.ts`
 
-- [ ] `src/virtual-modules.d.ts` 
+- [ ] `src/virtual-modules.d.ts`
 
 ## Design
 
-- [ ] `src/adaptive-layout.css` 
+- [ ] `src/adaptive-layout.css`
 
-- [ ] `src/ai-reference.css` 
+- [ ] `src/ai-reference.css`
 
-- [ ] `src/ai-responsive.css` 
+- [ ] `src/ai-responsive.css`
 
-- [ ] `src/alo-alarm-compact.css` 
+- [ ] `src/alo-alarm-compact.css`
 
-- [ ] `src/alo-alive.css` 
+- [ ] `src/alo-alive.css`
 
-- [ ] `src/alo-battle-league-compact.css` 
+- [ ] `src/alo-battle-league-compact.css`
 
-- [ ] `src/alo-choices.css` 
+- [ ] `src/alo-choices.css`
 
-- [ ] `src/alo-clubs-compact.css` 
+- [ ] `src/alo-clubs-compact.css`
 
-- [ ] `src/alo-compact-list.css` 
+- [ ] `src/alo-compact-list.css`
 
-- [ ] `src/alo-dock-folders.css` 
+- [ ] `src/alo-dock-folders.css`
 
-- [ ] `src/alo-fields.css` 
+- [ ] `src/alo-fields.css`
 
-- [ ] `src/alo-folds.css` 
+- [ ] `src/alo-folds.css`
 
-- [ ] `src/alo-frames.css` 
+- [ ] `src/alo-frames.css`
 
-- [ ] `src/alo-game-page.css` 
+- [ ] `src/alo-game-page.css`
 
-- [ ] `src/alo-header-layout.css` 
+- [ ] `src/alo-header-layout.css`
 
-- [ ] `src/alo-health-compact.css` 
+- [ ] `src/alo-health-compact.css`
 
-- [ ] `src/alo-horizon.css` 
+- [ ] `src/alo-horizon.css`
 
-- [ ] `src/alo-interaction.css` 
+- [ ] `src/alo-interaction.css`
 
-- [ ] `src/alo-library-polish.css` 
+- [ ] `src/alo-library-polish.css`
 
-- [ ] `src/alo-mobile-shell.css` 
+- [ ] `src/alo-mobile-shell.css`
 
-- [ ] `src/alo-mobile.css` 
+- [ ] `src/alo-mobile.css`
 
-- [ ] `src/alo-motion-tokens.css` 
+- [ ] `src/alo-motion-tokens.css`
 
-- [ ] `src/alo-motion.css` 
+- [ ] `src/alo-motion.css`
 
-- [ ] `src/alo-page-sidebar.css` 
+- [ ] `src/alo-page-sidebar.css`
 
-- [ ] `src/alo-pages.css` 
+- [ ] `src/alo-pages.css`
 
-- [ ] `src/alo-popups.css` 
+- [ ] `src/alo-popups.css`
 
-- [ ] `src/alo-rank-compact.css` 
+- [ ] `src/alo-rank-compact.css`
 
-- [ ] `src/alo-run-compact.css` 
+- [ ] `src/alo-run-compact.css`
 
-- [ ] `src/alo-season-compact.css` 
+- [ ] `src/alo-season-compact.css`
 
-- [ ] `src/alo-sitewide-redesign.css` 
+- [ ] `src/alo-sitewide-redesign.css`
 
-- [ ] `src/alo-system-chrome.css` 
+- [ ] `src/alo-system-chrome.css`
 
-- [ ] `src/alo-tool-shelves.css` 
+- [ ] `src/alo-tool-shelves.css`
 
-- [ ] `src/alo-typing.css` 
+- [ ] `src/alo-typing.css`
 
-- [ ] `src/alo-visual-refresh.css` 
+- [ ] `src/alo-visual-refresh.css`
 
-- [ ] `src/alo-wide.css` 
+- [ ] `src/alo-wide.css`
 
-- [ ] `src/alo-workspace.css` 
+- [ ] `src/alo-workspace.css`
 
-- [ ] `src/community-reference.css` 
+- [ ] `src/community-reference.css`
 
-- [ ] `src/components/admin/leitstelle-inbox.css` 
+- [ ] `src/components/admin/leitstelle-inbox.css`
 
-- [ ] `src/components/ai-provider-settings.css` 
+- [ ] `src/components/ai-provider-settings.css`
 
-- [ ] `src/components/alarm/alarm.css` 
+- [ ] `src/components/alarm/alarm.css`
 
-- [ ] `src/components/alarm/time-wheel.css` 
+- [ ] `src/components/alarm/time-wheel.css`
 
-- [ ] `src/components/alo/alo-artwork.css` 
+- [ ] `src/components/alo/alo-artwork.css`
 
-- [ ] `src/components/alo/alo-disclosure-summary.css` 
+- [ ] `src/components/alo/alo-disclosure-summary.css`
 
-- [ ] `src/components/alo/alo-empty-state.css` 
+- [ ] `src/components/alo/alo-empty-state.css`
 
-- [ ] `src/components/alo/alo-lazy-part.css` 
+- [ ] `src/components/alo/alo-lazy-part.css`
 
-- [ ] `src/components/alo/alo-load-problem.css` 
+- [ ] `src/components/alo/alo-load-problem.css`
 
-- [ ] `src/components/alo/alo-note-list.css` 
+- [ ] `src/components/alo/alo-note-list.css`
 
-- [ ] `src/components/alo/alo-page-header.css` 
+- [ ] `src/components/alo/alo-page-header.css`
 
-- [ ] `src/components/alo/alo-start-frame.css` 
+- [ ] `src/components/alo/alo-start-frame.css`
 
-- [ ] `src/components/alo/alo-stats-card.css` 
+- [ ] `src/components/alo/alo-stats-card.css`
 
-- [ ] `src/components/alo/app-icon.css` 
+- [ ] `src/components/alo/app-icon.css`
 
-- [ ] `src/components/alo/app-library.css` 
+- [ ] `src/components/alo/app-library.css`
 
-- [ ] `src/components/alo/island.css` 
+- [ ] `src/components/alo/island.css`
 
-- [ ] `src/components/alo/mira-handoff.css` 
+- [ ] `src/components/alo/mira-handoff.css`
 
-- [ ] `src/components/alo/personal-calendar.css` 
+- [ ] `src/components/alo/personal-calendar.css`
 
-- [ ] `src/components/alo/pull-to-refresh.css` 
+- [ ] `src/components/alo/pull-to-refresh.css`
 
-- [ ] `src/components/alo/search-commands.css` 
+- [ ] `src/components/alo/search-commands.css`
 
-- [ ] `src/components/alo/shared-in.css` 
+- [ ] `src/components/alo/shared-in.css`
 
-- [ ] `src/components/alo/swipe-row.css` 
+- [ ] `src/components/alo/swipe-row.css`
 
-- [ ] `src/components/alo/undo-bar.css` 
+- [ ] `src/components/alo/undo-bar.css`
 
-- [ ] `src/components/alo-activities.css` 
+- [ ] `src/components/alo-activities.css`
 
-- [ ] `src/components/alo-code/alo-code.css` 
+- [ ] `src/components/alo-code/alo-code.css`
 
-- [ ] `src/components/browser/alo-browser.css` 
+- [ ] `src/components/browser/alo-browser.css`
 
-- [ ] `src/components/calisthenics/calisthenics.css` 
+- [ ] `src/components/calisthenics/calisthenics.css`
 
-- [ ] `src/components/call-network-check.css` 
+- [ ] `src/components/call-network-check.css`
 
-- [ ] `src/components/chat/nexus-chat.css` 
+- [ ] `src/components/chat/nexus-chat.css`
 
-- [ ] `src/components/chat/nexus-media.css` 
+- [ ] `src/components/chat/nexus-media.css`
 
-- [ ] `src/components/chess/chess-photo-analysis.css` 
+- [ ] `src/components/chess/chess-photo-analysis.css`
 
-- [ ] `src/components/clubs/club-feed.css` 
+- [ ] `src/components/clubs/club-feed.css`
 
-- [ ] `src/components/coach-panel.css` 
+- [ ] `src/components/coach-panel.css`
 
-- [ ] `src/components/compete/battle-arena.css` 
+- [ ] `src/components/compete/battle-arena.css`
 
-- [ ] `src/components/compete/battle-parts.css` 
+- [ ] `src/components/compete/battle-parts.css`
 
-- [ ] `src/components/compete/person-avatar.css` 
+- [ ] `src/components/compete/person-avatar.css`
 
-- [ ] `src/components/compete/reward-shop.css` 
+- [ ] `src/components/compete/reward-shop.css`
 
-- [ ] `src/components/compete/standings.css` 
+- [ ] `src/components/compete/standings.css`
 
-- [ ] `src/components/darts-distance.css` 
+- [ ] `src/components/darts-distance.css`
 
-- [ ] `src/components/darts-throw-stage.css` 
+- [ ] `src/components/darts-throw-stage.css`
 
-- [ ] `src/components/devices/devices.css` 
+- [ ] `src/components/devices/devices.css`
 
-- [ ] `src/components/film/film.css` 
+- [ ] `src/components/film/film.css`
 
-- [ ] `src/components/film/scenes.css` 
+- [ ] `src/components/film/scenes.css`
 
-- [ ] `src/components/friends/friend-pass.css` 
+- [ ] `src/components/friends/friend-pass.css`
 
-- [ ] `src/components/friends/friend-row.css` 
+- [ ] `src/components/friends/friend-row.css`
 
-- [ ] `src/components/games/game-covers.css` 
+- [ ] `src/components/games/game-covers.css`
 
-- [ ] `src/components/gta/gta6-import.css` 
+- [ ] `src/components/gta/gta6-import.css`
 
-- [ ] `src/components/gta/hub.css` 
+- [ ] `src/components/gta/hub.css`
 
-- [ ] `src/components/gta/leonida-scene.css` 
+- [ ] `src/components/gta/leonida-scene.css`
 
-- [ ] `src/components/gta/place-explorer.css` 
+- [ ] `src/components/gta/place-explorer.css`
 
-- [ ] `src/components/health/health-day.css` 
+- [ ] `src/components/health/health-day.css`
 
-- [ ] `src/components/health/health-days.css` 
+- [ ] `src/components/health/health-days.css`
 
-- [ ] `src/components/health/health-motion.css` 
+- [ ] `src/components/health/health-motion.css`
 
-- [ ] `src/components/health/health-today.css` 
+- [ ] `src/components/health/health-today.css`
 
-- [ ] `src/components/health/sleep-week-chart.css` 
+- [ ] `src/components/health/sleep-week-chart.css`
 
-- [ ] `src/components/health/week-bloom.css` 
+- [ ] `src/components/health/week-bloom.css`
 
-- [ ] `src/components/home/day-line.css` 
+- [ ] `src/components/home/day-line.css`
 
-- [ ] `src/components/home/spaces.css` 
+- [ ] `src/components/home/spaces.css`
 
-- [ ] `src/components/marketplace/marketplace-compact.css` 
+- [ ] `src/components/marketplace/marketplace-compact.css`
 
-- [ ] `src/components/mira/MiraActions.css` 
+- [ ] `src/components/mira/MiraActions.css`
 
-- [ ] `src/components/mira/MiraLocal.css` 
+- [ ] `src/components/mira/MiraLocal.css`
 
-- [ ] `src/components/mira/mira-card.css` 
+- [ ] `src/components/mira/mira-card.css`
 
-- [ ] `src/components/mira/mira-chat.css` 
+- [ ] `src/components/mira/mira-chat.css`
 
-- [ ] `src/components/mira/mira-creating.css` 
+- [ ] `src/components/mira/mira-creating.css`
 
-- [ ] `src/components/mira/mira-mark.css` 
+- [ ] `src/components/mira/mira-mark.css`
 
-- [ ] `src/components/mira/mira-modes.css` 
+- [ ] `src/components/mira/mira-modes.css`
 
-- [ ] `src/components/mira/mira-playground.css` 
+- [ ] `src/components/mira/mira-playground.css`
 
-- [ ] `src/components/mira/mira-settings.css` 
+- [ ] `src/components/mira/mira-settings.css`
 
-- [ ] `src/components/mira/mira-start.css` 
+- [ ] `src/components/mira/mira-start.css`
 
-- [ ] `src/components/mira/mira-voice-settings.css` 
+- [ ] `src/components/mira/mira-voice-settings.css`
 
-- [ ] `src/components/mira/pet.css` 
+- [ ] `src/components/mira/pet.css`
 
-- [ ] `src/components/mira/studio-inbox.css` 
+- [ ] `src/components/mira/studio-inbox.css`
 
-- [ ] `src/components/mira-agent/mira-agent.css` 
+- [ ] `src/components/mira-agent/mira-agent.css`
 
-- [ ] `src/components/postfach/postfach-filter-bar.css` 
+- [ ] `src/components/postfach/postfach-filter-bar.css`
 
-- [ ] `src/components/postfach/postfach.css` 
+- [ ] `src/components/postfach/postfach.css`
 
-- [ ] `src/components/profile/life-look.css` 
+- [ ] `src/components/profile/life-look.css`
 
-- [ ] `src/components/profile/profile-hero.css` 
+- [ ] `src/components/profile/profile-hero.css`
 
-- [ ] `src/components/programs/programs.css` 
+- [ ] `src/components/programs/programs.css`
 
-- [ ] `src/components/settings/alo-settings-surface.css` 
+- [ ] `src/components/settings/alo-settings-surface.css`
 
-- [ ] `src/components/settings/game-menu-preferences.css` 
+- [ ] `src/components/settings/game-menu-preferences.css`
 
-- [ ] `src/components/settings/settings-pieces.css` 
+- [ ] `src/components/settings/settings-pieces.css`
 
-- [ ] `src/components/settings/settings-window.css` 
+- [ ] `src/components/settings/settings-window.css`
 
-- [ ] `src/components/sports/alo-sports.css` 
+- [ ] `src/components/sports/alo-sports.css`
 
-- [ ] `src/components/start/try-alo.css` 
+- [ ] `src/components/start/try-alo.css`
 
-- [ ] `src/components/studio/studio.css` 
+- [ ] `src/components/studio/studio.css`
 
-- [ ] `src/components/tools/arcade.css` 
+- [ ] `src/components/tools/arcade.css`
 
-- [ ] `src/components/tools/boss.css` 
+- [ ] `src/components/tools/boss.css`
 
-- [ ] `src/components/tools/capsule.css` 
+- [ ] `src/components/tools/capsule.css`
 
-- [ ] `src/components/tools/food.css` 
+- [ ] `src/components/tools/food.css`
 
-- [ ] `src/components/tools/life.css` 
+- [ ] `src/components/tools/life.css`
 
-- [ ] `src/components/tools/muscles.css` 
+- [ ] `src/components/tools/muscles.css`
 
-- [ ] `src/components/tools/race.css` 
+- [ ] `src/components/tools/race.css`
 
-- [ ] `src/components/tools/tool-row.css` 
+- [ ] `src/components/tools/tool-row.css`
 
-- [ ] `src/components/tools/tools.css` 
+- [ ] `src/components/tools/tools.css`
 
-- [ ] `src/components/tools/universe.css` 
+- [ ] `src/components/tools/universe.css`
 
-- [ ] `src/components/tools/wheel.css` 
+- [ ] `src/components/tools/wheel.css`
 
-- [ ] `src/components/tools/world.css` 
+- [ ] `src/components/tools/world.css`
 
-- [ ] `src/components/training/coach-chat.css` 
+- [ ] `src/components/training/coach-chat.css`
 
-- [ ] `src/components/training/exercise-figure.css` 
+- [ ] `src/components/training/exercise-figure.css`
 
-- [ ] `src/components/training/exercise-library.css` 
+- [ ] `src/components/training/exercise-library.css`
 
-- [ ] `src/components/training/exercise-tone.css` 
+- [ ] `src/components/training/exercise-tone.css`
 
-- [ ] `src/components/training/ghost-track.css` 
+- [ ] `src/components/training/ghost-track.css`
 
-- [ ] `src/components/training/today-plan.css` 
+- [ ] `src/components/training/today-plan.css`
 
-- [ ] `src/components/training/training-review.css` 
+- [ ] `src/components/training/training-review.css`
 
-- [ ] `src/components/training/training-session.css` 
+- [ ] `src/components/training/training-session.css`
 
-- [ ] `src/components/training/workout-log.css` 
+- [ ] `src/components/training/workout-log.css`
 
-- [ ] `src/components/training/workout-result.css` 
+- [ ] `src/components/training/workout-result.css`
 
-- [ ] `src/components/training/workout-ring.css` 
+- [ ] `src/components/training/workout-ring.css`
 
-- [ ] `src/components/tutorial/first-steps.css` 
+- [ ] `src/components/tutorial/first-steps.css`
 
-- [ ] `src/components/ui/sonner.css` 
+- [ ] `src/components/ui/sonner.css`
 
-- [ ] `src/components/work/work.css` 
+- [ ] `src/components/work/work.css`
 
-- [ ] `src/gta-garage-poster.css` 
+- [ ] `src/gta-garage-poster.css`
 
-- [ ] `src/health-reference.css` 
+- [ ] `src/health-reference.css`
 
-- [ ] `src/mira-attachments.css` 
+- [ ] `src/mira-attachments.css`
 
-- [ ] `src/mira-chat-design.css` 
+- [ ] `src/mira-chat-design.css`
 
-- [ ] `src/mira-history-polish.css` 
+- [ ] `src/mira-history-polish.css`
 
-- [ ] `src/mira-home-overlay.css` 
+- [ ] `src/mira-home-overlay.css`
 
-- [ ] `src/mira-immersive.css` 
+- [ ] `src/mira-immersive.css`
 
-- [ ] `src/mira-inline-dictation.css` 
+- [ ] `src/mira-inline-dictation.css`
 
-- [ ] `src/mira-mascot.css` 
+- [ ] `src/mira-mascot.css`
 
-- [ ] `src/mira-pr52-design.css` 
+- [ ] `src/mira-pr52-design.css`
 
-- [ ] `src/mira-voice.css` 
+- [ ] `src/mira-voice.css`
 
-- [ ] `src/module-menu.css` 
+- [ ] `src/module-menu.css`
 
-- [ ] `src/module-swipe.css` 
+- [ ] `src/module-swipe.css`
 
-- [ ] `src/sport.css` 
+- [ ] `src/sport.css`
 
-- [ ] `src/studio-activity.css` 
+- [ ] `src/studio-activity.css`
 
-- [ ] `src/studio-appearance.css` 
+- [ ] `src/studio-appearance.css`
 
-- [ ] `src/studio-chat.css` 
+- [ ] `src/studio-chat.css`
 
-- [ ] `src/studio-details.css` 
+- [ ] `src/studio-details.css`
 
-- [ ] `src/studio-feedback.css` 
+- [ ] `src/studio-feedback.css`
 
-- [ ] `src/studio-fitness.css` 
+- [ ] `src/studio-fitness.css`
 
-- [ ] `src/studio-home.css` 
+- [ ] `src/studio-home.css`
 
-- [ ] `src/studio-manage.css` 
+- [ ] `src/studio-manage.css`
 
-- [ ] `src/studio-navigation.css` 
+- [ ] `src/studio-navigation.css`
 
-- [ ] `src/studio-settings.css` 
+- [ ] `src/studio-settings.css`
 
-- [ ] `src/studio-social.css` 
+- [ ] `src/studio-social.css`
 
-- [ ] `src/studio-store.css` 
+- [ ] `src/studio-store.css`
 
-- [ ] `src/studio-subviews.css` 
+- [ ] `src/studio-subviews.css`
 
-- [ ] `src/studio-utilities.css` 
+- [ ] `src/studio-utilities.css`
 
-- [ ] `src/studio-welcome.css` 
+- [ ] `src/studio-welcome.css`
 
-- [ ] `src/studio-workspace.css` 
+- [ ] `src/studio-workspace.css`
 
-- [ ] `src/studio.css` 
+- [ ] `src/studio.css`
 
-- [ ] `src/styles.css` 
+- [ ] `src/styles.css`
 
 ## Kataloge und Varianten
 
@@ -3056,4 +3056,3 @@ Alle Punkte offen. Je Eintrag mit denselben Testkonten auf Web und Android prüf
 - [ ] public/stockfish/stockfish-19-lite-single.wasm
 
 - [ ] public/sw.js
-

@@ -80,7 +80,7 @@ sources.push([
         ": readonly PracticePuzzle[]",
         "",
       ),
-  ].join("\n"),
+  ].join("\n").trimEnd() + "\n",
 ]);
 const market = read("marketplace"),
   interest = read("marketplace-interests");
@@ -158,7 +158,7 @@ const art = [
     /<(\/?)(svg|circle|ellipse|path|rect|g|linearGradient|stop)\b/g,
     (_, slash, id) => "<" + slash + id[0].toUpperCase() + id.slice(1),
   );
-sources.push(["MarketArt.tsx", art]);
+sources.push(["MarketArt.tsx", art.replace(/ +$/gm, "")]);
 const write = process.argv.includes("--write");
 let stale = false;
 for (const [file, source] of sources) {

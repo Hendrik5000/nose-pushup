@@ -462,8 +462,8 @@ export function GameCover({ id, fallback }: { id: string; fallback?: ReactNode }
       width="100%" height="100%"
       viewBox="0 0 160 200"
       preserveAspectRatio="xMidYMid slice"
-      
-      
+
+
       fill="none"
     >
       <Defs><LinearGradient id={sky} x1="0" y1="0" x2="0" y2="1">

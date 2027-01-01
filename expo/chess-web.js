@@ -44,4 +44,3 @@ export const PRACTICE_PUZZLES = [
     hint: "Der eigene König kontrolliert bereits b7 und b8.",
   },
 ];
-

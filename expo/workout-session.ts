@@ -219,4 +219,3 @@ export function summarizeWorkout(session: WorkoutSession, now = Date.now()): Wor
     partial: session.partial || !allSetsDone,
   };
 }
-
