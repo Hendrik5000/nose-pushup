@@ -43,6 +43,7 @@ import {
 } from "./mira-mascot-preference";
 import { Explore, pages } from "./Explore";
 import { NativeExerciseLibrary } from "./NativeExerciseLibrary";
+import { NativeToolsApp } from "./NativeToolsApp";
 import { nativeCaliPath } from "./native-exercise-library";
 import { Library, useDock, Dock } from "./Library";
 import { Daily } from "./Sections";
@@ -1024,7 +1025,7 @@ function Shell({ uid, spotlightAccount }) {
             />
           ) : (
             <>
-              {page !== "Nexus" && page !== "Übungen" && (
+              {page !== "Nexus" && page !== "Übungen" && page !== "Werkzeuge" && (
                 <View style={{ height: ai ? (chatTitle ? 94 : 78) : 60, justifyContent: "center" }}>
                   <View
                     style={{
@@ -1188,7 +1189,7 @@ function Shell({ uid, spotlightAccount }) {
                       ref={scroll}
                       contentContainerStyle={{
                         padding: 16,
-                        ...(page === "Übungen"
+                        ...(page === "Übungen" || page === "Werkzeuge"
                           ? {
                               width: "100%",
                               alignSelf: "center",
@@ -1213,6 +1214,17 @@ function Shell({ uid, spotlightAccount }) {
                       }}
                     >
                       {page === "Programme" && <Programs uid={uid} foreground={refresh} />}
+                      {page === "Werkzeuge" && (
+                        <NativeToolsApp
+                          uid={uid}
+                          account={spotlightAccount}
+                          routeCurrent={() => routeNow.current === "Werkzeuge"}
+                          back={() => {
+                            if (spotlightAccount.current() && routeNow.current === "Werkzeuge")
+                              go("Apps");
+                          }}
+                        />
+                      )}
                       {page === "Übungen" && (
                         <NativeExerciseLibrary
                           uid={uid}

@@ -12,10 +12,11 @@ import { aloAppTurn } from "../src/lib/alo-app-sections";
 import { DEFAULT_THEME, THEMES } from "../src/lib/theme";
 
 test("every genuine Native app uses the current corresponding Web section turn", () => {
-  assert.equal(Object.keys(NATIVE_APP_WEB_IDS).length, 22);
+  assert.equal(Object.keys(NATIVE_APP_WEB_IDS).length, 23);
   for (const [app, web] of Object.entries(NATIVE_APP_WEB_IDS))
     assert.equal(nativeAppTurn(app), aloAppTurn(web), app);
   assert.equal(nativeAppTurn("Alo News"), 72);
+  assert.equal(nativeAppTurn("Werkzeuge"), aloAppTurn("tools"));
   assert.equal(nativeAppTurn("Wecker"), null);
   assert.equal(nativeAppIconStops("Wecker", false), null);
   assert.equal(

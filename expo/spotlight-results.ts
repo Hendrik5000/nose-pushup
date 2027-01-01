@@ -23,6 +23,7 @@ const routeAreas = new Map<string, Exclude<SpotlightArea, "all">>([
   ["Alo News", "alo"],
   ["Spiele", "alo"],
   ["Dashboard", "alo"],
+  ["Werkzeuge", "alo"],
   ["Marketplace", "alo"],
   ["Einstellungen", "alo"],
 ]);
@@ -40,7 +41,7 @@ export function spotlightAreaHits<T extends { id: string }>(
 
 type RouteAction = {
   id: string;
-  route: "Übungen" | "Programme" | "Nexus";
+  route: "Übungen" | "Programme" | "Nexus" | "Werkzeuge";
   label: string;
   detail: string;
 };
@@ -55,6 +56,12 @@ const programmes: RouteAction = {
   route: "Programme",
   label: "Trainingsprogramme ansehen",
   detail: "Öffnet die Programmübersicht.",
+};
+const tools: RouteAction = {
+  id: "choose-tools",
+  route: "Werkzeuge",
+  label: "Werkzeuge öffnen",
+  detail: "Öffnet den Werkzeugkatalog mit dem tatsächlichen Android-Verfügbarkeitsstatus.",
 };
 const nexus: RouteAction = {
   id: "choose-chat",
@@ -82,5 +89,6 @@ export function spotlightRouteActions(
     proposed = [programmes];
   else if (/^(?:nachricht schreiben|neuer chat|chat starten|freund kontaktieren)$/.test(text))
     proposed = [nexus];
+  else if (/^(?:werkzeuge|tools)(?: öffnen| suchen)?$/.test(text)) proposed = [tools];
   return proposed.filter((action) => availableRoutes.includes(action.route));
 }

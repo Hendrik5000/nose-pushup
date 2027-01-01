@@ -1,0 +1,72 @@
+import { ALO_TOOLS, ALO_WORKSPACE_TOOLS, studios, TOOL_GROUPS } from "./tool-registry";
+import { matchesWorkspaceTool } from "./workspace-tool-search";
+
+export type NativeToolAvailability = "available" | "partial" | "unavailable";
+export type NativeToolEntry = {
+  id: string;
+  label: string;
+  description: string;
+  words: string;
+  turn: number;
+  status: NativeToolAvailability;
+};
+const availability: Readonly<Record<string, NativeToolAvailability>> = {
+  max: "partial",
+  plates: "available",
+  warmup: "available",
+  clip: "available",
+};
+
+export const nativeToolGroups = TOOL_GROUPS.map(({ id, label, turn, tools }) => ({
+  id,
+  label,
+  turn,
+  tools: tools.map((key): NativeToolEntry => {
+    const small = Object.hasOwn(ALO_TOOLS, key) ? ALO_TOOLS[key as keyof typeof ALO_TOOLS] : null;
+    const workspace = ALO_WORKSPACE_TOOLS.find((item) => item.id === key);
+    const studio = Object.hasOwn(studios, key) ? studios[key as keyof typeof studios] : null;
+    if (!small && !workspace && !studio) throw Error("Unknown Web tool");
+    return {
+      id: key,
+      label: small?.name ?? workspace?.label ?? studio![0],
+      description: small?.hint ?? workspace?.description ?? studio![1],
+      words: small?.words ?? "",
+      turn,
+      status: Object.hasOwn(availability, key) ? availability[key] : "unavailable",
+    };
+  }),
+}));
+export const nativeTools = nativeToolGroups.flatMap((group) => group.tools);
+const byId = new Map(nativeTools.map((tool) => [tool.id, tool]));
+export function nativeTool(id: unknown) {
+  return typeof id === "string" ? (byId.get(id) ?? null) : null;
+}
+export function supportedTool(id: unknown) {
+  const tool = nativeTool(id);
+  return tool !== null && tool.status !== "unavailable";
+}
+export function searchNativeTools(query: string) {
+  return nativeTools.filter((tool) =>
+    matchesWorkspaceTool(
+      { id: tool.id, label: tool.label, description: tool.description + " " + tool.words },
+      query,
+    ),
+  );
+}
+export function validNativeToolPreferences(value: unknown, limit: number): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= limit &&
+    value.every((id) => typeof id === "string" && byId.has(id)) &&
+    new Set(value).size === value.length
+  );
+}
+export function toggleToolFavorite(ids: string[], id: string) {
+  if (!validNativeToolPreferences(ids, 6) || !supportedTool(id)) return ids;
+  if (ids.includes(id)) return ids.filter((x) => x !== id);
+  return ids.length < 6 ? [...ids, id] : ids;
+}
+export function rememberNativeTool(ids: string[], id: string) {
+  if (!validNativeToolPreferences(ids, 4) || !supportedTool(id)) return ids;
+  return [id, ...ids.filter((x) => x !== id)].slice(0, 4);
+}

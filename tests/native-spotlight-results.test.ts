@@ -23,6 +23,7 @@ const results = [
   { id: "Alo News" },
   { id: "Spiele" },
   { id: "Dashboard" },
+  { id: "Werkzeuge" },
   { id: "Marketplace" },
   { id: "Einstellungen" },
   { id: "Wecker" },
@@ -36,7 +37,7 @@ test("native Spotlight category filters preserve actual app order, with no priva
     SPOTLIGHT_AREAS.map(([, label]) => label),
     ["Alle", "Training", "Mira", "Nexus", "Alo"],
   );
-  assert.deepEqual(spotlightAreaHits(results, "all"), results.slice(0, 14));
+  assert.deepEqual(spotlightAreaHits(results, "all"), results.slice(0, 15));
   assert.deepEqual(
     spotlightAreaHits(results, "training").map(({ id }) => id),
     ["Training", "Übungen", "Programme", "Health", "Rangliste", "Clubs"],
@@ -51,7 +52,7 @@ test("native Spotlight category filters preserve actual app order, with no priva
   );
   assert.deepEqual(
     spotlightAreaHits(results, "alo").map(({ id }) => id),
-    ["Alo News", "Spiele", "Dashboard", "Marketplace", "Einstellungen"],
+    ["Alo News", "Spiele", "Dashboard", "Werkzeuge", "Marketplace", "Einstellungen"],
   );
   assert.deepEqual(spotlightAreaHits([{ id: "Training" }], "mira"), []);
 });
@@ -79,6 +80,11 @@ test("training intents expose real selection routes, never start or save a worko
     ["Programme"],
   );
   assert.deepEqual(spotlightRouteActions("Training", []), []);
+  assert.deepEqual(
+    spotlightRouteActions("Werkzeuge öffnen", availableRoutes).map(({ route }) => route),
+    ["Werkzeuge"],
+  );
+  assert.deepEqual(spotlightRouteActions("Werkzeuge öffnen", ["Mira"]), []);
 });
 
 test("unsupported, invalid, private or arithmetic input cannot turn into native actions", () => {
@@ -136,6 +142,7 @@ test("the three direct actions hand off only to demonstrated Shell routes, after
     /startExercise=\{\(entry\) => \{\s*if \(current\(\) && data\?\.exercises.includes\(entry\)\) choose\(entry\);/,
   );
   assert.match(exerciseLibrary, /\{exercise && \(\s*<Workout/);
+  assert.match(shell, /page === "Werkzeuge" && \(\s*<NativeToolsApp/);
   assert.match(shell, /page === "Programme" && <Programs/);
   assert.match(shell, /page === "Nexus" && \(\s*<NexusInbox/);
   const nexus = readFileSync(new URL("../expo/NexusInbox.js", import.meta.url), "utf8");

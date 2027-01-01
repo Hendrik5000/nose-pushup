@@ -35,6 +35,7 @@ import Training from "lucide-react-native/icons/dumbbell";
 import Health from "lucide-react-native/icons/heart-pulse";
 import Games from "lucide-react-native/icons/gamepad-2";
 import Store from "lucide-react-native/icons/store";
+import Wrench from "lucide-react-native/icons/wrench";
 import { ALO_DOCK_DEFAULTS, aloDockLibraryAfterIndex, placeInAloDock } from "./dock";
 import * as vault from "expo-secure-store";
 import { Alert } from "react-native";
@@ -87,6 +88,7 @@ const sections = [
     "Alltag & Einstellungen",
     [
       ["Dashboard", Home],
+      ["Werkzeuge", Wrench],
       ["Marketplace", Store],
       ["Einstellungen", Settings],
     ],
@@ -128,6 +130,7 @@ const catalog = sections.flatMap(([section, items]) =>
     section,
     description: {
       Dashboard: "Widgets, Tageswerte und Aufgaben",
+      Werkzeuge: "Training, Rechner, Alltag, Lernen und Dateien",
       "Alo News": "Alo-Updates, Nachrichten, Mitteilungen und Quellen",
       Health: "Health Gesundheit und Wohlbefinden",
       Programme: "Trainingsprogramme und Pläne",

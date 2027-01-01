@@ -22,6 +22,7 @@ export const NATIVE_APP_WEB_IDS = {
   Clubs: "clubs",
   Spiele: "games",
   Dashboard: "dashboard",
+  Werkzeuge: "tools",
   Marketplace: "marketplace",
   Einstellungen: "settings",
 } as const;
@@ -49,6 +50,7 @@ const webTurns: Record<(typeof NATIVE_APP_WEB_IDS)[keyof typeof NATIVE_APP_WEB_I
   clubs: 131,
   games: 55,
   dashboard: -75,
+  tools: -66,
   marketplace: -39,
   settings: -30,
 };
@@ -140,5 +142,16 @@ export function nativeExerciseStops(turn: number, light: boolean) {
       color(light ? 0.83 : 0.4, Math.min(accent.chroma, 0.115), h + 40),
     ] as [string, string],
     ink: color(light ? 0.36 : 0.93, Math.min(accent.chroma, light ? 0.1 : 0.05), h),
+  };
+}
+
+// Project the existing Web tool shelf and detail colours for default Glacier.
+export function nativeToolColors(turn: number, light: boolean) {
+  const h = accent.hue + turn;
+  return {
+    icon: [color(0.68, 0.15, h), color(0.51, 0.17, h + 14)] as [string, string],
+    tile: color(light ? 0.95 : 0.25, Math.min(accent.chroma, light ? 0.045 : 0.06), h),
+    soft: color(light ? 0.94 : 0.3, Math.min(accent.chroma, light ? 0.06 : 0.08), h),
+    ink: color(light ? 0.5 : 0.8, Math.min(accent.chroma, light ? 0.17 : 0.13), h),
   };
 }

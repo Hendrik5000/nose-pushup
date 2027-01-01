@@ -1,0 +1,450 @@
+import React, { useEffect, useRef, useState } from "react";
+import { Modal, KeyboardAvoidingView, Platform, useWindowDimensions } from "react-native";
+import Search from "lucide-react-native/icons/search";
+import Star from "lucide-react-native/icons/star";
+import X from "lucide-react-native/icons/x";
+import Left from "lucide-react-native/icons/chevron-left";
+import Right from "lucide-react-native/icons/chevron-right";
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  LinearGradient,
+  ScrollView,
+  SafeAreaView,
+  Tint,
+  useTheme,
+} from "./Theme";
+import { nativeToolColors } from "./app-icon-colors";
+import { nativeToolIcons } from "./native-tool-icons";
+import {
+  nativeToolGroups,
+  nativeTools,
+  nativeTool,
+  supportedTool,
+  searchNativeTools,
+  toggleToolFavorite,
+  rememberNativeTool,
+  validNativeToolPreferences,
+} from "./native-tool-catalog";
+import { StrengthPanel, PlatesPanel, WarmupPanel, ClipboardPanel } from "./NativeToolPanels";
+import { useLocal } from "./MarketBlocks";
+
+const row = { flexDirection: "row", alignItems: "center", gap: 8 };
+const center = { alignItems: "center", justifyContent: "center" };
+const heading = { color: "white", fontSize: 17, fontWeight: "700" };
+const sub = { fontSize: 13, lineHeight: 18, color: "#bbb" };
+const validFavorites = (value) => validNativeToolPreferences(value, 6);
+const validRecent = (value) => validNativeToolPreferences(value, 4);
+
+function Action({ label, Icon, press, selected = false, disabled = false }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
+      onPress={press}
+      style={({ pressed }) => ({
+        ...center,
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: selected ? "#264260" : "transparent",
+        opacity: disabled || pressed ? 0.5 : 1,
+      })}
+    >
+      <Tint icon={Icon} size={22} color="white" />
+    </Pressable>
+  );
+}
+function Picture({ tool, size, light }) {
+  const tint = nativeToolColors(tool.turn, light),
+    Icon = nativeToolIcons[tool.id];
+  return (
+    <LinearGradient
+      originalColors
+      colors={tint.icon}
+      start={{ x: 0.24, y: 0 }}
+      end={{ x: 0.76, y: 1 }}
+      style={{
+        ...center,
+        width: size,
+        height: size,
+        borderRadius: size * 0.3,
+        borderTopWidth: 1,
+        borderTopColor: "#ffffff47",
+      }}
+    >
+      <Icon color="#fff" size={size * 0.54} strokeWidth={1.9} />
+    </LinearGradient>
+  );
+}
+function Tile({ tool, light, selected, editing, wide, recent = false, open, toggle }) {
+  const ready = supportedTool(tool.id),
+    tint = nativeToolColors(tool.turn, light);
+  const status =
+    tool.status === "unavailable"
+      ? "Noch nicht in Android verfügbar"
+      : tool.status === "partial"
+        ? "Teilfunktion verfügbar"
+        : "";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={tool.label + (status ? ", " + status : "")}
+      accessibilityState={{ disabled: !ready, selected: editing && selected }}
+      disabled={!ready}
+      onPress={() => (editing ? toggle(tool.id) : open(tool.id))}
+      style={({ pressed }) => ({
+        position: "relative",
+        flex: 1,
+        minWidth: 0,
+        minHeight: recent ? 64 : wide ? 72 : 96,
+        flexDirection: wide ? "row" : "column",
+        alignItems: wide ? "center" : "center",
+        justifyContent: recent ? "center" : wide ? "flex-start" : "flex-start",
+        gap: recent ? 0 : 8,
+        padding: recent ? 8 : wide ? 12 : 10,
+        paddingHorizontal: wide ? 12 : 4,
+        borderRadius: 22,
+        ...(recent ? {} : { backgroundColor: tint.tile }),
+        borderWidth: editing && selected ? 1 : 0,
+        borderColor: light ? "#161616" : "#fff",
+        opacity: pressed ? 0.75 : ready ? 1 : 0.65,
+      })}
+      originalColors
+    >
+      <Picture tool={tool} size={recent ? 52 : 44} light={light} />
+      {!recent && (
+        <View
+          style={{
+            flex: wide ? 1 : undefined,
+            minWidth: 0,
+            alignItems: wide ? "flex-start" : "center",
+            gap: 2,
+          }}
+        >
+          <Text
+            style={{ ...heading, fontSize: wide ? 14 : 12, textAlign: wide ? "left" : "center" }}
+          >
+            {tool.label}
+          </Text>
+          {wide && <Text style={sub}>{tool.description}</Text>}
+          {!!status && (
+            <Text style={{ ...sub, fontSize: wide ? 12 : 10, textAlign: wide ? "left" : "center" }}>
+              {tool.status === "unavailable" ? "Noch nicht verfügbar" : "Teilfunktion"}
+            </Text>
+          )}
+        </View>
+      )}
+      {wide && ready && !editing && <Tint icon={Right} color="#ccc" size={18} />}
+      {editing && ready && (
+        <View style={{ position: "absolute", top: 6, right: 6 }}>
+          <Star
+            size={16}
+            color={selected ? "#ffc53d" : light ? "#161616" : "#fff"}
+            fill={selected ? "#ffc53d" : "none"}
+          />
+        </View>
+      )}
+    </Pressable>
+  );
+}
+function Shelf({ label, tools, columns, light, editing, favorites, wide, recent, open, toggle }) {
+  const rows = [];
+  for (let i = 0; i < tools.length; i += columns) rows.push(tools.slice(i, i + columns));
+  if (!tools.length) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <Text accessibilityRole="header" style={heading}>
+        {label}
+      </Text>
+      {rows.map((items) => (
+        <View key={items[0].id} style={{ flexDirection: "row", alignItems: "stretch", gap: 8 }}>
+          {items.map((tool) => (
+            <Tile
+              key={tool.id}
+              {...{ tool, light, editing, wide, recent, open, toggle }}
+              selected={favorites.includes(tool.id)}
+            />
+          ))}
+          {Array.from({ length: columns - items.length }, (_, i) => (
+            <View key={"empty" + i} style={{ flex: 1 }} />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+export function ToolsCatalogView({
+  query,
+  change,
+  editing,
+  edit,
+  favorites,
+  recent,
+  ready,
+  open,
+  toggle,
+  back,
+  error,
+}) {
+  const { width, fontScale = 1 } = useWindowDimensions(),
+    { light } = useTheme();
+  const [measured, setMeasured] = useState(0);
+  const contentWidth = measured || Math.min(width, 1152) - (width >= 640 ? 64 : 40);
+  const searching = !!query.trim(),
+    wide = searching || width >= 700 || fontScale > 1.35;
+  const cols = wide
+    ? width >= 700
+      ? Math.max(1, Math.floor((contentWidth + 8) / ((searching ? 320 : 256) + 8)))
+      : 1
+    : Math.max(1, Math.floor((contentWidth + 8) / 116));
+  const shared = { light, editing: editing && ready, favorites, wide, open, toggle };
+  const recentTools = recent
+    .filter((id) => !favorites.includes(id))
+    .map(nativeTool)
+    .filter((t) => t && supportedTool(t.id));
+  const pinned = favorites.map(nativeTool).filter((t) => t && supportedTool(t.id));
+  const matches = searchNativeTools(query);
+  return (
+    <View
+      onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}
+      style={{ gap: 14, paddingBottom: 24 }}
+    >
+      <View style={{ ...row, justifyContent: "space-between" }}>
+        <Action label="Zur App-Bibliothek" Icon={Left} press={back} />
+        <Text accessibilityRole="header" style={{ ...heading, fontSize: 20 }}>
+          Werkzeuge
+        </Text>
+        <Action
+          label={editing ? "Werkzeugfavoriten fertig bearbeiten" : "Werkzeugfavoriten bearbeiten"}
+          Icon={Star}
+          selected={editing}
+          press={() => edit(!editing)}
+          disabled={!ready}
+        />
+      </View>
+      <View
+        style={{
+          ...row,
+          minHeight: 48,
+          paddingHorizontal: 14,
+          borderRadius: 24,
+          borderColor: "#ffffff24",
+          borderWidth: 1,
+          backgroundColor: "#080809",
+        }}
+      >
+        <Tint icon={Search} size={18} color="#bbb" />
+        <TextInput
+          accessibilityLabel="Werkzeuge filtern"
+          placeholder="Werkzeug finden"
+          maxLength={120}
+          autoCorrect={false}
+          value={query}
+          onChangeText={change}
+          placeholderTextColor="#949494"
+          style={{ flex: 1, minWidth: 0, color: "white", fontSize: 16 }}
+        />
+        {!!query && <Action label="Suche löschen" Icon={X} press={() => change("")} />}
+      </View>
+      <Text style={sub}>
+        {nativeTools.length} Werkzeuge im Web-Katalog ·{" "}
+        {nativeTools.filter((tool) => supportedTool(tool.id)).length} funktionieren teilweise oder
+        vollständig in dieser Android-Version. Weitere werden ergänzt.
+      </Text>
+      {!!error && (
+        <Text accessibilityLiveRegion="polite" style={sub}>
+          {error}
+        </Text>
+      )}
+      {editing && <Text style={sub}>{favorites.length} von 6 Favoriten · auf diesem Gerät</Text>}
+      {searching ? (
+        <View style={{ gap: 12 }}>
+          <Text accessibilityLiveRegion="polite" style={sub}>
+            {matches.length} Treffer
+          </Text>
+          {matches.length ? (
+            <Shelf label="Suchergebnisse" tools={matches} columns={cols} {...shared} />
+          ) : (
+            <Text style={sub}>Kein Werkzeug gefunden.</Text>
+          )}
+        </View>
+      ) : (
+        <View style={{ gap: 22 }}>
+          {!editing && (
+            <>
+              <Shelf label="Favoriten" tools={pinned} columns={cols} {...shared} />
+              <Shelf
+                label="Zuletzt verwendet"
+                tools={recentTools}
+                columns={4}
+                {...shared}
+                recent
+                wide={false}
+              />
+            </>
+          )}
+          {nativeToolGroups.map((group) => (
+            <Shelf
+              key={group.id}
+              label={group.label}
+              tools={group.tools}
+              columns={cols}
+              {...shared}
+            />
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+function ToolModal({ tool, uid, current, close }) {
+  const { light } = useTheme(),
+    { height } = useWindowDimensions();
+  const tone = nativeToolColors(tool.turn, light),
+    Icon = nativeToolIcons[tool.id],
+    studio = tool.id === "clip";
+  // The panel is mounted only for real implementations. It is destroyed when
+  // the tool closes, preserving private unsaved inputs and stopping timers.
+  return (
+    <Modal visible animationType="fade" transparent={!studio} onRequestClose={close}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: studio ? "#000" : "#00000099" }}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={{ flex: 1, ...center, padding: studio ? 0 : 12 }}
+        >
+          <View
+            style={{
+              width: "100%",
+              maxWidth: studio ? 1152 : 480,
+              maxHeight: studio ? "100%" : Math.min(height * 0.92, height - 32),
+              flexShrink: 1,
+              borderRadius: studio ? 0 : 26,
+              backgroundColor: "#181818",
+              overflow: "hidden",
+            }}
+          >
+            <View style={{ ...row, paddingTop: 24, paddingHorizontal: 20, paddingBottom: 14 }}>
+              <View
+                originalColors
+                style={{
+                  ...center,
+                  width: 46,
+                  height: 46,
+                  borderRadius: 16,
+                  backgroundColor: tone.soft,
+                }}
+              >
+                <Icon size={24} color={tone.ink} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text accessibilityRole="header" style={{ ...heading, fontSize: 20 }}>
+                  {tool.label}
+                </Text>
+                <Text style={sub}>{tool.description}</Text>
+              </View>
+              <Action label="Werkzeug schließen" Icon={X} press={close} />
+            </View>
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{
+                paddingHorizontal: 20,
+                paddingTop: 8,
+                paddingBottom: 24,
+                gap: 18,
+              }}
+            >
+              {tool.id === "max" && <StrengthPanel tone={tone} />}
+              {tool.id === "plates" && <PlatesPanel {...{ tone, uid, current }} />}
+              {tool.id === "warmup" && <WarmupPanel {...{ tone, current }} />}
+              {tool.id === "clip" && <ClipboardPanel {...{ tone, current }} />}
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+export function NativeToolsApp({ uid, account, routeCurrent, back }) {
+  const [query, change] = useState(""),
+    [editing, edit] = useState(false),
+    [selected, select] = useState(null),
+    [error, setError] = useState("");
+  const [favorites, saveFavorites, favReady] = useLocal(
+    "tools.favorites." + uid,
+    [],
+    validFavorites,
+  );
+  const [recent, saveRecent, recentReady] = useLocal("tools.recent." + uid, [], validRecent);
+  const chosen = useRef(null);
+  const generation = useRef(0);
+  const latestFavorites = useRef(favorites);
+  const latestRecent = useRef(recent);
+  latestFavorites.current = favorites;
+  latestRecent.current = recent;
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      chosen.current = null;
+      generation.current++;
+    };
+  }, []);
+  const current = () =>
+    mounted.current && account.owner === uid && account.current() && routeCurrent();
+  function open(id) {
+    if (!current() || !supportedTool(id)) return;
+    const lease = { id, epoch: ++generation.current };
+    chosen.current = lease;
+    select(lease);
+    if (recentReady) {
+      const next = rememberNativeTool(latestRecent.current, id);
+      latestRecent.current = next;
+      saveRecent(next);
+    }
+  }
+  function close() {
+    chosen.current = null;
+    generation.current++;
+    select(null);
+  }
+  function toggle(id) {
+    if (!current() || !favReady || !supportedTool(id)) return;
+    const prior = latestFavorites.current;
+    const next = toggleToolFavorite(prior, id);
+    if (next === prior) {
+      setError("Bis zu sechs Favoriten sind möglich.");
+      return;
+    }
+    setError("");
+    latestFavorites.current = next;
+    saveFavorites(next);
+  }
+  const tool = nativeTool(selected?.id);
+  if (!current()) return null;
+  return (
+    <>
+      <ToolsCatalogView
+        {...{ query, change, editing, edit, favorites, recent, open, toggle, error }}
+        ready={favReady}
+        back={() => {
+          if (current()) back();
+        }}
+      />
+      {tool && supportedTool(tool.id) && (
+        <ToolModal
+          key={tool.id + ":" + selected.epoch}
+          {...{ tool, uid, close }}
+          current={() =>
+            current() && chosen.current === selected && generation.current === selected.epoch
+          }
+        />
+      )}
+    </>
+  );
+}
