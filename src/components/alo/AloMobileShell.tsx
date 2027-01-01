@@ -64,6 +64,7 @@ import {
   DOCK_ACCOUNT_LOCAL_CHANGE,
   DOCK_ACCOUNT_RESTORED,
   validDockAccountSnapshot,
+  type DockAccountSnapshot,
 } from "@/lib/dock-account-snapshot";
 import {
   clearNewsLocalDock,
@@ -73,6 +74,8 @@ import {
 } from "@/lib/news-local-dock";
 import { saveAccountPreference, setDockEditingActive } from "@/lib/account-preferences-sync";
 import { DockAccountCloudStatus } from "./DockAccountCloudStatus";
+import { NewsDockAccountPanel } from "./NewsDockAccountPanel";
+import { NEWS_DOCK_V2_ENABLED } from "@/lib/news-dock-account-sync";
 import { getAdminAreaAccessStatus } from "@/lib/admin.functions";
 import { resolveLibraryAdminAccess, type AdminAccessStatus } from "@/lib/admin-access-status";
 import { HOME_OTHER_AREAS } from "@/lib/home-app-menus";
@@ -466,6 +469,20 @@ function AccountAloMobileShell({
     } catch {
       setNotice(label + " Nur für diese Sitzung.");
     }
+  }
+
+  function applyNewsAccountDock(snapshot: DockAccountSnapshot) {
+    if (
+      getAloOwner() !== userId ||
+      getAloOwnerEpoch() !== dockEpoch ||
+      !writeNewsLocalDock(userId, dockEpoch, snapshot)
+    )
+      return false;
+    setBaseLayout({ pins: snapshot.pins, folders: snapshot.folders });
+    setProfiles(snapshot.profiles);
+    setLocalOnlyDock(true);
+    setNotice("Neue Konto-Anordnung auf diesem Gerät übernommen.");
+    return true;
   }
 
   function returnToAccountDock(copyLocal: boolean) {
@@ -1027,7 +1044,7 @@ function AccountAloMobileShell({
               >
                 <p role="status">
                   Diese separate Dock-Anordnung bleibt auf diesem Gerät. Dein bisheriges Konto-Dock
-                  bleibt erhalten. Alo News ist im Konto-Dock noch nicht verfügbar.
+                  bleibt erhalten. Alo News ist im bisherigen Konto-Dock nicht verfügbar.
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {!usesLocalOnlyDockApps({ ...baseLayout, profiles }) && (
@@ -1070,6 +1087,14 @@ function AccountAloMobileShell({
             ) : (
               <DockAccountCloudStatus owner={userId} />
             ))}
+          {!currentReplacement && (localOnlyDock || NEWS_DOCK_V2_ENABLED) && (
+            <NewsDockAccountPanel
+              key={JSON.stringify([userId, dockEpoch, baseLayout, profiles])}
+              owner={userId}
+              local={{ ...baseLayout, profiles }}
+              apply={applyNewsAccountDock}
+            />
+          )}
           {currentReplacement ? (
             <div className="alo-shell-replace">
               {currentReplacement.pins.map((id) => (
