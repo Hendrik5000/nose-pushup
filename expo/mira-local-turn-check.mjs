@@ -231,7 +231,8 @@ test("race invalid, oversized and excessive times return only local input help",
     assert.doesNotMatch(result.reply, /Summe der angegebenen Zeiten/);
   }
   assert.equal(f.calls.length, 0);
-  assert.equal(answerNativeMiraLocal("Öffne Lauf und Kraft"), null);
+  assert.equal(answerMiraRaceCommand("Öffne Lauf und Kraft"), null);
+  assert.match(answerNativeMiraLocal("Öffne Lauf und Kraft"), /^Lauf und Kraft ·/);
 });
 
 test("actual race turn never calls provider and reload keeps private race times out of later requests", async () => {
@@ -615,4 +616,24 @@ test("recipe card fails closed for altered, untagged, out-of-bounds and stale re
   f.depart();
   assert.equal(derive(user, answer), null);
   assert.equal(f.calls.length, 0);
+});
+
+test("Lokale Trainingsaktionen nur aus eindeutigen Aufrufen und mit verfügbarem Ziel", async () => {
+  const { spotlightRouteActions } = await import("./spotlight-results.ts");
+  for (const [name, id] of [
+    ["Metronom", "metronome"],
+    ["Glücksrad", "wheel"],
+    ["Hantelscheiben", "plates"],
+    ["Aufwärmen", "warmup"],
+    ["Lauf und Kraft", "race"],
+    ["Maximalkraft", "max"],
+  ]) {
+    const [action] = spotlightRouteActions(name, ["Werkzeuge"]);
+    assert.equal(action.tool, id);
+    assert.equal(answerNativeMiraLocal("Öffne " + name), action.detail);
+    assert.equal(answerNativeMiraLocal(name + " öffnen"), action.detail);
+    assert.deepEqual(spotlightRouteActions(name, []), []);
+  }
+  assert.equal(answerNativeMiraLocal("Bitte nicht das Metronom öffnen"), null);
+  assert.deepEqual(spotlightRouteActions("Glücksrad drehen", ["Werkzeuge"]), []);
 });

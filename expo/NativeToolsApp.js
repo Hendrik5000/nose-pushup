@@ -441,7 +441,7 @@ export function ToolModal({ tool, uid, current, close }) {
     </Modal>
   );
 }
-export function NativeToolsApp({ uid, account, routeCurrent, back, openUniverse }) {
+export function NativeToolsApp({ uid, account, routeCurrent, back, openUniverse, pendingTool }) {
   const [query, change] = useState(""),
     [editing, edit] = useState(false),
     [selected, select] = useState(null),
@@ -500,6 +500,12 @@ export function NativeToolsApp({ uid, account, routeCurrent, back, openUniverse 
     latestFavorites.current = next;
     saveFavorites(next);
   }
+  useEffect(() => {
+    if (!pendingTool?.current || !current()) return;
+    const id = pendingTool.current;
+    pendingTool.current = null;
+    open(id);
+  }, [pendingTool]);
   const tool = nativeTool(selected?.id);
   if (!current()) return null;
   return (

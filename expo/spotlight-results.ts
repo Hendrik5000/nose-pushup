@@ -1,3 +1,4 @@
+import { trainingAction } from "./native-training-action.ts";
 import { spotlightMiraQuery } from "./spotlight-mira-draft.ts";
 
 export const SPOTLIGHT_AREAS = [
@@ -40,6 +41,7 @@ export function spotlightAreaHits<T extends { id: string }>(
 }
 
 type RouteAction = {
+  tool?: string;
   id: string;
   route: "Übungen" | "Programme" | "Nexus" | "Werkzeuge";
   label: string;
@@ -80,8 +82,19 @@ export function spotlightRouteActions(
   const clean = spotlightMiraQuery(query);
   if (!clean) return [];
   const text = clean.toLocaleLowerCase("de-DE");
+  const training = trainingAction(clean, true);
   let proposed: RouteAction[] = [];
-  if (/^(?:training(?: starten| öffnen)?|trainieren|workout(?: starten)?|sport)$/.test(text))
+  if (training)
+    proposed = [
+      {
+        id: "tool-" + training.id,
+        route: "Werkzeuge",
+        tool: training.id,
+        label: training.label,
+        detail: training.reply,
+      },
+    ];
+  else if (/^(?:training(?: starten| öffnen)?|trainieren|workout(?: starten)?|sport)$/.test(text))
     proposed = [exercises, programmes];
   else if (
     /^(?:trainingsplan(?: erstellen| ansehen)?|training planen|trainingsprogramme?)$/.test(text)

@@ -225,3 +225,5 @@ Der Bildvergleich #26 von Build 160 (cf5ac4b4, 390 × 800) zeigt auf Android feh
 Im Werkzeugkatalog starten. Das Metronom speichert das Tempo je Konto auf dem Gerät. Medienlautstärke vor dem Start prüfen. Bei einem App-Wechsel muss der Ton aufhören. Anschließend erneut starten und mit 30 und 240 BPM sowie wechselnden Taktarten testen.
 
 Das Rad übernimmt die Web-Berechnung aus workout-wheel.ts und lädt Übungen und eigene Bestwerte über Supabase. „Los geht’s“ öffnet die Trainingsansicht. Ein vorhandener Entwurf hat Vorrang. Pro Satz sind im nativen Training höchstens 100 Wiederholungen bzw. Sekunden möglich. Drehung auch mit reduzierter Bewegung prüfen. Ohne Katalog ist das Rad mit Richtwerten nutzbar, der Trainingsstart entfällt.
+
+Mira lokal mit „Öffne das Glücksrad“ oder „Metronom öffnen“ testen und die angezeigte Schaltfläche antippen. Spotlight bietet beim Werkzeugnamen denselben Einstieg. Das gilt auch für Maximalkraft, Hantelscheiben, Aufwärmen und Lauf und Kraft. Beide Wege öffnen nur den Dialog.

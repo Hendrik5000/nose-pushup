@@ -1,3 +1,4 @@
+import { trainingAction } from "./native-training-action";
 import React, { useState } from "react";
 import { View, Text, Pressable } from "./Theme";
 import { useWindowDimensions } from "react-native";
@@ -221,5 +222,39 @@ function RecipeList({ visual, account, owner, epoch }) {
         Nur eine Darstellung der Antwort – keine Live-Abfrage.
       </Text>
     </View>
+  );
+}
+
+export function NativeMiraTrainingCard({ previous, message, account, owner, open }) {
+  const action = trainingAction(previous?.content);
+  if (
+    !action ||
+    !account.current() ||
+    owner !== account.owner ||
+    previous?.role !== "user" ||
+    previous.localTool !== true ||
+    message?.role !== "assistant" ||
+    message.localTool !== true ||
+    message.content !== action.reply
+  )
+    return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={action.label}
+      onPress={() => {
+        if (account.current() && owner === account.owner) open(action.id);
+      }}
+      style={{
+        minHeight: 48,
+        paddingHorizontal: 16,
+        borderRadius: 16,
+        backgroundColor: "#ffffff18",
+        justifyContent: "center",
+        alignSelf: "flex-start",
+      }}
+    >
+      <Text style={{ color: "#fafafa", fontSize: 15, fontWeight: "600" }}>{action.label}</Text>
+    </Pressable>
   );
 }

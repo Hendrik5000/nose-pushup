@@ -511,7 +511,7 @@ export function SpotlightPanel({
                 detail={action.detail}
                 renderPicture={renderPicture}
                 onPress={() => {
-                  if (resultLease.current()) onOpen(action.route);
+                  if (resultLease.current()) onOpen(action.route, action.tool);
                 }}
               />
             ))}

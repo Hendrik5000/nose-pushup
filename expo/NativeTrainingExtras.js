@@ -1,3 +1,7 @@
+import Hand from "lucide-react-native/icons/hand";
+import Play from "lucide-react-native/icons/play";
+import Pause from "lucide-react-native/icons/pause";
+import RotateCw from "lucide-react-native/icons/rotate-cw";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -29,6 +33,60 @@ const meters = [
   ["6", "6er"],
 ];
 const validTempo = (n) => Number.isInteger(n) && n >= BPM.min && n <= BPM.max;
+
+function TempoRange({ bpm, change, tone }) {
+  const width = useRef(0);
+  function drag(e) {
+    if (width.current <= 20) return;
+    const fraction = (e.nativeEvent.locationX - 10) / (width.current - 20);
+    change(String(clampBpm(BPM.min + fraction * (BPM.max - BPM.min))));
+  }
+  const progress = ((bpm - BPM.min) / (BPM.max - BPM.min)) * 100 + "%";
+  return (
+    <View
+      accessible
+      accessibilityLabel="Tempo"
+      accessibilityRole="adjustable"
+      accessibilityValue={{ min: BPM.min, max: BPM.max, now: bpm }}
+      accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+      onAccessibilityAction={(e) =>
+        change(String(clampBpm(bpm + (e.nativeEvent.actionName === "increment" ? 1 : -1))))
+      }
+      onLayout={(e) => {
+        width.current = e.nativeEvent.layout.width;
+      }}
+      onStartShouldSetResponder={() => true}
+      onResponderGrant={drag}
+      onResponderMove={drag}
+      onResponderTerminationRequest={() => false}
+      style={{ height: 44, justifyContent: "center", paddingHorizontal: 10 }}
+    >
+      <View
+        originalColors
+        pointerEvents="none"
+        style={{ height: 6, borderRadius: 3, backgroundColor: tone.soft }}
+      >
+        <View
+          originalColors
+          style={{ height: 6, width: progress, borderRadius: 3, backgroundColor: tone.ink }}
+        />
+        <View
+          originalColors
+          style={{
+            position: "absolute",
+            left: progress,
+            marginLeft: -10,
+            top: -7,
+            width: 20,
+            height: 20,
+            borderRadius: 10,
+            backgroundColor: tone.ink,
+          }}
+        />
+      </View>
+    </View>
+  );
+}
 
 export function MetronomePanel({ uid, current, tone }) {
   const { sound } = useTheme();
@@ -108,20 +166,21 @@ export function MetronomePanel({ uid, current, tone }) {
       <View
         style={{
           flexDirection: "row",
-          gap: 10,
+          gap: 14,
           justifyContent: "center",
           alignItems: "center",
-          height: 32,
+          height: 58,
         }}
       >
         {Array.from({ length: Number(meter) }, (_, i) => {
-          const size = i === 0 && meter !== "1" ? 24 : 17;
+          const size = 30;
           return (
             <View
               originalColors
               key={i}
               style={{
                 width: size,
+                transform: [{ scale: i === beat ? 1.25 : 1 }],
                 height: size,
                 borderRadius: 16,
                 backgroundColor: i === beat ? tone.ink : tone.soft,
@@ -142,10 +201,12 @@ export function MetronomePanel({ uid, current, tone }) {
         />
       </View>
       {draft !== null && <Text style={hint}>Bitte 30 bis 240 BPM eingeben.</Text>}
+      <TempoRange bpm={bpm} change={change} tone={tone} />
       <Choice tone={tone} label="Takt" items={meters} value={meter} change={setMeter} />
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <ToolButton label="Tippen" tone={tone} onPress={tap} />
+        <ToolButton Icon={Hand} label="Tippen" tone={tone} onPress={tap} />
         <ToolButton
+          Icon={beat === null ? Play : Pause}
           label={beat === null ? "Start" : "Stopp"}
           main
           tone={tone}
@@ -155,10 +216,10 @@ export function MetronomePanel({ uid, current, tone }) {
       </View>
       {error && (
         <Text accessibilityRole="alert" style={hint}>
-          Ton konnte nicht gestartet werden.
+          Der Ton ließ sich nicht starten.
         </Text>
       )}
-      <Text style={hint}>„Tippen“ übernimmt das Tempo, in dem du drückst.</Text>
+      {sound && <Text style={hint}>„Tippen“ übernimmt das Tempo, in dem du drückst.</Text>}
       {!sound && (
         <Text style={hint}>
           Töne sind in Alo ausgeschaltet. Das Metronom klickt trotzdem, sobald du startest.
@@ -341,6 +402,7 @@ export function WheelPanel({ uid, current, tone, reduceMotion, close }) {
           <Text style={hint}>Diese Übung ist derzeit nicht verfügbar.</Text>
         ))}
       <ToolButton
+        Icon={RotateCw}
         label={result ? "Noch einmal drehen" : "Drehen"}
         tone={tone}
         main={!result}

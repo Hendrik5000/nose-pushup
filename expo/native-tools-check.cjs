@@ -249,6 +249,18 @@ async function run() {
       [3, 12, 60],
     );
     reset();
+    const pendingTool = { current: "metronome" };
+    const fromAction = () =>
+      render(load("./NativeToolsApp").NativeToolsApp, {
+        ...props,
+        pendingTool,
+        account: { owner: props.uid, current: () => true, epoch: 1 },
+        routeCurrent: () => true,
+      });
+    fromAction();
+    assert.equal(pendingTool.current, null);
+    assert(text(fromAction()).includes("Schläge pro Minute"));
+    reset();
   }
   const { StrengthPanel, PlatesPanel, WarmupPanel, ClipboardPanel } = load("./NativeToolPanels");
   const { nativeDockAreaTurn, nativeDockStops } = load("./app-icon-colors");

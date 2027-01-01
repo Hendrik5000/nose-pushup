@@ -3680,3 +3680,5 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 
 - [x] WT-29 und WT-32 im Werkzeugkatalog integriert. Tempo, Hintergrundwechsel und Übergabe eines kontobasierten Plans mit simulierten Schnittstellen getestet.
 - [ ] Android-Ton, Taktgenauigkeit, reale Kontodaten, Mira und Spotlight sowie Bildvergleich für beide Werkzeuge prüfen. Keine 1:1-Freigabe.
+
+- 2027-01-01 · Nachtrag WT-29 und WT-32. Lokale Mira-Karten und Spotlight öffnen sechs Trainingsdialoge nach Auswahl. Positiv- und Negativtests einschließlich abgelaufener Sitzung bestanden. Temporegler, Taktpunkte und Symbole anhand des Webcodes angepasst. Reale Geräteprüfung bleibt offen.
