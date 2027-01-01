@@ -16,6 +16,7 @@ const pages = [
   "/health",
   "/tools",
   "/postfach",
+  "/news",
   "/battle",
   "/battle-league",
   "/leaderboard",
