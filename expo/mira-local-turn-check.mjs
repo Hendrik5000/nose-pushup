@@ -5,6 +5,7 @@ import {
   answerNativeMiraLocal,
   NATIVE_MIRA_LOCAL_EXAMPLES,
   nativeMiraProviderHistory,
+  nativeMiraLocalMetricForPair,
   nativeMiraTurnMessages,
   runNativeMiraTurn,
 } from "./mira-local-turn.ts";
@@ -12,6 +13,7 @@ import { miraBody } from "./mira-request.ts";
 import { answerMiraRaceCommand, evaluateMiraRace } from "./mira-race-operation.ts";
 import { answerMiraStrengthCommand } from "./mira-strength-operation.ts";
 import { oneRepMax, platesFor } from "./training-tools.ts";
+import { answerMiraCalculationCommand } from "./mira-local-metric.ts";
 
 test("native Mira uses exact local calculation and text engine", () => {
   for (const [command, expected] of [
@@ -334,4 +336,73 @@ test("standalone native text formatter stays byte-identical to Web formatter", (
     readFileSync(new URL("./studio-text.ts", import.meta.url), "utf8"),
     readFileSync(web, "utf8"),
   );
+});
+
+test("real local metrics reconstruct after history reload, exactly as Web", async () => {
+  const f = fixture();
+  for (const command of [
+    "Berechne 17 * 24",
+    "Was ist 2,5 km in m?",
+    "1/3",
+    "1RM 100 kg x 5",
+    "Scheiben 71 kg mit 20 kg Stange",
+  ]) {
+    const expected = answerMiraStrengthCommand(command) ?? answerMiraCalculationCommand(command);
+    const messages = JSON.parse(JSON.stringify(nativeMiraTurnMessages(await f.run(command))));
+    assert.deepEqual(
+      nativeMiraLocalMetricForPair(messages[0], messages[1], f.account, "owner-a"),
+      expected.visual,
+    );
+    assert.deepEqual(Object.keys(messages[1]).sort(), ["content", "localTool", "role"]);
+    assert.deepEqual(nativeMiraProviderHistory(messages), []);
+  }
+  assert.equal(f.calls.length, 0);
+  for (const name of ["mira-local-metric.ts", "mira-visual-answer.ts"]) {
+    const web = new URL("../src/lib/" + name, import.meta.url);
+    if (!existsSync(web)) continue;
+    assert.equal(
+      readFileSync(new URL("./" + name, import.meta.url), "utf8"),
+      readFileSync(web, "utf8"),
+    );
+  }
+});
+
+test("metrics reject missing/mismatched/untagged pairs, malformed input, and stale owners", async () => {
+  const f = fixture();
+  const [user, answer] = nativeMiraTurnMessages(await f.run("1RM 100 kg x 5"));
+  const derive = (a, b, owner = "owner-a") => nativeMiraLocalMetricForPair(a, b, f.account, owner);
+  for (const [a, b] of [
+    [null, answer],
+    [user, null],
+    [{ ...user, localTool: undefined }, answer],
+    [user, { ...answer, localTool: undefined }],
+    [user, { ...answer, content: "Vorherige Antwort" }],
+    [answer, user],
+    [{ ...user, content: "1RM 110 kg x 5" }, answer],
+    [{ ...user, content: " ".repeat(2001) + user.content }, answer],
+  ])
+    assert.equal(derive(a, b), null);
+  const spoof = { ...answer, visual: { type: "metricGrid", title: "Falsch", items: [] } };
+  assert.deepEqual(derive(user, spoof), derive(user, answer));
+  assert.equal(derive(user, answer, "owner-b"), null);
+  for (const command of [
+    "1RM 100 kg x 20",
+    "Hantelscheiben: 10 kg mit 20 kg Stange",
+    "Berechne 1/0",
+    "Text zählen: zwei Wörter",
+    "Lauf und Kraft auswerten: ohne Geräte; 2:00, 45, 122",
+  ]) {
+    const [a, b] = nativeMiraTurnMessages(await f.run(command));
+    assert.equal(derive(a, b), null);
+  }
+  const moving = { owner: "owner-a", epoch: 1, current: () => true };
+  let checks = 0;
+  moving.current = () => {
+    if (++checks === 2) moving.epoch++;
+    return true;
+  };
+  assert.equal(nativeMiraLocalMetricForPair(user, answer, moving, "owner-a"), null);
+  f.depart();
+  assert.equal(derive(user, answer), null);
+  assert.equal(f.calls.length, 0);
 });

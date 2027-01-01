@@ -3,6 +3,7 @@
 First group: bc9450beb78d0d94a39a5d434eca366ab753f8c3.
 Race extension base: be01d5561095b0c51e9bd76170a7876b78278d37.
 Strength estimate extension base: d624bcf9829298a6765834063d89ad6d8ab74e79.
+Local metric cards extension base: ee2174c55ddd5ae76856b47c1046efcee2055ef8.
 
 Native Mira previously sent every typed or spoken message to the native Google
 route. The first local tool group now executes actual calculations, unit
@@ -92,6 +93,27 @@ boundaries. The existing JSX check now verifies the fifth draft example
 and the plate-command hint. Web regression tests cover the actual Web
 local router and its exact previous valid visual replies.
 
+## Local metric cards
+
+Native now uses the same deterministic Web calculator/units metric builder,
+strength parser and versioned visual validator. The card displays real local
+values and the same labels, details and no-live-query footer as Web. The 1RM
+card remains explicitly an estimate, never a measured best or recommendation.
+There are two columns on normal phone widths and one at large system font
+scale; the existing Theme converts the actual card/cell styles for light mode.
+
+Only adjacent local-tagged user/assistant messages in the current owner epoch
+can produce a card, and only if recalculating the original command reproduces
+the stored reply exactly. Unknown, changed, untagged, provider/cloud-imported,
+invalid or stale replies show no card. No visual metadata or new data fields
+are persisted or passed to a provider. The existing typed/spoken text results,
+private local history, and later context exclusion are unchanged.
+
+Checks exercise Web and Native metric equivalence, old history reload,
+malformed or mismatched pairs, stale owner/epoch and the actual Native JSX
+at 320/390 px in dark/light modes and enlarged fonts. No paid/free inference
+is needed. No production device or provider access is required by these checks.
+
 This is not complete Web tool/agent parity. Other training/recipe evaluations
-and richer result panels are separate extensions; no unsupported commands
+and non-metric visual types are separate extensions; no unsupported commands
 are shown as available.

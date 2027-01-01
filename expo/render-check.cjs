@@ -561,6 +561,102 @@ console.log(
   "Native Spotlight local results, copy, quick-open layout, keyboard, navigation and theme-width branches passed",
 );
 
+// Genuine local metric cards: actual Theme resolution and width/font scale branches.
+const { NativeMiraLocalMetricCard } = load("./NativeMiraLocalTools");
+const { answerNativeMiraLocal } = load("./mira-local-turn");
+function metricNodes(node, predicate) {
+  if (Array.isArray(node)) return node.flatMap((child) => metricNodes(child, predicate));
+  if (!node || typeof node !== "object") return [];
+  return [
+    ...(predicate(node) ? [node] : []),
+    ...metricNodes(node.children?.length ? node.children : node.props?.children, predicate),
+  ];
+}
+for (const light of [false, true]) {
+  appearance = { light, haptic: true, sound: true };
+  for (const width of [320, 390]) {
+    const scope = createSpotlightAccountScope();
+    scope.update("metric-probe");
+    const account = scope.capture("metric-probe");
+    const owner = "metric-probe";
+    for (const fontScale of [1, 1.5]) {
+      cache["react-native"].useWindowDimensions = () => ({ width, height: 800, fontScale });
+      for (const [command, labels, values] of [
+        ["1RM 100 kg x 5", ["Geschätztes 1RM", "Quelle"], ["116,67 kg", "Alo-Werkzeug"]],
+        [
+          "Scheiben 71 kg mit 20 kg Stange",
+          ["Pro Seite", "Gesamtgewicht", "Differenz zum Ziel"],
+          ["1 Scheiben", "70 kg", "1 kg"],
+        ],
+        ["2,5 km in m", ["Ergebnis", "Quelle"], ["2500 m", "Alo-Werkzeug"]],
+      ]) {
+        const previous = { role: "user", localTool: true, content: command };
+        const message = {
+          role: "assistant",
+          localTool: true,
+          content: answerNativeMiraLocal(command),
+        };
+        const card = NativeMiraLocalMetricCard({ previous, message, account, owner });
+        const json = JSON.stringify(card);
+        for (const text of [
+          ...labels,
+          ...values,
+          "Nur eine Darstellung der Antwort – keine Live-Abfrage.",
+        ])
+          assert(json.includes(text), text);
+        if (command.startsWith("1RM"))
+          assert(json.includes("kein tatsächlich gemessener Bestwert"));
+        const outer = metricNodes(card, (node) => node.props?.testID === "mira-local-metric-card");
+        assert.equal(outer.length, 1);
+        assert.equal(outer[0].props.style.backgroundColor, light ? "#f1f1f1" : "#181818");
+        assert.equal(outer[0].props.style.minWidth, 0);
+        const cells = metricNodes(
+          card,
+          (node) => node.props?.style?.borderRadius === 16 && node.props.style.flex === 1,
+        );
+        assert.equal(cells.length, labels.length);
+        for (const cell of cells) {
+          assert.equal(cell.props.style.minWidth, 0);
+          assert.equal(cell.props.style.backgroundColor, light ? "#ffffff" : "#000");
+        }
+        const rows = metricNodes(
+          card,
+          (node) => node.props?.style?.flexDirection === "row" && node.props.style.gap === 8,
+        );
+        assert.equal(rows.length, Math.ceil(labels.length / (fontScale > 1.25 ? 1 : 2)));
+        assert.equal(
+          NativeMiraLocalMetricCard({
+            previous,
+            message: { ...message, localTool: undefined },
+            account,
+            owner,
+          }),
+          null,
+        );
+        assert.equal(
+          NativeMiraLocalMetricCard({
+            previous,
+            message: { ...message, content: "Falsch" },
+            account,
+            owner,
+          }),
+          null,
+        );
+        assert.equal(
+          NativeMiraLocalMetricCard({ previous, message, account, owner: "other" }),
+          null,
+        );
+      }
+    }
+    const previous = { role: "user", localTool: true, content: "2+2" };
+    const message = { role: "assistant", localTool: true, content: answerNativeMiraLocal("2+2") };
+    scope.update("other");
+    assert.equal(NativeMiraLocalMetricCard({ previous, message, account, owner }), null);
+  }
+}
+appearance = { light: false, haptic: true, sound: true };
+console.log("Native verified local metric cards at 320/390, dark/light and large font passed");
+
 cache["./client"] = { db: {} };
 cache["./nexus-data"] = {};
 const { News } = load("./News");

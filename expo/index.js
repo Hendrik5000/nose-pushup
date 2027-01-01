@@ -5,7 +5,11 @@ import { labels as voiceLabels } from "./VoiceDisplay";
 import { Conversation, Fold, Picker } from "./Composer";
 import { askMira } from "./mira-request";
 import { runNativeMiraTurn, nativeMiraTurnMessages } from "./mira-local-turn";
-import { NativeMiraLocalBadge, NativeMiraLocalExamples } from "./NativeMiraLocalTools";
+import {
+  NativeMiraLocalBadge,
+  NativeMiraLocalExamples,
+  NativeMiraLocalMetricCard,
+} from "./NativeMiraLocalTools";
 import { NativeMiraModelNotice } from "./NativeMiraModelNotice";
 import { createNativeMiraPreferenceGateway } from "./mira-native-model";
 import { createMiraChatTitle } from "./mira-chat-title";
@@ -938,6 +942,14 @@ function Shell({ uid, spotlightAccount }) {
                             <>
                               {m.localTool === true && <NativeMiraLocalBadge />}
                               <Answer text={m.content} animate={m === fresh.current} />
+                              {m.localTool === true && (
+                                <NativeMiraLocalMetricCard
+                                  previous={history[i - 1]}
+                                  message={m}
+                                  account={spotlightAccount}
+                                  owner={uid}
+                                />
+                              )}
                             </>
                           )}
                         </View>

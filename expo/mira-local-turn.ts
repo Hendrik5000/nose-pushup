@@ -1,4 +1,5 @@
-import { spotlightAnswer } from "./spotlight-answer.ts";
+import { answerMiraCalculationCommand } from "./mira-local-metric.ts";
+import { validateMiraVisualAnswer, type MiraVisualMetricGrid } from "./mira-visual-answer.ts";
 import { answerStudioTextCommand } from "./studio-text.ts";
 import { answerMiraRaceCommand } from "./mira-race-operation.ts";
 import { answerMiraStrengthCommand } from "./mira-strength-operation.ts";
@@ -35,14 +36,56 @@ export function answerNativeMiraLocal(input: string): string | null {
   const clean = input.trim();
   if (!clean) return null;
   const question = clean.replace(/\?$/, "").trim();
-  const expression = question.replace(/^(?:bitte )?(?:berechne|rechne um|rechne|was ist)\s+/i, "");
-  const answer = spotlightAnswer(expression);
-  if (answer)
-    return `Ergebnis: ${answer.text}. ${answer.approximate ? "Gerundet. " : ""}Lokal berechnet.`;
+  const answer = answerMiraCalculationCommand(clean);
+  if (answer !== null) return answer.reply;
 
   // A malformed explicit local calculation is not a request for paid/free inference.
   if (explicitCalculator.test(question)) return CALCULATOR_HELP;
   return null;
+}
+
+/** Reconstruct only verified local metrics; never trust visual metadata from history.
+ * No new persisted fields: legacy local pairs, cloud imports and provider history
+ * retain their existing formats. A changed reply fails closed instead of being relabelled.
+ */
+export function nativeMiraLocalMetricForPair(
+  previous: unknown,
+  message: unknown,
+  account: NativeMiraTurnScope,
+  expectedOwner: string,
+): MiraVisualMetricGrid | null {
+  const owner = account.owner;
+  const epoch = account.epoch;
+  const current = () =>
+    account.current() &&
+    !!owner &&
+    owner === expectedOwner &&
+    account.owner === owner &&
+    account.epoch === epoch;
+  if (!current()) return null;
+
+  function localRecord(value: unknown): value is NativeMiraMessage {
+    return (
+      typeof value === "object" &&
+      value !== null &&
+      (value as NativeMiraMessage).localTool === true &&
+      typeof (value as NativeMiraMessage).content === "string"
+    );
+  }
+  if (
+    !localRecord(previous) ||
+    !localRecord(message) ||
+    previous.role !== "user" ||
+    message.role !== "assistant" ||
+    previous.content.length > 2000 ||
+    message.content.length > 500
+  )
+    return null;
+  const result =
+    answerMiraStrengthCommand(previous.content) ?? answerMiraCalculationCommand(previous.content);
+  if (!result || result.reply !== message.content || !current()) return null;
+  const visual = validateMiraVisualAnswer("visual" in result ? result.visual : null);
+  return current() && visual?.type === "metricGrid" ? visual : null;
 }
 
 export const NATIVE_MIRA_LOCAL_EXAMPLES = [

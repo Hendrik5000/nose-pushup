@@ -1,4 +1,4 @@
-import { spotlightAnswer } from "./spotlight-answer";
+import { answerMiraCalculationCommand } from "./mira-local-metric";
 import { WARMUPS } from "./training-tools";
 import { answerMiraStrengthCommand } from "./mira-strength-operation";
 import { ingredients } from "./studio";
@@ -7,24 +7,6 @@ import { answerMiraRaceCommand } from "./mira-race-operation";
 import type { MiraVisualAnswer } from "./mira-visual-answer";
 
 export type MiraLocalToolAnswer = { reply: string; visual?: MiraVisualAnswer };
-const metric = (
-  title: string,
-  value: string,
-  label: string,
-  detail?: string,
-): MiraLocalToolAnswer => ({
-  reply: `${label}: ${value}.${detail ? " " + detail : ""}`,
-  visual: {
-    type: "metricGrid",
-    schemaVersion: 1,
-    title,
-    items: [
-      { label, value, ...(detail ? { detail } : {}) },
-      { label: "Quelle", value: "Alo-Werkzeug" },
-    ],
-  },
-});
-
 /** Real local tool calculations. Explicit, bounded inputs only; no account or provider access. */
 export function answerMiraLocalTool(input: string): MiraLocalToolAnswer | null {
   // Explicit text commands are local even when their supplied text is invalid or too long.
@@ -37,15 +19,8 @@ export function answerMiraLocalTool(input: string): MiraLocalToolAnswer | null {
   const clean = input.trim();
   if (!clean || clean.length > 2000) return null;
   const question = clean.replace(/\?$/, "").trim();
-  const expression = question.replace(/^(?:bitte )?(?:berechne|rechne um|rechne|was ist)\s+/i, "");
-  const answer = spotlightAnswer(expression);
-  if (answer)
-    return metric(
-      answer.kind === "conversion" ? "Einheitenumrechnung" : "Taschenrechner",
-      answer.text,
-      "Ergebnis",
-      answer.approximate ? "Gerundet. Lokal berechnet." : "Lokal berechnet.",
-    );
+  const calculation = answerMiraCalculationCommand(clean);
+  if (calculation !== null) return calculation;
 
   const warmup = /^aufwärmen für (liegestütze|kniebeugen|sit-ups|plank|burpees|gewichte)$/i.exec(
     question,
