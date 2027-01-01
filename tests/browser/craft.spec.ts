@@ -243,13 +243,17 @@ for (const width of [320, 390, 1280])
     }, user);
     await open(page, "/ai");
     await page.getByLabel("Anhänge und Werkzeuge öffnen").click();
-    await page.getByRole("button", { name: "Deine Bilder" }).click();
+    // A mouse that only lies there must not choose a strip that moves under it.
+    await page.mouse.move(480, 364);
+    await page.getByRole("button", { name: "Deine Bilder" }).press("Enter");
     const gallery = page.getByRole("dialog", { name: "Deine Bilder" });
     const strips = gallery.getByRole("list", { name: "Neueste Bilder" }).getByRole("listitem");
     await expect(strips).toHaveCount(width < 480 ? 4 : 6);
     const wide = (index: number) => strips.nth(index).evaluate((one) => one.clientWidth);
     expect(await wide(1)).toBeGreaterThanOrEqual(44);
     await strips.nth(2).getByRole("button").tap();
+    await expect(strips.nth(2)).toHaveAttribute("data-open", "true");
+    await page.waitForTimeout(300);
     await expect(strips.nth(2)).toHaveAttribute("data-open", "true");
     await expect(gallery.locator("figure")).toHaveCount(0);
     expect(await wide(2)).toBeGreaterThan((await wide(0)) * 1.9);

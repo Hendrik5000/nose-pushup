@@ -55,7 +55,7 @@ export function MiraGallery({
                     <button
                       type="button"
                       aria-label={`Bild öffnen: ${picture.prompt.slice(0, 120)}`}
-                      onPointerEnter={(event) => event.pointerType === "mouse" && setFront(index)}
+                      onPointerMove={(event) => event.pointerType === "mouse" && setFront(index)}
                       onPointerDown={() => (waiting.current = index !== front)}
                       onFocus={() => setFront(index)}
                       onClick={(event) => {
