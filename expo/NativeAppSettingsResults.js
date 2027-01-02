@@ -13,7 +13,7 @@ const routes = {
   mira: { page: "Mira-Einstellungen", Icon: MiraMark, turn: 115, partial: true },
   health: { page: "Health", Icon: HeartPulse, turn: -40, partial: true },
   alarm: { page: "Wecker", Icon: Bell, turn: -160, partial: true },
-  games: { page: "Spiele", Icon: Gamepad2, turn: 170, partial: true },
+  games: { page: "Spieleinstellungen", Icon: Gamepad2, turn: 170, partial: true },
 };
 const entries = [
   ...APP_SETTINGS_ENTRIES,
@@ -30,13 +30,13 @@ export function nativeAppSettingsResults(query, all = false) {
     .map((entry) => ({
       ...entry,
       ...routes[entry.id],
-      // The native alarm uses Android clock; Alo-owned ringing, per-game settings,
+      // The native alarm uses Android clock; Alo-owned ringing, game preference sync,
       // provider management and the watch connection are not complete.
       status:
         entry.id === "alarm"
           ? "Android-Uhr · Alo-eigener Klingelton fehlt"
           : entry.id === "games"
-            ? "Spiele öffnen · eigene Einstellungsseite fehlt"
+            ? "Hilfen je Spiel · auf diesem Gerät"
             : entry.id === "health"
               ? "Health Connect · Smartwatch-Verbindung fehlt"
               : "Mira-Einstellungen öffnen · API-Verwaltung fehlt",

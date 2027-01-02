@@ -1552,7 +1552,7 @@ for (const light of [false, true])
       ["Gemini API", "Mira-Einstellungen öffnen", "Mira-Einstellungen"],
       ["Smartwatch", "Alo Health-Einstellungen öffnen", "Health"],
       ["Weckton", "Wecker-Einstellungen öffnen", "Wecker"],
-      ["Grafik Steuerung", "Spiele öffnen", "Spiele"],
+      ["Grafik Steuerung", "Spiele öffnen", "Spieleinstellungen"],
     ]) {
       const visits = [];
       const filtered = Account({

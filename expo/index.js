@@ -643,6 +643,7 @@ function Shell({
   }
   const pendingTool = useRef(null);
   const pendingAlarmTime = useRef(null);
+  const [gameSettings, showGameSettings] = useState(false);
   const pendingMuscleExercise = useRef(null);
   const go = (p, pathId) => {
     if (routeNow.current === "Werkzeuge" && boardNavigation.current) {
@@ -655,6 +656,14 @@ function Shell({
     navigate(p, pathId);
   };
   function navigate(p, pathId) {
+    if (p === "Spieleinstellungen") {
+      if (settingsCurrent()) {
+        Keyboard.dismiss();
+        showGameSettings(true);
+      }
+      return;
+    }
+    if (gameSettings) showGameSettings(false);
     if (
       (p === "Einstellungen" || page === "Einstellungen") &&
       (!spotlightAccount.current() || routeNow.current !== page)
@@ -1188,6 +1197,13 @@ function Shell({
             open={open}
             busy={busy}
           />
+          {page === "Einstellungen" && gameSettings && (
+            <NativeGameSettings
+              uid={uid}
+              current={settingsCurrent}
+              close={() => showGameSettings(false)}
+            />
+          )}
           {page === "Werkzeuge" && <LibraryGlow />}
           {page === "Übungen" && <LibraryGlow training />}
           {page === "Apps" ? (
@@ -1697,7 +1713,15 @@ function Shell({
                       )}
                       {page === "Training" && menu(["Übungen", "Programme"])}
                       {page === "Training" && <Daily uid={uid} refresh={refresh} />}
-                      {page === "Spiele" && <GameShelf key={uid} uid={uid} />}
+                      {page === "Spiele" && (
+                        <GameShelf
+                          key={uid}
+                          uid={uid}
+                          current={() =>
+                            spotlightAccount.current() && routeNow.current === "Spiele"
+                          }
+                        />
+                      )}
                       {page === "Health" && <Health uid={uid} go={go} account={spotlightAccount} />}
                       {page === "Wecker" && (
                         <NativeAlarm
@@ -1865,6 +1889,7 @@ function Shell({
   );
 }
 import { GameShelf } from "./GameShelf";
+import { NativeGameSettings } from "./NativeGameSettings";
 function App() {
   const [session, set] = useState(undefined);
   const [launcherIntent, setLauncherIntent] = useState(null);
