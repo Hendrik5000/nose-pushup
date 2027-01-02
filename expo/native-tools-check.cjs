@@ -196,6 +196,22 @@ async function run() {
   const catalog = load("./native-tool-catalog"),
     { nativeToolColors } = load("./app-icon-colors");
   const { ToolsCatalogView, ToolModal, nativeToolDialogMaxHeight } = load("./NativeToolsApp");
+  await require("./native-quick-capture-check.cjs")({
+    load,
+    render,
+    reset,
+    nodes,
+    text,
+    press,
+    field,
+    dimensions: (v) => {
+      dimensions = v;
+    },
+    theme: (v) => {
+      light = v;
+    },
+    tools: nativeToolColors,
+  });
   await require("./native-saved-search-check.cjs")({
     load,
     render,
@@ -1036,6 +1052,7 @@ async function run() {
       "board",
       "body",
       "capsule",
+      "capture",
       "cards",
       "check",
       "clip",

@@ -1,3 +1,4 @@
+import { NativeQuickCapture } from "./NativeQuickCapture";
 import { NativeSavedSearchTool } from "./NativeSavedSearch";
 import { NativeMuscles } from "./NativeMuscles";
 import { NativeStudy } from "./NativeStudy";
@@ -382,6 +383,7 @@ export function ToolModal({
   const tone = nativeToolColors(tool.dialogTurn ?? tool.turn, light),
     Icon = nativeToolIcons[tool.id],
     studio =
+      tool.id === "capture" ||
       tool.id === "study" ||
       tool.id === "board" ||
       tool.id === "image" ||
@@ -490,6 +492,9 @@ export function ToolModal({
             >
               {tool.id === "max" && <StrengthPanel tone={tone} />}
               {tool.id === "search" && <NativeSavedSearchTool {...{ uid, current, openTool }} />}
+              {tool.id === "capture" && (
+                <NativeQuickCapture {...{ tone, uid, current, openTool }} />
+              )}
               {tool.id === "sleepfit" && <NativeSleepFit {...{ tone, uid, current }} />}
               {tool.id === "muscles" && (
                 <NativeMuscles {...{ tone, uid, current, openExercises }} />
