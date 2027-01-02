@@ -262,6 +262,7 @@ async function run() {
     render,
     reset,
     text,
+    nodes,
     press,
     dimensions: (value) => {
       dimensions = value;

@@ -7,6 +7,7 @@ module.exports = async function checkSleepFit({
   render,
   reset,
   text,
+  nodes,
   press,
   dimensions: setDimensions,
   theme: setTheme,
@@ -245,6 +246,16 @@ module.exports = async function checkSleepFit({
   await new Promise((resolve) => setImmediate(resolve));
   assert(text(screen()).includes("Noch zu wenige Tage"));
   assert.deepEqual(requests, ["workouts", "health_entries"]);
+  const refresh = nodes(
+    screen(),
+    (n) => n.type === "Pressable" && n.props.accessibilityLabel === "Neu laden",
+  )[0];
+  assert(refresh && refresh.props.style.minHeight >= 44);
+  assert.equal(refresh.props.style.alignSelf, "flex-end");
+  assert.equal(requests.length, 2, "compact refresh is still explicitly initiated");
+  press(screen(), "Neu laden");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(requests, ["workouts", "health_entries", "workouts", "health_entries"]);
   valid = false;
   assert.equal(screen(), null);
   reset();

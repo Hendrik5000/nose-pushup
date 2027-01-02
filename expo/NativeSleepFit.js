@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Text, View } from "./Theme";
+import { Text, View, Pressable } from "./Theme";
 import { ToolButton } from "./NativeToolPanels";
 import { db } from "./client";
 import { readNativeSleepFit } from "./native-sleep-fit";
 
 const heading = { color: "#fafafa", fontSize: 16, lineHeight: 24 };
-const note = { color: "#bbb", fontSize: 13, lineHeight: 19.5 };
+const note = { color: "#bbb", fontSize: 13, lineHeight: 19.5, fontWeight: "400" };
 const card = {
   flex: 1,
   minWidth: 0,
@@ -23,7 +23,7 @@ const empty = { status: "idle", summary: null };
 export function SleepFitResult({ summary, tone }) {
   if (!summary.ready)
     return (
-      <View style={{ gap: 18 }}>
+      <View style={{ gap: 12 }}>
         <Text style={heading}>
           Noch zu wenige Tage. Ein Vergleich braucht je {summary.least} Trainingstage nach langen
           und nach kurzen Nächten.
@@ -48,7 +48,7 @@ export function SleepFitResult({ summary, tone }) {
     ? Math.round((summary.long.reps / summary.short.reps - 1) * 100)
     : 0;
   return (
-    <View style={{ gap: 18 }}>
+    <View style={{ gap: 12 }}>
       <Text style={heading}>
         {Math.abs(gap) < 5
           ? "Bei dir macht die Länge der Nacht bisher kaum einen Unterschied."
@@ -63,7 +63,7 @@ export function SleepFitResult({ summary, tone }) {
         ["Unter 7 Stunden", summary.short],
       ].map(([name, side]) => (
         <View key={name} style={{ gap: 6 }}>
-          <Text style={{ ...heading, fontSize: 15, fontWeight: "600" }}>
+          <Text style={{ ...heading, fontSize: 16, fontWeight: "700" }}>
             {name} <Text style={note}>{side.days} Trainingstage</Text>
           </Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -126,7 +126,7 @@ export function NativeSleepFit({ uid, current, tone, database = db }) {
   }
   if (!valid() || expected.uid !== uid) return null;
   return (
-    <View style={{ gap: 18 }}>
+    <View style={{ gap: 12 }}>
       {state.status === "ready" && <SleepFitResult summary={state.summary} tone={tone} />}
       {state.status !== "ready" && (
         <Text style={heading} accessibilityLiveRegion="polite">
@@ -139,19 +139,29 @@ export function NativeSleepFit({ uid, current, tone, database = db }) {
                 : "Vergleiche deine eingetragenen Schlaf- und Trainingsdaten."}
         </Text>
       )}
-      <ToolButton
-        label={
-          state.status === "ready"
-            ? "Neu laden"
-            : state.status === "failed"
-              ? "Erneut versuchen"
-              : "Meine Werte vergleichen"
-        }
-        main
-        tone={tone}
-        disabled={state.status === "loading"}
-        onPress={read}
-      />
+      {state.status === "ready" ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Neu laden"
+          onPress={read}
+          style={{
+            minHeight: 44,
+            alignSelf: "flex-end",
+            justifyContent: "center",
+            paddingHorizontal: 10,
+          }}
+        >
+          <Text style={{ ...note, fontWeight: "600" }}>Neu laden</Text>
+        </Pressable>
+      ) : (
+        <ToolButton
+          label={state.status === "failed" ? "Erneut versuchen" : "Meine Werte vergleichen"}
+          main
+          tone={tone}
+          disabled={state.status === "loading"}
+          onPress={read}
+        />
+      )}
       <Text style={note}>
         Letzte 90 Tage. Nur Schlaf und Training aus deinem eigenen Alo-Konto; lokale
         Web-Schlafprotokolle fehlen noch. Der Vergleich zeigt, was zusammen vorkommt, nicht was die
