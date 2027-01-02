@@ -162,6 +162,7 @@ assert.deepEqual(
     "IncomingShare.kt",
     "LiveTimerBridge.kt",
     "Mira.js",
+    "NativeAxoBakeryLinks.js",
     "NativeMiraLiveStatus.js",
     "NativeNotificationSettings.js",
     "NativePrivacy.js",
@@ -182,7 +183,7 @@ assert.deepEqual(
     "native-workout-health-bridge.js",
   ],
 );
-for (const file of ["Answer.js", "News.js", "Health.js"])
+for (const file of ["Answer.js", "News.js", "Health.js", "NativeAxoBakeryLinks.js"])
   assert(guarded[file].includes('import { Linking } from "./emulator-external-navigation";'));
 for (const file of ["Mira.js", "NativePrivacy.js", "Program.js"])
   assert(guarded[file].includes('import { Share } from "./emulator-external-navigation";'));
@@ -359,6 +360,22 @@ assert.throws(() =>
 );
 
 assert(guarded["News.js"].includes("Linking.openURL(codeNewsSource(item.pr))"));
+assert(guarded["NativeAxoBakeryLinks.js"].includes("Linking.openURL(link.href)"));
+assert(
+  !guarded["NativeAxoBakeryLinks.js"].includes(
+    'import { Linking, useWindowDimensions } from "react-native";',
+  ),
+);
+for (const file of ["NativeAxoBakeryLinks.js", "axo-bakery-links.ts"])
+  assert.throws(
+    () =>
+      isolateEmulatorExternalNavigation({
+        ...offlineSources,
+        [file]: offlineSources[file] + "// unreviewed",
+      }),
+    /Review native Axo external links/,
+  );
+
 assert(guarded["Answer.js"].includes("Linking.openURL(url.href)"));
 assert(guarded["Health.js"].includes("Linking.sendIntent("));
 assert(guarded["Mira.js"].includes("Share.share("));

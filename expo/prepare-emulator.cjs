@@ -187,6 +187,10 @@ const EXTERNAL_IMPORTS = Object.freeze({
     'import { Linking, useWindowDimensions } from "react-native";',
     'import { useWindowDimensions } from "react-native";\nimport { Linking } from "./emulator-external-navigation";',
   ],
+  "NativeAxoBakeryLinks.js": [
+    'import { Linking, useWindowDimensions } from "react-native";',
+    'import { useWindowDimensions } from "react-native";\nimport { Linking } from "./emulator-external-navigation";',
+  ],
   "Health.js": [
     'import { AppState, useWindowDimensions, Linking, Alert } from "react-native";',
     'import { AppState, useWindowDimensions, Alert } from "react-native";\nimport { Linking } from "./emulator-external-navigation";',
@@ -247,6 +251,19 @@ function isolateEmulatorExternalNavigation(sources) {
     /\bLinking\s*\[/.test(incoming)
   )
     throw Error("Review native launcher incoming links");
+  // The three public Axo links are user-tap-only. Review exact production
+  // component and data before replacing its native Linking binding with the
+  // existing offline rejection facade. Do not allow arbitrary new sources.
+  for (const [file, sha] of [
+    ["NativeAxoBakeryLinks.js", "ba0518b8d89fddd416656ae54c43dd673a767b7934d5eec7b860830a95ccd2e7"],
+    ["axo-bakery-links.ts", "27904c147f6d384875a29d2e3002c83f8024fb1ee92746e4216817f775f42072"],
+  ]) {
+    if (
+      typeof sources[file] !== "string" ||
+      require("node:crypto").createHash("sha256").update(sources[file]).digest("hex") !== sha
+    )
+      throw Error("Review native Axo external links: " + file);
+  }
   for (const [file, [before, after]] of Object.entries(EXTERNAL_IMPORTS)) {
     if (typeof sources[file] !== "string" || sources[file].split(before).length !== 2)
       throw Error("Review native external navigation import: " + file);
