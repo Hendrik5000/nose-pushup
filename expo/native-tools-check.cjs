@@ -82,6 +82,8 @@ const native = {
     ].map((key) => [key, key]),
   ),
   Platform: { OS: "android" },
+  UIManager: { getViewManagerConfig: (name) => (name === "AloBoardCanvas" ? {} : null) },
+  requireNativeComponent: (name) => name,
   PanResponder: { create: (config) => ({ panHandlers: config }) },
   AccessibilityInfo: {
     addEventListener: () => ({ remove() {} }),

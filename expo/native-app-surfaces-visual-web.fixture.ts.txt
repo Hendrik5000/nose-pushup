@@ -60,6 +60,7 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   expect(native.bodyDraftVerified).toBe(true);
   expect(native.boardFixture).toBe(BOARD_FIXTURE);
   expect(native.boardStrokeVerified).toBe(true);
+  expect(native.boardStrokeSpanVerified).toBe(true);
   expect(native.syntheticFixture).toBe(true);
   expect(native.offline).toBe(true);
   expect(native.realAccount).toBe(false);

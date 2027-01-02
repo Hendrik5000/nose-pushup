@@ -41,7 +41,7 @@ def evidence():
     }
     native = {**common, "package": visual.APP_ID, "actualEmulator": visual.SERIAL,
               "offline": True, "logicalDisplay": [390, 800], "pixelDisplay": [780, 1600],
-              "nativeDateDialogVerified": True,
+              "nativeDateDialogVerified": True, "boardStrokeSpanVerified": True,
               "profileEditorVerified": True, "workspaceTabsVerified": True}
     web = {**common, "logicalViewport": [390, 800], "pixelSize": [780, 1600]}
     return native, web, digests
@@ -68,7 +68,7 @@ class SurfaceGuards(unittest.TestCase):
             ("worldFixture", None), ("worldSelectionVerified", False), ("nativeDateDialogVerified", False),
             ("sleepFixture", None), ("sleepComparisonVerified", False),
             ("bodyFixture", None), ("bodyDraftVerified", False),
-            ("boardFixture", None), ("boardStrokeVerified", False),
+            ("boardFixture", None), ("boardStrokeVerified", False), ("boardStrokeSpanVerified", False),
             ("package", "production"), ("sourceHead", "b" * 40),
             ("logicalDisplay", [320, 800]), ("realAccount", True), ("dataWrites", True),
             ("providerRequests", 1), ("providerRequests", False), ("parityClaim", True),
@@ -113,12 +113,18 @@ class SurfaceGuards(unittest.TestCase):
             frame=[]
             for y in range(1600):
                 r=bytearray(b"\x12\x12\x12"*780)
-                if with_ink and 300<=y<310: r[200*3:210*3]=bytes([124,199,255])*10
+                if with_ink == "full" and 320<=y<=560:
+                    x=164+round((y-320)*432/240)
+                    r[x*3:(x+4)*3]=bytes([124,199,255])*4
+                elif with_ink and 300<=y<310: r[200*3:210*3]=bytes([124,199,255])*10
                 frame.append(b"\0"+r)
             return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",780,1600,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(b"".join(frame)))+chunk(b"IEND",b"")
         self.assertEqual(helper.blue_pixels(png(False),(20,200,740,680)),0)
         self.assertEqual(helper.blue_pixels(png(True),(20,200,740,680)),100)
         self.assertEqual(helper.blue_pixels(png(True),(20,200,120,680)),0)
+        self.assertFalse(helper.full_board_stroke(png(False),(20,200,740,680)))
+        self.assertFalse(helper.full_board_stroke(png(True),(20,200,740,680)))
+        self.assertTrue(helper.full_board_stroke(png("full"),(20,200,740,680)))
         with self.assertRaises(RuntimeError): helper.blue_pixels(b"nope",(20,200,740,680))
 
     def test_same_run_required(self):
