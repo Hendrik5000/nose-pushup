@@ -24,6 +24,8 @@ const modules = [
   "mira-followup-suggestions",
   "mira-answer-markdown",
   "foods",
+  "arcade",
+  "friend-code",
   "level",
   "programs",
   "profile-settings",

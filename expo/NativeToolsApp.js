@@ -5,6 +5,7 @@ import { NativeShortcuts } from "./NativeShortcuts";
 import { NativeFood } from "./NativeFood";
 import { NativePrivacy } from "./NativePrivacy";
 import { NativeBoss } from "./NativeBoss";
+import { NativeArcade } from "./NativeArcade";
 import { NativeToday } from "./NativeToday";
 import { NativeSavedSearchTool } from "./NativeSavedSearch";
 import { NativeMuscles } from "./NativeMuscles";
@@ -523,6 +524,9 @@ export function ToolModal({
               {tool.id === "food" && <NativeFood {...{ tone, uid, current }} />}
               {tool.id === "body" && <NativeBody {...{ tone, uid, current }} />}
               {tool.id === "boss" && <NativeBoss {...{ tone, uid, current }} />}
+              {(tool.id === "arcade" || tool.id === "duel") && (
+                <NativeArcade {...{ tone, uid, current }} duel={tool.id === "duel"} />
+              )}
               {tool.id === "plates" && <PlatesPanel {...{ tone, uid, current }} />}
               {tool.id === "warmup" && <WarmupPanel {...{ tone, current }} />}
               {tool.id === "clip" && <ClipboardPanel {...{ tone, current }} />}

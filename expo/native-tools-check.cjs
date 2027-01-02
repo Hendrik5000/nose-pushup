@@ -243,6 +243,23 @@ async function run() {
     },
     tools: nativeToolColors,
   });
+  await require("./native-arcade-view-test.cjs")({
+    load,
+    render,
+    reset,
+    nodes,
+    text,
+    press,
+    field,
+    tools: nativeToolColors,
+    storage,
+    dimensions: (v) => {
+      dimensions = v;
+    },
+    theme: (v) => {
+      light = v;
+    },
+  });
   await require("./native-boss-view-test.cjs")({
     load,
     render,
@@ -1209,6 +1226,7 @@ async function run() {
       .map((t) => t.id)
       .sort(),
     [
+      "arcade",
       "board",
       "body",
       "boss",
@@ -1220,6 +1238,7 @@ async function run() {
       "collections",
       "countdown",
       "diary",
+      "duel",
       "food",
       "grades",
       "image",
