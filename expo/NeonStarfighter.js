@@ -691,8 +691,15 @@ export function NeonStarfighter({ current = true }) {
       visible={isCurrent()}
       animationType="none"
       onRequestClose={() => {
-        pause(g, true);
-        hangar();
+        if (!isCurrent()) return;
+        // Android Back is a real pause/resume action during a mission.
+        // The separate Hangar control remains the explicit exit.
+        if (active) {
+          pause(g, !g.paused);
+          rerender();
+        } else {
+          hangar();
+        }
       }}
     >
       <View style={{ flex: 1, backgroundColor: "#070b18", paddingTop: 20 }}>
@@ -740,7 +747,14 @@ export function NeonStarfighter({ current = true }) {
         </View>
         <View style={{ flex: 1 }} onLayout={(e) => setSize(e.nativeEvent.layout)}>
           <View
-            accessibilityLabel="Spielfeld, Schiff mit Finger bewegen"
+            accessible
+            importantForAccessibility="yes"
+            accessibilityLabel={
+              "Spielfeld, Schiff mit Finger bewegen" +
+              (g.paused
+                ? `; Position ${Math.round(g.ship.x * 100)} %, ${Math.round(g.ship.y * 100)} %`
+                : "")
+            }
             style={{
               position: "absolute",
               top: 0,
@@ -754,7 +768,11 @@ export function NeonStarfighter({ current = true }) {
             onResponderMove={(e) => move(e, false)}
             onResponderTerminationRequest={() => false}
           >
-            {size.width > 0 && size.height > 0 && <Stage g={g} w={size.width} h={size.height} />}
+            {size.width > 0 && size.height > 0 && (
+              <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
+                <Stage g={g} w={size.width} h={size.height} />
+              </View>
+            )}
           </View>
           <View
             pointerEvents="box-none"

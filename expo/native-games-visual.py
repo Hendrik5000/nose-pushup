@@ -74,6 +74,52 @@ def chess_status(visible, side, plies):
     return game_labels(visible, (f"{side} am Zug · {plies} {'Halbzug' if plies == 1 else 'Halbzüge'}",))
 
 
+STAR_FIELD = r"Spielfeld, Schiff mit Finger bewegen; Position (\d{1,2}) %, (\d{1,2}) %"
+
+
+def starfighter_field(visible):
+    target = unique(visible, STAR_FIELD, clickable=False)
+    if not target or not game_labels(visible, ("Pause", "Weiter")):
+        return None
+    match = re.fullmatch(STAR_FIELD, target[0])
+    x, y = map(int, match.groups())
+    return (target[1], [x, y]) if 5 <= x <= 95 and 18 <= y <= 92 else None
+
+
+def starfighter_moved(before, after):
+    return (before == [50, 84] and isinstance(after, list) and len(after) == 2
+            and all(type(n) is int for n in after) and 65 <= after[0] <= 95
+            and 50 <= after[1] <= 92)
+
+
+def focused_game_identity(dump, package):
+    if not isinstance(dump, str) or not re.fullmatch(r"[a-z0-9.]+", package):
+        return None
+    focused = re.findall(r"^\s*mCurrentFocus=Window\{(\S+)\s+[^\n]*?\bu\d+\s+([^\s}]+)[^\n}]*\}\s*$",
+                         dump, flags=re.MULTILINE)
+    if len(focused) != 1:
+        return None
+    token, component = focused[0]
+    return token if component == package or component.startswith(package + "/") else None
+
+
+def require_active_game_window(visual, expected=None, changed_from=None):
+    # A running SVG game may never give UiAutomator an idle hierarchy. Send
+    # only a normal Android Back / touch input to the already verified app's
+    # own window, then require a fresh paused hierarchy and actual game state.
+    # This never relaxes the offline or screenshot acceptance predicates.
+    visual.insist(visual.shell("settings", "get", "global", "airplane_mode_on") == "1"
+                  and visual.isolated_package_path(visual.shell("pm", "path", visual.APP_ID)),
+                  "Active isolated game package not confirmed")
+    for attempt in range(8 if changed_from else 1):
+        token = focused_game_identity(visual.shell("dumpsys", "window"), visual.APP_ID)
+        if token and (expected is None or token == expected) and (changed_from is None or token != changed_from):
+            return token
+        if changed_from and attempt < 7:
+            time.sleep(0.25)
+    raise RuntimeError("Active isolated game window not confirmed")
+
+
 def capture_games(visual, shots, news, surfaces, permit):
     news.consume_news_preflight(visual, permit)
     proof = json.loads((shots / "native-actions.json").read_text())
@@ -143,15 +189,30 @@ def capture_games(visual, shots, news, surfaces, permit):
 
         tap(visual, exact("Neon Starfighter"))
         wait_labels("Neon Starfighter")
+        hangar_window = require_active_game_window(visual)
         tap(visual, exact("Mission starten"))
-        field = wait(visual, news, surfaces, lambda v: unique(v, r"Spielfeld, Schiff mit Finger bewegen", clickable=False), "Live Starfighter field missing")
-        left, top, right, bottom = map(int, re.findall(r"\d+", field[1].attrib["bounds"]))
+        # The actual running game animates at 32ms intervals. Accessibility
+        # hierarchy acquisition timed out in run #55. Android Back is a real
+        # game pause action, allowing an observed stable field and position.
+        time.sleep(0.7)
+        game_window = require_active_game_window(visual, changed_from=hangar_window)
+        visual.shell("input", "keyevent", "4")
+        field, before = wait(visual, news, surfaces, starfighter_field, "Paused Starfighter field missing")
+        visual.insist(before == [50, 84], "Fresh Starfighter position differs")
+        left, top, right, bottom = map(int, re.findall(r"\d+", field.attrib["bounds"]))
         visual.insist(right-left >= 240 and bottom-top >= 300, "Observed Starfighter field is too small")
+        # Resume through the real visible button. Swipe inside the observed
+        # field, and pause again without attempting to dump a moving hierarchy.
+        tap(visual, exact("Weiter"))
+        time.sleep(0.25)
+        require_active_game_window(visual, expected=game_window)
         x, y = left+(right-left)//2, top+3*(bottom-top)//4
         visual.shell("input", "swipe", str(x), str(y), str(left+3*(right-left)//4), str(y), "450")
-        tap(visual, exact("Pause"))
-        wait_labels("Pause", "Weiter")
-        shot("neon-starfighter", lambda v: game_labels(v, ("Pause", "Weiter")))
+        require_active_game_window(visual, expected=game_window)
+        visual.shell("input", "keyevent", "4")
+        _, after = wait(visual, news, surfaces, starfighter_field, "Starfighter did not pause after the swipe")
+        visual.insist(starfighter_moved(before, after), "Actual Starfighter ship position did not change")
+        shot("neon-starfighter", lambda v: starfighter_field(v) is not None and starfighter_field(v)[1] == after)
     except (RuntimeError, ValueError, OSError, visual.subprocess.CalledProcessError, visual.subprocess.TimeoutExpired, visual.ET.ParseError):
         # Save only one failure view of this already verified offline fixture.
         # This is never included in an acceptance receipt.
@@ -170,7 +231,8 @@ def capture_games(visual, shots, news, surfaces, permit):
         "package": visual.APP_ID, "actualEmulator": visual.SERIAL, "offline": True,
         "syntheticFixture": True, "realAccount": False, "syntheticGameProgressWrites": True,
         "providerRequests": 0, "sourceHead": head, "logicalDisplay": [390,800], "pixelDisplay": list(visual.PIXELS),
-        "observed": OBSERVED, "sha256": digests, "parityClaim": False,
+        "observed": OBSERVED, "starfighterPosition": {"before": before, "after": after},
+        "sha256": digests, "parityClaim": False,
     }, ensure_ascii=False, indent=2)+"\n")
 
 
@@ -180,6 +242,8 @@ def valid_evidence(visual, native, web, head, native_digests, web_digest):
             and native.get("logicalDisplay") == [390,800] and native.get("pixelDisplay") == list(visual.PIXELS)
             and web.get("logicalViewport") == [390,800] and web.get("pixelSize") == list(visual.PIXELS)
             and native.get("observed") == OBSERVED and web.get("observed") == WEB_OBSERVED
+            and isinstance(native.get("starfighterPosition"), dict)
+            and starfighter_moved(native["starfighterPosition"].get("before"), native["starfighterPosition"].get("after"))
             and all(p.get("syntheticFixture") is True and p.get("realAccount") is False
                     and p.get("sourceHead") == head and p.get("parityClaim") is False
                     and type(p.get("providerRequests")) is int and p.get("providerRequests") == 0 for p in (native,web))
@@ -200,5 +264,7 @@ def compare_games(visual, shots, surfaces):
     (shots / "games-comparison.json").write_text(json.dumps({
         "pairs": ["catalog"], "nativeOnly": list(SCREENS[1:]), "sourceHead": surfaces.source_head(shots),
         "meaning": "Actual isolated Android game actions and actual Web catalog; no Web in-game images, no complete game or pixel parity. Neonhain deferred. Synthetic local progress only.", "parityClaim": False,
+        "starfighterPosition": native["starfighterPosition"],
         "sha256": {"native":native_digests,"web":web_digest},
     }, ensure_ascii=False, indent=2)+"\n")
+

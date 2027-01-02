@@ -48,6 +48,15 @@ test("start page and training count the same push-ups towards the daily goal", a
   await expect(
     page.getByText("28 Wiederholungen bis zum Tagesziel").filter({ visible: true }),
   ).toBeVisible();
+  const main = page.locator("main:visible");
+  await expect(main.getByRole("navigation", { name: "Trainingsnavigation" })).toHaveCount(0);
+  const links = main.getByRole("navigation", { name: "Trainingsbereiche" });
+  await expect(links.getByRole("link", { name: "Programme" })).toHaveAttribute("href", "/programs");
+  await expect(links.getByRole("link", { name: "Alle Übungen" })).toHaveAttribute(
+    "href",
+    "/exercises",
+  );
+  await expect(links.getByRole("link", { name: "Coach" })).toHaveAttribute("href", "/coach");
 });
 
 test("a new daily goal is saved and shows everywhere at once", async ({ member: page }) => {

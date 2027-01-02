@@ -38,7 +38,6 @@ import { StreakFreezeCard } from "@/components/StreakFreezeCard";
 import { liveStreak, STREAK_COLUMNS, type StreakColumns } from "@/lib/training-streak";
 import { RecoveryCalendar } from "@/components/RecoveryCalendar";
 import { WeeklyReview } from "@/components/WeeklyReview";
-import { HomeAppMenuSidebar } from "@/components/HomeAppMenuLayout";
 import { FavoriteStar } from "@/components/FavoriteStar";
 import { DailyBriefingCard } from "@/components/DailyBriefingCard";
 import { QuickActionsBar } from "@/components/QuickActionsBar";
@@ -77,7 +76,6 @@ import {
 import type { User } from "@supabase/supabase-js";
 import { AppPageHeader } from "@/components/alo/AppPageHeader";
 import { TodayPlan, type CountingMode } from "@/components/training/TodayPlan";
-import { TrainingActionsSidebar } from "@/components/training/TrainingActionsSidebar";
 import { lazyPart } from "@/components/alo/lazy-part";
 import { SocialArea } from "@/components/social/SocialArea";
 
@@ -691,157 +689,156 @@ export function TrainingDashboard({ user }: { user: User }) {
   return (
     <main className="alo-tablet-home-page alo-training-page relative mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col px-3 pt-4 pb-24 sm:px-5 sm:pt-6">
       <AppPageHeader title="Training" subtitle="Dein Tag und dein Gym" />
-      <div className="grid fit-layout min-w-0 gap-7 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
-        <HomeAppMenuSidebar
-          ariaLabel="Training"
-          className="min-w-0 rounded-2xl border border-border/60 bg-card/60 p-4 lg:sticky lg:top-6"
-        >
-          <TrainingActionsSidebar activePage="training" />
-        </HomeAppMenuSidebar>
-        <div className="min-w-0">
-          <div className="sport-only sport-dashboard-welcome">
-            <div>
-              <div className="sport-eyebrow">
-                <span aria-hidden="true" />
-                {dateLabel}
-              </div>
-              <h2 className="sport-dashboard-title">Heute trainieren</h2>
-              <p className="sport-dashboard-subtitle">
-                Hallo {profile?.display_name || "Athlet"}. Dein Plan und dein Fortschritt auf einen
-                Blick.
-              </p>
+      <div className="min-w-0">
+        <div className="sport-only sport-dashboard-welcome">
+          <div>
+            <div className="sport-eyebrow">
+              <span aria-hidden="true" />
+              {dateLabel}
             </div>
-          </div>
-          {failed && (
-            <LoadProblem className="mb-4" onRetry={() => setLoadAttempt((attempt) => attempt + 1)}>
-              Dein Trainingsstand konnte nicht geladen werden. Trainieren kannst du trotzdem.
-            </LoadProblem>
-          )}
-          <SportSectionLabel number="01">Dein Plan heute</SportSectionLabel>
-          <TodayPlan
-            headline={planHeadline}
-            plan={recommendation}
-            done={planIsPersonal ? todayReps : null}
-            goal={goal}
-            goalEditor={goalEditor}
-            mode={mode}
-            onMode={setMode}
-          >
-            <details className="mt-3 text-xs text-muted-foreground">
-              <AloDisclosureSummary title="Plan und Zählmethoden erklärt" />
-              <p className="mt-2 leading-relaxed">{recommendation.detail}</p>
-              <p className="mt-2">{recommendation.readinessNote}</p>
-              <p className="mt-2">
-                Nasenmodus: Tippe den Zähler mit der Nase an. Kamera zählt automatisch; manuell
-                erfasst du selbst.
-              </p>
-              {planIsPersonal && (
-                <PlanGoalNote
-                  sets={recommendation.sets}
-                  reps={recommendation.reps}
-                  plannedReps={recommendation.plannedReps}
-                  goal={goal}
-                />
-              )}
-
-              {weekReps === 0 && todayReps === 0 && (
-                <p className="mt-2">Starte entspannt – saubere Technik geht vor Tempo.</p>
-              )}
-            </details>
-          </TodayPlan>
-          <SportSectionLabel number="02">Finde deinen Fokus</SportSectionLabel>
-          <nav className="sport-only sport-shortcuts" aria-label="Trainingsbereiche">
-            <Link to="/exercises" className="sport-shortcut">
-              <Dumbbell aria-hidden="true" />
-              <span>
-                Alle Übungen
-                <ArrowUpRight aria-hidden="true" />
-              </span>
-            </Link>
-            <Link to="/programs" className="sport-shortcut">
-              <Target aria-hidden="true" />
-              <span>
-                Programme
-                <ArrowUpRight aria-hidden="true" />
-              </span>
-            </Link>
-            <Link to="/calisthenics" className="sport-shortcut">
-              <Activity aria-hidden="true" />
-              <span>
-                Calisthenics
-                <ArrowUpRight aria-hidden="true" />
-              </span>
-            </Link>
-            <Link to="/health" className="sport-shortcut">
-              <HeartPulse aria-hidden="true" />
-              <span>
-                Gesundheit
-                <ArrowUpRight aria-hidden="true" />
-              </span>
-            </Link>
-          </nav>
-
-          <details
-            key={user.id}
-            className="mt-4"
-            onToggle={(event) => {
-              if (event.currentTarget.open && user.is_anonymous !== true) setGymOpenedFor(user.id);
-            }}
-          >
-            <AloDisclosureSummary title="Zu zweit trainieren" meta="Gym ansehen" />
-            {user.is_anonymous !== true ? (
-              gymOpenedFor === user.id && <GymPartnerPanel />
-            ) : (
-              <div className="space-y-2 px-2 pb-3 text-sm text-muted-foreground">
-                <p>
-                  Für gemeinsames Training braucht ihr beide ein eigenes Alo-Konto. Solo geht auch
-                  als Gast.
-                </p>
-                <Link
-                  to="/auth"
-                  className="inline-flex min-h-11 items-center font-semibold text-foreground underline"
-                >
-                  Anmelden oder Konto erstellen
-                </Link>
-              </div>
-            )}
-            <p className="px-2 pb-3 text-xs text-muted-foreground">
-              Dein Verlauf bleibt von den Daten deiner Trainingspartner getrennt.
+            <h2 className="sport-dashboard-title">Heute trainieren</h2>
+            <p className="sport-dashboard-subtitle">
+              Hallo {profile?.display_name || "Athlet"}. Dein Plan und dein Fortschritt auf einen
+              Blick.
             </p>
-          </details>
-
-          <section className="alo-home-intro" aria-label="Dein Tag">
-            <button
-              type="button"
-              className="alo-fold"
-              onClick={() => window.dispatchEvent(new CustomEvent("alo-open", { detail: "today" }))}
-            >
-              Deinen Tag überblicken
-            </button>
-            <Link to="/settings/$category" params={{ category: "history" }} className="alo-fold">
-              Trainingsverlauf
-            </Link>
-          </section>
-
-          <ToolRow area="training" />
-          <details className="mt-4">
-            <AloDisclosureSummary
-              title="Fortschritt und Widgets"
-              meta={
-                loading
-                  ? "Wird geladen …"
-                  : !workoutAvailable
-                    ? "Gerade nicht verfügbar"
-                    : `Liegestütze diese Woche: ${weekSessions}×`
-              }
-            />
-            <DashboardGrid
-              key={user.id}
-              renderWidget={renderWidget}
-              layoutScopeId={`training:${user.id}`}
-            />
-          </details>
+          </div>
         </div>
+        {failed && (
+          <LoadProblem className="mb-4" onRetry={() => setLoadAttempt((attempt) => attempt + 1)}>
+            Dein Trainingsstand konnte nicht geladen werden. Trainieren kannst du trotzdem.
+          </LoadProblem>
+        )}
+        <SportSectionLabel number="01">Dein Plan heute</SportSectionLabel>
+        <TodayPlan
+          headline={planHeadline}
+          plan={recommendation}
+          done={planIsPersonal ? todayReps : null}
+          goal={goal}
+          goalEditor={goalEditor}
+          mode={mode}
+          onMode={setMode}
+        >
+          <details className="mt-3 text-xs text-muted-foreground">
+            <AloDisclosureSummary title="Plan und Zählmethoden erklärt" />
+            <p className="mt-2 leading-relaxed">{recommendation.detail}</p>
+            <p className="mt-2">{recommendation.readinessNote}</p>
+            <p className="mt-2">
+              Nasenmodus: Tippe den Zähler mit der Nase an. Kamera zählt automatisch; manuell
+              erfasst du selbst.
+            </p>
+            {planIsPersonal && (
+              <PlanGoalNote
+                sets={recommendation.sets}
+                reps={recommendation.reps}
+                plannedReps={recommendation.plannedReps}
+                goal={goal}
+              />
+            )}
+
+            {weekReps === 0 && todayReps === 0 && (
+              <p className="mt-2">Starte entspannt – saubere Technik geht vor Tempo.</p>
+            )}
+          </details>
+        </TodayPlan>
+        <SportSectionLabel number="02">Finde deinen Fokus</SportSectionLabel>
+        <nav className="sport-only sport-shortcuts" aria-label="Trainingsbereiche">
+          <Link to="/exercises" className="sport-shortcut">
+            <Dumbbell aria-hidden="true" />
+            <span>
+              Alle Übungen
+              <ArrowUpRight aria-hidden="true" />
+            </span>
+          </Link>
+          <Link to="/programs" className="sport-shortcut">
+            <Target aria-hidden="true" />
+            <span>
+              Programme
+              <ArrowUpRight aria-hidden="true" />
+            </span>
+          </Link>
+          <Link to="/calisthenics" className="sport-shortcut">
+            <Activity aria-hidden="true" />
+            <span>
+              Calisthenics
+              <ArrowUpRight aria-hidden="true" />
+            </span>
+          </Link>
+          <Link to="/health" className="sport-shortcut">
+            <HeartPulse aria-hidden="true" />
+            <span>
+              Gesundheit
+              <ArrowUpRight aria-hidden="true" />
+            </span>
+          </Link>
+          <Link to="/coach" className="sport-shortcut">
+            <Zap aria-hidden="true" />
+            <span>
+              Coach
+              <ArrowUpRight aria-hidden="true" />
+            </span>
+          </Link>
+        </nav>
+
+        <details
+          key={user.id}
+          className="mt-4"
+          onToggle={(event) => {
+            if (event.currentTarget.open && user.is_anonymous !== true) setGymOpenedFor(user.id);
+          }}
+        >
+          <AloDisclosureSummary title="Zu zweit trainieren" meta="Gym ansehen" />
+          {user.is_anonymous !== true ? (
+            gymOpenedFor === user.id && <GymPartnerPanel />
+          ) : (
+            <div className="space-y-2 px-2 pb-3 text-sm text-muted-foreground">
+              <p>
+                Für gemeinsames Training braucht ihr beide ein eigenes Alo-Konto. Solo geht auch als
+                Gast.
+              </p>
+              <Link
+                to="/auth"
+                className="inline-flex min-h-11 items-center font-semibold text-foreground underline"
+              >
+                Anmelden oder Konto erstellen
+              </Link>
+            </div>
+          )}
+          <p className="px-2 pb-3 text-xs text-muted-foreground">
+            Dein Verlauf bleibt von den Daten deiner Trainingspartner getrennt.
+          </p>
+        </details>
+
+        <section className="alo-home-intro" aria-label="Dein Tag">
+          <button
+            type="button"
+            className="alo-fold"
+            onClick={() => window.dispatchEvent(new CustomEvent("alo-open", { detail: "today" }))}
+          >
+            Deinen Tag überblicken
+          </button>
+          <Link to="/settings/$category" params={{ category: "history" }} className="alo-fold">
+            Trainingsverlauf
+          </Link>
+        </section>
+
+        <ToolRow area="training" />
+        <details className="mt-4">
+          <AloDisclosureSummary
+            title="Fortschritt und Widgets"
+            meta={
+              loading
+                ? "Wird geladen …"
+                : !workoutAvailable
+                  ? "Gerade nicht verfügbar"
+                  : `Liegestütze diese Woche: ${weekSessions}×`
+            }
+          />
+          <DashboardGrid
+            key={user.id}
+            renderWidget={renderWidget}
+            layoutScopeId={`training:${user.id}`}
+          />
+        </details>
       </div>
     </main>
   );
