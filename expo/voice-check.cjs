@@ -53,8 +53,11 @@ const mocks = {
       abort() {
         aborts++;
       },
-      async requestPermissionsAsync() {
+      async getPermissionsAsync() {
         return { granted: true };
+      },
+      async requestPermissionsAsync() {
+        throw Error("Already-granted permission must not open another dialog.");
       },
     },
   },
