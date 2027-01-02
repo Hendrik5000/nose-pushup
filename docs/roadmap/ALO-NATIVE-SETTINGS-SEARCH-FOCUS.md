@@ -1,0 +1,5 @@
+# Native settings search clear action and input focus
+
+The native settings query now has an explicit accessible 44dp clear action when nonempty. The Search keyboard action and the clear button blur the actual input and dismiss the IME; no settings are changed and no network request is made. The actual native search-field JSX renderer checks the presence, label, size, query reset and submit behavior.
+
+Real visual runs #48 and #49 proved the new Gemini API result but both later failed obtaining fresh Android UI hierarchy after entering an unsaved body measurement. The next visual script uses the actual search submission/clear controls rather than injecting ten Delete keys. If the first body-window hierarchy acquisition still fails after the existing Done and verified IME hide, one standard hardware Tab changes focus without activating a control. The original exact 82-cm value, selected area, unsaved reopen, hash and screenshot acceptance remain required; no stale XML or pixels replace the evidence. Existing 22 guard tests pass. A fresh exact merged emulator/Web comparison is required; this is not a claimed fix of an actual user measurement failure.

@@ -248,8 +248,12 @@ def observe_settings_app_query(visual, news):
     visual.shell("input", "tap", str(x), str(y))
     visual.stable_ime_visibility(expected=True)
     visual.shell("input", "text", "Gemini%sAPI")
-    visual.shell("input", "keyevent", "4")
-    visual.stable_ime_visibility(expected=False)
+    # Use the actual search keyboard action first; it blurs the input without
+    # changing any setting. Back is used only if the IME is still visible.
+    visual.shell("input", "keyevent", "66")
+    if visual.stable_ime_visibility():
+        visual.shell("input", "keyevent", "4")
+        visual.stable_ime_visibility(expected=False)
     news.scroll_until(visual, lambda nodes: True if settings_app_query_observed(nodes) else None)
 
 
@@ -258,11 +262,12 @@ def clear_settings_app_query(visual, news):
     visual.insist(visible_canvas(visual, xml), "Expected isolated settings query canvas")
     field = settings_query_field(news.app_visible(visual, xml), SETTINGS_APP_QUERY)
     visual.insist(field is not None, "Expected exact settings test query")
-    x, y = visual.point(field)
+    clear = {id(node): node for label, _, node in news.app_visible(visual, xml)
+             if label == "Einstellungssuche zurücksetzen" and node.attrib.get("clickable") == "true"
+             and node.attrib.get("enabled") == "true"}
+    visual.insist(len(clear) == 1, "Expected unique real search reset control")
+    x, y = visual.point(next(iter(clear.values())))
     visual.shell("input", "tap", str(x), str(y))
-    visual.stable_ime_visibility(expected=True)
-    visual.shell("input", "keyevent", "123", *(["67"] * len(SETTINGS_APP_QUERY)))
-    visual.shell("input", "keyevent", "4")
     visual.stable_ime_visibility(expected=False)
     news.scroll_until(visual, lambda nodes: True if settings_query_field(nodes, "") is not None else None)
 
@@ -820,7 +825,18 @@ def capture_surfaces(visual, shots, news, permit):
         # the keyboard. Restore the top of the same modal before accepting
         # both the selected Bauch button and unchanged 82-cm edit.
         for attempt in range(4):
-            xml = visual.ui_xml()
+            try:
+                xml = visual.ui_xml()
+            except visual.ET.ParseError:
+                # The actual input can leave a blinking focus even after the
+                # IME disappears. One ordinary hardware Tab moves focus
+                # without activating any control. Fresh hierarchy and exact
+                # unsaved draft are still required; no stale XML fallback.
+                if attempt != 0:
+                    raise
+                visual.stable_ime_visibility(expected=False)
+                visual.shell("input", "keyevent", "61")
+                xml = visual.ui_xml()
             visible = news.app_visible(visual, xml)
             if body_draft(visible, True):
                 break

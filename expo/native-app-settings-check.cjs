@@ -4,6 +4,7 @@ const path = require("node:path");
 module.exports = function checkNativeAppSettings({ load, theme, width }) {
   const { NativeAppSettingsResults, nativeAppSettingsResults } = load("./NativeAppSettingsResults");
   const { filterAppSettingsSearch } = load("./app-settings");
+  const { NativeSettingsSearchField } = load("./NativeSettingsSearchField");
   assert.equal(
     fs.readFileSync(path.join(__dirname, "app-settings.ts"), "utf8"),
     fs.readFileSync(path.join(__dirname, "../src/lib/app-settings.ts"), "utf8"),
@@ -46,6 +47,20 @@ module.exports = function checkNativeAppSettings({ load, theme, width }) {
     theme(light);
     for (const w of [320, 390, 768]) {
       width(w);
+      const queries = [];
+      const blank = NativeSettingsSearchField({ query: "", filter: (v) => queries.push(v) });
+      assert(!button(blank, "Einstellungssuche zurücksetzen"));
+      const search = NativeSettingsSearchField({
+        query: "Gemini API",
+        filter: (v) => queries.push(v),
+      });
+      const field = button(search, "In Einstellungen suchen");
+      assert.equal(field.props.submitBehavior, "blurAndSubmit");
+      field.props.onSubmitEditing();
+      const clear = button(search, "Einstellungssuche zurücksetzen");
+      assert.equal(clear.props.style.minWidth, 44);
+      clear.props.onPress();
+      assert.deepEqual(queries, [""]);
       const visits = [];
       const results = NativeAppSettingsResults({ all: true, go: (p) => visits.push(p) });
       const json = JSON.stringify(results);
