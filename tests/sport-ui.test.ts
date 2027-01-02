@@ -178,7 +178,8 @@ test("performance training app puts today's workout before status metrics and ke
     home.indexOf('className="alo-home-intro"') > home.indexOf("<TodayPlan"),
     "the look at the day follows the plan",
   );
-  assert.ok(home.indexOf("<TodayPlan") < home.indexOf('className="sport-only sport-shortcuts'));
+  assert.ok(home.indexOf("<TodayPlan") < home.indexOf('aria-label="Trainingsbereiche"'));
+  assert.doesNotMatch(home, /className="sport-only sport-shortcuts"/);
   const statsWidget = home.slice(home.indexOf('case "statsRing"'), home.indexOf('case "reminder"'));
   assert.match(statsWidget, /Bestwert, Schritte & Level/);
   assert.doesNotMatch(statsWidget, /Wdh\. heute|Trainingsserie|Tagesziel/);
