@@ -291,6 +291,80 @@ def diagnostic_spotlight(shots):
         return
 
 
+STARTUP_SYSTEM_PACKAGES = {
+    "android", "com.android.systemui", "com.android.launcher3",
+    "com.google.android.apps.nexuslauncher", "com.android.inputmethod.latin",
+}
+
+
+def startup_packages(xml):
+    packages = {node.attrib.get("package") for node in nodes(xml)
+                if point(node) is not None and node.attrib.get("visible-to-user") != "false"}
+    if not packages or not packages <= {APP_ID, *STARTUP_SYSTEM_PACKAGES}:
+        return None
+    return {"appVisible": APP_ID in packages,
+            "launcherVisible": bool(packages & {"com.android.launcher3", "com.google.android.apps.nexuslauncher"}),
+            "systemVisible": bool(packages & {"android", "com.android.systemui"})}
+
+
+def startup_crash_lines(log):
+    """Only the isolated app's AndroidRuntime crash, bounded and redacted."""
+    lines = []
+    pid = None
+    pattern = re.compile(r"^[EWF]/AndroidRuntime\(\s*(\d+)\):\s*(.*)$")
+    for line in log.splitlines():
+        match = pattern.match(line)
+        if not match:
+            continue
+        actor, message = match.groups()
+        if message.startswith("Process: "):
+            if re.fullmatch(r"Process: " + re.escape(APP_ID) + r", PID: " + actor, message):
+                pid, lines = actor, []
+            elif actor == pid:
+                pid = None
+            continue
+        if actor != pid or len(lines) >= 20:
+            continue
+        if not re.match(r"(?:[a-zA-Z_$][\w.$]*?(?:Exception|Error|Throwable):|Caused by: |at [\w.$]+\()", message):
+            continue
+        message = re.sub(r"https?://\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|[A-Za-z0-9_=-]{32,}", "[redacted]", message)
+        lines.append(message[:220])
+    return lines
+
+
+def diagnostic_startup(shots, phase):
+    """Failure-only evidence on a freshly verified synthetic CI emulator."""
+    try:
+        # Never collect from an unrelated device, installed production build,
+        # network-connected fixture or a screen belonging to another app.
+        connected = command("adb", "devices").decode().splitlines()[1:]
+        if ([row.split() for row in connected if row.strip()] != [[SERIAL, "device"]]
+                or shell("getprop", "ro.kernel.qemu") != "1"
+                or shell("settings", "get", "global", "airplane_mode_on") != "1"
+                or not isolated_package_path(shell("pm", "path", APP_ID))):
+            return
+        state = {"phase": phase, "failureOnly": True, "parityClaim": False}
+        try:
+            visible = startup_packages(ui_xml())
+        except (RuntimeError, subprocess.CalledProcessError, subprocess.TimeoutExpired, ET.ParseError):
+            visible = None
+        state["visible"] = visible
+        try:
+            raw = shell("logcat", "-b", "crash", "-d", "-t", "100", "-v", "brief", timeout=10)
+            state["ownCrash"] = startup_crash_lines(raw)
+        except (RuntimeError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            state["ownCrash"] = []
+        (shots / "diagnostic-startup-failure.json").write_text(json.dumps(state, indent=2) + "\n")
+        if visible is not None:
+            data = adb("exec-out", "screencap", "-p")
+            if png_size(data) == PIXELS and len(data) <= 8_000_000:
+                (shots / "diagnostic-startup-failure.png").write_bytes(data)
+        print("Isolated startup failure diagnostic only; no successful UI proof")
+    except (RuntimeError, subprocess.CalledProcessError, subprocess.TimeoutExpired, ET.ParseError, OSError):
+        # Never mask the original failure or retry/install/launch again.
+        return
+
+
 def wait_boot():
     deadline = time.monotonic() + 180
     while time.monotonic() < deadline:
@@ -335,11 +409,19 @@ def capture(root, shots):
         APP_ID + "/app.lovable.nosypushup.MainActivity",
         APP_ID + "/.MainActivity",
     ), "Unexpected isolated launcher")
-    shell("am", "start", "-n", component)
-    expect_label("Offline-UI-Vorschau öffnen", tap=True)
-    expect_label("Markierung für Screenshot ausblenden", tap=True)
-    expect_label("App-Bibliothek", tap=True)
-    expect_label("Überall suchen", tap=True)
+    phase = "launch"
+    try:
+        shell("am", "start", "-n", component)
+        for phase, label in (
+            ("offline-menu", "Offline-UI-Vorschau öffnen"),
+            ("fixture-badge", "Markierung für Screenshot ausblenden"),
+            ("library", "App-Bibliothek"),
+            ("spotlight", "Überall suchen"),
+        ):
+            expect_label(label, tap=True)
+    except (RuntimeError, subprocess.CalledProcessError, subprocess.TimeoutExpired, ET.ParseError):
+        diagnostic_startup(shots, phase)
+        raise
     try:
         expect_label("Spotlight schließen")
         hide_spotlight_keyboard()
