@@ -100,8 +100,8 @@ def check_zip(apk, bundle):
             for word in ("neonhain", "city-drive"):
                 assert word not in filename.lower() and word.encode() not in data and word.encode("utf-16le") not in data, filename
             if filename.endswith(".dex"):
-                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday"] if x in data)
-        assert len(found) == 5, "Native health/fog/text/live timer modules or extended health method missing"
+                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"getnotificationreadiness", b"opennotificationsettings"] if x in data)
+        assert len(found) == 7, "Native health/fog/text/live timer modules or settings methods missing"
 
 
 def run_aapt(aapt, *args):

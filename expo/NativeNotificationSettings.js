@@ -1,0 +1,129 @@
+import React, { useEffect, useRef, useState } from "react";
+import { AppState, NativeModules, PermissionsAndroid, Platform } from "react-native";
+import { Text, View } from "./Theme";
+import { Action } from "./MarketBlocks";
+import { normalizeNotificationReadiness, notificationActions } from "./notification-readiness";
+
+const messages = {
+  loading: "Android-Status wird geprüft …",
+  permission: "Benachrichtigungsberechtigung fehlt.",
+  disabled: "Benachrichtigungen wurden in Android ausgeschaltet.",
+  "channel-new": "Erlaubt. Der Kanal für Satzpausen entsteht beim ersten Live-Timer.",
+  "channel-disabled": "Erlaubt, aber der Live-Timer-Kanal ist ausgeschaltet.",
+  enabled: "Erlaubt. Der Live-Timer-Kanal ist eingeschaltet.",
+  unsupported: "Auf diesem Gerät ist die native Prüfung nicht verfügbar.",
+  failed: "Android-Status konnte nicht geprüft werden.",
+};
+
+export function NativeNotificationSettings() {
+  const bridge = Platform?.OS === "android" ? NativeModules?.AloLiveTimer : null;
+  const [status, setStatus] = useState("loading");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const lease = useRef({ active: false, seq: 0, epoch: 0, busy: false });
+
+  async function refresh() {
+    const current = lease.current;
+    const seq = ++current.seq;
+    let result = "unsupported";
+    try {
+      if (bridge?.getNotificationReadiness) {
+        result = normalizeNotificationReadiness(await bridge.getNotificationReadiness());
+      }
+    } catch {
+      result = "failed";
+    }
+    if (!current.active || current.seq !== seq) return null;
+    setStatus(result);
+    return result;
+  }
+
+  useEffect(() => {
+    const current = lease.current;
+    current.active = true;
+    current.epoch++;
+    current.busy = false;
+    setBusy(false);
+    void refresh();
+    const subscription = AppState?.addEventListener?.("change", (state) => {
+      if (state === "active") void refresh();
+    });
+    return () => {
+      current.active = false;
+      current.epoch++;
+      current.seq++;
+      subscription?.remove();
+    };
+  }, [bridge]);
+
+  async function act(kind) {
+    const current = lease.current;
+    if (!current.active || current.busy) return;
+    const epoch = current.epoch;
+    const valid = () => current.active && current.epoch === epoch;
+    current.busy = true;
+    setBusy(true);
+    setError(false);
+    try {
+      // Re-read the OS immediately before any explicit action: never use stale permissions.
+      const fresh = await refresh();
+      if (!valid() || !notificationActions(fresh)[kind]) return;
+      if (kind === "request") {
+        await PermissionsAndroid.request("android.permission.POST_NOTIFICATIONS");
+      } else if (!(await bridge.openNotificationSettings(kind === "channel"))) {
+        if (valid()) setError(true);
+      }
+    } catch {
+      if (valid()) setError(true);
+    } finally {
+      if (valid()) {
+        current.busy = false;
+        setBusy(false);
+        void refresh();
+      }
+    }
+  }
+
+  const actions = notificationActions(status);
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={{ color: "white", fontWeight: "600", fontSize: 16 }}>
+        Android-Benachrichtigungen
+      </Text>
+      <Text
+        accessibilityLiveRegion="polite"
+        style={{ color: "#babec4", lineHeight: 19, fontSize: 13 }}
+      >
+        {messages[status] ?? messages.failed}
+      </Text>
+      {actions.request && (
+        <Action disabled={busy} press={() => act("request")}>
+          Berechtigung anfragen
+        </Action>
+      )}
+      {actions.app && (
+        <Action disabled={busy} press={() => act("app")}>
+          Android-Einstellungen öffnen
+        </Action>
+      )}
+      {actions.channel && (
+        <Action disabled={busy} press={() => act("channel")}>
+          Live-Timer-Kanal öffnen
+        </Action>
+      )}
+      <Action disabled={busy} press={refresh}>
+        Status aktualisieren
+      </Action>
+      {error && (
+        <Text accessibilityLiveRegion="polite">
+          Android-Einstellungen konnten nicht geöffnet werden.
+        </Text>
+      )}
+      <Text style={{ color: "#babec4", lineHeight: 19, fontSize: 13 }}>
+        Satzpausen können auf Wunsch als Live-Timer erscheinen. Die Now Bar hängt vom Gerät ab.
+        Nachrichten von Freunden und Hintergrunderinnerungen sind noch nicht als Android-Push
+        angebunden.
+      </Text>
+    </View>
+  );
+}
