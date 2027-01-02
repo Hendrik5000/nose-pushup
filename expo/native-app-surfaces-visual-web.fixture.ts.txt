@@ -13,7 +13,8 @@ const CHARACTER_FIXTURE = "workouts2-battles3-friends0-streak7";
 const DRAFT_TOOL_FIXTURE = "diary-good-capsule-custom-unsaved";
 const WORLD_FIXTURE = "character-source-world-strength";
 const SLEEP_FIXTURE = "scoped-6-training-days-50-percent";
-const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows"];
+const BODY_FIXTURE = "body-82cm-unsaved";
+const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows", "enter unsaved body measurement and discard"];
 const READ_RPC = new Set([
   "has_global_role", "get_my_dms", "my_groups", "get_chat_display_names",
   "get_my_friend_code", "get_friend_public_profiles", "get_my_incoming_calls",
@@ -35,7 +36,7 @@ test.use({
 test("capture Library, Nexus inbox, Settings and Exercises via actual read-only navigation", async ({
   member: page,
 }) => {
-  test.setTimeout(205_000); // Draft, World and sleep comparison form interactions.
+  test.setTimeout(230_000); // Draft, World, sleep and body form interactions.
   const root = process.env.ALO_NATIVE_VISUAL_SHOTS;
   if (!root) throw new Error("Opt-in screenshot directory missing");
   const sourceHead = readFileSync(join(root, "source-head.txt"), "utf8").trim();
@@ -54,6 +55,8 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   expect(native.nativeDateDialogVerified).toBe(true);
   expect(native.sleepFixture).toBe(SLEEP_FIXTURE);
   expect(native.sleepComparisonVerified).toBe(true);
+  expect(native.bodyFixture).toBe(BODY_FIXTURE);
+  expect(native.bodyDraftVerified).toBe(true);
   expect(native.syntheticFixture).toBe(true);
   expect(native.offline).toBe(true);
   expect(native.realAccount).toBe(false);
@@ -341,12 +344,43 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   await expect(sleep.getByText("30", {exact:true})).toBeVisible();
   await expect(sleep.getByText("20", {exact:true})).toBeVisible();
   await expect(sleep.getByText("3 Trainingstage", {exact:true})).toHaveCount(2);
+  // The actual browser must draw the two bars proportionally, not clamp
+  // both to the same remaining flex width.
+  const bars = sleep.locator(".tool-compare-track > i");
+  await expect(bars).toHaveCount(2);
+  const widths = await bars.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().width));
+  expect(widths[0]).toBeGreaterThan(0);
+  expect(widths[1] / widths[0]).toBeCloseTo(2/3, 1);
+
   expect(sleepWorkoutReads).toBeGreaterThan(0);
   expect(sleepHealthReads).toBeGreaterThan(0);
   await shot("tools-sleep");
   await page.keyboard.press("Escape");
   await expect(sleep).not.toBeVisible();
   expect(JSON.stringify([sleepWorkouts,sleepHealth])).toBe(sleepSnapshot);
+
+  const bodyStorage = () => page.evaluate(() => JSON.stringify(
+    Object.keys(localStorage).filter(key => key.includes("alo-list-body")).sort().map(key => [key,localStorage.getItem(key)])
+  ));
+  const bodyBefore = await bodyStorage();
+  await toolSearch.fill("Umfang");
+  await page.getByRole("button", {name:"Körpermaße öffnen", exact:true}).click();
+  const body = page.getByRole("dialog",{name:"Körpermaße"});
+  await expect(body).toBeVisible();
+  const measure = body.getByLabel("Umfang", {exact:true});
+  await expect(measure).toHaveValue("80");
+  await measure.fill("82");
+  await expect(measure).toHaveValue("82");
+  await expect(body.getByRole("button",{name:"Für heute merken",exact:true})).toBeEnabled();
+  await shot("tools-body");
+  await page.keyboard.press("Escape");
+  await expect(body).not.toBeVisible();
+  await page.getByRole("button", {name:"Körpermaße öffnen",exact:true}).click();
+  await expect(body).toBeVisible();
+  await expect(measure).toHaveValue("80");
+  await page.keyboard.press("Escape");
+  await expect(body).not.toBeVisible();
+  expect(await bodyStorage()).toBe(bodyBefore);
 
   expect(providerRequests).toBe(0);
   expect(accountReadSnapshot()).toBe(initialAccountData);
@@ -359,5 +393,6 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
     draftToolFixture: DRAFT_TOOL_FIXTURE, draftControlsVerified: true,
     worldFixture: WORLD_FIXTURE, worldSelectionVerified: true,
     sleepFixture: SLEEP_FIXTURE, sleepComparisonVerified: true,
+    bodyFixture: BODY_FIXTURE, bodyDraftVerified: true,
   }, null, 2) + "\n");
 });
