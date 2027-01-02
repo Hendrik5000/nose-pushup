@@ -2,11 +2,20 @@
 from pathlib import Path
 from zipfile import ZipFile
 import json
+import os
+import subprocess
+import runpy
 
 root = Path(__file__).resolve().parent
 build = root / "android/app/build"
 config = json.loads((root / "app.json").read_text())["expo"]["android"]
 assert config["package"] == "app.lovable.nosypushup"
+apk = build / "outputs/apk/release/app-release.apk"
+aapt = Path(os.environ["ANDROID_HOME"]) / "build-tools/36.0.0/aapt"
+manifest = subprocess.check_output([str(aapt), "dump", "xmltree", str(apk), "AndroidManifest.xml"], text=True)
+permissions = subprocess.check_output([str(aapt), "dump", "permissions", str(apk)], text=True)
+verify_reminder = runpy.run_path(str(root / "verify-device-reminder-manifest.py"))["check_device_reminder_manifest"]
+verify_reminder(manifest, permissions)
 bundle = (build / "generated/assets/createBundleReleaseJsAndAssets/index.android.bundle").read_bytes()
 for suffix, prefix in [("apk", ""), ("bundle", "base/")]:
     ext = "apk" if suffix == "apk" else "aab"
@@ -23,8 +32,8 @@ for suffix, prefix in [("apk", ""), ("bundle", "base/")]:
             for word in ("neonhain", "city-drive"):
                 assert word not in file.lower() and word.encode() not in data and word.encode("utf-16le") not in data, file
             if file.endswith(".dex"):
-                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"getnotificationreadiness", b"opennotificationsettings"] if x in data)
+                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"getnotificationreadiness", b"opennotificationsettings", b"getdevicereminderstatus", b"scheduledevicereminder", b"canceldevicereminder"] if x in data)
                 spotlight_copy_found |= b"copyresult" in data
-        assert len(found) == 7, "Native health/fog/text/live timer modules or settings methods missing"
+        assert len(found) == 10, "Native health/fog/text/live timer modules or settings/reminder methods missing"
         assert spotlight_copy_found, "Native Spotlight clipboard method missing"
         print(path.name, "verified")

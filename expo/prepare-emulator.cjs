@@ -9,6 +9,8 @@ const BLOCKED_PERMISSIONS = Object.freeze([
   "android.permission.CAMERA",
   "android.permission.POST_NOTIFICATIONS",
   "android.permission.POST_PROMOTED_NOTIFICATIONS",
+  "android.permission.SCHEDULE_EXACT_ALARM",
+  "android.permission.USE_EXACT_ALARM",
   "android.permission.ACCESS_FINE_LOCATION",
   "android.permission.ACCESS_COARSE_LOCATION",
   "android.permission.READ_MEDIA_IMAGES",
@@ -257,6 +259,17 @@ function isolateEmulatorExternalNavigation(sources) {
     nativeSettings,
     "promise.resolve(false)",
   );
+  const reminderSchedule =
+    "alarms(context).setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, due, pending)";
+  if (
+    typeof output["DeviceReminder.kt"] !== "string" ||
+    output["DeviceReminder.kt"].split(reminderSchedule).length !== 2
+  )
+    throw Error("Review native device reminder alarm");
+  output["DeviceReminder.kt"] = output["DeviceReminder.kt"].replace(
+    reminderSchedule,
+    'throw IllegalStateException("Offline-UI-Test")',
+  );
   for (const [file, source] of Object.entries(output)) {
     if (/\.(?:kt|java)$/.test(file)) {
       let body = source;
@@ -271,6 +284,12 @@ function isolateEmulatorExternalNavigation(sources) {
         if (body.split(picker).length !== 2) throw Error("Review native document picker: " + file);
         body = body.replace(picker, "");
       }
+      if (
+        /\b(?:setAndAllowWhileIdle|setExact|setExactAndAllowWhileIdle|setAlarmClock|setInexactRepeating|setRepeating|setWindow)\s*\(/.test(
+          body,
+        )
+      )
+        throw Error("Review native alarm scheduling: " + file);
       if (
         /\b(?:startActivity\w*|startIntentSender\w*|ACTION_VIEW|ACTION_SEND\w*|CustomTabs\w*|WebView|launchUrl|parseUri|ACTION_CHOOSER)\b/.test(
           body,
@@ -353,6 +372,11 @@ function readEmulatorSources(directory = __dirname) {
 function isolateEmulatorManifest(doc) {
   const app = doc?.manifest?.application;
   if (!Array.isArray(app) || app.length !== 1) throw Error("Unexpected generated Android manifest");
+  // The actual offline package cannot register the app's local reminder receiver.
+  if (Array.isArray(app[0].receiver))
+    app[0].receiver = app[0].receiver.filter(
+      (item) => !/(?:^|\.)AloDeviceReminderReceiver$/.test(item.$?.["android:name"] ?? ""),
+    );
   let launcher = false;
   for (const kind of ["activity", "activity-alias", "receiver", "service"]) {
     for (const item of app[0][kind] || []) {

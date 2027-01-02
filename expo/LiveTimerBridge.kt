@@ -71,6 +71,27 @@ class LiveTimerBridge(private val context: ReactApplicationContext) : ReactConte
     }
 
     @ReactMethod
+    fun getDeviceReminderStatus(promise: Promise) {
+        promise.resolve(DeviceReminder.status(context))
+    }
+
+    @ReactMethod
+    fun scheduleDeviceReminder(minutes: Double, promise: Promise) {
+        if (!available() || context.lifecycleState != com.facebook.react.common.LifecycleState.RESUMED) {
+            promise.resolve("unsupported"); return
+        }
+        promise.resolve(DeviceReminder.schedule(context, minutes))
+    }
+
+    @ReactMethod
+    fun cancelDeviceReminder(promise: Promise) {
+        if (!available() || context.lifecycleState != com.facebook.react.common.LifecycleState.RESUMED) {
+            promise.resolve(false); return
+        }
+        promise.resolve(DeviceReminder.cancel(context))
+    }
+
+    @ReactMethod
     @Synchronized
     fun showCountdown(token: String, deadlineMs: Double, promise: Promise) {
         try {
