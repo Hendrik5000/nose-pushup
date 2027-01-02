@@ -20,6 +20,8 @@ import {
   correctCompletedWorkoutSet,
 } from "./workout-session";
 import { formatRest } from "./rest-timer";
+import { NativeLiveRestTimer } from "./NativeLiveRestTimer";
+import { nativeLiveRestKey, pauseWorkoutForBackground } from "./native-workout-live-rest";
 import { NativeWorkoutHealthExport } from "./NativeWorkoutHealthExport";
 import {
   beginNativeWorkoutInterval,
@@ -120,7 +122,8 @@ export function Workout({ exercise, uid, close, saved, initialPlan }) {
     [rpe, E] = useState(null),
     [pending, P] = useState(null);
   const lock = useRef(false),
-    cleared = useRef(false);
+    cleared = useRef(false),
+    liveRest = useRef(null);
   const mode = session ? (session.mode === available ? available : "manual") : choice;
   const automatic = mode !== "manual";
   const modeLabel = automatic ? automaticLabel : "Manuell";
@@ -209,7 +212,19 @@ export function Workout({ exercise, uid, close, saved, initialPlan }) {
       if (state !== "active") {
         countDown(null);
         const wall = Date.now();
-        S((s) => (s ? trackNativeWorkoutInterval(s, pauseWorkout(s, wall), wall) : null));
+        S((s) =>
+          s
+            ? trackNativeWorkoutInterval(
+                s,
+                pauseWorkoutForBackground(
+                  s,
+                  wall,
+                  liveRest.current?.ownerKey === key ? liveRest.current.restKey : null,
+                ),
+                wall,
+              )
+            : null,
+        );
       }
     });
     return () => {
@@ -325,6 +340,7 @@ export function Workout({ exercise, uid, close, saved, initialPlan }) {
   }
   const resting = phase === "rest",
     finished = phase === "completed";
+  const liveRestKey = nativeLiveRestKey(session, now);
   const recordedWindow = nativeWorkoutWindow(session);
   const dateTime = (ms) =>
     new Date(ms).toLocaleString("de-DE", {
@@ -532,6 +548,20 @@ export function Workout({ exercise, uid, close, saved, initialPlan }) {
               )}
               {resting && (
                 <Button title="+30 Sekunden" onPress={() => S(extendWorkoutRest(session))} />
+              )}
+              {liveRestKey && (
+                <NativeLiveRestTimer
+                  key={key + ":" + liveRestKey}
+                  deadline={session.restEndsAt}
+                  onLiveIntent={(enabled) => {
+                    if (enabled) liveRest.current = { ownerKey: key, restKey: liveRestKey };
+                    else if (
+                      liveRest.current?.ownerKey === key &&
+                      liveRest.current.restKey === liveRestKey
+                    )
+                      liveRest.current = null;
+                  }}
+                />
               )}
               {(resting || phase === "paused") && (
                 <Button
