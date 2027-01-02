@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AppState, useWindowDimensions } from "react-native";
+import { AppState, Keyboard, useWindowDimensions } from "react-native";
 import { randomUUID } from "expo-crypto";
 import * as vault from "expo-secure-store";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -142,6 +142,8 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
     undo: null,
   });
   const token = useRef(null),
+    inputRef = useRef(null),
+    focusOwner = useRef(null),
     drafts = useRef(new Map()),
     lease = useRef({ uid, day, current });
   lease.current = { uid, day, current };
@@ -165,6 +167,7 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
         current() &&
         lease.current.current();
     token.current = session;
+    focusOwner.current = null;
     drafts.current.clear();
     setPart(BODY_PARTS[0]);
     setTyped("");
@@ -196,9 +199,19 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
     const sub = AppState.addEventListener("change", (value) => {
       if (value === "active" && guard() && today() !== day) setDay(today());
     });
+    const keyboard = Keyboard.addListener("keyboardDidHide", () => {
+      // Android decimal-pad can disappear without blurring the native EditText.
+      // Blur only this still-current field; never save on hide or submission.
+      if (guard() && focusOwner.current === session) {
+        focusOwner.current = null;
+        inputRef.current?.blur();
+      }
+    });
     return () => {
       if (token.current === session) token.current = null;
+      if (focusOwner.current === session) focusOwner.current = null;
       sub?.remove();
+      keyboard.remove();
     };
   }, [uid, store, day]);
   if (!allowed() || state.owner !== uid) return null;
@@ -358,6 +371,20 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
                   }}
                 >
                   <TextInput
+                    ref={inputRef}
+                    onFocus={() => {
+                      if (allowed()) focusOwner.current = issued;
+                    }}
+                    onBlur={() => {
+                      if (focusOwner.current === issued) focusOwner.current = null;
+                    }}
+                    onSubmitEditing={() => {
+                      if (allowed() && focusOwner.current === issued) {
+                        focusOwner.current = null;
+                        inputRef.current?.blur();
+                        Keyboard.dismiss();
+                      }
+                    }}
                     value={typed}
                     onChangeText={(value) => {
                       if (allowed() && !disabled && !issued.busy) setTyped(value);

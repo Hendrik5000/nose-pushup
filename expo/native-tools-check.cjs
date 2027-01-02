@@ -49,7 +49,23 @@ const react = {
 react.default = react;
 const copied = [];
 let appListener = null;
+let keyboardHideListener = null;
+let keyboardDismissals = 0;
 const native = {
+  Keyboard: {
+    addListener(event, listener) {
+      assert.equal(event, "keyboardDidHide");
+      keyboardHideListener = listener;
+      return {
+        remove() {
+          if (keyboardHideListener === listener) keyboardHideListener = null;
+        },
+      };
+    },
+    dismiss() {
+      keyboardDismissals++;
+    },
+  },
   ...Object.fromEntries(
     [
       "View",
@@ -306,6 +322,8 @@ async function run() {
     tools: nativeToolColors,
   });
   await require("./native-body-view-test.cjs")({
+    hideKeyboard: () => keyboardHideListener?.(),
+    dismissals: () => keyboardDismissals,
     load,
     render,
     reset,
