@@ -1332,10 +1332,27 @@ for (const light of [false, true])
       button.props.onPress();
     }
     assert.deepEqual(opened, ["trophies", "history", "friends"]);
-    const character = findSpotlightButton(ways, "Charakter – noch nicht verfügbar");
-    assert(character && character.props.disabled);
+    const character = findSpotlightButton(ways, "Charakter öffnen");
+    assert(character && !character.props.disabled);
     character.props.onPress();
-    assert.equal(opened.length, 3);
+    assert.equal(opened.at(-1), "life");
+    let accountActive = true;
+    const routes = [];
+    const accountProfile = Account({
+      uid: "u",
+      account: { owner: "u", epoch: 5, current: () => accountActive },
+      profile: { display_name: "Test", xp: 380 },
+      control: appearance,
+      go: (...args) => routes.push(args),
+    });
+    const directCharacter = findSpotlightButton(accountProfile, "Charakter öffnen");
+    assert(directCharacter && !directCharacter.props.disabled);
+    directCharacter.props.onPress();
+    assert.deepEqual(routes, [["Werkzeuge", "life"]]);
+    accountActive = false;
+    directCharacter.props.onPress();
+    assert.equal(routes.length, 1);
+
     const header = NativeSettingsHeader({
       title: "Einstellungen",
       detail: false,

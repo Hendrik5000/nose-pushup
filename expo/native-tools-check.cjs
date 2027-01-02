@@ -290,6 +290,7 @@ async function run() {
       "clip",
       "countdown",
       "grades",
+      "life",
       "max",
       "metronome",
       "plates",
@@ -1107,6 +1108,43 @@ async function run() {
     reset();
     delete native.NativeModules.AloLiveTimer;
     delete native.PermissionsAndroid;
+  }
+  {
+    reset();
+    cache["react-native-svg"].Polygon = "Polygon";
+    cache["react-native-svg"].G = "G";
+    const { LifeProgress } = load("./NativeLifePanel");
+    const { reconcileLifeFacts } = load("./life-rpg");
+    const { facts } = reconcileLifeFacts({ workouts: 5, battles: 0, friends: 2, longestStreak: 7 });
+    for (const width of [320, 390, 768]) {
+      for (const mode of [false, true]) {
+        dimensions = { width, height: 800, fontScale: 1.4 };
+        light = mode;
+        reset();
+        const props = { facts, tone: nativeToolColors(90, light) };
+        let life = render(LifeProgress, props);
+        assert(text(life).includes("Mindestwert"));
+        for (const skill of [
+          "Stärke",
+          "Intelligenz",
+          "Strategie",
+          "Sozial",
+          "Kreativität",
+          "Disziplin",
+        ])
+          assert(text(life).includes(skill), skill);
+        press(life, "Stärke Details");
+        life = render(LifeProgress, props);
+        assert(text(life).includes("5 Trainings"));
+        assert(text(life).includes("50 Punkte"));
+        assert(text(life).includes("Nicht verfügbar"));
+        press(life, "Rahmen und Abzeichen ansehen");
+        life = render(LifeProgress, props);
+        assert(text(life).includes("Nur Vorschau"));
+        assert(text(life).includes("Rahmen Stärke"));
+      }
+    }
+    reset();
   }
   const source = fs.readFileSync(path.join(__dirname, "index.js"), "utf8");
   assert(

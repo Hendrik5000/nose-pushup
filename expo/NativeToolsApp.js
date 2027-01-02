@@ -1,5 +1,6 @@
 import { WheelPanel, MetronomePanel } from "./NativeTrainingExtras";
 import { ScorePanel } from "./NativeScorePanel";
+import { NativeLifePanel } from "./NativeLifePanel";
 import React, { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -436,6 +437,7 @@ export function ToolModal({ tool, uid, current, close }) {
               {tool.id === "metronome" && <MetronomePanel {...{ tone, uid, current }} />}
               {tool.id === "race" && <RacePanel {...{ tone, uid, current }} />}
               {tool.id === "score" && <ScorePanel {...{ tone, uid, current }} />}
+              {tool.id === "life" && <NativeLifePanel {...{ tone, uid, current }} />}
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
