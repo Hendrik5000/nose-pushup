@@ -8,6 +8,7 @@ import { fillAccount } from "./filled-account";
 import { expect, test } from "./fixtures";
 
 const SETTINGS_APP_FIXTURE = "settings-gemini-api-mira";
+const ALARM_FIXTURE = "alarm-0645-weekend-unsaved";
 const PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1";
 const EXERCISE_FIXTURE = "pushup-best20-last10";
 const CHARACTER_FIXTURE = "workouts2-battles3-friends0-streak7";
@@ -16,7 +17,7 @@ const WORLD_FIXTURE = "character-source-world-strength";
 const SLEEP_FIXTURE = "scoped-6-training-days-50-percent";
 const BODY_FIXTURE = "body-82cm-unsaved";
 const BOARD_FIXTURE = "board-blue-stroke-unsaved";
-const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "search Gemini API settings and clear", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows", "enter unsaved body measurement and discard", "draw and undo an unsaved blue Whiteboard stroke"];
+const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "search Gemini API settings and clear", "prepare unsaved Wecker 06:45 and weekend", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows", "enter unsaved body measurement and discard", "draw and undo an unsaved blue Whiteboard stroke"];
 const READ_RPC = new Set([
   "has_global_role", "get_my_dms", "my_groups", "get_chat_display_names",
   "get_my_friend_code", "get_friend_public_profiles", "get_my_incoming_calls",
@@ -48,6 +49,8 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   expect(native.observed).toEqual(OBSERVED);
   expect(native.settingsAppFixture).toBe(SETTINGS_APP_FIXTURE);
   expect(native.settingsAppQueryVerified).toBe(true);
+  expect(native.alarmFixture).toBe(ALARM_FIXTURE);
+  expect(native.alarmDraftVerified).toBe(true);
   expect(native.profileLookFixture).toBe(PROFILE_LOOK_FIXTURE);
   expect(native.exerciseFixture).toBe(EXERCISE_FIXTURE);
   expect(native.characterFixture).toBe(CHARACTER_FIXTURE);
@@ -249,6 +252,34 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   await settingsSearch.fill("");
   await expect(settingsSearch).toHaveValue("");
 
+  // Match the native unsaved draft, through real Web clock controls. Do not
+  // enable or save a browser alarm and do not play a tone.
+  const alarmLibrary = await library();
+  await alarmLibrary.getByRole("region", { name: "App-Liste" }).getByLabel("Wecker", { exact: true }).click();
+  await expect(page).toHaveURL(/\/alarm$/);
+  const hourWheel = page.getByRole("spinbutton", { name: "Stunde", exact: true });
+  const minuteWheel = page.getByRole("spinbutton", { name: "Minute", exact: true });
+  await expect(hourWheel).toHaveAttribute("aria-valuenow", "7");
+  await expect(minuteWheel).toHaveAttribute("aria-valuenow", "0");
+  await hourWheel.press("ArrowDown");
+  await minuteWheel.press("4");
+  await minuteWheel.press("5");
+  await expect(hourWheel).toHaveAttribute("aria-valuenow", "6");
+  await expect(minuteWheel).toHaveAttribute("aria-valuenow", "45");
+  const weekend = page.getByRole("button", { name: "Wochenende", exact: true });
+  await weekend.click();
+  await expect(weekend).toHaveAttribute("aria-pressed", "true");
+  for (const day of ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"])
+    await expect(page.getByRole("button", { name: day, exact: true })).toHaveAttribute("aria-pressed", ["Samstag", "Sonntag"].includes(day) ? "true" : "false");
+  await expect(page.getByRole("switch", { name: "Wecker einschalten" })).not.toBeChecked();
+  await expect(page.getByText("Noch kein Wecker gespeichert.", { exact: true })).toBeVisible();
+  await expect(hourWheel).toBeInViewport({ ratio: 1 });
+  await expect(weekend).toBeInViewport({ ratio: 1 });
+  await shot("alarm");
+
+  const afterAlarm = await library();
+  await afterAlarm.getByRole("region", { name: "App-Liste" }).getByLabel("Einstellungen", { exact: true }).click();
+  await expect(page).toHaveURL(/\/profile$/);
   await page.getByRole("button", { name: "Charakter", exact: true }).click();
   const character = page.getByRole("dialog", { name: "Dein Charakter" });
   await expect(character).toBeVisible();
@@ -445,6 +476,7 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
     sourceHead, logicalViewport: [390, 800], pixelSize: [780, 1600],
     observed: OBSERVED, sha256: digests, parityClaim: false,
     settingsAppFixture: SETTINGS_APP_FIXTURE, settingsAppQueryVerified: true,
+    alarmFixture: ALARM_FIXTURE, alarmDraftVerified: true,
     profileLookFixture: PROFILE_LOOK_FIXTURE, exerciseFixture: EXERCISE_FIXTURE,
     characterFixture: CHARACTER_FIXTURE, characterSourcesVerified: true,
     draftToolFixture: DRAFT_TOOL_FIXTURE, draftControlsVerified: true,

@@ -317,6 +317,8 @@ export function NativeAlarmView({
           />
         </View>
         <Text
+          accessibilityLabel={"Weckzeit " + draft.time + " Uhr"}
+          accessibilityHint={next ? "Vorschau: " + untilAlarm(next, now) : "Noch kein Tag gewählt"}
           originalColors
           style={{ color: "white", fontSize: 15, fontWeight: "600", textAlign: "center" }}
         >

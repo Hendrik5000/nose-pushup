@@ -265,6 +265,7 @@ async function checkNativeAlarm() {
     let tree = render(NativeAlarm, prefilled);
     assert.equal(find(tree, "Stunde").props.accessibilityValue.now, 6);
     assert.equal(find(tree, "Minute").props.accessibilityValue.now, 45);
+    assert(find(tree, "Weckzeit 06:45 Uhr"));
     assert(find(tree, "Wochenende").props.accessibilityState.selected);
     assert(JSON.stringify(tree).includes("Gespeicherter Entwurf: am Wochenende 07:01 Uhr"));
     assert(
