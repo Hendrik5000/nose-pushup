@@ -1,5 +1,7 @@
 import * as Themed from "./Theme";
 import { VoiceIsland, Transcript } from "./VoiceDisplay";
+import { useNativeMiraLiveStatus } from "./NativeMiraLiveStatus";
+import { randomUUID } from "expo-crypto";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -225,8 +227,21 @@ export function Conversation({
     pendingForeground = useRef(null),
     recognitionAttempt = useRef(null),
     silentRetries = useRef(0),
-    selectedService = useRef(null);
+    selectedService = useRef(null),
+    liveStatusIdentity = useRef({ audio: null, key: null });
   latest.current = send;
+  const liveOwnerCurrent = audio?.current?.() === true;
+  if (liveOwnerCurrent && liveStatusIdentity.current.audio !== audio) {
+    liveStatusIdentity.current = { audio, key: randomUUID() };
+  }
+  // Keep the notification controller mounted while switching between the
+  // full-screen conversation and in-app compact Live island. Identity is
+  // random per exclusive lease, never an account identifier or transcript.
+  const { control: nowBarControl } = useNativeMiraLiveStatus({
+    sessionKey: liveOwnerCurrent ? liveStatusIdentity.current.key : null,
+    phase,
+    paused: phase === "idle" || phase === "error",
+  });
   useEffect(() => {
     report?.(phase);
   }, [phase, report]);
@@ -594,6 +609,7 @@ export function Conversation({
         {visible && (
           <Transcript lines={lines} heard={heard} said={said} thinking={phase === "thinking"} />
         )}
+        {nowBarControl}
         <View style={{ ...row, justifyContent: "center", gap: 24, paddingTop: 16 }}>
           {[
             [Captions, "Transkript", () => toggle(!text), text],

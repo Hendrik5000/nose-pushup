@@ -225,8 +225,36 @@ import { Linking } from "./emulator-external-navigation";`,
   ],
 });
 
+// Entire reviewed production Mira module is excluded from disposable offline UI builds.
+function isolateMiraLiveStatus(output) {
+  for (const [file, sha] of [
+    ["NativeMiraLiveStatus.js", "b2bc2e0caca41dc0204c2b1454d78cf9c569298ff1256151497374b29c4ed521"],
+    [
+      "native-mira-live-status.js",
+      "45c0a978f6bcb38103edeeaee70ee12bd196bfb923e3336f9efb1fba1fbb3720",
+    ],
+    ["LiveTimerBridge.kt", "dfd73cc30fca5f0706d1a2fc68789310a76a64bc7a59ea147b990bd90cda7541"],
+  ]) {
+    if (
+      typeof output[file] !== "string" ||
+      require("node:crypto").createHash("sha256").update(output[file]).digest("hex") !== sha
+    )
+      throw Error("Review native Mira Live status before offline isolation: " + file);
+  }
+  output["NativeMiraLiveStatus.js"] =
+    "export function useNativeMiraLiveStatus() { return { control: null, status: 'inactive' }; }\n" +
+    "export default function NativeMiraLiveStatus() { return null; }\n";
+  output["native-mira-live-status.js"] =
+    'export function createMiraLiveStatusController() { throw Error("Offline-UI-Test"); }\n';
+  const nativeStart = "\n    // Separate Mira voice-session channel.";
+  if (output["LiveTimerBridge.kt"].split(nativeStart).length !== 2)
+    throw Error("Review native Mira Live Kotlin boundary");
+  output["LiveTimerBridge.kt"] = output["LiveTimerBridge.kt"].split(nativeStart)[0] + "}\n";
+}
+
 function isolateEmulatorExternalNavigation(sources) {
   const output = { ...sources };
+  isolateMiraLiveStatus(output);
   const incoming = sources["native-launcher-linking.js"];
   if (
     typeof incoming !== "string" ||
@@ -722,6 +750,7 @@ module.exports = {
   BLOCKED_PERMISSIONS,
   prepareEmulatorOverlay,
   isolateEmulatorExternalNavigation,
+  isolateMiraLiveStatus,
   readEmulatorSources,
   isolateEmulatorManifest,
 };

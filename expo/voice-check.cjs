@@ -71,6 +71,10 @@ const mocks = {
     },
   },
   "./VoiceDisplay": { VoiceIsland: "Island", Transcript: "Transcript" },
+  "expo-crypto": { randomUUID: require("node:crypto").randomUUID },
+  "./NativeMiraLiveStatus": {
+    useNativeMiraLiveStatus: () => ({ control: null }),
+  },
 };
 function load(file) {
   const code = transformSync(fs.readFileSync(file, "utf8"), {

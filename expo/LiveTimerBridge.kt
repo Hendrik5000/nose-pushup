@@ -222,4 +222,139 @@ class LiveTimerBridge(private val context: ReactApplicationContext) : ReactConte
             promise.resolve(true)
         } catch (_: Exception) { promise.resolve(false) }
     }
+
+    // Separate Mira voice-session channel. No audio, account data, provider calls or call category.
+    private val miraChannel = "alo_mira_live"
+    private val miraId = 48128
+    private var miraToken: String? = null
+    private var miraDeadline = 0L
+    private var miraHostPaused = false
+
+    private val miraLifecycle = object : com.facebook.react.bridge.LifecycleEventListener {
+        override fun onHostResume() { synchronized(this@LiveTimerBridge) { miraHostPaused = false } }
+        override fun onHostPause() {
+            synchronized(this@LiveTimerBridge) {
+                miraHostPaused = true
+                // Native lifecycle downgrades even if JS is suspended before its AppState handler runs.
+                miraToken?.let {
+                    try {
+                        if (miraNotification() != null) postMiraStatus("paused")
+                    } catch (_: Exception) { clearMira() }
+                }
+            }
+        }
+        override fun onHostDestroy() { synchronized(this@LiveTimerBridge) { runCatching { clearMira() } } }
+    }
+    init { context.addLifecycleEventListener(miraLifecycle) }
+    override fun invalidate() {
+        context.removeLifecycleEventListener(miraLifecycle)
+        synchronized(this) { runCatching { clearMira() } }
+        super.invalidate()
+    }
+
+    private fun miraNotification() = manager.activeNotifications.firstOrNull {
+        it.id == miraId && it.tag == null && it.packageName == context.packageName
+    }?.notification
+
+    private fun clearMira() {
+        if (miraToken != null) manager.cancel(miraId)
+        miraToken = null
+        miraDeadline = 0L
+    }
+
+    private fun postMiraStatus(phase: String): String {
+        if (!allowed()) { clearMira(); return "denied" }
+        val remaining = miraDeadline - System.currentTimeMillis()
+        if (remaining <= 0L) { clearMira(); return "expired" }
+        val channel = NotificationChannel(miraChannel, "Mira Live", NotificationManager.IMPORTANCE_LOW).apply {
+            description = "Auf Wunsch sichtbarer Status des aktuellen Sprachdialogs"
+            setShowBadge(false)
+        }
+        manager.createNotificationChannel(channel)
+        if (manager.getNotificationChannel(miraChannel)?.importance == NotificationManager.IMPORTANCE_NONE) {
+            clearMira(); return "denied"
+        }
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: run { clearMira(); return "unsupported" }
+        if (launch.component?.packageName != context.packageName) { clearMira(); return "unsupported" }
+        val tap = PendingIntent.getActivity(context, miraId, launch,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val effective = if (miraHostPaused ||
+            context.lifecycleState != com.facebook.react.common.LifecycleState.RESUMED) "paused" else phase
+        val active = effective in setOf("listening", "thinking", "speaking")
+        val status = when (effective) {
+            "listening" -> "Sprachdialog · hört zu"
+            "thinking" -> "Sprachdialog · antwortet gleich"
+            "speaking" -> "Sprachdialog · spricht"
+            "paused" -> "Pausiert · Mikrofon wird nicht im Hintergrund genutzt"
+            else -> "Sprachdialog · bereit"
+        }
+        val builder = Notification.Builder(context, miraChannel)
+            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setContentTitle("Alo · Mira Live")
+            .setContentText(status)
+            .setContentIntent(tap)
+            .setOnlyAlertOnce(true)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setShowWhen(false)
+            .setOngoing(active)
+            .setTimeoutAfter(if (active) remaining else minOf(remaining, 60_000L))
+        // The paused/ready voice dialog is NOT an ongoing activity eligible for promotion.
+        if (active && Build.VERSION.SDK_INT >= 36) builder.addExtras(Bundle().apply {
+            putBoolean("android.requestPromotedOngoing", true)
+        })
+        manager.notify(miraId, builder.build())
+        return "posted"
+    }
+
+    @ReactMethod
+    @Synchronized
+    fun showMiraLiveStatus(token: String, phase: String, start: Boolean, promise: Promise) {
+        try {
+            if (!available()) { promise.resolve("unsupported"); return }
+            if (!tokens.matches(token) || phase !in setOf("listening", "thinking", "speaking", "ready", "paused")) {
+                promise.resolve("invalid"); return
+            }
+            if (miraToken != null && miraDeadline <= System.currentTimeMillis()) {
+                clearMira()
+                if (!start) { promise.resolve("expired"); return }
+            }
+            if (miraToken != null && miraToken != token) { promise.resolve("busy"); return }
+            if (miraToken == token && miraNotification() == null) {
+                clearMira(); promise.resolve("dismissed"); return
+            }
+            if (miraToken == null) {
+                if (!start) { promise.resolve("dismissed"); return }
+                if (miraHostPaused || context.lifecycleState != com.facebook.react.common.LifecycleState.RESUMED) {
+                    promise.resolve("inactive"); return
+                }
+                miraToken = token
+                miraDeadline = System.currentTimeMillis() + 600_000L
+            }
+            promise.resolve(postMiraStatus(phase))
+        } catch (_: Exception) { clearMira(); promise.resolve("failed") }
+    }
+
+    @ReactMethod
+    @Synchronized
+    fun cancelMiraLiveStatus(token: String, promise: Promise) {
+        try {
+            if (miraToken == token) clearMira()
+            promise.resolve(true)
+        } catch (_: Exception) { promise.resolve(false) }
+    }
+
+    @ReactMethod
+    @Synchronized
+    fun getMiraLiveStatus(token: String, promise: Promise) {
+        try {
+            if (!available()) { promise.resolve("unsupported"); return }
+            if (miraToken != token || miraDeadline <= System.currentTimeMillis() || miraNotification() == null) {
+                promise.resolve("not-posted"); return
+            }
+            val notification = miraNotification()
+            promise.resolve(if (Build.VERSION.SDK_INT >= 36 && notification != null &&
+                (notification.flags and Notification.FLAG_PROMOTED_ONGOING) != 0) "promoted" else "standard")
+        } catch (_: Exception) { promise.resolve("failed") }
+    }
 }
