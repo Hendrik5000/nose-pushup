@@ -1098,12 +1098,17 @@ Object.assign(cache["react-native"], {
 });
 Object.assign(cache["react-native-svg"], { Polygon: "Polygon", SvgXml: "SvgXml" });
 const { Control, SpaceHero, useControl } = load("./Control");
-const settings = useControl("demo");
+const settings = useControl("demo", { owner: "demo", current: () => true });
+// This synchronous JSX harness does not mount hook effects. The lifecycle and
+// revoked-account guard are covered separately in native-spaces-view-test.cjs.
+const viewSettings = { ...settings, current: () => true, ready: true };
 for (const width of [320, 394, 768]) {
   cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
   for (const [panel, words] of [
     ["Kontrollzentrum", ["Gespräch mit Mira", "Automatisch", "Töne", "Alo Universum"]],
     ["Zeiten", ["07:00", "Automatisch wechseln", "Speichern"]],
+    ["Werkzeuge/Spaces", ["Alo Spaces", "Aktiv: Alltag", "Dashboard öffnen"]],
+    ["Werkzeuge/Spaces/Zeiten", ["07:00", "Automatisch wechseln", "Speichern"]],
     [
       "Alo Universum",
       [
@@ -1119,7 +1124,12 @@ for (const width of [320, 394, 768]) {
     ],
   ]) {
     const output = JSON.stringify(
-      Control({ control: { ...settings, panel }, uid: "demo", level: 5, voice: "Mikrofon ist an" }),
+      Control({
+        control: { ...viewSettings, panel },
+        uid: "demo",
+        level: 5,
+        voice: "Mikrofon ist an",
+      }),
     );
     for (const word of words) assert(output.includes(word), word);
   }

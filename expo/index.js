@@ -239,7 +239,7 @@ function Shell({
       ]),
     );
   }, [page, peer, items, marksReady]);
-  const control = useControl(uid);
+  const control = useControl(uid, spotlightAccount);
   const [voicePhase, reportVoice] = useState("connecting");
   function controls() {
     control.show("Kontrollzentrum");
@@ -1380,6 +1380,10 @@ function Shell({
                           pendingTool={pendingTool}
                           openMira={draftFromPrompt}
                           openUniverse={() => control.show("Werkzeuge/Universum")}
+                          openSpaces={() => {
+                            if (spotlightAccount.current() && routeNow.current === "Werkzeuge")
+                              control.show("Werkzeuge/Spaces");
+                          }}
                           openExercises={(id) => {
                             if (spotlightAccount.current() && routeNow.current === "Werkzeuge")
                               go("Übungen", id);

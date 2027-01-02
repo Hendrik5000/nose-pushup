@@ -54,47 +54,61 @@ const row = { flexDirection: "row", alignItems: "center", gap: 8 };
 const center = { justifyContent: "center", alignItems: "center" };
 const text = { fontSize: 15, fontWeight: "700" };
 const defaults = { schedule: DEFAULT_SPACES, sound: true, haptic: true, mode: "dark" };
-export function useControl(uid) {
+export function useControl(uid, account) {
   const key = "alo.control." + uid;
   const [prefs, set] = useState(defaults),
     [ready, enable] = useState(false),
-    [panel, show] = useState(null),
+    [panel, setPanel] = useState(null),
     [now, time] = useState(new Date());
   const writes = useRef(Promise.resolve());
+  const latest = useRef(defaults);
+  const mounted = useRef(false);
+  const current = () => mounted.current && account.owner === uid && account.current();
+  function show(next) {
+    if (current()) setPanel(next);
+  }
   useEffect(() => {
     let alive = true;
+    mounted.current = true;
     vault
       .getItemAsync(key)
       .then((raw) => {
-        if (!alive) return;
+        if (!alive || !current()) return;
         if (raw) {
           const p = JSON.parse(raw);
-          set({
+          latest.current = {
             schedule: parseSpaces(JSON.stringify(p.schedule)),
             sound: p.sound !== false,
             haptic: p.haptic !== false,
             mode: ["system", "light", "dark"].includes(p.mode) ? p.mode : "dark",
-          });
+          };
+          set(latest.current);
         }
         enable(true);
       })
       .catch(() => {
-        if (alive) Alert.alert("Kontrollzentrum konnte nicht geladen werden.");
+        if (alive && current()) Alert.alert("Kontrollzentrum konnte nicht geladen werden.");
       });
     const timer = setInterval(() => time(new Date()), 15000);
     return () => {
       alive = false;
+      mounted.current = false;
       clearInterval(timer);
     };
   }, [key]);
   function save(patch) {
-    if (!ready) return;
-    const next = { ...prefs, ...patch };
+    if (!ready || !current()) return;
+    const next = { ...latest.current, ...patch };
+    latest.current = next;
     set(next);
     time(new Date());
     writes.current = writes.current
-      .then(() => vault.setItemAsync(key, JSON.stringify(next)))
-      .catch(() => Alert.alert("Einstellungen konnten nicht gespeichert werden."));
+      .then(() => {
+        if (current()) return vault.setItemAsync(key, JSON.stringify(next));
+      })
+      .catch(() => {
+        if (current()) Alert.alert("Einstellungen konnten nicht gespeichert werden.");
+      });
   }
   const scheme = useColorScheme();
   const light = prefs.mode === "light" || (prefs.mode === "system" && scheme === "light");
@@ -103,6 +117,7 @@ export function useControl(uid) {
     ...prefs,
     light,
     ready,
+    current,
     active,
     show,
     panel,
@@ -112,11 +127,11 @@ export function useControl(uid) {
     sub: light ? "#585a60" : "#bbbdc4",
     surface: light ? "#ededf0" : "#292a30",
     tap() {
-      if (prefs.haptic) Vibration.vibrate(12);
+      if (current() && prefs.haptic) Vibration.vibrate(12);
     },
   };
 }
-function Spaces({ control: c }) {
+function Spaces({ control: c, timesPanel = "Zeiten" }) {
   return (
     <ScrollView
       horizontal
@@ -140,7 +155,7 @@ function Spaces({ control: c }) {
             android_disableSound={!c.sound}
             onPress={() => {
               c.tap();
-              if (id === "times") c.show("Zeiten");
+              if (id === "times") c.show(timesPanel);
               else
                 c.save({
                   schedule: { ...c.schedule, chosen: id === "own" ? null : id, auto: false },
@@ -236,7 +251,7 @@ export function SpaceHero({ control: c, name, go }) {
     </View>
   );
 }
-function Times({ control: c }) {
+function Times({ control: c, backPanel = "Kontrollzentrum" }) {
   const [values, set] = useState(
     Object.fromEntries(
       SPACE_IDS.map((id) => {
@@ -256,7 +271,7 @@ function Times({ control: c }) {
     if (new Set(Object.values(starts)).size !== 4)
       return Alert.alert("Wähle unterschiedliche Startzeiten.");
     c.save({ schedule: { ...c.schedule, starts } });
-    c.show("Kontrollzentrum");
+    c.show(backPanel);
   }
   return (
     <View style={{ gap: 16 }}>
@@ -265,6 +280,7 @@ function Times({ control: c }) {
         <Switch
           accessibilityLabel="Automatisch wechseln"
           value={c.schedule.auto}
+          disabled={!c.ready}
           onValueChange={(auto) => c.save({ schedule: { ...c.schedule, auto } })}
         />
       </View>
@@ -291,6 +307,7 @@ function Times({ control: c }) {
       <Text style={{ color: c.sub }}>Am Wochenende bleibt statt Schule dein Alltag aktiv.</Text>
       <Pressable
         onPress={save}
+        disabled={!c.ready}
         style={{ ...center, minHeight: 48, backgroundColor: c.ink, borderRadius: 22 }}
       >
         <Text style={{ ...text, color: c.bg }}>Speichern</Text>
@@ -299,15 +316,19 @@ function Times({ control: c }) {
   );
 }
 export function Control({ control: c, uid, level, go, dm, voice, restore, end }) {
-  if (!c.panel) return null;
+  if (!c.current() || !c.panel) return null;
   const main = c.panel === "Kontrollzentrum",
     fromTools = c.panel === "Werkzeuge/Universum",
+    spaceTool = c.panel === "Werkzeuge/Spaces",
+    spaceTimes = c.panel === "Werkzeuge/Spaces/Zeiten",
     universe = fromTools || c.panel === "Alo Universum";
   function close() {
     c.show(null);
   }
   function back() {
-    c.show(main || fromTools ? null : "Kontrollzentrum");
+    c.show(
+      spaceTimes ? "Werkzeuge/Spaces" : main || fromTools || spaceTool ? null : "Kontrollzentrum",
+    );
   }
   const title = { ...text, color: c.ink, marginBottom: 8 };
   function item(Icon, label, detail, press, isSky = false) {
@@ -375,7 +396,13 @@ export function Control({ control: c, uid, level, go, dm, voice, restore, end })
               </Pressable>
             )}
             <Text style={{ ...text, fontSize: 21, color: universe ? "white" : c.ink, flex: 1 }}>
-              {universe ? "Alo Universum" : c.panel}
+              {universe
+                ? "Alo Universum"
+                : spaceTool
+                  ? "Alo Spaces"
+                  : spaceTimes
+                    ? "Zeiten"
+                    : c.panel}
             </Text>
             <Pressable accessibilityLabel="Kontrollzentrum schließen" hitSlop={12} onPress={close}>
               <Close size={22} color={universe ? "white" : c.ink} />
@@ -396,8 +423,31 @@ export function Control({ control: c, uid, level, go, dm, voice, restore, end })
                   dm(x);
                 }}
               />
+            ) : spaceTool ? (
+              <View style={{ gap: 16 }}>
+                <Text style={{ color: c.sub }}>Wähle die passende Ansicht für deinen Alltag.</Text>
+                <Text style={title}>
+                  {c.ready ? "Aktiv: " + spaces[c.active][0] : "Einstellungen werden geladen …"}
+                </Text>
+                <Spaces control={c} timesPanel="Werkzeuge/Spaces/Zeiten" />
+                <Text style={{ color: c.sub }}>
+                  Änderungen gelten für dein lokales Android-Dashboard. Web-Synchronisierung ist
+                  hier noch nicht verfügbar.
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    if (!c.current()) return;
+                    close();
+                    go("Dashboard");
+                  }}
+                  style={{ ...center, minHeight: 48, backgroundColor: c.ink, borderRadius: 22 }}
+                >
+                  <Text style={{ ...text, color: c.bg }}>Dashboard öffnen</Text>
+                </Pressable>
+              </View>
             ) : !main ? (
-              <Times control={c} />
+              <Times control={c} backPanel={spaceTimes ? "Werkzeuge/Spaces" : "Kontrollzentrum"} />
             ) : (
               <>
                 <Text style={{ color: c.sub }}>Was läuft, was wartet und wie Alo aussieht</Text>

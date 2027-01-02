@@ -43,6 +43,7 @@ const availability: Readonly<Record<string, NativeToolAvailability>> = {
   collections: "partial",
   shortcuts: "partial",
   today: "partial",
+  spaces: "partial",
   qr: "partial",
   diary: "partial",
   capsule: "partial",
