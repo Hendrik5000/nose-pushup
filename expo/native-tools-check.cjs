@@ -1456,7 +1456,7 @@ async function run() {
           assert.equal(
             nodes(studioModal, (n) => n.type === "View" && n.props.accessibilityViewIsModal)[0]
               .props.style.backgroundColor,
-            "#000",
+            light ? "#ffffff" : "#000",
           );
           assert(
             nodes(
