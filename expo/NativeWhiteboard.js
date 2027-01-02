@@ -3,7 +3,11 @@ import { View as RawView } from "react-native";
 import Svg, { Path, Circle } from "react-native-svg";
 import { randomUUID } from "expo-crypto";
 import * as vault from "expo-secure-store";
-import { View, Text, TextInput, Pressable } from "./Theme";
+import { View, Text, TextInput, Pressable, Tint } from "./Theme";
+import Eraser from "lucide-react-native/icons/eraser";
+import Undo from "lucide-react-native/icons/undo-2";
+import Trash from "lucide-react-native/icons/trash-2";
+import X from "lucide-react-native/icons/x";
 import { ToolButton } from "./NativeToolPanels";
 import {
   BOARD,
@@ -17,16 +21,48 @@ import {
 
 export const whiteboardStore = createBoardStore(vault);
 const field = {
-  minHeight: 48,
-  borderWidth: 1,
-  borderColor: "#ffffff24",
+  minHeight: 44,
   borderRadius: 14,
-  padding: 12,
+  padding: 10,
+  backgroundColor: "#080808",
   color: "#fafafa",
   fontSize: 16,
 };
 const sub = { color: "#bbb", fontSize: 13, lineHeight: 19 };
 const row = { flexDirection: "row", flexWrap: "wrap", gap: 6 };
+const paletteRow = {
+  flexDirection: "row",
+  flexWrap: "wrap",
+  justifyContent: "space-between",
+  rowGap: 4,
+};
+const paletteCell = { width: "23%", minHeight: 44, alignItems: "center", justifyContent: "center" };
+const formLabel = { color: "#fafafa", fontSize: 15, fontWeight: "700" };
+function BoardIconButton({ label, Icon, disabled, selected, action }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled, selected: !!selected }}
+      disabled={disabled}
+      onPress={action}
+      style={{ ...paletteCell, opacity: disabled ? 0.4 : 1 }}
+    >
+      <View
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: 16,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: selected ? "#424242" : "#242424",
+        }}
+      >
+        <Tint icon={Icon} size={22} color="#fafafa" />
+      </View>
+    </Pressable>
+  );
+}
 function SketchPicture({ strokes, cursor }) {
   return (
     <Svg pointerEvents="none" width="100%" height="100%" viewBox="0 0 900 600">
@@ -142,7 +178,7 @@ export function NativeWhiteboard({ tone, uid, current, onDrawing = () => {} }) {
     setHistory(snapshots.current);
   }
   function undo() {
-    if (disabled || line.current || !snapshots.current.length) return;
+    if (disabled || !isCurrent() || line.current || !snapshots.current.length) return;
     replace(snapshots.current.at(-1));
     snapshots.current = snapshots.current.slice(0, -1);
     setHistory(snapshots.current);
@@ -176,11 +212,12 @@ export function NativeWhiteboard({ tone, uid, current, onDrawing = () => {} }) {
     } else if (line.current) draw(p, true, line.current.pen);
   }
   function end() {
+    if (!isCurrent()) return;
     line.current = null;
     release.current(false);
   }
   function move(dx, dy) {
-    if (disabled || line.current) return;
+    if (disabled || !isCurrent() || line.current) return;
     const [x, y] = cursor.current;
     cursor.current = [Math.max(0, Math.min(900, x + dx)), Math.max(0, Math.min(600, y + dy))];
     setCursorPosition(cursor.current);
@@ -243,20 +280,54 @@ export function NativeWhiteboard({ tone, uid, current, onDrawing = () => {} }) {
   return (
     <View style={{ gap: 14 }}>
       <Text style={sub}>Zeichnen und dazu notieren.</Text>
-      <ToolButton
-        label={editing ? "Eintrag bearbeiten" : "Neue Skizze"}
-        {...{ tone, disabled }}
-        onPress={() => setOpen(!open)}
-      />
+      {!open && (
+        <ToolButton
+          label={draft ? "Entwurf öffnen" : "Neue Skizze"}
+          {...{ tone, disabled }}
+          onPress={() => {
+            if (isCurrent()) setOpen(true);
+          }}
+        />
+      )}
       {open && (
-        <View style={{ gap: 10 }}>
-          <Text>Titel</Text>
+        <View style={{ gap: 12, padding: 12, borderRadius: 24, backgroundColor: "#191919" }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Skizzeneditor schließen"
+              accessibilityState={{ disabled: disabled || cursorDown }}
+              disabled={disabled || cursorDown}
+              onPress={() => {
+                if (isCurrent() && !line.current) setOpen(false);
+              }}
+              style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
+            >
+              <View
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 14,
+                  backgroundColor: tone.soft,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Tint icon={X} size={18} color={tone.ink} />
+              </View>
+            </Pressable>
+            <Text accessibilityRole="header" style={{ ...formLabel, fontSize: 18, flex: 1 }}>
+              {editing ? "Eintrag bearbeiten" : "Neue Skizze"}
+            </Text>
+          </View>
+          <Text style={formLabel}>Titel</Text>
           <TextInput
             accessibilityLabel="Titel"
             editable={!disabled}
             maxLength={150}
             value={title}
-            onChangeText={name}
+            onChangeText={(value) => {
+              if (isCurrent() && !disabled) name(value);
+            }}
             style={field}
           />
           <RawView
@@ -282,7 +353,7 @@ export function NativeWhiteboard({ tone, uid, current, onDrawing = () => {} }) {
           >
             <SketchPicture strokes={strokes} cursor={controls ? cursorPosition : undefined} />
           </RawView>
-          <View style={row}>
+          <View style={paletteRow}>
             {BOARD_PENS.slice(0, 5).map(([label, color], i) => (
               <Pressable
                 key={label}
@@ -291,61 +362,72 @@ export function NativeWhiteboard({ tone, uid, current, onDrawing = () => {} }) {
                 accessibilityLabel={label}
                 accessibilityState={{ selected: pen === i, disabled: disabled || cursorDown }}
                 disabled={disabled || cursorDown}
-                onPress={() => setPen(i)}
-                style={{
-                  width: 44,
-                  height: 44,
-                  alignItems: "center",
-                  justifyContent: "center",
+                onPress={() => {
+                  if (isCurrent()) setPen(i);
                 }}
+                style={paletteCell}
               >
                 <RawView
                   pointerEvents="none"
                   style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: 15,
-                    backgroundColor: color,
-                    borderWidth: pen === i ? 3 : 1,
-                    borderColor: pen === i ? tone.ink : "#777",
+                    width: 36,
+                    height: 36,
+                    borderRadius: 18,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderWidth: pen === i ? 2 : 0,
+                    borderColor: "#fafafa",
                   }}
-                />
+                >
+                  <RawView
+                    style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: color }}
+                  />
+                </RawView>
               </Pressable>
             ))}
-          </View>
-          <View style={row}>
-            <ToolButton
+            <BoardIconButton
               label="Radierer"
-              tone={tone}
+              Icon={Eraser}
               selected={pen === 5}
               disabled={disabled || cursorDown}
-              onPress={() => setPen(5)}
+              action={() => {
+                if (isCurrent()) setPen(5);
+              }}
             />
-            <ToolButton
+            <BoardIconButton
               label="Letzten Strich zurücknehmen"
-              tone={tone}
+              Icon={Undo}
               disabled={disabled || !history.length || cursorDown}
-              onPress={undo}
+              action={undo}
             />
-            <ToolButton
+            <BoardIconButton
               label="Zeichnung leeren"
-              tone={tone}
+              Icon={Trash}
               disabled={disabled || !strokes.length || cursorDown}
-              onPress={() => {
-                if (!line.current) {
+              action={() => {
+                if (isCurrent() && !line.current) {
                   keep();
                   replace([]);
                 }
               }}
             />
           </View>
-          <ToolButton
-            label="Zeichnen mit Richtungstasten"
-            tone={tone}
-            selected={controls}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Zeichnen mit Richtungstasten"
+            accessibilityState={{ selected: controls, disabled: disabled || cursorDown }}
             disabled={disabled || cursorDown}
-            onPress={() => setControls(!controls)}
-          />
+            onPress={() => {
+              if (isCurrent()) setControls(!controls);
+            }}
+            style={{ minHeight: 44, justifyContent: "center", paddingVertical: 4 }}
+          >
+            <Text style={sub}>
+              {controls
+                ? "Richtungstasten ausblenden"
+                : "Mit Richtungstasten zeichnen: Stift aufsetzen oder abheben."}
+            </Text>
+          </Pressable>
           {controls && (
             <View style={row}>
               <ToolButton
@@ -353,6 +435,7 @@ export function NativeWhiteboard({ tone, uid, current, onDrawing = () => {} }) {
                 tone={tone}
                 disabled={disabled}
                 onPress={() => {
+                  if (!isCurrent() || disabled) return;
                   if (cursorDown) {
                     setCursorDown(false);
                   } else if (draw(cursorPoint(...cursor.current), false)) setCursorDown(true);
@@ -372,14 +455,16 @@ export function NativeWhiteboard({ tone, uid, current, onDrawing = () => {} }) {
               ))}
             </View>
           )}
-          <Text>Text oder Link</Text>
+          <Text style={formLabel}>Text oder Link</Text>
           <TextInput
             accessibilityLabel="Text oder Link"
             editable={!disabled}
             multiline
             maxLength={2000}
             value={note}
-            onChangeText={write}
+            onChangeText={(value) => {
+              if (isCurrent() && !disabled) write(value);
+            }}
             placeholder="Was gehört dazu?"
             style={{ ...field, minHeight: 80, textAlignVertical: "top" }}
           />
@@ -396,6 +481,7 @@ export function NativeWhiteboard({ tone, uid, current, onDrawing = () => {} }) {
               tone={tone}
               disabled={disabled || !draft}
               onPress={() => {
+                if (!isCurrent() || disabled) return;
                 end();
                 resetEditor();
                 setError("");

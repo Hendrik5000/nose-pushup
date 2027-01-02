@@ -36,9 +36,29 @@ module.exports = async ({
       assert(canvas(t), width);
       assert.equal(canvas(t).props.style.aspectRatio, 1.5);
       assert.equal(canvas(t).props.style.backgroundColor, "#121212");
+      const button = (label) =>
+        nodes(t, (n) => n.type === "Pressable" && n.props.accessibilityLabel === label)[0];
+      for (const action of [
+        "Weiß",
+        "Blau",
+        "Grün",
+        "Gelb",
+        "Rot",
+        "Radierer",
+        "Letzten Strich zurücknehmen",
+        "Zeichnung leeren",
+      ]) {
+        assert(button(action), action);
+        assert.equal(button(action).props.style.width, "23%");
+        assert(button(action).props.style.minHeight >= 44);
+      }
+      assert(button("Letzten Strich zurücknehmen").props.disabled);
+      assert(button("Zeichnung leeren").props.disabled);
       canvas(t).props.onLayout({ nativeEvent: { layout: { width: 300, height: 200 } } });
       press(t, "Blau");
       t = screen();
+      assert(button("Blau").props.accessibilityState.selected);
+      assert(!button("Weiß").props.accessibilityState.selected);
       const touch = (x, y) => ({ nativeEvent: { locationX: x, locationY: y, touches: [{}] } });
       canvas(t).props.onResponderGrant(touch(10, 20));
       canvas(t).props.onResponderMove(touch(100, 150));

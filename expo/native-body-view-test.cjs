@@ -14,7 +14,7 @@ module.exports = async function checkBody({
   hideKeyboard,
   dismissals,
 }) {
-  const { NativeBody, BodyTrend } = load("./NativeBody"),
+  const { NativeBody, BodyTrend, bodyChipMinWidth } = load("./NativeBody"),
     { createBodyStore } = load("./native-body");
   const uid = "00000000-0000-4000-8000-000000000201",
     other = "00000000-0000-4000-8000-000000000202";
@@ -51,6 +51,17 @@ module.exports = async function checkBody({
   assert.equal(edit.props.style.flexShrink, 1, "unit sits next to a bounded input");
   assert.equal(edit.props.style.width, 34, "empty input does not occupy the whole row");
   assert.equal(control(view, "Bauch").props.style.minHeight, 44);
+  assert.equal(bodyChipMinWidth("Bauch", 1), 86);
+  assert.equal(bodyChipMinWidth("Oberschenkel", 1), 140);
+  assert(bodyChipMinWidth("Hüfte", 2) > bodyChipMinWidth("Hüfte", 1));
+  // At the real 390px frame (350px inner), four first-row labels no longer squeeze together.
+  const widths = ["Bauch", "Brust", "Hüfte", "Oberarm", "Oberschenkel", "Wade", "Schultern"].map(
+    (k) => bodyChipMinWidth(k, 1),
+  );
+  assert(widths.slice(0, 3).reduce((a, b) => a + b, 0) + 16 <= 350);
+  assert(widths.slice(0, 4).reduce((a, b) => a + b, 0) + 24 > 350);
+  assert(widths.slice(3, 6).reduce((a, b) => a + b, 0) + 16 <= 350);
+  assert(control(view, "Bauch").props.style.maxWidth === "100%");
 
   field(view, "Umfang", "80,5");
   view = screen();
