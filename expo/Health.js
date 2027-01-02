@@ -1,3 +1,9 @@
+import { Modal } from "react-native";
+import { SafeAreaView, useTheme } from "./Theme";
+import ArrowLeft from "lucide-react-native/icons/arrow-left";
+import Home from "lucide-react-native/icons/house";
+import { useLocal } from "./MarketBlocks";
+import { WATCH_BRANDS } from "./watch-brands";
 import { NativeHealthExtra } from "./NativeHealthExtra";
 import { Text, View, ScrollView, TextInput, Pressable, LinearGradient, Tint } from "./Theme";
 import React, { useEffect, useRef, useState, useId } from "react";
@@ -666,7 +672,7 @@ const tabs = [
   ["Fitness", Fitness],
   ["Quellen", Watch],
 ];
-export function Health({ uid, go, account }) {
+export function Health({ uid, go, account, settingsOnly = false }) {
   const [tab, pick] = useState(0),
     [entries, set] = useState([]),
     [status, info] = useState("Deine Werte werden geladen …"),
@@ -760,6 +766,47 @@ export function Health({ uid, go, account }) {
       )}
     </View>
   );
+  const sources = (
+    <>
+      <Connect
+        uid={uid}
+        account={account}
+        day={day}
+        key={uid + ":" + (account?.epoch ?? "none") + ":" + day}
+        entry={entry}
+        compactHeader={settingsOnly}
+        update={(item) => {
+          set((old) =>
+            [item, ...old.filter((x) => x.day !== item.day)].sort((a, b) =>
+              b.day.localeCompare(a.day),
+            ),
+          );
+          reload();
+        }}
+      />
+      <NativeHealthExtra
+        key={uid + ":" + (account?.epoch ?? "none") + ":" + day}
+        uid={uid}
+        account={account}
+        day={day}
+      />
+    </>
+  );
+  if (settingsOnly)
+    return (
+      <View style={{ gap: 16 }}>
+        <View style={{ ...row, gap: 14 }}>
+          <Tint icon={Pulse} color="#badcff" size={22} />
+          <View style={{ flex: 1 }}>
+            <Text style={ink}>Health Connect</Text>
+            <Text style={sub}>Zugriff, manuelle Werte und automatische Aktualisierung</Text>
+          </View>
+        </View>
+        {sources}
+        {manual}
+        <WatchPreferences uid={uid} account={account} />
+      </View>
+    );
   const titleSize = Math.min(32, Math.max(24, width * 0.07));
   return (
     <View style={{ gap: 18, width: "100%", maxWidth: 736, alignSelf: "center" }}>
@@ -911,27 +958,7 @@ export function Health({ uid, go, account }) {
       {tab === 4 && (
         <>
           <Text style={heading}>Datenquellen verbinden</Text>
-          <Connect
-            uid={uid}
-            account={account}
-            day={day}
-            key={uid + ":" + (account?.epoch ?? "none") + ":" + day}
-            entry={entry}
-            update={(item) => {
-              set((old) =>
-                [item, ...old.filter((x) => x.day !== item.day)].sort((a, b) =>
-                  b.day.localeCompare(a.day),
-                ),
-              );
-              reload();
-            }}
-          />
-          <NativeHealthExtra
-            key={uid + ":" + (account?.epoch ?? "none") + ":" + day}
-            uid={uid}
-            account={account}
-            day={day}
-          />
+          {sources}
           <View style={panel}>
             <Text style={heading}>Datenquellen</Text>
             {[...new Set(entries.map((e) => healthSource(e.source) || "Manuell"))].map((source) => {
@@ -957,7 +984,7 @@ import { saveImport } from "./health-data";
 import { BASE_HEALTH, readBaseHealth } from "./health-base-scope";
 import { healthPreviewPermissionState } from "./health-preview-permissions";
 
-export function Connect({ uid, account, day, entry, update }) {
+export function Connect({ uid, account, day, entry, update, compactHeader = false }) {
   const [preview, set] = useState(null),
     [selected, select] = useState([]),
     [chosen, choose] = useState([]),
@@ -1089,7 +1116,7 @@ export function Connect({ uid, account, day, entry, update }) {
   if (!valid()) return null;
   return (
     <View style={panel}>
-      <Text style={heading}>Health Connect</Text>
+      {!compactHeader && <Text style={heading}>Health Connect</Text>}
       <Text style={sub}>
         {available
           ? "Wähle, welche heutigen Werte Alo jetzt auf deinem Gerät lesen darf. Nur ausdrücklich ausgewählte Vorschauwerte werden beim Speichern an dein Alo-Konto übertragen."
@@ -1186,5 +1213,119 @@ export function Connect({ uid, account, day, entry, update }) {
         }}
       />
     </View>
+  );
+}
+
+export function WatchPreferences({ uid, account }) {
+  const [saved, save, ready] = useLocal(
+    "health.watch." + uid,
+    [],
+    (list) =>
+      Array.isArray(list) &&
+      list.length <= 5 &&
+      new Set(list).size === list.length &&
+      list.every((id) => WATCH_BRANDS.some((item) => item.id === id)),
+  );
+  const [selection, select] = useState(null);
+  const brand = selection ?? saved[0] ?? "galaxy";
+  const primary = WATCH_BRANDS.find((b) => b.id === saved[0]);
+  const current = () => ready && account?.owner === uid && account.current();
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={{ ...row, gap: 14 }}>
+        <Tint icon={Watch} color="#badcff" size={22} />
+        <View style={{ flex: 1 }}>
+          <Text style={ink}>Smartwatch</Text>
+          <Text style={sub}>Daten über Health Connect oder manuell übernehmen</Text>
+        </View>
+      </View>
+      <View style={panel}>
+        <Text style={ink}>{primary?.label ?? "Keine Uhr hinterlegt"}</Text>
+        {primary && <Text style={sub}>{primary.hint}</Text>}
+        <View style={{ ...row, flexWrap: "wrap" }}>
+          {WATCH_BRANDS.map((b) => (
+            <Button
+              key={b.id}
+              label={b.label}
+              active={brand === b.id}
+              disabled={!ready}
+              style={{ borderRadius: 22, minWidth: "30%", flexGrow: 1 }}
+              action={() => {
+                if (current()) select(b.id);
+              }}
+            />
+          ))}
+        </View>
+        <Button
+          label={primary ? "Gerät aktualisieren" : "Uhr merken"}
+          active
+          disabled={!ready}
+          action={() => {
+            if (current()) save([brand, ...saved.filter((id) => id !== brand)].slice(0, 5));
+          }}
+        />
+        {primary && (
+          <Button
+            label="Gerät entfernen"
+            action={() => {
+              if (current()) {
+                save(saved.slice(1));
+                select(null);
+              }
+            }}
+          />
+        )}
+        <Text style={sub}>
+          Die Auswahl bleibt auf diesem Gerät. Sie koppelt keine Uhr per Bluetooth. Gib die Werte in
+          der Begleit-App für Health Connect frei und lade sie oben. Ein Dateiimport ist hier noch
+          nicht verfügbar.
+        </Text>
+      </View>
+    </View>
+  );
+}
+export function NativeHealthSettings({ uid, account, close, home }) {
+  const { light } = useTheme();
+  const { width } = useWindowDimensions();
+  return (
+    <Modal visible animationType="none" onRequestClose={close}>
+      <SafeAreaView originalColors style={{ flex: 1, backgroundColor: light ? "white" : "black" }}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            gap: 20,
+            paddingHorizontal: width < 640 ? 16 : 32,
+            paddingTop: 20,
+            paddingBottom: 112,
+          }}
+        >
+          <View style={row}>
+            <Button
+              label="Zurück zu Apps"
+              Icon={ArrowLeft}
+              only
+              action={close}
+              style={{ borderRadius: 22 }}
+            />
+            <View style={{ flex: 1 }}>
+              <Text accessibilityRole="header" style={{ ...heading, textAlign: "center" }}>
+                Alo Health
+              </Text>
+              <Text style={{ ...sub, textAlign: "center" }}>
+                Health Connect und Smartwatch-Verbindungen.
+              </Text>
+            </View>
+            <Button
+              label="Startseite"
+              Icon={Home}
+              only
+              action={home}
+              style={{ borderRadius: 22 }}
+            />
+          </View>
+          <Health uid={uid} account={account} settingsOnly />
+        </ScrollView>
+      </SafeAreaView>
+    </Modal>
   );
 }

@@ -5,26 +5,64 @@ import Next from "lucide-react-native/icons/chevron-right";
 import { Text, View, ScrollView, Pressable, SafeAreaView, Tint, useTheme } from "./Theme";
 import { Illustration } from "./MarketArt";
 import { games } from "./games";
-import { useLocal } from "./MarketBlocks";
-
-const defaults = { showHints: true, reduceMenuMotion: false };
-const valid = (v) =>
-  v != null && typeof v.showHints === "boolean" && typeof v.reduceMenuMotion === "boolean";
+import * as vault from "expo-secure-store";
+import { gameOptionsStore, defaultOptions } from "./game-options";
+const storage = gameOptionsStore(vault);
 const label = { fontSize: 15, fontWeight: "600", color: "#fafafa" };
 const small = { fontSize: 13, color: "#bbb", lineHeight: 18.2 };
 const row = { flexDirection: "row", alignItems: "center", gap: 16 };
 export function useGameOptions(uid, game) {
-  const [value, save, ready] = useLocal("games.options." + uid + "." + game, defaults, valid);
-  const latest = useRef(value);
-  latest.current = value;
+  const [state, set] = useState(null);
+  const [revision, retry] = useState(0);
+  const owner = useRef(null);
+  useEffect(() => {
+    const token = { uid, game, version: 0 };
+    owner.current = token;
+    storage
+      .read(uid, game)
+      .then((value) => {
+        if (owner.current !== token) return;
+        token.value = value;
+        set({ token, value });
+      })
+      .catch(() => {
+        if (owner.current === token) set({ token, failed: true });
+      });
+    return () => {
+      owner.current = null;
+    };
+  }, [uid, game, revision]);
+  const token = state?.token;
+  const ready = !!state?.value && token.uid === uid && token.game === game;
   function toggle(key) {
-    if (!ready || !Object.hasOwn(defaults, key)) return;
-    latest.current = { ...latest.current, [key]: !latest.current[key] };
-    save(latest.current);
+    if (!ready || owner.current !== token || !Object.hasOwn(defaultOptions, key)) return;
+    const value = { ...token.value, [key]: !token.value[key] };
+    const version = ++token.version;
+    token.value = value;
+    set({ token, value, pending: true });
+    storage
+      .write(uid, game, value)
+      .then(() => {
+        if (owner.current === token && token.version === version)
+          set({ token, value, saved: true });
+      })
+      .catch(() => {
+        if (owner.current === token && token.version === version) set({ token, failed: true });
+      });
   }
-  return { value, ready, toggle };
+  return {
+    value: ready ? state.value : defaultOptions,
+    ready,
+    toggle,
+    failed: state?.failed,
+    saved: state?.saved,
+    pending: state?.pending,
+    reload: () => {
+      set(null);
+      retry((n) => n + 1);
+    },
+  };
 }
-
 // Only animate menu content. The board and its timers are never delayed.
 export function GameMenu({ reduced, children }) {
   const [opacity] = useState(() => new Animated.Value(1));
@@ -122,9 +160,28 @@ export function GameControls({ options, current }) {
           </View>
         </Pressable>
       ))}
-      <Text style={{ ...small, marginTop: 8 }}>
-        Gilt für dieses Spiel und dein Konto auf diesem Gerät.
+      <Text accessibilityLiveRegion="polite" style={{ ...small, marginTop: 8 }}>
+        {options.failed
+          ? "Einstellungen nicht verfügbar. Prüfe den lokalen Speicher und versuche es erneut."
+          : !ready
+            ? "Einstellungen werden geladen …"
+            : options.pending
+              ? "Wird gespeichert …"
+              : options.saved
+                ? "Auf diesem Gerät gespeichert."
+                : "Gilt für dieses Spiel und dein Konto auf diesem Gerät."}
       </Text>
+      {options.failed && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            if (current()) options.reload();
+          }}
+          style={{ justifyContent: "center", minHeight: 44 }}
+        >
+          <Text style={label}>Erneut versuchen</Text>
+        </Pressable>
+      )}
     </View>
   );
 }

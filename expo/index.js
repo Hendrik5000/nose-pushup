@@ -21,7 +21,7 @@ import {
 import { NativeMiraModelNotice } from "./NativeMiraModelNotice";
 import { createNativeMiraPreferenceGateway } from "./mira-native-model";
 import { createMiraChatTitle } from "./mira-chat-title";
-import { Health } from "./Health";
+import { Health, NativeHealthSettings } from "./Health";
 import { NativeAlarm } from "./NativeAlarm";
 import { isValidAlarmTime } from "./alarm-time";
 import { Inbox } from "./Inbox";
@@ -643,7 +643,7 @@ function Shell({
   }
   const pendingTool = useRef(null);
   const pendingAlarmTime = useRef(null);
-  const [gameSettings, showGameSettings] = useState(false);
+  const [appSettings, showAppSettings] = useState(null);
   const pendingMuscleExercise = useRef(null);
   const go = (p, pathId) => {
     if (routeNow.current === "Werkzeuge" && boardNavigation.current) {
@@ -656,14 +656,14 @@ function Shell({
     navigate(p, pathId);
   };
   function navigate(p, pathId) {
-    if (p === "Spieleinstellungen") {
+    if (p === "Spieleinstellungen" || p === "Health-Einstellungen") {
       if (settingsCurrent()) {
         Keyboard.dismiss();
-        showGameSettings(true);
+        showAppSettings(p);
       }
       return;
     }
-    if (gameSettings) showGameSettings(false);
+    if (appSettings) showAppSettings(null);
     if (
       (p === "Einstellungen" || page === "Einstellungen") &&
       (!spotlightAccount.current() || routeNow.current !== page)
@@ -1197,11 +1197,21 @@ function Shell({
             open={open}
             busy={busy}
           />
-          {page === "Einstellungen" && gameSettings && (
+          {page === "Einstellungen" && appSettings === "Spieleinstellungen" && (
             <NativeGameSettings
               uid={uid}
               current={settingsCurrent}
-              close={() => showGameSettings(false)}
+              close={() => showAppSettings(null)}
+            />
+          )}
+          {page === "Einstellungen" && appSettings === "Health-Einstellungen" && (
+            <NativeHealthSettings
+              uid={uid}
+              account={spotlightAccount}
+              close={() => showAppSettings(null)}
+              home={() => {
+                if (settingsCurrent()) go("Apps");
+              }}
             />
           )}
           {page === "Werkzeuge" && <LibraryGlow />}

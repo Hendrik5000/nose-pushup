@@ -73,7 +73,7 @@ module.exports = function checkNativeAppSettings({ load, theme, width }) {
       const results = NativeAppSettingsResults({ all: true, go: (p) => visits.push(p) });
       const json = JSON.stringify(results);
       assert(json.includes("API-Verwaltung fehlt"));
-      assert(json.includes("Smartwatch-Verbindung fehlt"));
+      assert(json.includes("Uhrauswahl lokal, kein direkter Sensorzugriff"));
       assert(json.includes("Hilfen je Spiel · auf diesem Gerät"));
       const alarm = button(results, "Wecker-Einstellungen öffnen");
       assert.equal(alarm.props.disabled, false);
@@ -82,7 +82,7 @@ module.exports = function checkNativeAppSettings({ load, theme, width }) {
       assert.deepEqual(visits.splice(0), ["Wecker"]);
       for (const [label, expected] of [
         ["Mira-Einstellungen öffnen", "Mira-Einstellungen"],
-        ["Alo Health-Einstellungen öffnen", "Health"],
+        ["Alo Health-Einstellungen öffnen", "Health-Einstellungen"],
         ["Spiele öffnen", "Spieleinstellungen"],
       ]) {
         const hit = button(results, label);

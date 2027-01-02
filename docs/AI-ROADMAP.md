@@ -3689,3 +3689,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] DE-061 teilweise umgesetzt. Nexus-Zeilen, unbekannter Zähler, lautlose Räume und allgemeine Hinweise anhand der gemeinsamen Web-Regeln. Tests mit Kontowechsel, 0/1/2/100 und unbekannter Anzahl.
 - [x] DE-036/037 und DE-077 teilweise umgesetzt. Rasterränder, Suchleiste, Leermeldung, Gruppen und Zeilen dem Webcode angeglichen. 59 Expo-Prüfungen, 22 synthetische Bildtests und Abgleich geteilter Quellen bestanden.
 - [ ] Gerätevergleich mit identischen Konten, echtem Nachrichteneingang, Android und Web aus demselben Stand. Keine vollständige Freigabe. Unter anderem fehlen Wecker und Browser in der Bibliothek, einzelne Einstellungsdetails sowie vollständige Nexus-Unterhaltungsfunktionen.
+
+### 2027-01-02 · Android 1.0.21 · PR #1224
+
+- [x] AN-048 und DE-078 teilweise umgesetzt. Eigene Spieleliste und Detailansichten mit zwei kontogetrennten Optionen, Hinweise in der Sammlung und Steuerung im Schach-Pausenmenü. Neue Tests für schnellen Seitenwechsel, ungültige Daten und die Zurück-Navigation.
+- [x] Health-Einstellungsseite mit bestehender Health-Connect-Auswahl, manuellen Werten und sechs aus der Webquelle übernommenen Geräteoptionen. JSX mit Kontowechsel, Entfernen, 320/390/768 und beiden Farbschemata geprüft.
+- [ ] Reale Bildpaare und Geräteabnahme, Spielehilfen-Synchronisierung, Smartwatch-Dateiimport, weitere Spiele und Mira-Anbieterverwaltung bleiben offen. Keine vollständige Freigabe.

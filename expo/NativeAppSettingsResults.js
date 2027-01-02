@@ -11,7 +11,7 @@ import { matchesSettingsSearch } from "./profile-settings";
 
 const routes = {
   mira: { page: "Mira-Einstellungen", Icon: MiraMark, turn: 115, partial: true },
-  health: { page: "Health", Icon: HeartPulse, turn: -40, partial: true },
+  health: { page: "Health-Einstellungen", Icon: HeartPulse, turn: -40, partial: true },
   alarm: { page: "Wecker", Icon: Bell, turn: -160, partial: true },
   games: { page: "Spieleinstellungen", Icon: Gamepad2, turn: 170, partial: true },
 };
@@ -38,7 +38,7 @@ export function nativeAppSettingsResults(query, all = false) {
           : entry.id === "games"
             ? "Hilfen je Spiel · auf diesem Gerät"
             : entry.id === "health"
-              ? "Health Connect · Smartwatch-Verbindung fehlt"
+              ? "Health Connect · Uhrauswahl lokal, kein direkter Sensorzugriff"
               : "Mira-Einstellungen öffnen · API-Verwaltung fehlt",
     }));
 }
