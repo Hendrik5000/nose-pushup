@@ -11,8 +11,8 @@ const label = { color: "#fafafa", fontSize: 14, fontWeight: "600", lineHeight: 2
  * Use the captured shell account lease, optional verified backend gateway,
  * and only the receipt from the actual successful native transport response.
  */
-export function NativeMiraModelNotice({ account, gateway, receipt }) {
-  const [expanded, setExpanded] = useState(false);
+export function NativeMiraModelNotice({ account, gateway, receipt, initialExpanded = false }) {
+  const [expanded, setExpanded] = useState(initialExpanded);
   const [web, setWeb] = useState(null);
   const [pending, setPending] = useState(null);
   const sequence = useRef(0);
