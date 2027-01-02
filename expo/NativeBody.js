@@ -363,6 +363,8 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
                     maxLength={6}
                     accessibilityLabel="Umfang"
                     keyboardType="decimal-pad"
+                    returnKeyType="done"
+                    submitBehavior="blurAndSubmit"
                     placeholder="cm"
                     placeholderTextColor="#999"
                     style={{

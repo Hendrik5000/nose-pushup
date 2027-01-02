@@ -183,8 +183,25 @@ def matching_nodes(xml, label):
 
 
 def ui_xml():
-    shell("uiautomator", "dump", "/sdcard/alo-visual-review.xml", timeout=12)
-    return adb("exec-out", "cat", "/sdcard/alo-visual-review.xml")
+    # UiAutomator can print a failure while exiting successfully. Never let a
+    # failed dump accidentally reuse the preceding screen. This path is a
+    # temporary file created by our isolated CI emulator, never a user file.
+    location = "/sdcard/alo-visual-review.xml"
+    for attempt in range(3):
+        try:
+            shell("rm", "-f", location, timeout=4)
+            receipt = shell("uiautomator", "dump", location, timeout=12)
+            if "error" in receipt.lower() or location not in receipt:
+                raise ET.ParseError("Fresh hierarchy not produced")
+            data = adb("exec-out", "cat", location, timeout=5)
+            root = ET.fromstring(data)
+            if root.tag != "hierarchy" or root.find(".//node") is None:
+                raise ET.ParseError("Empty UI hierarchy")
+            return data
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ET.ParseError):
+            if attempt != 2:
+                time.sleep(0.35)
+    raise ET.ParseError("Fresh isolated emulator hierarchy not available")
 
 
 def expect_label(label, tap=False, timeout=35):

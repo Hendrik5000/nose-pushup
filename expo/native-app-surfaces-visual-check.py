@@ -75,6 +75,18 @@ class SurfaceGuards(unittest.TestCase):
         self.assertFalse(helper.valid_evidence(visual, native, web, HEAD, {"library": hashes["library"]}, hashes))
         self.assertFalse(helper.valid_evidence(visual, native, web, HEAD, hashes, {**hashes, "nexus": "f" * 64}))
 
+    def test_ui_dump_never_reads_stale_xml(self):
+        path = "/sdcard/alo-visual-review.xml"
+        xml = b"<hierarchy><node /></hierarchy>"
+        with patch.object(visual, "shell", side_effect=["", "ERROR: could not get idle state.", "", "UI hierchary dumped to: "+path]) as shell, patch.object(visual, "adb", return_value=xml) as adb, patch.object(visual.time, "sleep"):
+            self.assertEqual(visual.ui_xml(), xml)
+            self.assertEqual(shell.call_args_list[0].args, ("rm","-f",path))
+            self.assertEqual(shell.call_args_list[2].args, ("rm","-f",path))
+            self.assertEqual(adb.call_count, 1)
+        with patch.object(visual, "shell", side_effect=["", "ERROR: could not get idle state."]*3), patch.object(visual, "adb") as adb, patch.object(visual.time, "sleep"):
+            with self.assertRaises(ET.ParseError): visual.ui_xml()
+            adb.assert_not_called()
+
     def test_same_run_required(self):
         proof = {"package": visual.APP_ID, "actualEmulator": visual.SERIAL, "offline": True,
                  "syntheticFixture": True, "logicalDisplay": [390, 800],

@@ -35,6 +35,14 @@ module.exports = async function checkBody({
   await settle();
   let view = screen();
   assert(control(view, "Für heute merken").props.disabled, "no invented default");
+  const edit = nodes(
+    view,
+    (n) => n.type === "TextInput" && n.props.accessibilityLabel === "Umfang",
+  )[0];
+  assert.equal(edit.props.returnKeyType, "done");
+  assert.equal(edit.props.submitBehavior, "blurAndSubmit");
+  assert.equal(edit.props.onSubmitEditing, undefined, "keyboard Done must not save a measurement");
+
   field(view, "Umfang", "80,5");
   view = screen();
   assert.equal(control(view, "Für heute merken").props.disabled, false);

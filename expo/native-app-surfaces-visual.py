@@ -616,10 +616,29 @@ def capture_surfaces(visual, shots, news, permit):
         visual.shell("input", "tap", str(x), str(y))
         visual.stable_ime_visibility(expected=True)
         visual.shell("input", "text", "82")
+        # A normal Done/Enter action commits only the input focus, not the
+        # measurement. It avoids leaving the cursor blinking in the field.
+        visual.shell("input", "keyevent", "66")
         if visual.stable_ime_visibility():
             visual.shell("input", "keyevent", "4")
             visual.stable_ime_visibility(expected=False)
-        wait_draft(visual, news, lambda v: body_draft(v, True))
+        # Android can retain the scroll offset used to bring the field above
+        # the keyboard. Restore the top of the same modal before accepting
+        # both the selected Bauch button and unchanged 82-cm edit.
+        for attempt in range(4):
+            xml = visual.ui_xml()
+            visible = news.app_visible(visual, xml)
+            if body_draft(visible, True):
+                break
+            if attempt == 3:
+                raise RuntimeError("Measured draft and selected body area not observed together")
+            field = body_field(visible)
+            visual.insist(field is not None and field.attrib.get("text") == "82" and native_control_state(visible, "Für heute merken", True),
+                          "Body draft value not confirmed before scroll")
+            left, top, right, bottom = news.scroll_bounds(visual, xml)
+            x = right - 12
+            y = top + (bottom-top)//4
+            visual.shell("input", "swipe", str(x), str(y), str(x), str(y+min(300,(bottom-top)//2)), "350")
         shot("tools-body", body_labels, lambda v: body_draft(v, True))
         # No save: close/re-open and prove the empty draft stayed unsaved.
         open_draft_tool(visual, news, "Körpermaße", body_labels, query="Umfang")
