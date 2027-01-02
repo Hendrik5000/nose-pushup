@@ -32,6 +32,7 @@ const modules = [
   "race",
   "mira-race-operation",
   "training-tools",
+  "training-dates",
   "workout-wheel",
   "strength-rank",
   "life-rpg",
@@ -160,7 +161,7 @@ sources.push([
   between(read("calisthenics"), "export type CaliUnit", "export type FatigueLevel"),
 ]);
 // Native and Web use the same search, recency, units, skill progress and exercise families.
-for (const name of ["exercise-library", "exercise-tone"])
+for (const name of ["exercise-library", "exercise-tone", "workout-history"])
   sources.push([name + ".ts", read(name).replace('"./calisthenics"', '"./cali-paths"')]);
 sources.push(["sports-catalog.ts", read("sports-catalog").replace("@/lib/football", "./football")]);
 sources.push([

@@ -3,7 +3,7 @@ import { AppState, useWindowDimensions } from "react-native";
 import { randomUUID } from "expo-crypto";
 import CalendarDays from "lucide-react-native/icons/calendar-days";
 import * as vault from "expo-secure-store";
-import { Pressable, Text, TextInput, View, useTheme } from "./Theme";
+import { Pressable, Text, TextInput, View, Tint, useTheme } from "./Theme";
 import { draftFieldHeight, draftRemaining } from "./native-draft-layout";
 import { chooseCapsuleDate } from "./native-capsule-date";
 import { nativeCapsuleDateBridge } from "./native-capsule-date-bridge";
@@ -279,7 +279,7 @@ export function NativeCapsule({
         />
       )}
       <View style={{ gap: 6 }}>
-        <Text style={label}>Was soll dein späteres Ich wissen?</Text>
+        <Text style={{ ...label, fontSize: 14 }}>Was soll dein späteres Ich wissen?</Text>
         <TextInput
           value={text}
           onChangeText={(value) => {
@@ -349,7 +349,7 @@ export function NativeCapsule({
       </View>
       {time === "own" && (
         <View style={{ gap: 6 }}>
-          <Text style={label}>Tag</Text>
+          <Text style={{ ...label, fontSize: 14 }}>Tag</Text>
           <View
             style={
               typeof dateBridge?.chooseDate === "function"
@@ -389,7 +389,7 @@ export function NativeCapsule({
                 onPress={() => void pickDate()}
                 style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
               >
-                <CalendarDays size={20} color={tone.ink} />
+                <Tint icon={CalendarDays} size={20} color="#fafafa" />
               </Pressable>
             )}
           </View>
