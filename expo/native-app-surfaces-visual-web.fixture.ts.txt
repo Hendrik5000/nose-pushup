@@ -255,7 +255,12 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   // Match the native unsaved draft, through real Web clock controls. Do not
   // enable or save a browser alarm and do not play a tone.
   const alarmLibrary = await library();
-  await alarmLibrary.getByRole("region", { name: "App-Liste" }).getByLabel("Wecker", { exact: true }).click();
+  // AloMobileShell renders this tile as a real link with visible label and an
+  // aria-hidden AppIcon, not an aria-labelled control (run #50 timed out there).
+  const alarmLink = alarmLibrary.getByRole("region", { name: "App-Liste" }).getByRole("link", { name: "Wecker", exact: true });
+  await expect(alarmLink).toHaveCount(1);
+  await expect(alarmLink).toHaveAttribute("href", "/alarm");
+  await alarmLink.click();
   await expect(page).toHaveURL(/\/alarm$/);
   const hourWheel = page.getByRole("spinbutton", { name: "Stunde", exact: true });
   const minuteWheel = page.getByRole("spinbutton", { name: "Minute", exact: true });

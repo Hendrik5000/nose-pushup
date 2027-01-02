@@ -34,6 +34,7 @@ function fixture({
     events = new Map(),
     appListeners = new Set();
   const calls = [];
+  const statusProps = [];
   let clock = 0,
     valid = true,
     nextTimer = 0;
@@ -123,6 +124,13 @@ function fixture({
     },
     "./Theme": {},
     "./VoiceDisplay": { VoiceIsland: "VoiceIsland", Transcript: "Transcript" },
+    "expo-crypto": { randomUUID: require("node:crypto").randomUUID },
+    "./NativeMiraLiveStatus": {
+      useNativeMiraLiveStatus: (props) => {
+        statusProps.push(props);
+        return { control: { type: "LiveStatusControl", props: {}, children: [] } };
+      },
+    },
     "./Art": { MiraMark: "MiraMark" },
     "./Tools": { SUPER_TOOLS: [] },
   };
@@ -207,6 +215,7 @@ function fixture({
   render();
   return {
     calls,
+    statusProps,
     contains,
     press,
     emit,
@@ -228,10 +237,18 @@ const off = "Sprachgespräch beenden und Mikrofon ausschalten";
   assert.equal(f.count("get"), 1);
   assert.equal(f.count("request"), 0);
   assert.equal(f.count("start"), 1);
+  const statusKey = f.statusProps[0].sessionKey;
+  assert.match(statusKey, /^[0-9a-f-]{36}$/);
   f.emit("start");
   assert(f.contains("Ich höre zu."));
+  assert(f.contains("LiveStatusControl"));
+  assert.equal(f.statusProps.at(-1).sessionKey, statusKey);
+  assert.equal(f.statusProps.at(-1).phase, "listening");
+  assert.equal(f.statusProps.at(-1).paused, false);
   f.press(off);
   assert(f.contains("Das Mikrofon ist aus."));
+  assert.equal(f.statusProps.at(-1).sessionKey, statusKey);
+  assert.equal(f.statusProps.at(-1).paused, true);
   assert.equal(f.count("abort"), 1);
   f.emit("end");
   f.emit("error", { error: "no-speech" });
@@ -240,6 +257,9 @@ const off = "Sprachgespräch beenden und Mikrofon ausschalten";
   f.press(on);
   await yieldMicrotasks();
   assert.equal(f.count("start"), 2);
+  f.invalidate();
+  f.contains("LiveStatusControl");
+  assert.equal(f.statusProps.at(-1).sessionKey, null);
   f.dispose();
 
   // First-use permission interrupts the activity: never start in background,

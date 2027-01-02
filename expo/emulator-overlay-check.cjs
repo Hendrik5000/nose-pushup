@@ -17,6 +17,7 @@ const {
   BLOCKED_PERMISSIONS,
   prepareEmulatorOverlay,
   isolateEmulatorExternalNavigation,
+  isolateMiraLiveStatus,
   readEmulatorSources,
   isolateEmulatorManifest,
 } = require("./prepare-emulator.cjs");
@@ -161,6 +162,7 @@ assert.deepEqual(
     "IncomingShare.kt",
     "LiveTimerBridge.kt",
     "Mira.js",
+    "NativeMiraLiveStatus.js",
     "NativeNotificationSettings.js",
     "NativePrivacy.js",
     "News.js",
@@ -174,6 +176,7 @@ assert.deepEqual(
     "native-haptic-bridge.js",
     "native-image-workshop-bridge.js",
     "native-launcher-linking.js",
+    "native-mira-live-status.js",
     "native-pdf-bridge.js",
     "native-system-alarm-bridge.js",
     "native-workout-health-bridge.js",
@@ -382,6 +385,25 @@ for (const type of ["HEART_RATE", "DISTANCE", "EXERCISE", "WEIGHT"])
   assert(BLOCKED_PERMISSIONS.includes("android.permission.health.READ_" + type));
 assert(guarded["LiveTimerBridge.kt"].includes('!context.packageName.endsWith(".emulator")'));
 assert(guarded["NativeLiveRestTimer.js"].includes("NativeModules.AloLiveTimer"));
+assert(guarded["NativeMiraLiveStatus.js"].includes("control: null"));
+assert(!guarded["NativeMiraLiveStatus.js"].includes("NativeModules"));
+assert(!guarded["NativeMiraLiveStatus.js"].includes("PermissionsAndroid"));
+assert(guarded["native-mira-live-status.js"].includes("Offline-UI-Test"));
+for (const marker of [
+  "showMiraLiveStatus",
+  "cancelMiraLiveStatus",
+  "getMiraLiveStatus",
+  "alo_mira_live",
+  "miraLifecycle",
+])
+  assert(!guarded["LiveTimerBridge.kt"].includes(marker), "Production Mira Live bridge leaked");
+for (const file of ["NativeMiraLiveStatus.js", "native-mira-live-status.js", "LiveTimerBridge.kt"])
+  assert.throws(() =>
+    isolateMiraLiveStatus({
+      ...offlineSources,
+      [file]: offlineSources[file] + "\n// unreviewed change",
+    }),
+  );
 assert(!guarded["LiveTimerBridge.kt"].includes("context.startActivity(intent)"));
 assert(!guarded["LiveTimerBridge.kt"].includes("context.startActivity(promotionIntent)"));
 assert(!guarded["LiveTimerBridge.kt"].includes("ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS"));
