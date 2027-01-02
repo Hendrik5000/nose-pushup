@@ -12,6 +12,7 @@ import Home from "lucide-react-native/icons/house";
 import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import { MiraMark } from "./Art";
 import { NativeProfileSocial } from "./NativeProfileSocial";
+import { NativeNotificationSettings } from "./NativeNotificationSettings";
 import { View, Text, Pressable, TextInput, LinearGradient, Tint } from "./Theme";
 import React, { useState, useEffect, useRef } from "react";
 import { Image, Alert } from "react-native";
@@ -388,17 +389,7 @@ function Overview({
         return (
           <>
             {links(["Postfach"])}
-            <Action
-              press={() =>
-                device(() =>
-                  Linking.sendIntent("android.settings.APP_NOTIFICATION_SETTINGS", [
-                    { key: "android.provider.extra.APP_PACKAGE", value: "app.lovable.nosypushup" },
-                  ]),
-                )
-              }
-            >
-              Android-Benachrichtigungen
-            </Action>
+            <NativeNotificationSettings />
           </>
         );
       case "privacy":

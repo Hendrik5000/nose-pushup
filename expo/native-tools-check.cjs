@@ -1057,6 +1057,57 @@ async function run() {
     delete native.NativeModules.AloHealth;
     delete native.PermissionsAndroid;
   }
+  {
+    delete cache["./MarketBlocks"];
+    const { NativeNotificationSettings } = load("./NativeNotificationSettings");
+    let status = "permission";
+    const requests = [],
+      opens = [];
+    native.NativeModules.AloLiveTimer = {
+      getNotificationReadiness: async () => status,
+      openNotificationSettings: async (channel) => {
+        opens.push(channel);
+        return true;
+      },
+    };
+    native.PermissionsAndroid = {
+      request: async (permission) => {
+        requests.push(permission);
+        return "denied";
+      },
+    };
+    const screen = () => render(NativeNotificationSettings, {});
+    screen();
+    await settle();
+    let settings = screen();
+    assert(text(settings).includes("Benachrichtigungsberechtigung fehlt"));
+    assert.deepEqual(requests, []);
+    press(settings, "Berechtigung anfragen");
+    await settle();
+    assert.deepEqual(requests, ["android.permission.POST_NOTIFICATIONS"]);
+    press(screen(), "Android-Einstellungen öffnen");
+    await settle();
+    assert.deepEqual(opens, [false]);
+    status = "channel-disabled";
+    appListener("active");
+    await settle();
+    settings = screen();
+    assert(text(settings).includes("Live-Timer-Kanal ist ausgeschaltet"));
+    assert(!text(settings).includes("Berechtigung anfragen"));
+    press(settings, "Live-Timer-Kanal öffnen");
+    await settle();
+    assert.deepEqual(opens, [false, true]);
+    // A stale visible action must not open another screen when the OS changes.
+    status = "unsupported";
+    press(screen(), "Live-Timer-Kanal öffnen");
+    await settle();
+    assert.deepEqual(opens, [false, true]);
+    assert(text(screen()).includes("nicht verfügbar"));
+    assert(!text(screen()).includes("Android-Einstellungen öffnen"));
+    reset();
+    delete native.NativeModules.AloLiveTimer;
+    delete native.PermissionsAndroid;
+  }
   const source = fs.readFileSync(path.join(__dirname, "index.js"), "utf8");
   assert(
     source.includes('page === "Werkzeuge" && (') &&

@@ -6,9 +6,11 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -28,6 +30,45 @@ class LiveTimerBridge(private val context: ReactApplicationContext) : ReactConte
     private fun allowed(): Boolean =
         available() && manager.areNotificationsEnabled() &&
         (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+
+    /** Read actual device settings without creating a channel or posting anything. */
+    @ReactMethod
+    fun getNotificationReadiness(promise: Promise) {
+        try {
+            if (!available()) { promise.resolve("unsupported"); return }
+            if (Build.VERSION.SDK_INT >= 33 &&
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                promise.resolve("permission"); return
+            }
+            if (!manager.areNotificationsEnabled()) { promise.resolve("disabled"); return }
+            val channel = manager.getNotificationChannel(channelId)
+            promise.resolve(when {
+                channel == null -> "channel-new"
+                channel.importance == NotificationManager.IMPORTANCE_NONE -> "channel-disabled"
+                else -> "enabled"
+            })
+        } catch (_: Exception) { promise.resolve("failed") }
+    }
+
+    /** Only the actual Alo package and the existing, fixed timer channel can be opened. */
+    @ReactMethod
+    fun openNotificationSettings(channel: Boolean, promise: Promise) {
+        try {
+            if (!available() || context.lifecycleState != com.facebook.react.common.LifecycleState.RESUMED) {
+                promise.resolve(false); return
+            }
+            if (channel && manager.getNotificationChannel(channelId) == null) {
+                promise.resolve(false); return
+            }
+            val intent = Intent(if (channel) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                if (channel) putExtra(Settings.EXTRA_CHANNEL_ID, channelId)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            promise.resolve(true)
+        } catch (_: Exception) { promise.resolve(false) }
+    }
 
     @ReactMethod
     @Synchronized

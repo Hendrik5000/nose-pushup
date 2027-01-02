@@ -2483,3 +2483,29 @@ verifyMiraAnswerCopy()
     console.error(error);
     process.exitCode = 1;
   });
+
+// Native notification settings: real system status is loaded asynchronously; no request on mount.
+const notificationSettings = JSON.stringify(
+  load("./NativeNotificationSettings").NativeNotificationSettings(),
+);
+for (const label of [
+  "Android-Benachrichtigungen",
+  "Android-Status wird geprüft",
+  "Status aktualisieren",
+  "noch nicht als Android-Push",
+])
+  assert(notificationSettings.includes(label), label);
+assert(!notificationSettings.includes("Berechtigung anfragen"));
+const { normalizeNotificationReadiness, notificationActions } = load("./notification-readiness");
+assert.equal(normalizeNotificationReadiness("malformed"), "failed");
+assert.deepEqual(notificationActions("permission"), { request: true, app: true, channel: false });
+assert.deepEqual(notificationActions("channel-disabled"), {
+  request: false,
+  app: true,
+  channel: true,
+});
+assert.deepEqual(notificationActions("channel-new"), { request: false, app: true, channel: false });
+for (const state of ["unsupported", "failed", "loading"]) {
+  assert.deepEqual(notificationActions(state), { request: false, app: false, channel: false });
+}
+console.log("Native notification settings checks passed");
