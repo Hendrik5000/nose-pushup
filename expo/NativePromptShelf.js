@@ -413,7 +413,7 @@ export function NativePromptShelf({ tone, uid, current, openMira, travel = false
       )}
       <Text style={sub}>
         {inbox
-          ? "Nur auf diesem Gerät und in diesem Konto gespeichert. Dateien, Android-Teilen-Empfang, Alo-Sammlungen und Web-Synchronisierung noch nicht verfügbar."
+          ? "Nur auf diesem Gerät und in diesem Konto gespeichert. Lokale Ordner findest du unter Sammlungen. Web-Sammlungen, Anhänge und Web-Synchronisierung sind noch nicht verfügbar."
           : travel
             ? "Nur auf diesem Gerät und in diesem Konto gespeichert. Keine Dateianhänge, separate Offline-Datei oder Web-Synchronisierung verfügbar. Bis zu 25 kurze Reisen, maximal " +
               PROMPT_LIMIT +
