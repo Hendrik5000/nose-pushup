@@ -50,6 +50,14 @@ def evidence():
 
 
 class SurfaceGuards(unittest.TestCase):
+    def test_nexus_requires_current_exact_unread_accessibility(self):
+        actual = [(label, 400, ET.Element("node")) for label in helper.NEXUS_LABELS]
+        self.assertTrue(helper.labels(actual, helper.NEXUS_LABELS))
+        for invalid in ("1 ungelesen", "1", "Ungelesen-Status nicht verfügbar"):
+            stale = [(invalid if label == "1 ungelesene Nachricht" else label, y, node)
+                     for label, y, node in actual]
+            self.assertFalse(helper.labels(stale, helper.NEXUS_LABELS), invalid)
+
     def test_isolated_diagnostic_focus_only_actual_fixture(self):
         app = "app.lovable.nosypushup.emulator"
         good = "  mCurrentFocus=Window{fedc u0 app.lovable.nosypushup.emulator/.MainActivity}\n"
