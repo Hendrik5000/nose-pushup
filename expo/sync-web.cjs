@@ -91,6 +91,13 @@ function between(src, first, last) {
   if (a < 0 || b < 0) throw Error("Check Marketplace source: " + first);
   return src.slice(a, b);
 }
+const sleepLog = read("sleep-log");
+sources.push([
+  "sleep-week.ts",
+  between(sleepLog, "export type SleepLogEntry", "export function clampHours") +
+    between(sleepLog, "export function recordedSleepHours", "/** Explicitly remove the quality") +
+    between(read("extra-features"), "export function sleepDebtHours", "// ——— PR toast tracking"),
+]);
 // Reuse Web parsing without browser storage or account access.
 const watchSource = read("smartwatch");
 sources.push([

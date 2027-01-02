@@ -1,3 +1,4 @@
+import { buildSleepWeek, sleepChartScale, sleepDebtHours } from "./sleep-week";
 import { Modal } from "react-native";
 import { SafeAreaView, useTheme } from "./Theme";
 import ArrowLeft from "lucide-react-native/icons/arrow-left";
@@ -674,6 +675,191 @@ const tabs = [
   ["Fitness", Fitness],
   ["Quellen", Watch],
 ];
+export function SleepOverview({ day, week, openEntry }) {
+  const { width } = useWindowDimensions();
+  const measured = week.filter((x) => measuredHealthValue(x.sleep_min) !== null);
+  const minutes = measured.map((x) => x.sleep_min);
+  const mean = averageMeasuredHealthValue(minutes).average;
+  const count = minutes.length;
+  const debt = sleepDebtHours(minutes);
+  const log = Object.fromEntries(
+    measured.map((x) => [
+      x.day,
+      { date: x.day, hours: Math.round(x.sleep_min / 6) / 10, quality: null },
+    ]),
+  );
+  const days = buildSleepWeek(log, new Date(day + "T12:00:00"));
+  const scale = sleepChartScale(days);
+  const progress = useProgress(day + ":" + minutes.join(","));
+  const small = { ...sub, fontSize: 12, lineHeight: 17 };
+  const tick = {
+    ...ink,
+    fontWeight: "400",
+    fontVariant: ["tabular-nums"],
+    fontSize: Math.min(12, Math.max(9, width * 0.027)),
+  };
+  const caption = { ...sub, fontSize: 11, lineHeight: 15 };
+  return (
+    <>
+      <LinearGradient
+        colors={["#272139", "#19191b"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.64, y: 0.3 }}
+        style={{
+          ...panel,
+          ...row,
+          gap: 14,
+          paddingHorizontal: 18,
+          borderWidth: 1,
+          borderColor: "#a78bfa40",
+          borderRadius: 20,
+          minHeight: 107,
+          flexWrap: "wrap",
+        }}
+      >
+        <View
+          style={{
+            ...center,
+            width: 43,
+            height: 43,
+            borderRadius: 22,
+            backgroundColor: "#a78bfa2e",
+          }}
+        >
+          <Tint icon={Moon} color="#a78bfa" size={19} />
+        </View>
+        <View style={{ flexGrow: 1, flexBasis: 108, gap: 2 }}>
+          <Text style={{ ...sub, fontWeight: "600" }}>Erholung</Text>
+          <Text style={{ ...heading, fontSize: 16 }}>Schlaf</Text>
+          <Text style={small}>
+            {mean === null
+              ? "Noch keine Schlafdaten erfasst"
+              : "Ø " +
+                formatDecimal(mean / 60) +
+                " h · " +
+                count +
+                (count === 1 ? " Nacht" : " Nächte") +
+                " erfasst"}
+          </Text>
+          {mean === null && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Schlaf erfassen"
+              onPress={openEntry}
+              style={{ minHeight: 44, justifyContent: "center" }}
+            >
+              <Text style={{ ...ink, fontSize: 12 }}>Schlaf erfassen</Text>
+            </Pressable>
+          )}
+        </View>
+        {mean !== null && (
+          <Text style={{ ...heading, fontSize: 22, fontVariant: ["tabular-nums"] }}>
+            {formatDecimal(mean / 60)}
+            <Text style={sub}> h</Text>
+          </Text>
+        )}
+      </LinearGradient>
+      <View style={{ ...panel, gap: 0 }}>
+        <View style={row}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={small}>Schlafschuld</Text>
+            <Text style={{ ...heading, fontWeight: "600" }}>
+              {count ? formatDecimal(debt) + " h" : "Noch keine Schlafdaten"}
+            </Text>
+            <Text style={small}>
+              {!count
+                ? "Erfasse oder synchronisiere deinen Schlaf für eine Einschätzung."
+                : debt < 2
+                  ? "Im grünen Bereich (Ziel 8 h/Nacht)."
+                  : "Aufholen mit einer längeren Nacht oder Power-Nap."}
+            </Text>
+            {!!count && (
+              <Text style={small}>
+                {"Basis: " + count + " erfasste Nächte · fehlende Nächte nicht bewertet."}
+              </Text>
+            )}
+          </View>
+          <Tint icon={Moon} color={sub.color} size={28} />
+        </View>
+        {!!count && (
+          <View style={{ marginTop: 12, paddingTop: 12, paddingBottom: 4 }}>
+            <View style={{ ...row, justifyContent: "space-between", flexWrap: "wrap", rowGap: 4 }}>
+              <Text style={{ ...ink, fontSize: 13 }}>Schlafdauer</Text>
+              <Text style={caption}>{count + " von 7 Tagen · Skala 0–" + scale + " h"}</Text>
+            </View>
+            <View style={{ ...row, gap: 4, marginTop: 10 }}>
+              {days.map(({ date, label, fullLabel, hours }) => {
+                const value =
+                  hours === null
+                    ? "—"
+                    : hours.toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " h";
+                return (
+                  <View
+                    key={date}
+                    accessible
+                    accessibilityLabel={
+                      fullLabel + ": " + (hours === null ? "Keine Dauer eingetragen" : value)
+                    }
+                    style={{ flex: 1, alignItems: "center", gap: 5 }}
+                  >
+                    <Text adjustsFontSizeToFit numberOfLines={1} style={tick}>
+                      {value}
+                    </Text>
+                    <View
+                      style={{
+                        height: 72,
+                        width: "100%",
+                        maxWidth: 28,
+                        backgroundColor: "#ffffff12",
+                        borderRadius: 6,
+                        overflow: "hidden",
+                        justifyContent: "flex-end",
+                        alignItems: "center",
+                      }}
+                    >
+                      {hours === null ? (
+                        <View
+                          style={{
+                            width: "70%",
+                            marginBottom: 5,
+                            borderBottomWidth: 1,
+                            borderStyle: "dashed",
+                            borderColor: ink.color,
+                            opacity: 0.45,
+                          }}
+                        />
+                      ) : (
+                        <View
+                          style={{
+                            width: "100%",
+                            backgroundColor: ink.color,
+                            opacity: 0.8,
+                            borderTopLeftRadius: 5,
+                            borderTopRightRadius: 5,
+                            height: Math.max(2, ((72 * hours) / scale) * progress),
+                          }}
+                        />
+                      )}
+                    </View>
+                    <Text
+                      adjustsFontSizeToFit
+                      numberOfLines={1}
+                      style={{ ...tick, color: sub.color }}
+                    >
+                      {label}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+            <Text style={{ ...caption, marginTop: 8 }}>— = keine Dauer eingetragen.</Text>
+          </View>
+        )}
+      </View>
+    </>
+  );
+}
+
 export function Health({ uid, go, account, settingsOnly = false }) {
   const [tab, pick] = useState(0),
     [entries, set] = useState([]),
@@ -740,7 +926,7 @@ export function Health({ uid, go, account, settingsOnly = false }) {
   const steps = averageMeasuredHealthValue(week.map((x) => x.steps)).average;
   const nights = week.map((x) => x.sleep_min).filter((v) => v > 0);
   const sleep = averageMeasuredHealthValue(nights).average;
-  const debt = nights.reduce((n, m) => n + Math.max(0, 480 - m), 0) / 60;
+
   const quick = <Quick uid={uid} key={day} day={day} minutes={entry?.sleep_min} />;
   const manual = (
     <View style={{ gap: 8 }}>
@@ -934,17 +1120,15 @@ export function Health({ uid, go, account, settingsOnly = false }) {
       )}
       {tab === 2 && (
         <>
-          <View style={panel}>
-            <Text style={sub}>Schlafschuld</Text>
-            <Text style={heading}>
-              {nights.length ? formatDecimal(debt) + " h" : "Noch keine Schlafdaten"}
-            </Text>
-            <Text style={sub}>
-              {nights.length
-                ? "Ziel 8 h/Nacht · " + nights.length + " erfasste Nächte"
-                : "Erfasse oder synchronisiere deinen Schlaf für eine Einschätzung."}
-            </Text>
-          </View>
+          <SleepOverview
+            day={day}
+            week={week}
+            openEntry={() => {
+              toggle(true);
+              pick(0);
+            }}
+          />
+          <Weight entries={entries} />
           <History entries={entries} day={day} goal={goal} initial="sleep" />
         </>
       )}
