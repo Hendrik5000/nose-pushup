@@ -22,6 +22,22 @@ import {
 export const bodyStore = createBodyStore(vault);
 const label = { color: "#fafafa", fontSize: 14, fontWeight: "600" };
 const note = { color: "#bbb", fontSize: 13, lineHeight: 19.5 };
+// Minimum widths calibrated against the real Web 390px comparison (#42).
+// Let longer accessibility-scaled text grow or wrap rather than clipping it.
+const bodyChipWidths = Object.freeze({
+  Bauch: 86,
+  Brust: 78,
+  Hüfte: 78,
+  Oberarm: 102,
+  Oberschenkel: 140,
+  Wade: 76,
+  Schultern: 112,
+});
+export const bodyChipMinWidth = (part, scale = 1) =>
+  Math.round(
+    (Object.hasOwn(bodyChipWidths, part) ? bodyChipWidths[part] : 44) *
+      Math.max(1, Math.min(1.25, Number.isFinite(scale) ? scale : 1)),
+  );
 const fmt = (value) => value.toLocaleString("de-DE", { maximumFractionDigits: 2 });
 const cm = (value) => value.toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " cm";
 const shortDate = (day, year = false) =>
@@ -316,8 +332,9 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
             onPress={() => select(name)}
             style={{
               minHeight: 44,
-              minWidth: 44,
-              paddingHorizontal: 16,
+              minWidth: bodyChipMinWidth(name, fontScale),
+              maxWidth: "100%",
+              paddingHorizontal: 14,
               paddingVertical: 8,
               borderRadius: 14,
               alignItems: "center",
@@ -330,7 +347,7 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
               originalColors={name === part}
               style={{
                 ...label,
-                fontSize: 16,
+                fontSize: 17,
                 fontWeight: "700",
                 textAlign: "center",
                 color: name === part ? (light ? "#fff" : "#101010") : "#fafafa",
@@ -448,6 +465,7 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
       </View>
       <ToolButton
         main
+        labelSize={16}
         tone={tone}
         label={saved ? "Heutigen Wert ändern" : "Für heute merken"}
         disabled={disabled || !changed}
@@ -546,9 +564,8 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
       )}
       {!state.ready && !state.error && <Text style={note}>Gerätewerte werden geladen …</Text>}
       <Text style={note}>
-        Immer an derselben Stelle und zur gleichen Tageszeit messen. Verschlüsselt nur auf diesem
-        Gerät und in diesem Konto, ohne Web-Sync. Bis zu {BODY_MAX_ROWS} Werte; keine automatische
-        Löschung.
+        Immer an derselben Stelle und zur gleichen Zeit messen. Verschlüsselt auf diesem Gerät und
+        im Konto; kein Web-Sync. {BODY_MAX_ROWS} Werte, keine automatische Löschung.
       </Text>
     </View>
   );

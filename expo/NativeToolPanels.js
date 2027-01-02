@@ -32,6 +32,7 @@ export function ToolButton({
   Icon,
   label,
   accessibilityLabel,
+  labelSize,
   onPress,
   disabled,
   main = false,
@@ -70,6 +71,7 @@ export function ToolButton({
         originalColors={main || selected}
         style={{
           ...title,
+          ...(Number.isFinite(labelSize) && { fontSize: labelSize }),
           textAlign: "center",
           color: main
             ? light
