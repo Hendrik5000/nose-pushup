@@ -38,6 +38,7 @@ import { getProfileSettingsCategory } from "./profile-settings";
 import { Account, NativeSettingsHeader } from "./Preferences";
 import * as vault from "expo-secure-store";
 import { createNativeMiraActivityStore } from "./native-mira-activity";
+import { createNativeTempoAccount } from "./native-mira-tempo-account";
 import { useChats, ChatHistory, Sidebar, QuickTools, CloudHistory } from "./Mira";
 import { createSpotlightAccountScope } from "./spotlight-scope";
 import {
@@ -278,6 +279,21 @@ function Shell({
   const [voiceReady, setVoiceReady] = useState(false);
   const [voiceError, setVoiceError] = useState(false);
   const [voiceStorage] = useState(() => createNativeMiraVoiceStorage(vault, spotlightAccount));
+  const [tempoGateway] = useState(() => createNativeTempoAccount(db, spotlightAccount));
+  const voiceDecision = useRef(0);
+  const tempoBusy = useRef(false);
+  const tempoNow = useRef({ status: registeredAccount ? "loading" : "guest", row: null });
+  const [tempoCloud, setTempoCloud] = useState(tempoNow.current);
+  function showTempoCloud(value) {
+    if (!spotlightAccount.current()) return;
+    tempoNow.current = value;
+    setTempoCloud(value);
+  }
+  function showVoiceChoice(value) {
+    if (!spotlightAccount.current()) return;
+    voiceChoiceNow.current = value;
+    setVoiceChoice(value);
+  }
   const [answerReader] = useState(() =>
     miraSpeech.createOwner({
       current: () => spotlightAccount.current() && spotlightAccount.owner === uid,
@@ -294,21 +310,89 @@ function Shell({
         setVoiceError(true);
         return;
       }
-      voiceChoiceNow.current = result.value;
-      setVoiceChoice(result.value);
+      showVoiceChoice(result.value);
       setVoiceReady(true);
+      void readTempoCloud(true);
     });
     return () => {
       live = false;
     };
   }, [voiceStorage]);
+  async function readTempoCloud(restore = false) {
+    if (!registeredAccount || !spotlightAccount.current() || tempoBusy.current)
+      return { status: !registeredAccount ? "guest" : "busy" };
+    if (!restore && routeNow.current !== "Mira-Einstellungen") return { status: "stale" };
+    const before = voiceDecision.current;
+    tempoBusy.current = true;
+    showTempoCloud({ status: "loading", row: null });
+    try {
+      const result = await tempoGateway.read();
+      if (!spotlightAccount.current()) return { status: "stale" };
+      showTempoCloud(result.status === "ready" ? result : { status: result.status, row: null });
+      const canRestore = () => spotlightAccount.current() && voiceDecision.current === before;
+      if (
+        restore &&
+        result.status === "ready" &&
+        result.row &&
+        routeNow.current !== "Mira-Einstellungen" &&
+        canRestore()
+      ) {
+        const local = await voiceStorage.applyTempo(result.row.value, canRestore);
+        if (local.status === "saved" && canRestore()) showVoiceChoice(local.value);
+      }
+      return result;
+    } finally {
+      tempoBusy.current = false;
+    }
+  }
+  async function saveTempoCloud(value) {
+    const current = () =>
+      registeredAccount && spotlightAccount.current() && routeNow.current === "Mira-Einstellungen";
+    if (!current()) return { status: "stale" };
+    if (tempoBusy.current) return { status: "busy" };
+    const basis = tempoNow.current;
+    if (basis.status !== "ready") return { status: "unavailable" };
+    tempoBusy.current = true;
+    showTempoCloud({ status: "saving", row: basis.row });
+    try {
+      const result = await tempoGateway.save(value, basis.row?.revision ?? 0);
+      if (!spotlightAccount.current()) return { status: "stale" };
+      showTempoCloud(
+        result.status === "saved" || result.status === "unchanged"
+          ? { status: "ready", row: result.row }
+          : { status: result.status, row: null },
+      );
+      return result;
+    } finally {
+      tempoBusy.current = false;
+    }
+  }
+  async function applyTempoFromAccount() {
+    const basis = tempoNow.current;
+    const token = ++voiceDecision.current;
+    const current = () =>
+      registeredAccount &&
+      spotlightAccount.current() &&
+      routeNow.current === "Mira-Einstellungen" &&
+      voiceDecision.current === token &&
+      tempoNow.current === basis;
+    if (!current() || basis.status !== "ready" || !basis.row) return { status: "unavailable" };
+    const result = await voiceStorage.applyTempo(basis.row.value, current);
+    if (result.status === "saved" && current()) showVoiceChoice(result.value);
+    return result;
+  }
   async function saveVoiceChoice(value, voices) {
     if (!voiceReady || !spotlightAccount.current() || routeNow.current !== "Mira-Einstellungen")
       return { status: "stale" };
+    ++voiceDecision.current;
+    const tempoChanged = value.tempo !== voiceChoiceNow.current.tempo;
     const result = await voiceStorage.save(value, voices);
     if (result.status === "saved" && spotlightAccount.current()) {
-      voiceChoiceNow.current = result.value;
-      setVoiceChoice(result.value);
+      showVoiceChoice(result.value);
+      if (tempoChanged && registeredAccount) {
+        const cloud = await saveTempoCloud(result.value.tempo);
+        return { ...result, accountStatus: cloud.status };
+      }
     }
     return result;
   }
@@ -1686,6 +1770,10 @@ function Shell({
                           }}
                           receipt={modelReceipt}
                           voiceChoice={voiceChoice}
+                          tempoCloud={tempoCloud}
+                          loadTempoCloud={() => readTempoCloud()}
+                          saveTempoCloud={() => saveTempoCloud(voiceChoiceNow.current.tempo)}
+                          applyTempoFromAccount={applyTempoFromAccount}
                           bottomInset={insets.bottom}
                           voiceReady={voiceReady}
                           voiceError={voiceError}

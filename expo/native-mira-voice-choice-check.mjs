@@ -57,12 +57,23 @@ assert.deepEqual(await storage.read(), {
   status: "ready",
   value: { voice: "de-local-1", tempo: "calm" },
 });
+assert.deepEqual(await storage.applyTempo("brisk"), {
+  status: "saved",
+  value: { voice: "de-local-1", tempo: "brisk" },
+});
+assert.equal((await storage.applyTempo("invalid")).status, "invalid");
+assert.equal((await storage.applyTempo("calm", () => false)).status, "stale");
+assert.deepEqual(await storage.read(), {
+  status: "ready",
+  value: { voice: "de-local-1", tempo: "brisk" },
+});
 const previous = storage.save({ voice: "en-local-1", tempo: "brisk" }, catalog);
 assert.equal((await storage.save({ voice: "", tempo: "brisk" }, catalog)).status, "busy");
 await previous;
 const key = "alo.mira.voice." + owner;
 store.set(key, "bad-json");
 assert.equal((await storage.read()).status, "unavailable");
+assert.equal((await storage.applyTempo("calm")).status, "unavailable");
 assert.equal((await storage.save(DEFAULT_NATIVE_MIRA_VOICE, catalog)).status, "unavailable");
 assert.equal(store.get(key), "bad-json");
 account.epoch++;
