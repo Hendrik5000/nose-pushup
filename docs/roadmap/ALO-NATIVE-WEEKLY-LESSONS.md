@@ -1,0 +1,6 @@
+# Freie Zeit: wöchentliche Unterrichtsreihen
+
+- Zusätzlich zu tatsächlichen einzelnen Unterrichts- und Termineinträgen kann man Unterricht bewusst wöchentlich wiederholen. Die Reihe läuft ab dem gewählten Datum am gleichen Wochentag und wird durch dieselbe Web-`freeSpans`-Funktion mit einzelnen Terminen zusammengeführt.
+- Bestehende einmalige Einträge bleiben unverändert gültig; eine Reihe hat ein zusätzliches ausdrücklich gespeichertes `weekly: true`, nur für Unterricht. Keine erfundenen vergangenen Stunden, keine automatische Ferien-/Ausfallannahme; der Hinweis bleibt sichtbar. Eine Reihe lässt sich als Ganzes bearbeiten, entfernen und rückgängig machen, ohne das ursprüngliche Startdatum beim späteren Termin zu verschieben. Termine bleiben einmalig.
+- Tatsächliche lokale, kontogebundene und validierte Speicherung mit vorhandener serialisierter Warteschlange. Native UI-Quelltests für Eingabe, Wochentagswechsel, nicht passende Tage, spätere Serienbearbeitung mit ursprünglichem Anker, Löschen/Rückgängig, 320/390/768 dp Hell/Dunkel. Synthetische Datums-/Validierungsprüfungen, keine Kosten, Cloud-/Produktionsdaten oder Berechtigungsänderung.
+- Web-Stundenplanimport, Kalenderabgleich, Ferienausnahmen und echte Android-Bildabnahme bleiben offen.

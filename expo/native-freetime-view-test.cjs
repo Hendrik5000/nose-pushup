@@ -44,6 +44,14 @@ module.exports = async ({
   assert.equal(shiftPlanDay("2027-01-31", 1), "2027-02-01");
   assert(!validPlanRows([{ ...lesson, end: "10:00" }]));
   assert(!validPlanRows([lesson, lesson]));
+  const weekly = { ...lesson, weekly: true };
+  assert(validPlanRows([weekly, appointment]));
+  assert(!validPlanRows([{ ...appointment, weekly: true }]));
+  assert(!validPlanRows([{ ...lesson, weekly: false }]));
+  assert.equal(nativeFreeTime([weekly], "2027-01-09", at).rows.length, 1);
+  assert.equal(nativeFreeTime([weekly], "2027-01-03", at).rows.length, 0);
+  assert.equal(nativeFreeTime([weekly], "2026-12-26", at).rows.length, 0);
+
   const vault = new Map(),
     store = createNativeDailyStore({
       getItemAsync: async (k) => vault.get(k) ?? null,
@@ -118,9 +126,55 @@ module.exports = async ({
       await settle();
       t = screen();
       assert(text(t).includes("Mathe"));
+      // A genuine weekly lesson is visible every seven days, but not on an
+      // intervening day. Editing any occurrence retains the initial anchor.
+      press(t, "Mathe entfernen");
+      await settle();
+      t = screen();
+      press(t, "Wöchentlich wiederholen");
+      t = screen();
+      field(t, "Titel", "Deutsch");
+      field(t, "Beginn", "09:00");
+      field(t, "Ende", "10:00");
+      t = screen();
+      press(t, "Zeit eintragen");
+      await settle();
+      t = screen();
+      assert(text(t).includes("Wöchentlich"));
+      const actualKey = "tools.daily.freetime." + uid;
+      const initial = JSON.parse(storage.get(actualKey))[0];
+      assert.equal(initial.weekly, true);
+      press(t, "Tag danach");
+      t = screen();
+      assert(!text(t).includes("Deutsch"));
+      for (let d = 0; d < 6; d++) {
+        press(t, "Tag danach");
+        t = screen();
+      }
+      assert(text(t).includes("Deutsch"));
+      press(t, "Deutsch Serie bearbeiten");
+      t = screen();
+      field(t, "Ende", "11:00");
+      t = screen();
+      press(t, "Änderung speichern");
+      await settle();
+      t = screen();
+      const changed = JSON.parse(storage.get(actualKey))[0];
+      assert.equal(changed.day, initial.day);
+      assert.equal(changed.weekly, true);
+      assert.equal(changed.end, "11:00");
+      press(t, "Deutsch Serie entfernen");
+      await settle();
+      t = screen();
+      assert(!text(t).includes("Deutsch"));
+      press(t, "Rückgängig");
+      await settle();
+      t = screen();
+      assert(text(t).includes("Deutsch"));
       active = false;
       t = screen();
       assert(!text(t).includes("Mathe"));
+      assert(!text(t).includes("Deutsch"));
     }
   reset();
   console.log(

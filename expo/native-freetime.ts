@@ -7,6 +7,8 @@ export type LocalPlanEntry = {
   day: string;
   start: string;
   end: string;
+  /** Optional weekly lesson series, active beginning on its anchor date. */
+  weekly?: true;
 };
 const dayValid = (s: unknown): s is string => {
   if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s) || s < "1900-01-01") return false;
@@ -19,7 +21,9 @@ export function validPlanEntry(r: unknown): r is LocalPlanEntry {
   if (!r || typeof r !== "object") return false;
   const x = r as LocalPlanEntry;
   return (
-    Object.keys(x).length === 6 &&
+    (Object.hasOwn(x, "weekly")
+      ? Object.keys(x).length === 7 && x.weekly === true && x.kind === "lesson"
+      : Object.keys(x).length === 6) &&
     typeof x.id === "string" &&
     /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x.id) &&
     typeof x.title === "string" &&
@@ -63,7 +67,14 @@ export function nativeFreeTime(
 ) {
   if (!validPlanRows(rows) || !dayValid(day) || !Number.isFinite(now.getTime()))
     return { rows: [], gaps: [], known: false };
-  const relevant = rows.filter((r) => r.day === day).sort((a, b) => a.start.localeCompare(b.start));
+  const weekday = (value: string) => new Date(value + "T12:00:00Z").getUTCDay();
+  const targetWeekday = weekday(day);
+  const relevant = rows
+    .filter(
+      (r) =>
+        r.day === day || (r.weekly === true && day >= r.day && weekday(r.day) === targetWeekday),
+    )
+    .sort((a, b) => a.start.localeCompare(b.start));
   const known = relevant.length > 0 || confirmedEmpty;
   const from =
     day === planDay(now) && now.getHours() >= 8
