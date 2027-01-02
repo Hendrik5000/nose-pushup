@@ -43,6 +43,14 @@ class GameGuards(unittest.TestCase):
         self.assertIsNone(games.unique(rows, "e2 Weiß Bauer"))
         self.assertIsNotNone(games.unique(rows, "e2 Weiß Bauer",clickable=False))
 
+    def test_chess_status_is_combined_with_move_count(self):
+        node = ET.Element("node")
+        rows = [("Weiß am Zug · 0 Halbzüge", 100, node)]
+        self.assertTrue(games.chess_status(rows, "Weiß", 0))
+        self.assertFalse(games.chess_status(rows, "Weiß", 1))
+        self.assertFalse(games.chess_status([("Weiß am Zug", 100, node)], "Weiß", 0))
+        self.assertTrue(games.chess_status([("Schwarz am Zug · 1 Halbzug", 100, node)], "Schwarz", 1))
+
     def test_only_exact_synthetic_actions_and_hashes_accepted(self):
         native,web,digests=fixture()
         def verify(a,b,d=digests,w="web-hash"):

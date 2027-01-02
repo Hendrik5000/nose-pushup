@@ -68,6 +68,12 @@ def game_labels(visible, labels):
     return all(label in found for label in labels)
 
 
+def chess_status(visible, side, plies):
+    # React Native flattens the status and the adjacent half-move count into
+    # one accessibility text node. Require both, not a loose substring.
+    return game_labels(visible, (f"{side} am Zug · {plies} {'Halbzug' if plies == 1 else 'Halbzüge'}",))
+
+
 def capture_games(visual, shots, news, surfaces, permit):
     news.consume_news_preflight(visual, permit)
     proof = json.loads((shots / "native-actions.json").read_text())
@@ -105,11 +111,12 @@ def capture_games(visual, shots, news, surfaces, permit):
         shot("catalog", lambda v: game_labels(v, ("Alo-Spiele", "Grid Defense", "Kupferkern")))
         # Fresh synthetic match. Verify both the legal target and the moved piece.
         tap(visual, exact("Alo Schach"))
-        wait_labels("Alo Schach", "Weiß am Zug")
+        exact("Alle Spiele", "up")
+        wait(visual, news, surfaces, lambda v: game_labels(v, ("Alo Schach",)) and chess_status(v, "Weiß", 0), "Fresh chess turn and half-move status missing")
         tap(visual, exact("e2 Weiß Bauer"))
         tap(visual, exact("e4 Zielfeld"))
-        wait_labels("Schwarz am Zug", "e4 Weiß Bauer")
-        shot("chess", lambda v: game_labels(v, ("Schwarz am Zug", "e4 Weiß Bauer")))
+        wait(visual, news, surfaces, lambda v: chess_status(v, "Schwarz", 1) and game_labels(v, ("e4 Weiß Bauer",)), "Chess move not confirmed")
+        shot("chess", lambda v: chess_status(v, "Schwarz", 1) and game_labels(v, ("e4 Weiß Bauer",)))
         shelf()
 
         tap(visual, exact("Kupferkern"))
@@ -146,7 +153,17 @@ def capture_games(visual, shots, news, surfaces, permit):
         wait_labels("Pause", "Weiter")
         shot("neon-starfighter", lambda v: game_labels(v, ("Pause", "Weiter")))
     except (RuntimeError, ValueError, OSError, visual.subprocess.CalledProcessError, visual.subprocess.TimeoutExpired, visual.ET.ParseError):
-        surfaces.diagnostic_surfaces(visual, shots)
+        # Save only one failure view of this already verified offline fixture.
+        # This is never included in an acceptance receipt.
+        try:
+            _, visible = visible_nodes(visual, news, surfaces)
+            if visual.shell("settings", "get", "global", "airplane_mode_on") == "1":
+                data = visual.adb("exec-out", "screencap", "-p")
+                if visual.png_size(data) == visual.PIXELS and len(data) <= 8_000_000:
+                    (shots / "diagnostic-games-failure.png").write_bytes(data)
+                    (shots / "diagnostic-games-labels.json").write_text(json.dumps(sorted({label for label, _, _ in visible}), ensure_ascii=False))
+        except (RuntimeError, ValueError, OSError, visual.subprocess.CalledProcessError, visual.subprocess.TimeoutExpired, visual.ET.ParseError):
+            surfaces.diagnostic_surfaces(visual, shots)
         raise
 
     (shots / "native-games-actions.json").write_text(json.dumps({
