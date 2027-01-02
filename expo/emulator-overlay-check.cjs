@@ -393,6 +393,8 @@ assert(!guarded["NativeMiraLiveStatus.js"].includes("PermissionsAndroid"));
 assert(guarded["native-mira-live-status.js"].includes("Offline-UI-Test"));
 for (const marker of [
   "showMiraLiveStatus",
+  "getMiraLiveReadiness",
+  "openMiraLiveSettings",
   "cancelMiraLiveStatus",
   "getMiraLiveStatus",
   "alo_mira_live",

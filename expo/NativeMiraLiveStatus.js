@@ -2,7 +2,12 @@ import React, { useEffect, useRef, useState } from "react";
 import { AppState, NativeModules, PermissionsAndroid, Platform } from "react-native";
 import { randomUUID } from "expo-crypto";
 import { Text, View, Pressable } from "./Theme";
-import { createMiraLiveStatusController } from "./native-mira-live-status";
+import {
+  createMiraLiveStatusController,
+  getMiraLiveDiagnostic,
+  isLiveStatusEnabled,
+  requestMiraNotificationPermission,
+} from "./native-mira-live-status";
 
 export default function NativeMiraLiveStatus(props) {
   return useNativeMiraLiveStatus(props).control;
@@ -24,22 +29,37 @@ export function useNativeMiraLiveStatus({
   latest.current = paused ? "paused" : phase;
   const [status, setStatus] = useState("inactive");
   const [busy, setBusy] = useState(false);
+  const [readiness, setReadiness] = useState(null);
+  const [settingsFailed, setSettingsFailed] = useState(false);
+  const [details, setDetails] = useState(false);
   useEffect(() => {
     setStatus("inactive");
     setBusy(false);
+    setReadiness(null);
+    setSettingsFailed(false);
+    setDetails(false);
     if (!available) return;
     const controller = createMiraLiveStatusController({
       bridge: NativeModules.AloLiveTimer,
       token: randomUUID(),
-      permission: async () =>
-        Platform.Version < 33 ||
-        (await PermissionsAndroid.request("android.permission.POST_NOTIFICATIONS")) ===
-          PermissionsAndroid.RESULTS.GRANTED,
+      permission: () =>
+        requestMiraNotificationPermission({
+          current: () => mountedController.current === controller,
+          foreground: () => AppState.currentState === "active",
+          version: Platform.Version,
+          check: () => PermissionsAndroid.check("android.permission.POST_NOTIFICATIONS"),
+          request: async () =>
+            (await PermissionsAndroid.request("android.permission.POST_NOTIFICATIONS")) ===
+            PermissionsAndroid.RESULTS.GRANTED,
+          wait: () => new Promise((resolve) => setTimeout(resolve, 100)),
+        }),
       phase: () => (AppState.currentState === "active" ? latest.current : "paused"),
     });
     mountedController.current = controller;
-    const sub = AppState.addEventListener("change", () => {
+    void refreshReadiness(controller);
+    const sub = AppState.addEventListener("change", (state) => {
       void controller.update().then((result) => show(controller, result));
+      if (state === "active") void refreshReadiness(controller);
     });
     return () => {
       mountedController.current = null;
@@ -47,6 +67,13 @@ export function useNativeMiraLiveStatus({
       void controller.dispose();
     };
   }, [sessionKey, available]);
+  async function refreshReadiness(controller) {
+    let result = "failed";
+    try {
+      result = await NativeModules.AloLiveTimer.getMiraLiveReadiness();
+    } catch {}
+    if (mountedController.current === controller) setReadiness(result);
+  }
   function show(controller, result) {
     if (mountedController.current === controller) setStatus(result);
   }
@@ -56,13 +83,14 @@ export function useNativeMiraLiveStatus({
   }, [sessionKey, phase, paused]);
   useEffect(() => {
     const controller = mountedController.current;
-    if (!controller || !["posted", "promoted", "standard"].includes(status)) return;
+    if (!controller || !isLiveStatusEnabled(status)) return;
     const timer = setInterval(() => {
       void controller.inspect().then((result) => show(controller, result));
     }, 2000);
     return () => clearInterval(timer);
   }, [sessionKey, status]);
-  const enabled = ["posted", "promoted", "standard"].includes(status);
+  const enabled = isLiveStatusEnabled(status);
+  const diagnostic = getMiraLiveDiagnostic(status, readiness);
   async function toggle() {
     const controller = mountedController.current;
     if (!controller || busy) return;
@@ -71,7 +99,29 @@ export function useNativeMiraLiveStatus({
     if (mountedController.current === controller) {
       setBusy(false);
       setStatus(result);
+      void refreshReadiness(controller);
     }
+  }
+  async function openSettings() {
+    const controller = mountedController.current;
+    if (!controller || busy || AppState.currentState !== "active") return;
+    let opened = false;
+    try {
+      opened = await NativeModules.AloLiveTimer.openMiraLiveSettings(diagnostic.settings);
+    } catch {}
+    // OEM settings activities may be absent. Offer the app notification page only
+    // because this same explicit tap already requested settings.
+    if (
+      !opened &&
+      diagnostic.settings !== "app" &&
+      mountedController.current === controller &&
+      AppState.currentState === "active"
+    ) {
+      try {
+        opened = await NativeModules.AloLiveTimer.openMiraLiveSettings("app");
+      } catch {}
+    }
+    if (mountedController.current === controller) setSettingsFailed(!opened);
   }
   const control =
     available && controlsVisible ? (
@@ -100,18 +150,48 @@ export function useNativeMiraLiveStatus({
           accessibilityLiveRegion="polite"
           style={{ color: "#bbb", fontSize: 12, lineHeight: 17 }}
         >
-          {status === "promoted"
-            ? "Android hat den Live-Status hervorgehoben. Die Now Bar entscheidet Samsung."
-            : enabled
-              ? "Android-Benachrichtigung aktiv. Bei einer Pause nur normaler Status; kein Hintergrundmikrofon."
-              : status === "dismissed"
-                ? "Der Status wurde ausgeblendet und wird nicht automatisch erneut angezeigt."
-                : status === "denied"
-                  ? "Benachrichtigungsrecht oder Kanal deaktiviert."
-                  : status === "inactive"
-                    ? "Nur für dieses Gespräch, höchstens zehn Minuten. Kein Gesprächsinhalt im Sperrbildschirm."
-                    : "Der Status konnte nicht angezeigt werden. Das Sprachgespräch bleibt davon unberührt."}
+          {diagnostic.message}
         </Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setDetails((value) => !value)}
+          accessibilityState={{ expanded: details }}
+          style={{ minHeight: 44, justifyContent: "center" }}
+        >
+          <Text style={{ color: "#a5c9f8", textAlign: "center", fontSize: 12 }}>
+            {details ? "Now-Bar-Details ausblenden" : "Now Bar prüfen und einstellen"}
+          </Text>
+        </Pressable>
+        {details && (
+          <>
+            <Text style={{ color: "#bbb", fontSize: 12, lineHeight: 17 }}>
+              {diagnostic.readinessMessage}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy}
+              onPress={openSettings}
+              style={{ minHeight: 44, justifyContent: "center" }}
+            >
+              <Text style={{ color: "#a5c9f8", textAlign: "center", fontSize: 12 }}>
+                {diagnostic.settings === "promotion"
+                  ? "Android-Live-Updates einstellen"
+                  : diagnostic.settings === "channel"
+                    ? "Mira-Live-Kanal einstellen"
+                    : "Alo-Benachrichtigungen einstellen"}
+              </Text>
+            </Pressable>
+            <Text style={{ color: "#bbb", fontSize: 12, lineHeight: 17 }}>
+              {settingsFailed
+                ? "Systemseite nicht verfügbar. Öffne die Benachrichtigungseinstellungen manuell. "
+                : ""}
+              Samsung: Für die Anzeige müssen App- und Sperrbildschirm-Benachrichtigungen
+              einschließlich Inhalt erlaubt sein. Einstellungen → Sperrbildschirm und AOD → Now Bar
+              → Live-Benachrichtigungen. Fehlt Alo dort, hat Samsung es nicht angeboten; Alo kann
+              sich nicht selbst in diese Liste eintragen.
+            </Text>
+          </>
+        )}
       </View>
     ) : null;
   return { control, status };
