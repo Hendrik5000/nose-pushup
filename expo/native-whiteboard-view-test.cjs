@@ -45,6 +45,23 @@ module.exports = async ({
           !!canvas(n),
       );
       assert.equal(pageCard.length, 1, "same 16dp Web card padding");
+      assert.equal(pageCard[0].props.style.paddingTop, 0, "Web summary starts at the card top");
+      assert.equal(canvas(t).props.style.borderRadius, 18);
+      const header = nodes(
+        pageCard[0],
+        (n) => n.type === "Pressable" && n.props.accessibilityLabel === "Skizzeneditor schließen",
+      )[0];
+      assert(header, "whole summary is the close target");
+      assert.equal(header.props.style.minHeight, 56);
+      assert.equal(header.props.style.gap, 10);
+      assert.equal(header.props.accessibilityState.expanded, true);
+      assert(nodes(header, (n) => n.type === "View" && n.props.style?.width === 26).length === 1);
+      const titleField = nodes(
+        pageCard[0],
+        (n) => n.type === "TextInput" && n.props.accessibilityLabel === "Titel",
+      )[0];
+      assert.equal(titleField.props.style.paddingVertical, 7);
+      assert.equal(titleField.props.style.minHeight, 44);
       const button = (label) =>
         nodes(t, (n) => n.type === "Pressable" && n.props.accessibilityLabel === label)[0];
       for (const action of [
@@ -97,6 +114,19 @@ module.exports = async ({
       t = screen();
       field(t, "Text oder Link", "Nur synthetisch");
       t = screen();
+      press(t, "Skizzeneditor schließen");
+      t = screen();
+      assert(!canvas(t), "summary collapses without saving");
+      assert.deepEqual(await whiteboardStore.read(owner, () => true), []);
+      press(t, "Entwurf öffnen");
+      t = screen();
+      assert(canvas(t), "real draft reopens");
+      assert.equal(nodes(t, (n) => n.type === "Path").length, 1);
+      assert.equal(
+        nodes(t, (n) => n.type === "TextInput" && n.props.accessibilityLabel === "Titel")[0].props
+          .value,
+        "Testskizze",
+      );
       press(t, "Speichern");
       await settle();
       t = screen();
