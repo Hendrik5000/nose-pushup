@@ -36,7 +36,7 @@ class ImageWorkshop(private val context: ReactApplicationContext) : ReactContext
     private var photo: Bitmap? = null
     private var photoUri: Uri? = null
     private data class Request(val token: String, val kind: Int, val promise: Promise,
-        val target: Int = 0, val format: String = "", val bitmap: Bitmap? = null, val originalUri: Uri? = null, val crop: Rect? = null, var started: Boolean = false, var systemPicker: Boolean = false, val signal: CancellationSignal = CancellationSignal(), val qrSize: Int = 0, val qrMask: String? = null)
+        val target: Int = 0, val format: String = "", val bitmap: Bitmap? = null, val originalUri: Uri? = null, val crop: Rect? = null, var started: Boolean = false, var systemPicker: Boolean = false, val signal: CancellationSignal = CancellationSignal(), val qrSize: Int = 0, val qrMask: String? = null, val scanCode: Boolean = false)
     private var pending: Request? = null
     private val pickCode = 48320
     private val exportCode = 48321
@@ -124,6 +124,29 @@ class ImageWorkshop(private val context: ReactApplicationContext) : ReactContext
         }
         return Bitmap.createBitmap(pixels, 512, 512, Bitmap.Config.ARGB_8888)
     }
+    /** Bounded grayscale buffer for the bundled local ZXing decoder. The
+     * selected image/URI is not retained for a scan or passed over the bridge. */
+    private fun codeLuminance(source: Bitmap): com.facebook.react.bridge.WritableMap {
+        val raster = bitmapFor(source, 1024, true)
+        try {
+            val width = raster.width
+            val height = raster.height
+            require(width in 1..1024 && height in 1..1024) { "alo_code_image_read_v1" }
+            val pixels = IntArray(width * height)
+            raster.getPixels(pixels, 0, width, 0, 0, width, height)
+            val luminance = ByteArray(pixels.size)
+            for (i in pixels.indices) {
+                val pixel = pixels[i]
+                luminance[i] = ((Color.red(pixel) + 2 * Color.green(pixel) + Color.blue(pixel)) / 4).toByte()
+            }
+            return Arguments.createMap().apply {
+                putInt("width", width)
+                putInt("height", height)
+                putString("luminance", Base64.encodeToString(luminance, Base64.NO_WRAP))
+            }
+        } finally { raster.recycle() }
+    }
+
     private fun preview(source: Bitmap): String {
         val small = bitmapFor(source, 640, true)
         val buffer = ByteArrayOutputStream()
@@ -169,12 +192,20 @@ class ImageWorkshop(private val context: ReactApplicationContext) : ReactContext
                             }
                         }
                         val bitmap = decode(bytes.toByteArray())
-                        val jpeg = preview(bitmap)
-                        val map = Arguments.createMap().apply {
-                            putInt("width", bitmap.width); putInt("height", bitmap.height)
-                            putString("preview", jpeg)
+                        if (request.scanCode) {
+                            try {
+                                if (!active(request)) { complete(request); return@Thread }
+                                val luminance = codeLuminance(bitmap)
+                                complete(request, luminance)
+                            } finally { bitmap.recycle() }
+                        } else {
+                            val jpeg = preview(bitmap)
+                            val map = Arguments.createMap().apply {
+                                putInt("width", bitmap.width); putInt("height", bitmap.height)
+                                putString("preview", jpeg)
+                            }
+                            complete(request, map, nextPhoto = bitmap, nextUri = uri)
                         }
-                        complete(request, map, nextPhoto = bitmap, nextUri = uri)
                     } else {
                         val output = if (request.qrMask != null) qrBitmap(request.qrSize, request.qrMask)
                             else {
@@ -243,10 +274,15 @@ class ImageWorkshop(private val context: ReactApplicationContext) : ReactContext
         }
     }
     @ReactMethod
-    fun pickImage(token: String, result: Promise) {
+    fun pickImage(token: String, result: Promise) = selectImage(token, false, result)
+
+    @ReactMethod
+    fun pickCodeImage(token: String, result: Promise) = selectImage(token, true, result)
+
+    private fun selectImage(token: String, scanCode: Boolean, result: Promise) {
         val request = synchronized(lock) {
             if (Build.VERSION.SDK_INT < 28 || lease != token || !validToken(token) || pending != null) null
-            else Request(token, pickCode, result, systemPicker = Build.VERSION.SDK_INT >= 33).also { pending = it }
+            else Request(token, pickCode, result, systemPicker = Build.VERSION.SDK_INT >= 33, scanCode = scanCode).also { pending = it }
         }
         if (request == null) { result.reject("IMAGE_WORKSHOP", "Auswahl nicht verfügbar oder bereits geöffnet."); return }
         val intent = if (Build.VERSION.SDK_INT >= 33) Intent(MediaStore.ACTION_PICK_IMAGES).apply { type = "image/*" }

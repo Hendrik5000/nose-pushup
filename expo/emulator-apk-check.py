@@ -125,11 +125,12 @@ E: manifest
             verify.check_zip(apk, GOOD_BUNDLE)
 
     def test_production_image_picker_is_not_in_offline_apk(self):
-        apk = fixture_zip()
-        with ZipFile(apk, "a") as archive:
-            archive.writestr("classes9.dex", b"ALO_IMAGE_WORKSHOP_NATIVE_PICKER_V1")
-        with self.assertRaises(AssertionError):
-            verify.check_zip(apk, GOOD_BUNDLE)
+        for marker in (b"ALO_IMAGE_WORKSHOP_NATIVE_PICKER_V1", b"pickCodeImage", b"alo_code_image_read_v1"):
+            apk = fixture_zip()
+            with ZipFile(apk, "a") as archive:
+                archive.writestr("classes9.dex", marker)
+            with self.assertRaises(AssertionError):
+                verify.check_zip(apk, GOOD_BUNDLE)
 
     def test_launcher_shortcut_metadata(self):
         with self.assertRaises(AssertionError):

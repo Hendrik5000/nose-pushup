@@ -219,6 +219,8 @@ assert(guarded["ImageWorkshop.kt"].includes("result.resolve(false)"));
 assert(guarded["ImageWorkshop.kt"].includes("fun exportCropImage"));
 assert(guarded["ImageWorkshop.kt"].includes("fun exportQrImage"));
 assert(!guarded["ImageWorkshop.kt"].includes("alo_qr_document_export_v1"));
+assert(!guarded["ImageWorkshop.kt"].includes("fun pickCodeImage"));
+assert(!guarded["ImageWorkshop.kt"].includes("alo_code_image_read_v1"));
 assert(!guarded["ImageWorkshop.kt"].includes("startActivity"));
 assert(!guarded["ImageWorkshop.kt"].includes("openInputStream"));
 assert(!guarded["ImageWorkshop.kt"].includes("openOutputStream"));
