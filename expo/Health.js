@@ -4,6 +4,8 @@ import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import Home from "lucide-react-native/icons/house";
 import { useLocal } from "./MarketBlocks";
 import { WATCH_BRANDS } from "./watch-brands";
+import { watchPreview, saveWatchPreview } from "./native-watch-import";
+import { formatWatchImportResult } from "./watch-file";
 import { NativeHealthExtra } from "./NativeHealthExtra";
 import { Text, View, ScrollView, TextInput, Pressable, LinearGradient, Tint } from "./Theme";
 import React, { useEffect, useRef, useState, useId } from "react";
@@ -804,7 +806,7 @@ export function Health({ uid, go, account, settingsOnly = false }) {
         </View>
         {sources}
         {manual}
-        <WatchPreferences uid={uid} account={account} />
+        <WatchPreferences uid={uid} account={account} refresh={reload} />
       </View>
     );
   const titleSize = Math.min(32, Math.max(24, width * 0.07));
@@ -972,6 +974,7 @@ export function Health({ uid, go, account, settingsOnly = false }) {
             {!entries.length && !status && <Text style={sub}>Keine Einträge</Text>}
           </View>
           {manual}
+          <WatchPreferences uid={uid} account={account} refresh={reload} />
         </>
       )}
       <Button label="Aktualisieren" action={reload} />
@@ -1216,7 +1219,7 @@ export function Connect({ uid, account, day, entry, update, compactHeader = fals
   );
 }
 
-export function WatchPreferences({ uid, account }) {
+export function WatchPreferences({ uid, account, refresh }) {
   const [saved, save, ready] = useLocal(
     "health.watch." + uid,
     [],
@@ -1277,9 +1280,14 @@ export function WatchPreferences({ uid, account }) {
         )}
         <Text style={sub}>
           Die Auswahl bleibt auf diesem Gerät. Sie koppelt keine Uhr per Bluetooth. Gib die Werte in
-          der Begleit-App für Health Connect frei und lade sie oben. Ein Dateiimport ist hier noch
-          nicht verfügbar.
+          der Begleit-App für Health Connect frei und lade sie oben.
         </Text>
+        <WatchFileImport
+          key={uid + ":" + account?.epoch}
+          uid={uid}
+          account={account}
+          refresh={refresh}
+        />
       </View>
     </View>
   );
@@ -1327,5 +1335,126 @@ export function NativeHealthSettings({ uid, account, close, home }) {
         </ScrollView>
       </SafeAreaView>
     </Modal>
+  );
+}
+
+export function WatchFileImport({ uid, account, refresh }) {
+  const [preview, setPreview] = useState(null),
+    [busy, setBusy] = useState(false),
+    [message, report] = useState("");
+  const live = useRef(false),
+    lock = useRef(false),
+    latest = useRef(null);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+      latest.current = null;
+    };
+  }, []);
+  const current = () => live.current && account?.owner === uid && account.current();
+  function change(next) {
+    latest.current = next;
+    setPreview(next);
+  }
+  async function pick() {
+    if (!current() || lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    report("");
+    change(null);
+    try {
+      const text = await NativeModules.AloTextPicker.pick();
+      if (text != null && current()) change(watchPreview(text));
+    } catch {
+      if (current())
+        report(
+          "Bitte eine gültige CSV- oder JSON-Datei bis 128 KB wählen. Prüfe Datum, doppelte Tage und Messwerte.",
+        );
+    } finally {
+      lock.current = false;
+      if (current()) setBusy(false);
+    }
+  }
+  async function save() {
+    if (!current() || lock.current || !preview || latest.current !== preview) return;
+    lock.current = true;
+    setBusy(true);
+    report("");
+    try {
+      const result = await saveWatchPreview(db, uid, preview.rows, current);
+      if (!current()) return;
+      change(result.failed.length ? { rows: result.failed, omitted: 0 } : null);
+      report(
+        result.failed.length
+          ? result.imported.length +
+              " gespeichert. " +
+              result.failed.length +
+              " nicht bestätigt. Nur diese Tage stehen noch in der Vorschau."
+          : formatWatchImportResult(result),
+      );
+      if (result.imported.length) refresh?.();
+    } catch {
+      if (current()) report("Import nicht bestätigt. Prüfe dein Konto und die Verbindung.");
+    } finally {
+      lock.current = false;
+      if (current()) setBusy(false);
+    }
+  }
+  return (
+    <View style={{ gap: 10 }}>
+      <Button label="Datei importieren" action={pick} disabled={busy} />
+      <Text style={sub}>
+        CSV mit Datum und Schritten oder JSON mit Schritten, aktiven kcal und Schlaf. Ohne Datum
+        gilt heute.
+      </Text>
+      {preview && (
+        <>
+          <Text style={ink}>
+            Vorschau · {preview.rows.length === 1 ? "1 Tag" : preview.rows.length + " Tage"}
+          </Text>
+          {preview.omitted > 0 && (
+            <Text style={sub}>
+              Nur die ersten 31 Tage werden übernommen. Weitere {preview.omitted} bleiben
+              unberücksichtigt.
+            </Text>
+          )}
+          {preview.rows.map((r) => (
+            <View key={r.day} style={{ gap: 3 }}>
+              <Text style={ink}>{r.day.split("-").reverse().join(".")}</Text>
+              <Text style={sub}>
+                {[
+                  r.steps != null && formatPlain(r.steps) + " Schritte",
+                  r.active_kcal != null && formatPlain(r.active_kcal) + " kcal",
+                  r.sleep_min != null && formatPlain(r.sleep_min) + " Min. Schlaf",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
+            </View>
+          ))}
+          <Text style={sub}>
+            Beim Speichern werden die angezeigten Werte an dein Alo-Konto übertragen. Sie ersetzen
+            vorhandene Werte derselben Art am jeweiligen Tag.
+          </Text>
+          <Button active label="Im Alo-Konto speichern" action={save} disabled={busy} />
+          <Button
+            label="Verwerfen"
+            disabled={busy}
+            action={() => {
+              if (current() && !lock.current) {
+                change(null);
+                report("");
+              }
+            }}
+          />
+        </>
+      )}
+      {!!message && (
+        <Text accessibilityLiveRegion="polite" style={sub}>
+          {message}
+        </Text>
+      )}
+    </View>
   );
 }

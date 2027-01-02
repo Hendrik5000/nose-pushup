@@ -91,8 +91,15 @@ function between(src, first, last) {
   if (a < 0 || b < 0) throw Error("Check Marketplace source: " + first);
   return src.slice(a, b);
 }
-// Only the watch labels and source hints are platform-neutral.
+// Reuse Web parsing without browser storage or account access.
 const watchSource = read("smartwatch");
+sources.push([
+  "watch-file.ts",
+  'import { localDateKey } from "./training-dates.ts";\n' +
+    between(watchSource, "export type WatchSnapshot", "const DEVICES_KEY") +
+    between(watchSource, "export function parseStepsCsv", "export function formatRelativeSync") +
+    read("smartwatch-sync").slice(read("smartwatch-sync").indexOf("export type WatchImportRow")),
+]);
 sources.push([
   "watch-brands.ts",
   between(watchSource, "export type WatchBrand", "export type WatchDevice") +
