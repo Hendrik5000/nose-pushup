@@ -220,6 +220,43 @@ function isolateEmulatorExternalNavigation(sources) {
       throw Error("Review native external navigation import: " + file);
     output[file] = sources[file].replace(before, after);
   }
+  // For this OS settings surface, remove both the JS bridge/permission path and
+  // the exact native external intent from the offline build. Any change to the
+  // reviewed bindings requires a fresh review; the actual ARM build is untouched.
+  const notificationSource = output["NativeNotificationSettings.js"];
+  const notificationBridge =
+    'const bridge = Platform?.OS === "android" ? NativeModules?.AloLiveTimer : null;';
+  const notificationRequest =
+    'await PermissionsAndroid.request("android.permission.POST_NOTIFICATIONS");';
+  const notificationImport =
+    'import { AppState, NativeModules, PermissionsAndroid, Platform } from "react-native";';
+  if (
+    typeof notificationSource !== "string" ||
+    [notificationBridge, notificationRequest, notificationImport].some(
+      (part) => notificationSource.split(part).length !== 2,
+    )
+  )
+    throw Error("Review native notification settings bindings");
+  output["NativeNotificationSettings.js"] = notificationSource
+    .replace(notificationImport, 'import { AppState } from "react-native";')
+    .replace(notificationBridge, "const bridge = null;")
+    .replace(notificationRequest, 'throw Error("Offline-UI-Test");');
+  const nativeSettings = `val intent = Intent(if (channel) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                if (channel) putExtra(Settings.EXTRA_CHANNEL_ID, channelId)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            promise.resolve(true)`;
+  if (
+    typeof output["LiveTimerBridge.kt"] !== "string" ||
+    output["LiveTimerBridge.kt"].split(nativeSettings).length !== 2
+  )
+    throw Error("Review native notification settings intent");
+  output["LiveTimerBridge.kt"] = output["LiveTimerBridge.kt"].replace(
+    nativeSettings,
+    "promise.resolve(false)",
+  );
   for (const [file, source] of Object.entries(output)) {
     if (/\.(?:kt|java)$/.test(file)) {
       let body = source;

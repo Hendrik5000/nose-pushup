@@ -130,7 +130,9 @@ assert.deepEqual(
   [
     "Answer.js",
     "Health.js",
+    "LiveTimerBridge.kt",
     "Mira.js",
+    "NativeNotificationSettings.js",
     "News.js",
     "Preferences.js",
     "Program.js",
@@ -165,6 +167,43 @@ for (const type of ["HEART_RATE", "DISTANCE", "EXERCISE", "WEIGHT"])
   assert(BLOCKED_PERMISSIONS.includes("android.permission.health.READ_" + type));
 assert(guarded["LiveTimerBridge.kt"].includes('!context.packageName.endsWith(".emulator")'));
 assert(guarded["NativeLiveRestTimer.js"].includes("NativeModules.AloLiveTimer"));
+assert(!guarded["LiveTimerBridge.kt"].includes("context.startActivity(intent)"));
+assert(guarded["LiveTimerBridge.kt"].includes("fun openNotificationSettings"));
+assert(guarded["NativeNotificationSettings.js"].includes("const bridge = null;"));
+assert(!guarded["NativeNotificationSettings.js"].includes("PermissionsAndroid"));
+assert(!guarded["NativeNotificationSettings.js"].includes("NativeModules"));
+assert.throws(() =>
+  isolateEmulatorExternalNavigation({
+    ...offlineSources,
+    "LiveTimerBridge.kt": offlineSources["LiveTimerBridge.kt"].replace(
+      "context.startActivity(intent)",
+      "context.startActivity(other)",
+    ),
+  }),
+);
+assert.throws(() =>
+  isolateEmulatorExternalNavigation({
+    ...offlineSources,
+    "LiveTimerBridge.kt": offlineSources["LiveTimerBridge.kt"] + "\ncontext.startActivity(other)",
+  }),
+);
+assert.throws(() =>
+  isolateEmulatorExternalNavigation({
+    ...offlineSources,
+    "NativeNotificationSettings.js": offlineSources["NativeNotificationSettings.js"].replace(
+      "NativeModules?.AloLiveTimer",
+      "NativeModules?.Other",
+    ),
+  }),
+);
+assert.throws(() =>
+  isolateEmulatorExternalNavigation({
+    ...offlineSources,
+    "NativeNotificationSettings.js":
+      offlineSources["NativeNotificationSettings.js"] + "\nNativeModules.Other.x()",
+  }),
+);
+
 assert.throws(() =>
   isolateEmulatorExternalNavigation({
     ...offlineSources,
