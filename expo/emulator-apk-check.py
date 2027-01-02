@@ -66,7 +66,7 @@ class APKGuardTest(unittest.TestCase):
         for permission in ["SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM"]:
             with self.assertRaises(AssertionError):
                 verify.check_permissions(good + "\nuses-permission: name='android.permission." + permission + "'", verify.MANDATORY_BLOCKED)
-        for permission in ["READ_HEART_RATE", "READ_DISTANCE", "READ_EXERCISE", "READ_WEIGHT"]:
+        for permission in ["READ_HEART_RATE", "READ_DISTANCE", "READ_EXERCISE", "READ_WEIGHT", "WRITE_EXERCISE"]:
             with self.assertRaises(AssertionError):
                 verify.check_permissions(good + "\nuses-permission: name='android.permission.health." + permission + "'", verify.MANDATORY_BLOCKED)
         with self.assertRaises(AssertionError):
@@ -276,6 +276,12 @@ E: manifest
         injected_haptic.seek(0)
         with self.assertRaisesRegex(AssertionError, "Production haptic leaked"):
             verify.check_zip(injected_haptic, GOOD_BUNDLE)
+        exported = fixture_zip()
+        with ZipFile(exported, "a") as archive:
+            archive.writestr("classes9.dex", b"alo.health.workout.export.v1")
+        exported.seek(0)
+        with self.assertRaisesRegex(AssertionError, "Production workout health export leaked"):
+            verify.check_zip(exported, GOOD_BUNDLE)
         leaked = fixture_zip()
         with ZipFile(leaked, "a") as archive:
             archive.writestr("res/shortened.xml", b"app.lovable.nosypushup://shortcut/nexus")

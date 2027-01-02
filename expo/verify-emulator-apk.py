@@ -35,6 +35,7 @@ MANDATORY_BLOCKED = {
     "android.permission.health.READ_HEART_RATE",
     "android.permission.health.READ_DISTANCE",
     "android.permission.health.READ_EXERCISE",
+    "android.permission.health.WRITE_EXERCISE",
     "android.permission.health.READ_WEIGHT",
 }
 
@@ -116,6 +117,7 @@ def check_zip(apk, bundle):
             if filename.endswith(".dex"):
                 assert b"alosharetextactivity" not in data, "Production share activity leaked into offline APK"
                 assert b"alo_image_workshop_native_picker_v1" not in data, "Production image picker leaked into offline APK"
+                assert b"alo.health.workout.export.v1" not in data, "Production workout health export leaked into offline APK"
                 assert b"alo_native_haptic_input_v1" not in data, "Production haptic leaked into offline APK"
                 assert b"alo_pdf_workshop_native_export_v1" not in data, "Production PDF export leaked into offline APK"
                 assert b"alo_qr_document_export_v1" not in data, "Production QR export leaked into offline APK"

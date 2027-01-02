@@ -15,6 +15,7 @@ import {
   restoreNativeWorkoutInterval,
   nativeWorkoutWindow,
 } from "./native-workout-interval.js";
+import { workoutHealthPayload, exportWorkoutHealth } from "./native-workout-health.js";
 const exercise = (id, detection_type, unit = "reps") => ({ id, detection_type, unit });
 const push = exercise("pushup", "touch"),
   sit = exercise("situp", "touch"),
@@ -154,4 +155,85 @@ assert.equal(
 );
 console.log(
   "Native workout: actual wall start/end, manual and automatic completion, pause/restore, old draft and clock guards passed",
+);
+
+const exportWall = Date.now() - 15000;
+const exportId = "97a531bf-7711-4c7a-9bfe-09f5bfc9e850";
+const expStart = beginNativeWorkoutInterval(
+  startWorkoutSet(createWorkoutSession({ ...plan, sets: 1 }, exportWall, exportId), exportWall),
+  exportWall,
+);
+const expDone = trackNativeWorkoutInterval(
+  expStart,
+  finishWorkoutSet({ ...expStart, currentReps: 2 }, exportWall + 5000),
+  exportWall + 5000,
+);
+const payload = workoutHealthPayload(expDone);
+assert.deepEqual(payload, {
+  id: exportId,
+  startMs: exportWall,
+  endMs: exportWall + 5000,
+  startOffset: -new Date(exportWall).getTimezoneOffset(),
+  endOffset: -new Date(exportWall + 5000).getTimezoneOffset(),
+});
+assert.equal(workoutHealthPayload(expStart), null);
+assert.equal(workoutHealthPayload({ ...expDone, nativeInterval: null }), null);
+const legacy = { ...expDone, nativeInterval: { ...expDone.nativeInterval, version: 1 } };
+assert(nativeWorkoutWindow(legacy));
+assert.equal(workoutHealthPayload(legacy), null);
+assert.equal(workoutHealthPayload({ ...expDone, setReps: [0] }), null);
+assert.equal(workoutHealthPayload({ ...expDone, setReps: [1001] }), null);
+assert.equal(workoutHealthPayload({ ...expDone, id: "another" }), null);
+assert.equal(workoutHealthPayload(expDone, exportWall + 1), null);
+let writes = [];
+let current = true;
+const adapter = {
+  payload,
+  owner: "owner-a",
+  current: () => current,
+  identity: async () => "owner-a",
+  request: async () => true,
+  ready: async () => true,
+  write: async (value) => {
+    writes.push(value);
+    return true;
+  },
+};
+assert.equal(await exportWorkoutHealth({ ...adapter, request: async () => false }), "denied");
+assert.equal(await exportWorkoutHealth({ ...adapter, ready: async () => false }), "denied");
+assert.equal(await exportWorkoutHealth({ ...adapter, identity: async () => "owner-b" }), "stale");
+let identity = 0;
+assert.equal(
+  await exportWorkoutHealth({
+    ...adapter,
+    identity: async () => (++identity === 1 ? "owner-a" : "owner-b"),
+  }),
+  "stale",
+);
+assert.equal(
+  await exportWorkoutHealth({
+    ...adapter,
+    request: async () => {
+      current = false;
+      return true;
+    },
+  }),
+  "stale",
+);
+current = true;
+assert.equal(
+  await exportWorkoutHealth({ ...adapter, payload: { ...payload, account: "owner-a" } }),
+  "stale",
+);
+assert.equal(
+  await exportWorkoutHealth({ ...adapter, payload: { ...payload, endMs: Date.now() + 100000 } }),
+  "stale",
+);
+assert.deepEqual(writes, []);
+assert.equal(await exportWorkoutHealth({ ...adapter, write: async () => false }), "failed");
+assert.equal(await exportWorkoutHealth(adapter), "saved");
+assert.equal(await exportWorkoutHealth(adapter), "saved");
+assert.deepEqual(writes, [payload, payload], "retry uses identical real window and record ID");
+console.log(
+  "Health Connect export: actual offsets, legacy window rejection, consent adapter, owner change, permissions and immutable retry payload passed",
 );

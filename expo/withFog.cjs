@@ -34,6 +34,10 @@ function install(src, root) {
   fs.copyFileSync(path.join(__dirname, "FogPackage.kt"), path.join(dir, "FogPackage.kt"));
   fs.copyFileSync(path.join(__dirname, "BoardCanvas.kt"), path.join(dir, "BoardCanvas.kt"));
   fs.copyFileSync(path.join(__dirname, "HealthBridge.kt"), path.join(dir, "HealthBridge.kt"));
+  fs.copyFileSync(
+    path.join(__dirname, "WorkoutHealthExport.kt"),
+    path.join(dir, "WorkoutHealthExport.kt"),
+  );
   fs.copyFileSync(path.join(__dirname, "Metronome.kt"), path.join(dir, "Metronome.kt"));
   fs.copyFileSync(path.join(__dirname, "TextPicker.kt"), path.join(dir, "TextPicker.kt"));
   fs.copyFileSync(path.join(__dirname, "LiveTimerBridge.kt"), path.join(dir, "LiveTimerBridge.kt"));
@@ -67,6 +71,7 @@ function addHealth(doc) {
   const uses = (doc["uses-permission"] ??= []);
   for (const name of [
     ...permissions,
+    "android.permission.health.WRITE_EXERCISE",
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.POST_PROMOTED_NOTIFICATIONS",
   ])
