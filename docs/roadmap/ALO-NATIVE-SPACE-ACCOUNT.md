@@ -1,0 +1,10 @@
+# Alo Spaces – tatsächlicher Kontoabgleich (native)
+
+- Der native Space-Dialog zeigt nach ausdrücklichem Laden die Zeitpunkte und Auswahl aus dem bestehenden kontogebundenen Web-Schlüssel `space-schedule`. Keine automatische Abfrage und keine stillschweigende Überschreibung.
+- Explizite Wahl zwischen Kontostand auf das aktuelle Gerät übernehmen oder den aktuellen Gerätestand ins Alo-Konto speichern. Dabei gelten dieselben gemeinsamen Web-Datenvalidatoren. Nur Space-Auswahl, automatischer Modus und Startzeiten, keine Dashboard-Widgets, API-Schlüssel, Standort- oder Gesundheitsdaten.
+- Serverauthentifizierung mit `getUser()` vor und nach Eigentümerabfrage, reguläres Konto, exakte Spalten und Schlüssel. Vor dem Konto-Schreiben validierte Vorschau und bestehender `alo_save_account_preference`-CAS mit erwarteter Konto-ID und Revision; Konflikte bleiben offen, kein ungeschützter Upsert. Ergebnis erneut lesen und vergleichen.
+- Geräteübernahme verlangt frischen unveränderten Kontostand und aktuellen Gerätestand; verhindert konkurrierende lokale Einstellungen während der schmalen Schreibaktion, behält übrige Geräteeinstellungen bei und bestätigt nur das exakte Rücklesen des eigenen SecureStore-Eintrags. Alte Konto-/UI-Epochen werden verworfen, auch A-B-A.
+- Tatsächlicher gepinnter Supabase-JS-Client mit vollständig synthetischem Transport prüft Auth, GET-Projektion, CAS, Konflikte, keine impliziten Aufrufe, Wiederlesen, Gast- und Fremdkonto. Tatsächlicher native UI-Quelltest und useControl-Speicherung prüfen beide Themes und Erhalt anderer Einstellungen. Separater lokaler React-19-StrictMode-Test prüft erstmaliges Rendern und A-B-A-Abbruch während einer ausstehenden Vorschau. Keine Produktionsdaten oder Migration, keine neuen Provider/Kosten.
+- Weiter offen: automatischer bidirektionaler Sync, reale Anmeldung/Abfrage/Speicherung auf einem Android-Gerät und vollständige Bildschirmparität. Die vorhandene Web-RLS/CAS-Migration wird nicht geändert.
+
+Referenzen: [Supabase getUser](https://supabase.com/docs/reference/javascript/auth-getuser), [Supabase RPC](https://supabase.com/docs/reference/javascript/rpc).
