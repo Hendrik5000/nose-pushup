@@ -1,5 +1,6 @@
 """Synthetic guards for opt-in app-surface visual smoke (no emulator/device)."""
 import contextlib
+import hashlib
 import importlib.util
 import io
 import pathlib
@@ -23,13 +24,14 @@ HEAD = "a" * 40
 
 
 def evidence():
-    digests = {name: str(index + 1) * 64 for index, name in enumerate(helper.SCREENS)}
+    digests = {name: hashlib.sha256(name.encode()).hexdigest() for name in helper.SCREENS}
     common = {
         "syntheticFixture": True, "realAccount": False, "dataWrites": False,
         "providerRequests": 0, "sourceHead": HEAD, "observed": helper.OBSERVED,
         "parityClaim": False, "sha256": digests,
         "profileLookFixture": helper.PROFILE_LOOK_FIXTURE, "exerciseFixture": helper.EXERCISE_FIXTURE,
         "characterFixture": helper.CHARACTER_FIXTURE, "characterSourcesVerified": True,
+        "draftToolFixture": helper.DRAFT_TOOL_FIXTURE, "draftControlsVerified": True,
     }
     native = {**common, "package": visual.APP_ID, "actualEmulator": visual.SERIAL,
               "offline": True, "logicalDisplay": [390, 800], "pixelDisplay": [780, 1600],
@@ -45,6 +47,7 @@ class SurfaceGuards(unittest.TestCase):
         for key, invalid in (
             ("offline", False), ("profileEditorVerified", False), ("workspaceTabsVerified", False),
             ("characterSourcesVerified", False), ("characterFixture", "wrong"),
+            ("draftToolFixture", None), ("draftControlsVerified", False),
             ("package", "production"), ("sourceHead", "b" * 40),
             ("logicalDisplay", [320, 800]), ("realAccount", True), ("dataWrites", True),
             ("providerRequests", 1), ("providerRequests", False), ("parityClaim", True),
@@ -55,6 +58,7 @@ class SurfaceGuards(unittest.TestCase):
             ("logicalViewport", [390, 844]), ("sourceHead", "b" * 40),
             ("realAccount", True), ("dataWrites", True), ("providerRequests", 1),
             ("characterSourcesVerified", False), ("characterFixture", None),
+            ("draftToolFixture", "wrong"), ("draftControlsVerified", False),
             ("parityClaim", True), ("observed", []), ("profileLookFixture", None), ("exerciseFixture", "wrong"),
         ):
             self.assertFalse(helper.valid_evidence(visual, native, {**web, key: invalid}, HEAD, hashes, hashes), key)
@@ -152,6 +156,21 @@ class SurfaceGuards(unittest.TestCase):
         self.assertIsNone(helper.workspace_tab_row(other_row, "Werkzeuge"))
         tabs[1][2].set("enabled", "false")
         self.assertIsNone(helper.workspace_tab_row(tabs, "Werkzeuge"))
+
+    def test_real_draft_controls_guards(self):
+        field=ET.Element("node",{"class":"android.widget.EditText","enabled":"true"})
+        radio=ET.Element("node",{"clickable":"true","enabled":"true","checked":"true"})
+        button=ET.Element("node",{"clickable":"true","enabled":"false"})
+        rows=[("Eigenes Öffnungsdatum",300,field),("Eigener Tag",200,radio),("Verschließen",400,button)]
+        self.assertTrue(helper.native_draft_field(rows,"Eigenes Öffnungsdatum"))
+        self.assertFalse(helper.native_draft_field(rows+[(rows[0][0], 350,ET.Element("node",field.attrib))],"Eigenes Öffnungsdatum"))
+        self.assertTrue(helper.native_control_state(rows,"Eigener Tag",True,True))
+        self.assertFalse(helper.native_control_state(rows,"Eigener Tag",True,False))
+        radio.set("selected","false")
+        self.assertFalse(helper.native_control_state(rows,"Eigener Tag",True,False))
+        self.assertTrue(helper.native_control_state(rows,"Verschließen",False))
+        self.assertFalse(helper.native_control_state(rows,"Verschließen",True))
+        self.assertFalse(helper.native_control_state(rows + [("Verschließen",450,ET.Element("node",button.attrib))],"Verschließen",False))
 
     def test_exact_observed_labels(self):
         visible = [("Alo-Apps", 1, None), ("Apps suchen", 2, None)]
