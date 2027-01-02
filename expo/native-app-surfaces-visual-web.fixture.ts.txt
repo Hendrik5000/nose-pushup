@@ -10,7 +10,8 @@ import { expect, test } from "./fixtures";
 const PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1";
 const EXERCISE_FIXTURE = "pushup-best20-last10";
 const CHARACTER_FIXTURE = "workouts2-battles3-friends0-streak7";
-const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg"];
+const DRAFT_TOOL_FIXTURE = "diary-good-capsule-custom-unsaved";
+const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing"];
 const READ_RPC = new Set([
   "has_global_role", "get_my_dms", "my_groups", "get_chat_display_names",
   "get_my_friend_code", "get_friend_public_profiles", "get_my_incoming_calls",
@@ -32,7 +33,7 @@ test.use({
 test("capture Library, Nexus inbox, Settings and Exercises via actual read-only navigation", async ({
   member: page,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(150_000); // Two additional actual draft form interactions.
   const root = process.env.ALO_NATIVE_VISUAL_SHOTS;
   if (!root) throw new Error("Opt-in screenshot directory missing");
   const sourceHead = readFileSync(join(root, "source-head.txt"), "utf8").trim();
@@ -44,6 +45,8 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   expect(native.exerciseFixture).toBe(EXERCISE_FIXTURE);
   expect(native.characterFixture).toBe(CHARACTER_FIXTURE);
   expect(native.characterSourcesVerified).toBe(true);
+  expect(native.draftToolFixture).toBe(DRAFT_TOOL_FIXTURE);
+  expect(native.draftControlsVerified).toBe(true);
   expect(native.syntheticFixture).toBe(true);
   expect(native.offline).toBe(true);
   expect(native.realAccount).toBe(false);
@@ -235,6 +238,41 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   await expect(strength.getByText("70 kg", {exact:true})).toBeVisible();
   await expect(strength.getByText("geschätztes Maximum für eine Wiederholung", {exact:true})).toBeVisible();
   await shot("tools-strength");
+  await page.keyboard.press("Escape");
+  await expect(strength).not.toBeVisible();
+  await toolSearch.fill("Tagebuch");
+  await page.getByRole("button", {name: "Tagebuch öffnen", exact: true}).click();
+  const diary = page.getByRole("dialog", {name: "Tagebuch"});
+  await expect(diary).toBeVisible();
+  const today = diary.getByRole("textbox", {name: "Heute", exact: true});
+  const mood = diary.getByRole("button", {name: "Gut", exact: true});
+  const save = diary.getByRole("button", {name: "Speichern", exact: true});
+  await expect(today).toHaveValue("");
+  await expect(mood).toHaveAttribute("aria-pressed", "false");
+  await expect(save).toBeDisabled();
+  await mood.click();
+  await expect(mood).toHaveAttribute("aria-pressed", "true");
+  await expect(save).toBeEnabled();
+  await shot("tools-diary");
+  await page.keyboard.press("Escape");
+  await expect(diary).not.toBeVisible();
+  await toolSearch.fill("Zeitkapsel");
+  await page.getByRole("button", {name: "Zeitkapsel öffnen", exact: true}).click();
+  const capsule = page.getByRole("dialog", {name: "Zeitkapsel"});
+  await expect(capsule).toBeVisible();
+  await expect(capsule.getByRole("textbox", {name: "Was soll dein späteres Ich wissen?", exact: true})).toHaveValue("");
+  const custom = capsule.getByRole("button", {name: "Eigener Tag", exact: true});
+  await expect(custom).toHaveAttribute("aria-pressed", "false");
+  await custom.click();
+  await expect(custom).toHaveAttribute("aria-pressed", "true");
+  const ownDate = capsule.locator('input[type="date"]');
+  await expect(ownDate).toHaveValue("");
+  await expect(capsule.getByRole("button", {name: "Verschließen", exact: true})).toBeDisabled();
+  await ownDate.scrollIntoViewIfNeeded();
+  await shot("tools-capsule");
+  await page.keyboard.press("Escape");
+  await expect(capsule).not.toBeVisible();
+
 
   expect(providerRequests).toBe(0);
   expect(accountReadSnapshot()).toBe(initialAccountData);
@@ -244,5 +282,6 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
     observed: OBSERVED, sha256: digests, parityClaim: false,
     profileLookFixture: PROFILE_LOOK_FIXTURE, exerciseFixture: EXERCISE_FIXTURE,
     characterFixture: CHARACTER_FIXTURE, characterSourcesVerified: true,
+    draftToolFixture: DRAFT_TOOL_FIXTURE, draftControlsVerified: true,
   }, null, 2) + "\n");
 });

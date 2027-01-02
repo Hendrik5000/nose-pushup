@@ -4,11 +4,12 @@ import json
 import re
 import time
 
-SCREENS = ("library", "nexus", "settings", "settings-search", "character", "exercises", "tools", "tools-strength")
-OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg"]
+SCREENS = ("library", "nexus", "settings", "settings-search", "character", "exercises", "tools", "tools-strength", "tools-diary", "tools-capsule")
+OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing"]
 PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1"
 EXERCISE_FIXTURE = "pushup-best20-last10"
 CHARACTER_FIXTURE = "workouts2-battles3-friends0-streak7"
+DRAFT_TOOL_FIXTURE = "diary-good-capsule-custom-unsaved"
 BASELINE = ["open Spotlight", "2+2 = 4", "native clipboard confirmation", "open Training"]
 
 
@@ -343,6 +344,54 @@ def library_top(visual, news, require_settings=False):
     raise RuntimeError("Native Library heading, settings control and search not observed")
 
 
+def native_draft_field(visible, label):
+    matches = {id(node): node for value, _, node in visible
+               if value == label and node.attrib.get("class") == "android.widget.EditText"
+               and node.attrib.get("enabled") == "true"}
+    return len(matches) == 1
+
+
+def native_control_state(visible, label, enabled, checked=None):
+    matched = {id(node): node for value, _, node in visible
+               if value == label and (node.attrib.get("clickable") == "true"
+                   or node.attrib.get("class") == "android.widget.Button")}
+    if len(matched) != 1:
+        return False
+    node = next(iter(matched.values()))
+    if node.attrib.get("enabled") != str(enabled).lower():
+        return False
+    states = (node.attrib.get("selected"), node.attrib.get("checked"))
+    return checked is None or ("true" in states if checked else "false" in states and "true" not in states)
+
+
+def wait_draft(visual, news, condition):
+    for attempt in range(12):
+        xml = visual.ui_xml()
+        if visible_canvas(visual, xml) and condition(news.app_visible(visual, xml)):
+            return
+        if attempt != 11:
+            time.sleep(0.35)
+    raise RuntimeError("Actual native draft control/state not observed")
+
+
+def open_draft_tool(visual, news, tool, required):
+    # Previous tool is an actual modal. Close it and use the exact search
+    # control again; never save anything or launch a provider.
+    news.tap_app_label(visual, "Werkzeug schließen")
+    wait_surface(visual, news, ("Werkzeuge filtern", "Suche löschen"))
+    news.tap_app_label(visual, "Suche löschen")
+    news.tap_app_label(visual, "Werkzeuge filtern")
+    visual.stable_ime_visibility(expected=True)
+    visual.shell("input", "text", tool)
+    result = tool + ", Teilfunktion verfügbar"
+    wait_surface(visual, news, (result, "Suche löschen"))
+    if visual.stable_ime_visibility():
+        visual.shell("input", "keyevent", "4")
+        visual.stable_ime_visibility(expected=False)
+    news.tap_app_label(visual, result)
+    wait_surface(visual, news, required)
+
+
 def capture_surfaces(visual, shots, news, permit):
     news.consume_news_preflight(visual, permit)
     proof = json.loads((shots / "native-actions.json").read_text())
@@ -449,6 +498,25 @@ def capture_surfaces(visual, shots, news, permit):
         result_labels = ("Werkzeug schließen", "Maximalkraft", "70 kg", "geschätztes Maximum für eine Wiederholung")
         wait_surface(visual, news, result_labels)
         shot("tools-strength", result_labels)
+        diary_labels = ("Werkzeug schließen", "Tagebuch", "Gut", "Heute", "Speichern")
+        open_draft_tool(visual, news, "Tagebuch", diary_labels)
+        wait_draft(visual, news, lambda v: native_draft_field(v, "Heute")
+                   and native_control_state(v, "Speichern", False))
+        news.tap_app_label(visual, "Gut")
+        diary_selected = lambda v: native_draft_field(v, "Heute") and native_control_state(v, "Gut", True, True) and native_control_state(v, "Speichern", True)
+        wait_draft(visual, news, diary_selected)
+        shot("tools-diary", diary_labels, diary_selected)
+        # No save; only change ephemeral form state. Closing discards the draft.
+        capsule_labels = ("Werkzeug schließen", "Zeitkapsel", "Nachricht an dein späteres Ich", "Eigener Tag")
+        open_draft_tool(visual, news, "Zeitkapsel", capsule_labels)
+        wait_draft(visual, news, lambda v: native_draft_field(v, "Nachricht an dein späteres Ich"))
+        news.tap_app_label(visual, "Eigener Tag")
+        wait_draft(visual, news, lambda v: native_control_state(v, "Eigener Tag", True, True))
+        capsule_selected = lambda v: native_draft_field(v, "Eigenes Öffnungsdatum") and native_control_state(v, "Verschließen", False)
+        news.scroll_until(visual, lambda nodes: True if capsule_selected(nodes) else None)
+        shot("tools-capsule", ("Werkzeug schließen", "Zeitkapsel", "Eigenes Öffnungsdatum", "Verschließen"), capsule_selected)
+        news.tap_app_label(visual, "Werkzeug schließen")
+
     except (RuntimeError, ValueError, OSError, visual.subprocess.CalledProcessError,
             visual.subprocess.TimeoutExpired, visual.ET.ParseError):
         diagnostic_surfaces(visual, shots)
@@ -462,6 +530,7 @@ def capture_surfaces(visual, shots, news, permit):
         "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE,
         "profileEditorVerified": True, "workspaceTabsVerified": True,
         "characterFixture": CHARACTER_FIXTURE, "characterSourcesVerified": True,
+        "draftToolFixture": DRAFT_TOOL_FIXTURE, "draftControlsVerified": True,
     }, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -479,6 +548,7 @@ def valid_evidence(visual, native, web, head, native_digests, web_digests):
                 and p.get("profileLookFixture") == PROFILE_LOOK_FIXTURE
                 and p.get("exerciseFixture") == EXERCISE_FIXTURE
                 and p.get("characterFixture") == CHARACTER_FIXTURE and p.get("characterSourcesVerified") is True
+                and p.get("draftToolFixture") == DRAFT_TOOL_FIXTURE and p.get("draftControlsVerified") is True
                 for p in (native, web))
         and set(native_digests) == set(web_digests) == set(SCREENS)
         and native.get("sha256") == native_digests and web.get("sha256") == web_digests
@@ -502,6 +572,6 @@ def compare_surfaces(visual, shots):
     (shots / "surfaces-comparison.json").write_text(json.dumps({
         "pairs": list(SCREENS), "sourceHead": source_head(shots),
         "logicalOuterViewport": [390, 800], "pixelSizeEach": list(visual.PIXELS),
-        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the actual settings search is separately visible after bounded scrolling; the saved banner status was checked inside the reopened editor without writing and actual Android Tools/Marketplace/Apps navigation was exercised; Character shows four matching synthetic account sources, while missing native-only inputs and Web-local progress can still differ; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
+        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the actual settings search is separately visible after bounded scrolling; the saved banner status was checked inside the reopened editor without writing and actual Android Tools/Marketplace/Apps navigation was exercised; Character shows four matching synthetic account sources, while missing native-only inputs and Web-local progress can still differ; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; Diary mood selection and time-capsule custom date selection are real unsaved drafts; no letter or diary entry was saved. Incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
         "samePrivateData": False, "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE, "characterFixture": CHARACTER_FIXTURE, "parityClaim": False,
     }, ensure_ascii=False, indent=2) + "\n")
