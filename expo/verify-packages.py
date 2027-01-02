@@ -18,6 +18,8 @@ verify_reminder = runpy.run_path(str(root / "verify-device-reminder-manifest.py"
 verify_reminder(manifest, permissions)
 verify_shortcuts = runpy.run_path(str(root / "verify-launcher-shortcuts.py"))["verify_launcher_shortcuts"]
 verify_shortcuts(aapt, apk, build / "outputs/bundle/release/app-release.aab", manifest)
+verify_widget = runpy.run_path(str(root / "verify-home-widget.py"))["verify_widget"]
+verify_widget(aapt, apk, build / "outputs/bundle/release/app-release.aab", manifest)
 
 bundle = (build / "generated/assets/createBundleReleaseJsAndAssets/index.android.bundle").read_bytes()
 for suffix, prefix in [("apk", ""), ("bundle", "base/")]:

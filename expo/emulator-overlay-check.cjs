@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { addLauncherShortcuts, shortcutResources } = require("./android-launcher-shortcuts.cjs");
+const { addHomeWidget, widgetResources, installHomeWidget } = require("./android-home-widget.cjs");
 
 const {
   APP_ID,
@@ -130,6 +131,7 @@ assert.deepEqual(
     .filter((file) => guarded[file] !== offlineSources[file])
     .sort(),
   [
+    "AloQuickAccessWidget.kt",
     "Answer.js",
     "DeviceReminder.kt",
     "Health.js",
@@ -156,6 +158,15 @@ assert(
 assert(!guarded["index.js"].includes("openAuthSessionAsync("));
 assert(guarded["native-launcher-linking.js"].includes("getInitialURL: async () => null"));
 assert(!guarded["native-launcher-linking.js"].includes('from "react-native"'));
+assert.equal(guarded["AloQuickAccessWidget.kt"], "package app.lovable.nosypushup\n");
+assert.throws(
+  () =>
+    isolateEmulatorExternalNavigation({
+      ...offlineSources,
+      "AloQuickAccessWidget.kt": offlineSources["AloQuickAccessWidget.kt"] + "// unreviewed change",
+    }),
+  /Review native widget source/,
+);
 assert.throws(() =>
   isolateEmulatorExternalNavigation({
     ...offlineSources,
@@ -329,6 +340,59 @@ const view = intent(
   ["android.intent.category.BROWSABLE"],
   emulator.appId,
 );
+const widgetManifest = { application: [{}] };
+addHomeWidget(widgetManifest, arm);
+const widgetOnce = structuredClone(widgetManifest);
+addHomeWidget(widgetManifest, arm);
+assert.deepEqual(widgetManifest, widgetOnce);
+const widget = widgetManifest.application[0].receiver[0];
+assert.equal(widget.$["android:exported"], "false");
+assert.deepEqual(widget["intent-filter"], [
+  { action: [{ $: { "android:name": "android.appwidget.action.APPWIDGET_UPDATE" } }] },
+]);
+assert.deepEqual(widget["meta-data"], [
+  {
+    $: {
+      "android:name": "android.appwidget.provider",
+      "android:resource": "@xml/alo_quick_access_widget",
+    },
+  },
+]);
+const exportedWidget = structuredClone(widgetManifest);
+exportedWidget.application[0].receiver[0].$["android:exported"] = "true";
+assert.throws(() => addHomeWidget(exportedWidget, arm), /Unexpected/);
+addHomeWidget(widgetManifest, emulator);
+assert.deepEqual(widgetManifest.application[0].receiver, []);
+assert.deepEqual(widgetResources(emulator), {});
+const widgets = widgetResources(arm);
+assert.equal(Object.keys(widgets).length, 5);
+assert(widgets["xml/alo_quick_access_widget.xml"].includes('android:updatePeriodMillis="0"'));
+assert(widgets["xml/alo_quick_access_widget.xml"].includes('android:widgetCategory="home_screen"'));
+const lay = widgets["layout/alo_quick_access_widget.xml"];
+const source = fs.readFileSync(path.join(__dirname, "AloQuickAccessWidget.kt"), "utf8");
+for (const route of ["mira", "nexus", "training", "tools"]) {
+  assert(lay.includes('android:id="@+id/alo_widget_' + route + '"'));
+  assert(source.includes("R.id.alo_widget_" + route + ', shortcut(context, "' + route + '",'));
+}
+assert.equal((source.match(/setOnClickPendingIntent/g) || []).length, 4);
+assert(source.includes("PendingIntent.FLAG_IMMUTABLE"));
+assert(source.includes("Intent(context, MainActivity::class.java)"));
+assert(!/SharedPreferences|ContentResolver|HttpURLConnection|startService/.test(source));
+const tempWidget = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "alo-widget-"));
+try {
+  installHomeWidget(tempWidget, emulator);
+  assert.deepEqual(fs.readdirSync(tempWidget), []);
+  installHomeWidget(tempWidget, arm);
+  assert(
+    fs.existsSync(
+      path.join(tempWidget, "app/src/main/java/app/lovable/nosypushup/AloQuickAccessWidget.kt"),
+    ),
+  );
+  installHomeWidget(tempWidget, arm);
+  assert.throws(() => installHomeWidget(tempWidget, emulator), /Production widget/);
+} finally {
+  fs.rmSync(tempWidget, { recursive: true, force: true });
+}
 const shortcutManifest = {
   application: [
     {
@@ -400,6 +464,7 @@ const fixture = {
         ],
         receiver: [
           { $: { "android:name": ".AloDeviceReminderReceiver", "android:exported": "false" } },
+          widget,
           { $: { "android:name": "other.Receiver", "android:exported": "false" } },
         ],
       },

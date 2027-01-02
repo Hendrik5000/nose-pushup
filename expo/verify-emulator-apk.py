@@ -55,6 +55,7 @@ def check_permissions(output, blocked):
 
 
 def check_activity_deeplinks(output):
+    assert "AloQuickAccessWidget" not in output, "Production widget must not be registered in offline APK"
     assert "android.app.shortcuts" not in output, "Native launcher shortcuts must be absent in offline APK"
     assert "AloDeviceReminderReceiver" not in output, "Device reminder receiver must not be registered in offline APK"
     assert "android:sharedUserId" not in output, "Emulator package must use an independent sandbox"
@@ -101,12 +102,16 @@ def check_zip(apk, bundle):
         found = set()
         for filename in archive.namelist():
             data = archive.read(filename).lower()
+            if filename == "resources.arsc":
+                marker = "alo_quick_access_widget"
+                assert marker.encode() not in data and marker.encode("utf-16le") not in data, "Production widget resource leaked into offline APK"
             if filename.startswith("res/") and filename.endswith(".xml"):
                 marker = "app.lovable.nosypushup://shortcut/"
                 assert marker.encode() not in data and marker.encode("utf-16le") not in data, "Production shortcut XML leaked into offline APK"
             for word in ("neonhain", "city-drive"):
                 assert word not in filename.lower() and word.encode() not in data and word.encode("utf-16le") not in data, filename
             if filename.endswith(".dex"):
+                assert b"aloquickaccesswidget" not in data, "Production widget implementation leaked into offline APK"
                 found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"getnotificationreadiness", b"opennotificationsettings", b"getdevicereminderstatus", b"scheduledevicereminder", b"canceldevicereminder"] if x in data)
         assert len(found) == 10, "Native health/fog/text/live timer modules or settings/reminder methods missing"
 

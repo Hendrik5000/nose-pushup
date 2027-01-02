@@ -126,6 +126,51 @@ E: manifest
             with self.assertRaises(AssertionError):
                 check["check_shortcut_xml"](bad)
 
+    def test_home_widget_metadata(self):
+        check = runpy.run_path(str(Path(__file__).with_name("verify-home-widget.py")))
+        widget = """
+E: manifest
+  E: application
+    E: receiver
+      A: android:name(0x01010003)="app.lovable.nosypushup.AloQuickAccessWidget"
+      A: android:exported(0x01010010)=(type 0x12)0x0
+      E: intent-filter
+        E: action
+          A: android:name(0x01010003)="android.appwidget.action.APPWIDGET_UPDATE"
+      E: meta-data
+        A: android:name(0x01010003)="android.appwidget.provider"
+        A: android:resource(0x01010025)=@0x7f130001
+"""
+        self.assertEqual(check["check_widget_manifest"](widget),0x7f130001)
+        for bad in (widget.replace("0x12)0x0","0x12)0xffffffff"),widget.replace("APPWIDGET_UPDATE","OTHER"),widget+widget):
+            with self.assertRaises(AssertionError):
+                check["check_widget_manifest"](bad)
+        provider = """
+E: appwidget-provider
+  A: android:updatePeriodMillis(0x01010250)=(type 0x10)0x0
+  A: android:widgetCategory(0x010103c4)=(type 0x11)0x1
+  A: android:initialLayout(0x01010251)=@0x7f0d0021
+"""
+        self.assertEqual(check["check_provider"](provider),0x7f0d0021)
+        for bad in (provider.replace("0x10)0x0","0x10)0x10"),provider.replace("0x11)0x1","0x11)0x3")):
+            with self.assertRaises(AssertionError):
+                check["check_provider"](bad)
+        with self.assertRaisesRegex(AssertionError,"Production widget"):
+            verify.check_activity_deeplinks(GOOD_MANIFEST+widget)
+        leaked=fixture_zip()
+        with ZipFile(leaked,"a") as archive:
+            archive.writestr("classes9.dex",b"AloQuickAccessWidget")
+        leaked.seek(0)
+        with self.assertRaisesRegex(AssertionError,"Production widget"):
+            verify.check_zip(leaked,GOOD_BUNDLE)
+
+        resources=fixture_zip()
+        with ZipFile(resources,"a") as archive:
+            archive.writestr("resources.arsc", b"alo_quick_access_widget")
+        resources.seek(0)
+        with self.assertRaisesRegex(AssertionError,"Production widget"):
+            verify.check_zip(resources,GOOD_BUNDLE)
+
     def test_production_reminder_manifest(self):
         verify_manifest = runpy.run_path(str(Path(__file__).with_name("verify-device-reminder-manifest.py")))["check_device_reminder_manifest"]
         good = GOOD_MANIFEST + """
