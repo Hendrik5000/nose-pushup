@@ -382,11 +382,15 @@ def native_control_state(visible, label, enabled, checked=None):
     return checked is None or ("true" in states if checked else "false" in states and "true" not in states)
 
 
-def wait_draft(visual, news, condition):
+def wait_draft(visual, news, condition, diagnostic=None):
     for attempt in range(12):
         xml = visual.ui_xml()
-        if visible_canvas(visual, xml) and condition(news.app_visible(visual, xml)):
+        canvas = visible_canvas(visual, xml)
+        visible = news.app_visible(visual, xml) if canvas else []
+        if canvas and condition(visible):
             return
+        if attempt == 11 and diagnostic is not None:
+            print(diagnostic(visible))
         if attempt != 11:
             time.sleep(0.35)
     raise RuntimeError("Actual native draft control/state not observed")
@@ -447,9 +451,18 @@ def body_draft(visible, entered):
     if entered:
         if value != "82" or not native_control_state(visible, "Für heute merken", True):
             return False
-    elif value not in ("", "cm") or not native_control_state(visible, "Für heute merken", False):
+    # NativeBody uses the compact en dash placeholder since #1180; the unit is now a separate label.
+    elif value not in ("", "–") or not native_control_state(visible, "Für heute merken", False):
         return False
     return native_control_state(visible, "Bauch", True, True)
+
+
+def body_initial_diagnostic(visible):
+    node = body_field(visible)
+    empty = node is not None and (node.attrib.get("text") or "").strip() in ("", "–")
+    return ("Synthetic body initial evidence: field=%s empty=%s saveDisabled=%s selectedBauch=%s"
+            % (node is not None, empty, native_control_state(visible, "Für heute merken", False),
+               native_control_state(visible, "Bauch", True, True)))
 
 
 def board_canvas(visible):
@@ -702,7 +715,7 @@ def capture_surfaces(visual, shots, news, permit):
 
         body_labels = ("Werkzeug schließen", "Körpermaße", "Bauch", "Umfang", "Für heute merken")
         open_draft_tool(visual, news, "Körpermaße", body_labels, query="Umfang")
-        wait_draft(visual, news, lambda v: body_draft(v, False))
+        wait_draft(visual, news, lambda v: body_draft(v, False), body_initial_diagnostic)
         field = body_field(news.app_visible(visual, visual.ui_xml()))
         visual.insist(field is not None, "Missing exact body edit control")
         x, y = visual.point(field)

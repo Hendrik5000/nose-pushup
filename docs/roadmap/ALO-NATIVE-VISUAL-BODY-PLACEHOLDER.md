@@ -1,0 +1,5 @@
+# Native Bildabnahme #41: Körpermaß-Platzhalter
+
+Der echte isolierte Vergleich #41 scheiterte diesmal vor dem Tippen: neue Oberfläche aus #1180 nutzt den Eingabe-Platzhalter „–“ und zeigt „cm“ getrennt. Das alte Skript erlaubte bei leerem Feld nur `""` oder `"cm"`. Es lag kein erfolgreicher vollständiger Bildpaarlauf vor; das ZIP enthielt 12 Native-Oberflächen und drei Spotlight-Bilder, noch kein Body-/Whiteboard- oder Web-Bild. 
+
+Die Prüfung akzeptiert die tatsächliche leere Darstellung `""` bzw. `"–"`, verlangt unverändert das eindeutige aktive Umfang-Feld, inaktives Speichern und ausgewähltes Bauch-Feld. Falsche Zahlen und veraltete Platzhalter werden ausdrücklich abgelehnt. Nach Eingabe sind unverändert exakt 82 cm, aktives Speichern und nach Neuöffnung leeres Feld erforderlich. Die neue Fehlerdiagnose gibt für die isolierte synthetische Oberfläche nur vier Status-Booleans aus. Keine Ersatzaufnahme, keine Änderung an echten Nutzerdaten. 21 reine Python-Guards erneut bestanden; echter neuer Lauf nach grünen Pflichtchecks erforderlich.
