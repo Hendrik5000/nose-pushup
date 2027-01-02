@@ -268,6 +268,8 @@ function Shell({
     }),
   );
   const routeNow = useRef(page);
+  const boardNavigation = useRef(null);
+  const [boardDrawing, setBoardDrawing] = useState(false);
   const historyNow = useRef(history);
   const readGeneration = useRef(0);
   const liveSpeech = useRef(null);
@@ -509,6 +511,12 @@ function Shell({
   const targetMessage = useRef(-1);
   function open(id, messages = [], hit = -1) {
     if (busy) return;
+    if (routeNow.current === "Werkzeuge" && boardNavigation.current)
+      return boardNavigation.current.leave(() => openChat(id, messages, hit));
+    openChat(id, messages, hit);
+  }
+  function openChat(id, messages, hit) {
+    if (busy) return;
     invalidateReading();
     cancelDictation();
     endVoice();
@@ -633,6 +641,16 @@ function Shell({
   const pendingTool = useRef(null);
   const pendingMuscleExercise = useRef(null);
   const go = (p, pathId) => {
+    if (routeNow.current === "Werkzeuge" && boardNavigation.current) {
+      if (p === "Werkzeuge") {
+        if (typeof pathId === "string") boardNavigation.current.openTool(pathId);
+        return;
+      }
+      return boardNavigation.current.leave(() => navigate(p, pathId));
+    }
+    navigate(p, pathId);
+  };
+  function navigate(p, pathId) {
     if (
       (p === "Einstellungen" || page === "Einstellungen") &&
       (!spotlightAccount.current() || routeNow.current !== page)
@@ -663,7 +681,7 @@ function Shell({
     D([]);
     L("");
     S((s) => (s.includes(p) ? s.slice(0, s.indexOf(p) + 1) : [...s, p]));
-  };
+  }
   const lastLauncher = useRef(0);
   const launcherConfirming = useRef(false);
   const launcherContext = useRef(null);
@@ -788,6 +806,8 @@ function Shell({
     return "ready";
   }
   const back = () => {
+    if (routeNow.current === "Werkzeuge" && boardNavigation.current)
+      return boardNavigation.current.leave();
     if (
       (page === "Einstellungen" || stack.at(-2) === "Einstellungen") &&
       (!spotlightAccount.current() || routeNow.current !== page)
@@ -844,7 +864,7 @@ function Shell({
   }, []);
   useEffect(() => {
     const h = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (!detail && stack.length < 2) return false;
+      if (!boardNavigation.current && !detail && stack.length < 2) return false;
       back();
       return true;
     });
@@ -1352,6 +1372,7 @@ function Shell({
                   ) : (
                     <ScrollView
                       keyboardShouldPersistTaps="handled"
+                      scrollEnabled={page !== "Werkzeuge" || !boardDrawing}
                       key={detail?.id || page}
                       ref={scroll}
                       contentContainerStyle={{
@@ -1384,6 +1405,9 @@ function Shell({
                       {page === "Werkzeuge" && (
                         <NativeToolsApp
                           pendingTool={pendingTool}
+                          boardNavigation={boardNavigation}
+                          onBoardOpen={() => scroll.current?.scrollTo({ y: 0, animated: false })}
+                          onBoardDrawing={setBoardDrawing}
                           openMira={draftFromPrompt}
                           openUniverse={() => control.show("Werkzeuge/Universum")}
                           openSpaces={() => {
