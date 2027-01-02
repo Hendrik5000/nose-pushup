@@ -1,0 +1,7 @@
+# Native Daten & Datenschutz: weitere private Werkzeugdaten
+
+- Der bereits vorhandene ausdrücklich ausgewählte lokale JSON-Export umfasst jetzt 14 statt sechs Bereiche. Neu: Einkaufsliste, Countdowns, Noten, Lernkarten, Rennzeiten, Punktetafel, Lernzeiten und Freie Zeit. Keine automatische Auswahl, kein automatisches Auslesen, kein Hintergrundexport.
+- Alle acht neuen Bereiche nutzen den bestehenden kontogebundenen, validierten und serialisierten SecureStore-Reader, also dieselben tatsächlichen lokalen Daten wie die Werkzeuge. Kein Durchsuchen des Gerätespeichers, keine Kontodaten fremder Personen, keine API-Schlüssel oder ungeöffneten Zeitkapseln.
+- Vorschau nur Anzahl und Lesestatus; JSON enthält private Inhalte unverschlüsselt, Teilen ausschließlich nach ausdrücklichem Antippen im Android-Systemdialog, maximale bisherige Größe unverändert. Kontowechsel oder geänderte Auswahl entwertet die Vorschau.
+- Bestehende Tests für Auswahl, Teilerfolg, fremdes Konto und widerrufenen Dialog bleiben erhalten. Neuer tatsächlicher synthetischer Store-Test wählt Freie Zeit, prüft Originaldaten und dass ein fremder Kalender sowie eine nicht gewählte private Einkaufsliste nicht im Export erscheinen. 320/390/768 Hell/Dunkel-UI-Quelltests bleiben grün. Keine Datenbankmigration, keine Produktionsdaten gelesen oder exportiert, keine Kosten.
+- Echte Android-Freigabe/Empfängerprüfung, Import und Cloud-Abgleich bleiben offen.

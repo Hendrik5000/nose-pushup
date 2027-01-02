@@ -1,4 +1,14 @@
 // Fixed private local tool domains; never enumerate SecureStore or read API keys.
+export const LOCAL_DAILY_EXPORT_AREAS = Object.freeze([
+  { id: "shopping", label: "Einkaufsliste" },
+  { id: "countdown", label: "Countdowns" },
+  { id: "grades", label: "Noten" },
+  { id: "cards", label: "Lernkarten" },
+  { id: "race", label: "Rennzeiten" },
+  { id: "score", label: "Punktetafel" },
+  { id: "study", label: "Lernzeiten" },
+  { id: "freetime", label: "Freie Zeit" },
+]);
 export const LOCAL_EXPORT_AREAS = Object.freeze([
   { id: "prompts", label: "Mira Prompt-Regal" },
   { id: "travel", label: "Offline-Reisemappe" },
@@ -6,6 +16,7 @@ export const LOCAL_EXPORT_AREAS = Object.freeze([
   { id: "shortcuts", label: "Schnellaktionen" },
   { id: "body", label: "Körpermaße" },
   { id: "food", label: "Essen-Tagebuch" },
+  ...LOCAL_DAILY_EXPORT_AREAS,
 ]);
 const LIMIT = 150_000;
 const ownerId = (v) =>

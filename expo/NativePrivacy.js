@@ -6,8 +6,10 @@ import { ToolButton } from "./NativeToolPanels";
 import { createPromptShelf } from "./native-prompt-shelf";
 import { createBodyStore } from "./native-body";
 import { createFoodStore } from "./native-food";
+import { nativeDailyStore } from "./native-daily-store";
 import {
   LOCAL_EXPORT_AREAS,
+  LOCAL_DAILY_EXPORT_AREAS,
   collectNativeLocalExport,
   localExportShareable,
 } from "./native-local-export";
@@ -19,6 +21,12 @@ const readers = Object.freeze({
   shortcuts: createPromptShelf(vault, "shortcuts").read,
   body: createBodyStore(vault).read,
   food: createFoodStore(vault).read,
+  ...Object.fromEntries(
+    LOCAL_DAILY_EXPORT_AREAS.map(({ id }) => [
+      id,
+      (uid, current) => nativeDailyStore.read(uid, id, current),
+    ]),
+  ),
 });
 const sharePayload = (message) => Share.share({ message });
 const note = { color: "#bbb", fontSize: 13, lineHeight: 19 };
@@ -31,7 +39,8 @@ export function NativePrivacy({
   share = sharePayload,
   now,
 }) {
-  const [ids, setIds] = useState([]),
+  const [readyScope, setReadyScope] = useState(null),
+    [ids, setIds] = useState([]),
     [result, setResult] = useState(null),
     [busy, setBusy] = useState(false),
     [status, setStatus] = useState("");
@@ -54,11 +63,12 @@ export function NativePrivacy({
     setResult(null);
     setBusy(false);
     setStatus("");
+    setReadyScope(issued);
     return () => {
       issued.active = false;
     };
   }, [issued]);
-  if (!allowed()) return null;
+  if (readyScope !== issued || !allowed()) return null;
   function toggle(id) {
     if (!allowed() || lock.current) return;
     const next = chosen.current.includes(id)
@@ -158,15 +168,21 @@ export function NativePrivacy({
         den Empfänger im Android-Freigabedialog selbst.
       </Text>
       <View style={{ gap: 6 }}>
-        {LOCAL_EXPORT_AREAS.map((area) => (
-          <ToolButton
-            key={area.id}
-            label={area.label}
-            tone={tone}
-            selected={ids.includes(area.id)}
-            disabled={busy}
-            onPress={() => toggle(area.id)}
-          />
+        {LOCAL_EXPORT_AREAS.map((area, index) => (
+          <View key={area.id} style={{ gap: 6 }}>
+            {index === LOCAL_EXPORT_AREAS.length - LOCAL_DAILY_EXPORT_AREAS.length && (
+              <Text accessibilityRole="header" style={{ fontWeight: "700", marginTop: 8 }}>
+                Alltag, Schule und Training
+              </Text>
+            )}
+            <ToolButton
+              label={area.label}
+              tone={tone}
+              selected={ids.includes(area.id)}
+              disabled={busy}
+              onPress={() => toggle(area.id)}
+            />
+          </View>
         ))}
       </View>
       <ToolButton
@@ -220,10 +236,10 @@ export function NativePrivacy({
         </Text>
       )}
       <Text style={note}>
-        Nur diese sechs lokalen Werkzeugbereiche. Cloud-Export, Löschen und Web-Synchronisierung
-        bleiben hier noch nicht verfügbar. Der API-Schlüsseltresor, Standort und andere
-        Gerätespeicher werden nicht ausgelesen. Selbst eingetragene Geheimnisse können im Export
-        enthalten sein.
+        Nur diese vierzehn ausdrücklich auswählbaren lokalen Werkzeugbereiche. Cloud-Export, Löschen
+        und Web-Synchronisierung bleiben hier noch nicht verfügbar. Der API-Schlüsseltresor,
+        Standort und andere Gerätespeicher werden nicht ausgelesen. Selbst eingetragene Geheimnisse
+        können im Export enthalten sein.
       </Text>
     </View>
   );
