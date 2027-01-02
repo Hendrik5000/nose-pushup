@@ -1,0 +1,5 @@
+# Lernraum – native Teilparität
+
+Die Web-App `src/components/studio/Daily.tsx` ist die Referenz. Native Lernblöcke laufen als echter monotoner Timer, Anzeige in Minuten/Sekunden wie Web, Stoppen/Speichern oder bewusst Verwerfen. Verknüpfung mit vorhandenen privaten lokalen Lernkarten (Stapel, Antwort zeigen, Bewertungen und Kartenreihenfolge innerhalb des Lernblocks). Optionaler Aufgabentitel, tatsächlich gespeicherte Historie, Löschen/Rückgängig. Navigation zu Lernkarten bei leerem Stapel. 25 lokale Einträge; bei Fehler kein stilles Speichern oder Überschreiben. Keine Datenbankmigration, keine neuen Berechtigungen, kein XP oder KI-Aufruf.
+
+Native Scope: bestehender pro Konto und Werkzeug serialisierter SecureStore. Test mit synthetischen Konten, Zeit und Stapeln. Abschluss/Device-Praxis, echter Fokusmodus, Web-Synchronisierung vorhandener Aufgaben, persistierte Web-Lernkarten-Wiederholungslogik, Screenshot-Abgleich und OS-Background-Timer sind noch offen. Daher Teilfunktion (nicht 1:1).
