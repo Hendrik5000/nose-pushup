@@ -19,6 +19,12 @@ export function trainingAction(input: unknown, search = false) {
     /^(.+) (?:bitte )?oeffnen$/.exec(query);
   if (!open && !search) return null;
   const target = open?.[1] ?? query;
+  if (target === "charakter" || target === normalize(ALO_TOOLS.life.name))
+    return {
+      id: "life",
+      label: ALO_TOOLS.life.name + " öffnen",
+      reply: ALO_TOOLS.life.name + " · " + ALO_TOOLS.life.hint,
+    };
   if (target === normalize(studios.score[0]))
     return { id: "score", label: studios.score[0] + " öffnen", reply: studios.score.join(" · ") };
   const id = ids.find((key) => normalize(ALO_TOOLS[key].name) === target);

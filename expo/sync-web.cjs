@@ -34,6 +34,7 @@ const modules = [
   "training-tools",
   "workout-wheel",
   "strength-rank",
+  "life-rpg",
   "mira-strength-operation",
   "studio-recipe",
   "mira-recipe-operation",

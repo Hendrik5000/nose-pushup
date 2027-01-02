@@ -628,6 +628,8 @@ test("Lokale Trainingsaktionen nur aus eindeutigen Aufrufen und mit verfügbarem
     ["Lauf und Kraft", "race"],
     ["Maximalkraft", "max"],
     ["Spielabend", "score"],
+    ["Dein Charakter", "life"],
+    ["Charakter", "life"],
   ]) {
     const [action] = spotlightRouteActions(name, ["Werkzeuge"]);
     assert.equal(action.tool, id);

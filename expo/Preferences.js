@@ -1034,18 +1034,15 @@ export function ProfileWays({ width, light, enabled, openWay }) {
       {rows.map((items) => (
         <View key={items[0][0]} style={{ flexDirection: "row", gap: 8, alignItems: "stretch" }}>
           {items.map(([id, text, Icon]) => {
-            const unavailable = id === "life";
             return (
               <Pressable
                 key={id}
                 accessibilityRole="button"
-                accessibilityLabel={
-                  unavailable ? "Charakter – noch nicht verfügbar" : text + " öffnen"
-                }
-                accessibilityState={{ disabled: unavailable || !enabled }}
-                disabled={unavailable || !enabled}
+                accessibilityLabel={text + " öffnen"}
+                accessibilityState={{ disabled: !enabled }}
+                disabled={!enabled}
                 onPress={() => {
-                  if (enabled && !unavailable) openWay?.(id);
+                  if (enabled) openWay?.(id);
                 }}
                 style={{ flex: 1, minWidth: 0 }}
               >
@@ -1061,16 +1058,10 @@ export function ProfileWays({ width, light, enabled, openWay }) {
                     gap: 6,
                     alignItems: "center",
                     justifyContent: "center",
-                    opacity: unavailable ? 0.65 : 1,
                   }}
                 >
                   <Tint icon={Icon} color="#fafafa" size={24} />
                   <Text style={{ ...label, fontSize: 14, textAlign: "center" }}>{text}</Text>
-                  {unavailable && (
-                    <Text style={{ ...sub, fontSize: 10, lineHeight: 12, textAlign: "center" }}>
-                      Noch nicht verfügbar
-                    </Text>
-                  )}
                 </LinearGradient>
               </Pressable>
             );
@@ -1097,7 +1088,8 @@ export function Account({
   const [socialFocus, setSocialFocus] = useState("friends");
   const openWay = (id) => {
     if (!currentOwner(account, uid)) return;
-    if (id === "history") openSection?.("history");
+    if (id === "life") go("Werkzeuge", "life");
+    else if (id === "history") openSection?.("history");
     else if (id === "friends" || id === "trophies") {
       setSocialFocus(id);
       openSection?.("community");
