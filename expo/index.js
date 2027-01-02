@@ -1,3 +1,4 @@
+import { NativeWork } from "./NativeWork";
 import { muscleExerciseIntent } from "./native-muscles";
 import { useLocal } from "./MarketBlocks";
 import { groupNexusDays } from "./nexus-groups";
@@ -58,7 +59,7 @@ import {
   readMascotDevicePreferences,
 } from "./mira-mascot-preference";
 import { Explore, pages } from "./Explore";
-import { NativeExerciseLibrary, TrainingTabs } from "./NativeExerciseLibrary";
+import { NativeExerciseLibrary, TrainingTabs, checkExerciseStages } from "./NativeExerciseLibrary";
 import { NativeToolsApp, NativeWorkspaceTabs } from "./NativeToolsApp";
 import { nativeCaliPath } from "./native-exercise-library";
 import { Library, LibraryGlow, useDock, Dock } from "./Library";
@@ -475,6 +476,7 @@ function Shell({
     showPicker(null);
     requestAnimationFrame(() => field.current?.focus());
   }
+  const [workMode, showWork] = useState(null);
   const [sidebar, showSidebar] = useState(false);
   const [readReplies, read] = useState(false);
   const [scene, showScene] = useState(true);
@@ -775,6 +777,7 @@ function Shell({
     invalidateReading();
     cancelDictation();
     if (liveSpeech.current && !liveSpeech.current.started) closeLive();
+    showWork(null);
     routeNow.current = p;
     fresh.current = null;
     D([]);
@@ -1275,7 +1278,21 @@ function Shell({
             restore={restore}
             end={endVoice}
           />
+          {workMode && ai && (
+            <NativeWork
+              key={uid + ":" + spotlightAccount.epoch + ":" + workMode}
+              uid={uid}
+              mode={workMode}
+              account={spotlightAccount}
+              close={() => showWork(null)}
+              settings={() => {
+                showWork(null);
+                go("Mira-Einstellungen");
+              }}
+            />
+          )}
           <Sidebar
+            work={showWork}
             visible={sidebar}
             close={() => showSidebar(false)}
             go={go}
@@ -1494,6 +1511,8 @@ function Shell({
                   ) : (
                     <ScrollView
                       keyboardShouldPersistTaps="handled"
+                      onScroll={page === "Übungen" ? checkExerciseStages : undefined}
+                      scrollEventThrottle={100}
                       scrollEnabled={page !== "Werkzeuge" || !boardDrawing}
                       key={detail?.id || page}
                       ref={scroll}
