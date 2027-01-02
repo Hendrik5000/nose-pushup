@@ -691,7 +691,7 @@ export function TrainingDashboard({ user }: { user: User }) {
   return (
     <main className="alo-tablet-home-page alo-training-page relative mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col px-3 pt-4 pb-24 sm:px-5 sm:pt-6">
       <AppPageHeader title="Training" subtitle="Dein Tag und dein Gym" />
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2 lg:items-start">
+      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         <div className="min-w-0">
           <div className="sport-only sport-dashboard-welcome">
             <div>
@@ -746,7 +746,7 @@ export function TrainingDashboard({ user }: { user: User }) {
         </div>
         <div className="min-w-0">
           <SportSectionLabel number="02">Finde deinen Fokus</SportSectionLabel>
-          <nav className="sport-shortcuts grid grid-cols-2 gap-2" aria-label="Trainingsbereiche">
+          <nav className="sport-shortcuts training-focus-shortcuts" aria-label="Trainingsbereiche">
             <Link to="/exercises" className="sport-shortcut">
               <Dumbbell aria-hidden="true" />
               <span>
