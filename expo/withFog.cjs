@@ -32,6 +32,7 @@ function install(src, root) {
   ])
     fs.copyFileSync(path.join(__dirname, "licenses", source), path.join(licenses, target));
   fs.copyFileSync(path.join(__dirname, "FogPackage.kt"), path.join(dir, "FogPackage.kt"));
+  fs.copyFileSync(path.join(__dirname, "SystemAlarm.kt"), path.join(dir, "SystemAlarm.kt"));
   fs.copyFileSync(path.join(__dirname, "BoardCanvas.kt"), path.join(dir, "BoardCanvas.kt"));
   fs.copyFileSync(path.join(__dirname, "HealthBridge.kt"), path.join(dir, "HealthBridge.kt"));
   fs.copyFileSync(
@@ -72,6 +73,7 @@ function addHealth(doc) {
   for (const name of [
     ...permissions,
     "android.permission.health.WRITE_EXERCISE",
+    "com.android.alarm.permission.SET_ALARM",
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.POST_PROMOTED_NOTIFICATIONS",
   ])

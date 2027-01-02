@@ -70,6 +70,8 @@ class APKGuardTest(unittest.TestCase):
             with self.assertRaises(AssertionError):
                 verify.check_permissions(good + "\nuses-permission: name='android.permission.health." + permission + "'", verify.MANDATORY_BLOCKED)
         with self.assertRaises(AssertionError):
+            verify.check_permissions(good + "\nuses-permission: name='com.android.alarm.permission.SET_ALARM'", verify.MANDATORY_BLOCKED)
+        with self.assertRaises(AssertionError):
             verify.check_permissions(good.replace(".emulator", ""), verify.MANDATORY_BLOCKED)
 
     def test_manifest(self):
@@ -282,6 +284,13 @@ E: manifest
         exported.seek(0)
         with self.assertRaisesRegex(AssertionError, "Production workout health export leaked"):
             verify.check_zip(exported, GOOD_BUNDLE)
+        for marker in (b"android.intent.action.SET_ALARM", b"android.intent.action.SHOW_ALARMS"):
+            system_alarm = fixture_zip()
+            with ZipFile(system_alarm, "a") as archive:
+                archive.writestr("classes9.dex", marker)
+            system_alarm.seek(0)
+            with self.assertRaisesRegex(AssertionError, "Production Android clock intent leaked"):
+                verify.check_zip(system_alarm, GOOD_BUNDLE)
         leaked = fixture_zip()
         with ZipFile(leaked, "a") as archive:
             archive.writestr("res/shortened.xml", b"app.lovable.nosypushup://shortcut/nexus")

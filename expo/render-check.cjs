@@ -178,7 +178,7 @@ for (const light of [false, true]) {
       { id: "Mira", label: "Mira" },
       { id: "Nexus", label: "Nexus" },
       { id: "Health", label: "Gesundheit" },
-      { id: "Training", label: "Training" },
+      { id: "Wecker", label: "Wecker" },
       { id: "Rangliste", label: "Rangliste" },
       { id: "Postfach", label: "Postfach" },
       { id: "Alo News", label: "Alo News" },
@@ -199,7 +199,7 @@ for (const light of [false, true]) {
       results: supported,
       renderPicture: () => react.createElement("View", null),
     });
-    const quickLabels = ["Mira", "Nexus Chat", "Gesundheit", "Training", "Rangliste", "Postfach"];
+    const quickLabels = ["Mira", "Nexus Chat", "Gesundheit", "Wecker", "Rangliste", "Postfach"];
     const quickWidths = [];
     for (const label of quickLabels) {
       const tile = findSpotlightButton(cards, label + " öffnen");
@@ -214,7 +214,7 @@ for (const light of [false, true]) {
       supported.slice(0, 6).map((app) => app.id),
     );
     assert(Math.abs(quickWidths.slice(0, 3).reduce((a, b) => a + b) + 16 - (width - 32)) < 0.1);
-    assert.equal(findSpotlightButton(cards, "Wecker öffnen"), undefined);
+    assert(findSpotlightButton(cards, "Wecker öffnen"));
     assert.equal(findSpotlightButton(cards, "Alo News öffnen"), undefined);
     findSpotlightButton(cards, "Nach 2+2 suchen").props.onPress();
     assert.equal(example, "2+2");
@@ -513,7 +513,7 @@ for (const light of [false, true]) {
       ["Mira", "Mira"],
       ["Nexus", "Nexus Chat"],
       ["Health", "Gesundheit"],
-      ["Training", "Training"],
+      ["Wecker", "Wecker"],
       ["Rangliste", "Rangliste"],
       ["Postfach", "Postfach"],
     ];
@@ -551,7 +551,7 @@ for (const light of [false, true]) {
         for (const stop of nativeAppIconStops(id, light))
           assert(JSON.stringify(tile).includes(stop));
       }
-      assert.equal(findSpotlightButton(modal, "Wecker öffnen"), undefined);
+      assert(findSpotlightButton(modal, "Wecker öffnen"));
     } finally {
       react.useState = savedState;
     }
@@ -1541,7 +1541,7 @@ for (const light of [false, true])
     for (const [query, label, page] of [
       ["Gemini API", "Mira-Einstellungen öffnen", "Mira-Einstellungen"],
       ["Smartwatch", "Alo Health-Einstellungen öffnen", "Health"],
-      ["Weckton", "Wecker-Einstellungen öffnen", null],
+      ["Weckton", "Wecker-Einstellungen öffnen", "Wecker"],
       ["Grafik Steuerung", "Spiele öffnen", "Spiele"],
     ]) {
       const visits = [];
@@ -2632,3 +2632,8 @@ try {
   appearance = priorSettingsSearchAppearance;
   cache["react-native"].useWindowDimensions = priorSettingsSearchDimensions;
 }
+
+require("./native-alarm-check.cjs")().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

@@ -23,6 +23,7 @@ export const NATIVE_APP_WEB_IDS = {
   Spiele: "games",
   Dashboard: "dashboard",
   Werkzeuge: "tools",
+  Wecker: "alarm",
   Marketplace: "marketplace",
   Einstellungen: "settings",
 } as const;
@@ -51,6 +52,7 @@ const webTurns: Record<(typeof NATIVE_APP_WEB_IDS)[keyof typeof NATIVE_APP_WEB_I
   games: 55,
   dashboard: -75,
   tools: -66,
+  alarm: -57,
   marketplace: -39,
   settings: -30,
 };

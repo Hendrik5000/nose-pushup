@@ -22,6 +22,7 @@ import { NativeMiraModelNotice } from "./NativeMiraModelNotice";
 import { createNativeMiraPreferenceGateway } from "./mira-native-model";
 import { createMiraChatTitle } from "./mira-chat-title";
 import { Health } from "./Health";
+import { NativeAlarm } from "./NativeAlarm";
 import { Inbox } from "./Inbox";
 import { News } from "./News";
 import { NativeMiraSeasonHeader } from "./NativeMiraSeasonHeader";
@@ -1682,6 +1683,13 @@ function Shell({
                       {page === "Training" && <Daily uid={uid} refresh={refresh} />}
                       {page === "Spiele" && <GameShelf key={uid} uid={uid} />}
                       {page === "Health" && <Health uid={uid} go={go} account={spotlightAccount} />}
+                      {page === "Wecker" && (
+                        <NativeAlarm
+                          key={uid + ":" + spotlightAccount.epoch}
+                          uid={uid}
+                          account={spotlightAccount}
+                        />
+                      )}
                       {page === "Marketplace" && (
                         <Marketplace key={uid} uid={uid} go={go} foreground={refresh} />
                       )}

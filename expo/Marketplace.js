@@ -54,6 +54,7 @@ const routes = {
   "/marketplace": "Marketplace",
   "/postfach": "Postfach",
   "/health": "Health",
+  "/alarm": "Wecker",
   "/programs": "Programme",
   "/leaderboard": "Rangliste",
   "/clubs": "Clubs",

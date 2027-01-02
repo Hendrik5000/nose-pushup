@@ -53,9 +53,10 @@ module.exports = function checkNativeAppSettings({ load, theme, width }) {
       assert(json.includes("Smartwatch-Verbindung fehlt"));
       assert(json.includes("eigene Einstellungsseite fehlt"));
       const alarm = button(results, "Wecker-Einstellungen öffnen");
-      assert(alarm.props.disabled);
+      assert.equal(alarm.props.disabled, false);
+      assert(json.includes("Alo-eigener Klingelton fehlt"));
       alarm.props.onPress();
-      assert.deepEqual(visits, []);
+      assert.deepEqual(visits.splice(0), ["Wecker"]);
       for (const [label, expected] of [
         ["Mira-Einstellungen öffnen", "Mira-Einstellungen"],
         ["Alo Health-Einstellungen öffnen", "Health"],
@@ -75,6 +76,6 @@ module.exports = function checkNativeAppSettings({ load, theme, width }) {
   }
   theme(false);
   console.log(
-    "Settings app search: exact Web registry, keywords, actual native rows, unavailable alarm and partial routes verified in six width/theme combinations",
+    "Settings app search: exact Web registry, keywords, actual native rows, real alarm route and partial routes verified in six width/theme combinations",
   );
 };
