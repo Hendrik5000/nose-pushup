@@ -1,0 +1,8 @@
+# Native Schlaf und Training (Teilparität)
+
+- Actual Android Werkzeuge → Schlaf und Training panel. Explicit read, retry, honest empty and minimum sample size; no automated training recommendation.
+- Exact Web `sleepAndTraining`, workout-unit mapping and local-day computation. Native sync-web copies and canonical-byte checks preserve the shared TypeScript logic, using the existing extracted calisthenics paths. Time-only and unknown exercise IDs aren't treated as repetitions.
+- Read-only existing Alo account data: owner-scoped rows, explicitly non-anonymous session verification before, during and after; bounded 90-day query, stable ordered pages, rejected partial or duplicate/foreign/invalid rows, task/account cancellation. Only aggregate values reach the UI. No permission prompts, cloud writes, keys, provider requests or production test access.
+- Web-only local sleep-log fallback remains unavailable in Native; this is disclosed, not guessed. Device Health Connect data can participate only once explicitly saved into the existing Alo health account by its owner.
+- Local tests exercise the actual UI at 320/390/768 and both themes, known 50% difference, insufficient samples, guest/foreign/revoked account, cutoff and read failure. Full required CI and real emulator comparison remain pending.
+- The #36 real comparison also exposed smaller Native World status text and tighter controls. Match the Web CSS button grid minimum 136px, 14px padding, 10px icon gap, 15px labels and 16/24px status; time capsule labels use 14px, native date icon follows foreground and shared primary tools use the Web opacity 0.45 and 20px icons. New real comparisons still required.

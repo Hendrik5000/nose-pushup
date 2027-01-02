@@ -177,12 +177,13 @@ export function WorldProgress({ facts, current = () => true, hour = new Date().g
               onPress={() => select(id)}
               style={{
                 flexGrow: 1,
-                flexBasis: 120,
+                flexBasis: 136,
+                minWidth: 0,
                 minHeight: 50,
                 flexDirection: "row",
                 alignItems: "center",
-                gap: 8,
-                paddingHorizontal: 12,
+                gap: 10,
+                paddingHorizontal: 14,
                 paddingVertical: 8,
                 borderRadius: 16,
                 borderWidth: 2,
@@ -191,14 +192,25 @@ export function WorldProgress({ facts, current = () => true, hour = new Date().g
               }}
             >
               <Tint icon={icons[id]} size={20} color={known(skill) ? tint.ink : "#888"} />
-              <Text style={{ fontWeight: "600", color: "#fafafa", flex: 1, flexShrink: 1 }}>
+              <Text
+                style={{
+                  fontSize: 15,
+                  fontWeight: "600",
+                  color: "#fafafa",
+                  flex: 1,
+                  flexShrink: 1,
+                }}
+              >
                 {description}
               </Text>
             </Pressable>
           );
         })}
       </View>
-      <Text style={sub} accessibilityLiveRegion="polite">
+      <Text
+        style={{ color: "#fafafa", fontSize: 16, lineHeight: 24 }}
+        accessibilityLiveRegion="polite"
+      >
         {shown
           ? !known(shown)
             ? SKILLS[shown.id].name + ": Die nötigen Quellen sind in Android noch nicht verfügbar."

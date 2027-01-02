@@ -174,6 +174,20 @@ async function run() {
   const catalog = load("./native-tool-catalog"),
     { nativeToolColors } = load("./app-icon-colors");
   const { ToolsCatalogView, ToolModal, nativeToolDialogMaxHeight } = load("./NativeToolsApp");
+  await require("./native-sleep-fit-test.cjs")({
+    load,
+    render,
+    reset,
+    text,
+    press,
+    dimensions: (value) => {
+      dimensions = value;
+    },
+    theme: (value) => {
+      light = value;
+    },
+    tools: nativeToolColors,
+  });
   const { draftFieldHeight, draftRemaining } = load("./native-draft-layout");
   assert.equal(draftFieldHeight(0, 1), 48);
   assert.equal(draftFieldHeight(100, 1), 100);
@@ -920,6 +934,7 @@ async function run() {
       "recipes",
       "score",
       "shopping",
+      "sleepfit",
       "travel",
       "universe",
       "warmup",

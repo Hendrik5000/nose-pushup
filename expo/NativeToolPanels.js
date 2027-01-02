@@ -54,15 +54,15 @@ export function ToolButton({
         borderRadius: main ? 18 : 14,
         justifyContent: "center",
         alignItems: "center",
-        paddingHorizontal: 14,
+        paddingHorizontal: main ? 20 : 14,
         paddingVertical: 8,
         backgroundColor: main ? (light ? "#161616" : "#fafafa") : selected ? tone.ink : "#242424",
-        opacity: disabled || pressed ? 0.5 : 1,
+        opacity: disabled ? 0.45 : pressed ? 0.5 : 1,
       })}
     >
       {Icon && (
         <Icon
-          size={18}
+          size={20}
           color={main ? (light ? "white" : "#101010") : light ? "#101010" : "white"}
         />
       )}

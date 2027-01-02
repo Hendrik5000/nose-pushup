@@ -28,6 +28,7 @@ const availability: Readonly<Record<string, NativeToolAvailability>> = {
   score: "partial",
   life: "partial",
   world: "partial",
+  sleepfit: "partial",
   prompts: "partial",
   travel: "partial",
   inbox: "partial",
