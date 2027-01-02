@@ -99,6 +99,10 @@ import { NativeMiraAnswerActions } from "./NativeMiraAnswerActions";
 import { NativeMiraFollowupTools } from "./NativeMiraFollowupTools";
 import { nativeMiraFollowupSnapshot, chooseNativeMiraFollowup } from "./native-mira-followups";
 import { createMiraSpeechCoordinator } from "./mira-answer-reader";
+import {
+  createNativeMiraVoiceStorage,
+  DEFAULT_NATIVE_MIRA_VOICE,
+} from "./native-mira-voice-choice";
 import Square from "lucide-react-native/icons/square";
 import { Horizon } from "./Horizon";
 import { MiraMark } from "./Art";
@@ -264,13 +268,94 @@ function Shell({
     [draft, A] = useState(""),
     [busy, B] = useState(false);
   const [reading, setReading] = useState(null);
+  const voiceChoiceNow = useRef(DEFAULT_NATIVE_MIRA_VOICE);
+  const [voiceChoice, setVoiceChoice] = useState(DEFAULT_NATIVE_MIRA_VOICE);
+  const [voiceReady, setVoiceReady] = useState(false);
+  const [voiceError, setVoiceError] = useState(false);
+  const [voiceStorage] = useState(() => createNativeMiraVoiceStorage(vault, spotlightAccount));
   const [answerReader] = useState(() =>
     miraSpeech.createOwner({
       current: () => spotlightAccount.current() && spotlightAccount.owner === uid,
       report: setReading,
+      choice: () => voiceChoiceNow.current,
     }),
   );
   const routeNow = useRef(page);
+  useEffect(() => {
+    let live = true;
+    void voiceStorage.read().then((result) => {
+      if (!live || !spotlightAccount.current()) return;
+      if (result.status !== "ready") {
+        setVoiceError(true);
+        return;
+      }
+      voiceChoiceNow.current = result.value;
+      setVoiceChoice(result.value);
+      setVoiceReady(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [voiceStorage]);
+  async function saveVoiceChoice(value, voices) {
+    if (!voiceReady || !spotlightAccount.current() || routeNow.current !== "Mira-Einstellungen")
+      return { status: "stale" };
+    const result = await voiceStorage.save(value, voices);
+    if (result.status === "saved" && spotlightAccount.current()) {
+      voiceChoiceNow.current = result.value;
+      setVoiceChoice(result.value);
+    }
+    return result;
+  }
+  function previewVoice(value, language, report) {
+    if (
+      !voiceReady ||
+      !spotlightAccount.current() ||
+      routeNow.current !== "Mira-Einstellungen" ||
+      AppState.currentState !== "active"
+    )
+      return null;
+    const lease = answerReader.claim("preview");
+    if (!lease) return null;
+    let active = true;
+    const allowed = () =>
+      active &&
+      spotlightAccount.current() &&
+      routeNow.current === "Mira-Einstellungen" &&
+      AppState.currentState === "active";
+    const stop = () => {
+      active = false;
+      void lease.release();
+    };
+    const finish = (message) => {
+      if (allowed()) report(message);
+      stop();
+    };
+    void lease.ready
+      .then(async (ready) => {
+        if (!ready || !allowed()) {
+          finish("Wiedergabe nicht verfügbar.");
+          return;
+        }
+        const sample = language.startsWith("en")
+          ? "Hello, I am Mira. This is how my voice sounds."
+          : "Hallo, ich bin Mira. So klingt meine Stimme.";
+        const started = await lease.speak(sample, {
+          voiceChoice: value,
+          language,
+          onStart: () => {
+            if (allowed()) report("Beispiel wird vorgelesen.");
+          },
+          onDone: () => finish("Beispiel beendet."),
+          onError: () => finish("Stimme konnte nicht abgespielt werden."),
+          onStopped: () => finish("Wiedergabe gestoppt."),
+        });
+        if (!started && allowed()) finish("Wiedergabe nicht verfügbar.");
+      })
+      .catch(() => finish("Wiedergabe nicht verfügbar."));
+    return stop;
+  }
+
   const boardNavigation = useRef(null);
   const [boardDrawing, setBoardDrawing] = useState(false);
   const historyNow = useRef(history);
@@ -1563,6 +1648,12 @@ function Shell({
                           gateway={modelGateway}
                           replyClient={db}
                           receipt={modelReceipt}
+                          voiceChoice={voiceChoice}
+                          voiceReady={voiceReady}
+                          voiceError={voiceError}
+                          listVoices={() => miraSpeech.listVoices(true)}
+                          saveVoiceChoice={saveVoiceChoice}
+                          previewVoice={previewVoice}
                           current={() =>
                             routeNow.current === "Mira-Einstellungen" && spotlightAccount.current()
                           }

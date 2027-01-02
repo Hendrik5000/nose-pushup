@@ -1,3 +1,9 @@
+import {
+  nativeMiraVoiceCatalog,
+  nativeMiraSpeechOptions,
+  validNativeMiraVoiceChoice,
+} from "./native-mira-voice-choice";
+
 // One Expo Speech engine is shared by the account-scoped chat reader and Mira Live.
 // All stops/starts go through this queue; stale native callbacks never acquire a new lease.
 export const MAX_MIRA_READ_LENGTH = 32_000;
@@ -42,6 +48,7 @@ export function createMiraSpeechCoordinator(speech, clock = { setTimeout, clearT
   // send message text to that delayed queue. A single unresolved readiness
   // request is shared across attempts instead of accumulating native promises.
   let voicesAvailable = false;
+  let knownVoices = [];
   let checkingVoices = false;
   const voiceWaiters = new Set();
   function checkVoices() {
@@ -50,7 +57,10 @@ export function createMiraSpeechCoordinator(speech, clock = { setTimeout, clearT
     void Promise.resolve()
       .then(() => speech.getAvailableVoicesAsync())
       .then(
-        (voices) => Array.isArray(voices) && voices.length > 0,
+        (voices) => {
+          knownVoices = nativeMiraVoiceCatalog(voices);
+          return Array.isArray(voices) && voices.length > 0;
+        },
         () => false,
       )
       .then((ready) => {
@@ -208,7 +218,7 @@ export function createMiraSpeechCoordinator(speech, clock = { setTimeout, clearT
       });
       try {
         speech.speak(chunk, {
-          language: "de-DE",
+          ...nativeMiraSpeechOptions(turn.owner.choice?.(), knownVoices, "de-DE"),
           onStart: () => {
             if (engine !== token) return;
             clearStartDeadline(token);
@@ -255,6 +265,13 @@ export function createMiraSpeechCoordinator(speech, clock = { setTimeout, clearT
         return lease.stop();
       },
       speak(text, options) {
+        const { voiceChoice, ...soundOptions } = options;
+        delete soundOptions.voice;
+        delete soundOptions.rate;
+        const selected =
+          mode === "preview" && validNativeMiraVoiceChoice(voiceChoice)
+            ? { ...voiceChoice }
+            : owner.choice?.();
         const revision = lease.revision;
         const valid = () => lease.current() && lease.revision === revision;
         return enqueue(() => {
@@ -309,7 +326,8 @@ export function createMiraSpeechCoordinator(speech, clock = { setTimeout, clearT
                   });
                   try {
                     speech.speak(text, {
-                      ...options,
+                      ...soundOptions,
+                      ...nativeMiraSpeechOptions(selected, knownVoices, options.language),
                       onStart: (...args) => {
                         if (engine !== token || token.expired) return;
                         clearStartDeadline(token);
@@ -360,11 +378,24 @@ export function createMiraSpeechCoordinator(speech, clock = { setTimeout, clearT
   }
 
   return {
-    createOwner({ current, report }) {
+    listVoices(refresh = false) {
+      if (refresh && !engine && !reading && !exclusive && !checkingVoices) {
+        voicesAvailable = false;
+        knownVoices = [];
+      }
+      return new Promise((resolve) =>
+        prepareVoice(
+          () => resolve(knownVoices.map((voice) => ({ ...voice }))),
+          () => resolve(null),
+        ),
+      );
+    },
+    createOwner({ current, report, choice }) {
       let mounted = false;
       const owner = {
         valid: () => mounted && current(),
         report,
+        choice,
         last: null,
       };
       return {
