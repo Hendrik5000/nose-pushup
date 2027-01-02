@@ -99,7 +99,7 @@ const cache = {
   "react-native": native,
   "react-native-safe-area-context": { SafeAreaView: "SafeAreaView" },
   "expo-linear-gradient": { LinearGradient: "LinearGradient" },
-  "react-native-svg": { __esModule: true, default: "Svg", Circle: "Circle" },
+  "react-native-svg": { __esModule: true, default: "Svg", Circle: "Circle", Path: "Path" },
   "./MarketBlocks": { useLocal: (key, initial) => [...react.useState(initial), true] },
 };
 function load(name) {
@@ -180,6 +180,22 @@ async function run() {
     reset,
     text,
     press,
+    dimensions: (value) => {
+      dimensions = value;
+    },
+    theme: (value) => {
+      light = value;
+    },
+    tools: nativeToolColors,
+  });
+  await require("./native-body-view-test.cjs")({
+    load,
+    render,
+    reset,
+    text,
+    nodes,
+    press,
+    field,
     dimensions: (value) => {
       dimensions = value;
     },
@@ -917,6 +933,7 @@ async function run() {
       .map((t) => t.id)
       .sort(),
     [
+      "body",
       "capsule",
       "cards",
       "check",
