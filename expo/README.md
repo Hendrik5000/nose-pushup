@@ -233,3 +233,9 @@ Mira lokal mit „Öffne das Glücksrad“ oder „Metronom öffnen“ testen un
 Nexus nutzt die gemeinsamen Regeln aus nexus-notifications.ts. Beim langen Drücken auf einen Raum lassen sich Hinweise für dieses Konto auf dem Gerät stummschalten. Eine neue Nachricht im bereits geladenen Gespräch zeigt bei geöffneter Liste im Vordergrund kurz einen allgemeinen Hinweis. Die Vorschau und der Ungelesen-Zähler aktualisieren sich auch bei stummen Räumen. Ein leerer Ring bedeutet, dass die Anzahl unbekannt ist. Kein System-Push.
 
 Für den Gerätevergleich bei 320 und 390 Pixeln sowie großer Schrift jeweils beide Farbschemata prüfen. In der App-Übersicht leere Suche, Suche ohne Treffer, Spotlight und Bearbeiten vergleichen. In den Einstellungen Abstände, Trefferzahl und mehrzeilige Untertitel prüfen. App-spezifische Detailseiten bleiben teilweise offen.
+
+## 1.0.21 · App-Einstellungen
+
+In den Einstellungen unter Apps oder über die Suche nach „Grafik Steuerung“ den Eintrag Spiele wählen. Für die vier Einträge im nativen Katalog werden Steuerungshinweise und reduzierte Menübewegung je Spiel und Konto auf diesem Gerät gespeichert. Die Schalter wirken auf die Spielinformationen und im Schach-Pausenmenü. Die Spielgeschwindigkeit bleibt unverändert. Drei Spiele haben bisher nur Informationsseiten. Gerätesynchronisierung und Konfliktauflösung fehlen.
+
+Die Suche nach „Smartwatch“ öffnet die Health-Einstellungen mit dem vorhandenen Health-Connect-Import und der manuellen Eingabe. „Uhr merken“ speichert nur die Geräteauswahl auf diesem Gerät. Es gibt keine Bluetooth-Kopplung, keine automatische Übertragung und keinen Watch-Dateiimport. Das Einlesen und Speichern von Gesundheitswerten erfordern die vorhandenen ausdrücklichen Aktionen. Tests verwenden synthetische Daten.

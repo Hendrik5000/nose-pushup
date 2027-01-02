@@ -125,6 +125,7 @@ def check_zip(apk, bundle):
                 assert b"alo_native_haptic_input_v1" not in data, "Production haptic leaked into offline APK"
                 assert b"alo_pdf_workshop_native_export_v1" not in data, "Production PDF export leaked into offline APK"
                 assert b"alo_qr_document_export_v1" not in data, "Production QR export leaked into offline APK"
+                assert b"pickcodeimage" not in data and b"alo_code_image_read_v1" not in data, "Production code image picker leaked into offline APK"
                 assert b"alomiraquicktile" not in data, "Production quick tile implementation leaked into offline APK"
                 assert b"aloquickaccesswidget" not in data, "Production widget implementation leaked into offline APK"
                 found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"readselectedtoday", b"getnotificationreadiness", b"opennotificationsettings", b"getliveupdatestatus", b"openliveupdatesettings", b"canpostpromotednotifications", b"haspromotablecharacteristics", b"getdevicereminderstatus", b"scheduledevicereminder", b"canceldevicereminder", b"alodevicecheck", b"getdevicestatus", b"alocapsuledate", b"choosedate", b"aloincomingshare", b"armshare", b"disarmshare", b"takeshare", b"aloimageworkshop", b"armimage", b"disarmimage", b"pickimage", b"exportimage", b"exportcropimage", b"exportqrimage", b"alopdfworkshop", b"armpdf", b"disarmpdf", b"pickpdf", b"exportpdf", b"alodevicehaptics", b"taphaptic"] if x in data)

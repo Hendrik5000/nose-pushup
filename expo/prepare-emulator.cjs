@@ -405,9 +405,10 @@ class IncomingShareBridge(context: ReactApplicationContext) : ReactContextBaseJa
 `;
   // Actual photo/document activities are not permitted in the isolated review.
   // Pin both audited production bindings, then eliminate the chooser, URI reads
-  // and export writes entirely from the disposable emulator source.
+  // and export writes entirely from the disposable emulator source. The production-only
+  // pickCodeImage method and its grayscale data path are deliberately not in the stub.
   for (const [file, sha] of [
-    ["ImageWorkshop.kt", "0e80a2b3c92af0178c7de7e77942a0f28630a6e421028acdee49b3ac0745f318"],
+    ["ImageWorkshop.kt", "50210c5f3f85e52a4ce82ddc3a6f9a2d09e50b9b32ba3467d1eda6916ea5a1eb"],
     [
       "native-image-workshop-bridge.js",
       "7868b1a1c74072dc0e72f89c462b74232d5e307b99beeccc5d9e527e02086112",

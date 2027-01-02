@@ -91,6 +91,16 @@ function between(src, first, last) {
   if (a < 0 || b < 0) throw Error("Check Marketplace source: " + first);
   return src.slice(a, b);
 }
+// Only the watch labels and source hints are platform-neutral.
+const watchSource = read("smartwatch");
+sources.push([
+  "watch-brands.ts",
+  between(watchSource, "export type WatchBrand", "export type WatchDevice") +
+    between(watchSource, "export const WATCH_BRANDS", "function uid()").replace(
+      /^\s*storeUrl: .*$/gm,
+      "",
+    ),
+]);
 // Read only curated code-news records. Preserve the existing package exclusion gate:
 // omit whole excluded records, never change the verifier or disguise their strings.
 const webNews = between(

@@ -21,7 +21,7 @@ import {
 import { NativeMiraModelNotice } from "./NativeMiraModelNotice";
 import { createNativeMiraPreferenceGateway } from "./mira-native-model";
 import { createMiraChatTitle } from "./mira-chat-title";
-import { Health } from "./Health";
+import { Health, NativeHealthSettings } from "./Health";
 import { NativeAlarm } from "./NativeAlarm";
 import { isValidAlarmTime } from "./alarm-time";
 import { Inbox } from "./Inbox";
@@ -643,6 +643,7 @@ function Shell({
   }
   const pendingTool = useRef(null);
   const pendingAlarmTime = useRef(null);
+  const [appSettings, showAppSettings] = useState(null);
   const pendingMuscleExercise = useRef(null);
   const go = (p, pathId) => {
     if (routeNow.current === "Werkzeuge" && boardNavigation.current) {
@@ -655,6 +656,14 @@ function Shell({
     navigate(p, pathId);
   };
   function navigate(p, pathId) {
+    if (p === "Spieleinstellungen" || p === "Health-Einstellungen") {
+      if (settingsCurrent()) {
+        Keyboard.dismiss();
+        showAppSettings(p);
+      }
+      return;
+    }
+    if (appSettings) showAppSettings(null);
     if (
       (p === "Einstellungen" || page === "Einstellungen") &&
       (!spotlightAccount.current() || routeNow.current !== page)
@@ -1188,6 +1197,23 @@ function Shell({
             open={open}
             busy={busy}
           />
+          {page === "Einstellungen" && appSettings === "Spieleinstellungen" && (
+            <NativeGameSettings
+              uid={uid}
+              current={settingsCurrent}
+              close={() => showAppSettings(null)}
+            />
+          )}
+          {page === "Einstellungen" && appSettings === "Health-Einstellungen" && (
+            <NativeHealthSettings
+              uid={uid}
+              account={spotlightAccount}
+              close={() => showAppSettings(null)}
+              home={() => {
+                if (settingsCurrent()) go("Apps");
+              }}
+            />
+          )}
           {page === "Werkzeuge" && <LibraryGlow />}
           {page === "Übungen" && <LibraryGlow training />}
           {page === "Apps" ? (
@@ -1697,7 +1723,15 @@ function Shell({
                       )}
                       {page === "Training" && menu(["Übungen", "Programme"])}
                       {page === "Training" && <Daily uid={uid} refresh={refresh} />}
-                      {page === "Spiele" && <GameShelf key={uid} uid={uid} />}
+                      {page === "Spiele" && (
+                        <GameShelf
+                          key={uid}
+                          uid={uid}
+                          current={() =>
+                            spotlightAccount.current() && routeNow.current === "Spiele"
+                          }
+                        />
+                      )}
                       {page === "Health" && <Health uid={uid} go={go} account={spotlightAccount} />}
                       {page === "Wecker" && (
                         <NativeAlarm
@@ -1865,6 +1899,7 @@ function Shell({
   );
 }
 import { GameShelf } from "./GameShelf";
+import { NativeGameSettings } from "./NativeGameSettings";
 function App() {
   const [session, set] = useState(undefined);
   const [launcherIntent, setLauncherIntent] = useState(null);
