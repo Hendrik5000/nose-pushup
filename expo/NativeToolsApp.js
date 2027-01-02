@@ -632,6 +632,7 @@ export function NativeToolsApp({
   routeCurrent,
   back,
   openUniverse,
+  openSpaces,
   openExercises,
   pendingTool,
   openMira,
@@ -666,6 +667,7 @@ export function NativeToolsApp({
   function open(id) {
     if (!current() || !supportedTool(id)) return;
     if (id === "universe") openUniverse();
+    else if (id === "spaces") openSpaces();
     else {
       const lease = { id, epoch: ++generation.current };
       chosen.current = lease;

@@ -243,6 +243,21 @@ async function run() {
     },
     tools: nativeToolColors,
   });
+  await require("./native-spaces-view-test.cjs")({
+    load,
+    render,
+    reset,
+    nodes,
+    text,
+    press,
+    field,
+    native,
+    storage,
+    cache,
+    theme: (v) => {
+      light = v;
+    },
+  });
   await require("./native-today-view-test.cjs")({
     load,
     render,
@@ -1172,6 +1187,7 @@ async function run() {
       "shopping",
       "shortcuts",
       "sleepfit",
+      "spaces",
       "study",
       "today",
       "travel",
@@ -1236,15 +1252,20 @@ async function run() {
       assert.equal(log.pop(), "universe");
       reset();
       let visits = 0,
+        spaceVisits = 0,
         live = true;
       const toolRoot = render(load("./NativeToolsApp").NativeToolsApp, {
         uid: "alice",
         account: { owner: "alice", epoch: 1, current: () => live },
         routeCurrent: () => true,
         openUniverse: () => visits++,
+        openSpaces: () => spaceVisits++,
       });
       press(toolRoot, "Alo Universum, Teilfunktion verfügbar");
+      press(toolRoot, "Spaces, Teilfunktion verfügbar");
       live = false;
+      press(toolRoot, "Spaces, Teilfunktion verfügbar");
+      assert.equal(spaceVisits, 1);
       press(toolRoot, "Alo Universum, Teilfunktion verfügbar");
       assert.equal(visits, 1);
       press(tree, "Hantelscheiben");
