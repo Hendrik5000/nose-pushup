@@ -29,6 +29,7 @@ for suffix, prefix in [("apk", ""), ("bundle", "base/")]:
     path = build / f"outputs/{suffix}/release/app-release.{ext}"
     with ZipFile(path) as archive:
         assert archive.read(prefix + "assets/index.android.bundle") == bundle
+        assert archive.read(prefix + "assets/alo-licenses/lucide-react-0.575.0.txt") == (root / "licenses/LUCIDE-REACT-0.575.0.txt").read_bytes()
         libs = [f for f in archive.namelist() if f.endswith(".so")]
         assert {f.split("/")[-2] for f in libs} == {"arm64-v8a"}
         assert any(f.endswith("libexpo-modules-core.so") for f in libs)

@@ -17,6 +17,12 @@ function install(src, root) {
   installLauncherShortcutResources(root);
   installHomeWidget(root);
   installQuickTile(root);
+  const licenses = path.join(root, "app/src/main/assets/alo-licenses");
+  fs.mkdirSync(licenses, { recursive: true });
+  fs.copyFileSync(
+    path.join(__dirname, "licenses/LUCIDE-REACT-0.575.0.txt"),
+    path.join(licenses, "lucide-react-0.575.0.txt"),
+  );
   fs.copyFileSync(path.join(__dirname, "FogPackage.kt"), path.join(dir, "FogPackage.kt"));
   fs.copyFileSync(path.join(__dirname, "HealthBridge.kt"), path.join(dir, "HealthBridge.kt"));
   fs.copyFileSync(path.join(__dirname, "Metronome.kt"), path.join(dir, "Metronome.kt"));
