@@ -1170,8 +1170,9 @@ for (const p of PLANETS.filter((p) => load("./Library").dockIcons[p.name])) {
 }
 react.useState = originalState;
 assert(PLANETS.some((p) => p.name === "Werkzeuge" && load("./Library").dockIcons[p.name]));
-assert.equal(visits, 10);
-console.log("Ten selected planet destinations including the real Tools app passed");
+assert(PLANETS.some((p) => p.name === "Wecker" && load("./Library").dockIcons[p.name]));
+assert.equal(visits, 11);
+console.log("Eleven selected planet destinations including the real Tools and Wecker apps passed");
 const themed = load("./Theme");
 const { morning } = load("./palette");
 const input = {
