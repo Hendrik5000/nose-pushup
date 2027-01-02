@@ -26,7 +26,7 @@ import { Workout } from "./Workout";
 import { useLocal } from "./MarketBlocks";
 import { db } from "./client";
 import { amount, daysAgo } from "./exercise-library";
-import { exerciseTurn } from "./exercise-tone";
+import { exerciseTurn, exerciseFamily } from "./exercise-tone";
 import { nativeDockStops, nativeExerciseStops } from "./app-icon-colors";
 import {
   nativeExerciseLibraryData,
@@ -55,11 +55,46 @@ const gradient = { start: { x: 0.15, y: 0 }, end: { x: 0.85, y: 1 } };
 const press = (pressed, reduce = true) =>
   pressed ? (reduce ? { opacity: 0.85 } : { transform: [{ scale: 0.97 }] }) : {};
 
-function Stage({ id, tone, height, hero = false }) {
+// Only start the short Web demonstration once a card enters the visible area.
+const pendingStages = new Set();
+export function checkExerciseStages() {
+  for (const check of pendingStages) check();
+}
+export function stageVisible(y, height, screen) {
+  return height > 0 && Math.min(y + height, screen) - Math.max(0, y) >= height * 0.6;
+}
+function Stage({ id: exerciseId, tone, height, hero = false }) {
+  const id = exerciseFamily(exerciseId);
+  const host = useRef(null);
+  const [visible, reveal] = useState(false);
+  const { height: screen } = useWindowDimensions();
+  useEffect(() => {
+    if (visible || !Object.hasOwn(FIGURES, id)) return;
+    const check = () =>
+      host.current?.measureInWindow?.((_x, y, _width, h) => {
+        if (pendingStages.has(check) && stageVisible(y, h, screen)) {
+          pendingStages.delete(check);
+          reveal(true);
+        }
+      });
+    pendingStages.add(check);
+    check();
+    return () => pendingStages.delete(check);
+  }, [visible, screen, id]);
   const figure = Object.hasOwn(FIGURES, id) ? (
-    <Figure id={id} width="86%" height="88%" color={tone.ink} />
+    <Figure previewVisible={visible} id={id} width="86%" height="88%" color={tone.ink} />
   ) : (
     <Dumbbell size={36} color={tone.ink} />
+  );
+  const art = (
+    <View
+      ref={host}
+      collapsable={false}
+      style={{ width: "100%", height: "100%", ...center }}
+      onLayout={checkExerciseStages}
+    >
+      {figure}
+    </View>
   );
   return hero ? (
     <View
@@ -67,7 +102,7 @@ function Stage({ id, tone, height, hero = false }) {
       importantForAccessibility="no-hide-descendants"
       style={{ ...center, height, overflow: "hidden" }}
     >
-      {figure}
+      {art}
     </View>
   ) : (
     <LinearGradient
@@ -78,7 +113,7 @@ function Stage({ id, tone, height, hero = false }) {
       importantForAccessibility="no-hide-descendants"
       style={{ ...center, height, borderRadius: 18, overflow: "hidden" }}
     >
-      {figure}
+      {art}
     </LinearGradient>
   );
 }

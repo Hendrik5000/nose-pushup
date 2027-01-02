@@ -223,6 +223,7 @@ export function NativeMiraSettings({
   gateway,
   replyClient,
   activityStore,
+  openWork,
   receipt,
   voiceChoice,
   bottomInset = 0,
@@ -362,14 +363,24 @@ export function NativeMiraSettings({
           title: "Agent",
           icon: ListChecks,
           turn: -20,
-          state: missing,
+          state: openWork ? "Textaufträge · noch keine externen Aktionen" : missing,
+          action: openWork
+            ? () => {
+                if (current()) openWork("agent");
+              }
+            : undefined,
         },
         {
           id: "code",
           title: "Alo Code",
           icon: CodeXml,
           turn: 85,
-          state: missing,
+          state: openWork ? "Codevorschläge · kein Repositoryzugriff" : missing,
+          action: openWork
+            ? () => {
+                if (current()) openWork("code");
+              }
+            : undefined,
         },
       ],
     },

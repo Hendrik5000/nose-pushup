@@ -3710,3 +3710,9 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 
 - [x] Gelenke und Belastung unter Fitness mit Webberechnung, vier Gruppen, Trend, sieben Tagen und aufklappbarer Datenerklärung. Testfälle für Kontoabbruch, Ladefehler, leere Daten und drei Breiten in beiden Designs bestanden.
 - [ ] Bildschirmvergleich auf Android, reale Kontoprüfung, Readiness und weitere Fitnesskarten bleiben offen.
+
+### 2027-01-02 · Erweiterung PR #1247
+
+- [x] AN-038, AN-040, DE-058 und DE-059 teilweise. Zwei native Mira-Arbeitsbereiche mit Webmotiven, lokal gemerkten Aufgaben, Textdateiimport, 29 Code-Skills und bestätigten Modellanfragen. Lokale Rechenbefehle bleiben lokal. Gespeicherter Repository-Name ist ausdrücklich abrufbar.
+- [x] AN-004, DE-022 und AN-066 teilweise. Bewegungsstart bei Sichtbarkeit, Figur der Übungsfamilie und privater Gym-Kalender mit Monatswechsel, Woche, Datumssprung und Besuchsmarkern.
+- [ ] Reale Bildpaare und Kontoabnahme, Gym-Partner, Browser- und Computerwerkzeuge sowie sichere Repository-Anbindung mit Diff-, Test- und PR-Freigaben bleiben offen.

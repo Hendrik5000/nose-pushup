@@ -133,6 +133,11 @@ async function verifyNativeExerciseLibrary() {
   } = load("./native-exercise-library");
   const { nativeExerciseStops } = load("./app-icon-colors");
   const { exerciseTurn } = load("./exercise-tone");
+  const { stageVisible } = load("./NativeExerciseLibrary");
+  assert(stageVisible(740, 100, 800));
+  assert(!stageVisible(741, 100, 800));
+  assert(!stageVisible(-41, 100, 800));
+  assert(stageVisible(-40, 100, 800));
   const { NativeExerciseLibraryView, readNativeExerciseLibrary } = load("./NativeExerciseLibrary");
   const data = nativeExerciseLibraryData(ok(catalog), ok(profile), ok(history));
   const model = nativeExerciseView(data, "", [], false);

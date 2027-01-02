@@ -226,6 +226,17 @@ async function run() {
   assert(!button(replyMenu, "Antwortstil").props.disabled);
   assert(!button(replyMenu, "Mira-Gedächtnis").props.disabled);
   reset();
+  const workProps = { ...props, openWork: (mode) => events.push(mode) };
+  let work = render(NativeMiraSettings, workProps);
+  press(work, "Agent");
+  assert.equal(events.at(-1), "agent");
+  press(work, "Alo Code");
+  assert.equal(events.at(-1), "code");
+  active = false;
+  press(work, "Agent");
+  assert.equal(events.at(-1), "code");
+  active = true;
+  reset();
   let t = render(NativeMiraSettings, props);
   press(t, "KI-Anbieter");
   t = render(NativeMiraSettings, props);

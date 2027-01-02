@@ -332,6 +332,62 @@ const art = [
     (_, slash, id) => "<" + slash + id[0].toUpperCase() + id.slice(1),
   );
 sources.push(["MarketArt.tsx", art.replace(/ +$/gm, "")]);
+// The project-wide toolbox includes material explicitly excluded from Android.
+const codeSkills = read("alo-code/skills");
+const withoutToolbox = between(
+  codeSkills,
+  "export type CodeSkill",
+  '  {\n    id: "alo-werkzeugkiste",',
+);
+const rest = codeSkills.indexOf("  {\n    id:", codeSkills.indexOf("steps: wholeToolbox()"));
+if (rest < 0) throw Error("Check Code skill list");
+sources.push(["work-skills.ts", withoutToolbox + codeSkills.slice(rest)]);
+sources.push([
+  "work-repository.ts",
+  between(
+    read("alo-code-repository-preference"),
+    "export function validCodeRepository",
+    "export const codeRepositoryKey",
+  ),
+]);
+sources.push(["gym-calendar.ts", read("../apps/training/gym-calendar")]);
+// Keep the Web summit, star field, tower and generated window paths in sync.
+let scenes = fs.readFileSync(path.join(root, "../components/alo/HorizonScenes.tsx"), "utf8");
+scenes = scenes
+  .slice(scenes.indexOf("/** Mira's agent"))
+  .replaceAll("Land() {", "Land({light=false}) { const colors=light?day:nightfall;")
+  .replaceAll(
+    "<HorizonLand>",
+    '<Svg width="100%" height="100%" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice">',
+  )
+  .replaceAll("</HorizonLand>", "</Svg>")
+  .replaceAll('className="alo-horizon-disc"', "")
+  .replaceAll(
+    'className="alo-horizon-stars"',
+    'fill="none" stroke={light?"transparent":"#dcecff"} strokeWidth={3} strokeLinecap="round" opacity={0.7}',
+  )
+  .replaceAll(
+    'className="alo-horizon-way"',
+    'fill="none" stroke={colors.disc} strokeWidth={4} strokeLinecap="round" strokeDasharray="0.1 13"',
+  )
+  .replaceAll("stopColor={`var(--horizon-${layer})`}", "stopColor={colors[layer]}")
+  .replace(/"var\(--horizon-(\w+)\)"/g, "{colors.$1}")
+  .replaceAll('"var(--primary)"', '{light?"#2166a6":"#badcff"}')
+  .replaceAll('x2="0" y2="1"', 'x2="0%" y2="100%"')
+  .replaceAll("<stop stopColor", '<stop offset="0" stopColor')
+  .replace(
+    /<(\/?)(defs|radialGradient|linearGradient|stop|path|circle|ellipse|g)\b/g,
+    (_, slash, tag) => "<" + slash + tag[0].toUpperCase() + tag.slice(1),
+  );
+sources.push([
+  "WorkScenes.tsx",
+  `import React,{useId} from "react";
+import Svg,{G,Path,Defs,RadialGradient,LinearGradient,Stop,Circle,Ellipse} from "react-native-svg";
+import {morning,night} from "./palette";
+const day:Record<string,string>={...Object.fromEntries(Object.entries(morning).filter(([,v])=>typeof v==="string")) as Record<string,string>,lit:"#8fb0df",shade:"#6789bf",snow:"#d3e2f6",lamp:"#ffb454",beacon:"#ff5a4f"};
+const nightfall:Record<string,string>={...Object.fromEntries(Object.entries(night).filter(([,v])=>typeof v==="string")) as Record<string,string>,lit:"#35587e",shade:"#1b3450",snow:"#9fc0e0",lamp:"#ffd27d",beacon:"#ff5a4f"};
+` + scenes,
+]);
 // Produce the same canonical bytes both during generation and lint. The Expo
 // dev dependency is pinned to the web formatter's version.
 async function sync() {
