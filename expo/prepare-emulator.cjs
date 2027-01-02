@@ -357,6 +357,37 @@ class IncomingShareBridge(context: ReactApplicationContext) : ReactContextBaseJa
     @ReactMethod fun takeShare(token: String, promise: Promise) { promise.resolve(null) }
 }
 `;
+  // Actual photo/document activities are not permitted in the isolated review.
+  // Pin both audited production bindings, then eliminate the chooser, URI reads
+  // and export writes entirely from the disposable emulator source.
+  for (const [file, sha] of [
+    ["ImageWorkshop.kt", "57279b9541425372826ab4467e31f3290b7ed3c3f76a844bbed0e2eb84aeab3c"],
+    [
+      "native-image-workshop-bridge.js",
+      "7868b1a1c74072dc0e72f89c462b74232d5e307b99beeccc5d9e527e02086112",
+    ],
+  ]) {
+    if (
+      typeof output[file] !== "string" ||
+      require("node:crypto").createHash("sha256").update(output[file]).digest("hex") !== sha
+    )
+      throw Error("Review native image workshop source: " + file);
+  }
+  output["native-image-workshop-bridge.js"] =
+    "export function nativeImageWorkshopBridge() { return null; }\n";
+  output["ImageWorkshop.kt"] = `package app.lovable.nosypushup
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+class ImageWorkshop(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
+    override fun getName() = "AloImageWorkshop"
+    @ReactMethod fun armImage(token: String, result: Promise) { result.resolve(false) }
+    @ReactMethod fun disarmImage(token: String, result: Promise) { result.resolve(null) }
+    @ReactMethod fun pickImage(token: String, result: Promise) { result.resolve(null) }
+    @ReactMethod fun exportImage(token: String, longest: Double, format: String, result: Promise) { result.resolve(null) }
+}
+`;
   for (const [file, source] of Object.entries(output)) {
     if (/\.(?:kt|java)$/.test(file)) {
       let body = source;
