@@ -4,12 +4,13 @@ import json
 import re
 import time
 
-SCREENS = ("library", "nexus", "settings", "settings-search", "character", "exercises", "tools", "tools-strength", "tools-diary", "tools-capsule")
-OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing"]
+SCREENS = ("library", "nexus", "settings", "settings-search", "character", "exercises", "tools", "tools-strength", "tools-diary", "tools-capsule", "tools-world")
+OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength"]
 PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1"
 EXERCISE_FIXTURE = "pushup-best20-last10"
 CHARACTER_FIXTURE = "workouts2-battles3-friends0-streak7"
 DRAFT_TOOL_FIXTURE = "diary-good-capsule-custom-unsaved"
+WORLD_FIXTURE = "character-source-world-strength"
 BASELINE = ["open Spotlight", "2+2 = 4", "native clipboard confirmation", "open Training"]
 
 
@@ -374,7 +375,35 @@ def wait_draft(visual, news, condition):
     raise RuntimeError("Actual native draft control/state not observed")
 
 
-def open_draft_tool(visual, news, tool, required):
+def capsule_date_dialog(visual, xml):
+    # Only the local app's actual Android DATE PICKER hierarchy is accepted.
+    # No other dialog, notification shade, or external app can be dismissed.
+    nodes = [node for node in visual.nodes(xml)
+             if node.attrib.get("package") == visual.APP_ID
+             and node.attrib.get("visible-to-user") != "false"]
+    ids = {node.attrib.get("resource-id") for node in nodes}
+    return (any(node.attrib.get("class") == "android.widget.DatePicker" for node in nodes)
+            or {"android:id/date_picker_header_year", "android:id/date_picker_day_picker"} <= ids)
+
+
+def own_date_text(visible):
+    unique = {id(node): node for value, _, node in visible
+              if value == "Eigenes Öffnungsdatum" and node.attrib.get("class") == "android.widget.EditText"
+              and node.attrib.get("enabled") == "true"}
+    if len(unique) != 1:
+        return None
+    return next(iter(unique.values())).attrib.get("text", "")
+
+
+def world_selected(visible):
+    values = {label for label, _, _ in visible}
+    return (native_control_state(visible, "1 Berg", True, True)
+            and any(label.startswith("Deine Insel · Mindestwert:") and "1 Berg" in label for label in values)
+            and any(label.startswith("Training bringt hier etwas Neues. Noch ")
+                    and label.endswith(" Punkte auf Basis des Mindestwerts.") for label in values))
+
+
+def open_draft_tool(visual, news, tool, required, query=None):
     # Previous tool is an actual modal. Close it and use the exact search
     # control again; never save anything or launch a provider.
     news.tap_app_label(visual, "Werkzeug schließen")
@@ -382,7 +411,7 @@ def open_draft_tool(visual, news, tool, required):
     news.tap_app_label(visual, "Suche löschen")
     news.tap_app_label(visual, "Werkzeuge filtern")
     visual.stable_ime_visibility(expected=True)
-    visual.shell("input", "text", tool)
+    visual.shell("input", "text", query or tool)
     result = tool + ", Teilfunktion verfügbar"
     wait_surface(visual, news, (result, "Suche löschen"))
     if visual.stable_ime_visibility():
@@ -515,6 +544,27 @@ def capture_surfaces(visual, shots, news, permit):
         capsule_selected = lambda v: native_draft_field(v, "Eigenes Öffnungsdatum") and native_control_state(v, "Verschließen", False)
         news.scroll_until(visual, lambda nodes: True if capsule_selected(nodes) else None)
         shot("tools-capsule", ("Werkzeug schließen", "Zeitkapsel", "Eigenes Öffnungsdatum", "Verschließen"), capsule_selected)
+        before_date = own_date_text(news.app_visible(visual, visual.ui_xml()))
+        visual.insist(before_date is not None and not re.fullmatch(r"20\d\d-\d\d-\d\d", before_date),
+                      "Expected unsaved empty custom date before opening local calendar")
+        news.tap_app_label(visual, "Kalender öffnen")
+        for attempt in range(12):
+            if capsule_date_dialog(visual, visual.ui_xml()):
+                break
+            if attempt != 11: time.sleep(0.35)
+        else:
+            raise RuntimeError("Actual local in-app Android date picker hierarchy not observed")
+        visual.insist(visual.shell("settings", "get", "global", "airplane_mode_on") == "1",
+                      "Emulator no longer offline")
+        # Dismiss only the observed local date dialog. No selection, save or provider.
+        visual.shell("input", "keyevent", "4")
+        wait_draft(visual, news, lambda v: capsule_selected(v) and own_date_text(v) == before_date)
+
+        world_labels = ("Werkzeug schließen", "Deine Welt", "1 Berg")
+        open_draft_tool(visual, news, "Deine Welt", world_labels, query="Welt")
+        news.tap_app_label(visual, "1 Berg")
+        wait_draft(visual, news, world_selected)
+        shot("tools-world", world_labels, world_selected)
         news.tap_app_label(visual, "Werkzeug schließen")
 
     except (RuntimeError, ValueError, OSError, visual.subprocess.CalledProcessError,
@@ -531,6 +581,7 @@ def capture_surfaces(visual, shots, news, permit):
         "profileEditorVerified": True, "workspaceTabsVerified": True,
         "characterFixture": CHARACTER_FIXTURE, "characterSourcesVerified": True,
         "draftToolFixture": DRAFT_TOOL_FIXTURE, "draftControlsVerified": True,
+        "worldFixture": WORLD_FIXTURE, "worldSelectionVerified": True, "nativeDateDialogVerified": True,
     }, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -539,6 +590,7 @@ def valid_evidence(visual, native, web, head, native_digests, web_digests):
         native.get("package") == visual.APP_ID and native.get("actualEmulator") == visual.SERIAL
         and native.get("offline") is True
         and native.get("profileEditorVerified") is True and native.get("workspaceTabsVerified") is True
+        and native.get("nativeDateDialogVerified") is True
         and native.get("logicalDisplay") == [390, 800] and native.get("pixelDisplay") == list(visual.PIXELS)
         and web.get("logicalViewport") == [390, 800] and web.get("pixelSize") == list(visual.PIXELS)
         and all(p.get("syntheticFixture") is True and p.get("realAccount") is False
@@ -549,6 +601,7 @@ def valid_evidence(visual, native, web, head, native_digests, web_digests):
                 and p.get("exerciseFixture") == EXERCISE_FIXTURE
                 and p.get("characterFixture") == CHARACTER_FIXTURE and p.get("characterSourcesVerified") is True
                 and p.get("draftToolFixture") == DRAFT_TOOL_FIXTURE and p.get("draftControlsVerified") is True
+                and p.get("worldFixture") == WORLD_FIXTURE and p.get("worldSelectionVerified") is True
                 for p in (native, web))
         and set(native_digests) == set(web_digests) == set(SCREENS)
         and native.get("sha256") == native_digests and web.get("sha256") == web_digests
@@ -572,6 +625,6 @@ def compare_surfaces(visual, shots):
     (shots / "surfaces-comparison.json").write_text(json.dumps({
         "pairs": list(SCREENS), "sourceHead": source_head(shots),
         "logicalOuterViewport": [390, 800], "pixelSizeEach": list(visual.PIXELS),
-        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the actual settings search is separately visible after bounded scrolling; the saved banner status was checked inside the reopened editor without writing and actual Android Tools/Marketplace/Apps navigation was exercised; Character shows four matching synthetic account sources, while missing native-only inputs and Web-local progress can still differ; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; Diary mood selection and time-capsule custom date selection are real unsaved drafts; no letter or diary entry was saved. Incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
+        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the actual settings search is separately visible after bounded scrolling; the saved banner status was checked inside the reopened editor without writing and actual Android Tools/Marketplace/Apps navigation was exercised; Character shows four matching synthetic account sources, while missing native-only inputs and Web-local progress can still differ; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; Diary mood selection and time-capsule custom date selection are real unsaved drafts; no letter or diary entry was saved; actual native local Android date dialog was opened and cancelled without changing the draft; the World island and Strength selection are verified, unavailable Web-local inputs and local sky can differ. Incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
         "samePrivateData": False, "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE, "characterFixture": CHARACTER_FIXTURE, "parityClaim": False,
     }, ensure_ascii=False, indent=2) + "\n")
