@@ -480,7 +480,11 @@ export function Control({ control: c, uid, level, go, dm, voice, restore, end })
                   Keine automatische Web-Synchronisierung. Der Kontoabgleich erfolgt nur nach deiner
                   Auswahl.
                 </Text>
-                <NativeSpaceAccount control={c} uid={uid} />
+                {Number.isSafeInteger(c.spaceAccountEpoch) &&
+                  c.spaceAccountEpoch >= 0 &&
+                  /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(uid) && (
+                    <NativeSpaceAccount control={c} uid={uid} />
+                  )}
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => {
