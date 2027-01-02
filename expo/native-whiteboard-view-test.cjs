@@ -41,7 +41,7 @@ module.exports = async ({
         (n) =>
           n.type === "View" &&
           n.props.style?.padding === 16 &&
-          n.props.style?.backgroundColor === "#191919" &&
+          n.props.style?.backgroundColor === (light ? "#f1f1f1" : "#191919") &&
           !!canvas(n),
       );
       assert.equal(pageCard.length, 1, "same 16dp Web card padding");
