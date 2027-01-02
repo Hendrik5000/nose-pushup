@@ -1,0 +1,6 @@
+# Mira – Sprechtempo im bestehenden Alo-Konto
+
+- Android übernimmt bei Anmeldung ein tatsächlich bestätigtes Kontotempo (`calm`, `normal`, `brisk`), sofern keine neuere lokale Auswahl oder bereits geöffnete Einstellungsseite betroffen ist. Kein Kontoeintrag wird beim Lesen erstellt.
+- Die Android-Stimm-ID verbleibt ausschließlich auf diesem Gerät. Nur das Tempo wird nach einer ausdrücklichen lokalen Übernahme einer geänderten Auswahl im bestehenden Kontoschlüssel `mira-tempo` gespeichert. Der tatsächliche Sprechdienst nutzt weiterhin die gewählte Gerätestimme und den bestätigten lokalen Tempowert.
+- Bestehendes Besitzer- und Revisions-RPC `alo_save_account_preference`, nicht Gast, erwartete Revision und bestätigte Rücklese. Konflikte werden nicht automatisch überschrieben. Bei fehlender Verbindung bleibt die lokale Einstellung nutzbar und das nicht bestätigte Kontotempo wird sichtbar. Neu laden, eigenes Tempo im Konto speichern sowie Kontotempo auf Gerät übernehmen sind explizite Aktionen.
+- Metadaten in Alo 2027 geprüft: RLS aktiv, Auswahl nur eigenes registriertes Konto, Schlüssel in der vorhandenen Constraint, RPC für authenticated und nicht anon. Keine tatsächlichen Kontodaten gelesen/geschrieben, keine neue Migration oder KI-Anfrage. Realer geräteübergreifender Test bleibt ausstehend.

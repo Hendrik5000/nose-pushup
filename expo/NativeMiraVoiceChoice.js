@@ -87,6 +87,10 @@ export function NativeMiraVoiceChoice({
   current,
   listVoices,
   saveChoice,
+  tempoCloud,
+  loadTempoCloud,
+  saveTempoCloud,
+  applyTempoFromAccount,
   previewVoice,
 }) {
   const [draft, setDraft] = useState(choice);
@@ -155,9 +159,35 @@ export function NativeMiraVoiceChoice({
       if (allowed())
         setStatus(
           result.status === "saved"
-            ? "Stimme und Tempo auf diesem Gerät gespeichert."
+            ? result.accountStatus === "saved" || result.accountStatus === "unchanged"
+              ? "Tempo im Konto und Stimme auf diesem Gerät gespeichert."
+              : result.accountStatus
+                ? "Auf diesem Gerät gespeichert. Kontotempo nicht bestätigt; bitte neu laden."
+                : "Stimme und Tempo auf diesem Gerät gespeichert."
             : "Speicherung nicht bestätigt. Bitte erneut versuchen.",
         );
+    } finally {
+      writing.current = false;
+      if (allowed()) setSaving(false);
+    }
+  }
+  async function tempoAction(action, message) {
+    if (!allowed() || !ready || saving || writing.current || dirty || !action) return;
+    stop();
+    setPreviewStatus("");
+    writing.current = true;
+    setSaving(true);
+    setStatus("");
+    try {
+      const result = await action();
+      if (allowed())
+        setStatus(
+          ["ready", "saved", "unchanged"].includes(result.status)
+            ? message
+            : "Kontotempo nicht bestätigt. Bitte prüfe die Verbindung und lade erneut.",
+        );
+    } catch {
+      if (allowed()) setStatus("Kontotempo nicht verfügbar.");
     } finally {
       writing.current = false;
       if (allowed()) setSaving(false);
@@ -329,9 +359,60 @@ export function NativeMiraVoiceChoice({
         </Text>
       )}
       <Text style={sub}>
-        Stimme und Tempo werden aktuell gerätebezogen gespeichert. Das Konto-Tempo wird noch nicht
-        synchronisiert. Die Sprache der aktuellen Android-Konversation bleibt maßgeblich.
+        Die Android-Stimme bleibt auf diesem Gerät. Nur das Sprechtempo kann im Konto gespeichert
+        werden. Die Sprache der aktuellen Android-Konversation bleibt maßgeblich.
       </Text>
+      {!!tempoCloud && (
+        <View style={{ gap: 7 }}>
+          <Text style={title}>Kontotempo</Text>
+          <Text style={sub} accessibilityLiveRegion="polite">
+            {tempoCloud.status === "guest"
+              ? "Gastkonto – nur Geräteeinstellung."
+              : tempoCloud.status === "loading"
+                ? "Kontotempo wird geprüft …"
+                : tempoCloud.status === "saving"
+                  ? "Kontotempo wird gespeichert …"
+                  : tempoCloud.status === "ready"
+                    ? tempoCloud.row
+                      ? "Im Konto gespeichert: " +
+                        NATIVE_MIRA_TEMPOS.find((t) => t.value === tempoCloud.row.value)?.label
+                      : "Noch kein Kontotempo gespeichert."
+                    : tempoCloud.status === "conflict"
+                      ? "Auf einem anderen Gerät geändert. Bitte neu laden."
+                      : "Kontotempo nicht bestätigt. Diese Android-Einstellung bleibt lokal."}
+          </Text>
+          {tempoCloud.status !== "guest" && (
+            <Button
+              label="Kontotempo neu laden"
+              disabled={dirty || saving || ["loading", "saving"].includes(tempoCloud.status)}
+              press={() => void tempoAction(loadTempoCloud, "Kontotempo geladen.")}
+            />
+          )}
+          {tempoCloud.status === "ready" && tempoCloud.row?.value !== choice.tempo && (
+            <>
+              <Button
+                label="Aktuelles Tempo im Konto speichern"
+                disabled={dirty || saving || !ready}
+                press={() =>
+                  void tempoAction(saveTempoCloud, "Aktuelles Tempo im Konto gespeichert.")
+                }
+              />
+              {!!tempoCloud.row && (
+                <Button
+                  label="Kontotempo auf Gerät übernehmen"
+                  disabled={dirty || saving || !ready}
+                  press={() =>
+                    void tempoAction(
+                      applyTempoFromAccount,
+                      "Kontotempo auf diesem Gerät übernommen.",
+                    )
+                  }
+                />
+              )}
+            </>
+          )}
+        </View>
+      )}
     </View>
   );
 }

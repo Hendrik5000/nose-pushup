@@ -147,7 +147,40 @@ async function run() {
     assert.equal(props.choice.voice, "actual-de");
     assert.equal(props.choice.tempo, "calm");
     assert(JSON.stringify(render()).includes("auf diesem Gerät gespeichert"));
-    press("Zügig");
+    let cloudWrites = 0,
+      cloudReads = 0,
+      restores = 0;
+    props.tempoCloud = { status: "ready", row: { revision: 1, value: "normal" } };
+    props.saveTempoCloud = async () => {
+      cloudWrites++;
+      props.tempoCloud = { status: "ready", row: { revision: 2, value: props.choice.tempo } };
+      return { status: "saved" };
+    };
+    props.loadTempoCloud = async () => {
+      cloudReads++;
+      props.tempoCloud = { status: "ready", row: { revision: 3, value: "brisk" } };
+      return { status: "ready" };
+    };
+    props.applyTempoFromAccount = async () => {
+      restores++;
+      props.choice = { ...props.choice, tempo: props.tempoCloud.row.value };
+      return { status: "saved" };
+    };
+    assert(JSON.stringify(render()).includes("Im Konto gespeichert: Normal"));
+    press("Aktuelles Tempo im Konto speichern");
+    await wait();
+    assert.equal(cloudWrites, 1);
+    assert(JSON.stringify(render()).includes("Im Konto gespeichert: Ruhig"));
+    press("Kontotempo neu laden");
+    await wait();
+    assert.equal(cloudReads, 1);
+    press("Kontotempo auf Gerät übernehmen");
+    await wait();
+    render();
+    assert.equal(restores, 1);
+    assert.equal(props.choice.voice, "actual-de");
+    assert.equal(props.choice.tempo, "brisk");
+    press("Ruhig");
     const submit = button("Übernehmen");
     live = false;
     submit.props.onPress();

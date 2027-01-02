@@ -226,6 +226,10 @@ export function NativeMiraSettings({
   openWork,
   receipt,
   voiceChoice,
+  tempoCloud,
+  loadTempoCloud,
+  saveTempoCloud,
+  applyTempoFromAccount,
   bottomInset = 0,
   voiceReady,
   voiceError,
@@ -636,6 +640,10 @@ export function NativeMiraSettings({
                         current={current}
                         listVoices={listVoices}
                         saveChoice={saveVoiceChoice}
+                        tempoCloud={tempoCloud}
+                        loadTempoCloud={loadTempoCloud}
+                        saveTempoCloud={saveTempoCloud}
+                        applyTempoFromAccount={applyTempoFromAccount}
                         previewVoice={previewVoice}
                       />
                     )}

@@ -5,6 +5,7 @@ const prettier = require("prettier");
 const root = path.join(__dirname, "../src/lib");
 const modules = [
   "football",
+  "axo-bakery-links",
   "gta6-places",
   "gta6-vehicles",
   "gta6-catalog",

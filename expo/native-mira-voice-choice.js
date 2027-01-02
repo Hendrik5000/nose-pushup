@@ -88,6 +88,38 @@ export function createNativeMiraVoiceStorage(vault, account) {
         return { status: live() ? "unavailable" : "stale" };
       }
     },
+    /** Restore only an already confirmed account tempo; the device voice stays unchanged. */
+    async applyTempo(tempo, current = live) {
+      const allowed = () => live() && current();
+      if (!allowed()) return { status: "stale" };
+      if (busy) return { status: "busy" };
+      if (!NATIVE_MIRA_TEMPOS.some((item) => item.value === tempo)) return { status: "invalid" };
+      busy = true;
+      try {
+        const raw = await vault.getItemAsync(key);
+        if (!allowed()) return { status: "stale" };
+        const before = raw === null ? { ...DEFAULT_NATIVE_MIRA_VOICE } : JSON.parse(raw);
+        if (!validNativeMiraVoiceChoice(before)) return { status: "unavailable" };
+        const next = { ...before, tempo };
+        if (before.tempo !== tempo) await vault.setItemAsync(key, JSON.stringify(next));
+        if (!allowed()) return { status: "stale" };
+        const stored = JSON.parse(
+          (await vault.getItemAsync(key)) ?? JSON.stringify(DEFAULT_NATIVE_MIRA_VOICE),
+        );
+        if (!allowed()) return { status: "stale" };
+        if (
+          !validNativeMiraVoiceChoice(stored) ||
+          stored.voice !== next.voice ||
+          stored.tempo !== tempo
+        )
+          return { status: "unconfirmed" };
+        return { status: "saved", value: stored };
+      } catch {
+        return { status: allowed() ? "unavailable" : "stale" };
+      } finally {
+        busy = false;
+      }
+    },
     async save(value, available) {
       if (!live()) return { status: "stale" };
       if (busy) return { status: "busy" };

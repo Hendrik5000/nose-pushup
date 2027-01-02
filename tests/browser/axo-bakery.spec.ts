@@ -8,6 +8,7 @@ test("Axo Bakery links are visible and point only to its official destinations",
   await open(page, "/games");
   const section = page.getByRole("region", { name: "Axo Bakery" });
   await expect(section.getByRole("heading", { name: "Axo Bakery" })).toBeVisible();
+  await expect(section.getByText("@axoworldstudios", { exact: true })).toBeVisible();
   const links = section.getByRole("link");
   await expect(links).toHaveCount(3);
   const expected = [
@@ -16,7 +17,7 @@ test("Axo Bakery links are visible and point only to its official destinations",
       "https://www.roblox.com/share?code=72f0d876d56f68439dd92f934be245af&type=ExperienceDetails&stamp=1798625444537",
     ],
     [/TikTok/, "https://www.tiktok.com/@axo.bakery"],
-    [/YouTube/, "https://www.youtube.com/@axobakery"],
+    [/YouTube/, "https://www.youtube.com/channel/UCmETUnxUnlkEPsSD-W1qkrA"],
   ] as const;
   for (const [name, href] of expected) {
     const link = section.getByRole("link", { name });

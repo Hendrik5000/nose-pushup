@@ -4,6 +4,7 @@ import Star from "lucide-react-native/icons/star";
 import Info from "lucide-react-native/icons/info";
 import { View, Text, Pressable, LinearGradient } from "./Theme";
 import { GameCover } from "./MarketArt";
+import { NativeAxoBakeryLinks } from "./NativeAxoBakeryLinks";
 import { useLocal, title, sub, panel, Action } from "./MarketBlocks";
 import { GameMenu, useGameOptions } from "./NativeGameSettings";
 import { Board } from "./ChessBoard";
@@ -288,6 +289,7 @@ export function GameShelf({ uid, current }) {
           );
         })}
       </View>
+      <NativeAxoBakeryLinks current={current} />
     </View>
   );
 }
