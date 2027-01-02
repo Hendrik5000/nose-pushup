@@ -186,9 +186,9 @@ export function useNativeMiraLiveStatus({
                 ? "Systemseite nicht verfügbar. Öffne die Benachrichtigungseinstellungen manuell. "
                 : ""}
               Samsung: Für die Anzeige müssen App- und Sperrbildschirm-Benachrichtigungen
-              einschließlich Inhalt erlaubt sein. Einstellungen → Sperrbildschirm und AOD →
-              Now Bar → Live-Benachrichtigungen. Fehlt Alo dort, hat Samsung es nicht angeboten;
-              Alo kann sich nicht selbst in diese Liste eintragen.
+              einschließlich Inhalt erlaubt sein. Einstellungen → Sperrbildschirm und AOD → Now Bar
+              → Live-Benachrichtigungen. Fehlt Alo dort, hat Samsung es nicht angeboten; Alo kann
+              sich nicht selbst in diese Liste eintragen.
             </Text>
           </>
         )}

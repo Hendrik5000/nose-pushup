@@ -1,19 +1,34 @@
 const phases = new Set(["listening", "thinking", "speaking", "ready", "paused"]);
 const liveStatuses = new Set([
-  "posted", "promoted", "standard", "paused", "idle", "unsupported-version",
-  "channel-min", "promotion-off", "ineligible",
+  "posted",
+  "promoted",
+  "standard",
+  "paused",
+  "idle",
+  "unsupported-version",
+  "channel-min",
+  "promotion-off",
+  "ineligible",
 ]);
-export const isLiveStatusEnabled = status => liveStatuses.has(status);
+export const isLiveStatusEnabled = (status) => liveStatuses.has(status);
 export const terminalMiraLiveStatuses = new Set([
-  "not-posted", "expired", "permission", "notifications-off", "channel-disabled", "unsupported", "failed",
+  "not-posted",
+  "expired",
+  "permission",
+  "notifications-off",
+  "channel-disabled",
+  "unsupported",
+  "failed",
 ]);
 
 const readinessMessages = {
   permission: "Android-Benachrichtigungsrecht fehlt.",
   "notifications-off": "Alo-Benachrichtigungen sind in Android deaktiviert.",
   "channel-disabled": "Der Benachrichtigungskanal Mira Live ist deaktiviert.",
-  "channel-min": "Der Mira-Live-Kanal ist zu stark eingeschränkt. Er braucht mindestens die Stufe Niedrig.",
-  "unsupported-version": "Dieses Android unterstützt die standardisierte Live-Update-Schnittstelle noch nicht. Normale Benachrichtigungen sind möglich.",
+  "channel-min":
+    "Der Mira-Live-Kanal ist zu stark eingeschränkt. Er braucht mindestens die Stufe Niedrig.",
+  "unsupported-version":
+    "Dieses Android unterstützt die standardisierte Live-Update-Schnittstelle noch nicht. Normale Benachrichtigungen sind möglich.",
   "promotion-off": "Android erlaubt Alo derzeit keine hervorgehobenen Live-Updates.",
   "channel-new": "Android erlaubt Live-Updates; der Mira-Live-Kanal entsteht beim ersten Anzeigen.",
   ready: "Android erlaubt die Anfrage für hervorgehobene Live-Updates.",
@@ -21,26 +36,39 @@ const readinessMessages = {
   failed: "Android-Status konnte nicht gelesen werden.",
 };
 const statusMessages = {
-  promoted: "Android hat diesen Live-Status tatsächlich hervorgehoben. Die Now Bar entscheidet Samsung.",
-  standard: "Android hat die Anfrage erhalten, zeigt aber bislang nur eine normale Benachrichtigung.",
+  promoted:
+    "Android hat diesen Live-Status tatsächlich hervorgehoben. Die Now Bar entscheidet Samsung.",
+  standard:
+    "Android hat die Anfrage erhalten, zeigt aber bislang nur eine normale Benachrichtigung.",
   ineligible: "Android hat diese Benachrichtigung nicht als geeigneten Live-Update-Typ erkannt.",
   paused: "Sprachdialog pausiert: nur normale Benachrichtigung, kein Hintergrundmikrofon.",
   idle: "Mira wartet: nur laufendes Zuhören, Antworten und Sprechen können ein Live-Update anfordern.",
-  dismissed: "Die Anzeige ist ausgelaufen oder wurde ausgeblendet. Sie wird nicht automatisch erneut angezeigt.",
+  dismissed:
+    "Die Anzeige ist ausgelaufen oder wurde ausgeblendet. Sie wird nicht automatisch erneut angezeigt.",
   expired: "Die Anzeige ist nach zehn Minuten abgelaufen.",
   denied: "Benachrichtigungsrecht oder Kanal deaktiviert.",
   posted: "Android-Benachrichtigung angefordert; Gerätestatus wird geprüft.",
   inactive: "Anzeige aus. Nur für diesen Dialog, maximal zehn Minuten und ohne Gesprächsinhalt.",
 };
 export function getMiraLiveDiagnostic(status, readiness) {
-  const message = statusMessages[status] || readinessMessages[status] ||
+  const message =
+    statusMessages[status] ||
+    readinessMessages[status] ||
     "Der Status konnte nicht angezeigt werden. Das Sprachgespräch bleibt davon unberührt.";
-  const settings = readiness === "permission" || readiness === "notifications-off" ? "app" :
-    ["channel-disabled", "channel-min"].includes(readiness) ? "channel" :
-    ["promotion-off", "ready", "channel-new"].includes(readiness) ? "promotion" : "app";
-  return { message, readinessMessage: readinessMessages[readiness] || "Android-Status wird geprüft …", settings };
+  const settings =
+    readiness === "permission" || readiness === "notifications-off"
+      ? "app"
+      : ["channel-disabled", "channel-min"].includes(readiness)
+        ? "channel"
+        : ["promotion-off", "ready", "channel-new"].includes(readiness)
+          ? "promotion"
+          : "app";
+  return {
+    message,
+    readinessMessage: readinessMessages[readiness] || "Android-Status wird geprüft …",
+    settings,
+  };
 }
-
 
 // The only allowed wait for foreground is after this explicit OS permission prompt.
 export async function requestMiraNotificationPermission({

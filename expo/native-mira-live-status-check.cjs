@@ -1,6 +1,11 @@
 const assert = require("node:assert/strict");
 (async () => {
-  const { createMiraLiveStatusController, getMiraLiveDiagnostic, isLiveStatusEnabled, requestMiraNotificationPermission } = await import("./native-mira-live-status.js");
+  const {
+    createMiraLiveStatusController,
+    getMiraLiveDiagnostic,
+    isLiveStatusEnabled,
+    requestMiraNotificationPermission,
+  } = await import("./native-mira-live-status.js");
   let phase = "ready";
   let calls = [];
   let observed = "standard";
@@ -43,7 +48,14 @@ const assert = require("node:assert/strict");
   observed = "paused";
   assert.equal(await c.inspect(), "paused");
   assert(isLiveStatusEnabled("paused"));
-  for (const result of ["idle", "unsupported-version", "promotion-off", "channel-min", "ineligible", "standard"]) {
+  for (const result of [
+    "idle",
+    "unsupported-version",
+    "promotion-off",
+    "channel-min",
+    "ineligible",
+    "standard",
+  ]) {
     observed = result;
     assert.equal(await c.inspect(), result);
     assert(isLiveStatusEnabled(result));
@@ -53,8 +65,11 @@ const assert = require("node:assert/strict");
   assert.equal(getMiraLiveDiagnostic("inactive", "permission").settings, "app");
   assert.match(getMiraLiveDiagnostic("idle", "ready").message, /wartet/);
   assert.match(getMiraLiveDiagnostic("promoted", "ready").message, /tatsächlich/);
-  assert.match(getMiraLiveDiagnostic("standard", "unsupported-version").readinessMessage, /noch nicht/);
-    observed = "not-posted";
+  assert.match(
+    getMiraLiveDiagnostic("standard", "unsupported-version").readinessMessage,
+    /noch nicht/,
+  );
+  observed = "not-posted";
   assert.equal(await c.inspect(), "dismissed");
   assert.deepEqual(calls.at(-1), ["cancel", "test-session-token"]);
   const count = calls.length;
@@ -98,43 +113,81 @@ const assert = require("node:assert/strict");
     foreground: () => foreground,
     version: 36,
     check: async () => true,
-    request: async () => { requests++; return true; },
-    wait: async () => { waits++; foreground = true; },
+    request: async () => {
+      requests++;
+      return true;
+    },
+    wait: async () => {
+      waits++;
+      foreground = true;
+    },
   };
   assert.equal(await requestMiraNotificationPermission(permissionFlow), true);
   assert.equal(requests, 0);
   assert.equal(waits, 0);
-  assert.equal(await requestMiraNotificationPermission({
-    ...permissionFlow,
-    check: async () => { foreground = false; return true; },
-  }), false);
+  assert.equal(
+    await requestMiraNotificationPermission({
+      ...permissionFlow,
+      check: async () => {
+        foreground = false;
+        return true;
+      },
+    }),
+    false,
+  );
   assert.equal(requests, 0);
   assert.equal(waits, 0);
   foreground = true;
-  assert.equal(await requestMiraNotificationPermission({
-    ...permissionFlow,
-    check: async () => { foreground = false; return false; },
-  }), false);
+  assert.equal(
+    await requestMiraNotificationPermission({
+      ...permissionFlow,
+      check: async () => {
+        foreground = false;
+        return false;
+      },
+    }),
+    false,
+  );
   assert.equal(requests, 0);
   foreground = true;
-  assert.equal(await requestMiraNotificationPermission({
-    ...permissionFlow,
-    check: async () => false,
-    request: async () => { requests++; foreground = false; return true; },
-  }), true);
+  assert.equal(
+    await requestMiraNotificationPermission({
+      ...permissionFlow,
+      check: async () => false,
+      request: async () => {
+        requests++;
+        foreground = false;
+        return true;
+      },
+    }),
+    true,
+  );
   assert.equal(requests, 1);
   assert.equal(waits, 1);
-  assert.equal(await requestMiraNotificationPermission({
-    ...permissionFlow,
-    check: async () => { owner = false; return false; },
-  }), false);
+  assert.equal(
+    await requestMiraNotificationPermission({
+      ...permissionFlow,
+      check: async () => {
+        owner = false;
+        return false;
+      },
+    }),
+    false,
+  );
   assert.equal(requests, 1);
   owner = true;
-  assert.equal(await requestMiraNotificationPermission({
-    ...permissionFlow,
-    check: async () => false,
-    request: async () => { owner = false; foreground = false; return true; },
-  }), false);
+  assert.equal(
+    await requestMiraNotificationPermission({
+      ...permissionFlow,
+      check: async () => false,
+      request: async () => {
+        owner = false;
+        foreground = false;
+        return true;
+      },
+    }),
+    false,
+  );
   assert.equal(waits, 1);
   console.log(
     "Mira Live opt-in, denial, active/paused state, dismissal, re-opt-in, disposal and stale permission: passed",
