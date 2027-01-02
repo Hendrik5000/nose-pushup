@@ -46,7 +46,7 @@ import {
 } from "./mira-mascot-preference";
 import { Explore, pages } from "./Explore";
 import { NativeExerciseLibrary, TrainingTabs } from "./NativeExerciseLibrary";
-import { NativeToolsApp } from "./NativeToolsApp";
+import { NativeToolsApp, NativeWorkspaceTabs } from "./NativeToolsApp";
 import { nativeCaliPath } from "./native-exercise-library";
 import { Library, LibraryGlow, useDock, Dock } from "./Library";
 import { Daily } from "./Sections";
@@ -1646,6 +1646,12 @@ function Shell({ uid, spotlightAccount, accountContact }) {
             </>
           )}
           <TrainingTabs page={page} go={go} keyboardVisible={androidKeyboardVisible} />
+          <NativeWorkspaceTabs
+            page={page}
+            go={go}
+            current={() => spotlightAccount.current() && routeNow.current === page}
+            keyboardVisible={androidKeyboardVisible}
+          />
           <Dock dock={dock} go={go} active={activeTab} page={page} />
         </KeyboardAvoidingView>
       </SafeAreaView>

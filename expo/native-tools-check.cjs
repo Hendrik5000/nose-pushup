@@ -1146,10 +1146,54 @@ async function run() {
     }
     reset();
   }
+  {
+    reset();
+    const { NativeWorkspaceTabs } = load("./NativeToolsApp");
+    for (const mode of [false, true]) {
+      light = mode;
+      for (const width of [320, 390, 768]) {
+        dimensions = { width, height: 800, fontScale: 1.5 };
+        let active = true;
+        const routes = [];
+        const scope = {
+          current: () => active,
+          go: (id) => routes.push(id),
+          keyboardVisible: false,
+        };
+        const tools = render(NativeWorkspaceTabs, { ...scope, page: "Werkzeuge" });
+        const buttons = nodes(tools, (n) => n.props?.accessibilityRole === "tab");
+        assert.deepEqual(
+          buttons.map((b) => b.props.accessibilityLabel),
+          ["Werkzeuge", "Apps", "Marketplace"],
+        );
+        assert.equal(buttons[0].props.accessibilityState.selected, true);
+        for (const b of buttons) b.props.onPress();
+        assert.deepEqual(routes, ["Apps", "Marketplace"]);
+        active = false;
+        buttons[1].props.onPress();
+        assert.equal(routes.length, 2);
+        assert.equal(render(NativeWorkspaceTabs, { ...scope, page: "Werkzeuge" }), null);
+        active = true;
+        assert.equal(render(NativeWorkspaceTabs, { ...scope, page: "Apps" }), null);
+        assert.equal(
+          render(NativeWorkspaceTabs, { ...scope, page: "Werkzeuge", keyboardVisible: true }),
+          null,
+        );
+        const market = render(NativeWorkspaceTabs, { ...scope, page: "Marketplace" });
+        assert.equal(
+          nodes(market, (n) => n.props?.accessibilityRole === "tab")[2].props.accessibilityState
+            .selected,
+          true,
+        );
+      }
+    }
+    reset();
+  }
   const source = fs.readFileSync(path.join(__dirname, "index.js"), "utf8");
   assert(
     source.includes('page === "Werkzeuge" && (') &&
       source.includes("<NativeToolsApp") &&
+      source.includes("<NativeWorkspaceTabs") &&
       source.includes('routeNow.current === "Werkzeuge"'),
   );
   console.log(
