@@ -26,7 +26,10 @@ export function validPlanEntry(r: unknown): r is LocalPlanEntry {
     x.title.trim() === x.title &&
     x.title.length > 0 &&
     x.title.length <= 80 &&
-    !/[\x00-\x1f\x7f]/.test(x.title) &&
+    !Array.from(x.title).some((char) => {
+      const code = char.charCodeAt(0);
+      return code < 32 || code === 127;
+    }) &&
     (x.kind === "lesson" || x.kind === "appointment") &&
     dayValid(x.day) &&
     timeValid(x.start) &&

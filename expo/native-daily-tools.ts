@@ -33,14 +33,7 @@ export type DailyRow =
   | LocalStudy
   | LocalPlanEntry;
 export type DailyKind =
-  | "shopping"
-  | "countdown"
-  | "grades"
-  | "cards"
-  | "race"
-  | "score"
-  | "study"
-  | "freetime";
+  "shopping" | "countdown" | "grades" | "cards" | "race" | "score" | "study" | "freetime";
 const MAX_ROWS = 25;
 export const validDay = (value: unknown): value is string => {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
