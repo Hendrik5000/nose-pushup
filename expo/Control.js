@@ -7,10 +7,10 @@ import {
   ScrollView,
   TextInput,
   Switch,
-  Vibration,
   useColorScheme,
   Alert,
 } from "react-native";
+import { playNativeTap } from "./native-haptic-feedback";
 import { SvgXml } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
 import * as vault from "expo-secure-store";
@@ -127,7 +127,7 @@ export function useControl(uid, account) {
     sub: light ? "#585a60" : "#bbbdc4",
     surface: light ? "#ededf0" : "#292a30",
     tap() {
-      if (current() && prefs.haptic) Vibration.vibrate(12);
+      playNativeTap({ enabled: ready && latest.current.haptic, current });
     },
   };
 }

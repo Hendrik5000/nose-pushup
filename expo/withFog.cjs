@@ -45,6 +45,7 @@ function install(src, root) {
   fs.copyFileSync(path.join(__dirname, "IncomingShare.kt"), path.join(dir, "IncomingShare.kt"));
   fs.copyFileSync(path.join(__dirname, "ImageWorkshop.kt"), path.join(dir, "ImageWorkshop.kt"));
   fs.copyFileSync(path.join(__dirname, "PdfWorkshop.kt"), path.join(dir, "PdfWorkshop.kt"));
+  fs.copyFileSync(path.join(__dirname, "DeviceHaptics.kt"), path.join(dir, "DeviceHaptics.kt"));
   const anchor = "PackageList(this).packages.apply {";
   if (!src.includes(anchor)) throw Error("Expo Android package registration changed");
   return src.includes("add(FogPackage())")
