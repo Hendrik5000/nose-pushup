@@ -161,19 +161,27 @@ export function NativeQuickCapture({ tone, uid, current, openTool, store = inbox
           {status}
         </Text>
       )}
-      <ToolButton
-        tone={tone}
-        label="Sharebox öffnen"
-        disabled={busy || dirty || typeof openTool !== "function"}
-        onPress={() => {
-          if (
-            allowed() &&
-            lock.current !== issued &&
-            !Object.values(liveDraft.current).some(Boolean)
-          )
-            openTool?.("inbox");
-        }}
-      />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {[
+          ["collections", "Sammlungen öffnen"],
+          ["inbox", "Sharebox öffnen"],
+        ].map(([id, label]) => (
+          <ToolButton
+            key={id}
+            tone={tone}
+            label={label}
+            disabled={busy || dirty || typeof openTool !== "function"}
+            onPress={() => {
+              if (
+                allowed() &&
+                lock.current !== issued &&
+                !Object.values(liveDraft.current).some(Boolean)
+              )
+                openTool?.(id);
+            }}
+          />
+        ))}
+      </View>
     </View>
   );
 }

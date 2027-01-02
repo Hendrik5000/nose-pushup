@@ -64,8 +64,10 @@ module.exports = async ({
   let view = screen();
   assert(control(view, "In Schnellablage speichern").props.disabled);
   const oldOpen = control(view, "Sharebox öffnen").props.onPress;
+  const oldCollectionsOpen = control(view, "Sammlungen öffnen").props.onPress;
   field(view, "Ablage Text", "Notiz");
   oldOpen();
+  oldCollectionsOpen();
   assert.deepEqual(opened, [], "old empty-form callback cannot discard a draft");
   view = screen();
   const oldSave = control(view, "In Schnellablage speichern").props.onPress;
@@ -81,6 +83,7 @@ module.exports = async ({
   field(view, "Ablage Ordner", "Planung");
   view = screen();
   assert(control(view, "Sharebox öffnen").props.disabled);
+  assert(control(view, "Sammlungen öffnen").props.disabled);
   const save = control(view, "In Schnellablage speichern").props.onPress;
   save();
   save();
@@ -95,12 +98,15 @@ module.exports = async ({
   assert(text(view).includes("in deiner Sharebox".replace("in", "In")));
   assert.deepEqual(await inboxShelf.read(other, () => true), []);
   press(view, "Sharebox öffnen");
-  assert.deepEqual(opened, ["inbox"]);
+  press(view, "Sammlungen öffnen");
+  assert.deepEqual(opened, ["inbox", "collections"]);
   field(view, "Ablage Text", "Nicht übertragen");
   view = screen();
   const stale = control(view, "In Schnellablage speichern").props.onPress;
   allowed = false;
   stale();
+  oldCollectionsOpen();
+  assert.deepEqual(opened, ["inbox", "collections"]);
   assert.equal(screen(), null);
   allowed = true;
   screen({ ...props, uid: other });
