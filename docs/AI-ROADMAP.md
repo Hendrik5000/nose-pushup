@@ -3700,3 +3700,8 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 
 - [x] Manueller Smartwatch-Import über den Android-Dateidialog in Health und Einstellungen. Gemeinsame Webparser für CSV und JSON, Vorschau, Konto- und Wertprüfung, Bestätigung und gezielte Wiederholung unbestätigter Tage.
 - [ ] Mit Testkonto auf Android Dateiauswahl, Teilfehler und Erhalt anderer Tageswerte prüfen. Reale Vergleichsbilder, automatischer Geräteabgleich und weitere Health-Funktionen bleiben offen.
+
+### Android 1.0.23 · AN-066 und DE-067 · PR #1243
+
+- [x] Schlaf-Tab um Erholungskarte, manuellen Einstieg, Schrittziel mit vier Vorgaben, Schlafschuld mit Sieben-Tage-Diagramm und Gewichtstrend ergänzt. Geteilte Webberechnungen und synthetische JSX-Tests mit 320, 390 und 768 in beiden Designs.
+- [ ] Android-Bildpaare, Kontodaten auf Gerät, RecoveryCalendar und weitere Analysen bleiben offen.

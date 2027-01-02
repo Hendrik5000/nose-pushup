@@ -247,3 +247,9 @@ Unter Health → Quellen oder Einstellungen → Apps → Alo Health im Abschnitt
 Die Vorschau zeigt höchstens die ersten 31 Tage. Ungültige oder doppelte Tage verhindern den Import. Erst **Im Alo-Konto speichern** schreibt die angezeigten Messwerte in health_entries und setzt die Tagesquelle auf watch. Fehlende Messwerte bleiben erhalten. Bei Teilfehlern erscheinen nur unbestätigte Tage erneut. Bereits übertragene Daten werden durch Verwerfen nicht zurückgesetzt. Kein automatischer Dateizugriff und keine Bluetooth-Kopplung.
 
 Parser und Speichervorgang mit `node --experimental-strip-types native-watch-import-check.mjs`, Bedienung mit `node render-check.cjs` prüfen. Beide nutzen synthetische Daten.
+
+### 1.0.23 · Health → Schlaf
+
+Die Erholungskarte und das Diagramm verwenden die letzten sieben lokalen Kalendertage. Nur positive Schlafminuten im Alo-Konto zählen als Messung. Die Balken zeigen auf Zehntelstunden gerundete Werte, die Schlafschuld verwendet die ursprünglichen Minuten. Fehlende Nächte bleiben gestrichelt. Ohne Werte öffnet **Schlaf erfassen** den manuellen Eintrag. Das Schrittziel im Schlaf-Tab und unter Aktivität nutzt denselben lokalen Kontoschlüssel.
+
+Die Berechnungen aus sleep-log und extra-features werden über sync-web.cjs abgeglichen. Der JSX-Test in render-check.cjs prüft Jahreswechsel, Datenlücken, Skala, Eingabe und Zielwahl ohne echte Gesundheitsdaten.

@@ -22,6 +22,7 @@ import {
 import Svg, { G, Path, Circle, ClipPath, Defs } from "react-native-svg";
 
 import * as vault from "expo-secure-store";
+import Scale from "lucide-react-native/icons/scale";
 import Pulse from "lucide-react-native/icons/heart-pulse";
 import Steps from "lucide-react-native/icons/footprints";
 import Moon from "lucide-react-native/icons/moon";
@@ -608,7 +609,12 @@ function Weight({ entries }) {
     .filter((d) => d.weight_kg > 0)
     .slice(0, 14)
     .reverse();
-  if (data.length < 2) return <Text style={sub}>Gewichtstrend · mindestens 2 Einträge nötig.</Text>;
+  if (data.length < 2)
+    return (
+      <View style={panel}>
+        <Text style={sub}>Gewichtstrend: mindestens 2 Einträge nötig (Health / manuell).</Text>
+      </View>
+    );
   const weights = data.map((d) => d.weight_kg),
     min = Math.min(...weights),
     max = Math.max(...weights),
@@ -616,12 +622,17 @@ function Weight({ entries }) {
     delta = last - weights[0];
   return (
     <View style={panel}>
-      <Text style={sub}>Gewichtstrend</Text>
-      <Text style={heading}>{formatDecimal(last)} kg</Text>
-      <Text style={sub}>
-        {delta > 0 ? "+" : delta === 0 ? "±" : ""}
-        {formatDecimal(delta)} kg im Zeitraum
-      </Text>
+      <View style={row}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={sub}>Gewichtstrend</Text>
+          <Text style={heading}>{formatDecimal(last)} kg</Text>
+          <Text style={sub}>
+            {delta > 0 ? "+" : delta === 0 ? "±" : ""}
+            {formatDecimal(delta)} kg im Zeitraum
+          </Text>
+        </View>
+        <Tint icon={Scale} size={28} color={ink.color} />
+      </View>
       <View style={{ ...row, alignItems: "flex-end", gap: 4, height: 64 }}>
         {data.map((d) => (
           <View
@@ -675,7 +686,70 @@ const tabs = [
   ["Fitness", Fitness],
   ["Quellen", Watch],
 ];
-export function SleepOverview({ day, week, openEntry }) {
+export function SleepGoal({ steps, goal, save }) {
+  const measured = measuredHealthValue(steps);
+  const progress = useProgress(measured);
+  const now = Math.min(measured ?? 0, goal);
+  return (
+    <View style={panel}>
+      <View style={row}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={{ ...sub, fontSize: 12 }}>Schritt-Ziel</Text>
+          <Text style={{ ...heading, fontWeight: "600" }}>
+            {measured === null
+              ? "Noch nicht erfasst"
+              : formatPlain(Math.round(measured * progress)) + " / " + formatPlain(goal)}
+          </Text>
+        </View>
+        <Tint icon={Steps} color={ink.color} size={28} />
+      </View>
+      {measured === null ? (
+        <Text style={sub}>Ziel-Fortschritt unbekannt</Text>
+      ) : (
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel="Tagesfortschritt zum Schritt-Ziel"
+          accessibilityValue={{ min: 0, max: goal, now }}
+          style={{ height: 8, backgroundColor: "#ffffff14", borderRadius: 4 }}
+        >
+          <View
+            style={{
+              height: 8,
+              borderRadius: 4,
+              backgroundColor: "#34d399",
+              width: ((100 * now) / goal) * progress + "%",
+            }}
+          />
+        </View>
+      )}
+      <View style={row}>
+        {[6000, 8000, 10000, 12000].map((g) => (
+          <Pressable
+            key={g}
+            accessibilityRole="button"
+            accessibilityLabel={g + " Schritte als Ziel"}
+            accessibilityState={{ selected: g === goal }}
+            onPress={() => save(g)}
+            style={{
+              ...center,
+              flex: 1,
+              borderRadius: 8,
+              borderWidth: 1,
+              borderColor: g === goal ? blue : "#ffffff25",
+              backgroundColor: g === goal ? "#badcff26" : "transparent",
+              minHeight: 30,
+            }}
+          >
+            <Text style={{ ...ink, fontSize: 10 }}>{g / 1000}k</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+export function SleepOverview({ day, week, openEntry, children }) {
   const { width } = useWindowDimensions();
   const measured = week.filter((x) => measuredHealthValue(x.sleep_min) !== null);
   const minutes = measured.map((x) => x.sleep_min);
@@ -759,6 +833,7 @@ export function SleepOverview({ day, week, openEntry }) {
           </Text>
         )}
       </LinearGradient>
+      {children}
       <View style={{ ...panel, gap: 0 }}>
         <View style={row}>
           <View style={{ flex: 1, gap: 4 }}>
@@ -870,6 +945,8 @@ export function Health({ uid, go, account, settingsOnly = false }) {
   const { width } = useWindowDimensions();
   const seq = useRef(0),
     live = useRef(true);
+  const savingGoal = useRef(false),
+    goalVersion = useRef(0);
   const goalKey = "health.goal." + uid;
   async function reload() {
     const n = ++seq.current;
@@ -886,10 +963,17 @@ export function Health({ uid, go, account, settingsOnly = false }) {
   }
   useEffect(() => {
     live.current = true;
+    const version = ++goalVersion.current;
     vault
       .getItemAsync(goalKey)
       .then((value) => {
-        if (live.current && Number(value) >= 1000 && Number(value) <= 50000)
+        if (
+          live.current &&
+          version === goalVersion.current &&
+          account?.current() &&
+          Number(value) >= 1000 &&
+          Number(value) <= 50000
+        )
           changeGoal(Number(value));
       })
       .catch(() => {});
@@ -927,6 +1011,20 @@ export function Health({ uid, go, account, settingsOnly = false }) {
   const nights = week.map((x) => x.sleep_min).filter((v) => v > 0);
   const sleep = averageMeasuredHealthValue(nights).average;
 
+  async function saveGoal(value) {
+    if (!live.current || !account?.current() || account.owner !== uid || savingGoal.current) return;
+    savingGoal.current = true;
+    goalVersion.current++;
+    try {
+      await vault.setItemAsync(goalKey, String(value));
+      if (live.current && account.current()) changeGoal(value);
+    } catch {
+      if (live.current && account.current())
+        Alert.alert("Schrittziel konnte nicht gespeichert werden.");
+    } finally {
+      savingGoal.current = false;
+    }
+  }
   const quick = <Quick uid={uid} key={day} day={day} minutes={entry?.sleep_min} />;
   const manual = (
     <View style={{ gap: 8 }}>
@@ -1102,18 +1200,7 @@ export function Health({ uid, go, account, settingsOnly = false }) {
               {entry?.active_kcal ? formatPlain(entry.active_kcal) + " kcal" : "—"}
             </Text>
           </View>
-          <Goal
-            key={goal}
-            goal={goal}
-            save={async (v) => {
-              try {
-                await vault.setItemAsync(goalKey, String(v));
-                changeGoal(v);
-              } catch {
-                Alert.alert("Schrittziel konnte nicht gespeichert werden.");
-              }
-            }}
-          />
+          <Goal key={goal} goal={goal} save={saveGoal} />
           <Weight entries={entries} />
           <History entries={entries} day={day} goal={goal} />
         </>
@@ -1127,7 +1214,9 @@ export function Health({ uid, go, account, settingsOnly = false }) {
               toggle(true);
               pick(0);
             }}
-          />
+          >
+            <SleepGoal steps={entry?.steps} goal={goal} save={saveGoal} />
+          </SleepOverview>
           <Weight entries={entries} />
           <History entries={entries} day={day} goal={goal} initial="sleep" />
         </>
