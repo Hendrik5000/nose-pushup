@@ -1,3 +1,4 @@
+import { cropOutput } from "./native-image-crop.js";
 const uuid = (id) =>
   typeof id === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
 const dimensions = (v) =>
@@ -84,14 +85,22 @@ export function createImageWorkshop(bridge, token, current) {
       busy = false;
     }
   }
-  async function exportFile(target, format) {
-    if (!live() || !ready || busy || !image || !["jpeg", "png"].includes(format))
+  async function exportFile(target, format, crop = null) {
+    if (!live() || !ready || busy || !image || !["jpeg", "png", "webp"].includes(format))
       return { status: "unavailable" };
-    const expected = imageTarget(image.width, image.height, target);
+    const expected =
+      crop === null
+        ? imageTarget(image.width, image.height, target)
+        : cropOutput(image, crop, target);
+    if (crop !== null && typeof bridge.exportCropImage !== "function")
+      return { status: "unavailable" };
     if (!expected) return { status: "invalid" };
     busy = true;
     try {
-      const result = await bridge.exportImage(token, target, format);
+      const result =
+        crop === null
+          ? await bridge.exportImage(token, target, format)
+          : await bridge.exportCropImage(token, ...crop, target, format);
       if (!live()) return { status: "stale" };
       if (result === null) return { status: "cancelled" };
       return dimensions(result) &&

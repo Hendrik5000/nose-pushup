@@ -1,10 +1,18 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Image } from "react-native";
+import { Image, useWindowDimensions } from "react-native";
 import { randomUUID } from "expo-crypto";
 import { Text, TextInput, View, Pressable, useTheme } from "./Theme";
 import { ToolButton } from "./NativeToolPanels";
 import { nativeImageWorkshopBridge } from "./native-image-workshop-bridge";
-import { createImageWorkshop, imageTarget, parseLongest } from "./native-image-workshop";
+import { createImageWorkshop, parseLongest } from "./native-image-workshop";
+import {
+  IMAGE_SHAPES,
+  centerCrop,
+  cropOutput,
+  cropPreviewStyle,
+  parseCropField,
+  validCrop,
+} from "./native-image-crop";
 const note = { color: "#bbb", fontSize: 13, lineHeight: 19.5 };
 const label = { color: "#fafafa", fontSize: 15, fontWeight: "600" };
 const field = {
@@ -18,6 +26,7 @@ const field = {
 };
 export function NativeImageWorkshop({ uid, current, tone, bridge = nativeImageWorkshopBridge() }) {
   const { light } = useTheme();
+  const { width } = useWindowDimensions();
   const session = useRef(null),
     lease = useRef({ uid, current });
   lease.current = { uid, current };
@@ -29,8 +38,10 @@ export function NativeImageWorkshop({ uid, current, tone, bridge = nativeImageWo
     error: "",
     notice: "",
   });
-  const [longest, setLongest] = useState(""),
-    [format, setFormat] = useState("jpeg");
+  const [outputWidth, setOutputWidth] = useState(""),
+    [cropDraft, setCropDraft] = useState([]),
+    [editingCrop, setEditingCrop] = useState(false),
+    [format, setFormat] = useState("png");
   const issued = session.current;
   const valid = () =>
     issued !== null &&
@@ -47,8 +58,10 @@ export function NativeImageWorkshop({ uid, current, tone, bridge = nativeImageWo
     next.work = createImageWorkshop(bridge, randomUUID(), guard);
     session.current = next;
     setState({ ready: false, owner: uid, busy: false, image: null, error: "", notice: "" });
-    setLongest("");
-    setFormat("jpeg");
+    setOutputWidth("");
+    setCropDraft([]);
+    setEditingCrop(false);
+    setFormat("png");
     next.work.arm().then((ready) => {
       if (guard())
         setState((old) => ({
@@ -63,11 +76,31 @@ export function NativeImageWorkshop({ uid, current, tone, bridge = nativeImageWo
     };
   }, [uid, bridge]);
   if (!valid() || state.owner !== uid) return null;
-  const image = state.image,
-    max = image ? Math.max(image.width, image.height) : 0,
-    target = parseLongest(longest, max);
-  const size = image && target !== null ? imageTarget(image.width, image.height, target) : null;
+  const image = state.image;
+  const crop = cropDraft.map((value, i) => parseCropField(value, i < 2 ? 0 : 1));
+  const usableCrop = validCrop(image, crop) ? crop : null;
+  const max = usableCrop ? usableCrop[2] : 0;
+  const target = parseLongest(outputWidth, max);
+  const size = usableCrop && target !== null ? cropOutput(image, usableCrop, target) : null;
+  const previewStyle = usableCrop ? cropPreviewStyle(image, usableCrop) : null;
   const disabled = !state.ready || state.busy;
+  const chooseCrop = (ratio) => {
+    if (!valid() || disabled || issued.busy || !image) return;
+    const rect = centerCrop(image, ratio);
+    if (!rect) return;
+    setCropDraft(rect.map(String));
+    setOutputWidth(String(rect[2]));
+    setState((old) => ({ ...old, notice: "", error: "" }));
+  };
+  const changeCropField = (index, value) => {
+    if (!valid() || disabled || issued.busy) return;
+    setCropDraft((old) => old.map((v, i) => (i === index ? value : v)));
+    if (index === 2) {
+      const limit = parseCropField(value, 1);
+      const oldWidth = parseCropField(outputWidth, 1);
+      if (limit !== null && oldWidth !== null && oldWidth > limit) setOutputWidth(String(limit));
+    }
+  };
   async function select() {
     if (!valid() || disabled || issued.busy) return;
     issued.busy = true;
@@ -76,9 +109,12 @@ export function NativeImageWorkshop({ uid, current, tone, bridge = nativeImageWo
       const result = await issued.work.select();
       if (!valid()) return;
       if (result.status === "ready") {
-        setLongest(String(Math.max(result.image.width, result.image.height)));
+        const original = centerCrop(result.image, 0);
+        setCropDraft(original.map(String));
+        setOutputWidth(String(original[2]));
+        setEditingCrop(false);
         setState((old) => ({ ...old, image: result.image, notice: "Foto lokal geöffnet." }));
-      } else if (result.status === "failed") {
+      } else if (result.status === "failed" || result.status === "unavailable") {
         setState((old) => ({
           ...old,
           image: result.reset ? null : old.image,
@@ -95,7 +131,7 @@ export function NativeImageWorkshop({ uid, current, tone, bridge = nativeImageWo
     issued.busy = true;
     setState((old) => ({ ...old, busy: true, error: "", notice: "" }));
     try {
-      const result = await issued.work.exportFile(target, format);
+      const result = await issued.work.exportFile(target, format, usableCrop);
       if (!valid()) return;
       if (result.status === "ready")
         setState((old) => ({
@@ -114,39 +150,110 @@ export function NativeImageWorkshop({ uid, current, tone, bridge = nativeImageWo
   }
   return (
     <View style={{ gap: 18 }}>
-      <ToolButton main tone={tone} label="Foto auswählen" disabled={disabled} onPress={select} />
+      <ToolButton
+        main
+        tone={tone}
+        label={image ? "Anderes Bild" : "Bild auswählen"}
+        disabled={disabled}
+        onPress={select}
+      />
       {image && (
         <>
-          <View style={{ backgroundColor: "#242424", borderRadius: 22, overflow: "hidden" }}>
-            <Image
-              accessibilityRole="image"
-              accessibilityLabel="Lokal ausgewähltes Foto"
-              source={{ uri: "data:image/jpeg;base64," + image.preview }}
-              style={{ width: "100%", aspectRatio: image.width / image.height, maxHeight: 320 }}
-              resizeMode="contain"
-            />
-          </View>
+          {previewStyle && (
+            <View
+              style={{
+                alignSelf: "center",
+                width: "100%",
+                maxWidth: Math.min(Math.max(1, width - 40), 480 * previewStyle.aspectRatio),
+                aspectRatio: previewStyle.aspectRatio,
+                backgroundColor: "#242424",
+                borderRadius: 22,
+                overflow: "hidden",
+              }}
+            >
+              <Image
+                accessibilityRole="image"
+                accessibilityLabel="Vorschau des Ausschnitts"
+                source={{ uri: "data:image/jpeg;base64," + image.preview }}
+                style={{
+                  position: "absolute",
+                  width: previewStyle.width,
+                  height: previewStyle.height,
+                  left: previewStyle.left,
+                  top: previewStyle.top,
+                }}
+                resizeMode="stretch"
+              />
+            </View>
+          )}
+          {!usableCrop && (
+            <Text accessibilityLiveRegion="polite" style={note}>
+              Ausschnitt innerhalb des Arbeitsbildes wählen.
+            </Text>
+          )}
           <Text style={note}>
             Arbeitsgröße: {image.width} × {image.height} px · Vorschau verkleinert, weiß hinterlegt
           </Text>
           <View style={{ gap: 6 }}>
-            <Text style={label}>Längste Seite (px)</Text>
+            <Text style={label}>Zuschneiden</Text>
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Zuschneiden"
+              style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
+            >
+              {IMAGE_SHAPES.map(([name, ratio]) => {
+                const preset = centerCrop(image, ratio);
+                const chosen = Boolean(usableCrop && preset?.every((n, i) => n === usableCrop[i]));
+                return (
+                  <Pressable
+                    key={name}
+                    accessibilityRole="radio"
+                    accessibilityLabel={name}
+                    accessibilityState={{ checked: chosen, disabled }}
+                    disabled={disabled}
+                    originalColors={chosen}
+                    onPress={() => chooseCrop(ratio)}
+                    style={{
+                      minHeight: 44,
+                      minWidth: 44,
+                      paddingHorizontal: 14,
+                      justifyContent: "center",
+                      alignItems: "center",
+                      borderRadius: 14,
+                      backgroundColor: chosen ? tone.ink : "#242424",
+                    }}
+                  >
+                    <Text
+                      originalColors={chosen}
+                      style={{
+                        ...label,
+                        textAlign: "center",
+                        color: chosen ? (light ? "#fff" : "#101010") : "#fafafa",
+                      }}
+                    >
+                      {name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+          <View style={{ gap: 6 }}>
+            <Text style={label}>Ausgabebreite (px)</Text>
             <TextInput
-              value={longest}
-              accessibilityLabel="Längste Seite in Pixel"
+              value={outputWidth}
+              accessibilityLabel="Ausgabebreite in Pixel"
               keyboardType="number-pad"
               maxLength={4}
               editable={!disabled}
               onChangeText={(value) => {
-                if (valid() && !disabled && !issued.busy) setLongest(value);
+                if (valid() && !disabled && !issued.busy) setOutputWidth(value);
               }}
               style={field}
             />
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {[256, 512, 1024, 2048]
-                .filter((n) => n < max)
-                .concat(max)
-                .map((n) => (
+              {(max > 0 ? [256, 512, 1024, 2048].filter((n) => n < max).concat(max) : []).map(
+                (n) => (
                   <Pressable
                     key={n}
                     accessibilityRole="button"
@@ -155,7 +262,7 @@ export function NativeImageWorkshop({ uid, current, tone, bridge = nativeImageWo
                     disabled={disabled}
                     originalColors={target === n}
                     onPress={() => {
-                      if (valid() && !issued.busy) setLongest(String(n));
+                      if (valid() && !issued.busy) setOutputWidth(String(n));
                     }}
                     style={{
                       minHeight: 44,
@@ -177,24 +284,52 @@ export function NativeImageWorkshop({ uid, current, tone, bridge = nativeImageWo
                       {n}
                     </Text>
                   </Pressable>
-                ))}
+                ),
+              )}
             </View>
             <Text style={note}>
               {size
                 ? size.width + " × " + size.height + " px"
-                : "Bitte zwischen 1 und " + max + " px eingeben."}
+                : "Bitte gültigen Ausschnitt und Ausgabebreite wählen."}
             </Text>
           </View>
+          <ToolButton
+            tone={tone}
+            label="Ausschnitt genau einstellen"
+            selected={editingCrop}
+            disabled={disabled}
+            onPress={() => {
+              if (valid() && !issued.busy) setEditingCrop((old) => !old);
+            }}
+          />
+          {editingCrop && (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+              {["Links", "Oben", "Breite", "Höhe"].map((name, index) => (
+                <View key={name} style={{ flexGrow: 1, flexBasis: "45%", minWidth: 100, gap: 6 }}>
+                  <Text style={label}>{name} (px)</Text>
+                  <TextInput
+                    accessibilityLabel={name + " in Pixel"}
+                    value={cropDraft[index] ?? ""}
+                    maxLength={4}
+                    keyboardType="number-pad"
+                    editable={!disabled}
+                    onChangeText={(value) => changeCropField(index, value)}
+                    style={field}
+                  />
+                </View>
+              ))}
+            </View>
+          )}
           <View
             accessibilityRole="radiogroup"
             accessibilityLabel="Dateiformat"
             style={{ flexDirection: "row", gap: 8 }}
           >
-            {["jpeg", "png"].map((kind) => (
+            {["png", "jpeg", "webp"].map((kind) => (
               <View key={kind} style={{ flex: 1, minWidth: 0 }}>
                 <ToolButton
                   tone={tone}
-                  label={kind === "jpeg" ? "JPEG" : "PNG"}
+                  label={kind === "jpeg" ? "JPEG" : kind === "png" ? "PNG" : "WebP"}
                   selected={format === kind}
                   disabled={disabled}
                   onPress={() => {
@@ -225,8 +360,8 @@ export function NativeImageWorkshop({ uid, current, tone, bridge = nativeImageWo
       )}
       <Text style={note}>
         Android-Fotoauswahl, maximal 8 MB und 2048 px Arbeitsgröße. Export verkleinert ohne
-        Hochskalieren und ohne Metadaten; JPEG mit weißem Hintergrund, PNG mit Transparenz. Original
-        bleibt unverändert. Kein Upload. Zuschneiden fehlt noch.
+        Hochskalieren und ohne Metadaten; JPEG mit weißem Hintergrund, PNG und WebP mit Transparenz.
+        Original bleibt unverändert. Kein Upload. Licht-/Farbregler fehlen noch.
       </Text>
     </View>
   );
