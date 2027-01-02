@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import Svg, { Polygon, Circle, G } from "react-native-svg";
+import Svg, { Polygon, Circle, G, Path, Defs, RadialGradient, Stop, Rect } from "react-native-svg";
 import Dumbbell from "lucide-react-native/icons/dumbbell";
 import Brain from "lucide-react-native/icons/brain";
 import Puzzle from "lucide-react-native/icons/puzzle";
@@ -27,6 +27,20 @@ const sub = { color: "#bbb", fontSize: 13, lineHeight: 19 };
 const label = { color: "white", fontSize: 15, fontWeight: "700" };
 const number = (v) => v.toLocaleString("de-DE");
 const known = (skill) => skill.sources.some((source) => source.status !== "missing");
+// The list uses real Lucide icons, but a second Svg inside the radar group
+// ignores x/y on Android. Draw six simple vector glyphs directly in the
+// existing radar coordinate system, centred at each data-independent corner.
+const graphGlyphs = Object.freeze({
+  strength: "M3 9v6h3V9z M8 5v14h3V5z M13 5v14h3V5z M18 9v6h3V9z M11 12h2",
+  mind: "M12 5c-1-3-5-3-6 0-3 0-4 4-2 6-2 3 0 6 3 6 0 3 4 4 5 1V5z M12 5c1-3 5-3 6 0 3 0 4 4 2 6 2 3 0 6-3 6 0 3-4 4-5 1 M7 10l2 2-1 3 M17 10l-2 2 1 3",
+  strategy:
+    "M4 5h6v4a2 2 0 1 0 4 0V5h6v6h-3a2 2 0 1 0 0 4h3v5h-6v-3a2 2 0 1 0-4 0v3H4v-6h3a2 2 0 1 0 0-4H4z",
+  social:
+    "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6 M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6 M2 20v-2a6 6 0 0 1 12 0v2 M15 14a5 5 0 0 1 7 4v2",
+  creative:
+    "M12 3a9 9 0 0 0 0 18h2c2 0 3-2 2-4s0-3 2-3h1c3 0 3-4 1-7-2-3-5-4-8-4z M7 9h.1 M11 6h.1 M16 7h.1 M5 13h.1",
+  discipline: "M12 3c1 5 6 6 7 11 1 4-2 7-7 7-4 0-7-3-7-7 0-3 2-5 3-7 0 4 2 5 3 5 2-3 1-6 1-9z",
+});
 
 export function LifeGraph({ skills, tone }) {
   const { light } = useTheme();
@@ -56,7 +70,7 @@ export function LifeGraph({ skills, tone }) {
       ))}
       <Polygon
         points={shape((i) => Math.min(1, (skills[i].level + skills[i].share) / top))}
-        fill={tone.ink + "55"}
+        fill={tone.ink + "61"}
         stroke={tone.ink}
         strokeWidth={2.5}
         strokeLinejoin="round"
@@ -67,12 +81,18 @@ export function LifeGraph({ skills, tone }) {
         return (
           <G key={skill.id}>
             <Circle cx={x} cy={y} r={12} fill={known(skill) ? color : "#777"} />
-            {React.createElement(icons[skill.id], {
-              x: x - 7,
-              y: y - 7,
-              size: 14,
-              color: light ? "#fff" : "#101010",
-            })}
+            <G
+              transform={`translate(${(x - 7).toFixed(2)} ${(y - 7).toFixed(2)}) scale(0.5833333)`}
+            >
+              <Path
+                d={graphGlyphs[skill.id]}
+                fill="none"
+                stroke={light ? "#fff" : "#101010"}
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </G>
           </G>
         );
       })}
@@ -89,7 +109,7 @@ export function LifeProgress({ facts, tone }) {
   const warning = lifeStatusText(skills);
   const rewards = lifeRewards(skills);
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 8 }}>
       <View
         originalColors
         style={{
@@ -97,11 +117,27 @@ export function LifeProgress({ facts, tone }) {
           gap: 4,
           padding: 12,
           borderRadius: 26,
-          backgroundColor: tone.soft,
+          overflow: "hidden",
         }}
       >
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }}
+        >
+          <Svg width="100%" height="100%">
+            <Defs>
+              <RadialGradient id="lifeGlow" cx="50%" cy="42%" rx="75%" ry="70%">
+                <Stop offset="0%" stopColor={tone.soft} />
+                <Stop offset="100%" stopColor={tone.soft} stopOpacity={0} />
+              </RadialGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#lifeGlow)" />
+          </Svg>
+        </View>
         <LifeGraph skills={skills} tone={tone} />
-        <Text style={{ ...label, fontSize: 27 }}>
+        <Text style={{ ...label, fontSize: 28, textAlign: "center" }}>
           Stufe {level}
           {warning ? " · Mindestwert" : ""}
         </Text>
@@ -120,7 +156,13 @@ export function LifeProgress({ facts, tone }) {
           <View
             key={skill.id}
             originalColors
-            style={{ backgroundColor: tint.soft, borderRadius: 20, padding: 12, gap: 8 }}
+            style={{
+              backgroundColor: tint.ink + "21",
+              borderRadius: 20,
+              paddingVertical: 10,
+              paddingHorizontal: 14,
+              gap: 4,
+            }}
           >
             <Pressable
               accessibilityRole="button"
