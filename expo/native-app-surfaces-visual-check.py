@@ -32,6 +32,7 @@ def evidence():
         "providerRequests": 0, "sourceHead": HEAD, "observed": helper.OBSERVED,
         "parityClaim": False, "sha256": digests,
         "settingsAppFixture": helper.SETTINGS_APP_FIXTURE, "settingsAppQueryVerified": True,
+        "miraSettingsFixture": helper.MIRA_SETTINGS_FIXTURE, "miraSettingsDetailsVerified": True,
         "alarmFixture": helper.ALARM_FIXTURE, "alarmDraftVerified": True,
         "profileLookFixture": helper.PROFILE_LOOK_FIXTURE, "exerciseFixture": helper.EXERCISE_FIXTURE,
         "characterFixture": helper.CHARACTER_FIXTURE, "characterSourcesVerified": True,
@@ -50,6 +51,17 @@ def evidence():
 
 
 class SurfaceGuards(unittest.TestCase):
+    def test_mira_settings_result_and_detail_require_actual_unique_controls(self):
+        target = ET.Element("node", {"clickable": "true", "enabled": "true"})
+        rows = [("Mira-Einstellungen öffnen", 420, target)]
+        self.assertIs(helper.mira_settings_result(rows), target)
+        self.assertIsNone(helper.mira_settings_result(rows + [("Mira-Einstellungen öffnen", 430, ET.Element("node", {"clickable": "true", "enabled": "true"}))]))
+        target.set("enabled", "false")
+        self.assertIsNone(helper.mira_settings_result(rows))
+        modal = [(label, 400, ET.Element("node")) for label in ("Miras Stimme", "Einstellungsfenster schließen", "Antworten vorlesen")]
+        self.assertTrue(helper.mira_detail_open(modal, "Miras Stimme", "Antworten vorlesen"))
+        self.assertFalse(helper.mira_detail_open(modal[:2], "Miras Stimme", "Antworten vorlesen"))
+
     def test_nexus_requires_current_exact_unread_accessibility(self):
         actual = [(label, 400, ET.Element("node")) for label in helper.NEXUS_LABELS]
         self.assertTrue(helper.labels(actual, helper.NEXUS_LABELS))
@@ -72,7 +84,7 @@ class SurfaceGuards(unittest.TestCase):
         native, web, hashes = evidence()
         self.assertTrue(helper.valid_evidence(visual, native, web, HEAD, hashes, hashes))
         for key, invalid in (
-            ("offline", False), ("settingsAppFixture", "wrong"), ("settingsAppQueryVerified", False), ("alarmFixture", "wrong"), ("alarmDraftVerified", False), ("profileEditorVerified", False), ("workspaceTabsVerified", False),
+            ("offline", False), ("settingsAppFixture", "wrong"), ("settingsAppQueryVerified", False), ("miraSettingsFixture", "wrong"), ("miraSettingsDetailsVerified", False), ("alarmFixture", "wrong"), ("alarmDraftVerified", False), ("profileEditorVerified", False), ("workspaceTabsVerified", False),
             ("characterSourcesVerified", False), ("characterFixture", "wrong"),
             ("draftToolFixture", None), ("draftControlsVerified", False),
             ("worldFixture", None), ("worldSelectionVerified", False), ("nativeDateDialogVerified", False),

@@ -7,6 +7,7 @@ const react = {
   createContext: () => ({}),
   useContext: () => appearance,
   forwardRef: (fn) => (props) => fn(props, null),
+  memo: (fn) => fn,
   createElement(type, props, ...children) {
     assert.ok(type, "Missing component");
     return typeof type === "function" ? type({ ...props, children }) : { type, props, children };
@@ -1171,8 +1172,12 @@ assert.equal(
 );
 assert.doesNotMatch(seasonalHeaderSource, /<Robot\b/);
 assert.doesNotMatch(shell, /<Robot\b/);
-assert.match(shell, /localReady && <SelectedCompanion selected={mascot} \/>/);
-assert.match(shell, /<Pets selected={mascot} pick={chooseMascot} \/>/);
+const miraSettingsSource = fs.readFileSync("NativeMiraSettings.js", "utf8");
+assert.match(shell, /<NativeMiraSettings\b/);
+assert.match(shell, /onMascot={chooseMascot}/);
+assert.match(miraSettingsSource, /localReady && <SelectedCompanion selected={mascot} \/>/);
+assert.match(miraSettingsSource, /<Pets\s+selected={mascot}/);
+assert.match(miraSettingsSource, /if \(current\(\) && localReady\) onMascot\(pet\);/);
 const { SelectedCompanion, Pets } = load("./Welcome");
 const { Sidebar } = load("./Mira");
 const mascots = load("./SoftPets").MIRA_MASCOTS;

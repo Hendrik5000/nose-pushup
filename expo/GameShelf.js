@@ -7,6 +7,9 @@ import { GameCover } from "./MarketArt";
 import { useLocal, title, sub, panel, Action } from "./MarketBlocks";
 import { GameMenu, useGameOptions } from "./NativeGameSettings";
 import { Board } from "./ChessBoard";
+import { Kupferkern } from "./Kupferkern";
+import { GridDefense } from "./GridDefense";
+import { NeonStarfighter } from "./NeonStarfighter";
 import { games } from "./games";
 import {
   gameShelf,
@@ -40,6 +43,13 @@ const button = {
   alignItems: "center",
   justifyContent: "center",
 };
+const gameStatus = {
+  chess: "Android · Zu zweit oder gegen Mira",
+  kupferkern: "Android · 60 Rätsel mit Sternen",
+  "grid-defense": "Android · Tower Defense, Wellen und Türme",
+  "neon-starfighter": "Android · Hangar und Weltraumkämpfe",
+};
+const playable = new Set(Object.keys(gameStatus));
 function GameInfo({ g, uid }) {
   const { value, ready } = useGameOptions(uid, g.game);
   return (
@@ -50,18 +60,18 @@ function GameInfo({ g, uid }) {
         <Text style={title}>{g.inputs.map(gameInputLabel).join(" · ")}</Text>
         {ready && value.showHints && <Text style={sub}>{g.instructions}</Text>}
         <Text style={sub}>{g.modes}</Text>
-        <Text style={sub}>
-          {g.game === "chess"
-            ? "Android · Zu zweit oder gegen Mira"
-            : "Noch nicht auf Android spielbar"}
-        </Text>
+        <Text style={sub}>{gameStatus[g.game] ?? "Noch nicht auf Android spielbar"}</Text>
       </GameMenu>
     </View>
   );
 }
-function ChessSession({ uid, current }) {
-  const options = useGameOptions(uid, "chess");
-  return <Board uid={uid} options={options} current={current} />;
+function GameSession({ uid, current, game }) {
+  const options = useGameOptions(uid, game);
+  if (game === "kupferkern") return <Kupferkern uid={uid} options={options} current={current} />;
+  if (game === "grid-defense") return <GridDefense uid={uid} options={options} current={current} />;
+  if (game === "neon-starfighter") return <NeonStarfighter current={current} />;
+  if (game === "chess") return <Board uid={uid} options={options} current={current} />;
+  return null;
 }
 export function GameShelf({ uid, current }) {
   const [store, save, ready] = useLocal(
@@ -72,24 +82,31 @@ export function GameShelf({ uid, current }) {
   const [shelf, setShelf] = useState("all"),
     [input, setInput] = useState("all"),
     [info, details] = useState(null),
-    [playing, play] = useState(false);
+    [playing, play] = useState(null);
   const [size, measure] = useState(useWindowDimensions().width - 32);
   const columns = Math.max(2, Math.floor((size + 12) / 156));
   const ordered = gameShelf(filterGamesByInput(games, input), store, shelf);
   function open(entry) {
-    if (entry.game !== "chess") {
+    if (!current?.()) return;
+    if (!playable.has(entry.game)) {
       details(info === entry.game ? null : entry.game);
       return;
     }
     if (ready)
-      save({ ...store, lastPlayed: { ...store.lastPlayed, chess: new Date().toISOString() } });
-    play(true);
+      save({
+        ...store,
+        lastPlayed: {
+          ...store.lastPlayed,
+          [entry.game]: new Date().toISOString(),
+        },
+      });
+    play(entry.game);
   }
   if (playing)
     return (
       <View style={{ gap: 12 }}>
-        <Action press={() => play(false)}>Alle Spiele</Action>
-        <ChessSession uid={uid} current={current} />
+        <Action press={() => play(null)}>Alle Spiele</Action>
+        <GameSession key={playing} game={playing} uid={uid} current={current} />
       </View>
     );
   return (
@@ -112,7 +129,12 @@ export function GameShelf({ uid, current }) {
               backgroundColor: id === shelf ? "#fafafa" : "#242424",
             }}
           >
-            <Text style={{ fontSize: 12, color: id === shelf ? "#101010" : "#fafafa" }}>
+            <Text
+              style={{
+                fontSize: 12,
+                color: id === shelf ? "#101010" : "#fafafa",
+              }}
+            >
               {name}
             </Text>
           </Pressable>
@@ -208,7 +230,12 @@ export function GameShelf({ uid, current }) {
                   >
                     <Text
                       originalColors
-                      style={{ fontWeight: "700", color: "white", fontSize: 15, lineHeight: 19 }}
+                      style={{
+                        fontWeight: "700",
+                        color: "white",
+                        fontSize: 15,
+                        lineHeight: 19,
+                      }}
                     >
                       {g.title}
                     </Text>
@@ -237,6 +264,7 @@ export function GameShelf({ uid, current }) {
                     g.title + (fav ? " aus Spielfavoriten entfernen" : " als Spielfavorit merken")
                   }
                   onPress={() => {
+                    if (!current?.() || !ready) return;
                     save({
                       ...store,
                       favorites: fav
