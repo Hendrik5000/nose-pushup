@@ -2,6 +2,7 @@ import { NativeQr } from "./NativeQr";
 import { NativeQuickCapture } from "./NativeQuickCapture";
 import { NativeCollections } from "./NativeCollections";
 import { NativeShortcuts } from "./NativeShortcuts";
+import { NativeFood } from "./NativeFood";
 import { NativeToday } from "./NativeToday";
 import { NativeSavedSearchTool } from "./NativeSavedSearch";
 import { NativeMuscles } from "./NativeMuscles";
@@ -514,6 +515,7 @@ export function ToolModal({
               {tool.id === "muscles" && (
                 <NativeMuscles {...{ tone, uid, current, openExercises }} />
               )}
+              {tool.id === "food" && <NativeFood {...{ tone, uid, current }} />}
               {tool.id === "body" && <NativeBody {...{ tone, uid, current }} />}
               {tool.id === "plates" && <PlatesPanel {...{ tone, uid, current }} />}
               {tool.id === "warmup" && <WarmupPanel {...{ tone, current }} />}

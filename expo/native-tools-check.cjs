@@ -243,6 +243,23 @@ async function run() {
     },
     tools: nativeToolColors,
   });
+  await require("./native-food-view-test.cjs")({
+    load,
+    render,
+    reset,
+    nodes,
+    text,
+    press,
+    field,
+    tools: nativeToolColors,
+    storage,
+    dimensions: (v) => {
+      dimensions = v;
+    },
+    theme: (v) => {
+      light = v;
+    },
+  });
   await require("./native-spaces-view-test.cjs")({
     load,
     render,
@@ -1170,6 +1187,7 @@ async function run() {
       "collections",
       "countdown",
       "diary",
+      "food",
       "grades",
       "image",
       "inbox",
