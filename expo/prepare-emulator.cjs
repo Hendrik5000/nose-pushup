@@ -217,6 +217,10 @@ import { Linking } from "./emulator-external-navigation";`,
     'import { Alert, Share, Vibration } from "react-native";',
     'import { Alert, Vibration } from "react-native";\nimport { Share } from "./emulator-external-navigation";',
   ],
+  "NativePrivacy.js": [
+    'import { Share } from "react-native";',
+    'import { Share } from "./emulator-external-navigation";',
+  ],
 });
 
 function isolateEmulatorExternalNavigation(sources) {

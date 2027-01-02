@@ -3,6 +3,7 @@ import { NativeQuickCapture } from "./NativeQuickCapture";
 import { NativeCollections } from "./NativeCollections";
 import { NativeShortcuts } from "./NativeShortcuts";
 import { NativeFood } from "./NativeFood";
+import { NativePrivacy } from "./NativePrivacy";
 import { NativeToday } from "./NativeToday";
 import { NativeSavedSearchTool } from "./NativeSavedSearch";
 import { NativeMuscles } from "./NativeMuscles";
@@ -361,6 +362,7 @@ export function ToolModal({
   openCards,
   openExercises,
   openTool,
+  openSettings,
 }) {
   const { light } = useTheme(),
     { width, height } = useWindowDimensions();
@@ -393,6 +395,7 @@ export function ToolModal({
       tool.id === "collections" ||
       tool.id === "shortcuts" ||
       tool.id === "today" ||
+      tool.id === "privacy" ||
       tool.id === "study" ||
       tool.id === "board" ||
       tool.id === "image" ||
@@ -508,6 +511,7 @@ export function ToolModal({
                 <NativeCollections {...{ tone, uid, current, openTool }} />
               )}
               {tool.id === "today" && <NativeToday {...{ tone, uid, current, openTool }} />}
+              {tool.id === "privacy" && <NativePrivacy {...{ tone, uid, current, openSettings }} />}
               {tool.id === "shortcuts" && (
                 <NativeShortcuts {...{ tone, uid, current, openTool, openMira }} />
               )}
@@ -635,6 +639,7 @@ export function NativeToolsApp({
   back,
   openUniverse,
   openSpaces,
+  openSettings,
   openExercises,
   pendingTool,
   openMira,
@@ -733,6 +738,19 @@ export function NativeToolsApp({
             if (current() && chosen.current === selected && generation.current === selected.epoch)
               open(id);
           }}
+          openSettings={
+            typeof openSettings === "function"
+              ? (id) => {
+                  if (
+                    current() &&
+                    chosen.current === selected &&
+                    generation.current === selected.epoch &&
+                    (id === "privacy" || id === "security")
+                  )
+                    openSettings(id);
+                }
+              : undefined
+          }
           openExercises={
             typeof openExercises === "function"
               ? (id) => {

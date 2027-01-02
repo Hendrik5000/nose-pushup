@@ -243,6 +243,22 @@ async function run() {
     },
     tools: nativeToolColors,
   });
+  await require("./native-privacy-view-test.cjs")({
+    load,
+    render,
+    reset,
+    nodes,
+    text,
+    press,
+    tools: nativeToolColors,
+    storage,
+    dimensions: (v) => {
+      dimensions = v;
+    },
+    theme: (v) => {
+      light = v;
+    },
+  });
   await require("./native-food-view-test.cjs")({
     load,
     render,
@@ -1196,6 +1212,7 @@ async function run() {
       "metronome",
       "muscles",
       "plates",
+      "privacy",
       "prompts",
       "qr",
       "race",

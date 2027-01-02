@@ -649,6 +649,12 @@ function Shell({
       return;
     }
     if (p === "Einstellungen" || page === "Einstellungen") resetSettings();
+    if (
+      p === "Einstellungen" &&
+      page === "Werkzeuge" &&
+      (pathId === "privacy" || pathId === "security")
+    )
+      setSection(pathId);
     invalidateReading();
     cancelDictation();
     if (liveSpeech.current && !liveSpeech.current.started) closeLive();
@@ -1383,6 +1389,14 @@ function Shell({
                           openSpaces={() => {
                             if (spotlightAccount.current() && routeNow.current === "Werkzeuge")
                               control.show("Werkzeuge/Spaces");
+                          }}
+                          openSettings={(id) => {
+                            if (
+                              spotlightAccount.current() &&
+                              routeNow.current === "Werkzeuge" &&
+                              (id === "privacy" || id === "security")
+                            )
+                              go("Einstellungen", id);
                           }}
                           openExercises={(id) => {
                             if (spotlightAccount.current() && routeNow.current === "Werkzeuge")
