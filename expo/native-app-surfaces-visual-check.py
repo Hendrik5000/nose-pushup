@@ -32,6 +32,7 @@ def evidence():
         "providerRequests": 0, "sourceHead": HEAD, "observed": helper.OBSERVED,
         "parityClaim": False, "sha256": digests,
         "settingsAppFixture": helper.SETTINGS_APP_FIXTURE, "settingsAppQueryVerified": True,
+        "alarmFixture": helper.ALARM_FIXTURE, "alarmDraftVerified": True,
         "profileLookFixture": helper.PROFILE_LOOK_FIXTURE, "exerciseFixture": helper.EXERCISE_FIXTURE,
         "characterFixture": helper.CHARACTER_FIXTURE, "characterSourcesVerified": True,
         "draftToolFixture": helper.DRAFT_TOOL_FIXTURE, "draftControlsVerified": True,
@@ -63,7 +64,7 @@ class SurfaceGuards(unittest.TestCase):
         native, web, hashes = evidence()
         self.assertTrue(helper.valid_evidence(visual, native, web, HEAD, hashes, hashes))
         for key, invalid in (
-            ("offline", False), ("settingsAppFixture", "wrong"), ("settingsAppQueryVerified", False), ("profileEditorVerified", False), ("workspaceTabsVerified", False),
+            ("offline", False), ("settingsAppFixture", "wrong"), ("settingsAppQueryVerified", False), ("alarmFixture", "wrong"), ("alarmDraftVerified", False), ("profileEditorVerified", False), ("workspaceTabsVerified", False),
             ("characterSourcesVerified", False), ("characterFixture", "wrong"),
             ("draftToolFixture", None), ("draftControlsVerified", False),
             ("worldFixture", None), ("worldSelectionVerified", False), ("nativeDateDialogVerified", False),
@@ -77,7 +78,7 @@ class SurfaceGuards(unittest.TestCase):
         ):
             self.assertFalse(helper.valid_evidence(visual, {**native, key: invalid}, web, HEAD, hashes, hashes), key)
         for key, invalid in (
-            ("settingsAppFixture", "wrong"), ("settingsAppQueryVerified", False), ("logicalViewport", [390, 844]), ("sourceHead", "b" * 40),
+            ("settingsAppFixture", "wrong"), ("settingsAppQueryVerified", False), ("alarmFixture", "wrong"), ("alarmDraftVerified", False), ("logicalViewport", [390, 844]), ("sourceHead", "b" * 40),
             ("realAccount", True), ("dataWrites", True), ("providerRequests", 1),
             ("characterSourcesVerified", False), ("characterFixture", None),
             ("draftToolFixture", "wrong"), ("draftControlsVerified", False),
@@ -178,6 +179,24 @@ class SurfaceGuards(unittest.TestCase):
                           ET.Element("node", {"class": "android.widget.TextView"}))]))
         self.assertFalse(helper.settings_search_observed([(helper.SETTINGS_SEARCH, 350,
                           ET.Element("node", {"class": "android.widget.EditText", "enabled": "false"}))]))
+
+    def test_alarm_proof_requires_exact_time_weekend_and_disabled_os_handoff(self):
+        time_label = ET.Element("node", {"enabled": "true"})
+        rows = [("Weckzeit 06:45 Uhr", 300, time_label)]
+        for day in ("Wochenende", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"):
+            rows.append((day, 600, ET.Element("node", {"clickable": "true", "enabled": "true",
+                         "selected": str(day in ("Wochenende", "Samstag", "Sonntag")).lower()})))
+        self.assertTrue(helper.alarm_weekend_observed(rows))
+        self.assertFalse(helper.alarm_weekend_observed(rows[1:]))
+        self.assertFalse(helper.alarm_weekend_observed([("Weckzeit 07:45 Uhr", 300, time_label)] + rows[1:]))
+        rows[1][2].set("selected", "false")
+        self.assertFalse(helper.alarm_weekend_observed(rows))
+        unsaved = [("Noch kein Entwurf gespeichert.", 800, ET.Element("node"))]
+        handoff = ET.Element("node", {"class": "android.widget.Button", "enabled": "false"})
+        unsaved.append(("Wecker in Android erstellen", 900, handoff))
+        self.assertTrue(helper.alarm_unsaved_observed(unsaved))
+        handoff.set("enabled", "true")
+        self.assertFalse(helper.alarm_unsaved_observed(unsaved))
 
     def test_settings_keyword_requires_exact_edit_value_and_real_enabled_result(self):
         field = ET.Element("node", {"class": "android.widget.EditText", "enabled": "true", "text": "Gemini API", "bounds": "[30,200][730,288]"})
