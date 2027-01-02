@@ -1,3 +1,4 @@
+import { NativeBody } from "./NativeBody";
 import { NativeSleepFit } from "./NativeSleepFit";
 import { NativeConnectionCheck } from "./NativeConnectionCheck";
 import { NativeWorld } from "./NativeWorld";
@@ -470,6 +471,7 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
             >
               {tool.id === "max" && <StrengthPanel tone={tone} />}
               {tool.id === "sleepfit" && <NativeSleepFit {...{ tone, uid, current }} />}
+              {tool.id === "body" && <NativeBody {...{ tone, uid, current }} />}
               {tool.id === "plates" && <PlatesPanel {...{ tone, uid, current }} />}
               {tool.id === "warmup" && <WarmupPanel {...{ tone, current }} />}
               {tool.id === "clip" && <ClipboardPanel {...{ tone, current }} />}
