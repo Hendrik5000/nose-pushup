@@ -677,7 +677,7 @@ export function ProfileBanner({ look, height, edit, onToggle }) {
             margin: 8,
             width: 44,
             height: 44,
-            borderRadius: 22,
+            borderRadius: 14,
             alignItems: "center",
             justifyContent: "center",
             backgroundColor: "#000a",
@@ -904,18 +904,20 @@ function ProfileHero({ uid, profile, go, control, account, contact, openWay, det
               {contact}
             </Text>
           )}
-          <Text
-            accessibilityLiveRegion="polite"
-            style={{
-              ...sub,
-              textAlign: "center",
-              fontSize: 12,
-              lineHeight: 16,
-              includeFontPadding: false,
-            }}
-          >
-            {lookMessages[status] || lookMessages.unavailable}
-          </Text>
+          {!edit && !ready && (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{
+                ...sub,
+                textAlign: "center",
+                fontSize: 12,
+                lineHeight: 16,
+                includeFontPadding: false,
+              }}
+            >
+              {lookMessages[status] || lookMessages.unavailable}
+            </Text>
+          )}
         </View>
         <View style={{ ...row, gap: 0 }}>
           {[
@@ -999,6 +1001,7 @@ function ProfileHero({ uid, profile, go, control, account, contact, openWay, det
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Profil gestalten"
+          accessibilityHint={lookMessages[status] || lookMessages.unavailable}
           accessibilityState={{ expanded: edit }}
           onPress={() => show(!edit)}
           style={{ ...row, gap: 6, minHeight: 44, justifyContent: "center" }}
@@ -1010,6 +1013,12 @@ function ProfileHero({ uid, profile, go, control, account, contact, openWay, det
         </Pressable>
         {edit && (
           <>
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{ ...sub, textAlign: "center", fontSize: 12, lineHeight: 16 }}
+            >
+              {lookMessages[status] || lookMessages.unavailable}
+            </Text>
             <ProfileLookEditor look={look} ready={ready} onSave={save} />
             {status !== "loading" && status !== "saving" && status !== "guest" && (
               <Action press={loadLook}>Kontostand erneut laden</Action>

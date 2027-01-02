@@ -25,7 +25,7 @@ import {
   Tint,
   useTheme,
 } from "./Theme";
-import { nativeToolColors } from "./app-icon-colors";
+import { nativeToolColors, nativeDockStops } from "./app-icon-colors";
 import { nativeToolIcons } from "./native-tool-icons";
 import {
   nativeToolGroups,
@@ -445,6 +445,75 @@ export function ToolModal({ tool, uid, current, close }) {
     </Modal>
   );
 }
+// Mirrors the Web TopNav context on /tools and /marketplace. The library itself
+// does not show a second segment. Navigation is local and route/account scoped.
+const workspaceTabs = ["Werkzeuge", "Apps", "Marketplace"];
+export function NativeWorkspaceTabs({ page, go, current, keyboardVisible }) {
+  const { light } = useTheme();
+  if (!["Werkzeuge", "Marketplace"].includes(page) || keyboardVisible || !current()) return null;
+  return (
+    <View style={{ flexShrink: 0, backgroundColor: "#000", paddingHorizontal: 10, paddingTop: 4 }}>
+      <View accessibilityRole="tablist" style={{ flexDirection: "row", alignItems: "stretch" }}>
+        {workspaceTabs.map((id) => {
+          const selected = id === page;
+          return (
+            <Pressable
+              key={id}
+              accessibilityRole="tab"
+              accessibilityLabel={id}
+              accessibilityState={{ selected }}
+              onPress={() => {
+                if (!selected && current()) go(id);
+              }}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                minHeight: 44,
+                borderRadius: 22,
+                overflow: "hidden",
+                justifyContent: "center",
+                alignItems: "center",
+                paddingHorizontal: 4,
+                paddingVertical: 6,
+              }}
+            >
+              {selected && (
+                <LinearGradient
+                  originalColors
+                  colors={nativeDockStops(page, light)}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    borderBottomWidth: 2,
+                    borderBottomColor: light ? "#245c92" : "#a4d9ff",
+                    borderRadius: 22,
+                  }}
+                />
+              )}
+              <Text
+                originalColors={selected}
+                style={{
+                  textAlign: "center",
+                  fontSize: 13.6,
+                  fontWeight: "700",
+                  color: selected ? "#fafafa" : "#bbb",
+                }}
+              >
+                {id}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 export function NativeToolsApp({ uid, account, routeCurrent, back, openUniverse, pendingTool }) {
   const [query, change] = useState(""),
     [editing, edit] = useState(false),

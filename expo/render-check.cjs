@@ -1353,6 +1353,55 @@ for (const light of [false, true])
     directCharacter.props.onPress();
     assert.equal(routes.length, 1);
 
+    const previousState = react.useState;
+    const appearanceProfile = {
+      uid: "u",
+      account: { owner: "u", epoch: 6, current: () => true },
+      profile: { display_name: "Test", xp: 380 },
+      control: appearance,
+    };
+    const statusText = "Banner · im Konto gespeichert";
+    function visibleText(tree, message) {
+      return metricNodes(
+        tree,
+        (n) =>
+          n.type === "Text" &&
+          [n.children?.length ? n.children : n.props?.children].flat(Infinity).includes(message),
+      ).length;
+    }
+    try {
+      react.useState = (v) => [
+        v && typeof v === "object" && v.status === "loading" && v.look
+          ? { ...v, status: "ready" }
+          : v,
+        () => {},
+      ];
+      const collapsed = Account(appearanceProfile);
+      assert.equal(visibleText(collapsed, statusText), 0);
+      assert.equal(
+        findSpotlightButton(collapsed, "Profil gestalten").props.accessibilityHint,
+        statusText,
+      );
+      const old = react.useState;
+      react.useState = (v) => (v === false ? [true, () => {}] : old(v));
+      const expanded = Account(appearanceProfile);
+      assert.equal(visibleText(expanded, statusText), 1);
+      react.useState = (v) => [
+        v && typeof v === "object" && v.status === "loading" && v.look
+          ? { ...v, status: "conflict" }
+          : v,
+        () => {},
+      ];
+      assert.equal(
+        visibleText(
+          Account(appearanceProfile),
+          "Auf einem anderen Gerät geändert. Bitte Kontostand erneut laden.",
+        ),
+        1,
+      );
+    } finally {
+      react.useState = previousState;
+    }
     const header = NativeSettingsHeader({
       title: "Einstellungen",
       detail: false,
@@ -1403,9 +1452,16 @@ for (const light of [false, true])
       place: 17,
       picture: "data:image/jpeg;base64,/9j/2Q==",
     };
-    const banner = JSON.stringify(
-      ProfileBanner({ look: ownLook, height: 96, edit: false, onToggle() {} }),
+    const bannerTree = ProfileBanner({ look: ownLook, height: 96, edit: false, onToggle() {} });
+    const cameraSurface = metricNodes(
+      bannerTree,
+      (n) =>
+        n.props?.style?.width === 44 &&
+        n.props?.style?.height === 44 &&
+        n.props?.style?.borderRadius === 14,
     );
+    assert.equal(cameraSurface.length, 1, "Camera surface uses the Web-like rounded rectangle");
+    const banner = JSON.stringify(bannerTree);
     assert(banner.includes("Eigenes Kontobanner") && banner.includes(ownLook.picture));
     const actions = [];
     const tree = ProfileLookEditor({
