@@ -36,6 +36,7 @@ import * as vault from "expo-secure-store";
 import { useChats, ChatHistory, Sidebar, QuickTools, CloudHistory } from "./Mira";
 import { createSpotlightAccountScope } from "./spotlight-scope";
 import { prepareSpotlightMiraDraft } from "./spotlight-mira-draft";
+import { preparePromptMiraDraft } from "./native-prompt-shelf";
 import {
   composerKeyboardAvoidanceEnabled,
   observeAndroidKeyboardVisibility,
@@ -655,6 +656,26 @@ function Shell({ uid, spotlightAccount, accountContact }) {
     go("Mira");
     return "ready";
   }
+  function draftFromPrompt(text, source) {
+    if (spotlightAccount.owner !== uid || routeNow.current !== "Werkzeuge") return "stale";
+    const result = preparePromptMiraDraft(
+      source,
+      spotlightAccount,
+      text,
+      promptRef.current,
+      busy ||
+        sending.current ||
+        Boolean(request.current) ||
+        talk ||
+        listening ||
+        Boolean(spokenRequest.current),
+    );
+    if (result.status !== "ready") return result.status;
+    P(result.draft);
+    showPicker(null);
+    go("Mira");
+    return "ready";
+  }
   const back = () => {
     if (
       (page === "Einstellungen" || stack.at(-2) === "Einstellungen") &&
@@ -1252,6 +1273,7 @@ function Shell({ uid, spotlightAccount, accountContact }) {
                       {page === "Werkzeuge" && (
                         <NativeToolsApp
                           pendingTool={pendingTool}
+                          openMira={draftFromPrompt}
                           openUniverse={() => control.show("Werkzeuge/Universum")}
                           uid={uid}
                           account={spotlightAccount}

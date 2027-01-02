@@ -165,6 +165,7 @@ function field(tree, label, content) {
   found[0].props.onChangeText(content);
 }
 async function run() {
+  await import("./native-prompt-shelf-check.mjs");
   const catalog = load("./native-tool-catalog"),
     { nativeToolColors } = load("./app-icon-colors");
   const { ToolsCatalogView, ToolModal } = load("./NativeToolsApp");
@@ -262,6 +263,48 @@ async function run() {
     assert(text(fromAction()).includes("Schläge pro Minute"));
     reset();
   }
+  {
+    const { NativePromptShelf } = load("./NativePromptShelf");
+    let valid = true,
+      opened = [];
+    const props = {
+      tone: nativeToolColors(60, false),
+      uid: "prompt-ui",
+      current: () => valid,
+      openMira: (text) => {
+        opened.push(text);
+        return "ready";
+      },
+    };
+    const screen = () => render(NativePromptShelf, props);
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+    screen();
+    await settle();
+    field(screen(), "Titel", "Merken");
+    field(screen(), "Prompt", "Erste Zeile\nZweite Zeile");
+    press(screen(), "Speichern");
+    await settle();
+    assert(text(screen()).includes("Erste Zeile\nZweite Zeile"));
+    press(screen(), "Merken in Mira öffnen");
+    assert.deepEqual(opened, ["Erste Zeile\nZweite Zeile"]);
+    press(screen(), "Merken bearbeiten");
+    field(screen(), "Titel", "Anders");
+    press(screen(), "Änderungen speichern");
+    await settle();
+    assert(text(screen()).includes("Anders"));
+    press(screen(), "Anders löschen");
+    await settle();
+    assert(!text(screen()).includes("Erste Zeile"));
+    press(screen(), "Rückgängig");
+    await settle();
+    assert(text(screen()).includes("Erste Zeile"));
+    const old = screen();
+    valid = false;
+    press(old, "Anders in Mira öffnen");
+    assert.equal(opened.length, 1);
+    assert.equal(screen(), null);
+    reset();
+  }
   const { StrengthPanel, PlatesPanel, WarmupPanel, ClipboardPanel } = load("./NativeToolPanels");
   const { nativeDockAreaTurn, nativeDockStops } = load("./app-icon-colors");
   assert.equal(nativeDockAreaTurn("Übungen"), -160);
@@ -294,6 +337,7 @@ async function run() {
       "max",
       "metronome",
       "plates",
+      "prompts",
       "race",
       "recipes",
       "score",

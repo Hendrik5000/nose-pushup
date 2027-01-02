@@ -1,3 +1,4 @@
+import { NativePromptShelf } from "./NativePromptShelf";
 import { WheelPanel, MetronomePanel } from "./NativeTrainingExtras";
 import { ScorePanel } from "./NativeScorePanel";
 import { NativeLifePanel } from "./NativeLifePanel";
@@ -312,7 +313,7 @@ export function ToolsCatalogView({
     </View>
   );
 }
-export function ToolModal({ tool, uid, current, close }) {
+export function ToolModal({ tool, uid, current, close, openMira }) {
   const { light } = useTheme(),
     { width, height } = useWindowDimensions();
   const [reduceMotion, reduce] = useState(true);
@@ -336,7 +337,8 @@ export function ToolModal({ tool, uid, current, close }) {
   }, []);
   const tone = nativeToolColors(tool.turn, light),
     Icon = nativeToolIcons[tool.id],
-    studio = tool.id === "clip" || tool.id === "recipes" || tool.id === "score",
+    studio =
+      tool.id === "clip" || tool.id === "recipes" || tool.id === "score" || tool.id === "prompts",
     sheet = !studio && width < 640;
   // The panel is mounted only for real implementations. It is destroyed when
   // the tool closes, preserving private unsaved inputs and stopping timers.
@@ -438,6 +440,7 @@ export function ToolModal({ tool, uid, current, close }) {
               {tool.id === "race" && <RacePanel {...{ tone, uid, current }} />}
               {tool.id === "score" && <ScorePanel {...{ tone, uid, current }} />}
               {tool.id === "life" && <NativeLifePanel {...{ tone, uid, current }} />}
+              {tool.id === "prompts" && <NativePromptShelf {...{ tone, uid, current, openMira }} />}
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
@@ -514,7 +517,15 @@ export function NativeWorkspaceTabs({ page, go, current, keyboardVisible }) {
   );
 }
 
-export function NativeToolsApp({ uid, account, routeCurrent, back, openUniverse, pendingTool }) {
+export function NativeToolsApp({
+  uid,
+  account,
+  routeCurrent,
+  back,
+  openUniverse,
+  pendingTool,
+  openMira,
+}) {
   const [query, change] = useState(""),
     [editing, edit] = useState(false),
     [selected, select] = useState(null),
@@ -596,6 +607,24 @@ export function NativeToolsApp({ uid, account, routeCurrent, back, openUniverse,
           {...{ tool, uid, close }}
           current={() =>
             current() && chosen.current === selected && generation.current === selected.epoch
+          }
+          openMira={
+            typeof openMira === "function"
+              ? (text) => {
+                  const source = {
+                    owner: uid,
+                    epoch: account.epoch,
+                    current: () =>
+                      current() &&
+                      chosen.current === selected &&
+                      generation.current === selected.epoch,
+                  };
+                  if (!source.current()) return "stale";
+                  const result = openMira(text, source);
+                  if (result === "ready") close();
+                  return result;
+                }
+              : undefined
           }
         />
       )}
