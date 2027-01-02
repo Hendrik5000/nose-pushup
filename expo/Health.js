@@ -1,3 +1,4 @@
+import { NativeRecovery } from "./NativeRecovery";
 import { buildSleepWeek, sleepChartScale, sleepDebtHours } from "./sleep-week";
 import { Modal } from "react-native";
 import { SafeAreaView, useTheme } from "./Theme";
@@ -1224,6 +1225,12 @@ export function Health({ uid, go, account, settingsOnly = false }) {
       {tab === 3 && (
         <>
           <Text style={heading}>Fitness & Erholung</Text>
+          <NativeRecovery
+            key={uid + ":" + account?.epoch + ":" + day}
+            uid={uid}
+            account={account}
+            day={day}
+          />
           {quick}
           <Button label="Training" Icon={Fitness} active action={() => go("Training")} />
           <Button label="Programme" action={() => go("Programme")} />
