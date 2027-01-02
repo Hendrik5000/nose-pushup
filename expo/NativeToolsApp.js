@@ -1,3 +1,4 @@
+import { NativeQr } from "./NativeQr";
 import { NativeQuickCapture } from "./NativeQuickCapture";
 import { NativeSavedSearchTool } from "./NativeSavedSearch";
 import { NativeMuscles } from "./NativeMuscles";
@@ -383,6 +384,7 @@ export function ToolModal({
   const tone = nativeToolColors(tool.dialogTurn ?? tool.turn, light),
     Icon = nativeToolIcons[tool.id],
     studio =
+      tool.id === "qr" ||
       tool.id === "capture" ||
       tool.id === "study" ||
       tool.id === "board" ||
@@ -503,6 +505,7 @@ export function ToolModal({
               {tool.id === "plates" && <PlatesPanel {...{ tone, uid, current }} />}
               {tool.id === "warmup" && <WarmupPanel {...{ tone, current }} />}
               {tool.id === "clip" && <ClipboardPanel {...{ tone, current }} />}
+              {tool.id === "qr" && <NativeQr {...{ tone, uid, current }} />}
               {tool.id === "image" && <NativeImageWorkshop {...{ tone, uid, current }} />}
               {tool.id === "study" && <NativeStudy {...{ tone, uid, current, openCards }} />}
               {tool.id === "board" && (

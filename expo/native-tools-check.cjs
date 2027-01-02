@@ -122,6 +122,7 @@ const cache = {
   "./MarketBlocks": { useLocal: (key, initial) => [...react.useState(initial), true] },
 };
 function load(name) {
+  if (name === "@zxing/library") return require("@zxing/library");
   if (cache[name]) return cache[name];
   if (name.startsWith("lucide-react-native/")) return "Icon";
   const basename = name.endsWith(".ts") || name.endsWith(".js") ? name.slice(0, -3) : name;
@@ -196,6 +197,22 @@ async function run() {
   const catalog = load("./native-tool-catalog"),
     { nativeToolColors } = load("./app-icon-colors");
   const { ToolsCatalogView, ToolModal, nativeToolDialogMaxHeight } = load("./NativeToolsApp");
+  await require("./native-qr-view-test.cjs")({
+    load,
+    render,
+    reset,
+    nodes,
+    text,
+    press,
+    field,
+    dimensions: (v) => {
+      dimensions = v;
+    },
+    theme: (v) => {
+      light = v;
+    },
+    tools: nativeToolColors,
+  });
   await require("./native-quick-capture-check.cjs")({
     load,
     render,
@@ -1067,6 +1084,7 @@ async function run() {
       "muscles",
       "plates",
       "prompts",
+      "qr",
       "race",
       "recipes",
       "score",

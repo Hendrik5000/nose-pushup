@@ -24,6 +24,12 @@ function install(src, root) {
     path.join(__dirname, "licenses/LUCIDE-REACT-0.575.0.txt"),
     path.join(licenses, "lucide-react-0.575.0.txt"),
   );
+  for (const [source, target] of [
+    ["ZXING-LIBRARY-0.23.0.txt", "zxing-library-0.23.0.txt"],
+    ["ZXING-TEXT-ENCODING-0.9.0.txt", "zxing-text-encoding-0.9.0.txt"],
+    ["TS-CUSTOM-ERROR-3.3.1.txt", "ts-custom-error-3.3.1.txt"],
+  ])
+    fs.copyFileSync(path.join(__dirname, "licenses", source), path.join(licenses, target));
   fs.copyFileSync(path.join(__dirname, "FogPackage.kt"), path.join(dir, "FogPackage.kt"));
   fs.copyFileSync(path.join(__dirname, "HealthBridge.kt"), path.join(dir, "HealthBridge.kt"));
   fs.copyFileSync(path.join(__dirname, "Metronome.kt"), path.join(dir, "Metronome.kt"));
