@@ -30,6 +30,10 @@ MANDATORY_BLOCKED = {
     "android.permission.health.READ_STEPS",
     "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
     "android.permission.health.READ_SLEEP",
+    "android.permission.health.READ_HEART_RATE",
+    "android.permission.health.READ_DISTANCE",
+    "android.permission.health.READ_EXERCISE",
+    "android.permission.health.READ_WEIGHT",
 }
 
 
@@ -96,8 +100,8 @@ def check_zip(apk, bundle):
             for word in ("neonhain", "city-drive"):
                 assert word not in filename.lower() and word.encode() not in data and word.encode("utf-16le") not in data, filename
             if filename.endswith(".dex"):
-                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer"] if x in data)
-        assert len(found) == 4, "Native health/fog/text/live timer modules missing"
+                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday"] if x in data)
+        assert len(found) == 5, "Native health/fog/text/live timer modules or extended health method missing"
 
 
 def run_aapt(aapt, *args):

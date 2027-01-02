@@ -34,7 +34,7 @@ E: manifest
 GOOD_BUNDLE = b"offline-test " + verify.OUTBOUND_GUARD_MARKER.encode()
 
 
-def fixture_zip(abi="x86_64", bundle=GOOD_BUNDLE, dex=b"AloLiveFog AloHealth AloTextPicker AloLiveTimer"):
+def fixture_zip(abi="x86_64", bundle=GOOD_BUNDLE, dex=b"AloLiveFog AloHealth AloTextPicker AloLiveTimer readExtendedToday"):
     file = io.BytesIO()
     with ZipFile(file, "w") as archive:
         archive.writestr("assets/index.android.bundle", bundle)
@@ -62,6 +62,9 @@ class APKGuardTest(unittest.TestCase):
             verify.check_permissions(good + "\nuses-permission: name='android.permission.INTERNET'", verify.MANDATORY_BLOCKED)
         with self.assertRaises(AssertionError):
             verify.check_permissions(good + "\nuses-permission: name='android.permission.POST_PROMOTED_NOTIFICATIONS'", verify.MANDATORY_BLOCKED)
+        for permission in ["READ_HEART_RATE", "READ_DISTANCE", "READ_EXERCISE", "READ_WEIGHT"]:
+            with self.assertRaises(AssertionError):
+                verify.check_permissions(good + "\nuses-permission: name='android.permission.health." + permission + "'", verify.MANDATORY_BLOCKED)
         with self.assertRaises(AssertionError):
             verify.check_permissions(good.replace(".emulator", ""), verify.MANDATORY_BLOCKED)
 
@@ -87,6 +90,8 @@ class APKGuardTest(unittest.TestCase):
             verify.check_zip(fixture_zip(bundle=GOOD_BUNDLE + b"neonhain"), GOOD_BUNDLE + b"neonhain")
         with self.assertRaises(AssertionError):
             verify.check_zip(fixture_zip(dex=b"none"), GOOD_BUNDLE)
+        with self.assertRaises(AssertionError):
+            verify.check_zip(fixture_zip(dex=b"AloLiveFog AloHealth AloTextPicker AloLiveTimer"), GOOD_BUNDLE)
         with self.assertRaises(AssertionError):
             verify.check_zip(fixture_zip(), b"mismatched")
         with self.assertRaisesRegex(AssertionError, "external navigation guard missing"):

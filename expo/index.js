@@ -1507,7 +1507,7 @@ function Shell({ uid, spotlightAccount, accountContact }) {
                       {page === "Training" && menu(["Übungen", "Programme"])}
                       {page === "Training" && <Daily uid={uid} refresh={refresh} />}
                       {page === "Spiele" && <GameShelf key={uid} uid={uid} />}
-                      {page === "Health" && <Health uid={uid} go={go} />}
+                      {page === "Health" && <Health uid={uid} go={go} account={spotlightAccount} />}
                       {page === "Marketplace" && (
                         <Marketplace key={uid} uid={uid} go={go} foreground={refresh} />
                       )}

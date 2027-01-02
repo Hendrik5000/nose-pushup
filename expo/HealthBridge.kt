@@ -14,6 +14,7 @@ import android.os.OutcomeReceiver
 import android.widget.ScrollView
 import android.widget.TextView
 import com.facebook.react.bridge.*
+import com.facebook.react.common.LifecycleState
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
@@ -31,7 +32,9 @@ class HealthUsageActivity : Activity() {
 
 Auf deinen Wunsch liest Alo die heutigen Summen für Schritte, aktive Energie und Schlaf aus Health Connect. Die Abfrage läuft nur, wenn du den Import öffnest. Alo schreibt keine Werte in Health Connect.
 
-Die Vorschau bleibt auf diesem Gerät. Nur wenn du „Im Alo-Konto speichern“ wählst, werden die ausgewählten Tageswerte in deinem bestehenden Alo-Konto bei Supabase gespeichert. Sie ersetzen die entsprechenden Werte für diesen Tag und sind auch auf der Website sichtbar.
+Zusätzlich kannst du einzeln den heutigen durchschnittlichen Puls, die Distanz, die Trainingsdauer und das durchschnittliche Gewicht abfragen. Diese zusätzliche Vorschau bleibt ausschließlich auf diesem Gerät.
+
+Die bisherige Vorschau bleibt auf diesem Gerät. Nur wenn du „Im Alo-Konto speichern“ wählst, werden die ausgewählten Tageswerte in deinem bestehenden Alo-Konto bei Supabase gespeichert. Sie ersetzen die entsprechenden Werte für diesen Tag und sind auch auf der Website sichtbar.
 
 Du kannst die Leserechte in den Android-Einstellungen unter Health Connect jederzeit entziehen. Das entfernt keine bereits in deinem Alo-Konto gespeicherten Werte."""
         }
@@ -43,8 +46,24 @@ Du kannst die Leserechte in den Android-Einstellungen unter Health Connect jeder
 class HealthBridge(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
     override fun getName() = "AloHealth"
     @ReactMethod
-    fun readToday(promise: Promise) {
+    fun readToday(promise: Promise) = readAggregates(setOf("STEPS", "ACTIVE_CALORIES_BURNED", "SLEEP"), false, promise)
+
+    @ReactMethod
+    fun readExtendedToday(requested: ReadableArray, promise: Promise) {
+        val allowed = setOf("HEART_RATE", "DISTANCE", "EXERCISE", "WEIGHT")
+        val values = requested.toArrayList()
+        if (values.isEmpty() || values.size > allowed.size || values.any { it !is String || it !in allowed } ||
+            values.toSet().size != values.size) {
+            promise.reject("invalid", "Ungültige Auswahl.")
+            return
+        }
+        readAggregates(values.filterIsInstance<String>().toSet(), true, promise)
+    }
+
+    private fun readAggregates(requested: Set<String>, extended: Boolean, promise: Promise) {
         try {
+            if (context.packageName.endsWith(".emulator")) return promise.reject("missing", "Health Connect ist im isolierten Test deaktiviert.")
+            if (extended && context.lifecycleState != LifecycleState.RESUMED) return promise.reject("read", "Bitte öffne Alo erneut.")
             val service = context.getSystemService(HealthConnectManager::class.java)
                 ?: return promise.reject("missing", "Health Connect ist nicht verfügbar.")
             val zone = ZoneId.systemDefault()
@@ -57,20 +76,25 @@ class HealthBridge(private val context: ReactApplicationContext) : ReactContextB
             // One aggregate per permission so partial permission grants also work.
             val jobs = mutableListOf<() -> Unit>()
             var failures = 0
+            var successes = 0
             fun next() {
                 if (jobs.isNotEmpty()) jobs.removeAt(0).invoke()
-                else if (failures > 0) promise.reject("read", "Health Connect konnte nicht gelesen werden.")
-                else promise.resolve(result)
+                else if (failures > 0 && (!extended || successes == 0)) promise.reject("read", "Health Connect konnte nicht gelesen werden.")
+                else {
+                    if (extended) result.putBoolean("partial", failures > 0)
+                    promise.resolve(result)
+                }
             }
             fun <T:Any> add(permission:String, metric:AggregationType<T>, key:String, convert:(T)->Double) {
-                if (context.checkSelfPermission("android.permission.health.READ_"+permission) != PackageManager.PERMISSION_GRANTED) return
+                if (permission !in requested || context.checkSelfPermission("android.permission.health.READ_"+permission) != PackageManager.PERMISSION_GRANTED) return
                 jobs.add {
                     try {
                         val query = AggregateRecordsRequest.Builder<T>(filter).addAggregationType(metric).build()
                         service.aggregate(query,context.mainExecutor,object:OutcomeReceiver<AggregateRecordsResponse<T>,HealthConnectException>{
                             override fun onResult(response:AggregateRecordsResponse<T>){
+                                successes++
                                 val value = response.get(metric)?.let(convert)
-                                if (value != null && value.isFinite() && value >= 0) result.putInt(key,value.roundToInt())
+                                if (value != null && value.isFinite() && value >= 0 && value <= Int.MAX_VALUE.toDouble()) result.putInt(key,value.roundToInt())
                                 next()
                             }
                             override fun onError(error:HealthConnectException){ failures++; next() }
@@ -81,6 +105,12 @@ class HealthBridge(private val context: ReactApplicationContext) : ReactContextB
             add("STEPS", StepsRecord.STEPS_COUNT_TOTAL,"steps"){it.toDouble()}
             add("ACTIVE_CALORIES_BURNED", ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL,"active_kcal"){it.inCalories / 1000.0}
             add("SLEEP", SleepSessionRecord.SLEEP_DURATION_TOTAL,"sleep_min"){it / 60000.0}
+            if (extended) {
+                add("HEART_RATE", HeartRateRecord.BPM_AVG,"heart_bpm"){it.toDouble()}
+                add("DISTANCE", DistanceRecord.DISTANCE_TOTAL,"distance_m"){it.inMeters}
+                add("EXERCISE", ExerciseSessionRecord.EXERCISE_DURATION_TOTAL,"exercise_min"){it / 60000.0}
+                add("WEIGHT", WeightRecord.WEIGHT_AVG,"weight_g"){it.inGrams}
+            }
             if (jobs.isEmpty()) promise.reject("denied","Keine Leserechte erteilt.") else next()
         } catch (_:Exception){ promise.reject("missing","Health Connect ist nicht verfügbar.") }
     }
