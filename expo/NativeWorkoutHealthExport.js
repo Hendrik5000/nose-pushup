@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
-import { Text, View } from "./Theme";
-import { ToolButton } from "./NativeToolPanels";
-import { nativeToolColors } from "./app-icon-colors";
+import { Text, View, Pressable } from "./Theme";
 import { useTheme } from "./Theme";
 import { db } from "./client";
 import { nativeWorkoutHealthBridge } from "./native-workout-health-bridge";
@@ -49,7 +47,7 @@ export function NativeWorkoutHealthExport({ uid, session, disabled = false }) {
         current,
         identity: async () => {
           const { data, error } = await db.auth.getSession();
-          return error || data.session?.user.is_anonymous ? null : data.session?.user.id;
+          return error || data?.session?.user?.is_anonymous ? null : data?.session?.user?.id;
         },
         ...bridge,
       });
@@ -94,20 +92,44 @@ export function NativeWorkoutHealthExport({ uid, session, disabled = false }) {
   }
   if (!bridge || !payload || !mounted.current) return null;
   const done = status === "Export in Health Connect bestätigt.";
+  const unavailable = disabled || busy || done;
+  const label = busy
+    ? "Export wird geprüft …"
+    : done
+      ? "Health Connect · exportiert"
+      : "In Health Connect exportieren";
   return (
     <View style={{ gap: 6 }}>
-      <ToolButton
-        tone={nativeToolColors(0, light)}
-        label={
-          busy
-            ? "Export wird geprüft …"
-            : done
-              ? "Health Connect · exportiert"
-              : "In Health Connect exportieren"
-        }
-        disabled={disabled || busy || done}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled: unavailable }}
+        disabled={unavailable}
         onPress={confirm}
-      />
+        originalColors
+        style={({ pressed }) => ({
+          minHeight: 48,
+          borderRadius: 28,
+          paddingHorizontal: 17,
+          paddingVertical: 8,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: light ? "#eaeaea" : "#242529",
+          opacity: unavailable ? 0.4 : pressed ? 0.7 : 1,
+        })}
+      >
+        <Text
+          originalColors
+          style={{
+            fontWeight: "600",
+            fontSize: 15,
+            textAlign: "center",
+            color: light ? "#151515" : "white",
+          }}
+        >
+          {label}
+        </Text>
+      </Pressable>
       <Text style={hint}>Freiwilliger Geräteexport. Alo-Speicherung ist unabhängig davon.</Text>
       {!!status && (
         <Text accessibilityLiveRegion="polite" style={hint}>
