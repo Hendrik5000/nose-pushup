@@ -3705,3 +3705,8 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 
 - [x] Schlaf-Tab um Erholungskarte, manuellen Einstieg, Schrittziel mit vier Vorgaben, Schlafschuld mit Sieben-Tage-Diagramm und Gewichtstrend ergänzt. Geteilte Webberechnungen und synthetische JSX-Tests mit 320, 390 und 768 in beiden Designs.
 - [ ] Android-Bildpaare, Kontodaten auf Gerät, RecoveryCalendar und weitere Analysen bleiben offen.
+
+### 2027-01-02 · Android 1.0.24 · AN-066 und DE-067 · PR #1247
+
+- [x] Gelenke und Belastung unter Fitness mit Webberechnung, vier Gruppen, Trend, sieben Tagen und aufklappbarer Datenerklärung. Testfälle für Kontoabbruch, Ladefehler, leere Daten und drei Breiten in beiden Designs bestanden.
+- [ ] Bildschirmvergleich auf Android, reale Kontoprüfung, Readiness und weitere Fitnesskarten bleiben offen.

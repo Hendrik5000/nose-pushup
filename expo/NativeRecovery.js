@@ -1,3 +1,4 @@
+import { useProgress } from "./health-progress";
 import React, { useEffect, useState } from "react";
 import { AppState, useWindowDimensions } from "react-native";
 import { View, Text, Pressable } from "./Theme";
@@ -25,7 +26,9 @@ export async function readRecovery(client, uid, current) {
   }
   const rows = await loadWorkoutHistory(
     async (from, to) => {
-      if (from > 10000 || !(await verified())) throw Error("Konto oder Verlauf nicht verfügbar");
+      const allowed = await verified();
+      if (!current()) return { data: null, error: true };
+      if (from > 10000 || !allowed) throw Error("Konto oder Verlauf nicht verfügbar");
       return client
         .from("workouts")
         .select("id,user_id,created_at,exercise_id,count")
@@ -39,7 +42,9 @@ export async function readRecovery(client, uid, current) {
     () => !current(),
   );
   if (!rows || !current()) return null;
-  if (rows.length > 10000 || !(await verified()) || localDateKey(new Date()) !== localDateKey(now))
+  const confirmed = await verified();
+  if (!current()) return null;
+  if (rows.length > 10000 || !confirmed || localDateKey(new Date()) !== localDateKey(now))
     throw Error("Verlauf nicht bestätigt");
   const ids = new Set();
   for (const r of rows) {
@@ -66,7 +71,8 @@ export async function readRecovery(client, uid, current) {
 const muted = { fontSize: 12, lineHeight: 16, color: "#c1c4cb" };
 const ink = { ...muted, color: "#f8f8f8", fontWeight: "500" };
 const tones = { red: "#f87171", yellow: "#facc15", green: "#4ade80" };
-export function RecoveryCard({ week, failed, retry, progress = 1 }) {
+export function RecoveryCard({ week, failed, retry }) {
+  const progress = useProgress(week);
   const [expanded, toggle] = useState(false);
   const { width } = useWindowDimensions();
   const tiles = week?.length ? summarizeJoints(week) : [];
@@ -74,14 +80,14 @@ export function RecoveryCard({ week, failed, retry, progress = 1 }) {
   return (
     <View
       style={{
-        borderRadius: 24,
-        borderWidth: 1,
-        borderColor: "#ffffff1a",
-        padding: 16,
+        borderRadius: 16,
+        padding: 12.8,
         backgroundColor: "#19191b",
       }}
     >
-      <Text style={{ ...ink, fontWeight: "600", fontSize: 14, lineHeight: 20, marginTop: 4 }}>
+      <Text
+        style={{ ...ink, fontWeight: "700", fontSize: 15.68, lineHeight: 20, letterSpacing: -0.31 }}
+      >
         Gelenke &amp; Belastung
       </Text>
       <Text style={{ ...muted, marginTop: 4 }}>
@@ -202,9 +208,25 @@ export function RecoveryCard({ week, failed, retry, progress = 1 }) {
         accessibilityState={{ expanded }}
         accessibilityLabel="Berechnung & Datenstand"
         onPress={() => toggle(!expanded)}
-        style={{ marginTop: 8, minHeight: 32, justifyContent: "center" }}
+        style={{
+          marginTop: 8,
+          minHeight: 44,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 6.4,
+        }}
       >
-        <Text style={ink}>{expanded ? "▾ " : "▸ "}Berechnung &amp; Datenstand</Text>
+        <Text style={{ ...ink, flex: 1 }}>Berechnung &amp; Datenstand</Text>
+        <Text
+          style={{
+            ...ink,
+            fontSize: 19.2,
+            lineHeight: 20,
+            transform: [{ rotate: expanded ? "90deg" : "0deg" }],
+          }}
+        >
+          ›
+        </Text>
       </Pressable>
       {expanded && (
         <Text style={{ ...muted, marginTop: 8 }}>
@@ -216,7 +238,7 @@ export function RecoveryCard({ week, failed, retry, progress = 1 }) {
   );
 }
 
-export function NativeRecovery({ uid, account, day, progress }) {
+export function NativeRecovery({ uid, account, day }) {
   const [state, set] = useState({});
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -248,5 +270,5 @@ export function NativeRecovery({ uid, account, day, progress }) {
     };
   }, [uid, account?.epoch, day, attempt]);
   if (!uid || account?.owner !== uid || !account.current()) return null;
-  return <RecoveryCard {...state} progress={progress} retry={() => retry((x) => x + 1)} />;
+  return <RecoveryCard {...state} retry={() => retry((x) => x + 1)} />;
 }

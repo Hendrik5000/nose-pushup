@@ -1,3 +1,4 @@
+import { useProgress } from "./health-progress";
 import { NativeRecovery } from "./NativeRecovery";
 import { buildSleepWeek, sleepChartScale, sleepDebtHours } from "./sleep-week";
 import { Modal } from "react-native";
@@ -11,15 +12,7 @@ import { formatWatchImportResult } from "./watch-file";
 import { NativeHealthExtra } from "./NativeHealthExtra";
 import { Text, View, ScrollView, TextInput, Pressable, LinearGradient, Tint } from "./Theme";
 import React, { useEffect, useRef, useState, useId } from "react";
-import {
-  AccessibilityInfo,
-  AppState,
-  Animated,
-  Easing,
-  useWindowDimensions,
-  Linking,
-  Alert,
-} from "react-native";
+import { AppState, useWindowDimensions, Linking, Alert } from "react-native";
 import Svg, { G, Path, Circle, ClipPath, Defs } from "react-native-svg";
 
 import * as vault from "expo-secure-store";
@@ -101,44 +94,6 @@ function Button({ label, Icon, action, active = false, disabled = false, only = 
       )}
     </Pressable>
   );
-}
-function useProgress(key) {
-  const [progress, set] = useState(1);
-  useEffect(() => {
-    let alive = true,
-      animation;
-    const v = new Animated.Value(0);
-    const listener = v.addListener(({ value }) => {
-      if (alive) set(value);
-    });
-    function motion(still) {
-      if (!alive) return;
-      animation?.stop();
-      if (still) {
-        set(1);
-        return;
-      }
-      v.setValue(0);
-      animation = Animated.timing(v, {
-        toValue: 1,
-        duration: 1100,
-        easing: Easing.bezier(0.22, 1, 0.36, 1),
-        useNativeDriver: false,
-      });
-      animation.start();
-    }
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then(motion)
-      .catch(() => {});
-    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", motion);
-    return () => {
-      alive = false;
-      sub.remove();
-      animation?.stop();
-      v.removeListener(listener);
-    };
-  }, [key]);
-  return progress;
 }
 function Rings({ entry, goal }) {
   const { width } = useWindowDimensions();
