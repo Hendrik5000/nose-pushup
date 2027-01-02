@@ -1,0 +1,7 @@
+# Native Mira: Antwortstil
+
+The Native settings dialog reuses the four Web reply preferences and the same fixed preview: length, language, address and tone. The account read is restricted to the verified currently active owner and key `mira-reply`. An explicit Apply uses the existing versioned account preference RPC (CAS) and confirms by readback. Guest, malformed, conflicting and stale-account data fail closed. No migration, automatic write, provider call on save or free-form instruction is introduced.
+
+The native Mira server reads the already authenticated owner's own preference with the caller-bound RLS client, not the service key. It uses the same fixed Web instruction after the normal system prompt. Missing/unavailable preferences use Standard so chat remains available. The response includes a small allowlisted status; the Native settings display whether the last online response arrived with account/default/unavailable status. An old production server omits this confirmation; the UI explicitly says application is not verified. Publishing the server and an actual user-controlled request are separate acceptance steps; no provider was called for testing.
+
+Local controller and UI tests cover stale accounts, another-device conflicts, concurrent saves, malformed rows, example/discard and explicit save. The server helper tests only synthetic results. CI and actual Web/device comparison are still required.

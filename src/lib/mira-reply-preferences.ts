@@ -159,3 +159,18 @@ export function miraReplyPreferenceExample(value: unknown): {
     toneLabel,
   };
 }
+
+// Strict stored-account shape. Do not silently normalize malformed cloud values.
+export function isMiraReplyPreferences(value: unknown): value is MiraReplyPreferences {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const input = value as Record<string, unknown>;
+  return (
+    Object.keys(input).every((key) => ["length", "language", "address", "tone"].includes(key)) &&
+    ["standard", "short", "detailed"].some((x) => input.length === x) &&
+    ["de", "en"].some((x) => input.language === x) &&
+    (input.address === undefined ||
+      ["informal", "formal", "neutral"].some((x) => input.address === x)) &&
+    (input.tone === undefined ||
+      ["friendly", "focused", "professional"].some((x) => input.tone === x))
+  );
+}

@@ -1561,6 +1561,7 @@ function Shell({
                           key={uid + ":" + spotlightAccount.epoch}
                           account={spotlightAccount}
                           gateway={modelGateway}
+                          replyClient={db}
                           receipt={modelReceipt}
                           current={() =>
                             routeNow.current === "Mira-Einstellungen" && spotlightAccount.current()
