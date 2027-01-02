@@ -255,7 +255,7 @@ function isolateEmulatorExternalNavigation(sources) {
   // component and data before replacing its native Linking binding with the
   // existing offline rejection facade. Do not allow arbitrary new sources.
   for (const [file, sha] of [
-    ["NativeAxoBakeryLinks.js", "ba0518b8d89fddd416656ae54c43dd673a767b7934d5eec7b860830a95ccd2e7"],
+    ["NativeAxoBakeryLinks.js", "ad037cabc0e6e6c30724c89d5770eba08089400066a50d2ca8b3946e98584b4c"],
     ["axo-bakery-links.ts", "27904c147f6d384875a29d2e3002c83f8024fb1ee92746e4216817f775f42072"],
   ]) {
     if (

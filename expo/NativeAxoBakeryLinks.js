@@ -1,12 +1,55 @@
 import React, { useState } from "react";
 import { Linking, useWindowDimensions } from "react-native";
 import { Text, View, Pressable, useTheme } from "./Theme";
-import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
 import Gamepad2 from "lucide-react-native/icons/gamepad-2";
-import Music2 from "lucide-react-native/icons/music-2";
-import Youtube from "lucide-react-native/icons/youtube";
+import Svg, { Path, Rect, Circle } from "react-native-svg";
 import { AXO_BAKERY_LINKS } from "./axo-bakery-links";
 
+// These small outline icons use the existing SVG renderer; native Lucide's
+// pinned build has no youtube module. Match the Web row's familiar shapes.
+function Music2({ size, color }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Circle cx="8" cy="18" r="4" fill="none" stroke={color} strokeWidth="2" />
+      <Path
+        d="M12 18V2l7 4"
+        fill="none"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+function Youtube({ size, color }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Rect x="2" y="5" width="20" height="14" rx="4" fill="none" stroke={color} strokeWidth="2" />
+      <Path
+        d="m10 9 5 3-5 3V9Z"
+        fill="none"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+function ArrowUpRight({ size, color }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path
+        d="M7 17 17 7M7 7h10v10"
+        fill="none"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
 const icons = { roblox: Gamepad2, tiktok: Music2, youtube: Youtube };
 export function NativeAxoBakeryLinks({ current }) {
   const { light } = useTheme();

@@ -32,7 +32,9 @@ function load(name) {
   if (name === "react-native") return rn;
   if (name === "./Theme")
     return { Text: "Text", View: "View", Pressable: "Pressable", useTheme: () => ({ light }) };
-  if (name.startsWith("lucide-react-native/")) return "Icon";
+  if (name === "react-native-svg")
+    return { __esModule: true, default: "Svg", Path: "Path", Rect: "Rect", Circle: "Circle" };
+  if (name === "lucide-react-native/icons/gamepad-2") return "Icon";
   if (cache[name]) return cache[name];
   const base = name.replace(/\.(ts|js)$/, "");
   const file = [".js", ".ts"].map((ext) => path.join(__dirname, base + ext)).find(fs.existsSync);
