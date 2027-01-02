@@ -32,9 +32,11 @@ def evidence():
         "profileLookFixture": helper.PROFILE_LOOK_FIXTURE, "exerciseFixture": helper.EXERCISE_FIXTURE,
         "characterFixture": helper.CHARACTER_FIXTURE, "characterSourcesVerified": True,
         "draftToolFixture": helper.DRAFT_TOOL_FIXTURE, "draftControlsVerified": True,
+        "worldFixture": helper.WORLD_FIXTURE, "worldSelectionVerified": True,
     }
     native = {**common, "package": visual.APP_ID, "actualEmulator": visual.SERIAL,
               "offline": True, "logicalDisplay": [390, 800], "pixelDisplay": [780, 1600],
+              "nativeDateDialogVerified": True,
               "profileEditorVerified": True, "workspaceTabsVerified": True}
     web = {**common, "logicalViewport": [390, 800], "pixelSize": [780, 1600]}
     return native, web, digests
@@ -48,6 +50,7 @@ class SurfaceGuards(unittest.TestCase):
             ("offline", False), ("profileEditorVerified", False), ("workspaceTabsVerified", False),
             ("characterSourcesVerified", False), ("characterFixture", "wrong"),
             ("draftToolFixture", None), ("draftControlsVerified", False),
+            ("worldFixture", None), ("worldSelectionVerified", False), ("nativeDateDialogVerified", False),
             ("package", "production"), ("sourceHead", "b" * 40),
             ("logicalDisplay", [320, 800]), ("realAccount", True), ("dataWrites", True),
             ("providerRequests", 1), ("providerRequests", False), ("parityClaim", True),
@@ -59,6 +62,7 @@ class SurfaceGuards(unittest.TestCase):
             ("realAccount", True), ("dataWrites", True), ("providerRequests", 1),
             ("characterSourcesVerified", False), ("characterFixture", None),
             ("draftToolFixture", "wrong"), ("draftControlsVerified", False),
+            ("worldFixture", "wrong"), ("worldSelectionVerified", False),
             ("parityClaim", True), ("observed", []), ("profileLookFixture", None), ("exerciseFixture", "wrong"),
         ):
             self.assertFalse(helper.valid_evidence(visual, native, {**web, key: invalid}, HEAD, hashes, hashes), key)
@@ -171,6 +175,27 @@ class SurfaceGuards(unittest.TestCase):
         self.assertTrue(helper.native_control_state(rows,"Verschließen",False))
         self.assertFalse(helper.native_control_state(rows,"Verschließen",True))
         self.assertFalse(helper.native_control_state(rows + [("Verschließen",450,ET.Element("node",button.attrib))],"Verschließen",False))
+
+    def test_local_date_and_world_guards(self):
+        class Visual:
+            APP_ID = "app.lovable.nosypushup.emulator"
+            @staticmethod
+            def nodes(xml):
+                return ET.fromstring(xml).iter("node")
+        def xml(package, klass):
+            return f'<hierarchy><node package="{package}" class="{klass}" /></hierarchy>'
+        self.assertTrue(helper.capsule_date_dialog(Visual, xml(Visual.APP_ID, "android.widget.DatePicker")))
+        self.assertFalse(helper.capsule_date_dialog(Visual, xml("other.app", "android.widget.DatePicker")))
+        self.assertFalse(helper.capsule_date_dialog(Visual, xml(Visual.APP_ID, "android.widget.TextView")))
+        field=ET.Element("node", {"class":"android.widget.EditText","enabled":"true","text":"JJJJ-MM-TT"})
+        self.assertEqual(helper.own_date_text([("Eigenes Öffnungsdatum",1,field)]),"JJJJ-MM-TT")
+        button=ET.Element("node", {"clickable":"true","enabled":"true","selected":"true"})
+        rows=[("1 Berg",100,button),("Deine Insel · Mindestwert: 1 Berg",200,ET.Element("node")),
+              ("Training bringt hier etwas Neues. Noch 10 Punkte auf Basis des Mindestwerts.",300,ET.Element("node"))]
+        self.assertTrue(helper.world_selected(rows))
+        self.assertFalse(helper.world_selected(rows[:-1]))
+        button.set("selected","false")
+        self.assertFalse(helper.world_selected(rows))
 
     def test_exact_observed_labels(self):
         visible = [("Alo-Apps", 1, None), ("Apps suchen", 2, None)]
