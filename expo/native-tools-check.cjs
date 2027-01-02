@@ -167,6 +167,7 @@ function field(tree, label, content) {
 async function run() {
   await import("./native-prompt-shelf-check.mjs");
   await import("./native-capsule-check.mjs");
+  await import("./native-world-check.mjs");
   const catalog = load("./native-tool-catalog"),
     { nativeToolColors } = load("./app-icon-colors");
   const { ToolsCatalogView, ToolModal } = load("./NativeToolsApp");
@@ -431,6 +432,57 @@ async function run() {
     assert.equal(screen(), null);
     reset();
   }
+  {
+    for (const component of ["Path", "G", "Circle", "Rect", "Ellipse"])
+      cache["react-native-svg"][component] = component;
+    const { WorldProgress } = load("./NativeWorld");
+    const { reconcileLifeFacts } = load("./life-rpg");
+    const { facts } = reconcileLifeFacts({ workouts: 5, battles: 0, friends: 2, longestStreak: 7 });
+    let valid = true;
+    const props = { facts, current: () => valid, hour: 22 };
+    function globe(tree) {
+      return nodes(
+        tree,
+        (n) =>
+          n.type === "G" &&
+          typeof n.props.opacity === "number" &&
+          String(n.props.transform).includes("scale("),
+      );
+    }
+    for (const width of [320, 390, 768])
+      for (const mode of [false, true]) {
+        reset();
+        light = mode;
+        dimensions = { width, height: 800, fontScale: 1.5 };
+        const screen = () => render(WorldProgress, props);
+        let view = screen();
+        assert(text(view).includes("Größe 4 · Mindestwert."));
+        assert(text(view).includes("Intelligenz · Nicht verfügbar"));
+        assert.equal(globe(view).length, 9);
+        assert.equal(globe(view).filter((n) => n.props.opacity === 0.22).length, 3);
+        assert(nodes(view, (n) => n.type === "Rect" && n.props.fill === "#1b2457").length === 1);
+        press(view, "2 Berge");
+        view = screen();
+        assert(text(view).includes("Noch 70 Punkte auf Basis des Mindestwerts."));
+        assert.equal(globe(view).filter((n) => n.props.opacity === 1).length, 2);
+        press(view, "Intelligenz · Nicht verfügbar");
+        view = screen();
+        assert(text(view).includes("Die nötigen Quellen sind in Android noch nicht verfügbar."));
+        assert.equal(globe(view).filter((n) => n.props.opacity === 1).length, 0);
+        props.hour = 7;
+        assert(
+          nodes(screen(), (n) => n.type === "Rect" && n.props.fill === "#ffd2c2").length === 1,
+        );
+        props.hour = 22;
+      }
+    const last = render(WorldProgress, props);
+    valid = false;
+    press(last, "2 Berge");
+    assert.equal(render(WorldProgress, props), null);
+    reset();
+    light = false;
+    dimensions = { width: 390, height: 800, fontScale: 1 };
+  }
   const { StrengthPanel, PlatesPanel, WarmupPanel, ClipboardPanel } = load("./NativeToolPanels");
   const { nativeDockAreaTurn, nativeDockStops } = load("./app-icon-colors");
   assert.equal(nativeDockAreaTurn("Übungen"), -160);
@@ -473,6 +525,7 @@ async function run() {
       "universe",
       "warmup",
       "wheel",
+      "world",
     ],
   );
   assert.equal(catalog.nativeTool("max").status, "partial");
