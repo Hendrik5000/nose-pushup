@@ -29,6 +29,7 @@ function install(src, root) {
   fs.copyFileSync(path.join(__dirname, "TextPicker.kt"), path.join(dir, "TextPicker.kt"));
   fs.copyFileSync(path.join(__dirname, "LiveTimerBridge.kt"), path.join(dir, "LiveTimerBridge.kt"));
   fs.copyFileSync(path.join(__dirname, "DeviceReminder.kt"), path.join(dir, "DeviceReminder.kt"));
+  fs.copyFileSync(path.join(__dirname, "DeviceCheck.kt"), path.join(dir, "DeviceCheck.kt"));
   const anchor = "PackageList(this).packages.apply {";
   if (!src.includes(anchor)) throw Error("Expo Android package registration changed");
   return src.includes("add(FogPackage())")

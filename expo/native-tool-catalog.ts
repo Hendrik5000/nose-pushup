@@ -16,6 +16,7 @@ const availability: Readonly<Record<string, NativeToolAvailability>> = {
   plates: "available",
   warmup: "available",
   clip: "available",
+  check: "partial",
   shopping: "partial",
   countdown: "partial",
   recipes: "partial",

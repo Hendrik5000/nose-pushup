@@ -168,6 +168,7 @@ async function run() {
   await import("./native-prompt-shelf-check.mjs");
   await import("./native-capsule-check.mjs");
   await import("./native-world-check.mjs");
+  await import("./native-device-check-check.mjs");
   const catalog = load("./native-tool-catalog"),
     { nativeToolColors } = load("./app-icon-colors");
   const { ToolsCatalogView, ToolModal, nativeToolDialogMaxHeight } = load("./NativeToolsApp");
@@ -487,6 +488,60 @@ async function run() {
     light = false;
     dimensions = { width: 390, height: 800, fontScale: 1 };
   }
+  {
+    reset();
+    const { NativeConnectionCheck } = load("./NativeConnectionCheck");
+    let valid = true,
+      reads = 0;
+    let report = {
+      network: "validated",
+      microphone: "denied",
+      volume: "configured",
+      outputs: ["wired", "device"],
+    };
+    const bridge = {
+      getDeviceStatus: async () => {
+        reads++;
+        return report;
+      },
+    };
+    const props = { tone: nativeToolColors(-70, false), current: () => valid, bridge };
+    const screen = () => render(NativeConnectionCheck, props);
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+    screen();
+    await settle();
+    let view = screen();
+    assert(text(view).includes("Android bestätigt Internetzugang"));
+    assert(text(view).includes("Keine Mikrofonberechtigung"));
+    assert(text(view).includes("Gerätelautsprecher / Hörer · Kabelgebunden"));
+    assert(text(view).includes("Nexus-Anrufe bleiben ausgeschaltet"));
+    assert.equal(reads, 1);
+    report = { network: "offline", microphone: "permission", volume: "muted", outputs: [] };
+    press(view, "Status neu prüfen");
+    await settle();
+    view = screen();
+    assert(text(view).includes("Kein aktiver Internetzugang"));
+    assert(text(view).includes("Medienlautstärke stumm oder null"));
+    assert(reads === 2);
+    report = { ...report, privateDevice: "sensitive malicious device name" };
+    press(view, "Status neu prüfen");
+    await settle();
+    view = screen();
+    assert(text(view).includes("Gerätestatus konnte nicht gelesen werden"));
+    assert(!text(view).includes("sensitive malicious device name"));
+    const old = view;
+    valid = false;
+    press(old, "Status neu prüfen");
+    await settle();
+    assert(reads === 3);
+    assert.equal(screen(), null);
+    reset();
+    const none = { ...props, current: () => true, bridge: null };
+    render(NativeConnectionCheck, none);
+    await settle();
+    assert(text(render(NativeConnectionCheck, none)).includes("Nicht auf diesem Gerät verfügbar."));
+    reset();
+  }
   const { StrengthPanel, PlatesPanel, WarmupPanel, ClipboardPanel } = load("./NativeToolPanels");
   const { nativeDockAreaTurn, nativeDockStops } = load("./app-icon-colors");
   assert.equal(nativeDockAreaTurn("Übungen"), -160);
@@ -513,6 +568,7 @@ async function run() {
     [
       "capsule",
       "cards",
+      "check",
       "clip",
       "countdown",
       "diary",

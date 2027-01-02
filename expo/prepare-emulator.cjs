@@ -301,6 +301,21 @@ function isolateEmulatorExternalNavigation(sources) {
   )
     throw Error("Review native quick tile source before offline isolation");
   output["AloMiraQuickTile.kt"] = "package app.lovable.nosypushup\n";
+  // The actual offline review may read coarse local OS state but cannot
+  // use a provider, audio capture, playback, or network. Require the exact
+  // reviewed read-only bridge source and its single JS adapter.
+  const deviceCheckSource = output["DeviceCheck.kt"];
+  if (
+    typeof deviceCheckSource !== "string" ||
+    require("node:crypto").createHash("sha256").update(deviceCheckSource).digest("hex") !==
+      "08351354cd21fe5a8cddd5cbbba92335b919b0fa71c0e1564325ba22ab1bd0b5"
+  )
+    throw Error("Review native device status source before offline review");
+  if (
+    typeof output["NativeConnectionCheck.js"] !== "string" ||
+    output["NativeConnectionCheck.js"].split("NativeModules.AloDeviceCheck").length !== 2
+  )
+    throw Error("Review native device status binding");
   for (const [file, source] of Object.entries(output)) {
     if (/\.(?:kt|java)$/.test(file)) {
       let body = source;
@@ -373,7 +388,9 @@ function isolateEmulatorExternalNavigation(sources) {
     const permittedNative =
       file === "NativeLiveRestTimer.js"
         ? /\bNativeModules\b(?!\s*\.\s*AloLiveTimer\b)/
-        : /\bNativeModules\b(?!\s*\.\s*(?:AloTextPicker|AloHealth)\b)/;
+        : file === "NativeConnectionCheck.js"
+          ? /\bNativeModules\b(?!\s*\.\s*AloDeviceCheck\b)/
+          : /\bNativeModules\b(?!\s*\.\s*(?:AloTextPicker|AloHealth)\b)/;
     if (permittedNative.test(reviewed)) throw Error("Review direct native module: " + file);
   }
   return output;

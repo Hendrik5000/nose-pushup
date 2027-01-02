@@ -1,3 +1,4 @@
+import { NativeConnectionCheck } from "./NativeConnectionCheck";
 import { NativeWorld } from "./NativeWorld";
 import { NativeCapsule } from "./NativeCapsule";
 import { NativeDiary } from "./NativeDiary";
@@ -347,7 +348,11 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
   const tone = nativeToolColors(tool.turn, light),
     Icon = nativeToolIcons[tool.id],
     studio =
-      tool.id === "clip" || tool.id === "recipes" || tool.id === "score" || tool.id === "prompts",
+      tool.id === "clip" ||
+      tool.id === "recipes" ||
+      tool.id === "score" ||
+      tool.id === "prompts" ||
+      tool.id === "check",
     sheet = !studio && width < 640;
   // The panel is mounted only for real implementations. It is destroyed when
   // the tool closes, preserving private unsaved inputs and stopping timers.
@@ -447,6 +452,7 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
               {tool.id === "plates" && <PlatesPanel {...{ tone, uid, current }} />}
               {tool.id === "warmup" && <WarmupPanel {...{ tone, current }} />}
               {tool.id === "clip" && <ClipboardPanel {...{ tone, current }} />}
+              {tool.id === "check" && <NativeConnectionCheck {...{ tone, current }} />}
               {tool.id === "shopping" && <ShoppingPanel {...{ tone, uid, current }} />}
               {tool.id === "countdown" && <CountdownPanel {...{ tone, uid, current }} />}
               {tool.id === "recipes" && <RecipePanel {...{ tone, current }} />}
