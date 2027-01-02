@@ -105,7 +105,7 @@ const cache = {
 function load(name) {
   if (cache[name]) return cache[name];
   if (name.startsWith("lucide-react-native/")) return "Icon";
-  const basename = name.endsWith(".ts") ? name.slice(0, -3) : name;
+  const basename = name.endsWith(".ts") || name.endsWith(".js") ? name.slice(0, -3) : name;
   const file = [".js", ".ts", ".tsx"]
     .map((ext) => path.join(__dirname, basename + ext))
     .find((f) => fs.existsSync(f));
@@ -167,6 +167,7 @@ function field(tree, label, content) {
 async function run() {
   await import("./native-prompt-shelf-check.mjs");
   await import("./native-capsule-check.mjs");
+  await import("./native-capsule-date-check.mjs");
   await import("./native-world-check.mjs");
   await import("./native-device-check-check.mjs");
   const catalog = load("./native-tool-catalog"),
@@ -567,6 +568,24 @@ async function run() {
     });
     assert.equal(capsuleField(screen()).props.style.height, 180);
     press(screen(), "Eigener Tag");
+    assert(!nodes(screen(), (n) => n.props?.accessibilityLabel === "Kalender öffnen").length);
+    native.NativeModules.AloCapsuleDate = {
+      chooseDate: async (minimum, initial) => {
+        assert.equal(minimum, "2027-02-01");
+        assert.equal(initial, "2027-02-01");
+        return "2027-02-01";
+      },
+    };
+    press(screen(), "Kalender öffnen");
+    await settle();
+    assert.equal(
+      nodes(
+        screen(),
+        (n) => n.type === "TextInput" && n.props.accessibilityLabel === "Eigenes Öffnungsdatum",
+      )[0].props.value,
+      "2027-02-01",
+    );
+    delete native.NativeModules.AloCapsuleDate;
     const selected = nodes(
       screen(),
       (n) => n.type === "Pressable" && n.props.accessibilityLabel === "Eigener Tag",
@@ -627,6 +646,61 @@ async function run() {
     assert(text(screen()).includes(message));
     valid = false;
     assert.equal(screen(), null);
+    reset();
+  }
+  {
+    const { NativeCapsule } = load("./NativeCapsule");
+    const { createCapsuleStore } = load("./native-capsule");
+    let owner = "date-ui",
+      valid = true,
+      reply,
+      calls = 0;
+    const store = createCapsuleStore(dailyVault, () => "2027-01-31");
+    const screen = () =>
+      render(NativeCapsule, {
+        tone: nativeToolColors(90, false),
+        uid: owner,
+        current: () => valid,
+        today: () => "2027-01-31",
+        store,
+      });
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+    native.NativeModules.AloCapsuleDate = {
+      chooseDate: () => {
+        calls++;
+        return new Promise((r) => {
+          reply = r;
+        });
+      },
+    };
+    screen();
+    await settle();
+    press(screen(), "Eigener Tag");
+    const button = screen();
+    press(button, "Kalender öffnen");
+    press(button, "Kalender öffnen");
+    assert.equal(calls, 1);
+    owner = "date-other";
+    assert.equal(screen(), null);
+    await settle();
+    owner = "date-ui";
+    screen();
+    await settle();
+    reply("2027-02-10");
+    await settle();
+    press(screen(), "Eigener Tag");
+    assert.equal(
+      nodes(
+        screen(),
+        (n) => n.type === "TextInput" && n.props.accessibilityLabel === "Eigenes Öffnungsdatum",
+      )[0].props.value,
+      "",
+    );
+    assert.deepEqual(await store.read(owner, () => true), []);
+    assert.deepEqual(await store.read("date-other", () => true), []);
+    valid = false;
+    assert.equal(screen(), null);
+    delete native.NativeModules.AloCapsuleDate;
     reset();
   }
   {

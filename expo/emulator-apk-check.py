@@ -35,7 +35,7 @@ E: manifest
 GOOD_BUNDLE = b"offline-test " + verify.OUTBOUND_GUARD_MARKER.encode()
 
 
-def fixture_zip(abi="x86_64", bundle=GOOD_BUNDLE, dex=b"AloLiveFog AloHealth AloTextPicker AloLiveTimer readExtendedToday getNotificationReadiness openNotificationSettings getDeviceReminderStatus scheduleDeviceReminder cancelDeviceReminder AloDeviceCheck getDeviceStatus"):
+def fixture_zip(abi="x86_64", bundle=GOOD_BUNDLE, dex=b"AloLiveFog AloHealth AloTextPicker AloLiveTimer readExtendedToday getNotificationReadiness openNotificationSettings getDeviceReminderStatus scheduleDeviceReminder cancelDeviceReminder AloDeviceCheck getDeviceStatus AloCapsuleDate chooseDate"):
     file = io.BytesIO()
     with ZipFile(file, "w") as archive:
         archive.writestr("assets/index.android.bundle", bundle)

@@ -316,6 +316,21 @@ function isolateEmulatorExternalNavigation(sources) {
     output["NativeConnectionCheck.js"].split("NativeModules.AloDeviceCheck").length !== 2
   )
     throw Error("Review native device status binding");
+  // The actual Android date dialog is local only. Pin the Kotlin and the single JS
+  // bridge, including source bytes. No external activity or permission is added.
+  for (const [file, sha] of [
+    ["CapsuleDatePicker.kt", "8660d287e805aac2f68e5c836fe78dbd6c31a128cd76c5f4ae3031665c9e7758"],
+    [
+      "native-capsule-date-bridge.js",
+      "70cc33bf976422a5f5a814ca34b8d6992c4f4c5cce01352cec64153d554a1cf2",
+    ],
+  ]) {
+    if (
+      typeof output[file] !== "string" ||
+      require("node:crypto").createHash("sha256").update(output[file]).digest("hex") !== sha
+    )
+      throw Error("Review local capsule date picker: " + file);
+  }
   for (const [file, source] of Object.entries(output)) {
     if (/\.(?:kt|java)$/.test(file)) {
       let body = source;
@@ -390,7 +405,9 @@ function isolateEmulatorExternalNavigation(sources) {
         ? /\bNativeModules\b(?!\s*\.\s*AloLiveTimer\b)/
         : file === "NativeConnectionCheck.js"
           ? /\bNativeModules\b(?!\s*\.\s*AloDeviceCheck\b)/
-          : /\bNativeModules\b(?!\s*\.\s*(?:AloTextPicker|AloHealth)\b)/;
+          : file === "native-capsule-date-bridge.js"
+            ? /\bNativeModules\b(?!\s*\.\s*AloCapsuleDate\b)/
+            : /\bNativeModules\b(?!\s*\.\s*(?:AloTextPicker|AloHealth)\b)/;
     if (permittedNative.test(reviewed)) throw Error("Review direct native module: " + file);
   }
   return output;

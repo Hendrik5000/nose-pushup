@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AppState, useWindowDimensions } from "react-native";
 import { randomUUID } from "expo-crypto";
+import CalendarDays from "lucide-react-native/icons/calendar-days";
 import * as vault from "expo-secure-store";
 import { Pressable, Text, TextInput, View, useTheme } from "./Theme";
 import { draftFieldHeight, draftRemaining } from "./native-draft-layout";
+import { chooseCapsuleDate } from "./native-capsule-date";
+import { nativeCapsuleDateBridge } from "./native-capsule-date-bridge";
 import { ToolButton } from "./NativeToolPanels";
 import {
   createCapsuleStore,
@@ -45,6 +48,7 @@ export function NativeCapsule({
   const { light } = useTheme();
   const { fontScale = 1 } = useWindowDimensions();
   const [inputHeight, setInputHeight] = useState(0);
+  const [choosingDate, setChoosingDate] = useState(false);
   const [owner, setOwner] = useState(null),
     [rows, setRows] = useState([]),
     [ready, setReady] = useState(false),
@@ -59,7 +63,10 @@ export function NativeCapsule({
     [undo, setUndo] = useState(null);
   const alive = useRef(null),
     lease = useRef({ uid, current }),
-    lock = useRef(null);
+    lock = useRef(null),
+    dateLock = useRef(null),
+    dateChoice = useRef(time);
+  dateChoice.current = time;
   lease.current = { uid, current };
   const allowed = (token) =>
     token !== null &&
@@ -77,6 +84,7 @@ export function NativeCapsule({
     setNotice("");
     setText("");
     setInputHeight(0);
+    setChoosingDate(false);
     setTime("year");
     setOwn("");
     setDay(today());
@@ -126,8 +134,40 @@ export function NativeCapsule({
   }
   const opens = time === "own" ? own : capsuleDate(time, day);
   const remaining = draftRemaining(text, CAPSULE_LIMIT);
+  const dateBridge = nativeCapsuleDateBridge();
+  async function pickDate() {
+    const token = renderToken;
+    const guard = () => allowed(token) && dateChoice.current === "own";
+    if (disabled || choosingDate || dateLock.current || !guard() || time !== "own") return;
+    dateLock.current = token;
+    setChoosingDate(true);
+    try {
+      const result = await chooseCapsuleDate({
+        bridge: dateBridge,
+        current: guard,
+        now: today,
+        selected: own,
+      });
+      if (!guard()) return;
+      if (result.status === "ready") setOwn(result.value);
+      else if (result.status === "invalid" || result.status === "failed")
+        setError("Kalender nicht verfügbar. Du kannst das Datum weiterhin eingeben.");
+    } finally {
+      if (dateLock.current === token) dateLock.current = null;
+      if (guard()) setChoosingDate(false);
+    }
+  }
   function seal() {
-    if (disabled || !active() || !text.trim() || !validCapsuleDay(opens) || opens <= day) return;
+    if (
+      disabled ||
+      choosingDate ||
+      dateLock.current ||
+      !active() ||
+      !text.trim() ||
+      !validCapsuleDay(opens) ||
+      opens <= day
+    )
+      return;
     const actual = today();
     if (actual !== day) {
       setDay(actual);
@@ -276,10 +316,10 @@ export function NativeCapsule({
             originalColors
             accessibilityRole="radio"
             accessibilityLabel={name}
-            accessibilityState={{ checked: time === id, disabled }}
-            disabled={disabled}
+            accessibilityState={{ checked: time === id, disabled: disabled || choosingDate }}
+            disabled={disabled || choosingDate}
             onPress={() => {
-              if (active()) setTime(id);
+              if (active() && !choosingDate && !dateLock.current) setTime(id);
             }}
             style={{
               maxWidth: "100%",
@@ -310,19 +350,49 @@ export function NativeCapsule({
       {time === "own" && (
         <View style={{ gap: 6 }}>
           <Text style={label}>Tag</Text>
-          <TextInput
-            value={own}
-            onChangeText={(value) => {
-              if (active()) setOwn(value);
-            }}
-            editable={!disabled}
-            maxLength={10}
-            accessibilityLabel="Eigenes Öffnungsdatum"
-            placeholder="JJJJ-MM-TT"
-            placeholderTextColor="#999"
-            autoCapitalize="none"
-            style={field}
-          />
+          <View
+            style={
+              typeof dateBridge?.chooseDate === "function"
+                ? {
+                    ...field,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    paddingHorizontal: 0,
+                    paddingVertical: 0,
+                  }
+                : undefined
+            }
+          >
+            <TextInput
+              value={own}
+              onChangeText={(value) => {
+                if (active() && !dateLock.current) setOwn(value);
+              }}
+              editable={!disabled && !choosingDate}
+              maxLength={10}
+              accessibilityLabel="Eigenes Öffnungsdatum"
+              placeholder="JJJJ-MM-TT"
+              placeholderTextColor="#999"
+              autoCapitalize="none"
+              style={
+                typeof dateBridge?.chooseDate === "function"
+                  ? { ...field, flex: 1, borderWidth: 0 }
+                  : field
+              }
+            />
+            {typeof dateBridge?.chooseDate === "function" && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Kalender öffnen"
+                accessibilityState={{ disabled: disabled || choosingDate }}
+                disabled={disabled || choosingDate}
+                onPress={() => void pickDate()}
+                style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
+              >
+                <CalendarDays size={20} color={tone.ink} />
+              </Pressable>
+            )}
+          </View>
         </View>
       )}
       {time !== "own" && opens !== "" && <Text style={sub}>Öffnet am {dateLabel(opens)}</Text>}
@@ -330,7 +400,9 @@ export function NativeCapsule({
         label="Verschließen"
         main
         tone={tone}
-        disabled={disabled || !text.trim() || !validCapsuleDay(opens) || opens <= day}
+        disabled={
+          disabled || choosingDate || !text.trim() || !validCapsuleDay(opens) || opens <= day
+        }
         onPress={seal}
       />
       {today() !== day && (

@@ -23,8 +23,8 @@ import kotlin.math.pow
 
 class FogPackage : ReactPackage {
     override fun createNativeModules(context: ReactApplicationContext) : List<NativeModule> =
-        if (Build.VERSION.SDK_INT >= 34) listOf(TextPicker(context), HealthBridge(context), WorkoutMotion(context), Metronome(context), LiveTimerBridge(context), DeviceCheck(context))
-        else listOf(TextPicker(context), WorkoutMotion(context), Metronome(context), LiveTimerBridge(context), DeviceCheck(context))
+        if (Build.VERSION.SDK_INT >= 34) listOf(TextPicker(context), HealthBridge(context), WorkoutMotion(context), Metronome(context), LiveTimerBridge(context), DeviceCheck(context), CapsuleDatePicker(context))
+        else listOf(TextPicker(context), WorkoutMotion(context), Metronome(context), LiveTimerBridge(context), DeviceCheck(context), CapsuleDatePicker(context))
     override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> =
         if (Build.VERSION.SDK_INT >= 33) listOf(FogManager()) else emptyList()
 }
