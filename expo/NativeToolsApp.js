@@ -1,3 +1,4 @@
+import { NativeStudy } from "./NativeStudy";
 import { NativeWhiteboard } from "./NativeWhiteboard";
 import { NativeImageWorkshop } from "./NativeImageWorkshop";
 import { NativeBody } from "./NativeBody";
@@ -343,7 +344,7 @@ export function nativeToolDialogMaxHeight(height, measured, studio) {
   const available = Number.isFinite(measured) && measured > 0 ? Math.min(height, measured) : height;
   return Math.max(1, Math.min(available * 0.92, available - 32));
 }
-export function ToolModal({ tool, uid, current, close, openMira }) {
+export function ToolModal({ tool, uid, current, close, openMira, openCards }) {
   const { light } = useTheme(),
     { width, height } = useWindowDimensions();
   const [reduceMotion, reduce] = useState(true);
@@ -370,6 +371,7 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
   const tone = nativeToolColors(tool.dialogTurn ?? tool.turn, light),
     Icon = nativeToolIcons[tool.id],
     studio =
+      tool.id === "study" ||
       tool.id === "board" ||
       tool.id === "image" ||
       tool.id === "clip" ||
@@ -482,6 +484,7 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
               {tool.id === "warmup" && <WarmupPanel {...{ tone, current }} />}
               {tool.id === "clip" && <ClipboardPanel {...{ tone, current }} />}
               {tool.id === "image" && <NativeImageWorkshop {...{ tone, uid, current }} />}
+              {tool.id === "study" && <NativeStudy {...{ tone, uid, current, openCards }} />}
               {tool.id === "board" && (
                 <NativeWhiteboard {...{ tone, uid, current }} onDrawing={setDrawing} />
               )}
@@ -685,6 +688,10 @@ export function NativeToolsApp({
         <ToolModal
           key={uid + ":" + account.epoch + ":" + tool.id + ":" + selected.epoch}
           {...{ tool, uid, close }}
+          openCards={() => {
+            if (current() && chosen.current === selected && generation.current === selected.epoch)
+              open("cards");
+          }}
           current={() =>
             current() && chosen.current === selected && generation.current === selected.epoch
           }

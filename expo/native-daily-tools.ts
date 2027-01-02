@@ -15,8 +15,16 @@ export type LocalGrade = {
 };
 export type LocalCard = { deck: string; front: string; back: string };
 export type LocalRace = { id: string; kind: RaceKind; date: string; marks: number[] };
-export type DailyRow = ShoppingRow | CountdownRow | LocalGrade | LocalCard | LocalRace | LocalScore;
-export type DailyKind = "shopping" | "countdown" | "grades" | "cards" | "race" | "score";
+export type LocalStudy = {
+  id: string;
+  title: string;
+  deck: string;
+  endedAt: string;
+  seconds: number;
+};
+export type DailyRow =
+  ShoppingRow | CountdownRow | LocalGrade | LocalCard | LocalRace | LocalScore | LocalStudy;
+export type DailyKind = "shopping" | "countdown" | "grades" | "cards" | "race" | "score" | "study";
 const MAX_ROWS = 25;
 export const validDay = (value: unknown): value is string => {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -111,6 +119,29 @@ export function validRaces(rows: unknown): rows is LocalRace[] {
     new Set(rows.map((r) => r.id)).size === rows.length
   );
 }
+export function validStudies(rows: unknown): rows is LocalStudy[] {
+  return (
+    Array.isArray(rows) &&
+    rows.length <= 25 &&
+    rows.every(
+      (r) =>
+        r &&
+        Object.keys(r).length === 5 &&
+        typeof r.id === "string" &&
+        /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(r.id) &&
+        clean(r.title, 160) &&
+        clean(r.deck, 80) &&
+        typeof r.endedAt === "string" &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(r.endedAt) &&
+        Number.isFinite(Date.parse(r.endedAt)) &&
+        new Date(r.endedAt).toISOString() === r.endedAt &&
+        Number.isInteger(r.seconds) &&
+        r.seconds >= 0 &&
+        r.seconds <= 86400,
+    ) &&
+    new Set(rows.map((r) => r.id)).size === rows.length
+  );
+}
 function validFor(kind: DailyKind, rows: unknown): rows is DailyRow[] {
   return kind === "shopping"
     ? validShopping(rows)
@@ -124,7 +155,9 @@ function validFor(kind: DailyKind, rows: unknown): rows is DailyRow[] {
             ? validRaces(rows)
             : kind === "score"
               ? validScores(rows)
-              : false;
+              : kind === "study"
+                ? validStudies(rows)
+                : false;
 }
 export function addShopping(rows: ShoppingRow[], text: string): ShoppingRow[] {
   if (text.length > 500) throw Error("Maximal 500 Zeichen.");
@@ -160,6 +193,7 @@ type Rows = {
   cards: LocalCard[];
   race: LocalRace[];
   score: LocalScore[];
+  study: LocalStudy[];
 };
 type Storage = {
   getItemAsync(key: string): Promise<string | null>;
@@ -172,7 +206,7 @@ export function createNativeDailyStore(storage: Storage) {
   function key(owner: string, kind: DailyKind) {
     if (
       !/^[\w.-]{1,80}$/.test(owner) ||
-      !["shopping", "countdown", "grades", "cards", "race", "score"].includes(kind)
+      !["shopping", "countdown", "grades", "cards", "race", "score", "study"].includes(kind)
     )
       throw Error("Ungültiges Konto.");
     return `tools.daily.${kind}.${owner}`;
