@@ -1069,15 +1069,15 @@ function Shell({
       draft: draftValue,
       blocked: Boolean(
         busy ||
-          sending.current ||
-          request.current ||
-          talk ||
-          listening ||
-          liveSpeech.current ||
-          dictation.current ||
-          spokenRequest.current ||
-          picker ||
-          (!store.ready && store.current !== "temp"),
+        sending.current ||
+        request.current ||
+        talk ||
+        listening ||
+        liveSpeech.current ||
+        dictation.current ||
+        spokenRequest.current ||
+        picker ||
+        (!store.ready && store.current !== "temp"),
       ),
     };
   }
