@@ -10,7 +10,7 @@ import {
   rank,
   step,
   tryHack,
-} from "../expo/neon-starfighter.mjs";
+} from "../expo/neon-starfighter.js";
 
 const rng = () => 0.5;
 test("class, upgrades, weapons and credit guards", () => {

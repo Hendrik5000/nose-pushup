@@ -37,7 +37,7 @@ import {
   rank,
   step,
   tryHack,
-} from "./neon-starfighter.mjs";
+} from "./neon-starfighter.js";
 
 const fg = "#f5f5f5",
   muted = "#b7b7b7",
