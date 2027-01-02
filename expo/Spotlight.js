@@ -1,3 +1,4 @@
+import { NativePrivateSearch } from "./NativeSavedSearch";
 import React, { useEffect, useRef, useState } from "react";
 import { Keyboard, NativeModules, useWindowDimensions } from "react-native";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
@@ -560,6 +561,15 @@ export function SpotlightPanel({
               </Pressable>
             ))}
           </View>
+        )}
+        {typed && !answer && area === "all" && (
+          <NativePrivateSearch
+            query={query}
+            lease={resultLease}
+            openTool={(id) => {
+              if (resultLease.current()) onOpen("Werkzeuge", id);
+            }}
+          />
         )}
         {typed && !hits.length && area !== "all" && (
           <Text style={{ ...muted, textAlign: "center" }}>

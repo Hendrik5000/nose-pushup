@@ -1,0 +1,5 @@
+# Native Alo-Suche: private Geräteeinträge (Teilparität)
+
+Spotlight (Bereich „Alle“, Texteingabe ab zwei Zeichen) und das Werkzeug Alo-Suche bieten eine explizit ausgelöste, rein lokale Suche. Neun bestehende, kontogebundene Gerätespeicher: Prompt-Regal, Sharebox, Reisemappe, Whiteboard, Einkaufsliste, Countdown, Lernkarten, Lernraum und Notenrechner. Es werden nur die Titel, Quellen und Trefferart angezeigt; Texte, Links, Bilder und weitere private Inhalte werden nicht in einen KI-Kontext oder ins Netz übertragen. Tagebuch, versiegelte Zeitkapseln, Chats, Health und Cloud-Daten sind ausgeschlossen. Ein Treffer öffnet das zugehörige Werkzeug, nicht automatisch den einzelnen Datensatz. Teilfehler werden angezeigt; Konto-/Suchwechsel verwerfen alte Antworten und Aktionen. Kein neuer Speicher, keine Rechte, keine Provider-, DB- oder XP-Aufrufe.
+
+Abnahme: lokaler Harness mit neun synthetischen Quellen, Fehlern, Titel-/Inhalts- und Umlautsuche, Konto-/Suchwechsel, verzögerter Antwort und 320/390/768 dp in beiden Themes. Die Web-Cloud-Suche, exakte Datensatznavigation und echte Android-Bildabnahme bleiben offen. Keine vollständige 1:1-Freigabe.

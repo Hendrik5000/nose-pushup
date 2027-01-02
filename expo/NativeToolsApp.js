@@ -1,3 +1,4 @@
+import { NativeSavedSearchTool } from "./NativeSavedSearch";
 import { NativeMuscles } from "./NativeMuscles";
 import { NativeStudy } from "./NativeStudy";
 import { NativeWhiteboard } from "./NativeWhiteboard";
@@ -345,7 +346,16 @@ export function nativeToolDialogMaxHeight(height, measured, studio) {
   const available = Number.isFinite(measured) && measured > 0 ? Math.min(height, measured) : height;
   return Math.max(1, Math.min(available * 0.92, available - 32));
 }
-export function ToolModal({ tool, uid, current, close, openMira, openCards, openExercises }) {
+export function ToolModal({
+  tool,
+  uid,
+  current,
+  close,
+  openMira,
+  openCards,
+  openExercises,
+  openTool,
+}) {
   const { light } = useTheme(),
     { width, height } = useWindowDimensions();
   const [reduceMotion, reduce] = useState(true);
@@ -479,6 +489,7 @@ export function ToolModal({ tool, uid, current, close, openMira, openCards, open
               }}
             >
               {tool.id === "max" && <StrengthPanel tone={tone} />}
+              {tool.id === "search" && <NativeSavedSearchTool {...{ uid, current, openTool }} />}
               {tool.id === "sleepfit" && <NativeSleepFit {...{ tone, uid, current }} />}
               {tool.id === "muscles" && (
                 <NativeMuscles {...{ tone, uid, current, openExercises }} />
@@ -693,6 +704,10 @@ export function NativeToolsApp({
         <ToolModal
           key={uid + ":" + account.epoch + ":" + tool.id + ":" + selected.epoch}
           {...{ tool, uid, close }}
+          openTool={(id) => {
+            if (current() && chosen.current === selected && generation.current === selected.epoch)
+              open(id);
+          }}
           openExercises={
             typeof openExercises === "function"
               ? (id) => {
