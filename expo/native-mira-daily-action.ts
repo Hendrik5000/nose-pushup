@@ -26,6 +26,7 @@ export async function runNativeMiraDailyAction({
   current,
   today = calendarDay,
   makeId,
+  onConfirmed,
 }: {
   command: NativeMiraDailyCommand;
   input: string;
@@ -34,8 +35,18 @@ export async function runNativeMiraDailyAction({
   current: () => boolean;
   today?: () => string;
   makeId?: () => string;
+  onConfirmed?: (kind: NativeMiraDailyCommand, count: number) => Promise<void>;
 }): Promise<string> {
   if (!current()) throw Error("Konto oder Auftrag gewechselt.");
+  // A local history failure must never misreport a successfully confirmed tool write.
+  const record = async (count: number) => {
+    if (!count || !current() || !onConfirmed) return;
+    try {
+      await onConfirmed(command, count);
+    } catch {
+      // History is best-effort; the tool write already has its own readback.
+    }
+  };
   const clean = input.trim();
   try {
     if (command === "shopping-read") {
@@ -72,6 +83,7 @@ export async function runNativeMiraDailyAction({
           .map((r) => r.name);
         return next;
       });
+      await record(additions.length);
       return additions.length
         ? "Zur Einkaufsliste hinzugefügt:\n" +
             additions.map((name) => "• " + name).join("\n") +
@@ -156,6 +168,7 @@ export async function runNativeMiraDailyAction({
       });
       if (conflict)
         return "Dein Notenwerkzeug verwendet ein anderes Bewertungssystem. Nichts geändert. Keine KI-Anfrage.";
+      await record(added ? 1 : 0);
       return added
         ? `Eingetragen: ${subject} · ${value.toLocaleString("de-DE")} ${system === "points" ? "Punkte" : "Note"} (${match[4].toLowerCase()} gewichtet).\n\n${localNote}`
         : "Dieselbe Note mit gleichem Gewicht ist heute bereits vorhanden. Nichts geändert. Keine KI-Anfrage.";
@@ -198,6 +211,7 @@ export async function runNativeMiraDailyAction({
         }
         return next;
       });
+      await record(count);
       return (
         (count
           ? `${count} ${count === 1 ? "Lernkarte" : "Lernkarten"} im Stapel „${deck}“ gespeichert.\n\n${localNote}`
@@ -233,6 +247,7 @@ export async function runNativeMiraDailyAction({
       added = true;
       return [...before, entry];
     });
+    await record(added ? 1 : 0);
     return added
       ? `Countdown hinzugefügt: ${entry.title} am ${entry.date}.\n\n${localNote}`
       : "Dieser Countdown war schon vorhanden. Nichts geändert. Keine KI-Anfrage.";

@@ -24,6 +24,7 @@ import { NativeMiraModelNotice } from "./NativeMiraModelNotice";
 import { NativeMiraReplySettings } from "./NativeMiraReplySettings";
 import { NativeMiraVoiceChoice } from "./NativeMiraVoiceChoice";
 import { NativeMiraMemorySettings } from "./NativeMiraMemorySettings";
+import { NativeMiraActivity } from "./NativeMiraActivity";
 
 const typography = {
   color: "#fafafa",
@@ -221,6 +222,7 @@ export function NativeMiraSettings({
   account,
   gateway,
   replyClient,
+  activityStore,
   receipt,
   voiceChoice,
   bottomInset = 0,
@@ -729,6 +731,7 @@ export function NativeMiraSettings({
                       Web-Nutzungsstatistik und Provider-Kontingente werden hier noch nicht
                       bestätigt.
                     </Text>
+                    <NativeMiraActivity store={activityStore} account={account} current={current} />
                     <Button
                       label="Gesprächsverlauf öffnen"
                       main

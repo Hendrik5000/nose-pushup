@@ -1,0 +1,5 @@
+# Alo Native – Mira: Nutzung und Aktivität
+
+- Native Mira-Einstellungen zeigen die letzten 25 bestätigten lokalen Eintragungsaktionen innerhalb von sieben Tagen. Die vorhandenen vier Schreibaktionen (Einkaufsliste, Countdown, Note und Lernkarten) melden nach eigener Speicherbestätigung ausschließlich eine feste Kategorie und Anzahl. Der lokale Zeitstempel wird im privaten Gerätespeicher ergänzt.
+- Keine Inhalte, Schlüssel, Anfragen, Notenwerte, Lesezugriffe oder Cloud-Synchronisierung im Protokoll. Nicht für Gäste; kontogebundener Gerätespeicher mit serialisierten Änderungen, begrenzter Aufbewahrung, bestätigter Rücklese und separater manueller Löschfunktion. Alte Einträge werden beim nächsten Zugriff entfernt. Eine fehlgeschlagene Protokollierung darf keine tatsächlich abgeschlossene Werkzeugaktion als fehlgeschlagen darstellen.
+- Die Web-Oberfläche bietet zusätzlich Rückgängig; diese Funktion und ein echter Emulator-/Gerätevergleich sind noch offen. Keine vollständige Parität behauptet.
