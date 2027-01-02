@@ -20,6 +20,12 @@ import {
   correctCompletedWorkoutSet,
 } from "./workout-session";
 import { formatRest } from "./rest-timer";
+import {
+  beginNativeWorkoutInterval,
+  trackNativeWorkoutInterval,
+  restoreNativeWorkoutInterval,
+  nativeWorkoutWindow,
+} from "./native-workout-interval";
 export const accent = "#b9daff";
 export const copy = { fontSize: 16, color: "white" };
 export const row = { flexDirection: "row", alignItems: "center", gap: 10 };
@@ -121,7 +127,9 @@ export function Workout({ exercise, uid, close, saved, initialPlan }) {
   function advance(event) {
     const tick = performance.now(),
       wall = Date.now();
-    S((current) => countWorkout(current, exercise, event, tick, wall));
+    S((current) =>
+      trackNativeWorkoutInterval(current, countWorkout(current, exercise, event, tick, wall), wall),
+    );
   }
   useEffect(() => {
     if (phase !== "active" || !sensor || !automatic) return;
@@ -139,7 +147,12 @@ export function Workout({ exercise, uid, close, saved, initialPlan }) {
         if (ok) return;
       } catch {}
       if (!live) return;
-      S((s) => (s && s.phase === "active" ? { ...pauseWorkout(s), mode: "manual" } : s));
+      const wall = Date.now();
+      S((s) =>
+        s && s.phase === "active"
+          ? trackNativeWorkoutInterval(s, { ...pauseWorkout(s, wall), mode: "manual" }, wall)
+          : s,
+      );
       Alert.alert(
         "Bewegungssensor nicht verfügbar",
         "Das Training ist pausiert. Du kannst manuell fortsetzen.",
@@ -181,7 +194,8 @@ export function Workout({ exercise, uid, close, saved, initialPlan }) {
         if (!alive) return;
         if (raw) {
           const data = JSON.parse(raw);
-          S(pauseWorkout(data.session, data.time));
+          const restored = restoreNativeWorkoutInterval(data.session, data.time, Date.now());
+          S(pauseWorkout(restored, data.time));
           P(data.pending);
           E(data.rpe);
         }
@@ -194,7 +208,7 @@ export function Workout({ exercise, uid, close, saved, initialPlan }) {
       if (state !== "active") {
         countDown(null);
         const wall = Date.now();
-        S((s) => (s ? pauseWorkout(s, wall) : null));
+        S((s) => (s ? trackNativeWorkoutInterval(s, pauseWorkout(s, wall), wall) : null));
       }
     });
     return () => {
@@ -219,24 +233,22 @@ export function Workout({ exercise, uid, close, saved, initialPlan }) {
       countDown(3);
       return;
     }
-    S(
-      beginCounting(
-        startWorkoutSet(
-          createWorkoutSession(
-            { sets: plan.sets, reps: plan.reps, restSeconds: plan.rest_s, title: exercise.name },
-            Date.now(),
-            randomUUID(),
-          ),
-        ),
-        mode,
-        performance.now(),
+    const wall = Date.now();
+    const session = startWorkoutSet(
+      createWorkoutSession(
+        { sets: plan.sets, reps: plan.reps, restSeconds: plan.rest_s, title: exercise.name },
+        wall,
+        randomUUID(),
       ),
+      wall,
     );
+    S(beginCounting(beginNativeWorkoutInterval(session, wall), mode, performance.now()));
   }
   function leave() {
     if (lock.current) return;
     if (!session) return close();
-    const paused = pauseWorkout(session);
+    const wall = Date.now();
+    const paused = trackNativeWorkoutInterval(session, pauseWorkout(session, wall), wall);
     S(paused);
     enqueue(key, { session: paused, pending, rpe, time: Date.now() }).then(close, () =>
       Alert.alert("Entwurf konnte nicht gesichert werden."),
@@ -312,6 +324,15 @@ export function Workout({ exercise, uid, close, saved, initialPlan }) {
   }
   const resting = phase === "rest",
     finished = phase === "completed";
+  const recordedWindow = nativeWorkoutWindow(session);
+  const dateTime = (ms) =>
+    new Date(ms).toLocaleString("de-DE", {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
   const number = resting
     ? Math.max(0, Math.ceil((session.restEndsAt - now) / 1000))
     : finished
@@ -485,13 +506,26 @@ export function Workout({ exercise, uid, close, saved, initialPlan }) {
                         }
                       />
                     )}
-                    <Button title="Pause" onPress={() => S(pauseWorkout(session))} />
+                    <Button
+                      title="Pause"
+                      onPress={() => {
+                        const wall = Date.now();
+                        S((s) =>
+                          s ? trackNativeWorkoutInterval(s, pauseWorkout(s, wall), wall) : s,
+                        );
+                      }}
+                    />
                   </View>
                   <Button
                     title="Satz abschließen"
                     primary
                     disabled={!number}
-                    onPress={() => S(finishWorkoutSet(session))}
+                    onPress={() => {
+                      const wall = Date.now();
+                      S((s) =>
+                        s ? trackNativeWorkoutInterval(s, finishWorkoutSet(s, wall), wall) : s,
+                      );
+                    }}
                   />
                 </>
               )}
@@ -502,9 +536,19 @@ export function Workout({ exercise, uid, close, saved, initialPlan }) {
                 <Button
                   title={resting ? "Nächster Satz" : "Fortsetzen"}
                   primary
-                  onPress={() =>
-                    S(beginCounting(startWorkoutSet(session), mode, performance.now()))
-                  }
+                  onPress={() => {
+                    const wall = Date.now(),
+                      tick = performance.now();
+                    S((s) =>
+                      s
+                        ? trackNativeWorkoutInterval(
+                            s,
+                            beginCounting(startWorkoutSet(s, wall), mode, tick),
+                            wall,
+                          )
+                        : s,
+                    );
+                  }}
                 />
               )}
               {session.setReps.map((v, i) => (
@@ -526,6 +570,15 @@ export function Workout({ exercise, uid, close, saved, initialPlan }) {
               ))}
               {finished && (
                 <>
+                  {recordedWindow && (
+                    <View style={{ gap: 4 }}>
+                      <Text style={{ ...copy, color: "#bbb", fontSize: 13 }}>
+                        Trainingszeitfenster · inklusive Pausen
+                      </Text>
+                      <Text style={copy}>Beginn · {dateTime(recordedWindow.startMs)}</Text>
+                      <Text style={copy}>Ende · {dateTime(recordedWindow.endMs)}</Text>
+                    </View>
+                  )}
                   <Text style={copy}>Wie anstrengend war es? · {rpe ?? "Optional"}</Text>
                   <View style={{ ...row, flexWrap: "wrap" }}>
                     {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (

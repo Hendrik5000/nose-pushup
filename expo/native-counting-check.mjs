@@ -3,10 +3,18 @@ import { beginCounting, countWorkout, countingMode } from "./native-counting.js"
 import {
   createWorkoutSession,
   startWorkoutSet,
+  finishWorkoutSet,
+  correctCompletedWorkoutSet,
   pauseWorkout,
   summarizeWorkout,
 } from "./workout-session.ts";
 import { readFileSync } from "node:fs";
+import {
+  beginNativeWorkoutInterval,
+  trackNativeWorkoutInterval,
+  restoreNativeWorkoutInterval,
+  nativeWorkoutWindow,
+} from "./native-workout-interval.js";
 const exercise = (id, detection_type, unit = "reps") => ({ id, detection_type, unit });
 const push = exercise("pushup", "touch"),
   sit = exercise("situp", "touch"),
@@ -60,4 +68,90 @@ assert.equal(summarizeWorkout(s).actualReps, 10);
 assert.equal(readFileSync("exercises.ts", "utf8"), readFileSync("../src/lib/exercises.ts", "utf8"));
 console.log(
   "Workout: touch intervals, simulated movement events, combo cooldown, monotonic timer, pause, rest, goal caps and manual fallback passed",
+);
+
+const wall = Date.UTC(2027, 0, 2, 10, 0);
+const plan = { sets: 2, reps: 2, restSeconds: 30, title: "Test" };
+const initial = startWorkoutSet(createWorkoutSession(plan, wall, "native-session"), wall);
+let timed = beginNativeWorkoutInterval(initial, wall);
+assert.equal(timed.nativeInterval.startMs, wall);
+assert.equal(nativeWorkoutWindow(timed, wall + 1000), null);
+timed = trackNativeWorkoutInterval(
+  timed,
+  finishWorkoutSet({ ...timed, currentReps: 2 }, wall + 1000),
+  wall + 1000,
+);
+assert.equal(timed.phase, "rest");
+assert.equal(timed.nativeInterval.startMs, wall);
+timed = trackNativeWorkoutInterval(timed, pauseWorkout(timed, wall + 2000), wall + 2000);
+const packed = JSON.parse(JSON.stringify(timed));
+timed = restoreNativeWorkoutInterval(packed, wall + 2100, wall + 20000);
+timed = trackNativeWorkoutInterval(timed, startWorkoutSet(timed, wall + 20000), wall + 20000);
+timed = trackNativeWorkoutInterval(
+  timed,
+  finishWorkoutSet({ ...timed, currentReps: 2 }, wall + 23000),
+  wall + 23000,
+);
+assert.deepEqual(nativeWorkoutWindow(timed, wall + 24000), {
+  startMs: wall,
+  endMs: wall + 23000,
+});
+assert(summarizeWorkout(timed, wall + 24000).actualDurationMs < 23000);
+assert.deepEqual(
+  nativeWorkoutWindow(correctCompletedWorkoutSet(timed, 1, 3), wall + 24000),
+  nativeWorkoutWindow(timed, wall + 24000),
+  "editing completed repetitions never changes the real time window",
+);
+assert.equal(nativeWorkoutWindow(timed, wall + 22999), null, "future end rejected");
+assert.equal(nativeWorkoutWindow({ ...timed, nativeInterval: null }, wall + 24000), null);
+assert.equal(
+  nativeWorkoutWindow(
+    restoreNativeWorkoutInterval(timed, wall + 22000, wall + 24000),
+    wall + 24000,
+  ),
+  null,
+  "restored end cannot postdate the draft write",
+);
+const stale = trackNativeWorkoutInterval(timed, { ...timed, id: "another" }, wall + 24000);
+assert.equal(nativeWorkoutWindow(stale, wall + 24000), null);
+const old = startWorkoutSet(createWorkoutSession({ ...plan, sets: 1 }, wall, "old"), wall);
+const oldDone = trackNativeWorkoutInterval(
+  old,
+  finishWorkoutSet({ ...old, currentReps: 2 }, wall + 2000),
+  wall + 2000,
+);
+assert.equal(nativeWorkoutWindow(oldDone, wall + 2500), null, "old draft never backfills times");
+const autoStart = beginCounting(
+  beginNativeWorkoutInterval(
+    startWorkoutSet(createWorkoutSession({ ...plan, sets: 1 }, wall, "auto"), wall),
+    wall,
+  ),
+  "touch",
+  0,
+);
+const autoOne = trackNativeWorkoutInterval(
+  autoStart,
+  countWorkout(autoStart, push, "touch", 1, wall + 1),
+  wall + 1,
+);
+const autoDone = trackNativeWorkoutInterval(
+  autoOne,
+  countWorkout(autoOne, push, "touch", 500, wall + 500),
+  wall + 500,
+);
+assert.deepEqual(nativeWorkoutWindow(autoDone, wall + 1000), {
+  startMs: wall,
+  endMs: wall + 500,
+});
+const initialTimed = beginNativeWorkoutInterval(initial, wall);
+for (const bad of [wall - 1, wall + 86400001, NaN]) {
+  const dropped = trackNativeWorkoutInterval(initialTimed, { ...initialTimed }, bad);
+  assert.equal(dropped.nativeInterval, null);
+}
+assert.equal(
+  restoreNativeWorkoutInterval(initialTimed, wall, wall + 86400001).nativeInterval,
+  null,
+);
+console.log(
+  "Native workout: actual wall start/end, manual and automatic completion, pause/restore, old draft and clock guards passed",
 );
