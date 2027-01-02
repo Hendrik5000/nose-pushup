@@ -1,0 +1,5 @@
+# Körpermaße / Schlaf und Training – visueller Abgleich #39
+
+Echter Android-/Web-Bildvergleich bei 390 × 800 dp/CSS hat beide Funktionen bestätigt, aber Form und Spacing unterschieden sich: im Native war die Maßeingabe fast über die ganze Zeile verteilt, die Einheit rechts unten, die Auswahlchips kleiner und der zusätzliche Verwerf-/Neu-laden-Button zu dominant. Die native Maßeingabe erhält eine an Ziffernzahl und Schriftgröße angepasste Breite mit direkt benachbarter cm-Einheit, größere kräftigere Chip-Beschriftung, weniger vertikale Lücken und einen sekundären 44-dp-Verwerf-Touchbereich. Schlaf-Vergleich verwendet normalgewichtige Beitexte, engere Abstände und einen sekundären, weiterhin expliziten 44-dp-Neuladen-Touchbereich. Keine Änderungen an Speicherung, Nutzerprüfung, Berechnung, Netzaufruf oder Keyboard-Done (speichert weiterhin niemals).
+
+42-ID-Harness grün, einschließlich Eingabebreite, Touchflächen, unverändertem Speichern/Verwerfen und explizitem erneuten Laden. Echte Android-Neuaufnahme bleibt ausstehend: zuvor 16 Paare, neue Zielabnahme nach #1179 17 Paare. Keine Pixel- oder vollständige Funktionsparität behaupten.

@@ -42,10 +42,19 @@ module.exports = async function checkBody({
   assert.equal(edit.props.returnKeyType, "done");
   assert.equal(edit.props.submitBehavior, "blurAndSubmit");
   assert.equal(edit.props.onSubmitEditing, undefined, "keyboard Done must not save a measurement");
+  assert.equal(edit.props.style.flexShrink, 1, "unit sits next to a bounded input");
+  assert.equal(edit.props.style.width, 34, "empty input does not occupy the whole row");
+  assert.equal(control(view, "Bauch").props.style.minHeight, 44);
 
   field(view, "Umfang", "80,5");
   view = screen();
   assert.equal(control(view, "Für heute merken").props.disabled, false);
+  const expanded = nodes(
+    view,
+    (n) => n.type === "TextInput" && n.props.accessibilityLabel === "Umfang",
+  )[0];
+  assert(expanded.props.style.width > 34);
+  assert(control(view, "Entwurf verwerfen").props.style.minHeight >= 44);
   press(view, "Umfang erhöhen");
   view = screen();
   assert.equal(

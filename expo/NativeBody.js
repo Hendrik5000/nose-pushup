@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AppState } from "react-native";
+import { AppState, useWindowDimensions } from "react-native";
 import { randomUUID } from "expo-crypto";
 import * as vault from "expo-secure-store";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -128,6 +128,7 @@ export function BodyTrend({ rows, part, tone, current }) {
 
 export function NativeBody({ uid, current, tone, today = bodyToday, store = bodyStore }) {
   const { light } = useTheme();
+  const { fontScale = 1 } = useWindowDimensions();
   const [day, setDay] = useState(today),
     [part, setPart] = useState(BODY_PARTS[0]),
     [typed, setTyped] = useState("");
@@ -286,7 +287,7 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
     });
   }
   return (
-    <View style={{ gap: 18 }}>
+    <View style={{ gap: 12 }}>
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel="Stelle"
@@ -303,7 +304,7 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
             style={{
               minHeight: 44,
               minWidth: 44,
-              paddingHorizontal: 14,
+              paddingHorizontal: 16,
               paddingVertical: 8,
               borderRadius: 14,
               alignItems: "center",
@@ -316,6 +317,8 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
               originalColors={name === part}
               style={{
                 ...label,
+                fontSize: 16,
+                fontWeight: "700",
                 textAlign: "center",
                 color: name === part ? (light ? "#fff" : "#101010") : "#fafafa",
               }}
@@ -349,9 +352,9 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
                     flex: 1,
                     minWidth: 0,
                     flexDirection: "row",
-                    alignItems: "baseline",
+                    alignItems: "center",
                     justifyContent: "center",
-                    gap: 4,
+                    gap: 2,
                   }}
                 >
                   <TextInput
@@ -365,20 +368,23 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
                     keyboardType="decimal-pad"
                     returnKeyType="done"
                     submitBehavior="blurAndSubmit"
-                    placeholder="cm"
+                    placeholder="–"
                     placeholderTextColor="#999"
                     style={{
                       fontWeight: "700",
-                      fontSize: 22,
+                      fontSize: 24,
                       fontVariant: ["tabular-nums"],
                       color: "#fafafa",
                       textAlign: "center",
-                      minWidth: 0,
-                      flex: 1,
+                      minWidth: 34,
+                      width: Math.min(220, Math.max(34, (typed.length * 15 + 8) * fontScale)),
+                      flexShrink: 1,
+                      paddingHorizontal: 0,
+                      paddingVertical: 0,
                       minHeight: 44,
                     }}
                   />
-                  <Text style={note}>cm</Text>
+                  <Text style={{ ...note, fontSize: 14 }}>cm</Text>
                 </View>
               )}
               <Pressable
@@ -431,16 +437,25 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
         />
       )}
       {!disabled && typed !== (saved ? fmt(saved.cm) : "") && (
-        <ToolButton
-          tone={tone}
-          label="Entwurf verwerfen"
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Entwurf verwerfen"
           onPress={() => {
             if (allowed() && !issued.busy) {
               setTyped(saved ? fmt(saved.cm) : "");
               setState((old) => ({ ...old, error: "" }));
             }
           }}
-        />
+          style={{
+            minHeight: 44,
+            alignSelf: "center",
+            paddingHorizontal: 16,
+            justifyContent: "center",
+            alignItems: "center",
+          }}
+        >
+          <Text style={{ ...note, textAlign: "center", fontWeight: "600" }}>Entwurf verwerfen</Text>
+        </Pressable>
       )}
       <BodyTrend key={uid + ":" + part} {...{ rows: state.rows, part, tone, current: allowed }} />
       {[...rows].reverse().map((row, index, all) => {
@@ -504,9 +519,9 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
       )}
       {!state.ready && !state.error && <Text style={note}>Gerätewerte werden geladen …</Text>}
       <Text style={note}>
-        Miss immer an derselben Stelle und zur gleichen Tageszeit. Die Werte bleiben verschlüsselt
-        auf diesem Gerät und in diesem Konto, ohne Web-Synchronisierung. Bis zu {BODY_MAX_ROWS}{" "}
-        Werte; nichts wird automatisch gelöscht.
+        Immer an derselben Stelle und zur gleichen Tageszeit messen. Verschlüsselt nur auf diesem
+        Gerät und in diesem Konto, ohne Web-Sync. Bis zu {BODY_MAX_ROWS} Werte; keine automatische
+        Löschung.
       </Text>
     </View>
   );
