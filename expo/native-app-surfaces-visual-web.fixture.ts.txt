@@ -187,14 +187,24 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   await expect(character).toBeVisible();
   await expect(character.locator("summary", {hasText:"Stärke"})).toBeVisible();
   await shot("character");
-  for (const [ability, values] of [
-    ["Stärke", ["2 Trainings", "20 Punkte"]],
-    ["Sozial", ["3 Battles", "45 Punkte", "0 Freunde", "0 Punkte"]],
-    ["Disziplin", ["7 Tage in der längsten Serie", "84 Punkte"]],
+  for (const [ability, sources] of [
+    ["Stärke", [["2 Trainings", "20 Punkte"]]],
+    ["Sozial", [["3 Battles", "45 Punkte"], ["0 Freunde", "0 Punkte"]]],
+    ["Disziplin", [["7 Tage in der längsten Serie", "84 Punkte"]]],
   ] as const) {
-    const row = character.locator("details").filter({has: character.locator("summary", {hasText:ability})});
+    // Playwright's has locator is relative to each candidate details element.
+    // Do not prefix it with the outer dialog again: that can never match
+    // inside a details element and caused the actual run #32 to time out.
+    const row = character.locator("details").filter({ has: page.locator("summary", { hasText: ability }) });
+    await expect(row).toHaveCount(1, { timeout: 10000 });
     await row.locator("summary").click();
-    for (const value of values) await expect(row.getByText(value, {exact:true}).first()).toBeVisible();
+    await expect(row).toHaveAttribute("open", "");
+    for (const [count, points] of sources) {
+      const pair = row.locator("dl > div").filter({ has: page.getByText(count, { exact: true }) });
+      await expect(pair).toHaveCount(1);
+      await expect(pair.getByText(count, { exact: true })).toBeVisible();
+      await expect(pair.getByText(points, { exact: true })).toBeVisible();
+    }
   }
   await page.keyboard.press("Escape");
   await expect(character).not.toBeVisible();
