@@ -33,6 +33,8 @@ const availability: Readonly<Record<string, NativeToolAvailability>> = {
   muscles: "partial",
   body: "partial",
   boss: "partial",
+  arcade: "partial",
+  duel: "partial",
   food: "partial",
   board: "partial",
   study: "partial",
