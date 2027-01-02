@@ -1538,6 +1538,27 @@ for (const light of [false, true])
     );
     assert.equal(searchFields.length, 1);
     assert.equal(searchFields[0].props.placeholder, "In Einstellungen suchen");
+    for (const [query, label, page] of [
+      ["Gemini API", "Mira-Einstellungen öffnen", "Mira-Einstellungen"],
+      ["Smartwatch", "Alo Health-Einstellungen öffnen", "Health"],
+      ["Weckton", "Wecker-Einstellungen öffnen", null],
+      ["Grafik Steuerung", "Spiele öffnen", "Spiele"],
+    ]) {
+      const visits = [];
+      const filtered = Account({
+        uid: "u",
+        account: settingsAccount,
+        profile: { display_name: "Test", xp: 380 },
+        control: { ...appearance, ready: true },
+        query,
+        go: (p) => visits.push(p),
+      });
+      const hit = metricNodes(filtered, (node) => node.props?.accessibilityLabel === label);
+      assert.equal(hit.length, 1, query);
+      assert.equal(hit[0].props.disabled, page === null);
+      hit[0].props.onPress();
+      assert.deepEqual(visits, page ? [page] : []);
+    }
 
     for (const category of load("./profile-settings").PROFILE_SETTINGS_CATEGORIES) {
       const target = metricNodes(
@@ -2594,3 +2615,20 @@ for (const state of ["unsupported", "failed", "loading"]) {
   assert.deepEqual(notificationActions(state), { request: false, app: false, channel: false });
 }
 console.log("Native notification settings checks passed");
+
+const priorSettingsSearchAppearance = appearance;
+const priorSettingsSearchDimensions = cache["react-native"].useWindowDimensions;
+try {
+  require("./native-app-settings-check.cjs")({
+    load,
+    theme: (light) => {
+      appearance = { light, haptic: true, sound: true };
+    },
+    width: (width) => {
+      cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+    },
+  });
+} finally {
+  appearance = priorSettingsSearchAppearance;
+  cache["react-native"].useWindowDimensions = priorSettingsSearchDimensions;
+}

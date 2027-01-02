@@ -13,6 +13,7 @@ import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import { MiraMark } from "./Art";
 import { NativeProfileSocial } from "./NativeProfileSocial";
 import { NativeNotificationSettings } from "./NativeNotificationSettings";
+import { NativeAppSettingsResults, nativeAppSettingsResults } from "./NativeAppSettingsResults";
 import { View, Text, Pressable, TextInput, LinearGradient, Tint } from "./Theme";
 import React, { useState, useEffect, useRef } from "react";
 import { Image, Alert } from "react-native";
@@ -266,9 +267,11 @@ function Overview({
 }) {
   const [saving, busy] = useState(false);
   const groups = filterProfileSettingsGroups(query);
-  const matches = shortcuts.filter((app) =>
-    matchesSettingsSearch(app === "Health" ? "Alo Health Gesundheit" : app, query),
+  const appMatches = nativeAppSettingsResults(query);
+  const extraShortcuts = shortcuts.filter(
+    (app) => !["Mira-Einstellungen", "Health", "Spiele"].includes(app),
   );
+  const matches = extraShortcuts.filter((app) => matchesSettingsSearch(app, query));
   const state = {
     profile: profile.display_name,
     appearance: modes[control.mode],
@@ -341,7 +344,13 @@ function Overview({
       case "training":
         return links(["Coach", "Training", "Übungen", "Programme", "Laufen", "Calisthenics"]);
       case "apps":
-        return links(shortcuts);
+        return (
+          <>
+            <NativeAppSettingsResults all go={go} />
+            <Text style={label}>Weitere App-Verknüpfungen</Text>
+            {links(extraShortcuts)}
+          </>
+        );
       case "appearance":
         return (
           <>
@@ -519,9 +528,15 @@ function Overview({
           maxLength={200}
         />
       </View>
+      {!!appMatches.length && (
+        <View style={{ gap: 4 }}>
+          <Text style={{ ...label, paddingHorizontal: 4, fontSize: 18 }}>App-Einstellungen</Text>
+          <NativeAppSettingsResults query={query} go={go} />
+        </View>
+      )}
       {!!matches.length && (
         <View style={{ gap: 8 }}>
-          <Text style={label}>App-Einstellungen</Text>
+          <Text style={label}>Weitere App-Verknüpfungen</Text>
           {links(matches)}
         </View>
       )}
@@ -567,7 +582,7 @@ function Overview({
           })}
         </View>
       ))}
-      {!groups.length && !matches.length && (
+      {!groups.length && !matches.length && !appMatches.length && (
         <>
           <Text style={sub}>Keine passenden Einstellungsbereiche.</Text>
           <Action press={() => filter("")}>Suche zurücksetzen</Action>
