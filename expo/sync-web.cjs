@@ -126,6 +126,11 @@ function nativeToolRegistry() {
 }
 sources.push(["tool-registry.ts", nativeToolRegistry()]);
 // The score calculation is the final, platform-neutral Web export.
+const cropSource = read("studio");
+sources.push([
+  "studio-crop.ts",
+  between(cropSource, "export function cropTo(", "export type Tone"),
+]);
 const scoreSource = read("studio");
 const scoreboardStart = scoreSource.indexOf("export function scoreboard(");
 if (

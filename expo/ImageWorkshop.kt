@@ -36,7 +36,7 @@ class ImageWorkshop(private val context: ReactApplicationContext) : ReactContext
     private var photo: Bitmap? = null
     private var photoUri: Uri? = null
     private data class Request(val token: String, val kind: Int, val promise: Promise,
-        val target: Int = 0, val format: String = "", val bitmap: Bitmap? = null, val originalUri: Uri? = null, var started: Boolean = false, var systemPicker: Boolean = false, val signal: CancellationSignal = CancellationSignal())
+        val target: Int = 0, val format: String = "", val bitmap: Bitmap? = null, val originalUri: Uri? = null, val crop: Rect? = null, var started: Boolean = false, var systemPicker: Boolean = false, val signal: CancellationSignal = CancellationSignal())
     private var pending: Request? = null
     private val pickCode = 48320
     private val exportCode = 48321
@@ -89,6 +89,19 @@ class ImageWorkshop(private val context: ReactApplicationContext) : ReactContext
         val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
         canvas.drawBitmap(source, null, Rect(0, 0, w, h), paint)
         return result
+    }
+    private fun cropBitmap(source: Bitmap, crop: Rect, width: Int, flatten: Boolean): Bitmap {
+        require(crop.left >= 0 && crop.top >= 0 && crop.right <= source.width &&
+                crop.bottom <= source.height && crop.width() > 0 && crop.height() > 0 &&
+                width in 1..crop.width())
+        val height = maxOf(1, (width.toDouble() * crop.height() / crop.width()).roundToInt())
+        require(width <= maxDimension && height <= maxDimension)
+        val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+        if (flatten) canvas.drawColor(Color.WHITE)
+        canvas.drawBitmap(source, crop, Rect(0, 0, width, height),
+            android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+        return output
     }
     private fun preview(source: Bitmap): String {
         val small = bitmapFor(source, 640, true)
@@ -143,14 +156,19 @@ class ImageWorkshop(private val context: ReactApplicationContext) : ReactContext
                         complete(request, map, nextPhoto = bitmap, nextUri = uri)
                     } else {
                         val source = requireNotNull(request.bitmap)
-                        val output = bitmapFor(source, request.target, request.format == "jpeg")
+                        val output = if (request.crop != null) cropBitmap(source, request.crop, request.target, request.format == "jpeg")
+                            else bitmapFor(source, request.target, request.format == "jpeg")
                         try {
                             if (!active(request)) { complete(request); return@Thread }
                             val descriptor = context.contentResolver.openFileDescriptor(uri, "wt", request.signal)
                             ParcelFileDescriptor.AutoCloseOutputStream(requireNotNull(descriptor)).use { stream ->
                                 if (!active(request)) { complete(request); return@Thread }
-                                require(output.compress(if (request.format == "jpeg") Bitmap.CompressFormat.JPEG
-                                    else Bitmap.CompressFormat.PNG, 90, stream))
+                                val codec = when (request.format) {
+                                    "jpeg" -> Bitmap.CompressFormat.JPEG
+                                    "webp" -> if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
+                                    else -> Bitmap.CompressFormat.PNG
+                                }
+                                require(output.compress(codec, 90, stream))
                             }
                             val map = Arguments.createMap().apply {
                                 putInt("width", output.width); putInt("height", output.height); putString("format", request.format)
@@ -217,13 +235,33 @@ class ImageWorkshop(private val context: ReactApplicationContext) : ReactContext
             val source = photo
             if (lease != token || pending != null || source == null || !longest.isFinite() ||
                 longest != longest.toInt().toDouble() || longest.toInt() !in 1..maxOf(source.width, source.height) ||
-                format !in setOf("jpeg", "png")) null
+                format !in setOf("jpeg", "png", "webp")) null
             else Request(token, exportCode, result, longest.toInt(), format, source, photoUri).also { pending = it }
         }
         if (request == null) { result.reject("IMAGE_WORKSHOP", "Bild oder Exportgröße nicht verfügbar."); return }
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE); type = if (format == "jpeg") "image/jpeg" else "image/png"
-            putExtra(Intent.EXTRA_TITLE, if (format == "jpeg") "Alo-Bild.jpg" else "Alo-Bild.png")
+            addCategory(Intent.CATEGORY_OPENABLE); type = when (format) { "jpeg" -> "image/jpeg"; "webp" -> "image/webp"; else -> "image/png" }
+            putExtra(Intent.EXTRA_TITLE, when (format) { "jpeg" -> "Alo-Bild.jpg"; "webp" -> "Alo-Bild.webp"; else -> "Alo-Bild.png" })
+        }
+        launch(request, intent)
+    }
+    @ReactMethod
+    fun exportCropImage(token: String, x: Double, y: Double, w: Double, h: Double, width: Double, format: String, result: Promise) {
+        val request = synchronized(lock) {
+            val source = photo
+            val numbers = listOf(x, y, w, h, width)
+            if (lease != token || pending != null || source == null ||
+                numbers.any { !it.isFinite() || it != it.toInt().toDouble() || it < 0 || it > maxDimension } ||
+                w <= 0 || h <= 0 || x + w > source.width || y + h > source.height ||
+                width <= 0 || width > w || width * h / w > maxDimension ||
+                format !in setOf("jpeg", "png", "webp")) null
+            else Request(token, exportCode, result, width.toInt(), format, source, photoUri,
+                Rect(x.toInt(), y.toInt(), (x+w).toInt(), (y+h).toInt())).also { pending = it }
+        }
+        if (request == null) { result.reject("IMAGE_WORKSHOP", "Ausschnitt oder Exportgröße nicht verfügbar."); return }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE); type = when (format) { "jpeg" -> "image/jpeg"; "webp" -> "image/webp"; else -> "image/png" }
+            putExtra(Intent.EXTRA_TITLE, when (format) { "jpeg" -> "Alo-Bild.jpg"; "webp" -> "Alo-Bild.webp"; else -> "Alo-Bild.png" })
         }
         launch(request, intent)
     }

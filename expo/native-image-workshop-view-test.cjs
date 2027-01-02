@@ -37,9 +37,12 @@ module.exports = async function checkImage({
           calls.push(["pick", t]);
           return selected;
         },
-        exportImage: async (t, n, format) => {
-          calls.push(["export", t, n, format]);
-          return { width: n, height: Math.round(n / 2), format };
+        exportImage: async () => {
+          throw Error("crop must not silently use legacy export");
+        },
+        exportCropImage: async (t, x, y, w, h, n, format) => {
+          calls.push(["crop-export", t, x, y, w, h, n, format]);
+          return { width: n, height: Math.round((n * h) / w), format };
         },
       };
       const props = { uid, current: () => valid, tone, bridge },
@@ -49,28 +52,48 @@ module.exports = async function checkImage({
       let view = screen();
       assert.equal(calls.length, 1);
       assert(!text(view).includes("Bild exportieren"));
-      press(view, "Foto auswählen");
+      press(view, "Bild auswählen");
       await settle();
       view = screen();
       assert.equal(
         nodes(
           view,
-          (n) => n.type === "Image" && n.props.accessibilityLabel === "Lokal ausgewähltes Foto",
+          (n) => n.type === "Image" && n.props.accessibilityLabel === "Vorschau des Ausschnitts",
         ).length,
         1,
       );
       assert(text(view).includes("16 × 8 px"));
-      field(view, "Längste Seite in Pixel", "8");
+      press(view, "Quadrat");
       view = screen();
-      press(view, "PNG");
+      assert.equal(nodes(view, (n) => n.type === "Image")[0].props.style.width, "200%");
+      field(view, "Ausgabebreite in Pixel", "4");
       view = screen();
       press(view, "Bild exportieren");
       await settle();
       view = screen();
-      assert.deepEqual(calls[2].slice(2), [8, "png"]);
-      assert(text(view).includes("Bild exportiert: 8 × 4 px."));
+      assert.deepEqual(calls[2].slice(2), [4, 0, 8, 8, 4, "png"]);
+      assert(text(view).includes("Bild exportiert: 4 × 4 px."));
+      press(view, "Ausschnitt genau einstellen");
+      view = screen();
+      field(view, "Links in Pixel", "10");
+      view = screen();
+      assert(
+        nodes(
+          view,
+          (n) => n.type === "Pressable" && n.props.accessibilityLabel === "Bild exportieren",
+        )[0].props.disabled,
+      );
+      assert.equal(nodes(view, (n) => n.type === "Image").length, 0);
+      field(view, "Links in Pixel", "4");
+      view = screen();
+      press(view, "WebP");
+      view = screen();
+      press(view, "Bild exportieren");
+      await settle();
+      view = screen();
+      assert.deepEqual(calls[3].slice(2), [4, 0, 8, 8, 4, "webp"]);
       selected = null;
-      press(view, "Foto auswählen");
+      press(view, "Anderes Bild");
       await settle();
       view = screen();
       assert.equal(nodes(view, (n) => n.type === "Image").length, 1);
@@ -89,11 +112,11 @@ module.exports = async function checkImage({
   let off = render(NativeImageWorkshop, props);
   assert(text(off).includes("nicht zur Verfügung"));
   assert(
-    nodes(off, (n) => n.type === "Pressable" && n.props.accessibilityLabel === "Foto auswählen")[0]
+    nodes(off, (n) => n.type === "Pressable" && n.props.accessibilityLabel === "Bild auswählen")[0]
       .props.disabled,
   );
   reset();
   console.log(
-    "Image workshop actual UI 320/390/768 both themes, explicit native adapter selection/export, cancellation, stale owner and offline-disabled state",
+    "Image workshop actual UI 320/390/768 both themes, exact crop rectangle, invalid crop disabled and PNG/WebP export, cancellation, stale owner and offline-disabled state",
   );
 };

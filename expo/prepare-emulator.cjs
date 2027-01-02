@@ -361,7 +361,7 @@ class IncomingShareBridge(context: ReactApplicationContext) : ReactContextBaseJa
   // Pin both audited production bindings, then eliminate the chooser, URI reads
   // and export writes entirely from the disposable emulator source.
   for (const [file, sha] of [
-    ["ImageWorkshop.kt", "57279b9541425372826ab4467e31f3290b7ed3c3f76a844bbed0e2eb84aeab3c"],
+    ["ImageWorkshop.kt", "a580bd4b65b98f9baffc517b7fd4585ce8cc328b426422840801d5bcf6a79ea1"],
     [
       "native-image-workshop-bridge.js",
       "7868b1a1c74072dc0e72f89c462b74232d5e307b99beeccc5d9e527e02086112",
@@ -386,6 +386,7 @@ class ImageWorkshop(context: ReactApplicationContext) : ReactContextBaseJavaModu
     @ReactMethod fun disarmImage(token: String, result: Promise) { result.resolve(null) }
     @ReactMethod fun pickImage(token: String, result: Promise) { result.resolve(null) }
     @ReactMethod fun exportImage(token: String, longest: Double, format: String, result: Promise) { result.resolve(null) }
+    @ReactMethod fun exportCropImage(token: String, x: Double, y: Double, w: Double, h: Double, width: Double, format: String, result: Promise) { result.resolve(null) }
 }
 `;
   for (const [file, source] of Object.entries(output)) {
