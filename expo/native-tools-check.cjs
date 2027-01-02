@@ -305,6 +305,55 @@ async function run() {
     assert.equal(screen(), null);
     reset();
   }
+  {
+    const { NativeDiary, diaryStore } = load("./NativeDiary");
+    let day = "2027-01-02",
+      valid = true;
+    const props = {
+      tone: nativeToolColors(130, false),
+      uid: "diary-ui",
+      current: () => valid,
+      today: () => day,
+    };
+    const screen = () => render(NativeDiary, props),
+      settle = () => new Promise((resolve) => setImmediate(resolve));
+    const input = (tree) =>
+      nodes(tree, (n) => n.type === "TextInput" && n.props.accessibilityLabel === "Heute")[0].props
+        .value;
+    screen();
+    await settle();
+    press(screen(), "Gut");
+    field(screen(), "Heute", "Nur lokal\nEine zweite Zeile");
+    press(screen(), "Speichern");
+    await settle();
+    assert(text(screen()).includes("Heute gespeichert."));
+    assert.equal((await diaryStore.read(props.uid, () => true))[0].mood, 4);
+    assert.deepEqual(await diaryStore.read("anderes-konto", () => true), []);
+    reset();
+    screen();
+    await settle();
+    assert.equal(input(screen()), "Nur lokal\nEine zweite Zeile");
+    day = "2027-01-03";
+    press(screen(), "Heutigen Tag öffnen");
+    screen();
+    await settle();
+    assert.equal(input(screen()), "");
+    assert(text(screen()).includes("Nur lokal"));
+    press(screen(), "Eintrag vom 2027-01-02 entfernen");
+    await settle();
+    assert(!text(screen()).includes("Nur lokal"));
+    press(screen(), "Rückgängig");
+    await settle();
+    assert(text(screen()).includes("Nur lokal"));
+    field(screen(), "Heute", "Soll nicht gespeichert werden");
+    const old = screen();
+    valid = false;
+    press(old, "Speichern");
+    await settle();
+    assert.equal((await diaryStore.read(props.uid, () => true)).length, 1);
+    assert.equal(screen(), null);
+    reset();
+  }
   const { StrengthPanel, PlatesPanel, WarmupPanel, ClipboardPanel } = load("./NativeToolPanels");
   const { nativeDockAreaTurn, nativeDockStops } = load("./app-icon-colors");
   assert.equal(nativeDockAreaTurn("Übungen"), -160);
@@ -332,6 +381,7 @@ async function run() {
       "cards",
       "clip",
       "countdown",
+      "diary",
       "grades",
       "life",
       "max",

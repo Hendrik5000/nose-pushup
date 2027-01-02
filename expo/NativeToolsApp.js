@@ -1,3 +1,4 @@
+import { NativeDiary } from "./NativeDiary";
 import { NativePromptShelf } from "./NativePromptShelf";
 import { WheelPanel, MetronomePanel } from "./NativeTrainingExtras";
 import { ScorePanel } from "./NativeScorePanel";
@@ -441,6 +442,7 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
               {tool.id === "score" && <ScorePanel {...{ tone, uid, current }} />}
               {tool.id === "life" && <NativeLifePanel {...{ tone, uid, current }} />}
               {tool.id === "prompts" && <NativePromptShelf {...{ tone, uid, current, openMira }} />}
+              {tool.id === "diary" && <NativeDiary {...{ tone, uid, current }} />}
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
