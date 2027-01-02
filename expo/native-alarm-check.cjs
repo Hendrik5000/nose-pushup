@@ -255,6 +255,34 @@ async function checkNativeAlarm() {
   } finally {
     unmount();
   }
+  // A Spotlight action is only a displayed draft. Existing chosen days and
+  // saved value survive, and neither SecureStore nor Android receives a write.
+  active = true;
+  try {
+    const prefilled = { ...props, initialTime: "06:45" };
+    render(NativeAlarm, prefilled);
+    await flush();
+    let tree = render(NativeAlarm, prefilled);
+    assert.equal(find(tree, "Stunde").props.accessibilityValue.now, 6);
+    assert.equal(find(tree, "Minute").props.accessibilityValue.now, 45);
+    assert(find(tree, "Wochenende").props.accessibilityState.selected);
+    assert(JSON.stringify(tree).includes("Gespeicherter Entwurf: am Wochenende 07:01 Uhr"));
+    assert(
+      JSON.stringify(tree).includes(
+        "Nur ein Entwurf, nichts automatisch gespeichert oder aktiviert.",
+      ),
+    );
+    assert.equal(writes.length, 1);
+    assert.equal(calls.length, 2);
+    find(tree, "Änderungen verwerfen").props.onPress();
+    tree = render(NativeAlarm, prefilled);
+    assert.equal(find(tree, "Stunde").props.accessibilityValue.now, 7);
+    assert.equal(find(tree, "Minute").props.accessibilityValue.now, 1);
+    assert.equal(writes.length, 1);
+    assert.equal(calls.length, 2);
+  } finally {
+    unmount();
+  }
   console.log(
     "Native alarm: exact Web clock math, six responsive themed JSX cases, private explicit draft, cancel, one confirmation, real synthetic OS adapter payload and stale owner passed",
   );
