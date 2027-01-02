@@ -239,3 +239,11 @@ Für den Gerätevergleich bei 320 und 390 Pixeln sowie großer Schrift jeweils b
 In den Einstellungen unter Apps oder über die Suche nach „Grafik Steuerung“ den Eintrag Spiele wählen. Für die vier Einträge im nativen Katalog werden Steuerungshinweise und reduzierte Menübewegung je Spiel und Konto auf diesem Gerät gespeichert. Die Schalter wirken auf die Spielinformationen und im Schach-Pausenmenü. Die Spielgeschwindigkeit bleibt unverändert. Drei Spiele haben bisher nur Informationsseiten. Gerätesynchronisierung und Konfliktauflösung fehlen.
 
 Die Suche nach „Smartwatch“ öffnet die Health-Einstellungen mit dem vorhandenen Health-Connect-Import und der manuellen Eingabe. „Uhr merken“ speichert nur die Geräteauswahl auf diesem Gerät. Es gibt keine Bluetooth-Kopplung, keine automatische Übertragung und keinen Watch-Dateiimport. Das Einlesen und Speichern von Gesundheitswerten erfordern die vorhandenen ausdrücklichen Aktionen. Tests verwenden synthetische Daten.
+
+### 1.0.22 · Smartwatch-Dateiimport
+
+Unter Health → Quellen oder Einstellungen → Apps → Alo Health im Abschnitt Smartwatch **Datei importieren** wählen. Die Android-Dateiauswahl liest UTF-8 bis 128 KiB. CSV enthält Datum und Schritte, etwa `01.02.2026;4200`, optional mit Kopfzeile `Datum;Schritte`. Ein einzelner Schrittwert gilt für heute. JSON enthält einen Tag, etwa `{"date":"2026-02-01","activeCalories":300,"sleepHours":7.5}`. Ohne Datum gilt der lokale Tag. Der gemeinsame Webparser benötigt in JSON mindestens einen positiven Wert.
+
+Die Vorschau zeigt höchstens die ersten 31 Tage. Ungültige oder doppelte Tage verhindern den Import. Erst **Im Alo-Konto speichern** schreibt die angezeigten Messwerte in health_entries und setzt die Tagesquelle auf watch. Fehlende Messwerte bleiben erhalten. Bei Teilfehlern erscheinen nur unbestätigte Tage erneut. Bereits übertragene Daten werden durch Verwerfen nicht zurückgesetzt. Kein automatischer Dateizugriff und keine Bluetooth-Kopplung.
+
+Parser und Speichervorgang mit `node --experimental-strip-types native-watch-import-check.mjs`, Bedienung mit `node render-check.cjs` prüfen. Beide nutzen synthetische Daten.

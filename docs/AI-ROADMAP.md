@@ -3695,3 +3695,8 @@ Code `9678b332` als Folgeänderung zum gemergten PR #934. Lokal getestet, nicht 
 - [x] AN-048 und DE-078 teilweise umgesetzt. Eigene Spieleliste und Detailansichten mit zwei kontogetrennten Optionen, Hinweise in der Sammlung und Steuerung im Schach-Pausenmenü. Neue Tests für schnellen Seitenwechsel, ungültige Daten und die Zurück-Navigation.
 - [x] Health-Einstellungsseite mit bestehender Health-Connect-Auswahl, manuellen Werten und sechs aus der Webquelle übernommenen Geräteoptionen. JSX mit Kontowechsel, Entfernen, 320/390/768 und beiden Farbschemata geprüft.
 - [ ] Reale Bildpaare und Geräteabnahme, Spielehilfen-Synchronisierung, Smartwatch-Dateiimport, weitere Spiele und Mira-Anbieterverwaltung bleiben offen. Keine vollständige Freigabe.
+
+### Android 1.0.22 · AN-067 · PR #1234
+
+- [x] Manueller Smartwatch-Import über den Android-Dateidialog in Health und Einstellungen. Gemeinsame Webparser für CSV und JSON, Vorschau, Konto- und Wertprüfung, Bestätigung und gezielte Wiederholung unbestätigter Tage.
+- [ ] Mit Testkonto auf Android Dateiauswahl, Teilfehler und Erhalt anderer Tageswerte prüfen. Reale Vergleichsbilder, automatischer Geräteabgleich und weitere Health-Funktionen bleiben offen.
