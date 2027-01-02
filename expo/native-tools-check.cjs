@@ -54,9 +54,7 @@ const copied = [];
 let appListener = null;
 let keyboardHideListener = null;
 let keyboardDismissals = 0;
-const boardAlerts = [];
 const native = {
-  Alert: { alert: (...args) => boardAlerts.push(args) },
   Keyboard: {
     addListener(event, listener) {
       assert.equal(event, "keyboardDidHide");
@@ -1540,6 +1538,8 @@ async function run() {
           );
           await new Promise((resolve) => setImmediate(resolve));
           // Existing isolated vault read completes before testing close.
+          const boardAlerts = [];
+          native.Alert = { alert: (...args) => boardAlerts.push(args) };
           let boardCurrent = true;
           const boardProps = {
             ...modalProps,
@@ -1574,6 +1574,7 @@ async function run() {
           boardCurrent = false;
           boardAlerts.at(-1)[2][1].onPress();
           assert.equal(closed, previousClose + 2, "revoked account cannot close a new route");
+          delete native.Alert;
         }
       }
       reset();
