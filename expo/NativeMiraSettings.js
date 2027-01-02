@@ -22,6 +22,7 @@ import { MIRA_MASCOTS } from "./SoftPets";
 import { settingsStops } from "./app-icon-colors";
 import { NativeMiraModelNotice } from "./NativeMiraModelNotice";
 import { NativeMiraReplySettings } from "./NativeMiraReplySettings";
+import { NativeMiraVoiceChoice } from "./NativeMiraVoiceChoice";
 
 const typography = {
   color: "#fafafa",
@@ -211,6 +212,12 @@ export function NativeMiraSettings({
   gateway,
   replyClient,
   receipt,
+  voiceChoice,
+  voiceReady,
+  voiceError,
+  listVoices,
+  saveVoiceChoice,
+  previewVoice,
   current,
   localReady,
   localError,
@@ -582,7 +589,17 @@ export function NativeMiraSettings({
                         if (current()) onReadReplies();
                       }}
                     />
-                    <Text style={sub}>Stimmwahl und Web-Synchronisierung fehlen noch.</Text>
+                    {voiceChoice && (
+                      <NativeMiraVoiceChoice
+                        choice={voiceChoice}
+                        ready={voiceReady}
+                        error={voiceError}
+                        current={current}
+                        listVoices={listVoices}
+                        saveChoice={saveVoiceChoice}
+                        previewVoice={previewVoice}
+                      />
+                    )}
                   </>
                 )}
                 {open === "pet" && (

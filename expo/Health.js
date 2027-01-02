@@ -1,3 +1,4 @@
+import { buildSleepWeek, sleepChartScale, sleepDebtHours } from "./sleep-week";
 import { Modal } from "react-native";
 import { SafeAreaView, useTheme } from "./Theme";
 import ArrowLeft from "lucide-react-native/icons/arrow-left";
@@ -21,6 +22,7 @@ import {
 import Svg, { G, Path, Circle, ClipPath, Defs } from "react-native-svg";
 
 import * as vault from "expo-secure-store";
+import Scale from "lucide-react-native/icons/scale";
 import Pulse from "lucide-react-native/icons/heart-pulse";
 import Steps from "lucide-react-native/icons/footprints";
 import Moon from "lucide-react-native/icons/moon";
@@ -607,7 +609,12 @@ function Weight({ entries }) {
     .filter((d) => d.weight_kg > 0)
     .slice(0, 14)
     .reverse();
-  if (data.length < 2) return <Text style={sub}>Gewichtstrend · mindestens 2 Einträge nötig.</Text>;
+  if (data.length < 2)
+    return (
+      <View style={panel}>
+        <Text style={sub}>Gewichtstrend: mindestens 2 Einträge nötig (Health / manuell).</Text>
+      </View>
+    );
   const weights = data.map((d) => d.weight_kg),
     min = Math.min(...weights),
     max = Math.max(...weights),
@@ -615,12 +622,17 @@ function Weight({ entries }) {
     delta = last - weights[0];
   return (
     <View style={panel}>
-      <Text style={sub}>Gewichtstrend</Text>
-      <Text style={heading}>{formatDecimal(last)} kg</Text>
-      <Text style={sub}>
-        {delta > 0 ? "+" : delta === 0 ? "±" : ""}
-        {formatDecimal(delta)} kg im Zeitraum
-      </Text>
+      <View style={row}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={sub}>Gewichtstrend</Text>
+          <Text style={heading}>{formatDecimal(last)} kg</Text>
+          <Text style={sub}>
+            {delta > 0 ? "+" : delta === 0 ? "±" : ""}
+            {formatDecimal(delta)} kg im Zeitraum
+          </Text>
+        </View>
+        <Tint icon={Scale} size={28} color={ink.color} />
+      </View>
       <View style={{ ...row, alignItems: "flex-end", gap: 4, height: 64 }}>
         {data.map((d) => (
           <View
@@ -674,6 +686,255 @@ const tabs = [
   ["Fitness", Fitness],
   ["Quellen", Watch],
 ];
+export function SleepGoal({ steps, goal, save }) {
+  const measured = measuredHealthValue(steps);
+  const progress = useProgress(measured);
+  const now = Math.min(measured ?? 0, goal);
+  return (
+    <View style={panel}>
+      <View style={row}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={{ ...sub, fontSize: 12 }}>Schritt-Ziel</Text>
+          <Text style={{ ...heading, fontWeight: "600" }}>
+            {measured === null
+              ? "Noch nicht erfasst"
+              : formatPlain(Math.round(measured * progress)) + " / " + formatPlain(goal)}
+          </Text>
+        </View>
+        <Tint icon={Steps} color={ink.color} size={28} />
+      </View>
+      {measured === null ? (
+        <Text style={sub}>Ziel-Fortschritt unbekannt</Text>
+      ) : (
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel="Tagesfortschritt zum Schritt-Ziel"
+          accessibilityValue={{ min: 0, max: goal, now }}
+          style={{ height: 8, backgroundColor: "#ffffff14", borderRadius: 4 }}
+        >
+          <View
+            style={{
+              height: 8,
+              borderRadius: 4,
+              backgroundColor: "#34d399",
+              width: ((100 * now) / goal) * progress + "%",
+            }}
+          />
+        </View>
+      )}
+      <View style={row}>
+        {[6000, 8000, 10000, 12000].map((g) => (
+          <Pressable
+            key={g}
+            accessibilityRole="button"
+            accessibilityLabel={g + " Schritte als Ziel"}
+            accessibilityState={{ selected: g === goal }}
+            onPress={() => save(g)}
+            style={{
+              ...center,
+              flex: 1,
+              borderRadius: 8,
+              borderWidth: 1,
+              borderColor: g === goal ? blue : "#ffffff25",
+              backgroundColor: g === goal ? "#badcff26" : "transparent",
+              minHeight: 30,
+            }}
+          >
+            <Text style={{ ...ink, fontSize: 10 }}>{g / 1000}k</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+export function SleepOverview({ day, week, openEntry, children }) {
+  const { width } = useWindowDimensions();
+  const measured = week.filter((x) => measuredHealthValue(x.sleep_min) !== null);
+  const minutes = measured.map((x) => x.sleep_min);
+  const mean = averageMeasuredHealthValue(minutes).average;
+  const count = minutes.length;
+  const debt = sleepDebtHours(minutes);
+  const log = Object.fromEntries(
+    measured.map((x) => [
+      x.day,
+      { date: x.day, hours: Math.round(x.sleep_min / 6) / 10, quality: null },
+    ]),
+  );
+  const days = buildSleepWeek(log, new Date(day + "T12:00:00"));
+  const scale = sleepChartScale(days);
+  const progress = useProgress(day + ":" + minutes.join(","));
+  const small = { ...sub, fontSize: 12, lineHeight: 17 };
+  const tick = {
+    ...ink,
+    fontWeight: "400",
+    fontVariant: ["tabular-nums"],
+    fontSize: Math.min(12, Math.max(9, width * 0.027)),
+  };
+  const caption = { ...sub, fontSize: 11, lineHeight: 15 };
+  return (
+    <>
+      <LinearGradient
+        colors={["#272139", "#19191b"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.64, y: 0.3 }}
+        style={{
+          ...panel,
+          ...row,
+          gap: 14,
+          paddingHorizontal: 18,
+          borderWidth: 1,
+          borderColor: "#a78bfa40",
+          borderRadius: 20,
+          minHeight: 107,
+          flexWrap: "wrap",
+        }}
+      >
+        <View
+          style={{
+            ...center,
+            width: 43,
+            height: 43,
+            borderRadius: 22,
+            backgroundColor: "#a78bfa2e",
+          }}
+        >
+          <Tint icon={Moon} color="#a78bfa" size={19} />
+        </View>
+        <View style={{ flexGrow: 1, flexBasis: 108, gap: 2 }}>
+          <Text style={{ ...sub, fontWeight: "600" }}>Erholung</Text>
+          <Text style={{ ...heading, fontSize: 16 }}>Schlaf</Text>
+          <Text style={small}>
+            {mean === null
+              ? "Noch keine Schlafdaten erfasst"
+              : "Ø " +
+                formatDecimal(mean / 60) +
+                " h · " +
+                count +
+                (count === 1 ? " Nacht" : " Nächte") +
+                " erfasst"}
+          </Text>
+          {mean === null && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Schlaf erfassen"
+              onPress={openEntry}
+              style={{ minHeight: 44, justifyContent: "center" }}
+            >
+              <Text style={{ ...ink, fontSize: 12 }}>Schlaf erfassen</Text>
+            </Pressable>
+          )}
+        </View>
+        {mean !== null && (
+          <Text style={{ ...heading, fontSize: 22, fontVariant: ["tabular-nums"] }}>
+            {formatDecimal(mean / 60)}
+            <Text style={sub}> h</Text>
+          </Text>
+        )}
+      </LinearGradient>
+      {children}
+      <View style={{ ...panel, gap: 0 }}>
+        <View style={row}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={small}>Schlafschuld</Text>
+            <Text style={{ ...heading, fontWeight: "600" }}>
+              {count ? formatDecimal(debt) + " h" : "Noch keine Schlafdaten"}
+            </Text>
+            <Text style={small}>
+              {!count
+                ? "Erfasse oder synchronisiere deinen Schlaf für eine Einschätzung."
+                : debt < 2
+                  ? "Im grünen Bereich (Ziel 8 h/Nacht)."
+                  : "Aufholen mit einer längeren Nacht oder Power-Nap."}
+            </Text>
+            {!!count && (
+              <Text style={small}>
+                {"Basis: " + count + " erfasste Nächte · fehlende Nächte nicht bewertet."}
+              </Text>
+            )}
+          </View>
+          <Tint icon={Moon} color={sub.color} size={28} />
+        </View>
+        {!!count && (
+          <View style={{ marginTop: 12, paddingTop: 12, paddingBottom: 4 }}>
+            <View style={{ ...row, justifyContent: "space-between", flexWrap: "wrap", rowGap: 4 }}>
+              <Text style={{ ...ink, fontSize: 13 }}>Schlafdauer</Text>
+              <Text style={caption}>{count + " von 7 Tagen · Skala 0–" + scale + " h"}</Text>
+            </View>
+            <View style={{ ...row, gap: 4, marginTop: 10 }}>
+              {days.map(({ date, label, fullLabel, hours }) => {
+                const value =
+                  hours === null
+                    ? "—"
+                    : hours.toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " h";
+                return (
+                  <View
+                    key={date}
+                    accessible
+                    accessibilityLabel={
+                      fullLabel + ": " + (hours === null ? "Keine Dauer eingetragen" : value)
+                    }
+                    style={{ flex: 1, alignItems: "center", gap: 5 }}
+                  >
+                    <Text adjustsFontSizeToFit numberOfLines={1} style={tick}>
+                      {value}
+                    </Text>
+                    <View
+                      style={{
+                        height: 72,
+                        width: "100%",
+                        maxWidth: 28,
+                        backgroundColor: "#ffffff12",
+                        borderRadius: 6,
+                        overflow: "hidden",
+                        justifyContent: "flex-end",
+                        alignItems: "center",
+                      }}
+                    >
+                      {hours === null ? (
+                        <View
+                          style={{
+                            width: "70%",
+                            marginBottom: 5,
+                            borderBottomWidth: 1,
+                            borderStyle: "dashed",
+                            borderColor: ink.color,
+                            opacity: 0.45,
+                          }}
+                        />
+                      ) : (
+                        <View
+                          style={{
+                            width: "100%",
+                            backgroundColor: ink.color,
+                            opacity: 0.8,
+                            borderTopLeftRadius: 5,
+                            borderTopRightRadius: 5,
+                            height: Math.max(2, ((72 * hours) / scale) * progress),
+                          }}
+                        />
+                      )}
+                    </View>
+                    <Text
+                      adjustsFontSizeToFit
+                      numberOfLines={1}
+                      style={{ ...tick, color: sub.color }}
+                    >
+                      {label}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+            <Text style={{ ...caption, marginTop: 8 }}>— = keine Dauer eingetragen.</Text>
+          </View>
+        )}
+      </View>
+    </>
+  );
+}
+
 export function Health({ uid, go, account, settingsOnly = false }) {
   const [tab, pick] = useState(0),
     [entries, set] = useState([]),
@@ -684,6 +945,8 @@ export function Health({ uid, go, account, settingsOnly = false }) {
   const { width } = useWindowDimensions();
   const seq = useRef(0),
     live = useRef(true);
+  const savingGoal = useRef(false),
+    goalVersion = useRef(0);
   const goalKey = "health.goal." + uid;
   async function reload() {
     const n = ++seq.current;
@@ -700,10 +963,17 @@ export function Health({ uid, go, account, settingsOnly = false }) {
   }
   useEffect(() => {
     live.current = true;
+    const version = ++goalVersion.current;
     vault
       .getItemAsync(goalKey)
       .then((value) => {
-        if (live.current && Number(value) >= 1000 && Number(value) <= 50000)
+        if (
+          live.current &&
+          version === goalVersion.current &&
+          account?.current() &&
+          Number(value) >= 1000 &&
+          Number(value) <= 50000
+        )
           changeGoal(Number(value));
       })
       .catch(() => {});
@@ -740,7 +1010,21 @@ export function Health({ uid, go, account, settingsOnly = false }) {
   const steps = averageMeasuredHealthValue(week.map((x) => x.steps)).average;
   const nights = week.map((x) => x.sleep_min).filter((v) => v > 0);
   const sleep = averageMeasuredHealthValue(nights).average;
-  const debt = nights.reduce((n, m) => n + Math.max(0, 480 - m), 0) / 60;
+
+  async function saveGoal(value) {
+    if (!live.current || !account?.current() || account.owner !== uid || savingGoal.current) return;
+    savingGoal.current = true;
+    goalVersion.current++;
+    try {
+      await vault.setItemAsync(goalKey, String(value));
+      if (live.current && account.current()) changeGoal(value);
+    } catch {
+      if (live.current && account.current())
+        Alert.alert("Schrittziel konnte nicht gespeichert werden.");
+    } finally {
+      savingGoal.current = false;
+    }
+  }
   const quick = <Quick uid={uid} key={day} day={day} minutes={entry?.sleep_min} />;
   const manual = (
     <View style={{ gap: 8 }}>
@@ -916,35 +1200,24 @@ export function Health({ uid, go, account, settingsOnly = false }) {
               {entry?.active_kcal ? formatPlain(entry.active_kcal) + " kcal" : "—"}
             </Text>
           </View>
-          <Goal
-            key={goal}
-            goal={goal}
-            save={async (v) => {
-              try {
-                await vault.setItemAsync(goalKey, String(v));
-                changeGoal(v);
-              } catch {
-                Alert.alert("Schrittziel konnte nicht gespeichert werden.");
-              }
-            }}
-          />
+          <Goal key={goal} goal={goal} save={saveGoal} />
           <Weight entries={entries} />
           <History entries={entries} day={day} goal={goal} />
         </>
       )}
       {tab === 2 && (
         <>
-          <View style={panel}>
-            <Text style={sub}>Schlafschuld</Text>
-            <Text style={heading}>
-              {nights.length ? formatDecimal(debt) + " h" : "Noch keine Schlafdaten"}
-            </Text>
-            <Text style={sub}>
-              {nights.length
-                ? "Ziel 8 h/Nacht · " + nights.length + " erfasste Nächte"
-                : "Erfasse oder synchronisiere deinen Schlaf für eine Einschätzung."}
-            </Text>
-          </View>
+          <SleepOverview
+            day={day}
+            week={week}
+            openEntry={() => {
+              toggle(true);
+              pick(0);
+            }}
+          >
+            <SleepGoal steps={entry?.steps} goal={goal} save={saveGoal} />
+          </SleepOverview>
+          <Weight entries={entries} />
           <History entries={entries} day={day} goal={goal} initial="sleep" />
         </>
       )}

@@ -85,6 +85,7 @@ function load(file) {
   return api;
 }
 const api = load("Composer.js");
+mocks["./native-mira-voice-choice"] = load("native-mira-voice-choice.js");
 const { createMiraSpeechCoordinator } = load("mira-answer-reader.js");
 const coordinator = createMiraSpeechCoordinator(mocks["expo-speech"]);
 const reports = [];
