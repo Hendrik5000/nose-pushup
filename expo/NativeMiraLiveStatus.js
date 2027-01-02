@@ -6,6 +6,7 @@ import {
   createMiraLiveStatusController,
   getMiraLiveDiagnostic,
   isLiveStatusEnabled,
+  requestMiraNotificationPermission,
 } from "./native-mira-live-status";
 
 export default function NativeMiraLiveStatus(props) {
@@ -41,22 +42,17 @@ export function useNativeMiraLiveStatus({
     const controller = createMiraLiveStatusController({
       bridge: NativeModules.AloLiveTimer,
       token: randomUUID(),
-      permission: async () => {
-        if (Platform.Version < 33) return true;
-        const permission = "android.permission.POST_NOTIFICATIONS";
-        const granted =
-          (await PermissionsAndroid.check(permission)) ||
-          (await PermissionsAndroid.request(permission)) === PermissionsAndroid.RESULTS.GRANTED;
-        if (!granted) return false;
-        // The permission dialog can pause the Activity. Wait briefly for the
-        // actual foreground before the controller starts the native notification.
-        // Disposal/session changes still invalidate the controller generation.
-        for (let attempt = 0; attempt < 20; attempt++) {
-          if (AppState.currentState === "active") return true;
-          await new Promise((resolve) => setTimeout(resolve, 100));
-        }
-        return false;
-      },
+      permission: () =>
+        requestMiraNotificationPermission({
+          current: () => mountedController.current === controller,
+          foreground: () => AppState.currentState === "active",
+          version: Platform.Version,
+          check: () => PermissionsAndroid.check("android.permission.POST_NOTIFICATIONS"),
+          request: async () =>
+            (await PermissionsAndroid.request("android.permission.POST_NOTIFICATIONS")) ===
+            PermissionsAndroid.RESULTS.GRANTED,
+          wait: () => new Promise((resolve) => setTimeout(resolve, 100)),
+        }),
       phase: () => (AppState.currentState === "active" ? latest.current : "paused"),
     });
     mountedController.current = controller;
@@ -115,7 +111,12 @@ export function useNativeMiraLiveStatus({
     } catch {}
     // OEM settings activities may be absent. Offer the app notification page only
     // because this same explicit tap already requested settings.
-    if (!opened && diagnostic.settings !== "app") {
+    if (
+      !opened &&
+      diagnostic.settings !== "app" &&
+      mountedController.current === controller &&
+      AppState.currentState === "active"
+    ) {
       try {
         opened = await NativeModules.AloLiveTimer.openMiraLiveSettings("app");
       } catch {}

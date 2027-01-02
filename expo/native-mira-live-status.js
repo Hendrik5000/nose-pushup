@@ -42,6 +42,32 @@ export function getMiraLiveDiagnostic(status, readiness) {
 }
 
 
+// The only allowed wait for foreground is after this explicit OS permission prompt.
+export async function requestMiraNotificationPermission({
+  current,
+  foreground,
+  version,
+  check,
+  request,
+  wait,
+}) {
+  if (!current() || !foreground()) return false;
+  if (version < 33) return true;
+  const alreadyGranted = await check();
+  // A grant check is not a permission dialog. Never turn ordinary backgrounding
+  // or an owner switch into a delayed notification posting.
+  if (!current() || !foreground()) return false;
+  if (alreadyGranted) return true;
+  const granted = await request();
+  if (!granted) return false;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    if (!current()) return false;
+    if (foreground()) return true;
+    await wait();
+  }
+  return false;
+}
+
 // Serialize native posts/cancellation; stale permission completion never posts after disposal.
 export function createMiraLiveStatusController({ bridge, token, permission, phase }) {
   let enabled = false;
