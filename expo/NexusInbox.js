@@ -111,19 +111,13 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
         originalColors
         style={({ pressed }) => ({
           ...row,
-          gap: 12,
+          gap: 13,
           minHeight: 72,
           paddingHorizontal: 10,
           paddingVertical: 8,
-          marginBottom: 4,
-          borderRadius: 18,
-          backgroundColor: light
-            ? pressed
-              ? "#e6e6e6"
-              : "#f5f5f5"
-            : pressed
-              ? "#191919"
-              : "#101010",
+          borderRadius: 16,
+          transform: [{ scale: pressed ? 0.985 : 1 }],
+          backgroundColor: pressed ? raised : "transparent",
         })}
       >
         {avatar ? (
@@ -136,8 +130,8 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
                 ? [`hsl(${h},80%,90%)`, `hsl(${(h + 34) % 360},70%,82%)`]
                 : [`hsl(${h},42%,32%)`, `hsl(${(h + 34) % 360},46%,19%)`]
             }
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
+            start={{ x: 0.1585, y: -0.0915 }}
+            end={{ x: 0.8415, y: 1.0915 }}
             style={{
               width: 48,
               height: 48,
@@ -150,7 +144,8 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
               originalColors
               style={{
                 fontWeight: "700",
-                fontSize: 15,
+                fontSize: 15.2,
+                letterSpacing: -0.152,
                 color: "hsl(" + h + "," + (light ? 55 : 85) + "%," + (light ? 26 : 86) + "%)",
               }}
             >
@@ -164,51 +159,41 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
             </Text>
           </LinearGradient>
         )}
-        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
           <View style={row}>
-            <Text
-              numberOfLines={1}
-              style={{ ...title, fontWeight: unread ? "700" : "600", flexShrink: 1 }}
-            >
+            <Text numberOfLines={1} style={{ ...title, flexShrink: 1, lineHeight: 24 }}>
               {name}
             </Text>
-            {fav && <Tint icon={Star} size={13} color="#badcff" />}
-          </View>
-          <Text style={{ ...soft, fontSize: 14.5 }} numberOfLines={1}>
-            {x.previewFailed
-              ? "Vorschau nicht verfügbar"
-              : x.preview ||
-                x.description ||
-                (x.kind === "group" ? "Gruppe" : "Noch keine Nachrichten")}
-          </Text>
-        </View>
-        {(x.last_message_at || unread) && (
-          <View
-            style={{
-              alignItems: "flex-end",
-              alignSelf: "stretch",
-              justifyContent: "space-between",
-              gap: 4,
-              paddingVertical: 2,
-            }}
-          >
+            {fav && <Tint icon={Star} size={13} color={light ? "#666" : "#bbb"} />}
             {!!x.last_message_at && (
               <Text
                 originalColors={!!unread}
                 style={{
                   ...soft,
                   fontSize: 12,
-                  ...(unread ? { color: accent, fontWeight: "700" } : {}),
+                  marginLeft: "auto",
+                  paddingLeft: 8,
+                  fontVariant: ["tabular-nums"],
+                  ...(unread ? { color: accent, fontWeight: "600" } : {}),
                 }}
               >
                 {when(x.last_message_at)}
               </Text>
             )}
-            {!!unread && (
+          </View>
+          <View style={row}>
+            <Text style={{ ...soft, flex: 1, fontSize: 14.4, lineHeight: 21.6 }} numberOfLines={1}>
+              {x.previewFailed
+                ? "Vorschau nicht verfügbar"
+                : x.preview ||
+                  x.description ||
+                  (x.kind === "group" ? "Gruppe" : "Noch keine Nachrichten")}
+            </Text>
+            {unread ? (
               <View
                 originalColors
                 style={{
-                  backgroundColor: light ? "#24556d" : "#a4dfff",
+                  backgroundColor: accent,
                   borderRadius: 11,
                   minWidth: 21,
                   minHeight: 21,
@@ -219,15 +204,41 @@ export function NexusInbox({ uid, items, go, select, state, refresh }) {
               >
                 <Text
                   originalColors
-                  accessibilityLabel={(unread >= 100 ? "99+" : unread) + " ungelesen"}
-                  style={{ color: light ? "#fff" : "#101820", fontSize: 12, fontWeight: "700" }}
+                  accessibilityLabel={
+                    unread >= 100
+                      ? "Mehr als 99 ungelesene Nachrichten"
+                      : unread === 1
+                        ? "1 ungelesene Nachricht"
+                        : unread + " ungelesene Nachrichten"
+                  }
+                  style={{
+                    color: light ? "#fff" : "#101820",
+                    fontSize: 11.52,
+                    fontWeight: "700",
+                    fontVariant: ["tabular-nums"],
+                  }}
                 >
                   {unread >= 100 ? "99+" : unread}
                 </Text>
               </View>
-            )}
+            ) : !Number.isSafeInteger(x.unread) || x.unread < 0 ? (
+              <View
+                accessible
+                accessibilityRole="image"
+                accessibilityLabel="Ungelesen-Status nicht verfügbar"
+                originalColors
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 4,
+                  borderWidth: 1.5,
+                  borderColor: light ? "#666" : "#bbb",
+                  opacity: 0.6,
+                }}
+              />
+            ) : null}
           </View>
-        )}
+        </View>
       </Pressable>
     );
   }

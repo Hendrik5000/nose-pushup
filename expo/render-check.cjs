@@ -1638,6 +1638,23 @@ for (const light of [false, true])
       }),
     );
     assert(!unknownNexus.includes("1 ungelesen"));
+    assert(unknownNexus.includes("Ungelesen-Status nicht verfügbar"));
+    for (const [unread, expected] of [
+      [0, null],
+      [2, "2 ungelesene Nachrichten"],
+      [100, "Mehr als 99 ungelesene Nachrichten"],
+    ]) {
+      const snapshot = JSON.stringify(
+        NexusInbox({
+          uid: "u",
+          items: [{ kind: "room", room_id: "demo", other_name: "Alo Freunde", unread }],
+          state: "",
+        }),
+      );
+      assert(!snapshot.includes("Ungelesen-Status nicht verfügbar"));
+      if (expected) assert(snapshot.includes(expected));
+      else assert(!snapshot.includes("0 ungelesene"));
+    }
     const loadingNexus = JSON.stringify(NexusInbox({ uid: "u", items: [], state: "" }));
     assert(!loadingNexus.includes("Noch keine Direktnachrichten."));
     const errorNexus = JSON.stringify(
