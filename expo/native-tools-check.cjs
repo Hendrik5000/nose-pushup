@@ -1254,6 +1254,8 @@ async function run() {
     reset();
     cache["react-native-svg"].Polygon = "Polygon";
     cache["react-native-svg"].G = "G";
+    for (const component of ["Path", "Defs", "RadialGradient", "Stop", "Rect"])
+      cache["react-native-svg"][component] = component;
     const { LifeProgress } = load("./NativeLifePanel");
     const { reconcileLifeFacts } = load("./life-rpg");
     const { facts } = reconcileLifeFacts({ workouts: 5, battles: 0, friends: 2, longestStreak: 7 });
@@ -1265,6 +1267,18 @@ async function run() {
         const props = { facts, tone: nativeToolColors(90, light) };
         let life = render(LifeProgress, props);
         assert(text(life).includes("Mindestwert"));
+        const glyphs = nodes(life, (n) => n.type === "Path");
+        assert.equal(glyphs.length, 6);
+        assert.equal(new Set(glyphs.map((n) => n.props.d)).size, 6);
+        const positioned = nodes(
+          life,
+          (n) => n.type === "G" && typeof n.props.transform === "string",
+        );
+        assert.equal(positioned.length, 6);
+        assert.equal(new Set(positioned.map((n) => n.props.transform)).size, 6);
+        assert(positioned.every((n) => n.props.transform.startsWith("translate(")));
+        assert.equal(nodes(life, (n) => n.type === "RadialGradient").length, 1);
+
         for (const skill of [
           "Stärke",
           "Intelligenz",
