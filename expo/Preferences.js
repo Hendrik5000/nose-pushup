@@ -21,7 +21,7 @@ import { Image, Alert } from "react-native";
 import { levelProgress } from "./level";
 import { filterProfileSettingsGroups, getProfileSettingsCategory } from "./profile-settings";
 import Next from "lucide-react-native/icons/chevron-right";
-import Search from "lucide-react-native/icons/search";
+import { NativeSettingsSearchField } from "./NativeSettingsSearchField";
 import { db } from "./client";
 import {
   createActivityPrivacyConfirmation,
@@ -514,20 +514,7 @@ function Overview({
   }
   return (
     <View style={{ gap: 20 }}>
-      <View style={{ ...row, paddingHorizontal: 14, borderRadius: 24, backgroundColor: "#191919" }}>
-        <Tint icon={Search} size={19} color="#ccc" />
-        <TextInput
-          style={{ flex: 1, minHeight: 44, color: "white", fontSize: 16 }}
-          accessibilityLabel="In Einstellungen suchen"
-          placeholder="In Einstellungen suchen"
-          placeholderTextColor="#aaa"
-          value={query}
-          onChangeText={(v) => {
-            filter(v);
-          }}
-          maxLength={200}
-        />
-      </View>
+      <NativeSettingsSearchField query={query} filter={filter} />
       {!!appMatches.length && (
         <View style={{ gap: 4 }}>
           <Text style={{ ...label, paddingHorizontal: 4, fontSize: 18 }}>App-Einstellungen</Text>
