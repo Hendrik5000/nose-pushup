@@ -238,7 +238,6 @@ export function Conversation({
   function stop(message = "") {
     ticket.current++;
     clearTimeout(timer.current);
-    const wasRecognizing = recognitionAttempt.current !== null;
     recognitionAttempt.current = null;
     permissionPrompt.current = null;
     pendingForeground.current = null;
@@ -246,7 +245,9 @@ export function Conversation({
     fail(message);
     offerService(null);
     hear("");
-    if (wasRecognizing && audio.owns()) Voice.abort();
+    // Also abort a recognizer finishing its last result; a stopped Live lease
+    // must not leave the platform microphone active.
+    if (audio.owns()) Voice.abort();
     cancel();
     void audio.stop();
   }
