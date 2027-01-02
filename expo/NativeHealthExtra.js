@@ -1,29 +1,33 @@
 import React, { useEffect, useRef, useState } from "react";
-import { NativeModules, PermissionsAndroid, Platform } from "react-native";
+import { AppState, NativeModules, PermissionsAndroid, Platform } from "react-native";
 import { Text, View } from "./Theme";
 import { ToolButton } from "./NativeToolPanels";
 import { nativeToolColors } from "./app-icon-colors";
 import { useTheme } from "./Theme";
 import { EXTRA_HEALTH, readExtraHealth } from "./health-extra";
 import { localDay } from "./health-data";
+import { healthPreviewPermissionState } from "./health-preview-permissions";
 
 const hint = { color: "#bbb", fontSize: 13, lineHeight: 19 };
 export function NativeHealthExtra({ uid, account, day }) {
   const { light } = useTheme();
   const tone = nativeToolColors(0, light);
   const [chosen, setChosen] = useState([]),
-    [rows, setRows] = useState([]),
+    [rows, updateRows] = useState([]),
     [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false);
   const mounted = useRef(true),
     lock = useRef(false),
     lease = useRef(account),
-    currentDay = useRef(day);
+    currentDay = useRef(day),
+    rowsRef = useRef(rows);
   lease.current = account;
   currentDay.current = day;
   const current = () =>
     mounted.current &&
     lease.current?.owner === uid &&
+    lease.current.epoch === account.epoch &&
+    account.current() &&
     lease.current.current() &&
     currentDay.current === day &&
     localDay() === day;
@@ -33,6 +37,32 @@ export function NativeHealthExtra({ uid, account, day }) {
       mounted.current = false;
     };
   }, []);
+  function setRows(next) {
+    rowsRef.current = next;
+    updateRows(next);
+  }
+  function revokePreview() {
+    setRows([]);
+    setStatus("Leserechte fehlen oder wurden entzogen. Bitte die Werte erneut laden.");
+  }
+  function verifyRows(snapshot, valid) {
+    return healthPreviewPermissionState(
+      snapshot.map((row) => row.id),
+      valid,
+      (name) => PermissionsAndroid.check(name),
+    );
+  }
+  useEffect(() => {
+    const listener = AppState.addEventListener("change", (state) => {
+      const snapshot = rowsRef.current;
+      if (state !== "active" || !snapshot.length || !current()) return;
+      const valid = () => current() && rowsRef.current === snapshot;
+      verifyRows(snapshot, valid).then((grant) => {
+        if (grant === "denied" && valid()) revokePreview();
+      });
+    });
+    return () => listener.remove();
+  }, [uid, day, account?.epoch]);
   const available =
     Platform.OS === "android" &&
     Platform.Version >= 34 &&
@@ -55,6 +85,11 @@ export function NativeHealthExtra({ uid, account, day }) {
         read: (ids) => NativeModules.AloHealth.readExtendedToday(ids),
       });
       if (!valid()) return;
+      if (result.rows.length) {
+        const grant = await verifyRows(result.rows, valid);
+        if (!valid()) return;
+        if (grant !== "granted") return revokePreview();
+      }
       setRows(result.rows);
       setStatus(
         result.status === "denied"
@@ -73,7 +108,14 @@ export function NativeHealthExtra({ uid, account, day }) {
     }
   }
   return (
-    <View style={{ gap: 10, padding: 16, borderRadius: 24, backgroundColor: "#161616" }}>
+    <View
+      style={{
+        gap: 10,
+        padding: 16,
+        borderRadius: 24,
+        backgroundColor: "#161616",
+      }}
+    >
       <Text style={{ color: "#fafafa", fontWeight: "700", fontSize: 18 }}>
         Weitere Gesundheitswerte
       </Text>
@@ -89,7 +131,7 @@ export function NativeHealthExtra({ uid, account, day }) {
           selected={chosen.includes(m.id)}
           disabled={busy}
           onPress={() => {
-            if (!current()) return;
+            if (!current() || lock.current) return;
             setRows([]);
             setStatus("");
             setChosen((old) =>
@@ -124,6 +166,7 @@ export function NativeHealthExtra({ uid, account, day }) {
           tone={tone}
           disabled={busy}
           onPress={() => {
+            if (!current() || lock.current) return;
             setRows([]);
             setStatus("");
           }}
