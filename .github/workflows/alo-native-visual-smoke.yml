@@ -25,6 +25,11 @@ on:
         required: false
         default: false
         type: boolean
+      include_games:
+        description: "Test four native games and compare Web catalog (not with other optional areas)"
+        required: false
+        default: false
+        type: boolean
       include_app_surfaces:
         description: "Also compare Library, Nexus inbox and Settings landing (not with News/Mira)"
         required: false
@@ -50,6 +55,7 @@ jobs:
       INCLUDE_MIRA_METRIC: ${{ inputs.include_mira_metric }}
       INCLUDE_MIRA_READ_ALOUD: ${{ inputs.include_mira_read_aloud }}
       INCLUDE_APP_SURFACES: ${{ inputs.include_app_surfaces }}
+      INCLUDE_GAMES: ${{ inputs.include_games }}
       EXPO_NO_TELEMETRY: "1"
       TZ: UTC
     steps:
@@ -75,6 +81,8 @@ jobs:
           [[ "$INCLUDE_NEWS" != true || "$INCLUDE_MIRA_METRIC" != true ]] || { echo "::error::Select at most one optional visual area"; exit 1; }
           [[ "$INCLUDE_MIRA_READ_ALOUD" == true || "$INCLUDE_MIRA_READ_ALOUD" == false ]] || exit 1
           [[ "$INCLUDE_APP_SURFACES" == true || "$INCLUDE_APP_SURFACES" == false ]] || exit 1
+          [[ "$INCLUDE_GAMES" == true || "$INCLUDE_GAMES" == false ]] || exit 1
+          [[ "$INCLUDE_GAMES" != true || ( "$INCLUDE_NEWS" != true && "$INCLUDE_MIRA_METRIC" != true && "$INCLUDE_MIRA_READ_ALOUD" != true && "$INCLUDE_APP_SURFACES" != true ) ]] || { echo "::error::Select at most one optional visual area"; exit 1; }
           [[ "$INCLUDE_APP_SURFACES" != true || ( "$INCLUDE_NEWS" != true && "$INCLUDE_MIRA_METRIC" != true && "$INCLUDE_MIRA_READ_ALOUD" != true ) ]] || { echo "::error::Select at most one optional visual area"; exit 1; }
           [[ "$INCLUDE_MIRA_READ_ALOUD" != true || "$INCLUDE_MIRA_METRIC" == true ]] || { echo "::error::Read-aloud requires explicit Mira metric capture"; exit 1; }
           mkdir -p "$REVIEW_DIR"/{apk,shots}
@@ -89,6 +97,7 @@ jobs:
           python3 expo/native-news-visual-check.py
           python3 expo/native-mira-metric-visual-check.py
           python3 expo/native-app-surfaces-visual-check.py
+          python3 expo/native-games-visual-check.py
       - name: Verify originating successful workflow and merged source
         id: provenance
         env:
@@ -148,6 +157,7 @@ jobs:
           if [[ "$INCLUDE_MIRA_METRIC" == true ]]; then extra+=(--include-mira-metric); fi
           if [[ "$INCLUDE_MIRA_READ_ALOUD" == true ]]; then extra+=(--include-mira-read-aloud); fi
           if [[ "$INCLUDE_APP_SURFACES" == true ]]; then extra+=(--include-app-surfaces); fi
+          if [[ "$INCLUDE_GAMES" == true ]]; then extra+=(--include-games); fi
           python3 expo/native-visual-smoke.py capture "$REVIEW_DIR/apk" "$REVIEW_DIR/shots" "${extra[@]}"
       - uses: actions/checkout@v4
         with:
@@ -176,6 +186,10 @@ jobs:
             cp ../expo/native-mira-metric-visual-web.fixture.ts.txt tests/browser/alo-native-mira-metric-visual.fixture.spec.ts
             ALO_NATIVE_VISUAL_SHOTS="$REVIEW_DIR/shots" npx --no-install playwright test tests/browser/alo-native-mira-metric-visual.fixture.spec.ts --workers=1
           fi
+          if [[ "$INCLUDE_GAMES" == true ]]; then
+            cp ../expo/native-games-visual-web.fixture.ts.txt tests/browser/alo-native-games-visual.fixture.spec.ts
+            ALO_NATIVE_VISUAL_SHOTS="$REVIEW_DIR/shots" npx --no-install playwright test tests/browser/alo-native-games-visual.fixture.spec.ts --workers=1
+          fi
           if [[ "$INCLUDE_APP_SURFACES" == true ]]; then
             cp ../expo/native-app-surfaces-visual-web.fixture.ts.txt tests/browser/alo-native-app-surfaces-visual.fixture.spec.ts
             # Profile-look sync intentionally does not run with the default Lovable
@@ -199,6 +213,7 @@ jobs:
           if [[ "$INCLUDE_MIRA_METRIC" == true ]]; then extra+=(--include-mira-metric); fi
           if [[ "$INCLUDE_MIRA_READ_ALOUD" == true ]]; then extra+=(--include-mira-read-aloud); fi
           if [[ "$INCLUDE_APP_SURFACES" == true ]]; then extra+=(--include-app-surfaces); fi
+          if [[ "$INCLUDE_GAMES" == true ]]; then extra+=(--include-games); fi
           python3 expo/native-visual-smoke.py compare "$REVIEW_DIR/shots" "${extra[@]}"
       - uses: actions/upload-artifact@v4
         if: always()

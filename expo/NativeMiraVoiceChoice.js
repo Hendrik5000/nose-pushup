@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
+import Volume2 from "lucide-react-native/icons/volume-2";
 import { View, Text, Pressable, useTheme } from "./Theme";
 import { NATIVE_MIRA_TEMPOS } from "./native-mira-voice-choice";
 
-const sub = { color: "#b9b9b9", fontSize: 13, lineHeight: 19 };
-const title = { color: "#fafafa", fontSize: 15, fontWeight: "600", lineHeight: 20 };
+const sub = { color: "#b9b9b9", fontSize: 14, lineHeight: 20 };
+const title = { color: "#fafafa", fontSize: 16, fontWeight: "600", lineHeight: 22 };
 
 function Button({
   label,
@@ -13,9 +14,12 @@ function Button({
   disabled = false,
   selected,
   main = false,
+  accent = false,
+  segment = false,
+  Icon,
 }) {
   const { light } = useTheme();
-  const active = selected || main;
+  const active = selected || main || accent;
   return (
     <Pressable
       originalColors
@@ -27,18 +31,47 @@ function Button({
       style={{
         minHeight: 44,
         padding: 10,
-        borderRadius: 13,
-        backgroundColor: active ? (light ? "#171717" : "#fafafa") : light ? "#ededed" : "#272727",
+        borderRadius: accent || segment ? 999 : 13,
+        ...(segment
+          ? { flex: 1, alignItems: "center" }
+          : accent
+            ? { alignSelf: "flex-start", paddingHorizontal: 20 }
+            : {}),
+        backgroundColor:
+          accent || (segment && selected)
+            ? "#9cddf6"
+            : segment
+              ? "transparent"
+              : active
+                ? light
+                  ? "#171717"
+                  : "#fafafa"
+                : light
+                  ? "#ededed"
+                  : "#272727",
+        flexDirection: Icon ? "row" : "column",
+        alignItems: Icon || segment ? "center" : undefined,
+        gap: Icon ? 8 : 0,
         opacity: disabled ? 0.5 : 1,
         justifyContent: "center",
       }}
     >
+      {Icon && <Icon size={18} color="#142637" />}
       <Text
         originalColors
         style={{
-          color: active ? (light ? "white" : "#171717") : light ? "#171717" : "#fafafa",
-          fontSize: 14,
-          fontWeight: "600",
+          color:
+            accent || (segment && selected)
+              ? "#142637"
+              : active
+                ? light
+                  ? "white"
+                  : "#171717"
+                : light
+                  ? "#171717"
+                  : "#fafafa",
+          fontSize: accent ? 16 : 14,
+          fontWeight: active ? "700" : "500",
         }}
       >
         {label}
@@ -141,12 +174,73 @@ export function NativeMiraVoiceChoice({
   }
   return (
     <View style={{ gap: 10 }}>
+      <View
+        style={{
+          borderLeftWidth: 3,
+          borderLeftColor: "#9cddf6",
+          paddingLeft: 14,
+          paddingVertical: 3,
+        }}
+      >
+        <Text style={{ ...title, fontWeight: "400", fontSize: 17, lineHeight: 24 }}>
+          {selected?.language?.startsWith("en")
+            ? "Hello, I am Mira. This is how my voice sounds."
+            : "Hallo, ich bin Mira. Morgen um neun Uhr passt dein Lauf am besten. Soll ich ihn eintragen?"}
+        </Text>
+      </View>
+      <Button
+        accent
+        Icon={Volume2}
+        label="Anhören"
+        accessibilityLabel="Stimme anhören"
+        disabled={!ready || saving || listStatus !== "ready" || (!!draft.voice && !selected)}
+        press={preview}
+      />
+      {(previewStatus === "Stimme wird vorbereitet …" ||
+        previewStatus === "Beispiel wird vorgelesen.") && (
+        <Button
+          label="Wiedergabe stoppen"
+          press={() => {
+            stop();
+            setPreviewStatus("Wiedergabe gestoppt.");
+          }}
+        />
+      )}
+      {!!previewStatus && (
+        <Text accessibilityLiveRegion="polite" style={sub}>
+          {previewStatus}
+        </Text>
+      )}
+
+      <Text style={title}>Tempo</Text>
+      <View
+        style={{
+          flexDirection: "row",
+          gap: 4,
+          padding: 4,
+          borderRadius: 999,
+          borderWidth: 1,
+          borderColor: "#88888844",
+        }}
+      >
+        {NATIVE_MIRA_TEMPOS.map((item) => (
+          <Button
+            key={item.value}
+            segment
+            label={item.label}
+            selected={draft.tempo === item.value}
+            disabled={saving}
+            press={() => {
+              if (allowed()) {
+                stop();
+                setDraft({ ...draft, tempo: item.value });
+              }
+            }}
+          />
+        ))}
+      </View>
+
       <Text style={title}>Stimme</Text>
-      <Text style={sub}>
-        Android-Systemstimmen, die auf diesem Gerät verfügbar sind. Der Hersteller des
-        Sprachausgabedienstes kann Netzwerkstimmen verwenden; Alo startet keine kostenpflichtige
-        KI-Anfrage.
-      </Text>
       <Button
         accessibilityLabel="Stimme auswählen"
         label={
@@ -199,41 +293,11 @@ export function NativeMiraVoiceChoice({
         disabled={listStatus === "loading" || saving}
         press={refresh}
       />
-      <Text style={title}>Sprechtempo</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        {NATIVE_MIRA_TEMPOS.map((item) => (
-          <Button
-            key={item.value}
-            label={item.label}
-            selected={draft.tempo === item.value}
-            disabled={saving}
-            press={() => {
-              if (allowed()) {
-                stop();
-                setDraft({ ...draft, tempo: item.value });
-              }
-            }}
-          />
-        ))}
-      </View>
-      <Button
-        label="Stimme anhören"
-        disabled={!ready || saving || listStatus !== "ready" || (!!draft.voice && !selected)}
-        press={preview}
-      />
-      <Button
-        label="Wiedergabe stoppen"
-        disabled={!previewStatus}
-        press={() => {
-          stop();
-          setPreviewStatus("Wiedergabe gestoppt.");
-        }}
-      />
-      {!!previewStatus && (
-        <Text accessibilityLiveRegion="polite" style={sub}>
-          {previewStatus}
-        </Text>
-      )}
+
+      <Text style={sub}>
+        Android-Systemstimmen auf diesem Gerät. Der Sprachausgabedienst kann Netzwerkstimmen
+        verwenden; Alo startet keine kostenpflichtige KI-Anfrage.
+      </Text>
       <Button
         main
         label="Übernehmen"
