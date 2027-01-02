@@ -3,6 +3,7 @@ import { Alert, AppState, Pressable, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { Chess } from "chess.js";
 import { useTheme } from "./Theme";
+import { GameMenu, GameControls } from "./NativeGameSettings";
 import { useLocal } from "./MarketBlocks";
 import { pieceArt, PRACTICE_PUZZLES } from "./chess-web";
 import { initialMatch, replay, validMatch, takeBack, think } from "./chess-match";
@@ -22,7 +23,7 @@ function Piece({ piece }) {
     </Svg>
   );
 }
-export function Board({ uid }) {
+export function Board({ uid, options, current }) {
   const [match, save, ready] = useLocal("chess.v1." + uid, initialMatch, validMatch);
   const [paused, pause] = useState(false),
     [flipped, flip] = useState(false),
@@ -162,6 +163,11 @@ export function Board({ uid }) {
           Deine aktuelle Stellung bleibt unverändert. Mira wartet, bis du fortsetzt.
         </Text>
         {button("Weiterspielen", () => pause(false), true)}
+        {options && (
+          <GameMenu reduced={!options.ready || options.value.reduceMenuMotion}>
+            <GameControls options={options} current={current} />
+          </GameMenu>
+        )}
       </View>
     );
   return (
@@ -273,7 +279,10 @@ export function Board({ uid }) {
           ? "Mira konnte keinen legalen Zug finden."
           : thinking
             ? "Mira überlegt einen Zug …"
-            : notice || "Wähle eine eigene Figur. Alle legalen Zielfelder werden markiert."}
+            : notice ||
+              (!options || (options.ready && options.value.showHints)
+                ? "Wähle eine eigene Figur. Alle legalen Zielfelder werden markiert."
+                : "")}
       </Text>
       {error && button("Erneut versuchen", () => failed(false))}
       {task ? (

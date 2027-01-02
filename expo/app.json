@@ -2,13 +2,13 @@
   "expo": {
     "name": "Alo",
     "slug": "alo-native",
-    "version": "1.0.20",
+    "version": "1.0.21",
     "scheme": "app.lovable.nosypushup",
     "icon": "./icon.png",
     "newArchEnabled": false,
     "android": {
       "package": "app.lovable.nosypushup",
-      "versionCode": 20261253,
+      "versionCode": 20261254,
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize"
     },

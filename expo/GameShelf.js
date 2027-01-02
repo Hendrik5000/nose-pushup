@@ -5,6 +5,7 @@ import Info from "lucide-react-native/icons/info";
 import { View, Text, Pressable, LinearGradient } from "./Theme";
 import { GameCover } from "./MarketArt";
 import { useLocal, title, sub, panel, Action } from "./MarketBlocks";
+import { GameMenu, useGameOptions } from "./NativeGameSettings";
 import { Board } from "./ChessBoard";
 import { games } from "./games";
 import {
@@ -39,7 +40,30 @@ const button = {
   alignItems: "center",
   justifyContent: "center",
 };
-export function GameShelf({ uid }) {
+function GameInfo({ g, uid }) {
+  const { value, ready } = useGameOptions(uid, g.game);
+  return (
+    <View style={{ ...panel, width: "100%" }}>
+      <GameMenu reduced={!ready || value.reduceMenuMotion}>
+        <Text style={title}>{g.title}</Text>
+        <Text style={sub}>{g.description}</Text>
+        <Text style={title}>{g.inputs.map(gameInputLabel).join(" · ")}</Text>
+        {ready && value.showHints && <Text style={sub}>{g.instructions}</Text>}
+        <Text style={sub}>{g.modes}</Text>
+        <Text style={sub}>
+          {g.game === "chess"
+            ? "Android · Zu zweit oder gegen Mira"
+            : "Noch nicht auf Android spielbar"}
+        </Text>
+      </GameMenu>
+    </View>
+  );
+}
+function ChessSession({ uid, current }) {
+  const options = useGameOptions(uid, "chess");
+  return <Board uid={uid} options={options} current={current} />;
+}
+export function GameShelf({ uid, current }) {
   const [store, save, ready] = useLocal(
     "games.shelf." + uid,
     { favorites: [], lastPlayed: {} },
@@ -65,7 +89,7 @@ export function GameShelf({ uid }) {
     return (
       <View style={{ gap: 12 }}>
         <Action press={() => play(false)}>Alle Spiele</Action>
-        <Board uid={uid} />
+        <ChessSession uid={uid} current={current} />
       </View>
     );
   return (
@@ -231,20 +255,7 @@ export function GameShelf({ uid }) {
                   </View>
                 </Pressable>
               </View>
-              {expanded && (
-                <View style={{ ...panel, width: "100%" }}>
-                  <Text style={title}>{g.title}</Text>
-                  <Text style={sub}>{g.description}</Text>
-                  <Text style={title}>{g.inputs.map(gameInputLabel).join(" · ")}</Text>
-                  <Text style={sub}>{g.instructions}</Text>
-                  <Text style={sub}>{g.modes}</Text>
-                  <Text style={sub}>
-                    {g.game === "chess"
-                      ? "Android · Zu zweit oder gegen Mira"
-                      : "Noch nicht auf Android spielbar"}
-                  </Text>
-                </View>
-              )}
+              {expanded && <GameInfo uid={uid} g={g} />}
             </React.Fragment>
           );
         })}

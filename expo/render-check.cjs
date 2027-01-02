@@ -929,6 +929,68 @@ for (const width of [320, 394, 768]) {
 }
 react.useState = originalState;
 console.log("Health tabs JSX passed");
+{
+  const { NativeHealthSettings, WatchPreferences } = load("./Health");
+  const blocks = load("./MarketBlocks"),
+    original = blocks.useLocal,
+    theme = appearance;
+  try {
+    for (const light of [false, true])
+      for (const width of [320, 390, 768]) {
+        appearance = { ...theme, light };
+        cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+        let current = true,
+          closed = false;
+        const account = { owner: "u", epoch: 1, current: () => current };
+        const props = { account, uid: "u", close: () => (closed = true) };
+        const saved = new Map();
+        blocks.useLocal = (k, init, valid) => [
+          saved.get(k) ?? init,
+          (v) => {
+            assert(valid(v));
+            saved.set(k, v);
+          },
+          true,
+        ];
+        const screen = NativeHealthSettings(props);
+        const tree = JSON.stringify(screen);
+        for (const label of [
+          "Alo Health",
+          "Health Connect öffnen",
+          "Werte manuell erfassen",
+          "Galaxy Watch",
+          "Apple Watch",
+          "Pixel Watch",
+          "Garmin",
+          "Fitbit",
+          "Andere",
+          "Uhr merken",
+        ])
+          assert(tree.includes(label), label);
+        assert(!tree.includes("Dein Tag"));
+        screen.props.onRequestClose();
+        assert(closed);
+        const press = (node, label) =>
+          metricNodes(node, (n) => n.props?.accessibilityLabel === label)[0].props.onPress();
+        press(screen, "Uhr merken");
+        assert.deepEqual(saved.get("health.watch.u"), ["galaxy"]);
+        const withWatch = WatchPreferences(props);
+        assert(JSON.stringify(withWatch).includes("Samsung Health"));
+        current = false;
+        press(withWatch, "Gerät entfernen");
+        assert.deepEqual(saved.get("health.watch.u"), ["galaxy"]);
+        current = true;
+        press(WatchPreferences(props), "Gerät entfernen");
+        assert.deepEqual(saved.get("health.watch.u"), []);
+      }
+  } finally {
+    blocks.useLocal = original;
+    appearance = theme;
+  }
+  console.log(
+    "Health settings: six brand choices, manual entry, back, removal and stale account at 320/390/768 both themes passed",
+  );
+}
 // Verify the storage transition from the old pin array without touching real accounts.
 async function dockStorageTest() {
   const saved = new Map([
@@ -1232,7 +1294,7 @@ function simulateChess() {
   const state = [],
     refs = [];
   const { Board } = load("./ChessBoard");
-  function renderBoard() {
+  function renderBoard(options) {
     let i = 0;
     react.useState = (init) => {
       const k = i++;
@@ -1241,7 +1303,7 @@ function simulateChess() {
     };
     let n = 0;
     react.useRef = (value) => (refs[n++] ??= { current: value });
-    const ui = Board({ uid: "test" });
+    const ui = Board({ uid: "test", options, current: () => true });
     const buttons = [];
     function collect(item) {
       if (Array.isArray(item)) item.forEach(collect);
@@ -1281,6 +1343,12 @@ function simulateChess() {
     assert(renderBoard().xml.includes("Mira überlegt"));
     click("Pause");
     assert(renderBoard().xml.includes("Partie pausiert"));
+    assert(
+      renderBoard({
+        ready: true,
+        value: { showHints: false, reduceMenuMotion: true },
+      }).xml.includes("Menübewegungen reduzieren"),
+    );
     click("Weiterspielen");
     click("Matt in einem Zug");
     click("f7");
@@ -1298,6 +1366,61 @@ simulateChess();
 const shelf = load("./GameShelf").GameShelf;
 const { games } = load("./games");
 assert.equal(games.length, 4);
+{
+  const { NativeGameSettings, GameControls } = load("./NativeGameSettings");
+  const saved = react.useState,
+    theme = appearance;
+  try {
+    for (const light of [true, false])
+      for (const width of [320, 390, 768]) {
+        appearance = { ...theme, light };
+        cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
+        let selected = null,
+          closed = 0,
+          live = true;
+        const current = () => live;
+        const screen = () => {
+          let i = 0;
+          react.useState = (init) => (i++ === 0 ? [selected, (v) => (selected = v)] : saved(init));
+          return NativeGameSettings({ uid: "u", current, close: () => closed++ });
+        };
+        const button = (tree, label) =>
+          metricNodes(tree, (n) => n.props?.accessibilityLabel === label)[0];
+        for (const game of games) {
+          const menu = screen();
+          button(menu, game.title + " öffnen").props.onPress();
+          assert.equal(selected.game, game.game);
+          const detail = screen();
+          assert(button(detail, "Steuerungshinweise").props.disabled);
+          assert(button(detail, "Menübewegungen reduzieren").props.disabled);
+          detail.props.onRequestClose();
+          assert.equal(selected, null);
+        }
+        screen().props.onRequestClose();
+        assert.equal(closed, 1);
+        const changes = [];
+        const controls = GameControls({
+          current,
+          options: {
+            ready: true,
+            value: { showHints: true, reduceMenuMotion: false },
+            toggle: (key) => changes.push(key),
+          },
+        });
+        button(controls, "Steuerungshinweise").props.onPress();
+        button(controls, "Menübewegungen reduzieren").props.onPress();
+        live = false;
+        button(controls, "Steuerungshinweise").props.onPress();
+        assert.deepEqual(changes, ["showHints", "reduceMenuMotion"]);
+      }
+  } finally {
+    react.useState = saved;
+    appearance = theme;
+  }
+  console.log(
+    "Game settings: four details, back navigation, disabled loading and stale owner, 320/390/768 both themes passed",
+  );
+}
 for (const g of games) assert(load("./MarketArt").GameCover({ id: g.game }));
 for (const width of [320, 390, 768]) {
   cache["react-native"].useWindowDimensions = () => ({ width, height: 800 });
@@ -1550,9 +1673,9 @@ for (const light of [false, true])
     );
     for (const [query, label, page] of [
       ["Gemini API", "Mira-Einstellungen öffnen", "Mira-Einstellungen"],
-      ["Smartwatch", "Alo Health-Einstellungen öffnen", "Health"],
+      ["Smartwatch", "Alo Health-Einstellungen öffnen", "Health-Einstellungen"],
       ["Weckton", "Wecker-Einstellungen öffnen", "Wecker"],
-      ["Grafik Steuerung", "Spiele öffnen", "Spiele"],
+      ["Grafik Steuerung", "Spiele öffnen", "Spieleinstellungen"],
     ]) {
       const visits = [];
       const filtered = Account({
