@@ -219,6 +219,7 @@ function Shell({
       !Array.isArray(v) &&
       Object.values(v).every((t) => typeof t === "string"),
   );
+  const inboxEvent = useRef(null);
   const currentMarks = useRef(marks);
   currentMarks.current = marks;
   useEffect(() => {
@@ -921,8 +922,10 @@ function Shell({
     if (page === "Nexus")
       channel = db
         .channel("nexus-inbox-" + uid)
-        .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => {
-          if (!alive || debounce || !spotlightAccount.current()) return;
+        .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, (event) => {
+          if (!alive || !spotlightAccount.current() || routeNow.current !== "Nexus") return;
+          if (AppState.currentState === "active") inboxEvent.current?.(event);
+          if (debounce) return;
           debounce = setTimeout(() => {
             debounce = null;
             if (alive && spotlightAccount.current()) load();
@@ -1330,6 +1333,8 @@ function Shell({
               <View style={{ flex: 1, minHeight: 0 }}>
                 {page === "Nexus" && (
                   <NexusInbox
+                    inboxEvent={inboxEvent}
+                    current={() => spotlightAccount.current() && routeNow.current === "Nexus"}
                     key={uid}
                     items={items}
                     go={(p) => {
@@ -1381,6 +1386,14 @@ function Shell({
                       ref={scroll}
                       contentContainerStyle={{
                         padding: 16,
+                        ...(page === "Einstellungen" && !detail
+                          ? {
+                              paddingHorizontal: width <= 640 ? 12 : 16,
+                              width: "100%",
+                              maxWidth: 768,
+                              alignSelf: "center",
+                            }
+                          : {}),
                         ...(page === "Übungen" || page === "Werkzeuge"
                           ? {
                               width: "100%",

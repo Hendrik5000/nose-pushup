@@ -272,6 +272,17 @@ function Overview({
     (app) => !["Mira-Einstellungen", "Health", "Spiele"].includes(app),
   );
   const matches = extraShortcuts.filter((app) => matchesSettingsSearch(app, query));
+  const resultCount =
+    groups.reduce((sum, g) => sum + g.categories.length, 0) + matches.length + appMatches.length;
+  const heading = {
+    ...label,
+    paddingHorizontal: 8,
+    fontSize: 20.48,
+    fontWeight: "700",
+    letterSpacing: -0.7168,
+    marginBottom: 5.6,
+  };
+  const quiet = control.light ? "#f2f2f2" : "#1b1b1b";
   const state = {
     profile: profile.display_name,
     appearance: modes[control.mode],
@@ -514,10 +525,17 @@ function Overview({
   }
   return (
     <View style={{ gap: 20 }}>
-      <NativeSettingsSearchField query={query} filter={filter} />
+      <NativeSettingsSearchField
+        query={query}
+        filter={filter}
+        resultCount={resultCount}
+        backgroundColor={quiet}
+      />
       {!!appMatches.length && (
         <View style={{ gap: 4 }}>
-          <Text style={{ ...label, paddingHorizontal: 4, fontSize: 18 }}>App-Einstellungen</Text>
+          <Text accessibilityRole="header" style={heading}>
+            App-Einstellungen
+          </Text>
           <NativeAppSettingsResults query={query} go={go} />
         </View>
       )}
@@ -528,8 +546,10 @@ function Overview({
         </View>
       )}
       {groups.map((g) => (
-        <View key={g.title} style={{ gap: 4 }}>
-          <Text style={{ ...label, paddingHorizontal: 4, fontSize: 18 }}>{g.title}</Text>
+        <View key={g.title}>
+          <Text accessibilityRole="header" style={heading}>
+            {g.title}
+          </Text>
           {g.categories.map((id) => {
             const category = getProfileSettingsCategory(id),
               colors = settingsStops(SETTINGS_TURNS[id], control.light);
@@ -538,14 +558,21 @@ function Overview({
                 <Pressable
                   accessibilityLabel={category.title + " öffnen"}
                   accessibilityRole="button"
-                  style={{ ...row, minHeight: 64, paddingVertical: 10, gap: 12 }}
+                  style={({ pressed }) => ({
+                    ...row,
+                    minHeight: 60,
+                    paddingVertical: 6,
+                    paddingHorizontal: 8,
+                    borderRadius: 12,
+                    backgroundColor: pressed ? quiet : "transparent",
+                  })}
                   onPress={() => openSection(id)}
                 >
                   <LinearGradient
                     originalColors
                     colors={colors.background}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
+                    start={{ x: 0.1, y: -0.07 }}
+                    end={{ x: 0.9, y: 1.07 }}
                     style={{
                       width: 44,
                       height: 44,
@@ -558,7 +585,7 @@ function Overview({
                   </LinearGradient>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={label}>{category.title}</Text>
-                    <Text style={sub}>
+                    <Text style={{ ...sub, fontSize: 12, lineHeight: 19.5 }}>
                       {query.trim() ? category.subtitle : state[id] || category.subtitle}
                     </Text>
                   </View>
@@ -1124,7 +1151,7 @@ export function Account({
   };
   if (section) return <Overview {...props} />;
   return (
-    <View style={{ gap: 16 }}>
+    <View style={{ gap: 12 }}>
       <ProfileHero
         key={uid + ":" + (account?.epoch ?? "none")}
         {...{ uid, profile, go, control, account, contact, openWay, details }}

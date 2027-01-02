@@ -52,10 +52,18 @@ module.exports = function checkNativeAppSettings({ load, theme, width }) {
       assert(!button(blank, "Einstellungssuche zurücksetzen"));
       const search = NativeSettingsSearchField({
         query: "Gemini API",
+        resultCount: 1,
         filter: (v) => queries.push(v),
       });
       const field = button(search, "In Einstellungen suchen");
       assert.equal(field.props.submitBehavior, "blurAndSubmit");
+      assert.equal(field.props.accessibilityHint, "Ein Treffer gefunden");
+      assert.equal(field.props.autoComplete, "off");
+      assert.equal(field.props.autoCorrect, false);
+      assert.equal(
+        button(blank, "In Einstellungen suchen").props.accessibilityHint,
+        "Suche nach Einstellung, App oder Kurzbeschreibung.",
+      );
       field.props.onSubmitEditing();
       const clear = button(search, "Einstellungssuche zurücksetzen");
       assert.equal(clear.props.style.minWidth, 44);
