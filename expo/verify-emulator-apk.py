@@ -114,8 +114,8 @@ def check_zip(apk, bundle):
             if filename.endswith(".dex"):
                 assert b"alomiraquicktile" not in data, "Production quick tile implementation leaked into offline APK"
                 assert b"aloquickaccesswidget" not in data, "Production widget implementation leaked into offline APK"
-                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"getnotificationreadiness", b"opennotificationsettings", b"getdevicereminderstatus", b"scheduledevicereminder", b"canceldevicereminder"] if x in data)
-        assert len(found) == 10, "Native health/fog/text/live timer modules or settings/reminder methods missing"
+                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"getnotificationreadiness", b"opennotificationsettings", b"getdevicereminderstatus", b"scheduledevicereminder", b"canceldevicereminder", b"alodevicecheck", b"getdevicestatus"] if x in data)
+        assert len(found) == 12, "Native health/fog/text/live timer modules or settings/reminder/device status methods missing"
 
 
 def run_aapt(aapt, *args):

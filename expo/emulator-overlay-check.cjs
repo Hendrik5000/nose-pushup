@@ -162,6 +162,25 @@ assert(!guarded["index.js"].includes("openAuthSessionAsync("));
 assert(guarded["native-launcher-linking.js"].includes("getInitialURL: async () => null"));
 assert(!guarded["native-launcher-linking.js"].includes('from "react-native"'));
 assert.equal(guarded["AloQuickAccessWidget.kt"], "package app.lovable.nosypushup\n");
+assert.equal(guarded["DeviceCheck.kt"], offlineSources["DeviceCheck.kt"]);
+assert(guarded["NativeConnectionCheck.js"].includes("NativeModules.AloDeviceCheck"));
+assert.throws(
+  () =>
+    isolateEmulatorExternalNavigation({
+      ...offlineSources,
+      "DeviceCheck.kt": offlineSources["DeviceCheck.kt"] + "// unreviewed",
+    }),
+  /Review native device status source/,
+);
+assert.throws(
+  () =>
+    isolateEmulatorExternalNavigation({
+      ...offlineSources,
+      "NativeConnectionCheck.js":
+        offlineSources["NativeConnectionCheck.js"] + "\nNativeModules.AloDeviceCheck.other()",
+    }),
+  /Review native device status binding/,
+);
 assert.equal(guarded["AloMiraQuickTile.kt"], "package app.lovable.nosypushup\n");
 assert.throws(
   () =>
