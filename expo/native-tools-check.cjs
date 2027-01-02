@@ -166,6 +166,7 @@ function field(tree, label, content) {
 }
 async function run() {
   await import("./native-prompt-shelf-check.mjs");
+  await import("./native-capsule-check.mjs");
   const catalog = load("./native-tool-catalog"),
     { nativeToolColors } = load("./app-icon-colors");
   const { ToolsCatalogView, ToolModal } = load("./NativeToolsApp");
@@ -354,6 +355,82 @@ async function run() {
     assert.equal(screen(), null);
     reset();
   }
+  {
+    const { NativeCapsule } = load("./NativeCapsule");
+    const { createCapsuleStore } = load("./native-capsule");
+    let day = "2027-01-31",
+      valid = true,
+      owner = "capsule-ui";
+    const store = createCapsuleStore(dailyVault, () => day);
+    const props = () => ({
+      tone: nativeToolColors(90, false),
+      uid: owner,
+      current: () => valid,
+      today: () => day,
+      store,
+    });
+    const screen = () => render(NativeCapsule, props());
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+    const message = "Nur für später\nZweite Zeile";
+    screen();
+    await settle();
+    field(screen(), "Nachricht an dein späteres Ich", message);
+    press(screen(), "Eigener Tag");
+    field(screen(), "Eigenes Öffnungsdatum", "2027-02-01");
+    press(screen(), "Verschließen");
+    await settle();
+    assert(text(screen()).includes("Noch 1 Tag"));
+    assert(!text(screen()).includes(message));
+    assert(
+      !nodes(
+        screen(),
+        (n) =>
+          n.type === "Pressable" && String(n.props.accessibilityLabel).startsWith("Jetzt öffnen"),
+      ).length,
+    );
+    press(screen(), "Kapsel 1 entfernen");
+    await settle();
+    assert(!text(screen()).includes("Noch 1 Tag"));
+    press(screen(), "Rückgängig");
+    await settle();
+    assert(text(screen()).includes("Noch 1 Tag"));
+    reset();
+    screen();
+    await settle();
+    assert(text(screen()).includes("Noch 1 Tag"));
+    day = "2027-02-01";
+    press(screen(), "Datum aktualisieren");
+    press(screen(), "Jetzt öffnen · Kapsel 1");
+    await settle();
+    assert(text(screen()).includes(message));
+    const oldLetter = screen();
+    owner = "capsule-other";
+    assert.equal(screen(), null);
+    await settle();
+    assert(!text(screen()).includes(message));
+    press(oldLetter, "Zurück zu den Kapseln");
+    assert.deepEqual(await store.read(owner, () => true), []);
+    owner = "capsule-ui";
+    screen();
+    await settle();
+    const old = screen();
+    assert(text(old).includes("Noch einmal lesen"));
+    owner = "capsule-other";
+    screen();
+    await settle();
+    owner = "capsule-ui";
+    screen();
+    await settle();
+    press(old, "Noch einmal lesen · Kapsel 1");
+    await settle();
+    assert(!text(screen()).includes(message));
+    press(screen(), "Noch einmal lesen · Kapsel 1");
+    await settle();
+    assert(text(screen()).includes(message));
+    valid = false;
+    assert.equal(screen(), null);
+    reset();
+  }
   const { StrengthPanel, PlatesPanel, WarmupPanel, ClipboardPanel } = load("./NativeToolPanels");
   const { nativeDockAreaTurn, nativeDockStops } = load("./app-icon-colors");
   assert.equal(nativeDockAreaTurn("Übungen"), -160);
@@ -378,6 +455,7 @@ async function run() {
       .map((t) => t.id)
       .sort(),
     [
+      "capsule",
       "cards",
       "clip",
       "countdown",
