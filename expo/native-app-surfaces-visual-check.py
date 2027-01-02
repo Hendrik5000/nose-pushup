@@ -264,12 +264,19 @@ class SurfaceGuards(unittest.TestCase):
         self.assertFalse(helper.sleep_comparison_verified(rows))
 
     def test_body_draft_requires_exact_input_and_enabled_state(self):
-        field=ET.Element("node",{"class":"android.widget.EditText","enabled":"true","text":"cm"})
+        field=ET.Element("node",{"class":"android.widget.EditText","enabled":"true","text":"–"})
         save=ET.Element("node",{"clickable":"true","enabled":"false"})
         part=ET.Element("node",{"clickable":"true","enabled":"true","checked":"true"})
         rows=[("Umfang",100,field),("Für heute merken",200,save),("Bauch",50,part)]
         self.assertTrue(helper.body_draft(rows,False))
+        self.assertEqual(helper.body_initial_diagnostic(rows), "Synthetic body initial evidence: field=True empty=True saveDisabled=True selectedBauch=True")
         self.assertFalse(helper.body_draft(rows,True))
+        field.set("text","");self.assertTrue(helper.body_draft(rows,False))
+        for value in ("cm", "0", "82", "-"):
+            field.set("text", value);self.assertFalse(helper.body_draft(rows,False))
+        field.set("text","–");save.set("enabled","true");self.assertFalse(helper.body_draft(rows,False))
+        save.set("enabled","false");part.set("checked","false");self.assertFalse(helper.body_draft(rows,False))
+        part.set("checked","true")
         field.set("text","82");save.set("enabled","true")
         self.assertTrue(helper.body_draft(rows,True))
         self.assertFalse(helper.body_draft(rows,False))
