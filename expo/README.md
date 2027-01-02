@@ -259,3 +259,10 @@ Die Berechnungen aus sleep-log und extra-features werden über sync-web.cjs abge
 Die kompakte Karte zeigt vier Gelenkgruppen, aufeinanderfolgende Belastungstage, den Trend und sieben Tagesbalken. Die Werte sind Trainingsschätzungen. Grundlage sind gespeicherte Übungen des angemeldeten Kontos aus den letzten sieben lokalen Kalendertagen. Die Karte liest keine lokalen Selbsteinschätzungen und schreibt keine Gesundheitsdaten. Bei Fehlern kann die Abfrage wiederholt werden. Der Bereich **Berechnung & Datenstand** erklärt die Quelle.
 
 sync-web.cjs übernimmt die Berechnung aus recovery-calendar.ts mit den bereits synchronisierten Calisthenics-Daten. render-check.cjs prüft die Kontoabfrage, Seitenwechsel nach 500 Datensätzen, Datenlücken, Wiederholung, Trends und Details mit synthetischen Daten. Der Offline-Emulator verwendet weiter die isolierte Navigation für Health Connect.
+
+### 1.0.24 · Mira, Übungen und Gym
+
+- Mira → Seitenleiste → Mira Agent oder Mira Code. Native Motive aus HorizonScenes und 29 Code-Skills. Über **Mehr zum Auftrag** lassen sich Textdateien einfügen und kurze Aufgaben pro Konto auf diesem Gerät merken. Dateiinhalt vor dem Senden prüfen. Ungespeicherte Eingaben und Antworten gehen beim Schließen verloren.
+- Mira Agent kann lokale Rechen- und Trainingsbefehle wie `1RM 60 kg x 5` ausführen. Lokale Ergebnisse werden aus nachfolgenden KI-Anfragen herausgehalten. Für andere Textaufträge und Codevorschläge wird nach Bestätigung der vorhandene Alo-Endpunkt für Gemini verwendet. Mira Code kann den gespeicherten Repository-Namen ausdrücklich abrufen. Es gibt keinen Zugriff auf GitHub-Dateien, keine automatischen Commits oder PRs, keine Browser- oder Computersteuerung und keine Testausführung für generierten Code.
+- Die Übungsvorschau startet ab 60 Prozent Sichtbarkeit im Bildschirm. Die Figur entspricht der Übungsfamilie. Reduzierte Bewegung wird respektiert.
+- Health → Fitness → Gym-Besuche. Kalender und Datumslogik stammen aus der Web-App. Die Anzeige liest mit gym_get_visits. Nur die Bestätigung unter dem ausgewählten Tag löst gym_set_visit aus. Ein entfernter Besuchsmarker lässt Trainingssätze unverändert.

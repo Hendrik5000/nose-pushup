@@ -333,11 +333,23 @@ const art = [
   );
 sources.push(["MarketArt.tsx", art.replace(/ +$/gm, "")]);
 // The project-wide toolbox includes material explicitly excluded from Android.
-const codeSkills=read("alo-code/skills");
-const withoutToolbox=between(codeSkills,"export type CodeSkill", '  {\n    id: "alo-werkzeugkiste",');
-const rest=codeSkills.indexOf('  {\n    id:',codeSkills.indexOf("steps: wholeToolbox()"));
-if(rest<0)throw Error("Check Code skill list");
-sources.push(["work-skills.ts",withoutToolbox+codeSkills.slice(rest)]);
+const codeSkills = read("alo-code/skills");
+const withoutToolbox = between(
+  codeSkills,
+  "export type CodeSkill",
+  '  {\n    id: "alo-werkzeugkiste",',
+);
+const rest = codeSkills.indexOf("  {\n    id:", codeSkills.indexOf("steps: wholeToolbox()"));
+if (rest < 0) throw Error("Check Code skill list");
+sources.push(["work-skills.ts", withoutToolbox + codeSkills.slice(rest)]);
+sources.push([
+  "work-repository.ts",
+  between(
+    read("alo-code-repository-preference"),
+    "export function validCodeRepository",
+    "export const codeRepositoryKey",
+  ),
+]);
 sources.push(["gym-calendar.ts", read("../apps/training/gym-calendar")]);
 // Keep the Web summit, star field, tower and generated window paths in sync.
 let scenes = fs.readFileSync(path.join(root, "../components/alo/HorizonScenes.tsx"), "utf8");

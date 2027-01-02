@@ -1,3 +1,5 @@
+import { answerNativeMiraLocal } from "./mira-local-turn";
+import { validCodeRepository } from "./work-repository";
 import React, { useEffect, useRef, useState } from "react";
 import { Modal, AppState, KeyboardAvoidingView, NativeModules } from "react-native";
 import {
@@ -56,6 +58,23 @@ function Action({ name, icon, act, disabled, active }) {
     </Pressable>
   );
 }
+export async function savedRepository(client, uid, current) {
+  if (!uid || !current()) return null;
+  const auth = await client.auth.getUser();
+  if (!current() || auth.error || auth.data?.user?.id !== uid) return null;
+  const key = "alo-code-repository";
+  const { data, error } = await client
+    .from("alo_account_preferences")
+    .select("user_id,key,value")
+    .eq("user_id", uid)
+    .eq("key", key)
+    .limit(2);
+  if (!current() || error || data?.length !== 1) return null;
+  const row = data[0];
+  return row?.user_id === uid && row.key === key && validCodeRepository(row.value)
+    ? row.value
+    : null;
+}
 export function workPrompt(mode, input, skills) {
   if (!input.trim()) throw Error("Bitte einen Auftrag eingeben.");
   const task = mode === "code" ? withSkills(input.trim(), skills) : input.trim();
@@ -94,7 +113,37 @@ export function NativeWork({ mode, uid, account, close, settings }) {
     [skills, choose] = useState([]),
     [running, mark] = useState(false),
     [notice, report] = useState(""),
-    [confirm, ask] = useState(null);
+    [confirm, setConfirmation] = useState(null),
+    [repository, setRepository] = useState(null);
+  const latest = useRef(null),
+    picking = useRef(false),
+    draftVersion = useRef(0);
+  function ask(value) {
+    latest.current = value;
+    setConfirmation(value);
+  }
+  async function insertFile() {
+    if (!current() || picking.current || request.current) return;
+    picking.current = true;
+    const version = draftVersion.current;
+    ask(null);
+    try {
+      const file = await NativeModules.AloTextPicker.pick();
+      if (!current() || !file || version !== draftVersion.current || request.current) return;
+      const next = [draft, file].filter(Boolean).join("\n\n");
+      if (next.length > 5500) {
+        report("Text zu lang. Bitte füge nur den relevanten Ausschnitt ein.");
+        return;
+      }
+      change(next);
+      show(false);
+      report("Text eingefügt. Prüfe ihn vor dem Senden auf vertrauliche Daten.");
+    } catch {
+      if (current()) report("Textdatei konnte nicht gelesen werden.");
+    } finally {
+      picking.current = false;
+    }
+  }
   const [tasks, save, ready] = useLocal("work." + mode + "." + uid, [], validTasks);
   const request = useRef(null),
     live = useRef(true),
@@ -118,6 +167,7 @@ export function NativeWork({ mode, uid, account, close, settings }) {
     };
   }, []);
   function change(value) {
+    draftVersion.current++;
     write(value);
     ask(null);
     report("");
@@ -126,7 +176,7 @@ export function NativeWork({ mode, uid, account, close, settings }) {
     if (!current() || running) return;
     try {
       const content = workPrompt(mode, draft, skills);
-      ask({ content, draft, skills });
+      ask({ content, draft, skills, local: code ? null : answerNativeMiraLocal(draft) });
       show(false);
       report("");
     } catch (e) {
@@ -138,6 +188,7 @@ export function NativeWork({ mode, uid, account, close, settings }) {
       !current() ||
       request.current ||
       !confirm ||
+      latest.current !== confirm ||
       confirm.draft !== draft ||
       confirm.skills !== skills
     )
@@ -148,20 +199,24 @@ export function NativeWork({ mode, uid, account, close, settings }) {
     ask(null);
     const valid = () => current() && request.current === controller && !controller.signal.aborted;
     try {
-      const reply = await askMira(
-        db,
-        uid,
-        turns.flatMap((t) => [
-          { role: "user", content: t.task },
-          { role: "assistant", content: t.reply },
-        ]),
-        confirm.content,
-        controller.signal,
-        undefined,
-        { account, onReceipt: () => {} },
-      );
+      const reply =
+        confirm.local ??
+        (await askMira(
+          db,
+          uid,
+          turns
+            .filter((t) => !t.local)
+            .flatMap((t) => [
+              { role: "user", content: t.task },
+              { role: "assistant", content: t.reply },
+            ]),
+          confirm.content,
+          controller.signal,
+          undefined,
+          { account, onReceipt: () => {} },
+        ));
       if (!valid()) return;
-      setTurns((old) => [...old, { task: draft.trim(), reply }]);
+      setTurns((old) => [...old, { task: draft.trim(), reply, local: confirm.local !== null }]);
       write("");
       choose([]);
     } catch {
@@ -203,7 +258,13 @@ export function NativeWork({ mode, uid, account, close, settings }) {
             <Action name="Zurück" icon={Back} act={close} />
             <View style={{ ...center, flex: 1 }}>
               <Text style={ink}>{name}</Text>
-              <Text style={sub}>{code ? "Noch nicht verbunden" : "Gemini 3.1 Flash-Lite"}</Text>
+              <Text style={sub}>
+                {code
+                  ? repository
+                    ? repository + " · nicht verbunden"
+                    : "Noch nicht verbunden"
+                  : "Gemini 3.1 Flash-Lite"}
+              </Text>
             </View>
             <Action
               name="Neu anfangen"
@@ -233,6 +294,38 @@ export function NativeWork({ mode, uid, account, close, settings }) {
           >
             {menu ? (
               <View style={panel}>
+                <Action name="Textdatei einfügen" act={insertFile} />
+                {code ? (
+                  <>
+                    <Action
+                      name="Repository aus Alo-Konto lesen"
+                      act={async () => {
+                        const value = await savedRepository(db, uid, current).catch(() => null);
+                        if (current()) {
+                          setRepository(value);
+                          report(
+                            value
+                              ? "Nur der Name wurde geladen. Kein Zugriff auf Repository-Dateien."
+                              : "Kein bestätigtes Repository verfügbar.",
+                          );
+                        }
+                      }}
+                    />
+                    {!!repository && (
+                      <Text selectable style={sub}>
+                        {repository}
+                      </Text>
+                    )}
+                  </>
+                ) : (
+                  <Action
+                    name="1RM berechnen"
+                    act={() => {
+                      change("1RM 60 kg x 5");
+                      show(false);
+                    }}
+                  />
+                )}
                 <Text style={ink}>Gemerkte Aufträge</Text>
                 <Action name="Auftrag merken" act={remember} disabled={!ready || !draft.trim()} />
                 {tasks.map((t, i) => (
@@ -347,8 +440,9 @@ export function NativeWork({ mode, uid, account, close, settings }) {
               <View style={panel}>
                 <Text style={ink}>Auftrag starten?</Text>
                 <Text style={sub}>
-                  Dein Text, ausgewählte Skills und bisherige Nachrichten dieses Fensters gehen an
-                  Google Gemini über Alo. Es können Kosten entstehen. Keine Zugangsdaten senden.
+                  {confirm.local !== null
+                    ? "Dieser Auftrag wird auf deinem Gerät berechnet. Keine KI-Anfrage."
+                    : "Dein Text, ausgewählte Skills und bisherige KI-Nachrichten dieses Fensters gehen an Google Gemini über Alo. Es können Kosten entstehen. Keine Zugangsdaten senden."}
                 </Text>
                 <View style={row}>
                   <Action name="Abbrechen" act={() => ask(null)} />

@@ -1055,7 +1055,7 @@ console.log("Health tabs JSX passed");
 // Verify the storage transition from the old pin array without touching real accounts.
 async function verifyGymWork() {
   const { gymCall, NativeGym } = load("./NativeGym");
-  const { workPrompt, NativeWork } = load("./NativeWork");
+  const { workPrompt, NativeWork, savedRepository } = load("./NativeWork");
   const { monthDayRange, mondayFirstMonthGrid, gymDateJump } = load("./gym-calendar");
   const account = { owner: "u", epoch: 1, current: () => active };
   let active = true;
@@ -1084,6 +1084,28 @@ async function verifyGymWork() {
   await assert.rejects(pending);
   assert.equal(log.length, 3);
   active = true;
+  const pref = { user_id: "u", key: "alo-code-repository", value: "test/repo" };
+  const store = {
+    auth: fake.auth,
+    from(table) {
+      assert.equal(table, "alo_account_preferences");
+      return {
+        select() {
+          return this;
+        },
+        eq() {
+          return this;
+        },
+        limit: async () => ({ data: [pref] }),
+      };
+    },
+  };
+  assert.equal(await savedRepository(store, "u", () => true), "test/repo");
+  pref.value = "https://invalid.example/path";
+  assert.equal(await savedRepository(store, "u", () => true), null);
+  pref.value = "test/repo";
+  pref.user_id = "other";
+  assert.equal(await savedRepository(store, "u", () => true), null);
   assert(workPrompt("code", "Beispiel", ["planen"]).includes("## Planen"));
   assert.throws(() => workPrompt("agent", " ", []));
   assert.throws(() => workPrompt("code", "X".repeat(6000), []));
@@ -1141,13 +1163,20 @@ async function verifyGymWork() {
     find("Dein Auftrag").onChangeText("Plane eine Woche");
     find("Auftrag starten").onPress();
     assert.equal(calls, 0);
+    const cancelled = find("Starten").onPress;
     find("Abbrechen").onPress();
+    await cancelled();
     assert.equal(calls, 0);
     find("Auftrag starten").onPress();
     const start = find("Starten").onPress;
     await Promise.all([start(), start()]);
     assert.equal(calls, 1);
     assert(JSON.stringify(render()).includes("Beispielantwort"));
+    find("Dein Auftrag").onChangeText("1RM 60 kg x 5");
+    find("Auftrag starten").onPress();
+    assert(JSON.stringify(render()).includes("Keine KI-Anfrage"));
+    await find("Starten").onPress();
+    assert.equal(calls, 1);
   } finally {
     rn.KeyboardAvoidingView = prev;
     appearance = before;
