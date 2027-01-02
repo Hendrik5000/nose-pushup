@@ -1,5 +1,6 @@
 import { NativeQr } from "./NativeQr";
 import { NativeQuickCapture } from "./NativeQuickCapture";
+import { NativeCollections } from "./NativeCollections";
 import { NativeSavedSearchTool } from "./NativeSavedSearch";
 import { NativeMuscles } from "./NativeMuscles";
 import { NativeStudy } from "./NativeStudy";
@@ -386,6 +387,7 @@ export function ToolModal({
     studio =
       tool.id === "qr" ||
       tool.id === "capture" ||
+      tool.id === "collections" ||
       tool.id === "study" ||
       tool.id === "board" ||
       tool.id === "image" ||
@@ -496,6 +498,9 @@ export function ToolModal({
               {tool.id === "search" && <NativeSavedSearchTool {...{ uid, current, openTool }} />}
               {tool.id === "capture" && (
                 <NativeQuickCapture {...{ tone, uid, current, openTool }} />
+              )}
+              {tool.id === "collections" && (
+                <NativeCollections {...{ tone, uid, current, openTool }} />
               )}
               {tool.id === "sleepfit" && <NativeSleepFit {...{ tone, uid, current }} />}
               {tool.id === "muscles" && (

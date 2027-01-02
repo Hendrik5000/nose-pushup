@@ -243,6 +243,22 @@ async function run() {
     },
     tools: nativeToolColors,
   });
+  await require("./native-collections-view-test.cjs")({
+    load,
+    render,
+    reset,
+    nodes,
+    text,
+    press,
+    field,
+    tools: nativeToolColors,
+    dimensions: (v) => {
+      dimensions = v;
+    },
+    theme: (v) => {
+      light = v;
+    },
+  });
   await require("./native-quick-capture-check.cjs")({
     load,
     render,
@@ -1105,6 +1121,7 @@ async function run() {
       "cards",
       "check",
       "clip",
+      "collections",
       "countdown",
       "diary",
       "grades",
@@ -1281,7 +1298,7 @@ async function run() {
       );
       press(measured, "Werkzeug schließen");
       assert.equal(closed, 1);
-      for (const id of ["travel", "inbox", "board", "study"]) {
+      for (const id of ["travel", "inbox", "board", "study", "collections"]) {
         reset();
         const studioModal = render(ToolModal, { ...modalProps, tool: catalog.nativeTool(id) });
         assert.equal(nodes(studioModal, (n) => n.type === "Modal")[0].props.transparent, false);
