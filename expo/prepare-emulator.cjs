@@ -228,12 +228,12 @@ import { Linking } from "./emulator-external-navigation";`,
 // Entire reviewed production Mira module is excluded from disposable offline UI builds.
 function isolateMiraLiveStatus(output) {
   for (const [file, sha] of [
-    ["NativeMiraLiveStatus.js", "b2bc2e0caca41dc0204c2b1454d78cf9c569298ff1256151497374b29c4ed521"],
+    ["NativeMiraLiveStatus.js", "41eac76c71476f30abf1c27d75fabc96e3ef7b8cc34b3641dbe29900592e46a1"],
     [
       "native-mira-live-status.js",
-      "45c0a978f6bcb38103edeeaee70ee12bd196bfb923e3336f9efb1fba1fbb3720",
+      "fb57141e722ad56436fbb6f02728d940dc0aa37411d1fcde8b2e2ee5a0a4d513",
     ],
-    ["LiveTimerBridge.kt", "dfd73cc30fca5f0706d1a2fc68789310a76a64bc7a59ea147b990bd90cda7541"],
+    ["LiveTimerBridge.kt", "3e31dbae33b5b098dae1f27580a0b446213fd138e0cbf4f66f64b97b2b38715e"],
   ]) {
     if (
       typeof output[file] !== "string" ||

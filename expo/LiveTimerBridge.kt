@@ -229,6 +229,7 @@ class LiveTimerBridge(private val context: ReactApplicationContext) : ReactConte
     private var miraToken: String? = null
     private var miraDeadline = 0L
     private var miraHostPaused = false
+    private var miraPhase = "ready"
 
     private val miraLifecycle = object : com.facebook.react.bridge.LifecycleEventListener {
         override fun onHostResume() { synchronized(this@LiveTimerBridge) { miraHostPaused = false } }
@@ -260,6 +261,7 @@ class LiveTimerBridge(private val context: ReactApplicationContext) : ReactConte
         if (miraToken != null) manager.cancel(miraId)
         miraToken = null
         miraDeadline = 0L
+        miraPhase = "ready"
     }
 
     private fun postMiraStatus(phase: String): String {
@@ -282,6 +284,7 @@ class LiveTimerBridge(private val context: ReactApplicationContext) : ReactConte
         val effective = if (miraHostPaused ||
             context.lifecycleState != com.facebook.react.common.LifecycleState.RESUMED) "paused" else phase
         val active = effective in setOf("listening", "thinking", "speaking")
+        miraPhase = effective
         val status = when (effective) {
             "listening" -> "Sprachdialog · hört zu"
             "thinking" -> "Sprachdialog · antwortet gleich"
@@ -300,9 +303,11 @@ class LiveTimerBridge(private val context: ReactApplicationContext) : ReactConte
             .setOngoing(active)
             .setTimeoutAfter(if (active) remaining else minOf(remaining, 60_000L))
         // The paused/ready voice dialog is NOT an ongoing activity eligible for promotion.
-        if (active && Build.VERSION.SDK_INT >= 36) builder.addExtras(Bundle().apply {
-            putBoolean("android.requestPromotedOngoing", true)
-        })
+        if (active && Build.VERSION.SDK_INT >= 36) {
+            builder.addExtras(Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
+            // Concise genuine live status for eligible Android chips, not a call/media notification.
+            builder.setShortCriticalText("Mira")
+        }
         manager.notify(miraId, builder.build())
         return "posted"
     }
@@ -344,17 +349,84 @@ class LiveTimerBridge(private val context: ReactApplicationContext) : ReactConte
         } catch (_: Exception) { promise.resolve(false) }
     }
 
+    /** Read actual settings, without changing settings, creating channels or posting. */
+    private fun miraReadiness(): String {
+        if (!available()) return "unsupported"
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            return "permission"
+        if (!manager.areNotificationsEnabled()) return "notifications-off"
+        val channel = manager.getNotificationChannel(miraChannel)
+        if (channel?.importance == NotificationManager.IMPORTANCE_NONE) return "channel-disabled"
+        if (Build.VERSION.SDK_INT < 36) return "unsupported-version"
+        if (channel != null && channel.importance <= NotificationManager.IMPORTANCE_MIN) return "channel-min"
+        if (!manager.canPostPromotedNotifications()) return "promotion-off"
+        return if (channel == null) "channel-new" else "ready"
+    }
+
+    @ReactMethod
+    fun getMiraLiveReadiness(promise: Promise) {
+        try { promise.resolve(miraReadiness()) }
+        catch (_: Exception) { promise.resolve("failed") }
+    }
+
+    /** Explicit foreground tap, own-package/own-channel only, no arbitrary intent. */
+    @ReactMethod
+    fun openMiraLiveSettings(target: String, promise: Promise) {
+        try {
+            if (!available() || miraHostPaused ||
+                context.lifecycleState != com.facebook.react.common.LifecycleState.RESUMED) {
+                promise.resolve(false); return
+            }
+            val action = when (target) {
+                "promotion" -> {
+                    if (Build.VERSION.SDK_INT < 36) { promise.resolve(false); return }
+                    Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS
+                }
+                "channel" -> if (manager.getNotificationChannel(miraChannel) != null)
+                    Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                "app" -> Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                else -> { promise.resolve(false); return }
+            }
+            val intent = Intent(action).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                if (action == Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    putExtra(Settings.EXTRA_CHANNEL_ID, miraChannel)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            promise.resolve(true)
+        } catch (_: Exception) { promise.resolve(false) }
+    }
+
     @ReactMethod
     @Synchronized
     fun getMiraLiveStatus(token: String, promise: Promise) {
         try {
             if (!available()) { promise.resolve("unsupported"); return }
-            if (miraToken != token || miraDeadline <= System.currentTimeMillis() || miraNotification() == null) {
-                promise.resolve("not-posted"); return
+            val readiness = miraReadiness()
+            if (readiness in setOf("permission", "notifications-off", "channel-disabled")) {
+                if (miraToken == token) clearMira()
+                promise.resolve(readiness); return
+            }
+            if (miraToken != token) { promise.resolve("not-posted"); return }
+            if (miraDeadline <= System.currentTimeMillis()) {
+                clearMira(); promise.resolve("expired"); return
             }
             val notification = miraNotification()
-            promise.resolve(if (Build.VERSION.SDK_INT >= 36 && notification != null &&
-                (notification.flags and Notification.FLAG_PROMOTED_ONGOING) != 0) "promoted" else "standard")
+            if (notification == null) { promise.resolve("not-posted"); return }
+            // Paused/ready are intentionally standard, even on a promotion-capable phone.
+            // Never report a promotion from a previous notification update.
+            if (miraHostPaused || miraPhase == "paused") { promise.resolve("paused"); return }
+            if (miraPhase == "ready") { promise.resolve("idle"); return }
+            promise.resolve(when {
+                Build.VERSION.SDK_INT < 36 -> "unsupported-version"
+                (notification.flags and Notification.FLAG_PROMOTED_ONGOING) != 0 -> "promoted"
+                readiness == "channel-min" -> "channel-min"
+                readiness == "promotion-off" -> "promotion-off"
+                !notification.hasPromotableCharacteristics() -> "ineligible"
+                else -> "standard"
+            })
         } catch (_: Exception) { promise.resolve("failed") }
     }
 }

@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 (async () => {
-  const { createMiraLiveStatusController } = await import("./native-mira-live-status.js");
+  const { createMiraLiveStatusController, getMiraLiveDiagnostic, isLiveStatusEnabled } = await import("./native-mira-live-status.js");
   let phase = "ready";
   let calls = [];
   let observed = "standard";
@@ -40,7 +40,21 @@ const assert = require("node:assert/strict");
   phase = "paused";
   await c.update();
   assert.deepEqual(calls.at(-1), ["show", "test-session-token", "paused", false]);
-  observed = "not-posted";
+  observed = "paused";
+  assert.equal(await c.inspect(), "paused");
+  assert(isLiveStatusEnabled("paused"));
+  for (const result of ["idle", "unsupported-version", "promotion-off", "channel-min", "ineligible", "standard"]) {
+    observed = result;
+    assert.equal(await c.inspect(), result);
+    assert(isLiveStatusEnabled(result));
+  }
+  assert.equal(getMiraLiveDiagnostic("standard", "promotion-off").settings, "promotion");
+  assert.equal(getMiraLiveDiagnostic("paused", "channel-disabled").settings, "channel");
+  assert.equal(getMiraLiveDiagnostic("inactive", "permission").settings, "app");
+  assert.match(getMiraLiveDiagnostic("idle", "ready").message, /wartet/);
+  assert.match(getMiraLiveDiagnostic("promoted", "ready").message, /tatsächlich/);
+  assert.match(getMiraLiveDiagnostic("standard", "unsupported-version").readinessMessage, /noch nicht/);
+    observed = "not-posted";
   assert.equal(await c.inspect(), "dismissed");
   assert.deepEqual(calls.at(-1), ["cancel", "test-session-token"]);
   const count = calls.length;
@@ -48,6 +62,13 @@ const assert = require("node:assert/strict");
   await c.update();
   assert.equal(calls.length, count);
   assert.equal(await c.start(), "posted");
+  observed = "channel-disabled";
+  assert.equal(await c.inspect(), "channel-disabled");
+  assert(!isLiveStatusEnabled("channel-disabled"));
+  assert.deepEqual(calls.at(-1), ["cancel", "test-session-token"]);
+  const revokedCount = calls.length;
+  await c.update();
+  assert.equal(calls.length, revokedCount);
   await c.dispose();
   assert.deepEqual(calls.at(-1), ["cancel", "test-session-token"]);
   const before = calls.length;
