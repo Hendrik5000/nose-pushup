@@ -926,7 +926,12 @@ export function Health({ uid, go, account }) {
               reload();
             }}
           />
-          <NativeHealthExtra key={day} uid={uid} account={account} day={day} />
+          <NativeHealthExtra
+            key={uid + ":" + (account?.epoch ?? "none") + ":" + day}
+            uid={uid}
+            account={account}
+            day={day}
+          />
           <View style={panel}>
             <Text style={heading}>Datenquellen</Text>
             {[...new Set(entries.map((e) => healthSource(e.source) || "Manuell"))].map((source) => {
@@ -950,8 +955,9 @@ export function Health({ uid, go, account }) {
 import { Platform, NativeModules, PermissionsAndroid } from "react-native";
 import { saveImport } from "./health-data";
 import { BASE_HEALTH, readBaseHealth } from "./health-base-scope";
+import { healthPreviewPermissionState } from "./health-preview-permissions";
 
-function Connect({ uid, account, day, entry, update }) {
+export function Connect({ uid, account, day, entry, update }) {
   const [preview, set] = useState(null),
     [selected, select] = useState([]),
     [chosen, choose] = useState([]),
@@ -980,6 +986,17 @@ function Connect({ uid, account, day, entry, update }) {
       live.current = false;
     };
   }, []);
+  useEffect(() => {
+    const listener = AppState.addEventListener("change", (state) => {
+      const snapshot = previewRef.current;
+      if (state !== "active" || !snapshot || !valid()) return;
+      const current = () => valid() && previewRef.current === snapshot;
+      verifyPreviewPermissions(snapshot, current).then((result) => {
+        if (result === "denied" && current()) revokePreview();
+      });
+    });
+    return () => listener.remove();
+  }, [uid, day, account?.epoch]);
   const available =
     Platform.OS === "android" &&
     Platform.Version >= 34 &&
@@ -995,6 +1012,17 @@ function Connect({ uid, account, day, entry, update }) {
   function clearPreview() {
     setPreview(null);
     setSelected([]);
+  }
+  function revokePreview() {
+    clearPreview();
+    info("Leserechte fehlen oder wurden entzogen. Bitte die Werte erneut auswählen und laden.");
+  }
+  function verifyPreviewPermissions(data, current) {
+    return healthPreviewPermissionState(
+      BASE_HEALTH.filter((m) => Object.hasOwn(data, m.key)).map((m) => m.id),
+      current,
+      (name) => PermissionsAndroid.check(name),
+    );
   }
   async function run(task) {
     if (!valid() || lock.current) return;
@@ -1032,6 +1060,10 @@ function Connect({ uid, account, day, entry, update }) {
     if (result.status === "failed") return info("Health Connect konnte nicht gelesen werden.");
     if (!result.preview) return info("Heute sind keine freigegebenen Messwerte verfügbar.");
     const data = result.preview;
+    const current = () => valid() && chosenRef.current === chosen;
+    const grant = await verifyPreviewPermissions(data, current);
+    if (!current()) return;
+    if (grant !== "granted") return revokePreview();
     setPreview(data);
     setSelected(
       BASE_HEALTH.filter((m) => data[m.key] > 0 && !(entry?.[m.key] > 0)).map((m) => m.key),
@@ -1040,8 +1072,14 @@ function Connect({ uid, account, day, entry, update }) {
   }
   async function save() {
     const current = () =>
-      valid() && previewRef.current === preview && selectedRef.current === selected;
+      valid() &&
+      AppState.currentState === "active" &&
+      previewRef.current === preview &&
+      selectedRef.current === selected;
     if (!preview || !selected.length || !current()) return;
+    const grant = await verifyPreviewPermissions(preview, current);
+    if (!current()) return;
+    if (grant !== "granted") return revokePreview();
     const saved = await saveImport(db, uid, preview, selected, current);
     if (!current()) return;
     update(saved);
@@ -1138,6 +1176,8 @@ function Connect({ uid, account, day, entry, update }) {
         label="Health Connect öffnen"
         action={async () => {
           if (!valid() || lock.current) return;
+          clearPreview();
+          info("");
           try {
             await Linking.sendIntent("android.health.connect.action.HEALTH_HOME_SETTINGS");
           } catch {

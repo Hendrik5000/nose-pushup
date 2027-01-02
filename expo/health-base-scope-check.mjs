@@ -159,3 +159,50 @@ assert.equal(
 console.log(
   "Health Connect: metric-scoped permission/read, strict preview, stale owner/day and sparse explicit save tests passed",
 );
+
+const { healthPreviewPermissionState } = await import("./health-preview-permissions.ts");
+const checks = [];
+const check = async (permission) => {
+  checks.push(permission);
+  return true;
+};
+assert.equal(await healthPreviewPermissionState(["STEPS", "SLEEP"], () => true, check), "granted");
+assert.deepEqual(checks.splice(0), [permission("STEPS"), permission("SLEEP")]);
+assert.equal(await healthPreviewPermissionState(["WRITE_STEPS"], () => true, check), "denied");
+assert.equal(await healthPreviewPermissionState(["STEPS", "STEPS"], () => true, check), "denied");
+assert.deepEqual(checks, []);
+assert.equal(
+  await healthPreviewPermissionState(
+    ["STEPS"],
+    () => true,
+    async () => false,
+  ),
+  "denied",
+);
+assert.equal(
+  await healthPreviewPermissionState(
+    ["STEPS"],
+    () => true,
+    async () => {
+      throw Error("OS unavailable");
+    },
+  ),
+  "denied",
+);
+let currentPreview = true;
+assert.equal(
+  await healthPreviewPermissionState(
+    ["STEPS", "SLEEP"],
+    () => currentPreview,
+    async (name) => {
+      checks.push(name);
+      currentPreview = false;
+      return true;
+    },
+  ),
+  "stale",
+);
+assert.deepEqual(checks.splice(0), [permission("STEPS")]);
+console.log(
+  "Health Connect: existing OS grant rechecks only, revoked and stale results fail closed",
+);

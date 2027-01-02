@@ -2231,9 +2231,15 @@ async function run() {
     let liveHealth = true;
     const owner = { owner: "health-owner", epoch: 1, current: () => liveHealth };
     let requested = [],
-      readCalls = [];
+      readCalls = [],
+      checks = [],
+      granted = true;
     native.Platform.Version = 34;
     native.PermissionsAndroid = {
+      check: async (name) => {
+        checks.push(name);
+        return granted;
+      },
       requestMultiple: async (names) => {
         requested.push(names);
         return Object.fromEntries(names.map((name) => [name, "granted"]));
@@ -2258,12 +2264,117 @@ async function run() {
     assert(!text(health).includes("2,5 km"));
     assert.deepEqual(requested, [["android.permission.health.READ_HEART_RATE"]]);
     assert.deepEqual(readCalls, [["HEART_RATE"]]);
+    assert.deepEqual(checks, ["android.permission.health.READ_HEART_RATE"]);
+    granted = false;
+    appListener("active");
+    await settle();
+    health = render(NativeHealthExtra, props);
+    assert(!text(health).includes("72 bpm"));
+    assert(text(health).includes("Leserechte fehlen oder wurden entzogen"));
+    assert.deepEqual(readCalls, [["HEART_RATE"]], "resume only rechecks OS grant, no read");
+    granted = true;
+    press(health, "Ausgewählte Werte laden");
+    await settle();
+    health = render(NativeHealthExtra, props);
+    assert(text(health).includes("72 bpm"));
     press(health, "Vorschau ausblenden");
     assert(!text(render(NativeHealthExtra, props)).includes("72 bpm"));
     liveHealth = false;
     assert.equal(render(NativeHealthExtra, props), null);
     reset();
     delete native.Platform.Version;
+    delete native.NativeModules.AloHealth;
+    delete native.PermissionsAndroid;
+  }
+  {
+    const { localDay } = load("./health-data");
+    const day = localDay();
+    let liveHealth = true,
+      granted = true,
+      reads = 0,
+      authReads = 0,
+      writes = 0,
+      updates = 0;
+    const owner = { owner: "health-base-owner", epoch: 1, current: () => liveHealth };
+    const previousDb = cache["./client"].db;
+    cache["./client"].db = {
+      auth: {
+        getSession: async () => {
+          authReads++;
+          return { data: { session: { user: { id: owner.owner } } }, error: null };
+        },
+      },
+      from: (table) => {
+        assert.equal(table, "health_entries");
+        return {
+          upsert: (data) => {
+            writes++;
+            assert.deepEqual(data, {
+              user_id: owner.owner,
+              day,
+              source: "health_connect",
+              steps: 1234,
+            });
+            return { select: () => ({ single: async () => ({ data: { day, steps: 1234 } }) }) };
+          },
+        };
+      },
+    };
+    native.Platform.Version = 34;
+    native.AppState.currentState = "active";
+    native.PermissionsAndroid = {
+      requestMultiple: async (names) => Object.fromEntries(names.map((name) => [name, "granted"])),
+      check: async (name) => {
+        assert.equal(name, "android.permission.health.READ_STEPS");
+        return granted;
+      },
+    };
+    native.NativeModules.AloHealth = {
+      readSelectedToday: async (ids) => {
+        assert.deepEqual(ids, ["STEPS"]);
+        reads++;
+        return { day, steps: 1234 };
+      },
+    };
+    const { Connect } = load("./Health");
+    const props = { uid: owner.owner, account: owner, day, entry: null, update: () => updates++ };
+    const screen = () => render(Connect, props);
+    press(screen(), "Schritte lesen");
+    press(screen(), "Ausgewählte heutige Werte laden");
+    await settle();
+    assert(text(screen()).includes("1.234"));
+    granted = false;
+    press(screen(), "Im Alo-Konto speichern");
+    await settle();
+    assert(!text(screen()).includes("1.234"));
+    assert(text(screen()).includes("Leserechte fehlen oder wurden entzogen"));
+    assert.equal(authReads, 0, "revoked grant cannot start an account write");
+    assert.equal(writes, 0);
+    granted = true;
+    press(screen(), "Ausgewählte heutige Werte laden");
+    await settle();
+    assert(text(screen()).includes("1.234"));
+    granted = false;
+    appListener("active");
+    await settle();
+    assert(!text(screen()).includes("1.234"));
+    assert.equal(reads, 2, "resume never reads fresh health data");
+    assert.equal(writes, 0);
+    granted = true;
+    press(screen(), "Ausgewählte heutige Werte laden");
+    await settle();
+    press(screen(), "Im Alo-Konto speichern");
+    await settle();
+    assert.equal(authReads, 1);
+    assert.equal(writes, 1);
+    assert.equal(updates, 1);
+    assert(text(screen()).includes("Gesundheitsdaten gespeichert"));
+    liveHealth = false;
+    assert.equal(screen(), null);
+    reset();
+    cache["./client"].db = previousDb;
+    delete native.Platform.Version;
+    delete native.AppState.currentState;
     delete native.NativeModules.AloHealth;
     delete native.PermissionsAndroid;
   }

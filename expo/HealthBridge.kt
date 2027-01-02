@@ -89,6 +89,9 @@ class HealthBridge(private val context: ReactApplicationContext) : ReactContextB
             val jobs = mutableListOf<() -> Unit>()
             var failures = 0
             var successes = 0
+            val returned = mutableSetOf<String>()
+            fun stillGranted(permission: String) =
+                context.checkSelfPermission("android.permission.health.READ_" + permission) == PackageManager.PERMISSION_GRANTED
             fun next() {
                 if (scoped && context.lifecycleState != LifecycleState.RESUMED) {
                     promise.reject("read", "Bitte öffne Alo erneut.")
@@ -97,23 +100,37 @@ class HealthBridge(private val context: ReactApplicationContext) : ReactContextB
                 if (jobs.isNotEmpty()) jobs.removeAt(0).invoke()
                 else if (failures > 0 && (!scoped || successes == 0)) promise.reject("read", "Health Connect konnte nicht gelesen werden.")
                 else {
+                    // A grant can be revoked while a later aggregate is pending.
+                    // Do not return an earlier value under a now-revoked grant.
+                    if (returned.any { !stillGranted(it) }) {
+                        promise.reject("denied", "Leserechte wurden entzogen.")
+                        return
+                    }
                     if (scoped) result.putBoolean("partial", failures > 0)
                     promise.resolve(result)
                 }
             }
             fun <T:Any> add(permission:String, metric:AggregationType<T>, key:String, convert:(T)->Double) {
-                if (permission !in requested || context.checkSelfPermission("android.permission.health.READ_"+permission) != PackageManager.PERMISSION_GRANTED) return
+                if (permission !in requested || !stillGranted(permission)) return
                 jobs.add {
                     // Permissions may have changed while an earlier aggregate was running.
-                    if (context.checkSelfPermission("android.permission.health.READ_"+permission) != PackageManager.PERMISSION_GRANTED) {
+                    if (!stillGranted(permission)) {
                         failures++; next()
                     } else try {
                         val query = AggregateRecordsRequest.Builder<T>(filter).addAggregationType(metric).build()
                         service.aggregate(query,context.mainExecutor,object:OutcomeReceiver<AggregateRecordsResponse<T>,HealthConnectException>{
                             override fun onResult(response:AggregateRecordsResponse<T>){
+                                if (!stillGranted(permission)) {
+                                    failures++
+                                    next()
+                                    return
+                                }
                                 successes++
                                 val value = response.get(metric)?.let(convert)
-                                if (value != null && value.isFinite() && value >= 0 && value <= Int.MAX_VALUE.toDouble()) result.putInt(key,value.roundToInt())
+                                if (value != null && value.isFinite() && value >= 0 && value <= Int.MAX_VALUE.toDouble()) {
+                                    result.putInt(key,value.roundToInt())
+                                    returned.add(permission)
+                                }
                                 next()
                             }
                             override fun onError(error:HealthConnectException){ failures++; next() }
