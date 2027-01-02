@@ -13,7 +13,7 @@ import {
 
 export const promptShelf = createPromptShelf(vault);
 const travelShelf = createPromptShelf(vault, "travel");
-const inboxShelf = createPromptShelf(vault, "inbox");
+export const inboxShelf = createPromptShelf(vault, "inbox");
 const label = { color: "#fafafa", fontSize: 15, fontWeight: "600" };
 const sub = { color: "#bbb", fontSize: 13, lineHeight: 19 };
 const field = {

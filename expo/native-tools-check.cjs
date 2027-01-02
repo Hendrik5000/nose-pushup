@@ -168,6 +168,7 @@ async function run() {
   await import("./native-prompt-shelf-check.mjs");
   await import("./native-capsule-check.mjs");
   await import("./native-capsule-date-check.mjs");
+  await import("./native-incoming-share-check.mjs");
   await import("./native-world-check.mjs");
   await import("./native-device-check-check.mjs");
   const catalog = load("./native-tool-catalog"),
@@ -452,6 +453,76 @@ async function run() {
     assert.equal(JSON.parse(storage.get("tools.inbox.share-ui"))[0].tag, "Reise");
     valid = false;
     assert.equal(screen(), null);
+    reset();
+  }
+  {
+    const { NativeShareReview } = load("./NativeShareReview");
+    const { inboxShelf } = load("./NativePromptShelf");
+    let authorized = true,
+      pending = true,
+      alerts = 0;
+    native.Alert = {
+      alert: () => {
+        alerts++;
+      },
+    };
+    const account = { owner: "incoming-review-ui", epoch: 1, current: () => authorized };
+    const record = Object.freeze({
+      id: 1,
+      owner: account.owner,
+      epoch: 1,
+      text: "https://example.invalid/untrusted",
+    });
+    const props = {
+      record,
+      account,
+      accountLabel: "Synthetic account",
+      isPending: (r) => pending && r === record,
+      finish: (r) => {
+        if (!pending || r !== record) return false;
+        pending = false;
+        return true;
+      },
+    };
+    const screen = () => render(NativeShareReview, props);
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+    const initial = screen();
+    assert(text(initial).includes("Synthetic account"));
+    assert.deepEqual(await inboxShelf.read(account.owner, () => true), []);
+    assert.equal(
+      nodes(
+        initial,
+        (n) => n.type === "TextInput" && n.props.accessibilityLabel === "Geteilter Text",
+      )[0].props.value,
+      record.text,
+    );
+    field(screen(), "Titel des geteilten Texts", "Gespeicherter Link");
+    field(screen(), "Ordner des geteilten Texts", "Test");
+    press(screen(), "In Sharebox speichern");
+    await settle();
+    const [saved] = await inboxShelf.read(account.owner, () => true);
+    assert.deepEqual(
+      { title: saved.title, text: saved.text, tag: saved.tag },
+      { title: "Gespeicherter Link", text: record.text, tag: "Test" },
+    );
+    assert.equal(alerts, 1);
+    assert.equal(screen(), null);
+    assert.deepEqual(await inboxShelf.read("other-share-review", () => true), []);
+    pending = true;
+    reset();
+    const old = screen();
+    authorized = false;
+    press(old, "In Sharebox speichern");
+    await settle();
+    assert.equal((await inboxShelf.read(account.owner, () => true)).length, 1);
+    assert.equal(alerts, 1);
+    reset();
+    authorized = true;
+    pending = true;
+    press(screen(), "Verwerfen");
+    assert.equal(screen(), null);
+    assert.equal((await inboxShelf.read(account.owner, () => true)).length, 1);
+    delete native.Alert;
     reset();
   }
   {

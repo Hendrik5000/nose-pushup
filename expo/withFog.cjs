@@ -10,6 +10,7 @@ const {
 } = require("./android-launcher-shortcuts.cjs");
 const { addHomeWidget, installHomeWidget } = require("./android-home-widget.cjs");
 const { addQuickTile, installQuickTile } = require("./android-quick-tile.cjs");
+const { addIncomingShare } = require("./android-incoming-share.cjs");
 const fs = require("node:fs"),
   path = require("node:path");
 function install(src, root) {
@@ -34,6 +35,7 @@ function install(src, root) {
     path.join(__dirname, "CapsuleDatePicker.kt"),
     path.join(dir, "CapsuleDatePicker.kt"),
   );
+  fs.copyFileSync(path.join(__dirname, "IncomingShare.kt"), path.join(dir, "IncomingShare.kt"));
   const anchor = "PackageList(this).packages.apply {";
   if (!src.includes(anchor)) throw Error("Expo Android package registration changed");
   return src.includes("add(FogPackage())")
@@ -92,6 +94,7 @@ module.exports = (config) => {
     addLauncherShortcuts(mod.modResults.manifest);
     addHomeWidget(mod.modResults.manifest);
     addQuickTile(mod.modResults.manifest);
+    addIncomingShare(mod.modResults.manifest);
     return mod;
   });
   config = withAppBuildGradle(config, (mod) => {
@@ -113,6 +116,7 @@ if (require.main === module) {
     addLauncherShortcuts(data.manifest);
     addHomeWidget(data.manifest);
     addQuickTile(data.manifest);
+    addIncomingShare(data.manifest);
     fs.writeFileSync(manifest, new xml.Builder({ headless: true }).buildObject(data) + "\n");
   });
   const app = "android/app/build.gradle";

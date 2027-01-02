@@ -22,6 +22,8 @@ verify_widget = runpy.run_path(str(root / "verify-home-widget.py"))["verify_widg
 verify_widget(aapt, apk, build / "outputs/bundle/release/app-release.aab", manifest)
 verify_quick_tile = runpy.run_path(str(root / "verify-quick-tile.py"))["verify_quick_tile"]
 verify_quick_tile(aapt, apk, build / "outputs/bundle/release/app-release.aab", manifest)
+verify_share = runpy.run_path(str(root / "verify-incoming-share.py"))["verify_incoming_share"]
+verify_share(apk, build / "outputs/bundle/release/app-release.aab", manifest)
 
 bundle = (build / "generated/assets/createBundleReleaseJsAndAssets/index.android.bundle").read_bytes()
 for suffix, prefix in [("apk", ""), ("bundle", "base/")]:
@@ -40,8 +42,8 @@ for suffix, prefix in [("apk", ""), ("bundle", "base/")]:
             for word in ("neonhain", "city-drive"):
                 assert word not in file.lower() and word.encode() not in data and word.encode("utf-16le") not in data, file
             if file.endswith(".dex"):
-                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"getnotificationreadiness", b"opennotificationsettings", b"getdevicereminderstatus", b"scheduledevicereminder", b"canceldevicereminder", b"alodevicecheck", b"getdevicestatus", b"alocapsuledate", b"choosedate"] if x in data)
+                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"getnotificationreadiness", b"opennotificationsettings", b"getdevicereminderstatus", b"scheduledevicereminder", b"canceldevicereminder", b"alodevicecheck", b"getdevicestatus", b"alocapsuledate", b"choosedate", b"aloincomingshare", b"armshare", b"disarmshare", b"takeshare"] if x in data)
                 spotlight_copy_found |= b"copyresult" in data
-        assert len(found) == 14, "Native health/fog/text/live timer/date modules or settings/reminder/device status methods missing"
+        assert len(found) == 18, "Native health/fog/text/live timer/date/share modules or settings/reminder/device status methods missing"
         assert spotlight_copy_found, "Native Spotlight clipboard method missing"
         print(path.name, "verified")

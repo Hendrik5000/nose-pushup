@@ -41,6 +41,9 @@ import {
   launcherNavigationMode,
 } from "./native-launcher-route";
 import { subscribeLauncherLinks } from "./native-launcher-linking";
+import { createIncomingShareReceiver } from "./native-incoming-share";
+import { nativeIncomingShareBridge } from "./native-incoming-share-bridge";
+import { NativeShareReview } from "./NativeShareReview";
 import { prepareSpotlightMiraDraft } from "./spotlight-mira-draft";
 import { preparePromptMiraDraft } from "./native-prompt-shelf";
 import {
@@ -183,7 +186,15 @@ function Login() {
   }
   return <Welcome {...{ login, email, password, E, P, busy }} />;
 }
-function Shell({ uid, spotlightAccount, accountContact, launcherIntent }) {
+function Shell({
+  uid,
+  spotlightAccount,
+  accountContact,
+  launcherIntent,
+  incomingShare,
+  sharePending,
+  shareDone,
+}) {
   const [stack, S] = useState(["Mira"]),
     page = stack.at(-1),
     [peer, C] = useState(null),
@@ -1765,6 +1776,13 @@ function Shell({ uid, spotlightAccount, accountContact, launcherIntent }) {
           <Dock dock={dock} go={go} active={activeTab} page={page} />
         </KeyboardAvoidingView>
       </SafeAreaView>
+      <NativeShareReview
+        record={incomingShare}
+        account={spotlightAccount}
+        accountLabel={accountContact || profile.display_name || "Aktuell angemeldetes Alo-Konto"}
+        isPending={sharePending}
+        finish={shareDone}
+      />
     </Theme.Provider>
   );
 }
@@ -1772,22 +1790,41 @@ import { GameShelf } from "./GameShelf";
 function App() {
   const [session, set] = useState(undefined);
   const [launcherIntent, setLauncherIntent] = useState(null);
+  const [incomingShare, setIncomingShare] = useState(null);
+  const shareReceiver = useRef(null);
   const accountScope = useRef(createSpotlightAccountScope()).current;
   useEffect(() => {
     const launcher = createLauncherRouteReceiver(setLauncherIntent);
     const stopLauncher = subscribeLauncherLinks(launcher);
+    const share = createIncomingShareReceiver(
+      nativeIncomingShareBridge(),
+      randomUUID,
+      setIncomingShare,
+      AppState.currentState === "active",
+    );
+    shareReceiver.current = share;
     const { data } = db.auth.onAuthStateChange((_, s) => {
       accountScope.update(s?.user.id ?? null);
       launcher.account(s ? accountScope.capture(s.user.id) : null);
+      // Anonymous or signed-out sessions never arm the external share target.
+      share.account(s?.user.is_anonymous === false ? accountScope.capture(s.user.id) : null);
       set(s);
     });
-    const sub = AppState.addEventListener("change", (s) =>
-      s === "active" ? db.auth.startAutoRefresh() : db.auth.stopAutoRefresh(),
-    );
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") {
+        db.auth.startAutoRefresh();
+        share.foreground();
+      } else {
+        db.auth.stopAutoRefresh();
+        share.background();
+      }
+    });
     return () => {
       accountScope.update(null);
       stopLauncher();
       launcher.close();
+      if (shareReceiver.current === share) shareReceiver.current = null;
+      share.close();
       data.subscription.unsubscribe();
       sub.remove();
     };
@@ -1802,6 +1839,9 @@ function App() {
           accountContact={session.user.is_anonymous === false ? session.user.email : undefined}
           spotlightAccount={spotlightAccount}
           launcherIntent={launcherIntent}
+          incomingShare={incomingShare}
+          sharePending={(record) => shareReceiver.current?.isCurrent(record) === true}
+          shareDone={(record) => shareReceiver.current?.dismiss(record) === true}
         />
       ) : (
         <SafeAreaView style={{ flex: 1, backgroundColor: "#000" }}>
