@@ -226,6 +226,17 @@ async function run() {
   assert(!button(replyMenu, "Antwortstil").props.disabled);
   assert(!button(replyMenu, "Mira-Gedächtnis").props.disabled);
   reset();
+  const workProps = { ...props, openWork: (mode) => events.push(mode) };
+  let work = render(NativeMiraSettings, workProps);
+  press(work, "Agent");
+  assert.equal(events.at(-1), "agent");
+  press(work, "Alo Code");
+  assert.equal(events.at(-1), "code");
+  active = false;
+  press(work, "Agent");
+  assert.equal(events.at(-1), "code");
+  active = true;
+  reset();
   let t = render(NativeMiraSettings, props);
   press(t, "KI-Anbieter");
   t = render(NativeMiraSettings, props);
@@ -251,6 +262,33 @@ async function run() {
   assert(JSON.stringify(hdr).includes("MiraMark"));
   press(hdr, "Mira-Einstellungen schließen");
   assert.equal(events.at(-1), "close");
+  reset();
+  active = true;
+  const { NativeMiraActivity } = load("./NativeMiraActivity");
+  const { createNativeMiraActivityStore } = load("./native-mira-activity");
+  const memory = new Map();
+  const activityStore = createNativeMiraActivityStore({
+    getItemAsync: async (k) => memory.get(k) ?? null,
+    setItemAsync: async (k, v) => {
+      memory.set(k, v);
+    },
+  });
+  await activityStore.append(uid, () => active, "shopping-add", 2);
+  const activityProps = { store: activityStore, account: props.account, current: props.current };
+  let history = render(NativeMiraActivity, activityProps);
+  await new Promise((resolve) => setImmediate(resolve));
+  history = render(NativeMiraActivity, activityProps);
+  assert(JSON.stringify(history).includes("Einkaufsliste ergänzt"));
+  press(history, "Lokales Protokoll löschen");
+  history = render(NativeMiraActivity, activityProps);
+  press(history, "Protokoll wirklich löschen");
+  await new Promise((resolve) => setImmediate(resolve));
+  history = render(NativeMiraActivity, activityProps);
+  assert(JSON.stringify(history).includes("Keine lokal verfügbaren Mira-Aktivitäten"));
+  assert.deepEqual(await activityStore.read(uid, () => active), []);
+  active = false;
+  history = render(NativeMiraActivity, activityProps);
+  assert(!JSON.stringify(history).includes("Einkaufsliste ergänzt"));
   reset();
   console.log(
     "Mira settings: Web groups, real modals, existing controls, read-only mic, owner guard and 320/390/768 both themes passed",

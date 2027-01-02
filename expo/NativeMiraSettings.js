@@ -24,6 +24,7 @@ import { NativeMiraModelNotice } from "./NativeMiraModelNotice";
 import { NativeMiraReplySettings } from "./NativeMiraReplySettings";
 import { NativeMiraVoiceChoice } from "./NativeMiraVoiceChoice";
 import { NativeMiraMemorySettings } from "./NativeMiraMemorySettings";
+import { NativeMiraActivity } from "./NativeMiraActivity";
 
 const typography = {
   color: "#fafafa",
@@ -221,6 +222,8 @@ export function NativeMiraSettings({
   account,
   gateway,
   replyClient,
+  activityStore,
+  openWork,
   receipt,
   voiceChoice,
   bottomInset = 0,
@@ -360,14 +363,24 @@ export function NativeMiraSettings({
           title: "Agent",
           icon: ListChecks,
           turn: -20,
-          state: missing,
+          state: openWork ? "Textaufträge · noch keine externen Aktionen" : missing,
+          action: openWork
+            ? () => {
+                if (current()) openWork("agent");
+              }
+            : undefined,
         },
         {
           id: "code",
           title: "Alo Code",
           icon: CodeXml,
           turn: 85,
-          state: missing,
+          state: openWork ? "Codevorschläge · kein Repositoryzugriff" : missing,
+          action: openWork
+            ? () => {
+                if (current()) openWork("code");
+              }
+            : undefined,
         },
       ],
     },
@@ -729,6 +742,7 @@ export function NativeMiraSettings({
                       Web-Nutzungsstatistik und Provider-Kontingente werden hier noch nicht
                       bestätigt.
                     </Text>
+                    <NativeMiraActivity store={activityStore} account={account} current={current} />
                     <Button
                       label="Gesprächsverlauf öffnen"
                       main

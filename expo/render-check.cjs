@@ -1053,6 +1053,142 @@ console.log("Health tabs JSX passed");
   );
 }
 // Verify the storage transition from the old pin array without touching real accounts.
+async function verifyGymWork() {
+  const { gymCall, NativeGym } = load("./NativeGym");
+  const { workPrompt, NativeWork, savedRepository } = load("./NativeWork");
+  const { monthDayRange, mondayFirstMonthGrid, gymDateJump } = load("./gym-calendar");
+  const account = { owner: "u", epoch: 1, current: () => active };
+  let active = true;
+  const log = [];
+  const day = "2024-02-29",
+    range = monthDayRange(new Date(2024, 1, 1, 12));
+  const fake = {
+    auth: { getUser: async () => ({ data: { user: { id: "u" } } }) },
+    rpc: async (name, args) => {
+      log.push([name, args]);
+      return { data: name === "gym_get_visits" ? [day] : null };
+    },
+  };
+  const call = (value, visit) => gymCall(fake, account, "u", () => active, value, visit);
+  assert.equal(mondayFirstMonthGrid(new Date(2024, 1, 1, 12))[31], day);
+  assert(!gymDateJump("2024-02-30", day));
+  assert.deepEqual(await call(range), [day]);
+  assert.deepEqual(log[0], ["gym_get_visits", { p_start: "2024-02-01", p_end: day }]);
+  for (const flag of [true, false]) {
+    await call(day, flag);
+    assert.deepEqual(log.at(-1), ["gym_set_visit", { p_day: day, p_attended: flag }]);
+  }
+  await assert.rejects(call("2099-12-31", true));
+  const pending = call(day, true);
+  active = false;
+  await assert.rejects(pending);
+  assert.equal(log.length, 3);
+  active = true;
+  const pref = { user_id: "u", key: "alo-code-repository", value: "test/repo" };
+  const store = {
+    auth: fake.auth,
+    from(table) {
+      assert.equal(table, "alo_account_preferences");
+      return {
+        select() {
+          return this;
+        },
+        eq() {
+          return this;
+        },
+        limit: async () => ({ data: [pref] }),
+      };
+    },
+  };
+  assert.equal(await savedRepository(store, "u", () => true), "test/repo");
+  pref.value = "https://invalid.example/path";
+  assert.equal(await savedRepository(store, "u", () => true), null);
+  pref.value = "test/repo";
+  pref.user_id = "other";
+  assert.equal(await savedRepository(store, "u", () => true), null);
+  assert(workPrompt("code", "Beispiel", ["planen"]).includes("## Planen"));
+  assert.throws(() => workPrompt("agent", " ", []));
+  assert.throws(() => workPrompt("code", "X".repeat(6000), []));
+  const rn = cache["react-native"],
+    svg = cache["react-native-svg"],
+    before = appearance,
+    prev = rn.KeyboardAvoidingView;
+  const api = load("./mira-request"),
+    ask = api.askMira,
+    original = react.useState,
+    ref = react.useRef;
+  try {
+    rn.KeyboardAvoidingView = "KeyboardAvoidingView";
+    svg.Ellipse = "Ellipse";
+    for (const light of [false, true])
+      for (const width of [320, 390, 768]) {
+        appearance = { ...before, light };
+        rn.useWindowDimensions = () => ({ width, height: 800 });
+        const gym = NativeGym({ uid: "u", account, today: day });
+        assert(JSON.stringify(gym).includes("Gym-Besuche"));
+        assert.equal(
+          metricNodes(gym, (n) => n.props?.accessibilityLabel?.includes("Status unbekannt")).length,
+          29,
+        );
+        for (const mode of ["agent", "code"]) {
+          const tree = NativeWork({ mode, uid: "u", account });
+          assert(
+            JSON.stringify(tree).includes(
+              mode === "agent" ? "Was soll ich erledigen?" : "Woran arbeiten wir?",
+            ),
+          );
+        }
+      }
+    const slots = [],
+      refs = [];
+    let i,
+      j,
+      calls = 0;
+    react.useState = (initial) => {
+      const index = i++;
+      if (!(index in slots)) slots[index] = initial;
+      return [slots[index], (v) => (slots[index] = typeof v === "function" ? v(slots[index]) : v)];
+    };
+    react.useRef = (value) => (refs[j++] ??= { current: value });
+    const render = () => {
+      i = j = 0;
+      return NativeWork({ mode: "agent", uid: "u", account });
+    };
+    const find = (label) =>
+      metricNodes(render(), (n) => n.props?.accessibilityLabel === label)[0].props;
+    api.askMira = async () => {
+      calls++;
+      return "Beispielantwort";
+    };
+    find("Dein Auftrag").onChangeText("Plane eine Woche");
+    find("Auftrag starten").onPress();
+    assert.equal(calls, 0);
+    const cancelled = find("Starten").onPress;
+    find("Abbrechen").onPress();
+    await cancelled();
+    assert.equal(calls, 0);
+    find("Auftrag starten").onPress();
+    const start = find("Starten").onPress;
+    await Promise.all([start(), start()]);
+    assert.equal(calls, 1);
+    assert(JSON.stringify(render()).includes("Beispielantwort"));
+    find("Dein Auftrag").onChangeText("1RM 60 kg x 5");
+    find("Auftrag starten").onPress();
+    assert(JSON.stringify(render()).includes("Keine KI-Anfrage"));
+    await find("Starten").onPress();
+    assert.equal(calls, 1);
+  } finally {
+    rn.KeyboardAvoidingView = prev;
+    appearance = before;
+    api.askMira = ask;
+    react.useState = original;
+    react.useRef = ref;
+  }
+  console.log(
+    "Gym date, scoped reads/writes, agent and code scenes, skill selection, confirmation and double tap passed",
+  );
+}
+
 async function verifyRecovery() {
   const { readRecovery, RecoveryCard } = load("./NativeRecovery");
   const uid = "owner";
@@ -3053,6 +3189,7 @@ verifyMiraSeasonHeader();
 verifyMiraAnswerCopy()
   .then(verifyMiraAnswerReader)
   .then(verifyMiraAnswerRatings)
+  .then(verifyGymWork)
   .then(verifyRecovery)
   .then(verifyWatchFileImport)
   .then(dockStorageTest)

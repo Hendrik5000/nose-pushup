@@ -1,3 +1,4 @@
+import { NativeWork } from "./NativeWork";
 import { muscleExerciseIntent } from "./native-muscles";
 import { useLocal } from "./MarketBlocks";
 import { groupNexusDays } from "./nexus-groups";
@@ -36,6 +37,7 @@ import { Programs } from "./Program";
 import { getProfileSettingsCategory } from "./profile-settings";
 import { Account, NativeSettingsHeader } from "./Preferences";
 import * as vault from "expo-secure-store";
+import { createNativeMiraActivityStore } from "./native-mira-activity";
 import { useChats, ChatHistory, Sidebar, QuickTools, CloudHistory } from "./Mira";
 import { createSpotlightAccountScope } from "./spotlight-scope";
 import {
@@ -58,7 +60,7 @@ import {
   readMascotDevicePreferences,
 } from "./mira-mascot-preference";
 import { Explore, pages } from "./Explore";
-import { NativeExerciseLibrary, TrainingTabs } from "./NativeExerciseLibrary";
+import { NativeExerciseLibrary, TrainingTabs, checkExerciseStages } from "./NativeExerciseLibrary";
 import { NativeToolsApp, NativeWorkspaceTabs } from "./NativeToolsApp";
 import { nativeCaliPath } from "./native-exercise-library";
 import { Library, LibraryGlow, useDock, Dock } from "./Library";
@@ -193,10 +195,13 @@ function Login() {
   }
   return <Welcome {...{ login, email, password, E, P, busy }} />;
 }
+const miraActivityStore = createNativeMiraActivityStore(vault);
+
 function Shell({
   uid,
   spotlightAccount,
   accountContact,
+  registeredAccount,
   launcherIntent,
   incomingShare,
   sharePending,
@@ -475,6 +480,7 @@ function Shell({
     showPicker(null);
     requestAnimationFrame(() => field.current?.focus());
   }
+  const [workMode, showWork] = useState(null);
   const [sidebar, showSidebar] = useState(false);
   const [readReplies, read] = useState(false);
   const [scene, showScene] = useState(true);
@@ -775,6 +781,7 @@ function Shell({
     invalidateReading();
     cancelDictation();
     if (liveSpeech.current && !liveSpeech.current.started) closeLive();
+    showWork(null);
     routeNow.current = p;
     fresh.current = null;
     D([]);
@@ -1061,6 +1068,9 @@ function Shell({
           makeId: randomUUID,
           owner: uid,
           current,
+          onConfirmed: registeredAccount
+            ? (kind, count) => miraActivityStore.append(uid, current, kind, count)
+            : undefined,
         }),
       provider: (text, providerHistory) =>
         askMira(
@@ -1275,7 +1285,21 @@ function Shell({
             restore={restore}
             end={endVoice}
           />
+          {workMode && ai && (
+            <NativeWork
+              key={uid + ":" + spotlightAccount.epoch + ":" + workMode}
+              uid={uid}
+              mode={workMode}
+              account={spotlightAccount}
+              close={() => showWork(null)}
+              settings={() => {
+                showWork(null);
+                go("Mira-Einstellungen");
+              }}
+            />
+          )}
           <Sidebar
+            work={showWork}
             visible={sidebar}
             close={() => showSidebar(false)}
             go={go}
@@ -1494,6 +1518,8 @@ function Shell({
                   ) : (
                     <ScrollView
                       keyboardShouldPersistTaps="handled"
+                      onScroll={page === "Übungen" ? checkExerciseStages : undefined}
+                      scrollEventThrottle={100}
                       scrollEnabled={page !== "Werkzeuge" || !boardDrawing}
                       key={detail?.id || page}
                       ref={scroll}
@@ -1647,6 +1673,17 @@ function Shell({
                           account={spotlightAccount}
                           gateway={modelGateway}
                           replyClient={db}
+                          activityStore={registeredAccount ? miraActivityStore : undefined}
+                          openWork={(mode) => {
+                            if (
+                              routeNow.current !== "Mira-Einstellungen" ||
+                              !spotlightAccount.current() ||
+                              !["agent", "code"].includes(mode)
+                            )
+                              return;
+                            go("Mira");
+                            showWork(mode);
+                          }}
                           receipt={modelReceipt}
                           voiceChoice={voiceChoice}
                           bottomInset={insets.bottom}
@@ -2041,6 +2078,7 @@ function App() {
           key={session.user.id + ":" + spotlightAccount.epoch}
           uid={session.user.id}
           accountContact={session.user.is_anonymous === false ? session.user.email : undefined}
+          registeredAccount={session.user.is_anonymous === false}
           spotlightAccount={spotlightAccount}
           launcherIntent={launcherIntent}
           incomingShare={incomingShare}

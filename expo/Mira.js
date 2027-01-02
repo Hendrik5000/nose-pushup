@@ -1,4 +1,4 @@
-import { View, Text, Pressable, TextInput, Tint, useTheme } from "./Theme";
+import { View, Text, Pressable, TextInput, ScrollView, Tint, useTheme } from "./Theme";
 import React, { useEffect, useState, useRef } from "react";
 import { Alert, Share } from "react-native";
 import * as vault from "expo-secure-store";
@@ -477,11 +477,15 @@ import Examples from "lucide-react-native/icons/message-square-plus";
 import Settings from "lucide-react-native/icons/settings-2";
 import Close from "lucide-react-native/icons/x";
 import { MiraMark } from "./Art";
-export function Sidebar({ visible, close, go, open, busy }) {
+import AgentIcon from "lucide-react-native/icons/bot";
+import CodeIcon from "lucide-react-native/icons/code";
+export function Sidebar({ visible, close, go, open, busy, work }) {
   const choices = [
     [Plus, "Neuer Chat", () => open(null)],
     [Temporary, "Temporärer Chat", () => open("temp")],
     [Chat, "Mira-Chat", close],
+    [AgentIcon, "Mira Agent", () => work("agent")],
+    [CodeIcon, "Mira Code", () => work("code")],
     [History, "Gesprächsverlauf", () => go("Verlauf")],
     [Examples, "Aufgaben & Beispiele", () => go("Aufgaben")],
     [Settings, "Mira-Einstellungen", () => go("Mira-Einstellungen")],
@@ -508,37 +512,39 @@ export function Sidebar({ visible, close, go, open, busy }) {
               <Tint icon={Close} size={22} color="white" />
             </Pressable>
           </View>
-          {choices.map(([Icon, label, action], i) => (
-            <View key={label}>
-              {i === 2 && (
-                <Text style={{ ...muted, padding: 14, marginTop: 16 }}>Mira-Bereiche</Text>
-              )}
-              <Pressable
-                disabled={busy && i < 2}
-                onPress={() => {
-                  close();
-                  action();
-                }}
-                style={({ pressed }) => ({
-                  ...row,
-                  backgroundColor: pressed
-                    ? "#333"
-                    : i === 2
-                      ? "#203448"
-                      : i < 2
-                        ? "#202124"
-                        : "transparent",
-                  borderRadius: 15,
-                  padding: 15,
-                  marginTop: 4,
-                  gap: 12,
-                })}
-              >
-                <Tint icon={Icon} size={20} color={i === 2 ? "#bedfff" : "white"} />
-                <Text style={white}>{label}</Text>
-              </Pressable>
-            </View>
-          ))}
+          <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
+            {choices.map(([Icon, label, action], i) => (
+              <View key={label}>
+                {i === 2 && (
+                  <Text style={{ ...muted, padding: 14, marginTop: 16 }}>Mira-Bereiche</Text>
+                )}
+                <Pressable
+                  disabled={busy && i !== 2 && i < 5}
+                  onPress={() => {
+                    close();
+                    action();
+                  }}
+                  style={({ pressed }) => ({
+                    ...row,
+                    backgroundColor: pressed
+                      ? "#333"
+                      : i === 2
+                        ? "#203448"
+                        : i < 2
+                          ? "#202124"
+                          : "transparent",
+                    borderRadius: 15,
+                    padding: 15,
+                    marginTop: 4,
+                    gap: 12,
+                  })}
+                >
+                  <Tint icon={Icon} size={20} color={i === 2 ? "#bedfff" : "white"} />
+                  <Text style={white}>{label}</Text>
+                </Pressable>
+              </View>
+            ))}
+          </ScrollView>
         </View>
         <Pressable accessibilityLabel="Zurück" onPress={close} style={{ flex: 1 }} />
       </View>

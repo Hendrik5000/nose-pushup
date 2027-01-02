@@ -1,3 +1,4 @@
+import { NativeGym } from "./NativeGym";
 import { useProgress } from "./health-progress";
 import { NativeRecovery } from "./NativeRecovery";
 import { buildSleepWeek, sleepChartScale, sleepDebtHours } from "./sleep-week";
@@ -1187,6 +1188,7 @@ export function Health({ uid, go, account, settingsOnly = false }) {
             day={day}
           />
           {quick}
+          <NativeGym key={uid + ":" + account?.epoch} uid={uid} account={account} today={day} />
           <Button label="Training" Icon={Fitness} active action={() => go("Training")} />
           <Button label="Programme" action={() => go("Programme")} />
           <Weight entries={entries} />
