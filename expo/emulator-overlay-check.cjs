@@ -161,6 +161,7 @@ assert.deepEqual(
     "LiveTimerBridge.kt",
     "Mira.js",
     "NativeNotificationSettings.js",
+    "NativePrivacy.js",
     "News.js",
     "Preferences.js",
     "Program.js",
@@ -172,7 +173,7 @@ assert.deepEqual(
 );
 for (const file of ["Answer.js", "News.js", "Health.js"])
   assert(guarded[file].includes('import { Linking } from "./emulator-external-navigation";'));
-for (const file of ["Mira.js", "Program.js"])
+for (const file of ["Mira.js", "NativePrivacy.js", "Program.js"])
   assert(guarded[file].includes('import { Share } from "./emulator-external-navigation";'));
 assert(
   guarded["index.js"].includes(
@@ -285,6 +286,16 @@ assert(guarded["Answer.js"].includes("Linking.openURL(url.href)"));
 assert(guarded["Health.js"].includes("Linking.sendIntent("));
 assert(guarded["Mira.js"].includes("Share.share("));
 assert(guarded["Program.js"].includes("Share.share("));
+assert(guarded["NativePrivacy.js"].includes("Share.share("));
+assert.throws(() =>
+  isolateEmulatorExternalNavigation({
+    ...offlineSources,
+    "NativePrivacy.js": offlineSources["NativePrivacy.js"].replace(
+      'import { Share } from "react-native";',
+      'import { Share, Linking } from "react-native";',
+    ),
+  }),
+);
 assert(
   guarded["Preferences.js"].includes(
     'import { Linking, Share } from "./emulator-external-navigation";',
