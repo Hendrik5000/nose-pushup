@@ -232,6 +232,7 @@ class FixtureQuery {
     this.table = table;
     this.sleepRows = sleepRows;
     this.sleepScope = null;
+    this.trainingScope = null;
     this.exactHeadCount = false;
     this.countScope = {
       room: false,
@@ -247,7 +248,16 @@ class FixtureQuery {
     this.singular = null;
   }
   select(columns, options) {
-    if (this.sleepScope) return this.deny();
+    if (this.sleepScope || this.trainingScope) return this.deny();
+    if (
+      this.table === "workouts" &&
+      columns === "user_id,exercise_id,count,created_at" &&
+      !options?.head &&
+      !options?.count
+    ) {
+      this.trainingScope = { owner: false, exercise: false, lower: null, upper: null, size: false };
+      return this;
+    }
     if (
       Object.hasOwn(sleepColumns, this.table) &&
       columns === sleepColumns[this.table] &&
@@ -272,6 +282,13 @@ class FixtureQuery {
     return this;
   }
   eq(key, value) {
+    if (this.trainingScope) {
+      if (key === "user_id" && value === REVIEW_UID && !this.trainingScope.owner)
+        this.trainingScope.owner = true;
+      else if (key === "exercise_id" && value === "pushup" && !this.trainingScope.exercise)
+        this.trainingScope.exercise = true;
+      else return this.deny();
+    }
     if (this.sleepScope) {
       if (key !== "user_id" || value !== REVIEW_UID || this.sleepScope.owner) return this.deny();
       this.sleepScope.owner = true;
@@ -330,24 +347,50 @@ class FixtureQuery {
     this.filters.push((row) => (lower ? row[key] >= value : row[key] <= value));
     return this;
   }
+  trainingBoundary(key, value, lower) {
+    const scope = this.trainingScope;
+    const field = lower ? "lower" : "upper";
+    if (
+      !scope ||
+      scope[field] !== null ||
+      key !== "created_at" ||
+      typeof value !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) ||
+      !Number.isFinite(Date.parse(value))
+    )
+      return this.deny();
+    scope[field] = value;
+    this.filters.push((row) =>
+      lower
+        ? Date.parse(row.created_at) >= Date.parse(value)
+        : Date.parse(row.created_at) < Date.parse(value),
+    );
+    return this;
+  }
   gte(key, value) {
+    if (this.trainingScope) return this.trainingBoundary(key, value, true);
     return this.sleepBoundary(key, value, true);
   }
+  lt(key, value) {
+    return this.trainingBoundary(key, value, false);
+  }
   lte(key, value) {
+    if (this.trainingScope) return this.deny();
     return this.sleepBoundary(key, value, false);
   }
 
   in(key, values) {
-    if (this.sleepScope || !Array.isArray(values)) return this.deny();
+    if (this.sleepScope || this.trainingScope || !Array.isArray(values)) return this.deny();
     this.filters.push((row) => values.includes(row[key]));
     return this;
   }
   or() {
     // All relation lists are empty; do not pretend to implement a general PostgREST filter.
-    if (this.sleepScope || this.rows?.length) return this.deny();
+    if (this.sleepScope || this.trainingScope || this.rows?.length) return this.deny();
     return this;
   }
   order(key, { ascending = true } = {}) {
+    if (this.trainingScope) return this.deny();
     if (this.sleepScope) {
       const expected = this.table === "workouts" ? ["created_at", "id"] : ["day"];
       if (!ascending || expected[this.orders.length] !== key) return this.deny();
@@ -356,6 +399,10 @@ class FixtureQuery {
     return this;
   }
   limit(n) {
+    if (this.trainingScope) {
+      if (n !== 501 || this.trainingScope.size) return this.deny();
+      this.trainingScope.size = true;
+    }
     if (this.sleepScope) {
       if (this.table !== "health_entries" || n !== 92 || this.sleepScope.size) return this.deny();
       this.sleepScope.size = true;
@@ -364,6 +411,7 @@ class FixtureQuery {
     return this;
   }
   range(start, end) {
+    if (this.trainingScope) return this.deny();
     if (this.sleepScope) {
       if (this.table !== "workouts" || start !== 0 || end !== 499 || this.sleepScope.size)
         return this.deny();
@@ -376,12 +424,12 @@ class FixtureQuery {
     return this;
   }
   single() {
-    if (this.sleepScope) return this.deny();
+    if (this.sleepScope || this.trainingScope) return this.deny();
     this.singular = "single";
     return this;
   }
   maybeSingle() {
-    if (this.sleepScope) return this.deny();
+    if (this.sleepScope || this.trainingScope) return this.deny();
     this.singular = "maybe";
     return this;
   }
@@ -402,6 +450,20 @@ class FixtureQuery {
     return this.deny();
   }
   then(resolve, reject) {
+    if (this.trainingScope) {
+      const { owner, exercise, lower, upper, size } = this.trainingScope;
+      const duration = Date.parse(upper) - Date.parse(lower);
+      if (
+        !owner ||
+        !exercise ||
+        !lower ||
+        !upper ||
+        !size ||
+        duration < 23 * 3600000 ||
+        duration > 25 * 3600000
+      )
+        this.deny();
+    }
     if (this.sleepScope) {
       const { owner, lower, upper, size } = this.sleepScope;
       const expectedOrders = this.table === "workouts" ? 2 : 1;

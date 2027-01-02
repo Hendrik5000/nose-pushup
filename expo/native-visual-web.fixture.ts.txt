@@ -17,10 +17,60 @@ test("capture the same local Spotlight states as the isolated native emulator", 
 }) => {
   const root = process.env.ALO_NATIVE_VISUAL_SHOTS;
   if (!root) throw new Error("Opt-in screenshot directory missing");
-  (await fillAccount(page)).postfach_items = [];
+  const tables = await fillAccount(page);
+  tables.postfach_items = [];
+  const uid = "00000000-0000-4000-8000-000000000001";
+  const profile = tables.profiles.find((entry) => entry.id === uid);
+  if (!profile) throw new Error("Missing synthetic owner");
+  Object.assign(profile, {
+    daily_goal: 100,
+    best_count: 20,
+    personal_bests: { pushup: 20 },
+    current_streak: 5,
+    display_name: "Alo Test",
+    theme: "dark",
+  });
+  tables.workouts = [
+    {
+      id: "00000000-0000-4000-8000-000000000006",
+      user_id: uid,
+      exercise_id: "pushup",
+      count: 10,
+      duration_ms: 45000,
+      created_at: "2026-10-01T10:00:00Z",
+    },
+    {
+      id: "00000000-0000-4000-8000-000000000007",
+      user_id: uid,
+      exercise_id: "pushup",
+      count: 20,
+      duration_ms: 50000,
+      created_at: "2026-09-01T10:00:00Z",
+    },
+  ];
+  tables.health_entries = [];
+  await page.addInitScript(() => {
+    localStorage.setItem("alo-theme-mode", "dark");
+    localStorage.setItem("np-design-style", "performance");
+  });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.setViewportSize({ width: 390, height: 800 });
   await open(page, "/training");
+  await expect(page.getByRole("heading", { name: "Heute trainieren" })).toBeVisible();
+  await expect(
+    page
+      .getByText("100 Wiederholungen bis zum Tagesziel", { exact: true })
+      .filter({ visible: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Trainingsnavigation" })).toHaveCount(0);
+  await expect(
+    page.getByText("0 heute geschafft", { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: join(root, "web-spotlight-training-overview.png"),
+    animations: "disabled",
+    scale: "device",
+  });
   await expect(async () => {
     await page.keyboard.press("Control+k");
     await expect(page.getByRole("searchbox", { name: "Überall suchen" })).toBeFocused({
@@ -44,14 +94,25 @@ test("capture the same local Spotlight states as the isolated native emulator", 
   await shot("calculation");
   await input.fill("Training");
   await expect(page.getByRole("heading", { name: "In Alo" })).toBeVisible();
-  await expect(page.locator(".global-search").getByText("Training", { exact: true }).first()).toBeVisible();
+  await expect(
+    page.locator(".global-search").getByText("Training", { exact: true }).first(),
+  ).toBeVisible();
   await shot("training");
-  writeFileSync(join(root, "web-actions.json"), JSON.stringify({
-    syntheticFixture: true,
-    realAccount: false,
-    logicalViewport: [390, 800],
-    pixelSize: [780, 1600],
-    observed: ["open Spotlight", "2+2 = 4", "Training local results"],
-    parityClaim: false,
-  }, null, 2) + "\n");
+  writeFileSync(
+    join(root, "web-actions.json"),
+    JSON.stringify(
+      {
+        syntheticFixture: true,
+        realAccount: false,
+        logicalViewport: [390, 800],
+        pixelSize: [780, 1600],
+        observed: ["open Spotlight", "2+2 = 4", "Training local results"],
+        trainingOverviewFixture: "daily-goal100-done0-best20",
+        trainingOverviewVerified: true,
+        parityClaim: false,
+      },
+      null,
+      2,
+    ) + "\n",
+  );
 });
