@@ -56,6 +56,7 @@ const cache = new Map([
 ]);
 function load(name) {
   if (cache.has(name)) return cache.get(name);
+  if (name.startsWith("lucide-react-native/")) return "Icon";
   const file = path.join(__dirname, name + ".js");
   const out = {};
   const code = transformSync(fs.readFileSync(file, "utf8"), {

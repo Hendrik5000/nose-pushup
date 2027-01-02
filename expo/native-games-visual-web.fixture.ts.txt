@@ -1,0 +1,70 @@
+// Opt-in only. Actual Web catalog in a synthetic, isolated member browser.
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { open } from "./checks";
+import { fillAccount } from "./filled-account";
+import { expect, test } from "./fixtures";
+
+const titles = ["Grid Defense", "Kupferkern", "Neon Starfighter", "Alo Schach", "Neonhain Vector"];
+const observed = ["open Web Games catalog", "four shared games plus deferred Neonhain listed"];
+
+test.use({
+  viewport: { width: 390, height: 800 },
+  deviceScaleFactor: 2,
+  colorScheme: "dark",
+  serviceWorkers: "block",
+});
+test("capture true Web Games catalog without opening protected game documents", async ({
+  member: page,
+}) => {
+  const root = process.env.ALO_NATIVE_VISUAL_SHOTS;
+  if (!root) throw new Error("Opt-in screenshot directory missing");
+  const sourceHead = readFileSync(join(root, "source-head.txt"), "utf8").trim();
+  expect(sourceHead).toMatch(/^[a-f0-9]{40}$/);
+  const native = JSON.parse(readFileSync(join(root, "native-games-actions.json"), "utf8"));
+  expect(native.sourceHead).toBe(sourceHead);
+  expect(native.offline).toBe(true);
+  expect(native.realAccount).toBe(false);
+  let providerRequests = 0;
+  page.on("request", (request) => {
+    const host = new URL(request.url()).hostname;
+    if (
+      /^(?:api\.openai\.com|api\.anthropic\.com|openrouter\.ai|generativelanguage\.googleapis\.com|api\.runware\.ai)$/.test(
+        host,
+      )
+    )
+      providerRequests++;
+  });
+  (await fillAccount(page)).postfach_items = [];
+  await open(page, "/games");
+  await expect(page.getByRole("heading", { name: "Spiele", exact: true })).toBeVisible();
+  const catalog = page.getByRole("navigation", { name: "Spiele und Hubs" });
+  await expect(catalog).toBeVisible();
+  for (const title of titles)
+    await expect(catalog.getByText(title, { exact: true })).toBeAttached();
+  expect(providerRequests).toBe(0);
+  const bytes = await page.screenshot({
+    path: join(root, "web-games-catalog.png"),
+    animations: "disabled",
+    scale: "device",
+  });
+  writeFileSync(
+    join(root, "web-games-actions.json"),
+    JSON.stringify(
+      {
+        sourceHead,
+        syntheticFixture: true,
+        realAccount: false,
+        providerRequests,
+        logicalViewport: [390, 800],
+        pixelSize: [780, 1600],
+        observed,
+        sha256: createHash("sha256").update(bytes).digest("hex"),
+        parityClaim: false,
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+});

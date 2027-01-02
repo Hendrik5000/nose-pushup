@@ -2,12 +2,12 @@ import React, { useEffect, useRef, useState } from "react";
 import { Modal, PermissionsAndroid, Platform, useWindowDimensions } from "react-native";
 import { View, Text, ScrollView, Pressable, LinearGradient, useTheme } from "./Theme";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
+import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import X from "lucide-react-native/icons/x";
 import MessageSquareText from "lucide-react-native/icons/message-square-text";
 import AudioLines from "lucide-react-native/icons/audio-lines";
 import PawPrint from "lucide-react-native/icons/paw-print";
 import KeyRound from "lucide-react-native/icons/key-round";
-import Clapperboard from "lucide-react-native/icons/clapperboard";
 import ListChecks from "lucide-react-native/icons/list-checks";
 import CodeXml from "lucide-react-native/icons/code-xml";
 import Brain from "lucide-react-native/icons/brain";
@@ -27,10 +27,10 @@ import { NativeMiraVoiceChoice } from "./NativeMiraVoiceChoice";
 const typography = {
   color: "#fafafa",
   fontWeight: "600",
-  fontSize: 15,
-  lineHeight: 20,
+  fontSize: 16,
+  lineHeight: 22,
 };
-const sub = { color: "#b9b9b9", fontSize: 13, lineHeight: 19 };
+const sub = { color: "#b9b9b9", fontSize: 14, lineHeight: 20 };
 const row = { flexDirection: "row", alignItems: "center", gap: 14 };
 const missing = "In Android noch nicht verfügbar";
 
@@ -45,38 +45,47 @@ export function NativeMiraSettingsHeader({ close }) {
         paddingTop: 4,
         paddingBottom: 8,
         minHeight: 54,
-        justifyContent: "space-between",
+        gap: 8,
       }}
     >
-      <Text
-        accessibilityRole="header"
-        style={{
-          ...typography,
-          flex: 1,
-          minWidth: 0,
-          fontSize: Math.min(23, Math.max(18, width * 0.05)),
-          fontWeight: "700",
-        }}
-      >
-        Mira-Einstellungen
-      </Text>
       <Pressable
         originalColors
         accessibilityRole="button"
         accessibilityLabel="Mira-Einstellungen schließen"
         onPress={close}
         style={{
-          ...row,
-          gap: 5,
-          minHeight: 44,
-          paddingHorizontal: 10,
-          borderRadius: 12,
-          backgroundColor: light ? "#ededed" : "#242424",
+          width: 44,
+          height: 44,
+          borderRadius: 22,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: light ? "#ededed" : "#161616",
         }}
       >
-        <X color={light ? "#171717" : "#fafafa"} size={16} />
-        <Text style={{ ...typography, fontSize: 14 }}>Schließen</Text>
+        <ArrowLeft color={light ? "#171717" : "#fafafa"} size={20} />
       </Pressable>
+      <Text
+        accessibilityRole="header"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={{
+          ...typography,
+          flex: 1,
+          minWidth: 0,
+          textAlign: "center",
+          fontSize: width < 360 ? 18 : 21,
+          fontWeight: "700",
+        }}
+      >
+        Mira-Einstellungen
+      </Text>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+      >
+        <MiraMark size={24} />
+      </View>
     </View>
   );
 }
@@ -213,6 +222,7 @@ export function NativeMiraSettings({
   replyClient,
   receipt,
   voiceChoice,
+  bottomInset = 0,
   voiceReady,
   voiceError,
   listVoices,
@@ -304,9 +314,17 @@ export function NativeMiraSettings({
           icon: AudioLines,
           turn: 40,
           state: localReady
-            ? readReplies
-              ? "Antworten vorlesen · Ein"
-              : "Antworten vorlesen · Aus"
+            ? voiceReady && voiceChoice
+              ? (voiceChoice.voice ? "Gerätestimme" : "Standardstimme") +
+                ", Tempo " +
+                (voiceChoice.tempo === "calm"
+                  ? "ruhig"
+                  : voiceChoice.tempo === "brisk"
+                    ? "zügig"
+                    : "normal")
+              : readReplies
+                ? "Antworten vorlesen · Ein"
+                : "Antworten vorlesen · Aus"
             : "Wird geladen",
           action: () => choose("voice"),
         },
@@ -330,13 +348,6 @@ export function NativeMiraSettings({
           turn: 70,
           state: "Google Gemini · Android-Modell",
           action: () => choose("access"),
-        },
-        {
-          id: "media",
-          title: "Text und Medien",
-          icon: Clapperboard,
-          turn: 115,
-          state: missing,
         },
       ],
     },
@@ -381,7 +392,7 @@ export function NativeMiraSettings({
           title: "Daten, die beim Senden mitgehen",
           icon: Send,
           turn: 170,
-          state: "Nachricht und bisheriger Chat",
+          state: "Nur deine Frage und der Verlauf des Chats",
           action: () => choose("sent"),
         },
         {
@@ -432,7 +443,7 @@ export function NativeMiraSettings({
         colors={colors.background}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={{ ...row, flexWrap: "wrap", padding: 16, borderRadius: 24 }}
+        style={{ ...row, flexWrap: "wrap", padding: 18, borderRadius: 24, minHeight: 122 }}
       >
         <View
           accessibilityElementsHidden
@@ -450,14 +461,14 @@ export function NativeMiraSettings({
             originalColors
             style={{
               color: colors.ink,
-              fontSize: 17,
+              fontSize: 18,
               fontWeight: "700",
-              lineHeight: 22,
+              lineHeight: 23,
             }}
           >
             {confirmed ? "Mira ist erreichbar" : "Miras Zugang prüfen"}
           </Text>
-          <Text originalColors style={{ color: colors.ink, fontSize: 13, lineHeight: 19 }}>
+          <Text originalColors style={{ color: colors.ink, fontSize: 14, lineHeight: 20 }}>
             {confirmed
               ? "Letzte Antwort: Google Gemini bestätigt"
               : "Android nutzt Gemini 3.1 Flash-Lite. Zugang und Kontingent noch nicht bestätigt."}
@@ -487,8 +498,8 @@ export function NativeMiraSettings({
               accessibilityRole="header"
               style={{
                 ...typography,
-                fontSize: 18,
-                lineHeight: 24,
+                fontSize: 20,
+                lineHeight: 26,
                 fontWeight: "700",
                 marginBottom: 4,
               }}
@@ -508,7 +519,7 @@ export function NativeMiraSettings({
               flex: 1,
               justifyContent: width >= 640 ? "center" : "flex-end",
               alignItems: "center",
-              backgroundColor: "#00000099",
+              backgroundColor: "#000000b3",
             }}
           >
             <Pressable
@@ -529,18 +540,40 @@ export function NativeMiraSettings({
                 backgroundColor: light ? "#ffffff" : "#191919",
                 width: width >= 640 ? Math.min(width - 48, 672) : "100%",
                 maxHeight: Math.min(height * 0.88, 736),
-                borderRadius: 24,
+                borderTopLeftRadius: 24,
+                borderTopRightRadius: 24,
+                borderBottomLeftRadius: width >= 640 ? 24 : 0,
+                borderBottomRightRadius: width >= 640 ? 24 : 0,
+                borderWidth: 1,
+                borderColor: light ? "#dddddd" : "#343434",
                 overflow: "hidden",
-                paddingTop: 16,
-                paddingBottom: width >= 640 ? 12 : 24,
+                paddingTop: width >= 640 ? 16 : 8,
+                paddingBottom: width >= 640 ? 12 : Math.max(12, bottomInset),
               }}
             >
-              <View style={{ ...row, paddingHorizontal: 18, paddingBottom: 12 }}>
+              {width < 640 && (
+                <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  originalColors
+                  style={{
+                    width: 38,
+                    height: 4,
+                    borderRadius: 8,
+                    alignSelf: "center",
+                    backgroundColor: light ? "#b9b9b9" : "#4c4c4c",
+                    marginBottom: 9,
+                  }}
+                />
+              )}
+              <View
+                style={{ ...row, paddingHorizontal: 18, paddingBottom: 12, alignItems: "center" }}
+              >
                 <Picture icon={active.icon} turn={active.turn} light={light} />
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <Text
                     accessibilityRole="header"
-                    style={{ ...typography, fontSize: 18, fontWeight: "700" }}
+                    style={{ ...typography, fontSize: 20, lineHeight: 25, fontWeight: "700" }}
                   >
                     {active.title}
                   </Text>
@@ -556,7 +589,7 @@ export function NativeMiraSettings({
                     borderRadius: 24,
                     alignItems: "center",
                     justifyContent: "center",
-                    backgroundColor: "#ffffff12",
+                    backgroundColor: light ? "#ededed" : "#080808",
                   }}
                 >
                   <X color={light ? "#232323" : "#bbb"} size={19} />
@@ -566,7 +599,7 @@ export function NativeMiraSettings({
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={{
                   paddingHorizontal: 18,
-                  paddingBottom: 14,
+                  paddingBottom: 18,
                   gap: 12,
                 }}
               >
@@ -580,15 +613,6 @@ export function NativeMiraSettings({
                 )}
                 {open === "voice" && (
                   <>
-                    <SimpleSwitch
-                      label="Antworten vorlesen"
-                      hint="Systemstimme auf diesem Gerät"
-                      checked={readReplies}
-                      ready={localReady}
-                      onPress={() => {
-                        if (current()) onReadReplies();
-                      }}
-                    />
                     {voiceChoice && (
                       <NativeMiraVoiceChoice
                         choice={voiceChoice}
@@ -600,6 +624,15 @@ export function NativeMiraSettings({
                         previewVoice={previewVoice}
                       />
                     )}
+                    <SimpleSwitch
+                      label="Antworten vorlesen"
+                      hint="Systemstimme auf diesem Gerät"
+                      checked={readReplies}
+                      ready={localReady}
+                      onPress={() => {
+                        if (current()) onReadReplies();
+                      }}
+                    />
                   </>
                 )}
                 {open === "pet" && (
