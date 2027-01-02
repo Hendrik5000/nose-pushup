@@ -42,18 +42,24 @@ export function changePrompt(rows, entry, replacementVersion, remove = false) {
   const next = remove
     ? rows.filter((row) => row.id !== entry.id)
     : [
-        { id: entry.id, version: replacementVersion, title: entry.title, text: entry.text },
+        {
+          id: entry.id,
+          version: replacementVersion,
+          title: entry.title,
+          text: entry.text,
+        },
         ...rows.filter((row) => row.id !== entry.id),
       ];
   if (!validPrompts(next)) throw Error("Gerätespeicher erreicht: maximal 25 kurze Vorlagen.");
   return next;
 }
-export function createPromptShelf(storage) {
+export function createPromptShelf(storage, kind = "prompts") {
+  if (kind !== "prompts" && kind !== "travel") throw Error("Unbekanntes Werkzeug.");
   const queues = new Map();
   function key(owner) {
     if (typeof owner !== "string" || !/^[\w.-]{1,80}$/.test(owner))
       throw Error("Ungültiges Konto.");
-    return "tools.prompts." + owner;
+    return "tools." + kind + "." + owner;
   }
   function ensure(current) {
     if (!current()) throw Error("Konto oder Werkzeug gewechselt.");

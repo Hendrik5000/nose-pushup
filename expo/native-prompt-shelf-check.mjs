@@ -75,3 +75,39 @@ assert.equal(preparePromptMiraDraft(lease, lease, " ", "", false).status, "inval
 console.log(
   "Prompt shelf: account isolation, stale revisions, corrupt storage, bounds and draft-only handoff passed",
 );
+
+const travel = createPromptShelf(
+  {
+    getItemAsync: async (k) => map.get(k) ?? null,
+    setItemAsync: async (k, v) => {
+      map.set(k, v);
+    },
+  },
+  "travel",
+);
+const trip = { ...row, title: "Berlin", text: "Zug 8:14\n[ ] Ticket\n[X] Tasche" };
+const [saved] = await travel.change("a", ok, trip, id(10));
+assert.deepEqual(await shelf.read("a", ok), []);
+assert.deepEqual(await travel.read("a", ok), [saved]);
+assert.deepEqual(await travel.read("b", ok), []);
+assert.throws(() => createPromptShelf({}, "__proto__"), /Unbekannt/);
+const { travelChecklist, toggleTravelLine } = await import("./native-travel-checklist.js");
+assert.deepEqual(travelChecklist(trip.text), {
+  lines: [
+    { check: false, done: false, label: "Zug 8:14" },
+    { check: true, done: false, label: "Ticket" },
+    { check: true, done: true, label: "Tasche" },
+  ],
+  total: 2,
+  completed: 1,
+});
+assert.equal(toggleTravelLine(trip.text, 1), "Zug 8:14\n[x] Ticket\n[X] Tasche");
+assert.equal(toggleTravelLine(trip.text, 2), "Zug 8:14\n[ ] Ticket\n[ ] Tasche");
+assert.equal(toggleTravelLine(trip.text, 0), null);
+assert.equal(toggleTravelLine(trip.text, -1), null);
+assert.equal(toggleTravelLine(trip.text, 1.5), null);
+assert.equal(toggleTravelLine(trip.text, 99), null);
+assert.equal(toggleTravelLine("[x]  unverändert\n", 0), "[ ]  unverändert\n");
+console.log(
+  "Travel checklist: exact Web syntax, separate scope and unknown storage kinds rejected",
+);

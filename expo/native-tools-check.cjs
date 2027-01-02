@@ -313,6 +313,71 @@ async function run() {
     reset();
   }
   {
+    const { NativePromptShelf } = load("./NativePromptShelf");
+    let valid = true,
+      owner = "prompt-ui";
+    const props = {
+      tone: nativeToolColors(130, false),
+      current: () => valid,
+      travel: true,
+      openMira: () => {
+        throw Error("Travel must never open Mira");
+      },
+    };
+    const screen = () => render(NativePromptShelf, { ...props, uid: owner });
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+    screen();
+    await settle();
+    assert(!text(screen()).includes("Anders"));
+    field(screen(), "Titel", "Berlin");
+    field(screen(), "Buchungsnotizen und Checkliste", "Zug 8:14");
+    press(screen(), "Zeile zum Abhaken");
+    assert.equal(
+      nodes(
+        screen(),
+        (n) =>
+          n.type === "TextInput" && n.props.accessibilityLabel === "Buchungsnotizen und Checkliste",
+      )[0].props.value,
+      "Zug 8:14\n[ ] ",
+    );
+    field(screen(), "Buchungsnotizen und Checkliste", "Zug 8:14\n[ ] Ticket\n[X] Tasche");
+    press(screen(), "Speichern");
+    await settle();
+    assert(text(screen()).includes("1 von 2"));
+    assert(!text(screen()).includes("In Mira öffnen"));
+    press(screen(), "Ticket");
+    await settle();
+    assert(text(screen()).includes("2 von 2"));
+    const old = screen();
+    owner = "travel-other";
+    assert(!text(screen()).includes("Berlin"));
+    await settle();
+    assert(!text(screen()).includes("Berlin"));
+    owner = "prompt-ui";
+    screen();
+    await settle();
+    press(old, "Ticket");
+    await settle();
+    assert(text(screen()).includes("2 von 2"));
+    press(screen(), "Ticket");
+    await settle();
+    assert(text(screen()).includes("1 von 2"));
+    press(screen(), "Berlin bearbeiten");
+    field(screen(), "Titel", "Berlin 2");
+    press(screen(), "Änderungen speichern");
+    await settle();
+    press(screen(), "Berlin 2 löschen");
+    await settle();
+    assert(!text(screen()).includes("Zug 8:14"));
+    press(screen(), "Rückgängig");
+    await settle();
+    assert(text(screen()).includes("Zug 8:14"));
+    assert(storage.get("tools.prompts.prompt-ui").includes("Anders"));
+    valid = false;
+    assert.equal(screen(), null);
+    reset();
+  }
+  {
     const { NativeDiary, diaryStore } = load("./NativeDiary");
     let day = "2027-01-02",
       valid = true;
@@ -582,6 +647,7 @@ async function run() {
       "recipes",
       "score",
       "shopping",
+      "travel",
       "universe",
       "warmup",
       "wheel",
