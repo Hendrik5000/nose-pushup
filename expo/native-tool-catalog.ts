@@ -29,6 +29,7 @@ const availability: Readonly<Record<string, NativeToolAvailability>> = {
   life: "partial",
   world: "partial",
   prompts: "partial",
+  travel: "partial",
   diary: "partial",
   capsule: "partial",
 };
@@ -64,7 +65,11 @@ export function supportedTool(id: unknown) {
 export function searchNativeTools(query: string) {
   return nativeTools.filter((tool) =>
     matchesWorkspaceTool(
-      { id: tool.id, label: tool.label, description: tool.description + " " + tool.words },
+      {
+        id: tool.id,
+        label: tool.label,
+        description: tool.description + " " + tool.words,
+      },
       query,
     ),
   );

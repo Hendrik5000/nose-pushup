@@ -143,13 +143,23 @@ function Tile({ tool, light, selected, editing, wide, recent = false, open, togg
           }}
         >
           <Text
-            style={{ ...heading, fontSize: wide ? 14 : 12, textAlign: wide ? "left" : "center" }}
+            style={{
+              ...heading,
+              fontSize: wide ? 14 : 12,
+              textAlign: wide ? "left" : "center",
+            }}
           >
             {tool.label}
           </Text>
           {wide && <Text style={sub}>{tool.description}</Text>}
           {!!status && (
-            <Text style={{ ...sub, fontSize: wide ? 12 : 10, textAlign: wide ? "left" : "center" }}>
+            <Text
+              style={{
+                ...sub,
+                fontSize: wide ? 12 : 10,
+                textAlign: wide ? "left" : "center",
+              }}
+            >
               {tool.status === "unavailable" ? "Noch nicht verfügbar" : "Teilfunktion"}
             </Text>
           )}
@@ -218,7 +228,14 @@ export function ToolsCatalogView({
       ? Math.max(1, Math.floor((contentWidth + 8) / ((searching ? 320 : 256) + 8)))
       : 1
     : Math.max(1, Math.floor((contentWidth + 8) / 116));
-  const shared = { light, editing: editing && ready, favorites, wide, open, toggle };
+  const shared = {
+    light,
+    editing: editing && ready,
+    favorites,
+    wide,
+    open,
+    toggle,
+  };
   const recentTools = recent
     .filter((id) => !favorites.includes(id))
     .map(nativeTool)
@@ -467,6 +484,7 @@ export function ToolModal({ tool, uid, current, close, openMira }) {
               {tool.id === "life" && <NativeLifePanel {...{ tone, uid, current }} />}
               {tool.id === "world" && <NativeWorld {...{ tone, uid, current }} />}
               {tool.id === "prompts" && <NativePromptShelf {...{ tone, uid, current, openMira }} />}
+              {tool.id === "travel" && <NativePromptShelf travel {...{ tone, uid, current }} />}
               {tool.id === "diary" && <NativeDiary {...{ tone, uid, current }} />}
               {tool.id === "capsule" && <NativeCapsule {...{ tone, uid, current }} />}
             </ScrollView>
@@ -483,7 +501,14 @@ export function NativeWorkspaceTabs({ page, go, current, keyboardVisible }) {
   const { light } = useTheme();
   if (!["Werkzeuge", "Marketplace"].includes(page) || keyboardVisible || !current()) return null;
   return (
-    <View style={{ flexShrink: 0, backgroundColor: "#000", paddingHorizontal: 10, paddingTop: 4 }}>
+    <View
+      style={{
+        flexShrink: 0,
+        backgroundColor: "#000",
+        paddingHorizontal: 10,
+        paddingTop: 4,
+      }}
+    >
       <View accessibilityRole="tablist" style={{ flexDirection: "row", alignItems: "stretch" }}>
         {workspaceTabs.map((id) => {
           const selected = id === page;
@@ -623,7 +648,17 @@ export function NativeToolsApp({
   return (
     <>
       <ToolsCatalogView
-        {...{ query, change, editing, edit, favorites, recent, open, toggle, error }}
+        {...{
+          query,
+          change,
+          editing,
+          edit,
+          favorites,
+          recent,
+          open,
+          toggle,
+          error,
+        }}
         ready={favReady}
         back={() => {
           if (current()) back();
