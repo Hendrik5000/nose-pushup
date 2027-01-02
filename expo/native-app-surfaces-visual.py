@@ -6,8 +6,8 @@ import time
 import struct
 import zlib
 
-SCREENS = ("library", "nexus", "settings", "settings-search", "character", "exercises", "tools", "tools-strength", "tools-diary", "tools-capsule", "tools-world", "tools-sleep", "tools-body", "tools-board")
-OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows", "enter unsaved body measurement and discard", "draw and undo an unsaved blue Whiteboard stroke"]
+SCREENS = ("library", "nexus", "settings", "settings-search", "settings-app-query", "character", "exercises", "tools", "tools-strength", "tools-diary", "tools-capsule", "tools-world", "tools-sleep", "tools-body", "tools-board")
+OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "search Gemini API settings and clear", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows", "enter unsaved body measurement and discard", "draw and undo an unsaved blue Whiteboard stroke"]
 PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1"
 EXERCISE_FIXTURE = "pushup-best20-last10"
 CHARACTER_FIXTURE = "workouts2-battles3-friends0-streak7"
@@ -41,6 +41,8 @@ def labels(visible, required):
 
 
 SETTINGS_SEARCH = "In Einstellungen suchen"
+SETTINGS_APP_QUERY = "Gemini API"
+SETTINGS_APP_FIXTURE = "settings-gemini-api-mira"
 
 PROFILE_BANNER_STATUS = "Banner · im Konto gespeichert"
 PROFILE_EDITOR = "Profil gestalten"
@@ -205,6 +207,64 @@ def scroll_settings_search(visual, news):
         visual.shell("input", "swipe", str(x), str(y), str(x), str(y - distance), "350")
         time.sleep(0.35)
     raise RuntimeError("Settings search not observed in bounded scrolling")
+
+def settings_query_field(visible, value):
+    fields = {id(node): node for label, _, node in visible
+              if label == SETTINGS_SEARCH and node.attrib.get("class") == "android.widget.EditText"
+              and node.attrib.get("enabled") == "true"}
+    if len(fields) != 1:
+        return None
+    field = next(iter(fields.values()))
+    actual = field.attrib.get("text", "")
+    if actual == SETTINGS_SEARCH:
+        actual = ""
+    if actual != value or not settings_search_observed(visible):
+        return None
+    return field
+
+
+def settings_app_query_observed(visible):
+    if settings_query_field(visible, SETTINGS_APP_QUERY) is None:
+        return False
+    matches = {id(node): node for label, _, node in visible
+               if re.fullmatch(r"Mira-Einstellungen öffnen(?:[,.]?\s+Mira-Einstellungen öffnen · API-Verwaltung fehlt)?", label)
+               and node.attrib.get("clickable") == "true"
+               and node.attrib.get("enabled") == "true"}
+    if len(matches) != 1:
+        return False
+    v = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", next(iter(matches.values())).attrib.get("bounds", ""))
+    if not v:
+        return False
+    left, top, right, bottom = map(int, v.groups())
+    return right - left >= 200 and bottom - top >= 88
+
+
+def observe_settings_app_query(visual, news):
+    xml = visual.ui_xml()
+    visual.insist(visible_canvas(visual, xml), "Expected isolated settings canvas")
+    field = settings_query_field(news.app_visible(visual, xml), "")
+    visual.insist(field is not None, "Expected empty settings query field")
+    x, y = visual.point(field)
+    visual.shell("input", "tap", str(x), str(y))
+    visual.stable_ime_visibility(expected=True)
+    visual.shell("input", "text", "Gemini%sAPI")
+    visual.shell("input", "keyevent", "4")
+    visual.stable_ime_visibility(expected=False)
+    news.scroll_until(visual, lambda nodes: True if settings_app_query_observed(nodes) else None)
+
+
+def clear_settings_app_query(visual, news):
+    xml = visual.ui_xml()
+    visual.insist(visible_canvas(visual, xml), "Expected isolated settings query canvas")
+    field = settings_query_field(news.app_visible(visual, xml), SETTINGS_APP_QUERY)
+    visual.insist(field is not None, "Expected exact settings test query")
+    x, y = visual.point(field)
+    visual.shell("input", "tap", str(x), str(y))
+    visual.stable_ime_visibility(expected=True)
+    visual.shell("input", "keyevent", "123", *(["67"] * len(SETTINGS_APP_QUERY)))
+    visual.shell("input", "keyevent", "4")
+    visual.stable_ime_visibility(expected=False)
+    news.scroll_until(visual, lambda nodes: True if settings_query_field(nodes, "") is not None else None)
 
 
 def exercise_sample_observed(visible):
@@ -635,6 +695,9 @@ def capture_surfaces(visual, shots, news, permit):
         # Keep the header proof, then require a separate visible genuine edit field.
         scroll_settings_search(visual, news)
         shot("settings-search", (SETTINGS_SEARCH,), settings_search_observed)
+        observe_settings_app_query(visual, news)
+        shot("settings-app-query", (), settings_app_query_observed)
+        clear_settings_app_query(visual, news)
 
         library_top(visual, news, require_settings=True)
         tap_library_settings(visual, news)
@@ -808,6 +871,7 @@ def capture_surfaces(visual, shots, news, permit):
         "realAccount": False, "dataWrites": False, "providerRequests": 0, "parityClaim": False,
         "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE,
         "profileEditorVerified": True, "workspaceTabsVerified": True,
+        "settingsAppFixture": SETTINGS_APP_FIXTURE, "settingsAppQueryVerified": True,
         "characterFixture": CHARACTER_FIXTURE, "characterSourcesVerified": True,
         "draftToolFixture": DRAFT_TOOL_FIXTURE, "draftControlsVerified": True,
         "worldFixture": WORLD_FIXTURE, "worldSelectionVerified": True, "nativeDateDialogVerified": True,
@@ -830,6 +894,7 @@ def valid_evidence(visual, native, web, head, native_digests, web_digests):
                 and p.get("dataWrites") is False and type(p.get("providerRequests")) is int
                 and p["providerRequests"] == 0 and p.get("parityClaim") is False
                 and p.get("sourceHead") == head and p.get("observed") == OBSERVED
+                and p.get("settingsAppFixture") == SETTINGS_APP_FIXTURE and p.get("settingsAppQueryVerified") is True
                 and p.get("profileLookFixture") == PROFILE_LOOK_FIXTURE
                 and p.get("exerciseFixture") == EXERCISE_FIXTURE
                 and p.get("characterFixture") == CHARACTER_FIXTURE and p.get("characterSourcesVerified") is True
@@ -861,6 +926,6 @@ def compare_surfaces(visual, shots):
     (shots / "surfaces-comparison.json").write_text(json.dumps({
         "pairs": list(SCREENS), "sourceHead": source_head(shots),
         "logicalOuterViewport": [390, 800], "pixelSizeEach": list(visual.PIXELS),
-        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the actual settings search is separately visible after bounded scrolling; the saved banner status was checked inside the reopened editor without writing and actual Android Tools/Marketplace/Apps navigation was exercised; Character shows four matching synthetic account sources, while missing native-only inputs and Web-local progress can still differ; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; Diary mood selection and time-capsule custom date selection are real unsaved drafts; no letter or diary entry was saved; actual native local Android date dialog was opened and cancelled without changing the draft; the World island and Strength selection are verified, unavailable Web-local inputs and local sky can differ; Schlaf und Training reads a separate synthetic six-day history scope, and the actual calculation reports 50 percent more repetitions (30 versus 20, three days each). Earlier account fixtures remain unchanged. Body measurement 82 cm was entered as a draft and left unsaved; on reopening, the Native empty input or the Web default returned. A blue Whiteboard stroke was drawn, both intended endpoint regions and the stroke span were verified from actual Android pixels, then undone without saving. Incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
+        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the exact public Gemini API settings query produces the original Mira app settings result (no key, provider call or settings change); the actual settings search is separately visible after bounded scrolling; the saved banner status was checked inside the reopened editor without writing and actual Android Tools/Marketplace/Apps navigation was exercised; Character shows four matching synthetic account sources, while missing native-only inputs and Web-local progress can still differ; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; Diary mood selection and time-capsule custom date selection are real unsaved drafts; no letter or diary entry was saved; actual native local Android date dialog was opened and cancelled without changing the draft; the World island and Strength selection are verified, unavailable Web-local inputs and local sky can differ; Schlaf und Training reads a separate synthetic six-day history scope, and the actual calculation reports 50 percent more repetitions (30 versus 20, three days each). Earlier account fixtures remain unchanged. Body measurement 82 cm was entered as a draft and left unsaved; on reopening, the Native empty input or the Web default returned. A blue Whiteboard stroke was drawn, both intended endpoint regions and the stroke span were verified from actual Android pixels, then undone without saving. Incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
         "samePrivateData": False, "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE, "characterFixture": CHARACTER_FIXTURE, "sleepFixture": SLEEP_FIXTURE, "bodyFixture": BODY_FIXTURE, "boardFixture": BOARD_FIXTURE, "parityClaim": False,
     }, ensure_ascii=False, indent=2) + "\n")

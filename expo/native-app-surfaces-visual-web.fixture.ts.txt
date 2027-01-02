@@ -7,6 +7,7 @@ import { open } from "./checks";
 import { fillAccount } from "./filled-account";
 import { expect, test } from "./fixtures";
 
+const SETTINGS_APP_FIXTURE = "settings-gemini-api-mira";
 const PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1";
 const EXERCISE_FIXTURE = "pushup-best20-last10";
 const CHARACTER_FIXTURE = "workouts2-battles3-friends0-streak7";
@@ -15,7 +16,7 @@ const WORLD_FIXTURE = "character-source-world-strength";
 const SLEEP_FIXTURE = "scoped-6-training-days-50-percent";
 const BODY_FIXTURE = "body-82cm-unsaved";
 const BOARD_FIXTURE = "board-blue-stroke-unsaved";
-const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows", "enter unsaved body measurement and discard", "draw and undo an unsaved blue Whiteboard stroke"];
+const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "search Gemini API settings and clear", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows", "enter unsaved body measurement and discard", "draw and undo an unsaved blue Whiteboard stroke"];
 const READ_RPC = new Set([
   "has_global_role", "get_my_dms", "my_groups", "get_chat_display_names",
   "get_my_friend_code", "get_friend_public_profiles", "get_my_incoming_calls",
@@ -45,6 +46,8 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   const native = JSON.parse(readFileSync(join(root, "native-surfaces-actions.json"), "utf8"));
   expect(native.sourceHead).toBe(sourceHead);
   expect(native.observed).toEqual(OBSERVED);
+  expect(native.settingsAppFixture).toBe(SETTINGS_APP_FIXTURE);
+  expect(native.settingsAppQueryVerified).toBe(true);
   expect(native.profileLookFixture).toBe(PROFILE_LOOK_FIXTURE);
   expect(native.exerciseFixture).toBe(EXERCISE_FIXTURE);
   expect(native.characterFixture).toBe(CHARACTER_FIXTURE);
@@ -235,6 +238,16 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   await settingsSearch.scrollIntoViewIfNeeded();
   await expect(settingsSearch).toBeInViewport({ ratio: 1 });
   await shot("settings-search");
+  await settingsSearch.fill("Gemini API");
+  const miraSettings = page.getByRole("link", { name: "Mira-Einstellungen öffnen", exact: true });
+  await expect(miraSettings).toHaveCount(1);
+  await miraSettings.scrollIntoViewIfNeeded();
+  await expect(miraSettings).toBeInViewport({ ratio: 1 });
+  await expect(settingsSearch).toHaveValue("Gemini API");
+  await expect(settingsSearch).toBeInViewport({ ratio: 1 });
+  await shot("settings-app-query");
+  await settingsSearch.fill("");
+  await expect(settingsSearch).toHaveValue("");
 
   await page.getByRole("button", { name: "Charakter", exact: true }).click();
   const character = page.getByRole("dialog", { name: "Dein Charakter" });
@@ -431,6 +444,7 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
     syntheticFixture: true, realAccount: false, dataWrites: false, providerRequests,
     sourceHead, logicalViewport: [390, 800], pixelSize: [780, 1600],
     observed: OBSERVED, sha256: digests, parityClaim: false,
+    settingsAppFixture: SETTINGS_APP_FIXTURE, settingsAppQueryVerified: true,
     profileLookFixture: PROFILE_LOOK_FIXTURE, exerciseFixture: EXERCISE_FIXTURE,
     characterFixture: CHARACTER_FIXTURE, characterSourcesVerified: true,
     draftToolFixture: DRAFT_TOOL_FIXTURE, draftControlsVerified: true,
