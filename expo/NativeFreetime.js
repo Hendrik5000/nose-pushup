@@ -30,7 +30,8 @@ function FreeTimeOwner({ tone, uid, current }) {
   const [kind, setKind] = useState("lesson"),
     [title, setTitle] = useState(""),
     [start, setStart] = useState(""),
-    [end, setEnd] = useState("");
+    [end, setEnd] = useState(""),
+    [weekly, setWeekly] = useState(false);
   const [edit, setEdit] = useState(null),
     [undo, setUndo] = useState(null),
     [confirmed, setConfirmed] = useState(null);
@@ -47,7 +48,7 @@ function FreeTimeOwner({ tone, uid, current }) {
   }, []);
   const live = owner.current === uid && current();
   const disabled = !live || !model.ready || model.busy;
-  const editingDraft = !!edit || !!title || !!start || !!end;
+  const editingDraft = !!edit || !!title || !!start || !!end || weekly;
   const view = nativeFreeTime(
     live && model.ready ? model.rows : [],
     day,
@@ -58,6 +59,7 @@ function FreeTimeOwner({ tone, uid, current }) {
     setTitle("");
     setStart("");
     setEnd("");
+    setWeekly(false);
     setEdit(null);
   };
   const move = (d) => {
@@ -72,11 +74,12 @@ function FreeTimeOwner({ tone, uid, current }) {
   };
   const draft = {
     id: edit?.id ?? "00000000-0000-4000-8000-000000000001",
-    day,
+    day: edit?.day ?? day,
     kind,
     title: title.trim(),
     start,
     end: kind === "lesson" ? end : "",
+    ...(kind === "lesson" && weekly ? { weekly: true } : {}),
   };
   function save() {
     if (disabled || !validPlanEntry(draft)) return;
@@ -182,11 +185,18 @@ function FreeTimeOwner({ tone, uid, current }) {
             {item.end ? " bis " + item.end : ""}
           </Text>
           <Text style={{ color: "#fafafa", fontWeight: "700" }}>{item.title}</Text>
+          {!item.free && item.weekly === true && (
+            <Text style={sub}>
+              Wöchentlich · ab {new Date(item.day + "T12:00:00").toLocaleDateString("de-DE")}
+            </Text>
+          )}
           {!item.free && (
             <View style={row}>
               <ToolButton
-                label="Bearbeiten"
-                accessibilityLabel={item.title + " bearbeiten"}
+                label={item.weekly ? "Serie bearbeiten" : "Bearbeiten"}
+                accessibilityLabel={
+                  item.title + (item.weekly ? " Serie bearbeiten" : " bearbeiten")
+                }
                 tone={tone}
                 disabled={disabled}
                 onPress={() => {
@@ -194,12 +204,13 @@ function FreeTimeOwner({ tone, uid, current }) {
                   setTitle(item.title);
                   setStart(item.start);
                   setEnd(item.end);
+                  setWeekly(item.weekly === true);
                   setEdit(view.rows.find((r) => r.id === item.id));
                 }}
               />
               <ToolButton
-                label="Entfernen"
-                accessibilityLabel={item.title + " entfernen"}
+                label={item.weekly ? "Serie entfernen" : "Entfernen"}
+                accessibilityLabel={item.title + (item.weekly ? " Serie entfernen" : " entfernen")}
                 tone={tone}
                 disabled={disabled}
                 onPress={() => remove(view.rows.find((r) => r.id === item.id))}
@@ -230,17 +241,36 @@ function FreeTimeOwner({ tone, uid, current }) {
           label="Unterricht"
           tone={tone}
           selected={kind === "lesson"}
-          disabled={disabled}
+          disabled={disabled || edit?.weekly === true}
           onPress={() => setKind("lesson")}
         />
         <ToolButton
           label="Termin"
           tone={tone}
           selected={kind === "appointment"}
-          disabled={disabled}
-          onPress={() => setKind("appointment")}
+          disabled={disabled || edit?.weekly === true}
+          onPress={() => {
+            setKind("appointment");
+            setWeekly(false);
+          }}
         />
       </View>
+      {kind === "lesson" && (
+        <ToolButton
+          label="Wöchentlich wiederholen"
+          tone={tone}
+          selected={weekly}
+          disabled={disabled || edit?.weekly === true}
+          onPress={() => setWeekly(!weekly)}
+        />
+      )}
+      {weekly && (
+        <Text style={sub}>
+          Die Reihe gilt ab dem eingetragenen Datum am gleichen Wochentag. Ferien und Ausfälle
+          werden nicht automatisch berücksichtigt.
+          {edit?.weekly ? " Änderungen gelten für die gesamte Reihe." : ""}
+        </Text>
+      )}
       <TextInput
         value={title}
         onChangeText={setTitle}
