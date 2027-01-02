@@ -37,6 +37,7 @@ const availability: Readonly<Record<string, NativeToolAvailability>> = {
   duel: "partial",
   food: "partial",
   board: "partial",
+  pdf: "partial",
   study: "partial",
   image: "partial",
   prompts: "partial",

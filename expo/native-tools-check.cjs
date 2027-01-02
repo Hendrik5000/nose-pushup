@@ -142,6 +142,7 @@ const cache = {
 };
 function load(name) {
   if (name === "@zxing/library") return require("@zxing/library");
+  if (name === "pdf-lib") return require("pdf-lib");
   if (cache[name]) return cache[name];
   if (name.startsWith("lucide-react-native/")) return "Icon";
   const basename = name.endsWith(".ts") || name.endsWith(".js") ? name.slice(0, -3) : name;
@@ -214,6 +215,7 @@ function field(tree, label, content) {
   found[0].props.onChangeText(content);
 }
 async function run() {
+  await import("./native-pdf-check.mjs");
   await import("./native-prompt-shelf-check.mjs");
   await import("./native-capsule-check.mjs");
   await import("./native-capsule-date-check.mjs");
@@ -226,6 +228,21 @@ async function run() {
   const catalog = load("./native-tool-catalog"),
     { nativeToolColors } = load("./app-icon-colors");
   const { ToolsCatalogView, ToolModal, nativeToolDialogMaxHeight } = load("./NativeToolsApp");
+  await require("./native-pdf-view-test.cjs")({
+    load,
+    render,
+    reset,
+    nodes,
+    text,
+    press,
+    dimensions: (v) => {
+      dimensions = v;
+    },
+    theme: (v) => {
+      light = v;
+    },
+    tools: nativeToolColors,
+  });
   await require("./native-qr-view-test.cjs")({
     load,
     render,
@@ -1258,6 +1275,7 @@ async function run() {
       "max",
       "metronome",
       "muscles",
+      "pdf",
       "plates",
       "privacy",
       "prompts",
@@ -1286,12 +1304,12 @@ async function run() {
   assert.equal(catalog.nativeTool("world").dialogTurn, 90);
   assert.equal(catalog.nativeTool("inbox").dialogTurn, 180);
   assert.equal(catalog.nativeTool("max").status, "partial");
-  assert.equal(catalog.nativeTool("pdf").status, "unavailable");
+  assert.equal(catalog.nativeTool("pdf").status, "partial");
   assert.equal(catalog.nativeTool("__proto__"), null);
   assert(catalog.searchNativeTools("hantel").some((t) => t.id === "plates"));
   assert(catalog.searchNativeTools("woerter zaehlen").some((t) => t.id === "clip"));
   assert.equal(catalog.searchNativeTools("ganzunbekannt42").length, 0);
-  assert.deepEqual(catalog.toggleToolFavorite([], "pdf"), []);
+  assert.deepEqual(catalog.toggleToolFavorite([], "freetime"), []);
   assert.deepEqual(catalog.toggleToolFavorite([], "plates"), ["plates"]);
   assert.deepEqual(catalog.toggleToolFavorite(["plates"], "plates"), []);
   assert.deepEqual(catalog.rememberNativeTool(["plates", "warmup"], "warmup"), [
@@ -1356,7 +1374,14 @@ async function run() {
         tree,
         (n) => n.type === "Pressable" && n.props.accessibilityLabel?.startsWith("PDF-Studio"),
       )[0];
-      assert(pdf.props.disabled);
+      assert(!pdf.props.disabled);
+      press(tree, "PDF-Studio, Teilfunktion verfügbar");
+      assert.equal(log.pop(), "pdf");
+      const free = nodes(
+        tree,
+        (n) => n.type === "Pressable" && n.props.accessibilityLabel?.startsWith("Freie Zeit"),
+      )[0];
+      assert(free.props.disabled);
       const filtered = render(ToolsCatalogView, { ...props, query: "hantel" });
       assert(text(filtered).includes("Hantelscheiben"));
       assert(!text(filtered).includes("PDF-Studio"));
@@ -1434,7 +1459,16 @@ async function run() {
       );
       press(measured, "Werkzeug schließen");
       assert.equal(closed, 1);
-      for (const id of ["travel", "inbox", "board", "study", "collections", "shortcuts", "today"]) {
+      for (const id of [
+        "travel",
+        "inbox",
+        "board",
+        "study",
+        "collections",
+        "shortcuts",
+        "today",
+        "pdf",
+      ]) {
         reset();
         const studioModal = render(ToolModal, { ...modalProps, tool: catalog.nativeTool(id) });
         assert.equal(nodes(studioModal, (n) => n.type === "Modal")[0].props.transparent, false);

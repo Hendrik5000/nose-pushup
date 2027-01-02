@@ -163,12 +163,14 @@ assert.deepEqual(
     "NativeNotificationSettings.js",
     "NativePrivacy.js",
     "News.js",
+    "PdfWorkshop.kt",
     "Preferences.js",
     "Program.js",
     "index.js",
     "more-data.js",
     "native-image-workshop-bridge.js",
     "native-launcher-linking.js",
+    "native-pdf-bridge.js",
   ],
 );
 for (const file of ["Answer.js", "News.js", "Health.js"])
@@ -221,6 +223,26 @@ for (const file of ["ImageWorkshop.kt", "native-image-workshop-bridge.js"])
         [file]: offlineSources[file] + "// unreviewed",
       }),
     /Review native image workshop source/,
+  );
+assert(guarded["PdfWorkshop.kt"].includes('override fun getName() = "AloPdfWorkshop"'));
+assert(guarded["PdfWorkshop.kt"].includes("result.resolve(false)"));
+assert(guarded["PdfWorkshop.kt"].includes("fun exportPdf"));
+for (const s of [
+  "startActivity",
+  "openInputStream",
+  "openOutputStream",
+  "ALO_PDF_WORKSHOP_NATIVE_EXPORT_V1",
+])
+  assert(!guarded["PdfWorkshop.kt"].includes(s));
+assert(!guarded["native-pdf-bridge.js"].includes("NativeModules"));
+for (const file of ["PdfWorkshop.kt", "native-pdf-bridge.js"])
+  assert.throws(
+    () =>
+      isolateEmulatorExternalNavigation({
+        ...offlineSources,
+        [file]: offlineSources[file] + "// unreviewed",
+      }),
+    /Review native PDF workshop source/,
   );
 assert.equal(guarded["CapsuleDatePicker.kt"], offlineSources["CapsuleDatePicker.kt"]);
 assert.equal(
