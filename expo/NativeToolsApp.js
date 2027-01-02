@@ -28,6 +28,7 @@ import { NativeLifePanel } from "./NativeLifePanel";
 import React, { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
+  Alert,
   Modal,
   KeyboardAvoidingView,
   Platform,
@@ -402,6 +403,8 @@ export function ToolModal({
   const [reduceMotion, reduce] = useState(true);
   const [measuredHeight, setMeasuredHeight] = useState(null);
   const [drawing, setDrawing] = useState(false);
+  const boardExitGuard = useRef(null);
+  const boardExitPrompt = useRef(null);
   useEffect(() => {
     let active = true;
     let eventReceived = false;
@@ -442,14 +445,43 @@ export function ToolModal({
       tool.id === "check",
     sheet = !studio && width < 640,
     boardPage = tool.id === "board";
-  // The panel is mounted only for real implementations. It is destroyed when
-  // the tool closes, preserving private unsaved inputs and stopping timers.
+  function requestClose() {
+    if (!boardPage) return close();
+    if (!current() || boardExitPrompt.current) return;
+    const state = boardExitGuard.current?.();
+    if (state === "clean") return close();
+    if (state !== "draft") return;
+    const token = {};
+    boardExitPrompt.current = token;
+    const dismiss = () => {
+      if (boardExitPrompt.current === token) boardExitPrompt.current = null;
+    };
+    Alert.alert(
+      "Ungespeicherte Skizze",
+      "Möchtest du deinen Entwurf verwerfen? Gespeicherte Skizzen bleiben erhalten.",
+      [
+        { text: "Weiterarbeiten", style: "cancel", onPress: dismiss },
+        {
+          text: "Entwurf verwerfen",
+          style: "destructive",
+          onPress: () => {
+            if (boardExitPrompt.current !== token) return;
+            dismiss();
+            if (current() && boardExitGuard.current?.() === "draft") close();
+          },
+        },
+      ],
+      { cancelable: true, onDismiss: dismiss },
+    );
+  }
+  // Closing a full tool unmounts its private editor. The board explicitly
+  // protects unsaved work before doing so; account changes still revoke the lease.
   return (
     <Modal
       visible
       animationType={reduceMotion ? "none" : "fade"}
       transparent={!studio}
-      onRequestClose={close}
+      onRequestClose={requestClose}
     >
       <SafeAreaView style={{ flex: 1, backgroundColor: studio ? "#000" : "#00000099" }}>
         <KeyboardAvoidingView
@@ -500,7 +532,7 @@ export function ToolModal({
                 label={tool.label}
                 colors={nativeToolColors(tool.turn, light).icon}
                 Icon={Icon}
-                close={close}
+                close={requestClose}
               />
             ) : (
               <View
@@ -580,7 +612,11 @@ export function ToolModal({
               {tool.id === "freetime" && <NativeFreetime {...{ tone, uid, current }} />}
               {tool.id === "study" && <NativeStudy {...{ tone, uid, current, openCards }} />}
               {tool.id === "board" && (
-                <NativeWhiteboard {...{ tone, uid, current }} onDrawing={setDrawing} />
+                <NativeWhiteboard
+                  {...{ tone, uid, current }}
+                  onDrawing={setDrawing}
+                  exitGuard={boardExitGuard}
+                />
               )}
               {tool.id === "check" && <NativeConnectionCheck {...{ tone, current }} />}
               {tool.id === "shopping" && <ShoppingPanel {...{ tone, uid, current }} />}

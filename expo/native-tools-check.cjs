@@ -1536,6 +1536,45 @@ async function run() {
             !text(studioModal).includes("Skizzen und Textnotizen"),
             "page header does not repeat the catalog subtitle",
           );
+          await new Promise((resolve) => setImmediate(resolve));
+          // Existing isolated vault read completes before testing close.
+          const boardAlerts = [];
+          native.Alert = { alert: (...args) => boardAlerts.push(args) };
+          let boardCurrent = true;
+          const boardProps = {
+            ...modalProps,
+            tool: catalog.nativeTool("board"),
+            current: () => boardCurrent,
+          };
+          let board = render(ToolModal, boardProps);
+          const previousClose = closed;
+          const previousAlerts = boardAlerts.length;
+          press(board, "Werkzeug schließen");
+          assert.equal(closed, previousClose + 1, "empty board closes directly");
+          field(board, "Titel", "Ungespeichert");
+          board = render(ToolModal, boardProps);
+          press(board, "Werkzeug schließen");
+          assert.equal(closed, previousClose + 1);
+          assert.equal(boardAlerts.length, previousAlerts + 1);
+          nodes(board, (n) => n.type === "Modal")[0].props.onRequestClose();
+          assert.equal(boardAlerts.length, previousAlerts + 1, "no duplicate prompt");
+          boardAlerts.at(-1)[2][0].onPress();
+          board = render(ToolModal, boardProps);
+          assert.equal(
+            nodes(board, (n) => n.type === "TextInput" && n.props.accessibilityLabel === "Titel")[0]
+              .props.value,
+            "Ungespeichert",
+          );
+          nodes(board, (n) => n.type === "Modal")[0].props.onRequestClose();
+          boardAlerts.at(-1)[2][1].onPress();
+          assert.equal(closed, previousClose + 2, "explicit discard closes");
+          boardAlerts.at(-1)[2][1].onPress();
+          assert.equal(closed, previousClose + 2, "stale confirmation cannot close twice");
+          nodes(board, (n) => n.type === "Modal")[0].props.onRequestClose();
+          boardCurrent = false;
+          boardAlerts.at(-1)[2][1].onPress();
+          assert.equal(closed, previousClose + 2, "revoked account cannot close a new route");
+          delete native.Alert;
         }
       }
       reset();
