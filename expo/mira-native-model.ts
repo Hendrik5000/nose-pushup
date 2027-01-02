@@ -29,6 +29,7 @@ export type NativeMiraWebPreference = Scoped &
 export type NativeMiraReceipt = Scoped & {
   provider: typeof NATIVE_MIRA_PROVIDER;
   model: typeof NATIVE_MIRA_MODEL;
+  replyStyle?: "account" | "default" | "unavailable";
 };
 
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -156,6 +157,11 @@ export function confirmNativeMiraResponse(
     epoch: scope.epoch,
     provider: NATIVE_MIRA_PROVIDER,
     model: NATIVE_MIRA_MODEL,
+    ...(response.replyStyle === "account" ||
+    response.replyStyle === "default" ||
+    response.replyStyle === "unavailable"
+      ? { replyStyle: response.replyStyle }
+      : {}),
   };
 }
 

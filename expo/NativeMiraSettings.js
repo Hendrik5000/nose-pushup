@@ -21,8 +21,14 @@ import { Pets, SelectedCompanion } from "./Welcome";
 import { MIRA_MASCOTS } from "./SoftPets";
 import { settingsStops } from "./app-icon-colors";
 import { NativeMiraModelNotice } from "./NativeMiraModelNotice";
+import { NativeMiraReplySettings } from "./NativeMiraReplySettings";
 
-const typography = { color: "#fafafa", fontWeight: "600", fontSize: 15, lineHeight: 20 };
+const typography = {
+  color: "#fafafa",
+  fontWeight: "600",
+  fontSize: 15,
+  lineHeight: 20,
+};
 const sub = { color: "#b9b9b9", fontSize: 13, lineHeight: 19 };
 const row = { flexDirection: "row", alignItems: "center", gap: 14 };
 const missing = "In Android noch nicht verfügbar";
@@ -203,6 +209,7 @@ function SimpleSwitch({ label, hint, checked, ready, onPress }) {
 export function NativeMiraSettings({
   account,
   gateway,
+  replyClient,
   receipt,
   current,
   localReady,
@@ -276,7 +283,14 @@ export function NativeMiraSettings({
     {
       title: "So ist Mira",
       rows: [
-        { id: "reply", title: "Antwortstil", icon: MessageSquareText, turn: 0, state: missing },
+        {
+          id: "reply",
+          title: "Antwortstil",
+          icon: MessageSquareText,
+          turn: 0,
+          state: replyClient ? "Länge, Sprache, Ansprache und Ton" : missing,
+          action: replyClient ? () => choose("reply") : undefined,
+        },
         {
           id: "voice",
           title: "Miras Stimme",
@@ -310,21 +324,51 @@ export function NativeMiraSettings({
           state: "Google Gemini · Android-Modell",
           action: () => choose("access"),
         },
-        { id: "media", title: "Text und Medien", icon: Clapperboard, turn: 115, state: missing },
+        {
+          id: "media",
+          title: "Text und Medien",
+          icon: Clapperboard,
+          turn: 115,
+          state: missing,
+        },
       ],
     },
     {
       title: "Agent und Alo Code",
       rows: [
-        { id: "agent", title: "Agent", icon: ListChecks, turn: -20, state: missing },
-        { id: "code", title: "Alo Code", icon: CodeXml, turn: 85, state: missing },
+        {
+          id: "agent",
+          title: "Agent",
+          icon: ListChecks,
+          turn: -20,
+          state: missing,
+        },
+        {
+          id: "code",
+          title: "Alo Code",
+          icon: CodeXml,
+          turn: 85,
+          state: missing,
+        },
       ],
     },
     {
       title: "Deine Daten",
       rows: [
-        { id: "memory", title: "Mira-Gedächtnis", icon: Brain, turn: -95, state: missing },
-        { id: "grants", title: "Datenfreigaben", icon: ShieldCheck, turn: -125, state: missing },
+        {
+          id: "memory",
+          title: "Mira-Gedächtnis",
+          icon: Brain,
+          turn: -95,
+          state: missing,
+        },
+        {
+          id: "grants",
+          title: "Datenfreigaben",
+          icon: ShieldCheck,
+          turn: -125,
+          state: missing,
+        },
         {
           id: "sent",
           title: "Daten, die beim Senden mitgehen",
@@ -397,7 +441,12 @@ export function NativeMiraSettings({
         <View style={{ flex: 1, minWidth: 120, gap: 2 }}>
           <Text
             originalColors
-            style={{ color: colors.ink, fontSize: 17, fontWeight: "700", lineHeight: 22 }}
+            style={{
+              color: colors.ink,
+              fontSize: 17,
+              fontWeight: "700",
+              lineHeight: 22,
+            }}
           >
             {confirmed ? "Mira ist erreichbar" : "Miras Zugang prüfen"}
           </Text>
@@ -458,7 +507,13 @@ export function NativeMiraSettings({
             <Pressable
               accessibilityLabel="Mira-Detail schließen"
               onPress={close}
-              style={{ position: "absolute", top: 0, bottom: 0, right: 0, left: 0 }}
+              style={{
+                position: "absolute",
+                top: 0,
+                bottom: 0,
+                right: 0,
+                left: 0,
+              }}
             />
             <View
               originalColors
@@ -502,8 +557,20 @@ export function NativeMiraSettings({
               </View>
               <ScrollView
                 keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 14, gap: 12 }}
+                contentContainerStyle={{
+                  paddingHorizontal: 18,
+                  paddingBottom: 14,
+                  gap: 12,
+                }}
               >
+                {open === "reply" && (
+                  <NativeMiraReplySettings
+                    client={replyClient}
+                    account={account}
+                    current={current}
+                    receipt={receipt}
+                  />
+                )}
                 {open === "voice" && (
                   <>
                     <SimpleSwitch

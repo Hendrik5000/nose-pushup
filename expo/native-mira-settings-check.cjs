@@ -220,6 +220,9 @@ async function run() {
     }
   reset();
   active = true;
+  const replyMenu = render(NativeMiraSettings, { ...props, replyClient: {} });
+  assert(!button(replyMenu, "Antwortstil").props.disabled);
+  reset();
   let t = render(NativeMiraSettings, props);
   press(t, "KI-Anbieter");
   t = render(NativeMiraSettings, props);

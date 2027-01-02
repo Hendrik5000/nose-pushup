@@ -1,7 +1,11 @@
 import { assertMiraAccountIdentity } from "./mira-account-identity";
+import type { NativeMiraReplyStyleStatus } from "./native-mira-reply-style";
 
 export type NativeMiraMessage = { role: "user" | "assistant"; content: string };
-export type NativeMiraInput = { expectedUserId: string; messages: NativeMiraMessage[] };
+export type NativeMiraInput = {
+  expectedUserId: string;
+  messages: NativeMiraMessage[];
+};
 type Verified = { userId: string; claims: unknown };
 type Dependencies = {
   verify: (token: string) => Promise<Verified | null>;
@@ -10,7 +14,11 @@ type Dependencies = {
     input: NativeMiraInput,
     owner: string,
     sessionId: string,
-  ) => Promise<{ reply: string; model: string }>;
+  ) => Promise<{
+    reply: string;
+    model: string;
+    replyStyle?: NativeMiraReplyStyleStatus;
+  }>;
 };
 
 const MAX_BYTES = 32768;
@@ -121,9 +129,16 @@ export async function nativeMiraWith(request: Request, deps: Dependencies) {
       reply: result.reply.slice(0, 16000),
       provider: "google",
       model: result.model,
+      ...(result.replyStyle === "account" ||
+      result.replyStyle === "default" ||
+      result.replyStyle === "unavailable"
+        ? { replyStyle: result.replyStyle }
+        : {}),
     });
   } catch {
     // No provider error payload, API key, account details or internal diagnostic is returned.
-    return json(503, { error: "Mira nicht verfügbar. Schlüssel und Kontingent prüfen." });
+    return json(503, {
+      error: "Mira nicht verfügbar. Schlüssel und Kontingent prüfen.",
+    });
   }
 }

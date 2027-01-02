@@ -17,6 +17,7 @@ const modules = [
   "mira-history-search",
   "mira-session-activity",
   "mira-voice-transcript",
+  "mira-reply-preferences",
   "alo-calendar-day",
   "nexus-images",
   "nexus-notifications",
