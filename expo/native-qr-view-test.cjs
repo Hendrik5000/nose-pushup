@@ -28,6 +28,7 @@ module.exports = async ({
   }
   const { nativeQrMatrix, nativeQrPath, qrUtf8 } = load("./native-qr");
   const { NativeQr } = load("./NativeQr");
+  const { qrExportMask, validQrMask, exportQrDocument } = load("./native-qr-export");
   const {
     QRCodeWriter,
     BarcodeFormat,
@@ -68,6 +69,10 @@ module.exports = async ({
     }
     assert.equal(ZXingStringEncoding.customEncoder, originalHook);
     const { size, path } = nativeQrPath(matrix);
+    const exported = qrExportMask(matrix);
+    assert.equal(exported.size, size);
+    assert(validQrMask(size, exported.mask));
+    assert(!validQrMask(size, "1" + exported.mask.slice(1)));
     assert(path.startsWith("M"));
     const pixels = new Uint8ClampedArray(512 * 512).fill(255);
     // Expand the actual SVG run path into its module matrix, then nearest-neighbor pixels.
@@ -83,6 +88,13 @@ module.exports = async ({
           painted.has(y * size + x),
           matrix.get(x, y),
           "actual SVG is exact QR bit matrix",
+        );
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++)
+        assert.equal(
+          exported.mask[y * size + x] === "1",
+          matrix.get(x, y),
+          "export and display use identical modules",
         );
     const scale = Math.floor(512 / size),
       quiet = 4,
@@ -127,7 +139,7 @@ module.exports = async ({
       view = screen();
       assert.equal(code(view).length, 1);
       assert(nodes(view, (n) => n.type === "Path" && typeof n.props.d === "string").length > 0);
-      assert(text(view).includes("Keine Übertragung"));
+      assert(text(view).includes("Keine automatische Übertragung"));
       const stale = button(view, "QR-Code erstellen").props.onPress;
       field(view, "Text oder Link für den QR-Code", "neuer Text");
       stale();
@@ -146,6 +158,51 @@ module.exports = async ({
       assert(button(view, "QR-Code erstellen").props.disabled);
       assert.equal(code(view).length, 0, "empty owner switch also settles");
     }
+  const qr = qrExportMask(nativeQrMatrix("Alo"));
+  const calls = [];
+  let active = true;
+  const exportResult = { width: 512, height: 512, format: "png" };
+  let reply = exportResult;
+  const bridge = {
+    armImage: async (token) => {
+      calls.push(["arm", token]);
+      return true;
+    },
+    exportQrImage: async (...args) => {
+      calls.push(["export", ...args]);
+      return reply;
+    },
+    disarmImage: async (token) => {
+      calls.push(["disarm", token]);
+    },
+  };
+  const args = { bridge, token: "test-token", result: qr, current: () => active };
+  assert.equal(await exportQrDocument(args), "saved");
+  assert.deepEqual(calls, [
+    ["arm", args.token],
+    ["export", args.token, qr.size, qr.mask],
+    ["disarm", args.token],
+  ]);
+  calls.length = 0;
+  reply = null;
+  assert.equal(await exportQrDocument(args), "cancelled");
+  reply = { ...exportResult, width: 500 };
+  assert.equal(await exportQrDocument(args), "failed");
+  calls.length = 0;
+  assert.equal(
+    await exportQrDocument({ ...args, result: { ...qr, mask: "1" + qr.mask.slice(1) } }),
+    "failed",
+  );
+  assert.deepEqual(calls, []);
+  const revoked = {
+    ...bridge,
+    armImage: async () => {
+      active = false;
+      return true;
+    },
+  };
+  assert.equal(await exportQrDocument({ ...args, bridge: revoked }), "failed");
+  assert.deepEqual(calls, [["disarm", args.token]]);
   reset();
   dimensions({ width: 390, height: 800, fontScale: 1 });
   theme(false);

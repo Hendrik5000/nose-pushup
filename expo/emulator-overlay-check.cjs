@@ -205,6 +205,8 @@ for (const file of ["IncomingShare.kt", "native-incoming-share-bridge.js"])
 assert(guarded["ImageWorkshop.kt"].includes('override fun getName() = "AloImageWorkshop"'));
 assert(guarded["ImageWorkshop.kt"].includes("result.resolve(false)"));
 assert(guarded["ImageWorkshop.kt"].includes("fun exportCropImage"));
+assert(guarded["ImageWorkshop.kt"].includes("fun exportQrImage"));
+assert(!guarded["ImageWorkshop.kt"].includes("alo_qr_document_export_v1"));
 assert(!guarded["ImageWorkshop.kt"].includes("startActivity"));
 assert(!guarded["ImageWorkshop.kt"].includes("openInputStream"));
 assert(!guarded["ImageWorkshop.kt"].includes("openOutputStream"));

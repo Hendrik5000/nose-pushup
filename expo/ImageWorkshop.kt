@@ -36,7 +36,7 @@ class ImageWorkshop(private val context: ReactApplicationContext) : ReactContext
     private var photo: Bitmap? = null
     private var photoUri: Uri? = null
     private data class Request(val token: String, val kind: Int, val promise: Promise,
-        val target: Int = 0, val format: String = "", val bitmap: Bitmap? = null, val originalUri: Uri? = null, val crop: Rect? = null, var started: Boolean = false, var systemPicker: Boolean = false, val signal: CancellationSignal = CancellationSignal())
+        val target: Int = 0, val format: String = "", val bitmap: Bitmap? = null, val originalUri: Uri? = null, val crop: Rect? = null, var started: Boolean = false, var systemPicker: Boolean = false, val signal: CancellationSignal = CancellationSignal(), val qrSize: Int = 0, val qrMask: String? = null)
     private var pending: Request? = null
     private val pickCode = 48320
     private val exportCode = 48321
@@ -103,6 +103,27 @@ class ImageWorkshop(private val context: ReactApplicationContext) : ReactContext
             android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
         return output
     }
+    private fun validQrMask(size: Int, mask: String): Boolean {
+        if (size !in 29..185 || (size - 29) % 4 != 0 || mask.length != size * size ||
+            mask.any { it != '0' && it != '1' } || !mask.contains('1')) return false
+        for (y in 0 until size) for (x in 0 until size) {
+            if ((x < 4 || y < 4 || x >= size - 4 || y >= size - 4) && mask[y * size + x] != '0') return false
+        }
+        return true
+    }
+    private fun qrBitmap(size: Int, mask: String): Bitmap {
+        require(validQrMask(size, mask)) { "alo_qr_document_export_v1" }
+        val scale = 512 / size
+        val off = (512 - (size - 8) * scale) / 2 - 4 * scale
+        val pixels = IntArray(512 * 512) { Color.WHITE }
+        for (y in 0 until size) for (x in 0 until size) {
+            if (mask[y * size + x] == '1') {
+                for (dy in 0 until scale) for (dx in 0 until scale)
+                    pixels[(off + y * scale + dy) * 512 + off + x * scale + dx] = Color.BLACK
+            }
+        }
+        return Bitmap.createBitmap(pixels, 512, 512, Bitmap.Config.ARGB_8888)
+    }
     private fun preview(source: Bitmap): String {
         val small = bitmapFor(source, 640, true)
         val buffer = ByteArrayOutputStream()
@@ -155,9 +176,12 @@ class ImageWorkshop(private val context: ReactApplicationContext) : ReactContext
                         }
                         complete(request, map, nextPhoto = bitmap, nextUri = uri)
                     } else {
-                        val source = requireNotNull(request.bitmap)
-                        val output = if (request.crop != null) cropBitmap(source, request.crop, request.target, request.format == "jpeg")
-                            else bitmapFor(source, request.target, request.format == "jpeg")
+                        val output = if (request.qrMask != null) qrBitmap(request.qrSize, request.qrMask)
+                            else {
+                                val source = requireNotNull(request.bitmap)
+                                if (request.crop != null) cropBitmap(source, request.crop, request.target, request.format == "jpeg")
+                                else bitmapFor(source, request.target, request.format == "jpeg")
+                            }
                         try {
                             if (!active(request)) { complete(request); return@Thread }
                             val descriptor = context.contentResolver.openFileDescriptor(uri, "wt", request.signal)
@@ -262,6 +286,21 @@ class ImageWorkshop(private val context: ReactApplicationContext) : ReactContext
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE); type = when (format) { "jpeg" -> "image/jpeg"; "webp" -> "image/webp"; else -> "image/png" }
             putExtra(Intent.EXTRA_TITLE, when (format) { "jpeg" -> "Alo-Bild.jpg"; "webp" -> "Alo-Bild.webp"; else -> "Alo-Bild.png" })
+        }
+        launch(request, intent)
+    }
+    @ReactMethod
+    fun exportQrImage(token: String, size: Double, mask: String, result: Promise) {
+        val request = synchronized(lock) {
+            if (Build.VERSION.SDK_INT < 28 || !validToken(token) || lease != token || pending != null ||
+                !size.isFinite() || size != size.toInt().toDouble() || !validQrMask(size.toInt(), mask)) null
+            else Request(token, exportCode, result, target = 512, format = "png",
+                qrSize = size.toInt(), qrMask = mask).also { pending = it }
+        }
+        if (request == null) { result.reject("IMAGE_WORKSHOP", "QR-Code oder Export nicht verfügbar."); return }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE); type = "image/png"
+            putExtra(Intent.EXTRA_TITLE, "Alo-QR-Code.png")
         }
         launch(request, intent)
     }

@@ -116,10 +116,11 @@ def check_zip(apk, bundle):
             if filename.endswith(".dex"):
                 assert b"alosharetextactivity" not in data, "Production share activity leaked into offline APK"
                 assert b"alo_image_workshop_native_picker_v1" not in data, "Production image picker leaked into offline APK"
+                assert b"alo_qr_document_export_v1" not in data, "Production QR export leaked into offline APK"
                 assert b"alomiraquicktile" not in data, "Production quick tile implementation leaked into offline APK"
                 assert b"aloquickaccesswidget" not in data, "Production widget implementation leaked into offline APK"
-                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"readselectedtoday", b"getnotificationreadiness", b"opennotificationsettings", b"getliveupdatestatus", b"openliveupdatesettings", b"canpostpromotednotifications", b"haspromotablecharacteristics", b"getdevicereminderstatus", b"scheduledevicereminder", b"canceldevicereminder", b"alodevicecheck", b"getdevicestatus", b"alocapsuledate", b"choosedate", b"aloincomingshare", b"armshare", b"disarmshare", b"takeshare", b"aloimageworkshop", b"armimage", b"disarmimage", b"pickimage", b"exportimage", b"exportcropimage"] if x in data)
-        assert len(found) == 29, "Native health/fog/text/live timer/date/share modules or settings/reminder/device status methods missing"
+                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"readselectedtoday", b"getnotificationreadiness", b"opennotificationsettings", b"getliveupdatestatus", b"openliveupdatesettings", b"canpostpromotednotifications", b"haspromotablecharacteristics", b"getdevicereminderstatus", b"scheduledevicereminder", b"canceldevicereminder", b"alodevicecheck", b"getdevicestatus", b"alocapsuledate", b"choosedate", b"aloincomingshare", b"armshare", b"disarmshare", b"takeshare", b"aloimageworkshop", b"armimage", b"disarmimage", b"pickimage", b"exportimage", b"exportcropimage", b"exportqrimage"] if x in data)
+        assert len(found) == 30, "Native health/fog/text/live timer/date/share modules or settings/reminder/device status methods missing"
 
 
 def run_aapt(aapt, *args):
