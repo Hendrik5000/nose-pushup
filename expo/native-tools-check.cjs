@@ -243,6 +243,17 @@ async function run() {
     },
     tools: nativeToolColors,
   });
+  require("./native-tool-page-view-test.cjs")({
+    load,
+    render,
+    reset,
+    nodes,
+    text,
+    press,
+    theme: (v) => {
+      light = v;
+    },
+  });
   await require("./native-arcade-view-test.cjs")({
     load,
     render,
@@ -1432,6 +1443,33 @@ async function run() {
             .style.maxHeight,
           "100%",
         );
+        if (id === "board") {
+          const header = nodes(
+            studioModal,
+            (n) =>
+              n.type === "Text" &&
+              n.props.accessibilityRole === "header" &&
+              text(n) === "Whiteboard",
+          )[0];
+          assert(header);
+          assert.equal(header.props.style.textAlign, "center");
+          assert.equal(
+            nodes(studioModal, (n) => n.type === "View" && n.props.accessibilityViewIsModal)[0]
+              .props.style.backgroundColor,
+            light ? "#ffffff" : "#000",
+          );
+          assert(
+            nodes(
+              studioModal,
+              (n) =>
+                n.type === "ScrollView" && n.props.contentContainerStyle?.paddingHorizontal === 16,
+            ).length,
+          );
+          assert(
+            !text(studioModal).includes("Skizzen und Textnotizen"),
+            "page header does not repeat the catalog subtitle",
+          );
+        }
       }
       reset();
       const sleepModal = render(ToolModal, { ...modalProps, tool: catalog.nativeTool("sleepfit") });

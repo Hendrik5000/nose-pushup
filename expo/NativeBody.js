@@ -359,7 +359,40 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
         ))}
       </View>
       <View style={{ gap: 6 }}>
-        <Text style={label}>Umfang</Text>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 4,
+          }}
+        >
+          <Text style={label}>Umfang</Text>
+          {!disabled && typed !== (saved ? fmt(saved.cm) : "") && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Entwurf verwerfen"
+              onPress={() => {
+                if (allowed() && !issued.busy) {
+                  setTyped(saved ? fmt(saved.cm) : "");
+                  setState((old) => ({ ...old, error: "" }));
+                }
+              }}
+              style={{
+                minHeight: 44,
+                alignSelf: "center",
+                paddingHorizontal: 8,
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <Text style={{ ...note, textAlign: "right", fontWeight: "600" }}>
+                Entwurf verwerfen
+              </Text>
+            </Pressable>
+          )}
+        </View>
         <View
           originalColors
           style={{
@@ -481,27 +514,6 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
           }}
         />
       )}
-      {!disabled && typed !== (saved ? fmt(saved.cm) : "") && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Entwurf verwerfen"
-          onPress={() => {
-            if (allowed() && !issued.busy) {
-              setTyped(saved ? fmt(saved.cm) : "");
-              setState((old) => ({ ...old, error: "" }));
-            }
-          }}
-          style={{
-            minHeight: 44,
-            alignSelf: "center",
-            paddingHorizontal: 16,
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-        >
-          <Text style={{ ...note, textAlign: "center", fontWeight: "600" }}>Entwurf verwerfen</Text>
-        </Pressable>
-      )}
       <BodyTrend key={uid + ":" + part} {...{ rows: state.rows, part, tone, current: allowed }} />
       {[...rows].reverse().map((row, index, all) => {
         const delta = all[index + 1] ? Math.round((row.cm - all[index + 1].cm) * 10) / 10 : 0;
@@ -564,8 +576,8 @@ export function NativeBody({ uid, current, tone, today = bodyToday, store = body
       )}
       {!state.ready && !state.error && <Text style={note}>Gerätewerte werden geladen …</Text>}
       <Text style={note}>
-        Immer an derselben Stelle und zur gleichen Zeit messen. Verschlüsselt auf diesem Gerät und
-        im Konto; kein Web-Sync. {BODY_MAX_ROWS} Werte, keine automatische Löschung.
+        Miss immer an derselben Stelle und zur gleichen Tageszeit. Verschlüsselt und kontogebunden
+        auf diesem Gerät · kein Web-Sync. {BODY_MAX_ROWS} Werte, keine automatische Löschung.
       </Text>
     </View>
   );

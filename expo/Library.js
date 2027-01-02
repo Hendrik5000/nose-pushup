@@ -1,4 +1,4 @@
-import Svg, { Defs, RadialGradient, Stop, Rect } from "react-native-svg";
+import { LibraryGlow } from "./NativeSurfaceGlow";
 import TreePalm from "lucide-react-native/icons/tree-palm";
 import Goal from "lucide-react-native/icons/goal";
 import Medal from "lucide-react-native/icons/medal";
@@ -1160,26 +1160,4 @@ export function Dock({ dock, active, go, page = active }) {
   );
 }
 
-export function LibraryGlow({ training = false } = {}) {
-  const { light } = useTheme();
-  if (light) return null;
-  return (
-    <View
-      pointerEvents="none"
-      style={{ position: "absolute", top: 0, left: 0, right: 0, height: 260 }}
-    >
-      <Svg width="100%" height="100%" viewBox="0 0 390 260" preserveAspectRatio="none">
-        <Defs>
-          {(training ? ["#aa5900", "#556500"] : ["#007aba", "#735ac5"]).map((c, i) => (
-            <RadialGradient key={i} id={"glow" + i} cx="50%" cy="50%" rx="50%" ry="50%">
-              <Stop offset="0" stopColor={c} stopOpacity={0.38} />
-              <Stop offset="1" stopColor={c} stopOpacity={0} />
-            </RadialGradient>
-          ))}
-        </Defs>
-        <Rect x={-190} y={0} width={510} height={230} fill="url(#glow0)" />
-        <Rect x={52} y={4} width={570} height={252} fill="url(#glow1)" />
-      </Svg>
-    </View>
-  );
-}
+export { LibraryGlow };

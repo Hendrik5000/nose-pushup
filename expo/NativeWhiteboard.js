@@ -290,7 +290,7 @@ export function NativeWhiteboard({ tone, uid, current, onDrawing = () => {} }) {
         />
       )}
       {open && (
-        <View style={{ gap: 12, padding: 12, borderRadius: 24, backgroundColor: "#191919" }}>
+        <View style={{ gap: 12, padding: 16, borderRadius: 24, backgroundColor: "#191919" }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Pressable
               accessibilityRole="button"
