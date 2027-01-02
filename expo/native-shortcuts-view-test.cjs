@@ -23,8 +23,13 @@ module.exports = async ({
     };
   const shelf = createPromptShelf(storage, "shortcuts");
   const id = (n) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
-  assert.equal(shortcutPayload("Test", "today", ""), null);
+  assert.equal(shortcutPayload("Test", "training", ""), null);
   assert.equal(shortcutPayload("Test", "mira", " "), null);
+  assert.deepEqual(shortcutPayload("Heute", "today", ""), {
+    title: "Heute",
+    tag: "today",
+    text: "",
+  });
   assert.equal(shortcutPayload("A".repeat(101), "capture", ""), null);
   assert.equal(validShortcutPayload({ title: "A", tag: "capture", text: "hidden prompt" }), false);
   assert.deepEqual(shortcutPayload(" Test ", "capture", "hidden prompt"), {

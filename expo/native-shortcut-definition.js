@@ -1,4 +1,5 @@
 export const SHORTCUT_TARGETS = Object.freeze([
+  Object.freeze({ id: "today", label: "Tagesübersicht öffnen" }),
   Object.freeze({ id: "capture", label: "Schnell speichern" }),
   Object.freeze({ id: "search", label: "Überall suchen" }),
   Object.freeze({ id: "collections", label: "Sammlungen öffnen" }),
