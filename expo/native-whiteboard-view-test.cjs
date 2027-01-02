@@ -34,8 +34,12 @@ module.exports = async ({
       await settle();
       let t = screen();
       const canvas = (tree) =>
-        nodes(tree, (n) => n.type === "View" && n.props.accessibilityLabel === "Skizze")[0];
+        nodes(
+          tree,
+          (n) => n.type === "AloBoardCanvas" && n.props.accessibilityLabel === "Skizze",
+        )[0];
       assert(canvas(t), width);
+      assert.equal(canvas(t).props.drawEnabled, true, "registered Android canvas is touch-enabled");
       assert.equal(exitGuard.current(), "clean");
       assert.equal(canvas(t).props.style.aspectRatio, 1.5);
       assert.equal(canvas(t).props.style.backgroundColor, "#121212");
@@ -83,6 +87,19 @@ module.exports = async ({
       }
       assert(button("Letzten Strich zurücknehmen").props.disabled);
       assert(button("Zeichnung leeren").props.disabled);
+      press(t, "Zeichnen mit Richtungstasten");
+      t = screen();
+      press(t, "Stift aufsetzen");
+      t = screen();
+      assert.equal(canvas(t).props.drawEnabled, false);
+      assert.equal(canvas(t).props.onStartShouldSetResponder(), false);
+      press(t, "Stift abheben");
+      t = screen();
+      assert.equal(canvas(t).props.drawEnabled, true);
+      press(t, "Letzten Strich zurücknehmen");
+      t = screen();
+      press(t, "Zeichnen mit Richtungstasten");
+      t = screen();
       canvas(t).props.onLayout({ nativeEvent: { layout: { width: 300, height: 200 } } });
       press(t, "Blau");
       t = screen();

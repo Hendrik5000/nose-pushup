@@ -480,7 +480,7 @@ def board_canvas(visible):
     return left, top, right, bottom
 
 
-def blue_pixels(data, bounds):
+def blue_ink(data, bounds):
     # Android screencap produces non-interlaced RGB/RGBA 8-bit PNG. Decode it
     # directly, fail closed for other encodings, and count only within canvas.
     if len(data) > 8_000_000 or data[:8] != b"\x89PNG\r\n\x1a\n":
@@ -513,6 +513,7 @@ def blue_pixels(data, bounds):
         raise RuntimeError("Invalid board PNG pixels")
     before=bytearray(row_size)
     n=0
+    extent=None
     left,top,right,bottom=bounds
     if not (0<=left<right<=width and 0<=top<bottom<=height):
         raise RuntimeError("Invalid board region")
@@ -539,8 +540,32 @@ def blue_pixels(data, bounds):
                 r,g,b=line[i:i+3]
                 if abs(r-124)<=6 and abs(g-199)<=6 and abs(b-255)<=6:
                     n+=1
+                    x=i//stride
+                    if extent is None: extent=(x,y,x,y)
+                    else: extent=(min(extent[0],x),min(extent[1],y),max(extent[2],x),max(extent[3],y))
         before=line
-    return n
+    return n,extent
+
+
+def blue_pixels(data, bounds):
+    return blue_ink(data,bounds)[0]
+
+
+def full_board_stroke(data,bounds):
+    # The fixture swipes from 20%/25% to 80%/75%. A dot or cancelled
+    # short stroke must not pass merely for containing blue pixels.
+    n,extent=blue_ink(data,bounds)
+    if n<=50 or extent is None: return False
+    left,top,right,bottom=bounds
+    w,h=right-left,bottom-top
+    x1,y1,x2,y2=extent
+    return (
+        x2-x1 >= .45*w and y2-y1 >= .35*h
+        and abs(x1-(left+w//5)) <= .10*w
+        and abs(x2-(left+4*w//5)) <= .10*w
+        and abs(y1-(top+h//4)) <= .12*h
+        and abs(y2-(top+3*h//4)) <= .12*h
+    )
 
 
 def open_draft_tool(visual, news, tool, required, query=None):
@@ -762,8 +787,8 @@ def capture_surfaces(visual, shots, news, permit):
         visual.shell("input", "swipe", str(x1), str(y1), str(x2), str(y2), "450")
         wait_draft(visual, news, lambda v: board_canvas(v) == area and native_control_state(v, "Letzten Strich zurücknehmen", True))
         shot("tools-board", board_labels)
-        visual.insist(blue_pixels((shots / "native-surfaces-tools-board.png").read_bytes(), area) > 50,
-                      "Actual native blue board pixels not observed")
+        visual.insist(full_board_stroke((shots / "native-surfaces-tools-board.png").read_bytes(), area),
+                      "Actual native stroke did not reach both intended endpoint regions")
         news.tap_app_label(visual, "Letzten Strich zurücknehmen")
         wait_draft(visual, news, lambda v: board_canvas(v) == area and native_control_state(v, "Letzten Strich zurücknehmen", False))
         visual.insist(blue_pixels(visual.adb("exec-out", "screencap", "-p"), area)==0, "Undo did not remove the stroke")
@@ -788,7 +813,7 @@ def capture_surfaces(visual, shots, news, permit):
         "worldFixture": WORLD_FIXTURE, "worldSelectionVerified": True, "nativeDateDialogVerified": True,
         "sleepFixture": SLEEP_FIXTURE, "sleepComparisonVerified": True,
         "bodyFixture": BODY_FIXTURE, "bodyDraftVerified": True,
-        "boardFixture": BOARD_FIXTURE, "boardStrokeVerified": True,
+        "boardFixture": BOARD_FIXTURE, "boardStrokeVerified": True, "boardStrokeSpanVerified": True,
     }, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -798,6 +823,7 @@ def valid_evidence(visual, native, web, head, native_digests, web_digests):
         and native.get("offline") is True
         and native.get("profileEditorVerified") is True and native.get("workspaceTabsVerified") is True
         and native.get("nativeDateDialogVerified") is True
+        and native.get("boardStrokeSpanVerified") is True
         and native.get("logicalDisplay") == [390, 800] and native.get("pixelDisplay") == list(visual.PIXELS)
         and web.get("logicalViewport") == [390, 800] and web.get("pixelSize") == list(visual.PIXELS)
         and all(p.get("syntheticFixture") is True and p.get("realAccount") is False
@@ -835,6 +861,6 @@ def compare_surfaces(visual, shots):
     (shots / "surfaces-comparison.json").write_text(json.dumps({
         "pairs": list(SCREENS), "sourceHead": source_head(shots),
         "logicalOuterViewport": [390, 800], "pixelSizeEach": list(visual.PIXELS),
-        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the actual settings search is separately visible after bounded scrolling; the saved banner status was checked inside the reopened editor without writing and actual Android Tools/Marketplace/Apps navigation was exercised; Character shows four matching synthetic account sources, while missing native-only inputs and Web-local progress can still differ; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; Diary mood selection and time-capsule custom date selection are real unsaved drafts; no letter or diary entry was saved; actual native local Android date dialog was opened and cancelled without changing the draft; the World island and Strength selection are verified, unavailable Web-local inputs and local sky can differ; Schlaf und Training reads a separate synthetic six-day history scope, and the actual calculation reports 50 percent more repetitions (30 versus 20, three days each). Earlier account fixtures remain unchanged. Body measurement 82 cm was entered as a draft and left unsaved; on reopening, the Native empty input or the Web default returned. A blue Whiteboard stroke was drawn, actual pixels measured and undone without saving. Incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
+        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the actual settings search is separately visible after bounded scrolling; the saved banner status was checked inside the reopened editor without writing and actual Android Tools/Marketplace/Apps navigation was exercised; Character shows four matching synthetic account sources, while missing native-only inputs and Web-local progress can still differ; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; Diary mood selection and time-capsule custom date selection are real unsaved drafts; no letter or diary entry was saved; actual native local Android date dialog was opened and cancelled without changing the draft; the World island and Strength selection are verified, unavailable Web-local inputs and local sky can differ; Schlaf und Training reads a separate synthetic six-day history scope, and the actual calculation reports 50 percent more repetitions (30 versus 20, three days each). Earlier account fixtures remain unchanged. Body measurement 82 cm was entered as a draft and left unsaved; on reopening, the Native empty input or the Web default returned. A blue Whiteboard stroke was drawn, both intended endpoint regions and the stroke span were verified from actual Android pixels, then undone without saving. Incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
         "samePrivateData": False, "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE, "characterFixture": CHARACTER_FIXTURE, "sleepFixture": SLEEP_FIXTURE, "bodyFixture": BODY_FIXTURE, "boardFixture": BOARD_FIXTURE, "parityClaim": False,
     }, ensure_ascii=False, indent=2) + "\n")

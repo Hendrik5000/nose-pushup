@@ -32,6 +32,7 @@ function install(src, root) {
   ])
     fs.copyFileSync(path.join(__dirname, "licenses", source), path.join(licenses, target));
   fs.copyFileSync(path.join(__dirname, "FogPackage.kt"), path.join(dir, "FogPackage.kt"));
+  fs.copyFileSync(path.join(__dirname, "BoardCanvas.kt"), path.join(dir, "BoardCanvas.kt"));
   fs.copyFileSync(path.join(__dirname, "HealthBridge.kt"), path.join(dir, "HealthBridge.kt"));
   fs.copyFileSync(path.join(__dirname, "Metronome.kt"), path.join(dir, "Metronome.kt"));
   fs.copyFileSync(path.join(__dirname, "TextPicker.kt"), path.join(dir, "TextPicker.kt"));

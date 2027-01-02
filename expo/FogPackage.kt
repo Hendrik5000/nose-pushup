@@ -26,7 +26,7 @@ class FogPackage : ReactPackage {
         if (Build.VERSION.SDK_INT >= 34) listOf(TextPicker(context), HealthBridge(context), WorkoutMotion(context), Metronome(context), LiveTimerBridge(context), DeviceCheck(context), CapsuleDatePicker(context), IncomingShareBridge(context), ImageWorkshop(context), PdfWorkshop(context), DeviceHaptics(context))
         else listOf(TextPicker(context), WorkoutMotion(context), Metronome(context), LiveTimerBridge(context), DeviceCheck(context), CapsuleDatePicker(context), IncomingShareBridge(context), ImageWorkshop(context), PdfWorkshop(context), DeviceHaptics(context))
     override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> =
-        if (Build.VERSION.SDK_INT >= 33) listOf(FogManager()) else emptyList()
+        if (Build.VERSION.SDK_INT >= 33) listOf(FogManager(), BoardCanvasManager()) else listOf(BoardCanvasManager())
 }
 
 @TargetApi(33)

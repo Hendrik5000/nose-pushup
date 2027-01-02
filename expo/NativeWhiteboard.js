@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View as RawView } from "react-native";
+import { View as RawView, Platform, UIManager, requireNativeComponent } from "react-native";
 import Svg, { Path, Circle } from "react-native-svg";
 import { randomUUID } from "expo-crypto";
 import * as vault from "expo-secure-store";
@@ -18,6 +18,13 @@ import {
   normalizedPoint,
   createBoardStore,
 } from "./native-whiteboard";
+
+// Android locks only this drawing view synchronously on native touch down.
+const NativeBoardCanvas =
+  Platform.OS === "android" && UIManager?.getViewManagerConfig?.("AloBoardCanvas")
+    ? requireNativeComponent("AloBoardCanvas")
+    : null;
+const DrawingCanvas = NativeBoardCanvas || RawView;
 
 export const whiteboardStore = createBoardStore(vault);
 const field = {
@@ -356,7 +363,8 @@ export function NativeWhiteboard({ tone, uid, current, onDrawing = () => {}, exi
               />
             </View>
           </View>
-          <RawView
+          <DrawingCanvas
+            {...(NativeBoardCanvas ? { drawEnabled: !disabled && !cursorDown } : {})}
             accessible
             accessibilityLabel="Skizze"
             onLayout={(e) => {
@@ -378,7 +386,7 @@ export function NativeWhiteboard({ tone, uid, current, onDrawing = () => {}, exi
             }}
           >
             <SketchPicture strokes={strokes} cursor={controls ? cursorPosition : undefined} />
-          </RawView>
+          </DrawingCanvas>
           <View style={paletteRow}>
             {BOARD_PENS.slice(0, 5).map(([label, color], i) => (
               <Pressable
