@@ -21,7 +21,7 @@ import {
 
 // Android locks only this drawing view synchronously on native touch down.
 const NativeBoardCanvas =
-  Platform.OS === "android" && UIManager?.getViewManagerConfig?.("AloBoardCanvas")
+  Platform?.OS === "android" && UIManager?.getViewManagerConfig?.("AloBoardCanvas")
     ? requireNativeComponent("AloBoardCanvas")
     : null;
 const DrawingCanvas = NativeBoardCanvas || RawView;
