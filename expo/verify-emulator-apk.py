@@ -55,6 +55,7 @@ def check_permissions(output, blocked):
 
 
 def check_activity_deeplinks(output):
+    assert "AloShareTextActivity" not in output, "Production share target must not be registered in offline APK"
     assert "AloMiraQuickTile" not in output, "Production quick tile must not be registered in offline APK"
     assert "AloQuickAccessWidget" not in output, "Production widget must not be registered in offline APK"
     assert "android.app.shortcuts" not in output, "Native launcher shortcuts must be absent in offline APK"
@@ -85,6 +86,7 @@ def check_activity_deeplinks(output):
         assert "android.intent.category.BROWSABLE" not in line, "External browser deep link remains"
         assert not re.search(r"android:scheme(?:\(|=)", line), "External scheme remains"
         assert '"android.intent.action.VIEW"' not in line, "VIEW intent filter remains"
+        assert '"android.intent.action.SEND"' not in line and '"android.intent.action.SEND_MULTIPLE"' not in line, "External share filter remains"
         if '"android.intent.category.LAUNCHER"' in line:
             launcher = True
     assert launcher, "Emulator launcher intent missing"
@@ -112,10 +114,11 @@ def check_zip(apk, bundle):
             for word in ("neonhain", "city-drive"):
                 assert word not in filename.lower() and word.encode() not in data and word.encode("utf-16le") not in data, filename
             if filename.endswith(".dex"):
+                assert b"alosharetextactivity" not in data, "Production share activity leaked into offline APK"
                 assert b"alomiraquicktile" not in data, "Production quick tile implementation leaked into offline APK"
                 assert b"aloquickaccesswidget" not in data, "Production widget implementation leaked into offline APK"
-                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"getnotificationreadiness", b"opennotificationsettings", b"getdevicereminderstatus", b"scheduledevicereminder", b"canceldevicereminder", b"alodevicecheck", b"getdevicestatus", b"alocapsuledate", b"choosedate"] if x in data)
-        assert len(found) == 14, "Native health/fog/text/live timer/date modules or settings/reminder/device status methods missing"
+                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"getnotificationreadiness", b"opennotificationsettings", b"getdevicereminderstatus", b"scheduledevicereminder", b"canceldevicereminder", b"alodevicecheck", b"getdevicestatus", b"alocapsuledate", b"choosedate", b"aloincomingshare", b"armshare", b"disarmshare", b"takeshare"] if x in data)
+        assert len(found) == 18, "Native health/fog/text/live timer/date/share modules or settings/reminder/device status methods missing"
 
 
 def run_aapt(aapt, *args):

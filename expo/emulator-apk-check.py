@@ -35,7 +35,7 @@ E: manifest
 GOOD_BUNDLE = b"offline-test " + verify.OUTBOUND_GUARD_MARKER.encode()
 
 
-def fixture_zip(abi="x86_64", bundle=GOOD_BUNDLE, dex=b"AloLiveFog AloHealth AloTextPicker AloLiveTimer readExtendedToday getNotificationReadiness openNotificationSettings getDeviceReminderStatus scheduleDeviceReminder cancelDeviceReminder AloDeviceCheck getDeviceStatus AloCapsuleDate chooseDate"):
+def fixture_zip(abi="x86_64", bundle=GOOD_BUNDLE, dex=b"AloLiveFog AloHealth AloTextPicker AloLiveTimer readExtendedToday getNotificationReadiness openNotificationSettings getDeviceReminderStatus scheduleDeviceReminder cancelDeviceReminder AloDeviceCheck getDeviceStatus AloCapsuleDate chooseDate AloIncomingShare armShare disarmShare takeShare"):
     file = io.BytesIO()
     with ZipFile(file, "w") as archive:
         archive.writestr("assets/index.android.bundle", bundle)
@@ -85,6 +85,42 @@ class APKGuardTest(unittest.TestCase):
                 verify.check_activity_deeplinks(GOOD_MANIFEST + added)
         with self.assertRaises(AssertionError):
             verify.check_activity_deeplinks(GOOD_MANIFEST.replace("android.intent.category.LAUNCHER", "not.launcher"))
+
+    def test_production_text_share_and_offline_block(self):
+        checker = runpy.run_path(str(Path(__file__).with_name("verify-incoming-share.py")))
+        manifest = """
+E: manifest
+  E: application
+    E: activity
+      A: android:name(0x01010003)="app.lovable.nosypushup.AloShareTextActivity"
+      A: android:exported(0x01010010)=(type 0x12)0xffffffff
+      A: android:excludeFromRecents(0x01010017)=(type 0x12)0xffffffff
+      A: android:noHistory(0x0101022d)=(type 0x12)0xffffffff
+      E: intent-filter
+        E: action
+          A: android:name(0x01010003)="android.intent.action.SEND"
+        E: category
+          A: android:name(0x01010003)="android.intent.category.DEFAULT"
+        E: data
+          A: android:mimeType(0x01010026)="text/plain"
+"""
+        checker["check_share_manifest"](manifest)
+        for bad in (manifest.replace("text/plain", "*/*"),
+                    manifest.replace("action.SEND", "action.SEND_MULTIPLE"),
+                    manifest.replace("0x12)0xffffffff", "0x12)0x0", 1),
+                    manifest + manifest):
+            with self.assertRaises(AssertionError):
+                checker["check_share_manifest"](bad)
+        with self.assertRaises(AssertionError):
+            verify.check_activity_deeplinks(GOOD_MANIFEST + manifest)
+        with self.assertRaises(AssertionError):
+            verify.check_activity_deeplinks(GOOD_MANIFEST +
+                '      E: intent-filter\n        E: action\n          A: android:name(0x01010003)="android.intent.action.SEND"\n')
+        apk = fixture_zip()
+        with ZipFile(apk, "a") as archive:
+            archive.writestr("classes9.dex", b"AloShareTextActivity")
+        with self.assertRaises(AssertionError):
+            verify.check_zip(apk, GOOD_BUNDLE)
 
     def test_launcher_shortcut_metadata(self):
         with self.assertRaises(AssertionError):

@@ -331,6 +331,32 @@ function isolateEmulatorExternalNavigation(sources) {
     )
       throw Error("Review local capsule date picker: " + file);
   }
+  // The actual production share activity is exported for text/plain. The
+  // isolated emulator never accepts external shares. Pin reviewed production
+  // source and replace the entire activity/queue with a native no-op bridge.
+  const shareSource = output["IncomingShare.kt"];
+  const shareJs = output["native-incoming-share-bridge.js"];
+  if (
+    typeof shareSource !== "string" ||
+    require("node:crypto").createHash("sha256").update(shareSource).digest("hex") !==
+      "fdf297f3593e254b7a2cb12fe936c92fde4e663e4fea6e90457ed955fb372e23" ||
+    typeof shareJs !== "string" ||
+    require("node:crypto").createHash("sha256").update(shareJs).digest("hex") !==
+      "db9433fceb15c3a40ad27f9977bc34643fa655a809d637e7077731b4f0546788"
+  )
+    throw Error("Review native incoming share source");
+  output["IncomingShare.kt"] = `package app.lovable.nosypushup
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+class IncomingShareBridge(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
+    override fun getName() = "AloIncomingShare"
+    @ReactMethod fun armShare(token: String, promise: Promise) { promise.resolve(false) }
+    @ReactMethod fun disarmShare(token: String, promise: Promise) { promise.resolve(null) }
+    @ReactMethod fun takeShare(token: String, promise: Promise) { promise.resolve(null) }
+}
+`;
   for (const [file, source] of Object.entries(output)) {
     if (/\.(?:kt|java)$/.test(file)) {
       let body = source;
@@ -407,7 +433,9 @@ function isolateEmulatorExternalNavigation(sources) {
           ? /\bNativeModules\b(?!\s*\.\s*AloDeviceCheck\b)/
           : file === "native-capsule-date-bridge.js"
             ? /\bNativeModules\b(?!\s*\.\s*AloCapsuleDate\b)/
-            : /\bNativeModules\b(?!\s*\.\s*(?:AloTextPicker|AloHealth)\b)/;
+            : file === "native-incoming-share-bridge.js"
+              ? /\bNativeModules\b(?!\s*\.\s*AloIncomingShare\b)/
+              : /\bNativeModules\b(?!\s*\.\s*(?:AloTextPicker|AloHealth)\b)/;
     if (permittedNative.test(reviewed)) throw Error("Review direct native module: " + file);
   }
   return output;
@@ -449,6 +477,11 @@ function isolateEmulatorManifest(doc) {
     app[0].service = app[0].service.filter(
       (item) => !/(?:^|\.)AloMiraQuickTile$/.test(item.$?.["android:name"] ?? ""),
     );
+  if (Array.isArray(app[0].activity))
+    app[0].activity = app[0].activity.filter(
+      (item) => !/(?:^|\.)AloShareTextActivity$/.test(item.$?.["android:name"] ?? ""),
+    );
+
   let launcher = false;
   for (const kind of ["activity", "activity-alias", "receiver", "service"]) {
     for (const item of app[0][kind] || []) {

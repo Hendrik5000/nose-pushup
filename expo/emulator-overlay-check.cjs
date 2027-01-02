@@ -4,6 +4,7 @@ const path = require("node:path");
 const { addLauncherShortcuts, shortcutResources } = require("./android-launcher-shortcuts.cjs");
 const { addHomeWidget, widgetResources, installHomeWidget } = require("./android-home-widget.cjs");
 const { addQuickTile, quickTileResources, installQuickTile } = require("./android-quick-tile.cjs");
+const { addIncomingShare } = require("./android-incoming-share.cjs");
 const { body, spark, miraMarkPaths } = require("./android-mira-mark.cjs");
 
 const {
@@ -38,6 +39,23 @@ const oldOutput = gradle.replace(
 );
 assert.equal(configureAndroidGradle(gradle, arm), oldOutput, "ARM64 path is byte-identical");
 assert.equal(configureAndroidGradle(oldOutput, arm), oldOutput);
+const shareManifest = { application: [{ activity: [] }] };
+addIncomingShare(shareManifest, arm);
+const shareEntry = shareManifest.application[0].activity[0];
+assert.equal(shareEntry.$["android:exported"], "true");
+assert.equal(shareEntry.$["android:noHistory"], "true");
+assert.equal(shareEntry["intent-filter"][0].data[0].$["android:mimeType"], "text/plain");
+assert.equal(
+  shareEntry["intent-filter"][0].action[0].$["android:name"],
+  "android.intent.action.SEND",
+);
+addIncomingShare(shareManifest, arm);
+assert.equal(shareManifest.application[0].activity.length, 1);
+const tamperedShare = JSON.parse(JSON.stringify(shareManifest));
+tamperedShare.application[0].activity[0]["intent-filter"][0].data[0].$["android:mimeType"] = "*/*";
+assert.throws(() => addIncomingShare(tamperedShare, arm), /Review Android share target/);
+addIncomingShare(shareManifest, emulator);
+assert.deepEqual(shareManifest.application[0].activity, []);
 const x86 = configureAndroidGradle(gradle, emulator);
 assert.match(x86, /namespace "app\.lovable\.nosypushup"/);
 assert.match(x86, /applicationId 'app\.lovable\.nosypushup\.emulator'/);
@@ -138,6 +156,7 @@ assert.deepEqual(
     "Answer.js",
     "DeviceReminder.kt",
     "Health.js",
+    "IncomingShare.kt",
     "LiveTimerBridge.kt",
     "Mira.js",
     "NativeNotificationSettings.js",
@@ -163,6 +182,24 @@ assert(guarded["native-launcher-linking.js"].includes("getInitialURL: async () =
 assert(!guarded["native-launcher-linking.js"].includes('from "react-native"'));
 assert.equal(guarded["AloQuickAccessWidget.kt"], "package app.lovable.nosypushup\n");
 assert.equal(guarded["DeviceCheck.kt"], offlineSources["DeviceCheck.kt"]);
+assert(guarded["IncomingShare.kt"].includes('override fun getName() = "AloIncomingShare"'));
+assert(guarded["IncomingShare.kt"].includes("promise.resolve(false)"));
+assert(!guarded["IncomingShare.kt"].includes("AloShareTextActivity"));
+assert(!guarded["IncomingShare.kt"].includes("startActivity"));
+assert.equal(
+  guarded["native-incoming-share-bridge.js"],
+  offlineSources["native-incoming-share-bridge.js"],
+);
+for (const file of ["IncomingShare.kt", "native-incoming-share-bridge.js"])
+  assert.throws(
+    () =>
+      isolateEmulatorExternalNavigation({
+        ...offlineSources,
+        [file]: offlineSources[file] + "// unreviewed",
+      }),
+    /Review native incoming share source/,
+  );
+
 assert.equal(guarded["CapsuleDatePicker.kt"], offlineSources["CapsuleDatePicker.kt"]);
 assert.equal(
   guarded["native-capsule-date-bridge.js"],
