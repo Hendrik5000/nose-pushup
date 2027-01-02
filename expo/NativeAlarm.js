@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, useWindowDimensions } from "react-native";
+import { Alert, PanResponder, useWindowDimensions } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import * as vault from "expo-secure-store";
 import Bell from "lucide-react-native/icons/bell";
@@ -22,6 +22,7 @@ import {
   sameNativeAlarmDraft,
   alarmDraftWithDay,
   changeAlarmClock,
+  alarmWheelDelta,
   handoffSystemAlarm,
 } from "./native-alarm";
 import { nativeSystemAlarmBridge } from "./native-system-alarm-bridge";
@@ -37,25 +38,65 @@ const muted = { color: "#b9b9b9", fontSize: 13, lineHeight: 19 };
 const pad = (number) => String(number).padStart(2, "0");
 
 function ClockWheel({ label, unit, value, count, onStep, disabled }) {
-  // The actual selected number is adjustable for TalkBack. Adjacent values
-  // are independent large touch targets; no keyboard input is required.
+  const { width, fontScale = 1 } = useWindowDimensions();
+  const selectedSize = Math.min(72, Math.max(48, width * 0.17)) / Math.max(1, fontScale / 1.3);
+  // Adjacent buttons and TalkBack actions remain available alongside the wheel gesture.
+  const live = useRef({ onStep, disabled, fontScale });
+  live.current = { onStep, disabled, fontScale };
+  const wheel = useRef(null),
+    gestureValid = useRef(false);
+  if (!wheel.current) {
+    wheel.current = PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_, g) =>
+        !live.current.disabled &&
+        g.numberActiveTouches === 1 &&
+        alarmWheelDelta(g.dx, g.dy, live.current.fontScale) !== 0,
+      onPanResponderGrant: (_, g) => {
+        gestureValid.current = g.numberActiveTouches === 1;
+      },
+      onPanResponderMove: (_, g) => {
+        if (g.numberActiveTouches !== 1) gestureValid.current = false;
+      },
+      onPanResponderRelease: (_, g) => {
+        const accepted = gestureValid.current;
+        gestureValid.current = false;
+        if (!accepted || live.current.disabled) return;
+        const delta = alarmWheelDelta(g.dx, g.dy, live.current.fontScale);
+        if (delta) live.current.onStep(delta);
+      },
+      onPanResponderTerminationRequest: () => true,
+      onPanResponderTerminate: () => {
+        gestureValid.current = false;
+      },
+    });
+  }
   function step(delta) {
     if (!disabled) onStep(delta);
   }
   return (
-    <View style={{ flex: 1, alignItems: "center", gap: 1, minWidth: 0 }}>
+    <View
+      testID={"alarm-wheel-" + label}
+      {...wheel.current.panHandlers}
+      style={{ flex: 1, maxWidth: 120, alignItems: "center", gap: 0, minWidth: 0 }}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label + " zurück"}
         disabled={disabled}
         onPress={() => step(-1)}
-        style={{ minHeight: 44, minWidth: 64, justifyContent: "center", alignItems: "center" }}
+        style={{
+          height: 48,
+          minWidth: 64,
+          justifyContent: "center",
+          alignItems: "center",
+          overflow: "hidden",
+        }}
       >
         <Text
           originalColors
           style={{
-            color: "#ffffff99",
-            fontSize: 32,
+            color: "#ffffff50",
+            fontSize: selectedSize * 0.76,
             fontWeight: "600",
             fontVariant: ["tabular-nums"],
           }}
@@ -67,6 +108,7 @@ function ClockWheel({ label, unit, value, count, onStep, disabled }) {
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel={label}
+        accessibilityHint={unit + " · durch Wischen oder die Tasten einstellen"}
         accessibilityValue={{ min: 0, max: count - 1, now: value, text: pad(value) }}
         accessibilityState={{ disabled }}
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
@@ -79,16 +121,16 @@ function ClockWheel({ label, unit, value, count, onStep, disabled }) {
           originalColors
           style={{
             color: "white",
-            fontSize: 60,
+            fontSize: selectedSize,
             fontWeight: "700",
-            letterSpacing: -2.4,
+            lineHeight: selectedSize * 1.12,
+            letterSpacing: -selectedSize * 0.04,
+            textShadowColor: "#00000066",
+            textShadowRadius: 8,
             fontVariant: ["tabular-nums"],
           }}
         >
           {pad(value)}
-        </Text>
-        <Text originalColors style={{ color: "#ffffffcc", fontSize: 13, textAlign: "center" }}>
-          {unit}
         </Text>
       </View>
       <Pressable
@@ -96,13 +138,19 @@ function ClockWheel({ label, unit, value, count, onStep, disabled }) {
         accessibilityLabel={label + " weiter"}
         disabled={disabled}
         onPress={() => step(1)}
-        style={{ minHeight: 44, minWidth: 64, justifyContent: "center", alignItems: "center" }}
+        style={{
+          height: 48,
+          minWidth: 64,
+          justifyContent: "center",
+          alignItems: "center",
+          overflow: "hidden",
+        }}
       >
         <Text
           originalColors
           style={{
-            color: "#ffffff99",
-            fontSize: 32,
+            color: "#ffffff50",
+            fontSize: selectedSize * 0.76,
             fontWeight: "600",
             fontVariant: ["tabular-nums"],
           }}
@@ -166,6 +214,18 @@ function AlarmSky({ time }) {
         <Path d="M0 62Q70 18 150 48T290 40T400 52V90H0Z" fill="#05070f" opacity={0.3} />
         <Path d="M0 78Q90 44 190 68T400 60V90H0Z" fill="#05070f" opacity={0.45} />
       </Svg>
+      <View
+        originalColors
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          top: 0,
+          bottom: 0,
+          left: 0,
+          right: 0,
+          backgroundColor: "#0000002b",
+        }}
+      />
     </LinearGradient>
   );
 }
@@ -188,14 +248,14 @@ function AlarmButton({ label, disabled, onPress, main = false }) {
         justifyContent: "center",
         alignItems: "center",
         flexGrow: 1,
-        backgroundColor: main ? (light ? "#171717" : "#fafafa") : light ? "#ededed" : "#222",
+        backgroundColor: main ? (light ? "#00677d" : "#9bddff") : light ? "#ededed" : "#222",
         opacity: disabled ? 0.45 : pressed ? 0.7 : 1,
       })}
     >
       <Text
         originalColors
         style={{
-          color: main ? (light ? "#fff" : "#111") : light ? "#151515" : "white",
+          color: main ? (light ? "#fff" : "#06191f") : light ? "#151515" : "white",
           fontSize: 15,
           fontWeight: "600",
           textAlign: "center",
@@ -350,7 +410,13 @@ export function NativeAlarmView({
             next.toLocaleString("de-DE", { weekday: "long", hour: "2-digit", minute: "2-digit" })
           : "Wähle mindestens einen Tag."}
       </Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+      <View
+        style={{
+          flexDirection: width < 420 || fontScale > 1.3 ? "column" : "row",
+          flexWrap: "wrap",
+          gap: 8,
+        }}
+      >
         <AlarmButton
           label="Entwurf speichern"
           main

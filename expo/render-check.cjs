@@ -965,6 +965,7 @@ console.log("Health tabs JSX passed");
           "Fitbit",
           "Andere",
           "Uhr merken",
+          "Datei importieren",
         ])
           assert(tree.includes(label), label);
         assert(!tree.includes("Dein Tag"));
@@ -992,6 +993,93 @@ console.log("Health tabs JSX passed");
   );
 }
 // Verify the storage transition from the old pin array without touching real accounts.
+async function verifyWatchFileImport() {
+  const { WatchFileImport } = load("./Health");
+  const rn = cache["react-native"],
+    client = cache["./client"];
+  const native = rn.NativeModules,
+    db = client.db,
+    { useState, useRef, useEffect } = react;
+  let file = "2026-01-01,680\n2026-01-02,221",
+    live = true,
+    refresh = 0;
+  const writes = [],
+    slots = [],
+    refs = [];
+  let index, ref, cleanup;
+  try {
+    rn.NativeModules = { AloTextPicker: { pick: async () => file } };
+    client.db = {
+      auth: { getSession: async () => ({ data: { session: { user: { id: "u" } } } }) },
+      from: () => ({
+        upsert: ({ day }) => {
+          writes.push(day);
+          return {
+            select: () => ({
+              single: async () => (writes.length === 2 ? { error: true } : { data: { day } }),
+            }),
+          };
+        },
+      }),
+    };
+    react.useState = (initial) => {
+      const i = index++;
+      if (!(i in slots)) slots[i] = initial;
+      return [slots[i], (v) => (slots[i] = v)];
+    };
+    react.useRef = (current) => (refs[ref++] ??= { current });
+    react.useEffect = (fn) => {
+      cleanup ??= fn();
+    };
+    function render() {
+      index = ref = 0;
+      return WatchFileImport({
+        uid: "u",
+        account: { owner: "u", current: () => live },
+        refresh: () => refresh++,
+      });
+    }
+    const button = (label) =>
+      metricNodes(render(), (n) => n.props?.accessibilityLabel === label)[0]?.props.onPress;
+    const pick = "Datei importieren",
+      save = "Im Alo-Konto speichern";
+    assert(!button(save));
+    await button(pick)();
+    assert(JSON.stringify(render()).includes("680 Schritte"));
+    const stale = button(save);
+    button("Verwerfen")();
+    await stale();
+    assert(!button(save));
+    await button(pick)();
+    assert.equal(writes.length, 0);
+    const confirm = button(save);
+    await Promise.all([confirm(), confirm()]);
+    assert.deepEqual(writes, ["2026-01-01", "2026-01-02"]);
+    assert(!JSON.stringify(render()).includes("680 Schritte"));
+    assert(JSON.stringify(render()).includes("221 Schritte"));
+    await button(save)();
+    assert.deepEqual(writes, ["2026-01-01", "2026-01-02", "2026-01-02"]);
+    assert.equal(refresh, 2);
+    assert(!button(save));
+    file = null;
+    await button(pick)();
+    assert(!button(save));
+    file = "123";
+    const pending = button(pick)();
+    live = false;
+    await pending;
+    assert(!button(save));
+    console.log(
+      "Watch file UI: discard, stale callbacks, confirmation, double tap, partial retry and account switch passed",
+    );
+  } finally {
+    cleanup?.();
+    Object.assign(react, { useState, useEffect, useRef });
+    rn.NativeModules = native;
+    client.db = db;
+  }
+}
+
 async function dockStorageTest() {
   const saved = new Map([
     ["dock.one", '["Health","Nexus"]'],
@@ -2789,6 +2877,7 @@ verifyMiraSeasonHeader();
 verifyMiraAnswerCopy()
   .then(verifyMiraAnswerReader)
   .then(verifyMiraAnswerRatings)
+  .then(verifyWatchFileImport)
   .then(dockStorageTest)
   .then(require("./native-exercise-library-check.cjs"))
   .catch((error) => {

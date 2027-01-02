@@ -675,7 +675,7 @@ export function ToolModal({
               {tool.id === "check" && <NativeConnectionCheck {...{ tone, current }} />}
               {tool.id === "shopping" && <ShoppingPanel {...{ tone, uid, current }} />}
               {tool.id === "countdown" && <CountdownPanel {...{ tone, uid, current }} />}
-              {tool.id === "recipes" && <RecipePanel {...{ tone, current }} />}
+              {tool.id === "recipes" && <RecipePanel {...{ tone, uid, current }} />}
               {tool.id === "grades" && <GradesPanel {...{ tone, uid, current }} />}
               {tool.id === "cards" && <CardsPanel {...{ tone, uid, current }} />}
               {tool.id === "wheel" && (

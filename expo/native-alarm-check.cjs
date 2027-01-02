@@ -59,6 +59,7 @@ async function checkNativeAlarm() {
     AppState: { currentState: "active" },
     Platform: { OS: "android", Version: 34 },
     Alert: { alert: (...args) => alerts.push(args) },
+    PanResponder: { create: (config) => ({ panHandlers: config }) },
     NativeModules: {
       AloSystemAlarm: {
         openAlarmDraft: async (...args) => {
@@ -113,7 +114,7 @@ async function checkNativeAlarm() {
         if (result) return result;
       }
     } else if (node && typeof node === "object") {
-      if (node.props?.accessibilityLabel === label) return node;
+      if (node.props?.accessibilityLabel === label || node.props?.testID === label) return node;
       return find(node.children?.length ? node.children : node.props?.children, label);
     }
     return null;
@@ -161,6 +162,15 @@ async function checkNativeAlarm() {
     assert.equal(math.systemAlarmPayload(invalid), null);
   assert.equal(math.changeAlarmClock({ time: "23:59", days: [1] }, 0, 1).time, "00:59");
   assert.equal(math.changeAlarmClock({ time: "00:00", days: [1] }, 1, -1).time, "00:59");
+  assert.equal(math.changeAlarmClock({ time: "23:59", days: [1] }, 0, 3).time, "02:59");
+  assert.equal(math.changeAlarmClock({ time: "00:00", days: [1] }, 1, -3).time, "00:57");
+  assert.equal(math.changeAlarmClock({ time: "00:00", days: [1] }, 1, 13).time, "00:00");
+  assert.equal(math.alarmWheelDelta(0, -96), 2);
+  assert.equal(math.alarmWheelDelta(1, 96), -2);
+  assert.equal(math.alarmWheelDelta(90, -100), 0);
+  assert.equal(math.alarmWheelDelta(0, 5), 0);
+  assert.equal(math.alarmWheelDelta(0, -10000), 12);
+  assert.equal(math.alarmWheelDelta(0, -96, 2), 1);
   assert.equal(bedtimeFor("06:45"), "22:45");
   assert.equal(alarmSky("00:00").light, "night");
   const t = new Date(2027, 0, 2, 7, 1);
@@ -173,7 +183,8 @@ async function checkNativeAlarm() {
     for (const w of [320, 390, 768]) {
       dimensions = { width: w, height: 800, fontScale: 1 };
       const events = [];
-      const tree = NativeAlarmView({
+      unmount();
+      const tree = render(NativeAlarmView, {
         draft: every,
         saved: null,
         ready: true,
@@ -191,10 +202,23 @@ async function checkNativeAlarm() {
       });
       assert.equal(find(tree, "Stunde").props.accessibilityValue.now, 7);
       find(tree, "Stunde weiter").props.onPress();
+      const wheel = find(tree, "alarm-wheel-Stunde").props;
+      const swipe = { dx: 0, dy: -96, numberActiveTouches: 1 };
+      assert(wheel.onMoveShouldSetPanResponderCapture(null, swipe));
+      assert(!wheel.onMoveShouldSetPanResponderCapture(null, { ...swipe, numberActiveTouches: 2 }));
+      wheel.onPanResponderGrant(null, swipe);
+      wheel.onPanResponderRelease(null, swipe);
+      wheel.onPanResponderGrant(null, swipe);
+      wheel.onPanResponderMove(null, { ...swipe, numberActiveTouches: 2 });
+      wheel.onPanResponderRelease(null, swipe);
+      wheel.onPanResponderGrant(null, swipe);
+      wheel.onPanResponderTerminate();
+      wheel.onPanResponderRelease(null, swipe);
       find(tree, "Sonntag").props.onPress();
       find(tree, "Wochenende").props.onPress();
       assert.deepEqual(events, [
         ["step", 0, 1],
+        ["step", 0, 2],
         ["day", 0],
         ["days", [6, 0]],
       ]);
@@ -203,6 +227,7 @@ async function checkNativeAlarm() {
       assert(!JSON.stringify(tree).includes("Wecker ist ein"));
     }
   }
+  unmount();
   light = false;
   dimensions = { width: 390, height: 800, fontScale: 1 };
   let active = true;
@@ -216,6 +241,21 @@ async function checkNativeAlarm() {
     await flush();
     tree = render(NativeAlarm, props);
     assert(!find(tree, "Wecker in Android erstellen").props.disabled);
+    const drag = (view, dy) => {
+      const p = find(view, "alarm-wheel-Minute").props;
+      const g = { dx: 0, dy, numberActiveTouches: 1 };
+      assert(p.onMoveShouldSetPanResponderCapture(null, g));
+      p.onPanResponderGrant(null, g);
+      p.onPanResponderRelease(null, g);
+    };
+    drag(tree, -96);
+    tree = render(NativeAlarm, props);
+    assert.equal(find(tree, "Minute").props.accessibilityValue.now, 2);
+    drag(tree, 96);
+    tree = render(NativeAlarm, props);
+    assert.equal(find(tree, "Minute").props.accessibilityValue.now, 0);
+    assert.deepEqual(writes, []);
+    assert.deepEqual(calls, []);
     find(tree, "Minute weiter").props.onPress();
     tree = render(NativeAlarm, props);
     assert.equal(find(tree, "Minute").props.accessibilityValue.now, 1);
