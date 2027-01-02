@@ -28,6 +28,7 @@ function install(src, root) {
     ["ZXING-LIBRARY-0.23.0.txt", "zxing-library-0.23.0.txt"],
     ["ZXING-TEXT-ENCODING-0.9.0.txt", "zxing-text-encoding-0.9.0.txt"],
     ["TS-CUSTOM-ERROR-3.3.1.txt", "ts-custom-error-3.3.1.txt"],
+    ["PDF-LIB-NOTICES-1.17.1.txt", "pdf-lib-notices-1.17.1.txt"],
   ])
     fs.copyFileSync(path.join(__dirname, "licenses", source), path.join(licenses, target));
   fs.copyFileSync(path.join(__dirname, "FogPackage.kt"), path.join(dir, "FogPackage.kt"));
@@ -43,6 +44,7 @@ function install(src, root) {
   );
   fs.copyFileSync(path.join(__dirname, "IncomingShare.kt"), path.join(dir, "IncomingShare.kt"));
   fs.copyFileSync(path.join(__dirname, "ImageWorkshop.kt"), path.join(dir, "ImageWorkshop.kt"));
+  fs.copyFileSync(path.join(__dirname, "PdfWorkshop.kt"), path.join(dir, "PdfWorkshop.kt"));
   const anchor = "PackageList(this).packages.apply {";
   if (!src.includes(anchor)) throw Error("Expo Android package registration changed");
   return src.includes("add(FogPackage())")

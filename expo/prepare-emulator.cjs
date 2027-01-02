@@ -406,6 +406,31 @@ class ImageWorkshop(context: ReactApplicationContext) : ReactContextBaseJavaModu
     @ReactMethod fun exportQrImage(token: String, size: Double, mask: String, result: Promise) { result.resolve(null) }
 }
 `;
+  // Keep the PDF SAF out of the disposable, offline emulator.
+  for (const [file, sha] of [
+    ["PdfWorkshop.kt", "cbef2872c38c3750852e081125d6e438553897503183aa55a0e5a3375f35728e"],
+    ["native-pdf-bridge.js", "6b8ce54e9c4d8c7dd53838d3489e991cebbad52911fc15d9393a0da61869ee06"],
+  ]) {
+    if (
+      !output[file] ||
+      require("node:crypto").createHash("sha256").update(output[file]).digest("hex") !== sha
+    )
+      throw Error("Review native PDF workshop source: " + file);
+  }
+  output["native-pdf-bridge.js"] = "export function nativePdfBridge() { return null; }\n";
+  output["PdfWorkshop.kt"] = `package app.lovable.nosypushup
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+class PdfWorkshop(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
+    override fun getName() = "AloPdfWorkshop"
+    @ReactMethod fun armPdf(token: String, result: Promise) { result.resolve(false) }
+    @ReactMethod fun disarmPdf(token: String, result: Promise) { result.resolve(null) }
+    @ReactMethod fun pickPdf(token: String, result: Promise) { result.resolve(null) }
+    @ReactMethod fun exportPdf(token: String, encoded: String, result: Promise) { result.resolve(null) }
+}
+`;
   for (const [file, source] of Object.entries(output)) {
     if (/\.(?:kt|java)$/.test(file)) {
       let body = source;

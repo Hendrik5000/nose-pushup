@@ -12,6 +12,7 @@ import { NativeMuscles } from "./NativeMuscles";
 import { NativeStudy } from "./NativeStudy";
 import { NativeWhiteboard } from "./NativeWhiteboard";
 import { LibraryGlow, NativeToolPageHeader } from "./NativeSurfaceGlow";
+import { NativePdf } from "./NativePdf";
 import { NativeImageWorkshop } from "./NativeImageWorkshop";
 import { NativeBody } from "./NativeBody";
 import { NativeSleepFit } from "./NativeSleepFit";
@@ -402,6 +403,7 @@ export function ToolModal({
       tool.id === "study" ||
       tool.id === "board" ||
       tool.id === "image" ||
+      tool.id === "pdf" ||
       tool.id === "clip" ||
       tool.id === "recipes" ||
       tool.id === "score" ||
@@ -545,6 +547,7 @@ export function ToolModal({
               {tool.id === "clip" && <ClipboardPanel {...{ tone, current }} />}
               {tool.id === "qr" && <NativeQr {...{ tone, uid, current }} />}
               {tool.id === "image" && <NativeImageWorkshop {...{ tone, uid, current }} />}
+              {tool.id === "pdf" && <NativePdf {...{ tone, uid, current }} />}
               {tool.id === "study" && <NativeStudy {...{ tone, uid, current, openCards }} />}
               {tool.id === "board" && (
                 <NativeWhiteboard {...{ tone, uid, current }} onDrawing={setDrawing} />
