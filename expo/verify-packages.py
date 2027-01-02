@@ -16,6 +16,9 @@ manifest = subprocess.check_output([str(aapt), "dump", "xmltree", str(apk), "And
 permissions = subprocess.check_output([str(aapt), "dump", "permissions", str(apk)], text=True)
 verify_reminder = runpy.run_path(str(root / "verify-device-reminder-manifest.py"))["check_device_reminder_manifest"]
 verify_reminder(manifest, permissions)
+verify_shortcuts = runpy.run_path(str(root / "verify-launcher-shortcuts.py"))["verify_launcher_shortcuts"]
+verify_shortcuts(aapt, apk, build / "outputs/bundle/release/app-release.aab", manifest)
+
 bundle = (build / "generated/assets/createBundleReleaseJsAndAssets/index.android.bundle").read_bytes()
 for suffix, prefix in [("apk", ""), ("bundle", "base/")]:
     ext = "apk" if suffix == "apk" else "aab"

@@ -165,6 +165,10 @@ function prepareEmulatorOverlay(app, source, miraRequest, runNumber, preferences
 // redirected in this disposable source tree. Unexpected new external APIs fail
 // the build for review instead of slipping into an allegedly offline package.
 const EXTERNAL_IMPORTS = Object.freeze({
+  "native-launcher-linking.js": [
+    'import { Linking } from "react-native";',
+    "const Linking = Object.freeze({ getInitialURL: async () => null, addEventListener: () => ({ remove() {} }) });",
+  ],
   "Preferences.js": [
     'import { Linking, Share } from "react-native";',
     'import { Linking, Share } from "./emulator-external-navigation";',
@@ -217,6 +221,14 @@ import { Linking } from "./emulator-external-navigation";`,
 
 function isolateEmulatorExternalNavigation(sources) {
   const output = { ...sources };
+  const incoming = sources["native-launcher-linking.js"];
+  if (
+    typeof incoming !== "string" ||
+    [...incoming.matchAll(/\bLinking\.(\w+)/g)].map((match) => match[1]).join(",") !==
+      "addEventListener,getInitialURL" ||
+    /\bLinking\s*\[/.test(incoming)
+  )
+    throw Error("Review native launcher incoming links");
   for (const [file, [before, after]] of Object.entries(EXTERNAL_IMPORTS)) {
     if (typeof sources[file] !== "string" || sources[file].split(before).length !== 2)
       throw Error("Review native external navigation import: " + file);
@@ -380,6 +392,10 @@ function isolateEmulatorManifest(doc) {
   let launcher = false;
   for (const kind of ["activity", "activity-alias", "receiver", "service"]) {
     for (const item of app[0][kind] || []) {
+      if (Array.isArray(item["meta-data"]))
+        item["meta-data"] = item["meta-data"].filter(
+          (entry) => entry.$?.["android:name"] !== "android.app.shortcuts",
+        );
       if (!Array.isArray(item["intent-filter"])) continue;
       item["intent-filter"] = item["intent-filter"].filter((filter) => {
         const actions = (filter.action || []).map((a) => a.$?.["android:name"]);
