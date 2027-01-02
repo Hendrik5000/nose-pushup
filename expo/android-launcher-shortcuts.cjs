@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { APP_ID, getAndroidBuildProfile } = require("./android-build-profile.cjs");
+const { miraMarkPaths } = require("./android-mira-mark.cjs");
 const META = "android.app.shortcuts";
 const RESOURCE = "@xml/alo_shortcuts";
 const TARGET_CLASS = APP_ID + ".MainActivity";
@@ -9,7 +10,9 @@ const entries = Object.freeze([
     "mira",
     "Mira",
     "Mira öffnen",
-    '<path android:fillColor="#FFFFFF" android:pathData="M10,12h28a5,5 0,0 1,5 5v18a5,5 0,0 1,-5 5h-28a5,5 0,0 1,-5 -5v-18a5,5 0,0 1,5 -5z M24,6h4v6h-4z"/><path android:fillColor="#174B65" android:pathData="M15,21h5v9h-5z M28,21h5v9h-5z"/>',
+    '<group android:scaleX="1.65" android:scaleY="1.65" android:translateX="4.2" android:translateY="4.2">' +
+      miraMarkPaths() +
+      "</group>",
   ],
   [
     "nexus",

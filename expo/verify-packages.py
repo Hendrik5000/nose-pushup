@@ -20,6 +20,8 @@ verify_shortcuts = runpy.run_path(str(root / "verify-launcher-shortcuts.py"))["v
 verify_shortcuts(aapt, apk, build / "outputs/bundle/release/app-release.aab", manifest)
 verify_widget = runpy.run_path(str(root / "verify-home-widget.py"))["verify_widget"]
 verify_widget(aapt, apk, build / "outputs/bundle/release/app-release.aab", manifest)
+verify_quick_tile = runpy.run_path(str(root / "verify-quick-tile.py"))["verify_quick_tile"]
+verify_quick_tile(aapt, apk, build / "outputs/bundle/release/app-release.aab", manifest)
 
 bundle = (build / "generated/assets/createBundleReleaseJsAndAssets/index.android.bundle").read_bytes()
 for suffix, prefix in [("apk", ""), ("bundle", "base/")]:
