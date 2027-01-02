@@ -6,8 +6,8 @@ import time
 import struct
 import zlib
 
-SCREENS = ("library", "nexus", "settings", "settings-search", "settings-app-query", "alarm", "character", "exercises", "tools", "tools-strength", "tools-diary", "tools-capsule", "tools-world", "tools-sleep", "tools-body", "tools-board")
-OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "search Gemini API settings and clear", "prepare unsaved Wecker 06:45 and weekend", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows", "enter unsaved body measurement and discard", "draw and undo an unsaved blue Whiteboard stroke"]
+SCREENS = ("library", "nexus", "settings", "settings-search", "settings-app-query", "mira-settings", "mira-settings-voice", "mira-settings-data", "alarm", "character", "exercises", "tools", "tools-strength", "tools-diary", "tools-capsule", "tools-world", "tools-sleep", "tools-body", "tools-board")
+OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "search Gemini API settings and clear", "open Mira settings from actual search", "open and close voice settings without changes", "open and close sent data details without changes", "prepare unsaved Wecker 06:45 and weekend", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows", "enter unsaved body measurement and discard", "draw and undo an unsaved blue Whiteboard stroke"]
 PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1"
 EXERCISE_FIXTURE = "pushup-best20-last10"
 CHARACTER_FIXTURE = "workouts2-battles3-friends0-streak7"
@@ -43,6 +43,7 @@ def labels(visible, required):
 SETTINGS_SEARCH = "In Einstellungen suchen"
 SETTINGS_APP_QUERY = "Gemini API"
 SETTINGS_APP_FIXTURE = "settings-gemini-api-mira"
+MIRA_SETTINGS_FIXTURE = "mira-settings-overview-voice-data"
 ALARM_FIXTURE = "alarm-0645-weekend-unsaved"
 NEXUS_LABELS = ("Chats", "Nexus · Cloud-Chats", "Nexus Chats durchsuchen", "Test-Lounge",
                 "1 ungelesene Nachricht", "Noch keine Direktnachrichten.", "Gespräch starten")
@@ -240,6 +241,18 @@ def settings_app_query_observed(visible):
         return False
     left, top, right, bottom = map(int, v.groups())
     return right - left >= 200 and bottom - top >= 88
+
+
+def mira_settings_result(visible):
+    matches = {id(node): node for label, _, node in visible
+               if re.fullmatch(r"Mira-Einstellungen öffnen(?:[,.]?\\s+Mira-Einstellungen öffnen · API-Verwaltung fehlt)?", label)
+               and node.attrib.get("clickable") == "true"
+               and node.attrib.get("enabled") == "true"}
+    return next(iter(matches.values())) if len(matches) == 1 else None
+
+
+def mira_detail_open(visible, title, fact):
+    return labels(visible, (title, "Einstellungsfenster schließen", fact))
 
 
 def observe_settings_app_query(visual, news):
@@ -724,6 +737,28 @@ def capture_surfaces(visual, shots, news, permit):
         observe_settings_app_query(visual, news)
         shot("settings-app-query", (), settings_app_query_observed)
         clear_settings_app_query(visual, news)
+        observe_settings_app_query(visual, news)
+        target = mira_settings_result(news.app_visible(visual, visual.ui_xml()))
+        visual.insist(target is not None, "Unique Mira settings search result required")
+        x, y = visual.point(target)
+        visual.shell("input", "tap", str(x), str(y))
+        mira_overview = ("Mira-Einstellungen schließen", "So ist Mira", "Miras Stimme", "Alo Pets", "KI-Anbieter")
+        wait_surface(visual, news, mira_overview)
+        shot("mira-settings", mira_overview)
+        news.tap_app_label(visual, "Miras Stimme")
+        voice = lambda nodes: mira_detail_open(nodes, "Miras Stimme", "Antworten vorlesen")
+        wait_draft(visual, news, voice)
+        shot("mira-settings-voice", (), voice)
+        news.tap_app_label(visual, "Einstellungsfenster schließen")
+        wait_surface(visual, news, mira_overview)
+        news.scroll_until(visual, lambda nodes: news.label_present(nodes, "Daten, die beim Senden mitgehen"))
+        news.tap_app_label(visual, "Daten, die beim Senden mitgehen")
+        sent = lambda nodes: mira_detail_open(nodes, "Daten, die beim Senden mitgehen", "Was an Alo gesendet wird")
+        wait_draft(visual, news, sent)
+        shot("mira-settings-data", (), sent)
+        news.tap_app_label(visual, "Einstellungsfenster schließen")
+        wait_surface(visual, news, ("Mira-Einstellungen schließen",))
+        news.tap_app_label(visual, "Mira-Einstellungen schließen")
 
         # Real local Spotlight draft path. The offline system-clock adapter is
         # deliberately unavailable, and no draft is saved or handed to Android.
@@ -926,6 +961,7 @@ def capture_surfaces(visual, shots, news, permit):
         "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE,
         "profileEditorVerified": True, "workspaceTabsVerified": True,
         "settingsAppFixture": SETTINGS_APP_FIXTURE, "settingsAppQueryVerified": True,
+        "miraSettingsFixture": MIRA_SETTINGS_FIXTURE, "miraSettingsDetailsVerified": True,
         "alarmFixture": ALARM_FIXTURE, "alarmDraftVerified": True,
         "characterFixture": CHARACTER_FIXTURE, "characterSourcesVerified": True,
         "draftToolFixture": DRAFT_TOOL_FIXTURE, "draftControlsVerified": True,
@@ -950,6 +986,7 @@ def valid_evidence(visual, native, web, head, native_digests, web_digests):
                 and p["providerRequests"] == 0 and p.get("parityClaim") is False
                 and p.get("sourceHead") == head and p.get("observed") == OBSERVED
                 and p.get("settingsAppFixture") == SETTINGS_APP_FIXTURE and p.get("settingsAppQueryVerified") is True
+                and p.get("miraSettingsFixture") == MIRA_SETTINGS_FIXTURE and p.get("miraSettingsDetailsVerified") is True
                 and p.get("alarmFixture") == ALARM_FIXTURE and p.get("alarmDraftVerified") is True
                 and p.get("profileLookFixture") == PROFILE_LOOK_FIXTURE
                 and p.get("exerciseFixture") == EXERCISE_FIXTURE
@@ -982,6 +1019,6 @@ def compare_surfaces(visual, shots):
     (shots / "surfaces-comparison.json").write_text(json.dumps({
         "pairs": list(SCREENS), "sourceHead": source_head(shots),
         "logicalOuterViewport": [390, 800], "pixelSizeEach": list(visual.PIXELS),
-        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the exact public Gemini API settings query produces the original Mira app settings result (no key, provider call or settings change); the same 06:45 weekend unsaved alarm draft is visible, the Android system clock is blocked in the fixture, and no alarm was activated or saved; the actual settings search is separately visible after bounded scrolling; the saved banner status was checked inside the reopened editor without writing and actual Android Tools/Marketplace/Apps navigation was exercised; Character shows four matching synthetic account sources, while missing native-only inputs and Web-local progress can still differ; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; Diary mood selection and time-capsule custom date selection are real unsaved drafts; no letter or diary entry was saved; actual native local Android date dialog was opened and cancelled without changing the draft; the World island and Strength selection are verified, unavailable Web-local inputs and local sky can differ; Schlaf und Training reads a separate synthetic six-day history scope, and the actual calculation reports 50 percent more repetitions (30 versus 20, three days each). Earlier account fixtures remain unchanged. Body measurement 82 cm was entered as a draft and left unsaved; on reopening, the Native empty input or the Web default returned. A blue Whiteboard stroke was drawn, both intended endpoint regions and the stroke span were verified from actual Android pixels, then undone without saving. Incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
+        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the exact public Gemini API settings query produces the original Mira app settings result (no key, provider call or settings change); the actual Mira settings overview and voice and sent-data dialogs were opened and closed without changing any setting; different capabilities are visible; the same 06:45 weekend unsaved alarm draft is visible, the Android system clock is blocked in the fixture, and no alarm was activated or saved; the actual settings search is separately visible after bounded scrolling; the saved banner status was checked inside the reopened editor without writing and actual Android Tools/Marketplace/Apps navigation was exercised; Character shows four matching synthetic account sources, while missing native-only inputs and Web-local progress can still differ; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; Diary mood selection and time-capsule custom date selection are real unsaved drafts; no letter or diary entry was saved; actual native local Android date dialog was opened and cancelled without changing the draft; the World island and Strength selection are verified, unavailable Web-local inputs and local sky can differ; Schlaf und Training reads a separate synthetic six-day history scope, and the actual calculation reports 50 percent more repetitions (30 versus 20, three days each). Earlier account fixtures remain unchanged. Body measurement 82 cm was entered as a draft and left unsaved; on reopening, the Native empty input or the Web default returned. A blue Whiteboard stroke was drawn, both intended endpoint regions and the stroke span were verified from actual Android pixels, then undone without saving. Incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
         "samePrivateData": False, "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE, "characterFixture": CHARACTER_FIXTURE, "sleepFixture": SLEEP_FIXTURE, "bodyFixture": BODY_FIXTURE, "boardFixture": BOARD_FIXTURE, "parityClaim": False,
     }, ensure_ascii=False, indent=2) + "\n")

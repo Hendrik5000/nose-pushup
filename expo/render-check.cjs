@@ -7,6 +7,7 @@ const react = {
   createContext: () => ({}),
   useContext: () => appearance,
   forwardRef: (fn) => (props) => fn(props, null),
+  memo: (fn) => fn,
   createElement(type, props, ...children) {
     assert.ok(type, "Missing component");
     return typeof type === "function" ? type({ ...props, children }) : { type, props, children };

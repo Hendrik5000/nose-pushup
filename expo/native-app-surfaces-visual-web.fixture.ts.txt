@@ -8,6 +8,7 @@ import { fillAccount } from "./filled-account";
 import { expect, test } from "./fixtures";
 
 const SETTINGS_APP_FIXTURE = "settings-gemini-api-mira";
+const MIRA_SETTINGS_FIXTURE = "mira-settings-overview-voice-data";
 const ALARM_FIXTURE = "alarm-0645-weekend-unsaved";
 const PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1";
 const EXERCISE_FIXTURE = "pushup-best20-last10";
@@ -17,7 +18,7 @@ const WORLD_FIXTURE = "character-source-world-strength";
 const SLEEP_FIXTURE = "scoped-6-training-days-50-percent";
 const BODY_FIXTURE = "body-82cm-unsaved";
 const BOARD_FIXTURE = "board-blue-stroke-unsaved";
-const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "search Gemini API settings and clear", "prepare unsaved Wecker 06:45 and weekend", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows", "enter unsaved body measurement and discard", "draw and undo an unsaved blue Whiteboard stroke"];
+const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "search Gemini API settings and clear", "open Mira settings from actual search", "open and close voice settings without changes", "open and close sent data details without changes", "prepare unsaved Wecker 06:45 and weekend", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows", "enter unsaved body measurement and discard", "draw and undo an unsaved blue Whiteboard stroke"];
 const READ_RPC = new Set([
   "has_global_role", "get_my_dms", "my_groups", "get_chat_display_names",
   "get_my_friend_code", "get_friend_public_profiles", "get_my_incoming_calls",
@@ -39,7 +40,7 @@ test.use({
 test("capture Library, Nexus inbox, Settings and Exercises via actual read-only navigation", async ({
   member: page,
 }) => {
-  test.setTimeout(250_000); // Draft, World, sleep and body form interactions.
+  test.setTimeout(300_000); // Draft, World, sleep and body form interactions.
   const root = process.env.ALO_NATIVE_VISUAL_SHOTS;
   if (!root) throw new Error("Opt-in screenshot directory missing");
   const sourceHead = readFileSync(join(root, "source-head.txt"), "utf8").trim();
@@ -49,6 +50,8 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   expect(native.observed).toEqual(OBSERVED);
   expect(native.settingsAppFixture).toBe(SETTINGS_APP_FIXTURE);
   expect(native.settingsAppQueryVerified).toBe(true);
+  expect(native.miraSettingsFixture).toBe(MIRA_SETTINGS_FIXTURE);
+  expect(native.miraSettingsDetailsVerified).toBe(true);
   expect(native.alarmFixture).toBe(ALARM_FIXTURE);
   expect(native.alarmDraftVerified).toBe(true);
   expect(native.profileLookFixture).toBe(PROFILE_LOOK_FIXTURE);
@@ -251,6 +254,29 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   await shot("settings-app-query");
   await settingsSearch.fill("");
   await expect(settingsSearch).toHaveValue("");
+  await settingsSearch.fill("Gemini API");
+  await miraSettings.click();
+  await expect(page.getByRole("heading", { name: "Mira-Einstellungen", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "So ist Mira", exact: true })).toBeVisible();
+  const voiceRow = page.getByRole("button", { name: /^Miras Stimme/ });
+  await expect(voiceRow).toBeVisible();
+  await expect(page.getByRole("button", { name: /^KI-Anbieter/ })).toBeVisible();
+  await shot("mira-settings");
+  await voiceRow.click();
+  const voiceWindow = page.getByRole("dialog", { name: "Miras Stimme", exact: true });
+  await expect(voiceWindow).toBeVisible();
+  await expect(voiceWindow.getByRole("region", { name: "Miras Stimme" })).toBeVisible();
+  await shot("mira-settings-voice");
+  await voiceWindow.getByRole("button", { name: "Schließen", exact: true }).click();
+  await expect(voiceWindow).not.toBeVisible();
+  const sentRow = page.getByRole("button", { name: /^Daten, die beim Senden mitgehen/ });
+  await sentRow.scrollIntoViewIfNeeded();
+  await sentRow.click();
+  const sentWindow = page.getByRole("dialog", { name: "Daten, die beim Senden mitgehen", exact: true });
+  await expect(sentWindow).toBeVisible();
+  await shot("mira-settings-data");
+  await sentWindow.getByRole("button", { name: "Schließen", exact: true }).click();
+  await expect(sentWindow).not.toBeVisible();
 
   // Match the native unsaved draft, through real Web clock controls. Do not
   // enable or save a browser alarm and do not play a tone.
@@ -481,6 +507,7 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
     sourceHead, logicalViewport: [390, 800], pixelSize: [780, 1600],
     observed: OBSERVED, sha256: digests, parityClaim: false,
     settingsAppFixture: SETTINGS_APP_FIXTURE, settingsAppQueryVerified: true,
+    miraSettingsFixture: MIRA_SETTINGS_FIXTURE, miraSettingsDetailsVerified: true,
     alarmFixture: ALARM_FIXTURE, alarmDraftVerified: true,
     profileLookFixture: PROFILE_LOOK_FIXTURE, exerciseFixture: EXERCISE_FIXTURE,
     characterFixture: CHARACTER_FIXTURE, characterSourcesVerified: true,
