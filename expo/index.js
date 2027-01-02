@@ -18,7 +18,7 @@ import {
   NativeMiraLocalMetricCard,
   NativeMiraLocalRecipeCard,
 } from "./NativeMiraLocalTools";
-import { NativeMiraModelNotice } from "./NativeMiraModelNotice";
+import { NativeMiraSettings, NativeMiraSettingsHeader } from "./NativeMiraSettings";
 import { createNativeMiraPreferenceGateway } from "./mira-native-model";
 import { createMiraChatTitle } from "./mira-chat-title";
 import { Health, NativeHealthSettings } from "./Health";
@@ -142,7 +142,7 @@ function Icon({ I, label, onPress, color = "white", bg = "transparent", size = 2
     </Pressable>
   );
 }
-import { Welcome, Pets, SelectedCompanion } from "./Welcome";
+import { Welcome } from "./Welcome";
 import { MIRA_MASCOTS } from "./SoftPets";
 function Login() {
   const [email, E] = useState(""),
@@ -1235,7 +1235,9 @@ function Shell({
                   mira={() => go("Mira")}
                 />
               )}
+              {page === "Mira-Einstellungen" && <NativeMiraSettingsHeader close={back} />}
               {page !== "Einstellungen" &&
+                page !== "Mira-Einstellungen" &&
                 page !== "Nexus" &&
                 page !== "Übungen" &&
                 page !== "Werkzeuge" && (
@@ -1420,6 +1422,15 @@ function Shell({
                               alignSelf: "center",
                             }
                           : {}),
+                        ...(page === "Mira-Einstellungen"
+                          ? {
+                              width: "100%",
+                              alignSelf: "center",
+                              maxWidth: 980,
+                              paddingHorizontal: width < 640 ? 16 : 24,
+                              paddingTop: 4,
+                            }
+                          : {}),
                         ...(page === "Übungen" || page === "Werkzeuge"
                           ? {
                               width: "100%",
@@ -1546,46 +1557,33 @@ function Shell({
                         </>
                       )}
                       {page === "Mira-Einstellungen" && (
-                        <>
-                          <T bold size={22}>
-                            Mira
-                          </T>
-                          <NativeMiraModelNotice
-                            account={spotlightAccount}
-                            gateway={modelGateway}
-                            receipt={modelReceipt}
-                          />
-                          <T bold>Begleiter</T>
-                          {localReady && <SelectedCompanion selected={mascot} />}
-                          <Pets selected={mascot} pick={chooseMascot} />
-                          <Text
-                            accessibilityLiveRegion="polite"
-                            style={{ color: "#b9b9b9", fontSize: 12 }}
-                          >
-                            {mascotStatus}
-                          </Text>
-                          {localError && (
-                            <Btn onPress={loadLocalPreferences}>
-                              Geräteeinstellungen erneut laden
-                            </Btn>
-                          )}
-                          <Btn onPress={loadMascot} disabled={!localReady}>
-                            Kontowert laden
-                          </Btn>
-                          <Btn onPress={() => prefer(!scene, readReplies)} disabled={!localReady}>
-                            Mondlandschaft · {scene ? "Ein" : "Aus"}
-                          </Btn>
-                          <Btn
-                            disabled={!localReady}
-                            onPress={() => {
-                              invalidateReading();
-                              prefer(scene, !readReplies);
-                            }}
-                          >
-                            Antworten vorlesen · {readReplies ? "Ein" : "Aus"}
-                          </Btn>
-                          {menu(["Verlauf", "Aufgaben", "Profil"])}
-                        </>
+                        <NativeMiraSettings
+                          key={uid + ":" + spotlightAccount.epoch}
+                          account={spotlightAccount}
+                          gateway={modelGateway}
+                          receipt={modelReceipt}
+                          current={() =>
+                            routeNow.current === "Mira-Einstellungen" && spotlightAccount.current()
+                          }
+                          {...{
+                            localReady,
+                            localError,
+                            mascot,
+                            mascotStatus,
+                            scene,
+                            readReplies,
+                            go,
+                          }}
+                          onMascot={chooseMascot}
+                          onLoadMascot={loadMascot}
+                          onRetry={loadLocalPreferences}
+                          onScene={() => prefer(!scene, readReplies)}
+                          onReadReplies={() => {
+                            invalidateReading();
+                            prefer(scene, !readReplies);
+                          }}
+                          sessionCount={store.sessions.length}
+                        />
                       )}
                       {ai &&
                         history.map((m, i) => (
