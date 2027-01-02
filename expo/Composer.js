@@ -12,6 +12,7 @@ import {
   Alert,
   useWindowDimensions,
   AppState,
+  Platform,
   AccessibilityInfo,
 } from "react-native";
 import {
@@ -214,11 +215,17 @@ export function Conversation({
     [lines, add] = useState([]),
     [said, mark] = useState(null),
     [text, toggle] = useState(true),
-    [beat, pulse] = useState(0);
+    [beat, pulse] = useState(0),
+    [alternativeService, offerService] = useState(null);
   const state = useRef("connecting"),
     ticket = useRef(0),
     latest = useRef(send),
-    timer = useRef();
+    timer = useRef(),
+    permissionPrompt = useRef(null),
+    pendingForeground = useRef(null),
+    recognitionAttempt = useRef(null),
+    silentRetries = useRef(0),
+    selectedService = useRef(null);
   latest.current = send;
   useEffect(() => {
     report?.(phase);
@@ -231,83 +238,229 @@ export function Conversation({
   function stop(message = "") {
     ticket.current++;
     clearTimeout(timer.current);
+    const wasRecognizing = recognitionAttempt.current !== null;
+    recognitionAttempt.current = null;
+    permissionPrompt.current = null;
+    pendingForeground.current = null;
     change(message ? "error" : "idle");
     fail(message);
+    offerService(null);
     hear("");
-    if (audio.owns()) Voice.abort();
+    if (wasRecognizing && audio.owns()) Voice.abort();
     cancel();
     void audio.stop();
   }
-  async function start() {
-    if (!audio.current()) return;
+  const attemptCurrent = (id) => id === ticket.current && audio.current();
+  function availableGoogleService() {
+    if (Platform?.OS !== "android") return null;
+    try {
+      const installed = Voice.getSpeechRecognitionServices?.() ?? [];
+      const currentService =
+        selectedService.current ?? Voice.getDefaultRecognitionService?.()?.packageName;
+      return (
+        ["com.google.android.tts", "com.google.android.googlequicksearchbox"].find(
+          (name) => name !== currentService && installed.includes(name),
+        ) ?? null
+      );
+    } catch {
+      return null;
+    }
+  }
+  function stopWithServiceOption(message) {
+    stop(message);
+    // Trying a different system provider may change where audio is processed.
+    // Offer it visibly, but never choose it or start its microphone automatically.
+    if (audio.current() && AppState.currentState === "active")
+      offerService(availableGoogleService());
+  }
+  function openMicrophone(id) {
+    if (!attemptCurrent(id) || AppState.currentState !== "active") return;
+    if (recognitionAttempt.current !== null) return;
+    clearTimeout(timer.current);
+    pendingForeground.current = null;
+    try {
+      if (!selectedService.current && Voice.isRecognitionAvailable?.() === false)
+        return stopWithServiceOption(
+          "Android-Spracherkennung ist nicht verfügbar. Prüfe deinen Sprachdienst.",
+        );
+      recognitionAttempt.current = id;
+      timer.current = setTimeout(() => {
+        if (attemptCurrent(id) && state.current === "connecting")
+          stopWithServiceOption(
+            "Die Spracherkennung hat nicht gestartet. Tippe auf das Mikrofon, um es erneut zu versuchen.",
+          );
+      }, 10000);
+      Voice.start({
+        lang: "de-DE",
+        interimResults: true,
+        continuous: false,
+        ...(selectedService.current
+          ? { androidRecognitionServicePackage: selectedService.current }
+          : {}),
+      });
+    } catch {
+      if (attemptCurrent(id)) stopWithServiceOption("Spracherkennung nicht verfügbar.");
+    }
+  }
+  async function start(retry = false) {
+    if (!audio.current() || AppState.currentState !== "active") return;
+    if (
+      recognitionAttempt.current !== null ||
+      permissionPrompt.current !== null ||
+      pendingForeground.current !== null
+    )
+      return;
+    clearTimeout(timer.current);
+    if (!retry) silentRetries.current = 0;
     const id = ++ticket.current;
     change("connecting");
     fail("");
+    offerService(null);
     try {
       const stopped = await audio.stop();
-      if (id !== ticket.current || !audio.current()) return;
+      if (!attemptCurrent(id)) return;
       if (!stopped) return stop("Sprachausgabe konnte nicht beendet werden.");
-      const permission = await Voice.requestPermissionsAsync();
-      if (id !== ticket.current || !audio.current()) return;
-      if (!permission.granted) return stop("Mikrofonzugriff erforderlich.");
       if (AppState.currentState !== "active") return stop();
-      Voice.start({ lang: "de-DE", interimResults: true, continuous: false });
+      // A previously granted Android permission does not need another OS dialog.
+      let permission = await Voice.getPermissionsAsync();
+      let askedPermission = false;
+      if (!attemptCurrent(id)) return;
+      if (!permission.granted && permission.canAskAgain !== false) {
+        if (AppState.currentState !== "active") return stop();
+        permissionPrompt.current = id;
+        askedPermission = true;
+        permission = await Voice.requestPermissionsAsync();
+        if (!attemptCurrent(id)) return;
+        permissionPrompt.current = null;
+      }
+      if (!permission.granted)
+        return stop("Mikrofonzugriff erforderlich. Prüfe die Alo-Berechtigungen in Android.");
+      if (AppState.currentState === "active") return openMicrophone(id);
+      if (!askedPermission) return stop();
+      // The OS permission dialog can pause the activity briefly. Do not start
+      // recording until foreground returns; never resume after a normal mute/background.
+      pendingForeground.current = id;
       timer.current = setTimeout(() => {
-        if (state.current === "connecting") stop("Mikrofon nicht verfügbar.");
-      }, 10000);
+        if (attemptCurrent(id) && pendingForeground.current === id)
+          stop("Mikrofon bereit. Tippe nach der Rückkehr erneut darauf.");
+      }, 8000);
     } catch {
-      if (id === ticket.current) stop("Spracherkennung nicht verfügbar.");
+      if (attemptCurrent(id)) stop("Spracherkennung nicht verfügbar.");
     }
   }
-  function again(id) {
-    if (id === ticket.current) {
+  function again(id, retry = false) {
+    if (attemptCurrent(id) && AppState.currentState === "active") {
+      clearTimeout(timer.current);
       change("connecting");
-      timer.current = setTimeout(() => {
-        if (id === ticket.current) start();
-      }, 300);
+      timer.current = setTimeout(
+        () => {
+          if (attemptCurrent(id) && AppState.currentState === "active") void start(retry);
+        },
+        retry ? 600 : 300,
+      );
     }
+  }
+  function retrySilence() {
+    recognitionAttempt.current = null;
+    clearTimeout(timer.current);
+    hear("");
+    if (AppState.currentState !== "active") return stop();
+    if (silentRetries.current >= 2)
+      return stopWithServiceOption(
+        "Keine Sprache erkannt. Tippe auf das Mikrofon, um weiterzusprechen.",
+      );
+    silentRetries.current++;
+    again(ticket.current, true);
   }
   useEffect(() => {
     const listener = AppState.addEventListener("change", (s) => {
-      if (s !== "active") stop();
+      if (s !== "active") {
+        // Only a permission dialog may temporarily interrupt this exact,
+        // foreground-initiated attempt. No recognizer is active in that state.
+        if (permissionPrompt.current === ticket.current && state.current === "connecting") return;
+        if (pendingForeground.current === ticket.current && state.current === "connecting") return;
+        stop();
+      } else if (pendingForeground.current === ticket.current) {
+        openMicrophone(ticket.current);
+      }
     });
-    start();
+    void start();
     return () => {
       listener.remove();
       ticket.current++;
       state.current = "idle";
       clearTimeout(timer.current);
+      permissionPrompt.current = null;
+      pendingForeground.current = null;
+      recognitionAttempt.current = null;
       if (audio.owns()) Voice.abort();
       cancel();
       void audio.stop();
     };
   }, []);
   useSpeechRecognitionEvent("start", () => {
-    if (audio.current() && state.current === "connecting") {
+    if (
+      attemptCurrent(ticket.current) &&
+      recognitionAttempt.current === ticket.current &&
+      state.current === "connecting" &&
+      AppState.currentState === "active"
+    ) {
       clearTimeout(timer.current);
       change("listening");
     }
   });
   useSpeechRecognitionEvent("end", () => {
-    if (audio.current() && state.current === "listening") stop();
+    if (
+      attemptCurrent(ticket.current) &&
+      recognitionAttempt.current === ticket.current &&
+      ["listening", "connecting"].includes(state.current)
+    )
+      retrySilence();
   });
   useSpeechRecognitionEvent("error", (e) => {
     if (
-      audio.current() &&
-      ["listening", "connecting"].includes(state.current) &&
-      e.error !== "aborted"
+      !attemptCurrent(ticket.current) ||
+      recognitionAttempt.current !== ticket.current ||
+      !["listening", "connecting"].includes(state.current) ||
+      e.error === "aborted"
     )
-      stop(e.error === "no-speech" ? "" : "Spracherkennung nicht verfügbar.");
+      return;
+    if (e.error === "no-speech" || e.error === "speech-timeout") return retrySilence();
+    const messages = {
+      "not-allowed": "Mikrofonzugriff blockiert. Prüfe Alo und den Android-Mikrofonzugriff.",
+      "audio-capture":
+        "Android konnte das Mikrofon nicht aufnehmen. Prüfe den Mikrofonzugriff und andere aktive Apps.",
+      "service-not-allowed":
+        "Android-Spracherkennung ist nicht verfügbar. Prüfe deinen Sprachdienst.",
+      "language-not-supported": "Der Sprachdienst unterstützt Deutsch derzeit nicht.",
+      network: "Die Verbindung zum Android-Sprachdienst ist fehlgeschlagen.",
+      busy: "Der Sprachdienst ist noch beschäftigt. Tippe erneut auf das Mikrofon.",
+    };
+    const message = Object.hasOwn(messages, e.error)
+      ? messages[e.error]
+      : "Spracherkennung nicht verfügbar.";
+    if (["service-not-allowed", "language-not-supported", "client", "unknown"].includes(e.error))
+      return stopWithServiceOption(message);
+    stop(message);
   });
   useSpeechRecognitionEvent("result", async (e) => {
-    if (!audio.current() || state.current !== "listening") return;
+    if (
+      !attemptCurrent(ticket.current) ||
+      recognitionAttempt.current !== ticket.current ||
+      state.current !== "listening" ||
+      AppState.currentState !== "active"
+    )
+      return;
     const q = e.results[0]?.transcript?.trim();
     if (!q) return;
+    silentRetries.current = 0;
     pulse((n) => n + 1);
     hear(q);
     if (!e.isFinal) return;
     const id = ticket.current;
     change("thinking");
+    recognitionAttempt.current = null;
+    clearTimeout(timer.current);
     hear("");
     add((a) => [...a, { who: "Du", value: q }]);
     Voice.stop();
@@ -403,6 +556,39 @@ export function Conversation({
               : states[phase]}
           </Text>
           {!!error && <Text style={{ color: "#ffbdbd", textAlign: "center" }}>{error}</Text>}
+          {!active && alternativeService && (
+            <View style={{ alignItems: "center", gap: 8, maxWidth: 340 }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Google-Sprachdienst ausprobieren"
+                onPress={() => {
+                  if (
+                    !audio.current() ||
+                    state.current !== "error" ||
+                    availableGoogleService() !== alternativeService
+                  )
+                    return;
+                  selectedService.current = alternativeService;
+                  offerService(null);
+                  void start();
+                }}
+                style={{
+                  padding: 14,
+                  minHeight: 48,
+                  borderRadius: 24,
+                  backgroundColor: "#ffffff20",
+                }}
+              >
+                <Text style={{ ...ink, fontWeight: "600", textAlign: "center" }}>
+                  Google-Sprachdienst ausprobieren
+                </Text>
+              </Pressable>
+              <Text style={{ ...ink, color: "#c5c6cf", textAlign: "center", fontSize: 12 }}>
+                Optional nutzt Android den installierten Google-Sprachdienst. Audio kann dabei vom
+                System-Sprachdienst verarbeitet werden.
+              </Text>
+            </View>
+          )}
         </View>
         {visible && (
           <Transcript lines={lines} heard={heard} said={said} thinking={phase === "thinking"} />

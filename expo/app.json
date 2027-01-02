@@ -12,6 +12,19 @@
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize"
     },
-    "plugins": ["./withFog.cjs", "expo-secure-store", "expo-speech-recognition"]
+    "plugins": [
+      "./withFog.cjs",
+      "expo-secure-store",
+      [
+        "expo-speech-recognition",
+        {
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.tts",
+            "com.samsung.android.bixby.agent"
+          ]
+        }
+      ]
+    ]
   }
 }
