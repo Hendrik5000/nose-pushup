@@ -145,6 +145,7 @@ async function run() {
     gateway: null,
     receipt: null,
     localReady: true,
+    bottomInset: 24,
     localError: false,
     mascot: "mochi",
     mascotStatus: "Gespeichert",
@@ -174,17 +175,17 @@ async function run() {
         "Mondlandschaft",
       ])
         assert(!button(t, label).props.disabled);
-      for (const label of [
-        "Antwortstil",
-        "Text und Medien",
-        "Agent",
-        "Alo Code",
-        "Mira-Gedächtnis",
-        "Datenfreigaben",
-      ])
+      for (const label of ["Antwortstil", "Agent", "Alo Code", "Mira-Gedächtnis", "Datenfreigaben"])
         assert(button(t, label).props.disabled);
+      assert(
+        !JSON.stringify(t).includes("Text und Medien"),
+        "Web app settings route does not offer media link",
+      );
       press(t, "Miras Stimme");
       t = render(NativeMiraSettings, props);
+      const sheet = nodes(t, (n) => n.props?.accessibilityViewIsModal)[0];
+      assert(sheet, "native modal exists");
+      assert(JSON.stringify(sheet.props.style).includes('"paddingBottom":24') || width >= 640);
       press(t, "Antworten vorlesen");
       assert.equal(events.at(-1), "voice");
       press(t, "Einstellungsfenster schließen");
@@ -243,6 +244,9 @@ async function run() {
   t = render(NativeMiraSettings, props);
   assert(!JSON.stringify(t).includes("Mochi auswählen"));
   const hdr = render(NativeMiraSettingsHeader, { close: () => events.push("close") });
+  const heading = nodes(hdr, (n) => n.props?.accessibilityRole === "header")[0];
+  assert(JSON.stringify(heading.props.style).includes('"textAlign":"center"'));
+  assert(JSON.stringify(hdr).includes("MiraMark"));
   press(hdr, "Mira-Einstellungen schließen");
   assert.equal(events.at(-1), "close");
   reset();

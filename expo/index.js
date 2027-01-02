@@ -340,7 +340,7 @@ function Shell({
         }
         const sample = language.startsWith("en")
           ? "Hello, I am Mira. This is how my voice sounds."
-          : "Hallo, ich bin Mira. So klingt meine Stimme.";
+          : "Hallo, ich bin Mira. Morgen um neun Uhr passt dein Lauf am besten. Soll ich ihn eintragen?";
         const started = await lease.speak(sample, {
           voiceChoice: value,
           language,
@@ -1169,9 +1169,9 @@ function Shell({
   const activeTab =
     page === "Chat"
       ? "Nexus"
-      : ["Verlauf", "Aufgaben", "Mira-Einstellungen"].includes(page)
+      : ["Verlauf", "Aufgaben"].includes(page)
         ? "Mira"
-        : page === "Profil"
+        : ["Profil", "Mira-Einstellungen"].includes(page)
           ? "Einstellungen"
           : page;
   const menu = (names) =>
@@ -1668,6 +1668,7 @@ function Shell({
                           replyClient={db}
                           receipt={modelReceipt}
                           voiceChoice={voiceChoice}
+                          bottomInset={insets.bottom}
                           voiceReady={voiceReady}
                           voiceError={voiceError}
                           listVoices={() => miraSpeech.listVoices(true)}
