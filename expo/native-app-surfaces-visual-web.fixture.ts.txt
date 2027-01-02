@@ -12,7 +12,8 @@ const EXERCISE_FIXTURE = "pushup-best20-last10";
 const CHARACTER_FIXTURE = "workouts2-battles3-friends0-streak7";
 const DRAFT_TOOL_FIXTURE = "diary-good-capsule-custom-unsaved";
 const WORLD_FIXTURE = "character-source-world-strength";
-const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength"];
+const SLEEP_FIXTURE = "scoped-6-training-days-50-percent";
+const OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows"];
 const READ_RPC = new Set([
   "has_global_role", "get_my_dms", "my_groups", "get_chat_display_names",
   "get_my_friend_code", "get_friend_public_profiles", "get_my_incoming_calls",
@@ -34,7 +35,7 @@ test.use({
 test("capture Library, Nexus inbox, Settings and Exercises via actual read-only navigation", async ({
   member: page,
 }) => {
-  test.setTimeout(175_000); // Draft and World form interactions.
+  test.setTimeout(205_000); // Draft, World and sleep comparison form interactions.
   const root = process.env.ALO_NATIVE_VISUAL_SHOTS;
   if (!root) throw new Error("Opt-in screenshot directory missing");
   const sourceHead = readFileSync(join(root, "source-head.txt"), "utf8").trim();
@@ -51,6 +52,8 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   expect(native.worldFixture).toBe(WORLD_FIXTURE);
   expect(native.worldSelectionVerified).toBe(true);
   expect(native.nativeDateDialogVerified).toBe(true);
+  expect(native.sleepFixture).toBe(SLEEP_FIXTURE);
+  expect(native.sleepComparisonVerified).toBe(true);
   expect(native.syntheticFixture).toBe(true);
   expect(native.offline).toBe(true);
   expect(native.realAccount).toBe(false);
@@ -102,6 +105,23 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   const accountReadSnapshot = () => JSON.stringify([tables.profiles, tables.public_profiles, tables.rooms, tables.messages, tables.message_reactions, tables.friendships, tables.alo_account_preferences, tables.exercises, tables.workouts]);
   const initialAccountData = accountReadSnapshot();
 
+  // Separate read-only test dataset matching the native sleep query. Earlier
+  // account/exercise fixtures must remain untouched. Date-relative so it still
+  // falls inside the real 90-day comparison when this proof is re-run.
+  const sleepDays = Array.from({length:6}, (_, i) => {
+    const at = new Date(day + "T12:00:00Z");
+    at.setUTCDate(at.getUTCDate() - 15 + i);
+    return { day: at.toISOString().slice(0,10), created_at: at.toISOString() };
+  });
+  const sleepWorkouts = sleepDays.map(({created_at},i) => ({
+    id: "00000000-0000-4000-8100-" + String(i+1).padStart(12,"0"),
+    created_at, exercise_id: i===1 ? "cali_pseudo_pushup" : "pushup", count: i<3 ? 30 : 20,
+  }));
+  sleepWorkouts.push({...sleepWorkouts[0], id:"00000000-0000-4000-8100-000000000007",exercise_id:"plank",count:1000});
+  sleepWorkouts.sort((a,b)=>a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id));
+  const sleepHealth = sleepDays.map(({day},i)=>({day,sleep_min:i<3 ? 480 : 360}));
+  const sleepSnapshot = JSON.stringify([sleepWorkouts,sleepHealth]);
+  let sleepStage = false, sleepWorkoutReads = 0, sleepHealthReads = 0;
   let providerRequests = 0;
   let preferenceReads = 0;
   // Later routes run first. Never send provider traffic, local mutations,
@@ -132,6 +152,26 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
       expect(url.searchParams.get("user_id")).toBe("eq." + UID);
       expect(url.searchParams.get("select")).toBe("key,value,revision");
       preferenceReads++;
+    }
+    if (sleepStage && method === "GET") {
+      const selection = url.searchParams.get("select");
+      if (url.pathname === "/rest/v1/workouts" && selection === "id,created_at,exercise_id,count") {
+        expect(url.searchParams.get("user_id")).toBe("eq." + UID);
+        const cutoff = url.searchParams.get("created_at") || "";
+        expect(cutoff).toMatch(/^gte\.\d{4}-\d{2}-\d{2}T/);
+        expect(Date.parse(cutoff.slice(4))).toBeLessThan(Date.parse(sleepWorkouts[0].created_at));
+        expect(url.searchParams.get("order")).toBe("created_at.asc,id.asc");
+        sleepWorkoutReads++;
+        return route.fulfill({ json:sleepWorkouts, headers:{"access-control-allow-origin":"*"} });
+      }
+      if (url.pathname === "/rest/v1/health_entries" && selection === "day,sleep_min") {
+        expect(url.searchParams.get("user_id")).toBe("eq." + UID);
+        const cutoff = url.searchParams.get("day") || "";
+        expect(cutoff).toMatch(/^gte\.\d{4}-\d{2}-\d{2}$/);
+        expect(cutoff.slice(4) < sleepHealth[0].day).toBe(true);
+        sleepHealthReads++;
+        return route.fulfill({ json:sleepHealth, headers:{"access-control-allow-origin":"*"} });
+      }
     }
     if (!rpc && (method === "GET" || method === "HEAD") &&
         (url.pathname === "/auth/v1/user" || url.pathname.startsWith("/rest/v1/")))
@@ -292,6 +332,22 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
   await page.keyboard.press("Escape");
   await expect(world).not.toBeVisible();
 
+  sleepStage = true;
+  await toolSearch.fill("Schlaf");
+  await page.getByRole("button", {name: "Schlaf und Training öffnen", exact:true}).click();
+  const sleep = page.getByRole("dialog", {name:"Schlaf und Training"});
+  await expect(sleep).toBeVisible();
+  await expect(sleep.getByText("Nach mindestens 7 Stunden Schlaf schaffst du im Schnitt 50 % mehr Wiederholungen.", {exact:true})).toBeVisible();
+  await expect(sleep.getByText("30", {exact:true})).toBeVisible();
+  await expect(sleep.getByText("20", {exact:true})).toBeVisible();
+  await expect(sleep.getByText("3 Trainingstage", {exact:true})).toHaveCount(2);
+  expect(sleepWorkoutReads).toBeGreaterThan(0);
+  expect(sleepHealthReads).toBeGreaterThan(0);
+  await shot("tools-sleep");
+  await page.keyboard.press("Escape");
+  await expect(sleep).not.toBeVisible();
+  expect(JSON.stringify([sleepWorkouts,sleepHealth])).toBe(sleepSnapshot);
+
   expect(providerRequests).toBe(0);
   expect(accountReadSnapshot()).toBe(initialAccountData);
   writeFileSync(join(root, "web-surfaces-actions.json"), JSON.stringify({
@@ -302,5 +358,6 @@ test("capture Library, Nexus inbox, Settings and Exercises via actual read-only 
     characterFixture: CHARACTER_FIXTURE, characterSourcesVerified: true,
     draftToolFixture: DRAFT_TOOL_FIXTURE, draftControlsVerified: true,
     worldFixture: WORLD_FIXTURE, worldSelectionVerified: true,
+    sleepFixture: SLEEP_FIXTURE, sleepComparisonVerified: true,
   }, null, 2) + "\n");
 });

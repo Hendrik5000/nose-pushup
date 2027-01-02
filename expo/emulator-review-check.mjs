@@ -11,9 +11,14 @@ const {
 assert.equal(session.user.id, REVIEW_UID);
 assert.equal(session.user.email, "browser-test@example.test");
 assert.equal(session.access_token, "");
-assert.deepEqual((await db.auth.getUser()).data, { user: { id: REVIEW_UID, is_anonymous: false } });
+assert.deepEqual((await db.auth.getUser()).data, {
+  user: { id: REVIEW_UID, is_anonymous: false },
+});
 const expectedLook = { banner: 2, frame: true, place: 17, picture: "" };
-const lookAccount = createProfileLookAccount(db, { owner: REVIEW_UID, current: () => true });
+const lookAccount = createProfileLookAccount(db, {
+  owner: REVIEW_UID,
+  current: () => true,
+});
 assert.deepEqual(await lookAccount.read(), {
   status: "ready",
   row: { revision: 1, value: expectedLook },
@@ -92,7 +97,11 @@ assert(
 // Only the explicitly owner-scoped Character aggregate is simulated. Neither
 // an unscoped nor another user's head count is accepted.
 const workouts = () => db.from("workouts").select("id", { count: "exact", head: true });
-assert.deepEqual(await workouts().eq("user_id", REVIEW_UID), { data: null, error: null, count: 2 });
+assert.deepEqual(await workouts().eq("user_id", REVIEW_UID), {
+  data: null,
+  error: null,
+  count: 2,
+});
 assert((await workouts()).error);
 assert((await workouts().eq("user_id", FRIEND_UID)).error);
 assert((await workouts().eq("room_id", ROOM_ID)).error);
@@ -105,6 +114,55 @@ assert.deepEqual(
 );
 assert.equal(life.facts.bosses, null);
 assert.equal((await readNativeLifeFacts(db, FRIEND_UID, () => true)).status, "stale");
+// The exact isolated sleep dataset is a separate read fixture, never a
+// fabricated result: the actual UI still runs the product calculation.
+const sleepWorkout = () => db.from("workouts").select("id,user_id,created_at,exercise_id,count");
+const sleepHealth = () => db.from("health_entries").select("user_id,day,sleep_min");
+const sleepRange = (q) =>
+  q
+    .eq("user_id", REVIEW_UID)
+    .gte("created_at", "2026-10-03T00:00:00.000Z")
+    .lte("created_at", "2027-01-01T23:59:59.000Z")
+    .order("created_at")
+    .order("id")
+    .range(0, 499);
+const sleepResult = await sleepRange(sleepWorkout());
+assert.equal(sleepResult.data.length, 7);
+assert.equal(sleepResult.data.filter((row) => row.exercise_id === "plank").length, 1);
+const health = await sleepHealth()
+  .eq("user_id", REVIEW_UID)
+  .gte("day", "2026-10-03")
+  .lte("day", "2027-01-01")
+  .order("day")
+  .limit(92);
+assert.equal(health.data.length, 6);
+assert.deepEqual(
+  health.data.map((row) => row.sleep_min),
+  [480, 480, 480, 360, 360, 360],
+);
+assert((await sleepWorkout()).error);
+assert((await sleepRange(sleepWorkout().eq("user_id", FRIEND_UID))).error);
+assert((await sleepRange(sleepWorkout().update({ count: 0 }))).error);
+assert(
+  (await sleepHealth().eq("user_id", REVIEW_UID).gte("day", "2026-10-03").order("day").limit(92))
+    .error,
+);
+assert(
+  (
+    await sleepWorkout()
+      .eq("user_id", REVIEW_UID)
+      .gte("created_at", "2026-01-01T00:00:00.000Z")
+      .lte("created_at", "2027-01-01T23:59:59.000Z")
+      .order("created_at")
+      .order("id")
+      .range(0, 499)
+  ).error,
+);
+assert.deepEqual(await workouts().eq("user_id", REVIEW_UID), {
+  data: null,
+  error: null,
+  count: 2,
+});
 const peerOwner = { owner: REVIEW_UID, current: () => true };
 const inbox = await inboxWithPreviews(db, REVIEW_UID, {}, peerOwner);
 const room = inbox.data.find((peer) => peer.room_id === ROOM_ID);

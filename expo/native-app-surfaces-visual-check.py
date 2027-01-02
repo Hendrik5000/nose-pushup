@@ -33,6 +33,7 @@ def evidence():
         "characterFixture": helper.CHARACTER_FIXTURE, "characterSourcesVerified": True,
         "draftToolFixture": helper.DRAFT_TOOL_FIXTURE, "draftControlsVerified": True,
         "worldFixture": helper.WORLD_FIXTURE, "worldSelectionVerified": True,
+        "sleepFixture": helper.SLEEP_FIXTURE, "sleepComparisonVerified": True,
     }
     native = {**common, "package": visual.APP_ID, "actualEmulator": visual.SERIAL,
               "offline": True, "logicalDisplay": [390, 800], "pixelDisplay": [780, 1600],
@@ -51,6 +52,7 @@ class SurfaceGuards(unittest.TestCase):
             ("characterSourcesVerified", False), ("characterFixture", "wrong"),
             ("draftToolFixture", None), ("draftControlsVerified", False),
             ("worldFixture", None), ("worldSelectionVerified", False), ("nativeDateDialogVerified", False),
+            ("sleepFixture", None), ("sleepComparisonVerified", False),
             ("package", "production"), ("sourceHead", "b" * 40),
             ("logicalDisplay", [320, 800]), ("realAccount", True), ("dataWrites", True),
             ("providerRequests", 1), ("providerRequests", False), ("parityClaim", True),
@@ -63,6 +65,7 @@ class SurfaceGuards(unittest.TestCase):
             ("characterSourcesVerified", False), ("characterFixture", None),
             ("draftToolFixture", "wrong"), ("draftControlsVerified", False),
             ("worldFixture", "wrong"), ("worldSelectionVerified", False),
+            ("sleepFixture", "wrong"), ("sleepComparisonVerified", False),
             ("parityClaim", True), ("observed", []), ("profileLookFixture", None), ("exerciseFixture", "wrong"),
         ):
             self.assertFalse(helper.valid_evidence(visual, native, {**web, key: invalid}, HEAD, hashes, hashes), key)
@@ -196,6 +199,20 @@ class SurfaceGuards(unittest.TestCase):
         self.assertFalse(helper.world_selected(rows[:-1]))
         button.set("selected","false")
         self.assertFalse(helper.world_selected(rows))
+
+    def test_sleep_requires_observed_result_and_retry(self):
+        button = ET.Element("node", {"clickable":"true","enabled":"true"})
+        rows = [("Nach mindestens 7 Stunden Schlaf schaffst du im Schnitt 50 % mehr Wiederholungen.", 100, ET.Element("node")),
+                ("Ab 7 Stunden Schlaf 3 Trainingstage",200,ET.Element("node")),
+                ("Unter 7 Stunden 3 Trainingstage",300,ET.Element("node")),
+                ("30 Wdh. am Tag",240,ET.Element("node")),("20 Wdh. am Tag",340,ET.Element("node")),
+                ("Neu laden",400,button)]
+        self.assertTrue(helper.sleep_comparison_verified(rows))
+        for index in range(len(rows)):
+            self.assertFalse(helper.sleep_comparison_verified(rows[:index]+rows[index+1:]))
+        self.assertFalse(helper.sleep_comparison_verified([("50 % mehr Wiederholungen.",100,ET.Element("node"))]+rows[1:]))
+        button.set("enabled","false")
+        self.assertFalse(helper.sleep_comparison_verified(rows))
 
     def test_exact_observed_labels(self):
         visible = [("Alo-Apps", 1, None), ("Apps suchen", 2, None)]

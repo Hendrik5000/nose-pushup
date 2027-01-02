@@ -190,10 +190,48 @@ function fixtureRows(day) {
   };
 }
 
+// Separate scoped synthetic dataset for the sleep comparison so the previous
+// exercise/Character screen fixture stays identical. It is not a real account
+// history, and only the exact owner/range constrained read can reach it.
+function sleepFixtureRows(day) {
+  const workouts = [],
+    health_entries = [];
+  for (let i = 0; i < 6; i++) {
+    const at = new Date(day + "T12:00:00Z");
+    at.setUTCDate(at.getUTCDate() - 15 + i);
+    const date = at.toISOString().slice(0, 10);
+    workouts.push({
+      id: "00000000-0000-4000-8100-" + String(i + 1).padStart(12, "0"),
+      user_id: REVIEW_UID,
+      exercise_id: i === 1 ? "cali_pseudo_pushup" : "pushup",
+      count: i < 3 ? 30 : 20,
+      created_at: at.toISOString(),
+    });
+    health_entries.push({
+      user_id: REVIEW_UID,
+      day: date,
+      sleep_min: i < 3 ? 480 : 360,
+    });
+  }
+  workouts.push({
+    ...workouts[0],
+    id: "00000000-0000-4000-8100-000000000007",
+    exercise_id: "plank",
+    count: 1000,
+  });
+  return { workouts, health_entries };
+}
+const sleepColumns = Object.freeze({
+  workouts: "id,user_id,created_at,exercise_id,count",
+  health_entries: "user_id,day,sleep_min",
+});
+
 class FixtureQuery {
-  constructor(rows, table) {
+  constructor(rows, table, sleepRows) {
     this.rows = rows;
     this.table = table;
+    this.sleepRows = sleepRows;
+    this.sleepScope = null;
     this.exactHeadCount = false;
     this.countScope = {
       room: false,
@@ -209,6 +247,17 @@ class FixtureQuery {
     this.singular = null;
   }
   select(columns, options) {
+    if (this.sleepScope) return this.deny();
+    if (
+      Object.hasOwn(sleepColumns, this.table) &&
+      columns === sleepColumns[this.table] &&
+      !options?.head &&
+      !options?.count
+    ) {
+      this.rows = this.sleepRows;
+      this.sleepScope = { owner: false, lower: null, upper: null, size: false };
+      return this;
+    }
     if (options?.head || options?.count) {
       // Only the exact synthetic unread fallback and owner workout count are supported.
       if (
@@ -223,6 +272,10 @@ class FixtureQuery {
     return this;
   }
   eq(key, value) {
+    if (this.sleepScope) {
+      if (key !== "user_id" || value !== REVIEW_UID || this.sleepScope.owner) return this.deny();
+      this.sleepScope.owner = true;
+    }
     if (this.exactHeadCount) {
       if (this.table === "messages" && key === "room_id" && value === ROOM_ID)
         this.countScope.room = true;
@@ -262,25 +315,60 @@ class FixtureQuery {
     this.filters.push((row) => Date.parse(row.created_at) > Date.parse(value));
     return this;
   }
+  sleepBoundary(key, value, lower) {
+    const scope = this.sleepScope;
+    const field = lower ? "lower" : "upper";
+    const column = this.table === "workouts" ? "created_at" : "day";
+    const valid =
+      typeof value === "string" &&
+      (column === "day"
+        ? /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value))
+        : /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) &&
+          Number.isFinite(Date.parse(value)));
+    if (!scope || scope[field] !== null || key !== column || !valid) return this.deny();
+    scope[field] = value;
+    this.filters.push((row) => (lower ? row[key] >= value : row[key] <= value));
+    return this;
+  }
+  gte(key, value) {
+    return this.sleepBoundary(key, value, true);
+  }
+  lte(key, value) {
+    return this.sleepBoundary(key, value, false);
+  }
+
   in(key, values) {
-    if (!Array.isArray(values)) return this.deny();
+    if (this.sleepScope || !Array.isArray(values)) return this.deny();
     this.filters.push((row) => values.includes(row[key]));
     return this;
   }
   or() {
     // All relation lists are empty; do not pretend to implement a general PostgREST filter.
-    if (this.rows?.length) return this.deny();
+    if (this.sleepScope || this.rows?.length) return this.deny();
     return this;
   }
   order(key, { ascending = true } = {}) {
+    if (this.sleepScope) {
+      const expected = this.table === "workouts" ? ["created_at", "id"] : ["day"];
+      if (!ascending || expected[this.orders.length] !== key) return this.deny();
+    }
     this.orders.push({ key, ascending });
     return this;
   }
   limit(n) {
+    if (this.sleepScope) {
+      if (this.table !== "health_entries" || n !== 92 || this.sleepScope.size) return this.deny();
+      this.sleepScope.size = true;
+    }
     this.end = Number.isSafeInteger(n) && n >= 0 ? this.start + n : 0;
     return this;
   }
   range(start, end) {
+    if (this.sleepScope) {
+      if (this.table !== "workouts" || start !== 0 || end !== 499 || this.sleepScope.size)
+        return this.deny();
+      this.sleepScope.size = true;
+    }
     if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start)
       return this.deny();
     this.start = start;
@@ -288,10 +376,12 @@ class FixtureQuery {
     return this;
   }
   single() {
+    if (this.sleepScope) return this.deny();
     this.singular = "single";
     return this;
   }
   maybeSingle() {
+    if (this.sleepScope) return this.deny();
     this.singular = "maybe";
     return this;
   }
@@ -312,6 +402,20 @@ class FixtureQuery {
     return this.deny();
   }
   then(resolve, reject) {
+    if (this.sleepScope) {
+      const { owner, lower, upper, size } = this.sleepScope;
+      const expectedOrders = this.table === "workouts" ? 2 : 1;
+      if (
+        !owner ||
+        !lower ||
+        !upper ||
+        !size ||
+        this.orders.length !== expectedOrders ||
+        lower > upper ||
+        Date.parse(upper) - Date.parse(lower) > 91 * 86400000
+      )
+        this.deny();
+    }
     if (this.failed) return Promise.resolve(blocked()).then(resolve, reject);
     const rows = this.rows.filter((row) => this.filters.every((match) => match(row)));
     if (this.exactHeadCount) {
@@ -322,7 +426,11 @@ class FixtureQuery {
             this.countScope.nullConversation &&
             this.countScope.ownerExcluded;
       if (!scoped) return Promise.resolve(blocked()).then(resolve, reject);
-      return Promise.resolve({ data: null, error: null, count: rows.length }).then(resolve, reject);
+      return Promise.resolve({
+        data: null,
+        error: null,
+        count: rows.length,
+      }).then(resolve, reject);
     }
     rows.sort((a, b) => {
       for (const { key, ascending } of this.orders) {
@@ -347,6 +455,7 @@ class FixtureQuery {
 function createReviewDb(day = fixtureDay()) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw Error("Invalid fixture day");
   const rows = fixtureRows(day);
+  const sleepRows = sleepFixtureRows(day);
   const emptyRpcs = new Set([
     "get_my_dms",
     "my_groups",
@@ -367,6 +476,7 @@ function createReviewDb(day = fixtureDay()) {
       new FixtureQuery(
         Object.prototype.hasOwnProperty.call(rows, table) ? rows[table] : null,
         table,
+        Object.hasOwn(sleepRows, table) ? sleepRows[table] : null,
       ),
     rpc: async (name) =>
       emptyRpcs.has(name)
@@ -385,7 +495,11 @@ function createReviewDb(day = fixtureDay()) {
       getSession: async () =>
         ok({
           session: {
-            user: { id: REVIEW_UID, is_anonymous: false, email: "browser-test@example.test" },
+            user: {
+              id: REVIEW_UID,
+              is_anonymous: false,
+              email: "browser-test@example.test",
+            },
             access_token: "",
           },
         }),
@@ -395,7 +509,9 @@ function createReviewDb(day = fixtureDay()) {
       signUp: forbidden,
       signOut: forbidden,
       exchangeCodeForSession: forbidden,
-      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+      onAuthStateChange: () => ({
+        data: { subscription: { unsubscribe() {} } },
+      }),
       startAutoRefresh() {},
       stopAutoRefresh() {},
     },

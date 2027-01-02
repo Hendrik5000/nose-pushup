@@ -4,13 +4,14 @@ import json
 import re
 import time
 
-SCREENS = ("library", "nexus", "settings", "settings-search", "character", "exercises", "tools", "tools-strength", "tools-diary", "tools-capsule", "tools-world")
-OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength"]
+SCREENS = ("library", "nexus", "settings", "settings-search", "character", "exercises", "tools", "tools-strength", "tools-diary", "tools-capsule", "tools-world", "tools-sleep")
+OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg", "open Diary and select unsaved mood", "open Time Capsule and choose custom date without sealing", "open World and select Strength", "compare sleep and training from synthetic owner rows"]
 PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1"
 EXERCISE_FIXTURE = "pushup-best20-last10"
 CHARACTER_FIXTURE = "workouts2-battles3-friends0-streak7"
 DRAFT_TOOL_FIXTURE = "diary-good-capsule-custom-unsaved"
 WORLD_FIXTURE = "character-source-world-strength"
+SLEEP_FIXTURE = "scoped-6-training-days-50-percent"
 BASELINE = ["open Spotlight", "2+2 = 4", "native clipboard confirmation", "open Training"]
 
 
@@ -403,6 +404,18 @@ def world_selected(visible):
                     and label.endswith(" Punkte auf Basis des Mindestwerts.") for label in values))
 
 
+def sleep_comparison_verified(visible):
+    values = {label for label, _, _ in visible}
+    phrase = "Nach mindestens 7 Stunden Schlaf schaffst du im Schnitt 50 % mehr Wiederholungen."
+    def heading(value):
+        return value + " 3 Trainingstage" in values or (value in values and "3 Trainingstage" in values)
+    def repetitions(value):
+        return value + " Wdh. am Tag" in values or (value in values and "Wdh. am Tag" in values)
+    return (phrase in values and heading("Ab 7 Stunden Schlaf") and heading("Unter 7 Stunden")
+            and repetitions("30") and repetitions("20")
+            and native_control_state(visible, "Neu laden", True))
+
+
 def open_draft_tool(visual, news, tool, required, query=None):
     # Previous tool is an actual modal. Close it and use the exact search
     # control again; never save anything or launch a provider.
@@ -565,6 +578,13 @@ def capture_surfaces(visual, shots, news, permit):
         news.tap_app_label(visual, "1 Berg")
         wait_draft(visual, news, world_selected)
         shot("tools-world", world_labels, world_selected)
+
+        sleep_labels = ("Werkzeug schließen", "Schlaf und Training", "Meine Werte vergleichen")
+        open_draft_tool(visual, news, "Schlaf und Training", sleep_labels, query="Schlaf")
+        wait_draft(visual, news, lambda v: native_control_state(v, "Meine Werte vergleichen", True))
+        news.tap_app_label(visual, "Meine Werte vergleichen")
+        wait_draft(visual, news, sleep_comparison_verified)
+        shot("tools-sleep", ("Werkzeug schließen", "Schlaf und Training", "Neu laden"), sleep_comparison_verified)
         news.tap_app_label(visual, "Werkzeug schließen")
 
     except (RuntimeError, ValueError, OSError, visual.subprocess.CalledProcessError,
@@ -582,6 +602,7 @@ def capture_surfaces(visual, shots, news, permit):
         "characterFixture": CHARACTER_FIXTURE, "characterSourcesVerified": True,
         "draftToolFixture": DRAFT_TOOL_FIXTURE, "draftControlsVerified": True,
         "worldFixture": WORLD_FIXTURE, "worldSelectionVerified": True, "nativeDateDialogVerified": True,
+        "sleepFixture": SLEEP_FIXTURE, "sleepComparisonVerified": True,
     }, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -602,6 +623,7 @@ def valid_evidence(visual, native, web, head, native_digests, web_digests):
                 and p.get("characterFixture") == CHARACTER_FIXTURE and p.get("characterSourcesVerified") is True
                 and p.get("draftToolFixture") == DRAFT_TOOL_FIXTURE and p.get("draftControlsVerified") is True
                 and p.get("worldFixture") == WORLD_FIXTURE and p.get("worldSelectionVerified") is True
+                and p.get("sleepFixture") == SLEEP_FIXTURE and p.get("sleepComparisonVerified") is True
                 for p in (native, web))
         and set(native_digests) == set(web_digests) == set(SCREENS)
         and native.get("sha256") == native_digests and web.get("sha256") == web_digests
@@ -625,6 +647,6 @@ def compare_surfaces(visual, shots):
     (shots / "surfaces-comparison.json").write_text(json.dumps({
         "pairs": list(SCREENS), "sourceHead": source_head(shots),
         "logicalOuterViewport": [390, 800], "pixelSizeEach": list(visual.PIXELS),
-        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the actual settings search is separately visible after bounded scrolling; the saved banner status was checked inside the reopened editor without writing and actual Android Tools/Marketplace/Apps navigation was exercised; Character shows four matching synthetic account sources, while missing native-only inputs and Web-local progress can still differ; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; Diary mood selection and time-capsule custom date selection are real unsaved drafts; no letter or diary entry was saved; actual native local Android date dialog was opened and cancelled without changing the draft; the World island and Strength selection are verified, unavailable Web-local inputs and local sky can differ. Incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
-        "samePrivateData": False, "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE, "characterFixture": CHARACTER_FIXTURE, "parityClaim": False,
+        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the actual settings search is separately visible after bounded scrolling; the saved banner status was checked inside the reopened editor without writing and actual Android Tools/Marketplace/Apps navigation was exercised; Character shows four matching synthetic account sources, while missing native-only inputs and Web-local progress can still differ; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; Diary mood selection and time-capsule custom date selection are real unsaved drafts; no letter or diary entry was saved; actual native local Android date dialog was opened and cancelled without changing the draft; the World island and Strength selection are verified, unavailable Web-local inputs and local sky can differ; Schlaf und Training reads a separate synthetic six-day history scope, and the actual calculation reports 50 percent more repetitions (30 versus 20, three days each). Earlier account fixtures remain unchanged. Incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
+        "samePrivateData": False, "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE, "characterFixture": CHARACTER_FIXTURE, "sleepFixture": SLEEP_FIXTURE, "parityClaim": False,
     }, ensure_ascii=False, indent=2) + "\n")
