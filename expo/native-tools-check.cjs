@@ -243,6 +243,22 @@ async function run() {
     },
     tools: nativeToolColors,
   });
+  await require("./native-boss-view-test.cjs")({
+    load,
+    render,
+    reset,
+    nodes,
+    text,
+    press,
+    tools: nativeToolColors,
+    storage,
+    dimensions: (v) => {
+      dimensions = v;
+    },
+    theme: (v) => {
+      light = v;
+    },
+  });
   await require("./native-privacy-view-test.cjs")({
     load,
     render,
@@ -1195,6 +1211,7 @@ async function run() {
     [
       "board",
       "body",
+      "boss",
       "capsule",
       "capture",
       "cards",
