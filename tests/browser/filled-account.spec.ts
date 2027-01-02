@@ -48,7 +48,44 @@ test("start page and training count the same push-ups towards the daily goal", a
   await expect(
     page.getByText("28 Wiederholungen bis zum Tagesziel").filter({ visible: true }),
   ).toBeVisible();
+  const main = page.locator("main:visible");
+  await expect(main.getByRole("navigation", { name: "Trainingsnavigation" })).toHaveCount(0);
+  const links = main.getByRole("navigation", { name: "Trainingsbereiche" });
+  await expect(links.getByRole("link", { name: "Programme" })).toHaveAttribute("href", "/programs");
+  await expect(links.getByRole("link", { name: "Alle Übungen" })).toHaveAttribute(
+    "href",
+    "/exercises",
+  );
+  await expect(links.getByRole("link", { name: "Coach" })).toHaveAttribute("href", "/coach");
 });
+
+for (const design of ["liquid", "performance"]) {
+  test(`training focus links stay accessible at twice the text size (${design})`, async ({
+    member: page,
+  }) => {
+    await fill(page);
+    await page.addInitScript((style) => localStorage.setItem("np-design-style", style), design);
+    await page.setViewportSize({ width: 320, height: 800 });
+    await open(page, "/training");
+    await page.addStyleTag({ content: '* { font-family: "DejaVu Sans" !important; }' });
+    await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+    const nav = page.locator("main:visible").getByRole("navigation", { name: "Trainingsbereiche" });
+    await expect(nav.getByRole("link")).toHaveCount(5);
+    for (const link of await nav.getByRole("link").all()) {
+      await expect(link).toBeVisible();
+      await expect
+        .poll(() => link.evaluate((node) => node.scrollWidth - node.clientWidth))
+        .toBeLessThanOrEqual(1);
+    }
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      )
+      .toBeLessThanOrEqual(0);
+  });
+}
 
 test("a new daily goal is saved and shows everywhere at once", async ({ member: page }) => {
   const tables = await fill(page);

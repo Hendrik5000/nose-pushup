@@ -22,7 +22,7 @@ HEAD = "a" * 40
 def fixture():
     digests = {name: name + "-hash" for name in games.SCREENS}
     common = {"syntheticFixture":True,"realAccount":False,"sourceHead":HEAD,"parityClaim":False,"providerRequests":0}
-    native = {**common,"package":visual.APP_ID,"actualEmulator":visual.SERIAL,"offline":True,"syntheticGameProgressWrites":True,"logicalDisplay":[390,800],"pixelDisplay":list(visual.PIXELS),"observed":games.OBSERVED,"sha256":digests}
+    native = {**common,"package":visual.APP_ID,"actualEmulator":visual.SERIAL,"offline":True,"syntheticGameProgressWrites":True,"logicalDisplay":[390,800],"pixelDisplay":list(visual.PIXELS),"observed":games.OBSERVED,"starfighterPosition":{"before":[50,84],"after":[75,75]},"sha256":digests}
     web = {**common,"logicalViewport":[390,800],"pixelSize":list(visual.PIXELS),"observed":games.WEB_OBSERVED,"sha256":"web-hash"}
     return native, web, digests
 
@@ -51,12 +51,30 @@ class GameGuards(unittest.TestCase):
         self.assertFalse(games.chess_status([("Weiß am Zug", 100, node)], "Weiß", 0))
         self.assertTrue(games.chess_status([("Schwarz am Zug · 1 Halbzug", 100, node)], "Schwarz", 1))
 
+    def test_observed_ship_position_and_focus_are_required(self):
+        node = ET.Element("node", {"enabled":"true","clickable":"false"})
+        rows = [("Pause", 5, node), ("Weiter", 10, node),
+                ("Spielfeld, Schiff mit Finger bewegen; Position 75 %, 74 %", 100, node)]
+        self.assertEqual(games.starfighter_field(rows), (node,[75,74]))
+        self.assertIsNone(games.starfighter_field(rows[:-1]))
+        self.assertIsNone(games.starfighter_field(rows[1:]))
+        self.assertFalse(games.starfighter_moved([50,84],[50,84]))
+        self.assertTrue(games.starfighter_moved([50,84],[75,74]))
+        self.assertFalse(games.starfighter_moved([50,84],[True,74]))
+        self.assertFalse(games.starfighter_moved([50,84],[75,999]))
+        app=visual.APP_ID
+        self.assertEqual(games.focused_game_identity("  mCurrentFocus=Window{f1 u0 "+app+"/.MainActivity}",app),"f1")
+        self.assertEqual(games.focused_game_identity("  mCurrentFocus=Window{f2 u0 "+app+"}",app),"f2")
+        self.assertFalse(games.focused_game_identity("  mCurrentFocus=Window{f2 u0 com.android.settings/.Settings}",app))
+        self.assertFalse(games.focused_game_identity("  mCurrentFocus=Window{f2 u0 "+app+".other}",app))
+        self.assertFalse(games.focused_game_identity("  mCurrentFocus=Window{f2 u0 "+app+"}\n  mCurrentFocus=Window{f3 u0 "+app+"}",app))
+
     def test_only_exact_synthetic_actions_and_hashes_accepted(self):
         native,web,digests=fixture()
         def verify(a,b,d=digests,w="web-hash"):
             return games.valid_evidence(visual,a,b,HEAD,d,w)
         self.assertTrue(verify(native,web))
-        for key,value in (("realAccount",True),("parityClaim",True),("syntheticGameProgressWrites",False),("providerRequests",False),("offline",False),("actualEmulator","device"),("sourceHead","b"*40),("observed",games.OBSERVED[:-1]),("sha256",{})):
+        for key,value in (("realAccount",True),("parityClaim",True),("syntheticGameProgressWrites",False),("providerRequests",False),("offline",False),("actualEmulator","device"),("sourceHead","b"*40),("observed",games.OBSERVED[:-1]),("sha256",{}),("starfighterPosition",{"before":[50,84],"after":[50,84]})):
             self.assertFalse(verify({**native,key:value},web),key)
         for key,value in (("realAccount",True),("providerRequests",1),("observed",["open Web Games catalog"]),("parityClaim",True),("sha256","other")):
             self.assertFalse(verify(native,{**web,key:value}),key)
@@ -78,3 +96,4 @@ class GameGuards(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
