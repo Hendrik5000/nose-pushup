@@ -171,6 +171,40 @@ E: appwidget-provider
         with self.assertRaisesRegex(AssertionError,"Production widget"):
             verify.check_zip(resources,GOOD_BUNDLE)
 
+    def test_mira_tile_signature_permission(self):
+        check = runpy.run_path(str(Path(__file__).with_name("verify-quick-tile.py")))
+        tile = """
+E: manifest
+  E: application
+    E: service
+      A: android:name(0x01010003)="app.lovable.nosypushup.AloMiraQuickTile"
+      A: android:exported(0x01010010)=(type 0x12)0xffffffff
+      A: android:permission(0x01010006)="android.permission.BIND_QUICK_SETTINGS_TILE"
+      A: android:label(0x01010001)=@0x7f100005
+      A: android:icon(0x01010002)=@0x7f080002
+      E: intent-filter
+        E: action
+          A: android:name(0x01010003)="android.service.quicksettings.action.QS_TILE"
+"""
+        self.assertEqual(check["check_tile_manifest"](tile),(0x7f080002,0x7f100005))
+        for bad in (tile.replace("BIND_QUICK_SETTINGS_TILE","INTERNET"),tile.replace("0x12)0xffffffff","0x12)0x0"),tile.replace("QS_TILE","OTHER"),tile+tile):
+            with self.assertRaises(AssertionError):
+                check["check_tile_manifest"](bad)
+        with self.assertRaisesRegex(AssertionError,"Production quick tile"):
+            verify.check_activity_deeplinks(GOOD_MANIFEST+tile)
+        leaked=fixture_zip()
+        with ZipFile(leaked,"a") as archive:
+            archive.writestr("classes9.dex",b"AloMiraQuickTile")
+        leaked.seek(0)
+        with self.assertRaisesRegex(AssertionError,"Production quick tile"):
+            verify.check_zip(leaked,GOOD_BUNDLE)
+        resources=fixture_zip()
+        with ZipFile(resources,"a") as archive:
+            archive.writestr("resources.arsc", b"alo_mira_tile_icon")
+        resources.seek(0)
+        with self.assertRaisesRegex(AssertionError,"quick tile resource"):
+            verify.check_zip(resources,GOOD_BUNDLE)
+
     def test_production_reminder_manifest(self):
         verify_manifest = runpy.run_path(str(Path(__file__).with_name("verify-device-reminder-manifest.py")))["check_device_reminder_manifest"]
         good = GOOD_MANIFEST + """

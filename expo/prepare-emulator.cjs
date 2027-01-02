@@ -293,6 +293,14 @@ function isolateEmulatorExternalNavigation(sources) {
   )
     throw Error("Review native widget source before offline isolation");
   output["AloQuickAccessWidget.kt"] = "package app.lovable.nosypushup\n";
+  const quickTileSource = output["AloMiraQuickTile.kt"];
+  if (
+    typeof quickTileSource !== "string" ||
+    require("node:crypto").createHash("sha256").update(quickTileSource).digest("hex") !==
+      "ebab9fc03b29474dda19427ca4af8523f515a9cca22479b9480356b95061d66d"
+  )
+    throw Error("Review native quick tile source before offline isolation");
+  output["AloMiraQuickTile.kt"] = "package app.lovable.nosypushup\n";
   for (const [file, source] of Object.entries(output)) {
     if (/\.(?:kt|java)$/.test(file)) {
       let body = source;
@@ -402,6 +410,10 @@ function isolateEmulatorManifest(doc) {
         !/(?:^|\.)(?:AloDeviceReminderReceiver|AloQuickAccessWidget)$/.test(
           item.$?.["android:name"] ?? "",
         ),
+    );
+  if (Array.isArray(app[0].service))
+    app[0].service = app[0].service.filter(
+      (item) => !/(?:^|\.)AloMiraQuickTile$/.test(item.$?.["android:name"] ?? ""),
     );
   let launcher = false;
   for (const kind of ["activity", "activity-alias", "receiver", "service"]) {

@@ -3,6 +3,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { addLauncherShortcuts, shortcutResources } = require("./android-launcher-shortcuts.cjs");
 const { addHomeWidget, widgetResources, installHomeWidget } = require("./android-home-widget.cjs");
+const { addQuickTile, quickTileResources, installQuickTile } = require("./android-quick-tile.cjs");
+const { body, spark, miraMarkPaths } = require("./android-mira-mark.cjs");
 
 const {
   APP_ID,
@@ -131,6 +133,7 @@ assert.deepEqual(
     .filter((file) => guarded[file] !== offlineSources[file])
     .sort(),
   [
+    "AloMiraQuickTile.kt",
     "AloQuickAccessWidget.kt",
     "Answer.js",
     "DeviceReminder.kt",
@@ -159,6 +162,16 @@ assert(!guarded["index.js"].includes("openAuthSessionAsync("));
 assert(guarded["native-launcher-linking.js"].includes("getInitialURL: async () => null"));
 assert(!guarded["native-launcher-linking.js"].includes('from "react-native"'));
 assert.equal(guarded["AloQuickAccessWidget.kt"], "package app.lovable.nosypushup\n");
+assert.equal(guarded["AloMiraQuickTile.kt"], "package app.lovable.nosypushup\n");
+assert.throws(
+  () =>
+    isolateEmulatorExternalNavigation({
+      ...offlineSources,
+      "AloMiraQuickTile.kt": offlineSources["AloMiraQuickTile.kt"] + "// unreviewed",
+    }),
+  /Review native quick tile source/,
+);
+
 assert.throws(
   () =>
     isolateEmulatorExternalNavigation({
@@ -340,6 +353,47 @@ const view = intent(
   ["android.intent.category.BROWSABLE"],
   emulator.appId,
 );
+const tileManifest = { application: [{}] };
+addQuickTile(tileManifest, arm);
+const tileOnce = structuredClone(tileManifest);
+addQuickTile(tileManifest, arm);
+assert.deepEqual(tileManifest, tileOnce);
+const tile = tileManifest.application[0].service[0];
+assert.equal(tile.$["android:exported"], "true");
+assert.equal(tile.$["android:permission"], "android.permission.BIND_QUICK_SETTINGS_TILE");
+assert.deepEqual(tile["intent-filter"], [
+  { action: [{ $: { "android:name": "android.service.quicksettings.action.QS_TILE" } }] },
+]);
+assert.equal(tile["meta-data"], undefined);
+const unprotected = structuredClone(tileManifest);
+delete unprotected.application[0].service[0].$["android:permission"];
+assert.throws(() => addQuickTile(unprotected, arm), /Unexpected/);
+addQuickTile(tileManifest, emulator);
+assert.deepEqual(tileManifest.application[0].service, []);
+assert.deepEqual(quickTileResources(emulator), {});
+const tileFiles = quickTileResources(arm);
+assert.equal(Object.keys(tileFiles).length, 2);
+assert(tileFiles["drawable/alo_mira_tile_icon.xml"].includes(miraMarkPaths()));
+assert(shortcutResources(arm)["drawable/alo_shortcut_mira.xml"].includes(miraMarkPaths()));
+const actualMark = fs.readFileSync(path.join(__dirname, "Art.js"), "utf8");
+assert(actualMark.includes(body) && actualMark.includes(spark));
+const tileSource = fs.readFileSync(path.join(__dirname, "AloMiraQuickTile.kt"), "utf8");
+assert(tileSource.includes("unlockAndRun { if (!isLocked) openMira() }"));
+assert(tileSource.includes("if (isLocked) return"));
+assert(tileSource.includes("Build.VERSION_CODES.UPSIDE_DOWN_CAKE"));
+assert(tileSource.includes("PendingIntent.FLAG_IMMUTABLE"));
+assert(tileSource.includes('Uri.parse("app.lovable.nosypushup://shortcut/mira")'));
+assert(!/SharedPreferences|ContentResolver|HttpURLConnection|startService/.test(tileSource));
+const tempTile = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "alo-tile-"));
+try {
+  installQuickTile(tempTile, emulator);
+  assert.deepEqual(fs.readdirSync(tempTile), []);
+  installQuickTile(tempTile, arm);
+  installQuickTile(tempTile, arm);
+  assert.throws(() => installQuickTile(tempTile, emulator), /Production quick tile/);
+} finally {
+  fs.rmSync(tempTile, { recursive: true, force: true });
+}
 const widgetManifest = { application: [{}] };
 addHomeWidget(widgetManifest, arm);
 const widgetOnce = structuredClone(widgetManifest);
@@ -462,6 +516,7 @@ const fixture = {
             ],
           },
         ],
+        service: [tile, { $: { "android:name": "other.Service" } }],
         receiver: [
           { $: { "android:name": ".AloDeviceReminderReceiver", "android:exported": "false" } },
           widget,
@@ -477,6 +532,9 @@ assert.deepEqual(
 );
 assert.deepEqual(fixture.manifest.application[0].activity[0]["meta-data"], [
   { $: { "android:name": "other", "android:value": "keep" } },
+]);
+assert.deepEqual(fixture.manifest.application[0].service, [
+  { $: { "android:name": "other.Service" } },
 ]);
 assert.deepEqual(fixture.manifest.application[0].receiver, [
   { $: { "android:name": "other.Receiver", "android:exported": "false" } },
