@@ -1,0 +1,8 @@
+# Native Wecker · 1:1 UI/Bedienung nach Vergleich #52
+
+Im echten Build384-Vergleich (isoliert 390×800, gleicher unsaved 06:45-Wochenend-Entwurf) unterscheidet sich Native sichtbar: deutlichere Nachbarziffern, weite Ziffernanordnung und unterlegte Einheit, hellere Himmelskulisse, weiße/nebeneinanderliegende Speichern-/Verwerfen-Tasten. Der Web-Wecker nutzt einen drehbaren Nummernwähler, kompaktere Ziffern, gedämpfte Sky-Kulisse bei inaktivem Wecker und Glacier-Primärfarbe. Native konnte zuvor nur einzelne Schritte antippen.
+
+- Native Ziffernräder akzeptieren jetzt einen echten vertikalen Einfinger-Swipe mit höchstens 12 Schritten je Geste, Richtung/Distanz und Schriftgröße berücksichtigt. Horizontale, kurze, Mehrfinger-/abgebrochene Gesten greifen nicht. Einzel-Touchziele, TalkBack-Schritte und Wrap bleiben erhalten; jede Änderung bleibt Entwurf mit bestehender Owner-Freigabe. Kein extra Sensor, keine neue OS-Aktion oder Berechtigung.
+- Zifferngrößen und Abstand orientieren sich an der Web-Referenz, Nachbarziffern sind gedämpft, Einheit bleibt im A11y-Hinweis. Sky wird gedämpft, Glacier-Primärfarbe für echte Entwurfs-/Android-Aktionen und auf Handy untereinander angeordnete Speichern-/Verwerfen-Tasten.
+- Der tatsächliche Android-Wecker bleibt separate ausdrücklich bestätigte Übergabe; keine Behauptung über Aktivierung, Ton oder Hintergrund. Der Browser-Wecker und Android-Systemuhr haben bewusst unterschiedliche Zuständigkeiten.
+- Lokaler JSX-Testadapter: sechs responsive Hell-/Dunkel-Fälle, echte Gesture-Handler, gerichtete Schritte, Mehrfinger-Abbruch, Wrap, tatsächlicher Entwurfszustand vor/nach Swipe ohne Speichern/Systemaktion, bestehende Account-/Systemübergabe-Tests bestanden. Echter Android-Gestentest und neue Bildpaare bleiben offen.
