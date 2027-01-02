@@ -15,9 +15,10 @@ import {
   setSize,
 } from "./programs";
 import { formatRest } from "./rest-timer";
+import { NativeLiveRestTimer } from "./NativeLiveRestTimer";
 const small = { ...copy, fontSize: 14, color: "#bbb", lineHeight: 20 };
 const card = { padding: 18, gap: 12, borderRadius: 24, backgroundColor: "#161616" };
-function Sets({ day }) {
+export function Sets({ day }) {
   const { haptic } = useTheme();
   const [done, D] = useState(0),
     [until, U] = useState(null);
@@ -69,6 +70,7 @@ function Sets({ day }) {
           onPress={() => U(until ? null : Date.now() + day.rest_s * 1000)}
         />
       )}
+      {until && left > 0 && day.rest_s <= 600 && <NativeLiveRestTimer deadline={until} />}
     </>
   );
 }
@@ -219,7 +221,7 @@ export function Programs({ uid, foreground }) {
           <Text style={{ ...copy, fontWeight: "700", fontSize: 24 }}>{dayFocus(today)}</Text>
           <Text style={copy}>{dayPlan(today)}</Text>
           {!!today.note && <Text style={small}>{today.note}</Text>}
-          {!isRestDay(today) && <Sets key={today.id} day={today} />}
+          {!isRestDay(today) && <Sets key={uid + ":" + today.id} day={today} />}
           <Button
             primary
             disabled={busy}
