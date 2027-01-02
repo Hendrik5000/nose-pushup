@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AppState } from "react-native";
+import { AppState, useWindowDimensions } from "react-native";
 import { randomUUID } from "expo-crypto";
 import * as vault from "expo-secure-store";
-import { Pressable, Text, TextInput, View } from "./Theme";
+import { Pressable, Text, TextInput, View, useTheme } from "./Theme";
+import { draftFieldHeight, draftRemaining } from "./native-draft-layout";
 import { ToolButton } from "./NativeToolPanels";
 import {
   createCapsuleStore,
@@ -20,9 +21,12 @@ const field = {
   borderWidth: 1,
   borderColor: "#ffffff24",
   borderRadius: 14,
-  padding: 14,
+  minHeight: 48,
+  paddingHorizontal: 14,
+  paddingVertical: 10,
   color: "#fafafa",
   fontSize: 16,
+  lineHeight: 24,
 };
 const dateLabel = (day) =>
   new Date(day + "T12:00:00").toLocaleDateString("de-DE", {
@@ -38,6 +42,9 @@ export function NativeCapsule({
   today = localCapsuleDay,
   store = capsuleStore,
 }) {
+  const { light } = useTheme();
+  const { fontScale = 1 } = useWindowDimensions();
+  const [inputHeight, setInputHeight] = useState(0);
   const [owner, setOwner] = useState(null),
     [rows, setRows] = useState([]),
     [ready, setReady] = useState(false),
@@ -69,6 +76,7 @@ export function NativeCapsule({
     setError("");
     setNotice("");
     setText("");
+    setInputHeight(0);
     setTime("year");
     setOwn("");
     setDay(today());
@@ -117,6 +125,7 @@ export function NativeCapsule({
     }
   }
   const opens = time === "own" ? own : capsuleDate(time, day);
+  const remaining = draftRemaining(text, CAPSULE_LIMIT);
   function seal() {
     if (disabled || !active() || !text.trim() || !validCapsuleDay(opens) || opens <= day) return;
     const actual = today();
@@ -229,31 +238,42 @@ export function NativeCapsule({
           }
         />
       )}
-      <Text style={label}>Was soll dein späteres Ich wissen?</Text>
-      <TextInput
-        value={text}
-        onChangeText={(value) => {
-          if (active()) setText(value);
-        }}
-        editable={!disabled}
-        maxLength={CAPSULE_LIMIT}
-        multiline
-        accessibilityLabel="Nachricht an dein späteres Ich"
-        placeholder="Hey, weißt du noch …"
-        placeholderTextColor="#999"
-        style={{ ...field, minHeight: 130, textAlignVertical: "top" }}
-      />
-      <Text style={sub}>
-        {text.length}/{CAPSULE_LIMIT}
-      </Text>
-      <Text style={label}>Wann geht sie auf?</Text>
+      <View style={{ gap: 6 }}>
+        <Text style={label}>Was soll dein späteres Ich wissen?</Text>
+        <TextInput
+          value={text}
+          onChangeText={(value) => {
+            if (active()) {
+              setText(value);
+              if (!value) setInputHeight(0);
+            }
+          }}
+          editable={!disabled}
+          maxLength={CAPSULE_LIMIT}
+          multiline
+          accessibilityLabel="Nachricht an dein späteres Ich"
+          placeholder="Hey, weißt du noch …"
+          placeholderTextColor="#999"
+          onContentSizeChange={(event) => {
+            if (active()) setInputHeight(event.nativeEvent.contentSize.height);
+          }}
+          style={{
+            ...field,
+            height: draftFieldHeight(text ? inputHeight : 0, fontScale),
+            textAlignVertical: "top",
+          }}
+        />
+        {remaining && <Text style={sub}>{remaining}</Text>}
+      </View>
       <View
         accessibilityRole="radiogroup"
+        accessibilityLabel="Wann geht sie auf?"
         style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
       >
         {capsuleTimes.map(([id, name]) => (
           <Pressable
             key={id}
+            originalColors
             accessibilityRole="radio"
             accessibilityLabel={name}
             accessibilityState={{ checked: time === id, disabled }}
@@ -262,25 +282,34 @@ export function NativeCapsule({
               if (active()) setTime(id);
             }}
             style={{
-              flexGrow: 1,
-              minHeight: 46,
+              maxWidth: "100%",
+              minWidth: 44,
+              minHeight: 44,
               justifyContent: "center",
               alignItems: "center",
-              paddingHorizontal: 12,
+              paddingHorizontal: 14,
               paddingVertical: 8,
               borderRadius: 14,
-              borderWidth: time === id ? 2 : 1,
-              borderColor: time === id ? tone.ink : "#ffffff24",
-              backgroundColor: "#242424",
+              backgroundColor: time === id ? tone.ink : light ? "#ededed" : "#242424",
             }}
           >
-            <Text style={label}>{name}</Text>
+            <Text
+              originalColors
+              style={{
+                ...label,
+                fontSize: 14,
+                textAlign: "center",
+                color: time === id ? (light ? "#fff" : "#101010") : light ? "#161616" : "#fafafa",
+              }}
+            >
+              {name}
+            </Text>
           </Pressable>
         ))}
       </View>
       {time === "own" && (
-        <>
-          <Text style={label}>Tag (JJJJ-MM-TT)</Text>
+        <View style={{ gap: 6 }}>
+          <Text style={label}>Tag</Text>
           <TextInput
             value={own}
             onChangeText={(value) => {
@@ -289,12 +318,12 @@ export function NativeCapsule({
             editable={!disabled}
             maxLength={10}
             accessibilityLabel="Eigenes Öffnungsdatum"
-            placeholder="2027-12-31"
+            placeholder="JJJJ-MM-TT"
             placeholderTextColor="#999"
             autoCapitalize="none"
             style={field}
           />
-        </>
+        </View>
       )}
       {time !== "own" && opens !== "" && <Text style={sub}>Öffnet am {dateLabel(opens)}</Text>}
       <ToolButton
@@ -304,14 +333,16 @@ export function NativeCapsule({
         disabled={disabled || !text.trim() || !validCapsuleDay(opens) || opens <= day}
         onPress={seal}
       />
-      <ToolButton
-        label="Datum aktualisieren"
-        tone={tone}
-        disabled={disabled}
-        onPress={() => {
-          if (active()) setDay(today());
-        }}
-      />
+      {today() !== day && (
+        <ToolButton
+          label="Datum aktualisieren"
+          tone={tone}
+          disabled={disabled}
+          onPress={() => {
+            if (active()) setDay(today());
+          }}
+        />
+      )}
       {!ready && !error && <Text style={sub}>Gerätedaten werden geladen …</Text>}
       {!!notice && (
         <Text style={sub} accessibilityLiveRegion="polite">

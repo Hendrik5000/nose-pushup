@@ -172,6 +172,16 @@ async function run() {
   const catalog = load("./native-tool-catalog"),
     { nativeToolColors } = load("./app-icon-colors");
   const { ToolsCatalogView, ToolModal, nativeToolDialogMaxHeight } = load("./NativeToolsApp");
+  const { draftFieldHeight, draftRemaining } = load("./native-draft-layout");
+  assert.equal(draftFieldHeight(0, 1), 48);
+  assert.equal(draftFieldHeight(100, 1), 100);
+  assert.equal(draftFieldHeight(1000, 1), 180);
+  assert.equal(draftFieldHeight(NaN, 1.8), 64);
+  assert.equal(draftFieldHeight(-100, 1), 48);
+  assert.equal(draftRemaining("", 4000), null);
+  assert.equal(draftRemaining("a".repeat(3800), 4000), "Noch 200 Zeichen");
+  assert.equal(draftRemaining("a".repeat(4000), 4000), "Mehr passt hier nicht hinein.");
+
   assert.equal(nativeToolDialogMaxHeight(800, 736, false), 736 * 0.92);
   assert.equal(nativeToolDialogMaxHeight(800, 330, false), 298);
   assert.equal(nativeToolDialogMaxHeight(800, null, false), 800 * 0.92);
@@ -460,8 +470,31 @@ async function run() {
         .value;
     screen();
     await settle();
+    const diaryField = (tree) =>
+      nodes(tree, (n) => n.type === "TextInput" && n.props.accessibilityLabel === "Heute")[0];
+    assert.equal(diaryField(screen()).props.style.height, 48);
+    assert(!text(screen()).includes("0/4000"));
     press(screen(), "Gut");
+    const selected = nodes(
+      screen(),
+      (n) => n.type === "Pressable" && n.props.accessibilityLabel === "Gut",
+    )[0];
+    assert.equal(selected.props.style.backgroundColor, props.tone.soft);
+    assert.equal(selected.props.style.minHeight, 60);
+    assert.equal(selected.props.accessibilityState.selected, true);
+    for (const width of [320, 390, 768])
+      for (const mode of [false, true]) {
+        dimensions = { width, height: 800, fontScale: 1.8 };
+        light = mode;
+        assert.equal(diaryField(screen()).props.style.height, 64);
+      }
+    dimensions = { width: 390, height: 800, fontScale: 1 };
+    light = false;
     field(screen(), "Heute", "Nur lokal\nEine zweite Zeile");
+    diaryField(screen()).props.onContentSizeChange({
+      nativeEvent: { contentSize: { height: 120 } },
+    });
+    assert.equal(diaryField(screen()).props.style.height, 120);
     press(screen(), "Speichern");
     await settle();
     assert(text(screen()).includes("Heute gespeichert."));
@@ -511,8 +544,36 @@ async function run() {
     const message = "Nur für später\nZweite Zeile";
     screen();
     await settle();
+    const capsuleField = (tree) =>
+      nodes(
+        tree,
+        (n) =>
+          n.type === "TextInput" && n.props.accessibilityLabel === "Nachricht an dein späteres Ich",
+      )[0];
+    assert.equal(capsuleField(screen()).props.style.height, 48);
+    assert(!text(screen()).includes("0/4000"));
+    assert(!text(screen()).includes("Datum aktualisieren"));
+    for (const width of [320, 390, 768])
+      for (const mode of [false, true]) {
+        dimensions = { width, height: 800, fontScale: 1.8 };
+        light = mode;
+        assert.equal(capsuleField(screen()).props.style.height, 64);
+      }
+    dimensions = { width: 390, height: 800, fontScale: 1 };
+    light = false;
     field(screen(), "Nachricht an dein späteres Ich", message);
+    capsuleField(screen()).props.onContentSizeChange({
+      nativeEvent: { contentSize: { height: 1000 } },
+    });
+    assert.equal(capsuleField(screen()).props.style.height, 180);
     press(screen(), "Eigener Tag");
+    const selected = nodes(
+      screen(),
+      (n) => n.type === "Pressable" && n.props.accessibilityLabel === "Eigener Tag",
+    )[0];
+    assert.equal(selected.props.style.backgroundColor, props().tone.ink);
+    assert.equal(selected.props.accessibilityState.checked, true);
+
     field(screen(), "Eigenes Öffnungsdatum", "2027-02-01");
     press(screen(), "Verschließen");
     await settle();
@@ -865,6 +926,16 @@ async function run() {
       );
       press(measured, "Werkzeug schließen");
       assert.equal(closed, 1);
+      for (const id of ["travel", "inbox"]) {
+        reset();
+        const studioModal = render(ToolModal, { ...modalProps, tool: catalog.nativeTool(id) });
+        assert.equal(nodes(studioModal, (n) => n.type === "Modal")[0].props.transparent, false);
+        assert.equal(
+          nodes(studioModal, (n) => n.type === "View" && n.props.accessibilityViewIsModal)[0].props
+            .style.maxHeight,
+          "100%",
+        );
+      }
       reset();
       tool = render(PlatesPanel, { tone, uid: "synthetic", current: () => true });
       assert(text(tool).includes("1 × 20 kg"));
