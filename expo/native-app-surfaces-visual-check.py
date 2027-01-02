@@ -31,6 +31,7 @@ def evidence():
         "syntheticFixture": True, "realAccount": False, "dataWrites": False,
         "providerRequests": 0, "sourceHead": HEAD, "observed": helper.OBSERVED,
         "parityClaim": False, "sha256": digests,
+        "settingsAppFixture": helper.SETTINGS_APP_FIXTURE, "settingsAppQueryVerified": True,
         "profileLookFixture": helper.PROFILE_LOOK_FIXTURE, "exerciseFixture": helper.EXERCISE_FIXTURE,
         "characterFixture": helper.CHARACTER_FIXTURE, "characterSourcesVerified": True,
         "draftToolFixture": helper.DRAFT_TOOL_FIXTURE, "draftControlsVerified": True,
@@ -62,7 +63,7 @@ class SurfaceGuards(unittest.TestCase):
         native, web, hashes = evidence()
         self.assertTrue(helper.valid_evidence(visual, native, web, HEAD, hashes, hashes))
         for key, invalid in (
-            ("offline", False), ("profileEditorVerified", False), ("workspaceTabsVerified", False),
+            ("offline", False), ("settingsAppFixture", "wrong"), ("settingsAppQueryVerified", False), ("profileEditorVerified", False), ("workspaceTabsVerified", False),
             ("characterSourcesVerified", False), ("characterFixture", "wrong"),
             ("draftToolFixture", None), ("draftControlsVerified", False),
             ("worldFixture", None), ("worldSelectionVerified", False), ("nativeDateDialogVerified", False),
@@ -76,7 +77,7 @@ class SurfaceGuards(unittest.TestCase):
         ):
             self.assertFalse(helper.valid_evidence(visual, {**native, key: invalid}, web, HEAD, hashes, hashes), key)
         for key, invalid in (
-            ("logicalViewport", [390, 844]), ("sourceHead", "b" * 40),
+            ("settingsAppFixture", "wrong"), ("settingsAppQueryVerified", False), ("logicalViewport", [390, 844]), ("sourceHead", "b" * 40),
             ("realAccount", True), ("dataWrites", True), ("providerRequests", 1),
             ("characterSourcesVerified", False), ("characterFixture", None),
             ("draftToolFixture", "wrong"), ("draftControlsVerified", False),
@@ -177,6 +178,21 @@ class SurfaceGuards(unittest.TestCase):
                           ET.Element("node", {"class": "android.widget.TextView"}))]))
         self.assertFalse(helper.settings_search_observed([(helper.SETTINGS_SEARCH, 350,
                           ET.Element("node", {"class": "android.widget.EditText", "enabled": "false"}))]))
+
+    def test_settings_keyword_requires_exact_edit_value_and_real_enabled_result(self):
+        field = ET.Element("node", {"class": "android.widget.EditText", "enabled": "true", "text": "Gemini API", "bounds": "[30,200][730,288]"})
+        result = ET.Element("node", {"class": "android.view.ViewGroup", "clickable": "true", "enabled": "true", "bounds": "[30,300][730,428]"})
+        rows = [(helper.SETTINGS_SEARCH, 244, field), ("Mira-Einstellungen öffnen", 364, result)]
+        self.assertTrue(helper.settings_app_query_observed(rows))
+        self.assertFalse(helper.settings_app_query_observed(rows[:1]))
+        result.set("enabled", "false")
+        self.assertFalse(helper.settings_app_query_observed(rows))
+        result.set("enabled", "true")
+        result.set("bounds", "[30,300][730,325]")
+        self.assertFalse(helper.settings_app_query_observed(rows))
+        result.set("bounds", "[30,300][730,428]")
+        field.set("text", "Gemini")
+        self.assertFalse(helper.settings_app_query_observed(rows))
 
     def test_settings_search_missing_after_bounded_scroll_fails(self):
         ns = types.SimpleNamespace(app_visible=Mock(return_value=[]),
