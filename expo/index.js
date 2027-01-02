@@ -65,7 +65,7 @@ import { NativeExerciseLibrary, TrainingTabs, checkExerciseStages } from "./Nati
 import { NativeToolsApp, NativeWorkspaceTabs } from "./NativeToolsApp";
 import { nativeCaliPath } from "./native-exercise-library";
 import { Library, LibraryGlow, useDock, Dock } from "./Library";
-import { Daily } from "./Sections";
+import { NativeTrainingOverview, NativeTrainingOverviewHeader } from "./NativeTrainingOverview";
 import React, { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { registerRootComponent } from "expo";
 import {
@@ -1408,7 +1408,7 @@ function Shell({
             />
           )}
           {page === "Werkzeuge" && <LibraryGlow />}
-          {page === "Übungen" && <LibraryGlow training />}
+          {["Übungen", "Training"].includes(page) && <LibraryGlow training />}
           {page === "Apps" ? (
             <Library
               go={go}
@@ -1429,7 +1429,11 @@ function Shell({
                 />
               )}
               {page === "Mira-Einstellungen" && <NativeMiraSettingsHeader close={back} />}
-              {page !== "Einstellungen" &&
+              {page === "Training" && (
+                <NativeTrainingOverviewHeader home={() => go("Mira")} mira={() => go("Mira")} />
+              )}
+              {page !== "Training" &&
+                page !== "Einstellungen" &&
                 page !== "Mira-Einstellungen" &&
                 page !== "Nexus" &&
                 page !== "Übungen" &&
@@ -1624,6 +1628,16 @@ function Shell({
                               maxWidth: 980,
                               paddingHorizontal: width < 640 ? 16 : 24,
                               paddingTop: 4,
+                            }
+                          : {}),
+                        ...(page === "Training"
+                          ? {
+                              width: "100%",
+                              alignSelf: "center",
+                              maxWidth: 1152,
+                              paddingHorizontal: width < 360 ? 20 : 30,
+                              paddingTop: 16,
+                              paddingBottom: 22,
                             }
                           : {}),
                         ...(page === "Übungen" || page === "Werkzeuge"
@@ -1937,8 +1951,27 @@ function Shell({
                           ask={(value) => draftFromSpotlight(value, spotlightAccount)}
                         />
                       )}
-                      {page === "Training" && menu(["Übungen", "Programme"])}
-                      {page === "Training" && <Daily uid={uid} refresh={refresh} />}
+                      {page === "Training" && (
+                        <NativeTrainingOverview
+                          key={uid + ":" + spotlightAccount.epoch}
+                          uid={uid}
+                          account={spotlightAccount}
+                          current={() =>
+                            spotlightAccount.current() && routeNow.current === "Training"
+                          }
+                          refresh={refresh}
+                          go={go}
+                          history={items}
+                          historyStatus={state}
+                          onSaved={() => {
+                            if (spotlightAccount.current() && routeNow.current === "Training") {
+                              refreshProfile();
+                              R((x) => x + 1);
+                            }
+                          }}
+                          reloadHistory={() => R((x) => x + 1)}
+                        />
+                      )}
                       {page === "Spiele" && (
                         <GameShelf
                           key={uid + ":" + spotlightAccount.epoch}
@@ -1960,10 +1993,8 @@ function Shell({
                       {page === "Marketplace" && (
                         <Marketplace key={uid} uid={uid} go={go} foreground={refresh} />
                       )}
-                      {["Training", "Chat"].includes(page) && (
-                        <Btn onPress={() => R((x) => x + 1)}>Aktualisieren</Btn>
-                      )}
-                      {page !== "Nexus" && !!state && <T>{state}</T>}
+                      {page === "Chat" && <Btn onPress={() => R((x) => x + 1)}>Aktualisieren</Btn>}
+                      {page !== "Nexus" && page !== "Training" && !!state && <T>{state}</T>}
                       {chat &&
                         groupNexusDays(items).map((day) => (
                           <View key={day.key}>
@@ -1988,16 +2019,6 @@ function Shell({
                             ))}
                           </View>
                         ))}
-                      {items.map((x, i) =>
-                        page === "Training" ? (
-                          <View key={i} style={card}>
-                            <T bold>{x.exercises?.name}</T>
-                            <T>
-                              {x.created_at?.slice(0, 10)} · {x.count} Wiederholungen
-                            </T>
-                          </View>
-                        ) : null,
-                      )}
                     </ScrollView>
                   ))}
               </View>

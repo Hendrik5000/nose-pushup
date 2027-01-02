@@ -215,6 +215,15 @@ export function nativeDockStops(page: string, light: boolean): [string, string] 
   ];
 }
 
+// The Web today-plan.css ink uses the same Training area hue and primary c.
+export function nativeTrainingPlanInk(light: boolean) {
+  return color(
+    light ? 0.3 : 0.95,
+    Math.min(accent.chroma, light ? 0.09 : 0.045),
+    accent.hue + nativeDockAreaTurn("Training"),
+  );
+}
+
 // The Web profile progress fill uses the actual primary lightness/chroma, +55° for the far stop.
 export function nativeProfileProgressStops(): [string, string] {
   return [NATIVE_WEB_DEFAULT_ACCENT, color(accent.lightness, accent.chroma, accent.hue + 55)];

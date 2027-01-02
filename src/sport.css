@@ -1498,3 +1498,21 @@ html[data-design-style="legacy-performance"] .app-homebar .homebar-link[aria-cur
 }
 
 html[data-design-style] .alo-tablet-nexus .sport-chat-message-list { min-height: 0; overscroll-behavior: contain; }
+
+/* Training shortcuts stay visible in both designs; large text gets full-width rows. */
+.training-focus-shortcuts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  min-width: 0;
+}
+.training-focus-shortcuts .sport-shortcut {
+  min-width: 0;
+  padding: clamp(0.75rem, 3vw, 1.25rem);
+}
+.training-focus-shortcuts .sport-shortcut > span {
+  min-width: 0;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.training-focus-shortcuts .sport-shortcut > span svg {
+  flex: none;
+}

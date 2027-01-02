@@ -38,6 +38,7 @@ const modules = [
   "mira-race-operation",
   "training-tools",
   "training-dates",
+  "workout-plans",
   "workout-wheel",
   "strength-rank",
   "life-rpg",

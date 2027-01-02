@@ -127,16 +127,19 @@ test("Alo Übungen opens directly into one library with shared Training dock nav
   assert.match(library, /to="\/calisthenics"/);
 });
 
-test("Alo Trainingsübersicht shares responsive active training navigation", () => {
+test("Alo Trainingsübersicht starts with the plan, without a duplicated top training menu", () => {
   const root = process.cwd();
   const dashboard = readFileSync(resolve(root, "src/components/TrainingDashboard.tsx"), "utf8");
-  assert.match(dashboard, /<HomeAppMenuSidebar/);
-  assert.match(dashboard, /ariaLabel="Training"/);
-  assert.equal(
-    (dashboard.match(/<TrainingActionsSidebar activePage="training" \/>/g) ?? []).length,
-    1,
+  const navigation = readFileSync(resolve(root, "src/components/TopNav.tsx"), "utf8");
+  assert.doesNotMatch(
+    dashboard,
+    /HomeAppMenuSidebar|TrainingActionsSidebar|lg:grid-cols-\[210px_minmax/,
   );
-  assert.match(dashboard, /lg:grid-cols-\[210px_minmax\(0,1fr\)\]/);
+  assert.equal((dashboard.match(/<AppPageHeader/g) ?? []).length, 1);
+  assert.ok(dashboard.indexOf("<TodayPlan") < dashboard.indexOf('aria-label="Trainingsbereiche"'));
+  for (const route of ["/programs", "/exercises", "/coach"])
+    assert(dashboard.includes(`to="${route}"`), route);
+  assert.match(navigation, /tab\("overview", "Übersicht", Activity, \{ to: "\/training" \}\)/);
 });
 
 test("Alo Coach is a compact chat with one header and no duplicated training menu", () => {
