@@ -26,6 +26,7 @@ const availability: Readonly<Record<string, NativeToolAvailability>> = {
   metronome: "partial",
   score: "partial",
   life: "partial",
+  world: "partial",
   prompts: "partial",
   diary: "partial",
   capsule: "partial",
