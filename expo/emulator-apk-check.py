@@ -35,7 +35,7 @@ E: manifest
 GOOD_BUNDLE = b"offline-test " + verify.OUTBOUND_GUARD_MARKER.encode()
 
 
-def fixture_zip(abi="x86_64", bundle=GOOD_BUNDLE, dex=b"AloLiveFog AloHealth AloTextPicker AloLiveTimer readExtendedToday readSelectedToday getNotificationReadiness openNotificationSettings getLiveUpdateStatus openLiveUpdateSettings canPostPromotedNotifications hasPromotableCharacteristics getDeviceReminderStatus scheduleDeviceReminder cancelDeviceReminder AloDeviceCheck getDeviceStatus AloCapsuleDate chooseDate AloIncomingShare armShare disarmShare takeShare AloImageWorkshop armImage disarmImage pickImage exportImage exportCropImage exportQrImage AloPdfWorkshop armPdf disarmPdf pickPdf exportPdf"):
+def fixture_zip(abi="x86_64", bundle=GOOD_BUNDLE, dex=b"AloLiveFog AloHealth AloTextPicker AloLiveTimer readExtendedToday readSelectedToday getNotificationReadiness openNotificationSettings getLiveUpdateStatus openLiveUpdateSettings canPostPromotedNotifications hasPromotableCharacteristics getDeviceReminderStatus scheduleDeviceReminder cancelDeviceReminder AloDeviceCheck getDeviceStatus AloCapsuleDate chooseDate AloIncomingShare armShare disarmShare takeShare AloImageWorkshop armImage disarmImage pickImage exportImage exportCropImage exportQrImage AloPdfWorkshop armPdf disarmPdf pickPdf exportPdf AloDeviceHaptics tapHaptic"):
     file = io.BytesIO()
     with ZipFile(file, "w") as archive:
         archive.writestr("assets/index.android.bundle", bundle)
@@ -270,6 +270,12 @@ E: manifest
         injected.seek(0)
         with self.assertRaisesRegex(AssertionError, "Production PDF export leaked"):
             verify.check_zip(injected, GOOD_BUNDLE)
+        injected_haptic = fixture_zip()
+        with ZipFile(injected_haptic, "a") as archive:
+            archive.writestr("classes9.dex", b"ALO_NATIVE_HAPTIC_INPUT_V1")
+        injected_haptic.seek(0)
+        with self.assertRaisesRegex(AssertionError, "Production haptic leaked"):
+            verify.check_zip(injected_haptic, GOOD_BUNDLE)
         leaked = fixture_zip()
         with ZipFile(leaked, "a") as archive:
             archive.writestr("res/shortened.xml", b"app.lovable.nosypushup://shortcut/nexus")

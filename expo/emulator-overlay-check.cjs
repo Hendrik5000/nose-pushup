@@ -154,6 +154,7 @@ assert.deepEqual(
     "AloMiraQuickTile.kt",
     "AloQuickAccessWidget.kt",
     "Answer.js",
+    "DeviceHaptics.kt",
     "DeviceReminder.kt",
     "Health.js",
     "ImageWorkshop.kt",
@@ -168,6 +169,7 @@ assert.deepEqual(
     "Program.js",
     "index.js",
     "more-data.js",
+    "native-haptic-bridge.js",
     "native-image-workshop-bridge.js",
     "native-launcher-linking.js",
     "native-pdf-bridge.js",
@@ -243,6 +245,20 @@ for (const file of ["PdfWorkshop.kt", "native-pdf-bridge.js"])
         [file]: offlineSources[file] + "// unreviewed",
       }),
     /Review native PDF workshop source/,
+  );
+assert(guarded["DeviceHaptics.kt"].includes('override fun getName() = "AloDeviceHaptics"'));
+assert(guarded["DeviceHaptics.kt"].includes("result.resolve(false)"));
+assert(!guarded["DeviceHaptics.kt"].includes("performHapticFeedback"));
+assert(!guarded["DeviceHaptics.kt"].includes("ALO_NATIVE_HAPTIC_INPUT_V1"));
+assert(!guarded["native-haptic-bridge.js"].includes("NativeModules"));
+for (const file of ["DeviceHaptics.kt", "native-haptic-bridge.js"])
+  assert.throws(
+    () =>
+      isolateEmulatorExternalNavigation({
+        ...offlineSources,
+        [file]: offlineSources[file] + "// unreviewed",
+      }),
+    /Review native haptic source/,
   );
 assert.equal(guarded["CapsuleDatePicker.kt"], offlineSources["CapsuleDatePicker.kt"]);
 assert.equal(

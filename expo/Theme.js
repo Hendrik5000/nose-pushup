@@ -3,6 +3,7 @@ import * as Native from "react-native";
 import { LinearGradient as Gradient } from "expo-linear-gradient";
 import { SafeAreaView as Safe } from "react-native-safe-area-context";
 import { foreground, surface, lightStyle } from "./palette";
+import { pressWithNativeTap } from "./native-haptic-feedback";
 
 export const Theme = createContext({ light: false, haptic: true, sound: true });
 export const useTheme = () => useContext(Theme);
@@ -11,9 +12,13 @@ export const useTheme = () => useContext(Theme);
 // and nested scroll views. Images, SVG art and native modal backdrops stay intact.
 function primitive(Base, name) {
   const Item = forwardRef(function Surface({ style, originalColors, ...props }, ref) {
-    const { light, sound } = useTheme();
+    const { light, sound, tap } = useTheme();
     const day = light && !originalColors;
-    if (Base === Native.Pressable && !sound) props.android_disableSound = true;
+    if (Base === Native.Pressable) {
+      if (!sound) props.android_disableSound = true;
+      if (typeof props.onPress === "function" && typeof tap === "function")
+        props.onPress = pressWithNativeTap(props.onPress, tap, props.disabled);
+    }
     if (day) {
       if (props.placeholderTextColor)
         props.placeholderTextColor = foreground(props.placeholderTextColor);

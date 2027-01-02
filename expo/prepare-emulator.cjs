@@ -431,6 +431,28 @@ class PdfWorkshop(context: ReactApplicationContext) : ReactContextBaseJavaModule
     @ReactMethod fun exportPdf(token: String, encoded: String, result: Promise) { result.resolve(null) }
 }
 `;
+  // No real system haptic effects in the disposable visual test package.
+  for (const [file, sha] of [
+    ["DeviceHaptics.kt", "5225fa1bd728c966e5a03ae49dc99ce16cbdcd500acb8e46ec44d7f5e6c848cf"],
+    ["native-haptic-bridge.js", "a5675d75b03c6e9abfa62cf6fdfb0ad9b3764d1f43a474cce517d9440cb2755f"],
+  ]) {
+    if (
+      !output[file] ||
+      require("node:crypto").createHash("sha256").update(output[file]).digest("hex") !== sha
+    )
+      throw Error("Review native haptic source: " + file);
+  }
+  output["native-haptic-bridge.js"] = "export function nativeHapticBridge() { return null; }\n";
+  output["DeviceHaptics.kt"] = `package app.lovable.nosypushup
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+class DeviceHaptics(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
+    override fun getName() = "AloDeviceHaptics"
+    @ReactMethod fun tapHaptic(result: Promise) { result.resolve(false) }
+}
+`;
   for (const [file, source] of Object.entries(output)) {
     if (/\.(?:kt|java)$/.test(file)) {
       let body = source;
