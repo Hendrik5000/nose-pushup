@@ -43,6 +43,8 @@ const modules = [
   "mira-visual-answer",
   "season-events",
   "exercise-catalog",
+  "body-model",
+  "muscles",
   "exercises",
   "workspace-tool-search",
   "shopping",
