@@ -1,0 +1,6 @@
+# Freie Zeit (native Teilfunktion)
+
+- Echte private Android-Planliste: pro Datum Unterricht mit Anfang/Ende und Termine mit einer Stunde wie im Web. Anlegen, bearbeiten, entfernen und rückgängig machen über den vorhandenen kontogebundenen, verschlüsselten Gerätespeicher mit serialisierten und erneut gelesenen Schreibvorgängen.
+- Berechnung mit derselben Web-Funktion freeSpans, 8 bis 21 Uhr, mindestens 30 Minuten; am heutigen Tag nur ab der aktuellen lokalen Zeit. Datum vor/zurück, Überlappungen und Tagesgrenzen. Keine freien Zeiten aus einer leeren oder nicht lesbaren Datenquelle erfinden: ausdrückliche Bestätigung eines leeren Tages oder tatsächliche lokale Einträge sind nötig, Lücken als mögliche freie Zeit beschriften.
+- Web-Stundenplan und persönlicher Web-Kalender sind derzeit beide browserlokal. Android kann diese Daten nicht automatisch sehen. Wiederkehrender Wochenplan, manuell autorisierter Kalenderimport, Android-Kalenderberechtigungen und Cloud-Synchronisierung bleiben offen; keine neue Berechtigung und keine Datenbankänderung.
+- Echte synthetische Speicher- und Berechnungstests, unabhängige Konten, Zeitgrenzen, ungültige Zeilen, tatsächliche UI-Bedienung (Anlegen/Bearbeiten/Entfernen/Rückgängig), 320/390/768 dp Hell/Dunkel. Reale Geräte-/Bildabnahme bleibt offen.
