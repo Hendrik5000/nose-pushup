@@ -299,6 +299,15 @@ def tap_library_settings(visual, news):
     visual.shell("input", "tap", str(x), str(y))
 
 
+def isolated_diagnostic_focus(window_dump, package):
+    # Exactly one current focused window in the already verified offline emulator.
+    if not isinstance(window_dump, str) or not re.fullmatch(r"[a-z0-9.]+", package):
+        return False
+    focused = re.findall(r"^\s*mCurrentFocus=Window\{[^\n]*? (?:u\d+ )?([^\s/]+)/[^\n]*\}\s*$",
+                         window_dump, flags=re.MULTILINE)
+    return focused == [package]
+
+
 def diagnostic_surfaces(visual, shots):
     """At most one distinctly named synthetic failure image, not acceptance."""
     try:
@@ -307,8 +316,11 @@ def diagnostic_surfaces(visual, shots):
                 or visual.shell("getprop", "ro.kernel.qemu") != "1"
                 or visual.shell("getprop", "ro.product.cpu.abi") != "x86_64"
                 or visual.shell("settings", "get", "global", "airplane_mode_on") != "1"
-                or not visual.isolated_package_path(visual.shell("pm", "path", visual.APP_ID))
-                or not visible_canvas(visual, visual.ui_xml())):
+                or not visual.isolated_package_path(visual.shell("pm", "path", visual.APP_ID))):
+            return
+        # A keyboard cursor can prevent UiAutomator from ever reaching idle.
+        # This fallback is diagnostic only and never satisfies an evidence predicate.
+        if not isolated_diagnostic_focus(visual.shell("dumpsys", "window", "windows"), visual.APP_ID):
             return
         data = visual.adb("exec-out", "screencap", "-p")
         if visual.png_size(data) == visual.PIXELS and len(data) <= 8_000_000:

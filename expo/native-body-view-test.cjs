@@ -11,6 +11,8 @@ module.exports = async function checkBody({
   dimensions: setDimensions,
   theme: setTheme,
   tools,
+  hideKeyboard,
+  dismissals,
 }) {
   const { NativeBody, BodyTrend } = load("./NativeBody"),
     { createBodyStore } = load("./native-body");
@@ -41,7 +43,11 @@ module.exports = async function checkBody({
   )[0];
   assert.equal(edit.props.returnKeyType, "done");
   assert.equal(edit.props.submitBehavior, "blurAndSubmit");
-  assert.equal(edit.props.onSubmitEditing, undefined, "keyboard Done must not save a measurement");
+  assert.equal(
+    typeof edit.props.onSubmitEditing,
+    "function",
+    "Done explicitly dismisses without saving",
+  );
   assert.equal(edit.props.style.flexShrink, 1, "unit sits next to a bounded input");
   assert.equal(edit.props.style.width, 34, "empty input does not occupy the whole row");
   assert.equal(control(view, "Bauch").props.style.minHeight, 44);
@@ -55,6 +61,21 @@ module.exports = async function checkBody({
   )[0];
   assert(expanded.props.style.width > 34);
   assert(control(view, "Entwurf verwerfen").props.style.minHeight >= 44);
+  const hitsBefore = dismissals();
+  expanded.props.onFocus();
+  expanded.props.onSubmitEditing();
+  assert.equal(dismissals(), hitsBefore + 1);
+  assert.deepEqual(await store.read(uid, () => true), [], "Done never saves");
+  expanded.props.onFocus();
+  hideKeyboard();
+  expanded.props.onSubmitEditing();
+  assert.equal(dismissals(), hitsBefore + 1, "hide revoked the field focus lease");
+  assert.deepEqual(await store.read(uid, () => true), [], "keyboard hide never saves");
+  assert.equal(
+    nodes(screen(), (n) => n.type === "TextInput" && n.props.accessibilityLabel === "Umfang")[0]
+      .props.value,
+    "80,5",
+  );
   press(view, "Umfang erhöhen");
   view = screen();
   assert.equal(

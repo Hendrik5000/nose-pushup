@@ -48,6 +48,16 @@ def evidence():
 
 
 class SurfaceGuards(unittest.TestCase):
+    def test_isolated_diagnostic_focus_only_actual_fixture(self):
+        app = "app.lovable.nosypushup.emulator"
+        good = "  mCurrentFocus=Window{fedc u0 app.lovable.nosypushup.emulator/.MainActivity}\n"
+        self.assertTrue(helper.isolated_diagnostic_focus(good, app))
+        self.assertFalse(helper.isolated_diagnostic_focus(good.replace(".emulator", ""), app))
+        self.assertFalse(helper.isolated_diagnostic_focus(good.replace("mCurrentFocus", "mLastFocus"), app))
+        self.assertFalse(helper.isolated_diagnostic_focus(good + good, app))
+        self.assertFalse(helper.isolated_diagnostic_focus("  mCurrentFocus=null", app))
+        self.assertFalse(helper.isolated_diagnostic_focus(good, "app.*"))
+
     def test_action_evidence(self):
         native, web, hashes = evidence()
         self.assertTrue(helper.valid_evidence(visual, native, web, HEAD, hashes, hashes))
