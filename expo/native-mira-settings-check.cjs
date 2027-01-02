@@ -71,6 +71,7 @@ async function run() {
     "react-native": rn,
     "react-native-safe-area-context": { SafeAreaView: "SafeAreaView" },
     "expo-linear-gradient": { LinearGradient: "Gradient" },
+    "expo-crypto": { randomUUID: () => "synthetic" },
     "./Art": { Robot: "Robot", MiraMark: "MiraMark" },
     "./Welcome": {
       SelectedCompanion: "SelectedCompanion",
@@ -223,6 +224,7 @@ async function run() {
   active = true;
   const replyMenu = render(NativeMiraSettings, { ...props, replyClient: {} });
   assert(!button(replyMenu, "Antwortstil").props.disabled);
+  assert(!button(replyMenu, "Mira-Gedächtnis").props.disabled);
   reset();
   let t = render(NativeMiraSettings, props);
   press(t, "KI-Anbieter");

@@ -188,24 +188,8 @@ const EXTERNAL_IMPORTS = Object.freeze({
     'import { useWindowDimensions } from "react-native";\nimport { Linking } from "./emulator-external-navigation";',
   ],
   "Health.js": [
-    `import {
-  AccessibilityInfo,
-  AppState,
-  Animated,
-  Easing,
-  useWindowDimensions,
-  Linking,
-  Alert,
-} from "react-native";`,
-    `import {
-  AccessibilityInfo,
-  AppState,
-  Animated,
-  Easing,
-  useWindowDimensions,
-  Alert,
-} from "react-native";
-import { Linking } from "./emulator-external-navigation";`,
+    'import { AppState, useWindowDimensions, Linking, Alert } from "react-native";',
+    'import { AppState, useWindowDimensions, Alert } from "react-native";\nimport { Linking } from "./emulator-external-navigation";',
   ],
   "index.js": [
     'import * as Browser from "expo-web-browser";',
