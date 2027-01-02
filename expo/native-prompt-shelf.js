@@ -1,21 +1,27 @@
-// Device-only, owner-scoped prompt templates. No API or cloud traffic.
+// Device-only, owner- and tool-scoped text notebooks. No API or cloud traffic.
 export const PROMPT_LIMIT = 2000;
 export const PROMPT_COUNT = 25;
 const KEY_LIMIT = 10000;
+const shelfKind = new WeakMap();
 const idValid = (v) =>
   typeof v === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
 const titleValid = (v) =>
   typeof v === "string" && v.length <= 150 && !!v && v.trim() === v && !/[\x00-\x1f\x7f]/.test(v);
 export const promptValid = (v) =>
   typeof v === "string" && v.length <= PROMPT_LIMIT && !/[\x00-\x08\x0b-\x0c\x0e-\x1f\x7f]/.test(v);
-export function validPrompts(rows) {
+const validKind = (kind) => kind === "prompts" || kind === "travel" || kind === "inbox";
+const validTag = (tag) =>
+  typeof tag === "string" && tag.length <= 60 && tag === tag.trim() && !/[\x00-\x1f\x7f]/.test(tag);
+export function validPrompts(rows, kind = "prompts") {
   return (
+    validKind(kind) &&
     Array.isArray(rows) &&
     rows.length <= PROMPT_COUNT &&
     rows.every(
       (row) =>
         row &&
-        Object.keys(row).length === 4 &&
+        Object.keys(row).length === (kind === "inbox" ? 5 : 4) &&
+        (kind !== "inbox" || validTag(row.tag)) &&
         idValid(row.id) &&
         idValid(row.version) &&
         titleValid(row.title) &&
@@ -25,14 +31,15 @@ export function validPrompts(rows) {
     JSON.stringify(rows).length <= KEY_LIMIT
   );
 }
-export function changePrompt(rows, entry, replacementVersion, remove = false) {
+export function changePrompt(rows, entry, replacementVersion, remove = false, kind = "prompts") {
   if (
-    !validPrompts(rows) ||
+    !validPrompts(rows, kind) ||
     !entry ||
     !idValid(entry.id) ||
     !idValid(replacementVersion) ||
     !titleValid(entry.title) ||
-    !promptValid(entry.text)
+    !promptValid(entry.text) ||
+    (kind === "inbox" && !validTag(entry.tag))
   )
     throw Error("Titel oder Prompt prüfen.");
   const found = rows.find((row) => row.id === entry.id);
@@ -47,14 +54,15 @@ export function changePrompt(rows, entry, replacementVersion, remove = false) {
           version: replacementVersion,
           title: entry.title,
           text: entry.text,
+          ...(kind === "inbox" ? { tag: entry.tag } : {}),
         },
         ...rows.filter((row) => row.id !== entry.id),
       ];
-  if (!validPrompts(next)) throw Error("Gerätespeicher erreicht: maximal 25 kurze Vorlagen.");
+  if (!validPrompts(next, kind)) throw Error("Gerätespeicher erreicht: maximal 25 kurze Vorlagen.");
   return next;
 }
 export function createPromptShelf(storage, kind = "prompts") {
-  if (kind !== "prompts" && kind !== "travel") throw Error("Unbekanntes Werkzeug.");
+  if (!validKind(kind)) throw Error("Unbekanntes Werkzeug.");
   const queues = new Map();
   function key(owner) {
     if (typeof owner !== "string" || !/^[\w.-]{1,80}$/.test(owner))
@@ -69,7 +77,7 @@ export function createPromptShelf(storage, kind = "prompts") {
     if (raw !== null && (typeof raw !== "string" || raw.length > KEY_LIMIT))
       throw Error("Gerätedaten nicht lesbar.");
     const rows = raw === null ? [] : JSON.parse(raw);
-    if (!validPrompts(rows)) throw Error("Gerätedaten nicht lesbar.");
+    if (!validPrompts(rows, kind)) throw Error("Gerätedaten nicht lesbar.");
     return rows;
   }
   function serialize(storageKey, job) {
@@ -81,7 +89,7 @@ export function createPromptShelf(storage, kind = "prompts") {
     void next.then(clear, clear);
     return next;
   }
-  return {
+  const shelf = {
     read(owner, current) {
       const storageKey = key(owner);
       return serialize(storageKey, async () => {
@@ -91,13 +99,41 @@ export function createPromptShelf(storage, kind = "prompts") {
         return rows;
       });
     },
+    copyToTravel(owner, current, entry, id, version, travel) {
+      if (kind !== "inbox" || shelfKind.get(travel) !== "travel")
+        throw Error("Falsches Quell- oder Zielwerkzeug.");
+      if (
+        !entry ||
+        !idValid(entry.id) ||
+        !idValid(entry.version) ||
+        !idValid(id) ||
+        !idValid(version)
+      )
+        throw Error("Ungültige Kopie.");
+
+      const storageKey = key(owner);
+      return serialize(storageKey, async () => {
+        ensure(current);
+        const found = (await get(storageKey)).find((row) => row.id === entry.id);
+        ensure(current);
+        if (!found || found.version !== entry.version)
+          throw Error("Eintrag wurde inzwischen geändert. Bitte neu öffnen.");
+        await travel.change(
+          owner,
+          current,
+          { id, version: "", title: found.title, text: found.text },
+          version,
+        );
+        ensure(current);
+      });
+    },
     change(owner, current, entry, version, remove = false) {
       const storageKey = key(owner);
       return serialize(storageKey, async () => {
         ensure(current);
         const rows = await get(storageKey);
         ensure(current);
-        const next = changePrompt(rows, entry, version, remove);
+        const next = changePrompt(rows, entry, version, remove, kind);
         ensure(current);
         await storage.setItemAsync(storageKey, JSON.stringify(next));
         ensure(current);
@@ -105,6 +141,8 @@ export function createPromptShelf(storage, kind = "prompts") {
       });
     },
   };
+  shelfKind.set(shelf, kind);
+  return shelf;
 }
 /** Explicit handoff only. Never send or replace the existing Mira draft. */
 export function preparePromptMiraDraft(source, target, text, draft, busy) {
@@ -122,4 +160,10 @@ export function preparePromptMiraDraft(source, target, text, draft, busy) {
   const next = draft ? draft + "\n" + text : text;
   if (next.length > 6000) return { status: "too-long" };
   return { status: "ready", draft: next };
+}
+
+// Copy only an existing exact revision from the current inbox, after an explicit user action.
+// No URI opens, external handoffs, file reads, network or deletion of the source.
+export function copyInboxTravel(inbox, travel, owner, current, entry, id, version) {
+  return inbox.copyToTravel(owner, current, entry, id, version, travel);
 }

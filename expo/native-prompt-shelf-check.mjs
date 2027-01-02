@@ -111,3 +111,84 @@ assert.equal(toggleTravelLine("[x]  unverändert\n", 0), "[ ]  unverändert\n");
 console.log(
   "Travel checklist: exact Web syntax, separate scope and unknown storage kinds rejected",
 );
+
+const inbox = createPromptShelf(
+  {
+    getItemAsync: async (k) => map.get(k) ?? null,
+    setItemAsync: async (k, v) => {
+      map.set(k, v);
+    },
+  },
+  "inbox",
+);
+const note = { ...row, title: "Notiz", text: "https://example.invalid/link", tag: "Schule" };
+const [source] = await inbox.change("a", ok, note, id(20));
+assert.deepEqual(await inbox.read("b", ok), []);
+assert.deepEqual(await shelf.read("a", ok), []);
+assert.equal((await travel.read("a", ok)).length, 1);
+assert(!validPrompts([source]));
+assert(validPrompts([source], "inbox"));
+assert(!validPrompts([{ ...source, tag: "a".repeat(61) }], "inbox"));
+const { copyInboxTravel } = await import("./native-prompt-shelf.js");
+await copyInboxTravel(inbox, travel, "a", ok, source, id(21), id(22));
+const copied = (await travel.read("a", ok)).find((x) => x.id === id(21));
+assert.deepEqual(copied, { id: id(21), version: id(22), title: source.title, text: source.text });
+assert.deepEqual(await inbox.read("a", ok), [source]);
+assert.deepEqual(await travel.read("b", ok), []);
+assert.throws(() => copyInboxTravel(inbox, shelf, "a", ok, source, id(23), id(24)), /Falsches/);
+assert.throws(() => copyInboxTravel(inbox, inbox, "a", ok, source, id(23), id(24)), /Falsches/);
+await assert.rejects(
+  copyInboxTravel(inbox, travel, "a", () => false, source, id(23), id(24)),
+  /gewechselt/,
+);
+await inbox.change("a", ok, { ...source, title: "Neu" }, id(25));
+await assert.rejects(copyInboxTravel(inbox, travel, "a", ok, source, id(23), id(24)), /inzwischen/);
+assert.equal((await travel.read("a", ok)).length, 2);
+assert.equal((await inbox.read("a", ok))[0].title, "Neu");
+console.log(
+  "Sharebox: precise revision, separate folder, same-owner travel copy and rejected stale/foreign destination",
+);
+let releaseTarget, targetStarted;
+const targetPending = new Promise((resolve) => {
+  releaseTarget = resolve;
+});
+const targetReading = new Promise((resolve) => {
+  targetStarted = resolve;
+});
+let wroteTarget = false;
+const slowTravel = createPromptShelf(
+  {
+    getItemAsync: async () => {
+      targetStarted();
+      return targetPending;
+    },
+    setItemAsync: async () => {
+      wroteTarget = true;
+    },
+  },
+  "travel",
+);
+const latest = (await inbox.read("a", ok))[0];
+let copyCurrent = true;
+const pendingCopy = copyInboxTravel(
+  inbox,
+  slowTravel,
+  "a",
+  () => copyCurrent,
+  latest,
+  id(26),
+  id(27),
+);
+await targetReading;
+let sourceChanged = false;
+const queuedChange = inbox.change("a", ok, { ...latest, title: "Später" }, id(28)).then(() => {
+  sourceChanged = true;
+});
+await new Promise((resolve) => setImmediate(resolve));
+assert.equal(sourceChanged, false);
+copyCurrent = false;
+releaseTarget(null);
+await assert.rejects(pendingCopy, /gewechselt/);
+await queuedChange;
+assert.equal(wroteTarget, false);
+assert.equal((await inbox.read("a", ok))[0].title, "Später");
