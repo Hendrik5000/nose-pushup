@@ -4,10 +4,11 @@ import json
 import re
 import time
 
-SCREENS = ("library", "nexus", "settings", "settings-search", "exercises", "tools", "tools-strength")
-OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg"]
+SCREENS = ("library", "nexus", "settings", "settings-search", "character", "exercises", "tools", "tools-strength")
+OBSERVED = ["open App Library", "open Nexus from Library", "open Settings from Library", "scroll to settings search", "open Character from Settings", "open Exercises from Library", "open Tools from Library", "calculate local 1RM 70 kg"]
 PROFILE_LOOK_FIXTURE = "lagune-frame-revision-1"
 EXERCISE_FIXTURE = "pushup-best20-last10"
+CHARACTER_FIXTURE = "workouts2-battles3-friends0-streak7"
 BASELINE = ["open Spotlight", "2+2 = 4", "native clipboard confirmation", "open Training"]
 
 
@@ -392,6 +393,24 @@ def capture_surfaces(visual, shots, news, permit):
         scroll_settings_search(visual, news)
         shot("settings-search", (SETTINGS_SEARCH,), settings_search_observed)
 
+        library_top(visual, news, require_settings=True)
+        tap_library_settings(visual, news)
+        wait_profile_header(visual, news)
+        news.tap_app_label(visual, "Charakter öffnen")
+        character_labels = ("Dein Charakter", "Stufe 3 · Mindestwert", "Stärke Details")
+        wait_surface(visual, news, character_labels)
+        shot("character", character_labels)
+        # No reward selection; only expand genuine read-only source details.
+        for ability, facts in (
+            ("Stärke Details", ("2 Trainings", "20 Punkte")),
+            ("Sozial Details", ("3 Battles", "45 Punkte", "0 Freunde", "0 Punkte")),
+            ("Disziplin Details", ("7 Tage in der längsten Serie", "84 Punkte")),
+        ):
+            news.scroll_until(visual, lambda nodes: news.label_present(nodes, ability))
+            news.tap_app_label(visual, ability)
+            news.scroll_until(visual, lambda nodes: True if labels(nodes, facts) else None)
+        news.tap_app_label(visual, "Werkzeug schließen")
+
         library_top(visual, news)
         news.scroll_until(visual, lambda nodes: news.label_present(nodes, "Übungen öffnen"))
         news.tap_app_label(visual, "Übungen öffnen")
@@ -442,6 +461,7 @@ def capture_surfaces(visual, shots, news, permit):
         "realAccount": False, "dataWrites": False, "providerRequests": 0, "parityClaim": False,
         "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE,
         "profileEditorVerified": True, "workspaceTabsVerified": True,
+        "characterFixture": CHARACTER_FIXTURE, "characterSourcesVerified": True,
     }, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -458,6 +478,7 @@ def valid_evidence(visual, native, web, head, native_digests, web_digests):
                 and p.get("sourceHead") == head and p.get("observed") == OBSERVED
                 and p.get("profileLookFixture") == PROFILE_LOOK_FIXTURE
                 and p.get("exerciseFixture") == EXERCISE_FIXTURE
+                and p.get("characterFixture") == CHARACTER_FIXTURE and p.get("characterSourcesVerified") is True
                 for p in (native, web))
         and set(native_digests) == set(web_digests) == set(SCREENS)
         and native.get("sha256") == native_digests and web.get("sha256") == web_digests
@@ -481,6 +502,6 @@ def compare_surfaces(visual, shots):
     (shots / "surfaces-comparison.json").write_text(json.dumps({
         "pairs": list(SCREENS), "sourceHead": source_head(shots),
         "logicalOuterViewport": [390, 800], "pixelSizeEach": list(visual.PIXELS),
-        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the actual settings search is separately visible after bounded scrolling; the saved banner status was checked inside the reopened editor without writing and actual Android Tools/Marketplace/Apps navigation was exercised; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
-        "samePrivateData": False, "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE, "parityClaim": False,
+        "meaning": "Real read-only navigation and landing screenshots from isolated fixtures. Native system bars consume viewport, matching synthetic cloud profile look and exercise sample were loaded read-only; the actual settings search is separately visible after bounded scrolling; the saved banner status was checked inside the reopened editor without writing and actual Android Tools/Marketplace/Apps navigation was exercised; Character shows four matching synthetic account sources, while missing native-only inputs and Web-local progress can still differ; Tools are opened and the shared 60 kg × 5 1RM result is verified without saving a set; incidental recent history is synthetic. Other fixture state and feature capabilities differ. No pixel or full feature parity.",
+        "samePrivateData": False, "profileLookFixture": PROFILE_LOOK_FIXTURE, "exerciseFixture": EXERCISE_FIXTURE, "characterFixture": CHARACTER_FIXTURE, "parityClaim": False,
     }, ensure_ascii=False, indent=2) + "\n")

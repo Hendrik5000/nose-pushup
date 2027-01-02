@@ -25,6 +25,9 @@ function fixtureRows(day) {
         level: 4,
         xp: 450,
         current_streak: 5,
+        longest_streak: 7,
+        battle_wins: 2,
+        battle_losses: 1,
         daily_goal: 100,
         best_count: 20,
         personal_bests: { pushup: 20, plank: 95, cali_planche_lean: 30 },
@@ -192,7 +195,12 @@ class FixtureQuery {
     this.rows = rows;
     this.table = table;
     this.exactHeadCount = false;
-    this.countScope = { room: false, nullConversation: false, ownerExcluded: false };
+    this.countScope = {
+      room: false,
+      nullConversation: false,
+      ownerExcluded: false,
+      workoutOwner: false,
+    };
     this.failed = !Array.isArray(rows);
     this.filters = [];
     this.orders = [];
@@ -202,9 +210,9 @@ class FixtureQuery {
   }
   select(columns, options) {
     if (options?.head || options?.count) {
-      // Only the product's exact synthetic unread fallback is supported.
+      // Only the exact synthetic unread fallback and owner workout count are supported.
       if (
-        this.table !== "messages" ||
+        !["messages", "workouts"].includes(this.table) ||
         columns !== "id" ||
         options.head !== true ||
         options.count !== "exact"
@@ -216,8 +224,12 @@ class FixtureQuery {
   }
   eq(key, value) {
     if (this.exactHeadCount) {
-      if (key === "room_id" && value === ROOM_ID) this.countScope.room = true;
-      else if (key === "conversation_id" && value === null) this.countScope.nullConversation = true;
+      if (this.table === "messages" && key === "room_id" && value === ROOM_ID)
+        this.countScope.room = true;
+      else if (this.table === "messages" && key === "conversation_id" && value === null)
+        this.countScope.nullConversation = true;
+      else if (this.table === "workouts" && key === "user_id" && value === REVIEW_UID)
+        this.countScope.workoutOwner = true;
       else return this.deny();
     }
     this.filters.push((row) => row[key] === value);
@@ -227,7 +239,13 @@ class FixtureQuery {
     return this.eq(key, value);
   }
   neq(key, value) {
-    if (!this.exactHeadCount || key !== "user_id" || value !== REVIEW_UID) return this.deny();
+    if (
+      !this.exactHeadCount ||
+      this.table !== "messages" ||
+      key !== "user_id" ||
+      value !== REVIEW_UID
+    )
+      return this.deny();
     this.countScope.ownerExcluded = true;
     this.filters.push((row) => row.user_id !== value);
     return this;
@@ -235,6 +253,7 @@ class FixtureQuery {
   gt(key, value) {
     if (
       !this.exactHeadCount ||
+      this.table !== "messages" ||
       key !== "created_at" ||
       typeof value !== "string" ||
       !Number.isFinite(Date.parse(value))
@@ -296,8 +315,13 @@ class FixtureQuery {
     if (this.failed) return Promise.resolve(blocked()).then(resolve, reject);
     const rows = this.rows.filter((row) => this.filters.every((match) => match(row)));
     if (this.exactHeadCount) {
-      if (!Object.values(this.countScope).every(Boolean))
-        return Promise.resolve(blocked()).then(resolve, reject);
+      const scoped =
+        this.table === "workouts"
+          ? this.countScope.workoutOwner
+          : this.countScope.room &&
+            this.countScope.nullConversation &&
+            this.countScope.ownerExcluded;
+      if (!scoped) return Promise.resolve(blocked()).then(resolve, reject);
       return Promise.resolve({ data: null, error: null, count: rows.length }).then(resolve, reject);
     }
     rows.sort((a, b) => {

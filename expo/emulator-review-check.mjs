@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { REVIEW_UID, FRIEND_UID, ROOM_ID, createReviewDb } from "./emulator-review-db.js";
 import { createProfileLookAccount } from "./profile-look-account.js";
+import { readNativeLifeFacts } from "./native-life.js";
 import { inboxWithPreviews } from "./nexus-data.js";
 
 const db = createReviewDb("2027-01-01");
@@ -88,6 +89,22 @@ assert(
       .neq("user_id", FRIEND_UID)
   ).error,
 );
+// Only the explicitly owner-scoped Character aggregate is simulated. Neither
+// an unscoped nor another user's head count is accepted.
+const workouts = () => db.from("workouts").select("id", { count: "exact", head: true });
+assert.deepEqual(await workouts().eq("user_id", REVIEW_UID), { data: null, error: null, count: 2 });
+assert((await workouts()).error);
+assert((await workouts().eq("user_id", FRIEND_UID)).error);
+assert((await workouts().eq("room_id", ROOM_ID)).error);
+assert((await workouts().eq("user_id", REVIEW_UID).neq("user_id", REVIEW_UID)).error);
+const life = await readNativeLifeFacts(db, REVIEW_UID, () => true);
+assert.equal(life.status, "ready");
+assert.deepEqual(
+  [life.facts.workouts, life.facts.battles, life.facts.friends, life.facts.longestStreak],
+  [2, 3, 0, 7],
+);
+assert.equal(life.facts.bosses, null);
+assert.equal((await readNativeLifeFacts(db, FRIEND_UID, () => true)).status, "stale");
 const peerOwner = { owner: REVIEW_UID, current: () => true };
 const inbox = await inboxWithPreviews(db, REVIEW_UID, {}, peerOwner);
 const room = inbox.data.find((peer) => peer.room_id === ROOM_ID);

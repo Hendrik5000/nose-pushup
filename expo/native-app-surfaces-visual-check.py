@@ -29,6 +29,7 @@ def evidence():
         "providerRequests": 0, "sourceHead": HEAD, "observed": helper.OBSERVED,
         "parityClaim": False, "sha256": digests,
         "profileLookFixture": helper.PROFILE_LOOK_FIXTURE, "exerciseFixture": helper.EXERCISE_FIXTURE,
+        "characterFixture": helper.CHARACTER_FIXTURE, "characterSourcesVerified": True,
     }
     native = {**common, "package": visual.APP_ID, "actualEmulator": visual.SERIAL,
               "offline": True, "logicalDisplay": [390, 800], "pixelDisplay": [780, 1600],
@@ -43,6 +44,7 @@ class SurfaceGuards(unittest.TestCase):
         self.assertTrue(helper.valid_evidence(visual, native, web, HEAD, hashes, hashes))
         for key, invalid in (
             ("offline", False), ("profileEditorVerified", False), ("workspaceTabsVerified", False),
+            ("characterSourcesVerified", False), ("characterFixture", "wrong"),
             ("package", "production"), ("sourceHead", "b" * 40),
             ("logicalDisplay", [320, 800]), ("realAccount", True), ("dataWrites", True),
             ("providerRequests", 1), ("providerRequests", False), ("parityClaim", True),
@@ -52,6 +54,7 @@ class SurfaceGuards(unittest.TestCase):
         for key, invalid in (
             ("logicalViewport", [390, 844]), ("sourceHead", "b" * 40),
             ("realAccount", True), ("dataWrites", True), ("providerRequests", 1),
+            ("characterSourcesVerified", False), ("characterFixture", None),
             ("parityClaim", True), ("observed", []), ("profileLookFixture", None), ("exerciseFixture", "wrong"),
         ):
             self.assertFalse(helper.valid_evidence(visual, native, {**web, key: invalid}, HEAD, hashes, hashes), key)
