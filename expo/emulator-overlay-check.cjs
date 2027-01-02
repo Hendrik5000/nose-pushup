@@ -167,6 +167,7 @@ assert.deepEqual(
     "PdfWorkshop.kt",
     "Preferences.js",
     "Program.js",
+    "SystemAlarm.kt",
     "WorkoutHealthExport.kt",
     "index.js",
     "more-data.js",
@@ -174,6 +175,7 @@ assert.deepEqual(
     "native-image-workshop-bridge.js",
     "native-launcher-linking.js",
     "native-pdf-bridge.js",
+    "native-system-alarm-bridge.js",
     "native-workout-health-bridge.js",
   ],
 );
@@ -278,6 +280,20 @@ for (const file of ["WorkoutHealthExport.kt", "native-workout-health-bridge.js"]
       }),
     /Review native workout export source/,
   );
+assert(guarded["SystemAlarm.kt"].includes('override fun getName() = "AloSystemAlarm"'));
+assert(guarded["SystemAlarm.kt"].includes("result.resolve(false)"));
+assert(!guarded["SystemAlarm.kt"].includes("startActivity"));
+assert(!guarded["SystemAlarm.kt"].includes("AlarmClock"));
+assert(!guarded["native-system-alarm-bridge.js"].includes("NativeModules"));
+for (const file of ["SystemAlarm.kt", "native-system-alarm-bridge.js"])
+  assert.throws(
+    () =>
+      isolateEmulatorExternalNavigation({
+        ...offlineSources,
+        [file]: offlineSources[file] + "// unreviewed",
+      }),
+    /Review native system alarm source/,
+  );
 assert.equal(guarded["CapsuleDatePicker.kt"], offlineSources["CapsuleDatePicker.kt"]);
 assert.equal(
   guarded["native-capsule-date-bridge.js"],
@@ -361,6 +377,7 @@ assert(!guarded["more-data.js"].includes("./sports-fetch"));
 assert.equal(guarded["Theme.js"], sources["Theme.js"]);
 assert(BLOCKED_PERMISSIONS.includes("android.permission.POST_PROMOTED_NOTIFICATIONS"));
 assert(BLOCKED_PERMISSIONS.includes("android.permission.health.WRITE_EXERCISE"));
+assert(BLOCKED_PERMISSIONS.includes("com.android.alarm.permission.SET_ALARM"));
 for (const type of ["HEART_RATE", "DISTANCE", "EXERCISE", "WEIGHT"])
   assert(BLOCKED_PERMISSIONS.includes("android.permission.health.READ_" + type));
 assert(guarded["LiveTimerBridge.kt"].includes('!context.packageName.endsWith(".emulator")'));

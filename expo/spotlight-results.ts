@@ -25,6 +25,7 @@ const routeAreas = new Map<string, Exclude<SpotlightArea, "all">>([
   ["Spiele", "alo"],
   ["Dashboard", "alo"],
   ["Werkzeuge", "alo"],
+  ["Wecker", "alo"],
   ["Marketplace", "alo"],
   ["Einstellungen", "alo"],
 ]);

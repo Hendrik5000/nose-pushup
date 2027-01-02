@@ -29,6 +29,7 @@ const BLOCKED_PERMISSIONS = Object.freeze([
   "android.permission.health.READ_DISTANCE",
   "android.permission.health.READ_EXERCISE",
   "android.permission.health.WRITE_EXERCISE",
+  "com.android.alarm.permission.SET_ALARM",
   "android.permission.health.READ_WEIGHT",
 ]);
 
@@ -478,6 +479,34 @@ import com.facebook.react.bridge.ReactMethod
 class WorkoutHealthExport(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
     override fun getName() = "AloWorkoutHealthExport"
     @ReactMethod fun exportWorkout(id: String, start: Double, end: Double, startOffset: Double, endOffset: Double, result: Promise) { result.resolve(false) }
+}
+`;
+  // Offline fixtures may edit the alarm draft but must never launch a real Android clock.
+  for (const [file, sha] of [
+    ["SystemAlarm.kt", "1296b2ef882af0807887d7a00dfe001d860f805b07641ed554db0de059e67f98"],
+    [
+      "native-system-alarm-bridge.js",
+      "9f08733fe295fabd0c2b53291ed8ebd24d6e127014b97204dc947fc499152e08",
+    ],
+  ]) {
+    if (
+      !output[file] ||
+      require("node:crypto").createHash("sha256").update(output[file]).digest("hex") !== sha
+    )
+      throw Error("Review native system alarm source: " + file);
+  }
+  output["native-system-alarm-bridge.js"] =
+    "export function nativeSystemAlarmBridge() { return null; }\n";
+  output["SystemAlarm.kt"] = `package app.lovable.nosypushup
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.bridge.ReadableArray
+class SystemAlarm(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
+    override fun getName() = "AloSystemAlarm"
+    @ReactMethod fun openAlarmDraft(hour: Double, minute: Double, rawDays: ReadableArray, result: Promise) { result.resolve(false) }
+    @ReactMethod fun openAlarmList(result: Promise) { result.resolve(false) }
 }
 `;
   for (const [file, source] of Object.entries(output)) {

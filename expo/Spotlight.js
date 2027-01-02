@@ -127,12 +127,12 @@ export function SpotlightInstantAnswer({ answer, lease }) {
 }
 
 // Match Web's layout only with applications that actually exist on Android.
-// The Web Wecker does not have a native route; Training is a genuine substitute.
+// Native Now offers the matching device-clock draft and explicit Android handoff.
 const QUICK_APPS = [
   ["Mira", "Mira"],
   ["Nexus", "Nexus Chat"],
   ["Health", "Gesundheit"],
-  ["Training", "Training"],
+  ["Wecker", "Wecker"],
   ["Rangliste", "Rangliste"],
   ["Postfach", "Postfach"],
 ];
@@ -266,9 +266,12 @@ export function SpotlightPanel({
   const answer = spotlightAnswer(query);
   const typed = !!query.trim();
   const miraText = typeof onAskMira === "function" ? spotlightMiraQuery(query) : null;
-  const hits = typed ? spotlightAreaHits(results, area).slice(0, 6) : [];
+  const actualResults = availableRoutes.length
+    ? results.filter((app) => availableRoutes.includes(app.id))
+    : results;
+  const hits = typed ? spotlightAreaHits(actualResults, area).slice(0, 6) : [];
   const actions = typed ? spotlightRouteActions(query, availableRoutes) : [];
-  const quick = typed ? [] : spotlightQuickEntries(results);
+  const quick = typed ? [] : spotlightQuickEntries(actualResults);
   const columns = fontScale > 1.25 || width < 300 ? 2 : 3;
   const gap = 8;
   const accent = light ? "#07689c" : "#9ce4ff";

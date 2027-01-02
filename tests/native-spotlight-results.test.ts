@@ -37,7 +37,7 @@ test("native Spotlight category filters preserve actual app order, with no priva
     SPOTLIGHT_AREAS.map(([, label]) => label),
     ["Alle", "Training", "Mira", "Nexus", "Alo"],
   );
-  assert.deepEqual(spotlightAreaHits(results, "all"), results.slice(0, 15));
+  assert.deepEqual(spotlightAreaHits(results, "all"), results.slice(0, 16));
   assert.deepEqual(
     spotlightAreaHits(results, "training").map(({ id }) => id),
     ["Training", "Übungen", "Programme", "Health", "Rangliste", "Clubs"],
@@ -52,7 +52,7 @@ test("native Spotlight category filters preserve actual app order, with no priva
   );
   assert.deepEqual(
     spotlightAreaHits(results, "alo").map(({ id }) => id),
-    ["Alo News", "Spiele", "Dashboard", "Werkzeuge", "Marketplace", "Einstellungen"],
+    ["Alo News", "Spiele", "Dashboard", "Werkzeuge", "Marketplace", "Einstellungen", "Wecker"],
   );
   assert.deepEqual(spotlightAreaHits([{ id: "Training" }], "mira"), []);
 });
@@ -119,7 +119,7 @@ test("direct actions hand off only to demonstrated Shell routes, after an explic
     new URL("../expo/NativeExerciseLibrary.js", import.meta.url),
     "utf8",
   );
-  assert.match(panel, /spotlightAreaHits\(results, area\)/);
+  assert.match(panel, /spotlightAreaHits\(actualResults, area\)/);
   assert.match(panel, /if \(resultLease\.current\(\)\) onOpen\(action\.route, action\.tool\)/);
   assert.match(panel, /current: \(\) => lease\.current\(\) && queryScope\.current === issuedQuery/);
   assert.match(library, /availableRoutes=\{names\}/);
