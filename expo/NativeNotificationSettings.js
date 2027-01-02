@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AppState, NativeModules, PermissionsAndroid, Platform } from "react-native";
 import { Text, View } from "./Theme";
 import { Action } from "./MarketBlocks";
+import { NativeDeviceReminder } from "./NativeDeviceReminder";
 import { normalizeNotificationReadiness, notificationActions } from "./notification-readiness";
 
 const messages = {
@@ -121,9 +122,10 @@ export function NativeNotificationSettings() {
       )}
       <Text style={{ color: "#babec4", lineHeight: 19, fontSize: 13 }}>
         Satzpausen können auf Wunsch als Live-Timer erscheinen. Die Now Bar hängt vom Gerät ab.
-        Nachrichten von Freunden und Hintergrunderinnerungen sind noch nicht als Android-Push
+        Nachrichten von Freunden und kontogebundene Erinnerungen sind noch nicht als Android-Push
         angebunden.
       </Text>
+      <NativeDeviceReminder bridge={bridge} />
     </View>
   );
 }

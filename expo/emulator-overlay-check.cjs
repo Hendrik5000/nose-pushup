@@ -129,6 +129,7 @@ assert.deepEqual(
     .sort(),
   [
     "Answer.js",
+    "DeviceReminder.kt",
     "Health.js",
     "LiveTimerBridge.kt",
     "Mira.js",
@@ -168,6 +169,25 @@ for (const type of ["HEART_RATE", "DISTANCE", "EXERCISE", "WEIGHT"])
 assert(guarded["LiveTimerBridge.kt"].includes('!context.packageName.endsWith(".emulator")'));
 assert(guarded["NativeLiveRestTimer.js"].includes("NativeModules.AloLiveTimer"));
 assert(!guarded["LiveTimerBridge.kt"].includes("context.startActivity(intent)"));
+assert(!guarded["DeviceReminder.kt"].includes("setAndAllowWhileIdle("));
+assert(guarded["DeviceReminder.kt"].includes('throw IllegalStateException("Offline-UI-Test")'));
+assert.throws(() =>
+  isolateEmulatorExternalNavigation({
+    ...offlineSources,
+    "DeviceReminder.kt": offlineSources["DeviceReminder.kt"].replace(
+      "setAndAllowWhileIdle",
+      "setExact",
+    ),
+  }),
+);
+assert.throws(() =>
+  isolateEmulatorExternalNavigation({
+    ...offlineSources,
+    "DeviceReminder.kt":
+      offlineSources["DeviceReminder.kt"] + "\nalarms(context).setExact(2, 1, pending)",
+  }),
+);
+
 assert(guarded["LiveTimerBridge.kt"].includes("fun openNotificationSettings"));
 assert(guarded["NativeNotificationSettings.js"].includes("const bridge = null;"));
 assert(!guarded["NativeNotificationSettings.js"].includes("PermissionsAndroid"));
@@ -297,12 +317,25 @@ const view = intent(
   emulator.appId,
 );
 const fixture = {
-  manifest: { application: [{ activity: [{ "intent-filter": [launcher, view] }] }] },
+  manifest: {
+    application: [
+      {
+        activity: [{ "intent-filter": [launcher, view] }],
+        receiver: [
+          { $: { "android:name": ".AloDeviceReminderReceiver", "android:exported": "false" } },
+          { $: { "android:name": "other.Receiver", "android:exported": "false" } },
+        ],
+      },
+    ],
+  },
 };
 assert.deepEqual(
   isolateEmulatorManifest(fixture).manifest.application[0].activity[0]["intent-filter"],
   [launcher],
 );
+assert.deepEqual(fixture.manifest.application[0].receiver, [
+  { $: { "android:name": "other.Receiver", "android:exported": "false" } },
+]);
 assert.throws(() =>
   isolateEmulatorManifest({
     manifest: { application: [{ activity: [{ "intent-filter": [view] }] }] },

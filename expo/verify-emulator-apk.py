@@ -16,6 +16,8 @@ MANDATORY_BLOCKED = {
     "android.permission.CAMERA",
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.POST_PROMOTED_NOTIFICATIONS",
+    "android.permission.SCHEDULE_EXACT_ALARM",
+    "android.permission.USE_EXACT_ALARM",
     "android.permission.ACCESS_FINE_LOCATION",
     "android.permission.ACCESS_COARSE_LOCATION",
     "android.permission.READ_MEDIA_IMAGES",
@@ -53,6 +55,7 @@ def check_permissions(output, blocked):
 
 
 def check_activity_deeplinks(output):
+    assert "AloDeviceReminderReceiver" not in output, "Device reminder receiver must not be registered in offline APK"
     assert "android:sharedUserId" not in output, "Emulator package must use an independent sandbox"
     # AAPT also lists harmless URI schemes under <queries>. Only component intent
     # filters can receive an external deep link; examine the indentation stack.
@@ -100,8 +103,8 @@ def check_zip(apk, bundle):
             for word in ("neonhain", "city-drive"):
                 assert word not in filename.lower() and word.encode() not in data and word.encode("utf-16le") not in data, filename
             if filename.endswith(".dex"):
-                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"getnotificationreadiness", b"opennotificationsettings"] if x in data)
-        assert len(found) == 7, "Native health/fog/text/live timer modules or settings methods missing"
+                found.update(x for x in [b"alolivefog", b"alohealth", b"alotextpicker", b"alolivetimer", b"readextendedtoday", b"getnotificationreadiness", b"opennotificationsettings", b"getdevicereminderstatus", b"scheduledevicereminder", b"canceldevicereminder"] if x in data)
+        assert len(found) == 10, "Native health/fog/text/live timer modules or settings/reminder methods missing"
 
 
 def run_aapt(aapt, *args):

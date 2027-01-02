@@ -13,6 +13,7 @@ function install(src, root) {
   fs.copyFileSync(path.join(__dirname, "Metronome.kt"), path.join(dir, "Metronome.kt"));
   fs.copyFileSync(path.join(__dirname, "TextPicker.kt"), path.join(dir, "TextPicker.kt"));
   fs.copyFileSync(path.join(__dirname, "LiveTimerBridge.kt"), path.join(dir, "LiveTimerBridge.kt"));
+  fs.copyFileSync(path.join(__dirname, "DeviceReminder.kt"), path.join(dir, "DeviceReminder.kt"));
   const anchor = "PackageList(this).packages.apply {";
   if (!src.includes(anchor)) throw Error("Expo Android package registration changed");
   return src.includes("add(FogPackage())")
@@ -53,6 +54,16 @@ function addHealth(doc) {
         },
       ],
     });
+  const receivers = (doc.application[0].receiver ??= []);
+  const reminder = ".AloDeviceReminderReceiver";
+  const existing = receivers.filter((item) => item.$?.["android:name"] === reminder);
+  if (
+    existing.length > 1 ||
+    existing.some((item) => item.$?.["android:exported"] !== "false" || item["intent-filter"])
+  )
+    throw Error("Review native device reminder receiver");
+  if (!existing.length)
+    receivers.push({ $: { "android:name": reminder, "android:exported": "false" } });
   return doc;
 }
 module.exports = (config) => {
