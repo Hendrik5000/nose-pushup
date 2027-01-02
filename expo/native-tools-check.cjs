@@ -243,6 +243,22 @@ async function run() {
     },
     tools: nativeToolColors,
   });
+  await require("./native-shortcuts-view-test.cjs")({
+    load,
+    render,
+    reset,
+    nodes,
+    text,
+    press,
+    field,
+    tools: nativeToolColors,
+    dimensions: (v) => {
+      dimensions = v;
+    },
+    theme: (v) => {
+      light = v;
+    },
+  });
   await require("./native-collections-view-test.cjs")({
     load,
     render,
@@ -1139,6 +1155,7 @@ async function run() {
       "score",
       "search",
       "shopping",
+      "shortcuts",
       "sleepfit",
       "study",
       "travel",
@@ -1298,7 +1315,7 @@ async function run() {
       );
       press(measured, "Werkzeug schließen");
       assert.equal(closed, 1);
-      for (const id of ["travel", "inbox", "board", "study", "collections"]) {
+      for (const id of ["travel", "inbox", "board", "study", "collections", "shortcuts"]) {
         reset();
         const studioModal = render(ToolModal, { ...modalProps, tool: catalog.nativeTool(id) });
         assert.equal(nodes(studioModal, (n) => n.type === "Modal")[0].props.transparent, false);
